@@ -10,6 +10,7 @@ import { detectVideo, showVideo, stopVideo } from "../lib/video";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
+import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
@@ -364,55 +365,6 @@ function VideoDrawer() {
             </button>
           ))}
         </div>
-      </Row>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- map
-
-const TILE_PRESETS = [
-  { id: "osm", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors" },
-  {
-    id: "topo",
-    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    attribution: "© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)",
-  },
-];
-
-function MapDrawer() {
-  const { t } = useTranslation();
-  const s = useApp();
-  const [custom, setCustom] = useState(s.settings.tileUrl);
-  return (
-    <div>
-      <SectionTitle>{t("map.base")}</SectionTitle>
-      <Row label={t("map.layer")}>
-        <div className="seg">
-          {TILE_PRESETS.map((p) => (
-            <button key={p.id} data-on={s.settings.tileUrl === p.url} onClick={() => s.setSettings({ tileUrl: p.url, tileAttribution: p.attribution })}>
-              {t(`map.presets.${p.id}`)}
-            </button>
-          ))}
-        </div>
-      </Row>
-      <SectionTitle>{t("map.custom")}</SectionTitle>
-      <div className="px-3">
-        <input className="input w-full num" value={custom} onChange={(e) => setCustom(e.target.value)} />
-        <p className="text-[10.5px] text-dim mt-1">{t("map.customHelp")}</p>
-        <button className="btn mt-2 w-full" onClick={() => s.setSettings({ tileUrl: custom, tileAttribution: "" })}>
-          {t("map.useCustom")}
-        </button>
-      </div>
-      <SectionTitle>{t("map.planning")}</SectionTitle>
-      <Row label={t("map.defaultAlt")}>
-        <input
-          className="input w-20 num text-right"
-          type="number"
-          value={s.settings.defaultWpAlt}
-          onChange={(e) => s.setSettings({ defaultWpAlt: Number(e.target.value) || 0 })}
-        />
-        <span className="text-xs text-dim">m</span>
       </Row>
     </div>
   );

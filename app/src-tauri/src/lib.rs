@@ -17,6 +17,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod logs;
+mod maps;
 mod tools;
 mod updates;
 
@@ -893,6 +894,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
+        .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
+            maps::protocol(ctx.app_handle(), req, responder)
+        })
         .setup(|app| {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
@@ -950,6 +954,9 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            if let Err(e) = maps::setup(app.handle()) {
+                log::error!("map tile store: {e}");
+            }
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
@@ -1082,6 +1089,20 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            maps::tiles_configure,
+            maps::tiles_register,
+            maps::tiles_stats,
+            maps::tiles_clear_cache,
+            maps::tiles_sets,
+            maps::tiles_count,
+            maps::tiles_set_create,
+            maps::tiles_set_update,
+            maps::tiles_set_download,
+            maps::tiles_set_cancel,
+            maps::tiles_set_delete,
+            maps::tiles_export,
+            maps::tiles_import,
+            maps::elevation_kartverket,
             updates::update_supported,
             updates::update_check,
             updates::update_download,

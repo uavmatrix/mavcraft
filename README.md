@@ -53,6 +53,29 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
   -c:v libx264 -tune zerolatency -profile:v baseline -f rtp rtp://127.0.0.1:5600
 ```
 
+## Maps
+
+Open the **Map** drawer (right edge) to pick a provider and map type (street, satellite, hybrid, terrain), turn on the dark map, and choose where ground elevation comes from.
+
+| Provider | Types | Key | Offline downloads |
+| --- | --- | --- | --- |
+| OpenStreetMap | Street | none | no (OSM tile policy) |
+| OpenTopoMap | Terrain | none | no |
+| Kartverket (Norway) | Street, terrain | none | yes |
+| USGS National Map (US) | Satellite, hybrid, terrain | none | yes |
+| Esri | Street, satellite, hybrid, terrain | Esri API key | no |
+| Mapbox | Street, satellite, hybrid, terrain, your own style | Mapbox token | no |
+| MapTiler | Street, satellite, hybrid, terrain | MapTiler key | no |
+| VWorld (South Korea) | Street, satellite, hybrid | VWorld key | no |
+| Custom tile server | `{z}`/`{zoom}`, `{x}`, `{y}`, `{s}`, `{-y}`, `{q}` | – | yes (check your server's terms) |
+
+Google and Bing are not offered: their terms don't allow their tiles outside their own SDKs.
+
+* **Tile cache.** Tiles are loaded through the app, cached on disk and in memory (limits in MB under **Tile cache**) and shown when offline. Cache headers are honoured and requests carry the app's name, as tile servers ask.
+* **Offline maps.** **Add area** draws a box on the map (drag the corners or the middle) and picks a zoom range; the drawer shows the tile count and size before downloading. Sets can be edited, resumed, shown on the map, exported to a `.mvxtiles` pack and imported on another computer. `.mbtiles` files (raster) can be imported too and show up as a provider of their own.
+* **Dark map** uses the provider's dark style where it has one (Mapbox, Esri, MapTiler) and darkens street and terrain maps otherwise. Satellite imagery is left as it is.
+* **Elevation** under the cursor comes from Terrain Tiles (global, also offline for downloaded areas) or Kartverket's 1 m terrain model (Norway, online).
+
 ## Logging and replay
 
 Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Mavrix/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
