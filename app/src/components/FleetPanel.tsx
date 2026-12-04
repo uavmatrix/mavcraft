@@ -71,7 +71,7 @@ export function FleetPanel() {
         </span>
         <span className="flex-1" />
         {selection.length > 0 && (
-          <button className="text-[11px] text-dim hover:text-fg" onClick={() => useFleet.getState().set({ selection: [] })}>
+          <button className="text-[11px] text-dim hover:text-fg" onClick={() => useFleet.getState().set({ selection: [], follow: null, fitAll: true })}>
             {t("fleet.clear")}
           </button>
         )}

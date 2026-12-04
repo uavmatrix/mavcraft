@@ -65,6 +65,11 @@ interface FleetStore {
   selection: number[];
   /** The map follows this vehicle (null = the active one, as before). */
   follow: number | null;
+  /**
+   * With two or more vehicles the map keeps them all in view (zooming out when
+   * one moves away), until the user pans, zooms or picks a vehicle to follow.
+   */
+  fitAll: boolean;
   /** Right-click menu for a vehicle, at screen coordinates. */
   menu: { x: number; y: number; sysid: number } | null;
   modes: Record<number, string[]>;
@@ -83,6 +88,7 @@ export const useFleet = create<FleetStore>((set) => ({
   vehicles: [],
   selection: [],
   follow: null,
+  fitAll: true,
   menu: null,
   modes: {},
   jobs: {},
@@ -132,8 +138,18 @@ export function useFleetShown() {
 
 export function select(sysid: number, additive: boolean) {
   const f = useFleet.getState();
-  if (!additive) f.set({ selection: f.selection.length === 1 && f.selection[0] === sysid ? [] : [sysid] });
-  else f.set({ selection: f.selection.includes(sysid) ? f.selection.filter((s) => s !== sysid) : [...f.selection, sysid] });
+  if (additive) {
+    f.set({ selection: f.selection.includes(sysid) ? f.selection.filter((s) => s !== sysid) : [...f.selection, sysid] });
+    return;
+  }
+  // One click picks a vehicle and the map follows it; clicking it again shows the whole fleet.
+  if (f.selection.length === 1 && f.selection[0] === sysid) f.set({ selection: [], follow: null, fitAll: true });
+  else f.set({ selection: [sysid], follow: sysid, fitAll: false });
+}
+
+/** Show the whole fleet on the map, and keep it in view. */
+export function fitFleet() {
+  useFleet.getState().set({ follow: null, fitAll: true });
 }
 
 export function selectGroup(id: string) {
@@ -498,7 +514,7 @@ async function onEvent(e: CoreEvent) {
       break;
     case "linkClosed":
       forgetModes();
-      f.set({ vehicles: [], selection: [], follow: null, links: [] });
+      f.set({ vehicles: [], selection: [], follow: null, fitAll: true, links: [] });
       fleetLive.vehicles = [];
       fleetLive.trails = {};
       break;
