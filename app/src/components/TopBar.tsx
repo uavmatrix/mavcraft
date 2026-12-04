@@ -7,13 +7,28 @@ import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { useJoy } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
+import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 
-function Chip({ tone = "ok", children, title }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string }) {
+function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
-  return (
-    <span title={title} className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num">
+  const cls = "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num";
+  const inner = (
+    <>
       <i className={`w-1.5 h-1.5 rounded-full ${dot}`} />
       {children}
+    </>
+  );
+  // A clickable chip is a real button: keyboard focus, Enter/Space and a hover state come with it.
+  if (onClick) {
+    return (
+      <button type="button" title={title} onClick={onClick} className={`${cls} cursor-pointer hover:bg-line hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <span title={title} className={cls}>
+      {inner}
     </span>
   );
 }
@@ -25,13 +40,16 @@ export function TopBar() {
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
   const batTone = !tel || tel.battery_remaining < 0 ? "off" : tel.battery_remaining < 20 ? "bad" : tel.battery_remaining < 35 ? "warn" : "ok";
+  const fleetShown = useFleetShown();
+  useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
   const linkTone = !s.connected ? "off" : s.vehicleLost ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header className="h-[38px] flex items-center gap-2 px-2.5 pl-[62px] bg-panel border-b border-line relative z-20">
       {vehicle ? (
         <>
-          <span className="font-semibold text-sm">
-            {t(`vehicleClass.${tel.class ?? "other"}`)}
+          <span className="font-semibold text-sm inline-flex items-center gap-1.5">
+            {fleetShown && <i className="w-2.5 h-2.5 rounded-full" style={{ background: vehicleColor(tel.sysid) }} />}
+            {fleetShown ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
             <small className="text-muted font-normal ml-1.5">
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
@@ -70,7 +88,7 @@ export function TopBar() {
           {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
         </Chip>
       )}
-      <Chip tone={linkTone} title={s.linkUrl ?? ""}>
+      <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
         {s.connected ? (s.demo ? t("link.demo") : s.linkUrl) : t("link.offline")}
         {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
       </Chip>

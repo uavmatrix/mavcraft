@@ -17,6 +17,8 @@ import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
+import { startFleetBridge } from "./lib/fleet";
+import { FleetOverlays } from "./components/FleetDialogs";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
@@ -37,6 +39,9 @@ export function App() {
   useEffect(() => void startToolsBridge(), []);
   // The top bar shows joystick state on every view.
   useEffect(() => void startJoyBridge(), []);
+  useEffect(() => {
+    if (inTauri) void startFleetBridge();
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -73,6 +78,7 @@ export function App() {
       <Drawer />
       <VideoMenu />
       <AddCameraMenu />
+      <FleetOverlays />
       <CommandPalette />
       <Toasts />
     </div>
