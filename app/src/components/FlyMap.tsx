@@ -3,10 +3,13 @@
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair } from "lucide-react";
-import type { MissionItem } from "../lib/core";
+import { Crosshair, KeyRound } from "lucide-react";
+import { inTauri, type MissionItem } from "../lib/core";
+import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
+import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
 import { live, useApp } from "../lib/store";
+import { OfflineAreaPanel } from "./OfflineArea";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { HeadingLegend } from "./HeadingLegend";
@@ -46,8 +49,14 @@ export function FlyMap({ editable = false }: Props) {
   const followRef = useRef(follow);
   followRef.current = follow;
   const { t } = useTranslation();
-  const tileUrl = useApp((s) => s.settings.tileUrl);
-  const tileAttribution = useApp((s) => s.settings.tileAttribution);
+  const mapKey = useApp((s) => {
+    const m = s.settings;
+    return JSON.stringify([m.mapProvider, m.mapType, m.mapDark, m.mapTokens, m.mapboxAccount, m.mapboxStyle, m.customTileUrl, m.customTileAttribution]);
+  });
+  const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(16);
+  const readout = useRef<HTMLDivElement>(null);
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
 
@@ -154,30 +163,175 @@ export function FlyMap({ editable = false }: Props) {
     };
   }, []);
 
-  // Base layer
+  // Base layer, from the map settings.
   useEffect(() => {
     const map = mapRef.current!;
+    const m = resolveMap(useApp.getState().settings, JSON.parse(importedKey));
+    setProblem(m.problem);
+    map.getContainer().classList.toggle("mvx-map-dark", useApp.getState().settings.mapDark);
+    if (!m.base || m.problem) return;
+    const dark = m.filterDark ? "mvx-dark-tiles" : "";
     // A coarse copy of the same map underneath: few tiles, loaded fast and
     // usually cached, so zooming or panning shows a blurry map instead of
     // empty edges while the sharp tiles arrive.
-    const backdrop = L.tileLayer(tileUrl, { maxZoom: 20, maxNativeZoom: 11, minZoom: 0, keepBuffer: 8, crossOrigin: true, zIndex: 0, className: "mvx-backdrop" });
-    const layer = L.tileLayer(tileUrl, {
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      attribution: tileAttribution,
-      crossOrigin: true,
+    const backdrop = tileLayer(m.base, { maxNativeZoom: Math.min(11, m.base.maxNativeZoom), keepBuffer: 8, zIndex: 0, className: `mvx-backdrop ${dark}` });
+    const layer = tileLayer(m.base, {
+      attribution: m.attribution,
       zIndex: 1,
+      className: dark,
       // Keep more tiles around the view so short pans and zoom-outs are instant.
       keepBuffer: 6,
       updateWhenZooming: false,
     });
+    const overlay = m.overlay ? tileLayer(m.overlay, { zIndex: 2, keepBuffer: 6, updateWhenZooming: false }) : null;
     backdrop.addTo(map);
     layer.addTo(map);
+    overlay?.addTo(map);
     return () => {
       backdrop.remove();
       layer.remove();
+      overlay?.remove();
     };
-  }, [tileUrl, tileAttribution]);
+  }, [mapKey, importedKey]);
+
+  // Cursor position and ground elevation, written straight to the DOM.
+  useEffect(() => {
+    const map = mapRef.current!;
+    let timer = 0;
+    let seq = 0;
+    const show = (e: L.LeafletMouseEvent) => {
+      const el = readout.current;
+      if (!el) return;
+      const { lat, lng } = e.latlng;
+      el.style.display = "";
+      el.firstElementChild!.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      clearTimeout(timer);
+      const mine = ++seq;
+      timer = window.setTimeout(() => {
+        void groundElevation(lat, lng).then((h) => {
+          if (mine === seq && el.lastElementChild) el.lastElementChild.textContent = h === null ? "" : `${h.toFixed(0)} m`;
+        });
+      }, 120);
+    };
+    const hide = () => {
+      if (readout.current) readout.current.style.display = "none";
+    };
+    const onZoom = () => setZoom(map.getZoom());
+    const onMove = () => {
+      const b = map.getBounds();
+      mapView.bounds = { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
+      mapView.zoom = map.getZoom();
+    };
+    onMove();
+    map.on("moveend", onMove);
+    map.on("mousemove", show);
+    map.on("mouseout", hide);
+    map.on("zoomend", onZoom);
+    onZoom();
+    return () => {
+      clearTimeout(timer);
+      map.off("mousemove", show);
+      map.off("mouseout", hide);
+      map.off("zoomend", onZoom);
+      map.off("moveend", onMove);
+    };
+  }, []);
+
+  // Offline sets: outlines while the Map drawer is open, the area being drawn, and "show on map".
+  const drawerMap = useApp((s) => s.drawer === "map");
+  const sets = useOffline((s) => s.sets);
+  const draft = useOffline((s) => s.draft);
+  const focus = useOffline((s) => s.focus);
+  useEffect(() => {
+    if (!drawerMap) return;
+    const map = mapRef.current!;
+    const g = L.layerGroup(
+      sets
+        .filter((x) => x.id !== draft?.id)
+        .map((x) =>
+          L.rectangle(
+            [
+              [x.bounds.south, x.bounds.west],
+              [x.bounds.north, x.bounds.east],
+            ],
+            { color: "#f97316", weight: 1.5, dashArray: "4 4", fillOpacity: 0.04, interactive: false },
+          ).bindTooltip(x.name, { permanent: false }),
+        ),
+    ).addTo(map);
+    return () => {
+      g.remove();
+    };
+  }, [drawerMap, sets, draft?.id]);
+  useEffect(() => {
+    if (focus) mapRef.current?.fitBounds(boundsOf(focus.bounds), { padding: [40, 40] });
+  }, [focus]);
+  const drafting = draft !== null;
+  useEffect(() => {
+    if (!drafting) return;
+    const map = mapRef.current!;
+    const d0 = useOffline.getState().draft!;
+    const rect = L.rectangle(boundsOf(d0.bounds), { color: "#f97316", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(map);
+    const handle = (cls: string) =>
+      L.marker([0, 0], {
+        draggable: true,
+        zIndexOffset: 2000,
+        icon: L.divIcon({ className: "", html: `<div class="mvx-area-handle ${cls}"></div>`, iconSize: [12, 12], iconAnchor: [6, 6] }),
+      }).addTo(map);
+    const corners = [handle("nw"), handle("ne"), handle("se"), handle("sw")];
+    const mid = handle("mid");
+    const place = (b: L.LatLngBounds) => {
+      rect.setBounds(b);
+      corners[0].setLatLng(b.getNorthWest());
+      corners[1].setLatLng(b.getNorthEast());
+      corners[2].setLatLng(b.getSouthEast());
+      corners[3].setLatLng(b.getSouthWest());
+      mid.setLatLng(b.getCenter());
+    };
+    const commit = (b: L.LatLngBounds) => {
+      const st = useOffline.getState();
+      if (st.draft) st.set({ draft: { ...st.draft, bounds: { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() } } });
+    };
+    corners.forEach((c, i) =>
+      c.on("drag", () => {
+        const opposite = corners[(i + 2) % 4].getLatLng();
+        const b = L.latLngBounds(c.getLatLng(), opposite);
+        place(b);
+        commit(b);
+      }),
+    );
+    let start: L.LatLng | null = null;
+    let startB: L.LatLngBounds | null = null;
+    mid.on("dragstart", () => {
+      start = mid.getLatLng();
+      startB = rect.getBounds();
+    });
+    mid.on("drag", () => {
+      if (!start || !startB) return;
+      const p = mid.getLatLng();
+      const dLat = p.lat - start.lat;
+      const dLng = p.lng - start.lng;
+      const b = L.latLngBounds([startB.getSouth() + dLat, startB.getWest() + dLng], [startB.getNorth() + dLat, startB.getEast() + dLng]);
+      rect.setBounds(b);
+      corners[0].setLatLng(b.getNorthWest());
+      corners[1].setLatLng(b.getNorthEast());
+      corners[2].setLatLng(b.getSouthEast());
+      corners[3].setLatLng(b.getSouthWest());
+      commit(b);
+    });
+    place(boundsOf(d0.bounds));
+    // Leave room for the panel at the top.
+    map.fitBounds(boundsOf(d0.bounds), { paddingTopLeft: [60, 300], paddingBottomRight: [60, 60], animate: false });
+    // "Use current view" in the panel replaces the bounds from outside.
+    const unsub = useOffline.subscribe((st, prev) => {
+      if (st.draft && prev.draft && st.draft.viewRev !== prev.draft.viewRev) place(boundsOf(st.draft.bounds));
+    });
+    return () => {
+      unsub();
+      rect.remove();
+      corners.forEach((c) => c.remove());
+      mid.remove();
+    };
+  }, [drafting]);
 
   // Click to add waypoints in plan mode.
   useEffect(() => {
@@ -228,6 +382,17 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
+      {problem && (
+        <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-[500] shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+          <KeyRound size={13} className="text-warn" />
+          {t(problem)}
+        </button>
+      )}
+      {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
+      <div ref={readout} style={{ display: "none" }} className="absolute right-[46px] bottom-[28px] z-[500] h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
+        <span className="text-muted" />
+        <b className="text-fg font-semibold" />
+      </div>
       <HeadingLegend />
       <button
         className={`btn absolute right-2.5 bottom-[28px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
@@ -243,6 +408,25 @@ export function FlyMap({ editable = false }: Props) {
       </button>
     </div>
   );
+}
+
+function boundsOf(b: { north: number; south: number; east: number; west: number }): L.LatLngBounds {
+  return L.latLngBounds([b.south, b.west], [b.north, b.east]);
+}
+
+/** A tile layer served by the app's tile store (or straight from the server outside the app). */
+function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
+  const url = inTauri ? `${tileBase}${l.key}/{z}/{x}/{y}` : l.url.replace("{zoom}", "{z}");
+  const big = l.tileSize === 512;
+  return L.tileLayer(url, {
+    maxZoom: 20,
+    tileSize: l.tileSize,
+    zoomOffset: big ? -1 : 0,
+    maxNativeZoom: l.maxNativeZoom,
+    minNativeZoom: Math.max(l.minNativeZoom, big ? 1 : 0),
+    crossOrigin: true,
+    ...opts,
+  });
 }
 
 function homeItem(): MissionItem {
