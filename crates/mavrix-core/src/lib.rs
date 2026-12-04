@@ -6,8 +6,11 @@
 pub mod autopilot;
 pub mod calibration;
 pub mod detect;
+pub mod ftp;
 pub mod gcs;
+pub mod inspector;
 pub mod link;
+pub mod logs;
 pub mod mission;
 pub mod params;
 pub mod px4;

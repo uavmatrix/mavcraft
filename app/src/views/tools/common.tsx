@@ -1,0 +1,50 @@
+// Pieces shared by the tools pages.
+import { useTranslation } from "react-i18next";
+import { useApp } from "../../lib/store";
+
+/** A thin progress bar with a label and percentage. */
+export function Bar({ value, label, onCancel }: { value: number; label?: string; onCancel?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-2 text-[11px]">
+      {label && <span className="text-muted truncate max-w-[50%]">{label}</span>}
+      <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden min-w-[80px]">
+        <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${Math.round(value * 100)}%` }} />
+      </div>
+      <span className="num text-dim w-9 text-right">{Math.round(value * 100)}%</span>
+      {onCancel && (
+        <button className="btn btn-ghost h-5 px-1.5 text-[11px]" onClick={onCancel}>
+          {t("common.cancel")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Page header: title on the left, actions on the right. */
+export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 px-3 h-10 border-b border-line sticky top-0 bg-bg z-10">
+      <h2 className="text-[13px] font-semibold mr-auto">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+/** Shown instead of a page that needs a vehicle. */
+export function NeedVehicle() {
+  const { t } = useTranslation();
+  return <p className="p-4 text-sm text-dim">{t("tools.needVehicle")}</p>;
+}
+
+export function useHasVehicle() {
+  return useApp((s) => s.vehicleSeen && !s.vehicleLost);
+}
+
+/** "2026-12-04 14:03" in local time, or "–". */
+export function fmtTime(unix: number): string {
+  if (!unix) return "–";
+  const d = new Date(unix * 1000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}

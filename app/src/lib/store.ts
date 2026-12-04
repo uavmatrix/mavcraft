@@ -6,7 +6,7 @@ import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource
  *  which is refreshed at 5 Hz. */
 export const live: { t: Telemetry | null; at: number; trail: [number, number][] } = { t: null, at: 0, trail: [] };
 
-export type View = "fly" | "plan" | "setup" | "params";
+export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "app";
 export type HudMode = "full" | "minimal" | "off";
 
@@ -122,6 +122,10 @@ interface AppStore {
   recording: Record<string, { since: number; path: string }>;
   /** Streams showing in their own window. */
   detached: string[];
+  /** "Add camera view" popover, at screen coordinates. */
+  addCamera: { x: number; y: number } | null;
+  /** Found cameras the user waved away this session (not offered again). */
+  videoDismissed: string[];
   /** e.g. "0.1.0" and the build's short git hash. */
   version: { version: string; git: string } | null;
   /** Auto-detect is probing links. */
@@ -176,6 +180,8 @@ export const useApp = create<AppStore>((set, get) => ({
   videoMenu: null,
   recording: {},
   detached: [],
+  addCamera: null,
+  videoDismissed: [],
   version: null,
   searching: false,
   linkUrl: null,

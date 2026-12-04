@@ -107,6 +107,16 @@ export function VideoMenu() {
       <Item icon={s.videoDetecting ? Loader2 : Radar} spin={s.videoDetecting} onClick={() => void detectVideo(false)}>
         {s.videoDetecting ? t("video.detecting") : t("video.detect")}
       </Item>
+      <Item
+        icon={Plus}
+        disabled={full}
+        onClick={() => {
+          const { x, y } = at;
+          s.set({ videoMenu: null, addCamera: { x, y } });
+        }}
+      >
+        {t("video.addCamera")}
+      </Item>
       <Item icon={Link2} onClick={() => (s.set({ drawer: "video" }), close())}>
         {t("video.enterUrl")}
       </Item>

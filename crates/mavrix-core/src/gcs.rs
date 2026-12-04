@@ -409,6 +409,13 @@ impl Gcs {
         );
         if let Err(e) = self.fetch_params() {
             log::warn!("parameter download failed: {e}");
+            return;
+        }
+        // Firmware defaults for "reset to default"; optional, so failures are quiet.
+        if self.firmware() == Firmware::ArduPilot {
+            if let Err(e) = self.fetch_param_defaults() {
+                log::info!("no parameter defaults over MAVFTP: {e}");
+            }
         }
     }
 

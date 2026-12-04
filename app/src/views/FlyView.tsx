@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
+import { ArrowLeftRight, CirclePlus, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, toggleRecording } from "../lib/video";
+import { canRecord, openAddCamera, toggleRecording } from "../lib/video";
+import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
@@ -31,6 +32,13 @@ export function FlyView() {
         <div className="panel overflow-hidden relative h-[250px]" onContextMenu={openVideoMenu}>
           {videoMain ? <FlyMap /> : videoOn ? <VideoView url={s.settings.videoUrl} hud={hudMode} compact /> : <Hud />}
           <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
+            <button
+              className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
+              title={t(videoOn ? "video.addCamera" : "video.show")}
+              onClick={(e) => openAddCamera(e.currentTarget)}
+            >
+              <CirclePlus size={12} />
+            </button>
             {videoOn && canRecord(s.settings.videoUrl) && !s.detached.includes(s.settings.videoUrl) && (
               <button
                 className={`btn h-6 w-6 p-0 bg-black/50 border-white/15 ${s.recording[s.settings.videoUrl] ? "text-[#ef4444]" : "text-white"}`}
@@ -56,6 +64,7 @@ export function FlyView() {
             )}
           </div>
         </div>
+        <CameraOffer />
         {/* One HUD only: over the video, or standalone when the overlay is off. */}
         {videoOn && hudMode === "off" && (
           <div className="panel overflow-hidden h-[160px] relative" onContextMenu={openVideoMenu}>

@@ -16,6 +16,8 @@ use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod tools;
+
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
 #[derive(Debug, Serialize)]
 pub struct CmdError {
@@ -901,6 +903,7 @@ pub fn run() {
                     }
                 }
             }
+            tools::setup(app.handle(), gcs.clone());
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
@@ -969,6 +972,7 @@ pub fn run() {
             mission_load,
             video_start,
             video_stop,
+            video_record,
             accel_cal_start,
             accel_cal_next,
             gyro_cal,
@@ -989,7 +993,31 @@ pub fn run() {
             px4_set_airframe,
             actuator_test,
             actuator_test_stop,
-            video_record,
+            tools::ftp_list,
+            tools::ftp_download,
+            tools::ftp_upload,
+            tools::ftp_remove,
+            tools::ftp_mkdir,
+            tools::ftp_rename,
+            tools::ftp_cancel,
+            tools::log_list,
+            tools::log_download,
+            tools::log_cancel,
+            tools::log_erase_all,
+            tools::log_settings,
+            tools::log_pick_dir,
+            tools::reveal,
+            tools::inspector_start,
+            tools::inspector_snapshot,
+            tools::inspector_stop,
+            tools::board_info,
+            tools::set_safety,
+            tools::fw_list,
+            tools::fw_detect,
+            tools::fw_pick_file,
+            tools::fw_flash,
+            tools::fw_cancel,
+            tools::vehicle_firmware,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");
