@@ -1,0 +1,105 @@
+import i18n from "../i18n";
+import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } from "./core";
+import { live, useApp } from "./store";
+
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+
+export function errorText(e: unknown): string {
+  if (isCoreError(e)) {
+    const key = `errors.${e.code}`;
+    const base = i18n.exists(key) ? t(key) : e.code;
+    return e.detail ? `${base}: ${e.detail}` : base;
+  }
+  return String(e);
+}
+
+/** Run a core call; show an error toast on failure and an optional success toast. */
+export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<string, unknown>): Promise<T | undefined> {
+  try {
+    const r = await p;
+    if (okKey) useApp.getState().toast("ok", t(okKey, okVars));
+    return r;
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+    return undefined;
+  }
+}
+
+let started = false;
+let lastUi = 0;
+
+/** Wire the core's telemetry channel and events into the stores. Call once. */
+export async function startBridge() {
+  if (started) return;
+  started = true;
+  const app = useApp.getState;
+  await subscribeTelemetry((tel) => {
+    const now = performance.now();
+    live.t = tel;
+    live.at = now;
+    if (tel.has_position) {
+      const last = live.trail[live.trail.length - 1];
+      if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > 2e-6) {
+        live.trail.push([tel.lat, tel.lon]);
+        if (live.trail.length > 5000) live.trail.splice(0, live.trail.length - 5000);
+      }
+    }
+    if (now - lastUi > 200) {
+      lastUi = now;
+      app().set({ t: tel });
+    }
+  });
+  await onCoreEvent(handleEvent);
+  const info = await core.linkInfo();
+  app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
+  if (info.connected) {
+    app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
+    const ps = await core.params();
+    app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+  }
+}
+
+async function handleEvent(e: CoreEvent) {
+  const s = useApp.getState();
+  switch (e.type) {
+    case "linkOpened":
+      live.trail = [];
+      s.set({ connected: true, linkUrl: e.url, vehicleSeen: false, vehicleLost: false, params: {}, messages: [], t: null });
+      break;
+    case "linkClosed": {
+      const info = await core.linkInfo();
+      s.set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null, modes: [] });
+      live.t = null;
+      if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
+      break;
+    }
+    case "vehicleFound":
+      s.set({ vehicleSeen: true, vehicleLost: false, modes: await core.flightModes() });
+      s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
+      break;
+    case "vehicleLost":
+      s.set({ vehicleLost: true });
+      s.toast("warn", t("link.vehicleLost"));
+      break;
+    case "statusText":
+      s.set({ messages: [...s.messages.slice(-199), { severity: e.severity, text: e.text, t_ms: e.t_ms }] });
+      if (e.severity <= 3) s.toast("error", e.text);
+      break;
+    case "paramProgress":
+      s.set({ paramProgress: { received: e.received, total: e.total } });
+      break;
+    case "paramsLoaded": {
+      const ps = await core.params();
+      s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+      break;
+    }
+    case "paramChanged": {
+      const p = s.params[e.name];
+      if (p) s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } } });
+      break;
+    }
+    case "missionProgress":
+      s.set({ missionProgress: e.done >= e.total ? null : e });
+      break;
+  }
+}

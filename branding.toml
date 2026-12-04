@@ -1,0 +1,16 @@
+# The only place the product's display name lives.
+# Run `node scripts/apply-branding.mjs` (done automatically by `npm run dev/build`)
+# to write these values into tauri.conf.json and the UI.
+# Package names, crate names, the app identifier and the data folder stay
+# `mavrix` / `com.uavmatrix.mavrix` even if the display name changes.
+
+[product]
+name = "Mavrix"
+short_name = "Mavrix"
+tagline = "Ground control station"
+company = "UAVmatrix"
+website = "https://uavmatrix.com"
+
+[window]
+# {name} and {vehicle} are replaced at runtime.
+title = "{name}"

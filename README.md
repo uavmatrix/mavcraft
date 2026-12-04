@@ -1,3 +1,90 @@
 # Mavrix
 
-Ground control station for ArduPilot and PX4. Licensed under GPLv3.
+Ground control station for ArduPilot and PX4, built with Tauri 2 (Rust core, React UI).
+Licensed under GPLv3. The product name lives in `branding.toml` only.
+
+> **Status: early MVP.** For trying the app and getting a feel for it, not for flying real aircraft yet.
+
+## Install a build
+
+Every push builds installers in GitHub Actions (workflow **Build installers**). Open the latest run and download the artifact for your OS:
+
+| OS | Artifact | Notes |
+| --- | --- | --- |
+| Windows | `mavrix-windows-x64-*` (`.msi` or `-setup.exe`) | Unsigned: SmartScreen shows "More info → Run anyway". |
+| macOS (Intel + Apple Silicon) | `mavrix-macos-universal-*` (`.dmg`) | Unsigned: after copying to Applications run `xattr -cr /Applications/Mavrix.app`, then open it. |
+| Linux | `mavrix-linux-x64-*` (`.AppImage`, `.deb`, `.rpm`) | AppImage: `chmod +x` and run. Serial ports need your user in the `dialout` group. |
+
+## Try it without a vehicle
+
+Click **Start demo** on the welcome screen, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
+
+## Connect a vehicle
+
+Open the **Link** drawer (right edge) or press ⌘K / Ctrl+K and type "connect".
+
+| Link | Example |
+| --- | --- |
+| UDP listen (SITL, most telemetry radios over Wi-Fi, UAVcast Pro) | `udp://0.0.0.0:14550` |
+| UDP send | `udpout://192.168.1.10:14550` |
+| TCP (SITL `--out tcp`) | `tcp://127.0.0.1:5760` |
+| Serial | pick the port, 57600 or 115200 baud |
+
+From the command line: `mavrix --connect udp://0.0.0.0:14550`.
+
+## Video
+
+Open the **Video** drawer, enter a URL and press **Show**. One stream in the MVP.
+
+* `rtsp://user:pass@camera/stream` (TCP; add `#udp` for RTP over UDP)
+* `udp://0.0.0.0:5600` raw RTP H.264 (UAVcast Pro, GStreamer `rtph264pay`)
+* `http://…/mjpeg` MJPEG
+
+Decoding uses the system's WebCodecs (hardware where available). On Linux, WebKitGTK may lack WebCodecs, in which case RTSP/UDP video shows an error; MJPEG still works. A test stream:
+
+```sh
+ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
+  -c:v libx264 -tune zerolatency -profile:v baseline -f rtp rtp://127.0.0.1:5600
+```
+
+## Keyboard
+
+⌘K / Ctrl+K command palette (finds any setting or parameter) · 1–4 switch views · H toggle HUD · V swap map and video.
+
+## What's in the MVP
+
+* UDP, TCP and serial links, auto-detect ArduPilot or PX4
+* HUD (attitude, speed/alt tapes, heading, battery, GPS, EKF/vibration) with Full / Minimal / Off over video
+* Map with vehicle, track, home and mission
+* Mission plan: click to add waypoints, edit, upload, download, clear, save/load `.waypoints`
+* Parameter tree with search, edit, save to file
+* Setup: frame, basics and failsafes (battery, RC, GCS, geofence) for ArduPilot and PX4
+* Arm/disarm (double-click to confirm), takeoff, RTL, land, mission start, flight modes, reboot
+* Right-edge drawers, any setting within 3 clicks, ⌘K palette, every string through i18n (English)
+
+## Not done yet
+
+* SITL tests in CI
+* Code signing and notarisation
+* Offline map tiles and tile caching
+* MAVFTP, log download, firmware upload
+* Sensor and radio calibration, motor test
+* PX4-specific setup pages (PX4 shows parameters and failsafes only)
+* Multi-vehicle, more than one video stream, detachable windows
+* Translations beyond English
+
+## Development
+
+```sh
+cd app && npm ci
+npm run tauri dev          # app with hot reload
+npm run tauri dev -- -- --demo
+cargo test -p mavrix-core -p mavrix-sim -p mavrix-video
+npm run typecheck && npm test
+```
+
+Workspace: `crates/mavrix-core` (MAVLink, no UI code), `crates/mavrix-sim` (simulated vehicle), `crates/mavrix-video` (RTSP/RTP receive), `app/` (Tauri shell and React UI).
+
+Rename the product by editing `branding.toml` and running `node scripts/apply-branding.mjs`.
+
+No code was copied from UAVcast Pro; only the UAVmatrix colour palette was reused. Written clean-room, with no Mission Planner or QGroundControl code.

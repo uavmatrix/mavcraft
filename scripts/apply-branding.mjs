@@ -1,0 +1,43 @@
+// Writes the display name from branding.toml into tauri.conf.json and the UI.
+// branding.toml is the only file that holds the product name.
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Tiny TOML subset parser: [sections] and key = "string" pairs. */
+export function parseToml(text) {
+  const out = {};
+  let section = out;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+#.*$/, "").trim();
+    if (!line || line.startsWith("#")) continue;
+    const sec = line.match(/^\[([\w.-]+)\]$/);
+    if (sec) {
+      section = out[sec[1]] = {};
+      continue;
+    }
+    const kv = line.match(/^([\w-]+)\s*=\s*"(.*)"$/);
+    if (kv) section[kv[1]] = kv[2].replace(/\\"/g, '"');
+  }
+  return out;
+}
+
+const b = parseToml(readFileSync(join(root, "branding.toml"), "utf8"));
+const branding = {
+  name: b.product.name,
+  shortName: b.product.short_name ?? b.product.name,
+  tagline: b.product.tagline ?? "",
+  company: b.product.company ?? "",
+  website: b.product.website ?? "",
+  windowTitle: (b.window?.title ?? "{name}").replace("{name}", b.product.name),
+};
+writeFileSync(join(root, "app/src/branding.json"), JSON.stringify(branding, null, 2) + "\n");
+
+const confPath = join(root, "app/src-tauri/tauri.conf.json");
+const conf = JSON.parse(readFileSync(confPath, "utf8"));
+conf.productName = branding.name;
+conf.app.windows[0].title = branding.windowTitle;
+writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
+console.log(`branding: ${branding.name}`);

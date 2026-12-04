@@ -1,0 +1,185 @@
+// The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
+// telemetry updates never cause React renders.
+import L from "leaflet";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Crosshair } from "lucide-react";
+import type { MissionItem } from "../lib/core";
+import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
+import { live, useApp } from "../lib/store";
+
+const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
+<path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
+
+function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
+  const bg = kind === "takeoff" ? "#16a34a" : kind === "land" ? "#f97316" : "#e040fb";
+  const ring = selected ? "box-shadow:0 0 0 3px #fff;" : "box-shadow:0 0 0 2px rgba(0,0,0,.6);";
+  return L.divIcon({
+    className: "",
+    html: `<div style="width:20px;height:20px;border-radius:50%;background:${bg};color:#fff;font:700 10px Inter,sans-serif;display:grid;place-items:center;${ring}">${label}</div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
+}
+
+const homeIcon = L.divIcon({
+  className: "",
+  html: `<div style="width:22px;height:22px;border-radius:5px;background:#0a0a0a;border:2px solid #f97316;color:#f97316;font:800 11px Inter,sans-serif;display:grid;place-items:center">H</div>`,
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
+interface Props {
+  /** Plan mode: click to add waypoints, drag to move them. */
+  editable?: boolean;
+}
+
+export function FlyMap({ editable = false }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const missionLayer = useRef<L.LayerGroup | null>(null);
+  const [follow, setFollow] = useState(!editable);
+  const followRef = useRef(follow);
+  followRef.current = follow;
+  const { t } = useTranslation();
+  const tileUrl = useApp((s) => s.settings.tileUrl);
+  const tileAttribution = useApp((s) => s.settings.tileAttribution);
+  const mission = useApp((s) => s.mission);
+  const selected = useApp((s) => s.selectedWp);
+
+  // Create the map once.
+  useEffect(() => {
+    const t0 = live.t;
+    const start: [number, number] = t0?.has_position ? [t0.lat, t0.lon] : [59.9118, 10.7509];
+    const map = L.map(el.current!, { zoomControl: true, attributionControl: true, preferCanvas: true }).setView(start, 16);
+    map.zoomControl.setPosition("bottomright");
+    mapRef.current = map;
+    missionLayer.current = L.layerGroup().addTo(map);
+    const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
+    const vehicle = L.marker(start, {
+      icon: L.divIcon({ className: "", html: `<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
+      interactive: false,
+      zIndexOffset: 1000,
+    });
+    const home = L.marker(start, { icon: homeIcon, interactive: false });
+    let shown = false;
+    let lastTrailLen = 0;
+    const tick = setInterval(() => {
+      const tel = live.t;
+      if (!tel || !tel.has_position) return;
+      const pos: [number, number] = [tel.lat, tel.lon];
+      vehicle.setLatLng(pos);
+      if (!shown) {
+        vehicle.addTo(map);
+        shown = true;
+        map.setView(pos, Math.max(map.getZoom(), 16));
+      }
+      const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
+      if (inner) inner.style.transform = `rotate(${tel.heading}deg)`;
+      if (tel.has_home) {
+        home.setLatLng([tel.home_lat, tel.home_lon]);
+        if (!map.hasLayer(home)) home.addTo(map);
+      }
+      if (live.trail.length !== lastTrailLen) {
+        lastTrailLen = live.trail.length;
+        trail.setLatLngs(live.trail);
+      }
+      if (followRef.current && !map.getBounds().pad(-0.25).contains(pos)) map.panTo(pos, { animate: true });
+    }, 100);
+    map.on("dragstart", () => setFollow(false));
+    return () => {
+      clearInterval(tick);
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Base layer
+  useEffect(() => {
+    const map = mapRef.current!;
+    const layer = L.tileLayer(tileUrl, { maxZoom: 20, maxNativeZoom: 19, attribution: tileAttribution, crossOrigin: true });
+    layer.addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [tileUrl, tileAttribution]);
+
+  // Click to add waypoints in plan mode.
+  useEffect(() => {
+    const map = mapRef.current!;
+    if (!editable) return;
+    const onClick = (e: L.LeafletMouseEvent) => {
+      const s = useApp.getState();
+      const items = s.mission.length ? [...s.mission] : [homeItem()];
+      items.push(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt));
+      s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
+    };
+    map.on("click", onClick);
+    el.current!.style.cursor = "crosshair";
+    return () => {
+      map.off("click", onClick);
+    };
+  }, [editable]);
+
+  // Mission overlay
+  useEffect(() => {
+    const layer = missionLayer.current!;
+    layer.clearLayers();
+    const pts: [number, number][] = [];
+    const home = mission[0];
+    if (home && home.x !== 0) pts.push([home.x, home.y]);
+    mission.forEach((it: MissionItem, i: number) => {
+      if (i === 0 || !isNavWithPosition(it)) return;
+      const ll: [number, number] = [it.x, it.y];
+      pts.push(ll);
+      const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND ? "land" : "wp";
+      const m = L.marker(ll, { icon: wpIcon(String(i), selected === i, kind), draggable: editable, zIndexOffset: 500 });
+      m.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        useApp.getState().set({ selectedWp: i });
+      });
+      m.on("dragend", () => {
+        const p = m.getLatLng();
+        const s = useApp.getState();
+        const items = s.mission.map((x, j) => (j === i ? { ...x, x: p.lat, y: p.lng } : x));
+        s.set({ mission: items, missionDirty: true, selectedWp: i });
+      });
+      m.bindTooltip(`${i} · ${it.z.toFixed(0)} m`, { direction: "top", offset: [0, -10] });
+      layer.addLayer(m);
+    });
+    if (pts.length > 1) layer.addLayer(L.polyline(pts, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
+  }, [mission, selected, editable]);
+
+  return (
+    <div className="absolute inset-0">
+      <div ref={el} className="absolute inset-0" />
+      <button
+        className={`btn absolute right-2.5 bottom-[84px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
+        title={t("map.follow")}
+        onClick={() => {
+          setFollow(true);
+          const tel = live.t;
+          if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
+        }}
+      >
+        <Crosshair size={15} />
+      </button>
+    </div>
+  );
+}
+
+function homeItem(): MissionItem {
+  const t = live.t;
+  return {
+    seq: 0,
+    frame: 0,
+    command: CMD.NAV_WAYPOINT,
+    param1: 0,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: t?.has_home ? t.home_lat : (t?.lat ?? 0),
+    y: t?.has_home ? t.home_lon : (t?.lon ?? 0),
+    z: 0,
+  };
+}

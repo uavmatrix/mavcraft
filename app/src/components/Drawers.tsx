@@ -1,0 +1,374 @@
+// Right-edge tabs and the drawers they open. Every setting in the app lives in
+// one tab, one section and one control: at most three clicks.
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Cable, Map as MapIcon, Pin, PinOff, Plane, Settings, ShieldCheck, Video, X } from "lucide-react";
+import branding from "../branding.json";
+import { core, type SerialPortInfo } from "../lib/core";
+import { run } from "../lib/actions";
+import { useApp, type DrawerId } from "../lib/store";
+import { FailsafeSettings } from "./Failsafe";
+import { Row, SectionTitle } from "./ParamControls";
+import { VehicleActions } from "./VehicleActions";
+
+const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
+  { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
+  { id: "safety", icon: ShieldCheck, key: "drawer.safety" },
+  { id: "video", icon: Video, key: "drawer.video" },
+  { id: "link", icon: Cable, key: "drawer.link" },
+  { id: "map", icon: MapIcon, key: "drawer.map" },
+  { id: "app", icon: Settings, key: "drawer.app" },
+];
+
+export function DrawerTabs() {
+  const { t } = useTranslation();
+  const drawer = useApp((s) => s.drawer);
+  const open = useApp((s) => s.openDrawer);
+  const needsLink = useApp((s) => !s.connected);
+  return (
+    <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
+      {TABS.map(({ id, icon: Icon, key }) => {
+        const on = drawer === id;
+        return (
+          <button
+            key={id}
+            onClick={() => open(id)}
+            title={t(key)}
+            className={`relative flex flex-col items-center gap-1.5 py-2.5 border border-r-0 rounded-l-[9px] text-[10.5px] font-medium tracking-wide shadow-[-4px_4px_14px_rgba(0,0,0,.35)] ${
+              on ? "w-[26px] bg-panel text-primary border-line" : "w-[24px] ml-[2px] bg-raised/95 text-muted border-line hover:text-fg"
+            }`}
+          >
+            {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
+            {id === "link" && needsLink && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
+            <Icon size={13} strokeWidth={1.8} />
+            <span style={{ writingMode: "vertical-rl" }}>{t(key)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Drawer() {
+  const { t } = useTranslation();
+  const drawer = useApp((s) => s.drawer);
+  const pinned = useApp((s) => s.drawerPinned);
+  const set = useApp((s) => s.set);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen) set({ drawer: null });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pinned, set]);
+  if (!drawer) return null;
+  return (
+    <aside className="absolute right-[26px] top-[38px] bottom-0 w-[340px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
+        <div className="flex-1">
+          <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
+          <b className="text-[14px]">{t(`drawer.${drawer}`)}</b>
+        </div>
+        <button className="btn btn-ghost h-6 w-6 p-0" title={t(pinned ? "drawer.unpin" : "drawer.pin")} onClick={() => set({ drawerPinned: !pinned })}>
+          {pinned ? <PinOff size={13} /> : <Pin size={13} />}
+        </button>
+        <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={() => set({ drawer: null })}>
+          <X size={14} />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {drawer === "link" && <LinkDrawer />}
+        {drawer === "vehicle" && <VehicleActions />}
+        {drawer === "safety" && <SafetyDrawer />}
+        {drawer === "video" && <VideoDrawer />}
+        {drawer === "map" && <MapDrawer />}
+        {drawer === "app" && <AppDrawer />}
+      </div>
+    </aside>
+  );
+}
+
+// ---------------------------------------------------------------- link
+
+type LinkKind = "udp" | "tcp" | "serial";
+
+function parseLink(url: string): { kind: LinkKind; host: string; port: string; serial: string; baud: string } {
+  const d = { kind: "udp" as LinkKind, host: "0.0.0.0", port: "14550", serial: "", baud: "57600" };
+  const m = url.match(/^(\w+):(.*):(\d+)$/);
+  if (!m) return d;
+  if (m[1] === "serial") return { ...d, kind: "serial", serial: m[2], baud: m[3] };
+  if (m[1].startsWith("tcp")) return { ...d, kind: "tcp", host: m[2], port: m[3] };
+  return { ...d, kind: "udp", host: m[2], port: m[3] };
+}
+
+export async function connectTo(url: string) {
+  const s = useApp.getState();
+  const ok = await run(core.connect(url));
+  if (ok !== undefined) s.setSettings({ lastLink: url });
+}
+
+function LinkDrawer() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const init = parseLink(s.settings.lastLink);
+  const [kind, setKind] = useState<LinkKind>(init.kind);
+  const [host, setHost] = useState(init.kind === "tcp" ? init.host : "127.0.0.1");
+  const [udpPort, setUdpPort] = useState(init.kind === "udp" ? init.port : "14550");
+  const [tcpPort, setTcpPort] = useState(init.kind === "tcp" ? init.port : "5760");
+  const [serial, setSerial] = useState(init.serial);
+  const [baud, setBaud] = useState(init.baud);
+  const [ports, setPorts] = useState<SerialPortInfo[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (kind === "serial") void core.serialPorts().then((p) => {
+      setPorts(p);
+      if (!serial && p[0]) setSerial(p[0].name);
+    });
+  }, [kind, serial]);
+  const url = kind === "udp" ? `udpin:0.0.0.0:${udpPort}` : kind === "tcp" ? `tcpout:${host}:${tcpPort}` : `serial:${serial}:${baud}`;
+  const go = async () => {
+    setBusy(true);
+    await connectTo(url);
+    setBusy(false);
+  };
+  return (
+    <div>
+      <SectionTitle>{t("link.status")}</SectionTitle>
+      <div className="px-3 pb-2 text-sm">
+        {s.connected ? (
+          <div className="flex items-center gap-2">
+            <i className={`w-2 h-2 rounded-full ${s.vehicleSeen ? "bg-ok" : "bg-warn"}`} />
+            <span className="flex-1 num truncate">{s.demo ? t("link.demo") : s.linkUrl}</span>
+            <button className="btn btn-danger" onClick={() => run(core.disconnect())}>
+              {t("link.disconnect")}
+            </button>
+          </div>
+        ) : (
+          <span className="text-dim">{t("link.offline")}</span>
+        )}
+      </div>
+      <SectionTitle>{t("link.new")}</SectionTitle>
+      <Row label={t("link.type")}>
+        <div className="seg">
+          {(["udp", "tcp", "serial"] as LinkKind[]).map((k) => (
+            <button key={k} data-on={kind === k} onClick={() => setKind(k)}>
+              {t(`link.kinds.${k}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      {kind === "udp" && (
+        <Row label={t("link.listenPort")} help={t("link.udpHelp")}>
+          <input className="input w-24 num text-right" value={udpPort} onChange={(e) => setUdpPort(e.target.value)} />
+        </Row>
+      )}
+      {kind === "tcp" && (
+        <>
+          <Row label={t("link.host")}>
+            <input className="input w-40 num" value={host} onChange={(e) => setHost(e.target.value)} />
+          </Row>
+          <Row label={t("link.port")} help={t("link.tcpHelp")}>
+            <input className="input w-24 num text-right" value={tcpPort} onChange={(e) => setTcpPort(e.target.value)} />
+          </Row>
+        </>
+      )}
+      {kind === "serial" && (
+        <>
+          <Row label={t("link.serialPort")}>
+            <select className="input w-44" value={serial} onChange={(e) => setSerial(e.target.value)}>
+              {ports.length === 0 && <option value="">{t("link.noPorts")}</option>}
+              {ports.map((p) => (
+                <option key={p.name} value={p.name}>
+                  {p.name} {p.description && `· ${p.description}`}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row label={t("link.baud")}>
+            <select className="input w-28 num" value={baud} onChange={(e) => setBaud(e.target.value)}>
+              {["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"].map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </Row>
+        </>
+      )}
+      <div className="px-3 py-2.5 flex gap-2">
+        <button className="btn btn-primary flex-1" disabled={busy || (kind === "serial" && !serial)} onClick={go}>
+          {t("link.connect")}
+        </button>
+      </div>
+      <SectionTitle>{t("link.demoTitle")}</SectionTitle>
+      <p className="px-3 text-xs text-dim">{t("link.demoHelp")}</p>
+      <div className="px-3 py-2.5">
+        <button className="btn w-full" onClick={() => run(core.startDemo(), "link.demoStarted")}>
+          {t("link.startDemo")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- safety
+
+function SafetyDrawer() {
+  const { t } = useTranslation();
+  const set = useApp((s) => s.set);
+  return (
+    <div>
+      <FailsafeSettings />
+      <div className="px-3 py-3">
+        <button className="btn w-full" onClick={() => set({ view: "params", drawer: null })}>
+          {t("params.showAll")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- video
+
+function VideoDrawer() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const [url, setUrl] = useState(s.settings.videoUrl);
+  const hudModes = ["full", "minimal", "off"] as const;
+  return (
+    <div>
+      <SectionTitle>{t("video.source")}</SectionTitle>
+      <div className="px-3 pb-1">
+        <input className="input w-full num" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="rtsp://… · udp://0.0.0.0:5600 · http://…/mjpg" />
+        <p className="text-[10.5px] text-dim mt-1">{t("video.urlHelp")}</p>
+      </div>
+      <div className="px-3 py-2 flex gap-2">
+        <button
+          className="btn btn-primary flex-1"
+          onClick={() => {
+            s.setSettings({ videoUrl: url, videoAutoStart: true });
+            s.set({ mainView: "video" });
+          }}
+        >
+          {t("video.show")}
+        </button>
+        <button className="btn flex-1" disabled={!s.settings.videoAutoStart} onClick={() => s.setSettings({ videoAutoStart: false })}>
+          {t("video.stop")}
+        </button>
+      </div>
+      <Row label={t("video.state")}>
+        <span className="text-xs text-muted">{t(s.videoState)}</span>
+      </Row>
+      <SectionTitle>{t("video.display")}</SectionTitle>
+      <Row label={t("video.hudOverlay")} help={t("video.hudOverlayHelp")}>
+        <div className="seg">
+          {hudModes.map((m) => (
+            <button key={m} data-on={s.settings.hudOverVideo === m} onClick={() => s.setSettings({ hudOverVideo: m })}>
+              {t(`video.hud.${m}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("video.mainView")}>
+        <div className="seg">
+          {(["map", "video"] as const).map((m) => (
+            <button key={m} data-on={s.mainView === m} onClick={() => s.set({ mainView: m })}>
+              {t(`video.main.${m}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- map
+
+const TILE_PRESETS = [
+  { id: "osm", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors" },
+  {
+    id: "topo",
+    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    attribution: "© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)",
+  },
+];
+
+function MapDrawer() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const [custom, setCustom] = useState(s.settings.tileUrl);
+  return (
+    <div>
+      <SectionTitle>{t("map.base")}</SectionTitle>
+      <Row label={t("map.layer")}>
+        <div className="seg">
+          {TILE_PRESETS.map((p) => (
+            <button key={p.id} data-on={s.settings.tileUrl === p.url} onClick={() => s.setSettings({ tileUrl: p.url, tileAttribution: p.attribution })}>
+              {t(`map.presets.${p.id}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <SectionTitle>{t("map.custom")}</SectionTitle>
+      <div className="px-3">
+        <input className="input w-full num" value={custom} onChange={(e) => setCustom(e.target.value)} />
+        <p className="text-[10.5px] text-dim mt-1">{t("map.customHelp")}</p>
+        <button className="btn mt-2 w-full" onClick={() => s.setSettings({ tileUrl: custom, tileAttribution: "" })}>
+          {t("map.useCustom")}
+        </button>
+      </div>
+      <SectionTitle>{t("map.planning")}</SectionTitle>
+      <Row label={t("map.defaultAlt")}>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          value={s.settings.defaultWpAlt}
+          onChange={(e) => s.setSettings({ defaultWpAlt: Number(e.target.value) || 0 })}
+        />
+        <span className="text-xs text-dim">m</span>
+      </Row>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- app
+
+function AppDrawer() {
+  const { t } = useTranslation();
+  const s = useApp();
+  return (
+    <div>
+      <SectionTitle>{t("app.appearance")}</SectionTitle>
+      <Row label={t("app.theme")}>
+        <div className="seg">
+          {(["dark", "light"] as const).map((m) => (
+            <button key={m} data-on={s.settings.theme === m} onClick={() => s.setSettings({ theme: m })}>
+              {t(`app.themes.${m}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("app.language")}>
+        <span className="text-xs text-muted">English</span>
+      </Row>
+      <SectionTitle>{t("app.shortcuts")}</SectionTitle>
+      {[
+        ["⌘K / Ctrl K", "app.keys.palette"],
+        ["H", "app.keys.hud"],
+        ["V", "app.keys.swap"],
+        ["1–4", "app.keys.views"],
+        ["Esc", "app.keys.close"],
+      ].map(([k, l]) => (
+        <Row key={k} label={t(l)}>
+          <span className="kbd">{k}</span>
+        </Row>
+      ))}
+      <SectionTitle>{t("app.about")}</SectionTitle>
+      <p className="px-3 text-xs text-muted leading-relaxed">
+        {branding.name} 0.1.0 · {t("app.mvp")}
+        <br />
+        {t("app.license")}
+        <br />
+        {branding.company}
+      </p>
+    </div>
+  );
+}

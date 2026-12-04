@@ -1,0 +1,181 @@
+// Arm/disarm, takeoff, return, land, mission start and flight modes.
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { core } from "../lib/core";
+import { run } from "../lib/actions";
+import { useApp } from "../lib/store";
+import { Row, SectionTitle } from "./ParamControls";
+
+/** A button that needs a second click within 3 s, for actions that move the vehicle. */
+export function ConfirmButton({ className = "", onConfirm, children, confirmText }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string }) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <button
+      className={`${className} ${armed ? "ring-2 ring-warn" : ""}`}
+      onClick={() => {
+        if (armed) {
+          setArmed(false);
+          onConfirm();
+        } else {
+          setArmed(true);
+          setTimeout(() => setArmed(false), 3000);
+        }
+      }}
+    >
+      {armed ? confirmText : children}
+    </button>
+  );
+}
+
+export function VehicleActions({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
+  const s = useApp();
+  const tel = s.t;
+  const [alt, setAlt] = useState(s.settings.takeoffAlt);
+  const disabled = !s.vehicleSeen;
+  const confirm = t("actions.confirm");
+  const armed = tel?.armed ?? false;
+  return (
+    <div className={compact ? "" : "pb-3"}>
+      {!compact && <SectionTitle>{t("actions.title")}</SectionTitle>}
+      <div className="grid grid-cols-2 gap-1.5 px-3">
+        {armed ? (
+          <ConfirmButton className="btn btn-danger" confirmText={confirm} onConfirm={() => run(core.arm(false), "actions.disarmed")}>
+            {t("actions.disarm")}
+          </ConfirmButton>
+        ) : (
+          <ConfirmButton className="btn btn-primary" confirmText={confirm} onConfirm={() => run(core.arm(true), "actions.armed")}>
+            {t("actions.arm")}
+          </ConfirmButton>
+        )}
+        <ConfirmButton className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+          {t("actions.takeoff", { alt })}
+        </ConfirmButton>
+        <ConfirmButton className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+          {t("actions.startMission")}
+        </ConfirmButton>
+        <button className="btn" disabled={disabled} onClick={() => run(core.rtl())}>
+          {t("actions.rtl")}
+        </button>
+        <button className="btn" disabled={disabled} onClick={() => run(core.land())}>
+          {t("actions.land")}
+        </button>
+        {armed && (
+          <ConfirmButton className="btn btn-danger" confirmText={t("actions.forceConfirm")} onConfirm={() => run(core.arm(false, true), "actions.disarmed")}>
+            {t("actions.forceDisarm")}
+          </ConfirmButton>
+        )}
+      </div>
+      {!compact && (
+        <Row label={t("actions.takeoffAlt")}>
+          <input
+            className="input w-16 num text-right"
+            type="number"
+            value={alt}
+            onChange={(e) => {
+              const v = Number(e.target.value) || 0;
+              setAlt(v);
+              s.setSettings({ takeoffAlt: v });
+            }}
+          />
+          <span className="text-xs text-dim">m</span>
+        </Row>
+      )}
+      <SectionTitle>{t("actions.modes")}</SectionTitle>
+      {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t("actions.noModes")}</p>}
+      {compact && s.modes.length > 0 && (
+        <div className="px-3 pb-1.5">
+          <select
+            className="input w-full"
+            disabled={disabled}
+            value={tel?.mode ?? ""}
+            onChange={(e) => e.target.value !== tel?.mode && run(core.setMode(e.target.value))}
+          >
+            {!s.modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
+            {s.modes.map((m) => (
+              <option key={m.name} value={m.name}>
+                {t(`mode.${m.name}`, { defaultValue: m.name })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="grid grid-cols-3 gap-1 px-3">
+        {(compact ? s.modes.filter((m) => QUICK_MODES.includes(m.name)) : s.modes).map((m) => (
+          <button
+            key={m.name}
+            disabled={disabled}
+            onClick={() => tel?.mode !== m.name && run(core.setMode(m.name))}
+            className={`h-6 rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
+          >
+            {t(`mode.${m.name}`, { defaultValue: m.name })}
+          </button>
+        ))}
+      </div>
+      {!compact && (
+        <>
+          <SectionTitle>{t("health.title")}</SectionTitle>
+          <Health />
+          <div className="px-3 pt-3">
+            <ConfirmButton className="btn w-full" confirmText={confirm} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
+              {t("actions.reboot")}
+            </ConfirmButton>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Modes shown as one-click buttons on the Fly screen; the rest are in the dropdown. */
+const QUICK_MODES = ["STABILIZE", "ALT_HOLD", "LOITER", "POSHOLD", "GUIDED", "AUTO", "RTL", "LAND", "BRAKE", "MANUAL", "FBWA", "CRUISE", "HOLD", "POSCTL", "ALTCTL", "MISSION"];
+
+const SENSOR_BITS: [number, string][] = [
+  [0x01, "gyro"],
+  [0x02, "accel"],
+  [0x04, "mag"],
+  [0x08, "baro"],
+  [0x20, "gps"],
+  [0x2000, "motors"],
+  [0x10000, "rc"],
+  [0x200000, "ahrs"],
+  [0x2000000, "battery"],
+];
+
+function Health() {
+  const { t } = useTranslation();
+  const tel = useApp((s) => s.t);
+  if (!tel) return <p className="px-3 text-xs text-dim">{t("hud.noVehicle")}</p>;
+  const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
+  const ekf = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
+  return (
+    <div className="px-3">
+      <div className="grid grid-cols-3 gap-1">
+        {SENSOR_BITS.filter(([b]) => tel.sensors_present & b).map(([b, k]) => {
+          const enabled = (tel.sensors_enabled & b) !== 0;
+          const healthy = (tel.sensors_health & b) !== 0;
+          const tone = !enabled ? "text-dim" : healthy ? "text-ok" : "text-bad";
+          return (
+            <span key={k} className={`text-[11px] px-1.5 py-0.5 rounded bg-raised ${tone}`}>
+              {healthy || !enabled ? "✓" : "!"} {t(`health.sensor.${k}`)}
+            </span>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 text-xs mt-2 num">
+        <span className="text-dim">{t("health.ekf")}</span>
+        <span className={ekf < 0.5 ? "text-ok" : ekf < 0.8 ? "text-warn" : "text-bad"}>{ekf.toFixed(2)}</span>
+        <span className="text-dim">{t("health.vibe")}</span>
+        <span className={vibe < 30 ? "text-ok" : vibe < 60 ? "text-warn" : "text-bad"}>
+          {tel.vibe_x.toFixed(1)} / {tel.vibe_y.toFixed(1)} / {tel.vibe_z.toFixed(1)}
+        </span>
+        <span className="text-dim">{t("health.cpu")}</span>
+        <span>{tel.cpu_load.toFixed(0)}%</span>
+        <span className="text-dim">{t("health.link")}</span>
+        <span>
+          {tel.link_msgs_per_s.toFixed(0)}/s · {t("health.loss", { pct: tel.link_loss_pct.toFixed(1) })}
+        </span>
+      </div>
+    </div>
+  );
+}

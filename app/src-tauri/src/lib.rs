@@ -1,0 +1,445 @@
+//! Tauri shell: exposes mavrix-core to the UI as commands, events and channels.
+//! No protocol logic lives here.
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use mavrix_core::autopilot::FlightMode;
+use mavrix_core::link::{list_serial_ports, SerialPortInfo};
+use mavrix_core::mission::{self, MissionItem};
+use mavrix_core::params::Param;
+use mavrix_core::state::{StatusText, Telemetry};
+use mavrix_core::{Gcs, LinkConfig};
+use mavrix_video::VideoEvent;
+use serde::Serialize;
+use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+/// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
+#[derive(Debug, Serialize)]
+pub struct CmdError {
+    code: String,
+    detail: Option<String>,
+}
+
+impl From<mavrix_core::Error> for CmdError {
+    fn from(e: mavrix_core::Error) -> Self {
+        let v = serde_json::to_value(&e).unwrap_or_default();
+        CmdError {
+            code: v
+                .get("code")
+                .and_then(|c| c.as_str())
+                .unwrap_or("io")
+                .to_string(),
+            detail: v.get("detail").map(|d| match d {
+                serde_json::Value::String(s) => s.clone(),
+                other => other.to_string(),
+            }),
+        }
+    }
+}
+
+fn io_err(e: impl std::fmt::Display) -> CmdError {
+    CmdError {
+        code: "io".into(),
+        detail: Some(e.to_string()),
+    }
+}
+
+type CmdResult<T> = Result<T, CmdError>;
+
+struct AppState {
+    gcs: Gcs,
+    telemetry_channel: Arc<Mutex<Option<Channel<Telemetry>>>>,
+    sim: Mutex<Option<mavrix_sim::Sim>>,
+    video: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+}
+
+/// Run a blocking core call off the async runtime.
+async fn blocking<T: Send + 'static>(
+    gcs: &Gcs,
+    f: impl FnOnce(Gcs) -> Result<T, mavrix_core::Error> + Send + 'static,
+) -> CmdResult<T> {
+    let g = gcs.clone();
+    tauri::async_runtime::spawn_blocking(move || f(g))
+        .await
+        .map_err(io_err)?
+        .map_err(CmdError::from)
+}
+
+// ------------------------------------------------------------------ link
+
+#[tauri::command]
+fn serial_ports() -> Vec<SerialPortInfo> {
+    list_serial_ports()
+}
+
+#[tauri::command]
+async fn connect(state: State<'_, AppState>, url: String) -> CmdResult<()> {
+    let cfg = LinkConfig::parse(&url)?;
+    state.sim.lock().unwrap().take();
+    blocking(&state.gcs, move |g| g.connect(&cfg)).await
+}
+
+/// Start the built-in simulated vehicle and connect to it.
+#[tauri::command]
+async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
+    let port = 14599;
+    state.gcs.disconnect();
+    state.sim.lock().unwrap().take();
+    let cfg = LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    };
+    blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
+    let sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    *state.sim.lock().unwrap() = Some(sim);
+    Ok(())
+}
+
+#[tauri::command]
+async fn disconnect(state: State<'_, AppState>) -> CmdResult<()> {
+    let g = state.gcs.clone();
+    tauri::async_runtime::spawn_blocking(move || g.disconnect())
+        .await
+        .map_err(io_err)?;
+    state.sim.lock().unwrap().take();
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct LinkInfo {
+    connected: bool,
+    url: Option<String>,
+    demo: bool,
+    vehicle: bool,
+}
+
+#[tauri::command]
+fn link_info(state: State<'_, AppState>) -> LinkInfo {
+    LinkInfo {
+        connected: state.gcs.is_connected(),
+        url: state.gcs.link_url(),
+        demo: state.sim.lock().unwrap().is_some(),
+        vehicle: state.gcs.target().0 != 0,
+    }
+}
+
+// ------------------------------------------------------------------ telemetry
+
+#[tauri::command]
+fn subscribe_telemetry(state: State<'_, AppState>, channel: Channel<Telemetry>) {
+    *state.telemetry_channel.lock().unwrap() = Some(channel);
+}
+
+#[tauri::command]
+fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
+    state.gcs.status_messages()
+}
+
+// ------------------------------------------------------------------ actions
+
+#[tauri::command]
+async fn arm(state: State<'_, AppState>, arm: bool, force: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.arm(arm, force)).await
+}
+
+#[tauri::command]
+fn flight_modes(state: State<'_, AppState>) -> Vec<FlightMode> {
+    state.gcs.available_modes()
+}
+
+#[tauri::command]
+async fn set_mode(state: State<'_, AppState>, mode: String) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_mode(&mode)).await
+}
+
+#[tauri::command]
+async fn takeoff(state: State<'_, AppState>, alt: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.takeoff(alt)).await
+}
+
+#[tauri::command]
+async fn rtl(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.return_to_launch()).await
+}
+
+#[tauri::command]
+async fn land(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.land()).await
+}
+
+#[tauri::command]
+async fn start_mission(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.start_mission()).await
+}
+
+#[tauri::command]
+async fn reboot(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.reboot()).await
+}
+
+// ------------------------------------------------------------------ parameters
+
+#[tauri::command]
+fn params(state: State<'_, AppState>) -> Vec<Param> {
+    state.gcs.params()
+}
+
+#[tauri::command]
+async fn refresh_params(state: State<'_, AppState>) -> CmdResult<usize> {
+    blocking(&state.gcs, |g| g.fetch_params()).await
+}
+
+#[tauri::command]
+async fn set_param(state: State<'_, AppState>, name: String, value: f64) -> CmdResult<f64> {
+    blocking(&state.gcs, move |g| g.set_param(&name, value)).await
+}
+
+/// Save all parameters as a Mission Planner style `.param` file.
+#[tauri::command]
+async fn save_params(state: State<'_, AppState>) -> CmdResult<bool> {
+    let mut text = String::new();
+    for p in state.gcs.params() {
+        text.push_str(&format!("{},{}\n", p.name, fmt_num(p.value)));
+    }
+    save_text("vehicle.param", "Parameters", "param", text).await
+}
+
+fn fmt_num(v: f64) -> String {
+    if v.fract() == 0.0 && v.abs() < 1e12 {
+        format!("{}", v as i64)
+    } else {
+        format!("{v}")
+    }
+}
+
+// ------------------------------------------------------------------ missions
+
+#[tauri::command]
+async fn mission_download(state: State<'_, AppState>) -> CmdResult<Vec<MissionItem>> {
+    blocking(&state.gcs, |g| g.mission_download()).await
+}
+
+#[tauri::command]
+async fn mission_upload(state: State<'_, AppState>, items: Vec<MissionItem>) -> CmdResult<()> {
+    let mut items = items;
+    mission::renumber(&mut items);
+    blocking(&state.gcs, move |g| g.mission_upload(&items)).await
+}
+
+#[tauri::command]
+async fn mission_clear(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.mission_clear()).await
+}
+
+#[tauri::command]
+async fn mission_save(items: Vec<MissionItem>) -> CmdResult<bool> {
+    let mut items = items;
+    mission::renumber(&mut items);
+    save_text(
+        "mission.waypoints",
+        "Waypoints",
+        "waypoints",
+        mission::to_waypoints_file(&items),
+    )
+    .await
+}
+
+#[tauri::command]
+async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter("Waypoints", &["waypoints", "txt"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let text = String::from_utf8_lossy(&file.read().await).into_owned();
+    Ok(Some(mission::from_waypoints_file(&text)?))
+}
+
+async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdResult<bool> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .set_file_name(default)
+        .add_filter(filter, &[ext])
+        .save_file()
+        .await
+    else {
+        return Ok(false);
+    };
+    file.write(text.as_bytes()).await.map_err(io_err)?;
+    Ok(true)
+}
+
+// ------------------------------------------------------------------ video
+
+/// Start a video source. Frames arrive on `channel` as binary messages:
+/// byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
+/// byte 1 = keyframe flag, bytes 2..10 = timestamp µs (i64 LE), rest = data.
+#[tauri::command]
+fn video_start(state: State<'_, AppState>, url: String, channel: Channel<InvokeResponseBody>) {
+    if let Some(h) = state.video.lock().unwrap().take() {
+        h.abort();
+    }
+    let handle = tauri::async_runtime::spawn(async move {
+        loop {
+            let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
+            let u = url.clone();
+            let src = tokio::spawn(async move { mavrix_video::run(&u, tx).await });
+            while let Some(ev) = rx.recv().await {
+                let bytes = match ev {
+                    VideoEvent::Frame {
+                        key,
+                        timestamp_us,
+                        data,
+                    } => {
+                        let mut b = Vec::with_capacity(data.len() + 10);
+                        b.push(1);
+                        b.push(key as u8);
+                        b.extend_from_slice(&timestamp_us.to_le_bytes());
+                        b.extend_from_slice(&data);
+                        b
+                    }
+                    other @ VideoEvent::Config { .. } => {
+                        let mut b = vec![0];
+                        b.extend(serde_json::to_vec(&other).unwrap_or_default());
+                        b
+                    }
+                    other => {
+                        let mut b = vec![2];
+                        b.extend(serde_json::to_vec(&other).unwrap_or_default());
+                        b
+                    }
+                };
+                if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
+                    src.abort();
+                    return;
+                }
+            }
+            let detail = match src.await {
+                Ok(Err(e)) => Some(e.to_string()),
+                _ => None,
+            };
+            let status = VideoEvent::Status {
+                code: "video.retrying",
+                detail,
+            };
+            let mut b = vec![2];
+            b.extend(serde_json::to_vec(&status).unwrap_or_default());
+            if channel.send(InvokeResponseBody::Raw(b)).is_err() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    });
+    *state.video.lock().unwrap() = Some(handle);
+}
+
+#[tauri::command]
+fn video_stop(state: State<'_, AppState>) {
+    if let Some(h) = state.video.lock().unwrap().take() {
+        h.abort();
+    }
+}
+
+// ------------------------------------------------------------------ app
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    tauri::Builder::default()
+        .setup(|app| {
+            let handle: AppHandle = app.handle().clone();
+            let emitter = handle.clone();
+            let gcs = Gcs::new(Arc::new(move |e| {
+                let _ = emitter.emit("core", e);
+            }));
+            let telemetry_channel: Arc<Mutex<Option<Channel<Telemetry>>>> =
+                Arc::new(Mutex::new(None));
+            // Push telemetry to the UI at up to 30 Hz, only when something changed.
+            {
+                let gcs = gcs.clone();
+                let ch = telemetry_channel.clone();
+                std::thread::Builder::new()
+                    .name("telemetry-pump".into())
+                    .spawn(move || {
+                        let mut last_seq = u64::MAX;
+                        let mut last_sent = std::time::Instant::now();
+                        loop {
+                            std::thread::sleep(Duration::from_millis(33));
+                            let t = gcs.telemetry();
+                            // Resend at 2 Hz even when idle so link age stays fresh.
+                            if t.seq == last_seq && last_sent.elapsed() < Duration::from_millis(500)
+                            {
+                                continue;
+                            }
+                            last_seq = t.seq;
+                            last_sent = std::time::Instant::now();
+                            if let Some(c) = ch.lock().unwrap().as_ref() {
+                                let _ = c.send(t);
+                            }
+                        }
+                    })
+                    .expect("telemetry thread");
+            }
+            // Command line: `--demo` starts the simulated vehicle, `--connect <url>` opens a link.
+            let args: Vec<String> = std::env::args().collect();
+            let mut sim = None;
+            if args.iter().any(|a| a == "--demo") {
+                let port = 14599;
+                if gcs
+                    .connect(&LinkConfig::Udp {
+                        bind: "127.0.0.1".into(),
+                        port,
+                    })
+                    .is_ok()
+                {
+                    sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                }
+            } else if let Some(i) = args.iter().position(|a| a == "--connect") {
+                if let Some(cfg) = args.get(i + 1).and_then(|u| LinkConfig::parse(u).ok()) {
+                    if let Err(e) = gcs.connect(&cfg) {
+                        log::warn!("--connect failed: {e}");
+                    }
+                }
+            }
+            app.manage(AppState {
+                gcs,
+                telemetry_channel,
+                sim: Mutex::new(sim),
+                video: Mutex::new(None),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            serial_ports,
+            connect,
+            start_demo,
+            disconnect,
+            link_info,
+            subscribe_telemetry,
+            status_messages,
+            arm,
+            flight_modes,
+            set_mode,
+            takeoff,
+            rtl,
+            land,
+            start_mission,
+            reboot,
+            params,
+            refresh_params,
+            set_param,
+            save_params,
+            mission_download,
+            mission_upload,
+            mission_clear,
+            mission_save,
+            mission_load,
+            video_start,
+            video_stop,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running the app");
+}

@@ -1,0 +1,85 @@
+@import "leaflet/dist/leaflet.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */
+:root {
+  --bg: oklch(0.985 0 0);
+  --panel: oklch(1 0 0);
+  --raised: oklch(0.96 0 0);
+  --line: oklch(0.9 0 0);
+  --fg: oklch(0.145 0 0);
+  --muted: oklch(0.45 0 0);
+  --dim: oklch(0.6 0 0);
+  --primary: oklch(0.646 0.222 41.116);
+  --primary-fg: oklch(0.98 0.016 73.684);
+  --primary-soft: oklch(0.646 0.222 41.116 / 12%);
+  --ok: oklch(0.6 0.16 150);
+  --warn: oklch(0.72 0.17 75);
+  --bad: oklch(0.58 0.22 27);
+  --route: #d61fd6;
+  --hud-sky: #2c5d8f;
+  --hud-ground: #6b4a2b;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: oklch(0.145 0 0);
+  --panel: oklch(0.185 0 0);
+  --raised: oklch(0.235 0 0);
+  --line: oklch(1 0 0 / 10%);
+  --fg: oklch(0.96 0 0);
+  --muted: oklch(0.72 0 0);
+  --dim: oklch(0.55 0 0);
+  --primary: oklch(0.705 0.213 47.604);
+  --primary-fg: oklch(0.98 0.016 73.684);
+  --primary-soft: oklch(0.705 0.213 47.604 / 16%);
+  --ok: oklch(0.79 0.17 150);
+  --warn: oklch(0.84 0.16 85);
+  --bad: oklch(0.7 0.19 22);
+  --route: #e040fb;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px/1.35 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+input, select, textarea { user-select: text; }
+.num { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+/* Small building blocks used across screens */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-md border border-line bg-raised text-fg text-sm font-medium
+      hover:brightness-110 active:brightness-95 disabled:opacity-40 disabled:pointer-events-none transition-[filter];
+  }
+  .btn-primary { @apply bg-primary text-primary-fg border-primary; }
+  .btn-danger { @apply border-bad/60 text-bad bg-bad/10; }
+  .btn-ghost { @apply bg-transparent border-transparent hover:bg-raised; }
+  .input {
+    @apply h-7 px-2 rounded-md border border-line bg-bg text-fg text-sm outline-none focus:border-primary min-w-0;
+  }
+  .panel { @apply bg-panel/90 border border-line rounded-lg backdrop-blur-sm; }
+  .label { @apply text-xs text-dim; }
+  .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
+  .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
+  .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
+  .kbd { @apply inline-block px-1 rounded border border-line text-[10px] text-dim num leading-4; }
+}
+
+.leaflet-container { background: var(--bg); font: inherit; }
+.leaflet-control-attribution { font-size: 9px; background: oklch(0 0 0 / 45%) !important; color: #bbb !important; }
+.leaflet-control-attribution a { color: #ddd !important; }
+.leaflet-control-zoom a { background: var(--panel) !important; color: var(--fg) !important; border-color: var(--line) !important; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--raised); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
