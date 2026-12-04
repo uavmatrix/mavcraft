@@ -61,7 +61,7 @@ impl MkvWriter {
         w.write_all(&ebml)?;
         w.write_all(&[0x18, 0x53, 0x80, 0x67])?;
         w.write_all(&UNKNOWN)?;
-        let app = concat!("Mavrix ", env!("CARGO_PKG_VERSION"));
+        let app = concat!(env!("CARGO_PKG_NAME"), " ", env!("CARGO_PKG_VERSION"));
         let info = el(
             &[0x15, 0x49, 0xa9, 0x66],
             &cat(&[
