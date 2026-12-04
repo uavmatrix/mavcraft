@@ -70,7 +70,8 @@
     "link": "Connections",
     "map": "Map",
     "app": "App",
-    "logs": "Logs"
+    "logs": "Logs",
+    "help": "Help"
   },
   "failsafe": {
     "battAction": {
@@ -256,18 +257,132 @@
     "startDemoPx4": "PX4 demo"
   },
   "map": {
-    "base": "Base map",
-    "custom": "Custom tiles",
-    "customHelp": "Tile URL with {z}, {x} and {y}",
+    "base": "Map",
+    "provider": "Provider",
+    "type": "Type",
+    "types": {
+      "street": "Street",
+      "satellite": "Satellite",
+      "hybrid": "Hybrid",
+      "terrain": "Terrain",
+      "custom": "Custom"
+    },
+    "customProvider": "Custom tile server",
+    "notes": {
+      "osm": "OpenStreetMap's servers don't allow offline downloads. For offline maps use Kartverket, USGS or your own tile server.",
+      "noBulk": "This server doesn't allow offline downloads.",
+      "noOffline": "Needs your API key. The provider's terms don't allow downloading areas for offline use, but tiles you have viewed stay cached.",
+      "norway": "Norway only. Open data, offline downloads allowed.",
+      "usa": "United States only. Public domain, offline downloads allowed.",
+      "korea": "South Korea only. Needs your VWorld API key.",
+      "custom": "Make sure your tile server allows downloading areas for offline use."
+    },
+    "problems": {
+      "token": "Add your API key for this provider in Map settings",
+      "customUrl": "Enter a custom tile URL with {z}, {x} and {y} in Map settings",
+      "missingSet": "This imported tile set was deleted. Pick another provider."
+    },
+    "dark": "Dark map",
+    "darkHelp": "Uses the provider's dark style where it has one.",
+    "darkFilter": "This provider has no dark style, so street and terrain maps are darkened. Satellite stays as it is.",
+    "elevation": "Elevation",
+    "elevationProviders": {
+      "terrain-tiles": "Terrain Tiles (global)",
+      "kartverket": "Kartverket (Norway)",
+      "off": "Off"
+    },
+    "elevationHelp": {
+      "terrain-tiles": "Global ground height (about 30 m), from AWS Open Data. Works offline for downloaded areas.",
+      "kartverket": "Norway's 1 m terrain model. Needs internet; elsewhere falls back to Terrain Tiles.",
+      "off": "No ground height under the cursor."
+    },
+    "offline": {
+      "title": "Offline maps",
+      "help": "Download areas to fly without internet. Downloaded tiles are never removed by the cache limit.",
+      "cache": "Browsing cache",
+      "clear": "Clear",
+      "cleared": "Browsing cache cleared",
+      "tiles_one": "{{count}} tile",
+      "tiles_other": "{{count}} tiles",
+      "tilesOf": "{{n}} of {{total}} tiles",
+      "add": "Add area",
+      "import": "Import",
+      "importHelp": "Import a tile pack (.mvxtiles) or an MBTiles file",
+      "export": "Export",
+      "exportN_one": "Export {{count}} set",
+      "exportN_other": "Export {{count}} sets",
+      "exported": "Saved {{path}}",
+      "importedN_one": "Imported {{count}} tile set",
+      "importedN_other": "Imported {{count}} tile sets",
+      "imported": "Imported",
+      "newArea": "New offline area",
+      "editArea": "Edit offline area",
+      "name": "Name",
+      "untitled": "Offline area",
+      "defaultName": "Area {{n}}",
+      "zooms": "Zoom levels",
+      "nowZoom": "now {{z}}",
+      "withElevation": "Include elevation (up to zoom 12)",
+      "useView": "Use view",
+      "dragHint": "Drag the corners or the middle handle on the map to change the area.",
+      "notAllowed": "This provider's terms don't allow offline downloads. Switch to Kartverket, USGS or a custom tile server.",
+      "tooBig": "Too many tiles. Make the area smaller or lower the highest zoom (at most {{max}} tiles per set).",
+      "download": "Download",
+      "saveArea": "Save",
+      "show": "Show on map",
+      "edit": "Edit",
+      "stop": "Stop download",
+      "resume": "Download missing tiles",
+      "deleted": "Tile set deleted",
+      "downloading": "Downloading",
+      "complete": "Complete",
+      "incomplete": "Incomplete",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed"
+    },
+    "tokens": "API keys",
+    "tokensHelp": "Unlock more providers. Keys stay on this computer.",
+    "tokenNames": {
+      "mapbox": "Mapbox",
+      "esri": "Esri",
+      "maptiler": "MapTiler",
+      "vworld": "VWorld"
+    },
+    "mapboxStyle": "Mapbox style",
+    "mapboxAccount": "Account",
+    "mapboxStyleId": "Style",
+    "mapboxHelp": "Your own Mapbox Studio style. It shows as the Custom type of Mapbox.",
+    "custom": "Custom tile server",
+    "customHelp": "URL with {z} or {zoom}, {x} and {y}. Also {s} for a, b, c subdomains and {-y} for TMS rows.",
+    "customAttribution": "Attribution, e.g. © My Org",
+    "useCustom": "Use custom tiles",
+    "cache": "Tile cache",
+    "cacheDisk": "Max disk cache",
+    "cacheMem": "Max memory cache",
+    "cacheHelp": "For tiles you browse. Offline sets don't count toward the disk limit.",
+    "planning": "Planning",
     "defaultAlt": "Default altitude",
     "follow": "Follow vehicle",
-    "layer": "Layer",
-    "planning": "Planning",
-    "presets": {
-      "osm": "Street",
-      "topo": "Topo"
-    },
-    "useCustom": "Use custom tiles"
+    "lines": {
+      "title": "Direction lines",
+      "heading": "Heading",
+      "headingHelp": "Red: where the nose points (yaw).",
+      "nav": "Nav",
+      "navHelp": "Green: the heading the autopilot wants (nav bearing). Shown while armed.",
+      "target": "Waypoint",
+      "targetHelp": "Orange: bearing to the current waypoint or target. Shown while armed.",
+      "cog": "Course",
+      "cogHelp": "Black: GPS course over ground, where it is actually moving. Shown above 1 m/s.",
+      "length": "Line length",
+      "fleet": "Other vehicles",
+      "fleetHelp": "Draw the lines on other fleet vehicles too. The active vehicle always has them.",
+      "fleetModes": {
+        "off": "Off",
+        "selected": "Selected",
+        "all": "All"
+      },
+      "legend": "Legend on map"
+    }
   },
   "messages": {
     "none": "No messages",
@@ -354,7 +469,8 @@
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
-      "logs": "log tlog replay playback export csv kml gpx bookmark recording"
+      "logs": "log tlog replay playback export csv kml gpx bookmark recording",
+      "help": "help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
     "link": "Link",
     "modeTo": "Switch to {{mode}}",
@@ -1213,6 +1329,16 @@
     "drag": "Drag to move",
     "settings": "Settings",
     "remove": "Remove",
+    "menu": "Gadget",
+    "aria": "{{what}} {{kind}} gadget. Press the menu key or Shift+F10 for options",
+    "edit": "Edit…",
+    "changeValue": "Change value…",
+    "style": "Style",
+    "duplicate": "Duplicate",
+    "resetRange": "Reset range",
+    "lock": "Lock position",
+    "unlock": "Unlock position",
+    "locked": "Locked. Right-click to unlock",
     "value": "Value",
     "min": "Min",
     "max": "Max",
@@ -1520,7 +1646,13 @@
       "upload": "upload",
       "clear": "clear",
       "download": "download"
-    }
+    },
+    "afterFlight": "Save log after each flight",
+    "afterFlightHelp": "Finish the log at each disarm, so every flight is its own file.",
+    "keepUnarmed": "Save logs even if vehicle was not armed",
+    "keepUnarmedHelp": "Off deletes logs in which the vehicle never armed.",
+    "csv": "Save CSV log of telemetry data",
+    "csvHelp": "Also writes a .csv next to each .tlog."
   },
   "replay": {
     "badge": "REPLAY",
@@ -1540,6 +1672,30 @@
     "videoSync": "Sync",
     "videoEarlier": "Show video 0.1 s earlier",
     "videoLater": "Show video 0.1 s later"
+  },
+  "help": {
+    "title": "Help",
+    "about": "About",
+    "version": "Version",
+    "build": "Build",
+    "platform": "Platform",
+    "connection": "Connection",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "simulator": "Simulator",
+    "resources": "Resources",
+    "docs": "Documentation",
+    "forum": "Forum",
+    "issues": "GitHub issues",
+    "store": "UAVmatrix Store",
+    "support": "Contact support",
+    "open": "Open",
+    "problem": "Report a problem",
+    "problemHelp": "Copies the version, platform, connection and recent log to the clipboard, so you can paste them into your report. Nothing is sent anywhere.",
+    "copy": "Copy diagnostics",
+    "copied": "Diagnostics copied to the clipboard",
+    "copyFailed": "Could not copy to the clipboard",
+    "openIssues": "Open issues page"
   },
   "updates": {
     "title": "Updates",
@@ -1714,6 +1870,18 @@
     "chipTitle": "Joystick control is on: click for the Joystick page",
     "chipPaused": "Joystick paused: click into the app to resume",
     "chipStopped": "Joystick stopped"
+  },
+  "groundStation": {
+    "title": "Ground Station",
+    "sysid": "MAVLink System ID",
+    "sysidHelp": "The system ID this app sends with. 255 is the usual ground station ID; range 1 to 255.",
+    "heartbeat": "Emit heartbeat",
+    "heartbeatHelp": "Send the ground station heartbeat, so vehicles see this app as a GCS. Off keeps the link silent.",
+    "forwarding": "MAVLink Forwarding",
+    "forwardEnable": "Enable",
+    "forwardHelp": "Sends all vehicle traffic over UDP to the host below, for other tools.",
+    "forwardHost": "Host name",
+    "forwardError": "Could not forward MAVLink: {{error}}"
   },
   "fleet": {
     "title": "Fleet",

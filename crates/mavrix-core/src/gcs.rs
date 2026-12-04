@@ -25,8 +25,19 @@ mod logs;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
+/// `GCS_SYSID` is the default; the configured system ID may differ (see `set_identity`).
 pub const GCS_SYSID: u8 = 255;
 pub const GCS_COMPID: u8 = 190;
+
+/// The system ID we send with. Process-wide, so a change applies to every link at once.
+static OUR_SYSID: AtomicU8 = AtomicU8::new(GCS_SYSID);
+/// Whether the GCS heartbeat is sent.
+static EMIT_HEARTBEAT: AtomicBool = AtomicBool::new(true);
+
+/// The system ID we send with now.
+pub fn our_sysid() -> u8 {
+    OUR_SYSID.load(Ordering::Relaxed)
+}
 
 /// Events pushed to the UI. Every user-facing text is a code plus data; the UI translates.
 #[derive(Debug, Clone, Serialize)]
@@ -245,6 +256,13 @@ impl Gcs {
 
     // ---------------------------------------------------------------- link
 
+    /// Set our MAVLink system ID (1 to 255) and whether to emit the GCS heartbeat.
+    /// Applies at once, on every link. Out-of-range IDs are clamped to 1..=255.
+    pub fn set_identity(&self, sysid: u8, heartbeat: bool) {
+        OUR_SYSID.store(sysid.clamp(1, 255), Ordering::Relaxed);
+        EMIT_HEARTBEAT.store(heartbeat, Ordering::Relaxed);
+    }
+
     pub fn is_connected(&self) -> bool {
         self.inner.link.lock().unwrap().is_some()
     }
@@ -444,6 +462,7 @@ impl Gcs {
             match conn.recv_raw() {
                 Ok(raw) => {
                     errors = 0;
+                    self.forward_rx(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }
@@ -527,7 +546,7 @@ impl Gcs {
             if let MavMessage::HEARTBEAT(h) = &msg {
                 let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
                     && h.mavtype != MavType::MAV_TYPE_GCS
-                    && sysid != GCS_SYSID
+                    && sysid != our_sysid()
                     // Live links: only paired vehicles become active.
                     && (src.is_none() || self.inner.fleet.lock().unwrap().is_tracked(sysid));
                 // One reader per link: only the first to claim the empty
@@ -609,7 +628,7 @@ impl Gcs {
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
-        let (status, before) = {
+        let (status, before, armed) = {
             let mut state = self.inner.state.lock().unwrap();
             if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
@@ -618,10 +637,15 @@ impl Gcs {
                 .then(|| (state.telemetry.mode.clone(), state.telemetry.armed));
             state.telemetry.sysid = sysid;
             state.telemetry.compid = self.inner.target_comp.load(Ordering::SeqCst);
-            (state.apply(hdr.sequence, &msg), before)
+            (
+                state.apply(hdr.sequence, &msg),
+                before,
+                state.telemetry.armed,
+            )
         };
         if let Some(before) = before {
             self.op_mode_change(before);
+            self.log_armed(armed);
         }
         if let Some(st) = status {
             self.emit(CoreEvent::StatusText(st));
@@ -658,7 +682,7 @@ impl Gcs {
         });
         let mut tick = 0u32;
         while !stop.load(Ordering::SeqCst) {
-            if tick % 10 == 0 {
+            if tick % 10 == 0 && EMIT_HEARTBEAT.load(Ordering::Relaxed) {
                 let _ = self.tx(&conn, &hb);
             }
             tick += 1;
@@ -1445,7 +1469,7 @@ fn supervisor_loop(weak: Weak<Inner>) {
 
 pub(crate) fn header() -> MavHeader {
     MavHeader {
-        system_id: GCS_SYSID as u32,
+        system_id: our_sysid() as u32,
         component_id: GCS_COMPID,
         sequence: 0,
     }

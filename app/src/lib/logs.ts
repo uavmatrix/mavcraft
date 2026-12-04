@@ -85,7 +85,14 @@ type LogEvent =
 
 export const logsApi = {
   status: () => invoke<LogStatus>("logs_status"),
-  configure: (enabled: boolean, dir?: string | null) => invoke<LogStatus>("logs_configure", { enabled, dir }),
+  configure: (s: LogSettings) =>
+    invoke<LogStatus>("logs_configure", {
+      enabled: s.enabled,
+      dir: s.dir,
+      afterFlight: s.afterFlight,
+      keepUnarmed: s.keepUnarmed,
+      csv: s.csv,
+    }),
   list: () => invoke<LogFile[]>("logs_list"),
   pickDir: () => invoke<string | null>("logs_pick_dir"),
   openFolder: (path?: string) => invoke<void>("logs_open_folder", { path }),
@@ -140,29 +147,37 @@ export function replayPos(): number {
 
 // ---------------------------------------------------------------- settings
 
-interface LogSettings {
+export interface LogSettings {
   enabled: boolean;
   dir: string | null;
+  /** Finish the log at each disarm, so each flight is its own file. */
+  afterFlight: boolean;
+  /** Keep logs of sessions where the vehicle never armed. */
+  keepUnarmed: boolean;
+  /** Also write a CSV of the telemetry next to each .tlog. */
+  csv: boolean;
 }
 
-function loadSettings(): LogSettings {
+const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true, keepUnarmed: false, csv: false };
+
+export function logSettings(): LogSettings {
   try {
     const raw = localStorage.getItem("mavrix.logs");
-    if (raw) return { enabled: true, dir: null, ...JSON.parse(raw) };
+    if (raw) return { ...LOG_DEFAULTS, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable */
   }
-  return { enabled: true, dir: null };
+  return LOG_DEFAULTS;
 }
 
 export async function configureLogging(p: Partial<LogSettings>) {
-  const s = { ...loadSettings(), ...p };
+  const s = { ...logSettings(), ...p };
   try {
     localStorage.setItem("mavrix.logs", JSON.stringify(s));
   } catch {
     /* ignore */
   }
-  const status = await logsApi.configure(s.enabled, s.dir);
+  const status = await logsApi.configure(s);
   useLogs.getState().set({ status });
 }
 
@@ -174,8 +189,7 @@ let started = false;
 export async function startLogsBridge() {
   if (started) return;
   started = true;
-  const s = loadSettings();
-  await configureLogging(s).catch(() => {});
+  await configureLogging(logSettings()).catch(() => {});
   await onCoreEvent((e) => void onEvent(e as unknown as LogEvent));
   const ops = await logsApi.opLog().catch(() => []);
   const r = await logsApi.info().catch(() => null);
