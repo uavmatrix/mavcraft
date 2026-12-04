@@ -1150,7 +1150,12 @@
     "saveAsCockpit": "Save as a cockpit template",
     "cockpitSaved": "Saved cockpit {{name}}",
     "cockpitDefault": "Cockpit",
-    "notCockpit": "This file is not a cockpit"
+    "notCockpit": "This file is not a cockpit",
+    "now": "now",
+    "minMax": "Lowest and highest in view",
+    "auto": "auto",
+    "span": "Time span",
+    "seconds": "{{n}} s"
   },
   "tools": {
     "title": "Tools",

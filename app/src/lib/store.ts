@@ -123,6 +123,8 @@ export interface GadgetCfg {
   max?: number;
   warn?: number;
   crit?: number;
+  /** Graph: seconds of history shown (default 30). */
+  span?: number;
   /** Set while the gadget sits on the gadget board window, not the Fly view. */
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
