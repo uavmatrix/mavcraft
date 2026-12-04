@@ -5,7 +5,7 @@ import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair, Gamepad2, KeyRound } from "lucide-react";
+import { Crosshair, Gamepad2, KeyRound, Maximize2 } from "lucide-react";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
@@ -13,7 +13,7 @@ import { groundElevation, importedSets, mapView, tileBase, useOffline } from "..
 import { live, useApp } from "../lib/store";
 import { addTrafficLayer } from "./trafficLayer";
 import { OfflineAreaPanel } from "./OfflineArea";
-import { useFleet } from "../lib/fleet";
+import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { useMapTools } from "../lib/mapTools";
@@ -149,7 +149,7 @@ export function FlyMap({ editable = false }: Props) {
             map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
             if (!editable) setFollow(true);
           }
-        } else if (followRef.current && centered && !fleet?.followsOther()) {
+        } else if (followRef.current && centered && !fleet?.followsOther() && !fleet?.fitsAll()) {
           // Follow in steps: only re-centre when the vehicle leaves the middle
           // 60% of the view, so the map isn't nudged on every pixel of movement.
           if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
@@ -183,7 +183,8 @@ export function FlyMap({ editable = false }: Props) {
     raf = requestAnimationFrame(frame);
     map.on("dragstart", () => {
       setFollow(false);
-      if (useFleet.getState().follow !== null) useFleet.getState().set({ follow: null });
+      const f = useFleet.getState();
+      if (f.follow !== null || f.fitAll) f.set({ follow: null, fitAll: false });
     });
     if (!editable) {
       const c = () => {
@@ -455,7 +456,7 @@ export function FlyMap({ editable = false }: Props) {
         title={t("map.follow")}
         onClick={() => {
           setFollow(true);
-          useFleet.getState().set({ follow: null });
+          useFleet.getState().set({ follow: null, fitAll: false });
           const tel = live.t;
           if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
         }}
@@ -463,7 +464,25 @@ export function FlyMap({ editable = false }: Props) {
         <Crosshair size={15} />
       </button>
       {!editable && <VirtualSticksToggle />}
+      {!editable && <FitFleetButton />}
     </div>
+  );
+}
+
+/** With a fleet: show every vehicle, and keep them in view as they move. */
+function FitFleetButton() {
+  const { t } = useTranslation();
+  const shown = useFleetShown();
+  const on = useFleet((f) => f.fitAll && f.follow === null);
+  if (!shown) return null;
+  return (
+    <button
+      className={`btn absolute right-2.5 bottom-[100px] z-[500] w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
+      title={t("fleet.fitAll")}
+      onClick={fitFleet}
+    >
+      <Maximize2 size={14} />
+    </button>
   );
 }
 
