@@ -9,6 +9,7 @@ import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { live, useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { CursorInfo } from "./CursorInfo";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -225,6 +226,7 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
+      {editable && <CursorInfo mapRef={mapRef} />}
       <button
         className={`btn absolute right-2.5 bottom-[28px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
         title={t("map.follow")}

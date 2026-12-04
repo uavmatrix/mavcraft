@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CoordFormat } from "./coords";
 import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
@@ -98,6 +99,12 @@ export interface Settings {
   takeoffStep: number;
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
+  /** Plan map: the cursor info box (distances, bearing, position, ground). */
+  cursorInfo: boolean;
+  /** Where the box sits: next to the cursor, or in a corner of the map. */
+  cursorInfoPos: "follow" | "tl" | "tr" | "bl" | "br";
+  /** How positions are written on the map readouts. */
+  coordFormat: CoordFormat;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -144,6 +151,9 @@ const DEFAULT_SETTINGS: Settings = {
   rtlStep: 5,
   takeoffStep: 3,
   drawerWidth: 340,
+  cursorInfo: true,
+  cursorInfoPos: "follow",
+  coordFormat: "dec",
 };
 
 function loadSettings(): Settings {

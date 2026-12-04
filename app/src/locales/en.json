@@ -1831,5 +1831,37 @@
     "title": "Something went wrong",
     "help": "The flight data keeps running. Reload the screen to carry on.",
     "reload": "Reload"
+  },
+  "cursorInfo": {
+    "title": "Cursor info",
+    "show": "Cursor info box",
+    "help": "On the Plan map: mission distance, distance and bearing from the last waypoint, distance from home, position and ground height under the mouse pointer.",
+    "position": "Position",
+    "positions": {
+      "follow": "Next to the mouse pointer",
+      "tl": "Top left corner",
+      "tr": "Top right corner",
+      "bl": "Bottom left corner",
+      "br": "Bottom right corner"
+    },
+    "positionsShort": {
+      "follow": "Cursor",
+      "tl": "↖",
+      "tr": "↗",
+      "bl": "↙",
+      "br": "↘"
+    },
+    "format": "Coordinates",
+    "formats": {
+      "dec": "Decimal",
+      "dms": "DMS",
+      "mgrs": "MGRS"
+    },
+    "total": "Mission",
+    "prev": "From last",
+    "home": "From home",
+    "pos": "Position",
+    "ground": "Ground",
+    "rel": "Above home"
   }
 }

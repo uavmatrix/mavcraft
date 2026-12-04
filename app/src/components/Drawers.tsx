@@ -16,6 +16,7 @@ import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
+import { CursorInfoSettings } from "./CursorInfo";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
@@ -661,6 +662,7 @@ function MapDrawer() {
         />
         <span className="text-xs text-dim">m</span>
       </Row>
+      <CursorInfoSettings />
     </div>
   );
 }
