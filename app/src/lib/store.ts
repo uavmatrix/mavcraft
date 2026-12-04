@@ -247,7 +247,7 @@ export function migrateSettings(s: Settings & { tileUrl?: string; tileAttributio
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem("mavrix.settings");
+    const raw = localStorage.getItem("oxide.settings");
     if (raw) return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
   } catch {
     /* storage unavailable */
@@ -413,7 +413,7 @@ export const useApp = create<AppStore>((set, get) => ({
   setSettings: (p) => {
     const settings = { ...get().settings, ...p };
     try {
-      localStorage.setItem("mavrix.settings", JSON.stringify(settings));
+      localStorage.setItem("oxide.settings", JSON.stringify(settings));
     } catch {
       /* ignore */
     }
@@ -435,7 +435,7 @@ export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
 // pick up what another window saved, so no window overwrites it with a stale copy.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== "mavrix.settings" || !e.newValue) return;
+    if (e.key !== "oxide.settings" || !e.newValue) return;
     try {
       useApp.setState({ settings: { ...useApp.getState().settings, ...JSON.parse(e.newValue) } });
     } catch {
