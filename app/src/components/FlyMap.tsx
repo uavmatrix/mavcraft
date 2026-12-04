@@ -3,7 +3,7 @@
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair, KeyRound } from "lucide-react";
+import { Crosshair, Gamepad2, KeyRound } from "lucide-react";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
@@ -406,7 +406,24 @@ export function FlyMap({ editable = false }: Props) {
       >
         <Crosshair size={15} />
       </button>
+      {!editable && <VirtualSticksToggle />}
     </div>
+  );
+}
+
+/** Show or hide the on-screen joystick. */
+function VirtualSticksToggle() {
+  const { t } = useTranslation();
+  const on = useApp((s) => s.settings.virtualSticks);
+  const setSettings = useApp((s) => s.setSettings);
+  return (
+    <button
+      className={`btn absolute right-2.5 bottom-[64px] z-[500] w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
+      title={t(on ? "vjoy.hide" : "vjoy.show")}
+      onClick={() => setSettings({ virtualSticks: !on })}
+    >
+      <Gamepad2 size={15} />
+    </button>
   );
 }
 

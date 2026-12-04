@@ -17,6 +17,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod fleet;
+mod joystick;
 mod logs;
 mod maps;
 mod tools;
@@ -1070,6 +1071,7 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
             }
@@ -1086,7 +1088,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(f) = event {
+                joystick::on_focus(window.app_handle(), window.label(), *f);
+            }
             if let tauri::WindowEvent::Destroyed = event {
+                joystick::on_window_closed(window.app_handle(), window.label());
                 if let Some(state) = window.try_state::<AppState>() {
                     state
                         .telemetry_channel
@@ -1245,12 +1251,24 @@ pub fn run() {
             updates::update_check,
             updates::update_download,
             updates::update_install_now,
+            joystick::joy_subscribe,
+            joystick::joy_unsubscribe,
+            joystick::joy_status,
+            joystick::joy_profile,
+            joystick::joy_set_profile,
+            joystick::joy_delete_profile,
+            joystick::joy_select,
+            joystick::joy_enable,
+            joystick::joy_disable,
+            joystick::joy_virtual,
+            joystick::joy_virtual_enable,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
         .run(|app, event| {
             // A downloaded update installs as the app quits and applies on next launch.
             if let tauri::RunEvent::Exit = event {
+                joystick::shutdown(app);
                 updates::install_on_exit(app);
             }
         });

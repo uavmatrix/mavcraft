@@ -3,8 +3,9 @@
 //! ground station to be tried and tested without hardware: heartbeat and
 //! telemetry, arming, flight modes, takeoff, missions (upload, download, AUTO),
 //! RTL, LAND, the parameter protocol, and the setup flows: 6-position
-//! accelerometer calibration, onboard compass calibration, motor test and
-//! live RC input.
+//! accelerometer calibration, onboard compass calibration, motor test,
+//! live RC input, and flying from a joystick (RC_CHANNELS_OVERRIDE or
+//! MANUAL_CONTROL) in the pilot-controlled modes.
 //!
 //! The flight model is deliberately simple kinematics, not physics. For real
 //! testing use ArduPilot or PX4 SITL.
@@ -118,6 +119,10 @@ struct Vehicle {
     px4_for: u32,
     /// PX4: the calibration being narrated.
     cal: Option<px4::CalRun>,
+    /// Ground station sticks: when they last arrived, roll, pitch (forward
+    /// positive), throttle and yaw in -1..1 (throttle 0 = hover), and the
+    /// overridden PWM per channel (0 = not overridden) to echo in RC_CHANNELS.
+    pilot: Option<(Instant, [f32; 4], [u16; 8])>,
     /// MAVLink system id this vehicle sends as and accepts targeted messages for.
     sysid: u8,
     /// Home position (lat, lon, alt AMSL).
@@ -164,6 +169,7 @@ impl Vehicle {
             px4_mode: 0,
             px4_for: 0,
             cal: None,
+            pilot: None,
             sysid: opts.sysid,
             home: opts.home,
         };
@@ -418,8 +424,39 @@ impl Vehicle {
         }
     }
 
+    /// Fresh ground station sticks (an override times out after a second).
+    fn sticks(&self) -> Option<[f32; 4]> {
+        self.pilot
+            .filter(|(t, _, _)| t.elapsed() < Duration::from_secs(1))
+            .map(|(_, s, _)| s)
+    }
+
+    /// Pilot-controlled modes follow the sticks: velocity, climb rate and yaw rate.
+    fn fly_sticks(&mut self, s: [f32; 4], dt: f32) {
+        let [roll, pitch, thr, yaw] = s.map(|v| if v.abs() < 0.05 { 0.0 } else { v });
+        let max = if self.mode == STABILIZE { 12.0 } else { 8.0 };
+        let (sy, cy) = self.yaw.sin_cos();
+        let (fwd, right) = (pitch * max, roll * max);
+        let k = (dt * 2.0).min(1.0);
+        self.vn += (fwd * cy - right * sy - self.vn) * k;
+        self.ve += (fwd * sy + right * cy - self.ve) * k;
+        self.yaw = (self.yaw + yaw * 1.5 * dt).rem_euclid(std::f32::consts::TAU);
+        self.vd = -thr * 3.0;
+        if self.on_ground() && self.vd > 0.0 {
+            self.vd = 0.0;
+        }
+        if thr != 0.0 {
+            self.target_alt = None;
+        } else if self.target_alt.is_none() {
+            self.target_alt = Some(self.alt);
+        }
+    }
+
     fn step(&mut self, dt: f32) {
-        if !self.armed {
+        let pilot_mode = matches!(self.mode, STABILIZE | ALT_HOLD | LOITER | POSHOLD);
+        if let (true, true, Some(s)) = (self.armed, pilot_mode, self.sticks()) {
+            self.fly_sticks(s, dt);
+        } else if !self.armed {
             self.vn = 0.0;
             self.ve = 0.0;
             self.vd = 0.0;
@@ -783,6 +820,7 @@ fn tx_loop(
                     cog: (((v.ve.atan2(v.vn).to_degrees() + 360.0) % 360.0) * 100.0) as u16,
                     fix_type: GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
                     satellites_visible: 18,
+                    ..Default::default()
                 }));
                 out.push(MavMessage::HOME_POSITION(HOME_POSITION_DATA {
                     latitude: (v.home.0 * 1e7) as i32,
@@ -792,6 +830,7 @@ fn tx_loop(
                 }));
                 out.push(MavMessage::MISSION_CURRENT(MISSION_CURRENT_DATA {
                     seq: v.wp,
+                    ..Default::default()
                 }));
                 out.push(MavMessage::EKF_STATUS_REPORT(EKF_STATUS_REPORT_DATA {
                     velocity_variance: 0.05,
@@ -800,6 +839,7 @@ fn tx_loop(
                     compass_variance: 0.03,
                     terrain_alt_variance: 0.0,
                     flags: EkfStatusFlags::from_bits_truncate(0x3ff),
+                    ..Default::default()
                 }));
                 let vib = if v.armed { 8.0 } else { 0.5 };
                 out.push(MavMessage::VIBRATION(VIBRATION_DATA {
@@ -820,17 +860,24 @@ fn tx_loop(
                 let stick = |period: f32, phase: f32| {
                     (1500.0 + 400.0 * ((ts / period + phase) * std::f32::consts::TAU).sin()) as u16
                 };
+                // Overridden channels show the ground station's values.
+                let ov = v
+                    .pilot
+                    .filter(|(t, _, _)| t.elapsed() < Duration::from_secs(1))
+                    .map(|(_, _, p)| p)
+                    .unwrap_or([0; 8]);
+                let ch = |i: usize, own: u16| if ov[i] != 0 { ov[i] } else { own };
                 out.push(MavMessage::RC_CHANNELS(RC_CHANNELS_DATA {
                     time_boot_ms: boot_ms,
                     chancount: 8,
-                    chan1_raw: stick(7.0, 0.0),
-                    chan2_raw: stick(9.0, 0.3),
-                    chan3_raw: stick(13.0, 0.75),
-                    chan4_raw: stick(11.0, 0.5),
-                    chan5_raw: 1165, // flight mode slot 1
-                    chan6_raw: 1000,
-                    chan7_raw: 1000,
-                    chan8_raw: 1500,
+                    chan1_raw: ch(0, stick(7.0, 0.0)),
+                    chan2_raw: ch(1, stick(9.0, 0.3)),
+                    chan3_raw: ch(2, stick(13.0, 0.75)),
+                    chan4_raw: ch(3, stick(11.0, 0.5)),
+                    chan5_raw: ch(4, 1165), // flight mode slot 1
+                    chan6_raw: ch(5, 1000),
+                    chan7_raw: ch(6, 1000),
+                    chan8_raw: ch(7, 1500),
                     rssi: 230,
                     ..Default::default()
                 }));
@@ -904,6 +951,7 @@ fn tx_loop(
                 out.push(MavMessage::STATUSTEXT(STATUSTEXT_DATA {
                     severity: sev,
                     text: text.as_str().into(),
+                    ..Default::default()
                 }));
             }
             out
@@ -955,7 +1003,53 @@ fn rx_loop(
                     replies.push(MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
                         command: c.command,
                         result,
+                        ..Default::default()
                     }));
+                }
+                MavMessage::RC_CHANNELS_OVERRIDE(o) if o.target_system == sysid => {
+                    let p = [
+                        o.chan1_raw,
+                        o.chan2_raw,
+                        o.chan3_raw,
+                        o.chan4_raw,
+                        o.chan5_raw,
+                        o.chan6_raw,
+                        o.chan7_raw,
+                        o.chan8_raw,
+                    ]
+                    .map(|c| if c == u16::MAX { 0 } else { c });
+                    if p.iter().all(|c| *c == 0) {
+                        v.pilot = None; // released
+                    } else {
+                        let n = |c: u16| {
+                            if c == 0 {
+                                0.0
+                            } else {
+                                ((c as f32 - 1500.0) / 400.0).clamp(-1.0, 1.0)
+                            }
+                        };
+                        // Channel 2 low is pitch forward.
+                        let s = [n(p[0]), -n(p[1]), n(p[2]), n(p[3])];
+                        v.pilot = Some((Instant::now(), s, p));
+                    }
+                }
+                MavMessage::MANUAL_CONTROL(m) if m.target == sysid => {
+                    let n = |x: i16| {
+                        if x == i16::MAX {
+                            0.0
+                        } else {
+                            (x as f32 / 1000.0).clamp(-1.0, 1.0)
+                        }
+                    };
+                    let thr = if m.z == i16::MAX {
+                        0.0
+                    } else {
+                        (m.z as f32 / 500.0 - 1.0).clamp(-1.0, 1.0)
+                    };
+                    let s = [n(m.y), n(m.x), thr, n(m.r)];
+                    let pwm = |v: f32| (1500.0 + v * 400.0) as u16;
+                    let p = [pwm(s[0]), pwm(-s[1]), pwm(s[2]), pwm(s[3]), 0, 0, 0, 0];
+                    v.pilot = Some((Instant::now(), s, p));
                 }
                 MavMessage::SET_MODE(s) => {
                     if v.px4 {
@@ -1007,6 +1101,7 @@ fn rx_loop(
                         },
                         target_system: 255,
                         target_component: 190,
+                        ..Default::default()
                     }));
                 }
                 MavMessage::MISSION_REQUEST_INT(r) => {
@@ -1030,6 +1125,7 @@ fn rx_loop(
                             seq: 0,
                             target_system: 255,
                             target_component: 190,
+                            ..Default::default()
                         }));
                     }
                 }
@@ -1060,6 +1156,7 @@ fn rx_loop(
                                     seq: items.len() as u16,
                                     target_system: 255,
                                     target_component: 190,
+                                    ..Default::default()
                                 },
                             ));
                         }
@@ -1320,6 +1417,42 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             };
             MAV_RESULT_ACCEPTED
         }
+        MavCmd::MAV_CMD_DO_SET_RELAY => {
+            let on = if c.param2 > 0.5 { "on" } else { "off" };
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!("Relay {} {on}", c.param1 as u32),
+            );
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_REPEAT_RELAY => {
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!(
+                    "Relay {} cycling {} times",
+                    c.param1 as u32, c.param2 as u32
+                ),
+            );
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_SERVO | MavCmd::MAV_CMD_DO_REPEAT_SERVO => {
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!("Servo {} to {}", c.param1 as u32, c.param2 as u32),
+            );
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_DIGICAM_CONTROL => {
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "Camera: photo taken");
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_MOUNT_CONFIGURE => {
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!("Mount mode {}", c.param1 as u32),
+            );
+            MAV_RESULT_ACCEPTED
+        }
         _ => MAV_RESULT_UNSUPPORTED,
     }
 }
@@ -1368,6 +1501,7 @@ fn item_int(seq: u16, it: &Item) -> MavMessage {
         frame: it.frame,
         current: (seq == 0) as u8,
         autocontinue: 1,
+        ..Default::default()
     })
 }
 
@@ -1376,6 +1510,7 @@ fn mission_ack() -> MavMessage {
         target_system: 255,
         target_component: 190,
         mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+        ..Default::default()
     })
 }
 

@@ -102,6 +102,19 @@ Video recordings (MP4 files in `Videos/Mavrix` or next to the log) that overlap 
 
 Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one column per value), all-messages CSV (every MAVLink message with its fields), KML (3D track plus mode-change pins, for Google Earth) and GPX.
 
+## Joystick
+
+**Setup → Joystick** (or ⌘K "joystick") maps a joystick or gamepad, like Mission Planner's joystick setup:
+
+* Pick the device. Every axis and button shows live; gamepads come mapped (mode 2), other sticks map with **Detect** (click, then move the stick).
+* Per channel (up to 18): input axis or buttons (high/low, momentary or latching), reverse, expo, deadzone, and the PWM range (the vehicle's radio calibration by default). **Calibrate** records each axis' travel and centre.
+* Buttons (and hat or axis directions) run actions while sending: flight mode, arm and disarm (held 1 s), RTL, land, start mission, relay set/toggle/cycle, servo set/while held/cycle, take photo, gimbal mode, and a kill switch that stops the joystick.
+* Sends RC_CHANNELS_OVERRIDE (ArduPilot) or MANUAL_CONTROL (PX4, ArduSub) at 10-50 Hz, from the Rust core so a busy or minimised UI never stutters it. Saved per device.
+
+Safety: off at every start and never turned on by itself. Starting needs the throttle low or centred, and a slide to confirm if the vehicle is armed. Unplugging the device, changing the link or starting a replay stops it and hands control back to the RC transmitter (optionally switching mode as well). **JOY** in the top bar shows while it sends. On Windows the joystick can only be read while the app has focus; until you click back in, sticks centre and the throttle holds (configurable). Try it with the demo vehicle: it flies from the sticks in Stabilize, AltHold, Loiter and PosHold.
+
+**On-screen joystick**: the gamepad button on the Fly map (or the Map drawer, or ⌘K) shows two translucent thumbsticks for mouse or touch: left throttle and yaw, right pitch and roll. **Take control** starts them with the same rules as a real joystick (throttle at centre or below, slide to confirm when armed). If they are hidden or the window goes to the background, output stops within half a second. The throttle springs back to centre by default (hover in AltHold/Loiter); turn that off in the Map drawer to have it stay where you leave it. Mapping, rate and buttons are under Setup, Joystick, device "On-screen sticks".
+
 ## Keyboard
 
 ⌘K / Ctrl+K command palette (finds any setting or parameter) · 1–4 switch views · H toggle HUD · V swap map and video.
@@ -120,6 +133,7 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 * Arm/disarm (double-click to confirm), takeoff, RTL, land, mission start, flight modes, reboot
 * Gadgets: opt-in dials, numbers, bars and graphs for any telemetry value (+ Gadget on the map, or right-click a value)
 * Slide to arm and disarm
+* Joystick and gamepad control with per-device profiles (see Joystick above)
 * Right-edge drawers, any setting within 3 clicks, ⌘K palette, every string through i18n (English)
 
 ## Not done yet
