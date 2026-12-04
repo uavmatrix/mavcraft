@@ -2,9 +2,48 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowLeftRight, Check, Circle, CircleDot, ExternalLink, Link2, Loader2, Maximize, Play, Plus, Radar, Square, Gauge } from "lucide-react";
-import { useApp } from "../lib/store";
-import { addVideoTile, canRecord, closeStream, detachHud, detachVideo, detectVideo, makeMain, shownStreams, showVideo, toggleRecording, MAX_STREAMS } from "../lib/video";
+import {
+  ArrowLeftRight,
+  BatteryMedium,
+  Check,
+  ChevronRight,
+  Circle,
+  CircleDot,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Gauge,
+  LayoutList,
+  Link2,
+  ListPlus,
+  Loader2,
+  Maximize,
+  Palette,
+  Play,
+  Plus,
+  Radar,
+  RectangleHorizontal,
+  RotateCcw,
+  Square,
+  Video,
+} from "lucide-react";
+import { FIELDS, fieldLabel } from "../lib/fields";
+import { DEFAULT_HUD, HUD_ITEMS, hudPrefs, useApp, type HudPrefs } from "../lib/store";
+import {
+  addVideoTile,
+  ASPECTS,
+  canRecord,
+  closeStream,
+  detachHud,
+  detachVideo,
+  detectVideo,
+  makeMain,
+  setAspect,
+  shownStreams,
+  showVideo,
+  toggleRecording,
+  MAX_STREAMS,
+} from "../lib/video";
 
 /** Open the menu from an onContextMenu handler, for stream `url` (default: the main one). */
 export function openVideoMenu(e: React.MouseEvent, url?: string) {
@@ -25,22 +64,27 @@ export function VideoMenu() {
   useLayoutEffect(() => {
     if (!at || !box.current) return setPos(null);
     const r = box.current.getBoundingClientRect();
-    setPos({ x: Math.min(at.x, window.innerWidth - r.width - 6), y: Math.min(at.y, window.innerHeight - r.height - 6) });
+    setPos({
+      x: Math.min(at.x, window.innerWidth - r.width - 6),
+      y: Math.min(at.y, window.innerHeight - r.height - 6),
+    });
   }, [at, s.videoSources.length, s.videoDetecting]);
 
   useEffect(() => {
     if (!at) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && close();
+    // The colour picker is a system dialog: keep the menu open behind it.
+    const onBlur = () => !(document.activeElement instanceof HTMLInputElement && document.activeElement.type === "color") && close();
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onDown);
-    window.addEventListener("blur", close);
+    window.addEventListener("blur", onBlur);
     // Refresh the source list each time the menu opens.
     if (!s.videoDetecting) void detectVideo(false);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("blur", close);
+      window.removeEventListener("blur", onBlur);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
@@ -55,17 +99,27 @@ export function VideoMenu() {
   const recording = !!target && !!s.recording[target];
   const full = shown.length >= MAX_STREAMS;
   // The stream showing now, then recent ones, then what detection found.
-  const recent = [...(current ? [current] : []), ...s.settings.recentVideo.filter((u) => u !== current)].filter((u) => !s.videoSources.some((v) => v.url === u));
+  const recent = [...(current ? [current] : []), ...s.settings.recentVideo.filter((u) => u !== current)].filter(
+    (u) => !s.videoSources.some((v) => v.url === u),
+  );
   const pick = (url: string) => {
     makeMain(url);
     close();
   };
+  const hud = hudPrefs(s.settings);
+  const setHud = (p: Partial<HudPrefs>) => s.setSettings({ hud: { ...hud, ...p } });
+  const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const aspect = target ? s.settings.videoAspect[target] : undefined;
 
   return (
     <div
       ref={box}
       className="fixed z-[2100] w-[280px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
-      style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
+      style={{
+        left: pos?.x ?? at.x,
+        top: pos?.y ?? at.y,
+        visibility: pos ? "visible" : "hidden",
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <Item
@@ -79,7 +133,11 @@ export function VideoMenu() {
           </span>
         )}
       </Item>
-      <Item icon={recording ? Square : CircleDot} disabled={!target || !canRecord(target) || s.detached.includes(target)} onClick={() => (target && void toggleRecording(target), close())}>
+      <Item
+        icon={recording ? Square : CircleDot}
+        disabled={!target || !canRecord(target) || s.detached.includes(target)}
+        onClick={() => (target && void toggleRecording(target), close())}
+      >
         {recording ? t("video.stopRecord") : t("video.record")}
         {recording && <span className="ml-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
       </Item>
@@ -90,39 +148,94 @@ export function VideoMenu() {
         {t("video.detachHud")}
       </Item>
 
-      <Head>{t("video.sources")}</Head>
-      {s.videoSources.map((v) => (
-        <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)} mono>
-          <span className="truncate">{v.url}</span>
-          <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
-          <AddBtn hidden={shown.includes(v.url) || full || !on} onClick={() => (addVideoTile(v.url), close())} />
+      <Sub icon={Video} label={t("video.menuVideo")}>
+        <Item
+          icon={on ? Square : Play}
+          onClick={() => (on ? closeStream(s.settings.videoUrl) : s.settings.videoUrl ? showVideo(s.settings.videoUrl) : s.set({ drawer: "video" }), close())}
+        >
+          {on ? t("video.stop") : t("video.show")}
         </Item>
-      ))}
-      {recent.map((u) => (
-        <Item key={u} icon={shown.includes(u) ? Check : Circle} onClick={() => pick(u)} mono>
-          <span className="truncate">{u}</span>
-          <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">
-            {t(u === current ? "video.kind.current" : shown.includes(u) ? "video.kind.tile" : "video.kind.recent")}
-          </span>
-          <AddBtn hidden={shown.includes(u) || full || !on} onClick={() => (addVideoTile(u), close())} />
+        <Head>{t("video.sources")}</Head>
+        {s.videoSources.map((v) => (
+          <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)} mono>
+            <span className="truncate">{v.url}</span>
+            <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
+            <AddBtn hidden={shown.includes(v.url) || full || !on} onClick={() => (addVideoTile(v.url), close())} />
+          </Item>
+        ))}
+        {recent.map((u) => (
+          <Item key={u} icon={shown.includes(u) ? Check : Circle} onClick={() => pick(u)} mono>
+            <span className="truncate">{u}</span>
+            <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">
+              {t(u === current ? "video.kind.current" : shown.includes(u) ? "video.kind.tile" : "video.kind.recent")}
+            </span>
+            <AddBtn hidden={shown.includes(u) || full || !on} onClick={() => (addVideoTile(u), close())} />
+          </Item>
+        ))}
+        <Item icon={s.videoDetecting ? Loader2 : Radar} spin={s.videoDetecting} onClick={() => void detectVideo(false)}>
+          {s.videoDetecting ? t("video.detecting") : t("video.detect")}
         </Item>
-      ))}
-      <Item icon={s.videoDetecting ? Loader2 : Radar} spin={s.videoDetecting} onClick={() => void detectVideo(false)}>
-        {s.videoDetecting ? t("video.detecting") : t("video.detect")}
+        <Item
+          icon={Plus}
+          disabled={full}
+          onClick={() => {
+            const { x, y } = at;
+            s.set({ videoMenu: null, addCamera: { x, y } });
+          }}
+        >
+          {t("video.addCamera")}
+        </Item>
+        <Item icon={Link2} onClick={() => (s.set({ drawer: "video" }), close())}>
+          {t("video.enterUrl")}
+        </Item>
+      </Sub>
+      <Sub icon={RectangleHorizontal} label={t("video.aspect")} disabled={!target}>
+        <Item icon={!aspect ? Check : Circle} onClick={() => target && setAspect(target, null)}>
+          {t("video.aspectAuto")}
+        </Item>
+        {ASPECTS.map((a) => (
+          <Item key={a.id} icon={aspect && Math.abs(aspect - a.r) < 0.001 ? Check : Circle} onClick={() => target && setAspect(target, a.r)}>
+            {a.id}
+          </Item>
+        ))}
+        <Item icon={Link2} onClick={() => (s.set({ drawer: "video" }), close())}>
+          {t("video.aspectCustomMenu")}
+        </Item>
+      </Sub>
+      <Sep />
+      <Sub icon={ListPlus} label={t("hudMenu.userItems")}>
+        {FIELDS.map((f) => (
+          <Item key={f.key} icon={hud.user.includes(f.key) ? Check : Circle} onClick={() => setHud({ user: toggleIn(hud.user, f.key) })}>
+            {fieldLabel(t, f.key)}
+            {f.unit && <span className="ml-auto text-[10.5px] text-dim">{f.unit}</span>}
+          </Item>
+        ))}
+      </Sub>
+      <Sub icon={Palette} label={t("hudMenu.colors")}>
+        <ColorItem label={t("hudMenu.sky")} value={hud.sky} fallback="#3f79b0" set={(v) => setHud({ sky: v })} />
+        <ColorItem label={t("hudMenu.ground")} value={hud.ground} fallback="#7a5532" set={(v) => setHud({ ground: v })} />
+        <Item icon={RotateCcw} disabled={!hud.sky && !hud.ground} onClick={() => setHud({ sky: DEFAULT_HUD.sky, ground: DEFAULT_HUD.ground })}>
+          {t("hudMenu.resetColors")}
+        </Item>
+      </Sub>
+      <Sub icon={BatteryMedium} label={t("hudMenu.cells")}>
+        {[0, -1, 2, 3, 4, 6, 8, 10, 12, 14].map((n) => (
+          <Item key={n} icon={hud.cells === n ? Check : Circle} onClick={() => setHud({ cells: n })}>
+            {n === 0 ? t("common.off") : n === -1 ? t("hudMenu.cellsAuto") : `${n}S`}
+          </Item>
+        ))}
+      </Sub>
+      <Item icon={hud.icons ? Eye : EyeOff} onClick={() => setHud({ icons: !hud.icons })}>
+        {t("hudMenu.showIcons")}
+        {hud.icons && <Check size={13} className="ml-auto text-muted" />}
       </Item>
-      <Item
-        icon={Plus}
-        disabled={full}
-        onClick={() => {
-          const { x, y } = at;
-          s.set({ videoMenu: null, addCamera: { x, y } });
-        }}
-      >
-        {t("video.addCamera")}
-      </Item>
-      <Item icon={Link2} onClick={() => (s.set({ drawer: "video" }), close())}>
-        {t("video.enterUrl")}
-      </Item>
+      <Sub icon={LayoutList} label={t("hudMenu.items")}>
+        {HUD_ITEMS.map((i) => (
+          <Item key={i} icon={hud.hidden.includes(i) ? Circle : Check} onClick={() => setHud({ hidden: toggleIn(hud.hidden, i) })}>
+            {t(`hudMenu.item.${i}`)}
+          </Item>
+        ))}
+      </Sub>
 
       <Head>{t("video.hudOverlay")}</Head>
       <div className="px-2 pb-1">
@@ -181,6 +294,80 @@ function AddBtn({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
     >
       <Plus size={12} />
     </span>
+  );
+}
+
+/** A row that opens a flyout to the side on hover or click. */
+function Sub({ icon: Icon, label, children, disabled }: { icon: typeof Play; label: string; children: React.ReactNode; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ left: boolean; top: number }>({
+    left: false,
+    top: 0,
+  });
+  useLayoutEffect(() => {
+    if (!open || !row.current || !panel.current) return;
+    const r = row.current.getBoundingClientRect();
+    const p = panel.current.getBoundingClientRect();
+    setPlace({
+      left: r.right + p.width > window.innerWidth - 6,
+      top: Math.min(0, window.innerHeight - 6 - (r.top + p.height)),
+    });
+  }, [open]);
+  return (
+    <div ref={row} className="relative" onMouseEnter={() => !disabled && setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+        className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${open ? "bg-raised" : ""}`}
+      >
+        <Icon size={13} className="shrink-0 text-muted" />
+        {label}
+        <ChevronRight size={13} className="ml-auto text-dim" />
+      </button>
+      {open && (
+        <div
+          ref={panel}
+          className="absolute w-[260px] max-h-[70vh] overflow-y-auto panel py-1 shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+          style={{
+            top: place.top - 4,
+            ...(place.left ? { right: "100%" } : { left: "100%" }),
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A colour row: the swatch opens the system colour picker; × goes back to the default. */
+function ColorItem({ label, value, fallback, set }: { label: string; value: string | null; fallback: string; set: (v: string | null) => void }) {
+  const { t } = useTranslation();
+  return (
+    <label className="w-full flex items-center gap-2 px-3 h-7 hover:bg-raised cursor-pointer">
+      <input
+        type="color"
+        className="h-4 w-5 shrink-0 cursor-pointer rounded border border-line bg-transparent p-0"
+        value={value ?? fallback}
+        onChange={(e) => set(e.target.value)}
+      />
+      {label}
+      {value && (
+        <span
+          role="button"
+          title={t("hudMenu.resetColor")}
+          className="ml-auto w-5 h-5 grid place-items-center rounded text-muted hover:text-fg hover:bg-line"
+          onClick={(e) => {
+            e.preventDefault();
+            set(null);
+          }}
+        >
+          <RotateCcw size={11} />
+        </span>
+      )}
+    </label>
   );
 }
 

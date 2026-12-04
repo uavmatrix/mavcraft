@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Command, Plug, Unplug } from "lucide-react";
+import { ChevronDown, Command, Play, Plug, Square, Unplug } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
+import { startDemoMode, stopDemoMode } from "../lib/demo";
+import { useJoy } from "../lib/joystick";
+import { openSetup } from "../views/SetupView";
 import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
@@ -37,12 +41,17 @@ export function TopBar() {
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
-  const batTone = !tel || tel.battery_remaining < 0 ? "off" : tel.battery_remaining < 20 ? "bad" : tel.battery_remaining < 35 ? "warn" : "ok";
+  const alerts = useAlerts();
+  const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
+  const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
   const linkTone = !s.connected ? "off" : s.vehicleLost ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
-    <header className="h-[38px] flex items-center gap-2 px-2.5 pl-[62px] bg-panel border-b border-line relative z-20">
+    <header
+      className={`h-[38px] flex items-center gap-2 px-2.5 pl-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+    >
+      {s.demo && <i className="absolute left-0 right-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       {vehicle ? (
         <>
           <span className="font-semibold text-sm inline-flex items-center gap-1.5">
@@ -74,6 +83,7 @@ export function TopBar() {
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
+      <JoyChip />
       <RecChip />
       {s.paramProgress && (
         <Chip tone="warn">
@@ -85,10 +95,17 @@ export function TopBar() {
           {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
         </Chip>
       )}
-      <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-        {s.connected ? (s.demo ? t("link.demo") : s.linkUrl) : t("link.offline")}
-        {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
-      </Chip>
+      {s.demo ? (
+        <DemoBadge />
+      ) : (
+        <>
+          {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
+          <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+            {s.connected ? s.linkUrl : t("link.offline")}
+            {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
+          </Chip>
+        </>
+      )}
       <button className="btn btn-ghost h-[24px] px-1.5" title={t("link.title")} onClick={() => s.openDrawer("link")}>
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
@@ -96,6 +113,72 @@ export function TopBar() {
         <Command size={12} /> <span className="text-xs">K</span>
       </button>
     </header>
+  );
+}
+
+/** Offered while no vehicle is connected: one click starts the simulated demo. */
+function DemoButton() {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-warn/60 text-warn text-xs font-semibold hover:bg-warn/15 disabled:opacity-60"
+      title={t("demo.buttonHelp")}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await startDemoMode();
+        setBusy(false);
+      }}
+    >
+      <Play size={11} fill="currentColor" />
+      {t("demo.button")}
+    </button>
+  );
+}
+
+/** Shows while the joystick is sending (or just stopped on its own); opens the Joystick page. */
+function JoyChip() {
+  const { t } = useTranslation();
+  const st = useJoy((s) => s.status);
+  if (!st) return null;
+  const lost = !st.enabled && st.stopped && !["user", "shutdown"].includes(st.stopped);
+  if (!st.enabled && !lost) return null;
+  const cls = lost
+    ? "bg-bad/15 text-bad"
+    : st.focus_paused
+      ? "bg-warn/20 text-warn"
+      : "bg-primary text-primary-fg";
+  return (
+    <button
+      className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num hover:brightness-110 ${cls}`}
+      title={lost ? t(`joystick.stopped.${st.stopped}`) : st.focus_paused ? t("joystick.chipPaused") : t("joystick.chipTitle")}
+      onClick={() => {
+        // Seen: the red chip has done its job.
+        if (lost) useJoy.setState({ status: { ...st, stopped: null } });
+        openSetup("joystick");
+      }}
+    >
+      <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : st.focus_paused ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
+      {t("joystick.chip")}
+      {lost ? ` · ${t("joystick.chipStopped")}` : ""}
+    </button>
+  );
+}
+
+/** Replaces the link chip in demo mode: says it is simulated, one click stops it. */
+function DemoBadge() {
+  const { t } = useTranslation();
+  const rate = useApp((s) => s.t?.link_msgs_per_s);
+  return (
+    <span className="inline-flex items-center h-[22px] rounded-[5px] bg-warn text-[#1a1200] text-xs font-bold overflow-hidden" title={t("demo.badgeHelp")}>
+      <span className="px-2 tracking-wider">{t("demo.badge")}</span>
+      {rate != null && <span className="pr-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
+      <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("demo.stop")} onClick={() => void stopDemoMode()}>
+        <Square size={9} fill="currentColor" />
+        {t("demo.stopShort")}
+      </button>
+    </span>
   );
 }
 

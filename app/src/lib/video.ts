@@ -108,7 +108,10 @@ const streamIds = new Map<string, number>();
 /** Streams that were recording when their view unmounted (map/video swap). */
 const resume = new Map<string, number>();
 
-export const canRecord = (url: string) => !/^https?:\/\//i.test(url);
+export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url);
+/** The demo's synthetic camera, shown while the demo runs and no other video is on. */
+export const DEMO_CAMERA = "demo:camera";
+export const isDemoCamera = (url: string) => url.startsWith("demo:");
 export const streamId = (url: string) => streamIds.get(url);
 
 export function streamStarted(url: string, id: number) {
@@ -167,6 +170,20 @@ export function recordingFailed(url: string, detail?: string | null) {
   const { [url]: _, ...rest } = s.recording;
   s.set({ recording: rest });
   s.toast("error", `${i18n.t("video.recordFailed")}${detail ? `: ${detail}` : ""}`);
+}
+
+/** Common display aspect ratios (width / height). */
+export const ASPECTS = [
+  { id: "16:9", r: 16 / 9 },
+  { id: "4:3", r: 4 / 3 },
+  { id: "21:9", r: 21 / 9 },
+];
+
+/** Set stream `url`'s aspect ratio, or null to use the stream's own. */
+export function setAspect(url: string, r: number | null) {
+  const s = useApp.getState();
+  const { [url]: _, ...rest } = s.settings.videoAspect;
+  s.setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
 }
 
 export const toggleRecording = (url: string) => setRecording(url, !useApp.getState().recording[url]);

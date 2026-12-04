@@ -1,23 +1,26 @@
-//! Tauri shell: exposes mavrix-core to the UI as commands, events and channels.
+//! Tauri shell: exposes oxide-core to the UI as commands, events and channels.
 //! No protocol logic lives here.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavrix_core::autopilot::FlightMode;
-use mavrix_core::calibration::{AccelCal, RcChannelCal};
-use mavrix_core::link::{list_serial_ports, SerialPortInfo};
-use mavrix_core::mission::{self, MissionItem};
-use mavrix_core::params::Param;
-use mavrix_core::state::{StatusText, Telemetry};
-use mavrix_core::{Gcs, LinkConfig};
-use mavrix_video::VideoEvent;
+use oxide_core::autopilot::FlightMode;
+use oxide_core::calibration::{AccelCal, RcChannelCal};
+use oxide_core::link::{list_serial_ports, SerialPortInfo};
+use oxide_core::mission::{self, MissionItem};
+use oxide_core::params::Param;
+use oxide_core::state::{StatusText, Telemetry};
+use oxide_core::{Gcs, LinkConfig};
+use oxide_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod demo;
 mod fleet;
+mod joystick;
 mod logs;
+mod maps;
 mod tools;
 mod updates;
 
@@ -28,8 +31,8 @@ pub struct CmdError {
     detail: Option<String>,
 }
 
-impl From<mavrix_core::Error> for CmdError {
-    fn from(e: mavrix_core::Error) -> Self {
+impl From<oxide_core::Error> for CmdError {
+    fn from(e: oxide_core::Error) -> Self {
         let v = serde_json::to_value(&e).unwrap_or_default();
         CmdError {
             code: v
@@ -56,29 +59,45 @@ pub(crate) type CmdResult<T> = Result<T, CmdError>;
 
 /// Telemetry channels by window label.
 type TelemetryChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Telemetry>>>>;
+/// ADS-B traffic channels by window label.
+type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<TrafficFrame>>>>;
+
+/// What the map gets twice a second: every target and the SBS client's state.
+#[derive(Serialize, Clone)]
+struct TrafficFrame {
+    targets: Vec<oxide_core::adsb::TargetView>,
+    sbs: oxide_core::adsb::SbsStatus,
+    /// Demo traffic is running.
+    demo: bool,
+}
 
 /// Fleet channels by window label.
 pub(crate) type FleetChannels =
-    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<mavrix_core::fleet::FleetVehicle>>>>>;
+    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<oxide_core::fleet::FleetVehicle>>>>>;
 
 pub(crate) struct AppState {
     gcs: Gcs,
     telemetry_channel: TelemetryChannels,
+    traffic_channel: TrafficChannels,
     fleet_channel: FleetChannels,
-    sim: Mutex<Option<mavrix_sim::Sim>>,
+    sim: Mutex<Option<oxide_sim::Sim>>,
     /// The simulated fleet (Demo fleet), one simulator per vehicle.
-    fleet_sims: Mutex<Vec<mavrix_sim::Sim>>,
+    fleet_sims: Mutex<Vec<oxide_sim::Sim>>,
     /// Running video streams by id, so a late stop can't kill a newer stream.
     video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
     /// The vehicle's network address, when a probe saw it (for RTSP on the vehicle).
     vehicle_ip: Mutex<Option<std::net::IpAddr>>,
+    /// Counts demo-mode starts and ends, so a stale watcher knows to stop.
+    demo_gen: std::sync::atomic::AtomicU64,
+    /// Closes when demo mode's watcher has let go of its port.
+    demo_watch: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 /// Run a blocking core call off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
     gcs: &Gcs,
-    f: impl FnOnce(Gcs) -> Result<T, mavrix_core::Error> + Send + 'static,
+    f: impl FnOnce(Gcs) -> Result<T, oxide_core::Error> + Send + 'static,
 ) -> CmdResult<T> {
     let g = gcs.clone();
     tauri::async_runtime::spawn_blocking(move || f(g))
@@ -94,9 +113,23 @@ fn serial_ports() -> Vec<SerialPortInfo> {
     list_serial_ports()
 }
 
+/// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
+#[tauri::command]
+fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
+    state.gcs.set_identity(sysid, heartbeat);
+}
+
+/// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
+#[tauri::command]
+fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
+    state.gcs.set_forward(target.as_deref())?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.clear_trusted();
@@ -133,8 +166,9 @@ async fn auto_connect(
             found: state.gcs.target().0 != 0,
         });
     }
+    demo::end(&state);
     let found = tauri::async_runtime::spawn_blocking(|| {
-        mavrix_core::detect::autodetect(Duration::from_millis(2500))
+        oxide_core::detect::autodetect(Duration::from_millis(2500))
     })
     .await
     .map_err(io_err)?;
@@ -178,8 +212,29 @@ struct AppVersion {
 fn app_version() -> AppVersion {
     AppVersion {
         version: env!("CARGO_PKG_VERSION"),
-        git: env!("MAVRIX_GIT_HASH"),
+        git: env!("OXIDE_GIT_HASH"),
     }
+}
+
+/// Open an https or mailto link in the system browser or mail client (Help page).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "https" | "mailto") {
+        return Err("only https and mailto links can be opened".into());
+    }
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(parsed.as_str())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -222,7 +277,7 @@ async fn video_detect(
         .and_then(|u| u.port())
         .into_iter()
         .collect();
-    let probed = mavrix_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
+    let probed = oxide_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
     let mut out: Vec<VideoSource> = announced
         .await
         .map_err(io_err)?
@@ -251,6 +306,7 @@ async fn video_detect(
 async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.pair_trusted(&[1]);
@@ -259,7 +315,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
         port,
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    let sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    let sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
     state.gcs.set_param_defaults(sim_defaults());
     Ok(())
@@ -267,7 +323,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
 
 /// The simulator's parameter defaults, so the demo can show and reset them.
 pub(crate) fn sim_defaults() -> Vec<(String, f64)> {
-    mavrix_sim::params::defaults()
+    oxide_sim::params::defaults()
         .into_iter()
         .map(|(n, v, _)| (n, (v as f64 * 1e6).round() / 1e6))
         .collect()
@@ -280,6 +336,7 @@ async fn disconnect(state: State<'_, AppState>) -> CmdResult<()> {
         .await
         .map_err(io_err)?;
     state.gcs.clear_trusted();
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     Ok(())
@@ -324,7 +381,7 @@ fn subscribe_telemetry(
 
 /// Every message type the vehicle sends with its numeric fields (gadget picker).
 #[tauri::command]
-fn mav_fields(state: State<'_, AppState>) -> Vec<mavrix_core::livefields::MsgFields> {
+fn mav_fields(state: State<'_, AppState>) -> Vec<oxide_core::livefields::MsgFields> {
     state.gcs.field_catalog()
 }
 
@@ -342,6 +399,54 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
+}
+
+// ------------------------------------------------------------------ ADS-B
+
+#[tauri::command]
+fn subscribe_traffic(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    channel: Channel<TrafficFrame>,
+) {
+    state
+        .traffic_channel
+        .lock()
+        .unwrap()
+        .insert(window.label().to_string(), channel);
+}
+
+/// Connect to an SBS-1 server (`enabled`), or disconnect. Reconnects on its own.
+#[tauri::command]
+async fn adsb_sbs(
+    state: State<'_, AppState>,
+    enabled: bool,
+    host: String,
+    port: u16,
+) -> CmdResult<()> {
+    let host = host.trim().to_string();
+    if enabled && host.is_empty() {
+        return Err(oxide_core::Error::BadAddress(host).into());
+    }
+    let g = state.gcs.clone();
+    // Stopping a client joins its thread (up to half a second): not on the UI's thread.
+    tauri::async_runtime::spawn_blocking(move || g.adsb_sbs(enabled.then_some((host, port))))
+        .await
+        .map_err(io_err)
+}
+
+/// Start demo traffic around the vehicle (or `lat`/`lon`, e.g. the map centre), or stop it.
+#[tauri::command]
+async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.adsb_demo(on.then_some((lat, lon, 0.0)))
+    })
+    .await
+}
+
+#[tauri::command]
+fn adsb_proximity(state: State<'_, AppState>, proximity: oxide_core::adsb::Proximity) {
+    state.gcs.set_proximity(proximity);
 }
 
 // ------------------------------------------------------------------ actions
@@ -588,6 +693,7 @@ fn set_message_rate(state: State<'_, AppState>, id: u32, hz: f32) -> CmdResult<(
 async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.pair_trusted(&[1]);
@@ -596,16 +702,13 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
         port,
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    let sim = mavrix_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    let sim = oxide_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
     Ok(())
 }
 
 #[tauri::command]
-async fn px4_cal_start(
-    state: State<'_, AppState>,
-    kind: mavrix_core::px4::Px4Cal,
-) -> CmdResult<()> {
+async fn px4_cal_start(state: State<'_, AppState>, kind: oxide_core::px4::Px4Cal) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.px4_cal_start(kind)).await
 }
 
@@ -637,6 +740,23 @@ async fn actuator_test_stop(state: State<'_, AppState>, count: u8) -> CmdResult<
     blocking(&state.gcs, move |g| g.actuator_test_stop(count)).await
 }
 
+// ------------------------------------------------------------------ servo, relay and aux
+
+#[tauri::command]
+async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_servo(channel, pwm)).await
+}
+
+#[tauri::command]
+async fn set_relay(state: State<'_, AppState>, instance: u8, on: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_relay(instance, on)).await
+}
+
+#[tauri::command]
+async fn aux_function(state: State<'_, AppState>, function: u16, position: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.aux_function(function, position)).await
+}
+
 // ------------------------------------------------------------------ video
 
 /// Most streams running at once.
@@ -654,7 +774,7 @@ struct Stream {
 struct StreamCtl {
     /// The latest decoder config, so a recording can start mid-stream.
     config: Option<(String, Vec<u8>, u32, u32)>,
-    recorder: Option<mavrix_video::record::Recorder>,
+    recorder: Option<oxide_video::record::Recorder>,
     /// Where the next file goes, while waiting for a config.
     record_to: Option<std::path::PathBuf>,
 }
@@ -669,7 +789,7 @@ impl StreamCtl {
         else {
             return Ok(());
         };
-        let r = mavrix_video::record::Recorder::create(path, codec, desc, *w, *h)
+        let r = oxide_video::record::Recorder::create(path, codec, desc, *w, *h)
             .map_err(|e| e.to_string())?;
         self.recorder = Some(r);
         Ok(())
@@ -721,7 +841,7 @@ fn video_start(
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
             let u = url.clone();
             // Abort the source with this task, so its socket is freed at once.
-            let mut src = AbortOnDrop(tokio::spawn(async move { mavrix_video::run(&u, tx).await }));
+            let mut src = AbortOnDrop(tokio::spawn(async move { oxide_video::run(&u, tx).await }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
                 let bytes = ev.to_wire();
@@ -849,7 +969,7 @@ fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usi
             let name = p.file_name()?.to_str()?;
             let ext = p.extension()?.to_str()?.to_ascii_lowercase();
             if !name.starts_with(&format!("{product}-"))
-                || !mavrix_video::record::FORMATS.contains(&ext.as_str())
+                || !oxide_video::record::FORMATS.contains(&ext.as_str())
             {
                 return None;
             }
@@ -903,7 +1023,7 @@ fn video_record(
         .join(&app.package_info().name);
     let product = app.package_info().name.clone();
     let ext = format
-        .filter(|f| mavrix_video::record::FORMATS.contains(&f.as_str()))
+        .filter(|f| oxide_video::record::FORMATS.contains(&f.as_str()))
         .unwrap_or_else(|| "mp4".into());
     if let Some(mb) = max_mb.filter(|&m| m > 0) {
         let n = prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
@@ -964,6 +1084,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
+        .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
+            maps::protocol(ctx.app_handle(), req, responder)
+        })
         .setup(|app| {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
@@ -999,11 +1122,50 @@ pub fn run() {
                     })
                     .expect("telemetry thread");
             }
+            // ADS-B traffic twice a second (also drives the proximity alerts);
+            // once every 2 s while there is nothing to show.
+            let traffic_channel: TrafficChannels = Default::default();
+            {
+                let gcs = gcs.clone();
+                let ch = traffic_channel.clone();
+                std::thread::Builder::new()
+                    .name("traffic-pump".into())
+                    .spawn(move || {
+                        let mut idle = 0u32;
+                        let mut was_empty = true;
+                        loop {
+                            std::thread::sleep(Duration::from_millis(500));
+                            let targets = gcs.traffic();
+                            let sbs = gcs.adsb_status();
+                            let demo = gcs.adsb_demo_active();
+                            let empty = targets.is_empty()
+                                && !demo
+                                && sbs.state == oxide_core::adsb::SbsState::Off;
+                            idle += 1;
+                            if empty && was_empty && idle < 4 {
+                                continue;
+                            }
+                            idle = 0;
+                            was_empty = empty;
+                            let frame = TrafficFrame { targets, sbs, demo };
+                            for c in ch.lock().unwrap().values() {
+                                let _ = c.send(frame.clone());
+                            }
+                        }
+                    })
+                    .expect("traffic thread");
+            }
             // Command line: `--demo` starts the simulated vehicle, `--connect <url>` opens a link.
             let args: Vec<String> = std::env::args().collect();
             let mut sim = None;
             let mut fleet_sims = Vec::new();
-            if let Some(i) = args.iter().position(|a| a == "--demo-fleet") {
+            if args.iter().any(|a| a == "--demo-mode") {
+                // `--demo-mode`: the one-click demo (a simulated swarm that flies on its own).
+                match fleet::launch_fleet(&gcs, demo::DEMO_SIZE, true) {
+                    Ok(s) => fleet_sims = s,
+                    Err(e) => log::warn!("--demo-mode failed: {e}"),
+                }
+            } else if let Some(i) = args.iter().position(|a| a == "--demo-fleet") {
                 // `--demo-fleet [n]`: n simulated copters (default 5).
                 let n = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(5);
                 match fleet::start_fleet(&gcs, n) {
@@ -1020,7 +1182,7 @@ pub fn run() {
                     })
                     .is_ok()
                 {
-                    sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
                     gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {
@@ -1032,26 +1194,38 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            joystick::setup(app.handle(), gcs.clone());
+            if let Err(e) = maps::setup(app.handle()) {
+                log::error!("map tile store: {e}");
+            }
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
+                traffic_channel,
                 fleet_channel,
                 sim: Mutex::new(sim),
                 fleet_sims: Mutex::new(fleet_sims),
                 video: Mutex::new(Default::default()),
                 video_seq: Default::default(),
                 vehicle_ip: Mutex::new(None),
+                demo_gen: Default::default(),
+                demo_watch: Mutex::new(None),
             });
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(f) = event {
+                joystick::on_focus(window.app_handle(), window.label(), *f);
+            }
             if let tauri::WindowEvent::Destroyed = event {
+                joystick::on_window_closed(window.app_handle(), window.label());
                 if let Some(state) = window.try_state::<AppState>() {
                     state
                         .telemetry_channel
                         .lock()
                         .unwrap()
                         .remove(window.label());
+                    state.traffic_channel.lock().unwrap().remove(window.label());
                     state.fleet_channel.lock().unwrap().remove(window.label());
                     // Stop the window's streams; this also finishes their recordings.
                     // Closing the main window quits, so stop every stream then.
@@ -1073,6 +1247,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            open_url,
             serial_ports,
             connect,
             start_demo,
@@ -1093,8 +1268,13 @@ pub fn run() {
             fleet::pair_reassign,
             fleet::unpair,
             fleet::start_demo_fleet,
+            demo::start_demo_mode,
             link_info,
             subscribe_telemetry,
+            subscribe_traffic,
+            adsb_sbs,
+            adsb_demo,
+            adsb_proximity,
             auto_connect,
             app_version,
             video_detect,
@@ -1126,11 +1306,14 @@ pub fn run() {
             video_record,
             logs::logs_status,
             logs::logs_configure,
+            gcs_set_identity,
+            gcs_set_forward,
             logs::logs_list,
             logs::logs_pick_dir,
             logs::logs_open_folder,
             logs::op_log,
             logs::log_bookmark,
+            logs::log_checklist,
             logs::replay_open,
             logs::replay_info,
             logs::replay_control,
@@ -1158,6 +1341,9 @@ pub fn run() {
             px4_set_airframe,
             actuator_test,
             actuator_test_stop,
+            set_servo,
+            set_relay,
+            aux_function,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,
@@ -1183,16 +1369,42 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            maps::tiles_configure,
+            maps::tiles_register,
+            maps::tiles_stats,
+            maps::tiles_clear_cache,
+            maps::tiles_sets,
+            maps::tiles_count,
+            maps::tiles_set_create,
+            maps::tiles_set_update,
+            maps::tiles_set_download,
+            maps::tiles_set_cancel,
+            maps::tiles_set_delete,
+            maps::tiles_export,
+            maps::tiles_import,
+            maps::elevation_kartverket,
             updates::update_supported,
             updates::update_check,
             updates::update_download,
             updates::update_install_now,
+            joystick::joy_subscribe,
+            joystick::joy_unsubscribe,
+            joystick::joy_status,
+            joystick::joy_profile,
+            joystick::joy_set_profile,
+            joystick::joy_delete_profile,
+            joystick::joy_select,
+            joystick::joy_enable,
+            joystick::joy_disable,
+            joystick::joy_virtual,
+            joystick::joy_virtual_enable,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
         .run(|app, event| {
             // A downloaded update installs as the app quits and applies on next launch.
             if let tauri::RunEvent::Exit = event {
+                joystick::shutdown(app);
                 updates::install_on_exit(app);
             }
         });

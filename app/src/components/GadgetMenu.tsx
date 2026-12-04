@@ -1,0 +1,172 @@
+// Right-click menu on a gadget: edit, change value or style, duplicate, pop
+// out, reset range, lock and remove. Keyboard: the context-menu key or
+// Shift+F10 on a focused gadget opens it, arrows move, Enter picks, Esc closes.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { Copy, ExternalLink, ListTree, Lock, LockOpen, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
+import type { GadgetCfg, GadgetKind } from "../lib/store";
+
+export const GADGET_KINDS: GadgetKind[] = ["dial", "readout", "bar", "spark"];
+
+export interface GadgetActions {
+  edit: () => void;
+  changeValue: () => void;
+  setKind: (k: GadgetKind) => void;
+  duplicate: () => void;
+  /** Absent on the gadget board, where the gadget already has its own window. */
+  popOut?: () => void;
+  resetRange: () => void;
+  toggleLock: () => void;
+  remove: () => void;
+}
+
+/** Whether the gadget has a range or thresholds the user changed. */
+export const hasCustomRange = (g: GadgetCfg) => [g.min, g.max, g.warn, g.crit].some((x) => x !== undefined);
+
+export function GadgetMenu({
+  g,
+  at,
+  actions,
+  onClose,
+  returnFocus,
+}: {
+  g: GadgetCfg;
+  at: { x: number; y: number };
+  actions: GadgetActions;
+  onClose: () => void;
+  /** Called when the keyboard closes the menu, to put focus back on the gadget. */
+  returnFocus: () => void;
+}) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+
+  // Keep it on screen, then focus the first item for the keyboard.
+  useLayoutEffect(() => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    setPos({ x: Math.max(6, Math.min(at.x, window.innerWidth - r.width - 6)), y: Math.max(6, Math.min(at.y, window.innerHeight - r.height - 6)) });
+  }, [at]);
+  // Focus once visible (hidden elements can't take focus).
+  useEffect(() => {
+    if (pos) box.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
+  }, [pos]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("blur", onClose);
+    window.addEventListener("resize", onClose);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("blur", onClose);
+      window.removeEventListener("resize", onClose);
+    };
+  }, [onClose]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const items = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled), [role=menuitemradio]") ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (n: number) => items[(n + items.length) % items.length]?.focus();
+    if (e.key === "Escape" || e.key === "Tab") {
+      onClose();
+      returnFocus();
+    }
+    else if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i < 0 ? -1 : i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(-1);
+    else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && items[i]?.role === "menuitemradio") {
+      // Left/right walk the style buttons, like a segmented control.
+      const radios = items.filter((x) => x.role === "menuitemradio");
+      const j = radios.indexOf(items[i]) + (e.key === "ArrowRight" ? 1 : -1);
+      radios[(j + radios.length) % radios.length]?.focus();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const run = (f: () => void) => () => {
+    onClose();
+    f();
+  };
+
+  return createPortal(
+    <div
+      ref={box}
+      role="menu"
+      aria-label={t("gadget.menu")}
+      className="fixed z-[2100] w-[232px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
+      onKeyDown={onKey}
+      onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Item icon={Settings2} onClick={run(actions.edit)}>
+        {t("gadget.edit")}
+      </Item>
+      <Item icon={ListTree} onClick={run(actions.changeValue)}>
+        {t("gadget.changeValue")}
+      </Item>
+      <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.style")}</div>
+      <div className="px-2 pb-1">
+        <div className="seg w-full" role="group" aria-label={t("gadget.style")}>
+          {GADGET_KINDS.map((k) => (
+            <button
+              key={k}
+              role="menuitemradio"
+              aria-checked={g.kind === k}
+              className="flex-1"
+              data-on={g.kind === k}
+              tabIndex={-1}
+              onClick={() => g.kind !== k && actions.setKind(k)}
+            >
+              {t(`gadget.kind.${k}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Sep />
+      <Item icon={Copy} onClick={run(actions.duplicate)}>
+        {t("gadget.duplicate")}
+      </Item>
+      {actions.popOut && (
+        <Item icon={ExternalLink} onClick={run(actions.popOut)}>
+          {t("gadget.popOut")}
+        </Item>
+      )}
+      <Item icon={RotateCcw} disabled={!hasCustomRange(g)} onClick={run(actions.resetRange)}>
+        {t("gadget.resetRange")}
+      </Item>
+      <Item icon={g.locked ? LockOpen : Lock} onClick={run(actions.toggleLock)}>
+        {g.locked ? t("gadget.unlock") : t("gadget.lock")}
+      </Item>
+      <Sep />
+      <Item icon={Trash2} danger onClick={run(actions.remove)}>
+        {t("gadget.remove")}
+        <span className="kbd ml-auto">Del</span>
+      </Item>
+    </div>,
+    document.body,
+  );
+}
+
+function Sep() {
+  return <div className="my-1 h-px bg-line" role="separator" />;
+}
+
+function Item({ icon: Icon, children, onClick, disabled, danger }: { icon: LucideIcon; children: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <button
+      role="menuitem"
+      tabIndex={-1}
+      disabled={disabled}
+      onClick={onClick}
+      className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised focus:bg-raised outline-none disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "hover:text-bad focus:text-bad" : ""}`}
+    >
+      <Icon size={13} className={`shrink-0 ${danger ? "" : "text-muted"}`} />
+      {children}
+    </button>
+  );
+}

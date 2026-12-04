@@ -1,0 +1,109 @@
+// The direction lines' legend on the map, and their settings in the Map drawer.
+// Clicking a legend entry turns that line on or off.
+import { useTranslation } from "react-i18next";
+import { useApp, useVehicle, type Settings } from "../lib/store";
+import { Row, SectionTitle } from "./ParamControls";
+import { LINES } from "./headingLines";
+
+// Heading first, the way people read them; LINES is in drawing order.
+const ORDER = [...LINES].reverse();
+
+function Swatch({ color, k }: { color: string; k: string }) {
+  return (
+    <i
+      className="inline-block w-3 h-[3px] rounded-sm shrink-0"
+      style={{ background: color, boxShadow: k === "cog" ? "0 0 0 1px rgba(255,255,255,.55)" : "0 0 0 1px rgba(0,0,0,.4)" }}
+    />
+  );
+}
+
+export function HeadingLegend() {
+  const { t } = useTranslation();
+  const s = useApp((x) => x.settings);
+  const setSettings = useApp((x) => x.setSettings);
+  const placed = useVehicle((v) => v.has_position, false);
+  const any = LINES.some((l) => s[l.setting]);
+  if (!s.hlLegend || !placed || !any) return null;
+  return (
+    <div className="absolute left-2.5 bottom-[28px] z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
+      {ORDER.map((l) => (
+        <button
+          key={l.k}
+          className={`flex items-center gap-1 px-1.5 h-5 rounded hover:bg-raised ${s[l.setting] ? "text-fg" : "text-dim opacity-50"}`}
+          title={t(`map.lines.${l.k}Help`)}
+          onClick={() => setSettings({ [l.setting]: !s[l.setting] } as Partial<Settings>)}
+        >
+          <Swatch color={l.color} k={l.k} />
+          {t(`map.lines.${l.k}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="seg">
+      <button data-on={on} onClick={() => set(true)}>
+        {t("common.on")}
+      </button>
+      <button data-on={!on} onClick={() => set(false)}>
+        {t("common.off")}
+      </button>
+    </div>
+  );
+}
+
+/** "Direction lines" section of the Map drawer. */
+export function HeadingLinesSection() {
+  const { t } = useTranslation();
+  const s = useApp((x) => x.settings);
+  const setSettings = useApp((x) => x.setSettings);
+  return (
+    <>
+      <SectionTitle>{t("map.lines.title")}</SectionTitle>
+      {ORDER.map((l) => (
+        <Row
+          key={l.k}
+          label={
+            <span className="flex items-center gap-2">
+              <Swatch color={l.color} k={l.k} />
+              {t(`map.lines.${l.k}`)}
+            </span>
+          }
+          help={t(`map.lines.${l.k}Help`)}
+        >
+          <OnOff on={s[l.setting]} set={(v) => setSettings({ [l.setting]: v } as Partial<Settings>)} />
+        </Row>
+      ))}
+      <Row label={t("map.lines.length")}>
+        <input
+          type="range"
+          min={40}
+          max={1000}
+          step={10}
+          value={s.hlLength}
+          onChange={(e) => setSettings({ hlLength: Number(e.target.value) })}
+          className="w-24 accent-[var(--primary)]"
+        />
+        <span className="text-xs text-dim num w-12 text-right">{s.hlLength} px</span>
+      </Row>
+      <Row label={t("map.lines.fleet")} help={t("map.lines.fleetHelp")}>
+        <div className="seg">
+          {(["off", "selected", "all"] as const).map((m) => (
+            <button key={m} data-on={s.hlFleet === m} onClick={() => setSettings({ hlFleet: m })}>
+              {t(`map.lines.fleetModes.${m}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("map.lines.tooltip")} help={t("map.lines.tooltipHelp")}>
+        <OnOff on={s.hlTooltip} set={(v) => setSettings({ hlTooltip: v })} />
+      </Row>
+      <Row label={t("map.lines.legend")}>
+        <OnOff on={s.hlLegend} set={(v) => setSettings({ hlLegend: v })} />
+      </Row>
+    </>
+  );
+}

@@ -1,16 +1,26 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair } from "lucide-react";
-import type { MissionItem } from "../lib/core";
+import { Crosshair, Gamepad2, KeyRound } from "lucide-react";
+import { inTauri, type MissionItem } from "../lib/core";
+import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
+import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
 import { live, useApp } from "../lib/store";
+import { addTrafficLayer } from "./trafficLayer";
+import { OfflineAreaPanel } from "./OfflineArea";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { useMapTools } from "../lib/mapTools";
+import { CursorInfo } from "./CursorInfo";
+import { fmtCoord } from "../lib/coords";
+import { HeadingLegend } from "./HeadingLegend";
+import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
+import { syncTip } from "./vehicleTip";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -42,14 +52,23 @@ export function FlyMap({ editable = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
+  const traffic = useRef<ReturnType<typeof addTrafficLayer> | null>(null);
   const [follow, setFollow] = useState(!editable);
   const followRef = useRef(follow);
   followRef.current = follow;
   const { t } = useTranslation();
-  const tileUrl = useApp((s) => s.settings.tileUrl);
-  const tileAttribution = useApp((s) => s.settings.tileAttribution);
+  const mapKey = useApp((s) => {
+    const m = s.settings;
+    return JSON.stringify([m.mapProvider, m.mapType, m.mapDark, m.mapTokens, m.mapboxAccount, m.mapboxStyle, m.customTileUrl, m.customTileAttribution]);
+  });
+  const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(16);
+  const readout = useRef<HTMLDivElement>(null);
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
+  const adsbShow = useApp((s) => s.settings.adsbShow);
+  const adsbLabels = useApp((s) => s.settings.adsbLabels);
 
   // Create the map once.
   useEffect(() => {
@@ -59,12 +78,14 @@ export function FlyMap({ editable = false }: Props) {
     const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(start, 16);
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
+    const st = useApp.getState().settings;
+    traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels, selectable: !editable });
     const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
     const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
     let lastGhost: [number, number][] = [];
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
-      icon: L.divIcon({ className: "", html: `<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
+      icon: L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
       interactive: !editable,
       keyboard: false,
       zIndexOffset: 1000,
@@ -83,12 +104,29 @@ export function FlyMap({ editable = false }: Props) {
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      if (live.panTo) {
+        // "Centre on map" from the traffic panel.
+        map.panTo(live.panTo);
+        live.panTo = null;
+        setFollow(false);
+      }
       fleet?.frame();
       tools?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
         ghost.setLatLngs(lastGhost);
         if (lastGhost.length) map.fitBounds(ghost.getBounds(), { padding: [40, 40], animate: false });
+      }
+      // Cleared with no vehicle (the demo stopped): take the old vehicle off the map.
+      if (live.trailRev !== lastTrailRev && !live.t) {
+        lastTrailRev = live.trailRev;
+        trail.setLatLngs([]);
+        lastTrailLen = 0;
+        vehicle.remove();
+        home.remove();
+        shown = false;
+        centered = false;
+        lastLat = lastLon = lastHdg = NaN;
       }
       const tel = live.t;
       if (!tel || !tel.has_position) return;
@@ -116,6 +154,9 @@ export function FlyMap({ editable = false }: Props) {
           if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
         }
       }
+      const cfg = useApp.getState().settings;
+      updateLines(vehicle.getElement(), tel, cfg, pxPerMetre(map.getZoom(), tel.lat));
+      if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
       if (tel.heading !== lastHdg) {
         lastHdg = tel.heading;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
@@ -143,6 +184,14 @@ export function FlyMap({ editable = false }: Props) {
       setFollow(false);
       if (useFleet.getState().follow !== null) useFleet.getState().set({ follow: null });
     });
+    if (!editable) {
+      const c = () => {
+        const p = map.getCenter();
+        live.mapCenter = [p.lat, p.lng];
+      };
+      c();
+      map.on("moveend", c);
+    }
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);
@@ -151,35 +200,190 @@ export function FlyMap({ editable = false }: Props) {
       fleet?.remove();
       tools?.remove();
       ro.disconnect();
+      traffic.current?.remove();
+      traffic.current = null;
       map.remove();
       mapRef.current = null;
     };
   }, []);
 
-  // Base layer
+  useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels, selectable: !editable }), [adsbShow, adsbLabels, editable]);
+
+  // Base layer, from the map settings.
   useEffect(() => {
     const map = mapRef.current!;
+    const m = resolveMap(useApp.getState().settings, JSON.parse(importedKey));
+    setProblem(m.problem);
+    map.getContainer().classList.toggle("mvx-map-dark", useApp.getState().settings.mapDark);
+    if (!m.base || m.problem) return;
+    const dark = m.filterDark ? "mvx-dark-tiles" : "";
     // A coarse copy of the same map underneath: few tiles, loaded fast and
     // usually cached, so zooming or panning shows a blurry map instead of
     // empty edges while the sharp tiles arrive.
-    const backdrop = L.tileLayer(tileUrl, { maxZoom: 20, maxNativeZoom: 11, minZoom: 0, keepBuffer: 8, crossOrigin: true, zIndex: 0, className: "mvx-backdrop" });
-    const layer = L.tileLayer(tileUrl, {
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      attribution: tileAttribution,
-      crossOrigin: true,
+    const backdrop = tileLayer(m.base, { maxNativeZoom: Math.min(11, m.base.maxNativeZoom), keepBuffer: 8, zIndex: 0, className: `mvx-backdrop ${dark}` });
+    const layer = tileLayer(m.base, {
+      attribution: m.attribution,
       zIndex: 1,
+      className: dark,
       // Keep more tiles around the view so short pans and zoom-outs are instant.
       keepBuffer: 6,
       updateWhenZooming: false,
     });
+    const overlay = m.overlay ? tileLayer(m.overlay, { zIndex: 2, keepBuffer: 6, updateWhenZooming: false }) : null;
     backdrop.addTo(map);
     layer.addTo(map);
+    overlay?.addTo(map);
     return () => {
       backdrop.remove();
       layer.remove();
+      overlay?.remove();
     };
-  }, [tileUrl, tileAttribution]);
+  }, [mapKey, importedKey]);
+
+  // Cursor position and ground elevation, written straight to the DOM.
+  useEffect(() => {
+    const map = mapRef.current!;
+    let timer = 0;
+    let seq = 0;
+    const show = (e: L.LeafletMouseEvent) => {
+      const el = readout.current;
+      if (!el) return;
+      const st = useApp.getState().settings;
+      // The Plan map's cursor info box already shows position and ground.
+      if (editable && st.cursorInfo) {
+        el.style.display = "none";
+        return;
+      }
+      const { lat, lng } = e.latlng;
+      el.style.display = "";
+      el.firstElementChild!.textContent = fmtCoord(lat, lng, st.coordFormat);
+      clearTimeout(timer);
+      const mine = ++seq;
+      timer = window.setTimeout(() => {
+        void groundElevation(lat, lng).then((h) => {
+          if (mine === seq && el.lastElementChild) el.lastElementChild.textContent = h === null ? "" : `${h.toFixed(0)} m`;
+        });
+      }, 120);
+    };
+    const hide = () => {
+      if (readout.current) readout.current.style.display = "none";
+    };
+    const onZoom = () => setZoom(map.getZoom());
+    const onMove = () => {
+      const b = map.getBounds();
+      mapView.bounds = { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
+      mapView.zoom = map.getZoom();
+    };
+    onMove();
+    map.on("moveend", onMove);
+    map.on("mousemove", show);
+    map.on("mouseout", hide);
+    map.on("zoomend", onZoom);
+    onZoom();
+    return () => {
+      clearTimeout(timer);
+      map.off("mousemove", show);
+      map.off("mouseout", hide);
+      map.off("zoomend", onZoom);
+      map.off("moveend", onMove);
+    };
+  }, []);
+
+  // Offline sets: outlines while the Map drawer is open, the area being drawn, and "show on map".
+  const drawerMap = useApp((s) => s.drawer === "map");
+  const sets = useOffline((s) => s.sets);
+  const draft = useOffline((s) => s.draft);
+  const focus = useOffline((s) => s.focus);
+  useEffect(() => {
+    if (!drawerMap) return;
+    const map = mapRef.current!;
+    const g = L.layerGroup(
+      sets
+        .filter((x) => x.id !== draft?.id)
+        .map((x) =>
+          L.rectangle(
+            [
+              [x.bounds.south, x.bounds.west],
+              [x.bounds.north, x.bounds.east],
+            ],
+            { color: "#f97316", weight: 1.5, dashArray: "4 4", fillOpacity: 0.04, interactive: false },
+          ).bindTooltip(x.name, { permanent: false }),
+        ),
+    ).addTo(map);
+    return () => {
+      g.remove();
+    };
+  }, [drawerMap, sets, draft?.id]);
+  useEffect(() => {
+    if (focus) mapRef.current?.fitBounds(boundsOf(focus.bounds), { padding: [40, 40] });
+  }, [focus]);
+  const drafting = draft !== null;
+  useEffect(() => {
+    if (!drafting) return;
+    const map = mapRef.current!;
+    const d0 = useOffline.getState().draft!;
+    const rect = L.rectangle(boundsOf(d0.bounds), { color: "#f97316", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(map);
+    const handle = (cls: string) =>
+      L.marker([0, 0], {
+        draggable: true,
+        zIndexOffset: 2000,
+        icon: L.divIcon({ className: "", html: `<div class="mvx-area-handle ${cls}"></div>`, iconSize: [12, 12], iconAnchor: [6, 6] }),
+      }).addTo(map);
+    const corners = [handle("nw"), handle("ne"), handle("se"), handle("sw")];
+    const mid = handle("mid");
+    const place = (b: L.LatLngBounds) => {
+      rect.setBounds(b);
+      corners[0].setLatLng(b.getNorthWest());
+      corners[1].setLatLng(b.getNorthEast());
+      corners[2].setLatLng(b.getSouthEast());
+      corners[3].setLatLng(b.getSouthWest());
+      mid.setLatLng(b.getCenter());
+    };
+    const commit = (b: L.LatLngBounds) => {
+      const st = useOffline.getState();
+      if (st.draft) st.set({ draft: { ...st.draft, bounds: { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() } } });
+    };
+    corners.forEach((c, i) =>
+      c.on("drag", () => {
+        const opposite = corners[(i + 2) % 4].getLatLng();
+        const b = L.latLngBounds(c.getLatLng(), opposite);
+        place(b);
+        commit(b);
+      }),
+    );
+    let start: L.LatLng | null = null;
+    let startB: L.LatLngBounds | null = null;
+    mid.on("dragstart", () => {
+      start = mid.getLatLng();
+      startB = rect.getBounds();
+    });
+    mid.on("drag", () => {
+      if (!start || !startB) return;
+      const p = mid.getLatLng();
+      const dLat = p.lat - start.lat;
+      const dLng = p.lng - start.lng;
+      const b = L.latLngBounds([startB.getSouth() + dLat, startB.getWest() + dLng], [startB.getNorth() + dLat, startB.getEast() + dLng]);
+      rect.setBounds(b);
+      corners[0].setLatLng(b.getNorthWest());
+      corners[1].setLatLng(b.getNorthEast());
+      corners[2].setLatLng(b.getSouthEast());
+      corners[3].setLatLng(b.getSouthWest());
+      commit(b);
+    });
+    place(boundsOf(d0.bounds));
+    // Leave room for the panel at the top.
+    map.fitBounds(boundsOf(d0.bounds), { paddingTopLeft: [60, 300], paddingBottomRight: [60, 60], animate: false });
+    // "Use current view" in the panel replaces the bounds from outside.
+    const unsub = useOffline.subscribe((st, prev) => {
+      if (st.draft && prev.draft && st.draft.viewRev !== prev.draft.viewRev) place(boundsOf(st.draft.bounds));
+    });
+    return () => {
+      unsub();
+      rect.remove();
+      corners.forEach((c) => c.remove());
+      mid.remove();
+    };
+  }, [drafting]);
 
   // Click to add waypoints in plan mode.
   useEffect(() => {
@@ -221,7 +425,7 @@ export function FlyMap({ editable = false }: Props) {
         const items = s.mission.map((x, j) => (j === i ? { ...x, x: p.lat, y: p.lng } : x));
         s.set({ mission: items, missionDirty: true, selectedWp: i });
       });
-      m.bindTooltip(`${i} · ${it.z.toFixed(0)} m`, { direction: "top", offset: [0, -10] });
+      m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
       layer.addLayer(m);
     });
     if (pts.length > 1) layer.addLayer(L.polyline(pts, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
@@ -230,6 +434,19 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
+      {editable && <CursorInfo mapRef={mapRef} />}
+      {problem && (
+        <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-[500] shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+          <KeyRound size={13} className="text-warn" />
+          {t(problem)}
+        </button>
+      )}
+      {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
+      <div ref={readout} style={{ display: "none" }} className="absolute right-[46px] bottom-[28px] z-[500] h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
+        <span className="text-muted" />
+        <b className="text-fg font-semibold" />
+      </div>
+      <HeadingLegend />
       <button
         className={`btn absolute right-2.5 bottom-[28px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
         title={t("map.follow")}
@@ -242,8 +459,44 @@ export function FlyMap({ editable = false }: Props) {
       >
         <Crosshair size={15} />
       </button>
+      {!editable && <VirtualSticksToggle />}
     </div>
   );
+}
+
+/** Show or hide the on-screen joystick. */
+function VirtualSticksToggle() {
+  const { t } = useTranslation();
+  const on = useApp((s) => s.settings.virtualSticks);
+  const setSettings = useApp((s) => s.setSettings);
+  return (
+    <button
+      className={`btn absolute right-2.5 bottom-[64px] z-[500] w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
+      title={t(on ? "vjoy.hide" : "vjoy.show")}
+      onClick={() => setSettings({ virtualSticks: !on })}
+    >
+      <Gamepad2 size={15} />
+    </button>
+  );
+}
+
+function boundsOf(b: { north: number; south: number; east: number; west: number }): L.LatLngBounds {
+  return L.latLngBounds([b.south, b.west], [b.north, b.east]);
+}
+
+/** A tile layer served by the app's tile store (or straight from the server outside the app). */
+function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
+  const url = inTauri ? `${tileBase}${l.key}/{z}/{x}/{y}` : l.url.replace("{zoom}", "{z}");
+  const big = l.tileSize === 512;
+  return L.tileLayer(url, {
+    maxZoom: 20,
+    tileSize: l.tileSize,
+    zoomOffset: big ? -1 : 0,
+    maxNativeZoom: l.maxNativeZoom,
+    minNativeZoom: Math.max(l.minNativeZoom, big ? 1 : 0),
+    crossOrigin: true,
+    ...opts,
+  });
 }
 
 function homeItem(): MissionItem {

@@ -4,14 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { core } from "../lib/core";
+import { useAlerts } from "../lib/alerts";
+import { stopSpeaking } from "../lib/speech";
 import { run } from "../lib/actions";
+import { startDemoMode, startSim, stopDemoMode } from "../lib/demo";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
 import { PRESETS, addGadget } from "./Gadgets";
 import { addBookmark, openReplay } from "../lib/logs";
+import { shouldArmNow } from "../lib/preflight";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
+import { joyEnable, joy, useJoy } from "../lib/joystick";
 
 interface Item {
   id: string;
@@ -62,18 +67,29 @@ export function CommandPalette() {
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
-    (["vehicle", "safety", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
+    (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "map", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
       out.push({ id: `drawer.${d}`, group: t("palette.settings"), label: t(`drawer.${d}`), keywords: t(`palette.kw.${d}`), run: drawer(d) }),
     );
     out.push(
       { id: "fs", group: t("palette.settings"), label: t("palette.failsafe"), keywords: "fs failsafe battery batt radio rc gcs rtl fence", run: drawer("safety") },
-      { id: "arm", group: t("palette.actions"), label: t("actions.arm"), run: () => run(core.arm(true), "actions.armed") },
+      { id: "arm", group: t("palette.actions"), label: t("actions.arm"), run: () => (shouldArmNow() ? run(core.arm(true), "actions.armed") : s.set({ drawer: "vehicle" })) },
       { id: "disarm", group: t("palette.actions"), label: t("actions.disarm"), run: () => run(core.arm(false), "actions.disarmed") },
       { id: "takeoff", group: t("palette.actions"), label: t("actions.takeoff", { alt: s.settings.takeoffAlt }), run: () => run(core.takeoff(s.settings.takeoffAlt)) },
       { id: "rtl", group: t("palette.actions"), label: t("actions.rtl"), keywords: "rtl return home", run: () => run(core.rtl()) },
       { id: "land", group: t("palette.actions"), label: t("actions.land"), run: () => run(core.land()) },
       { id: "mission", group: t("palette.actions"), label: t("actions.startMission"), keywords: "auto", run: () => run(core.startMission()) },
       { id: "hud", group: t("palette.view"), label: t("app.keys.hud"), hint: "H", run: toggleHud },
+      {
+        id: "mute",
+        group: t("palette.actions"),
+        label: t(useAlerts.getState().speech ? "alerts.mute" : "alerts.unmute"),
+        keywords: "mute unmute speech voice audio sound quiet",
+        run: () => {
+          const a = useAlerts.getState();
+          if (a.speech) stopSpeaking();
+          a.set({ speech: !a.speech });
+        },
+      },
       ...PRESETS.map((g) => ({
         id: `gadget.${g.kind}.${g.field}`,
         group: t("palette.view"),
@@ -97,9 +113,12 @@ export function CommandPalette() {
         run: () => addVideoTile(c.url),
       })),
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
-      { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },
-      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => run(core.startDemoPx4(), "link.demoStarted") },
-      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => run(core.startDemoFleet(5), "fleet.demoStarted") },
+      s.demo
+        ? { id: "demo-stop", group: t("palette.link"), label: t("demo.stop"), keywords: "demo sim simulator end quit", run: () => void stopDemoMode() }
+        : { id: "demo-mode", group: t("palette.link"), label: t("demo.start"), keywords: "demo sim simulator tour showcase swarm adsb", run: () => void startDemoMode() },
+      { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => void startSim(core.startDemo, "link.demoStarted") },
+      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => void startSim(core.startDemoPx4, "link.demoStarted") },
+      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void startSim(() => core.startDemoFleet(5), "fleet.demoStarted") },
       { id: "pair", group: t("palette.link"), label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },
       { id: "stop-all", group: t("palette.link"), label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", run: () => void stopAll() },
       { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },
@@ -124,6 +143,28 @@ export function CommandPalette() {
     for (const p of TOOLS_PAGES) {
       out.push({ id: `tools.${p}`, group: t("tools.title"), label: t(`tools.pages.${p}`), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
     }
+    // Starting the joystick goes through the page when the vehicle is armed (it asks to confirm there).
+    const joyOn = !!useJoy.getState().status?.enabled;
+    out.push({
+      id: "joystick.toggle",
+      group: t("palette.actions"),
+      label: t(joyOn ? "palette.joyOff" : "palette.joyOn"),
+      keywords: "joystick gamepad controller sticks",
+      run: () => {
+        if (joyOn) void run(joy.disable());
+        else
+          void joyEnable().then((ok) => {
+            if (!ok && useJoy.getState().confirmArmed) openSetup("joystick");
+          });
+      },
+    });
+    out.push({
+      id: "joystick.onScreen",
+      group: t("palette.view"),
+      label: t(s.settings.virtualSticks ? "palette.vjoyHide" : "palette.vjoyShow"),
+      keywords: "virtual on-screen joystick sticks touch thumbstick",
+      run: () => s.setSettings({ virtualSticks: !s.settings.virtualSticks }),
+    });
     const auto = useTools.getState().autoLogs;
     out.push(
       { id: "tools.newestLog", group: t("tools.title"), label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },
@@ -146,7 +187,7 @@ export function CommandPalette() {
       });
     }
     return out;
-  }, [s.paletteOpen, s.modes, s.params, s.settings, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.paletteOpen, s.demo, s.modes, s.params, s.settings, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const results = useMemo(() => {
     if (!q.trim()) return items.filter((i) => !i.id.startsWith("param.") && !i.id.startsWith("mode.")).slice(0, 40);

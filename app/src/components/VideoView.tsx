@@ -7,7 +7,8 @@ import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, recordingFailed, recordingSaved, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, isDemoCamera, recordingFailed, recordingSaved, streamEnding, streamStarted } from "../lib/video";
+import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, statusOnlySink } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
@@ -42,8 +43,22 @@ export function VideoView(props: Props) {
         </div>
       )}
     >
-      <Stream {...props} />
+      {isDemoCamera(props.url) ? <DemoStream {...props} /> : <Stream {...props} />}
     </ErrorBoundary>
+  );
+}
+
+/** The demo's synthetic camera, with the HUD over it like a real stream. */
+function DemoStream({ url, hud, compact = false }: Props) {
+  return (
+    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
+      <DemoCamera compact={compact} label={hud === "off"} />
+      {hud !== "off" && (
+        <div className="absolute inset-0 pointer-events-none">
+          <Hud mode={hud} transparent />
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -2,18 +2,22 @@ import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
+import { TrafficBanner } from "../components/TrafficBanner";
+import { TrafficPanel } from "../components/TrafficPanel";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
 import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
+import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
+import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
 
@@ -25,18 +29,24 @@ export function FlyView() {
   const rec = useReplayRecording();
   // A stream open in its own window is hidden here until that window closes.
   const poppedOut = s.detached.includes(s.settings.videoUrl);
-  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
+  const realVideo = s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
+  // The demo shows its synthetic camera while no real video is on.
+  const demoCam = s.demo && !replaying && !realVideo;
+  const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
+  const videoOn = replaying ? !!rec : realVideo || demoCam;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
   const video = (compact: boolean) =>
-    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={s.settings.videoUrl} hud={hudMode} compact={compact} />;
+    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} />;
   return (
     <div className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
       <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
         {videoMain ? video(false) : <FlyMap />}
+        <TrafficBanner />
+        <TrafficPanel />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
@@ -51,7 +61,7 @@ export function FlyView() {
             >
               <CirclePlus size={12} />
             </button>
-            {videoOn && !replaying && canRecord(s.settings.videoUrl) && !s.detached.includes(s.settings.videoUrl) && (
+            {videoOn && !replaying && canRecord(mainUrl) && !s.detached.includes(mainUrl) && (
               <button
                 className={`btn h-6 w-6 p-0 bg-black/50 border-white/15 ${s.recording[s.settings.videoUrl] ? "text-[#ef4444]" : "text-white"}`}
                 title={t(s.recording[s.settings.videoUrl] ? "video.stopRecord" : "video.record")}
@@ -74,12 +84,12 @@ export function FlyView() {
                 {hudMode === "off" ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             )}
-            {videoOn && !replaying ? (
+            {videoOn && !replaying && !demoCam ? (
               <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detach")} onClick={() => void detachVideo(s.settings.videoUrl)}>
                 <ExternalLink size={12} />
               </button>
             ) : (
-              !videoOn && <HudPopOut />
+              (!videoOn || demoCam) && <HudPopOut />
             )}
           </div>
         </div>
@@ -104,6 +114,7 @@ export function FlyView() {
       )}
 
       {!replaying && <VideoTiles bottom={logH} />}
+      {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />
@@ -212,6 +223,7 @@ function MainPanel({
 function TelemetryStrip({ bottom }: { bottom: number }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
   const min = useApp((s) => s.settings.teleCardMin);
   const setSettings = useApp((s) => s.setSettings);
@@ -257,9 +269,9 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const style: React.CSSProperties = placed ? { left: placed.x, top: placed.y } : { left: "50%", bottom, transform: "translateX(-50%)" };
 
   const cells: [string, string, string | undefined, string][] = [
-    [t("tele.alt"), tel.alt_rel.toFixed(1), "m", "alt_rel"],
-    [t("tele.gs"), tel.groundspeed.toFixed(1), "m/s", "groundspeed"],
-    [t("tele.vs"), tel.climb.toFixed(1), "m/s", "climb"],
+    [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
+    [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
+    [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
     [t("tele.hdg"), tel.heading.toFixed(0), "°", "heading"],
     [t("tele.home"), fmtDistance(tel.dist_to_home), undefined, "dist_to_home"],
     [t("tele.wp"), tel.wp_current ? `${tel.wp_current} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],

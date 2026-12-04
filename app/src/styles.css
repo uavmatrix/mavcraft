@@ -79,8 +79,23 @@ input, select, textarea { user-select: text; }
 .leaflet-container { background: #c9d2c4; font: inherit; }
 .dark .leaflet-container { background: #2a2f2c; }
 .leaflet-tile { transition: opacity 180ms ease-out; }
+/* Dark map for providers without a dark style: one filter on the layer, not per tile. */
+.leaflet-container.mvx-map-dark { background: #1b1e21; }
+.mvx-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55); }
+/* Handles of an offline area being drawn. */
+.mvx-area-handle { width: 12px; height: 12px; border-radius: 3px; background: #f97316; border: 2px solid #0a0a0a; box-shadow: 0 0 0 1px #fff8; }
+.mvx-area-handle.nw, .mvx-area-handle.se { cursor: nwse-resize; }
+.mvx-area-handle.ne, .mvx-area-handle.sw { cursor: nesw-resize; }
+.mvx-area-handle.mid { border-radius: 50%; cursor: move; }
 .leaflet-control-attribution { font-size: 9px; background: oklch(0 0 0 / 45%) !important; color: #bbb !important; }
 .leaflet-control-attribution a { color: #ddd !important; }
+/* ADS-B target details on hover (drawn by components/trafficLayer.ts) */
+.mvx-traffic-tip { position: absolute; z-index: 1000; pointer-events: none; min-width: 150px; max-width: 200px; padding: 6px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 8px 24px rgba(0,0,0,.4); font-size: 11px; }
+.mvx-traffic-tip-h { font-weight: 700; font-size: 12px; margin-bottom: 3px; }
+.mvx-traffic-tip-g { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; }
+.mvx-traffic-tip-g span { color: var(--dim); }
+.mvx-traffic-tip-f { margin-top: 4px; color: var(--dim); font-size: 10px; }
+.mvx-traffic-tip-g b { font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; text-align: right; }
 .leaflet-control-zoom a { background: var(--panel) !important; color: var(--fg) !important; border-color: var(--line) !important; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -127,3 +142,22 @@ input, select, textarea { user-select: text; }
 .leaflet-tooltip.mvx-measure b { color: #fde047; font-variant-numeric: tabular-nums; }
 .leaflet-tooltip.mvx-measure span { color: #a3a3a3; font-size: 10px; }
 .leaflet-tooltip.mvx-measure::before { display: none; }
+
+/* Direction lines on vehicle markers (heading, nav, waypoint, course) */
+.mvx-hl { position: absolute; width: 0; height: 0; pointer-events: none; }
+.mvx-hl i {
+  position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--hl-len, 110px);
+  transform-origin: 50% 100%; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.mvx-veh { position: relative; }
+.mvx-fleet .mvx-arrow { position: relative; }
+.mvx-hl svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+/* Vehicle hover tooltip */
+.mvx-vtip.leaflet-tooltip {
+  padding: 4px 7px; font: 500 11px Inter, sans-serif; line-height: 1.45;
+  background: rgba(10, 10, 10, 0.88); color: #f2f2f2; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.mvx-vtip.leaflet-tooltip-top::before { border-top-color: rgba(10, 10, 10, 0.88); }
+.mvx-vtip b { font-weight: 700; }
+.mvx-vtip .num { font-variant-numeric: tabular-nums; }

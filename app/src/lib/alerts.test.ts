@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { ALERT_DEFAULTS, batteryLevel, evaluate, initialState, type AlertPrefs } from "./alerts";
+import type { Telemetry } from "./core";
+import { UNIT_PRESETS } from "./units";
+
+const base = {
+  sysid: 1,
+  armed: false,
+  mode: "STABILIZE",
+  wp_current: 0,
+  battery_remaining: 80,
+  battery_voltage: 16.4,
+  gps_fix: 3,
+  rssi: 0,
+  link_loss_pct: 0,
+  alt_rel: 0,
+  groundspeed: 0,
+  dist_to_home: 0,
+  has_home: true,
+} as unknown as Telemetry;
+
+const M = UNIT_PRESETS.metric;
+const P: AlertPrefs = { ...ALERT_DEFAULTS };
+
+function run(steps: Partial<Telemetry>[], p: AlertPrefs = P, u = M, dt = 200) {
+  const s = initialState();
+  const keys: string[] = [];
+  steps.forEach((x, i) => {
+    for (const a of evaluate(s, { ...base, ...x }, p, i * dt, u)) keys.push(a.key + (a.vars?.alt !== undefined ? `:${a.vars.alt}` : ""));
+  });
+  return keys;
+}
+
+describe("alerts", () => {
+  it("announces mode and arming changes, not the first sample", () => {
+    expect(run([{}, { mode: "LOITER" }, { mode: "LOITER", armed: true }, { mode: "LOITER", armed: false }])).toEqual(["mode", "armed", "disarmed"]);
+  });
+  it("says a waypoint was reached when the next one starts", () => {
+    expect(run([{ armed: true, wp_current: 1 }, { armed: true, wp_current: 2 }, { armed: true, wp_current: 3 }])).toEqual(["waypoint", "waypoint"]);
+  });
+  it("steps battery up once, then repeats critical while armed", () => {
+    const k = run([{ battery_remaining: 50 }, { battery_remaining: 29 }, { battery_remaining: 28 }, { battery_remaining: 14, armed: true }], P);
+    expect(k).toEqual(["batteryLowPct", "armed", "batteryCritPct"]);
+    const s = initialState();
+    let n = 0;
+    for (let i = 0; i < 400; i++) n += evaluate(s, { ...base, armed: true, battery_remaining: 10 }, P, i * 200, M).filter((a) => a.key === "batteryCritPct").length;
+    expect(n).toBe(3); // at 0 s, 30 s, 60 s
+  });
+  it("uses voltage when set", () => {
+    const p = { ...P, battLowV: 14.8, battCritV: 14.0 };
+    expect(batteryLevel({ battery_remaining: -1, battery_voltage: 14.5 }, p)).toBe("warn");
+    expect(batteryLevel({ battery_remaining: 90, battery_voltage: 13.9 }, p)).toBe("crit");
+    expect(batteryLevel({ battery_remaining: -1, battery_voltage: 0 }, p)).toBe("ok");
+  });
+  it("calls out altitude bands with hysteresis", () => {
+    const p = { ...P, altCallout: 10, sayArm: false };
+    const alts = [0, 5, 11, 12.5, 11, 9, 12.5, 21, 23, 15, 7.5].map((a) => ({ armed: true, alt_rel: a }));
+    expect(run(alts, p)).toEqual(["altitude:10", "altitude:20", "altitude:10"]);
+  });
+  it("calls out in feet when altitude is in feet", () => {
+    const p = { ...P, altCallout: 50, sayArm: false };
+    const alts = [0, 10, 18].map((a) => ({ armed: true, alt_rel: a }));
+    expect(run(alts, p, UNIT_PRESETS.aviation)).toEqual(["altitude:50"]);
+  });
+  it("warns past the altitude limit and repeats every 15 s", () => {
+    const p = { ...P, altMax: 100 };
+    const s = initialState();
+    let n = 0;
+    for (let i = 0; i < 100; i++) n += evaluate(s, { ...base, alt_rel: 101 }, p, i * 500, M).filter((a) => a.key === "altHigh").length;
+    expect(n).toBe(4); // 0, 15, 30, 45 s
+  });
+  it("warns once on GPS loss", () => {
+    expect(run([{ gps_fix: 3 }, { gps_fix: 1 }, { gps_fix: 1 }, { gps_fix: 3 }])).toEqual(["gpsLost", "gpsBack"]);
+  });
+  it("warns on low radio signal with hysteresis", () => {
+    const p = { ...P, rssiLow: 40 };
+    expect(run([{ rssi: 200 }, { rssi: 90 }, { rssi: 105 }, { rssi: 90 }, { rssi: 150 }, { rssi: 90 }], p)).toEqual(["rssiLow", "rssiLow"]);
+  });
+});

@@ -52,7 +52,7 @@ interface MapTools extends Persisted {
   set: (p: Partial<MapTools>) => void;
 }
 
-const KEY = "mavrix.mapTools";
+const KEY = "oxide.mapTools";
 const DEFAULTS: Persisted = { pois: [], footprint: false, hfov: 73.7, vfov: 53.1, fence: false };
 
 function load(): Persisted {
