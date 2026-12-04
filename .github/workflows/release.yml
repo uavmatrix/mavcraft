@@ -12,7 +12,7 @@ name: Release
 # Needs these repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
-#   STORE_RELEASE_UPLOAD_TOKEN                 same value as STORE_RELEASE_UPLOAD_TOKEN on the Store
+#   STORE_RELEASE_UPLOAD_TOKEN          same value as the uav-apps secret of that name
 # and the matching public key in branding.toml ([updates] pubkey).
 on:
   release:
