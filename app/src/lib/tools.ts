@@ -14,6 +14,12 @@ export interface DirEntry {
   size: number;
 }
 
+/** A folder listing; `problem` says why part of it is missing (an ArduPilot root without an SD card). */
+export interface Listing {
+  entries: DirEntry[];
+  problem: string | null;
+}
+
 export interface LogEntry {
   id: number;
   size: number;
@@ -88,7 +94,7 @@ export type ToolsEvent =
   | { type: "fw"; stage: FwStage; done: number; total: number };
 
 export const tools = {
-  ftpList: (path: string) => invoke<DirEntry[]>("ftp_list", { path }),
+  ftpList: (path: string) => invoke<Listing>("ftp_list", { path }),
   ftpDownload: (path: string) => invoke<boolean>("ftp_download", { path }),
   ftpUpload: (dir: string) => invoke<string | null>("ftp_upload", { dir }),
   ftpRemove: (path: string, dir: boolean) => invoke<void>("ftp_remove", { path, dir }),
@@ -242,6 +248,8 @@ export function fmtBytes(n: number): string {
 /** Join an FTP path and a name ("" and "/" are the root). */
 export function joinPath(dir: string, name: string): string {
   const d = dir.replace(/\/+$/, "");
+  // ArduPilot's built-in folders (@SYS, @PARAM) live beside the root, not in it.
+  if (!d && name.startsWith("@")) return name;
   return `${d}/${name}`;
 }
 

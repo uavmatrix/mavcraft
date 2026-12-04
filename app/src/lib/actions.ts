@@ -6,7 +6,42 @@ import { px4Defaults } from "./px4";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
 
+/** Errno values ArduPilot (ChibiOS/newlib) and PX4 (NuttX) send in a MAVFTP NAK. */
+const FTP_ERRNO: Record<number, string> = {
+  1: "denied",
+  5: "io",
+  12: "nomem",
+  13: "denied",
+  16: "busy",
+  23: "toomany",
+  24: "toomany",
+  28: "nocard",
+  30: "readonly",
+  39: "notempty",
+  90: "notempty",
+};
+
+/** Plain words for a MAVFTP failure ("ftp errno 28", "ftp file_not_found"), or null. */
+export function ftpErrorText(detail: string): string | null {
+  const m = /^ftp (?:errno (\d+)|(\w+))$/.exec(detail);
+  if (!m) return null;
+  if (m[1] !== undefined) {
+    const n = Number(m[1]);
+    const key = FTP_ERRNO[n];
+    return key ? t(`ftpErrors.${key}`) : t("ftpErrors.errno", { n });
+  }
+  const key = `ftpErrors.${m[2]}`;
+  return i18n.exists(key) ? t(key) : null;
+}
+
 export function errorText(e: unknown): string {
+  if (isCoreError(e) && e.code === "rejected" && e.detail) {
+    const friendly = ftpErrorText(e.detail);
+    if (friendly) return friendly;
+  }
+  if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
+    return t("ftpErrors.timeout");
+  }
   if (isCoreError(e)) {
     const key = `errors.${e.code}`;
     const base = i18n.exists(key) ? t(key) : e.code;

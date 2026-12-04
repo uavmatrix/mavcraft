@@ -197,6 +197,23 @@ pub fn parse_listing(data: &[u8]) -> (Vec<DirEntry>, u32) {
     (out, raw)
 }
 
+/// Folders ArduPilot serves from memory rather than the SD card, so they can
+/// be listed even when the card is missing.
+pub const VIRTUAL_DIRS: [&str; 4] = ["@SYS", "@PARAM", "@MISSION", "@ROMFS"];
+
+/// A folder listing for the file browser. `problem` is set when the folder
+/// itself could not be read but something useful is still shown (the root of
+/// an ArduPilot without an SD card shows its built-in folders).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Listing {
+    pub entries: Vec<DirEntry>,
+    pub problem: Option<String>,
+}
+
+fn is_root(path: &str) -> bool {
+    path.is_empty() || path == "/"
+}
+
 /// Received byte ranges of a file, for finding gaps after a burst.
 #[derive(Debug, Default, Clone)]
 pub struct Coverage {
@@ -414,6 +431,42 @@ impl Gcs {
         }
         out.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| a.name.cmp(&b.name)));
         Ok(out)
+    }
+
+    /// List a folder for the file browser. ArduPilot lists its root through
+    /// the SD card, so without a card (it answers "errno 28") the whole root
+    /// fails even though @SYS, @PARAM and friends still work. In that case
+    /// show whichever of those answer, with the problem alongside.
+    pub fn ftp_browse(&self, path: &str) -> Result<Listing, Error> {
+        match self.ftp_list(path) {
+            Ok(entries) => Ok(Listing {
+                entries,
+                problem: None,
+            }),
+            Err(Error::Rejected(why)) if is_root(path) => {
+                let mut entries = Vec::new();
+                for d in VIRTUAL_DIRS {
+                    match self.ftp_list(d) {
+                        Ok(_) => entries.push(DirEntry {
+                            name: d.to_string(),
+                            dir: true,
+                            size: 0,
+                        }),
+                        // A link that stopped answering won't answer the rest either.
+                        Err(Error::Timeout(_)) => break,
+                        Err(_) => {}
+                    }
+                }
+                if entries.is_empty() {
+                    return Err(Error::Rejected(why));
+                }
+                Ok(Listing {
+                    entries,
+                    problem: Some(why),
+                })
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Read a whole file into memory using burst reads.

@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavrix_core::autopilot::Firmware;
-use mavrix_core::ftp::DirEntry;
+use mavrix_core::ftp::Listing;
 use mavrix_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
 use mavrix_core::logs::{LandingWatch, LogEntry};
 use mavrix_core::{Gcs, LinkConfig};
@@ -269,9 +269,9 @@ fn download_one(
 // ------------------------------------------------------------------ MAVFTP
 
 #[tauri::command]
-pub async fn ftp_list(state: State<'_, ToolsState>, path: String) -> CmdResult<Vec<DirEntry>> {
+pub async fn ftp_list(state: State<'_, ToolsState>, path: String) -> CmdResult<Listing> {
     let g = state.gcs.clone();
-    blocking(move || g.ftp_list(&path).map_err(CmdError::from)).await
+    blocking(move || g.ftp_browse(&path).map_err(CmdError::from)).await
 }
 
 /// Download a file from the vehicle; asks where to save it. Returns false
