@@ -49,12 +49,15 @@ fn io_err(e: impl std::fmt::Display) -> CmdError {
 
 type CmdResult<T> = Result<T, CmdError>;
 
+/// Telemetry channels by window label.
+type TelemetryChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Telemetry>>>>;
+
 struct AppState {
     gcs: Gcs,
-    telemetry_channel: Arc<Mutex<Option<Channel<Telemetry>>>>,
+    telemetry_channel: TelemetryChannels,
     sim: Mutex<Option<mavrix_sim::Sim>>,
-    /// The running video task and its id, so a late stop can't kill a newer stream.
-    video: Mutex<Option<(u64, tauri::async_runtime::JoinHandle<()>)>>,
+    /// Running video streams by id, so a late stop can't kill a newer stream.
+    video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
     /// The vehicle's network address, when a probe saw it (for RTSP on the vehicle).
     vehicle_ip: Mutex<Option<std::net::IpAddr>>,
@@ -233,7 +236,16 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
+    state.gcs.set_param_defaults(sim_defaults());
     Ok(())
+}
+
+/// The simulator's parameter defaults, so the demo can show and reset them.
+fn sim_defaults() -> Vec<(String, f64)> {
+    mavrix_sim::params::defaults()
+        .into_iter()
+        .map(|(n, v, _)| (n, (v as f64 * 1e6).round() / 1e6))
+        .collect()
 }
 
 #[tauri::command]
@@ -267,8 +279,22 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
 // ------------------------------------------------------------------ telemetry
 
 #[tauri::command]
-fn subscribe_telemetry(state: State<'_, AppState>, channel: Channel<Telemetry>) {
-    *state.telemetry_channel.lock().unwrap() = Some(channel);
+fn subscribe_telemetry(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    channel: Channel<Telemetry>,
+) {
+    // One channel per window, so detached video windows get telemetry too.
+    state
+        .telemetry_channel
+        .lock()
+        .unwrap()
+        .insert(window.label().to_string(), channel);
+}
+
+#[tauri::command]
+fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<String, f64> {
+    state.gcs.param_defaults()
 }
 
 #[tauri::command]
@@ -495,22 +521,83 @@ fn set_message_rate(state: State<'_, AppState>, id: u32, hz: f32) -> CmdResult<(
 
 // ------------------------------------------------------------------ video
 
-/// Start a video source. Frames arrive on `channel` as binary messages:
+/// Most streams running at once.
+const MAX_STREAMS: usize = 3;
+
+/// One running stream: its task and the state recording needs.
+struct Stream {
+    handle: tauri::async_runtime::JoinHandle<()>,
+    /// The window showing it; closing the window stops the stream.
+    window: String,
+    ctl: Arc<Mutex<StreamCtl>>,
+}
+
+#[derive(Default)]
+struct StreamCtl {
+    /// The latest decoder config, so a recording can start mid-stream.
+    config: Option<(String, Vec<u8>, u32, u32)>,
+    recorder: Option<mavrix_video::record::Recorder>,
+    /// Where the next file goes, while waiting for a config.
+    record_to: Option<std::path::PathBuf>,
+}
+
+impl StreamCtl {
+    /// Open a file for the current config, if recording and none is open.
+    fn open_recorder(&mut self) -> Result<(), String> {
+        if self.recorder.is_some() {
+            return Ok(());
+        }
+        let (Some(path), Some((codec, desc, w, h))) = (self.record_to.as_ref(), &self.config)
+        else {
+            return Ok(());
+        };
+        let r = mavrix_video::record::Recorder::create(path, codec, desc, *w, *h)
+            .map_err(|e| e.to_string())?;
+        self.recorder = Some(r);
+        Ok(())
+    }
+
+    /// Close the file. Returns its path when any frame was written.
+    fn stop_recording(&mut self) -> Option<String> {
+        self.record_to = None;
+        let r = self.recorder.take()?;
+        match r.finish() {
+            Ok((p, n)) if n > 0 => Some(p.display().to_string()),
+            Ok((p, _)) => {
+                let _ = std::fs::remove_file(p);
+                None
+            }
+            Err(e) => {
+                log::warn!("recording: {e}");
+                None
+            }
+        }
+    }
+}
+
+impl Drop for StreamCtl {
+    fn drop(&mut self) {
+        self.stop_recording();
+    }
+}
+
+/// Start a video source. Several can run at once (up to three); starting a
+/// fourth stops the oldest. Frames arrive on `channel` as binary messages:
 /// byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
 /// byte 1 = keyframe flag, bytes 2..10 = timestamp µs (i64 LE), rest = data.
 #[tauri::command]
 fn video_start(
+    window: tauri::Window,
     state: State<'_, AppState>,
     url: String,
     channel: Channel<InvokeResponseBody>,
 ) -> u64 {
-    if let Some((_, h)) = state.video.lock().unwrap().take() {
-        h.abort();
-    }
     let id = state
         .video_seq
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
         + 1;
+    let ctl = Arc::new(Mutex::new(StreamCtl::default()));
+    let task_ctl = ctl.clone();
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
@@ -518,6 +605,7 @@ fn video_start(
             // Abort the source with this task, so its socket is freed at once.
             let mut src = AbortOnDrop(tokio::spawn(async move { mavrix_video::run(&u, tx).await }));
             while let Some(ev) = rx.recv().await {
+                record_event(&task_ctl, &ev, &channel);
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;
@@ -540,8 +628,136 @@ fn video_start(
             tokio::time::sleep(Duration::from_secs(2)).await;
         }
     });
-    *state.video.lock().unwrap() = Some((id, handle));
+    let mut streams = state.video.lock().unwrap();
+    while streams.len() >= MAX_STREAMS {
+        let oldest = *streams.keys().min().unwrap();
+        if let Some(s) = streams.remove(&oldest) {
+            s.handle.abort();
+        }
+    }
+    streams.insert(
+        id,
+        Stream {
+            handle,
+            window: window.label().to_string(),
+            ctl,
+        },
+    );
     id
+}
+
+/// Feed one event to the stream's recording, if any. A new config while
+/// recording starts a new file, since an MP4 track has one config.
+fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<InvokeResponseBody>) {
+    let mut c = ctl.lock().unwrap();
+    let res = match ev {
+        VideoEvent::Config {
+            codec,
+            description,
+            width,
+            height,
+        } => {
+            let new = (codec.clone(), description.clone(), *width, *height);
+            if c.config.as_ref() != Some(&new) {
+                c.config = Some(new);
+                if c.recorder.is_some() {
+                    // Same folder, same product prefix, new timestamp.
+                    let next = c.record_to.as_ref().and_then(|p| {
+                        let product = p.file_name()?.to_str()?.split('-').next()?.to_string();
+                        Some(p.parent()?.join(recording_name(&product)))
+                    });
+                    c.stop_recording();
+                    c.record_to = next;
+                }
+            }
+            c.open_recorder()
+        }
+        VideoEvent::Frame {
+            key,
+            timestamp_us,
+            data,
+        } => match c.recorder.as_mut() {
+            Some(r) => r.push(*key, *timestamp_us, data).map_err(|e| e.to_string()),
+            None => Ok(()),
+        },
+        VideoEvent::Status { .. } => Ok(()),
+    };
+    if let Err(e) = res {
+        c.stop_recording();
+        let status = VideoEvent::Status {
+            code: "video.recordFailed",
+            detail: Some(e),
+        };
+        let _ = channel.send(InvokeResponseBody::Raw(status.to_wire()));
+    }
+}
+
+/// `<Product>-2026-12-04-153012.mp4`, in UTC (no time zone database here).
+fn recording_name(product: &str) -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{product}-{y:04}-{m:02}-{d:02}-{:02}{:02}{:02}.mp4",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
+}
+
+/// Start or stop recording stream `id` to the Videos folder. Starting returns
+/// the file it will write; stopping returns the finished file, if any.
+#[tauri::command]
+fn video_record(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: u64,
+    on: bool,
+) -> CmdResult<Option<String>> {
+    let streams = state.video.lock().unwrap();
+    let s = streams.get(&id).ok_or_else(|| io_err("no such stream"))?;
+    let mut c = s.ctl.lock().unwrap();
+    if !on {
+        return Ok(c.stop_recording());
+    }
+    if c.record_to.is_some() {
+        return Ok(c.record_to.as_ref().map(|p| p.display().to_string()));
+    }
+    let dir = app
+        .path()
+        .video_dir()
+        .or_else(|_| app.path().home_dir())
+        .map_err(io_err)?
+        .join(&app.package_info().name);
+    let mut path = dir.join(recording_name(&app.package_info().name));
+    // Two files in the same second (a view swap): don't overwrite the first.
+    let mut n = 2;
+    while path.exists() {
+        let stem = recording_name(&app.package_info().name).replace(".mp4", "");
+        path = dir.join(format!("{stem}-{n}.mp4"));
+        n += 1;
+    }
+    c.record_to = Some(path.clone());
+    if let Err(e) = c.open_recorder() {
+        c.record_to = None;
+        return Err(CmdError {
+            code: "video.recordFailed".into(),
+            detail: Some(e),
+        });
+    }
+    Ok(Some(path.display().to_string()))
 }
 
 struct AbortOnDrop<T>(tokio::task::JoinHandle<T>);
@@ -552,16 +768,22 @@ impl<T> Drop for AbortOnDrop<T> {
     }
 }
 
+/// Stop stream `id`, or all streams. Returns a recording it finished.
 #[tauri::command]
-fn video_stop(state: State<'_, AppState>, id: Option<u64>) {
+fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
     let mut v = state.video.lock().unwrap();
-    if v.as_ref()
-        .is_some_and(|(cur, _)| id.is_none_or(|i| i == *cur))
-    {
-        if let Some((_, h)) = v.take() {
-            h.abort();
+    let ids: Vec<u64> = match id {
+        Some(i) => vec![i],
+        None => v.keys().copied().collect(),
+    };
+    let mut saved = None;
+    for i in ids {
+        if let Some(s) = v.remove(&i) {
+            s.handle.abort();
+            saved = saved.or_else(|| s.ctl.lock().unwrap().stop_recording());
         }
     }
+    saved
 }
 
 // ------------------------------------------------------------------ app
@@ -576,8 +798,7 @@ pub fn run() {
             let gcs = Gcs::new(Arc::new(move |e| {
                 let _ = emitter.emit("core", e);
             }));
-            let telemetry_channel: Arc<Mutex<Option<Channel<Telemetry>>>> =
-                Arc::new(Mutex::new(None));
+            let telemetry_channel: TelemetryChannels = Default::default();
             // Push telemetry to the UI at up to 60 Hz, only when something changed.
             {
                 let gcs = gcs.clone();
@@ -597,8 +818,8 @@ pub fn run() {
                             }
                             last_seq = t.seq;
                             last_sent = std::time::Instant::now();
-                            if let Some(c) = ch.lock().unwrap().as_ref() {
-                                let _ = c.send(t);
+                            for c in ch.lock().unwrap().values() {
+                                let _ = c.send(t.clone());
                             }
                         }
                     })
@@ -617,6 +838,7 @@ pub fn run() {
                     .is_ok()
                 {
                     sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {
                 if let Some(cfg) = args.get(i + 1).and_then(|u| LinkConfig::parse(u).ok()) {
@@ -629,11 +851,38 @@ pub fn run() {
                 gcs,
                 telemetry_channel,
                 sim: Mutex::new(sim),
-                video: Mutex::new(None),
+                video: Mutex::new(Default::default()),
                 video_seq: Default::default(),
                 vehicle_ip: Mutex::new(None),
             });
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Destroyed = event {
+                if let Some(state) = window.try_state::<AppState>() {
+                    state
+                        .telemetry_channel
+                        .lock()
+                        .unwrap()
+                        .remove(window.label());
+                    // Stop the window's streams; this also finishes their recordings.
+                    // Closing the main window quits, so stop every stream then.
+                    let main = window.label() == "main";
+                    state.video.lock().unwrap().retain(|_, s| {
+                        let keep = !main && s.window != window.label();
+                        if !keep {
+                            s.handle.abort();
+                            // Finish the file now: the task may not get to drop it before exit.
+                            s.ctl.lock().unwrap().stop_recording();
+                        }
+                        keep
+                    });
+                }
+                // Video windows don't outlive the main window.
+                if window.label() == "main" {
+                    window.app_handle().exit(0);
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             serial_ports,
@@ -646,6 +895,7 @@ pub fn run() {
             app_version,
             video_detect,
             status_messages,
+            param_defaults,
             arm,
             flight_modes,
             set_mode,
@@ -665,6 +915,7 @@ pub fn run() {
             mission_load,
             video_start,
             video_stop,
+            video_record,
             accel_cal_start,
             accel_cal_next,
             gyro_cal,

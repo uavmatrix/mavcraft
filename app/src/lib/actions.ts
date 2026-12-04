@@ -27,12 +27,18 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
 }
 
 let started = false;
+let isSecondary = false;
 let lastUi = 0;
 
-/** Wire the core's telemetry channel and events into the stores. Call once. */
-export async function startBridge() {
+/**
+ * Wire the core's telemetry channel and events into the stores. Call once.
+ * A `secondary` window (a detached video) only listens: it never connects or
+ * looks for video itself.
+ */
+export async function startBridge(secondary = false) {
   if (started) return;
   started = true;
+  isSecondary = secondary;
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
     const now = performance.now();
@@ -54,13 +60,14 @@ export async function startBridge() {
   void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
-  if (!info.connected && app().settings.autoConnect) void autoDetect();
+  if (!secondary && !info.connected && app().settings.autoConnect) void autoDetect();
   // RTP pushed to this computer can be found without a vehicle link.
-  scheduleVideoDetect();
+  if (!secondary) scheduleVideoDetect();
   if (info.connected) {
     app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
     const ps = await core.params();
     app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+    void loadParamDefaults();
   }
 }
 
@@ -69,7 +76,7 @@ async function handleEvent(e: CoreEvent) {
   switch (e.type) {
     case "linkOpened":
       live.trail = [];
-      s.set({ connected: true, linkUrl: e.url, vehicleSeen: false, vehicleLost: false, params: {}, messages: [], t: null });
+      s.set({ connected: true, linkUrl: e.url, vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
       break;
     case "linkClosed": {
       const info = await core.linkInfo();
@@ -81,7 +88,7 @@ async function handleEvent(e: CoreEvent) {
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false, modes: await core.flightModes() });
       s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
-      scheduleVideoDetect();
+      if (!isSecondary) scheduleVideoDetect();
       break;
     case "vehicleLost":
       s.set({ vehicleLost: true });
@@ -97,17 +104,29 @@ async function handleEvent(e: CoreEvent) {
     case "paramsLoaded": {
       const ps = await core.params();
       s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+      void loadParamDefaults();
       break;
     }
+    case "paramDefaults":
+      void loadParamDefaults();
+      break;
     case "paramChanged": {
       const p = s.params[e.name];
-      if (p) s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } } });
+      if (p) {
+        const changed = p.value !== e.value ? { ...s.paramsChanged, [e.name]: true as const } : s.paramsChanged;
+        s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } }, paramsChanged: changed });
+      }
       break;
     }
     case "missionProgress":
       s.set({ missionProgress: e.done >= e.total ? null : e });
       break;
   }
+}
+
+async function loadParamDefaults() {
+  const d = await core.paramDefaults().catch(() => ({}));
+  useApp.getState().set({ paramDefaults: d });
 }
 
 /** Find a vehicle on the usual links and connect; otherwise listen on the last link. */

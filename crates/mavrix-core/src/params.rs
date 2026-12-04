@@ -94,6 +94,9 @@ pub struct ParamStore {
     pub downloading: bool,
     by_name: BTreeMap<String, Param>,
     seen_index: BTreeSet<u16>,
+    /// Firmware defaults, when known (ArduPilot's `@PARAM/param.pck?withdefaults=1`
+    /// over MAVFTP, or the simulator). Kept across a re-download.
+    pub defaults: BTreeMap<String, f64>,
 }
 
 impl ParamStore {
@@ -155,6 +158,83 @@ impl ParamStore {
     }
 }
 
+/// One entry of ArduPilot's packed parameter file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PackedParam {
+    pub name: String,
+    pub value: f64,
+    pub default: Option<f64>,
+}
+
+/// Parse ArduPilot's `param.pck` (MAVFTP `@PARAM/param.pck`, optionally
+/// `?withdefaults=1`). Layout, little-endian: magic u16 (0x671b, or 0x671c with
+/// defaults), num_params u16, total_params u16, then per parameter: a type byte
+/// (low nibble type 1 i8, 2 i16, 3 i32, 4 f32; high nibble flags, bit 0 = has
+/// default), a length byte (low nibble bytes shared with the previous name,
+/// high nibble new bytes - 1), the new name bytes, the value and, if flagged,
+/// the default. Zero bytes may pad between entries.
+pub fn parse_pck(data: &[u8]) -> Option<Vec<PackedParam>> {
+    let rd16 =
+        |i: usize| -> Option<u16> { Some(u16::from_le_bytes([*data.get(i)?, *data.get(i + 1)?])) };
+    let magic = rd16(0)?;
+    if magic != 0x671b && magic != 0x671c {
+        return None;
+    }
+    let n = rd16(2)? as usize;
+    let mut out = Vec::with_capacity(n);
+    let mut i = 6;
+    let mut last = String::new();
+    let value = |t: u8, i: usize| -> Option<(f64, usize)> {
+        let b = |k: usize| data.get(i + k).copied();
+        Some(match t {
+            1 => (b(0)? as i8 as f64, 1),
+            2 => (i16::from_le_bytes([b(0)?, b(1)?]) as f64, 2),
+            3 => (i32::from_le_bytes([b(0)?, b(1)?, b(2)?, b(3)?]) as f64, 4),
+            4 => (f32::from_le_bytes([b(0)?, b(1)?, b(2)?, b(3)?]) as f64, 4),
+            _ => return None,
+        })
+    };
+    while out.len() < n {
+        // Padding.
+        while data.get(i) == Some(&0) {
+            i += 1;
+        }
+        let tf = *data.get(i)?;
+        let lens = *data.get(i + 1)?;
+        i += 2;
+        let (ptype, flags) = (tf & 0x0f, tf >> 4);
+        let common = (lens & 0x0f) as usize;
+        let len = (lens >> 4) as usize + 1;
+        let mut name = last.get(..common)?.to_string();
+        name.push_str(std::str::from_utf8(data.get(i..i + len)?).ok()?);
+        i += len;
+        let (v, sz) = value(ptype, i)?;
+        i += sz;
+        let default = if flags & 1 != 0 {
+            let (d, sz) = value(ptype, i)?;
+            i += sz;
+            Some(d)
+        } else {
+            None
+        };
+        // Floats are sent as f32; round to what the UI shows.
+        let tidy = |x: f64| {
+            if ptype == 4 {
+                (x * 1e6).round() / 1e6
+            } else {
+                x
+            }
+        };
+        out.push(PackedParam {
+            name: name.clone(),
+            value: tidy(v),
+            default: default.map(tidy),
+        });
+        last = name;
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,5 +256,46 @@ mod tests {
         assert_eq!(group_of("FORMAT_VERSION"), "FORMAT");
         assert_eq!(group_of("_X"), "_X");
         assert_eq!(group_of("ARMING"), "ARMING");
+    }
+
+    #[test]
+    fn packed_params_with_defaults() {
+        // Hand-built: RTL_ALT i16 1500 (default 1500), RTL_SPEED f32 0.5 (default 0),
+        // then a pad byte and ARMING_CHECK i8 1 without default.
+        let mut d = vec![0x1c, 0x67, 3, 0, 3, 0];
+        d.extend([0x12, 0x60]);
+        d.extend(b"RTL_ALT");
+        d.extend(1500i16.to_le_bytes());
+        d.extend(1500i16.to_le_bytes());
+        d.extend([0x14, 0x44]);
+        d.extend(b"SPEED");
+        d.extend(0.5f32.to_le_bytes());
+        d.extend(0f32.to_le_bytes());
+        d.push(0);
+        d.extend([0x01, 0xb0]);
+        d.extend(b"ARMING_CHECK");
+        d.push(1);
+        let p = parse_pck(&d).unwrap();
+        assert_eq!(
+            p,
+            vec![
+                PackedParam {
+                    name: "RTL_ALT".into(),
+                    value: 1500.0,
+                    default: Some(1500.0)
+                },
+                PackedParam {
+                    name: "RTL_SPEED".into(),
+                    value: 0.5,
+                    default: Some(0.0)
+                },
+                PackedParam {
+                    name: "ARMING_CHECK".into(),
+                    value: 1.0,
+                    default: None
+                },
+            ]
+        );
+        assert!(parse_pck(&[0, 0, 0, 0, 0, 0]).is_none());
     }
 }

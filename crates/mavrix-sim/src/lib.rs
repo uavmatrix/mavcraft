@@ -18,7 +18,7 @@ use mavlink::dialects::ardupilotmega::*;
 use mavlink::{MavConnection, MavHeader};
 use num_traits::FromPrimitive;
 
-mod params;
+pub mod params;
 
 const SYSID: u8 = 1;
 const COMPID: u8 = 1;

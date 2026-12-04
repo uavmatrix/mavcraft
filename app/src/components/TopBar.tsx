@@ -1,6 +1,10 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Command, Plug, Unplug } from "lucide-react";
+import { ChevronDown, Command, Plug, Unplug } from "lucide-react";
+import { core } from "../lib/core";
+import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { setRecording } from "../lib/video";
 
 function Chip({ tone = "ok", children, title }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -30,14 +34,17 @@ export function TopBar() {
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
+          {/* Arm state opens the Vehicle drawer (slide to arm, takeoff, RTL, land). */}
           {tel.armed ? (
-            <span className="bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px]">{t("hud.armed")}</span>
+            <button className="bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px] hover:brightness-110" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+              {t("hud.armed")}
+            </button>
           ) : (
-            <span className="border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px]">{t("hud.disarmed")}</span>
+            <button className="border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px] hover:text-fg hover:bg-raised" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+              {t("hud.disarmed")}
+            </button>
           )}
-          <button className="border border-line px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:bg-raised" onClick={() => s.openDrawer("vehicle")}>
-            {tel.mode}
-          </button>
+          <ModePicker mode={tel.mode} />
           <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"}>
             {t("top.gps")} {fixNames[tel.gps_fix] ?? tel.gps_fix} · {tel.gps_sats}
           </Chip>
@@ -49,6 +56,7 @@ export function TopBar() {
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
+      <RecChip />
       {s.paramProgress && (
         <Chip tone="warn">
           {t("params.loading", { received: s.paramProgress.received, total: s.paramProgress.total || "?" })}
@@ -70,5 +78,87 @@ export function TopBar() {
         <Command size={12} /> <span className="text-xs">K</span>
       </button>
     </header>
+  );
+}
+
+/** Shows while any stream records; click to stop them all. */
+function RecChip() {
+  const { t } = useTranslation();
+  const rec = useApp((s) => s.recording);
+  const urls = Object.keys(rec);
+  if (!urls.length) return null;
+  return (
+    <button
+      className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-[#ef4444]/15 text-[#ef4444] text-xs font-semibold num hover:bg-[#ef4444]/25"
+      title={`${t("video.stopAllRecording")}\n${urls.map((u) => rec[u].path).join("\n")}`}
+      onClick={() => urls.forEach((u) => void setRecording(u, false))}
+    >
+      <i className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
+      {t("video.rec")}
+      {urls.length > 1 ? ` ${urls.length}` : ""}
+    </button>
+  );
+}
+
+/** The flight mode, in the primary colour: click for every mode, one click to switch. */
+function ModePicker({ mode }: { mode: string }) {
+  const { t } = useTranslation();
+  const modes = useApp((s) => s.modes);
+  const openDrawer = useApp((s) => s.openDrawer);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // pointerdown: some drag handles cancel the mouse events that follow it.
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const label = (m: string) => t(`mode.${m}`, { defaultValue: m });
+  return (
+    <div ref={box} className="relative">
+      <button
+        className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110"
+        title={t("top.changeMode")}
+        onClick={() => setOpen(!open)}
+      >
+        {label(mode)}
+        <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full mt-1.5 w-[300px] panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-1 pb-1.5">{t("actions.modes")}</div>
+          {modes.length === 0 && <p className="px-1 text-xs text-dim">{t("actions.noModes")}</p>}
+          <div className="grid grid-cols-3 gap-1">
+            {modes.map((m) => (
+              <button
+                key={m.name}
+                onClick={() => {
+                  setOpen(false);
+                  if (m.name !== mode) void run(core.setMode(m.name));
+                }}
+                className={`h-7 rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
+              >
+                {label(m.name)}
+              </button>
+            ))}
+          </div>
+          <button
+            className="mt-2 w-full text-left px-1 text-[11.5px] text-muted hover:text-fg"
+            onClick={() => {
+              setOpen(false);
+              openDrawer("vehicle");
+            }}
+          >
+            {t("top.moreActions")} →
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
