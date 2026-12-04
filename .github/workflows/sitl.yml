@@ -1,0 +1,70 @@
+name: ArduPilot SITL
+
+# End-to-end test of oxide-core against real ArduCopter SITL: connect,
+# parameters, mission round trip, arm, take off, land, and link recovery.
+# Kept cheap: runs on PRs that touch the core, nightly, and by hand. The SITL
+# binary is built once per ArduPilot version and cached.
+
+on:
+  pull_request:
+    paths:
+      - "crates/oxide-core/**"
+      - ".github/workflows/sitl.yml"
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sitl-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARDUPILOT_TAG: Copter-4.6.2
+
+jobs:
+  copter:
+    name: ArduCopter SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      # Saved right after the build, so a failing test doesn't throw it away.
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
+          cargo test -p oxide-core --test ardupilot_sitl -- --nocapture

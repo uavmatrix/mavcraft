@@ -1740,12 +1740,33 @@ fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
     }
 }
 
+/// A parameter value the autopilot accepts. NaN means "unchanged" or "use the
+/// default" only where the command defines it (yaw, param 4, of waypoint,
+/// takeoff and land, and VTOL land's approach altitude). ArduPilot rejects a
+/// NaN anywhere else (MAV_MISSION_INVALID_PARAMn), so it is sent as 0.
+fn mission_param(command: u16, index: usize, v: f32) -> f32 {
+    use crate::mission::cmd;
+    const NAV_VTOL_TAKEOFF: u16 = 84;
+    const NAV_VTOL_LAND: u16 = 85;
+    let nan_ok = match command {
+        cmd::NAV_WAYPOINT | cmd::NAV_TAKEOFF | cmd::NAV_LAND | NAV_VTOL_TAKEOFF => index == 3,
+        NAV_VTOL_LAND => index == 2 || index == 3,
+        _ => false,
+    };
+    if v.is_nan() && !nan_ok {
+        0.0
+    } else {
+        v
+    }
+}
+
 fn to_item_int(it: &MissionItem, sys: u8, comp: u8) -> Result<MISSION_ITEM_INT_DATA, Error> {
+    let p = |i: usize, v: f32| mission_param(it.command, i, v);
     Ok(MISSION_ITEM_INT_DATA {
-        param1: it.param1,
-        param2: it.param2,
-        param3: it.param3,
-        param4: it.param4,
+        param1: p(0, it.param1),
+        param2: p(1, it.param2),
+        param3: p(2, it.param3),
+        param4: p(3, it.param4),
         x: (it.x * 1e7).round() as i32,
         y: (it.y * 1e7).round() as i32,
         z: it.z,
@@ -1771,4 +1792,26 @@ pub fn group_params(params: &[Param]) -> BTreeMap<String, Vec<Param>> {
             .push(p.clone());
     }
     groups
+}
+
+#[cfg(test)]
+mod mission_param_tests {
+    use super::*;
+    use crate::mission::cmd;
+
+    #[test]
+    fn nan_only_where_the_command_allows_it() {
+        // Waypoint yaw NaN means "keep heading": sent as is.
+        let wp = MissionItem::waypoint(1, 1.0, 2.0, 10.0);
+        assert!(to_item_int(&wp, 1, 1).unwrap().param4.is_nan());
+        // RTL has no yaw: ArduPilot rejects NaN there, so it goes out as 0.
+        let rtl = MissionItem {
+            command: cmd::NAV_RETURN_TO_LAUNCH,
+            param1: f32::NAN,
+            ..MissionItem::waypoint(2, 0.0, 0.0, 0.0)
+        };
+        let out = to_item_int(&rtl, 1, 1).unwrap();
+        assert_eq!(out.param1, 0.0);
+        assert_eq!(out.param4, 0.0);
+    }
 }
