@@ -7,6 +7,7 @@ import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
+import { useDiag } from "../lib/diag";
 import { applyGroundStation } from "../lib/groundStation";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
@@ -48,12 +49,13 @@ export function DrawerTabs() {
   const open = useApp((s) => s.openDrawer);
   const needsLink = useApp((s) => !s.connected);
   const preflight = usePreflightDot();
+  const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
     <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
-        const dot = id === "link" && needsLink;
+        const dot = (id === "link" && needsLink) || (id === "help" && crashed);
         const pfDot = id === "preflight" ? preflight : null;
         return (
           <button
