@@ -7,15 +7,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavrix_core::autopilot::Firmware;
-use mavrix_core::ftp::Listing;
-use mavrix_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
-use mavrix_core::logs::{LandingWatch, LogEntry};
-use mavrix_core::{Gcs, LinkConfig};
-use mavrix_firmware::bootloader::Bootloader;
-use mavrix_firmware::image::ImageInfo;
-use mavrix_firmware::manifest::{self, FirmwareChoice};
-use mavrix_firmware::{FirmwareImage, Stage};
+use oxide_core::autopilot::Firmware;
+use oxide_core::ftp::Listing;
+use oxide_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
+use oxide_core::logs::{LandingWatch, LogEntry};
+use oxide_core::{Gcs, LinkConfig};
+use oxide_firmware::bootloader::Bootloader;
+use oxide_firmware::image::ImageInfo;
+use oxide_firmware::manifest::{self, FirmwareChoice};
+use oxide_firmware::{FirmwareImage, Stage};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -99,7 +99,7 @@ fn emit(app: &AppHandle, e: ToolsEvent) {
     let _ = app.emit("tools", e);
 }
 
-fn fw_err(e: mavrix_firmware::Error) -> CmdError {
+fn fw_err(e: oxide_firmware::Error) -> CmdError {
     let v = serde_json::to_value(&e).unwrap_or_default();
     CmdError {
         code: format!(
@@ -576,7 +576,7 @@ pub async fn fw_list(
 #[derive(Serialize)]
 pub struct DetectedBoard {
     #[serde(flatten)]
-    board: mavrix_firmware::BoardInfo,
+    board: oxide_firmware::BoardInfo,
 }
 
 fn phase(app: &AppHandle, phase: &'static str) {
@@ -617,7 +617,7 @@ fn find_board(
     cancel: &AtomicBool,
     wait: Duration,
     closed_link: &Mutex<Option<String>>,
-) -> Result<SerialBl, mavrix_firmware::Error> {
+) -> Result<SerialBl, oxide_firmware::Error> {
     let url = g.link_url();
     let serial = url
         .as_deref()
@@ -626,7 +626,7 @@ fn find_board(
         if g.target().0 != 0 {
             // Never restart a flying vehicle.
             if g.telemetry().armed {
-                return Err(mavrix_firmware::Error::Armed);
+                return Err(oxide_firmware::Error::Armed);
             }
             phase(app, "reboot");
             let _ = g.reboot_to_bootloader();
@@ -637,7 +637,7 @@ fn find_board(
         std::thread::sleep(Duration::from_millis(800));
     }
     emit(app, ToolsEvent::FwSearching);
-    let bl = mavrix_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
+    let bl = oxide_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
         emit(
             app,
             ToolsEvent::FwPhase {
@@ -770,7 +770,7 @@ pub async fn fw_flash(
                             log::warn!("firmware download attempt {attempt}: {e}");
                             last = Some(e);
                             if cancel.load(Ordering::SeqCst) {
-                                return Err(fw_err(mavrix_firmware::Error::Cancelled));
+                                return Err(fw_err(oxide_firmware::Error::Cancelled));
                             }
                             std::thread::sleep(Duration::from_secs(attempt));
                         }
@@ -786,11 +786,11 @@ pub async fn fw_flash(
         };
         let img = FirmwareImage::parse(&bytes).map_err(fw_err)?;
         if cancel.load(Ordering::SeqCst) {
-            return Err(fw_err(mavrix_firmware::Error::Cancelled));
+            return Err(fw_err(oxide_firmware::Error::Cancelled));
         }
 
         let first = held.lock().unwrap().take();
-        let res = mavrix_firmware::bootloader::install(
+        let res = oxide_firmware::bootloader::install(
             &img,
             first,
             3,
@@ -821,7 +821,7 @@ pub async fn fw_flash(
         if let Err((e, bl)) = res {
             match bl {
                 // Stopped before anything was erased: back to the firmware.
-                Some(mut bl) if matches!(e, mavrix_firmware::Error::Cancelled) => {
+                Some(mut bl) if matches!(e, oxide_firmware::Error::Cancelled) => {
                     bl.reboot();
                     drop(bl);
                     reconnect(&g, &app, &closed);

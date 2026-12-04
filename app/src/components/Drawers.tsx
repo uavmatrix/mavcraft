@@ -1,31 +1,46 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
+import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
-import { run, autoDetect, rememberLink } from "../lib/actions";
+import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
+import { applyGroundStation } from "../lib/groundStation";
+import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
+import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
+import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
 import { startDemoMode, startSim } from "../lib/demo";
-import { detectVideo, showVideo, stopVideo } from "../lib/video";
-import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
+import { OutputsDrawer } from "./OutputsDrawer";
+import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
+import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
+import { PreflightDrawer } from "./PreflightDrawer";
+import { useChecklist } from "../lib/preflight";
 import { UpdatesSection } from "./UpdatesSection";
+import { AlertsDrawer } from "./settings/AlertsDrawer";
+import { UnitsSection } from "./settings/UnitsSection";
+import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
+  { id: "outputs", icon: SlidersHorizontal, key: "drawer.outputs" },
+  { id: "preflight", icon: ListChecks, key: "drawer.preflight" },
   { id: "safety", icon: ShieldCheck, key: "drawer.safety" },
+  { id: "alerts", icon: Bell, key: "drawer.alerts" },
   { id: "video", icon: Video, key: "drawer.video" },
   { id: "link", icon: Cable, key: "drawer.link" },
   { id: "map", icon: MapIcon, key: "drawer.map" },
   { id: "logs", icon: ScrollText, key: "drawer.logs" },
   { id: "app", icon: Settings, key: "drawer.app" },
+  { id: "help", icon: CircleHelp, key: "drawer.help" },
 ];
 
 export function DrawerTabs() {
@@ -33,10 +48,14 @@ export function DrawerTabs() {
   const drawer = useApp((s) => s.drawer);
   const open = useApp((s) => s.openDrawer);
   const needsLink = useApp((s) => !s.connected);
+  const preflight = usePreflightDot();
   return (
     <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
+        // A tab with a notification dot also colours its label in the dot's colour.
+        const dot = id === "link" && needsLink;
+        const pfDot = id === "preflight" ? preflight : null;
         return (
           <button
             key={id}
@@ -51,9 +70,12 @@ export function DrawerTabs() {
             }`}
           >
             {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
-            {id === "link" && needsLink && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
+            {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
+            {pfDot && <i className={`absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full ring-2 ring-bg ${pfDot}`} title={t("drawer.preflight")} />}
             <Icon size={13} strokeWidth={1.8} />
-            <span style={{ writingMode: "vertical-rl" }}>{t(key)}</span>
+            <span style={{ writingMode: "vertical-rl" }} className={dot ? "text-warn font-semibold" : undefined}>
+              {t(key)}
+            </span>
           </button>
         );
       })}
@@ -61,11 +83,30 @@ export function DrawerTabs() {
   );
 }
 
+/** Preflight tab dot while a vehicle is on the ground: green when every item passed, red otherwise. */
+function usePreflightDot(): string | null {
+  const c = useChecklist();
+  const tel = useApp((s) => s.t);
+  if (!tel || tel.armed) return null;
+  return c.complete ? "bg-ok" : "bg-bad";
+}
+
+export const DRAWER_MIN = 280;
+export const DRAWER_MAX = 720;
+export const DRAWER_DEFAULT = 340;
+const clampWidth = (w: number) => Math.round(Math.min(DRAWER_MAX, Math.max(DRAWER_MIN, w)));
+
 export function Drawer() {
   const { t } = useTranslation();
   const drawer = useApp((s) => s.drawer);
   const pinned = useApp((s) => s.drawerPinned);
   const set = useApp((s) => s.set);
+  const setSettings = useApp((s) => s.setSettings);
+  const savedWidth = useApp((s) => clampWidth(s.settings.drawerWidth ?? DRAWER_DEFAULT));
+  // While dragging, the width follows the pointer; it is saved when the drag ends.
+  const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const drag = useRef<{ x: number; w: number; last: number } | null>(null);
+  const width = liveWidth ?? savedWidth;
   // Stop above the replay bar.
   const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
   useEffect(() => {
@@ -75,9 +116,51 @@ export function Drawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [pinned, set]);
+  const commitWidth = (w: number) => {
+    setLiveWidth(null);
+    if (w !== savedWidth) setSettings({ drawerWidth: w });
+  };
   if (!drawer) return null;
   return (
-    <aside style={{ bottom: replayBarH }} className="absolute right-[26px] top-[38px] w-[340px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+      {/* Drag the left edge to resize. Double-click resets; arrow keys step it. */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("drawer.resize")}
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={DRAWER_MAX}
+        aria-valuenow={width}
+        tabIndex={0}
+        title={t("drawer.resize")}
+        className="absolute left-0 top-0 bottom-0 w-1.5 -ml-[3px] cursor-col-resize z-10 hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, w: width, last: width };
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const w = clampWidth(drag.current.w + (drag.current.x - e.clientX));
+          drag.current.last = w;
+          setLiveWidth(w);
+        }}
+        onPointerUp={() => {
+          if (!drag.current) return;
+          const w = drag.current.last;
+          drag.current = null;
+          commitWidth(w);
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          setLiveWidth(null);
+        }}
+        onDoubleClick={() => commitWidth(DRAWER_DEFAULT)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          commitWidth(clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16)));
+        }}
+      />
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
@@ -93,11 +176,15 @@ export function Drawer() {
       <div className="flex-1 overflow-y-auto">
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
+        {drawer === "outputs" && <OutputsDrawer />}
+        {drawer === "preflight" && <PreflightDrawer />}
         {drawer === "safety" && <SafetyDrawer />}
+        {drawer === "alerts" && <AlertsDrawer />}
         {drawer === "video" && <VideoDrawer />}
         {drawer === "map" && <MapDrawer />}
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
+        {drawer === "help" && <HelpDrawer />}
       </div>
     </aside>
   );
@@ -336,7 +423,82 @@ function LinkDrawer() {
           ))}
         </select>
       </div>
+      <GroundStationSection />
     </div>
+  );
+}
+
+/** Our MAVLink identity and UDP forwarding. Applied to the core at once. */
+function GroundStationSection() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const [sysidDraft, setSysidDraft] = useState(String(s.settings.gcsSysid));
+  const [hostDraft, setHostDraft] = useState(s.settings.mavForwardHost);
+  const set = (p: Partial<AppSettings>) => {
+    s.setSettings(p);
+    applyGroundStation().catch((e) => {
+      s.setSettings({ mavForward: false });
+      s.toast("error", t("groundStation.forwardError", { error: errorText(e) }));
+    });
+  };
+  const commitSysid = () => {
+    const n = Math.round(Number(sysidDraft));
+    const v = Number.isFinite(n) ? Math.min(255, Math.max(1, n)) : s.settings.gcsSysid;
+    setSysidDraft(String(v));
+    if (v !== s.settings.gcsSysid) set({ gcsSysid: v });
+  };
+  const commitHost = () => {
+    const v = hostDraft.trim();
+    setHostDraft(v);
+    if (v && v !== s.settings.mavForwardHost) set({ mavForwardHost: v });
+  };
+  return (
+    <>
+      <SectionTitle>{t("groundStation.title")}</SectionTitle>
+      <Row label={t("groundStation.sysid")} help={t("groundStation.sysidHelp")}>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          min={1}
+          max={255}
+          value={sysidDraft}
+          onChange={(e) => setSysidDraft(e.target.value)}
+          onBlur={commitSysid}
+          onKeyDown={(e) => e.key === "Enter" && commitSysid()}
+        />
+      </Row>
+      <Row label={t("groundStation.heartbeat")} help={t("groundStation.heartbeatHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <SectionTitle>{t("groundStation.forwarding")}</SectionTitle>
+      <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.mavForward} onClick={() => set({ mavForward: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.mavForward} onClick={() => set({ mavForward: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <Row label={t("groundStation.forwardHost")}>
+        <input
+          className="input w-40 num"
+          value={hostDraft}
+          disabled={!s.settings.mavForward}
+          onChange={(e) => setHostDraft(e.target.value)}
+          onBlur={commitHost}
+          onKeyDown={(e) => e.key === "Enter" && commitHost()}
+        />
+      </Row>
+    </>
   );
 }
 
@@ -440,56 +602,199 @@ function VideoDrawer() {
           ))}
         </div>
       </Row>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- map
-
-const TILE_PRESETS = [
-  { id: "osm", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors" },
-  {
-    id: "topo",
-    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    attribution: "© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)",
-  },
-];
-
-function MapDrawer() {
-  const { t } = useTranslation();
-  const s = useApp();
-  const [custom, setCustom] = useState(s.settings.tileUrl);
-  return (
-    <div>
-      <SectionTitle>{t("map.base")}</SectionTitle>
-      <Row label={t("map.layer")}>
+      <AspectRow url={s.settings.videoUrl} />
+      <SectionTitle>{t("video.decoding")}</SectionTitle>
+      <DecoderRow />
+      <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
+        <OnOff on={s.settings.videoLowLatency} set={(v) => s.setSettings({ videoLowLatency: v })} />
+      </Row>
+      <SectionTitle>{t("video.storage")}</SectionTitle>
+      <Row label={t("video.recordFormat")} help={t(`video.formatHelp.${s.settings.recordFormat}`)}>
         <div className="seg">
-          {TILE_PRESETS.map((p) => (
-            <button key={p.id} data-on={s.settings.tileUrl === p.url} onClick={() => s.setSettings({ tileUrl: p.url, tileAttribution: p.attribution })}>
-              {t(`map.presets.${p.id}`)}
+          {(["mp4", "mov", "mkv"] as const).map((f) => (
+            <button key={f} data-on={s.settings.recordFormat === f} onClick={() => s.setSettings({ recordFormat: f })}>
+              {f.toUpperCase()}
             </button>
           ))}
         </div>
       </Row>
-      <SectionTitle>{t("map.custom")}</SectionTitle>
-      <div className="px-3">
-        <input className="input w-full num" value={custom} onChange={(e) => setCustom(e.target.value)} />
-        <p className="text-[10.5px] text-dim mt-1">{t("map.customHelp")}</p>
-        <button className="btn mt-2 w-full" onClick={() => s.setSettings({ tileUrl: custom, tileAttribution: "" })}>
-          {t("map.useCustom")}
-        </button>
-      </div>
-      <SectionTitle>{t("map.planning")}</SectionTitle>
-      <Row label={t("map.defaultAlt")}>
+      <Row label={t("video.autoDelete")} help={t("video.autoDeleteHelp")}>
+        <OnOff on={s.settings.recordAutoDelete} set={(v) => s.setSettings({ recordAutoDelete: v })} />
+      </Row>
+      <Row label={t("video.maxStorage")}>
         <input
           className="input w-20 num text-right"
           type="number"
-          value={s.settings.defaultWpAlt}
-          onChange={(e) => s.setSettings({ defaultWpAlt: Number(e.target.value) || 0 })}
+          min={1}
+          step={1}
+          disabled={!s.settings.recordAutoDelete}
+          value={s.settings.recordMaxGB}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (Number.isFinite(v) && v > 0) s.setSettings({ recordMaxGB: v });
+          }}
         />
-        <span className="text-xs text-dim">m</span>
+        <span className="text-xs text-dim">GB</span>
       </Row>
     </div>
+  );
+}
+
+function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="seg">
+      <button data-on={on} onClick={() => set(true)}>
+        {t("common.on")}
+      </button>
+      <button data-on={!on} onClick={() => set(false)}>
+        {t("common.off")}
+      </button>
+    </div>
+  );
+}
+
+/** Decoder choice: only forced decoders this computer has are offered. */
+function DecoderRow() {
+  const { t } = useTranslation();
+  const pref = useApp((s) => s.settings.videoDecoder);
+  const setSettings = useApp((s) => s.setSettings);
+  const [avail, setAvail] = useState<{ hardware: boolean; software: boolean } | null>(null);
+  useEffect(() => {
+    void decoderSupport().then(setAvail);
+  }, []);
+  const options = (["auto", "software", "hardware"] as const).filter((o) => o === "auto" || o === pref || avail?.[o]);
+  return (
+    <Row label={t("video.decoderPriority")} help={t("video.decoderHelp", { gpu: hardwareDecoderName() })}>
+      <select className="input w-48" value={pref} onChange={(e) => setSettings({ videoDecoder: e.target.value as typeof pref })}>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o === "hardware" ? t("video.decoder.hardwareNamed", { gpu: hardwareDecoderName() }) : t(`video.decoder.${o}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  );
+}
+
+/** Aspect ratio of one stream: from the stream, a preset, or a typed value. */
+function AspectRow({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const all = useApp((s) => s.settings.videoAspect);
+  const cur = all[url];
+  const [text, setText] = useState(cur ? String(+cur.toFixed(6)) : "");
+  useEffect(() => setText(cur ? String(+cur.toFixed(6)) : ""), [cur]);
+  const put = (r: number | null) => setAspect(url, r);
+  const commit = () => {
+    // "1.777777", "16:9" or "16/9".
+    const m = /^\s*([\d.]+)\s*(?:[:/]\s*([\d.]+))?\s*$/.exec(text);
+    const r = m ? (m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1])) : NaN;
+    if (Number.isFinite(r) && r >= 0.2 && r <= 5) put(r);
+    else setText(cur ? String(+cur.toFixed(6)) : "");
+  };
+  if (!url) return null;
+  return (
+    <Row label={t("video.aspect")} help={t("video.aspectHelp")}>
+      <div className="seg">
+        <button data-on={!cur} onClick={() => put(null)}>
+          {t("video.aspectAuto")}
+        </button>
+        {ASPECTS.map((a) => (
+          <button key={a.id} data-on={!!cur && Math.abs(cur - a.r) < 0.001} onClick={() => put(a.r)}>
+            {a.id}
+          </button>
+        ))}
+      </div>
+      <input
+        className="input w-20 num text-right"
+        value={text}
+        placeholder={t("video.aspectCustom")}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+      />
+    </Row>
+  );
+}
+
+function CommitInput({ value, onCommit, className, numeric }: { value: string; onCommit: (v: string) => void; className: string; numeric?: boolean }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return (
+    <input
+      className={className}
+      value={v}
+      inputMode={numeric ? "numeric" : undefined}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v !== value && onCommit(v)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+    />
+  );
+}
+
+export function AdsbSettings() {
+  const { t } = useTranslation();
+  const st = useApp((s) => s.settings);
+  const setSettings = useApp((s) => s.setSettings);
+  const sbs = useApp((s) => s.sbs);
+  const count = useApp((s) => s.trafficCount);
+  const demo = useApp((s) => s.trafficDemo);
+  const num = (v: string, min: number, max: number, fallback: number) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  };
+  const state = st.adsbSbs ? (sbs?.state ?? "connecting") : "off";
+  const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
+  let status = t("adsb.sbs.off");
+  if (sbs && st.adsbSbs) {
+    if (sbs.state === "connecting") status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
+    else if (sbs.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString() });
+    else if (sbs.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
+  }
+  return (
+    <>
+      <SectionTitle>{t("adsb.title")}</SectionTitle>
+      <Row label={t("adsb.show")} help={t("adsb.count", { count })}>
+        <OnOff on={st.adsbShow} set={(v) => setSettings({ adsbShow: v })} />
+      </Row>
+      <div className="px-3 py-2 border-b border-line/60">
+        <button className={`btn w-full ${demo ? "btn-primary" : ""}`} onClick={() => void toggleDemo()}>
+          {t(demo ? "adsb.demo.stop" : "adsb.demo.show")}
+        </button>
+        <p className="text-[10.5px] text-dim mt-1">{t("adsb.demo.help")}</p>
+      </div>
+      <Row label={t("adsb.labels")}>
+        <OnOff on={st.adsbLabels} set={(v) => setSettings({ adsbLabels: v })} />
+      </Row>
+      <Row label={t("adsb.sbsConnect")} help={t("adsb.sbsHelp")}>
+        <OnOff on={st.adsbSbs} set={(v) => setSettings({ adsbSbs: v })} />
+      </Row>
+      <Row label={t("adsb.host")}>
+        <CommitInput className="input w-36 num" value={st.adsbHost} onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })} />
+      </Row>
+      <Row label={t("adsb.port")}>
+        <CommitInput className="input w-20 num text-right" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
+      </Row>
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-xs text-muted">
+        <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
+        <span className="truncate" title={status}>
+          {status}
+        </span>
+      </div>
+      <SectionTitle>{t("adsb.proximity")}</SectionTitle>
+      <Row label={t("adsb.warnWithin")}>
+        <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />
+        <span className="text-xs text-dim">m</span>
+        <CommitInput className="input w-14 num text-right" numeric value={String(st.adsbWarnAlt)} onCommit={(v) => setSettings({ adsbWarnAlt: num(v, 10, 10_000, st.adsbWarnAlt) })} />
+        <span className="text-xs text-dim">{t("adsb.mVert")}</span>
+      </Row>
+      <Row label={t("adsb.advWithin")} help={t("adsb.proximityHelp")}>
+        <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbAdvDist)} onCommit={(v) => setSettings({ adsbAdvDist: num(v, 50, 100_000, st.adsbAdvDist) })} />
+        <span className="text-xs text-dim">m</span>
+        <CommitInput className="input w-14 num text-right" numeric value={String(st.adsbAdvAlt)} onCommit={(v) => setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })} />
+        <span className="text-xs text-dim">{t("adsb.mVert")}</span>
+      </Row>
+    </>
   );
 }
 
@@ -513,27 +818,15 @@ function AppDrawer() {
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
-      <SectionTitle>{t("app.shortcuts")}</SectionTitle>
-      {[
-        ["⌘K / Ctrl K", "app.keys.palette"],
-        ["H", "app.keys.hud"],
-        ["V", "app.keys.swap"],
-        ["1–5", "app.keys.views"],
-        ["B", "app.keys.bookmark"],
-        ["Space", "app.keys.replayPlay"],
-        ["← →", "app.keys.replaySeek"],
-        ["[ ]", "app.keys.replaySpeed"],
-        [", .", "app.keys.replayBookmarks"],
-        ["Esc", "app.keys.close"],
-      ].map(([k, l]) => (
-        <Row key={k} label={t(l)}>
-          <span className="kbd">{k}</span>
-        </Row>
-      ))}
+      <UnitsSection />
       <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
+      <div className="px-3 pb-1.5 flex items-center gap-2">
+        <LogoMark size={22} />
+        <span className="text-sm font-semibold tracking-tight">{branding.name}</span>
+      </div>
       <p className="px-3 text-xs text-muted leading-relaxed">
-        {branding.name} {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}
+        {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}
         <br />
         {t("app.license")}
         <br />

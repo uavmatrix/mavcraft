@@ -1,6 +1,7 @@
 // Telemetry values a gadget can show. `bad` says which direction is dangerous:
 // "low" (battery), "high" (vibration), or "both" (attitude).
 import type { Telemetry } from "./core";
+import { prefs, toDisplay, unitOf, type Dim } from "./units";
 
 export interface Field {
   key: string;
@@ -13,21 +14,23 @@ export interface Field {
   warn?: number;
   crit?: number;
   get: (t: Telemetry) => number;
+  /** Set for values shown in the user's units; the list below is SI and `field()` converts. */
+  dim?: Dim;
 }
 
 export const FIELDS: Field[] = [
-  { key: "airspeed", unit: "m/s", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.airspeed },
-  { key: "groundspeed", unit: "m/s", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.groundspeed },
-  { key: "alt_rel", unit: "m", decimals: 1, min: 0, max: 150, bad: "high", warn: 110, crit: 120, get: (t) => t.alt_rel },
-  { key: "alt_msl", unit: "m", decimals: 0, min: 0, max: 3000, bad: "none", get: (t) => t.alt_msl },
-  { key: "climb", unit: "m/s", decimals: 1, min: -10, max: 10, bad: "both", warn: 5, crit: 8, get: (t) => t.climb },
+  { key: "airspeed", unit: "m/s", dim: "speed", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.airspeed },
+  { key: "groundspeed", unit: "m/s", dim: "speed", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.groundspeed },
+  { key: "alt_rel", unit: "m", dim: "alt", decimals: 1, min: 0, max: 150, bad: "high", warn: 110, crit: 120, get: (t) => t.alt_rel },
+  { key: "alt_msl", unit: "m", dim: "alt", decimals: 0, min: 0, max: 3000, bad: "none", get: (t) => t.alt_msl },
+  { key: "climb", unit: "m/s", dim: "vspeed", decimals: 1, min: -10, max: 10, bad: "both", warn: 5, crit: 8, get: (t) => t.climb },
   { key: "heading", unit: "°", decimals: 0, min: 0, max: 360, bad: "none", get: (t) => t.heading },
   { key: "throttle", unit: "%", decimals: 0, min: 0, max: 100, bad: "high", warn: 80, crit: 95, get: (t) => t.throttle },
   { key: "battery_voltage", unit: "V", decimals: 2, min: 10, max: 26, bad: "low", get: (t) => t.battery_voltage },
   { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => t.battery_remaining },
   { key: "battery_current", unit: "A", decimals: 1, min: 0, max: 100, bad: "high", warn: 60, crit: 80, get: (t) => t.battery_current },
-  { key: "dist_to_home", unit: "m", decimals: 0, min: 0, max: 2000, bad: "high", warn: 1000, crit: 1500, get: (t) => t.dist_to_home },
-  { key: "wp_dist", unit: "m", decimals: 0, min: 0, max: 1000, bad: "none", get: (t) => t.wp_dist },
+  { key: "dist_to_home", unit: "m", dim: "dist", decimals: 0, min: 0, max: 2000, bad: "high", warn: 1000, crit: 1500, get: (t) => t.dist_to_home },
+  { key: "wp_dist", unit: "m", dim: "dist", decimals: 0, min: 0, max: 1000, bad: "none", get: (t) => t.wp_dist },
   { key: "roll", unit: "°", decimals: 0, min: -60, max: 60, bad: "both", warn: 35, crit: 45, get: (t) => (t.roll * 180) / Math.PI },
   { key: "pitch", unit: "°", decimals: 0, min: -60, max: 60, bad: "both", warn: 30, crit: 40, get: (t) => (t.pitch * 180) / Math.PI },
   { key: "gps_sats", unit: "", decimals: 0, min: 0, max: 30, bad: "low", warn: 10, crit: 6, get: (t) => t.gps_sats },
@@ -47,9 +50,42 @@ export const mavKey = (msg: string, f: string) => `${MAV}${msg}.${f}`;
 export const mavValues = new Map<string, number>();
 
 const BY_KEY = new Map(FIELDS.map((f) => [f.key, f]));
+/** Fields with a unit, converted to the current display units; rebuilt when they change. */
+let shownSig = "";
+const SHOWN = new Map<string, Field>();
+function shown(f: Field): Field {
+  if (!f.dim) return f;
+  const u = prefs();
+  const sig = `${u.dist}|${u.alt}|${u.speed}|${u.vspeed}|${u.temp}`;
+  if (sig !== shownSig) {
+    shownSig = sig;
+    SHOWN.clear();
+  }
+  let c = SHOWN.get(f.key);
+  if (!c) {
+    const dim = f.dim;
+    const conv = (v: number | undefined) => (v === undefined ? undefined : toDisplay(dim, v, u));
+    const metric = toDisplay(dim, 1, u) === 1;
+    c = {
+      ...f,
+      unit: unitOf(dim, u),
+      // ft/min climb rates are big numbers: no decimals.
+      decimals: dim === "vspeed" && u.vspeed === "ft/min" ? 0 : f.decimals,
+      min: metric ? f.min : Math.round(toDisplay(dim, f.min, u)),
+      max: metric ? f.max : Math.round(toDisplay(dim, f.max, u)),
+      warn: metric ? f.warn : conv(f.warn),
+      crit: metric ? f.crit : conv(f.crit),
+      get: (t) => toDisplay(dim, f.get(t), u),
+    };
+    SHOWN.set(f.key, c);
+  }
+  return c;
+}
+
+/** A field in the current display units. A gadget's own min/max/warn are in these units too. */
 export function field(k: string): Field {
   const f = BY_KEY.get(k);
-  if (f) return f;
+  if (f) return shown(f);
   if (!isMav(k)) return FIELDS[0];
   const m: Field = { key: k, unit: "", decimals: -1, min: 0, max: 100, bad: "none", get: () => mavValues.get(k) ?? NaN };
   BY_KEY.set(k, m);

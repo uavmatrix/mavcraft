@@ -1,5 +1,8 @@
 import { create } from "zustand";
-import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
+import type { CoordFormat } from "./coords";
+import type { ElevationProvider, MapType, TokenId } from "./maps";
+import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
+import type { OutputsCfg } from "./outputs";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -12,10 +15,18 @@ export const live: {
   trailRev: number;
   /** The whole track of a replayed log, drawn faintly under the trail. */
   ghost: [number, number][];
-} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
+  /** ADS-B targets, threats last (drawn on top). Replaced about twice a second. */
+  traffic: TrafficTarget[];
+  /** Bumped with every new `traffic`, so the map redraws. */
+  trafficRev: number;
+  /** A position the Fly map should pan to once (then cleared). */
+  panTo: [number, number] | null;
+  /** Centre of the Fly map, for starting demo traffic without a vehicle position. */
+  mapCenter: [number, number] | null;
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
+export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -26,14 +37,51 @@ export interface VideoTile {
   w: number;
 }
 
+export type VideoDecoderPref = "auto" | "software" | "hardware";
+
+/** Parts of the HUD that can be hidden from its right-click menu. */
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa"] as const;
+export type HudItem = (typeof HUD_ITEMS)[number];
+
+export interface HudPrefs {
+  /** Custom sky and ground colours (#rrggbb), null = default. */
+  sky: string | null;
+  ground: string | null;
+  /** Battery cell count for volts per cell: 0 off, -1 guess from the voltage. */
+  cells: number;
+  /** Status icons: link bars and the home and waypoint bugs on the heading tape. */
+  icons: boolean;
+  hidden: HudItem[];
+  /** Extra telemetry values listed on the HUD (field keys, see fields.ts). */
+  user: string[];
+}
+
+export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [] };
+
+/** The HUD preferences with defaults for anything an older save lacks. */
+export const hudPrefs = (s: { hud?: Partial<HudPrefs> }): HudPrefs => ({ ...DEFAULT_HUD, ...s.hud });
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
   videoUrl: string;
   videoAutoStart: boolean;
   hudOverVideo: HudMode;
-  tileUrl: string;
-  tileAttribution: string;
+  /** Map provider id (see lib/maps.ts), or "imported:<set id>". */
+  mapProvider: string;
+  mapType: MapType;
+  /** Dark map: the provider's dark style, or darkened street maps. Independent of the app theme. */
+  mapDark: boolean;
+  elevationProvider: ElevationProvider;
+  mapTokens: Record<TokenId, string>;
+  mapboxAccount: string;
+  mapboxStyle: string;
+  /** Custom tile server, with {z} or {zoom}, {x} and {y}. */
+  customTileUrl: string;
+  customTileAttribution: string;
+  /** Browsing tile cache limits, MB. Offline sets don't count. */
+  tileCacheDiskMb: number;
+  tileCacheMemMb: number;
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
@@ -46,6 +94,19 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** HUD look and content, set from its right-click menu. */
+  hud: HudPrefs;
+  /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
+  videoDecoder: VideoDecoderPref;
+  /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
+  videoLowLatency: boolean;
+  /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
+  videoAspect: Record<string, number>;
+  /** Container for new recordings. */
+  recordFormat: "mp4" | "mov" | "mkv";
+  /** Delete the oldest recordings when they use more than `recordMaxGB`. */
+  recordAutoDelete: boolean;
+  recordMaxGB: number;
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
@@ -72,6 +133,32 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** Draw ADS-B traffic on the map. */
+  adsbShow: boolean;
+  /** Callsign and altitude next to each aircraft. */
+  adsbLabels: boolean;
+  /** Connect to an SBS-1 (BaseStation) server such as dump1090. */
+  adsbSbs: boolean;
+  adsbHost: string;
+  adsbPort: number;
+  /** Proximity warning volume, m (horizontal and vertical). */
+  adsbWarnDist: number;
+  adsbWarnAlt: number;
+  /** Advisory volume, m. */
+  adsbAdvDist: number;
+  adsbAdvAlt: number;
+  /** On-screen joystick over the Fly view. */
+  virtualSticks: boolean;
+  /** The on-screen throttle springs back to centre (otherwise it stays where it is left). */
+  virtualThrottleCentre: boolean;
+  /** MAVLink system ID we send with (1 to 255). */
+  gcsSysid: number;
+  /** Send the GCS heartbeat. */
+  gcsHeartbeat: boolean;
+  /** Forward all vehicle traffic over UDP to `mavForwardHost`. */
+  mavForward: boolean;
+  /** host:port the forwarded traffic goes to. */
+  mavForwardHost: string;
   /** Paired vehicles by system id; only these join the fleet and get commands. */
   paired: number[];
   /** Names and colours the user gave vehicles, by system id. */
@@ -83,6 +170,28 @@ export interface Settings {
   rtlStep: number;
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
+  /** Direction lines on the vehicle marker (map). */
+  hlHeading: boolean;
+  hlNav: boolean;
+  hlTarget: boolean;
+  hlCog: boolean;
+  /** Line length on screen, px. */
+  hlLength: number;
+  hlLegend: boolean;
+  /** Which other fleet vehicles get the lines too. */
+  hlFleet: "off" | "selected" | "all";
+  /** Width of the right-side settings drawer, px (shared by every drawer). */
+  drawerWidth: number;
+  /** Servo/relay names and PWM limits per vehicle, by system id. */
+  outputs: Record<string, OutputsCfg>;
+  /** Servo/Relay drawer: list motor and control-surface outputs too. */
+  outputsShowAll: boolean;
+  /** Plan map: the cursor info box (distances, bearing, position, ground). */
+  cursorInfo: boolean;
+  /** Where the box sits: next to the cursor, or in a corner of the map. */
+  cursorInfoPos: "follow" | "tl" | "tr" | "bl" | "br";
+  /** How positions are written on the map readouts. */
+  coordFormat: CoordFormat;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -91,8 +200,17 @@ const DEFAULT_SETTINGS: Settings = {
   videoUrl: "udp://0.0.0.0:5600",
   videoAutoStart: false,
   hudOverVideo: "full",
-  tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  tileAttribution: "© OpenStreetMap contributors",
+  mapProvider: "osm",
+  mapType: "street",
+  mapDark: false,
+  elevationProvider: "terrain-tiles",
+  mapTokens: { mapbox: "", esri: "", maptiler: "", vworld: "" },
+  mapboxAccount: "",
+  mapboxStyle: "",
+  customTileUrl: "",
+  customTileAttribution: "",
+  tileCacheDiskMb: 1024,
+  tileCacheMemMb: 128,
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
@@ -101,6 +219,13 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  hud: DEFAULT_HUD,
+  videoDecoder: "auto",
+  videoLowLatency: true,
+  videoAspect: {},
+  recordFormat: "mp4",
+  recordAutoDelete: false,
+  recordMaxGB: 20,
   teleCard: null,
   teleCardMin: false,
   gadgetBoardPos: null,
@@ -116,18 +241,56 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  adsbShow: true,
+  adsbLabels: true,
+  adsbSbs: false,
+  adsbHost: "127.0.0.1",
+  adsbPort: 30003,
+  adsbWarnDist: 1000,
+  adsbWarnAlt: 150,
+  adsbAdvDist: 3000,
+  adsbAdvAlt: 300,
+  virtualSticks: false,
+  virtualThrottleCentre: true,
+  gcsSysid: 255,
+  gcsHeartbeat: true,
+  mavForward: false,
+  mavForwardHost: "localhost:14445",
   paired: [],
   vehicleMeta: {},
   groups: [],
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  hlHeading: true,
+  hlNav: true,
+  hlTarget: true,
+  hlCog: true,
+  hlLength: 110,
+  hlLegend: true,
+  hlFleet: "selected",
+  drawerWidth: 340,
+  outputs: {},
+  outputsShowAll: false,
+  cursorInfo: true,
+  cursorInfoPos: "follow",
+  coordFormat: "dec",
 };
+
+/** Settings saved by older versions: the single tile URL became a provider. */
+export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string }): Settings {
+  const { tileUrl, tileAttribution, ...r } = s;
+  const rest = { ...r, mapTokens: { ...DEFAULT_SETTINGS.mapTokens, ...r.mapTokens } };
+  if (!tileUrl) return rest;
+  if (tileUrl.includes("opentopomap")) return { ...rest, mapProvider: "opentopomap", mapType: "terrain" };
+  if (tileUrl.includes("tile.openstreetmap.org")) return rest;
+  return { ...rest, mapProvider: "custom", mapType: "custom", customTileUrl: tileUrl, customTileAttribution: tileAttribution ?? "" };
+}
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem("mavrix.settings");
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const raw = localStorage.getItem("oxide.settings");
+    if (raw) return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
   } catch {
     /* storage unavailable */
   }
@@ -154,6 +317,8 @@ export interface GadgetCfg {
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
   home?: { x: number; y: number };
+  /** Position and size are fixed: no dragging or resizing. */
+  locked?: boolean;
 }
 
 export interface Cockpit {
@@ -223,6 +388,15 @@ interface AppStore {
   videoDetail: string | null;
   toasts: Toast[];
   settings: Settings;
+  /** ADS-B: the SBS client, how many aircraft, and the most urgent threat. */
+  sbs: SbsStatus | null;
+  trafficCount: number;
+  trafficThreat: TrafficTarget | null;
+  /** The aircraft picked on the map (ICAO) and its latest data, for the details panel. */
+  trafficSel: string | null;
+  trafficSelTarget: TrafficTarget | null;
+  /** Demo traffic is running (from the core). */
+  trafficDemo: boolean;
 
   set: (p: Partial<AppStore>) => void;
   setSettings: (p: Partial<Settings>) => void;
@@ -270,12 +444,18 @@ export const useApp = create<AppStore>((set, get) => ({
   videoDetail: null,
   toasts: [],
   settings: loadSettings(),
+  sbs: null,
+  trafficCount: 0,
+  trafficThreat: null,
+  trafficSel: null,
+  trafficSelTarget: null,
+  trafficDemo: false,
 
   set: (p) => set(p),
   setSettings: (p) => {
     const settings = { ...get().settings, ...p };
     try {
-      localStorage.setItem("mavrix.settings", JSON.stringify(settings));
+      localStorage.setItem("oxide.settings", JSON.stringify(settings));
     } catch {
       /* ignore */
     }
@@ -297,7 +477,7 @@ export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
 // pick up what another window saved, so no window overwrites it with a stale copy.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== "mavrix.settings" || !e.newValue) return;
+    if (e.key !== "oxide.settings" || !e.newValue) return;
     try {
       useApp.setState({ settings: { ...useApp.getState().settings, ...JSON.parse(e.newValue) } });
     } catch {

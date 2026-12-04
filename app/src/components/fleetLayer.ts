@@ -5,7 +5,8 @@ import L from "leaflet";
 import i18n from "../i18n";
 import type { FleetVehicle } from "../lib/core";
 import { fleetLive, makeActive, select, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
-import { live } from "../lib/store";
+import { live, useApp } from "../lib/store";
+import { linesHtml, updateLines } from "./headingLines";
 
 function arrow(color: string) {
   return `<svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 4 L30 32 L20 25.5 L10 32 Z" fill="${color}" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></svg>`;
@@ -31,6 +32,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
   const entries = new Map<number, Entry>();
   let rev = -1;
   let selKey = "";
+  let cfgKey = "";
   let follow: number | null = null;
   let fitted = false;
   // A label under the active vehicle too, once there is a fleet.
@@ -41,7 +43,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     const ring = selected ? `<div class="mvx-sel" style="border-color:${color}"></div>` : "";
     return L.divIcon({
       className: "mvx-fleet",
-      html: `${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${arrow(color)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
+      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${arrow(color)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -61,9 +63,12 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       const ll = activeLabel.getLatLng();
       if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeLabel.setLatLng([tel.lat, tel.lon]);
     }
-    if (fleetLive.rev === rev && sel === selKey) return;
+    const cfg = useApp.getState().settings;
+    const cfgNow = `${cfg.hlFleet}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}`;
+    if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey) return;
     rev = fleetLive.rev;
     selKey = sel;
+    cfgKey = cfgNow;
     const list = fleetLive.vehicles;
     const fleet = list.length >= 2;
     // Show the whole fleet once when it first appears.
@@ -114,6 +119,9 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       const el = e.marker.getElement();
       const arrowEl = el?.querySelector(".mvx-arrow") as HTMLElement | null;
       if (arrowEl) arrowEl.style.transform = `rotate(${v.heading}deg)`;
+      // Direction lines: on every vehicle, only the selected ones, or none.
+      const lines = cfg.hlFleet === "all" || (cfg.hlFleet === "selected" && selected);
+      updateLines(el, lines && v.health !== "lost" ? v : null, cfg);
       const span = el?.querySelector(".mvx-label span");
       if (span) span.textContent = label(v);
       const tr = fleetLive.trails[v.sysid] ?? [];

@@ -4,6 +4,7 @@ import { live, useApp } from "./store";
 import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
+import { alertText, startTrafficBridge } from "./traffic";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
 
@@ -106,6 +107,7 @@ export async function startBridge(secondary = false) {
   });
   await onCoreEvent(handleEvent);
   wireDemo();
+  await startTrafficBridge(secondary);
   void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
@@ -173,6 +175,9 @@ async function handleEvent(e: CoreEvent) {
     }
     case "missionProgress":
       s.set({ missionProgress: e.done >= e.total ? null : e });
+      break;
+    case "trafficAlert":
+      if (!isSecondary) s.toast(e.threat === "warning" ? "error" : "warn", alertText(e));
       break;
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Command, Play, Plug, Square, Unplug } from "lucide-react";
 import { core } from "../lib/core";
@@ -6,14 +7,30 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { startDemoMode, stopDemoMode } from "../lib/demo";
+import { useJoy } from "../lib/joystick";
+import { openSetup } from "../views/SetupView";
 import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 
-function Chip({ tone = "ok", children, title }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string }) {
+function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
-  return (
-    <span title={title} className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num">
+  const cls = "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num";
+  const inner = (
+    <>
       <i className={`w-1.5 h-1.5 rounded-full ${dot}`} />
       {children}
+    </>
+  );
+  // A clickable chip is a real button: keyboard focus, Enter/Space and a hover state come with it.
+  if (onClick) {
+    return (
+      <button type="button" title={title} onClick={onClick} className={`${cls} cursor-pointer hover:bg-line hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <span title={title} className={cls}>
+      {inner}
     </span>
   );
 }
@@ -24,7 +41,9 @@ export function TopBar() {
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
-  const batTone = !tel || tel.battery_remaining < 0 ? "off" : tel.battery_remaining < 20 ? "bad" : tel.battery_remaining < 35 ? "warn" : "ok";
+  const alerts = useAlerts();
+  const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
+  const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
   const linkTone = !s.connected ? "off" : s.vehicleLost ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
@@ -64,6 +83,7 @@ export function TopBar() {
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
+      <JoyChip />
       <RecChip />
       {s.paramProgress && (
         <Chip tone="warn">
@@ -80,7 +100,7 @@ export function TopBar() {
       ) : (
         <>
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
-          <Chip tone={linkTone} title={s.linkUrl ?? ""}>
+          <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
             {s.connected ? s.linkUrl : t("link.offline")}
             {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
           </Chip>
@@ -113,6 +133,35 @@ function DemoButton() {
     >
       <Play size={11} fill="currentColor" />
       {t("demo.button")}
+    </button>
+  );
+}
+
+/** Shows while the joystick is sending (or just stopped on its own); opens the Joystick page. */
+function JoyChip() {
+  const { t } = useTranslation();
+  const st = useJoy((s) => s.status);
+  if (!st) return null;
+  const lost = !st.enabled && st.stopped && !["user", "shutdown"].includes(st.stopped);
+  if (!st.enabled && !lost) return null;
+  const cls = lost
+    ? "bg-bad/15 text-bad"
+    : st.focus_paused
+      ? "bg-warn/20 text-warn"
+      : "bg-primary text-primary-fg";
+  return (
+    <button
+      className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num hover:brightness-110 ${cls}`}
+      title={lost ? t(`joystick.stopped.${st.stopped}`) : st.focus_paused ? t("joystick.chipPaused") : t("joystick.chipTitle")}
+      onClick={() => {
+        // Seen: the red chip has done its job.
+        if (lost) useJoy.setState({ status: { ...st, stopped: null } });
+        openSetup("joystick");
+      }}
+    >
+      <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : st.focus_paused ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
+      {t("joystick.chip")}
+      {lost ? ` · ${t("joystick.chipStopped")}` : ""}
     </button>
   );
 }

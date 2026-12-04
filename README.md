@@ -1,173 +1,58 @@
-# Mavrix
+<div align="center">
 
-Ground control station for ArduPilot and PX4, built with Tauri 2 (Rust core, React UI).
-Licensed under GPLv3. The product name lives in `branding.toml` only.
+<img src="app/branding/logo-mark.svg" width="120" alt="Oxide GCS logo" />
 
-> **Status: early MVP.** For trying the app and getting a feel for it, not for flying real aircraft yet.
+# Oxide GCS
 
-## Install a build
+**Oxide GCS, a fast, modern ground control station for ArduPilot and PX4.**
 
-Every push builds installers in GitHub Actions (workflow **Build installers**). Open the latest run and download the artifact for your OS:
+[Documentation](https://uavmatrix.com) · [Download](https://github.com/uavmatrix/oxide/releases) · [Bug Report](https://github.com/uavmatrix/oxide/issues/new?labels=bug) · [Feature Request](https://github.com/uavmatrix/oxide/issues/new?labels=enhancement)
 
-| OS | Artifact | Notes |
-| --- | --- | --- |
-| Windows | `mavrix-windows-x64-*` (`.msi` or `-setup.exe`) | Unsigned: SmartScreen shows "More info → Run anyway". |
-| macOS (Intel + Apple Silicon) | `mavrix-macos-universal-*` (`.dmg`) | Unsigned: after copying to Applications run `xattr -cr /Applications/Mavrix.app`, then open it. |
-| Linux | `mavrix-linux-x64-*` (`.AppImage`, `.deb`, `.rpm`) | AppImage: `chmod +x` and run. Serial ports need your user in the `dialout` group. |
+</div>
 
-## Try it without a vehicle
+> [!WARNING]
+> **Beta release, use at your own risk.**
 
-Click **Demo** in the top bar while no vehicle is connected (or start with `--demo-mode`). Four simulated copters connect: the lead boots like a real autopilot (EKF and GPS messages, a pre-arm failure until the GPS is fixed), then arms and flies a mission on its own with a GPS glitch and a low-battery warning on the way, lands and flies again. Three wingmen follow it, a synthetic camera stands in for video, and an ADS-B helicopter passes close by every few minutes. Change a mode, arm or upload a mission and that vehicle is yours to fly. The top bar turns amber and says DEMO; **Stop** ends it, connecting a real link ends it, and a vehicle sending to UDP 14550 (or your last UDP link) ends it and connects to that vehicle.
+> **Early MVP.** Good for trying the app out. Not yet for flying real aircraft.
 
-For a single plain simulator, open the **Connections** drawer (right edge) and click **Start demo**, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
+**Try it without a drone:** click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
 
-**PX4 demo** (next to it, or ⌘K "PX4 demo") starts the same simulator as a PX4 quadcopter: PX4 flight modes, about 2,500 PX4 parameters with descriptions, and the PX4 setup flows (airframe, sensor and compass calibration, actuator test, ESC calibration).
+## Features
 
-## Connect a vehicle
+- **Flight view:** HUD, map, video and telemetry gadgets, with up to three video streams at once
+- **Missions:** plan, upload, download and save `.waypoints` files
+- **Parameters:** searchable tree with descriptions, editing and save to file
+- **Setup:** frame, radio, sensor and ESC calibration, failsafes, for ArduPilot and PX4
+- **Logs:** automatic `.tlog` logging, replay with synced video, CSV, KML and GPX export
+- **Maps:** several providers, dark map, elevation, and offline tile sets
+- **Traffic:** ADS-B from the vehicle or an SBS server, with proximity warnings
+- **Joystick:** gamepads and joysticks mapped like a transmitter, plus on-screen sticks
+- **Preflight:** a checklist per vehicle type, with automatic checks that go green or red live
+- **Fleet:** several vehicles at once, with group commands and a preview before sending
+- **Fast:** a Rust core with a React interface, and every setting within three clicks
 
-On startup the app looks for a vehicle on UDP 14550, TCP 5760 and USB autopilots or telemetry radios, and connects to the first that answers. If none does, it listens on UDP 14550 (or your last link). To pick a link yourself, open the **Connections** drawer or press ⌘K / Ctrl+K and type "connect".
+## Install
 
-| Link | Example |
-| --- | --- |
-| UDP listen (SITL, most telemetry radios over Wi-Fi, UAVcast Pro) | `udp://0.0.0.0:14550` |
-| UDP send | `udpout://192.168.1.10:14550` |
-| TCP (SITL `--out tcp`) | `tcp://127.0.0.1:5760` |
-| Serial | pick the port, 57600 or 115200 baud |
+- **UAVmatrix Store:** installs and updates automatically
+- **GitHub Releases:** [download the installer](https://github.com/uavmatrix/oxide/releases) for Windows, macOS or Linux
 
-From the command line: `mavrix --connect udp://0.0.0.0:14550`.
+## Build from source
 
-## Video
-
-Video is found and started automatically: streams the vehicle's camera announces over MAVLink, RTP arriving on UDP 5600-5602, and RTSP on the vehicle (UAVcast Pro's `:8554/camera`). Right-click the HUD or video for sources, HUD overlay, main view and full screen, or enter a URL in the **Video** drawer.
-
-* Up to three streams at once: click **+** next to a source in the right-click menu. Extra streams float as tiles you can drag, resize, or double-click to make the main video.
-* **Open in a window** moves a stream to its own window with the HUD (F for full screen, H for the HUD). Close the window, or click **Bring it back**, to return it.
-* **Record** writes the stream to MP4 as it arrives, with no re-encoding, in `Videos/<app name>` (H.264 over RTSP or UDP). REC in the top bar shows what is recording; click it to stop. Recording works even where the system can't decode the video for display.
-
-* `rtsp://user:pass@camera/stream` (TCP; add `#udp` for RTP over UDP)
-* `udp://0.0.0.0:5600` raw RTP H.264 (UAVcast Pro, GStreamer `rtph264pay`)
-* `http://…/mjpeg` MJPEG
-
-Decoding uses the system's WebCodecs (hardware where available). On Linux, WebKitGTK may lack WebCodecs, in which case RTSP/UDP video shows an error; MJPEG still works. A test stream:
-
-```sh
-ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
-  -c:v libx264 -tune zerolatency -profile:v baseline -f rtp rtp://127.0.0.1:5600
-```
-
-## Logging and replay
-
-Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Mavrix/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
-
-Next to each tlog is an operator log, `<name>.ops.jsonl`, which records:
-
-* commands sent and the vehicle's answer
-* mode changes, from any source
-* arming
-* parameter writes, with the old and new value
-* mission upload and clear
-* link open and close
-* bookmarks
-
-Press **B** to bookmark the current moment, live or during replay.
-
-To replay a log, open it from the **Logs** drawer, or press ⌘K / Ctrl+K and type "Open a log to replay". The log becomes the link, so the HUD, map, gadgets, messages and parameters all show the replayed flight. Commands are refused while replaying. The map shows the whole track faintly.
-
-The replay bar has play/pause and speeds from 0.25x to 20x. Its timeline is coloured by flight mode, with an orange line where the vehicle was armed, red and yellow ticks for errors and warnings, white ticks for commands, orange flags for bookmarks, and a blue line where a video recording exists. Click or drag the timeline to jump. Jumping is instant, even on long logs.
-
-Replay keys: Space play/pause · Left/Right 5 s (Shift 30 s) · [ and ] slower/faster · , and . previous/next bookmark · Home/End · B bookmark
-
-Video recordings (MP4 files in `Videos/Mavrix` or next to the log) that overlap the log play in step with it. Hover the video to nudge the sync by 0.1 s.
-
-Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one column per value), all-messages CSV (every MAVLink message with its fields), KML (3D track plus mode-change pins, for Google Earth) and GPX.
-
-## Keyboard
-
-⌘K / Ctrl+K command palette (finds any setting or parameter) · 1–4 switch views · H toggle HUD · V swap map and video.
-
-## What's in the MVP
-
-* UDP, TCP and serial links, auto-detect ArduPilot or PX4
-* HUD (attitude, speed/alt tapes, heading, battery, GPS, EKF/vibration) with Full / Minimal / Off over video
-* Map with vehicle, track, home and mission
-* Mission plan: waypoint grid in a bottom drawer with all common mission commands, params, frames, distance, gradient and ETA, multi-select and bulk edit, reorder; upload, download, save/load `.waypoints`
-* Parameter tree with search, edit, save to file
-* Logging to `.tlog` with an operator log, replay with video sync, CSV, KML and GPX export
-* Setup: frame, basics and failsafes (battery, RC, GCS, geofence) for ArduPilot and PX4
-* PX4 parity: every PX4 flight mode, airframe selection, accelerometer/level/gyro/compass/airspeed/ESC calibration over PX4's calibration protocol, radio, mode switch and dedicated switches, actuator outputs, geometry and motor test, safety and failsafes
-* PX4 parameter metadata (descriptions, units, ranges, value names) bundled from PX4 v1.18.0 by `scripts/px4-metadata.py`, loaded only when a PX4 vehicle connects
-* Arm/disarm (double-click to confirm), takeoff, RTL, land, mission start, flight modes, reboot
-* Gadgets: opt-in dials, numbers, bars and graphs for any telemetry value (+ Gadget on the map, or right-click a value)
-* Slide to arm and disarm
-* Right-edge drawers, any setting within 3 clicks, ⌘K palette, every string through i18n (English)
-
-## Not done yet
-
-* SITL tests in CI
-* Code signing and notarisation
-* Offline map tiles and tile caching
-* MAVFTP, log download, firmware upload
-* Sensor and radio calibration, motor test
-* Loading PX4 metadata from the vehicle itself (needs MAVFTP; the bundled v1.18.0 set is used until then)
-* Multi-vehicle, detachable map and HUD windows, H.265 recording
-* Translations beyond English
-
-## Updates
-
-Mavrix gets its updates from the UAVmatrix Store. It checks quietly in the
-background (a minute after start, then every six hours). When a new version
-is out, a small "Update" label appears under the version number at the bottom
-of the left rail; there is no popup. Click it to open the App drawer, where
-you can read the notes and download. A downloaded update installs when you
-quit and applies on the next launch, or right away with "Restart now". It
-never installs while the connected vehicle is armed. Turn background checks
-off or switch to the beta channel in the App drawer.
-
-### Releasing
-
-Releases work like Torqvoice's: Release Drafter keeps a draft GitHub
-Release up to date as PRs merge into `main`, and publishing that draft builds
-and ships the version. Pushes and pull requests only run the checks
-(`ci.yml`), never the installer builds.
-
-- **Versioning.** The draft's version is the last release plus a patch bump.
-  Label a PR `minor` or `major` for a bigger bump. PR titles become the
-  release notes, so write them as imperatives ("Add terrain following").
-- **Cutting a release.** Open the draft under Releases, check the notes and
-  the tag, and press Publish. For a beta, change the tag to something like
-  `v0.3.0-beta.1` or tick "Set as a pre-release".
-- **What happens then** (`release.yml`): the app version is set from the tag,
-  signed installers are built for Windows (`.exe`), macOS (`.dmg`) and Linux
-  (`.deb`, `.AppImage`) and attached to the release, and the update files go
-  to the UAVmatrix Store, where apps see the update with the release's notes.
-  This takes about 20 minutes. No workflow artifacts are kept.
-
-Once, before the first release: run `npx tauri signer generate -w
-~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
-(`[updates] pubkey`), and add the repository secrets
-`TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents),
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `MAVRIX_STORE_UPLOAD_TOKEN` (the same
-value as the secret of that name in uav-apps). Keep the private key safe: without it, installed copies
-can't verify new updates.
-
-For a one-off test build of a branch, run "Build installers" by hand from the
-Actions tab.
-
-A bad release can be pulled from the Store's admin pages (Installer, App
-updates), which also list every uploaded file.
-
-## Development
+Requires Node.js and a Rust toolchain.
 
 ```sh
 cd app && npm ci
-npm run tauri dev          # app with hot reload
-npm run tauri dev -- -- --demo
-cargo test -p mavrix-core -p mavrix-sim -p mavrix-video
+npm run tauri dev          # run the app with hot reload
+npm run tauri dev -- -- --demo   # start with a simulated vehicle
+```
+
+Run the tests:
+
+```sh
+cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
 npm run typecheck && npm test
 ```
 
-Workspace: `crates/mavrix-core` (MAVLink, no UI code), `crates/mavrix-sim` (simulated vehicle), `crates/mavrix-video` (RTSP/RTP receive), `app/` (Tauri shell and React UI).
+## License
 
-Rename the product by editing `branding.toml` and running `node scripts/apply-branding.mjs`.
-
-No code was copied from UAVcast Pro; only the UAVmatrix colour palette was reused. Written clean-room, with no Mission Planner or QGroundControl code.
+Oxide GCS is free software, licensed under the [GNU General Public License v3.0](LICENSE).

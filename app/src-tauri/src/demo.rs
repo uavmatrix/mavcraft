@@ -12,7 +12,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use mavrix_core::LinkConfig;
+use oxide_core::LinkConfig;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 

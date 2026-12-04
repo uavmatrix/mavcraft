@@ -12,6 +12,8 @@ import { CompassPage } from "./setup/CompassPage";
 import { FrameDiagram, FrameLegend } from "./setup/FrameDiagram";
 import { EscPage, MotorTestPage } from "./setup/MotorsPage";
 import { RadioPage } from "./setup/RadioPage";
+import { JoystickPage } from "./setup/JoystickPage";
+import { useJoy } from "../lib/joystick";
 import { Lead, useLiveFrame } from "./setup/common";
 import { Px4AirframePage } from "./setup/px4/AirframePage";
 import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
@@ -19,13 +21,13 @@ import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "radio", "motors", "esc", "failsafe", "arming"] as const;
+export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "radio", "joystick", "motors", "esc", "failsafe", "arming"] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
   { id: "sensors", pages: ["accel", "compass"] },
-  { id: "radio", pages: ["radio"] },
+  { id: "radio", pages: ["radio", "joystick"] },
   { id: "motors", pages: ["motors", "esc"] },
   { id: "safety", pages: ["failsafe", "arming"] },
 ];
@@ -48,6 +50,7 @@ export function SetupView() {
   const accelBusy = useCal((s) => s.accel.status === "running" || s.accel.status === "starting");
   const magBusy = useCal((s) => s.mag.running);
   const px4Cal = usePx4Cal((s) => s.cal);
+  const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
 
   const has = (n: string) => params[n] !== undefined;
@@ -62,8 +65,8 @@ export function SetupView() {
   const px4Busy = px4CalBusy(px4Cal);
   const busy: Partial<Record<SetupPage, boolean>> =
     fw === "px4"
-      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc" }
-      : { accel: accelBusy, compass: magBusy };
+      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc", joystick: joyOn }
+      : { accel: accelBusy, compass: magBusy, joystick: joyOn };
 
   return (
     <div className="absolute inset-0 flex bg-bg">
@@ -96,8 +99,11 @@ export function SetupView() {
         ))}
       </nav>
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-[640px] py-2 pb-8">
-          {Object.keys(params).length === 0 ? (
+        <div className={`${page === "joystick" ? "max-w-[1100px]" : "max-w-[640px]"} py-2 pb-8`}>
+          {page === "joystick" ? (
+            // Works without a vehicle: map and test the device first.
+            <JoystickPage />
+          ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
           ) : fw === "px4" ? (
             <>
