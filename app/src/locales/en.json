@@ -1539,7 +1539,13 @@
       "upload": "upload",
       "clear": "clear",
       "download": "download"
-    }
+    },
+    "afterFlight": "Save log after each flight",
+    "afterFlightHelp": "Finish the log at each disarm, so every flight is its own file.",
+    "keepUnarmed": "Save logs even if vehicle was not armed",
+    "keepUnarmedHelp": "Off deletes logs in which the vehicle never armed.",
+    "csv": "Save CSV log of telemetry data",
+    "csvHelp": "Also writes a .csv next to each .tlog."
   },
   "replay": {
     "badge": "REPLAY",
@@ -1607,6 +1613,18 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "groundStation": {
+    "title": "Ground Station",
+    "sysid": "MAVLink System ID",
+    "sysidHelp": "The system ID this app sends with. 255 is the usual ground station ID; range 1 to 255.",
+    "heartbeat": "Emit heartbeat",
+    "heartbeatHelp": "Send the ground station heartbeat, so vehicles see this app as a GCS. Off keeps the link silent.",
+    "forwarding": "MAVLink Forwarding",
+    "forwardEnable": "Enable",
+    "forwardHelp": "Sends all vehicle traffic over UDP to the host below, for other tools.",
+    "forwardHost": "Host name",
+    "forwardError": "Could not forward MAVLink: {{error}}"
   },
   "fleet": {
     "title": "Fleet",

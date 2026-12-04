@@ -94,6 +94,19 @@ fn serial_ports() -> Vec<SerialPortInfo> {
     list_serial_ports()
 }
 
+/// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
+#[tauri::command]
+fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
+    state.gcs.set_identity(sysid, heartbeat);
+}
+
+/// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
+#[tauri::command]
+fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
+    state.gcs.set_forward(target.as_deref())?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
@@ -1148,6 +1161,8 @@ pub fn run() {
             video_record,
             logs::logs_status,
             logs::logs_configure,
+            gcs_set_identity,
+            gcs_set_forward,
             logs::logs_list,
             logs::logs_pick_dir,
             logs::logs_open_folder,

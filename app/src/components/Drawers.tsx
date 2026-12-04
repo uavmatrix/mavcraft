@@ -5,10 +5,11 @@ import { useTranslation } from "react-i18next";
 import { Cable, CircleHelp, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
-import { run, autoDetect, rememberLink } from "../lib/actions";
+import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
+import { applyGroundStation } from "../lib/groundStation";
 import { detectVideo, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
-import { useApp, type DrawerId } from "../lib/store";
+import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
 import { HeadingLinesSection } from "./HeadingLegend";
@@ -391,7 +392,82 @@ function LinkDrawer() {
           ))}
         </select>
       </div>
+      <GroundStationSection />
     </div>
+  );
+}
+
+/** Our MAVLink identity and UDP forwarding. Applied to the core at once. */
+function GroundStationSection() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const [sysidDraft, setSysidDraft] = useState(String(s.settings.gcsSysid));
+  const [hostDraft, setHostDraft] = useState(s.settings.mavForwardHost);
+  const set = (p: Partial<AppSettings>) => {
+    s.setSettings(p);
+    applyGroundStation().catch((e) => {
+      s.setSettings({ mavForward: false });
+      s.toast("error", t("groundStation.forwardError", { error: errorText(e) }));
+    });
+  };
+  const commitSysid = () => {
+    const n = Math.round(Number(sysidDraft));
+    const v = Number.isFinite(n) ? Math.min(255, Math.max(1, n)) : s.settings.gcsSysid;
+    setSysidDraft(String(v));
+    if (v !== s.settings.gcsSysid) set({ gcsSysid: v });
+  };
+  const commitHost = () => {
+    const v = hostDraft.trim();
+    setHostDraft(v);
+    if (v && v !== s.settings.mavForwardHost) set({ mavForwardHost: v });
+  };
+  return (
+    <>
+      <SectionTitle>{t("groundStation.title")}</SectionTitle>
+      <Row label={t("groundStation.sysid")} help={t("groundStation.sysidHelp")}>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          min={1}
+          max={255}
+          value={sysidDraft}
+          onChange={(e) => setSysidDraft(e.target.value)}
+          onBlur={commitSysid}
+          onKeyDown={(e) => e.key === "Enter" && commitSysid()}
+        />
+      </Row>
+      <Row label={t("groundStation.heartbeat")} help={t("groundStation.heartbeatHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <SectionTitle>{t("groundStation.forwarding")}</SectionTitle>
+      <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.mavForward} onClick={() => set({ mavForward: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.mavForward} onClick={() => set({ mavForward: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <Row label={t("groundStation.forwardHost")}>
+        <input
+          className="input w-40 num"
+          value={hostDraft}
+          disabled={!s.settings.mavForward}
+          onChange={(e) => setHostDraft(e.target.value)}
+          onBlur={commitHost}
+          onKeyDown={(e) => e.key === "Enter" && commitHost()}
+        />
+      </Row>
+    </>
   );
 }
 
