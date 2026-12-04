@@ -55,7 +55,8 @@
     "off": "Off",
     "on": "On",
     "soon": "Soon",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "drawer": {
     "settings": "Settings",
@@ -1071,7 +1072,8 @@
     "addCamera": "Add camera view",
     "add": "Add",
     "cameraFound": "Another camera found",
-    "showCamera": "Show"
+    "showCamera": "Show",
+    "panelDrag": "Drag to move, double-click to put it back"
   },
   "errors": {
     "bad_address": "Bad link address",
@@ -1134,7 +1136,31 @@
       "bar": "Bar",
       "spark": "Graph"
     },
-    "paletteAdd": "Add gadget: {{what}} ({{kind}})"
+    "paletteAdd": "Add gadget: {{what}} ({{kind}})",
+    "popOut": "Open in its own window",
+    "board": "Gadgets",
+    "cockpits": "Cockpits",
+    "import": "Import",
+    "importCockpit": "Import a cockpit from a JSON file",
+    "cockpitImported": "Imported cockpit {{name}}",
+    "noCockpits": "Pop a gadget out, arrange a board and save it as a cockpit",
+    "noCockpitsBoard": "Name this board and press Save to keep it as a cockpit",
+    "openCockpit": "Open in the gadget window",
+    "openCockpitNamed": "Open cockpit: {{name}}",
+    "rename": "Rename",
+    "export": "Export as JSON",
+    "deleteCockpit": "Delete",
+    "cockpitName": "Cockpit name",
+    "saveCockpit": "Save changes to this cockpit",
+    "saveAsCockpit": "Save as a cockpit template",
+    "cockpitSaved": "Saved cockpit {{name}}",
+    "cockpitDefault": "Cockpit",
+    "notCockpit": "This file is not a cockpit",
+    "now": "now",
+    "minMax": "Lowest and highest in view",
+    "auto": "auto",
+    "span": "Time span",
+    "seconds": "{{n}} s"
   },
   "tools": {
     "title": "Tools",

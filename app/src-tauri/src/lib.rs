@@ -441,6 +441,26 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
     Ok(true)
 }
 
+/// Save a JSON document the UI made (e.g. a cockpit template) through a save dialog.
+#[tauri::command]
+async fn json_save(name: String, text: String) -> CmdResult<bool> {
+    save_text(&name, "JSON", "json", text).await
+}
+
+/// Pick a JSON file and return its text, or None when cancelled.
+#[tauri::command]
+async fn json_open() -> CmdResult<Option<String>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter("JSON", &["json"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let bytes = file.read().await;
+    String::from_utf8(bytes).map(Some).map_err(io_err)
+}
+
 // ------------------------------------------------------------------ setup and calibration
 
 #[tauri::command]
@@ -975,6 +995,8 @@ pub fn run() {
             mission_clear,
             mission_save,
             mission_load,
+            json_save,
+            json_open,
             video_start,
             video_stop,
             video_record,

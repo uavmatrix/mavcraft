@@ -1,0 +1,203 @@
+// The gadget board: gadgets popped out of the Fly view into their own window
+// (for a second monitor). More gadgets can be added there. Closing the window
+// returns every gadget on it to the Fly view.
+import i18n from "../i18n";
+import { core } from "./core";
+import { useApp, type Cockpit, type GadgetCfg } from "./store";
+
+const BOARD_ID = "1";
+const LABEL = `gadgets-${BOARD_ID}`;
+/** Margin around gadgets in the board window, and room for its toolbar. */
+const PAD = 12;
+const BAR = 44;
+
+/** This window's board id, or undefined in the main window. */
+export const BOARD: string | undefined = (() => {
+  if (typeof location === "undefined") return undefined;
+  const m = /^#gadgets=(\w+)$/.exec(location.hash);
+  return m ? m[1] : undefined;
+})();
+
+let watching = false;
+
+async function boardWindow() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  return WebviewWindow.getByLabel(LABEL);
+}
+
+/** Open the board window (if needed) at an inner size; returns whether it was already open. */
+async function ensureBoard(w: number, h: number): Promise<boolean> {
+  const existing = await boardWindow();
+  if (existing) {
+    await existing.setFocus();
+    return true;
+  }
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const pos = useApp.getState().settings.gadgetBoardPos;
+  const win = new WebviewWindow(LABEL, {
+    url: `index.html#gadgets=${BOARD_ID}`,
+    title: i18n.t("gadget.board"),
+    width: Math.max(160, w),
+    height: Math.max(120, h),
+    minWidth: 160,
+    minHeight: 120,
+    ...(pos ? { x: pos.x, y: pos.y } : {}),
+  });
+  watching = true;
+  void win.once("tauri://destroyed", () => {
+    watching = false;
+    closeBoardGadgets();
+  });
+  void win.once("tauri://error", (e) => {
+    watching = false;
+    closeBoardGadgets();
+    useApp.getState().toast("error", String(e.payload));
+  });
+  return false;
+}
+
+/** Move a gadget to the board window, opening it at the gadget's size if needed. */
+export async function popOutGadget(id: string) {
+  const s = useApp.getState();
+  const g = s.settings.gadgets.find((x) => x.id === id);
+  if (!g) return;
+  const open = !!(await boardWindow());
+  const onBoard = s.settings.gadgets.filter((x) => x.board === BOARD_ID);
+  // A new board holds just this gadget; an open one gets it below the others.
+  const y = open ? Math.max(BAR, ...onBoard.map((x) => x.y + x.h + PAD)) : BAR;
+  const moved: GadgetCfg = { ...g, board: BOARD_ID, home: { x: g.x, y: g.y }, x: PAD, y };
+  s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), ...(open ? {} : { activeCockpit: null }) });
+  await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
+}
+
+// ------------------------------------------------------------ cockpits
+
+const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+/** A cockpit's gadgets, as stored: no board or home, fresh ids when loaded. */
+const strip = (g: GadgetCfg): GadgetCfg => {
+  const { board: _b, home: _h, ...rest } = g;
+  return rest;
+};
+
+/** Board window: save what's on it as a cockpit (the active one, or a new one). */
+export async function saveCockpit(name: string) {
+  const s = useApp.getState();
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const win = getCurrentWindow();
+  const f = await win.scaleFactor();
+  const size = await win.innerSize();
+  const id = s.settings.activeCockpit ?? newId();
+  const c: Cockpit = {
+    id,
+    name: name.trim() || i18n.t("gadget.cockpitDefault"),
+    w: Math.round(size.width / f),
+    h: Math.round(size.height / f),
+    gadgets: s.settings.gadgets.filter((g) => g.board === BOARD_ID).map(strip),
+  };
+  const others = s.settings.cockpits.filter((x) => x.id !== id);
+  s.setSettings({ cockpits: [...others, c], activeCockpit: id });
+  s.toast("ok", i18n.t("gadget.cockpitSaved", { name: c.name }));
+}
+
+/** Open a saved cockpit on the board, replacing what's there (popped-out gadgets go home). */
+export async function openCockpit(id: string) {
+  const s = useApp.getState();
+  const c = s.settings.cockpits.find((x) => x.id === id);
+  if (!c) return;
+  const kept = s.settings.gadgets.flatMap((g) => (g.board !== BOARD_ID ? [g] : g.home ? [{ ...strip(g), ...g.home }] : []));
+  const loaded = c.gadgets.map((g) => ({ ...g, id: newId(), board: BOARD_ID }));
+  s.setSettings({ gadgets: [...kept, ...loaded], activeCockpit: id });
+  if (BOARD) {
+    const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setSize(new LogicalSize(c.w, c.h)).catch(() => {});
+    return;
+  }
+  await ensureBoard(c.w, c.h);
+}
+
+export function renameCockpit(id: string, name: string) {
+  const s = useApp.getState();
+  s.setSettings({ cockpits: s.settings.cockpits.map((c) => (c.id === id ? { ...c, name: name.trim() || c.name } : c)) });
+}
+
+export function deleteCockpit(id: string) {
+  const s = useApp.getState();
+  s.setSettings({
+    cockpits: s.settings.cockpits.filter((c) => c.id !== id),
+    activeCockpit: s.settings.activeCockpit === id ? null : s.settings.activeCockpit,
+  });
+}
+
+export async function exportCockpit(id: string) {
+  const c = useApp.getState().settings.cockpits.find((x) => x.id === id);
+  if (!c) return;
+  const doc = { type: "cockpit", version: 1, name: c.name, w: c.w, h: c.h, gadgets: c.gadgets.map(strip) };
+  const safe = c.name.replace(/[^\w.-]+/g, "_") || "cockpit";
+  await core.jsonSave(`${safe}.json`, JSON.stringify(doc, null, 2));
+}
+
+/** Read a cockpit file; returns its name, or throws on a file that isn't one. */
+export async function importCockpit(): Promise<string | null> {
+  const text = await core.jsonOpen();
+  if (!text) return null;
+  const d = JSON.parse(text);
+  if (d?.type !== "cockpit" || !Array.isArray(d.gadgets)) throw new Error(i18n.t("gadget.notCockpit"));
+  const gadgets: GadgetCfg[] = d.gadgets
+    .filter((g: GadgetCfg) => g && typeof g.kind === "string" && typeof g.field === "string")
+    .map((g: GadgetCfg) => ({ ...strip(g), id: newId(), x: +g.x || 0, y: +g.y || 0, w: +g.w || 150, h: +g.h || 76 }));
+  const c: Cockpit = { id: newId(), name: String(d.name || i18n.t("gadget.cockpitDefault")), w: +d.w || 600, h: +d.h || 400, gadgets };
+  const s = useApp.getState();
+  s.setSettings({ cockpits: [...s.settings.cockpits, c] });
+  return c.name;
+}
+
+/**
+ * The board closed. Popped-out gadgets go back where they were. With an active
+ * cockpit the layout is saved into it first and its own gadgets just close;
+ * without one, gadgets made on the board come to the Fly view so nothing is lost.
+ */
+function closeBoardGadgets() {
+  const s = useApp.getState();
+  const active = s.settings.cockpits.find((c) => c.id === s.settings.activeCockpit);
+  const onBoard = s.settings.gadgets.filter((g) => g.board);
+  const cockpits = active ? s.settings.cockpits.map((c) => (c.id === active.id ? { ...c, gadgets: onBoard.map(strip) } : c)) : s.settings.cockpits;
+  let n = 0;
+  const gadgets = s.settings.gadgets.flatMap((g) => {
+    if (!g.board) return [g];
+    if (!g.home && active) return [];
+    const home = g.home ?? { x: Math.max(400, window.innerWidth - g.w - 120), y: 48 + 24 * n++ };
+    return [{ ...strip(g), x: home.x, y: home.y }];
+  });
+  s.setSettings({ gadgets, cockpits, activeCockpit: null });
+}
+
+/** Main window: return the gadgets when the board closes. Also tidies up after a crash. */
+export async function watchBoard() {
+  if (BOARD || watching) return;
+  const existing = await boardWindow().catch(() => null);
+  if (!existing) {
+    // No board open (e.g. the app was closed with it open): nothing may stay hidden.
+    if (useApp.getState().settings.gadgets.some((g) => g.board)) closeBoardGadgets();
+    return;
+  }
+  watching = true;
+  void existing.once("tauri://destroyed", () => {
+    watching = false;
+    closeBoardGadgets();
+  });
+}
+
+/** Board window: remember where it sits on screen. */
+export async function trackBoardPosition() {
+  if (!BOARD) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const w = getCurrentWindow();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  await w.onMoved(async ({ payload }) => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const f = await w.scaleFactor();
+      useApp.getState().setSettings({ gadgetBoardPos: { x: Math.round(payload.x / f), y: Math.round(payload.y / f) } });
+    }, 400);
+  });
+}

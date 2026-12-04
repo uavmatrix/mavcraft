@@ -4,12 +4,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
+import { ExternalLink, Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
 import { FIELDS, field, level, type Field, type Level } from "../lib/fields";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
+import { BOARD, popOutGadget } from "../lib/gadgetBoard";
+import { CockpitList } from "./Cockpits";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [240, 96] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -29,14 +31,16 @@ export const PRESETS: { kind: GadgetKind; field: string }[] = [
 export function addGadget(kind: GadgetKind, fieldKey: string) {
   const s = useApp.getState();
   const [w, h] = SIZES[kind];
-  const list = s.settings.gadgets;
-  const view = document.querySelector("[data-fly-view]") as HTMLElement | null;
+  // Only gadgets on this surface (Fly view or the board window) take up room.
+  const list = s.settings.gadgets.filter((g) => g.board === BOARD);
+  const view = document.querySelector(BOARD ? "[data-gadget-board]" : "[data-fly-view]") as HTMLElement | null;
   const W = view?.clientWidth ?? 1200;
-  const H = (view?.clientHeight ?? 700) - 140;
+  const H = (view?.clientHeight ?? 700) - (BOARD ? 0 : 140);
+  const minX = BOARD ? 0 : 400;
   const gap = 10;
   const hits = (x: number, y: number) => list.some((o) => x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y);
   let spot = { x: W - w - 12, y: 48 };
-  search: for (let x = W - w - 12; x >= 400; x -= 20) {
+  search: for (let x = W - w - 12; x >= minX; x -= 20) {
     for (let y = 48; y + h <= H; y += 12) {
       if (!hits(x, y)) {
         spot = { x, y };
@@ -44,8 +48,8 @@ export function addGadget(kind: GadgetKind, fieldKey: string) {
       }
     }
   }
-  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h };
-  s.setSettings({ gadgets: [...list, g] });
+  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h, board: BOARD };
+  s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
 function updateGadget(id: string, p: Partial<GadgetCfg>) {
@@ -77,8 +81,10 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
   }, [f]);
 }
 
+/** The gadgets on this surface: the Fly view, or the gadget board in its own window. */
 export function GadgetLayer() {
-  const gadgets = useApp((s) => s.settings.gadgets);
+  const all = useApp((s) => s.settings.gadgets);
+  const gadgets = all.filter((g) => g.board === BOARD);
   return (
     <>
       {gadgets.map((g) => (
@@ -150,6 +156,11 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(!editing)} title={t("gadget.settings")}>
           <Settings2 size={11} />
         </button>
+        {!BOARD && (
+          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
+            <ExternalLink size={11} />
+          </button>
+        )}
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={() => removeGadget(g.id)} title={t("gadget.remove")}>
           <X size={12} />
         </button>
@@ -319,59 +330,305 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
   );
 }
 
-// ---------------------------------------------------------------- sparkline
+// ---------------------------------------------------------------- graph
 
-const SPARK_N = 300; // 30 s at 10 Hz
+const SAMPLE_S = 0.1; // 10 Hz
+export const GRAPH_SPANS = [10, 30, 60, 120, 300];
+const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
+/** A "nice" tick step (1, 2, 2.5 or 5 × 10^k) that splits `span` into about `n` parts. */
+function niceStep(span: number, n: number) {
+  const raw = span / Math.max(1, n);
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+const stepDecimals = (step: number) => (String(+step.toPrecision(3)).split(".")[1] ?? "").length;
+
+/**
+ * A time graph on a canvas: Y axis with nice ticks (auto-scaled unless the
+ * gadget fixes min or max), X axis in seconds back from now, warn/crit lines,
+ * min/max over the window, and a hover readout of the exact value and time.
+ */
 function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   const { t } = useTranslation();
   const { warn, crit } = range(g, f);
-  const line = useRef<SVGPolylineElement>(null);
-  const area = useRef<SVGPolygonElement>(null);
+  const span = g.span ?? 30;
+  const canvas = useRef<HTMLCanvasElement>(null);
   const value = useRef<HTMLSpanElement>(null);
-  const buf = useRef<number[]>([]);
-  const acc = useRef(0);
+  const stats = useRef<HTMLSpanElement>(null);
+  const ts = useRef<number[]>([]);
+  const vs = useRef<number[]>([]);
+  const acc = useRef(SAMPLE_S);
+  const hover = useRef<number | null>(null);
+  const dirty = useRef(true);
+  const nowLabel = t("gadget.now");
+
+  // Match the backing store to the element size and screen density.
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const ro = new ResizeObserver(() => {
+      const dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(c.clientWidth * dpr);
+      c.height = Math.round(c.clientHeight * dpr);
+      dirty.current = true;
+    });
+    ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    dirty.current = true;
+  }, [g.min, g.max, g.warn, g.crit, span, f]);
+
+  const draw = (now: number) => {
+    const c = canvas.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx || !c.clientWidth || !c.clientHeight) return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = c.clientWidth;
+    const H = c.clientHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const css = getComputedStyle(c);
+    const col = (v: string) => css.getPropertyValue(v).trim() || "#888";
+    const cLine = col("--line");
+    const cDim = col("--dim");
+    const cFg = col("--fg");
+    const cPrimary = col("--primary");
+
+    // Visible samples and their range.
+    const T = ts.current;
+    const V = vs.current;
+    const t0 = now - span * 1000;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < T.length; i++) {
+      if (T[i] < t0 || !isFinite(V[i])) continue;
+      if (V[i] < lo) lo = V[i];
+      if (V[i] > hi) hi = V[i];
+    }
+    const has = lo <= hi;
+    if (stats.current) stats.current.textContent = has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "";
+
+    // Y scale: fixed ends where set, the rest from the data, snapped to ticks.
+    const fs = 9;
+    const xAxisH = fs + 5;
+    const plotH = H - xAxisH - 4;
+    const nTicks = Math.max(2, Math.min(5, Math.floor(plotH / 22)));
+    let yLo = g.min ?? (has ? lo : f.min);
+    let yHi = g.max ?? (has ? hi : f.max);
+    if (!(yHi > yLo)) {
+      const pad = Math.max(Math.abs(yLo) * 0.1, 10 ** -f.decimals, 0.5);
+      if (g.min === undefined) yLo -= pad;
+      if (g.max === undefined) yHi += pad;
+      if (!(yHi > yLo)) yHi = yLo + 1;
+    }
+    const pad = (yHi - yLo) * 0.06;
+    if (g.min === undefined) yLo -= pad;
+    if (g.max === undefined) yHi += pad;
+    const step = niceStep(yHi - yLo, nTicks);
+    if (g.min === undefined) yLo = Math.floor(yLo / step) * step;
+    if (g.max === undefined) yHi = Math.ceil(yHi / step) * step;
+    const dec = stepDecimals(step);
+
+    ctx.font = `${fs}px ${MONO}`;
+    const ticks: number[] = [];
+    for (let v = Math.ceil(yLo / step - 1e-9) * step; v <= yHi + step * 1e-6; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    const labels = ticks.map((v) => v.toFixed(dec));
+    const axisW = Math.ceil(Math.max(...labels.map((l) => ctx.measureText(l).width), 8)) + 5;
+    const X0 = axisW;
+    const X1 = W - 2;
+    const Y0 = 4;
+    const Y1 = Y0 + plotH;
+    const pw = X1 - X0;
+    const yOf = (v: number) => Y1 - ((v - yLo) / (yHi - yLo)) * plotH;
+    const xOf = (tm: number) => X1 - ((now - tm) / (span * 1000)) * pw;
+
+    // Grid and Y labels.
+    ctx.lineWidth = 1;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ticks.forEach((v, i) => {
+      const y = Math.round(yOf(v)) + 0.5;
+      ctx.strokeStyle = cLine;
+      ctx.globalAlpha = v === 0 && yLo < 0 ? 1 : 0.6;
+      ctx.beginPath();
+      ctx.moveTo(X0, y);
+      ctx.lineTo(X1, y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = cDim;
+      ctx.fillText(labels[i], X0 - 4, Math.max(Y0 + fs / 2, Math.min(Y1, y)));
+    });
+
+    // X labels: seconds back from now.
+    const xs = niceStep(span, 3);
+    ctx.textBaseline = "alphabetic";
+    for (let s = 0; s <= span + 1e-6; s += xs) {
+      const x = X1 - (s / span) * pw;
+      ctx.strokeStyle = cLine;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + 0.5, Y0);
+      ctx.lineTo(Math.round(x) + 0.5, Y1);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = cDim;
+      ctx.textAlign = s === 0 ? "right" : x - 20 < X0 ? "left" : "center";
+      ctx.fillText(s === 0 ? nowLabel : `-${+s.toFixed(1)}s`, s === 0 ? X1 : Math.max(X0, x), H - 2);
+    }
+
+    // Limit lines.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(X0, Y0 - 1, pw, plotH + 2);
+    ctx.clip();
+    if (f.bad !== "none") {
+      ctx.setLineDash([3, 3]);
+      const lim = (x: number | undefined, c: string) => {
+        if (x === undefined) return;
+        for (const v of f.bad === "both" ? [x, -x] : [x]) {
+          if (v < yLo || v > yHi) continue;
+          ctx.strokeStyle = c;
+          ctx.globalAlpha = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(X0, Math.round(yOf(v)) + 0.5);
+          ctx.lineTo(X1, Math.round(yOf(v)) + 0.5);
+          ctx.stroke();
+        }
+      };
+      lim(warn, col("--warn"));
+      lim(crit, col("--bad"));
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+
+    // The trace (gaps where there was no value), with a soft fill.
+    const segs: [number, number][][] = [];
+    let cur: [number, number][] = [];
+    for (let i = 0; i < T.length; i++) {
+      if (T[i] < t0 - SAMPLE_S * 2000) continue;
+      if (!isFinite(V[i])) {
+        if (cur.length) segs.push(cur);
+        cur = [];
+        continue;
+      }
+      cur.push([xOf(T[i]), yOf(V[i])]);
+    }
+    if (cur.length) segs.push(cur);
+    const grad = ctx.createLinearGradient(0, Y0, 0, Y1);
+    grad.addColorStop(0, cPrimary);
+    // Fade to the same hue (fading to "transparent" goes grey on light themes).
+    grad.addColorStop(1, cPrimary.endsWith(")") && !/[,/]/.test(cPrimary) ? cPrimary.replace(/\)$/, " / 0)") : "transparent");
+    for (const s of segs) {
+      if (s.length < 2) continue;
+      ctx.beginPath();
+      s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.lineTo(s[s.length - 1][0], Y1);
+      ctx.lineTo(s[0][0], Y1);
+      ctx.closePath();
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.strokeStyle = cPrimary;
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Hover: the nearest sample, with its value and age.
+    const hx = hover.current;
+    if (hx !== null && hx >= X0 && hx <= X1) {
+      const tm = now - ((X1 - hx) / pw) * span * 1000;
+      let best = -1;
+      for (let i = 0; i < T.length; i++) if (T[i] >= t0 && isFinite(V[i]) && (best < 0 || Math.abs(T[i] - tm) < Math.abs(T[best] - tm))) best = i;
+      if (best >= 0 && Math.abs(T[best] - tm) < 1000) {
+        const x = xOf(T[best]);
+        const y = yOf(V[best]);
+        ctx.strokeStyle = cDim;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x) + 0.5, Y0);
+        ctx.lineTo(Math.round(x) + 0.5, Y1);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = cPrimary;
+        ctx.beginPath();
+        ctx.arc(x, Math.max(Y0, Math.min(Y1, y)), 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        const age = (now - T[best]) / 1000;
+        const text = `${fmt(V[best], f)} ${f.unit}  ${age < 0.15 ? nowLabel : `-${age.toFixed(1)}s`}`;
+        ctx.font = `${fs + 1}px ${MONO}`;
+        const tw = ctx.measureText(text).width + 10;
+        const bx = x + 8 + tw > X1 ? x - 8 - tw : x + 8;
+        const by = Y0 + 1;
+        ctx.fillStyle = col("--raised");
+        ctx.globalAlpha = 0.95;
+        ctx.fillRect(bx, by, tw, fs + 7);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = cLine;
+        ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, fs + 6);
+        ctx.fillStyle = cFg;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, bx + 5, by + (fs + 7) / 2 + 0.5);
+      }
+    }
+  };
+
   useLive(f, (v, dt) => {
     acc.current += dt;
     if (value.current) {
-      value.current.textContent = `${fmt(v, f)} ${f.unit}`;
+      value.current.textContent = fmt(v, f);
       value.current.style.color = COLORS[level(v, f.bad, warn, crit)];
     }
-    if (acc.current < 0.1) return;
-    acc.current = 0;
-    const b = buf.current;
-    b.push(isFinite(v) ? v : NaN);
-    if (b.length > SPARK_N) b.shift();
-    const vals = b.filter(isFinite);
-    if (vals.length < 2 || !line.current) return;
-    let lo = Math.min(...vals);
-    let hi = Math.max(...vals);
-    if (hi - lo < 1e-6) {
-      hi += 1;
-      lo -= 1;
+    const now = performance.now();
+    if (acc.current >= SAMPLE_S) {
+      acc.current = 0;
+      ts.current.push(now);
+      vs.current.push(isFinite(v) ? v : NaN);
+      const keep = now - span * 1000 - 1000;
+      let cut = 0;
+      while (cut < ts.current.length && ts.current[cut] < keep) cut++;
+      if (cut) {
+        ts.current.splice(0, cut);
+        vs.current.splice(0, cut);
+      }
+      dirty.current = true;
     }
-    const pts = b.map((x, i) => `${((i + SPARK_N - b.length) / (SPARK_N - 1)) * 100},${isFinite(x) ? 38 - ((x - lo) / (hi - lo)) * 34 : 38}`).join(" ");
-    line.current.setAttribute("points", pts);
-    area.current?.setAttribute("points", `${((SPARK_N - b.length) / (SPARK_N - 1)) * 100},40 ${pts} 100,40`);
+    if (dirty.current) {
+      dirty.current = false;
+      draw(now);
+    }
   });
+
+  const onMove = (e: React.PointerEvent) => {
+    hover.current = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    dirty.current = true;
+  };
+  const onLeave = () => {
+    hover.current = null;
+    dirty.current = true;
+  };
+
   return (
-    <div className="h-full flex flex-col px-3 pt-2 pb-1.5">
-      <div className="flex justify-between text-[10px] uppercase tracking-wider text-dim">
-        <span className="truncate">{t(`field.${f.key}`)}</span>
-        <span ref={value} className="num normal-case text-[12px] font-semibold">
+    <div className="h-full flex flex-col px-2.5 pt-1.5 pb-1">
+      <div className="flex items-baseline gap-2 text-[10px] uppercase tracking-wider text-dim min-w-0">
+        <span className="truncate">
+          {t(`field.${f.key}`)}
+          {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
+        </span>
+        <span ref={stats} className="ml-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined }} title={t("gadget.minMax")} />
+        <span ref={value} className={`num normal-case tracking-normal text-[13px] font-semibold ${g.w < 210 ? "ml-auto" : ""}`}>
           —
         </span>
       </div>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="flex-1 w-full mt-1">
-        <defs>
-          <linearGradient id={`sg-${g.id}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--primary)" stopOpacity="0.35" />
-            <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <polygon ref={area} points="" fill={`url(#sg-${g.id})`} />
-        <polyline ref={line} points="" fill="none" stroke="var(--primary)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      </svg>
+      <canvas ref={canvas} className="flex-1 w-full min-h-0 mt-0.5 cursor-crosshair" onPointerMove={onMove} onPointerLeave={onLeave} />
     </div>
   );
 }
@@ -411,13 +668,17 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
   }, [anchor, g.x, g.y, g.w, g.h]);
   const f = field(g.field);
   const r = range(g, f);
+  // The graph scales itself unless min or max is set.
+  const graph = g.kind === "spark";
   const num = (k: "min" | "max" | "warn" | "crit") => (
     <label className="flex items-center justify-between gap-2">
       <span className="text-dim">{t(`gadget.${k}`)}</span>
       <input
         className="input h-6 w-20 num text-right text-xs"
         type="number"
-        defaultValue={r[k] ?? ""}
+        key={`${k}-${g.kind}-${g.field}`}
+        defaultValue={graph && (k === "min" || k === "max") ? (g[k] ?? "") : (r[k] ?? "")}
+        placeholder={graph ? t("gadget.auto") : undefined}
         onBlur={(e) => updateGadget(g.id, { [k]: e.target.value === "" ? undefined : Number(e.target.value) })}
       />
     </label>
@@ -453,6 +714,18 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
       </div>
       {num("min")}
       {num("max")}
+      {graph && (
+        <label className="flex items-center justify-between gap-2">
+          <span className="text-dim">{t("gadget.span")}</span>
+          <select className="input h-6 w-20 text-xs" value={g.span ?? 30} onChange={(e) => updateGadget(g.id, { span: Number(e.target.value) })}>
+            {GRAPH_SPANS.map((s) => (
+              <option key={s} value={s}>
+                {t("gadget.seconds", { n: s })}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {f.bad !== "none" && num("warn")}
       {f.bad !== "none" && num("crit")}
       <button className="btn h-6 mt-1" onClick={onClose}>
@@ -498,6 +771,8 @@ export function AddGadgetButton() {
               <span className="ml-auto text-[10.5px] text-dim">{t(`gadget.kind.${p.kind}`)}</span>
             </button>
           ))}
+          <div className="my-1 h-px bg-line" />
+          <CockpitList onDone={() => setOpen(false)} />
           <div className="my-1 h-px bg-line" />
           <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.custom")}</div>
           <div className="px-3 pb-2 grid gap-1.5">

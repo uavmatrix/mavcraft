@@ -11,7 +11,9 @@ const BAR_H = 24;
 const MIN_W = 200;
 
 export function VideoTiles({ bottom }: { bottom: number }) {
-  const tiles = useApp((s) => s.settings.videoTiles);
+  // Tiles open in their own window are hidden until that window closes.
+  const detached = useApp((s) => s.detached);
+  const tiles = useApp((s) => s.settings.videoTiles).filter((v) => !detached.includes(v.url));
   return (
     <>
       {tiles.map((v) => (
