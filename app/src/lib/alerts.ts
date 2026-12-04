@@ -24,8 +24,10 @@ export interface AlertPrefs {
   sayBattery: boolean;
   sayLink: boolean;
   sayGps: boolean;
-  /** Speak autopilot messages of severity critical or worse. */
+  /** Speak autopilot messages (STATUSTEXT) of `statusSeverity` or worse. */
   sayCritical: boolean;
+  /** Worst-first MAVLink severity: 0 emergency … 2 critical, 4 warning, 5 notice, 6 info. */
+  statusSeverity: number;
   /** Speak ADS-B traffic warnings. */
   sayTraffic: boolean;
   /** Call out the altitude every N altitude units while armed (0 = off). */
@@ -61,6 +63,7 @@ export const ALERT_DEFAULTS: AlertPrefs = {
   sayLink: true,
   sayGps: true,
   sayCritical: true,
+  statusSeverity: 4,
   sayTraffic: true,
   altCallout: 0,
   readoutEvery: 0,

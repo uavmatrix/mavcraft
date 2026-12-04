@@ -117,6 +117,17 @@ export function AlertsDrawer() {
           <Toggle k={k} />
         </Row>
       ))}
+      {a.sayCritical && (
+        <Row label={t("alerts.statusSeverity")} help={t("alerts.statusSeverityHelp")}>
+          <select className="input w-32" value={a.statusSeverity} onChange={(e) => a.set({ statusSeverity: Number(e.target.value) })}>
+            {[2, 3, 4, 5, 6].map((v) => (
+              <option key={v} value={v}>
+                {t(`alerts.severity.${v}`)}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
       <Row label={t("alerts.altCallout")} help={t("alerts.altCalloutHelp", { unit: altU })}>
         <span className="text-xs text-dim">{t("alerts.every")}</span>
         <NumField value={a.altCallout} digits={0} step={5} unit={altU} onCommit={(v) => a.set({ altCallout: Math.round(v) })} />

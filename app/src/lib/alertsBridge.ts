@@ -23,6 +23,7 @@ export function emit(a: Alert) {
 
 let started = false;
 const trafficSaid = new Map<string, number>();
+const textSaid = new Map<string, number>();
 
 export function startAlerts() {
   if (started) return;
@@ -57,12 +58,22 @@ export function startAlerts() {
         });
       }
     }
-    // critical autopilot messages, said as written
+    // autopilot messages, said as written: every new one at or above the
+    // chosen severity; the same text again within 15 s is skipped
     if (p.sayCritical && s.messages !== prev.messages && s.messages.length) {
-      const m = s.messages[s.messages.length - 1];
-      if (m !== prev.messages[prev.messages.length - 1] && m.severity <= 2) {
-        beep("crit");
-        say(m.text, true);
+      const before = new Set(prev.messages);
+      const now = performance.now();
+      const fresh = s.messages.filter((m) => !before.has(m));
+      // A bulk load (the backlog on connect) is history, not news.
+      for (const m of fresh.length > 5 ? [] : fresh) {
+        if (m.severity > p.statusSeverity) continue;
+        if (now - (textSaid.get(m.text) ?? -Infinity) < 15_000) continue;
+        textSaid.set(m.text, now);
+        if (textSaid.size > 200) textSaid.clear();
+        const crit = m.severity <= 2;
+        if (crit) beep("crit");
+        else if (m.severity <= 4) beep("warn");
+        say(m.text, crit);
       }
     }
   });
