@@ -5,6 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { onCoreEvent, type CoreError } from "./core";
+import { guardLinkChange } from "./safety";
 import { errorText } from "./actions";
 import { live, useApp } from "./store";
 
@@ -265,6 +266,8 @@ function fail(e: unknown) {
 }
 
 export async function openReplay(path?: string) {
+  // Replay takes over the link: never drop an armed vehicle without asking.
+  if (!useLogs.getState().replay && !(await guardLinkChange(() => {}))) return;
   try {
     const r = await logsApi.open(path);
     if (!r) return;

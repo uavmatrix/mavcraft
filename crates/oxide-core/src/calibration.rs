@@ -171,14 +171,6 @@ impl Gcs {
         }
     }
 
-    fn require_disarmed(&self) -> Result<(), Error> {
-        if self.telemetry().armed {
-            Err(Error::Rejected("armed".into()))
-        } else {
-            Ok(())
-        }
-    }
-
     /// Start an accelerometer calibration. For `Full`, the vehicle then asks for
     /// each position with `AccelCalPos` events; answer with `accel_cal_next`.
     pub fn accel_cal_start(&self, kind: AccelCal) -> Result<(), Error> {

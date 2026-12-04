@@ -248,6 +248,7 @@ impl Gcs {
     /// The vehicle drops off the link; the caller should disconnect.
     pub fn reboot_to_bootloader(&self) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
+        self.require_disarmed()?;
         // No ACK is guaranteed (the board is already gone), so send it twice.
         for _ in 0..2 {
             self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {

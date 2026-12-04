@@ -18,6 +18,7 @@ pub mod logs;
 pub mod mission;
 pub mod params;
 pub mod px4;
+pub mod rates;
 pub mod servo;
 pub mod state;
 
@@ -60,4 +61,6 @@ pub enum Error {
     PairClosed,
     #[error("system id {0} is already in the fleet")]
     SysidClash(u8),
+    #[error("not while the vehicle is armed")]
+    Armed,
 }

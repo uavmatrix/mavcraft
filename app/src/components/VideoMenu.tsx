@@ -229,6 +229,19 @@ export function VideoMenu() {
         {t("hudMenu.showIcons")}
         {hud.icons && <Check size={13} className="ml-auto text-muted" />}
       </Item>
+      <Sub icon={Gauge} label={t("hudMenu.tapes")}>
+        {(["ground", "air"] as const).map((v) => (
+          <Item key={v} icon={hud.speedSource === v ? Check : Circle} onClick={() => setHud({ speedSource: v })}>
+            {t(`hudMenu.speedSource.${v}`)}
+          </Item>
+        ))}
+        <Sep />
+        {(["home", "msl"] as const).map((v) => (
+          <Item key={v} icon={hud.altRef === v ? Check : Circle} onClick={() => setHud({ altRef: v })}>
+            {t(`hudMenu.altRef.${v}`)}
+          </Item>
+        ))}
+      </Sub>
       <Sub icon={LayoutList} label={t("hudMenu.items")}>
         {HUD_ITEMS.map((i) => (
           <Item key={i} icon={hud.hidden.includes(i) ? Circle : Check} onClick={() => setHud({ hidden: toggleIn(hud.hidden, i) })}>

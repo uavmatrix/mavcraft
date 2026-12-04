@@ -11,10 +11,15 @@ export function ConfirmDialog() {
   const yes = useRef<HTMLButtonElement>(null);
   const no = useRef<HTMLButtonElement>(null);
 
+  const openedAt = useRef(0);
+
   useEffect(() => {
     if (!q) return;
+    openedAt.current = performance.now();
+    // Focus a moment later: the Enter that chose a ⌘K item is still going
+    // (keypress, keyup) and must not press the button it lands on.
     // A dangerous action never sits on the default button: Enter cancels it.
-    (q.danger ? no : yes).current?.focus();
+    const focus = window.setTimeout(() => (q.danger ? no : yes).current?.focus(), 250);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -23,8 +28,16 @@ export function ConfirmDialog() {
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return () => {
+      window.clearTimeout(focus);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, [q]);
+
+  // A confirm in the first moments can only be the key or click that opened the dialog.
+  const confirm = () => {
+    if (performance.now() - openedAt.current > 250) answer(true);
+  };
 
   if (!q) return null;
   const vars = { ...q.vars, mode: q.vars?.mode ? t(`mode.${q.vars.mode}`, { defaultValue: String(q.vars.mode) }) : undefined };
@@ -53,7 +66,7 @@ export function ConfirmDialog() {
           <button ref={no} className="btn" onClick={() => answer(false)}>
             {t("safety.cancel")}
           </button>
-          <button ref={yes} className={`btn ${q.danger ? "btn-danger" : "btn-primary"}`} onClick={() => answer(true)}>
+          <button ref={yes} className={`btn ${q.danger ? "btn-danger" : "btn-primary"}`} onClick={confirm}>
             {t(`safety.${q.key}.ok`, vars)}
           </button>
         </div>

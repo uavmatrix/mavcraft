@@ -11,6 +11,7 @@ import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
+import { startStreamRates } from "./lib/streamRates";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
 import { ParamsView } from "./views/ParamsView";
@@ -23,6 +24,7 @@ import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
 import { FleetOverlays } from "./components/FleetDialogs";
 import { MapOverlays } from "./components/MapMenu";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
@@ -35,6 +37,7 @@ export function App() {
     if (inTauri) {
       void startLogsBridge();
       void applyGroundStation().catch(() => {});
+      startStreamRates();
     }
     startPreflight();
   }, []);
@@ -90,6 +93,7 @@ export function App() {
       <FleetOverlays />
       <MapOverlays />
       <CommandPalette />
+      <ConfirmDialog />
       <Toasts />
     </div>
   );

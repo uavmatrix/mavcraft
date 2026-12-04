@@ -113,6 +113,12 @@ fn serial_ports() -> Vec<SerialPortInfo> {
     list_serial_ports()
 }
 
+/// Telemetry rates for the active vehicle (auto, custom per group, or the vehicle's own). Live.
+#[tauri::command]
+fn gcs_set_stream_rates(state: State<'_, AppState>, rates: oxide_core::rates::StreamRates) {
+    state.gcs.set_stream_rates(rates);
+}
+
 /// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
 #[tauri::command]
 fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
@@ -1307,6 +1313,7 @@ pub fn run() {
             logs::logs_status,
             logs::logs_configure,
             gcs_set_identity,
+            gcs_set_stream_rates,
             gcs_set_forward,
             logs::logs_list,
             logs::logs_pick_dir,

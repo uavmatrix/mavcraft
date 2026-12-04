@@ -134,6 +134,17 @@ fn tcp_connect_and_modes() {
     assert_eq!(gcs.mission_download().unwrap().len(), 1);
     // Rejected arm in AUTO-less mode is fine; arming in LOITER works.
     gcs.arm(true, false).unwrap();
+    wait_until("armed", Duration::from_secs(3), || gcs.telemetry().armed);
+    // Never reboot or test an armed vehicle, whatever the UI sends.
+    assert!(matches!(gcs.reboot(), Err(oxide_core::Error::Armed)));
+    assert!(matches!(
+        gcs.reboot_to_bootloader(),
+        Err(oxide_core::Error::Armed)
+    ));
+    assert!(matches!(
+        gcs.motor_test(1, 5.0, 1.0, 1),
+        Err(oxide_core::Error::Armed)
+    ));
     gcs.arm(false, false).unwrap();
     gcs.disconnect();
 }

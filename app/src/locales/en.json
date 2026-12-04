@@ -497,7 +497,7 @@
       "safety": "failsafe battery fence rtl geofence arming",
       "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",
       "video": "video camera stream rtsp udp hud",
-      "link": "link connect serial udp tcp demo disconnect",
+      "link": "link connect serial udp tcp demo disconnect telemetry stream rates hz bandwidth srx",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
       "logs": "log tlog replay playback export csv kml gpx bookmark recording",
@@ -1323,7 +1323,8 @@
     "fw_cancelled": "Cancelled. Nothing was written to the board.",
     "fw_io": "USB error: {{detail}}. Check the cable and press Try again.",
     "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
-    "fw_armed": "The vehicle is armed. Disarm it before installing firmware."
+    "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
+    "armed": "Not while the vehicle is armed. Disarm it first."
   },
   "field": {
     "airspeed": "Airspeed",
@@ -2369,6 +2370,11 @@
     "confirmArmed": "The vehicle is armed. Send {{pwm}} µs?",
     "send": "Send",
     "noRelays": "No relays are set up on this vehicle (RELAYn_FUNCTION).",
+    "aux": "Aux functions",
+    "auxFunction": "Aux function",
+    "auxAdd": "Add a row",
+    "auxRemove": "Remove this row",
+    "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
     "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs."
   },
   "preflight": {
@@ -2475,6 +2481,9 @@
     "cells": "Battery cell voltage",
     "cellsAuto": "Auto (from voltage)",
     "showIcons": "Show icons",
+    "tapes": "Speed and altitude tapes",
+    "speedSource": { "ground": "Speed: ground speed", "air": "Speed: airspeed" },
+    "altRef": { "home": "Altitude: above home", "msl": "Altitude: above sea level" },
     "items": "HUD items",
     "item": {
       "heading": "Heading",
@@ -2489,7 +2498,9 @@
       "ekf": "EKF",
       "vibe": "Vibration",
       "prearm": "Pre-arm status",
-      "aoa": "Angle of attack"
+      "aoa": "Angle of attack",
+      "clock": "Clock",
+      "messages": "Autopilot messages"
     }
   },
   "vjoy": {
@@ -2539,5 +2550,53 @@
     "pos": "Position",
     "ground": "Ground",
     "rel": "Above home"
+  },
+  "safety": {
+    "cancel": "Cancel",
+    "arm": {
+      "title": "Arm the vehicle?",
+      "body": "Motors can start spinning. Keep clear of the propellers.",
+      "ok": "Arm"
+    },
+    "disarm": {
+      "title": "Disarm the vehicle?",
+      "body": "Motors stop at once. In the air the vehicle falls. Most autopilots refuse this unless the vehicle has landed.",
+      "ok": "Disarm"
+    },
+    "takeoff": {
+      "title": "Take off to {{alt}} m?",
+      "body": "The vehicle climbs to {{alt}} m above home.",
+      "ok": "Take off"
+    },
+    "mission": {
+      "title": "Start the mission?",
+      "body": "The vehicle flies the mission that is on it now.",
+      "ok": "Start mission"
+    },
+    "modeArmed": {
+      "title": "Switch to {{mode}} while armed?",
+      "body": "The vehicle is armed. {{mode}} may need the pilot's sticks or behave differently from the current mode.",
+      "ok": "Switch to {{mode}}"
+    },
+    "modeDanger": {
+      "title": "Switch to {{mode}}?",
+      "body": "{{mode}} stops the vehicle's motors or flight at once and can bring it down.",
+      "ok": "Switch to {{mode}}"
+    },
+    "disconnectArmed": {
+      "title": "Disconnect from an armed vehicle?",
+      "body": "The vehicle is armed. Losing the ground station link can trigger its GCS failsafe (return or land).",
+      "ok": "Disconnect"
+    },
+    "switchLinkArmed": {
+      "title": "Leave the link to an armed vehicle?",
+      "body": "The vehicle is armed. This closes its link, which can trigger its GCS failsafe (return or land).",
+      "ok": "Leave the link"
+    },
+    "safetyOff": {
+      "title": "Turn the safety switch off?",
+      "body": "The outputs go live: motors and servos can move when the vehicle is armed.",
+      "ok": "Turn off"
+    }
   }
 }
