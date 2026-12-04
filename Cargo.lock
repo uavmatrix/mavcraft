@@ -2545,6 +2545,7 @@ dependencies = [
  "memchr",
  "serde",
  "serialport",
+ "sha2 0.11.3",
 ]
 
 [[package]]

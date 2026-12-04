@@ -20,6 +20,7 @@ pub mod params;
 pub mod px4;
 pub mod rates;
 pub mod servo;
+pub mod signing;
 pub mod state;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};
@@ -63,4 +64,6 @@ pub enum Error {
     SysidClash(u8),
     #[error("not while the vehicle is armed")]
     Armed,
+    #[error("the signing key must be 64 hex digits and not all zero")]
+    BadKey,
 }

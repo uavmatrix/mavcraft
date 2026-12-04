@@ -115,6 +115,11 @@ impl LinkConfig {
                 .connect::<MavMessage>(),
         }
         .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
+        let mut conn = conn;
+        {
+            use mavlink::MavConnection;
+            conn.setup_signing(crate::signing::config());
+        }
         Ok(conn)
     }
 }

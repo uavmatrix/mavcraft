@@ -11,6 +11,7 @@ import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
+import { startSigning } from "./lib/signing";
 import { startStreamRates } from "./lib/streamRates";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
@@ -36,6 +37,7 @@ export function App() {
     if (inTauri) {
       void startLogsBridge();
       void applyGroundStation().catch(() => {});
+      startSigning();
       startStreamRates();
     }
     startPreflight();
