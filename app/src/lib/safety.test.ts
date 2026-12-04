@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { answer, askFor, guarded, useConfirm } from "./safety";
+
+describe("askFor", () => {
+  it("always asks before arming, takeoff and mission start", () => {
+    expect(askFor({ kind: "arm" }, false)).not.toBeNull();
+    expect(askFor({ kind: "takeoff", alt: 10 }, true)).not.toBeNull();
+    expect(askFor({ kind: "mission" }, true)).not.toBeNull();
+  });
+
+  it("asks before disarming only when armed, as a danger", () => {
+    expect(askFor({ kind: "disarm" }, false)).toBeNull();
+    expect(askFor({ kind: "disarm" }, true)?.danger).toBe(true);
+  });
+
+  it("lets safe modes through while armed, asks for the rest", () => {
+    for (const m of ["RTL", "LAND", "LOITER", "BRAKE", "HOLD", "SMART_RTL", "QRTL"]) {
+      expect(askFor({ kind: "mode", mode: m }, true)).toBeNull();
+    }
+    expect(askFor({ kind: "mode", mode: "STABILIZE" }, true)?.key).toBe("modeArmed");
+    expect(askFor({ kind: "mode", mode: "ACRO" }, true)).not.toBeNull();
+    expect(askFor({ kind: "mode", mode: "STABILIZE" }, false)).toBeNull();
+  });
+
+  it("always asks before flight termination", () => {
+    expect(askFor({ kind: "mode", mode: "TERMINATION" }, false)?.danger).toBe(true);
+  });
+
+  it("asks before dropping the link to an armed vehicle", () => {
+    expect(askFor({ kind: "disconnect" }, false)).toBeNull();
+    expect(askFor({ kind: "disconnect" }, true)?.danger).toBe(true);
+    expect(askFor({ kind: "switchLink" }, true)?.danger).toBe(true);
+  });
+});
+
+describe("guarded", () => {
+  it("sends only after confirmation", async () => {
+    let sent = 0;
+    const p = guarded({ kind: "arm" }, false, () => sent++);
+    expect(useConfirm.getState().pending?.key).toBe("arm");
+    expect(sent).toBe(0);
+    answer(true);
+    expect(await p).toBe(true);
+    expect(sent).toBe(1);
+  });
+
+  it("does not send when cancelled", async () => {
+    let sent = 0;
+    const p = guarded({ kind: "mode", mode: "ACRO" }, true, () => sent++);
+    answer(false);
+    expect(await p).toBe(false);
+    expect(sent).toBe(0);
+  });
+
+  it("sends right away when nothing needs asking", async () => {
+    let sent = 0;
+    expect(await guarded({ kind: "mode", mode: "RTL" }, true, () => sent++)).toBe(true);
+    expect(sent).toBe(1);
+    expect(useConfirm.getState().pending).toBeNull();
+  });
+});

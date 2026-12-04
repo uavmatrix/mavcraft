@@ -2,13 +2,13 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bell, Cable, CircleHelp, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
 import { applyGroundStation } from "../lib/groundStation";
-import { detectVideo, showVideo, stopVideo } from "../lib/video";
+import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
@@ -19,6 +19,8 @@ import { useLogs } from "../lib/logs";
 import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
+import { PreflightDrawer } from "./PreflightDrawer";
+import { useChecklist } from "../lib/preflight";
 import { UpdatesSection } from "./UpdatesSection";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
@@ -27,6 +29,7 @@ import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
+  { id: "preflight", icon: ListChecks, key: "drawer.preflight" },
   { id: "safety", icon: ShieldCheck, key: "drawer.safety" },
   { id: "alerts", icon: Bell, key: "drawer.alerts" },
   { id: "video", icon: Video, key: "drawer.video" },
@@ -42,12 +45,14 @@ export function DrawerTabs() {
   const drawer = useApp((s) => s.drawer);
   const open = useApp((s) => s.openDrawer);
   const needsLink = useApp((s) => !s.connected);
+  const preflight = usePreflightDot();
   return (
     <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
         const dot = id === "link" && needsLink;
+        const pfDot = id === "preflight" ? preflight : null;
         return (
           <button
             key={id}
@@ -63,6 +68,7 @@ export function DrawerTabs() {
           >
             {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
             {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
+            {pfDot && <i className={`absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full ring-2 ring-bg ${pfDot}`} title={t("drawer.preflight")} />}
             <Icon size={13} strokeWidth={1.8} />
             <span style={{ writingMode: "vertical-rl" }} className={dot ? "text-warn font-semibold" : undefined}>
               {t(key)}
@@ -72,6 +78,14 @@ export function DrawerTabs() {
       })}
     </div>
   );
+}
+
+/** Preflight tab dot while a vehicle is on the ground: green when every item passed, red otherwise. */
+function usePreflightDot(): string | null {
+  const c = useChecklist();
+  const tel = useApp((s) => s.t);
+  if (!tel || tel.armed) return null;
+  return c.complete ? "bg-ok" : "bg-bad";
 }
 
 export const DRAWER_MIN = 280;
@@ -159,6 +173,7 @@ export function Drawer() {
       <div className="flex-1 overflow-y-auto">
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
+        {drawer === "preflight" && <PreflightDrawer />}
         {drawer === "safety" && <SafetyDrawer />}
         {drawer === "alerts" && <AlertsDrawer />}
         {drawer === "video" && <VideoDrawer />}
@@ -652,24 +667,14 @@ function DecoderRow() {
   );
 }
 
-const ASPECTS = [
-  { id: "16:9", r: 16 / 9 },
-  { id: "4:3", r: 4 / 3 },
-  { id: "21:9", r: 21 / 9 },
-];
-
 /** Aspect ratio of one stream: from the stream, a preset, or a typed value. */
 function AspectRow({ url }: { url: string }) {
   const { t } = useTranslation();
   const all = useApp((s) => s.settings.videoAspect);
-  const setSettings = useApp((s) => s.setSettings);
   const cur = all[url];
   const [text, setText] = useState(cur ? String(+cur.toFixed(6)) : "");
   useEffect(() => setText(cur ? String(+cur.toFixed(6)) : ""), [cur]);
-  const put = (r: number | null) => {
-    const { [url]: _, ...rest } = all;
-    setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
-  };
+  const put = (r: number | null) => setAspect(url, r);
   const commit = () => {
     // "1.777777", "16:9" or "16/9".
     const m = /^\s*([\d.]+)\s*(?:[:/]\s*([\d.]+))?\s*$/.exec(text);

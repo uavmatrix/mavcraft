@@ -8,6 +8,7 @@ import { AddCameraMenu } from "./components/AddCamera";
 import { TopBar } from "./components/TopBar";
 import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
+import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
 import { useApp, type View } from "./lib/store";
@@ -34,6 +35,7 @@ export function App() {
       void startLogsBridge();
       void applyGroundStation().catch(() => {});
     }
+    startPreflight();
   }, []);
 
   useEffect(() => {

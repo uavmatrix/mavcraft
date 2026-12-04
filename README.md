@@ -25,6 +25,7 @@
 - **Maps:** several providers, dark map, elevation, and offline tile sets
 - **Traffic:** ADS-B from the vehicle or an SBS server, with proximity warnings
 - **Joystick:** gamepads and joysticks mapped like a transmitter, plus on-screen sticks
+- **Preflight:** a checklist per vehicle type, with automatic checks that go green or red live
 - **Fleet:** several vehicles at once, with group commands and a preview before sending
 - **Fast:** a Rust core with a React interface, and every setting within three clicks
 

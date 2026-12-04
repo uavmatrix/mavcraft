@@ -42,7 +42,8 @@ pub fn init(app: &AppHandle, gcs: &Gcs) {
         .or_else(|_| app.path().home_dir())
         .map(|d| d.join(&app.package_info().name).join("Logs"))
         .ok();
-    gcs.configure_logging(true, dir);
+    // Start with the defaults; the UI applies the saved log options when it starts.
+    gcs.configure_logging(true, dir, LogOptions::default());
     app.manage(LogsState::default());
 }
 
@@ -136,6 +137,21 @@ pub fn op_log(state: State<'_, AppState>) -> Vec<OpEntry> {
 #[tauri::command]
 pub fn log_bookmark(state: State<'_, AppState>, label: Option<String>) -> CmdResult<OpEntry> {
     Ok(state.gcs.bookmark(label)?)
+}
+
+/// Note the preflight checklist (completed, or armed with items not passed).
+#[tauri::command]
+pub fn log_checklist(
+    state: State<'_, AppState>,
+    profile: String,
+    passed: usize,
+    total: usize,
+    failed: Vec<String>,
+    complete: bool,
+) {
+    state
+        .gcs
+        .log_checklist(profile, passed, total, failed, complete);
 }
 
 // ------------------------------------------------------------------ replay

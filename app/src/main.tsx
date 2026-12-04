@@ -1,4 +1,3 @@
-import "./lib/migrateStorage";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import branding from "./branding.json";
