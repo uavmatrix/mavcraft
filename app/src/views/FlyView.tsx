@@ -52,8 +52,9 @@ export function FlyView() {
       {/* main video / HUD panel: drag to move, corner to resize */}
       <MainPanel bottom={logH}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
-          {videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}
-          <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
+          {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
+          <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
+          <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-[700]">
             <button
               className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
               title={t(videoOn ? "video.addCamera" : "video.show")}
@@ -105,8 +106,10 @@ export function FlyView() {
       {videoOn && hudMode === "off" && (
         <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380}>
           <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
-            <Hud mode="full" />
-            <div className="absolute right-1.5 top-1.5 z-[700]">
+            <div className="absolute inset-x-0 bottom-0 top-7">
+              <Hud mode="full" />
+            </div>
+            <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end px-1.5 bg-black/85 z-[700]">
               <HudPopOut />
             </div>
           </div>
