@@ -26,6 +26,7 @@ import { useChecklist } from "../lib/preflight";
 import { UpdatesSection } from "./UpdatesSection";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
+import { ScaleRow } from "./settings/ScaleRow";
 import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
@@ -815,6 +816,7 @@ function AppDrawer() {
           ))}
         </div>
       </Row>
+      <ScaleRow />
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
