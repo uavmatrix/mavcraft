@@ -36,6 +36,8 @@ export function DrawerTabs() {
     <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
+        // A tab with a notification dot also colours its label in the dot's colour.
+        const dot = id === "link" && needsLink;
         return (
           <button
             key={id}
@@ -50,9 +52,11 @@ export function DrawerTabs() {
             }`}
           >
             {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
-            {id === "link" && needsLink && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
+            {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
             <Icon size={13} strokeWidth={1.8} />
-            <span style={{ writingMode: "vertical-rl" }}>{t(key)}</span>
+            <span style={{ writingMode: "vertical-rl" }} className={dot ? "text-warn font-semibold" : undefined}>
+              {t(key)}
+            </span>
           </button>
         );
       })}
