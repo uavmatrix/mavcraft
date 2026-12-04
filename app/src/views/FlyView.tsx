@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, Eye, EyeOff, GripVertical, Maximize2, Minus } from "lucide-react";
+import { ArrowLeftRight, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
-import { LOG_CLOSED_H, LOG_OPEN_H, Messages } from "../components/Messages";
-import { VehicleActions } from "../components/VehicleActions";
+import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
+import { VideoTiles } from "../components/VideoTiles";
+import { canRecord, toggleRecording } from "../lib/video";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
@@ -17,7 +18,7 @@ export function FlyView() {
   const videoOn = s.settings.videoAutoStart && !!s.settings.videoUrl;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
-  const logH = s.settings.logOpen ? LOG_OPEN_H : LOG_CLOSED_H;
+  const logH = useLogHeight();
   return (
     <div className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
@@ -30,6 +31,15 @@ export function FlyView() {
         <div className="panel overflow-hidden relative h-[250px]" onContextMenu={openVideoMenu}>
           {videoMain ? <FlyMap /> : videoOn ? <VideoView url={s.settings.videoUrl} hud={hudMode} compact /> : <Hud />}
           <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
+            {videoOn && canRecord(s.settings.videoUrl) && !s.detached.includes(s.settings.videoUrl) && (
+              <button
+                className={`btn h-6 w-6 p-0 bg-black/50 border-white/15 ${s.recording[s.settings.videoUrl] ? "text-[#ef4444]" : "text-white"}`}
+                title={t(s.recording[s.settings.videoUrl] ? "video.stopRecord" : "video.record")}
+                onClick={() => void toggleRecording(s.settings.videoUrl)}
+              >
+                {s.recording[s.settings.videoUrl] ? <Square size={11} /> : <CircleDot size={12} />}
+              </button>
+            )}
             {videoOn && (
               <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.swap")} onClick={() => s.set({ mainView: videoMain ? "map" : "video" })}>
                 <ArrowLeftRight size={12} />
@@ -52,11 +62,9 @@ export function FlyView() {
             <Hud mode="full" />
           </div>
         )}
-        <div className="panel py-2">
-          <VehicleActions compact />
-        </div>
       </div>
 
+      <VideoTiles bottom={logH} />
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />

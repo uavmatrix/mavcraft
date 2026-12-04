@@ -263,7 +263,8 @@
   "messages": {
     "none": "No messages",
     "title_one": "{{count}} message",
-    "title_other": "{{count}} messages"
+    "title_other": "{{count}} messages",
+    "resize": "Drag to resize, double-click to reset"
   },
   "mode": {
     "ACRO": "Acro",
@@ -390,7 +391,19 @@
     "unit": "Unit",
     "description": "Description",
     "reboot": "reboot needed",
-    "notInteger": "This parameter takes whole numbers only"
+    "notInteger": "This parameter takes whole numbers only",
+    "modified": "Changed",
+    "default": "Default",
+    "noDefaults": "This vehicle doesn't report defaults. ArduPilot 4.1 and later sends them over MAVFTP",
+    "selected": "{{count}} selected",
+    "resetSelected": "Reset {{count}} to default",
+    "resetConfirm": "Click again to reset {{count}}",
+    "resetCount_one": "Reset {{count}} parameter to default",
+    "resetCount_other": "Reset {{count}} parameters to default",
+    "resetOne": "Reset to default ({{value}})",
+    "clearSelection": "Clear",
+    "selectShown": "Select all shown",
+    "changedHint": "Changed since connecting"
   },
   "plan": {
     "addRtl": "Add RTL",
@@ -966,7 +979,10 @@
     "gps": "GPS",
     "notConnected": "Not connected",
     "sysid": "Sys {{id}}",
-    "waitingVehicle": "Waiting for vehicle"
+    "waitingVehicle": "Waiting for vehicle",
+    "changeMode": "Change flight mode",
+    "moreActions": "Arm, takeoff, RTL and land",
+    "vehicleActions": "Arm, takeoff, RTL and land"
   },
   "vehicleClass": {
     "copter": "Copter",
@@ -1015,7 +1031,7 @@
     "enterUrl": "Enter URL…",
     "fullscreen": "Full screen",
     "detach": "Open in a window",
-    "record": "Record",
+    "record": "Record to MP4",
     "autoStart": "Start video automatically",
     "autoStartHelp": "Uses the first stream found on UDP 5600-5602, RTSP on the vehicle, or announced by its camera",
     "autoFound": "Video found: {{url}}",
@@ -1024,8 +1040,25 @@
       "udp": "UDP",
       "rtsp": "RTSP",
       "recent": "recent",
-      "current": "showing"
-    }
+      "current": "showing",
+      "tile": "tile"
+    },
+    "addStream": "Add as another stream",
+    "alreadyShown": "This stream is already showing",
+    "maxStreams": "Up to {{n}} streams at once. Close one first",
+    "closeTile": "Close this stream",
+    "makeMain": "Show as main video",
+    "tileHint": "Drag to move, double-click to make it the main video",
+    "resize": "Drag to resize",
+    "rec": "REC",
+    "stopRecord": "Stop recording",
+    "saved": "Recording saved to {{path}}",
+    "recordFailed": "Recording failed",
+    "recordUnsupported": "Only RTSP and UDP streams can be recorded",
+    "recordNotPlaying": "Wait until the video plays, then record",
+    "detached": "Showing in its own window",
+    "bringBack": "Bring it back",
+    "stopAllRecording": "Stop recording"
   },
   "errors": {
     "bad_address": "Bad link address",

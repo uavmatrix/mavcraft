@@ -1,11 +1,18 @@
 // Full parameter list: groups on the left, a filterable table on the right.
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, Save, Search } from "lucide-react";
+import { RefreshCw, RotateCcw, Save, Search } from "lucide-react";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { bitsSet, checkValue, loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
+import { ConfirmButton } from "../components/VehicleActions";
+
+/** Equal within float32 rounding (values travel as f32). */
+export const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+
+/** Group key for the "changed" filter in the group list. */
+const MODIFIED = "\u0000modified";
 
 export function groupOf(name: string) {
   const i = name.indexOf("_");
@@ -26,6 +33,11 @@ export function ParamsView() {
   const q = useApp((s) => s.paramFilter);
   const setQ = (v: string) => useApp.getState().set({ paramFilter: v });
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const defaults = useApp((s) => s.paramDefaults);
+  const changed = useApp((s) => s.paramsChanged);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const hasDefaults = Object.keys(defaults).length > 0;
+  /** Differs from the firmware default; without a known default, written since connecting. */
   // Descriptions, units, ranges and value names (PX4 ships them; loaded on first use).
   const fw = useApp((s) => s.t?.firmware);
   useEffect(() => {
@@ -33,6 +45,7 @@ export function ParamsView() {
   }, [fw]);
   const px4Meta = usePx4Meta((s) => s.params);
   const meta = fw === "px4" ? px4Meta : null;
+  const isModified = (p: Param) => (defaults[p.name] !== undefined ? !sameValue(defaults[p.name], p.value) : !!changed[p.name]);
 
   const all = useMemo(() => Object.values(params).sort((a, b) => a.name.localeCompare(b.name)), [params]);
   const groups = useMemo(() => {
@@ -41,9 +54,12 @@ export function ParamsView() {
     return [...m.entries()];
   }, [all]);
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
+  const modifiedCount = all.filter(isModified).length;
   const words = q.trim().toLowerCase();
   const rows = all.filter(
-    (p) => (!group || groupOf(p.name) === group) && (!query || p.name.includes(query) || (words.length > 2 && meta?.[p.name]?.s?.toLowerCase().includes(words))),
+    (p) =>
+      (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) &&
+      (!query || p.name.includes(query) || (words.length > 2 && !!meta?.[p.name]?.s?.toLowerCase().includes(words))),
   );
   /** Write one value after checking it against the metadata. */
   const write = async (name: string, v: number) => {
@@ -54,6 +70,21 @@ export function ParamsView() {
       return false;
     }
     return (await run(core.setParam(name, v), "params.saved", { name, value: v })) !== undefined;
+  };
+  const resettable = (n: string) => defaults[n] !== undefined && params[n] && !sameValue(defaults[n], params[n].value);
+  const toReset = [...selected].filter(resettable);
+  const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
+  const toggle = (name: string) => {
+    const next = new Set(selected);
+    if (next.has(name)) next.delete(name);
+    else next.add(name);
+    setSelected(next);
+  };
+  const resetParams = async (names: string[]) => {
+    let n = 0;
+    for (const name of names) if ((await run(core.setParam(name, defaults[name]))) !== undefined) n++;
+    setSelected(new Set());
+    useApp.getState().toast("ok", t("params.resetCount", { count: n }));
   };
   const pending = Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== "");
 
@@ -72,6 +103,8 @@ export function ParamsView() {
       <div className="w-[200px] border-r border-line overflow-y-auto py-2">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("params.groups")}</h5>
         <GroupItem label={t("params.all")} count={all.length} on={!group} onClick={() => setGroup(null)} />
+        <GroupItem label={t("params.modified")} count={modifiedCount} on={group === MODIFIED} onClick={() => setGroup(MODIFIED)} tone="warn" />
+        <div className="h-px bg-line/60 mx-3 my-1.5" />
         {groups.map(([g, n]) => (
           <GroupItem key={g} label={g} count={n} on={group === g} onClick={() => setGroup(g)} />
         ))}
@@ -85,6 +118,22 @@ export function ParamsView() {
           <span className="text-xs text-dim num">{t("params.shown", { shown: rows.length, total: all.length })}</span>
           <span className="flex-1" />
           {progress && <span className="text-xs text-warn">{t("params.loading", { received: progress.received, total: progress.total || "?" })}</span>}
+          {selected.size > 0 && (
+            <>
+              <span className="text-xs text-muted num">{t("params.selected", { count: selected.size })}</span>
+              <ConfirmButton
+                className="btn"
+                disabled={!toReset.length || !vehicle}
+                confirmText={t("params.resetConfirm", { count: toReset.length })}
+                onConfirm={() => void resetParams(toReset)}
+              >
+                <RotateCcw size={13} /> {t("params.resetSelected", { count: toReset.length })}
+              </ConfirmButton>
+              <button className="btn btn-ghost" onClick={() => setSelected(new Set())}>
+                {t("params.clearSelection")}
+              </button>
+            </>
+          )}
           <button className="btn" disabled={!vehicle} onClick={() => run(core.refreshParams())}>
             <RefreshCw size={13} /> {t("params.refresh")}
           </button>
@@ -102,8 +151,24 @@ export function ParamsView() {
             <table className="w-full border-collapse text-[11.5px]">
               <thead className="sticky top-0 bg-bg z-10">
                 <tr className="text-left text-[10.5px] text-dim">
+                  <th className="font-medium pl-3 py-1.5 border-b border-line w-[30px]">
+                    <input
+                      type="checkbox"
+                      className="accent-[var(--primary)] align-middle"
+                      title={t("params.selectShown")}
+                      checked={allShownSelected}
+                      onChange={() => {
+                        const next = new Set(selected);
+                        for (const p of rows) allShownSelected ? next.delete(p.name) : next.add(p.name);
+                        setSelected(next);
+                      }}
+                    />
+                  </th>
                   <th className="font-medium px-3 py-1.5 border-b border-line w-[240px]">{t("params.name")}</th>
                   <th className="font-medium px-3 py-1.5 border-b border-line w-[160px]">{t("params.value")}</th>
+                  <th className="font-medium px-3 py-1.5 border-b border-line w-[150px]" title={hasDefaults ? undefined : t("params.noDefaults")}>
+                    {t("params.default")}
+                  </th>
                   {meta ? (
                     <>
                       <th className="font-medium px-3 py-1.5 border-b border-line w-[60px]">{t("params.unit")}</th>
@@ -117,10 +182,22 @@ export function ParamsView() {
               <tbody>
                 {rows.map((p) => {
                   const edited = edits[p.name] !== undefined && Number(edits[p.name]) !== p.value;
+                  const def = defaults[p.name];
+                  const mod = isModified(p);
+                  const canReset = def !== undefined && !sameValue(def, p.value);
                   const m = meta?.[p.name];
                   return (
-                    <tr key={p.name} className="hover:bg-raised/60" style={{ contentVisibility: "auto", containIntrinsicSize: "24px" }}>
-                      <td className="px-3 py-0.5 border-b border-line/40 num select-text">{p.name}</td>
+                    <tr
+                      key={p.name}
+                      className={mod ? "bg-warn/[.13] hover:bg-warn/[.2]" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"}
+                      style={{ contentVisibility: "auto", containIntrinsicSize: "24px" }}
+                    >
+                      <td className={`pl-3 py-0.5 border-b border-line/40 ${mod ? "shadow-[inset_2px_0_0_var(--warn)]" : ""}`}>
+                        <input type="checkbox" className="accent-[var(--primary)] align-middle" checked={selected.has(p.name)} onChange={() => toggle(p.name)} />
+                      </td>
+                      <td className={`px-3 py-0.5 border-b border-line/40 num select-text ${mod ? "text-warn" : ""}`} title={changed[p.name] ? t("params.changedHint") : undefined}>
+                        {p.name}
+                      </td>
                       <td className="px-3 py-0.5 border-b border-line/40">
                         {m?.v ? (
                           <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
@@ -146,6 +223,21 @@ export function ParamsView() {
                           }}
                         />
                         )}
+                      </td>
+                      <td className="px-3 py-0.5 border-b border-line/40 num text-dim">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-[86px] text-right">{def === undefined ? "—" : fmtParam({ ...p, value: def })}</span>
+                          {canReset && (
+                            <button
+                              className="h-5 w-5 grid place-items-center rounded text-muted hover:text-fg hover:bg-raised disabled:opacity-40"
+                              disabled={!vehicle}
+                              title={t("params.resetOne", { value: fmtParam({ ...p, value: def }) })}
+                              onClick={() => run(core.setParam(p.name, def), "params.saved", { name: p.name, value: fmtParam({ ...p, value: def }) })}
+                            >
+                              <RotateCcw size={11} />
+                            </button>
+                          )}
+                        </span>
                       </td>
                       {meta ? (
                         <>
@@ -175,8 +267,7 @@ export function ParamsView() {
 function describe(m?: ParamMeta): string | undefined {
   if (!m) return undefined;
   const range = m.min !== undefined || m.max !== undefined ? `\n[${m.min ?? "…"} … ${m.max ?? "…"}]` : "";
-  const dflt = m.d !== undefined ? `  default ${m.d}` : "";
-  return `${m.s ?? ""}${m.l ? `\n\n${m.l}` : ""}${range}${dflt}`;
+  return `${m.s ?? ""}${m.l ? `\n\n${m.l}` : ""}${range}`;
 }
 
 function EnumCell({ meta, value, onPick }: { meta: ParamMeta; value: number; onPick: (v: number) => void }) {
@@ -194,10 +285,10 @@ function EnumCell({ meta, value, onPick }: { meta: ParamMeta; value: number; onP
   );
 }
 
-function GroupItem({ label, count, on, onClick }: { label: string; count: number; on: boolean; onClick: () => void }) {
+function GroupItem({ label, count, on, onClick, tone }: { label: string; count: number; on: boolean; onClick: () => void; tone?: "warn" }) {
   return (
     <button onClick={onClick} className={`w-[calc(100%-12px)] mx-1.5 flex justify-between px-2 py-[3px] rounded text-[11.5px] ${on ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
-      <span>{label}</span>
+      <span className={tone === "warn" && count > 0 ? "text-warn" : ""}>{label}</span>
       <span className="text-dim num">{count}</span>
     </button>
   );

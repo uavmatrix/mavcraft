@@ -36,7 +36,11 @@ export function DrawerTabs() {
             onClick={() => open(id)}
             title={t(key)}
             className={`relative flex flex-col items-center gap-1.5 py-2.5 border border-r-0 rounded-l-[9px] text-[10.5px] font-medium tracking-wide shadow-[-4px_4px_14px_rgba(0,0,0,.35)] ${
-              on ? "w-[26px] bg-panel text-primary border-line" : "w-[24px] ml-[2px] bg-raised/95 text-muted border-line hover:text-fg"
+              on
+                ? "w-[26px] bg-panel text-primary border-line"
+                : id === "vehicle"
+                  ? "w-[24px] ml-[2px] bg-primary text-primary-fg border-primary hover:brightness-110"
+                  : "w-[24px] ml-[2px] bg-raised/95 text-muted border-line hover:text-fg"
             }`}
           >
             {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}

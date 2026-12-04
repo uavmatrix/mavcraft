@@ -3,9 +3,11 @@
 // HTTP(S) URLs are treated as MJPEG and shown directly.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
-import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
+import { attachVideo, recordingFailed, recordingSaved, streamEnding, streamStarted } from "../lib/video";
+import { createVideoSink, hasWebCodecs, statusOnlySink } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 
@@ -14,44 +16,74 @@ interface Props {
   hud: HudMode;
   /** Smaller chrome when shown as a picture-in-picture tile. */
   compact?: boolean;
+  /** Report this stream's state as the main video state (drawer, menu). */
+  primary?: boolean;
+  /** Shown in its own window: never replaced by the "detached" placeholder. */
+  standalone?: boolean;
 }
 
-
-export function VideoView({ url, hud, compact = false }: Props) {
+export function VideoView({ url, hud, compact = false, primary = true, standalone = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
   const [status, setStatus] = useState<{ code: string; detail?: string | null }>({ code: "video.connecting" });
   const [fps, setFps] = useState(0);
   const isMjpeg = /^https?:\/\//i.test(url);
+  const away = useApp((s) => !standalone && s.detached.includes(url));
 
   useEffect(() => {
-    if (!url || isMjpeg) return;
-    if (!hasWebCodecs) {
-      setStatus({ code: "video.noWebCodecs" });
-      return;
-    }
+    if (!url || isMjpeg || away) return;
     let alive = true;
-    const sink = createVideoSink(canvas.current!, (st) => {
+    const onStatus = (st: { code: string; detail?: string | null }) => {
       if (!alive) return;
+      if (st.code.startsWith("video.record")) return recordingFailed(url, st.detail);
       setStatus(st);
-      useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
-    });
+      if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
+    };
+    // Without WebCodecs the stream still runs, so it can be recorded.
+    const sink = hasWebCodecs ? createVideoSink(canvas.current!, onStatus) : statusOnlySink(onStatus);
+    if (!hasWebCodecs) onStatus({ code: "video.noWebCodecs" });
     const fpsTimer = setInterval(() => setFps(sink.takeFrameCount()), 1000);
+    let streamId: number | undefined;
     const started = videoStart(url, (buf) => alive && sink.push(buf));
-    started.catch((e) => setStatus({ code: "video.error", detail: String(e?.detail ?? e) }));
+    started
+      .then((id) => {
+        streamId = id;
+        if (alive) streamStarted(url, id);
+      })
+      .catch((e) => setStatus({ code: "video.error", detail: String(e?.detail ?? e) }));
     return () => {
       alive = false;
       clearInterval(fpsTimer);
+      streamEnding(url, streamId);
       // Stop only this stream: a newer one may already have started.
-      void started.then((id) => core.videoStop(id)).catch(() => {});
+      void started
+        .then((id) => core.videoStop(id))
+        .then(recordingSaved)
+        .catch(() => {});
       sink.close();
-      useApp.getState().set({ videoState: "video.off" });
+      if (primary) useApp.getState().set({ videoState: "video.off" });
     };
-  }, [url, isMjpeg]);
+  }, [url, isMjpeg, away, primary]);
+
+  if (away) {
+    return (
+      <div className="absolute inset-0 bg-black grid place-items-center text-center px-3" onContextMenu={(e) => openVideoMenu(e, url)}>
+        <div>
+          <div className="text-muted text-sm flex items-center gap-1.5 justify-center">
+            <ExternalLink size={13} /> {t("video.detached")}
+          </div>
+          {!compact && <div className="text-dim text-xs mt-1 num break-all">{url}</div>}
+          <button className="btn h-6 mt-2 text-[11.5px] pointer-events-auto" onClick={() => void attachVideo(url)}>
+            {t("video.bringBack")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const playing = isMjpeg || status.code === "video.playing";
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={openVideoMenu}>
+    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
         <img src={url} className="absolute inset-0 w-full h-full object-contain" alt="" draggable={false} />
       ) : (
@@ -71,9 +103,34 @@ export function VideoView({ url, hud, compact = false }: Props) {
           <Hud mode={hud} transparent />
         </div>
       )}
+      <RecBadge url={url} />
       {playing && !compact && !isMjpeg && (
         <div className="absolute left-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded px-1.5 py-0.5">{fps} fps</div>
       )}
+    </div>
+  );
+}
+
+/** Red REC dot and running time while this stream records. */
+function RecBadge({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const rec = useApp((s) => s.recording[url]);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!rec) return;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [rec]);
+  if (!rec) return null;
+  const s = Math.floor((Date.now() - rec.since) / 1000);
+  const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return (
+    <div
+      className="absolute left-1/2 -translate-x-1/2 bottom-2 flex items-center gap-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      title={rec.path}
+    >
+      <span className="h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />
+      {t("video.rec")} {mmss}
     </div>
   );
 }

@@ -59,3 +59,174 @@ export function scheduleVideoDetect() {
   };
   timer = setTimeout(() => step(0), delays[0]);
 }
+
+// ------------------------------------------------------------ several streams
+
+/** Most streams at once, main stream included (the core enforces it too). */
+export const MAX_STREAMS = 3;
+
+/** Every stream URL on screen in this window: the main one, then the tiles. */
+export function shownStreams(): string[] {
+  const s = useApp.getState().settings;
+  return [...(s.videoAutoStart && s.videoUrl ? [s.videoUrl] : []), ...s.videoTiles.map((v) => v.url)];
+}
+
+/** Show `url` as another stream tile, beside the main one. */
+export function addVideoTile(url: string) {
+  const s = useApp.getState();
+  const shown = shownStreams();
+  if (shown.includes(url)) return s.toast("info", i18n.t("video.alreadyShown"));
+  if (!shown.length) return showVideo(url);
+  if (shown.length >= MAX_STREAMS) return s.toast("warn", i18n.t("video.maxStreams", { n: MAX_STREAMS }));
+  const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
+  // Stack new tiles down the right side of the Fly view.
+  const n = s.settings.videoTiles.length;
+  const fly = document.querySelector("[data-fly-view]") as HTMLElement | null;
+  const w = 360;
+  const x = Math.max(0, (fly?.clientWidth ?? 1200) - w - 12);
+  const y = 12 + n * (Math.round((w * 9) / 16) + 40);
+  s.setSettings({ videoTiles: [...s.settings.videoTiles, { url, x, y, w }], recentVideo: recent });
+}
+
+export function removeVideoTile(url: string) {
+  const s = useApp.getState();
+  s.setSettings({ videoTiles: s.settings.videoTiles.filter((v) => v.url !== url) });
+}
+
+/** Stop a stream wherever it shows: a tile goes away, the main stream stops. */
+export function closeStream(url: string) {
+  const s = useApp.getState();
+  if (s.settings.videoTiles.some((v) => v.url === url)) removeVideoTile(url);
+  else if (s.settings.videoUrl === url) stopVideo();
+}
+
+// ------------------------------------------------------------ recording
+
+/** Core stream id for each URL playing in this window. */
+const streamIds = new Map<string, number>();
+/** Streams that were recording when their view unmounted (map/video swap). */
+const resume = new Map<string, number>();
+
+export const canRecord = (url: string) => !/^https?:\/\//i.test(url);
+export const streamId = (url: string) => streamIds.get(url);
+
+export function streamStarted(url: string, id: number) {
+  streamIds.set(url, id);
+  // A swap remounts the view: carry on recording into a new file.
+  const at = resume.get(url);
+  resume.delete(url);
+  if (at && performance.now() - at < 3000) void setRecording(url, true);
+}
+
+/**
+ * The view showing `url` is going away. Call synchronously from its cleanup,
+ * so a remount (map/video swap) sees that it should resume recording.
+ */
+export function streamEnding(url: string, id: number | undefined) {
+  if (id !== undefined && streamIds.get(url) === id) streamIds.delete(url);
+  const s = useApp.getState();
+  if (s.recording[url]) {
+    resume.set(url, performance.now());
+    const { [url]: _, ...rest } = s.recording;
+    s.set({ recording: rest });
+  }
+}
+
+/** The core finished a recording when its stream stopped. */
+export function recordingSaved(path: string | null) {
+  if (path) useApp.getState().toast("ok", i18n.t("video.saved", { path }));
+}
+
+export async function setRecording(url: string, on: boolean) {
+  const s = useApp.getState();
+  const id = streamIds.get(url);
+  if (!canRecord(url)) return s.toast("warn", i18n.t("video.recordUnsupported"));
+  if (id === undefined) return s.toast("warn", i18n.t("video.recordNotPlaying"));
+  try {
+    const path = await core.videoRecord(id, on);
+    const st = useApp.getState();
+    if (on && path) {
+      st.set({ recording: { ...st.recording, [url]: { since: Date.now(), path } } });
+    } else {
+      const { [url]: _, ...rest } = st.recording;
+      st.set({ recording: rest });
+      if (path) st.toast("ok", i18n.t("video.saved", { path }));
+    }
+  } catch (e) {
+    const detail = (e as { detail?: string })?.detail ?? String(e);
+    s.toast("error", `${i18n.t("video.recordFailed")}: ${detail}`);
+  }
+}
+
+/** The core stopped a recording on its own (e.g. a codec it can't write). */
+export function recordingFailed(url: string, detail?: string | null) {
+  const s = useApp.getState();
+  const { [url]: _, ...rest } = s.recording;
+  s.set({ recording: rest });
+  s.toast("error", `${i18n.t("video.recordFailed")}${detail ? `: ${detail}` : ""}`);
+}
+
+export const toggleRecording = (url: string) => setRecording(url, !useApp.getState().recording[url]);
+
+// ------------------------------------------------------------ own window
+
+let windowSeq = 0;
+
+/** Show `url` in its own window, with the HUD. The main window shows a placeholder until it closes. */
+export async function detachVideo(url: string) {
+  const s = useApp.getState();
+  if (s.detached.includes(url)) return focusDetached(url);
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const label = `video-${Date.now().toString(36)}-${++windowSeq}`;
+  const w = new WebviewWindow(label, {
+    url: `index.html#video=${encodeURIComponent(url)}`,
+    title: url,
+    width: 960,
+    height: 540,
+    minWidth: 320,
+    minHeight: 180,
+  });
+  detachedWindows.set(url, label);
+  s.set({ detached: [...s.detached, url] });
+  const back = () => {
+    detachedWindows.delete(url);
+    const st = useApp.getState();
+    st.set({ detached: st.detached.filter((u) => u !== url) });
+  };
+  void w.once("tauri://destroyed", back);
+  void w.once("tauri://error", (e) => {
+    back();
+    useApp.getState().toast("error", String(e.payload));
+  });
+}
+
+const detachedWindows = new Map<string, string>();
+
+async function focusDetached(url: string) {
+  const label = detachedWindows.get(url);
+  if (!label) return;
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(label);
+  await w?.setFocus();
+}
+
+/** Close a stream's own window, so it shows here again. */
+export async function attachVideo(url: string) {
+  const label = detachedWindows.get(url);
+  if (!label) return;
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(label);
+  await w?.close();
+}
+
+/** Make `url` the main stream. A tile showing it swaps places with the old main stream. */
+export function makeMain(url: string) {
+  const s = useApp.getState();
+  const tile = s.settings.videoTiles.find((v) => v.url === url);
+  const old = s.settings.videoAutoStart ? s.settings.videoUrl : "";
+  if (tile) {
+    const tiles = s.settings.videoTiles.flatMap((v) => (v.url !== url ? [v] : old && old !== url ? [{ ...v, url: old }] : []));
+    s.setSettings({ videoTiles: tiles });
+  }
+  showVideo(url);
+}

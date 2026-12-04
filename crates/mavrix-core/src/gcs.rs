@@ -52,6 +52,8 @@ pub enum CoreEvent {
     ParamsLoaded {
         count: usize,
     },
+    /// Firmware defaults became known; read them with `param_defaults`.
+    ParamDefaults,
     ParamChanged {
         name: String,
         value: f64,
@@ -799,6 +801,17 @@ impl Gcs {
 
     pub fn params(&self) -> Vec<Param> {
         self.inner.params.lock().unwrap().list()
+    }
+
+    /// Firmware default values, where known (empty when the vehicle can't tell).
+    pub fn param_defaults(&self) -> std::collections::BTreeMap<String, f64> {
+        self.inner.params.lock().unwrap().defaults.clone()
+    }
+
+    /// Record firmware defaults, e.g. from `@PARAM/param.pck?withdefaults=1`.
+    pub fn set_param_defaults(&self, defaults: impl IntoIterator<Item = (String, f64)>) {
+        self.inner.params.lock().unwrap().defaults.extend(defaults);
+        self.emit(CoreEvent::ParamDefaults);
     }
 
     pub fn param(&self, name: &str) -> Option<f64> {

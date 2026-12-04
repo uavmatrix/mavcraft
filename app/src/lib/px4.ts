@@ -66,6 +66,18 @@ export function loadPx4Meta(): Promise<void> {
   return loading;
 }
 
+/** Firmware defaults from the bundled metadata, for the parameters the vehicle has. */
+export async function px4Defaults(have: Record<string, unknown>): Promise<Record<string, number>> {
+  await loadPx4Meta();
+  const meta = usePx4Meta.getState().params ?? {};
+  const out: Record<string, number> = {};
+  for (const name of Object.keys(have)) {
+    const d = meta[name]?.d;
+    if (d !== undefined) out[name] = d;
+  }
+  return out;
+}
+
 /** Units in PX4 metadata that read better spelled differently. */
 export function unitLabel(u?: string): string {
   if (!u) return "";
