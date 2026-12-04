@@ -1279,6 +1279,7 @@ pub fn run() {
             diag::diag_ack_crash,
             diag::diag_ui_error,
             diag::diag_save_bundle,
+            diag::third_party_notices,
             serial_ports,
             connect,
             start_demo,

@@ -61,8 +61,11 @@ jobs:
         run: npm ci
       - name: Build
         working-directory: app
+        shell: bash
         # One installer format per OS: NSIS on Windows, deb + AppImage on Linux, dmg on macOS.
-        run: npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }}
+        run: |
+          node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
+          npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"resources":{"THIRD_PARTY_NOTICES.txt":"THIRD_PARTY_NOTICES.txt","../../LICENSE":"LICENSE.txt"}}}'
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
