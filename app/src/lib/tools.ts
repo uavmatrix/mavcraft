@@ -39,6 +39,8 @@ export interface VehicleBoard {
   vendor_id: number;
   product_id: number;
   uid: number;
+  /** Board target name the running firmware reports (ArduPilot banner). */
+  board_name: string | null;
 }
 
 export interface BootloaderBoard {
@@ -47,6 +49,8 @@ export interface BootloaderBoard {
   board_id: number;
   board_rev: number;
   flash_size: number;
+  /** Board target name from the bootloader's USB product string. */
+  usb_product: string | null;
 }
 
 export type Channel = "stable" | "beta" | "dev";
@@ -60,6 +64,39 @@ export interface FirmwareChoice {
   url: string;
   board_id: number | null;
   git: string;
+}
+
+/** How well a firmware target fits the board, best first. */
+export type Fit = "recommended" | "variant" | "sameId" | "other";
+const FIT_RANK: Record<Fit, number> = { recommended: 0, variant: 1, sameId: 2, other: 3 };
+
+/**
+ * Many targets share one board id (id 9 covers fmuv2, fmuv3, Pixhawk1,
+ * CubeBlack and more), so the id alone can't pick the build. The board
+ * name the running firmware or the bootloader reports can: the target with
+ * exactly that name is recommended, its variants (CubeOrange-bdshot) next,
+ * then the other targets with the same id.
+ */
+export function boardFit(c: FirmwareChoice, boardId: number | null, names: string[]): Fit {
+  const p = c.platform.toLowerCase();
+  const sameId = boardId !== null && c.board_id === boardId;
+  const ns = names.map((n) => n.toLowerCase());
+  if (ns.includes(p) && (sameId || c.board_id === null)) return "recommended";
+  if (sameId && ns.some((n) => p.startsWith(`${n}-`))) return "variant";
+  return sameId ? "sameId" : "other";
+}
+
+/** Sort firmware choices by fit, keeping the list's own order otherwise. */
+export function rankChoices(list: FirmwareChoice[], boardId: number | null, names: string[]): { c: FirmwareChoice; fit: Fit }[] {
+  return list
+    .map((c, i) => ({ c, fit: boardFit(c, boardId, names), i }))
+    .sort((a, b) => FIT_RANK[a.fit] - FIT_RANK[b.fit] || a.i - b.i)
+    .map(({ c, fit }) => ({ c, fit }));
+}
+
+/** Link kind from a link URL: firmware can only be installed over USB. */
+export function linkIsUsb(url: string | null): boolean {
+  return !!url && url.startsWith("serial:");
 }
 
 export interface ImageInfo {
@@ -77,6 +114,49 @@ export interface LogSettings {
 }
 
 export type FwStage = "erase" | "program" | "verify" | "reboot";
+/** Install steps before and after the bootloader's own stages. */
+export type FwPhase = "download" | "reboot" | "search" | "found" | "retry" | "reconnect";
+
+/** The install as the user sees it, in order. */
+export type InstallStep = "download" | "board" | "erase" | "program" | "verify" | "restart" | "reconnect";
+
+export interface FwLive {
+  phase: FwPhase | null;
+  stage: FwStage | null;
+  /** Downloading an official build (not a local file). */
+  fromUrl: boolean;
+  /** The vehicle is on a USB link, which is reconnected afterwards. */
+  reconnect: boolean;
+  finished: boolean;
+}
+
+/** Which install steps are done, running and still to come. */
+export function installSteps(l: FwLive): { key: InstallStep; state: "todo" | "now" | "done" }[] {
+  const keys: InstallStep[] = [
+    ...(l.fromUrl ? (["download"] as const) : []),
+    "board",
+    "erase",
+    "program",
+    "verify",
+    "restart",
+    ...(l.reconnect ? (["reconnect"] as const) : []),
+  ];
+  const fromStage: Record<FwStage, InstallStep> = { erase: "erase", program: "program", verify: "verify", reboot: "restart" };
+  const fromPhase: Record<FwPhase, InstallStep> = {
+    download: "download",
+    reboot: "board",
+    search: "board",
+    found: "board",
+    retry: "board",
+    reconnect: "reconnect",
+  };
+  const cur: InstallStep | null = l.finished ? null : l.phase === "reconnect" ? "reconnect" : l.stage ? fromStage[l.stage] : l.phase ? fromPhase[l.phase] : keys[0];
+  const at = cur === null ? keys.length : Math.max(0, keys.indexOf(cur));
+  return keys.map((key, i) => ({ key, state: i < at ? "done" : i === at ? "now" : "todo" }));
+}
+
+/** Errors the bootloader can't recover from by trying again. */
+export const FW_FINAL = new Set(["fw_wrong_board", "fw_too_big", "fw_external_flash", "fw_bad_image", "fw_cancelled", "fw_armed"]);
 
 export type ToolsEvent =
   | { type: "ftp"; op: "download" | "upload"; path: string; done: number; total: number }
@@ -84,6 +164,7 @@ export type ToolsEvent =
   | { type: "logSaved"; id: number; path: string; auto: boolean; method: string }
   | { type: "logFailed"; id: number; code: string; detail: string | null; auto: boolean }
   | { type: "fwSearching" }
+  | { type: "fwPhase"; phase: FwPhase; left_s: number | null; attempt: number | null; detail: string | null }
   | { type: "fwDownload"; done: number; total: number }
   | { type: "fw"; stage: FwStage; done: number; total: number };
 
@@ -110,7 +191,7 @@ export const tools = {
   fwList: (autopilot: "ardupilot" | "px4", boardId: number) => invoke<FirmwareChoice[]>("fw_list", { autopilot, boardId }),
   fwDetect: (waitS: number) => invoke<BootloaderBoard>("fw_detect", { waitS }),
   fwPickFile: () => invoke<[string, ImageInfo] | null>("fw_pick_file"),
-  fwFlash: (src: { url?: string; file?: string }) => invoke<ImageInfo>("fw_flash", src),
+  fwFlash: (src: { url?: string; file?: string; waitS?: number }) => invoke<ImageInfo>("fw_flash", src),
   fwCancel: () => invoke<void>("fw_cancel"),
   vehicleFirmware: () => invoke<"ardupilot" | "px4" | "generic" | null>("vehicle_firmware"),
 };
@@ -133,6 +214,11 @@ interface ToolsStore {
   fwSearching: boolean;
   fwDownload: Progress | null;
   fw: (Progress & { stage: FwStage }) | null;
+  fwPhase: { phase: FwPhase; left_s: number | null } | null;
+  /** The last retry: attempt number and what went wrong before it. */
+  fwRetry: { attempt: number; detail: string } | null;
+  /** The connected vehicle's board, kept between visits to the page. */
+  fwVehicle: { link: string; info: VehicleBoard } | null;
   set: (p: Partial<ToolsStore>) => void;
 }
 
@@ -163,6 +249,9 @@ export const useTools = create<ToolsStore>((set) => ({
   fwSearching: false,
   fwDownload: null,
   fw: null,
+  fwPhase: null,
+  fwRetry: null,
+  fwVehicle: null,
   set: (p) => set(p),
 }));
 
@@ -215,6 +304,10 @@ export async function startToolsBridge() {
       }
       case "fwSearching":
         st().set({ fwSearching: true });
+        break;
+      case "fwPhase":
+        if (e.phase === "retry") st().set({ fwPhase: { phase: e.phase, left_s: null }, fw: null, fwRetry: { attempt: e.attempt ?? 2, detail: e.detail ?? "" } });
+        else st().set({ fwPhase: { phase: e.phase, left_s: e.left_s }, ...(e.phase === "search" ? { fwSearching: true } : {}), ...(e.phase === "found" ? { fwSearching: false } : {}) });
         break;
       case "fwDownload":
         st().set({ fwDownload: { done: e.done, total: e.total } });

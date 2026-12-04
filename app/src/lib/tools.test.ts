@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frac, fmtBytes, joinPath, parentPath } from "./tools";
+import { boardFit, installSteps, frac, fmtBytes, joinPath, linkIsUsb, parentPath, rankChoices, type FirmwareChoice } from "./tools";
 
 describe("tools", () => {
   it("formats byte counts", () => {
@@ -28,5 +28,66 @@ describe("tools", () => {
     expect(frac({ done: 3, total: 0 })).toBe(0);
     expect(frac(null)).toBe(0);
     expect(frac(undefined)).toBe(0);
+  });
+});
+
+const fw = (platform: string, board_id: number | null = 9): FirmwareChoice => ({
+  autopilot: "ardupilot",
+  vehicle: "Copter",
+  platform,
+  version: "4.7.3",
+  channel: "stable",
+  url: platform,
+  board_id,
+  git: "",
+});
+
+describe("firmware board fit", () => {
+  const list = [fw("fmuv2"), fw("fmuv3"), fw("Pixhawk1"), fw("CubeBlack-bdshot"), fw("CubeBlack"), fw("CubeOrange", 140)];
+  it("recommends the target named after the board", () => {
+    const r = rankChoices(list, 9, ["CubeBlack"]);
+    expect(r.map((x) => `${x.c.platform}:${x.fit}`)).toEqual([
+      "CubeBlack:recommended",
+      "CubeBlack-bdshot:variant",
+      "fmuv2:sameId",
+      "fmuv3:sameId",
+      "Pixhawk1:sameId",
+      "CubeOrange:other",
+    ]);
+  });
+  it("matches names case-insensitively and needs the same board id", () => {
+    expect(boardFit(fw("cubeblack"), 9, ["CubeBlack"])).toBe("recommended");
+    expect(boardFit(fw("CubeBlack", 140), 9, ["CubeBlack"])).toBe("other");
+  });
+  it("only ranks by id when the board name is unknown", () => {
+    expect(rankChoices(list, 9, []).filter((x) => x.fit === "recommended")).toEqual([]);
+    expect(rankChoices(list, 9, [])[0].fit).toBe("sameId");
+  });
+  it("knows which links can flash", () => {
+    expect(linkIsUsb("serial:COM5:115200")).toBe(true);
+    expect(linkIsUsb("udpin:0.0.0.0:14550")).toBe(false);
+    expect(linkIsUsb(null)).toBe(false);
+  });
+});
+
+describe("install steps", () => {
+  const base = { phase: null, stage: null, fromUrl: true, reconnect: true, finished: false } as const;
+  const now = (l: Parameters<typeof installSteps>[0]) => installSteps(l).find((s) => s.state === "now")?.key ?? "none";
+  it("walks through every step", () => {
+    expect(now(base)).toBe("download");
+    expect(now({ ...base, phase: "reboot" })).toBe("board");
+    expect(now({ ...base, phase: "search" })).toBe("board");
+    expect(now({ ...base, phase: "found", stage: "erase" })).toBe("erase");
+    expect(now({ ...base, stage: "program" })).toBe("program");
+    expect(now({ ...base, stage: "reboot" })).toBe("restart");
+    expect(now({ ...base, phase: "reconnect", stage: "reboot" })).toBe("reconnect");
+    expect(now({ ...base, finished: true })).toBe("none");
+  });
+  it("goes back to finding the board on a retry", () => {
+    const s = installSteps({ ...base, phase: "retry" });
+    expect(s.map((x) => x.state)).toEqual(["done", "now", "todo", "todo", "todo", "todo", "todo"]);
+  });
+  it("leaves out download and reconnect when they don't apply", () => {
+    expect(installSteps({ ...base, fromUrl: false, reconnect: false }).map((x) => x.key)).toEqual(["board", "erase", "program", "verify", "restart"]);
   });
 });

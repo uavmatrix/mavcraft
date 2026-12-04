@@ -10,7 +10,17 @@ export function errorText(e: unknown): string {
   if (isCoreError(e)) {
     const key = `errors.${e.code}`;
     const base = i18n.exists(key) ? t(key) : e.code;
-    return e.detail ? `${base}: ${e.detail}` : base;
+    // Firmware errors read as a whole sentence; the core's detail goes in where the text wants it.
+    if (e.code.startsWith("fw_") && i18n.exists(key)) return t(key, { detail: Array.isArray(e.detail) ? e.detail.join(", ") : (e.detail ?? "") });
+    if (e.code === "open" && Array.isArray(e.detail)) {
+      // detail: [link url, OS error]
+      const [url, why] = e.detail.map(String);
+      const port = url.startsWith("serial:") ? url.slice(7).replace(/:\d+$/, "") : url;
+      if (/access is denied|permission denied|busy|in use/i.test(why)) return t("errors.portBusy", { port });
+      if (/not found|cannot find|no such file/i.test(why)) return t("errors.portGone", { port });
+      return `${base} ${port}: ${why}`;
+    }
+    return e.detail ? `${base}: ${Array.isArray(e.detail) ? e.detail.join(", ") : e.detail}` : base;
   }
   return String(e);
 }
