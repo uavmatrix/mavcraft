@@ -6,7 +6,8 @@ import i18n from "../i18n";
 import type { FleetVehicle } from "../lib/core";
 import { fleetLive, makeActive, select, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { live, useApp } from "../lib/store";
-import { linesHtml, updateLines } from "./headingLines";
+import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
+import { syncTip } from "./vehicleTip";
 
 function arrow(color: string) {
   return `<svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 4 L30 32 L20 25.5 L10 32 Z" fill="${color}" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></svg>`;
@@ -64,7 +65,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeLabel.setLatLng([tel.lat, tel.lon]);
     }
     const cfg = useApp.getState().settings;
-    const cfgNow = `${cfg.hlFleet}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}`;
+    const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${map.getZoom()}`;
     if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey) return;
     rev = fleetLive.rev;
     selKey = sel;
@@ -121,7 +122,8 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (arrowEl) arrowEl.style.transform = `rotate(${v.heading}deg)`;
       // Direction lines: on every vehicle, only the selected ones, or none.
       const lines = cfg.hlFleet === "all" || (cfg.hlFleet === "selected" && selected);
-      updateLines(el, lines && v.health !== "lost" ? v : null, cfg);
+      updateLines(el, lines && v.health !== "lost" ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
+      syncTip(e.marker, cfg.hlTooltip, v);
       const span = el?.querySelector(".mvx-label span");
       if (span) span.textContent = label(v);
       const tr = fleetLive.trails[v.sysid] ?? [];

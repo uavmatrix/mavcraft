@@ -171,6 +171,9 @@ export interface Settings {
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
   /** Direction lines on the vehicle marker (map). */
+  hlTurn: boolean;
+  /** Hover a vehicle on the map for mode, altitude, speed, battery and GPS. */
+  hlTooltip: boolean;
   hlHeading: boolean;
   hlNav: boolean;
   hlTarget: boolean;
@@ -262,6 +265,8 @@ const DEFAULT_SETTINGS: Settings = {
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  hlTurn: true,
+  hlTooltip: true,
   hlHeading: true,
   hlNav: true,
   hlTarget: true,

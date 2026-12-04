@@ -243,6 +243,8 @@ export interface FleetVehicle {
   has_nav: boolean;
   cog: number;
   has_cog: boolean;
+  /** Bank angle, radians. */
+  roll: number;
   link_loss_pct: number;
   warning: string | null;
 }

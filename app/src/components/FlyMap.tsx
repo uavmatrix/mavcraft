@@ -17,7 +17,8 @@ import { activeMenu, fleetLayer } from "./fleetLayer";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
 import { HeadingLegend } from "./HeadingLegend";
-import { updateLines, linesHtml } from "./headingLines";
+import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
+import { syncTip } from "./vehicleTip";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -138,7 +139,9 @@ export function FlyMap({ editable = false }: Props) {
           if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
         }
       }
-      updateLines(vehicle.getElement(), tel, useApp.getState().settings);
+      const cfg = useApp.getState().settings;
+      updateLines(vehicle.getElement(), tel, cfg, pxPerMetre(map.getZoom(), tel.lat));
+      if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
       if (tel.heading !== lastHdg) {
         lastHdg = tel.heading;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;

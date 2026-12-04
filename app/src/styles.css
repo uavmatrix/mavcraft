@@ -139,3 +139,12 @@ input, select, textarea { user-select: text; }
 .mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
 .mvx-veh { position: relative; }
 .mvx-fleet .mvx-arrow { position: relative; }
+.mvx-hl svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+/* Vehicle hover tooltip */
+.mvx-vtip.leaflet-tooltip {
+  padding: 4px 7px; font: 500 11px Inter, sans-serif; line-height: 1.45;
+  background: rgba(10, 10, 10, 0.88); color: #f2f2f2; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.mvx-vtip.leaflet-tooltip-top::before { border-top-color: rgba(10, 10, 10, 0.88); }
+.mvx-vtip b { font-weight: 700; }
+.mvx-vtip .num { font-variant-numeric: tabular-nums; }
