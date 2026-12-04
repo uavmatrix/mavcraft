@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { SlideToConfirm } from "./SlideToConfirm";
@@ -106,7 +107,10 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             className="input w-full"
             disabled={disabled}
             value={tel?.mode ?? ""}
-            onChange={(e) => e.target.value !== tel?.mode && run(core.setMode(e.target.value))}
+            onChange={(e) => {
+              const mode = e.target.value;
+              if (mode !== tel?.mode) void guard({ kind: "mode", mode }, () => run(core.setMode(mode)));
+            }}
           >
             {!s.modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
             {s.modes.map((m) => (
@@ -122,7 +126,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           <button
             key={m.name}
             disabled={disabled}
-            onClick={() => tel?.mode !== m.name && run(core.setMode(m.name))}
+            onClick={() => tel?.mode !== m.name && void guard({ kind: "mode", mode: m.name }, () => run(core.setMode(m.name)))}
             className={`h-6 rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
           >
             {t(`mode.${m.name}`, { defaultValue: m.name })}

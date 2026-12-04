@@ -229,7 +229,7 @@ impl Gcs {
     /// as `Px4Cal` events.
     pub fn px4_cal_start(&self, kind: Px4Cal) -> Result<(), Error> {
         if self.telemetry().armed {
-            return Err(Error::Rejected("armed".into()));
+            return Err(Error::Armed);
         }
         self.command_once(
             MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
@@ -253,7 +253,7 @@ impl Gcs {
     /// reboots when `reboot` is set.
     pub fn px4_set_airframe(&self, id: u32, reboot: bool) -> Result<(), Error> {
         if self.telemetry().armed {
-            return Err(Error::Rejected("armed".into()));
+            return Err(Error::Armed);
         }
         self.set_param("SYS_AUTOSTART", id as f64)?;
         self.set_param("SYS_AUTOCONFIG", 1.0)?;
@@ -269,7 +269,7 @@ impl Gcs {
     /// (at most 3). A NaN value releases the output.
     pub fn actuator_test(&self, function: u8, value: f32, seconds: f32) -> Result<(), Error> {
         if self.telemetry().armed {
-            return Err(Error::Rejected("armed".into()));
+            return Err(Error::Armed);
         }
         if !value.is_nan() && !(-1.0..=1.0).contains(&value) {
             return Err(Error::Rejected("out of range".into()));

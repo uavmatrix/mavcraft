@@ -1297,7 +1297,8 @@
     "fw_cancelled": "Cancelled. Nothing was written to the board.",
     "fw_io": "USB error: {{detail}}. Check the cable and press Try again.",
     "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
-    "fw_armed": "The vehicle is armed. Disarm it before installing firmware."
+    "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
+    "armed": "Not while the vehicle is armed. Disarm it first."
   },
   "field": {
     "airspeed": "Airspeed",
@@ -2424,5 +2425,53 @@
     "pos": "Position",
     "ground": "Ground",
     "rel": "Above home"
+  },
+  "safety": {
+    "cancel": "Cancel",
+    "arm": {
+      "title": "Arm the vehicle?",
+      "body": "Motors can start spinning. Keep clear of the propellers.",
+      "ok": "Arm"
+    },
+    "disarm": {
+      "title": "Disarm the vehicle?",
+      "body": "Motors stop at once. In the air the vehicle falls. Most autopilots refuse this unless the vehicle has landed.",
+      "ok": "Disarm"
+    },
+    "takeoff": {
+      "title": "Take off to {{alt}} m?",
+      "body": "The vehicle climbs to {{alt}} m above home.",
+      "ok": "Take off"
+    },
+    "mission": {
+      "title": "Start the mission?",
+      "body": "The vehicle flies the mission that is on it now.",
+      "ok": "Start mission"
+    },
+    "modeArmed": {
+      "title": "Switch to {{mode}} while armed?",
+      "body": "The vehicle is armed. {{mode}} may need the pilot's sticks or behave differently from the current mode.",
+      "ok": "Switch to {{mode}}"
+    },
+    "modeDanger": {
+      "title": "Switch to {{mode}}?",
+      "body": "{{mode}} stops the vehicle's motors or flight at once and can bring it down.",
+      "ok": "Switch to {{mode}}"
+    },
+    "disconnectArmed": {
+      "title": "Disconnect from an armed vehicle?",
+      "body": "The vehicle is armed. Losing the ground station link can trigger its GCS failsafe (return or land).",
+      "ok": "Disconnect"
+    },
+    "switchLinkArmed": {
+      "title": "Leave the link to an armed vehicle?",
+      "body": "The vehicle is armed. This closes its link, which can trigger its GCS failsafe (return or land).",
+      "ok": "Leave the link"
+    },
+    "safetyOff": {
+      "title": "Turn the safety switch off?",
+      "body": "The outputs go live: motors and servos can move when the vehicle is armed.",
+      "ok": "Turn off"
+    }
   }
 }

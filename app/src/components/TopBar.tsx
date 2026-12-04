@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, Command, Plug, Unplug } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { useJoy } from "../lib/joystick";
@@ -190,7 +191,7 @@ function ModePicker({ mode }: { mode: string }) {
                 key={m.name}
                 onClick={() => {
                   setOpen(false);
-                  if (m.name !== mode) void run(core.setMode(m.name));
+                  if (m.name !== mode) void guard({ kind: "mode", mode: m.name }, () => run(core.setMode(m.name)));
                 }}
                 className={`h-7 rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
               >
