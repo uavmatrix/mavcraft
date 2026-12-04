@@ -281,9 +281,9 @@ fn overlapping_param_refreshes_share_one_download() {
 #[test]
 fn adsb_traffic_from_the_vehicle() {
     let (_sim, gcs, _events) = setup(14684, false);
-    // The simulator sends five aircraft once a second.
+    // The simulator sends seven aircraft once a second.
     wait_until("traffic", Duration::from_secs(5), || {
-        gcs.traffic().len() == 5
+        gcs.traffic().len() == 7
     });
     let t = gcs.traffic();
     let heli = t

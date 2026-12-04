@@ -11,9 +11,10 @@ export const FADE_FROM_MS = 10_000;
 export const DROP_MS = 60_000;
 const MIN_ALPHA = 0.18;
 
+/** Aircraft are one bright colour; only proximity threats change it. */
 export const THREAT_COLOR: Record<Threat, string> = {
-  none: "#38bdf8",
-  advisory: "#f59e0b",
+  none: "#facc15",
+  advisory: "#fb923c",
   warning: "#ef4444",
 };
 export const GROUND_COLOR = "#94a3b8";
@@ -23,6 +24,70 @@ export function ageAlpha(ageMs: number): number {
   if (ageMs <= FADE_FROM_MS) return 1;
   const f = Math.min(1, (ageMs - FADE_FROM_MS) / (DROP_MS - FADE_FROM_MS));
   return 1 - f * (1 - MIN_ALPHA);
+}
+
+// ---------------------------------------------------------------- trails
+
+export interface TrailPt {
+  lat: number;
+  lon: number;
+  alt: number | null;
+  /** performance.now() time of the fix. */
+  t: number;
+}
+
+/** Recent positions per aircraft (ICAO), oldest first. */
+export const trails = new Map<string, TrailPt[]>();
+/** Kept per aircraft; unselected aircraft draw only the last `TRAIL_DRAW_MS`. */
+const TRAIL_KEEP_MS = 10 * 60_000;
+const TRAIL_MAX = 1200;
+export const TRAIL_DRAW_MS = 40_000;
+
+/** Add each target's position to its trail when it moved; forget aircraft that are gone. */
+export function updateTrails(targets: TrafficTarget[], now = performance.now()) {
+  const seen = new Set<string>();
+  for (const t of targets) {
+    seen.add(t.icao);
+    let tr = trails.get(t.icao);
+    if (!tr) trails.set(t.icao, (tr = []));
+    const last = tr[tr.length - 1];
+    if (last && Math.abs(last.lat - t.lat) + Math.abs(last.lon - t.lon) < 2e-6) continue;
+    tr.push({ lat: t.lat, lon: t.lon, alt: t.alt, t: now - t.age_ms });
+    if (tr.length > TRAIL_MAX || now - tr[0].t > TRAIL_KEEP_MS) {
+      const cut = tr.findIndex((p) => now - p.t <= TRAIL_KEEP_MS);
+      tr.splice(0, Math.max(cut < 0 ? tr.length - 1 : cut, tr.length - TRAIL_MAX));
+    }
+  }
+  for (const k of trails.keys()) if (!seen.has(k)) trails.delete(k);
+}
+
+/** Trail colour by altitude (m MSL): green low, through cyan and blue, to magenta high. */
+export function altColor(alt: number | null): string {
+  if (alt === null) return "#a1a1aa";
+  const ft = alt / 0.3048;
+  const stops: [number, number][] = [
+    [0, 120],
+    [2000, 150],
+    [10_000, 190],
+    [20_000, 220],
+    [30_000, 260],
+    [40_000, 300],
+  ];
+  let h = stops[stops.length - 1][1];
+  for (let i = 1; i < stops.length; i++) {
+    if (ft <= stops[i][0]) {
+      const [a0, h0] = stops[i - 1];
+      const [a1, h1] = stops[i];
+      h = h0 + ((Math.max(ft, a0) - a0) / (a1 - a0)) * (h1 - h0);
+      break;
+    }
+  }
+  return `hsl(${Math.round(h)} 90% 58%)`;
+}
+
+/** Emitter category in words (`adsb.emitter.<n>`), or null when unknown. */
+export function emitterKey(e: number): string | null {
+  return e > 0 && e <= 19 && e !== 8 && e !== 13 ? `adsb.emitter.${e}` : null;
 }
 
 /** Callsign, or the ICAO address when the callsign isn't known yet. */
@@ -85,7 +150,13 @@ export async function startTrafficBridge(secondary: boolean) {
   await subscribeTraffic((f) => {
     live.traffic = f.targets;
     live.trafficRev++;
+    updateTrails(f.targets);
     const s = useApp.getState();
+    if (s.trafficSel) {
+      const sel = f.targets.find((x) => x.icao === s.trafficSel) ?? null;
+      // A selected aircraft that is gone keeps its last data, marked lost.
+      if (sel || s.trafficSelTarget) s.set({ trafficSelTarget: sel ?? (s.trafficSelTarget && { ...s.trafficSelTarget, age_ms: DROP_MS }) });
+    }
     const threat = worstThreat(f.targets);
     const prev = s.trafficThreat;
     // Keep store updates (React renders) to what changed.

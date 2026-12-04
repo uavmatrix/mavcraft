@@ -60,7 +60,7 @@ export function FlyMap({ editable = false }: Props) {
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
     const st = useApp.getState().settings;
-    traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels });
+    traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels, selectable: !editable });
     const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
     const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
     let lastGhost: [number, number][] = [];
@@ -81,6 +81,12 @@ export function FlyMap({ editable = false }: Props) {
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      if (live.panTo) {
+        // "Centre on map" from the traffic panel.
+        map.panTo(live.panTo);
+        live.panTo = null;
+        setFollow(false);
+      }
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
         ghost.setLatLngs(lastGhost);
@@ -146,7 +152,7 @@ export function FlyMap({ editable = false }: Props) {
     };
   }, []);
 
-  useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels }), [adsbShow, adsbLabels]);
+  useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels, selectable: !editable }), [adsbShow, adsbLabels, editable]);
 
   // Base layer
   useEffect(() => {

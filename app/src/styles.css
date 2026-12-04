@@ -86,6 +86,7 @@ input, select, textarea { user-select: text; }
 .mvx-traffic-tip-h { font-weight: 700; font-size: 12px; margin-bottom: 3px; }
 .mvx-traffic-tip-g { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; }
 .mvx-traffic-tip-g span { color: var(--dim); }
+.mvx-traffic-tip-f { margin-top: 4px; color: var(--dim); font-size: 10px; }
 .mvx-traffic-tip-g b { font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; text-align: right; }
 .leaflet-control-zoom a { background: var(--panel) !important; color: var(--fg) !important; border-color: var(--line) !important; }
 

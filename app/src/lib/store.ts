@@ -16,7 +16,9 @@ export const live: {
   traffic: TrafficTarget[];
   /** Bumped with every new `traffic`, so the map redraws. */
   trafficRev: number;
-} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0 };
+  /** A position the Fly map should pan to once (then cleared). */
+  panTo: [number, number] | null;
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
@@ -237,6 +239,9 @@ interface AppStore {
   sbs: SbsStatus | null;
   trafficCount: number;
   trafficThreat: TrafficTarget | null;
+  /** The aircraft picked on the map (ICAO) and its latest data, for the details panel. */
+  trafficSel: string | null;
+  trafficSelTarget: TrafficTarget | null;
 
   set: (p: Partial<AppStore>) => void;
   setSettings: (p: Partial<Settings>) => void;
@@ -287,6 +292,8 @@ export const useApp = create<AppStore>((set, get) => ({
   sbs: null,
   trafficCount: 0,
   trafficThreat: null,
+  trafficSel: null,
+  trafficSelTarget: null,
 
   set: (p) => set(p),
   setSettings: (p) => {

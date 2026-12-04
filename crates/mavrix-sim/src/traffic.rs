@@ -1,6 +1,6 @@
 //! Simulated ADS-B traffic around home, sent as `ADSB_VEHICLE` like an
 //! ArduPilot vehicle with an ADS-B receiver: a few airliners passing high
-//! overhead, a light aircraft orbiting, and a helicopter that crosses close
+//! overhead, a light aircraft orbiting, a glider, a drone, and a helicopter that crosses close
 //! to home at low level about every three minutes (so the proximity warning
 //! can be seen in the demo).
 
@@ -33,7 +33,7 @@ const PLANES: &[Plane] = &[
     Plane {
         icao: 0x4CA2D6,
         callsign: "SAS4417",
-        emitter: AdsbEmitterType::ADSB_EMITTER_TYPE_LARGE,
+        emitter: AdsbEmitterType::ADSB_EMITTER_TYPE_HEAVY,
         alt: 10_970.0,
         speed: 230.0,
         path: Path::Line {
@@ -76,6 +76,32 @@ const PLANES: &[Plane] = &[
         alt: 450.0,
         speed: 45.0,
         path: Path::Orbit { r: 2_600.0 },
+    },
+    Plane {
+        icao: 0x4791B2,
+        callsign: "LNGDX",
+        emitter: AdsbEmitterType::ADSB_EMITTER_TYPE_GLIDER,
+        alt: 900.0,
+        speed: 28.0,
+        path: Path::Line {
+            n: -3_500.0,
+            e: -2_500.0,
+            track: 60.0,
+            half: 3_000.0,
+        },
+    },
+    Plane {
+        icao: 0x47F00D,
+        callsign: "DRONE1",
+        emitter: AdsbEmitterType::ADSB_EMITTER_TYPE_UAV,
+        alt: 110.0,
+        speed: 12.0,
+        path: Path::Line {
+            n: 3_800.0,
+            e: -1_200.0,
+            track: 100.0,
+            half: 800.0,
+        },
     },
     Plane {
         icao: 0x47A0C3,

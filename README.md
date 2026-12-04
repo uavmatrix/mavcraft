@@ -83,10 +83,10 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 
 Aircraft show on the map from two sources, merged by ICAO address:
 
-* **The vehicle**: `ADSB_VEHICLE` from an ADS-B receiver on the autopilot (or one with its own MAVLink id). Nothing to set up. The demo vehicles send a few simulated aircraft, including a helicopter that crosses close to home about every three minutes.
+* **The vehicle**: `ADSB_VEHICLE` from an ADS-B receiver on the autopilot (or one with its own MAVLink id). Nothing to set up. The demo vehicles send seven simulated aircraft of different types, including a helicopter that crosses close to home about every three minutes.
 * **An SBS server**: the BaseStation output of dump1090, readsb, PiAware or Virtual Radar Server. In the **Map** drawer turn on **Connect to ADS-B SBS server** and set the host and port (default `127.0.0.1:30003`). The app reconnects on its own, backing off from 1 to 30 seconds.
 
-Each aircraft shows its callsign, altitude, heading and, once it is a few seconds old, its age. Targets fade after 10 seconds without news and disappear after 60. Hover one for all details.
+Aircraft are drawn as silhouettes shaped and sized by type (light, jet, heavy, helicopter, glider, drone and so on), rotated to their track, with a short trail coloured by altitude. Callsign tags appear when you zoom in (altitude too, closer still). Targets fade after 10 seconds without news and disappear after 60. Hover an aircraft for a quick look; click it for a details panel (altitude, speed, track, climb, distance, altitude profile) and its whole trail.
 
 **Proximity warning**: an aircraft inside the warning volume (default 1000 m horizontally and 150 m vertically), or whose course brings it inside within 30 seconds, turns red, gets a 30-second leader line, and shows a banner over the Fly view. The advisory volume (default 3000 m and 300 m) turns it amber. A `COLLISION` report from the vehicle counts too. Both volumes are in the Map drawer.
 

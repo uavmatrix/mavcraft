@@ -1557,13 +1557,39 @@
       "alt": "Altitude",
       "dalt": "Relative",
       "dist": "Distance",
-      "speed": "Speed",
+      "speed": "Ground speed",
       "track": "Track",
-      "climb": "Climb",
+      "climb": "Vertical",
       "squawk": "Squawk",
       "cpa": "Closest in",
       "age": "Age",
       "from": "From"
+    },
+    "clickForDetails": "Click for details",
+    "panel": {
+      "profile": "Altitude",
+      "centre": "Centre on map",
+      "lost": "Signal lost",
+      "age": "{{s}} s ago"
+    },
+    "emitter": {
+      "1": "Light",
+      "2": "Small",
+      "3": "Large",
+      "4": "Large, high vortex",
+      "5": "Heavy",
+      "6": "High performance",
+      "7": "Rotorcraft",
+      "9": "Glider",
+      "10": "Balloon",
+      "11": "Parachute",
+      "12": "Ultralight",
+      "14": "Drone",
+      "15": "Space vehicle",
+      "16": "Emergency vehicle",
+      "17": "Service vehicle",
+      "18": "Obstacle",
+      "19": "Obstacle"
     }
   },
   "crash": {
