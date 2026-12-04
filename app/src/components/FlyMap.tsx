@@ -9,6 +9,8 @@ import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { live, useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { mapToolsLayer } from "./mapToolsLayer";
+import { useMapTools } from "../lib/mapTools";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -69,6 +71,7 @@ export function FlyMap({ editable = false }: Props) {
     });
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
+    const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -81,6 +84,7 @@ export function FlyMap({ editable = false }: Props) {
     const frame = () => {
       raf = requestAnimationFrame(frame);
       fleet?.frame();
+      tools?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
         ghost.setLatLngs(lastGhost);
@@ -145,6 +149,7 @@ export function FlyMap({ editable = false }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       fleet?.remove();
+      tools?.remove();
       ro.disconnect();
       map.remove();
       mapRef.current = null;

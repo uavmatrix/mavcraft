@@ -18,6 +18,7 @@ import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
 import { startFleetBridge } from "./lib/fleet";
 import { FleetOverlays } from "./components/FleetDialogs";
+import { MapOverlays } from "./components/MapMenu";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
@@ -76,6 +77,7 @@ export function App() {
       <VideoMenu />
       <AddCameraMenu />
       <FleetOverlays />
+      <MapOverlays />
       <CommandPalette />
       <Toasts />
     </div>
