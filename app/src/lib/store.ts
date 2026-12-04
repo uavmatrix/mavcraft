@@ -72,6 +72,14 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** MAVLink system ID we send with (1 to 255). */
+  gcsSysid: number;
+  /** Send the GCS heartbeat. */
+  gcsHeartbeat: boolean;
+  /** Forward all vehicle traffic over UDP to `mavForwardHost`. */
+  mavForward: boolean;
+  /** host:port the forwarded traffic goes to. */
+  mavForwardHost: string;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -105,6 +113,10 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  gcsSysid: 255,
+  gcsHeartbeat: true,
+  mavForward: false,
+  mavForwardHost: "localhost:14445",
 };
 
 function loadSettings(): Settings {
