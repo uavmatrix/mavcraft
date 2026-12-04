@@ -1,0 +1,146 @@
+// Extra video streams as floating tiles over the Fly view: drag by the title
+// bar, resize from the corner (16:9), record, open in a window, or close.
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CircleDot, ExternalLink, Maximize2, Square, X } from "lucide-react";
+import { useApp, type VideoTile } from "../lib/store";
+import { canRecord, detachVideo, makeMain, removeVideoTile, toggleRecording } from "../lib/video";
+import { VideoView } from "./VideoView";
+
+const BAR_H = 24;
+const MIN_W = 200;
+
+export function VideoTiles({ bottom }: { bottom: number }) {
+  const tiles = useApp((s) => s.settings.videoTiles);
+  return (
+    <>
+      {tiles.map((v) => (
+        <Tile key={v.url} tile={v} bottom={bottom} />
+      ))}
+    </>
+  );
+}
+
+function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
+  const { t } = useTranslation();
+  const setSettings = useApp((s) => s.setSettings);
+  const recording = useApp((s) => !!s.recording[tile.url]);
+  const detached = useApp((s) => s.detached.includes(tile.url));
+  const box = useRef<HTMLDivElement>(null);
+  // Live geometry while dragging or resizing; saved on release.
+  const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
+  const g = live ?? tile;
+
+  // Keep the tile inside the Fly view, also after the window shrinks.
+  const clamp = (x: number, y: number, w: number) => {
+    const parent = box.current?.offsetParent as HTMLElement | null;
+    if (!parent) return { x, y, w };
+    const pw = parent.clientWidth;
+    const ph = parent.clientHeight - bottom;
+    w = Math.max(MIN_W, Math.min(w, pw - 8));
+    const h = (w * 9) / 16 + BAR_H;
+    return { x: Math.max(0, Math.min(x, pw - w)), y: Math.max(0, Math.min(y, ph - h)), w };
+  };
+  const placed = clamp(g.x, g.y, g.w);
+
+  const save = (p: { x: number; y: number; w: number }) => {
+    const all = useApp.getState().settings.videoTiles;
+    setSettings({ videoTiles: all.map((v) => (v.url === tile.url ? { ...v, ...p } : v)) });
+  };
+
+  const track = (e: React.PointerEvent, next: (dx: number, dy: number) => { x: number; y: number; w: number }) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const start = { x: e.clientX, y: e.clientY };
+    let last = placed;
+    const move = (ev: PointerEvent) => {
+      last = next(ev.clientX - start.x, ev.clientY - start.y);
+      setLive(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLive(null);
+      save(last);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const onDrag = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    track(e, (dx, dy) => clamp(placed.x + dx, placed.y + dy, placed.w));
+  };
+  const onResize = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    track(e, (dx, dy) => clamp(placed.x, placed.y, placed.w + Math.max(dx, (dy * 16) / 9)));
+  };
+
+  return (
+    <div
+      ref={box}
+      className="absolute z-[650] panel overflow-hidden flex flex-col shadow-[0_10px_28px_rgba(0,0,0,.45)]"
+      style={{ left: placed.x, top: placed.y, width: placed.w }}
+    >
+      <div
+        className="flex items-center gap-1 pl-2 pr-1 border-b border-line/60 cursor-grab active:cursor-grabbing select-none touch-none"
+        style={{ height: BAR_H }}
+        onPointerDown={onDrag}
+        onDoubleClick={() => makeMain(tile.url)}
+        title={t("video.tileHint")}
+      >
+        <span className="num text-[10.5px] text-muted truncate flex-1">{tile.url}</span>
+        <BarBtn
+          title={recording ? t("video.stopRecord") : t("video.record")}
+          disabled={!canRecord(tile.url) || detached}
+          onClick={() => void toggleRecording(tile.url)}
+          danger={recording}
+        >
+          {recording ? <Square size={11} /> : <CircleDot size={12} />}
+        </BarBtn>
+        <BarBtn title={t("video.makeMain")} onClick={() => makeMain(tile.url)}>
+          <Maximize2 size={11} />
+        </BarBtn>
+        <BarBtn title={t("video.detach")} onClick={() => void detachVideo(tile.url)}>
+          <ExternalLink size={11} />
+        </BarBtn>
+        <BarBtn title={t("video.closeTile")} onClick={() => removeVideoTile(tile.url)}>
+          <X size={12} />
+        </BarBtn>
+      </div>
+      <div className="relative" style={{ height: (placed.w * 9) / 16 }}>
+        <VideoView url={tile.url} hud="off" compact primary={false} />
+        <div
+          className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
+          title={t("video.resize")}
+          onPointerDown={onResize}
+          style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.35) 50%)" }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function BarBtn({
+  title,
+  onClick,
+  disabled,
+  danger,
+  children,
+}: {
+  title: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      className={`h-5 w-5 grid place-items-center rounded hover:bg-raised disabled:opacity-35 ${danger ? "text-[#ef4444]" : "text-muted hover:text-fg"}`}
+    >
+      {children}
+    </button>
+  );
+}

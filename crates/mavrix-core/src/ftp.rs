@@ -533,6 +533,28 @@ impl Gcs {
         ]))
     }
 
+    /// Read ArduPilot's packed parameters with their firmware defaults over
+    /// MAVFTP and record the defaults (for "reset to default" in the parameter
+    /// list). Returns how many defaults were found.
+    pub fn fetch_param_defaults(&self) -> Result<usize, Error> {
+        let data = self.ftp_read(
+            "@PARAM/param.pck?withdefaults=1",
+            &|_, _| {},
+            &AtomicBool::new(false),
+        )?;
+        let packed =
+            crate::params::parse_pck(&data).ok_or_else(|| Error::BadFile("param.pck".into()))?;
+        let defaults: Vec<(String, f64)> = packed
+            .into_iter()
+            .filter_map(|p| Some((p.name, p.default?)))
+            .collect();
+        let n = defaults.len();
+        if n > 0 {
+            self.set_param_defaults(defaults);
+        }
+        Ok(n)
+    }
+
     fn ftp_simple(&self, op: Op, path: &str) -> Result<(), Error> {
         let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;

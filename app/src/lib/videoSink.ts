@@ -100,7 +100,9 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
         decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: ts, data: b.subarray(10) }));
       } else {
         const st = JSON.parse(td.decode(b.subarray(1)));
-        if (st.code !== "video.playing") {
+        // Recording problems don't affect playback.
+        if (String(st.code).startsWith("video.record")) onStatus({ code: st.code, detail: st.detail });
+        else if (st.code !== "video.playing") {
           playing = false;
           onStatus({ code: st.code, detail: st.detail });
         } else if (!playing) onStatus({ code: "video.waitingKey" });
@@ -116,5 +118,20 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
       frames = 0;
       return n;
     },
+  };
+}
+
+/** For systems without WebCodecs: passes on only recording problems. */
+export function statusOnlySink(onStatus: (s: VideoStatus) => void): VideoSink {
+  const td = new TextDecoder();
+  return {
+    push(buf) {
+      const b = new Uint8Array(buf);
+      if (b[0] !== 2) return;
+      const st = JSON.parse(td.decode(b.subarray(1)));
+      if (String(st.code).startsWith("video.record")) onStatus(st);
+    },
+    close() {},
+    takeFrameCount: () => 0,
   };
 }

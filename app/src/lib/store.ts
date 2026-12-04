@@ -10,6 +10,14 @@ export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "app";
 export type HudMode = "full" | "minimal" | "off";
 
+/** An extra stream tile: position and width in the Fly view (height follows 16:9). */
+export interface VideoTile {
+  url: string;
+  x: number;
+  y: number;
+  w: number;
+}
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
@@ -21,11 +29,15 @@ export interface Settings {
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
+  /** Height of the open log strip, px. */
+  logH: number;
   /** Opt-in gauge and text overlays on the Fly view. */
   gadgets: GadgetCfg[];
   /** Find and start video automatically. */
   videoAuto: boolean;
   recentVideo: string[];
+  /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
+  videoTiles: VideoTile[];
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
@@ -52,9 +64,11 @@ const DEFAULT_SETTINGS: Settings = {
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
+  logH: 132,
   gadgets: [],
   videoAuto: true,
   recentVideo: [],
+  videoTiles: [],
   teleCard: null,
   teleCardMin: false,
   planOpen: true,
@@ -103,7 +117,11 @@ interface AppStore {
   videoSources: VideoSource[];
   videoDetecting: boolean;
   /** Right-click menu for the HUD / video, at screen coordinates. */
-  videoMenu: { x: number; y: number } | null;
+  videoMenu: { x: number; y: number; url?: string } | null;
+  /** Streams being recorded, by URL: when it started and the file. */
+  recording: Record<string, { since: number; path: string }>;
+  /** Streams showing in their own window. */
+  detached: string[];
   /** e.g. "0.1.0" and the build's short git hash. */
   version: { version: string; git: string } | null;
   /** Auto-detect is probing links. */
@@ -118,6 +136,10 @@ interface AppStore {
   messages: StatusText[];
   // params
   params: Record<string, Param>;
+  /** Firmware defaults by name, where the vehicle reports them. */
+  paramDefaults: Record<string, number>;
+  /** Parameters written since connecting. */
+  paramsChanged: Record<string, true>;
   paramProgress: { received: number; total: number } | null;
   // mission (editor copy; item 0 is home for ArduPilot)
   mission: MissionItem[];
@@ -152,6 +174,8 @@ export const useApp = create<AppStore>((set, get) => ({
   videoSources: [],
   videoDetecting: false,
   videoMenu: null,
+  recording: {},
+  detached: [],
   version: null,
   searching: false,
   linkUrl: null,
@@ -162,6 +186,8 @@ export const useApp = create<AppStore>((set, get) => ({
   modes: [],
   messages: [],
   params: {},
+  paramDefaults: {},
+  paramsChanged: {},
   paramProgress: null,
   mission: [],
   missionDirty: false,

@@ -10,6 +10,7 @@
 
 pub mod detect;
 mod h264;
+pub mod record;
 mod rtp;
 
 use std::sync::Arc;

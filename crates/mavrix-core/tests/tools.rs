@@ -159,3 +159,16 @@ fn inspector_counts() {
     assert!(att.hz > 5.0, "attitude at {} Hz", att.hz);
     assert!(att.fields.is_none());
 }
+
+#[test]
+fn param_defaults_over_ftp() {
+    let (_sim, gcs) = setup(14674);
+    let t = Instant::now();
+    while gcs.param_defaults().is_empty() {
+        assert!(t.elapsed() < Duration::from_secs(15), "defaults");
+        sleep(Duration::from_millis(50));
+    }
+    let d = gcs.param_defaults();
+    assert_eq!(d.get("FORMAT_VERSION"), Some(&120.0));
+    assert_eq!(d.len(), gcs.params().len());
+}

@@ -133,6 +133,7 @@ export type CoreEvent =
   | ({ type: "statusText" } & StatusText)
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; count: number }
+  | { type: "paramDefaults" }
   | { type: "paramChanged"; name: string; value: number }
   | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number }
   | { type: "accelCalPos"; pos: number }
@@ -201,6 +202,7 @@ export const core = {
   startMission: () => invoke<void>("start_mission"),
   reboot: () => invoke<void>("reboot"),
   params: () => invoke<Param[]>("params"),
+  paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),
   setParam: (name: string, value: number) => invoke<number>("set_param", { name, value }),
   saveParams: () => invoke<boolean>("save_params"),
@@ -209,7 +211,10 @@ export const core = {
   missionClear: () => invoke<void>("mission_clear"),
   missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
-  videoStop: (id?: number) => invoke<void>("video_stop", { id }),
+  /** Stop one stream (or all); returns a recording it finished, if any. */
+  videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
+  /** Start or stop recording a stream to MP4; returns the file. */
+  videoRecord: (id: number, on: boolean) => invoke<string | null>("video_record", { id, on }),
   // setup and calibration
   accelCalStart: (kind: AccelCalKind) => invoke<void>("accel_cal_start", { kind }),
   accelCalNext: (pos: number) => invoke<void>("accel_cal_next", { pos }),

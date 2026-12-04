@@ -46,6 +46,8 @@ impl Files {
             "/APM/scripts/hello.lua".into(),
             b"-- simulator example script\nfunction update() gcs:send_text(6, 'hello') return update, 5000 end\nreturn update()\n".to_vec(),
         );
+        f.files
+            .insert("@PARAM/param.pck?withdefaults=1".into(), packed_params());
         f.add_log(150_000);
         f.add_log(40_000);
         f
@@ -353,6 +355,31 @@ impl Files {
     pub fn get(&self, path: &str) -> Option<&[u8]> {
         self.files.get(path).map(|v| v.as_slice())
     }
+}
+
+/// The simulator's parameters as ArduPilot's param.pck with defaults (the
+/// starting values are the defaults).
+fn packed_params() -> Vec<u8> {
+    use MavParamType::*;
+    let params = crate::params::defaults();
+    let mut out = vec![0x1c, 0x67];
+    out.extend((params.len() as u16).to_le_bytes());
+    out.extend((params.len() as u16).to_le_bytes());
+    for (name, v, t) in params {
+        let name = &name.as_bytes()[..name.len().min(16)];
+        let (code, bytes): (u8, Vec<u8>) = match t {
+            MAV_PARAM_TYPE_INT8 | MAV_PARAM_TYPE_UINT8 => (1, vec![v as i8 as u8]),
+            MAV_PARAM_TYPE_INT16 | MAV_PARAM_TYPE_UINT16 => (2, (v as i16).to_le_bytes().to_vec()),
+            MAV_PARAM_TYPE_INT32 | MAV_PARAM_TYPE_UINT32 => (3, (v as i32).to_le_bytes().to_vec()),
+            _ => (4, v.to_le_bytes().to_vec()),
+        };
+        out.push(code | 0x10); // has default
+        out.push(((name.len() - 1) as u8) << 4);
+        out.extend_from_slice(name);
+        out.extend(&bytes);
+        out.extend(&bytes);
+    }
+    out
 }
 
 fn log_entry(id: u16, n: u16, size: u32, t: u32) -> MavMessage {
