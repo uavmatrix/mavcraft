@@ -1041,6 +1041,8 @@
     "enterUrl": "Enter URL…",
     "fullscreen": "Full screen",
     "detach": "Open in a window",
+    "detachHud": "Open HUD in a window",
+    "hudWindow": "HUD",
     "record": "Record to MP4",
     "autoStart": "Start video automatically",
     "autoStartHelp": "Uses the first stream found on UDP 5600-5602, RTSP on the vehicle, or announced by its camera",

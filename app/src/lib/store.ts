@@ -57,6 +57,8 @@ export interface Settings {
   activeCockpit: string | null;
   /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
   mainPanel: { x: number; y: number; w: number } | null;
+  /** The standalone HUD panel (HUD overlay off): position and width (null = under the main panel). */
+  hudPanel: { x: number; y: number; w: number } | null;
   planOpen: boolean;
   planH: number;
   /** Cruise speed for ETA, m/s. */
@@ -94,6 +96,7 @@ const DEFAULT_SETTINGS: Settings = {
   cockpits: [],
   activeCockpit: null,
   mainPanel: null,
+  hudPanel: null,
   planOpen: true,
   planH: 300,
   planSpeed: 10,
