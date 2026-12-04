@@ -21,8 +21,7 @@ serde.workspace = true
 serde_json.workspace = true
 url = "2"
 tokio.workspace = true
-log.workspace = true
-env_logger = "0.11"
+log = { workspace = true, features = ["std"] }
 rfd = "0.15"
 oxide-core = { path = "../../crates/oxide-core" }
 oxide-sim = { path = "../../crates/oxide-sim" }
@@ -33,3 +32,4 @@ oxide-tiles = { path = "../../crates/oxide-tiles" }
 ureq = "3"
 serialport = { version = "4", default-features = false }
 tauri-plugin-updater = "2"
+zip = { version = "9", default-features = false, features = ["deflate"] }
