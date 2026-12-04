@@ -4,5 +4,12 @@
   "tagline": "Ground control station",
   "company": "UAVmatrix",
   "website": "https://uavmatrix.com",
-  "windowTitle": "Oxide GCS"
+  "windowTitle": "Oxide GCS",
+  "links": {
+    "supportEmail": "support@uavmatrix.com",
+    "docs": "https://docs.uavmatrix.com",
+    "forum": "",
+    "issues": "https://github.com/uavmatrix/oxide/issues",
+    "store": "https://uavmatrix.com/products"
+  }
 }

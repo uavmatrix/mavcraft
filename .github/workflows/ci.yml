@@ -23,10 +23,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
       - name: Format
         run: cargo fmt --all --check
-      - name: Test core, simulator, video and firmware
-        run: cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware
+      - name: Test core, simulator, video, firmware, tiles and joystick
+        run: cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
       - name: Clippy (no warnings)
-        run: cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware --all-targets -- -D warnings
+        run: cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick --all-targets -- -D warnings
 
   ui:
     name: UI checks

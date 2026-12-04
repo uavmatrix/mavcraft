@@ -28,5 +28,8 @@ oxide-core = { path = "../../crates/oxide-core" }
 oxide-sim = { path = "../../crates/oxide-sim" }
 oxide-video = { path = "../../crates/oxide-video" }
 oxide-firmware = { path = "../../crates/oxide-firmware" }
+oxide-joystick = { path = "../../crates/oxide-joystick" }
+oxide-tiles = { path = "../../crates/oxide-tiles" }
+ureq = "3"
 serialport = { version = "4", default-features = false }
 tauri-plugin-updater = "2"

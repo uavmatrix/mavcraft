@@ -37,6 +37,9 @@ pub enum OpKind {
     Mission { op: String, count: usize, ok: bool },
     /// A point the operator marked (B key).
     Bookmark { label: String },
+    /// Joystick control started or stopped; `reason` says why it stopped
+    /// ("user", "device_lost", "link_lost", "button", ...).
+    Joystick { on: bool, reason: String },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

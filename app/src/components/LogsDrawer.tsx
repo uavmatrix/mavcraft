@@ -7,6 +7,7 @@ import {
   addBookmark,
   closeReplay,
   configureLogging,
+  logSettings,
   fmtClock,
   fmtDate,
   fmtDur,
@@ -25,6 +26,7 @@ import { Row, SectionTitle } from "./ParamControls";
 export function LogsDrawer() {
   const { t } = useTranslation();
   const status = useLogs((s) => s.status);
+  const ls = logSettings();
   const replay = useLogs((s) => s.replay);
   const liveOps = useLogs((s) => s.ops);
   const [files, setFiles] = useState<LogFile[] | null>(null);
@@ -95,6 +97,36 @@ export function LogsDrawer() {
         <button className="btn btn-ghost h-6 w-6 p-0" title={t("logs.showFolder")} onClick={() => void logsApi.openFolder().catch(() => {})}>
           <FolderOpen size={13} />
         </button>
+      </Row>
+      <Row label={t("logs.afterFlight")} help={t("logs.afterFlightHelp")}>
+        <div className="seg">
+          <button data-on={ls.afterFlight} onClick={() => void configureLogging({ afterFlight: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!ls.afterFlight} onClick={() => void configureLogging({ afterFlight: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <Row label={t("logs.keepUnarmed")} help={t("logs.keepUnarmedHelp")}>
+        <div className="seg">
+          <button data-on={ls.keepUnarmed} onClick={() => void configureLogging({ keepUnarmed: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!ls.keepUnarmed} onClick={() => void configureLogging({ keepUnarmed: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <Row label={t("logs.csv")} help={t("logs.csvHelp")}>
+        <div className="seg">
+          <button data-on={ls.csv} onClick={() => void configureLogging({ csv: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!ls.csv} onClick={() => void configureLogging({ csv: false })}>
+            {t("common.off")}
+          </button>
+        </div>
       </Row>
 
       <div className="px-3 py-2 flex gap-2">
