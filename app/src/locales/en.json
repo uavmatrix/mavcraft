@@ -263,7 +263,10 @@
     "autoListening": "No vehicle found yet. Listening on {{url}}",
     "recent": "Recent",
     "startDemoPx4": "PX4 demo",
-    "noTelemetry": "No telemetry"
+    "noTelemetry": "No telemetry",
+    "reconnecting": "Link to {{url}} lost. Reconnecting. The vehicle's data is kept.",
+    "reconnectingChip": "Reconnecting… ({{n}})",
+    "restored": "Link restored: {{url}}"
   },
   "map": {
     "base": "Map",

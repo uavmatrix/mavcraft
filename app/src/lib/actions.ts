@@ -136,11 +136,20 @@ async function handleEvent(e: CoreEvent) {
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
-      s.set({ connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      break;
+    case "linkReconnecting":
+      // The vehicle, parameters and mission stay; only the transport is reopened.
+      if (e.attempt === 1) s.toast("warn", t("link.reconnecting", { url: e.url }));
+      s.set({ reconnecting: { url: e.url, attempt: e.attempt } });
+      break;
+    case "linkRestored":
+      s.set({ reconnecting: null });
+      s.toast("ok", t("link.restored", { url: e.url }));
       break;
     case "linkClosed": {
       const info = await core.linkInfo();
-      s.set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null, modes: [] });
+      s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null, modes: [] });
       live.t = null;
       if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
       break;

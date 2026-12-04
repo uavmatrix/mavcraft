@@ -312,6 +312,8 @@ export type CoreEvent =
   | { type: "activeVehicle"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | ({ type: "fleetJob" } & FleetJobEvent)
   | { type: "linkClosed"; url: string; reason: string | null }
+  | { type: "linkReconnecting"; url: string; reason: string; attempt: number }
+  | { type: "linkRestored"; url: string }
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | { type: "vehicleLost"; sysid: number }
   | ({ type: "statusText" } & StatusText)

@@ -348,3 +348,61 @@ fn adsb_traffic_from_the_vehicle() {
     assert!(heli.dist.is_some(), "distance against our vehicle");
     assert!(heli.age_ms < 2000);
 }
+
+#[test]
+fn tcp_link_comes_back_after_the_vehicle_restarts() {
+    let port = 15771;
+    let (sim, gcs, events) = setup(port, true);
+    gcs.fetch_params().unwrap();
+    let params = gcs.params().len();
+    assert!(params > 0);
+    // The vehicle's end goes away (a TCP server restart, a radio unplugged).
+    drop(sim);
+    wait_until("reconnecting", Duration::from_secs(10), || {
+        gcs.is_reconnecting()
+    });
+    assert!(events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| matches!(e, CoreEvent::LinkReconnecting { .. })));
+    // Nothing the operator had is thrown away while it reconnects.
+    assert_eq!(gcs.params().len(), params);
+    assert_eq!(gcs.target().0, 1);
+    // It comes back on its own once the vehicle listens again.
+    let _sim = Sim::start(&format!("tcpin:127.0.0.1:{port}")).unwrap();
+    wait_until("restored", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::LinkRestored { .. }))
+    });
+    assert!(gcs.is_connected() && !gcs.is_reconnecting());
+    let before = gcs.telemetry().seq;
+    wait_until("telemetry again", Duration::from_secs(5), || {
+        gcs.telemetry().seq > before
+    });
+    gcs.disconnect();
+}
+
+#[test]
+fn disconnect_stops_a_reconnect() {
+    let port = 15772;
+    let (sim, gcs, events) = setup(port, true);
+    drop(sim);
+    wait_until("reconnecting", Duration::from_secs(10), || {
+        gcs.is_reconnecting()
+    });
+    gcs.disconnect();
+    assert!(!gcs.is_reconnecting());
+    assert!(events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| matches!(e, CoreEvent::LinkClosed { .. })));
+    // A vehicle appearing later is not connected to behind the user's back.
+    let _sim = std::thread::spawn(move || Sim::start(&format!("tcpin:127.0.0.1:{port}")));
+    sleep(Duration::from_secs(4));
+    assert!(!gcs.is_connected());
+}
