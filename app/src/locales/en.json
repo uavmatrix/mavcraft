@@ -253,7 +253,8 @@
   "messages": {
     "none": "No messages",
     "title_one": "{{count}} message",
-    "title_other": "{{count}} messages"
+    "title_other": "{{count}} messages",
+    "resize": "Drag to resize, double-click to reset"
   },
   "mode": {
     "ACRO": "Acro",
@@ -371,7 +372,19 @@
     "write_one": "Write {{count}} change",
     "write_other": "Write {{count}} changes",
     "writtenCount_one": "Wrote {{count}} parameter",
-    "writtenCount_other": "Wrote {{count}} parameters"
+    "writtenCount_other": "Wrote {{count}} parameters",
+    "modified": "Changed",
+    "default": "Default",
+    "noDefaults": "This vehicle doesn't report defaults. ArduPilot 4.1 and later sends them over MAVFTP",
+    "selected": "{{count}} selected",
+    "resetSelected": "Reset {{count}} to default",
+    "resetConfirm": "Click again to reset {{count}}",
+    "resetCount_one": "Reset {{count}} parameter to default",
+    "resetCount_other": "Reset {{count}} parameters to default",
+    "resetOne": "Reset to default ({{value}})",
+    "clearSelection": "Clear",
+    "selectShown": "Select all shown",
+    "changedHint": "Changed since connecting"
   },
   "plan": {
     "addRtl": "Add RTL",
@@ -635,7 +648,10 @@
     "gps": "GPS",
     "notConnected": "Not connected",
     "sysid": "Sys {{id}}",
-    "waitingVehicle": "Waiting for vehicle"
+    "waitingVehicle": "Waiting for vehicle",
+    "changeMode": "Change flight mode",
+    "moreActions": "Arm, takeoff, RTL and land",
+    "vehicleActions": "Arm, takeoff, RTL and land"
   },
   "vehicleClass": {
     "copter": "Copter",

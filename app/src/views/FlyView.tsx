@@ -3,8 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeftRight, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
-import { LOG_CLOSED_H, LOG_OPEN_H, Messages } from "../components/Messages";
-import { VehicleActions } from "../components/VehicleActions";
+import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
 import { canRecord, toggleRecording } from "../lib/video";
@@ -19,7 +18,7 @@ export function FlyView() {
   const videoOn = s.settings.videoAutoStart && !!s.settings.videoUrl;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
-  const logH = s.settings.logOpen ? LOG_OPEN_H : LOG_CLOSED_H;
+  const logH = useLogHeight();
   return (
     <div className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
@@ -63,9 +62,6 @@ export function FlyView() {
             <Hud mode="full" />
           </div>
         )}
-        <div className="panel py-2">
-          <VehicleActions compact />
-        </div>
       </div>
 
       <VideoTiles bottom={logH} />

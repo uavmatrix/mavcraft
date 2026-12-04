@@ -235,7 +235,16 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
+    state.gcs.set_param_defaults(sim_defaults());
     Ok(())
+}
+
+/// The simulator's parameter defaults, so the demo can show and reset them.
+fn sim_defaults() -> Vec<(String, f64)> {
+    mavrix_sim::params::defaults()
+        .into_iter()
+        .map(|(n, v, _)| (n, (v as f64 * 1e6).round() / 1e6))
+        .collect()
 }
 
 #[tauri::command]
@@ -280,6 +289,11 @@ fn subscribe_telemetry(
         .lock()
         .unwrap()
         .insert(window.label().to_string(), channel);
+}
+
+#[tauri::command]
+fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<String, f64> {
+    state.gcs.param_defaults()
 }
 
 #[tauri::command]
@@ -741,6 +755,7 @@ pub fn run() {
                     .is_ok()
                 {
                     sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {
                 if let Some(cfg) = args.get(i + 1).and_then(|u| LinkConfig::parse(u).ok()) {
@@ -797,6 +812,7 @@ pub fn run() {
             app_version,
             video_detect,
             status_messages,
+            param_defaults,
             arm,
             flight_modes,
             set_mode,

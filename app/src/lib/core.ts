@@ -128,6 +128,7 @@ export type CoreEvent =
   | ({ type: "statusText" } & StatusText)
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; count: number }
+  | { type: "paramDefaults" }
   | { type: "paramChanged"; name: string; value: number }
   | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number };
 
@@ -163,6 +164,7 @@ export const core = {
   startMission: () => invoke<void>("start_mission"),
   reboot: () => invoke<void>("reboot"),
   params: () => invoke<Param[]>("params"),
+  paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),
   setParam: (name: string, value: number) => invoke<number>("set_param", { name, value }),
   saveParams: () => invoke<boolean>("save_params"),
