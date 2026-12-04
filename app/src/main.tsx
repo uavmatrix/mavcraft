@@ -13,6 +13,9 @@ import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
 import { startUpdateChecks } from "./lib/updates";
+import { startUiScale } from "./lib/uiScale";
+
+startUiScale();
 
 // A detached video window loads `index.html#video=<url>`.
 const detached = /^#video=(.+)$/.exec(location.hash);
