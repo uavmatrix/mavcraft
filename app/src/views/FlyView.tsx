@@ -219,7 +219,35 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
     [t("tele.thr"), String(tel.throttle), "%", "throttle"],
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],
   ];
-  const shown = min ? cells.slice(0, 2) : cells;
+  if (min) {
+    // Collapsed: one chip with the two key values; one click restores the full strip.
+    return (
+      <div ref={card} className="absolute z-[600] panel flex items-stretch h-7 select-none" style={style}>
+        <div
+          className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-r border-line/60 touch-none"
+          title={t("tele.drag")}
+          onPointerDown={onDown}
+          onDoubleClick={() => setSettings({ teleCard: null })}
+        >
+          <GripVertical size={12} />
+        </div>
+        <button
+          className="flex items-center gap-2 px-2 text-[12px] whitespace-nowrap text-muted hover:text-fg hover:bg-raised rounded-r-lg"
+          title={t("tele.expand")}
+          onClick={() => setSettings({ teleCardMin: false })}
+        >
+          {cells.slice(0, 2).map(([label, value, unit]) => (
+            <span key={label}>
+              <span className="text-[10px] text-dim mr-1">{label}</span>
+              <b className="num font-medium text-fg">{value}</b>
+              {unit && <small className="text-[10px] text-muted ml-0.5">{unit}</small>}
+            </span>
+          ))}
+          <Maximize2 size={11} className="text-dim" />
+        </button>
+      </div>
+    );
+  }
   return (
     <div ref={card} className="absolute z-[600] panel flex items-stretch select-none" style={style}>
       <div
@@ -231,7 +259,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
         <GripVertical size={12} />
       </div>
       <div className="flex gap-4 px-3 py-1.5">
-        {shown.map(([label, value, unit, key]) => (
+        {cells.map(([label, value, unit, key]) => (
           <div
             key={label}
             title={t("gadget.cellHint")}
@@ -250,10 +278,10 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       </div>
       <button
         className="w-5 flex items-center justify-center text-dim hover:text-fg border-l border-line/60"
-        title={t(min ? "tele.expand" : "tele.minimize")}
-        onClick={() => setSettings({ teleCardMin: !min })}
+        title={t("tele.minimize")}
+        onClick={() => setSettings({ teleCardMin: true })}
       >
-        {min ? <Maximize2 size={11} /> : <Minus size={12} />}
+        <Minus size={12} />
       </button>
       {menu && (
         <div className="fixed inset-0 z-[2100]" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
