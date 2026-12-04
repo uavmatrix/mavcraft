@@ -9,6 +9,7 @@ import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
 import { guard, guardLinkChange } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
+import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
@@ -428,6 +429,7 @@ function LinkDrawer() {
         </select>
       </div>
       <GroundStationSection />
+      <StreamRatesSection />
     </div>
   );
 }

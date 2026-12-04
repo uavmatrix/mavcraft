@@ -728,16 +728,23 @@ impl Gcs {
             return;
         }
         let n = self.inner.attitude_count.swap(0, Ordering::Relaxed);
+        // The user chose the vehicle's own rates, or slow ones: don't fight them.
+        let r = crate::rates::current();
+        let want = match r.mode {
+            crate::rates::RateMode::Vehicle => return,
+            crate::rates::RateMode::Auto => 30,
+            crate::rates::RateMode::Custom => (r.attitude * 3.0 * 0.6) as u32,
+        };
         let found = self.inner.target_sys.load(Ordering::SeqCst) != 0;
         let every = if *retries < 10 { 30 } else { 300 };
-        if found && n < 30 && tick % every == 29 {
+        if found && want > 0 && n < want && tick % every == 29 {
             *retries += 1;
             log::info!(
                 "attitude at {:.1} Hz, re-requesting streams",
                 n as f32 / 3.0
             );
             self.request_streams();
-        } else if n >= 30 {
+        } else if n >= want {
             *retries = 0;
         }
     }
@@ -768,6 +775,17 @@ impl Gcs {
         }
     }
 
+    /// Set the telemetry rates for the active vehicle and ask for them now.
+    pub fn set_stream_rates(&self, r: crate::rates::StreamRates) {
+        crate::rates::set(r);
+        if self.is_connected()
+            && self.inner.target_sys.load(Ordering::SeqCst) != 0
+            && !self.is_replaying()
+        {
+            self.request_streams();
+        }
+    }
+
     /// Ask for the telemetry the UI needs at sensible rates.
     pub(crate) fn request_streams(&self) {
         let (sys, comp) = self.target();
@@ -779,33 +797,8 @@ impl Gcs {
     /// second, status once a second) for the rest of the fleet, which keeps
     /// 4G links and the UI light.
     pub(crate) fn request_streams_on(&self, conn: &Connection, sys: u8, comp: u8, full: bool) {
-        let rates: &[(u32, f32)] = if full {
-            &[
-                (30, 30.0), // ATTITUDE
-                (74, 20.0), // VFR_HUD
-                (33, 20.0), // GLOBAL_POSITION_INT
-                (1, 2.0),   // SYS_STATUS
-                (24, 2.0),  // GPS_RAW_INT
-                (147, 1.0), // BATTERY_STATUS
-                (42, 1.0),  // MISSION_CURRENT
-                (62, 5.0),  // NAV_CONTROLLER_OUTPUT
-                (36, 5.0),  // SERVO_OUTPUT_RAW
-                (65, 5.0),  // RC_CHANNELS
-            ]
-        } else {
-            &[
-                (30, 2.0),  // ATTITUDE
-                (74, 2.0),  // VFR_HUD
-                (33, 4.0),  // GLOBAL_POSITION_INT
-                (1, 1.0),   // SYS_STATUS
-                (24, 1.0),  // GPS_RAW_INT
-                (147, 1.0), // BATTERY_STATUS
-                (42, 1.0),  // MISSION_CURRENT
-                (62, 1.0),  // NAV_CONTROLLER_OUTPUT
-                (36, -1.0), // SERVO_OUTPUT_RAW off
-                (65, -1.0), // RC_CHANNELS off
-            ]
-        };
+        let plan = crate::rates::plan(full, &crate::rates::current());
+        let rates = &plan.intervals;
         // Per-message intervals (PX4 and ArduPilot 4.x). Fire and forget: the
         // watchdog asks again if the rates don't arrive. -1 turns a message off.
         for &(id, hz) in rates {
@@ -827,27 +820,7 @@ impl Gcs {
             );
         }
         // Legacy streams (ArduPilot honours these; PX4 ignores them).
-        let legacy: [(MavDataStream, u16); 7] = if full {
-            [
-                (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
-                (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
-                (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
-                (MavDataStream::MAV_DATA_STREAM_POSITION, 10),
-                (MavDataStream::MAV_DATA_STREAM_EXTRA1, 30),
-                (MavDataStream::MAV_DATA_STREAM_EXTRA2, 20),
-                (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
-            ]
-        } else {
-            [
-                (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 0),
-                (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 1),
-                (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 0),
-                (MavDataStream::MAV_DATA_STREAM_POSITION, 4),
-                (MavDataStream::MAV_DATA_STREAM_EXTRA1, 2),
-                (MavDataStream::MAV_DATA_STREAM_EXTRA2, 2),
-                (MavDataStream::MAV_DATA_STREAM_EXTRA3, 1),
-            ]
-        };
+        let legacy = plan.legacy;
         for (stream, rate) in legacy {
             let _ = self.tx(
                 conn,

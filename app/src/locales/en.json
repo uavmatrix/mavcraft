@@ -496,7 +496,7 @@
       "safety": "failsafe battery fence rtl geofence arming",
       "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",
       "video": "video camera stream rtsp udp hud",
-      "link": "link connect serial udp tcp demo disconnect",
+      "link": "link connect serial udp tcp demo disconnect telemetry stream rates hz bandwidth srx",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
       "logs": "log tlog replay playback export csv kml gpx bookmark recording",

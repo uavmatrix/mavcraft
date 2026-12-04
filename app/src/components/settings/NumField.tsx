@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react";
+
+/** A number that commits on Enter or blur; empty or invalid snaps back. */
+export function NumField({
+  value,
+  onCommit,
+  unit,
+  step = 1,
+  min = 0,
+  max,
+  digits = 1,
+}: {
+  value: number;
+  onCommit: (v: number) => void;
+  unit?: string;
+  step?: number;
+  min?: number;
+  max?: number;
+  digits?: number;
+}) {
+  const shown = String(+value.toFixed(digits));
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
+  const commit = () => {
+    const v = Number(text);
+    if (text.trim() === "" || !isFinite(v)) return setText(shown);
+    const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
+    if (c !== value) onCommit(c);
+    else setText(shown);
+  };
+  return (
+    <>
+      <input
+        className="input w-16 num text-right"
+        type="number"
+        step={step}
+        min={min}
+        max={max}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      />
+      {unit !== undefined && <span className="text-xs text-dim w-9">{unit}</span>}
+    </>
+  );
+}
