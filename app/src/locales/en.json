@@ -502,7 +502,7 @@
       "safety": "failsafe battery fence rtl geofence arming",
       "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",
       "video": "video camera stream rtsp udp hud",
-      "link": "link connect serial udp tcp demo disconnect telemetry stream rates hz bandwidth srx",
+      "link": "link connect serial udp tcp demo disconnect telemetry stream rates hz bandwidth srx signing sign key passphrase security",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
       "logs": "log tlog replay playback export csv kml gpx bookmark recording",
@@ -1329,7 +1329,8 @@
     "fw_io": "USB error: {{detail}}. Check the cable and press Try again.",
     "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
-    "armed": "Not while the vehicle is armed. Disarm it first."
+    "armed": "Not while the vehicle is armed. Disarm it first.",
+    "bad_key": "The signing key must be 64 hex digits, not all zero."
   },
   "field": {
     "airspeed": "Airspeed",

@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } from "./core";
 import { live, useApp } from "./store";
 import { isStale } from "./staleness";
@@ -117,6 +118,8 @@ export async function startBridge(secondary = false) {
   void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
+  // Signing must be in place before the first link opens.
+  if (!secondary) await applySigning().catch(() => {});
   if (!secondary && !info.connected && app().settings.autoConnect) void autoDetect();
   // RTP pushed to this computer can be found without a vehicle link.
   if (!secondary) scheduleVideoDetect();

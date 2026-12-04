@@ -1,0 +1,23 @@
+{
+  "title": "Message signing",
+  "help": "MAVLink 2 signing: only ground stations with the same key can command the vehicle. Set the key on the vehicle first, then turn signing on here.",
+  "passphrase": "Passphrase",
+  "passphrasePlaceholder": "Type a passphrase",
+  "fromPassphrase": "Make key",
+  "random": "Random key",
+  "key": "Key",
+  "show": "Show",
+  "hide": "Hide",
+  "keyHelp": "64 hex digits. The same passphrase gives the same key as in Mission Planner. Kept on this computer only.",
+  "sendKey": "Send key to vehicle",
+  "removeKey": "Remove key from vehicle",
+  "sent": "Key sent. Turn signing on and reconnect.",
+  "removed": "Key removed from the vehicle.",
+  "sign": "Sign my links",
+  "allowUnsigned": "Accept unsigned messages",
+  "allowUnsignedHelp": "Keep this on while some vehicles or radios have no key.",
+  "applies": "Applies to links opened from now on.",
+  "reconnect": "Reconnect now",
+  "noVehicle": "Connect to the vehicle to send it the key.",
+  "badKey": "Not a valid key yet."
+}

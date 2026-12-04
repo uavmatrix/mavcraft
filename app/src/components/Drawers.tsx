@@ -10,6 +10,7 @@ import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
 import { guard, guardLinkChange } from "../lib/safety";
 import { useDiag } from "../lib/diag";
 import { applyGroundStation } from "../lib/groundStation";
+import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
@@ -433,6 +434,7 @@ function LinkDrawer() {
       </div>
       <GroundStationSection />
       <StreamRatesSection />
+      <SigningSection />
     </div>
   );
 }
