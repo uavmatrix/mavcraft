@@ -196,6 +196,15 @@ export interface CoreError {
   detail?: string | null;
 }
 
+export type UpdateChannel = "stable" | "beta";
+
+export interface UpdateInfo {
+  version: string;
+  current: string;
+  notes: string;
+  date: string | null;
+}
+
 export function isCoreError(e: unknown): e is CoreError {
   return typeof e === "object" && e !== null && "code" in e;
 }
@@ -207,6 +216,18 @@ export const core = {
   connect: (url: string) => invoke<void>("connect", { url }),
   videoDetect: (playing?: string) => invoke<VideoSource[]>("video_detect", { playing }),
   appVersion: () => invoke<{ version: string; git: string }>("app_version"),
+  /** False for builds without an update key (dev builds, forks). */
+  updateSupported: () => invoke<boolean>("update_supported"),
+  /** Ask the Store for a newer version; null when up to date. */
+  updateCheck: (channel: UpdateChannel) => invoke<UpdateInfo | null>("update_check", { channel }),
+  /** Download and verify the found update. */
+  updateDownload: (onProgress: (p: { done: number; total: number | null }) => void) => {
+    const progress = new Channel<{ done: number; total: number | null }>();
+    progress.onmessage = onProgress;
+    return invoke<void>("update_download", { progress });
+  },
+  /** Install the downloaded update and restart. Refused while armed. */
+  updateInstallNow: () => invoke<void>("update_install_now"),
   /** Probe UDP 14550, TCP 5760 and USB serial for a vehicle; fall back to listening. */
   autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean }>("auto_connect", { fallback }),
   startDemo: () => invoke<void>("start_demo"),

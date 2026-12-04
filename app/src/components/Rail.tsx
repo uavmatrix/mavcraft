@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
+import { useUpdates } from "../lib/updates";
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
   { id: "fly", icon: Plane, key: "nav.fly" },
@@ -39,14 +40,33 @@ function VersionTag() {
   const { t } = useTranslation();
   const v = useApp((s) => s.version);
   const set = useApp((s) => s.set);
+  const phase = useUpdates((s) => s.phase);
+  const next = useUpdates((s) => s.info?.version);
   if (!v) return null;
+  // Deliberately small: a dim label under the version, never a popup.
+  const label =
+    phase === "available" || phase === "downloading"
+      ? t("updates.railAvailable")
+      : phase === "ready" || phase === "installing"
+        ? t("updates.railReady")
+        : null;
   return (
     <button
-      className="mb-2 text-[9.5px] text-dim hover:text-fg num"
-      title={t("app.versionTitle", { version: v.version, git: v.git || "—" })}
+      className="mb-2 flex flex-col items-center gap-0.5 text-[9.5px] text-dim hover:text-fg num"
+      title={
+        label
+          ? t("updates.railTitle", { version: next })
+          : t("app.versionTitle", { version: v.version, git: v.git || "—" })
+      }
       onClick={() => set({ drawer: "app" })}
     >
       v{v.version}
+      {label && (
+        <span className="flex items-center gap-1 text-[8.5px] leading-none text-primary/80">
+          <i className="w-[5px] h-[5px] rounded-full bg-primary/80" />
+          {label}
+        </span>
+      )}
     </button>
   );
 }

@@ -1,0 +1,163 @@
+name: Release to the Store
+
+# Builds signed installers for Windows, macOS and Linux, uploads the update
+# files straight to the UAVmatrix Store, then publishes them on every
+# platform at once. Nothing is kept as a workflow artifact.
+#
+# Start it by pushing a tag that matches the workspace version (v0.2.0, or
+# v0.2.0-beta.1 for the beta channel), or run it by hand.
+#
+# Needs these repository secrets:
+#   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
+#   STORE_UPDATES_TOKEN                 same value as APP_UPDATES_TOKEN on the Store
+# and the matching public key in branding.toml ([updates] pubkey).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Update channel
+        type: choice
+        options: [stable, beta]
+        default: beta
+      notes:
+        description: Release notes shown in the app
+        type: string
+        default: ""
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  STORE_URL: ${{ vars.STORE_URL || 'https://uavmatrix.com' }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      channel: ${{ steps.v.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Version and channel
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "${{ github.ref_type }}" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the workspace version $version"
+            exit 1
+          fi
+          channel="${{ inputs.channel }}"
+          if [ -z "$channel" ]; then
+            case "$version" in *-*) channel=beta ;; *) channel=stable ;; esac
+          fi
+          if ! grep -Eq '^pubkey = ".+"' branding.toml; then
+            echo "::error::branding.toml has no update public key ([updates] pubkey)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version on $channel"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux-x64
+            bundles: deb,appimage
+            args: ""
+            bundle: target/release/bundle
+          - os: windows-latest
+            name: windows-x64
+            bundles: nsis
+            args: ""
+            bundle: target/release/bundle
+          - os: macos-latest
+            name: macos-universal
+            bundles: app,dmg
+            args: "--target universal-apple-darwin"
+            bundle: target/universal-apple-darwin/release/bundle
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      STORE_UPDATES_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      CHANNEL: ${{ needs.prepare.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci
+      - name: Build signed installers
+        working-directory: app
+        shell: bash
+        run: npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - name: Upload to the Store
+        shell: bash
+        run: |
+          b="${{ matrix.bundle }}"
+          up() { scripts/publish-update.sh "$1" "$2" "$VERSION" "$CHANNEL"; }
+          case "${{ matrix.name }}" in
+            linux-x64)
+              up linux-x86_64-appimage "$(ls "$b"/appimage/*.AppImage | head -1)"
+              up linux-x86_64-deb "$(ls "$b"/deb/*.deb | head -1)"
+              ;;
+            windows-x64)
+              up windows-x86_64 "$(ls "$b"/nsis/*-setup.exe | head -1)"
+              ;;
+            macos-universal)
+              up darwin-universal "$(ls "$b"/macos/*.app.tar.gz | head -1)"
+              ;;
+          esac
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish on every platform
+        env:
+          STORE_UPDATES_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          NOTES_INPUT: ${{ inputs.notes }}
+        run: |
+          notes="$NOTES_INPUT"
+          if [ -z "$notes" ] && [ "${{ github.ref_type }}" = tag ]; then
+            git fetch -q --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+            notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          fi
+          jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$notes" \
+            '{version: $v, channel: $c, notes: $n}' > body.json
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer $STORE_UPDATES_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @body.json \
+            "$STORE_URL/api/updates/mavrix/publish"
+          echo

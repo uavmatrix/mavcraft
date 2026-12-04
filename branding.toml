@@ -14,3 +14,12 @@ website = "https://uavmatrix.com"
 [window]
 # {name} and {vehicle} are replaced at runtime.
 title = "{name}"
+
+[updates]
+# Updates come from the UAVmatrix Store. The app adds ?channel=stable|beta.
+# {{target}}, {{arch}}, {{current_version}} and {{bundle_type}} are filled in by the updater.
+feed = "https://uavmatrix.com/api/updates/mavrix/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
+# Public half of the update signing key (`npx tauri signer generate`). The
+# private half is the TAURI_SIGNING_PRIVATE_KEY secret in GitHub Actions.
+# Empty: this build never checks for updates.
+pubkey = ""

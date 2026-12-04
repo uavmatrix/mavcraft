@@ -110,6 +110,35 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 * Multi-vehicle, detachable map and HUD windows, H.265 recording
 * Translations beyond English
 
+## Updates
+
+Mavrix gets its updates from the UAVmatrix Store. It checks quietly in the
+background (a minute after start, then every six hours). When a new version
+is out, a small "Update" label appears under the version number at the bottom
+of the left rail; there is no popup. Click it to open the App drawer, where
+you can read the notes and download. A downloaded update installs when you
+quit and applies on the next launch, or right away with "Restart now". It
+never installs while the connected vehicle is armed. Turn background checks
+off or switch to the beta channel in the App drawer.
+
+### Releasing
+
+1. Once: run `npx tauri signer generate -w ~/.tauri/mavrix.key` in `app/`.
+   Put the public key in `branding.toml` (`[updates] pubkey`), and add the
+   repository secrets `TAURI_SIGNING_PRIVATE_KEY` (the private key file's
+   contents), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `STORE_UPDATES_TOKEN`
+   (the Store's `APP_UPDATES_TOKEN`). Keep the private key safe: losing it
+   means installed copies can't verify new updates.
+2. Bump `version` in the root `Cargo.toml`, then push an annotated tag such as
+   `v0.2.0` (stable) or `v0.2.0-beta.1` (beta). The tag message becomes the
+   release notes.
+3. The "Release to the Store" workflow builds signed installers for every OS,
+   uploads them straight to the Store and publishes them on all platforms at
+   once. It keeps no workflow artifacts.
+
+A bad release can be pulled from the Store's admin pages (Installer, App
+updates), which also list every uploaded file.
+
 ## Development
 
 ```sh
