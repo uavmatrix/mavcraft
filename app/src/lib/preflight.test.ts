@@ -1,0 +1,101 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), Channel: class {} }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+
+import type { Param, Telemetry } from "./core";
+import { computeChecklist, defaultItems, evaluate, moveItem, notePrearmMessages, profileOf, resetPrearm } from "./preflight";
+
+const good: Telemetry = {
+  sysid: 1, compid: 1, firmware: "ardupilot", class: "copter", mav_type: 2, armed: false, custom_mode: 5, mode: "LOITER",
+  system_status: 3, heartbeat_age_ms: 200, roll: 0, pitch: 0, yaw: 0, rollspeed: 0, pitchspeed: 0, yawspeed: 0,
+  airspeed: 0, groundspeed: 0, heading: 0, throttle: 0, alt_msl: 100, climb: 0, lat: 59, lon: 10, alt_rel: 0.3,
+  has_position: true, gps_fix: 3, gps_sats: 14, gps_hdop: 0.8, battery_voltage: 16.4, battery_current: 0.5,
+  battery_remaining: 98, home_lat: 59, home_lon: 10, home_alt: 100, has_home: true, dist_to_home: 0, wp_current: 0,
+  wp_dist: 0, nav_bearing: 0, target_bearing: 0, has_nav: false, cog: 0, has_cog: false, alt_error: 0, ekf_flags: 0x1ff, ekf_vel_var: 0.1, ekf_pos_var: 0.05,
+  ekf_hgt_var: 0.1, ekf_compass_var: 0.05, vibe_x: 5, vibe_y: 5, vibe_z: 5, sensors_present: 0x10010000,
+  sensors_enabled: 0x10010000, sensors_health: 0x10010000, cpu_load: 20, rssi: 200, remrssi: 190, rc_rssi: 255,
+  link_msgs_per_s: 40, link_loss_pct: 1, rc: [1500, 1500, 1000, 1500], rc_count: 8, servo: [], seq: 1,
+};
+const param = (name: string, value: number): Param => ({ name, value, ptype: 9, index: 0 });
+const ctx = { params: {}, linkAgeOk: true, now: 1000 };
+
+describe("preflight checks", () => {
+  it("passes a healthy vehicle on the ground", () => {
+    const c = computeChecklist("copter", defaultItems("copter").filter((i) => i.kind === "auto"), good, {}, ctx);
+    expect(c.rows.filter((r) => !r.passed).map((r) => r.item.check)).toEqual([]);
+    expect(c.complete).toBe(true);
+  });
+
+  it("fails like Mission Planner with no vehicle data", () => {
+    const zero = { ...good, gps_fix: 0, gps_sats: 0, battery_voltage: 0, mode: "", link_loss_pct: 100 };
+    for (const k of ["gps", "sats", "battV", "mode", "link"] as const) expect(evaluate(k, zero, undefined, ctx).level).toBe("bad");
+  });
+
+  it("uses thresholds", () => {
+    expect(evaluate("sats", { ...good, gps_sats: 9 }, 10, ctx).level).toBe("bad");
+    expect(evaluate("gps", good, 6, ctx).level).toBe("bad");
+    expect(evaluate("alt", { ...good, alt_rel: 6 }, undefined, ctx).level).toBe("bad");
+    expect(evaluate("alt", { ...good, alt_rel: -6 }, 10, ctx).level).toBe("ok");
+    expect(evaluate("ekf", { ...good, ekf_compass_var: 0.6 }, undefined, ctx).level).toBe("bad");
+  });
+
+  it("takes the battery limit from the vehicle when none is set", () => {
+    const params = { BATT_ARM_VOLT: param("BATT_ARM_VOLT", 15), BATT_LOW_VOLT: param("BATT_LOW_VOLT", 14) };
+    expect(evaluate("battV", { ...good, battery_voltage: 14.8 }, undefined, { ...ctx, params }).level).toBe("bad");
+    expect(evaluate("battV", { ...good, battery_voltage: 15.2 }, undefined, { ...ctx, params }).level).toBe("ok");
+    expect(evaluate("battV", { ...good, battery_voltage: 15.2 }, 16, { ...ctx, params }).level).toBe("bad");
+    expect(evaluate("battPct", { ...good, battery_remaining: -1 }, undefined, ctx).level).toBe("unknown");
+  });
+
+  it("reads pre-arm and RC failsafe from SYS_STATUS", () => {
+    expect(evaluate("prearm", { ...good, sensors_health: 0x10000 }, undefined, ctx).level).toBe("bad");
+    expect(evaluate("rc", { ...good, sensors_health: 0x10000000 }, undefined, ctx).level).toBe("bad");
+    expect(evaluate("rc", { ...good, sensors_present: 0, rc_count: 0, rc: [] }, undefined, ctx).level).toBe("bad");
+  });
+
+  it("falls back to recent PreArm messages", () => {
+    resetPrearm();
+    const px4 = { ...good, firmware: "px4" as const, sensors_present: 0, sensors_health: 0 };
+    expect(evaluate("prearm", px4, undefined, ctx).level).toBe("unknown");
+    notePrearmMessages([{ severity: 6, text: "Ready", t_ms: 1 }, { severity: 2, text: "Preflight Fail: Accel uncalibrated", t_ms: 2 }], 1000);
+    const r = evaluate("prearm", px4, undefined, { ...ctx, now: 2000 });
+    expect(r.level).toBe("bad");
+    expect(r.detail).toContain("Accel");
+    expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_000 }).level).toBe("unknown");
+  });
+
+  it("needs every manual item ticked", () => {
+    const items = defaultItems("plane");
+    const manual = items.filter((i) => i.kind === "manual");
+    const ticked = Object.fromEntries(manual.slice(1).map((i) => [i.id, true as const]));
+    const c = computeChecklist("plane", items, { ...good, class: "plane", mav_type: 1 }, ticked, ctx);
+    expect(c.complete).toBe(false);
+    expect(c.failing).toHaveLength(1);
+    ticked[manual[0].id] = true;
+    expect(computeChecklist("plane", items, { ...good, class: "plane", mav_type: 1 }, ticked, ctx).complete).toBe(true);
+  });
+});
+
+describe("preflight profiles and editing", () => {
+  it("picks the profile from the vehicle", () => {
+    expect(profileOf(good, {})).toBe("copter");
+    expect(profileOf({ ...good, class: "plane", mav_type: 1 }, {})).toBe("plane");
+    expect(profileOf({ ...good, class: "plane", mav_type: 1 }, { Q_ENABLE: param("Q_ENABLE", 1) })).toBe("vtol");
+    expect(profileOf({ ...good, class: "other", mav_type: 20 }, {})).toBe("vtol");
+    expect(profileOf({ ...good, class: "boat", mav_type: 11 }, {})).toBe("rover");
+  });
+
+  it("has distinct default lists with unique ids", () => {
+    for (const p of ["copter", "plane", "vtol", "rover"] as const) {
+      const ids = defaultItems(p).map((i) => i.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    expect(defaultItems("rover").some((i) => i.check === "alt")).toBe(false);
+  });
+
+  it("reorders", () => {
+    expect(moveItem([1, 2, 3] as never[], 0, 2)).toEqual([2, 3, 1]);
+    expect(moveItem([1, 2, 3] as never[], 0, -1)).toEqual([1, 2, 3]);
+  });
+});

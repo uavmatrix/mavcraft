@@ -71,6 +71,7 @@
     "map": "Map",
     "app": "App",
     "logs": "Logs",
+    "preflight": "Preflight",
     "help": "Help"
   },
   "failsafe": {
@@ -474,6 +475,7 @@
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
       "logs": "log tlog replay playback export csv kml gpx bookmark recording",
+      "preflight": "preflight checklist checks gps battery props arming prearm before flight",
       "help": "help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
     "link": "Link",
@@ -1636,6 +1638,8 @@
       "missionFailed": "Mission {{op}} failed",
       "bookmark": "Bookmark",
       "bookmarkLabel": "Bookmark: {{label}}",
+      "checklistComplete": "Preflight checklist complete ({{profile}}, {{total}} items)",
+      "checklistOpen": "Armed with {{count}} preflight items open: {{items}}",
       "joystickOn": "Joystick control on",
       "joystickOff": "Joystick control off ({{reason}})"
     },
@@ -2252,6 +2256,98 @@
     "help": "The flight data keeps running. Reload the screen to carry on.",
     "reload": "Reload"
   },
+  "preflight": {
+    "profile": {
+      "copter": "Copter",
+      "plane": "Plane",
+      "vtol": "VTOL",
+      "rover": "Rover"
+    },
+    "detected": "Detected from the vehicle",
+    "resetTicks": "Untick all items",
+    "edit": "Edit the list",
+    "doneEditing": "Done",
+    "progress": "{{passed}}/{{total}}",
+    "complete": "Ready",
+    "noVehicle": "No vehicle yet. Automatic checks fill in when one connects.",
+    "armedNote": "Armed. Ticks reset when the vehicle disarms.",
+    "automatic": "Automatic",
+    "manual": "Manual",
+    "none": "No items",
+    "options": "Options",
+    "warnOnArm": "Warn when arming",
+    "warnOnArmHelp": "Sliding to arm with items not passed asks first. It never blocks arming.",
+    "editTitle": "{{profile}} list",
+    "addPlaceholder": "New item, e.g. Lens cap off",
+    "add": "Add",
+    "addCheck": "Add an automatic check…",
+    "restoreDefaults": "Restore the default list",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "auto": "auto",
+    "noBattPct": "The vehicle doesn't report remaining capacity.",
+    "noEkf": "No EKF report from the vehicle yet.",
+    "check": {
+      "gps": "GPS fix",
+      "sats": "GPS satellites",
+      "hdop": "GPS HDOP",
+      "link": "Telemetry signal",
+      "battV": "Battery voltage",
+      "battPct": "Battery remaining",
+      "mode": "Flight mode known",
+      "alt": "Altitude near ground",
+      "ekf": "EKF healthy",
+      "prearm": "Pre-arm checks",
+      "rc": "RC link (no failsafe)"
+    },
+    "thresholdHelp": {
+      "gps": "Lowest fix type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
+      "sats": "Fewest satellites",
+      "hdop": "Highest HDOP",
+      "link": "Lowest link quality, % of packets received",
+      "battV": "Lowest voltage. Empty uses BATT_ARM_VOLT or BATT_LOW_VOLT from the vehicle.",
+      "battPct": "Lowest remaining capacity",
+      "alt": "Highest altitude above home",
+      "ekf": "Highest EKF variance (ArduPilot warns at 0.8)"
+    },
+    "value": {
+      "sats": "{{n}} sats",
+      "unknown": "Unknown",
+      "passed": "Passed",
+      "failing": "Failing",
+      "noReport": "No report",
+      "rcOk": "OK",
+      "rcFailsafe": "Failsafe",
+      "noRc": "No RC"
+    },
+    "rule": {
+      "known": "known"
+    },
+    "item": {
+      "props": "Props secure and undamaged",
+      "motors": "Motors spin freely",
+      "frame": "Arms and frame locked",
+      "battery": "Battery strapped down",
+      "gpsMast": "GPS and compass mast secure",
+      "payload": "Camera and payload secure",
+      "area": "Take-off area clear of people",
+      "wings": "Tail and wings secured",
+      "linkages": "Servo linkages secure",
+      "servosInput": "All servos respond to input",
+      "servosAttitude": "All servos respond to pitch and roll",
+      "cg": "Centre of gravity at indicated point",
+      "prop": "Forward prop secure",
+      "pitot": "Pitot cover removed",
+      "liftProps": "Lift props secure",
+      "wheels": "Wheels or props secure",
+      "steering": "Steering responds to input"
+    },
+    "armPrompt": {
+      "title_one": "{{count}} preflight item not passed",
+      "title_other": "{{count}} preflight items not passed",
+      "open": "Open checklist",
+      "armAnyway": "Arm anyway",
   "hudMenu": {
     "userItems": "User items",
     "colors": "Sky and ground colour",

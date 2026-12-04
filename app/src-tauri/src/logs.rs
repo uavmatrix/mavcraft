@@ -138,6 +138,21 @@ pub fn log_bookmark(state: State<'_, AppState>, label: Option<String>) -> CmdRes
     Ok(state.gcs.bookmark(label)?)
 }
 
+/// Note the preflight checklist (completed, or armed with items not passed).
+#[tauri::command]
+pub fn log_checklist(
+    state: State<'_, AppState>,
+    profile: String,
+    passed: usize,
+    total: usize,
+    failed: Vec<String>,
+    complete: bool,
+) {
+    state
+        .gcs
+        .log_checklist(profile, passed, total, failed, complete);
+}
+
 // ------------------------------------------------------------------ replay
 
 #[derive(Serialize)]
