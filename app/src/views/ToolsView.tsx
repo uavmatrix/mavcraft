@@ -1,0 +1,63 @@
+// Tools: the vehicle's files over MAVFTP, onboard logs, firmware install,
+// the MAVLink inspector and vehicle utilities. Mission Planner keeps these in
+// a hidden menu; here each one is a page, one click from the rail.
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { FileText, FolderTree, Cpu, Activity, Wrench } from "lucide-react";
+import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
+import { FilesPage } from "./tools/FilesPage";
+import { FirmwarePage } from "./tools/FirmwarePage";
+import { InspectorPage } from "./tools/InspectorPage";
+import { LogsPage } from "./tools/LogsPage";
+import { VehicleToolsPage } from "./tools/VehicleToolsPage";
+
+const ICONS: Record<ToolsPage, typeof Cpu> = {
+  files: FolderTree,
+  logs: FileText,
+  firmware: Cpu,
+  inspector: Activity,
+  vehicle: Wrench,
+};
+
+export function ToolsView() {
+  const { t } = useTranslation();
+  const page = useTools((s) => s.page);
+  const set = useTools((s) => s.set);
+  const busy: Partial<Record<ToolsPage, boolean>> = {
+    files: useTools((s) => !!s.ftp),
+    logs: useTools((s) => Object.values(s.logs).some((l) => l.total > 0 && l.done < l.total && !l.path && !l.error)),
+    firmware: useTools((s) => s.fwSearching || !!s.fw || !!s.fwDownload),
+  };
+  useEffect(() => void startToolsBridge(), []);
+
+  return (
+    <div className="absolute inset-0 flex bg-bg">
+      <nav className="w-[200px] border-r border-line py-2 overflow-y-auto shrink-0">
+        <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
+        {TOOLS_PAGES.map((p) => {
+          const Icon = ICONS[p];
+          return (
+            <button
+              key={p}
+              onClick={() => set({ page: p })}
+              className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-left px-2 py-1 rounded text-[12px] ${
+                page === p ? "bg-raised text-fg" : "text-muted hover:text-fg"
+              }`}
+            >
+              <Icon size={13} strokeWidth={1.8} className={page === p ? "text-primary" : ""} />
+              <span className="flex-1">{t(`tools.pages.${p}`)}</span>
+              {busy[p] && <i className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="flex-1 min-w-0 overflow-y-auto">
+        {page === "files" && <FilesPage />}
+        {page === "logs" && <LogsPage />}
+        {page === "firmware" && <FirmwarePage />}
+        {page === "inspector" && <InspectorPage />}
+        {page === "vehicle" && <VehicleToolsPage />}
+      </div>
+    </div>
+  );
+}

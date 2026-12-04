@@ -316,7 +316,8 @@
     "fly": "Fly",
     "plan": "Plan",
     "setup": "Setup",
-    "params": "Params"
+    "params": "Params",
+    "tools": "Tools"
   },
   "palette": {
     "actions": "Actions",
@@ -946,5 +947,175 @@
       "spark": "Graph"
     },
     "paletteAdd": "Add gadget: {{what}} ({{kind}})"
+  },
+  "tools": {
+    "title": "Tools",
+    "needVehicle": "Connect a vehicle to use this tool.",
+    "pages": {
+      "files": "Files",
+      "logs": "Logs",
+      "firmware": "Firmware",
+      "inspector": "Inspector",
+      "vehicle": "Vehicle"
+    },
+    "kw": {
+      "files": "mavftp ftp files sd card scripts lua browse upload",
+      "logs": "logs dataflash bin ulog download onboard",
+      "firmware": "firmware flash install update bootloader apj px4 ardupilot",
+      "inspector": "mavlink inspector messages rates hz",
+      "vehicle": "reboot safety switch bootloader gyro baro board"
+    },
+    "palette": {
+      "newestLog": "Download newest log",
+      "autoOn": "Turn on download after landing",
+      "autoOff": "Turn off download after landing"
+    },
+    "files": {
+      "up": "Up one folder",
+      "refresh": "Refresh",
+      "newFolder": "New folder",
+      "upload": "Upload",
+      "places": {
+        "root": "Root",
+        "apm": "APM",
+        "logs": "Logs",
+        "scripts": "Scripts",
+        "sys": "@SYS",
+        "px4sd": "PX4 SD card"
+      },
+      "downloading": "Downloading {{path}}",
+      "uploading": "Uploading {{path}}",
+      "renameTo": "Rename to",
+      "ok": "OK",
+      "listFailed": "Could not list the folder: {{error}}",
+      "empty": "This folder is empty.",
+      "name": "Name",
+      "size": "Size",
+      "download": "Download",
+      "rename": "Rename",
+      "deleted": "Deleted {{name}}",
+      "confirmDelete": "Delete?"
+    },
+    "logs": {
+      "newest": "Download newest",
+      "downloadN_one": "Download {{count}} log",
+      "downloadN_other": "Download {{count}} logs",
+      "none": "No logs on the vehicle.",
+      "id": "ID",
+      "date": "Date",
+      "status": "Status",
+      "saved": "Saved",
+      "failed": "Failed",
+      "summary_one": "{{count}} log · {{size}}",
+      "summary_other": "{{count}} logs · {{size}}",
+      "erase": "Erase all",
+      "eraseConfirm": "Erase all logs?",
+      "erased": "Logs erased",
+      "auto": "Download after landing",
+      "autoHelp": "After each landing, the newest log is saved to the logs folder.",
+      "folder": "Folder",
+      "change": "Change",
+      "reset": "Reset",
+      "autoSaved": "Saved log {{id}} to the logs folder",
+      "autoFailed": "Log {{id}} failed: {{error}}",
+      "savedOne": "Saved log {{id}}"
+    },
+    "fw": {
+      "step1": "Find the board",
+      "step2": "Choose firmware",
+      "step3": "Install",
+      "board": "Board",
+      "leaveBootloader": "Leave bootloader",
+      "searching": "Searching",
+      "find": "Find board",
+      "port": "Port",
+      "boardId": "Board ID",
+      "flash": "Flash",
+      "blRev": "Bootloader",
+      "running": "Running",
+      "plugIn": "Plug the board in over USB now.",
+      "findHelp": "Connected over USB, the board restarts into its bootloader. Otherwise plug it in after pressing Find board.",
+      "filter": "Filter",
+      "localFile": "Local file",
+      "manifest": "Loading firmware list",
+      "needBoard": "Find the board first to list ArduPilot builds for it.",
+      "loading": "Loading firmware",
+      "retry": "Retry",
+      "noneFor": "No firmware found for this choice.",
+      "matches": "Matches board",
+      "selected": "Selected",
+      "forBoard": "for board {{id}}",
+      "pickFirst": "Pick a firmware build or a local file.",
+      "install": "Install",
+      "downloading": "Downloading firmware",
+      "done": "Installed {{what}}.",
+      "dontUnplug": "Keep the board plugged in until it restarts.",
+      "channel": {
+        "stable": "Stable",
+        "beta": "Beta",
+        "dev": "Dev"
+      },
+      "vehicle": {
+        "Copter": "Copter",
+        "Plane": "Plane",
+        "Rover": "Rover",
+        "Sub": "Sub",
+        "Heli": "Heli"
+      },
+      "stage": {
+        "erase": "Erasing",
+        "program": "Writing",
+        "verify": "Verifying",
+        "reboot": "Restarting"
+      }
+    },
+    "inspector": {
+      "total_one": "{{count}} message · {{hz}} msg/s",
+      "total_other": "{{count}} messages · {{hz}} msg/s",
+      "filter": "Filter messages",
+      "resume": "Resume",
+      "pause": "Pause",
+      "message": "Message",
+      "id": "ID",
+      "rate": "Rate",
+      "count": "Count",
+      "askRate": "Ask for rate",
+      "default": "Default",
+      "rateSet": "Rate set for {{name}}"
+    },
+    "vehicle": {
+      "reboot": "Reboot",
+      "rebootHelp": "Restart the autopilot. Disarm first.",
+      "rebootBtn": "Reboot",
+      "rebooting": "Rebooting",
+      "bootloader": "Bootloader",
+      "bootloaderHelp": "Restart into the USB bootloader to install firmware.",
+      "bootloaderBtn": "Bootloader",
+      "inBootloader": "Vehicle is in the bootloader",
+      "safety": "Safety switch",
+      "safetyHelp": "Turn the safety switch on or off from here.",
+      "safetyOff": "Turn safety off",
+      "safetyOn": "Turn safety on",
+      "safetyIsOff": "Safety is off",
+      "safetyIsOn": "Safety is on",
+      "gyro": "Gyro calibration",
+      "gyroHelp": "Keep the vehicle still on a flat surface.",
+      "baro": "Baro calibration",
+      "baroHelp": "Keep the vehicle still while the pressure sensor settles.",
+      "calibrate": "Calibrate",
+      "calDone": "Calibration finished",
+      "version": "Version",
+      "type": {
+        "dev": "dev",
+        "alpha": "alpha",
+        "beta": "beta",
+        "rc": "rc",
+        "official": "official"
+      },
+      "git": "Git",
+      "usb": "USB ID",
+      "uid": "UID",
+      "confirm": "Click again to confirm"
+    }
   }
 }

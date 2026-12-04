@@ -6,7 +6,7 @@ import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource
  *  which is refreshed at 5 Hz. */
 export const live: { t: Telemetry | null; at: number; trail: [number, number][] } = { t: null, at: 0, trail: [] };
 
-export type View = "fly" | "plan" | "setup" | "params";
+export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "app";
 export type HudMode = "full" | "minimal" | "off";
 

@@ -1,0 +1,329 @@
+//! Official firmware lists.
+//!
+//! - ArduPilot publishes every build in `firmware.ardupilot.org/manifest.json.gz`
+//!   (large: it is downloaded once, cached, and only the entries for the
+//!   connected board are kept in memory).
+//! - PX4 attaches a `.px4` file per board to each GitHub release.
+
+use std::io::Read;
+use std::path::Path;
+use std::time::{Duration, SystemTime};
+
+use serde::{Deserialize, Serialize};
+
+use crate::Error;
+
+pub const ARDUPILOT_MANIFEST: &str = "https://firmware.ardupilot.org/manifest.json.gz";
+pub const PX4_RELEASES: &str = "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8";
+
+/// Release channel.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+pub enum Channel {
+    Stable,
+    Beta,
+    Dev,
+}
+
+/// One firmware the user can install.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct FirmwareChoice {
+    /// "ardupilot" or "px4".
+    pub autopilot: &'static str,
+    /// Copter, Plane, Rover, Sub, Heli, AntennaTracker, Blimp; for PX4 the board target.
+    pub vehicle: String,
+    /// The board name in the manifest (e.g. CubeOrange, CubeOrange-heli, px4_fmu-v5_default).
+    pub platform: String,
+    pub version: String,
+    pub channel: Channel,
+    pub url: String,
+    /// The board id the file is for, when the list says (PX4 lists don't).
+    pub board_id: Option<u32>,
+    pub git: String,
+}
+
+#[derive(Deserialize)]
+struct ApManifest {
+    firmware: Vec<ApEntry>,
+}
+
+#[derive(Deserialize)]
+struct ApEntry {
+    #[serde(default)]
+    board_id: Option<u32>,
+    #[serde(default)]
+    format: String,
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    platform: String,
+    #[serde(default)]
+    vehicletype: String,
+    #[serde(rename = "mav-firmware-version-type", default)]
+    version_type: String,
+    #[serde(rename = "mav-firmware-version", default)]
+    version: String,
+    #[serde(rename = "git-sha", default)]
+    git: String,
+    #[serde(default)]
+    latest: Option<u8>,
+}
+
+/// Parse the ArduPilot manifest JSON and keep the `.apj` builds for
+/// `board_id`: per vehicle, platform and channel, only the newest.
+pub fn parse_ardupilot(json: impl Read, board_id: u32) -> Result<Vec<FirmwareChoice>, Error> {
+    let m: ApManifest = serde_json::from_reader(std::io::BufReader::new(json))
+        .map_err(|e| Error::Download(format!("manifest: {e}")))?;
+    let mut out: Vec<(FirmwareChoice, bool)> = Vec::new();
+    for e in m.firmware {
+        if e.format != "apj" || e.board_id != Some(board_id) {
+            continue;
+        }
+        let channel = match e.version_type.as_str() {
+            "OFFICIAL" | "STABLE" => Channel::Stable,
+            "BETA" | "RC" => Channel::Beta,
+            "DEV" => Channel::Dev,
+            _ => continue,
+        };
+        let c = FirmwareChoice {
+            autopilot: "ardupilot",
+            vehicle: e.vehicletype,
+            platform: e.platform,
+            version: e.version,
+            channel,
+            url: e.url,
+            board_id: e.board_id,
+            git: e.git,
+        };
+        let latest = e.latest == Some(1);
+        match out.iter_mut().find(|(o, _)| {
+            o.vehicle == c.vehicle && o.platform == c.platform && o.channel == c.channel
+        }) {
+            Some((o, o_latest)) => {
+                let newer = (latest && !*o_latest)
+                    || (latest == *o_latest && version_cmp(&c.version, &o.version).is_gt());
+                if newer {
+                    *o = c;
+                    *o_latest = latest;
+                }
+            }
+            None => out.push((c, latest)),
+        }
+    }
+    let mut v: Vec<FirmwareChoice> = out.into_iter().map(|(c, _)| c).collect();
+    v.sort_by(|a, b| {
+        a.channel
+            .cmp(&b.channel)
+            .then_with(|| vehicle_rank(&a.vehicle).cmp(&vehicle_rank(&b.vehicle)))
+            .then_with(|| a.platform.len().cmp(&b.platform.len()))
+            .then_with(|| a.platform.cmp(&b.platform))
+    });
+    Ok(v)
+}
+
+fn vehicle_rank(v: &str) -> u8 {
+    match v {
+        "Copter" => 0,
+        "Plane" => 1,
+        "Rover" => 2,
+        "Sub" => 3,
+        "Heli" => 4,
+        _ => 9,
+    }
+}
+
+/// Compare "4.5.7" style versions numerically ("4.10" > "4.9").
+pub fn version_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    let nums = |s: &str| -> Vec<u64> {
+        s.trim_start_matches('v')
+            .split(|c: char| !c.is_ascii_digit())
+            .filter(|p| !p.is_empty())
+            .map(|p| p.parse().unwrap_or(0))
+            .collect()
+    };
+    nums(a).cmp(&nums(b))
+}
+
+#[derive(Deserialize)]
+struct GhRelease {
+    tag_name: String,
+    #[serde(default)]
+    prerelease: bool,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    assets: Vec<GhAsset>,
+}
+
+#[derive(Deserialize)]
+struct GhAsset {
+    name: String,
+    browser_download_url: String,
+}
+
+/// Parse PX4's GitHub releases: the newest stable release and, if newer, the
+/// newest pre-release, each with all their `.px4` board files.
+pub fn parse_px4(json: &[u8]) -> Result<Vec<FirmwareChoice>, Error> {
+    let rels: Vec<GhRelease> =
+        serde_json::from_slice(json).map_err(|e| Error::Download(format!("releases: {e}")))?;
+    let rels: Vec<&GhRelease> = rels.iter().filter(|r| !r.draft).collect();
+    let stable = rels.iter().find(|r| !r.prerelease);
+    let beta = rels
+        .iter()
+        .find(|r| r.prerelease)
+        .filter(|b| stable.is_none_or(|s| version_cmp(&b.tag_name, &s.tag_name).is_gt()));
+    let mut out = Vec::new();
+    for (rel, channel) in [(stable, Channel::Stable), (beta, Channel::Beta)] {
+        let Some(rel) = rel else { continue };
+        for a in &rel.assets {
+            let Some(target) = a.name.strip_suffix(".px4") else {
+                continue;
+            };
+            out.push(FirmwareChoice {
+                autopilot: "px4",
+                vehicle: target.to_string(),
+                platform: target.to_string(),
+                version: rel.tag_name.trim_start_matches('v').to_string(),
+                channel,
+                url: a.browser_download_url.clone(),
+                board_id: px4_board_hint(target),
+                git: String::new(),
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Board ids of the common Pixhawk targets, to suggest the right PX4 file.
+/// Only a hint: the flasher checks the id inside the file before writing.
+pub fn px4_board_hint(target: &str) -> Option<u32> {
+    let board = target.strip_suffix("_default").unwrap_or(target);
+    Some(match board {
+        "px4_fmu-v2" | "px4_fmu-v3" => 9,
+        "px4_fmu-v4" => 11,
+        "px4_fmu-v4pro" => 13,
+        "px4_fmu-v5" => 50,
+        "px4_fmu-v5x" => 51,
+        "px4_fmu-v6x" => 53,
+        "px4_fmu-v6c" => 56,
+        _ => return None,
+    })
+}
+
+fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(120)))
+        .user_agent(concat!("mavrix/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .into()
+}
+
+/// Download a URL into memory, reporting (bytes, total) as it goes.
+pub fn download(url: &str, progress: &dyn Fn(u64, u64)) -> Result<Vec<u8>, Error> {
+    let mut resp = agent()
+        .get(url)
+        .call()
+        .map_err(|e| Error::Download(e.to_string()))?;
+    let total = resp
+        .headers()
+        .get("content-length")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let mut reader = resp
+        .body_mut()
+        .with_config()
+        .limit(512 * 1024 * 1024)
+        .reader();
+    let mut out = Vec::with_capacity(total as usize);
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| Error::Download(e.to_string()))?;
+        if n == 0 {
+            break;
+        }
+        out.extend_from_slice(&buf[..n]);
+        progress(out.len() as u64, total);
+    }
+    Ok(out)
+}
+
+/// The ArduPilot builds for `board_id`. The manifest is cached in `cache_dir`
+/// for six hours.
+pub fn ardupilot_for_board(
+    cache_dir: &Path,
+    board_id: u32,
+    progress: &dyn Fn(u64, u64),
+) -> Result<Vec<FirmwareChoice>, Error> {
+    let path = cache_dir.join("ardupilot-manifest.json.gz");
+    let fresh = std::fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| SystemTime::now().duration_since(t).ok())
+        .is_some_and(|age| age < Duration::from_secs(6 * 3600));
+    if !fresh {
+        let gz = download(ARDUPILOT_MANIFEST, progress)?;
+        std::fs::create_dir_all(cache_dir)?;
+        std::fs::write(&path, &gz)?;
+    }
+    let file = std::fs::File::open(&path)?;
+    parse_ardupilot(flate2::read::GzDecoder::new(file), board_id)
+}
+
+/// PX4's current releases.
+pub fn px4_releases() -> Result<Vec<FirmwareChoice>, Error> {
+    parse_px4(&download(PX4_RELEASES, &|_, _| {})?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AP: &str = r#"{"format-version":"1.0.0","firmware":[
+      {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.6","url":"u1","git-sha":"a","latest":0},
+      {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u2","git-sha":"b","latest":1},
+      {"board_id":140,"format":"hex","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u3"},
+      {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Plane","mav-firmware-version-type":"BETA","mav-firmware-version":"4.6.0","url":"u4"},
+      {"board_id":140,"format":"apj","platform":"CubeOrange-heli","vehicletype":"Heli","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u5"},
+      {"board_id":9,"format":"apj","platform":"Pixhawk1","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u6"},
+      {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"WEIRD","url":"u7"}
+    ]}"#;
+
+    #[test]
+    fn ardupilot() {
+        let v = parse_ardupilot(AP.as_bytes(), 140).unwrap();
+        let urls: Vec<_> = v.iter().map(|c| c.url.as_str()).collect();
+        assert_eq!(urls, vec!["u2", "u5", "u4"]);
+        assert_eq!(v[0].channel, Channel::Stable);
+        assert_eq!(v[2].channel, Channel::Beta);
+        assert!(parse_ardupilot(AP.as_bytes(), 1).unwrap().is_empty());
+    }
+
+    #[test]
+    fn px4() {
+        let j = br#"[
+          {"tag_name":"v1.17.0-beta1","prerelease":true,"assets":[{"name":"px4_fmu-v6x_default.px4","browser_download_url":"b6x"}]},
+          {"tag_name":"v1.16.1","prerelease":false,"assets":[
+            {"name":"px4_fmu-v5_default.px4","browser_download_url":"s5"},
+            {"name":"px4_fmu-v5_default.elf","browser_download_url":"elf"},
+            {"name":"holybro_kakutef7_default.px4","browser_download_url":"k"}]},
+          {"tag_name":"v1.16.0","prerelease":false,"assets":[]}
+        ]"#;
+        let v = parse_px4(j).unwrap();
+        assert_eq!(v.len(), 3);
+        assert_eq!(v[0].version, "1.16.1");
+        assert_eq!(v[0].board_id, Some(50));
+        assert_eq!(v[1].board_id, None);
+        assert_eq!(v[2].channel, Channel::Beta);
+        assert_eq!(v[2].board_id, Some(53));
+    }
+
+    #[test]
+    fn versions() {
+        assert!(version_cmp("4.10.0", "4.9.9").is_gt());
+        assert!(version_cmp("v1.16.1", "1.16.0").is_gt());
+        assert!(version_cmp("1.17.0-beta1", "1.16.1").is_gt());
+    }
+}

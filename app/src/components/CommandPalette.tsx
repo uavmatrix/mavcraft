@@ -7,6 +7,7 @@ import { run } from "../lib/actions";
 import { PRESETS, addGadget } from "./Gadgets";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
+import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
 
 interface Item {
   id: string;
@@ -54,7 +55,7 @@ export function CommandPalette() {
     const out: Item[] = [];
     const go = (view: View) => () => s.set({ view });
     const drawer = (d: DrawerId) => () => s.set({ drawer: d });
-    (["fly", "plan", "setup", "params"] as View[]).forEach((v) =>
+    (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
     (["vehicle", "safety", "video", "link", "map", "app"] as DrawerId[]).forEach((d) =>
@@ -95,6 +96,18 @@ export function CommandPalette() {
         run: () => openSetup(p),
       });
     }
+    for (const p of TOOLS_PAGES) {
+      out.push({ id: `tools.${p}`, group: t("tools.title"), label: t(`tools.pages.${p}`), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
+    }
+    const auto = useTools.getState().autoLogs;
+    out.push(
+      { id: "tools.newestLog", group: t("tools.title"), label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },
+      { id: "tools.autoLogs", group: t("tools.title"), label: t(auto ? "tools.palette.autoOff" : "tools.palette.autoOn"), keywords: "log auto download landing", run: () => void setAutoLogs(!auto) },
+      { id: "tools.bootloader", group: t("tools.title"), label: t("tools.vehicle.bootloader"), keywords: "bootloader dfu flash firmware", run: () => openTools("firmware") },
+      { id: "tools.safetyOff", group: t("palette.actions"), label: t("tools.vehicle.safetyOff"), keywords: "safety switch", run: () => run(tools.setSafety(false), "tools.vehicle.safetyIsOff") },
+      { id: "tools.safetyOn", group: t("palette.actions"), label: t("tools.vehicle.safetyOn"), keywords: "safety switch", run: () => run(tools.setSafety(true), "tools.vehicle.safetyIsOn") },
+      { id: "tools.reboot", group: t("palette.actions"), label: t("tools.vehicle.reboot"), keywords: "restart autopilot", run: () => openTools("vehicle") },
+    );
     for (const m of s.modes) {
       out.push({ id: `mode.${m.name}`, group: t("palette.modes"), label: t("palette.modeTo", { mode: t(`mode.${m.name}`, { defaultValue: m.name }) }), keywords: m.name, run: () => run(core.setMode(m.name)) });
     }
@@ -167,6 +180,15 @@ export function CommandPalette() {
       </div>
     </div>
   );
+}
+
+/** Download the newest onboard log into the logs folder. */
+async function downloadNewestLog() {
+  openTools("logs");
+  const list = await run(tools.logList());
+  if (!list?.length) return;
+  const newest = list.reduce((a, b) => (b.id > a.id ? b : a));
+  await run(tools.logDownload([newest.id]), "tools.logs.savedOne", { id: newest.id });
 }
 
 export function toggleHud() {

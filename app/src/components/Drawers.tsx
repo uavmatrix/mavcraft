@@ -429,7 +429,7 @@ function AppDrawer() {
         ["⌘K / Ctrl K", "app.keys.palette"],
         ["H", "app.keys.hud"],
         ["V", "app.keys.swap"],
-        ["1–4", "app.keys.views"],
+        ["1–5", "app.keys.views"],
         ["Esc", "app.keys.close"],
       ].map(([k, l]) => (
         <Row key={k} label={t(l)}>
