@@ -38,6 +38,28 @@ export interface VideoTile {
 
 export type VideoDecoderPref = "auto" | "software" | "hardware";
 
+/** Parts of the HUD that can be hidden from its right-click menu. */
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa"] as const;
+export type HudItem = (typeof HUD_ITEMS)[number];
+
+export interface HudPrefs {
+  /** Custom sky and ground colours (#rrggbb), null = default. */
+  sky: string | null;
+  ground: string | null;
+  /** Battery cell count for volts per cell: 0 off, -1 guess from the voltage. */
+  cells: number;
+  /** Status icons: link bars and the home and waypoint bugs on the heading tape. */
+  icons: boolean;
+  hidden: HudItem[];
+  /** Extra telemetry values listed on the HUD (field keys, see fields.ts). */
+  user: string[];
+}
+
+export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [] };
+
+/** The HUD preferences with defaults for anything an older save lacks. */
+export const hudPrefs = (s: { hud?: Partial<HudPrefs> }): HudPrefs => ({ ...DEFAULT_HUD, ...s.hud });
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
@@ -71,6 +93,8 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** HUD look and content, set from its right-click menu. */
+  hud: HudPrefs;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -190,6 +214,7 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  hud: DEFAULT_HUD,
   videoDecoder: "auto",
   videoLowLatency: true,
   videoAspect: {},
