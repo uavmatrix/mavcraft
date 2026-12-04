@@ -40,7 +40,7 @@ export interface VideoTile {
 export type VideoDecoderPref = "auto" | "software" | "hardware";
 
 /** Parts of the HUD that can be hidden from its right-click menu. */
-export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa"] as const;
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa", "clock", "messages"] as const;
 export type HudItem = (typeof HUD_ITEMS)[number];
 
 export interface HudPrefs {
@@ -54,9 +54,13 @@ export interface HudPrefs {
   hidden: HudItem[];
   /** Extra telemetry values listed on the HUD (field keys, see fields.ts). */
   user: string[];
+  /** What the speed tape shows. */
+  speedSource: "ground" | "air";
+  /** What the altitude tape shows: above home or above sea level. */
+  altRef: "home" | "msl";
 }
 
-export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [] };
+export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [], speedSource: "ground", altRef: "home" };
 
 /** The HUD preferences with defaults for anything an older save lacks. */
 export const hudPrefs = (s: { hud?: Partial<HudPrefs> }): HudPrefs => ({ ...DEFAULT_HUD, ...s.hud });

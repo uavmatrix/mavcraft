@@ -90,8 +90,12 @@ export function Hud({ mode = "full", transparent = false }: Props) {
         if (dh > 180) dh -= 360;
         if (dh < -180) dh += 360;
         sm.hdg = (sm.hdg + dh * k + 360) % 360;
-        sm.alt += (tel.alt_rel - sm.alt) * k;
-        sm.spd += (tel.groundspeed - sm.spd) * k;
+        const hp = hudPrefs(useApp.getState().settings);
+        const alt = hp.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
+        const spd = hp.speedSource === "air" ? tel.airspeed : tel.groundspeed;
+        // Switching between home and sea level jumps rather than glides.
+        sm.alt = Math.abs(alt - sm.alt) > 200 ? alt : sm.alt + (alt - sm.alt) * k;
+        sm.spd += (spd - sm.spd) * k;
       }
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
     };
@@ -318,7 +322,7 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   const alt = toDisplay("alt", sm.alt, u);
   const altFt = u.alt === "ft";
   if (mode === "full") {
-    if (on("speed")) tape(c, 46 * s, cy, spd, 2, 5, s, "left", font, null, 0, unitOf("speed", u));
+    if (on("speed")) tape(c, 46 * s, cy, spd, 2, 5, s, "left", font, null, 0, P.speedSource === "air" ? `${unitOf("speed", u)} AS` : unitOf("speed", u));
     if (on("alt"))
       tape(
         c,
@@ -330,9 +334,9 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
         s,
         "right",
         font,
-        tel ? toDisplay("alt", tel.alt_rel + tel.alt_error, u) : null,
+        tel && P.altRef === "home" ? toDisplay("alt", tel.alt_rel + tel.alt_error, u) : null,
         tel?.climb ?? 0,
-        unitOf("alt", u),
+        P.altRef === "msl" ? `${unitOf("alt", u)} MSL` : unitOf("alt", u),
       );
   } else {
     c.font = font(16, 600);
@@ -406,8 +410,7 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   c.textAlign = "right";
   c.fillStyle = WHITE;
   c.font = font(10);
-  const now = new Date();
-  c.fillText(now.toTimeString().slice(0, 8), w - pad, 22 * s);
+  if (on("clock")) c.fillText(new Date().toTimeString().slice(0, 8), w - pad, 22 * s);
   if (on("connection")) {
     const q = Math.max(0, 100 - tel.link_loss_pct);
     if (P.icons) bars(c, w - pad - 64 * s, 13 * s, q, s);
@@ -455,7 +458,7 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   // last status line
   const msgs = useApp.getState().messages;
   const m = msgs[msgs.length - 1];
-  if (m && performance.now() - (lastMsgAt.get(m) ?? markMsg(m)) < 10000) {
+  if (on("messages") && m && performance.now() - (lastMsgAt.get(m) ?? markMsg(m)) < 10000) {
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = SEV_COLOR[m.severity] ?? WHITE;
