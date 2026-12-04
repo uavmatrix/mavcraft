@@ -364,7 +364,9 @@
     "theme": "Toggle theme",
     "title": "Command palette",
     "view": "View",
-    "logs": "Logs"
+    "logs": "Logs",
+    "joyOn": "Joystick: start sending",
+    "joyOff": "Joystick: stop sending"
   },
   "params": {
     "all": "All",
@@ -657,7 +659,8 @@
       "compass": "Compass",
       "radio": "Radio",
       "motors": "Motor test",
-      "esc": "ESCs"
+      "esc": "ESCs",
+      "joystick": "Joystick"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -850,7 +853,8 @@
       "motors": "motor motors test spin props",
       "esc": "esc speed controller dshot pwm oneshot calibrate",
       "failsafe": "failsafe safety link battery",
-      "arming": "arming checks prearm safety"
+      "arming": "arming checks prearm safety",
+      "joystick": "joystick gamepad controller stick xbox playstation rc override manual control buttons"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -1091,7 +1095,12 @@
     "update_download": "The update download failed",
     "update_install": "The update could not be installed",
     "update_armed": "Not while the vehicle is armed",
-    "update_none": "No update to install"
+    "update_none": "No update to install",
+    "no_backend": "Joystick input is unavailable on this system",
+    "no_device": "Choose a joystick and plug it in first",
+    "throttle_high": "Move the throttle to low or centre first",
+    "armed_needs_confirm": "The vehicle is armed: confirm to take control",
+    "my_gcs": "The vehicle only accepts RC override from ground station id (SYSID_MYGCS)"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -1382,7 +1391,9 @@
       "mission": "Mission {{op}} ({{count}} items)",
       "missionFailed": "Mission {{op}} failed",
       "bookmark": "Bookmark",
-      "bookmarkLabel": "Bookmark: {{label}}"
+      "bookmarkLabel": "Bookmark: {{label}}",
+      "joystickOn": "Joystick control on",
+      "joystickOff": "Joystick control off ({{reason}})"
     },
     "result": {
       "accepted": "accepted",
@@ -1441,5 +1452,155 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "joystick": {
+    "title": "Joystick",
+    "lead": "Fly with a joystick or gamepad like a transmitter. Map axes to RC channels, bind buttons to actions, and turn it on when ready. Settings are saved for each device.",
+    "chooseDevice": "Choose a device…",
+    "unplugged": "unplugged",
+    "disableToSwitch": "Stop sending to switch devices",
+    "noDevices": "No joystick or gamepad found. Plug one in; it shows up here right away.",
+    "backendError": "Joystick input could not start: {{error}}",
+    "enable": "Start sending",
+    "disable": "Stop",
+    "off": "Off",
+    "on": "On",
+    "sending": "Sending {{output}} · {{hz}} Hz",
+    "paused": "Paused: app not in focus",
+    "started": "Joystick control on",
+    "armedWarn": "The vehicle is armed. Your sticks take over as soon as you confirm, so put them where the vehicle is now (throttle at hover).",
+    "slideTakeControl": "Slide to take control",
+    "releaseTakeControl": "Release to take control",
+    "focusHelp": {
+      "neutral": "Windows only reads the joystick while this app has focus. Until you click back in, sticks are centred and the throttle holds.",
+      "hold": "Windows only reads the joystick while this app has focus. Until you click back in, every channel holds where it was.",
+      "release": "Windows only reads the joystick while this app has focus. Until you click back in, control is back with the RC transmitter."
+    },
+    "stopped": {
+      "user": "stopped",
+      "button": "Joystick stopped by its button",
+      "device_lost": "Joystick unplugged: control returned to the RC transmitter",
+      "link_lost": "Link changed: joystick stopped",
+      "replay": "Replay started: joystick stopped",
+      "shutdown": "app closed"
+    },
+    "axes": "Axes",
+    "buttonsLive": "Buttons",
+    "moveToFind": "Move each stick and slider once so it shows up.",
+    "pressToFind": "Press each button once so it shows up.",
+    "axisN": "Axis {{n}}",
+    "buttonN": "Button {{n}}",
+    "cal": {
+      "start": "Calibrate",
+      "next": "Next",
+      "finish": "Save",
+      "travelHelp": "Move every stick, slider and trigger to both ends, a few times.",
+      "centerHelp": "Let go of the sticks (leave sliders where they are), then save.",
+      "saved": "Calibrated {{n}} axes",
+      "none": "No axis moved enough to calibrate"
+    },
+    "channels": "Channels",
+    "showRanges": "Ranges",
+    "col": {
+      "ch": "Ch",
+      "role": "Role",
+      "source": "Input",
+      "rev": "Rev",
+      "expo": "Expo %",
+      "dz": "Dead %",
+      "out": "Output",
+      "range": "PWM range",
+      "button": "Button",
+      "action": "Action",
+      "hold": "Hold"
+    },
+    "reverse": "Reverse",
+    "expoHelp": "Softer around centre, full travel at the ends (0 = linear)",
+    "deadzoneHelp": "Travel around centre that reads as centre",
+    "vehicleRange": "Use the vehicle's radio calibration (RCn_MIN/MAX) when known",
+    "fromButtons": "Buttons…",
+    "btnHigh": "High",
+    "btnLow": "Low",
+    "latch": "Latch",
+    "latchHelp": "Keep the last position. With one button, each press toggles.",
+    "detectHelp": "Detect: click, then move the stick for this channel",
+    "detecting": "Move the stick or slider for channel {{ch}}…",
+    "moreChannels": "Show channels 9–18",
+    "fewerChannels": "Show channels 1–8 only",
+    "buttons": "Buttons",
+    "buttonsLead": "Buttons act only while sending. Arm and disarm need a one second hold by default.",
+    "holdHelp": "Hold the button this long before it acts",
+    "bindDetect": "Bind hat or axis direction",
+    "bindDetecting": "Press a hat direction or push an axis to its end…",
+    "action": {
+      "none": "None",
+      "mode": "Mode",
+      "arm": "Arm",
+      "disarm": "Disarm",
+      "rtl": "Return to launch",
+      "land": "Land",
+      "start_mission": "Start mission",
+      "relay": "Relay",
+      "relay_toggle": "Relay toggle",
+      "relay_repeat": "Relay cycle",
+      "servo": "Servo",
+      "servo_hold": "Servo while held",
+      "servo_repeat": "Servo cycle",
+      "camera_trigger": "Take photo",
+      "gimbal_mode": "Gimbal mode",
+      "disable_joystick": "Stop joystick"
+    },
+    "param": {
+      "relay": "Relay",
+      "servo": "Servo",
+      "pwm": "PWM",
+      "release": "Release",
+      "count": "Times",
+      "period": "Every"
+    },
+    "gimbalMode": {
+      "0": "Retract",
+      "1": "Neutral",
+      "2": "MAVLink targeting",
+      "3": "RC targeting",
+      "4": "GPS point"
+    },
+    "outputTitle": "Output and safety",
+    "outputLabel": "Send as",
+    "output": {
+      "auto": "Auto",
+      "rc_override": "RC override",
+      "manual_control": "MANUAL_CONTROL"
+    },
+    "outputHelp": {
+      "rc_override": "RC_CHANNELS_OVERRIDE: PWM per channel, up to 18 channels (ArduPilot).",
+      "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, extra axes and buttons (PX4, ArduSub)."
+    },
+    "myGcsWarn": "This vehicle only accepts RC override from ground station id {{id}} (SYSID_MYGCS). This app is 255: set SYSID_MYGCS to 255.",
+    "px4InputWarn": "PX4 ignores joystick input with COM_RC_IN_MODE set like this.",
+    "px4Allow": "Allow RC and joystick",
+    "rate": "Rate",
+    "rateHelp": "Messages per second while sending.",
+    "lossMode": "If the joystick is unplugged",
+    "lossModeHelp": "Control always goes back to the RC transmitter. Optionally switch mode as well.",
+    "lossRelease": "Only return control",
+    "focus": "Without app focus",
+    "focusHelpRow": "Windows can't read a joystick while another app has focus. Choose what is sent until you click back in.",
+    "focusPolicy": {
+      "neutral": "Centre sticks",
+      "hold": "Hold",
+      "release": "Release"
+    },
+    "elevons": "Elevon mixing",
+    "elevonsHelp": "Mix channels 1 and 2 for a flying wing without onboard mixing.",
+    "reset": "Reset to defaults",
+    "resetHelp": "Start this device's mapping over",
+    "resetDone": "Mapping reset",
+    "forget": "Forget this device",
+    "forgotten": "Device forgotten",
+    "chip": "JOY",
+    "chipTitle": "Joystick control is on: click for the Joystick page",
+    "chipPaused": "Joystick paused: click into the app to resume",
+    "chipStopped": "Joystick stopped"
   }
 }

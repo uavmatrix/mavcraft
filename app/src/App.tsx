@@ -16,6 +16,7 @@ import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
+import { startJoyBridge } from "./lib/joystick";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
@@ -34,6 +35,8 @@ export function App() {
 
   // Tools listen from the start: logs can download after landing on any view.
   useEffect(() => void startToolsBridge(), []);
+  // The top bar shows joystick state on every view.
+  useEffect(() => void startJoyBridge(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
