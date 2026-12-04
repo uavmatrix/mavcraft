@@ -136,6 +136,13 @@ export function CommandPalette() {
           });
       },
     });
+    out.push({
+      id: "joystick.onScreen",
+      group: t("palette.view"),
+      label: t(s.settings.virtualSticks ? "palette.vjoyHide" : "palette.vjoyShow"),
+      keywords: "virtual on-screen joystick sticks touch thumbstick",
+      run: () => s.setSettings({ virtualSticks: !s.settings.virtualSticks }),
+    });
     const auto = useTools.getState().autoLogs;
     out.push(
       { id: "tools.newestLog", group: t("tools.title"), label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },

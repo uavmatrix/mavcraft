@@ -61,7 +61,16 @@ pub enum JoyError {
     /// ArduPilot only accepts RC overrides from the GCS with system id SYSID_MYGCS.
     #[error("the vehicle only accepts RC override from system id {0}")]
     MyGcs(u32),
+    /// Another device is sending; stop it first.
+    #[error("another joystick is in use")]
+    Busy,
 }
+
+/// The on-screen sticks: a device like any other, present only while the UI
+/// keeps feeding it (so a hidden, frozen or backgrounded window drops it, and
+/// output stops as if it were unplugged).
+pub const VIRTUAL_KEY: &str = "virtual";
+const VIRTUAL_TIMEOUT: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
 pub struct Status {
@@ -153,6 +162,8 @@ struct Inner {
     shared: Mutex<Shared>,
     stop: AtomicBool,
     actions: Mutex<Sender<Action>>,
+    /// On-screen sticks: when last fed, and left x/y, right x/y in -1..1.
+    virt: Mutex<Option<(Instant, [f32; 4])>>,
 }
 
 #[derive(Clone)]
@@ -208,6 +219,7 @@ impl Joystick {
                 }),
                 stop: AtomicBool::new(false),
                 actions: Mutex::new(tx),
+                virt: Mutex::new(None),
             }),
         };
         {
@@ -281,6 +293,45 @@ impl Joystick {
         if was {
             self.stop(StopReason::User);
         }
+    }
+
+    /// Feed the on-screen sticks (left x, left y, right x, right y; up is +1).
+    /// Call at least every 500 ms while they are shown; `None` hides them.
+    pub fn set_virtual(&self, sticks: Option<[f32; 4]>) {
+        *self.inner.virt.lock().unwrap() =
+            sticks.map(|v| (Instant::now(), v.map(|x| x.clamp(-1.0, 1.0))));
+    }
+
+    /// Switch to `key` and start sending, unless another device is sending.
+    pub fn enable_device(&self, key: &str, armed_ok: bool) -> Result<(), JoyError> {
+        if let Some(cur) = self
+            .inner
+            .shared
+            .lock()
+            .unwrap()
+            .session
+            .as_ref()
+            .map(|s| s.key.clone())
+        {
+            return if cur == key {
+                Ok(())
+            } else {
+                Err(JoyError::Busy)
+            };
+        }
+        self.select(Some(key.to_string()));
+        // Let the engine take one look at the device (its throttle, mainly).
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_millis(400) {
+            {
+                let sh = self.inner.shared.lock().unwrap();
+                if sh.live.status.device.as_deref() == Some(key) && sh.live.status.connected {
+                    break;
+                }
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        self.enable(armed_ok)
     }
 
     /// Whether any window of the app has focus.
@@ -426,7 +477,12 @@ impl Joystick {
                 None => thread::sleep(wait.max(Duration::from_millis(100))),
             }
             next = (next + period).max(Instant::now());
-            let devices = backend.as_ref().map(|b| b.devices()).unwrap_or_default();
+            let mut devices = backend.as_ref().map(|b| b.devices()).unwrap_or_default();
+            if let Some((at, v)) = *self.inner.virt.lock().unwrap() {
+                if at.elapsed() < VIRTUAL_TIMEOUT {
+                    devices.push(virtual_device(v));
+                }
+            }
             let needs_focus = backend.as_ref().is_some_and(|b| b.needs_focus());
 
             // The vehicle's radio calibration and channel map, once a second.
@@ -484,7 +540,14 @@ impl Joystick {
                             .profiles
                             .entry(k.clone())
                             .or_insert_with(|| match &d.gamepad {
-                                Some(s) => Profile::gamepad_default(&d.name, s),
+                                Some(s) => {
+                                    let mut p = Profile::gamepad_default(&d.name, s);
+                                    if k == VIRTUAL_KEY {
+                                        // Exact on-screen sticks need no deadzone.
+                                        p.channels.iter_mut().for_each(|c| c.deadzone = 0.0);
+                                    }
+                                    p
+                                }
                                 None => Profile {
                                     name: d.name.clone(),
                                     ..Default::default()
@@ -758,6 +821,29 @@ impl Joystick {
             ok: r.is_ok(),
             code,
         });
+    }
+}
+
+fn virtual_device(v: [f32; 4]) -> RawDevice {
+    let ids = ["a0", "a1", "a2", "a3"];
+    let labels = ["LeftStickX", "LeftStickY", "RightStickX", "RightStickY"];
+    RawDevice {
+        key: VIRTUAL_KEY.into(),
+        name: "On-screen sticks".into(),
+        axes: (0..4)
+            .map(|i| crate::input::RawInput {
+                id: ids[i].into(),
+                label: labels[i].into(),
+                value: v[i],
+            })
+            .collect(),
+        buttons: Vec::new(),
+        gamepad: Some(crate::profile::GamepadSticks {
+            left_x: Some("a0".into()),
+            left_y: Some("a1".into()),
+            right_x: Some("a2".into()),
+            right_y: Some("a3".into()),
+        }),
     }
 }
 

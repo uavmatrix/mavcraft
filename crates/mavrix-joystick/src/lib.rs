@@ -11,5 +11,5 @@ pub mod input;
 pub mod mix;
 pub mod profile;
 
-pub use engine::{JoyError, JoyEvent, JoySink, Joystick, Live, Status, StopReason};
+pub use engine::{JoyError, JoyEvent, JoySink, Joystick, Live, Status, StopReason, VIRTUAL_KEY};
 pub use profile::{Action, Profile};

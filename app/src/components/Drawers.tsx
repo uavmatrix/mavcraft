@@ -404,6 +404,14 @@ function MapDrawer() {
           {t("map.useCustom")}
         </button>
       </div>
+      <SectionTitle>{t("vjoy.title")}</SectionTitle>
+      <Row label={t("vjoy.showSetting")}>
+        <input type="checkbox" checked={s.settings.virtualSticks} onChange={(e) => s.setSettings({ virtualSticks: e.target.checked })} />
+      </Row>
+      <Row label={t("vjoy.throttleCentre")}>
+        <input type="checkbox" checked={s.settings.virtualThrottleCentre} onChange={(e) => s.setSettings({ virtualThrottleCentre: e.target.checked })} />
+      </Row>
+      <p className="px-3 pt-1 text-[10.5px] text-dim">{t("vjoy.settingsHelp")}</p>
       <SectionTitle>{t("map.planning")}</SectionTitle>
       <Row label={t("map.defaultAlt")}>
         <input

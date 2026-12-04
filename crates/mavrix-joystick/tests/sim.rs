@@ -220,3 +220,40 @@ fn needs_a_device_and_a_vehicle() {
     assert_eq!(joy.enable(true), Err(JoyError::NoVehicle));
     joy.shutdown();
 }
+
+#[test]
+fn on_screen_sticks_fly_and_drop_when_not_fed() {
+    let r = setup(14683, false);
+    // A physical joystick sending blocks the on-screen sticks.
+    r.joy.enable(false).unwrap();
+    r.joy.set_virtual(Some([0.0; 4]));
+    assert_eq!(
+        r.joy.enable_device(mavrix_joystick::VIRTUAL_KEY, false),
+        Err(JoyError::Busy)
+    );
+    r.joy.disable();
+
+    r.gcs.set_mode("LOITER").unwrap();
+    r.gcs.arm(true, false).unwrap();
+    wait_until("armed", Duration::from_secs(3), || r.gcs.telemetry().armed);
+    r.joy.set_virtual(Some([0.0; 4]));
+    r.joy
+        .enable_device(mavrix_joystick::VIRTUAL_KEY, true)
+        .unwrap();
+    assert_eq!(
+        r.joy.status().device.as_deref(),
+        Some(mavrix_joystick::VIRTUAL_KEY)
+    );
+    // Left stick up: climb (mode 2 default mapping).
+    let t = Instant::now();
+    while r.gcs.telemetry().alt_rel < 2.0 {
+        assert!(t.elapsed() < Duration::from_secs(8), "climb");
+        r.joy.set_virtual(Some([0.0, 1.0, 0.0, 0.0]));
+        sleep(Duration::from_millis(50));
+    }
+    // Stop feeding (window hidden or frozen): treated as unplugged.
+    wait_until("virtual dropped", Duration::from_secs(2), || {
+        r.joy.status().stopped == Some(StopReason::DeviceLost)
+    });
+    r.joy.shutdown();
+}

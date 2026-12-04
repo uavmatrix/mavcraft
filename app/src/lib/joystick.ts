@@ -123,6 +123,9 @@ export const joy = {
   select: (key: string | null) => invoke<void>("joy_select", { key }),
   enable: (armedOk: boolean) => invoke<void>("joy_enable", { armedOk }),
   disable: () => invoke<void>("joy_disable"),
+  /** Feed the on-screen sticks: left x, left y, right x, right y (up +1); null hides them. */
+  virtual: (sticks: [number, number, number, number] | null) => invoke<void>("joy_virtual", { sticks }),
+  virtualEnable: (armedOk: boolean) => invoke<void>("joy_virtual_enable", { armedOk }),
   /** Live values about 30 times a second until `unsubscribe`. */
   subscribe: (cb: (l: JoyLive) => void) => {
     const ch = new Channel<JoyLive>();
@@ -136,9 +139,11 @@ export const joy = {
 
 interface JoyStore {
   status: JoyStatus | null;
-  /** Set when enabling needs confirmation because the vehicle is armed. */
-  confirmArmed: boolean;
+  /** Set when enabling needs confirmation because the vehicle is armed: for a device or the on-screen sticks. */
+  confirmArmed: false | "device" | "virtual";
 }
+
+export const VIRTUAL_KEY = "virtual";
 
 export const useJoy = create<JoyStore>(() => ({ status: null, confirmArmed: false }));
 
@@ -171,16 +176,16 @@ export async function startJoyBridge() {
   }
 }
 
-/** Enable, or ask for confirmation first when the vehicle is armed. */
-export async function joyEnable(armedOk = false): Promise<boolean> {
+/** Enable (the selected device, or the on-screen sticks), or ask for confirmation first when the vehicle is armed. */
+export async function joyEnable(armedOk = false, onScreen = false): Promise<boolean> {
   try {
-    await joy.enable(armedOk);
+    await (onScreen ? joy.virtualEnable(armedOk) : joy.enable(armedOk));
     useJoy.setState({ confirmArmed: false });
     return true;
   } catch (e) {
     const code = (e as { code?: string })?.code;
     if (code === "armed_needs_confirm") {
-      useJoy.setState({ confirmArmed: true });
+      useJoy.setState({ confirmArmed: onScreen ? "virtual" : "device" });
     } else {
       useApp.getState().toast("error", errorText(e));
     }

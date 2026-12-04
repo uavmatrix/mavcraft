@@ -90,6 +90,8 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 
 Safety: off at every start and never turned on by itself. Starting needs the throttle low or centred, and a slide to confirm if the vehicle is armed. Unplugging the device, changing the link or starting a replay stops it and hands control back to the RC transmitter (optionally switching mode as well). **JOY** in the top bar shows while it sends. On Windows the joystick can only be read while the app has focus; until you click back in, sticks centre and the throttle holds (configurable). Try it with the demo vehicle: it flies from the sticks in Stabilize, AltHold, Loiter and PosHold.
 
+**On-screen joystick**: the gamepad button on the Fly map (or the Map drawer, or ⌘K) shows two translucent thumbsticks for mouse or touch: left throttle and yaw, right pitch and roll. **Take control** starts them with the same rules as a real joystick (throttle at centre or below, slide to confirm when armed). If they are hidden or the window goes to the background, output stops within half a second. The throttle springs back to centre by default (hover in AltHold/Loiter); turn that off in the Map drawer to have it stay where you leave it. Mapping, rate and buttons are under Setup, Joystick, device "On-screen sticks".
+
 ## Keyboard
 
 ⌘K / Ctrl+K command palette (finds any setting or parameter) · 1–4 switch views · H toggle HUD · V swap map and video.

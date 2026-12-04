@@ -153,3 +153,15 @@ pub fn joy_enable(state: State<'_, JoyState>, armed_ok: bool) -> CmdResult<()> {
 pub fn joy_disable(state: State<'_, JoyState>) {
     state.joy.disable()
 }
+
+/// Feed the on-screen sticks (left x, left y, right x, right y); `null` hides them.
+#[tauri::command]
+pub fn joy_virtual(state: State<'_, JoyState>, sticks: Option<[f32; 4]>) {
+    state.joy.set_virtual(sticks)
+}
+
+/// Take control with the on-screen sticks.
+#[tauri::command]
+pub fn joy_virtual_enable(state: State<'_, JoyState>, armed_ok: bool) -> CmdResult<()> {
+    Ok(state.joy.enable_device(mavrix_joystick::VIRTUAL_KEY, armed_ok)?)
+}

@@ -1101,6 +1101,8 @@ pub fn run() {
             joystick::joy_select,
             joystick::joy_enable,
             joystick::joy_disable,
+            joystick::joy_virtual,
+            joystick::joy_virtual_enable,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")

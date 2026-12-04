@@ -367,7 +367,9 @@
     "view": "View",
     "logs": "Logs",
     "joyOn": "Joystick: start sending",
-    "joyOff": "Joystick: stop sending"
+    "joyOff": "Joystick: stop sending",
+    "vjoyShow": "Show on-screen joystick",
+    "vjoyHide": "Hide on-screen joystick"
   },
   "params": {
     "all": "All",
@@ -1684,5 +1686,21 @@
     "title": "Something went wrong",
     "help": "The flight data keeps running. Reload the screen to carry on.",
     "reload": "Reload"
+  },
+  "vjoy": {
+    "title": "On-screen joystick",
+    "show": "Show the on-screen joystick",
+    "hide": "Hide the on-screen joystick",
+    "take": "Take control",
+    "takeHelp": "Start sending the on-screen sticks to the vehicle",
+    "release": "Release",
+    "inControl": "On-screen sticks in control",
+    "otherInUse": "A joystick is in use",
+    "armedWarn": "The vehicle is armed. The sticks take over as soon as you confirm.",
+    "leftHelp": "Throttle (up and down) and yaw (left and right)",
+    "rightHelp": "Pitch (up and down) and roll (left and right)",
+    "showSetting": "Show over the Fly view",
+    "throttleCentre": "Throttle springs back to centre",
+    "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background."
   }
 }

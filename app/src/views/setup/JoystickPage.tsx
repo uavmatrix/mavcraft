@@ -215,7 +215,7 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
           {t("joystick.enable")}
         </button>
       )}
-      {confirmArmed && !on && (
+      {confirmArmed === "device" && !on && (
         <div className="basis-full flex items-center gap-2 pt-1">
           <span className="text-[11.5px] text-warn flex-1">{t("joystick.armedWarn")}</span>
           <div className="w-[260px]">

@@ -14,6 +14,7 @@ import { fmtDistance } from "../lib/geo";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
+import { VirtualSticks } from "../components/VirtualSticks";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -95,6 +96,7 @@ export function FlyView() {
       )}
 
       {!replaying && <VideoTiles bottom={logH} />}
+      {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />
