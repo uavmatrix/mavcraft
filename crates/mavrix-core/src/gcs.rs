@@ -545,6 +545,13 @@ impl Gcs {
 
     // ---------------------------------------------------------------- state
 
+    pub(crate) fn with_latest<R>(
+        &self,
+        f: impl FnOnce(&crate::livefields::LatestMessages) -> R,
+    ) -> R {
+        f(&self.inner.state.lock().unwrap().latest)
+    }
+
     pub fn telemetry(&self) -> Telemetry {
         let mut t = self.inner.state.lock().unwrap().snapshot();
         self.patch_replay_telemetry(&mut t);

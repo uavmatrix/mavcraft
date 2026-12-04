@@ -296,6 +296,18 @@ fn subscribe_telemetry(
         .insert(window.label().to_string(), channel);
 }
 
+/// Every message type the vehicle sends with its numeric fields (gadget picker).
+#[tauri::command]
+fn mav_fields(state: State<'_, AppState>) -> Vec<mavrix_core::livefields::MsgFields> {
+    state.gcs.field_catalog()
+}
+
+/// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
+#[tauri::command]
+fn mav_values(state: State<'_, AppState>, keys: Vec<String>) -> Vec<Option<f64>> {
+    state.gcs.field_values(&keys)
+}
+
 #[tauri::command]
 fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<String, f64> {
     state.gcs.param_defaults()
@@ -978,6 +990,8 @@ pub fn run() {
             video_detect,
             status_messages,
             param_defaults,
+            mav_fields,
+            mav_values,
             arm,
             flight_modes,
             set_mode,

@@ -5,7 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
-import { FIELDS, field, level, type Field, type Level } from "../lib/fields";
+import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
+import { watchMavKeys } from "../lib/mavFields";
+import { FieldPicker } from "./FieldPicker";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { CockpitList } from "./Cockpits";
@@ -28,7 +30,7 @@ export const PRESETS: { kind: GadgetKind; field: string }[] = [
  * Add a gadget in the first free spot, scanning columns from the right edge
  * (below the add button) towards the left panel.
  */
-export function addGadget(kind: GadgetKind, fieldKey: string) {
+export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN) {
   const s = useApp.getState();
   const [w, h] = SIZES[kind];
   // Only gadgets on this surface (Fly view or the board window) take up room.
@@ -48,9 +50,13 @@ export function addGadget(kind: GadgetKind, fieldKey: string) {
       }
     }
   }
-  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h, board: BOARD };
+  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h, board: BOARD, ...rawRange(kind, fieldKey, sample) };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
+
+/** Raw MAVLink fields have no known range: start dials and bars around the current value. */
+const rawRange = (kind: GadgetKind, key: string, sample: number) =>
+  isMav(key) && kind !== "spark" ? guessRange(sample) : { min: undefined, max: undefined };
 
 function updateGadget(id: string, p: Partial<GadgetCfg>) {
   const s = useApp.getState();
@@ -74,7 +80,8 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const t = live.t;
-      ref.current(t ? f.get(t) : NaN, dt);
+      // Raw MAVLink fields come from their own poll, not the telemetry snapshot.
+      ref.current(t || isMav(f.key) ? f.get(t!) : NaN, dt);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -85,6 +92,9 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
 export function GadgetLayer() {
   const all = useApp((s) => s.settings.gadgets);
   const gadgets = all.filter((g) => g.board === BOARD);
+  const rawKeys = gadgets.filter((g) => isMav(g.field)).map((g) => g.field).sort().join("\n");
+  useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
+  useEffect(() => () => watchMavKeys([]), []);
   return (
     <>
       {gadgets.map((g) => (
@@ -182,7 +192,9 @@ const range = (g: GadgetCfg, f: Field) => ({
   crit: g.crit ?? f.crit,
 });
 
-const fmt = (v: number, f: Field) => (isFinite(v) ? v.toFixed(f.decimals) : "—");
+const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
+/** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
+const shortLabel = (t: (k: string) => string, k: string) => (isMav(k) ? k.slice(k.indexOf(".") + 1) : fieldLabel(t, k));
 
 // ---------------------------------------------------------------- dial
 
@@ -250,7 +262,7 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
             <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={major ? "var(--muted)" : "var(--dim)"} strokeWidth={major ? 2 : 1} />
             {major && (
               <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="10" fill="var(--dim)" className="num">
-                {+val.toFixed(Math.abs(max - min) < 10 ? 1 : 0)}
+                {+val.toFixed(stepDecimals((max - min) / majors))}
               </text>
             )}
           </g>
@@ -265,7 +277,8 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
         —
       </text>
       <text x="100" y="196" textAnchor="middle" fontSize="9.5" fill="var(--dim)" letterSpacing="0.06em">
-        {`${t(`field.${f.key}`).toUpperCase()}${f.unit ? ` · ${f.unit}` : ""}`}
+        <title>{fieldLabel(t, f.key)}</title>
+        {`${shortLabel(t, f.key).toUpperCase()}${f.unit ? ` · ${f.unit}` : ""}`}
       </text>
     </svg>
   );
@@ -285,7 +298,9 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
   const size = Math.max(18, Math.min(g.h * 0.5, g.w * 0.26));
   return (
     <div className="h-full flex flex-col justify-center px-3">
-      <span className="text-[10px] uppercase tracking-wider text-dim truncate">{t(`field.${f.key}`)}</span>
+      <span className="text-[10px] uppercase tracking-wider text-dim truncate" title={fieldLabel(t, f.key)}>
+        {shortLabel(t, f.key)}
+      </span>
       <span className="flex items-baseline gap-1 leading-none">
         <span ref={value} className="num font-semibold" style={{ fontSize: size }}>
           —
@@ -317,7 +332,9 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
   return (
     <div className="h-full flex flex-col justify-center gap-1.5 px-3">
       <div className="flex justify-between text-[10px] uppercase tracking-wider text-dim">
-        <span className="truncate">{t(`field.${f.key}`)}</span>
+        <span className="truncate" title={fieldLabel(t, f.key)}>
+          {shortLabel(t, f.key)}
+        </span>
         <span ref={value} className="num normal-case text-[12px] text-fg font-semibold">
           —
         </span>
@@ -419,7 +436,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     let yLo = g.min ?? (has ? lo : f.min);
     let yHi = g.max ?? (has ? hi : f.max);
     if (!(yHi > yLo)) {
-      const pad = Math.max(Math.abs(yLo) * 0.1, 10 ** -f.decimals, 0.5);
+      const pad = Math.max(Math.abs(yLo) * 0.1, f.decimals < 0 ? 0 : 10 ** -f.decimals, 0.5);
       if (g.min === undefined) yLo -= pad;
       if (g.max === undefined) yHi += pad;
       if (!(yHi > yLo)) yHi = yLo + 1;
@@ -619,8 +636,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   return (
     <div className="h-full flex flex-col px-2.5 pt-1.5 pb-1">
       <div className="flex items-baseline gap-2 text-[10px] uppercase tracking-wider text-dim min-w-0">
-        <span className="truncate">
-          {t(`field.${f.key}`)}
+        <span className="truncate" title={fieldLabel(t, f.key)}>
+          {shortLabel(t, f.key)}
           {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
         </span>
         <span ref={stats} className="ml-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined }} title={t("gadget.minMax")} />
@@ -692,13 +709,11 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
     >
       <label className="flex items-center justify-between gap-2">
         <span className="text-dim">{t("gadget.value")}</span>
-        <select className="input h-6 text-xs w-32" value={g.field} onChange={(e) => updateGadget(g.id, { field: e.target.value, min: undefined, max: undefined, warn: undefined, crit: undefined })}>
-          {FIELDS.map((x) => (
-            <option key={x.key} value={x.key}>
-              {t(`field.${x.key}`)}
-            </option>
-          ))}
-        </select>
+        <FieldPicker
+          className="w-36"
+          value={g.field}
+          onChange={(k, v) => updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined })}
+        />
       </label>
       <div className="seg w-full">
         {(["dial", "readout", "bar", "spark"] as GadgetKind[]).map((k) => (
@@ -706,7 +721,15 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
             key={k}
             className="flex-1"
             data-on={g.kind === k}
-            onClick={() => updateGadget(g.id, { kind: k, w: SIZES[k][0], h: SIZES[k][1] })}
+            onClick={() =>
+              updateGadget(g.id, {
+                kind: k,
+                w: SIZES[k][0],
+                h: SIZES[k][1],
+                // A raw field graphed on auto scale has no range yet; give the dial or bar one.
+                ...(isMav(g.field) && g.min === undefined && g.max === undefined ? rawRange(k, g.field, mavValues.get(g.field) ?? NaN) : {}),
+              })
+            }
           >
             {t(`gadget.kind.${k}`)}
           </button>
@@ -741,7 +764,7 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
 export function AddGadgetButton() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed" });
+  const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -776,13 +799,7 @@ export function AddGadgetButton() {
           <div className="my-1 h-px bg-line" />
           <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.custom")}</div>
           <div className="px-3 pb-2 grid gap-1.5">
-            <select className="input h-6 text-xs" value={custom.field} onChange={(e) => setCustom({ ...custom, field: e.target.value })}>
-              {FIELDS.map((x) => (
-                <option key={x.key} value={x.key}>
-                  {t(`field.${x.key}`)}
-                </option>
-              ))}
-            </select>
+            <FieldPicker value={custom.field} onChange={(k, v) => setCustom({ ...custom, field: k, sample: v })} />
             <div className="seg w-full">
               {(["dial", "readout", "bar", "spark"] as GadgetKind[]).map((k) => (
                 <button key={k} className="flex-1" data-on={custom.kind === k} onClick={() => setCustom({ ...custom, kind: k })}>
@@ -793,7 +810,7 @@ export function AddGadgetButton() {
             <button
               className="btn btn-primary h-6"
               onClick={() => {
-                addGadget(custom.kind, custom.field);
+                addGadget(custom.kind, custom.field, custom.sample);
                 setOpen(false);
               }}
             >

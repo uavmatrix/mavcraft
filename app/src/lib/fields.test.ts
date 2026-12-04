@@ -18,3 +18,36 @@ describe("gadget thresholds", () => {
     expect(level(NaN, "both", 35, 45)).toBe("ok");
   });
 });
+
+describe("raw MAVLink fields", () => {
+  it("are fields keyed by message and name", async () => {
+    const { field, fieldLabel, mavValues } = await import("./fields");
+    const f = field("mav:SERVO_OUTPUT_RAW.servo3_raw");
+    expect(f.key).toBe("mav:SERVO_OUTPUT_RAW.servo3_raw");
+    expect(field("mav:SERVO_OUTPUT_RAW.servo3_raw")).toBe(f);
+    expect(f.bad).toBe("none");
+    expect(f.get(null as never)).toBeNaN();
+    mavValues.set(f.key, 1500);
+    expect(f.get(null as never)).toBe(1500);
+    expect(fieldLabel((k) => `T:${k}`, f.key)).toBe("SERVO_OUTPUT_RAW.servo3_raw");
+    expect(fieldLabel((k) => `T:${k}`, "airspeed")).toBe("T:field.airspeed");
+    expect(field("bogus").key).toBe("airspeed");
+  });
+  it("format by magnitude", async () => {
+    const { fmtValue } = await import("./fields");
+    expect(fmtValue(1500, -1)).toBe("1500");
+    expect(fmtValue(12.3456, -1)).toBe("12.35");
+    expect(fmtValue(0.012345, -1)).toBe("0.0123");
+    expect(fmtValue(1234.5, -1)).toBe("1235");
+    expect(fmtValue(NaN, -1)).toBe("—");
+    expect(fmtValue(3.14159, 1)).toBe("3.1");
+  });
+  it("guess a starting range", async () => {
+    const { guessRange } = await import("./fields");
+    expect(guessRange(1500)).toEqual({ min: 1000, max: 2000 });
+    expect(guessRange(0.3)).toEqual({ min: 0, max: 1 });
+    expect(guessRange(-7)).toEqual({ min: -20, max: 20 });
+    expect(guessRange(0)).toEqual({ min: 0, max: 100 });
+    expect(guessRange(NaN)).toEqual({ min: 0, max: 100 });
+  });
+});

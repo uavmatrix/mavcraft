@@ -194,3 +194,21 @@ fn param_defaults_over_ftp() {
     assert_eq!(d.get("FORMAT_VERSION"), Some(&120.0));
     assert_eq!(d.len(), gcs.params().len());
 }
+
+#[test]
+fn live_fields_by_name() {
+    let (_sim, gcs) = setup(14675);
+    sleep(Duration::from_millis(1500));
+    let cat = gcs.field_catalog();
+    let att = cat.iter().find(|m| m.name == "ATTITUDE").expect("attitude");
+    assert!(att.hz > 5.0, "attitude at {} Hz", att.hz);
+    assert!(att.fields.iter().any(|(k, _)| k == "roll"));
+    let v = gcs.field_values(&[
+        "ATTITUDE.time_boot_ms".into(),
+        "ATTITUDE.nope".into(),
+        "NO_SUCH_MSG.x".into(),
+        "garbage".into(),
+    ]);
+    assert!(v[0].is_some_and(|t| t > 0.0));
+    assert_eq!(&v[1..], &[None, None, None]);
+}

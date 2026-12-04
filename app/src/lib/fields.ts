@@ -5,6 +5,7 @@ import type { Telemetry } from "./core";
 export interface Field {
   key: string;
   unit: string;
+  /** Fixed decimals, or -1 to pick them from the value (raw MAVLink fields). */
   decimals: number;
   min: number;
   max: number;
@@ -36,8 +37,50 @@ export const FIELDS: Field[] = [
   { key: "link_loss", unit: "%", decimals: 1, min: 0, max: 100, bad: "high", warn: 5, crit: 20, get: (t) => t.link_loss_pct },
 ];
 
+// Any numeric MAVLink field, keyed `mav:MESSAGE.field` (or `field[i]`). Their
+// latest values land in `mavValues` (see mavFields.ts); range and thresholds
+// are unknown, so gadgets get a neutral default the user can change.
+export const MAV = "mav:";
+export const isMav = (k: string) => k.startsWith(MAV);
+export const mavKey = (msg: string, f: string) => `${MAV}${msg}.${f}`;
+/** Latest value of each `mav:` key shown by a gadget on this window. */
+export const mavValues = new Map<string, number>();
+
 const BY_KEY = new Map(FIELDS.map((f) => [f.key, f]));
-export const field = (k: string) => BY_KEY.get(k) ?? FIELDS[0];
+export function field(k: string): Field {
+  const f = BY_KEY.get(k);
+  if (f) return f;
+  if (!isMav(k)) return FIELDS[0];
+  const m: Field = { key: k, unit: "", decimals: -1, min: 0, max: 100, bad: "none", get: () => mavValues.get(k) ?? NaN };
+  BY_KEY.set(k, m);
+  return m;
+}
+
+/** Display name: translated for the common values, `MESSAGE.field` for raw ones. */
+export const fieldLabel = (t: (k: string) => string, k: string) => (isMav(k) ? k.slice(MAV.length) : t(`field.${k}`));
+
+/** Format a value; raw fields show integers as integers and keep ~4 significant digits. */
+export function fmtValue(v: number, decimals: number) {
+  if (!isFinite(v)) return "—";
+  if (decimals >= 0) return v.toFixed(decimals);
+  if (Number.isInteger(v)) return String(v);
+  const a = Math.abs(v);
+  return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : String(+v.toPrecision(3));
+}
+
+/** A starting dial/bar range around a raw field's current value. */
+export function guessRange(v: number): { min: number; max: number } {
+  if (!isFinite(v) || v === 0) return { min: 0, max: 100 };
+  const nice = (x: number) => {
+    const p = 10 ** Math.floor(Math.log10(x));
+    const m = x / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  };
+  // RC/servo PWM is common enough to deserve its usual range.
+  if (Number.isInteger(v) && v >= 800 && v <= 2200) return { min: 1000, max: 2000 };
+  const top = nice(Math.abs(v) * 2);
+  return v > 0 ? { min: 0, max: top } : { min: -top, max: top };
+}
 
 export type Level = "ok" | "warn" | "crit";
 
