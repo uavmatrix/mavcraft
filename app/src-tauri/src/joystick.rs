@@ -163,5 +163,7 @@ pub fn joy_virtual(state: State<'_, JoyState>, sticks: Option<[f32; 4]>) {
 /// Take control with the on-screen sticks.
 #[tauri::command]
 pub fn joy_virtual_enable(state: State<'_, JoyState>, armed_ok: bool) -> CmdResult<()> {
-    Ok(state.joy.enable_device(mavrix_joystick::VIRTUAL_KEY, armed_ok)?)
+    Ok(state
+        .joy
+        .enable_device(mavrix_joystick::VIRTUAL_KEY, armed_ok)?)
 }
