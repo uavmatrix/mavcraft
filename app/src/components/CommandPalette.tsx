@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { PRESETS, addGadget } from "./Gadgets";
 import { useApp, type DrawerId, type View } from "../lib/store";
 
 interface Item {
@@ -67,6 +68,13 @@ export function CommandPalette() {
       { id: "land", group: t("palette.actions"), label: t("actions.land"), run: () => run(core.land()) },
       { id: "mission", group: t("palette.actions"), label: t("actions.startMission"), keywords: "auto", run: () => run(core.startMission()) },
       { id: "hud", group: t("palette.view"), label: t("app.keys.hud"), hint: "H", run: toggleHud },
+      ...PRESETS.map((g) => ({
+        id: `gadget.${g.kind}.${g.field}`,
+        group: t("palette.view"),
+        label: t("gadget.paletteAdd", { what: t(`field.${g.field}`), kind: t(`gadget.kind.${g.kind}`) }),
+        keywords: "gadget gauge dial widget overlay",
+        run: () => addGadget(g.kind, g.field),
+      })),
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
       { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },
       { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },

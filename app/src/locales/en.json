@@ -707,5 +707,50 @@
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",
     "io": "Error"
+  },
+  "field": {
+    "airspeed": "Airspeed",
+    "groundspeed": "Ground speed",
+    "alt_rel": "Altitude",
+    "alt_msl": "Altitude MSL",
+    "climb": "Climb rate",
+    "heading": "Heading",
+    "throttle": "Throttle",
+    "battery_voltage": "Battery voltage",
+    "battery_remaining": "Battery",
+    "battery_current": "Current",
+    "dist_to_home": "Distance to home",
+    "wp_dist": "Distance to waypoint",
+    "roll": "Roll",
+    "pitch": "Pitch",
+    "gps_sats": "Satellites",
+    "gps_hdop": "HDOP",
+    "vibration": "Vibration",
+    "rssi": "RSSI",
+    "link_loss": "Link loss"
+  },
+  "gadget": {
+    "add": "Gadget",
+    "addTitle": "Add a gauge or readout to the map",
+    "suggested": "Suggested",
+    "custom": "Custom",
+    "addOne": "Add gadget",
+    "addAs": "Add as gadget",
+    "cellHint": "Right-click to add as a gadget",
+    "drag": "Drag to move",
+    "settings": "Settings",
+    "remove": "Remove",
+    "value": "Value",
+    "min": "Min",
+    "max": "Max",
+    "warn": "Warning at",
+    "crit": "Critical at",
+    "kind": {
+      "dial": "Dial",
+      "readout": "Number",
+      "bar": "Bar",
+      "spark": "Graph"
+    },
+    "paletteAdd": "Add gadget: {{what}} ({{kind}})"
   }
 }

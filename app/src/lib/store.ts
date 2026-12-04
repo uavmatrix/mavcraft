@@ -21,6 +21,8 @@ export interface Settings {
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
+  /** Opt-in gauge and text overlays on the Fly view. */
+  gadgets: GadgetCfg[];
   /** Find and start video automatically. */
   videoAuto: boolean;
   recentVideo: string[];
@@ -50,6 +52,7 @@ const DEFAULT_SETTINGS: Settings = {
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
+  gadgets: [],
   videoAuto: true,
   recentVideo: [],
   teleCard: null,
@@ -70,6 +73,22 @@ function loadSettings(): Settings {
     /* storage unavailable */
   }
   return DEFAULT_SETTINGS;
+}
+
+export type GadgetKind = "dial" | "readout" | "bar" | "spark";
+
+export interface GadgetCfg {
+  id: string;
+  kind: GadgetKind;
+  field: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  min?: number;
+  max?: number;
+  warn?: number;
+  crit?: number;
 }
 
 export interface Toast {
