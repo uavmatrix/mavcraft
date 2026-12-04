@@ -131,7 +131,9 @@ jobs:
       - name: Build signed installers
         working-directory: app
         shell: bash
-        run: npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+        run: |
+          node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
+          npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true,"resources":{"THIRD_PARTY_NOTICES.txt":"THIRD_PARTY_NOTICES.txt","../../LICENSE":"LICENSE.txt"}}}'
       - name: Attach installers to the GitHub Release
         shell: bash
         env:

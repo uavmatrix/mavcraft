@@ -2,5 +2,6 @@
 node_modules
 /app/dist
 /app/src-tauri/gen/schemas
+/app/src-tauri/THIRD_PARTY_NOTICES.txt
 *.log
 .DS_Store

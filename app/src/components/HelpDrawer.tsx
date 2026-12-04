@@ -1,6 +1,6 @@
 // Help: version and build, links, keyboard shortcuts, "Report a problem" and
 // the update check. Opened from the right-edge tabs or the ⌘K palette.
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Bug, ExternalLink, Mail, MessageSquare, Store } from "lucide-react";
 import branding from "../branding.json";
@@ -11,6 +11,7 @@ import { tools } from "../lib/tools";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { UpdatesSection } from "./UpdatesSection";
+import { LicencesDialog } from "./LicencesDialog";
 
 const ICONS = { docs: BookOpen, forum: MessageSquare, issues: Bug, store: Store, support: Mail } as const;
 
@@ -22,6 +23,8 @@ export function HelpDrawer() {
   const links = helpLinks();
 
   const diag = useDiag((d) => d.status);
+  const [licences, setLicences] = useState(false);
+  const closeLicences = useCallback(() => setLicences(false), []);
   const [withFlight, setWithFlight] = useState(false);
   const [saving, setSaving] = useState(false);
   const bundle = async () => {
@@ -62,8 +65,12 @@ export function HelpDrawer() {
         </span>
       </Row>
       <p className="px-3 pt-2 text-xs text-muted leading-relaxed">
-        {branding.name} · {t("app.license")} · {branding.company}
+        {branding.name} · {t("app.license")} · {branding.company} ·{" "}
+        <button className="text-primary hover:underline" onClick={() => setLicences(true)}>
+          {t("licences.open")}
+        </button>
       </p>
+      {licences && <LicencesDialog onClose={closeLicences} />}
 
       {links.length > 0 && (
         <>
