@@ -1,10 +1,11 @@
 // Full parameter list: groups on the left, a filterable table on the right.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, Save, Search } from "lucide-react";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { bitsSet, checkValue, loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 
 export function groupOf(name: string) {
   const i = name.indexOf("_");
@@ -25,6 +26,13 @@ export function ParamsView() {
   const q = useApp((s) => s.paramFilter);
   const setQ = (v: string) => useApp.getState().set({ paramFilter: v });
   const [edits, setEdits] = useState<Record<string, string>>({});
+  // Descriptions, units, ranges and value names (PX4 ships them; loaded on first use).
+  const fw = useApp((s) => s.t?.firmware);
+  useEffect(() => {
+    if (fw === "px4") void loadPx4Meta();
+  }, [fw]);
+  const px4Meta = usePx4Meta((s) => s.params);
+  const meta = fw === "px4" ? px4Meta : null;
 
   const all = useMemo(() => Object.values(params).sort((a, b) => a.name.localeCompare(b.name)), [params]);
   const groups = useMemo(() => {
@@ -33,13 +41,26 @@ export function ParamsView() {
     return [...m.entries()];
   }, [all]);
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
-  const rows = all.filter((p) => (!group || groupOf(p.name) === group) && (!query || p.name.includes(query)));
+  const words = q.trim().toLowerCase();
+  const rows = all.filter(
+    (p) => (!group || groupOf(p.name) === group) && (!query || p.name.includes(query) || (words.length > 2 && meta?.[p.name]?.s?.toLowerCase().includes(words))),
+  );
+  /** Write one value after checking it against the metadata. */
+  const write = async (name: string, v: number) => {
+    const bad = checkValue(meta?.[name], v);
+    if (bad) {
+      const m = meta?.[name];
+      useApp.getState().toast("warn", bad === "integer" ? t("params.notInteger") : t("params.outOfRange", { min: m?.min ?? "−∞", max: m?.max ?? "∞" }));
+      return false;
+    }
+    return (await run(core.setParam(name, v), "params.saved", { name, value: v })) !== undefined;
+  };
   const pending = Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== "");
 
   const writeAll = async () => {
     for (const name of pending) {
       const v = Number(edits[name]);
-      if (!isFinite(v)) continue;
+      if (!isFinite(v) || checkValue(meta?.[name], v)) continue;
       await run(core.setParam(name, v));
     }
     setEdits({});
@@ -83,16 +104,27 @@ export function ParamsView() {
                 <tr className="text-left text-[10.5px] text-dim">
                   <th className="font-medium px-3 py-1.5 border-b border-line w-[240px]">{t("params.name")}</th>
                   <th className="font-medium px-3 py-1.5 border-b border-line w-[160px]">{t("params.value")}</th>
-                  <th className="font-medium px-3 py-1.5 border-b border-line">{t("params.type")}</th>
+                  {meta ? (
+                    <>
+                      <th className="font-medium px-3 py-1.5 border-b border-line w-[60px]">{t("params.unit")}</th>
+                      <th className="font-medium px-3 py-1.5 border-b border-line">{t("params.description")}</th>
+                    </>
+                  ) : (
+                    <th className="font-medium px-3 py-1.5 border-b border-line">{t("params.type")}</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((p) => {
                   const edited = edits[p.name] !== undefined && Number(edits[p.name]) !== p.value;
+                  const m = meta?.[p.name];
                   return (
                     <tr key={p.name} className="hover:bg-raised/60" style={{ contentVisibility: "auto", containIntrinsicSize: "24px" }}>
                       <td className="px-3 py-0.5 border-b border-line/40 num select-text">{p.name}</td>
                       <td className="px-3 py-0.5 border-b border-line/40">
+                        {m?.v ? (
+                          <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
+                        ) : (
                         <input
                           className={`input h-[22px] w-[130px] num text-right ${edited ? "border-warn text-warn" : ""}`}
                           value={edits[p.name] ?? fmtParam(p)}
@@ -100,7 +132,7 @@ export function ParamsView() {
                           onKeyDown={async (e) => {
                             if (e.key === "Enter" && edited) {
                               const v = Number(edits[p.name]);
-                              if (isFinite(v) && (await run(core.setParam(p.name, v), "params.saved", { name: p.name, value: v })) !== undefined) {
+                              if (isFinite(v) && (await write(p.name, v))) {
                                 const next = { ...edits };
                                 delete next[p.name];
                                 setEdits(next);
@@ -113,8 +145,20 @@ export function ParamsView() {
                             }
                           }}
                         />
+                        )}
                       </td>
-                      <td className="px-3 py-0.5 border-b border-line/40 text-dim">{t(`params.types.${p.ptype}`, { defaultValue: String(p.ptype) })}</td>
+                      {meta ? (
+                        <>
+                          <td className="px-3 py-0.5 border-b border-line/40 text-dim">{unitLabel(m?.u)}</td>
+                          <td className="px-3 py-0.5 border-b border-line/40 text-muted max-w-0 truncate" title={describe(m)}>
+                            {m?.s ?? ""}
+                            {m?.b && p.value ? <span className="text-dim"> · {bitsSet(m, p.value).join(", ")}</span> : null}
+                            {m?.r ? <span className="text-warn"> · {t("params.reboot")}</span> : null}
+                          </td>
+                        </>
+                      ) : (
+                        <td className="px-3 py-0.5 border-b border-line/40 text-dim">{t(`params.types.${p.ptype}`, { defaultValue: String(p.ptype) })}</td>
+                      )}
                     </tr>
                   );
                 })}
@@ -124,6 +168,29 @@ export function ParamsView() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Tooltip: long description, range and default. */
+function describe(m?: ParamMeta): string | undefined {
+  if (!m) return undefined;
+  const range = m.min !== undefined || m.max !== undefined ? `\n[${m.min ?? "…"} … ${m.max ?? "…"}]` : "";
+  const dflt = m.d !== undefined ? `  default ${m.d}` : "";
+  return `${m.s ?? ""}${m.l ? `\n\n${m.l}` : ""}${range}${dflt}`;
+}
+
+function EnumCell({ meta, value, onPick }: { meta: ParamMeta; value: number; onPick: (v: number) => void }) {
+  const opts = Object.entries(meta.v ?? {});
+  const known = opts.some(([k]) => Number(k) === value);
+  return (
+    <select className="input h-[22px] w-[130px] pr-5 text-[11.5px]" value={value} onChange={(e) => onPick(Number(e.target.value))}>
+      {!known && <option value={value}>{value}</option>}
+      {opts.map(([k, label]) => (
+        <option key={k} value={k}>
+          {label}
+        </option>
+      ))}
+    </select>
   );
 }
 

@@ -97,6 +97,42 @@ pub fn renumber(items: &mut [MissionItem]) {
     }
 }
 
+/// PX4 keeps home outside the mission: item 0 is the first real item. The UI
+/// always works with home in slot 0 (ArduPilot's layout), so drop it on the
+/// way to a PX4 vehicle...
+pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
+    let skip = usize::from(
+        items
+            .first()
+            .is_some_and(|h| h.command == cmd::NAV_WAYPOINT && h.frame == FRAME_GLOBAL),
+    );
+    let mut out = items[skip..].to_vec();
+    renumber(&mut out);
+    out
+}
+
+/// ...and put it back on the way in.
+pub fn px4_incoming(items: Vec<MissionItem>, home: (f64, f64, f64)) -> Vec<MissionItem> {
+    let mut out = Vec::with_capacity(items.len() + 1);
+    out.push(MissionItem {
+        seq: 0,
+        frame: FRAME_GLOBAL,
+        command: cmd::NAV_WAYPOINT,
+        current: false,
+        autocontinue: true,
+        param1: 0.0,
+        param2: 0.0,
+        param3: 0.0,
+        param4: 0.0,
+        x: home.0,
+        y: home.1,
+        z: home.2 as f32,
+    });
+    out.extend(items);
+    renumber(&mut out);
+    out
+}
+
 /// Mission Planner / QGC WPL 110 text format. ArduPilot stores home as item 0.
 pub fn to_waypoints_file(items: &[MissionItem]) -> String {
     let mut s = String::from("QGC WPL 110\n");
@@ -167,6 +203,24 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn px4_home_slot() {
+        let home = px4_incoming(vec![], (59.9, 10.7, 30.0));
+        assert_eq!(home.len(), 1);
+        let mut wp = home[0].clone();
+        wp.frame = FRAME_GLOBAL_RELATIVE_ALT;
+        wp.z = 20.0;
+        let ui = vec![home[0].clone(), wp.clone(), wp];
+        let out = px4_outgoing(&ui);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].seq, 0);
+        let back = px4_incoming(out, (59.9, 10.7, 30.0));
+        assert_eq!(back.len(), 3);
+        assert_eq!(back[2].seq, 2);
+        // A mission without a home slot goes out unchanged.
+        assert_eq!(px4_outgoing(&ui[1..]).len(), 2);
+    }
 
     #[test]
     fn waypoints_roundtrip() {

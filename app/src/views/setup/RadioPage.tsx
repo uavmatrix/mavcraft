@@ -18,6 +18,9 @@ export function RadioPage() {
   const params = useApp((s) => s.params);
   const count = useVehicle((v) => v.rc_count, 0);
   const armed = useVehicle((v) => v.armed, false);
+  // PX4 names the same settings differently.
+  const px4 = useApp((s) => s.t?.firmware === "px4");
+  const map = px4 ? "RC_MAP_" : "RCMAP_";
   const n = Math.max(8, Math.min(16, count || 8));
   const [phase, setPhase] = useState<Phase>("idle");
   const [ranges, setRanges] = useState<RcRange[]>([]);
@@ -26,12 +29,12 @@ export function RadioPage() {
 
   const roles: Record<number, string> = {};
   (["ROLL", "PITCH", "THROTTLE", "YAW"] as const).forEach((r) => {
-    const ch = params[`RCMAP_${r}`]?.value;
+    const ch = params[`${map}${r}`]?.value;
     if (ch) roles[ch] = t(`setup.radio.role.${r.toLowerCase()}`);
   });
-  const modeCh = params.FLTMODE_CH?.value;
+  const modeCh = px4 ? params.RC_MAP_FLTMODE?.value : params.FLTMODE_CH?.value;
   if (modeCh && !roles[modeCh]) roles[modeCh] = t("setup.radio.role.mode");
-  const throttleCh = params.RCMAP_THROTTLE?.value ?? 3;
+  const throttleCh = params[`${map}THROTTLE`]?.value ?? 3;
 
   // Faster RC updates while this page is open; back to the normal rate after.
   useEffect(() => {
@@ -187,7 +190,7 @@ export function RadioPage() {
       {(["ROLL", "PITCH", "THROTTLE", "YAW"] as const).map((r) => (
         <ParamSelect
           key={r}
-          name={`RCMAP_${r}`}
+          name={`${map}${r}`}
           label={t(`setup.radio.role.${r.toLowerCase()}`)}
           options={Array.from({ length: 8 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))}
         />
@@ -195,15 +198,18 @@ export function RadioPage() {
       <SectionTitle>{t("setup.radio.reverse")}</SectionTitle>
       <div className="px-3 py-1 flex flex-wrap gap-1">
         {Array.from({ length: n }, (_, i) => {
-          const name = `RC${i + 1}_REVERSED`;
-          const v = params[name]?.value;
-          if (v === undefined) return null;
+          // ArduPilot: RCn_REVERSED 0/1. PX4: RCn_REV 1/-1.
+          const name = px4 ? `RC${i + 1}_REV` : `RC${i + 1}_REVERSED`;
+          const raw = params[name]?.value;
+          if (raw === undefined) return null;
+          const v = px4 ? raw < 0 : raw !== 0;
+          const flip = px4 ? (v ? 1 : -1) : v ? 0 : 1;
           return (
             <button
               key={name}
               title={name}
               className={`btn h-6 px-2 text-[11px] ${v ? "btn-primary" : ""}`}
-              onClick={() => run(core.setParam(name, v ? 0 : 1))}
+              onClick={() => run(core.setParam(name, flip))}
             >
               CH{i + 1}
               {v ? " ⇄" : ""}

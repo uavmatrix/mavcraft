@@ -9,6 +9,7 @@ export function FrameDiagram({
   active,
   onMotor,
   outputRefs,
+  numbered,
 }: {
   layout: MotorPos[];
   size?: number;
@@ -17,6 +18,8 @@ export function FrameDiagram({
   onMotor?: (test: number) => void;
   /** Receives each motor's circle so live output can be drawn without React. */
   outputRefs?: (test: number, el: SVGCircleElement | null) => void;
+  /** Label motors with numbers (PX4) instead of test letters (ArduPilot). */
+  numbered?: boolean;
 }) {
   const { t } = useTranslation();
   const c = size / 2;
@@ -67,11 +70,13 @@ export function FrameDiagram({
               strokeWidth={on ? 2.5 : 1.5}
             />
             <text x={x} y={y - 1} textAnchor="middle" fontSize={r * 0.9} fontWeight={700} className="fill-fg">
-              {motorLetter(m.test)}
+              {numbered ? m.test : motorLetter(m.test)}
             </text>
-            <text x={x} y={y + r * 0.7} textAnchor="middle" fontSize={r * 0.55} className="fill-dim num">
-              {m.out}
-            </text>
+            {!numbered && (
+              <text x={x} y={y + r * 0.7} textAnchor="middle" fontSize={r * 0.55} className="fill-dim num">
+                {m.out}
+              </text>
+            )}
           </g>
         );
       })}

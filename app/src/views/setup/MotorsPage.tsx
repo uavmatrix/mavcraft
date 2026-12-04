@@ -14,7 +14,7 @@ import { Lead, Step, useLiveFrame } from "./common";
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
 
-function PropsOff({ onChange }: { onChange: (v: boolean) => void }) {
+export function PropsOff({ onChange }: { onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
   const [on, setOn] = useState(propsOffConfirmed);
   return (

@@ -339,7 +339,11 @@ impl VehicleState {
                 t.home_alt = h.altitude as f32 / 1000.0;
                 t.has_home = true;
             }
-            MavMessage::MISSION_CURRENT(m) => t.wp_current = m.seq,
+            MavMessage::MISSION_CURRENT(m) => {
+                // PX4 counts from the first real item; the UI keeps home in slot 0.
+                let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
+                t.wp_current = m.seq + u16::from(px4);
+            }
             MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
                 t.wp_dist = n.wp_dist as f32;
                 t.nav_bearing = n.nav_bearing as f32;

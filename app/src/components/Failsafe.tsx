@@ -2,6 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
 import { ParamNumber, ParamSelect, ParamSeg, SectionTitle } from "./ParamControls";
+import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
@@ -66,20 +67,40 @@ export function FailsafeSettings() {
 
 function Px4Failsafe() {
   const { t } = useTranslation();
-  const act = [0, 1, 2, 3, 4, 5, 6].map((v) => ({ v, label: t(`failsafe.px4Actions.${v}`) }));
+  usePx4MetaLoaded();
+  // Action lists come from the vehicle's own metadata, so they match its PX4 version.
   return (
     <div>
       <SectionTitle>{t("failsafe.battery")}</SectionTitle>
-      <ParamSelect name="COM_LOW_BAT_ACT" label={t("failsafe.lowAction")} options={[0, 1, 2, 3].map((v) => ({ v, label: t(`failsafe.px4Batt.${v}`) }))} />
-      <ParamNumber name="BAT_LOW_THR" label={t("failsafe.px4LowThr")} scale={100} unit="%" step={1} min={0} max={50} />
-      <ParamNumber name="BAT_CRIT_THR" label={t("failsafe.px4CritThr")} scale={100} unit="%" step={1} min={0} max={50} />
+      <MetaParam name="COM_LOW_BAT_ACT" label={t("failsafe.lowAction")} />
+      <MetaParam name="BAT_LOW_THR" label={t("failsafe.px4LowThr")} scale={100} />
+      <MetaParam name="BAT_CRIT_THR" label={t("failsafe.px4CritThr")} scale={100} />
+      <MetaParam name="BAT_EMERGEN_THR" label={t("failsafe.px4EmergThr")} scale={100} />
+
       <SectionTitle>{t("failsafe.radio")}</SectionTitle>
-      <ParamSelect name="NAV_RCL_ACT" label={t("failsafe.rcAction")} options={act} />
+      <MetaParam name="NAV_RCL_ACT" label={t("failsafe.rcAction")} />
+      <MetaParam name="COM_RC_LOSS_T" label={t("failsafe.px4RcTimeout")} />
+      <MetaParam name="COM_RCL_EXCEPT" label={t("failsafe.px4RcExcept")} />
+
       <SectionTitle>{t("failsafe.gcs")}</SectionTitle>
-      <ParamSelect name="NAV_DLL_ACT" label={t("failsafe.gcsAction")} options={act} />
+      <MetaParam name="NAV_DLL_ACT" label={t("failsafe.gcsAction")} />
+      <MetaParam name="COM_DL_LOSS_T" label={t("failsafe.gcsTimeout")} />
+
+      <SectionTitle>{t("failsafe.px4Offboard")}</SectionTitle>
+      <MetaParam name="COM_OBL_RC_ACT" label={t("failsafe.px4OffboardAction")} />
+      <MetaParam name="COM_FAIL_ACT_T" label={t("failsafe.px4Delay")} />
+
       <SectionTitle>{t("failsafe.return")}</SectionTitle>
-      <ParamNumber name="RTL_RETURN_ALT" label={t("failsafe.rtlAlt")} unit="m" step={5} min={0} />
-      <ParamNumber name="RTL_DESCEND_ALT" label={t("failsafe.rtlDescend")} unit="m" step={1} min={0} />
+      <MetaParam name="RTL_RETURN_ALT" label={t("failsafe.rtlAlt")} />
+      <MetaParam name="RTL_DESCEND_ALT" label={t("failsafe.rtlDescend")} />
+      <MetaParam name="RTL_LAND_DELAY" label={t("failsafe.rtlLoiter")} help={t("failsafe.px4LandDelayHelp")} />
+      <MetaParam name="RTL_TYPE" label={t("failsafe.px4RtlType")} />
+      <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
+
+      <SectionTitle>{t("failsafe.fence")}</SectionTitle>
+      <MetaParam name="GF_ACTION" label={t("failsafe.fenceAction")} />
+      <MetaParam name="GF_MAX_HOR_DIST" label={t("failsafe.fenceRadius")} help={t("failsafe.zeroOff")} />
+      <MetaParam name="GF_MAX_VER_DIST" label={t("failsafe.fenceAlt")} help={t("failsafe.zeroOff")} />
     </div>
   );
 }

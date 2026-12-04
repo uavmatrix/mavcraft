@@ -493,6 +493,60 @@ fn set_message_rate(state: State<'_, AppState>, id: u32, hz: f32) -> CmdResult<(
     state.gcs.set_message_rate(id, hz).map_err(CmdError::from)
 }
 
+// ------------------------------------------------------------------ PX4 setup
+
+/// Start the built-in simulator as a PX4 quadcopter and connect to it.
+#[tauri::command]
+async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
+    let port = 14599;
+    state.gcs.disconnect();
+    state.sim.lock().unwrap().take();
+    let cfg = LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    };
+    blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
+    let sim = mavrix_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    *state.sim.lock().unwrap() = Some(sim);
+    Ok(())
+}
+
+#[tauri::command]
+async fn px4_cal_start(
+    state: State<'_, AppState>,
+    kind: mavrix_core::px4::Px4Cal,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.px4_cal_start(kind)).await
+}
+
+#[tauri::command]
+async fn px4_cal_cancel(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.px4_cal_cancel()).await
+}
+
+#[tauri::command]
+async fn px4_set_airframe(state: State<'_, AppState>, id: u32, reboot: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.px4_set_airframe(id, reboot)).await
+}
+
+#[tauri::command]
+async fn actuator_test(
+    state: State<'_, AppState>,
+    function: u8,
+    value: f32,
+    seconds: f32,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.actuator_test(function, value, seconds)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn actuator_test_stop(state: State<'_, AppState>, count: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.actuator_test_stop(count)).await
+}
+
 // ------------------------------------------------------------------ video
 
 /// Start a video source. Frames arrive on `channel` as binary messages:
@@ -679,6 +733,12 @@ pub fn run() {
             esc_cal_arm,
             set_params,
             set_message_rate,
+            start_demo_px4,
+            px4_cal_start,
+            px4_cal_cancel,
+            px4_set_airframe,
+            actuator_test,
+            actuator_test_stop,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");

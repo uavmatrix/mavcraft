@@ -10,6 +10,7 @@ pub mod gcs;
 pub mod link;
 pub mod mission;
 pub mod params;
+pub mod px4;
 pub mod state;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};

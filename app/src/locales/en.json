@@ -152,7 +152,15 @@
     "rtlLoiter": "Loiter at home",
     "rtlSpeed": "Return speed",
     "zeroDefault": "0 = default",
-    "zeroOff": "0 = off"
+    "zeroOff": "0 = off",
+    "px4EmergThr": "Emergency threshold",
+    "px4RcTimeout": "Radio loss timeout",
+    "px4RcExcept": "Ignore radio loss in",
+    "px4Offboard": "Offboard",
+    "px4OffboardAction": "Offboard loss action",
+    "px4Delay": "Failsafe delay",
+    "px4LandDelayHelp": "−1 = loiter, 0 = land at once",
+    "px4RtlType": "Return path"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -235,7 +243,8 @@
     "autoOnStart": "Connect on startup",
     "autoFound": "Connected on {{url}}",
     "autoListening": "No vehicle found yet. Listening on {{url}}",
-    "recent": "Recent"
+    "recent": "Recent",
+    "startDemoPx4": "PX4 demo"
   },
   "map": {
     "base": "Base map",
@@ -310,7 +319,12 @@
     "THROW": "Throw",
     "TRAINING": "Training",
     "UNKNOWN": "Unknown",
-    "ZIGZAG": "ZigZag"
+    "ZIGZAG": "ZigZag",
+    "ALTITUDE_CRUISE": "Altitude Cruise",
+    "POSCTL_SLOW": "Position Slow",
+    "ORBIT": "Orbit",
+    "VTOL_TAKEOFF": "VTOL Takeoff",
+    "TERMINATION": "Termination"
   },
   "nav": {
     "fly": "Fly",
@@ -372,7 +386,11 @@
     "write_one": "Write {{count}} change",
     "write_other": "Write {{count}} changes",
     "writtenCount_one": "Wrote {{count}} parameter",
-    "writtenCount_other": "Wrote {{count}} parameters"
+    "writtenCount_other": "Wrote {{count}} parameters",
+    "unit": "Unit",
+    "description": "Description",
+    "reboot": "reboot needed",
+    "notInteger": "This parameter takes whole numbers only"
   },
   "plan": {
     "addRtl": "Add RTL",
@@ -810,6 +828,125 @@
       "esc": "esc speed controller dshot pwm oneshot calibrate",
       "failsafe": "failsafe safety link battery",
       "arming": "arming checks prearm safety"
+    },
+    "px4": {
+      "unassigned": "Unassigned",
+      "mixer": "Mixer",
+      "boardRotation": "Flight controller orientation",
+      "pages": {
+        "frame": "Airframe",
+        "motors": "Actuators"
+      },
+      "airframe": {
+        "title": "Airframe",
+        "current": "Current airframe",
+        "custom": "Custom airframe {{id}}",
+        "none": "No airframe selected",
+        "choose": "Choose airframe",
+        "lead": "Pick the closest match. The vehicle loads that airframe's defaults when it reboots.",
+        "inUse": "in use",
+        "confirm": "Switch to {{name}}? The vehicle reboots and its settings reset to the airframe's defaults.",
+        "apply": "Apply and reboot",
+        "applied": "{{name}} selected, the vehicle is rebooting",
+        "class": {
+          "Copter": "Multicopter",
+          "Plane": "Plane",
+          "VTOL": "VTOL",
+          "Rover": "Rover",
+          "Underwater Robot": "Underwater",
+          "Airship": "Airship",
+          "Autogyro": "Autogyro",
+          "Balloon": "Balloon",
+          "Spacecraft": "Spacecraft"
+        }
+      },
+      "side": {
+        "down": "Level",
+        "up": "Upside down",
+        "left": "Left side",
+        "right": "Right side",
+        "front": "Nose down",
+        "back": "Tail down"
+      },
+      "cal": {
+        "sidesDone": "{{n}} of {{total}} sides",
+        "rotating": "{{side}}: rotate",
+        "measuring": "{{side}}: measuring",
+        "placeOn": "Place it: {{side}}",
+        "rotateHelp": "Keep it on this side and turn it around the vertical axis until the bar fills.",
+        "anySide": "Any side still grey, in any order. The vehicle notices on its own.",
+        "holdStill": "Motion detected. Hold the vehicle still.",
+        "done": "Calibration complete",
+        "doneHelp": "The vehicle saved the new values.",
+        "cancelled": "Calibration cancelled.",
+        "magIntro": "You'll rotate the vehicle on each of six sides.",
+        "accelIntro": "You'll rest the vehicle still on each of six sides.",
+        "accelLead": "Rest the vehicle on each side shown. PX4 notices which side is down by itself.",
+        "magLead": "Away from metal and electronics, place the vehicle on each side and rotate it until the side turns green.",
+        "level": "Level horizon",
+        "levelHelp": "With the vehicle level, trims the horizon so it hovers without drift.",
+        "airspeed": "Airspeed",
+        "airspeedHelp": "Cover the pitot from wind, then blow into it when asked.",
+        "trim": "Horizon trim",
+        "trimRoll": "Roll trim",
+        "trimPitch": "Pitch trim",
+        "compasses": "Compasses",
+        "noCompass": "No compass found.",
+        "compassN": "Compass {{n}}",
+        "priority": "Priority",
+        "fixedYawHelp": "Point the vehicle to a known true heading. Uses the GPS position and the world magnetic model."
+      },
+      "act": {
+        "lead": "Check each motor's position and direction. PX4 stops each test after two seconds.",
+        "testHelp": "Motors are numbered as PX4 numbers them. Click one on the diagram or below.",
+        "outputs": "Outputs",
+        "output": "Output",
+        "function": "Function",
+        "live": "Live",
+        "noOutputs": "The vehicle reports no PWM outputs.",
+        "geometry": "Geometry",
+        "rotorCount": "Motors",
+        "posX": "Forward (m)",
+        "posY": "Right (m)",
+        "direction": "Direction"
+      },
+      "esc": {
+        "protocolGroup": "Output group {{n}}",
+        "lead": "Calibrate PWM ESCs so they share the same throttle range. DShot ESCs don't need it.",
+        "step1": "Disconnect the battery, keep USB connected, then start.",
+        "step2": "Connect the battery when asked.",
+        "step3": "Wait for the ESC tones; the vehicle finishes by itself.",
+        "start": "Start ESC calibration",
+        "done": "ESCs calibrated",
+        "range": "Output range",
+        "disarmed": "Disarmed"
+      },
+      "modes": {
+        "noSwitch": "No mode switch.",
+        "slot": "Position {{n}}",
+        "switches": "Switches",
+        "switchesLead": "Dedicated switches work in any flight mode.",
+        "arm": "Arm switch",
+        "kill": "Kill switch",
+        "return": "Return switch",
+        "hold": "Hold switch",
+        "offboard": "Offboard switch",
+        "gear": "Landing gear switch",
+        "transition": "VTOL transition switch"
+      },
+      "arm": {
+        "disarmLand": "Disarm after landing",
+        "negOff": "Negative = off",
+        "disarmPreflight": "Disarm if no takeoff",
+        "withoutGps": "Arming without GPS",
+        "prearm": "Prearm mode",
+        "safetySwitch": "Safety switch breaker",
+        "safetyHelp": "22027 disables the safety switch check",
+        "flight": "Flight",
+        "takeoffAlt": "Takeoff altitude",
+        "maxSpeed": "Max horizontal speed",
+        "descentSpeed": "Descent speed"
+      }
     }
   },
   "tele": {

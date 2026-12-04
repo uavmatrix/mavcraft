@@ -12,3 +12,4 @@ authors.workspace = true
 mavlink.workspace = true
 num-traits = "0.2"
 log.workspace = true
+serde_json.workspace = true

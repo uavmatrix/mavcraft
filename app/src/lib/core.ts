@@ -137,9 +137,29 @@ export type CoreEvent =
   | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number }
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
-  | ({ type: "magCalReport" } & MagReport);
+  | ({ type: "magCalReport" } & MagReport)
+  | ({ type: "px4Cal" } & Px4CalStep);
 
 export type AccelCalKind = "full" | "level" | "simple";
+
+/** One step of a PX4 calibration, parsed by the core from `[cal]` texts. */
+export type Px4CalStep =
+  | { kind: "started"; sensor: string }
+  | { kind: "pending"; sides: string[] }
+  | { kind: "detected"; side: string }
+  | { kind: "sideProgress"; side: string; pct: number }
+  | { kind: "sideDone"; side: string }
+  | { kind: "sideAlready"; side: string }
+  | { kind: "progress"; pct: number }
+  | { kind: "holdStill" }
+  | { kind: "connectBattery" }
+  | { kind: "batteryConnected" }
+  | { kind: "done"; sensor: string }
+  | { kind: "failed"; reason: string }
+  | { kind: "cancelled" }
+  | { kind: "info"; text: string };
+
+export type Px4CalKind = "gyro" | "mag" | "baro" | "accel" | "level" | "accel_quick" | "airspeed" | "esc";
 
 export interface MagProgress {
   compass_id: number;
@@ -226,6 +246,14 @@ export const core = {
   escCalArm: () => invoke<void>("esc_cal_arm"),
   setParams: (values: [string, number][]) => invoke<number>("set_params", { values }),
   setMessageRate: (id: number, hz: number) => invoke<void>("set_message_rate", { id, hz }),
+  // PX4 setup
+  startDemoPx4: () => invoke<void>("start_demo_px4"),
+  px4CalStart: (kind: Px4CalKind) => invoke<void>("px4_cal_start", { kind }),
+  px4CalCancel: () => invoke<void>("px4_cal_cancel"),
+  px4SetAirframe: (id: number, reboot: boolean) => invoke<void>("px4_set_airframe", { id, reboot }),
+  /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
+  actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
+  actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
 };
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {

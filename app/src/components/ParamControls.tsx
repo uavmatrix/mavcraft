@@ -56,7 +56,7 @@ export function ParamSelect({ name, label, help, options }: { name: string; labe
   const known = options.some((o) => o.v === value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pr-6" value={value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pr-6 max-w-[300px]" value={value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>
