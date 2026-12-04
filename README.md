@@ -144,8 +144,8 @@ Once, before the first release: run `npx tauri signer generate -w
 ~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
 (`[updates] pubkey`), and add the repository secrets
 `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents),
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `STORE_UPDATES_TOKEN` (the Store's
-`APP_UPDATES_TOKEN`). Keep the private key safe: without it, installed copies
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `STORE_RELEASE_UPLOAD_TOKEN` (the Store's
+`STORE_RELEASE_UPLOAD_TOKEN`). Keep the private key safe: without it, installed copies
 can't verify new updates.
 
 For a one-off test build of a branch, run "Build installers" by hand from the
