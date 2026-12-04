@@ -366,6 +366,7 @@ impl Gcs {
                     }
                     if is_vehicle && (foreign || !f.paired.contains(&sysid)) {
                         let open = f.pairing_open();
+                        let fresh = !f.candidates.contains_key(&(sysid, src.id));
                         let c = f.candidates.entry((sysid, src.id)).or_insert(Candidate {
                             firmware: Firmware::from_autopilot(h.autopilot),
                             class: VehicleClass::from_mav_type(h.mavtype),
@@ -374,7 +375,8 @@ impl Gcs {
                             last_seen: Instant::now(),
                             seen_while_open: false,
                         });
-                        if c.last_seen.elapsed() > Duration::from_secs(30)
+                        if fresh
+                            || c.last_seen.elapsed() > Duration::from_secs(30)
                             || c.seen_while_open != open && open
                         {
                             new_candidate = true;
@@ -993,7 +995,17 @@ impl Gcs {
             me.step(job, sysid, FleetStep::Started);
             let r = me.reassign_inner(job, &target, new_sysid, link_id);
             match &r {
-                Ok(()) => me.step(job, sysid, FleetStep::Done),
+                Ok(()) => {
+                    // The old id is gone with the reboot: drop it from the list.
+                    me.inner
+                        .fleet
+                        .lock()
+                        .unwrap()
+                        .candidates
+                        .remove(&(sysid, link_id));
+                    me.emit(CoreEvent::PairingChanged);
+                    me.step(job, sysid, FleetStep::Done)
+                }
                 Err(e) => me.step(
                     job,
                     sysid,
