@@ -32,6 +32,14 @@ const branding = {
   company: b.product.company ?? "",
   website: b.product.website ?? "",
   windowTitle: (b.window?.title ?? "{name}").replace("{name}", b.product.name),
+  // Help page links. Empty values hide their row.
+  links: {
+    supportEmail: b.help?.support_email ?? "",
+    docs: b.help?.docs ?? "",
+    forum: b.help?.forum ?? "",
+    issues: b.help?.issues ?? "",
+    store: b.help?.store ?? "",
+  },
 };
 writeFileSync(join(root, "app/src/branding.json"), JSON.stringify(branding, null, 2) + "\n");
 

@@ -70,7 +70,8 @@
     "link": "Connections",
     "map": "Map",
     "app": "App",
-    "logs": "Logs"
+    "logs": "Logs",
+    "help": "Help"
   },
   "failsafe": {
     "battAction": {
@@ -260,18 +261,132 @@
     "startDemoPx4": "PX4 demo"
   },
   "map": {
-    "base": "Base map",
-    "custom": "Custom tiles",
-    "customHelp": "Tile URL with {z}, {x} and {y}",
+    "base": "Map",
+    "provider": "Provider",
+    "type": "Type",
+    "types": {
+      "street": "Street",
+      "satellite": "Satellite",
+      "hybrid": "Hybrid",
+      "terrain": "Terrain",
+      "custom": "Custom"
+    },
+    "customProvider": "Custom tile server",
+    "notes": {
+      "osm": "OpenStreetMap's servers don't allow offline downloads. For offline maps use Kartverket, USGS or your own tile server.",
+      "noBulk": "This server doesn't allow offline downloads.",
+      "noOffline": "Needs your API key. The provider's terms don't allow downloading areas for offline use, but tiles you have viewed stay cached.",
+      "norway": "Norway only. Open data, offline downloads allowed.",
+      "usa": "United States only. Public domain, offline downloads allowed.",
+      "korea": "South Korea only. Needs your VWorld API key.",
+      "custom": "Make sure your tile server allows downloading areas for offline use."
+    },
+    "problems": {
+      "token": "Add your API key for this provider in Map settings",
+      "customUrl": "Enter a custom tile URL with {z}, {x} and {y} in Map settings",
+      "missingSet": "This imported tile set was deleted. Pick another provider."
+    },
+    "dark": "Dark map",
+    "darkHelp": "Uses the provider's dark style where it has one.",
+    "darkFilter": "This provider has no dark style, so street and terrain maps are darkened. Satellite stays as it is.",
+    "elevation": "Elevation",
+    "elevationProviders": {
+      "terrain-tiles": "Terrain Tiles (global)",
+      "kartverket": "Kartverket (Norway)",
+      "off": "Off"
+    },
+    "elevationHelp": {
+      "terrain-tiles": "Global ground height (about 30 m), from AWS Open Data. Works offline for downloaded areas.",
+      "kartverket": "Norway's 1 m terrain model. Needs internet; elsewhere falls back to Terrain Tiles.",
+      "off": "No ground height under the cursor."
+    },
+    "offline": {
+      "title": "Offline maps",
+      "help": "Download areas to fly without internet. Downloaded tiles are never removed by the cache limit.",
+      "cache": "Browsing cache",
+      "clear": "Clear",
+      "cleared": "Browsing cache cleared",
+      "tiles_one": "{{count}} tile",
+      "tiles_other": "{{count}} tiles",
+      "tilesOf": "{{n}} of {{total}} tiles",
+      "add": "Add area",
+      "import": "Import",
+      "importHelp": "Import a tile pack (.mvxtiles) or an MBTiles file",
+      "export": "Export",
+      "exportN_one": "Export {{count}} set",
+      "exportN_other": "Export {{count}} sets",
+      "exported": "Saved {{path}}",
+      "importedN_one": "Imported {{count}} tile set",
+      "importedN_other": "Imported {{count}} tile sets",
+      "imported": "Imported",
+      "newArea": "New offline area",
+      "editArea": "Edit offline area",
+      "name": "Name",
+      "untitled": "Offline area",
+      "defaultName": "Area {{n}}",
+      "zooms": "Zoom levels",
+      "nowZoom": "now {{z}}",
+      "withElevation": "Include elevation (up to zoom 12)",
+      "useView": "Use view",
+      "dragHint": "Drag the corners or the middle handle on the map to change the area.",
+      "notAllowed": "This provider's terms don't allow offline downloads. Switch to Kartverket, USGS or a custom tile server.",
+      "tooBig": "Too many tiles. Make the area smaller or lower the highest zoom (at most {{max}} tiles per set).",
+      "download": "Download",
+      "saveArea": "Save",
+      "show": "Show on map",
+      "edit": "Edit",
+      "stop": "Stop download",
+      "resume": "Download missing tiles",
+      "deleted": "Tile set deleted",
+      "downloading": "Downloading",
+      "complete": "Complete",
+      "incomplete": "Incomplete",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed"
+    },
+    "tokens": "API keys",
+    "tokensHelp": "Unlock more providers. Keys stay on this computer.",
+    "tokenNames": {
+      "mapbox": "Mapbox",
+      "esri": "Esri",
+      "maptiler": "MapTiler",
+      "vworld": "VWorld"
+    },
+    "mapboxStyle": "Mapbox style",
+    "mapboxAccount": "Account",
+    "mapboxStyleId": "Style",
+    "mapboxHelp": "Your own Mapbox Studio style. It shows as the Custom type of Mapbox.",
+    "custom": "Custom tile server",
+    "customHelp": "URL with {z} or {zoom}, {x} and {y}. Also {s} for a, b, c subdomains and {-y} for TMS rows.",
+    "customAttribution": "Attribution, e.g. © My Org",
+    "useCustom": "Use custom tiles",
+    "cache": "Tile cache",
+    "cacheDisk": "Max disk cache",
+    "cacheMem": "Max memory cache",
+    "cacheHelp": "For tiles you browse. Offline sets don't count toward the disk limit.",
+    "planning": "Planning",
     "defaultAlt": "Default altitude",
     "follow": "Follow vehicle",
-    "layer": "Layer",
-    "planning": "Planning",
-    "presets": {
-      "osm": "Street",
-      "topo": "Topo"
-    },
-    "useCustom": "Use custom tiles"
+    "lines": {
+      "title": "Direction lines",
+      "heading": "Heading",
+      "headingHelp": "Red: where the nose points (yaw).",
+      "nav": "Nav",
+      "navHelp": "Green: the heading the autopilot wants (nav bearing). Shown while armed.",
+      "target": "Waypoint",
+      "targetHelp": "Orange: bearing to the current waypoint or target. Shown while armed.",
+      "cog": "Course",
+      "cogHelp": "Black: GPS course over ground, where it is actually moving. Shown above 1 m/s.",
+      "length": "Line length",
+      "fleet": "Other vehicles",
+      "fleetHelp": "Draw the lines on other fleet vehicles too. The active vehicle always has them.",
+      "fleetModes": {
+        "off": "Off",
+        "selected": "Selected",
+        "all": "All"
+      },
+      "legend": "Legend on map"
+    }
   },
   "messages": {
     "none": "No messages",
@@ -358,7 +473,8 @@
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
-      "logs": "log tlog replay playback export csv kml gpx bookmark recording"
+      "logs": "log tlog replay playback export csv kml gpx bookmark recording",
+      "help": "help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
     "link": "Link",
     "modeTo": "Switch to {{mode}}",
@@ -370,7 +486,11 @@
     "theme": "Toggle theme",
     "title": "Command palette",
     "view": "View",
-    "logs": "Logs"
+    "logs": "Logs",
+    "joyOn": "Joystick: start sending",
+    "joyOff": "Joystick: stop sending",
+    "vjoyShow": "Show on-screen joystick",
+    "vjoyHide": "Hide on-screen joystick"
   },
   "params": {
     "all": "All",
@@ -663,7 +783,8 @@
       "compass": "Compass",
       "radio": "Radio",
       "motors": "Motor test",
-      "esc": "ESCs"
+      "esc": "ESCs",
+      "joystick": "Joystick"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -856,7 +977,8 @@
       "motors": "motor motors test spin props",
       "esc": "esc speed controller dshot pwm oneshot calibrate",
       "failsafe": "failsafe safety link battery",
-      "arming": "arming checks prearm safety"
+      "arming": "arming checks prearm safety",
+      "joystick": "joystick gamepad controller stick xbox playstation rc override manual control buttons"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -1151,6 +1273,11 @@
     "update_install": "The update could not be installed",
     "update_armed": "Not while the vehicle is armed",
     "update_none": "No update to install",
+    "no_backend": "Joystick input is unavailable on this system",
+    "no_device": "Choose a joystick and plug it in first",
+    "throttle_high": "Move the throttle to low or centre first",
+    "armed_needs_confirm": "The vehicle is armed: confirm to take control",
+    "my_gcs": "The vehicle only accepts RC override from ground station id (SYSID_MYGCS)",
     "unknown_vehicle": "That vehicle is not in the fleet",
     "cancelled": "Cancelled",
     "pair_while_armed": "A fleet vehicle is armed. Confirm to pair anyway",
@@ -1208,6 +1335,16 @@
     "drag": "Drag to move",
     "settings": "Settings",
     "remove": "Remove",
+    "menu": "Gadget",
+    "aria": "{{what}} {{kind}} gadget. Press the menu key or Shift+F10 for options",
+    "edit": "Edit…",
+    "changeValue": "Change value…",
+    "style": "Style",
+    "duplicate": "Duplicate",
+    "resetRange": "Reset range",
+    "lock": "Lock position",
+    "unlock": "Unlock position",
+    "locked": "Locked. Right-click to unlock",
     "value": "Value",
     "min": "Min",
     "max": "Max",
@@ -1498,7 +1635,9 @@
       "mission": "Mission {{op}} ({{count}} items)",
       "missionFailed": "Mission {{op}} failed",
       "bookmark": "Bookmark",
-      "bookmarkLabel": "Bookmark: {{label}}"
+      "bookmarkLabel": "Bookmark: {{label}}",
+      "joystickOn": "Joystick control on",
+      "joystickOff": "Joystick control off ({{reason}})"
     },
     "result": {
       "accepted": "accepted",
@@ -1513,7 +1652,13 @@
       "upload": "upload",
       "clear": "clear",
       "download": "download"
-    }
+    },
+    "afterFlight": "Save log after each flight",
+    "afterFlightHelp": "Finish the log at each disarm, so every flight is its own file.",
+    "keepUnarmed": "Save logs even if vehicle was not armed",
+    "keepUnarmedHelp": "Off deletes logs in which the vehicle never armed.",
+    "csv": "Save CSV log of telemetry data",
+    "csvHelp": "Also writes a .csv next to each .tlog."
   },
   "replay": {
     "badge": "REPLAY",
@@ -1533,6 +1678,30 @@
     "videoSync": "Sync",
     "videoEarlier": "Show video 0.1 s earlier",
     "videoLater": "Show video 0.1 s later"
+  },
+  "help": {
+    "title": "Help",
+    "about": "About",
+    "version": "Version",
+    "build": "Build",
+    "platform": "Platform",
+    "connection": "Connection",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "simulator": "Simulator",
+    "resources": "Resources",
+    "docs": "Documentation",
+    "forum": "Forum",
+    "issues": "GitHub issues",
+    "store": "UAVmatrix Store",
+    "support": "Contact support",
+    "open": "Open",
+    "problem": "Report a problem",
+    "problemHelp": "Copies the version, platform, connection and recent log to the clipboard, so you can paste them into your report. Nothing is sent anywhere.",
+    "copy": "Copy diagnostics",
+    "copied": "Diagnostics copied to the clipboard",
+    "copyFailed": "Could not copy to the clipboard",
+    "openIssues": "Open issues page"
   },
   "updates": {
     "title": "Updates",
@@ -1557,6 +1726,251 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "adsb": {
+    "title": "ADS-B traffic",
+    "show": "Show traffic",
+    "count_one": "{{count}} aircraft",
+    "count_other": "{{count}} aircraft",
+    "labels": "Callsign and altitude",
+    "sbsConnect": "Connect to ADS-B SBS server",
+    "sbsHelp": "BaseStation output of dump1090, readsb, PiAware or Virtual Radar Server, usually port 30003. Traffic from the vehicle (ADSB_VEHICLE) shows either way.",
+    "host": "Host address",
+    "port": "Server port",
+    "sbs": {
+      "off": "Not connected",
+      "connecting": "Connecting to {{endpoint}}…",
+      "connected": "Connected to {{endpoint}} · {{messages}} messages",
+      "error": "{{error}} · retrying in {{s}} s"
+    },
+    "proximity": "Proximity warning",
+    "warnWithin": "Warning within",
+    "advWithin": "Advisory within",
+    "mVert": "m vert.",
+    "proximityHelp": "Also warns when an aircraft's course brings it inside the warning distance within 30 s, and when the vehicle itself reports a collision threat.",
+    "banner": {
+      "warning": "Traffic",
+      "advisory": "Traffic advisory"
+    },
+    "cpaIn": "closest in {{s}} s",
+    "alertWarning": "Traffic warning: {{name}}, {{dist}}, {{dalt}}",
+    "alertAdvisory": "Traffic: {{name}}, {{dist}}, {{dalt}}",
+    "onGround": "on ground",
+    "source": {
+      "sbs": "SBS server",
+      "vehicle": "Vehicle",
+      "demo": "Demo traffic (not real)"
+    },
+    "tip": {
+      "icao": "ICAO",
+      "alt": "Altitude",
+      "dalt": "Relative",
+      "dist": "Distance",
+      "speed": "Ground speed",
+      "track": "Track",
+      "climb": "Vertical",
+      "squawk": "Squawk",
+      "cpa": "Closest in",
+      "age": "Age",
+      "from": "From"
+    },
+    "clickForDetails": "Click for details",
+    "panel": {
+      "profile": "Altitude",
+      "centre": "Centre on map",
+      "lost": "Signal lost",
+      "age": "{{s}} s ago"
+    },
+    "emitter": {
+      "1": "Light",
+      "2": "Small",
+      "3": "Large",
+      "4": "Large, high vortex",
+      "5": "Heavy",
+      "6": "High performance",
+      "7": "Rotorcraft",
+      "9": "Glider",
+      "10": "Balloon",
+      "11": "Parachute",
+      "12": "Ultralight",
+      "14": "Drone",
+      "15": "Space vehicle",
+      "16": "Emergency vehicle",
+      "17": "Service vehicle",
+      "18": "Obstacle",
+      "19": "Obstacle"
+    },
+    "demo": {
+      "show": "Show demo traffic",
+      "stop": "Stop demo traffic",
+      "help": "Made-up aircraft around your vehicle (or the map) to see what traffic looks like, with a close pass after about half a minute. Marked DEMO, never mixed with real traffic, and off while armed.",
+      "badge": "DEMO",
+      "banner": "Demo traffic · not real",
+      "stoppedArmed": "Demo traffic stopped: the vehicle armed",
+      "stopShort": "Stop"
+    }
+  },
+  "joystick": {
+    "title": "Joystick",
+    "lead": "Fly with a joystick or gamepad like a transmitter. Map axes to RC channels, bind buttons to actions, and turn it on when ready. Settings are saved for each device.",
+    "chooseDevice": "Choose a device…",
+    "unplugged": "unplugged",
+    "disableToSwitch": "Stop sending to switch devices",
+    "noDevices": "No joystick or gamepad found. Plug one in; it shows up here right away.",
+    "backendError": "Joystick input could not start: {{error}}",
+    "enable": "Start sending",
+    "disable": "Stop",
+    "off": "Off",
+    "on": "On",
+    "sending": "Sending {{output}} · {{hz}} Hz",
+    "paused": "Paused: app not in focus",
+    "started": "Joystick control on",
+    "armedWarn": "The vehicle is armed. Your sticks take over as soon as you confirm, so put them where the vehicle is now (throttle at hover).",
+    "slideTakeControl": "Slide to take control",
+    "releaseTakeControl": "Release to take control",
+    "focusHelp": {
+      "neutral": "Windows only reads the joystick while this app has focus. Until you click back in, sticks are centred and the throttle holds.",
+      "hold": "Windows only reads the joystick while this app has focus. Until you click back in, every channel holds where it was.",
+      "release": "Windows only reads the joystick while this app has focus. Until you click back in, control is back with the RC transmitter."
+    },
+    "stopped": {
+      "user": "stopped",
+      "button": "Joystick stopped by its button",
+      "device_lost": "Joystick unplugged: control returned to the RC transmitter",
+      "link_lost": "Link changed: joystick stopped",
+      "replay": "Replay started: joystick stopped",
+      "shutdown": "app closed"
+    },
+    "axes": "Axes",
+    "buttonsLive": "Buttons",
+    "moveToFind": "Move each stick and slider once so it shows up.",
+    "pressToFind": "Press each button once so it shows up.",
+    "axisN": "Axis {{n}}",
+    "buttonN": "Button {{n}}",
+    "cal": {
+      "start": "Calibrate",
+      "next": "Next",
+      "finish": "Save",
+      "travelHelp": "Move every stick, slider and trigger to both ends, a few times.",
+      "centerHelp": "Let go of the sticks (leave sliders where they are), then save.",
+      "saved": "Calibrated {{n}} axes",
+      "none": "No axis moved enough to calibrate"
+    },
+    "channels": "Channels",
+    "showRanges": "Ranges",
+    "col": {
+      "ch": "Ch",
+      "role": "Role",
+      "source": "Input",
+      "rev": "Rev",
+      "expo": "Expo %",
+      "dz": "Dead %",
+      "out": "Output",
+      "range": "PWM range",
+      "button": "Button",
+      "action": "Action",
+      "hold": "Hold"
+    },
+    "reverse": "Reverse",
+    "expoHelp": "Softer around centre, full travel at the ends (0 = linear)",
+    "deadzoneHelp": "Travel around centre that reads as centre",
+    "vehicleRange": "Use the vehicle's radio calibration (RCn_MIN/MAX) when known",
+    "fromButtons": "Buttons…",
+    "btnHigh": "High",
+    "btnLow": "Low",
+    "latch": "Latch",
+    "latchHelp": "Keep the last position. With one button, each press toggles.",
+    "detectHelp": "Detect: click, then move the stick for this channel",
+    "detecting": "Move the stick or slider for channel {{ch}}…",
+    "moreChannels": "Show channels 9–18",
+    "fewerChannels": "Show channels 1–8 only",
+    "buttons": "Buttons",
+    "buttonsLead": "Buttons act only while sending. Arm and disarm need a one second hold by default.",
+    "holdHelp": "Hold the button this long before it acts",
+    "bindDetect": "Bind hat or axis direction",
+    "bindDetecting": "Press a hat direction or push an axis to its end…",
+    "action": {
+      "none": "None",
+      "mode": "Mode",
+      "arm": "Arm",
+      "disarm": "Disarm",
+      "rtl": "Return to launch",
+      "land": "Land",
+      "start_mission": "Start mission",
+      "relay": "Relay",
+      "relay_toggle": "Relay toggle",
+      "relay_repeat": "Relay cycle",
+      "servo": "Servo",
+      "servo_hold": "Servo while held",
+      "servo_repeat": "Servo cycle",
+      "camera_trigger": "Take photo",
+      "gimbal_mode": "Gimbal mode",
+      "disable_joystick": "Stop joystick"
+    },
+    "param": {
+      "relay": "Relay",
+      "servo": "Servo",
+      "pwm": "PWM",
+      "release": "Release",
+      "count": "Times",
+      "period": "Every"
+    },
+    "gimbalMode": {
+      "0": "Retract",
+      "1": "Neutral",
+      "2": "MAVLink targeting",
+      "3": "RC targeting",
+      "4": "GPS point"
+    },
+    "outputTitle": "Output and safety",
+    "outputLabel": "Send as",
+    "output": {
+      "auto": "Auto",
+      "rc_override": "RC override",
+      "manual_control": "MANUAL_CONTROL"
+    },
+    "outputHelp": {
+      "rc_override": "RC_CHANNELS_OVERRIDE: PWM per channel, up to 18 channels (ArduPilot).",
+      "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, extra axes and buttons (PX4, ArduSub)."
+    },
+    "myGcsWarn": "This vehicle only accepts RC override from ground station id {{id}} (SYSID_MYGCS). This app is 255: set SYSID_MYGCS to 255.",
+    "px4InputWarn": "PX4 ignores joystick input with COM_RC_IN_MODE set like this.",
+    "px4Allow": "Allow RC and joystick",
+    "rate": "Rate",
+    "rateHelp": "Messages per second while sending.",
+    "lossMode": "If the joystick is unplugged",
+    "lossModeHelp": "Control always goes back to the RC transmitter. Optionally switch mode as well.",
+    "lossRelease": "Only return control",
+    "focus": "Without app focus",
+    "focusHelpRow": "Windows can't read a joystick while another app has focus. Choose what is sent until you click back in.",
+    "focusPolicy": {
+      "neutral": "Centre sticks",
+      "hold": "Hold",
+      "release": "Release"
+    },
+    "elevons": "Elevon mixing",
+    "elevonsHelp": "Mix channels 1 and 2 for a flying wing without onboard mixing.",
+    "reset": "Reset to defaults",
+    "resetHelp": "Start this device's mapping over",
+    "resetDone": "Mapping reset",
+    "forget": "Forget this device",
+    "forgotten": "Device forgotten",
+    "chip": "JOY",
+    "chipTitle": "Joystick control is on: click for the Joystick page",
+    "chipPaused": "Joystick paused: click into the app to resume",
+    "chipStopped": "Joystick stopped"
+  },
+  "groundStation": {
+    "title": "Ground Station",
+    "sysid": "MAVLink System ID",
+    "sysidHelp": "The system ID this app sends with. 255 is the usual ground station ID; range 1 to 255.",
+    "heartbeat": "Emit heartbeat",
+    "heartbeatHelp": "Send the ground station heartbeat, so vehicles see this app as a GCS. Off keeps the link silent.",
+    "forwarding": "MAVLink Forwarding",
+    "forwardEnable": "Enable",
+    "forwardHelp": "Sends all vehicle traffic over UDP to the host below, for other tools.",
+    "forwardHost": "Host name",
+    "forwardError": "Could not forward MAVLink: {{error}}"
   },
   "fleet": {
     "title": "Fleet",
@@ -1864,5 +2278,21 @@
       "prearm": "Pre-arm status",
       "aoa": "Angle of attack"
     }
+  },
+  "vjoy": {
+    "title": "On-screen joystick",
+    "show": "Show the on-screen joystick",
+    "hide": "Hide the on-screen joystick",
+    "take": "Take control",
+    "takeHelp": "Start sending the on-screen sticks to the vehicle",
+    "release": "Release",
+    "inControl": "On-screen sticks in control",
+    "otherInUse": "A joystick is in use",
+    "armedWarn": "The vehicle is armed. The sticks take over as soon as you confirm.",
+    "leftHelp": "Throttle (up and down) and yaw (left and right)",
+    "rightHelp": "Pitch (up and down) and roll (left and right)",
+    "showSetting": "Show over the Fly view",
+    "throttleCentre": "Throttle springs back to centre",
+    "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background."
   }
 }

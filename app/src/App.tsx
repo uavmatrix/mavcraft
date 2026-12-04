@@ -9,6 +9,7 @@ import { TopBar } from "./components/TopBar";
 import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
 import { inTauri } from "./lib/core";
+import { applyGroundStation } from "./lib/groundStation";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
 import { ParamsView } from "./views/ParamsView";
@@ -16,6 +17,7 @@ import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
+import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { FleetOverlays } from "./components/FleetDialogs";
 
@@ -27,7 +29,10 @@ export function App() {
   const replaying = useLogs((s) => !!s.replay);
 
   useEffect(() => {
-    if (inTauri) void startLogsBridge();
+    if (inTauri) {
+      void startLogsBridge();
+      void applyGroundStation().catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
@@ -36,6 +41,8 @@ export function App() {
 
   // Tools listen from the start: logs can download after landing on any view.
   useEffect(() => void startToolsBridge(), []);
+  // The top bar shows joystick state on every view.
+  useEffect(() => void startJoyBridge(), []);
   useEffect(() => {
     if (inTauri) void startFleetBridge();
   }, []);

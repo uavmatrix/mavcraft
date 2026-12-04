@@ -12,6 +12,7 @@ import { addBookmark, openReplay } from "../lib/logs";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
+import { joyEnable, joy, useJoy } from "../lib/joystick";
 
 interface Item {
   id: string;
@@ -62,7 +63,7 @@ export function CommandPalette() {
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
-    (["vehicle", "safety", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
+    (["vehicle", "safety", "video", "link", "map", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
       out.push({ id: `drawer.${d}`, group: t("palette.settings"), label: t(`drawer.${d}`), keywords: t(`palette.kw.${d}`), run: drawer(d) }),
     );
     out.push(
@@ -124,6 +125,28 @@ export function CommandPalette() {
     for (const p of TOOLS_PAGES) {
       out.push({ id: `tools.${p}`, group: t("tools.title"), label: t(`tools.pages.${p}`), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
     }
+    // Starting the joystick goes through the page when the vehicle is armed (it asks to confirm there).
+    const joyOn = !!useJoy.getState().status?.enabled;
+    out.push({
+      id: "joystick.toggle",
+      group: t("palette.actions"),
+      label: t(joyOn ? "palette.joyOff" : "palette.joyOn"),
+      keywords: "joystick gamepad controller sticks",
+      run: () => {
+        if (joyOn) void run(joy.disable());
+        else
+          void joyEnable().then((ok) => {
+            if (!ok && useJoy.getState().confirmArmed) openSetup("joystick");
+          });
+      },
+    });
+    out.push({
+      id: "joystick.onScreen",
+      group: t("palette.view"),
+      label: t(s.settings.virtualSticks ? "palette.vjoyHide" : "palette.vjoyShow"),
+      keywords: "virtual on-screen joystick sticks touch thumbstick",
+      run: () => s.setSettings({ virtualSticks: !s.settings.virtualSticks }),
+    });
     const auto = useTools.getState().autoLogs;
     out.push(
       { id: "tools.newestLog", group: t("tools.title"), label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },
