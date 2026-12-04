@@ -249,7 +249,7 @@ pub enum FleetStep {
 pub enum ForgetOutcome {
     /// The vehicle had its own link; it was closed.
     ClosedLink { url: String },
-    /// The link is shared with other vehicles: Mavrix stops listening to this
+    /// The link is shared with other vehicles: the GCS stops listening to this
     /// one until the link is reconnected.
     Muted,
 }
