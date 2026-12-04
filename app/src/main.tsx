@@ -13,6 +13,7 @@ import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
 import { startUpdateChecks } from "./lib/updates";
+import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
 
 startUiScale();
@@ -33,11 +34,13 @@ function safeDecode(s: string): string {
 
 document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 if (inTauri) {
+  catchUiErrors();
   void startBridge(!!videoUrl || HUD || !!BOARD);
   // Only the main window watches the board and checks for updates.
   if (!videoUrl && !HUD && !BOARD) {
     void watchBoard();
     void startUpdateChecks();
+    void refreshDiag();
   }
 }
 

@@ -17,6 +17,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod demo;
+mod diag;
 mod fleet;
 mod joystick;
 mod logs;
@@ -1086,7 +1087,6 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
@@ -1094,6 +1094,8 @@ pub fn run() {
             maps::protocol(ctx.app_handle(), req, responder)
         })
         .setup(|app| {
+            // First: the app log and crash reports, so nothing after this is lost.
+            diag::init(app.handle());
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
             let gcs = Gcs::new(Arc::new(move |e| {
@@ -1106,27 +1108,22 @@ pub fn run() {
             {
                 let gcs = gcs.clone();
                 let ch = telemetry_channel.clone();
-                std::thread::Builder::new()
-                    .name("telemetry-pump".into())
-                    .spawn(move || {
-                        let mut last_seq = u64::MAX;
-                        let mut last_sent = std::time::Instant::now();
-                        loop {
-                            std::thread::sleep(Duration::from_millis(16));
-                            let t = gcs.telemetry();
-                            // Resend at 2 Hz even when idle so link age stays fresh.
-                            if t.seq == last_seq && last_sent.elapsed() < Duration::from_millis(500)
-                            {
-                                continue;
-                            }
-                            last_seq = t.seq;
-                            last_sent = std::time::Instant::now();
-                            for c in ch.lock().unwrap().values() {
-                                let _ = c.send(t.clone());
-                            }
-                        }
-                    })
-                    .expect("telemetry thread");
+                let mut last_seq = u64::MAX;
+                let mut last_sent = std::time::Instant::now();
+                // Restarted if it ever panics: a dead pump would freeze the HUD.
+                diag::supervised("telemetry-pump", move || loop {
+                    std::thread::sleep(Duration::from_millis(16));
+                    let t = gcs.telemetry();
+                    // Resend at 2 Hz even when idle so link age stays fresh.
+                    if t.seq == last_seq && last_sent.elapsed() < Duration::from_millis(500) {
+                        continue;
+                    }
+                    last_seq = t.seq;
+                    last_sent = std::time::Instant::now();
+                    for c in ch.lock().unwrap_or_else(|e| e.into_inner()).values() {
+                        let _ = c.send(t.clone());
+                    }
+                });
             }
             // ADS-B traffic twice a second (also drives the proximity alerts);
             // once every 2 s while there is nothing to show.
@@ -1254,6 +1251,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_url,
+            diag::diag_status,
+            diag::diag_ack_crash,
+            diag::diag_ui_error,
+            diag::diag_save_bundle,
             serial_ports,
             connect,
             start_demo,

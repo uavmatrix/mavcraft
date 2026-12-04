@@ -1,6 +1,7 @@
 // Catches a render error so one broken part (a bad video URL, say) shows a
 // message instead of leaving the whole window black.
 import { Component, type ReactNode } from "react";
+import { reportUiError } from "../lib/diag";
 
 interface Props {
   /** Shown instead of the children after an error; gets a reset callback. */
@@ -28,6 +29,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: { componentStack?: string | null }) {
     console.error("UI error:", error, info.componentStack);
+    reportUiError(error.message, `${error.stack ?? ""}\n${info.componentStack ?? ""}`);
   }
 
   render() {
