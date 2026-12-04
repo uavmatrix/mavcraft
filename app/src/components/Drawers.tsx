@@ -56,7 +56,7 @@ export function DrawerTabs() {
   const preflight = usePreflightDot();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
-    <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
+    <div data-drawer-tabs className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
@@ -112,6 +112,7 @@ export function Drawer() {
   // While dragging, the width follows the pointer; it is saved when the drag ends.
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const drag = useRef<{ x: number; w: number; last: number } | null>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const width = liveWidth ?? savedWidth;
   // Stop above the replay bar.
   const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
@@ -122,13 +123,28 @@ export function Drawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [pinned, set]);
+  // A press outside an unpinned drawer closes it. Resize drags start inside the drawer and
+  // capture the pointer, so a drag that ends outside the drawer does not reach this handler.
+  useEffect(() => {
+    if (!drawer || pinned) return;
+    const onDown = (e: PointerEvent) => {
+      const el = asideRef.current;
+      const target = e.target instanceof Node ? e.target : null;
+      if (!el || (target && el.contains(target))) return;
+      // The tab strip opens and switches drawers itself.
+      if (e.target instanceof Element && e.target.closest("[data-drawer-tabs]")) return;
+      set({ drawer: null });
+    };
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
+  }, [drawer, pinned, set]);
   const commitWidth = (w: number) => {
     setLiveWidth(null);
     if (w !== savedWidth) setSettings({ drawerWidth: w });
   };
   if (!drawer) return null;
   return (
-    <aside style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside ref={asideRef} style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
       {/* Drag the left edge to resize. Double-click resets; arrow keys step it. */}
       <div
         role="separator"
@@ -139,7 +155,7 @@ export function Drawer() {
         aria-valuenow={width}
         tabIndex={0}
         title={t("drawer.resize")}
-        className="absolute left-0 top-0 bottom-0 w-1.5 -ml-[3px] cursor-col-resize z-10 hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none"
+        className="group absolute left-0 top-0 bottom-0 w-2 -ml-[4px] cursor-col-resize z-10 hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-none"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, w: width, last: width };
@@ -166,7 +182,14 @@ export function Drawer() {
           e.preventDefault();
           commitWidth(clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16)));
         }}
-      />
+      >
+        {/* Grip dots: subtle at rest, brighter on hover or focus. */}
+        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col gap-[3px] opacity-35 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} className="block w-[3px] h-[3px] rounded-full bg-dim group-hover:bg-primary" />
+          ))}
+        </span>
+      </div>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
