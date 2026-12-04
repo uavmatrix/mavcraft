@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/mavrix-core", "crates/mavrix-sim", "crates/mavrix-video", "crates/mavrix-firmware", "app/src-tauri"]
+members = ["crates/mavrix-core", "crates/mavrix-sim", "crates/mavrix-video", "crates/mavrix-firmware", "crates/mavrix-tiles", "app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

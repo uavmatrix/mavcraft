@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
+import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
@@ -35,8 +36,21 @@ export interface Settings {
   videoUrl: string;
   videoAutoStart: boolean;
   hudOverVideo: HudMode;
-  tileUrl: string;
-  tileAttribution: string;
+  /** Map provider id (see lib/maps.ts), or "imported:<set id>". */
+  mapProvider: string;
+  mapType: MapType;
+  /** Dark map: the provider's dark style, or darkened street maps. Independent of the app theme. */
+  mapDark: boolean;
+  elevationProvider: ElevationProvider;
+  mapTokens: Record<TokenId, string>;
+  mapboxAccount: string;
+  mapboxStyle: string;
+  /** Custom tile server, with {z} or {zoom}, {x} and {y}. */
+  customTileUrl: string;
+  customTileAttribution: string;
+  /** Browsing tile cache limits, MB. Offline sets don't count. */
+  tileCacheDiskMb: number;
+  tileCacheMemMb: number;
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
@@ -131,8 +145,17 @@ const DEFAULT_SETTINGS: Settings = {
   videoUrl: "udp://0.0.0.0:5600",
   videoAutoStart: false,
   hudOverVideo: "full",
-  tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  tileAttribution: "© OpenStreetMap contributors",
+  mapProvider: "osm",
+  mapType: "street",
+  mapDark: false,
+  elevationProvider: "terrain-tiles",
+  mapTokens: { mapbox: "", esri: "", maptiler: "", vworld: "" },
+  mapboxAccount: "",
+  mapboxStyle: "",
+  customTileUrl: "",
+  customTileAttribution: "",
+  tileCacheDiskMb: 1024,
+  tileCacheMemMb: 128,
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
@@ -185,10 +208,20 @@ const DEFAULT_SETTINGS: Settings = {
   coordFormat: "dec",
 };
 
+/** Settings saved by older versions: the single tile URL became a provider. */
+export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string }): Settings {
+  const { tileUrl, tileAttribution, ...r } = s;
+  const rest = { ...r, mapTokens: { ...DEFAULT_SETTINGS.mapTokens, ...r.mapTokens } };
+  if (!tileUrl) return rest;
+  if (tileUrl.includes("opentopomap")) return { ...rest, mapProvider: "opentopomap", mapType: "terrain" };
+  if (tileUrl.includes("tile.openstreetmap.org")) return rest;
+  return { ...rest, mapProvider: "custom", mapType: "custom", customTileUrl: tileUrl, customTileAttribution: tileAttribution ?? "" };
+}
+
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem("mavrix.settings");
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
   } catch {
     /* storage unavailable */
   }

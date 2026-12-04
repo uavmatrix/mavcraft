@@ -7,7 +7,7 @@ import type L from "leaflet";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { COORD_FORMATS, fmtCoord } from "../lib/coords";
-import { groundElevation } from "../lib/elevation";
+import { groundElevation } from "../lib/offline";
 import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
 import { isNavWithPosition, pathLength } from "../lib/mission";
 import { live, useApp, type Settings } from "../lib/store";
