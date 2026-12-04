@@ -2261,5 +2261,37 @@
     "showSetting": "Show over the Fly view",
     "throttleCentre": "Throttle springs back to centre",
     "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background."
+  },
+  "cursorInfo": {
+    "title": "Cursor info",
+    "show": "Cursor info box",
+    "help": "On the Plan map: mission distance, distance and bearing from the last waypoint, distance from home, position and ground height under the mouse pointer.",
+    "position": "Position",
+    "positions": {
+      "follow": "Next to the mouse pointer",
+      "tl": "Top left corner",
+      "tr": "Top right corner",
+      "bl": "Bottom left corner",
+      "br": "Bottom right corner"
+    },
+    "positionsShort": {
+      "follow": "Cursor",
+      "tl": "↖",
+      "tr": "↗",
+      "bl": "↙",
+      "br": "↘"
+    },
+    "format": "Coordinates",
+    "formats": {
+      "dec": "Decimal",
+      "dms": "DMS",
+      "mgrs": "MGRS"
+    },
+    "total": "Mission",
+    "prev": "From last",
+    "home": "From home",
+    "pos": "Position",
+    "ground": "Ground",
+    "rel": "Above home"
   }
 }

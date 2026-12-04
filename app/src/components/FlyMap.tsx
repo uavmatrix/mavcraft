@@ -13,6 +13,8 @@ import { addTrafficLayer } from "./trafficLayer";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { CursorInfo } from "./CursorInfo";
+import { fmtCoord } from "../lib/coords";
 import { HeadingLegend } from "./HeadingLegend";
 import { updateLines, linesHtml } from "./headingLines";
 
@@ -226,9 +228,15 @@ export function FlyMap({ editable = false }: Props) {
     const show = (e: L.LeafletMouseEvent) => {
       const el = readout.current;
       if (!el) return;
+      const st = useApp.getState().settings;
+      // The Plan map's cursor info box already shows position and ground.
+      if (editable && st.cursorInfo) {
+        el.style.display = "none";
+        return;
+      }
       const { lat, lng } = e.latlng;
       el.style.display = "";
-      el.firstElementChild!.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      el.firstElementChild!.textContent = fmtCoord(lat, lng, st.coordFormat);
       clearTimeout(timer);
       const mine = ++seq;
       timer = window.setTimeout(() => {
@@ -406,6 +414,7 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
+      {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-[500] shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
           <KeyRound size={13} className="text-warn" />

@@ -10,6 +10,7 @@ import { clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, us
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { HeadingLinesSection } from "./HeadingLegend";
+import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
@@ -165,6 +166,7 @@ export function MapDrawer() {
         <input className="input w-20 num text-right" type="number" value={s.defaultWpAlt} onChange={(e) => setSettings({ defaultWpAlt: Number(e.target.value) || 0 })} />
         <span className="text-xs text-dim">m</span>
       </Row>
+      <CursorInfoSettings />
     </div>
   );
 }

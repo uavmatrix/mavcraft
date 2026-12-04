@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
 
@@ -156,6 +157,12 @@ export interface Settings {
   hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
+  /** Plan map: the cursor info box (distances, bearing, position, ground). */
+  cursorInfo: boolean;
+  /** Where the box sits: next to the cursor, or in a corner of the map. */
+  cursorInfoPos: "follow" | "tl" | "tr" | "bl" | "br";
+  /** How positions are written on the map readouts. */
+  coordFormat: CoordFormat;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -233,6 +240,9 @@ const DEFAULT_SETTINGS: Settings = {
   hlLegend: true,
   hlFleet: "selected",
   drawerWidth: 340,
+  cursorInfo: true,
+  cursorInfoPos: "follow",
+  coordFormat: "dec",
 };
 
 /** Settings saved by older versions: the single tile URL became a provider. */
