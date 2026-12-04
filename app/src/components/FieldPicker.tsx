@@ -58,13 +58,13 @@ export function FieldPicker({ value, onChange, className = "" }: { value: string
   );
 }
 
-function PickerPanel({
+export function PickerPanel({
   anchor,
   value,
   onClose,
   onPick,
 }: {
-  anchor: React.RefObject<HTMLButtonElement | null>;
+  anchor: React.RefObject<HTMLElement | null>;
   value: string;
   onClose: () => void;
   onPick: (key: string, sample: number) => void;
