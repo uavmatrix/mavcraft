@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Oxide GCS",
   "mainBinaryName": "oxide",
-  "identifier": "com.uavmatrix.mavrix",
+  "identifier": "com.uavmatrix.oxide",
   "build": {
     "beforeBuildCommand": "npm run build",
     "beforeDevCommand": "npm run dev",
@@ -50,7 +50,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDMTY2RUI4MjUzNjgwQzQKUldURWdEWWx1RzRXckpEdFF4NFFHbllGN3VSMElZUU13MS9FOU9CZFdFWjFuZ20zck11UGZaL2YK",
       "endpoints": [
-        "https://uavmatrix.com/api/updates/mavrix/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
+        "https://uavmatrix.com/api/updates/oxide/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
       ],
       "windows": {
         "installMode": "passive"
