@@ -45,5 +45,16 @@
         "depends": []
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDMTY2RUI4MjUzNjgwQzQKUldURWdEWWx1RzRXckpEdFF4NFFHbllGN3VSMElZUU13MS9FOU9CZFdFWjFuZ20zck11UGZaL2YK",
+      "endpoints": [
+        "https://uavmatrix.com/api/updates/mavrix/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

@@ -110,6 +110,50 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 * Multi-vehicle, detachable map and HUD windows, H.265 recording
 * Translations beyond English
 
+## Updates
+
+Mavrix gets its updates from the UAVmatrix Store. It checks quietly in the
+background (a minute after start, then every six hours). When a new version
+is out, a small "Update" label appears under the version number at the bottom
+of the left rail; there is no popup. Click it to open the App drawer, where
+you can read the notes and download. A downloaded update installs when you
+quit and applies on the next launch, or right away with "Restart now". It
+never installs while the connected vehicle is armed. Turn background checks
+off or switch to the beta channel in the App drawer.
+
+### Releasing
+
+Releases work like Torqvoice's: Release Drafter keeps a draft GitHub
+Release up to date as PRs merge into `main`, and publishing that draft builds
+and ships the version. Pushes and pull requests only run the checks
+(`ci.yml`), never the installer builds.
+
+- **Versioning.** The draft's version is the last release plus a patch bump.
+  Label a PR `minor` or `major` for a bigger bump. PR titles become the
+  release notes, so write them as imperatives ("Add terrain following").
+- **Cutting a release.** Open the draft under Releases, check the notes and
+  the tag, and press Publish. For a beta, change the tag to something like
+  `v0.3.0-beta.1` or tick "Set as a pre-release".
+- **What happens then** (`release.yml`): the app version is set from the tag,
+  signed installers are built for Windows (`.exe`), macOS (`.dmg`) and Linux
+  (`.deb`, `.AppImage`) and attached to the release, and the update files go
+  to the UAVmatrix Store, where apps see the update with the release's notes.
+  This takes about 20 minutes. No workflow artifacts are kept.
+
+Once, before the first release: run `npx tauri signer generate -w
+~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
+(`[updates] pubkey`), and add the repository secrets
+`TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents),
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `MAVRIX_STORE_UPLOAD_TOKEN` (the same
+value as the secret of that name in uav-apps). Keep the private key safe: without it, installed copies
+can't verify new updates.
+
+For a one-off test build of a branch, run "Build installers" by hand from the
+Actions tab.
+
+A bad release can be pulled from the Store's admin pages (Installer, App
+updates), which also list every uploaded file.
+
 ## Development
 
 ```sh

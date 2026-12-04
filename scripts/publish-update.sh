@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Upload one signed update file to the UAVmatrix Store (unpublished until
+# the release workflow's publish step).
+#
+#   scripts/publish-update.sh <platform> <file> <version> <channel>
+#
+# platform: windows-x86_64, linux-x86_64-appimage, linux-x86_64-deb, darwin-universal, ...
+# Needs STORE_URL and MAVRIX_STORE_UPLOAD_TOKEN. Signs the file with
+# TAURI_SIGNING_PRIVATE_KEY when the bundler left no .sig next to it.
+set -euo pipefail
+
+platform="$1" version="$3" channel="$4"
+file="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+: "${STORE_URL:?}" "${MAVRIX_STORE_UPLOAD_TOKEN:?}"
+
+if [ ! -f "$file.sig" ]; then
+  (cd "$(dirname "$0")/../app" && npx tauri signer sign "$file")
+fi
+sig="$(tr -d '\r\n' < "$file.sig")"
+
+# Store file name: no spaces, and the version in it (the macOS bundle has none).
+base="$(basename "$file" | tr ' ' '-')"
+case "$base" in
+  *"$version"*) name="$base" ;;
+  *.app.tar.gz) name="${base%.app.tar.gz}_${version}_universal.app.tar.gz" ;;
+  *) name="${version}_$base" ;;
+esac
+
+echo "Uploading $name for $platform ($channel $version)"
+curl --fail-with-body --retry 3 --retry-all-errors -sS -X PUT \
+  -H "Authorization: Bearer $MAVRIX_STORE_UPLOAD_TOKEN" \
+  -H "X-Update-Signature: $sig" \
+  -H "Content-Type: application/octet-stream" \
+  --upload-file "$file" \
+  "$STORE_URL/api/updates/mavrix/upload?channel=$channel&platform=$platform&version=$version&file=$name"
+echo

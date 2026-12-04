@@ -14,6 +14,7 @@ import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
+import { UpdatesSection } from "./UpdatesSection";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
@@ -455,6 +456,7 @@ function AppDrawer() {
           <span className="kbd">{k}</span>
         </Row>
       ))}
+      <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
       <p className="px-3 text-xs text-muted leading-relaxed">
         {branding.name} {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}

@@ -1,0 +1,24 @@
+# Release Drafter keeps a draft GitHub Release up to date as PRs merge into
+# main. Publishing that draft cuts the release (see workflows/release.yml).
+# Label a PR `major` or `minor` to bump that part; everything else is a patch.
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+change-template: '- $TITLE (#$NUMBER)'
+change-title-escapes: '\<*_&'
+exclude-contributors:
+  - sinamics
+version-resolver:
+  major:
+    labels:
+      - 'major'
+  minor:
+    labels:
+      - 'minor'
+  default: patch
+template: |
+  ## Release Notes
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+sort-direction: 'ascending'
