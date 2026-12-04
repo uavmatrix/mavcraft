@@ -250,8 +250,9 @@ export function FlyMap({ editable = false }: Props) {
       const el = readout.current;
       if (!el) return;
       const st = useApp.getState().settings;
-      // The Plan map's cursor info box already shows position and ground.
-      if (editable && st.cursorInfo) {
+      // Cursor position is a planning aid: never on the Fly map, and on the
+      // Plan map only when the cursor info box (which shows it) is off.
+      if (!editable || st.cursorInfo) {
         el.style.display = "none";
         return;
       }
