@@ -9,6 +9,8 @@ import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { live, useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { HeadingLegend } from "./HeadingLegend";
+import { updateLines, linesHtml } from "./headingLines";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -62,7 +64,7 @@ export function FlyMap({ editable = false }: Props) {
     let lastGhost: [number, number][] = [];
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
-      icon: L.divIcon({ className: "", html: `<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
+      icon: L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
       interactive: !editable,
       keyboard: false,
       zIndexOffset: 1000,
@@ -112,6 +114,7 @@ export function FlyMap({ editable = false }: Props) {
           if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
         }
       }
+      updateLines(vehicle.getElement(), tel, useApp.getState().settings);
       if (tel.heading !== lastHdg) {
         lastHdg = tel.heading;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
@@ -225,6 +228,7 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
+      <HeadingLegend />
       <button
         className={`btn absolute right-2.5 bottom-[28px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
         title={t("map.follow")}

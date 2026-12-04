@@ -114,3 +114,13 @@ input, select, textarea { user-select: text; }
 }
 .mvx-label i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
 .mvx-label-active { top: 42px; }
+
+/* Direction lines on vehicle markers (heading, nav, waypoint, course) */
+.mvx-hl { position: absolute; width: 0; height: 0; pointer-events: none; }
+.mvx-hl i {
+  position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--hl-len, 110px);
+  transform-origin: 50% 100%; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.mvx-veh { position: relative; }
+.mvx-fleet .mvx-arrow { position: relative; }

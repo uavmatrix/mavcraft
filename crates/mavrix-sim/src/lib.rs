@@ -80,6 +80,9 @@ struct Item {
     z: f32,
 }
 
+/// Heading offset while flying to a point, as if holding against a crosswind.
+const CRAB_RAD: f32 = 0.14;
+
 struct Vehicle {
     armed: bool,
     mode: u32,
@@ -388,7 +391,9 @@ impl Vehicle {
             let k = s / dist;
             self.vn += (dn * k - self.vn) * (dt * 1.5).min(1.0);
             self.ve += (de * k - self.ve) * (dt * 1.5).min(1.0);
-            self.yaw = de.atan2(dn);
+            // Crab a little into a steady crosswind, so heading and course
+            // over ground differ the way they do on a real vehicle.
+            self.yaw = de.atan2(dn) - CRAB_RAD;
         } else {
             self.vn *= 0.8;
             self.ve *= 0.8;
@@ -718,7 +723,7 @@ fn tx_loop(
                                 alt_error: it.z - v.alt,
                                 aspd_error: 0.0,
                                 xtrack_error: 0.0,
-                                nav_bearing: brg as i16,
+                                nav_bearing: ((brg - CRAB_RAD.to_degrees() + 360.0) % 360.0) as i16,
                                 target_bearing: brg as i16,
                                 wp_dist: (dn * dn + de * de).sqrt() as u16,
                             },
@@ -774,8 +779,8 @@ fn tx_loop(
                     alt: ((v.home.2 + v.alt) * 1000.0) as i32,
                     eph: 70,
                     epv: 110,
-                    vel: 0,
-                    cog: 0,
+                    vel: ((v.vn * v.vn + v.ve * v.ve).sqrt() * 100.0) as u16,
+                    cog: (((v.ve.atan2(v.vn).to_degrees() + 360.0) % 360.0) * 100.0) as u16,
                     fix_type: GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
                     satellites_visible: 18,
                 }));
