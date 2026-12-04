@@ -1,6 +1,7 @@
 // Mission planning: the map on top, the waypoint grid in a resizable bottom
 // drawer. Rows and map markers share one list in the store, so dragging a
 // marker updates the grid and editing the grid moves the marker.
+import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, FolderOpen, GripVertical, Plus, Save, Trash2, Upload, X } from "lucide-react";
@@ -68,8 +69,9 @@ export function PlanView() {
   };
   const insertAfter = (i: number) => {
     const b = base();
-    const wp = waypointAfter(b, i, s.settings.defaultWpAlt, s.settings.defaultFrame);
+    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, s.settings.defaultFrame));
     update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
+    void verifyHeight(i + 1);
   };
   const nudge = (d: -1 | 1) => {
     if (!sel.length) return;

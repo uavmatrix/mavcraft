@@ -1,0 +1,5 @@
+{
+  "scale": "Interface size",
+  "scaleHelp": "Every window, map and HUD included. Ctrl + and Ctrl − change it, Ctrl 0 resets.",
+  "custom": "Custom"
+}

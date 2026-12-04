@@ -2,6 +2,7 @@ import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } from "./core";
 import { live, useApp } from "./store";
+import { isStale } from "./staleness";
 import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
@@ -106,6 +107,11 @@ export async function startBridge(secondary = false) {
       app().set({ t: tel });
     }
   });
+  // Watchdog: runs on its own timer, so it still fires when telemetry stops.
+  window.setInterval(() => {
+    const stale = useApp.getState().connected && isStale(live.t, live.at, performance.now());
+    if (stale !== useApp.getState().telemetryStale) useApp.getState().set({ telemetryStale: stale });
+  }, 500);
   await onCoreEvent(handleEvent);
   wireDemo();
   await startTrafficBridge(secondary);

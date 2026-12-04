@@ -129,3 +129,45 @@ describe("planAction", () => {
     expect(p.rows[0].warnings[0]).toEqual({ key: "fleet.warn.linkLost", vars: { s: 7 } });
   });
 });
+
+describe("map commands", () => {
+  const flying = (sysid: number, p: Partial<FleetVehicle> = {}) => veh(sysid, { armed: true, airborne: true, alt_rel: 25, mode: "GUIDED", ...p });
+  const pt = { lat: 59.91, lon: 10.71 };
+
+  it("fly to skips vehicles that are not flying", () => {
+    const plan = planAction("flyTo", [flying(1), veh(2), veh(3, { armed: true })], { point: pt, flyAlt: 30 });
+    expect(plan.rows.map((r) => r.skip?.key ?? r.impact?.key)).toEqual(["fleet.impact.flyTo", "fleet.skip.disarmed", "fleet.skip.notFlying"]);
+    expect(plan.risky).toBe(true);
+    expect(plan.action).toMatchObject({ kind: "flyTo", alt: 30 });
+  });
+
+  it("fly to keeps the formation and each altitude by default", () => {
+    const a = flying(1, { lat: 59.9, lon: 10.7, alt_rel: 20 });
+    const b = flying(2, { lat: 59.902, lon: 10.7, alt_rel: 40 });
+    const plan = planAction("flyTo", [a, b], { point: pt, flyAlt: null });
+    if (plan.action.kind !== "flyTo") throw new Error("kind");
+    const [p1, p2] = plan.action.points!;
+    expect(p2[1] - p1[1]).toBeCloseTo(0.002, 6);
+    expect(p1[3]).toBe(20);
+    expect(p2[3]).toBe(40);
+    // The group's centre lands on the point.
+    expect((p1[1] + p2[1]) / 2).toBeCloseTo(pt.lat, 6);
+  });
+
+  it("fly to one spot warns when several vehicles go there", () => {
+    const plan = planAction("flyTo", [flying(1), flying(2, { lat: 59.901 })], { point: pt, formation: false, flyAlt: 30 });
+    expect(plan.rows.every((r) => r.warnings.some((w) => w.key === "fleet.warn.sameSpot"))).toBe(true);
+    if (plan.action.kind !== "flyTo") throw new Error("kind");
+    expect(plan.action.points!.every((p) => p[1] === pt.lat && p[2] === pt.lon)).toBe(true);
+  });
+
+  it("home, ROI and mission jumps need a slide only while armed", () => {
+    expect(planAction("setHome", [veh(1)], { point: pt }).risky).toBe(false);
+    expect(planAction("setHome", [flying(1)], { point: pt }).risky).toBe(true);
+    expect(planAction("roi", [veh(1)], { point: pt }).risky).toBe(false);
+    expect(planAction("missionCurrent", [flying(1, { mode: "AUTO", wp_current: 2 })], { seq: 4 }).rows[0].impact?.key).toBe("fleet.impact.missionCurrentNow");
+    expect(planAction("missionCurrent", [veh(1, { wp_current: 4 })], { seq: 4 }).rows[0].skip?.key).toBe("fleet.skip.atItem");
+    expect(planAction("triggerCamera", [flying(1)]).risky).toBe(false);
+    expect(planAction("gimbal", [flying(1)], { pitch: -90 }).action).toEqual({ kind: "gimbal", pitch: -90, yaw: 0 });
+  });
+});

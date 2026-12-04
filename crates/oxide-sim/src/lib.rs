@@ -135,6 +135,8 @@ struct Vehicle {
     sysid: u8,
     /// Home position (lat, lon, alt AMSL).
     home: (f64, f64, f32),
+    /// Guided target from DO_REPOSITION (lat, lon, alt above home).
+    guided: Option<(f64, f64, f32)>,
     /// GPS fix, satellites and HDOP x100.
     gps: (GpsFixType, u8, u16),
     /// Simulated seconds since start (advances with `step`).
@@ -190,6 +192,7 @@ impl Vehicle {
             pilot: None,
             sysid: opts.sysid,
             home: opts.home,
+            guided: None,
             gps: (GpsFixType::GPS_FIX_TYPE_RTK_FIXED, 18, 70),
             clock: 0.0,
             hold_until: None,
@@ -416,6 +419,7 @@ impl Vehicle {
         }
         self.mode = mode;
         self.target_alt = None;
+        self.guided = None;
         if mode == AUTO {
             self.wp = first as u16;
         }
@@ -503,6 +507,10 @@ impl Vehicle {
             match self.mode {
                 AUTO => self.step_auto(wp_speed, dt),
                 RTL | SMART_RTL => self.step_rtl(wp_speed, dt),
+                GUIDED | LOITER if self.guided.is_some() => {
+                    let (lat, lon, alt) = self.guided.unwrap();
+                    self.fly_to(lat, lon, alt, wp_speed, dt);
+                }
                 LAND => {
                     self.vn *= 0.9;
                     self.ve *= 0.9;
@@ -861,7 +869,8 @@ fn tx_loop(
                     }
                 }
             }
-            if tick % 25 == 12 {
+            // Demo wingmen leave the traffic to the lead, so each aircraft has one source.
+            if tick % 25 == 12 && v.tour.as_ref().is_none_or(|t| t.lead()) {
                 // ADS-B traffic at 1 Hz, as from a vehicle with a receiver.
                 out.extend(traffic::adsb_at(
                     start.elapsed().as_secs_f32(),
@@ -1125,6 +1134,14 @@ fn rx_loop(
             match msg {
                 MavMessage::COMMAND_LONG(c) => {
                     let result = handle_command(&mut v, &c);
+                    replies.push(MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
+                        command: c.command,
+                        result,
+                        ..Default::default()
+                    }));
+                }
+                MavMessage::COMMAND_INT(c) => {
+                    let result = handle_command_int(&mut v, &c);
                     replies.push(MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
                         command: c.command,
                         result,
@@ -1609,15 +1626,81 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             );
             MAV_RESULT_ACCEPTED
         }
-        MavCmd::MAV_CMD_DO_DIGICAM_CONTROL => {
-            v.say(MavSeverity::MAV_SEVERITY_INFO, "Camera: photo taken");
-            MAV_RESULT_ACCEPTED
-        }
         MavCmd::MAV_CMD_DO_MOUNT_CONFIGURE => {
             v.say(
                 MavSeverity::MAV_SEVERITY_INFO,
                 format!("Mount mode {}", c.param1 as u32),
             );
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_ROI_NONE => {
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "ROI cleared");
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_DIGICAM_CONTROL | MavCmd::MAV_CMD_IMAGE_START_CAPTURE => {
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "Camera: picture taken");
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW => MAV_RESULT_ACCEPTED,
+        MavCmd::MAV_CMD_DO_SET_MISSION_CURRENT => {
+            let seq = c.param1.max(0.0) as usize;
+            if seq >= v.mission.len() {
+                return MAV_RESULT_DENIED;
+            }
+            v.wp = seq as u16;
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_JUMP_TAG => {
+            let tag = c.param1;
+            match v
+                .mission
+                .iter()
+                .position(|it| it.command == MavCmd::MAV_CMD_JUMP_TAG && it.p[0] == tag)
+            {
+                Some(i) => {
+                    v.wp = i as u16;
+                    MAV_RESULT_ACCEPTED
+                }
+                None => MAV_RESULT_DENIED,
+            }
+        }
+        _ => MAV_RESULT_UNSUPPORTED,
+    }
+}
+
+/// COMMAND_INT: the commands that carry a position.
+fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
+    use mavlink::dialects::ardupilotmega::MavResult::*;
+    let (lat, lon) = (c.x as f64 / 1e7, c.y as f64 / 1e7);
+    match c.command {
+        MavCmd::MAV_CMD_DO_REPOSITION => {
+            if !v.armed || v.on_ground() {
+                return MAV_RESULT_FAILED;
+            }
+            let alt = if c.frame == MavFrame::MAV_FRAME_GLOBAL_INT {
+                c.z - v.home.2
+            } else {
+                c.z
+            };
+            if v.px4 {
+                if !v.set_px4_mode(px4::HOLD) {
+                    return MAV_RESULT_FAILED;
+                }
+            } else if v.mode != GUIDED && (c.param2 as u32 & 1 == 0 || !v.set_mode(GUIDED)) {
+                return MAV_RESULT_FAILED;
+            }
+            v.guided = Some((lat, lon, alt.max(1.0)));
+            v.target_alt = Some(alt.max(1.0));
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_ROI_LOCATION => {
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "ROI set");
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_HOME => {
+            // The simulator keeps its home altitude, so the vehicle doesn't jump.
+            v.home = (lat, lon, v.home.2);
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "Home set");
             MAV_RESULT_ACCEPTED
         }
         _ => MAV_RESULT_UNSUPPORTED,

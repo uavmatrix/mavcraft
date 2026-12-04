@@ -1,5 +1,6 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,8 @@ import { addTrafficLayer } from "./trafficLayer";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { mapToolsLayer } from "./mapToolsLayer";
+import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
 import { HeadingLegend } from "./HeadingLegend";
@@ -90,6 +93,7 @@ export function FlyMap({ editable = false }: Props) {
     });
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
+    const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -108,6 +112,7 @@ export function FlyMap({ editable = false }: Props) {
         setFollow(false);
       }
       fleet?.frame();
+      tools?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
         ghost.setLatLngs(lastGhost);
@@ -194,6 +199,7 @@ export function FlyMap({ editable = false }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       fleet?.remove();
+      tools?.remove();
       ro.disconnect();
       traffic.current?.remove();
       traffic.current = null;
@@ -387,8 +393,9 @@ export function FlyMap({ editable = false }: Props) {
     const onClick = (e: L.LeafletMouseEvent) => {
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
-      items.push(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame));
+      items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));
       s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
+      void verifyHeight(items.length - 1);
     };
     map.on("click", onClick);
     el.current!.style.cursor = "crosshair";

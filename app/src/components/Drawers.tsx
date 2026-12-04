@@ -8,6 +8,7 @@ import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
 import { guard, guardLinkChange } from "../lib/safety";
+import { useDiag } from "../lib/diag";
 import { applyGroundStation } from "../lib/groundStation";
 import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
@@ -29,6 +30,7 @@ import { useChecklist } from "../lib/preflight";
 import { UpdatesSection } from "./UpdatesSection";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
+import { ScaleRow } from "./settings/ScaleRow";
 import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
@@ -52,12 +54,13 @@ export function DrawerTabs() {
   const open = useApp((s) => s.openDrawer);
   const needsLink = useApp((s) => !s.connected);
   const preflight = usePreflightDot();
+  const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
     <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
-        const dot = id === "link" && needsLink;
+        const dot = (id === "link" && needsLink) || (id === "help" && crashed);
         const pfDot = id === "preflight" ? preflight : null;
         return (
           <button
@@ -823,6 +826,7 @@ function AppDrawer() {
           ))}
         </div>
       </Row>
+      <ScaleRow />
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
