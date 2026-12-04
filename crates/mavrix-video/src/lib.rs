@@ -179,36 +179,33 @@ async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
         }
     }
     while let Some(item) = playing.next().await {
-        match item.map_err(src)? {
-            CodecItem::VideoFrame(f) => {
-                if f.has_new_parameters() || !configured {
-                    if let Some(cfg) = send_config(playing.streams()[f.stream_id()].parameters()) {
-                        configured = true;
-                        if tx.send(cfg).await.is_err() {
-                            return Ok(());
-                        }
+        if let CodecItem::VideoFrame(f) = item.map_err(src)? {
+            if f.has_new_parameters() || !configured {
+                if let Some(cfg) = send_config(playing.streams()[f.stream_id()].parameters()) {
+                    configured = true;
+                    if tx.send(cfg).await.is_err() {
+                        return Ok(());
                     }
-                }
-                if !configured {
-                    continue;
-                }
-                let ts = f.timestamp();
-                let us = ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64;
-                let ev = VideoEvent::Frame {
-                    key: f.is_random_access_point(),
-                    timestamp_us: us,
-                    data: f.into_data(),
-                };
-                // Drop frames rather than build latency if the UI is slow.
-                match tx.try_send(ev) {
-                    Ok(()) => {}
-                    Err(mpsc::error::TrySendError::Full(_)) => {
-                        log::debug!("video: UI behind, dropping frame")
-                    }
-                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
                 }
             }
-            _ => {}
+            if !configured {
+                continue;
+            }
+            let ts = f.timestamp();
+            let us = ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64;
+            let ev = VideoEvent::Frame {
+                key: f.is_random_access_point(),
+                timestamp_us: us,
+                data: f.into_data(),
+            };
+            // Drop frames rather than build latency if the UI is slow.
+            match tx.try_send(ev) {
+                Ok(()) => {}
+                Err(mpsc::error::TrySendError::Full(_)) => {
+                    log::debug!("video: UI behind, dropping frame")
+                }
+                Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+            }
         }
     }
     Ok(())

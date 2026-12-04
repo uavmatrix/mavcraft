@@ -76,6 +76,8 @@ export interface Toast {
 interface AppStore {
   // link
   connected: boolean;
+  /** e.g. "0.1.0" and the build's short git hash. */
+  version: { version: string; git: string } | null;
   /** Auto-detect is probing links. */
   searching: boolean;
   linkUrl: string | null;
@@ -116,6 +118,7 @@ let toastId = 0;
 
 export const useApp = create<AppStore>((set, get) => ({
   connected: false,
+  version: null,
   searching: false,
   linkUrl: null,
   demo: false,

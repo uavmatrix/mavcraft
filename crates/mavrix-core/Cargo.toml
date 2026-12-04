@@ -3,6 +3,7 @@ name = "mavrix-core"
 description = "MAVLink link, vehicle state, parameters, missions and commands. No UI code."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true

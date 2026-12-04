@@ -135,6 +135,21 @@ async fn auto_connect(
     Ok(AutoConnect { url, found: hit })
 }
 
+#[derive(Serialize)]
+struct AppVersion {
+    version: &'static str,
+    git: &'static str,
+}
+
+/// The app version (from Cargo.toml, the single source) and the build's git hash.
+#[tauri::command]
+fn app_version() -> AppVersion {
+    AppVersion {
+        version: env!("CARGO_PKG_VERSION"),
+        git: env!("MAVRIX_GIT_HASH"),
+    }
+}
+
 /// Start the built-in simulated vehicle and connect to it.
 #[tauri::command]
 async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
@@ -475,6 +490,7 @@ pub fn run() {
             link_info,
             subscribe_telemetry,
             auto_connect,
+            app_version,
             status_messages,
             arm,
             flight_modes,

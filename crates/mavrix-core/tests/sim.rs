@@ -23,8 +23,7 @@ fn setup(port: u16, tcp: bool) -> (Sim, Gcs, Arc<Mutex<Vec<CoreEvent>>>) {
     let events = Arc::new(Mutex::new(Vec::new()));
     let ev = events.clone();
     let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
-    let sim;
-    if tcp {
+    let sim = if tcp {
         // tcpin blocks until the GCS connects, so start it on its own thread.
         let h = std::thread::spawn(move || Sim::start(&format!("tcpin:127.0.0.1:{port}")).unwrap());
         let t = Instant::now();
@@ -38,15 +37,15 @@ fn setup(port: u16, tcp: bool) -> (Sim, Gcs, Arc<Mutex<Vec<CoreEvent>>>) {
             assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
             sleep(Duration::from_millis(50));
         }
-        sim = h.join().unwrap();
+        h.join().unwrap()
     } else {
         gcs.connect(&LinkConfig::Udp {
             bind: "127.0.0.1".into(),
             port,
         })
         .unwrap();
-        sim = Sim::start(&format!("udpout:127.0.0.1:{port}")).unwrap();
-    }
+        Sim::start(&format!("udpout:127.0.0.1:{port}")).unwrap()
+    };
     wait_until("vehicle", Duration::from_secs(5), || gcs.target().0 == 1);
     (sim, gcs, events)
 }

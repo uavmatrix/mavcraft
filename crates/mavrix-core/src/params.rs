@@ -96,12 +96,6 @@ pub struct ParamStore {
     seen_index: BTreeSet<u16>,
 }
 
-impl Default for Firmware {
-    fn default() -> Self {
-        Firmware::Generic
-    }
-}
-
 impl ParamStore {
     pub fn clear(&mut self) {
         self.total = 0;

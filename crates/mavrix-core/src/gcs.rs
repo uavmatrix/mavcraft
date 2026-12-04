@@ -284,10 +284,10 @@ impl Gcs {
             return;
         }
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
-        if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
-            if !matches!(msg, MavMessage::STATUSTEXT(_)) {
-                return;
-            }
+        if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst)
+            && !matches!(msg, MavMessage::STATUSTEXT(_))
+        {
+            return;
         }
         *last_seen = Instant::now();
         if *lost_reported {

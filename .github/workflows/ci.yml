@@ -25,6 +25,8 @@ jobs:
         run: cargo fmt --all --check
       - name: Test core, simulator and video
         run: cargo test -p mavrix-core -p mavrix-sim -p mavrix-video
+      - name: Clippy (no warnings)
+        run: cargo clippy -p mavrix-core -p mavrix-sim -p mavrix-video --all-targets -- -D warnings
 
   ui:
     name: UI checks

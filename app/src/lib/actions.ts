@@ -50,6 +50,7 @@ export async function startBridge() {
     }
   });
   await onCoreEvent(handleEvent);
+  void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
   if (!info.connected && app().settings.autoConnect) void autoDetect();

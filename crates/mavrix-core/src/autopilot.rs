@@ -4,11 +4,12 @@ use mavlink::dialects::ardupilotmega::{MavAutopilot, MavType};
 use serde::Serialize;
 
 /// Which firmware family the vehicle runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Firmware {
     ArduPilot,
     Px4,
+    #[default]
     Generic,
 }
 

@@ -403,7 +403,7 @@ function AppDrawer() {
       ))}
       <SectionTitle>{t("app.about")}</SectionTitle>
       <p className="px-3 text-xs text-muted leading-relaxed">
-        {branding.name} 0.1.0 · {t("app.mvp")}
+        {branding.name} {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}
         <br />
         {t("app.license")}
         <br />

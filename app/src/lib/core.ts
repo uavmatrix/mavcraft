@@ -140,6 +140,7 @@ export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 export const core = {
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   connect: (url: string) => invoke<void>("connect", { url }),
+  appVersion: () => invoke<{ version: string; git: string }>("app_version"),
   /** Probe UDP 14550, TCP 5760 and USB serial for a vehicle; fall back to listening. */
   autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean }>("auto_connect", { fallback }),
   startDemo: () => invoke<void>("start_demo"),

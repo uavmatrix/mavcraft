@@ -32,6 +32,24 @@ export function Rail() {
           </span>
         </button>
       ))}
+      <span className="flex-1" />
+      <VersionTag />
     </nav>
+  );
+}
+
+function VersionTag() {
+  const { t } = useTranslation();
+  const v = useApp((s) => s.version);
+  const set = useApp((s) => s.set);
+  if (!v) return null;
+  return (
+    <button
+      className="mb-2 text-[9.5px] text-dim hover:text-fg num"
+      title={t("app.versionTitle", { version: v.version, git: v.git || "—" })}
+      onClick={() => set({ drawer: "app" })}
+    >
+      v{v.version}
+    </button>
   );
 }
