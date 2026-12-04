@@ -6,14 +6,30 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use super::export::telemetry_csv;
 use super::oplog::{ops_path, OpEntry, OpWriter};
-use super::tlog::TlogWriter;
+use super::tlog::{Tlog, TlogWriter};
 use super::{new_log_path, now_us};
+
+/// How logs are kept. Set from the app settings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LogOptions {
+    /// Finish the log at each disarm, so every flight is its own file.
+    pub after_flight: bool,
+    /// Keep logs of sessions where the vehicle never armed. Off deletes them.
+    pub keep_unarmed: bool,
+    /// Also write a CSV of the telemetry next to each `.tlog`.
+    pub csv: bool,
+}
 
 struct Session {
     tlog: TlogWriter,
     ops: Option<OpWriter>,
     start_us: u64,
+    /// The vehicle was armed at some point during this log.
+    armed_seen: bool,
+    /// Armed right now, to spot the disarm that ends a flight.
+    armed: bool,
 }
 
 /// What the logger is doing, for the UI.
@@ -30,6 +46,7 @@ pub struct LogStatus {
 pub struct LiveLog {
     enabled: bool,
     dir: Option<PathBuf>,
+    opts: LogOptions,
     session: Option<Session>,
     /// Operator entries from before the first frame (the link opening).
     pending: Vec<OpEntry>,
@@ -42,6 +59,11 @@ impl Default for LiveLog {
         Self {
             enabled: true,
             dir: None,
+            opts: LogOptions {
+                after_flight: true,
+                keep_unarmed: false,
+                csv: false,
+            },
             session: None,
             pending: Vec::new(),
             recent: Vec::new(),
@@ -50,9 +72,11 @@ impl Default for LiveLog {
 }
 
 impl LiveLog {
-    /// Turn logging on or off and set the folder. Applies from the next log.
-    pub fn configure(&mut self, enabled: bool, dir: Option<PathBuf>) {
+    /// Turn logging on or off, set the folder and the keep options.
+    /// Options apply from the next log written or closed.
+    pub fn configure(&mut self, enabled: bool, dir: Option<PathBuf>, opts: LogOptions) {
         self.enabled = enabled;
+        self.opts = opts;
         if dir.is_some() {
             self.dir = dir;
         }
@@ -94,6 +118,8 @@ impl LiveLog {
                     tlog,
                     ops,
                     start_us: t,
+                    armed_seen: false,
+                    armed: false,
                 });
                 self.recent.clear();
                 for e in std::mem::take(&mut self.pending) {
@@ -141,12 +167,43 @@ impl LiveLog {
         self.recent.clone()
     }
 
-    /// Finish the current log. Returns its path.
+    /// The vehicle's armed state, from each heartbeat. A disarm ends the
+    /// flight: with "after each flight" on, the log is finished there.
+    pub fn on_armed(&mut self, armed: bool) {
+        let Some(s) = &mut self.session else { return };
+        let was = s.armed;
+        s.armed = armed;
+        s.armed_seen |= armed;
+        if was && !armed && self.opts.after_flight {
+            self.close();
+        }
+    }
+
+    /// Finish the current log. Returns its path, or `None` when the log was
+    /// deleted because the vehicle never armed and unarmed logs are not kept.
     pub fn close(&mut self) -> Option<PathBuf> {
         self.pending.clear();
-        let mut s = self.session.take()?;
-        let _ = s.tlog.flush();
-        Some(s.tlog.path().to_path_buf())
+        let s = self.session.take()?;
+        let Session {
+            mut tlog,
+            ops,
+            armed_seen,
+            ..
+        } = s;
+        let _ = tlog.flush();
+        let path = tlog.path().to_path_buf();
+        drop(ops);
+        if !armed_seen && !self.opts.keep_unarmed {
+            drop(tlog);
+            let _ = std::fs::remove_file(&path);
+            let _ = std::fs::remove_file(ops_path(&path));
+            return None;
+        }
+        drop(tlog);
+        if self.opts.csv {
+            write_csv(&path);
+        }
+        Some(path)
     }
 
     pub fn flush(&mut self) {
@@ -166,5 +223,76 @@ impl LiveLog {
             bytes: self.session.as_ref().map(|s| s.tlog.bytes()).unwrap_or(0),
             start_us: self.session.as_ref().map(|s| s.start_us).unwrap_or(0),
         }
+    }
+}
+
+/// Write `<log>.csv` next to a finished `.tlog`. Failures are logged, not fatal.
+fn write_csv(tlog: &Path) {
+    let csv = tlog.with_extension("csv");
+    let result = Tlog::open(tlog).map_err(|e| e.to_string()).and_then(|log| {
+        let file = std::fs::File::create(&csv).map_err(|e| e.to_string())?;
+        let mut out = std::io::BufWriter::new(file);
+        telemetry_csv(&log, &mut out).map_err(|e| e.to_string())
+    });
+    if let Err(e) = result {
+        log::warn!("csv log {}: {e}", csv.display());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("mavrix-live-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn unarmed_log_is_deleted_by_default() {
+        let dir = tmp("unarmed");
+        let mut live = LiveLog::default();
+        live.configure(true, Some(dir.clone()), LogOptions::default());
+        let path = live.on_rx(&[0xFE, 0x00, 0x00]).expect("log started");
+        assert!(path.exists());
+        assert!(live.close().is_none());
+        assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn keep_unarmed_keeps_the_log() {
+        let dir = tmp("keep");
+        let mut live = LiveLog::default();
+        let opts = LogOptions {
+            keep_unarmed: true,
+            ..LogOptions::default()
+        };
+        live.configure(true, Some(dir.clone()), opts);
+        let path = live.on_rx(&[0xFE, 0x00, 0x00]).expect("log started");
+        assert_eq!(live.close(), Some(path.clone()));
+        assert!(path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn disarm_ends_a_flight_when_after_flight_is_on() {
+        let dir = tmp("flight");
+        let mut live = LiveLog::default();
+        let opts = LogOptions {
+            after_flight: true,
+            keep_unarmed: true,
+            csv: false,
+        };
+        live.configure(true, Some(dir.clone()), opts);
+        let first = live.on_rx(&[0xFE, 0x00, 0x00]).expect("first log");
+        live.on_armed(true);
+        live.on_armed(false);
+        assert!(live.status().path.is_none(), "disarm closes the flight");
+        let second = live.on_rx(&[0xFE, 0x00, 0x00]).expect("next log");
+        assert_ne!(first, second);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

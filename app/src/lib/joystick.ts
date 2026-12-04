@@ -1,0 +1,331 @@
+// Joystick: types and calls for the core's joystick engine, the status store
+// (top bar, palette) and the pure helpers the Joystick page uses.
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { create } from "zustand";
+import i18n from "../i18n";
+import { inTauri } from "./core";
+import { errorText } from "./actions";
+import { useApp } from "./store";
+
+export const CHANNELS = 18;
+
+export type OutputMode = "auto" | "rc_override" | "manual_control";
+export type FocusPolicy = "neutral" | "hold" | "release";
+export type StopReason = "user" | "button" | "device_lost" | "link_lost" | "replay" | "shutdown";
+
+export type Source =
+  | { type: "none" }
+  | { type: "axis"; input: string }
+  | { type: "buttons"; up: string | null; down: string | null; latch: boolean };
+
+export interface ChannelMap {
+  source: Source;
+  reverse: boolean;
+  expo: number;
+  deadzone: number;
+  min: number;
+  max: number;
+  vehicle_range: boolean;
+}
+
+export interface AxisCal {
+  min: number;
+  center: number;
+  max: number;
+}
+
+export type Action =
+  | { type: "none" }
+  | { type: "mode"; mode: string }
+  | { type: "arm" }
+  | { type: "disarm" }
+  | { type: "rtl" }
+  | { type: "land" }
+  | { type: "start_mission" }
+  | { type: "relay"; relay: number; on: boolean }
+  | { type: "relay_toggle"; relay: number }
+  | { type: "relay_repeat"; relay: number; count: number; period_s: number }
+  | { type: "servo"; servo: number; pwm: number }
+  | { type: "servo_hold"; servo: number; pwm: number; release_pwm: number }
+  | { type: "servo_repeat"; servo: number; pwm: number; count: number; period_s: number }
+  | { type: "camera_trigger" }
+  | { type: "gimbal_mode"; mode: number }
+  | { type: "disable_joystick" };
+
+export type ActionType = Action["type"];
+
+export interface ButtonBinding {
+  input: string;
+  action: Action;
+  hold_ms: number;
+}
+
+export interface Profile {
+  name: string;
+  output: OutputMode;
+  rate_hz: number;
+  channels: ChannelMap[];
+  cal: Record<string, AxisCal>;
+  buttons: ButtonBinding[];
+  elevons: boolean;
+  focus: FocusPolicy;
+  loss_mode: string;
+  axes: string[];
+  button_ids: string[];
+}
+
+export interface JoyStatus {
+  enabled: boolean;
+  device: string | null;
+  device_name: string | null;
+  connected: boolean;
+  output: OutputMode | null;
+  focus_paused: boolean;
+  stopped: StopReason | null;
+  error: string | null;
+}
+
+export interface InputView {
+  id: string;
+  label: string;
+  value: number;
+}
+
+export interface DeviceView {
+  key: string;
+  name: string;
+  connected: boolean;
+  has_profile: boolean;
+}
+
+export interface JoyLive {
+  status: JoyStatus;
+  devices: DeviceView[];
+  axes: InputView[];
+  buttons: InputView[];
+  norm: (number | null)[];
+  pwm: (number | null)[];
+  range: [number, number][];
+  /** 0-based channels of roll, pitch, throttle, yaw. */
+  roles: [number, number, number, number];
+}
+
+export type JoyEvent =
+  | ({ type: "status" } & JoyStatus)
+  | { type: "action"; action: Action; ok: boolean; code: string | null };
+
+export const joy = {
+  status: () => invoke<JoyStatus>("joy_status"),
+  profile: (key: string) => invoke<Profile>("joy_profile", { key }),
+  setProfile: (key: string, profile: Profile) => invoke<void>("joy_set_profile", { key, profile }),
+  deleteProfile: (key: string) => invoke<void>("joy_delete_profile", { key }),
+  select: (key: string | null) => invoke<void>("joy_select", { key }),
+  enable: (armedOk: boolean) => invoke<void>("joy_enable", { armedOk }),
+  disable: () => invoke<void>("joy_disable"),
+  /** Feed the on-screen sticks: left x, left y, right x, right y (up +1); null hides them. */
+  virtual: (sticks: [number, number, number, number] | null) => invoke<void>("joy_virtual", { sticks }),
+  virtualEnable: (armedOk: boolean) => invoke<void>("joy_virtual_enable", { armedOk }),
+  /** Live values about 30 times a second until `unsubscribe`. */
+  subscribe: (cb: (l: JoyLive) => void) => {
+    const ch = new Channel<JoyLive>();
+    ch.onmessage = cb;
+    return invoke<void>("joy_subscribe", { channel: ch });
+  },
+  unsubscribe: () => invoke<void>("joy_unsubscribe"),
+};
+
+// ---------------------------------------------------------------- status store
+
+interface JoyStore {
+  status: JoyStatus | null;
+  /** Set when enabling needs confirmation because the vehicle is armed: for a device or the on-screen sticks. */
+  confirmArmed: false | "device" | "virtual";
+}
+
+export const VIRTUAL_KEY = "virtual";
+
+export const useJoy = create<JoyStore>(() => ({ status: null, confirmArmed: false }));
+
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+
+let bridged = false;
+
+/** Follow the engine's status and report stops and failed button actions. Call once. */
+export async function startJoyBridge() {
+  if (bridged || !inTauri) return;
+  bridged = true;
+  await listen<JoyEvent>("joystick", ({ payload: e }) => {
+    const app = useApp.getState();
+    if (e.type === "status") {
+      const { type: _type, ...status } = e;
+      const was = useJoy.getState().status;
+      useJoy.setState({ status });
+      if (was?.enabled && !status.enabled && status.stopped && status.stopped !== "user" && status.stopped !== "shutdown") {
+        app.toast(status.stopped === "button" ? "warn" : "error", t(`joystick.stopped.${status.stopped}`));
+      }
+      if (!was?.enabled && status.enabled) app.toast("ok", t("joystick.started"));
+    } else if (!e.ok) {
+      app.toast("error", `${actionLabel(e.action)}: ${errorText({ code: e.code ?? "io" })}`);
+    }
+  });
+  try {
+    useJoy.setState({ status: await joy.status() });
+  } catch {
+    /* not available */
+  }
+}
+
+/** Enable (the selected device, or the on-screen sticks), or ask for confirmation first when the vehicle is armed. */
+export async function joyEnable(armedOk = false, onScreen = false): Promise<boolean> {
+  try {
+    await (onScreen ? joy.virtualEnable(armedOk) : joy.enable(armedOk));
+    useJoy.setState({ confirmArmed: false });
+    return true;
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    if (code === "armed_needs_confirm") {
+      useJoy.setState({ confirmArmed: onScreen ? "virtual" : "device" });
+    } else {
+      useApp.getState().toast("error", errorText(e));
+    }
+    return false;
+  }
+}
+
+export async function joyToggle() {
+  if (useJoy.getState().status?.enabled) await joy.disable();
+  else await joyEnable();
+}
+
+// ---------------------------------------------------------------- pure helpers
+
+/** "Axis 3" / "Button 7", with the system's name when it has one. */
+export function inputLabel(id: string, p: Pick<Profile, "axes" | "button_ids">, sysLabel?: string): string {
+  const dir = id.endsWith("+") ? "+" : id.endsWith("-") ? "−" : "";
+  const base = dir ? id.slice(0, -1) : id;
+  const isAxis = base.startsWith("a");
+  const list = isAxis ? p.axes : p.button_ids;
+  const i = list.indexOf(base);
+  const n = i >= 0 ? i + 1 : Number(base.slice(1));
+  const name = t(isAxis ? "joystick.axisN" : "joystick.buttonN", { n });
+  return `${name}${dir}${sysLabel ? ` · ${sysLabel}` : ""}`;
+}
+
+/**
+ * Detect: which axis moved most from where it was when Detect was pressed.
+ * Needs a clear movement (half the travel) so noise never picks an axis.
+ */
+export function detectAxis(baseline: Record<string, number>, now: InputView[], threshold = 0.5): string | null {
+  let best: string | null = null;
+  let most = threshold;
+  for (const a of now) {
+    const d = Math.abs(a.value - (baseline[a.id] ?? a.value));
+    if (d > most) {
+      most = d;
+      best = a.id;
+    }
+  }
+  return best;
+}
+
+/** Detect for button bindings: a newly pressed button, or an axis pushed to one end (a hat). */
+export function detectButton(baseline: Record<string, number>, buttons: InputView[], axes: InputView[]): string | null {
+  for (const b of buttons) if (b.value > 0.5 && (baseline[b.id] ?? 0) <= 0.5) return b.id;
+  for (const a of axes) {
+    const was = baseline[a.id] ?? 0;
+    if (Math.abs(was) < 0.5 && Math.abs(a.value) > 0.8) return `${a.id}${a.value > 0 ? "+" : "-"}`;
+  }
+  return null;
+}
+
+/** Widen each axis' captured travel with the current values. */
+export function captureTravel(cal: Record<string, AxisCal>, axes: InputView[]): Record<string, AxisCal> {
+  const out = { ...cal };
+  for (const a of axes) {
+    const c = out[a.id];
+    out[a.id] = c ? { ...c, min: Math.min(c.min, a.value), max: Math.max(c.max, a.value) } : { min: a.value, center: a.value, max: a.value };
+  }
+  return out;
+}
+
+/**
+ * Finish a calibration: centres from where the axes rest now; axes that barely
+ * moved keep their old calibration. An axis resting at one end (a throttle
+ * slider) gets its centre at the middle of its travel.
+ */
+export function finishCal(old: Record<string, AxisCal>, travel: Record<string, AxisCal>, rest: InputView[]): Record<string, AxisCal> {
+  const out = { ...old };
+  for (const a of rest) {
+    const c = travel[a.id];
+    if (!c || c.max - c.min < 0.3) continue;
+    const span = c.max - c.min;
+    const atEnd = a.value - c.min < span * 0.15 || c.max - a.value < span * 0.15;
+    out[a.id] = { min: c.min, max: c.max, center: atEnd ? (c.min + c.max) / 2 : a.value };
+  }
+  return out;
+}
+
+export function defaultAction(type: ActionType, modes: string[]): Action {
+  switch (type) {
+    case "mode":
+      return { type, mode: modes.find((m) => m === "LOITER" || m === "POSCTL") ?? modes[0] ?? "" };
+    case "relay":
+      return { type, relay: 0, on: true };
+    case "relay_toggle":
+      return { type, relay: 0 };
+    case "relay_repeat":
+      return { type, relay: 0, count: 3, period_s: 1 };
+    case "servo":
+      return { type, servo: 9, pwm: 1900 };
+    case "servo_hold":
+      return { type, servo: 9, pwm: 1900, release_pwm: 1100 };
+    case "servo_repeat":
+      return { type, servo: 9, pwm: 1900, count: 3, period_s: 1 };
+    case "gimbal_mode":
+      return { type, mode: 1 };
+    default:
+      return { type } as Action;
+  }
+}
+
+/** Hold time an action gets by default (arming and disarming need a deliberate hold). */
+export const defaultHold = (type: ActionType) => (type === "arm" || type === "disarm" ? 1000 : 0);
+
+export const ACTION_TYPES: ActionType[] = [
+  "none",
+  "mode",
+  "arm",
+  "disarm",
+  "rtl",
+  "land",
+  "start_mission",
+  "relay",
+  "relay_toggle",
+  "relay_repeat",
+  "servo",
+  "servo_hold",
+  "servo_repeat",
+  "camera_trigger",
+  "gimbal_mode",
+  "disable_joystick",
+];
+
+export function actionLabel(a: Action): string {
+  const base = t(`joystick.action.${a.type}`);
+  switch (a.type) {
+    case "mode":
+      return `${base} ${t(`mode.${a.mode}`, { defaultValue: a.mode })}`;
+    case "relay":
+      return `${base} ${a.relay} ${a.on ? t("joystick.on") : t("joystick.off")}`;
+    case "relay_toggle":
+    case "relay_repeat":
+      return `${base} ${a.relay}`;
+    case "servo":
+    case "servo_hold":
+    case "servo_repeat":
+      return `${base} ${a.servo} → ${a.pwm}`;
+    default:
+      return base;
+  }
+}

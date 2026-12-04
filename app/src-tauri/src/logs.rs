@@ -9,7 +9,9 @@ use std::time::Duration;
 
 use mavrix_core::logging::export::{self, Format};
 use mavrix_core::logging::media::{find_recordings, Recording};
-use mavrix_core::logging::{list_logs, LogFile, LogStatus, OpEntry, ReplayInfo, ReplayState, Tlog};
+use mavrix_core::logging::{
+    list_logs, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo, ReplayState, Tlog,
+};
 use mavrix_core::Gcs;
 use mavrix_video::playback::Mp4Source;
 use mavrix_video::VideoEvent;
@@ -62,12 +64,26 @@ pub fn logs_status(state: State<'_, AppState>) -> LogStatus {
     state.gcs.log_status()
 }
 
-/// Turn logging on or off and optionally move the folder.
+/// Turn logging on or off, optionally move the folder, and set how logs are kept.
 #[tauri::command]
-pub fn logs_configure(state: State<'_, AppState>, enabled: bool, dir: Option<String>) -> LogStatus {
-    state
-        .gcs
-        .configure_logging(enabled, dir.filter(|d| !d.is_empty()).map(PathBuf::from));
+pub fn logs_configure(
+    state: State<'_, AppState>,
+    enabled: bool,
+    dir: Option<String>,
+    after_flight: bool,
+    keep_unarmed: bool,
+    csv: bool,
+) -> LogStatus {
+    let opts = LogOptions {
+        after_flight,
+        keep_unarmed,
+        csv,
+    };
+    state.gcs.configure_logging(
+        enabled,
+        dir.filter(|d| !d.is_empty()).map(PathBuf::from),
+        opts,
+    );
     state.gcs.log_status()
 }
 
