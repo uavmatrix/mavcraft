@@ -1,5 +1,5 @@
 [package]
-name = "mavrix"
+name = "oxide"
 description = "Ground control station"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "mavrix_lib"
+name = "oxide_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -24,11 +24,12 @@ tokio.workspace = true
 log.workspace = true
 env_logger = "0.11"
 rfd = "0.15"
-mavrix-core = { path = "../../crates/mavrix-core" }
-mavrix-sim = { path = "../../crates/mavrix-sim" }
-mavrix-video = { path = "../../crates/mavrix-video" }
-mavrix-firmware = { path = "../../crates/mavrix-firmware" }
-mavrix-tiles = { path = "../../crates/mavrix-tiles" }
+oxide-core = { path = "../../crates/oxide-core" }
+oxide-sim = { path = "../../crates/oxide-sim" }
+oxide-video = { path = "../../crates/oxide-video" }
+oxide-firmware = { path = "../../crates/oxide-firmware" }
+oxide-joystick = { path = "../../crates/oxide-joystick" }
+oxide-tiles = { path = "../../crates/oxide-tiles" }
 ureq = "3"
 serialport = { version = "4", default-features = false }
 tauri-plugin-updater = "2"

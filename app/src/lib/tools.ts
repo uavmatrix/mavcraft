@@ -228,8 +228,8 @@ interface ToolsStore {
   set: (p: Partial<ToolsStore>) => void;
 }
 
-const AUTO_KEY = "mavrix.tools.autoLogs";
-const DIR_KEY = "mavrix.tools.logDir";
+const AUTO_KEY = "oxide.tools.autoLogs";
+const DIR_KEY = "oxide.tools.logDir";
 
 function load(key: string): string | null {
   try {

@@ -8,6 +8,7 @@ import { FlyMap } from "../components/FlyMap";
 import { core, type MissionItem } from "../lib/core";
 import { run } from "../lib/actions";
 import { fmtDistance } from "../lib/geo";
+import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
@@ -18,6 +19,7 @@ const HEADER_H = 30;
 export function PlanView() {
   const { t } = useTranslation();
   const s = useApp();
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const items = s.mission;
   const open = s.settings.planOpen;
   const height = s.settings.planH;
@@ -183,7 +185,8 @@ export function PlanView() {
           <span className="flex-1" />
           <label className="flex items-center gap-1 text-dim">
             {t("plan.defaultAlt")}
-            <NumInput className="w-12" value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+            <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+            {unitOf("alt")}
           </label>
           <select className="input h-6 px-1 text-xs" value={s.settings.defaultFrame} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
             {FRAMES.map((f) => (
@@ -194,8 +197,8 @@ export function PlanView() {
           </select>
           <label className="flex items-center gap-1 text-dim">
             {t("plan.speed")}
-            <NumInput className="w-10" value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
-            m/s
+            <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
+            {unitOf("speed")}
           </label>
           <Sep />
           <span className="num text-muted">
@@ -222,7 +225,9 @@ export function PlanView() {
                   ))}
                   <span className="text-right">{t("plan.lat")}</span>
                   <span className="text-right">{t("plan.lon")}</span>
-                  <span className="text-right">{t("plan.alt")}</span>
+                  <span className="text-right">
+                    {t("plan.alt")} ({unitOf("alt")})
+                  </span>
                   <span>{t("plan.frameCol")}</span>
                   <span className="text-right">{t("plan.dist")}</span>
                   <span className="text-right">{t("plan.grad")}</span>
@@ -290,7 +295,27 @@ function ResizeHandle({ height, onChange }: { height: number; onChange: (h: numb
 }
 
 /** A number field that commits on Enter or blur, so typing doesn't thrash the map. */
-function NumInput({ value, onCommit, className = "", disabled, title, digits = 4 }: { value: number; onCommit: (v: number) => void; className?: string; disabled?: boolean; title?: string; digits?: number }) {
+function NumInput({
+  value: si,
+  onCommit: commitSi,
+  className = "",
+  disabled,
+  title,
+  digits = 4,
+  dim,
+}: {
+  value: number;
+  onCommit: (v: number) => void;
+  className?: string;
+  disabled?: boolean;
+  title?: string;
+  digits?: number;
+  /** Show and type the value in the user's units (it stays SI in the mission). */
+  dim?: Dim;
+}) {
+  useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
+  const value = dim ? toDisplay(dim, si) : si;
+  const onCommit = (v: number) => commitSi(dim ? fromDisplay(dim, v) : v);
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
@@ -405,7 +430,7 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
       })}
       <NumInput value={it.x} digits={7} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
       <NumInput value={it.y} digits={7} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
-      <NumInput value={it.z} digits={1} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
+      <NumInput value={it.z} dim="alt" digits={1} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
       {hasAlt ? (
         <select className="input h-6 px-1 text-xs" value={it.frame} onChange={(e) => onPatch({ frame: Number(e.target.value) })}>
           {!FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>{it.frame}</option>}
@@ -473,7 +498,8 @@ function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel:
     <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
       <b>{t("plan.selected", { count: sel.length })}</b>
       <span className="text-dim">{t("plan.alt")}</span>
-      <NumInput className="w-14" value={alt} onCommit={setAlt} />
+      <NumInput className="w-14" dim="alt" digits={1} value={alt} onCommit={setAlt} />
+      <span className="text-dim">{unitOf("alt")}</span>
       <button className="btn h-6 px-2" onClick={() => apply((it) => (usesAlt(it) ? { ...it, z: alt } : it))}>
         {t("plan.applyAlt")}
       </button>

@@ -1,15 +1,15 @@
 {
-  "name": "Mavrix",
-  "shortName": "Mavrix",
+  "name": "Oxide GCS",
+  "shortName": "Oxide",
   "tagline": "Ground control station",
   "company": "UAVmatrix",
   "website": "https://uavmatrix.com",
-  "windowTitle": "Mavrix",
+  "windowTitle": "Oxide GCS",
   "links": {
     "supportEmail": "support@uavmatrix.com",
     "docs": "https://docs.uavmatrix.com",
     "forum": "",
-    "issues": "https://github.com/uavmatrix/mavrix/issues",
+    "issues": "https://github.com/uavmatrix/oxide/issues",
     "store": "https://uavmatrix.com/products"
   }
 }

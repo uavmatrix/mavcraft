@@ -1,0 +1,45 @@
+// Over the Fly view: the proximity warning for the most urgent ADS-B target,
+// and, while demo traffic runs, a badge saying so with a one-click stop.
+import { useTranslation } from "react-i18next";
+import { FlaskConical, TriangleAlert, X } from "lucide-react";
+import { fmtDistance } from "../lib/geo";
+import { useApp } from "../lib/store";
+import { fmtRelAlt, targetName, toggleDemo } from "../lib/traffic";
+
+export function TrafficBanner() {
+  const { t } = useTranslation();
+  const th = useApp((s) => s.trafficThreat);
+  const demo = useApp((s) => s.trafficDemo);
+  if (!th && !demo) return null;
+  const warning = th?.threat === "warning";
+  return (
+    <div className="absolute left-1/2 -translate-x-1/2 top-2 z-[650] flex flex-col items-center gap-1.5 pointer-events-none">
+      {th && (
+        <div
+          role="alert"
+          className={`flex items-center gap-2 h-7 px-3 rounded-full shadow-[0_6px_20px_rgba(0,0,0,.45)] text-[12px] font-semibold whitespace-nowrap ${
+            warning ? "bg-bad text-white animate-pulse" : "bg-warn text-black"
+          }`}
+        >
+          <TriangleAlert size={14} strokeWidth={2.2} />
+          {th.source === "demo" && <span className="px-1.5 rounded bg-black/25 text-[10px] tracking-wider">{t("adsb.demo.badge")}</span>}
+          <span className="uppercase tracking-wider text-[11px]">{t(warning ? "adsb.banner.warning" : "adsb.banner.advisory")}</span>
+          <span>{targetName(th)}</span>
+          <span className="num font-medium">{th.dist === null ? "—" : fmtDistance(th.dist)}</span>
+          <span className="num font-medium">{fmtRelAlt(th.dalt)}</span>
+          {th.tcpa !== null && th.tcpa < 120 && <span className="num font-medium opacity-80">{t("adsb.cpaIn", { s: Math.round(th.tcpa) })}</span>}
+        </div>
+      )}
+      {demo && (
+        <div className="pointer-events-auto flex items-center gap-2 h-6 pl-2.5 pr-1 rounded-full bg-[#7c3aed] text-white text-[11px] font-semibold shadow-[0_6px_20px_rgba(0,0,0,.45)]">
+          <FlaskConical size={12} />
+          <span className="tracking-wide">{t("adsb.demo.banner")}</span>
+          <button className="h-4.5 px-1.5 rounded-full bg-white/20 hover:bg-white/30 flex items-center gap-1 text-[10.5px]" onClick={() => void toggleDemo()}>
+            <X size={10} />
+            {t("adsb.demo.stopShort")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

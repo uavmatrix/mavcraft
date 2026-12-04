@@ -1,17 +1,17 @@
 [workspace]
 resolver = "2"
-members = ["crates/mavrix-core", "crates/mavrix-sim", "crates/mavrix-video", "crates/mavrix-firmware", "crates/mavrix-tiles", "app/src-tauri"]
+members = ["crates/oxide-core", "crates/oxide-joystick", "crates/oxide-sim", "crates/oxide-video", "crates/oxide-firmware", "crates/oxide-tiles", "app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/uavmatrix/mavrix"
+repository = "https://github.com/uavmatrix/oxide"
 authors = ["UAVmatrix"]
 rust-version = "1.85"
 
 [workspace.dependencies]
-mavlink = { version = "0.21", default-features = false, features = ["std", "transport-tcp", "transport-udp", "transport-direct-serial", "serde", "dialect-ardupilotmega", "dialect-common", "format-generated-code"] }
+mavlink = { version = "0.21", default-features = false, features = ["std", "transport-tcp", "transport-udp", "transport-direct-serial", "serde", "dialect-ardupilotmega", "dialect-common", "format-generated-code", "mav2-message-extensions"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

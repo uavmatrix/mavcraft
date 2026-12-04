@@ -6,7 +6,7 @@ import { parseToml } from "./apply-branding.mjs";
 
 const name = parseToml(readFileSync("branding.toml", "utf8")).product.name;
 // Allowed: the branding source, generated files, docs, and package/crate/repo
-// identifiers (which deliberately stay lowercase `mavrix`).
+// identifiers (lowercase `oxide`).
 const allowed = [/^branding\.toml$/, /^app\/src\/branding\.json$/, /^app\/src-tauri\/tauri\.conf\.json$/, /\.md$/, /^LICENSE$/];
 const files = execSync("git ls-files", { encoding: "utf8" }).split("\n").filter(Boolean);
 const bad = [];

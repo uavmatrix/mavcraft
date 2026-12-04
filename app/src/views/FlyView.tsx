@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
+import { TrafficBanner } from "../components/TrafficBanner";
+import { TrafficPanel } from "../components/TrafficPanel";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
@@ -11,9 +13,11 @@ import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
+import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
+import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
 
@@ -37,6 +41,8 @@ export function FlyView() {
       {/* main surface, above the log strip */}
       <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
         {videoMain ? video(false) : <FlyMap />}
+        <TrafficBanner />
+        <TrafficPanel />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
@@ -104,6 +110,7 @@ export function FlyView() {
       )}
 
       {!replaying && <VideoTiles bottom={logH} />}
+      {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />
@@ -212,6 +219,7 @@ function MainPanel({
 function TelemetryStrip({ bottom }: { bottom: number }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
   const min = useApp((s) => s.settings.teleCardMin);
   const setSettings = useApp((s) => s.setSettings);
@@ -257,9 +265,9 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const style: React.CSSProperties = placed ? { left: placed.x, top: placed.y } : { left: "50%", bottom, transform: "translateX(-50%)" };
 
   const cells: [string, string, string | undefined, string][] = [
-    [t("tele.alt"), tel.alt_rel.toFixed(1), "m", "alt_rel"],
-    [t("tele.gs"), tel.groundspeed.toFixed(1), "m/s", "groundspeed"],
-    [t("tele.vs"), tel.climb.toFixed(1), "m/s", "climb"],
+    [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
+    [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
+    [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
     [t("tele.hdg"), tel.heading.toFixed(0), "°", "heading"],
     [t("tele.home"), fmtDistance(tel.dist_to_home), undefined, "dist_to_home"],
     [t("tele.wp"), tel.wp_current ? `${tel.wp_current} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],

@@ -12,6 +12,7 @@ import { addBookmark, openReplay } from "../lib/logs";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
+import { joyEnable, joy, useJoy } from "../lib/joystick";
 
 interface Item {
   id: string;
@@ -124,6 +125,28 @@ export function CommandPalette() {
     for (const p of TOOLS_PAGES) {
       out.push({ id: `tools.${p}`, group: t("tools.title"), label: t(`tools.pages.${p}`), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
     }
+    // Starting the joystick goes through the page when the vehicle is armed (it asks to confirm there).
+    const joyOn = !!useJoy.getState().status?.enabled;
+    out.push({
+      id: "joystick.toggle",
+      group: t("palette.actions"),
+      label: t(joyOn ? "palette.joyOff" : "palette.joyOn"),
+      keywords: "joystick gamepad controller sticks",
+      run: () => {
+        if (joyOn) void run(joy.disable());
+        else
+          void joyEnable().then((ok) => {
+            if (!ok && useJoy.getState().confirmArmed) openSetup("joystick");
+          });
+      },
+    });
+    out.push({
+      id: "joystick.onScreen",
+      group: t("palette.view"),
+      label: t(s.settings.virtualSticks ? "palette.vjoyHide" : "palette.vjoyShow"),
+      keywords: "virtual on-screen joystick sticks touch thumbstick",
+      run: () => s.setSettings({ virtualSticks: !s.settings.virtualSticks }),
+    });
     const auto = useTools.getState().autoLogs;
     out.push(
       { id: "tools.newestLog", group: t("tools.title"), label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },

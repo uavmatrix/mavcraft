@@ -9,6 +9,7 @@ import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type 
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
+import { useUnits } from "../lib/units";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { CockpitList } from "./Cockpits";
@@ -136,6 +137,7 @@ export function GadgetLayer() {
 
 function GadgetFrame({ g }: { g: GadgetCfg }) {
   const { t } = useTranslation();
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const f = field(g.field);
   const box = useRef<HTMLDivElement>(null);
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);

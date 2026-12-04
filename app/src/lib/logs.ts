@@ -15,7 +15,8 @@ export type OpKind =
   | { kind: "armed"; armed: boolean }
   | { kind: "param"; name: string; old: number | null; new: number; ok: boolean }
   | { kind: "mission"; op: string; count: number; ok: boolean }
-  | { kind: "bookmark"; label: string };
+  | { kind: "bookmark"; label: string }
+  | { kind: "joystick"; on: boolean; reason: string };
 
 export type OpEntry = { t_us: number } & OpKind;
 
@@ -161,7 +162,7 @@ const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true,
 
 export function logSettings(): LogSettings {
   try {
-    const raw = localStorage.getItem("mavrix.logs");
+    const raw = localStorage.getItem("oxide.logs");
     if (raw) return { ...LOG_DEFAULTS, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable */
@@ -172,7 +173,7 @@ export function logSettings(): LogSettings {
 export async function configureLogging(p: Partial<LogSettings>) {
   const s = { ...logSettings(), ...p };
   try {
-    localStorage.setItem("mavrix.logs", JSON.stringify(s));
+    localStorage.setItem("oxide.logs", JSON.stringify(s));
   } catch {
     /* ignore */
   }
@@ -392,6 +393,8 @@ export function opText(e: OpEntry): string {
       return t(e.ok ? "logs.op.mission" : "logs.op.missionFailed", { op: t(`logs.missionOp.${e.op}`, { defaultValue: e.op }), count: e.count });
     case "bookmark":
       return e.label ? t("logs.op.bookmarkLabel", { label: e.label }) : t("logs.op.bookmark");
+    case "joystick":
+      return e.on ? t("logs.op.joystickOn") : t("logs.op.joystickOff", { reason: t(`joystick.stopped.${e.reason}`, { defaultValue: e.reason }) });
   }
 }
 

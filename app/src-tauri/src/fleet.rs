@@ -1,11 +1,11 @@
 //! Fleet commands: links, the vehicle list, the active vehicle, pairing and
-//! commands for several vehicles at once. Thin wrappers over mavrix-core.
+//! commands for several vehicles at once. Thin wrappers over oxide-core.
 
 use std::time::Duration;
 
-use mavrix_core::autopilot::FlightMode;
-use mavrix_core::fleet::{FleetAction, FleetVehicle, ForgetOutcome, PairingState};
-use mavrix_core::{Gcs, LinkConfig};
+use oxide_core::autopilot::FlightMode;
+use oxide_core::fleet::{FleetAction, FleetVehicle, ForgetOutcome, PairingState};
+use oxide_core::{Gcs, LinkConfig};
 use tauri::ipc::Channel;
 use tauri::State;
 
@@ -134,7 +134,7 @@ pub const DEMO_FLEET_PORT: u16 = 14600;
 
 /// Start `count` simulated copters, each on its own link (like drones that
 /// each send to their own port), 12 m apart. They are paired for this session.
-pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavrix_sim::Sim>, String> {
+pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<oxide_sim::Sim>, String> {
     let count = count.clamp(1, 20);
     gcs.disconnect();
     let ids: Vec<u8> = (1..=count).collect();
@@ -152,11 +152,11 @@ pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavrix_sim::Sim>, String>
             gcs.add_link(&cfg)
         };
         r.map_err(|e| e.to_string())?;
-        let sim = mavrix_sim::Sim::start_with(
+        let sim = oxide_sim::Sim::start_with(
             &format!("udpout:127.0.0.1:{port}"),
-            mavrix_sim::SimOptions {
+            oxide_sim::SimOptions {
                 sysid: *id,
-                home: mavrix_sim::fleet_home(i),
+                home: oxide_sim::fleet_home(i),
                 px4: false,
             },
         )
