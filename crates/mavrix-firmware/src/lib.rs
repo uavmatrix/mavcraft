@@ -37,6 +37,8 @@ pub enum Error {
     Download(String),
     #[error("cancelled")]
     Cancelled,
+    #[error("the vehicle is armed")]
+    Armed,
     #[error("i/o: {0}")]
     Io(String),
 }

@@ -281,7 +281,7 @@ export interface RcChannelCal {
 /** Errors from the core carry a code the UI translates (`errors.<code>`). */
 export interface CoreError {
   code: string;
-  detail?: string | null;
+  detail?: string | string[] | null;
 }
 
 export type UpdateChannel = "stable" | "beta";
@@ -352,6 +352,8 @@ export const core = {
   refreshParams: () => invoke<number>("refresh_params"),
   setParam: (name: string, value: number) => invoke<number>("set_param", { name, value }),
   saveParams: () => invoke<boolean>("save_params"),
+  jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
+  jsonOpen: () => invoke<string | null>("json_open"),
   missionDownload: () => invoke<MissionItem[]>("mission_download"),
   missionUpload: (items: MissionItem[]) => invoke<void>("mission_upload", { items }),
   missionClear: () => invoke<void>("mission_clear"),

@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CirclePlus, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
+import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, openAddCamera, toggleRecording } from "../lib/video";
+import { canRecord, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
 import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
@@ -23,7 +23,9 @@ export function FlyView() {
   // Replaying a log shows its recordings instead of live video.
   const replaying = useLogs((l) => !!l.replay);
   const rec = useReplayRecording();
-  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl;
+  // A stream open in its own window is hidden here until that window closes.
+  const poppedOut = s.detached.includes(s.settings.videoUrl);
+  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
@@ -37,9 +39,9 @@ export function FlyView() {
         {videoMain ? video(false) : <FlyMap />}
       </div>
 
-      {/* left column */}
-      <div className="absolute left-2.5 top-2.5 w-[380px] flex flex-col gap-2 z-[600] overflow-y-auto" style={{ maxHeight: `calc(100% - ${logH + 20}px)` }}>
-        <div className="panel overflow-hidden relative h-[250px]" onContextMenu={openVideoMenu}>
+      {/* main video / HUD panel: drag to move, corner to resize */}
+      <MainPanel bottom={logH}>
+        <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}
           <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
             <button
@@ -72,23 +74,137 @@ export function FlyView() {
                 {hudMode === "off" ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             )}
+            {videoOn && !replaying ? (
+              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detach")} onClick={() => void detachVideo(s.settings.videoUrl)}>
+                <ExternalLink size={12} />
+              </button>
+            ) : (
+              !videoOn && <HudPopOut />
+            )}
           </div>
         </div>
         <CameraOffer />
-        {/* One HUD only: over the video, or standalone when the overlay is off. */}
-        {videoOn && hudMode === "off" && (
-          <div className="panel overflow-hidden h-[160px] relative" onContextMenu={openVideoMenu}>
-            <Hud mode="full" />
+        {/* The fleet rides under the HUD, so it moves with the panel. */}
+        {fleetShown && (
+          <div className="mt-2">
+            <FleetPanel />
           </div>
         )}
-        {fleetShown && <FleetPanel />}
-      </div>
+      </MainPanel>
+      {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
+      {videoOn && hudMode === "off" && (
+        <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380}>
+          <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
+            <Hud mode="full" />
+            <div className="absolute right-1.5 top-1.5 z-[700]">
+              <HudPopOut />
+            </div>
+          </div>
+        </MainPanel>
+      )}
 
       {!replaying && <VideoTiles bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />
       <Messages />
+    </div>
+  );
+}
+
+/** Opens the HUD in its own window. */
+function HudPopOut() {
+  const { t } = useTranslation();
+  return (
+    <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detachHud")} onClick={() => void detachHud()}>
+      <ExternalLink size={12} />
+    </button>
+  );
+}
+
+const PANEL_W = 380;
+const PANEL_MIN_W = 260;
+
+/** Default spot of each floating panel: the main one top left, the HUD panel under it. */
+const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10 + 250 + 8, w: PANEL_W } };
+
+/**
+ * A floating Fly-view panel: drag handle on top, resize grip at the bottom right.
+ * `which` names the setting that keeps its place; `aspect` is height/width for resizing.
+ */
+function MainPanel({
+  bottom,
+  children,
+  which = "mainPanel",
+  aspect = 250 / PANEL_W,
+}: {
+  bottom: number;
+  children: React.ReactNode;
+  which?: "mainPanel" | "hudPanel";
+  aspect?: number;
+}) {
+  const { t } = useTranslation();
+  const saved = useApp((s) => s.settings[which]);
+  const setSettings = useApp((s) => s.setSettings);
+  const box = useRef<HTMLDivElement>(null);
+  const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
+  const g = live ?? saved ?? PANEL_HOME[which];
+
+  // Keep it inside the Fly view, also after the window shrinks.
+  const clamp = (x: number, y: number, w: number) => {
+    const parent = box.current?.offsetParent as HTMLElement | null;
+    if (!parent) return { x, y, w };
+    w = Math.max(PANEL_MIN_W, Math.min(w, parent.clientWidth - 8));
+    const h = box.current?.offsetHeight ?? 0;
+    return {
+      x: Math.max(0, Math.min(x, parent.clientWidth - w)),
+      y: Math.max(0, Math.min(y, Math.max(0, parent.clientHeight - bottom - Math.min(h, 120)))),
+      w,
+    };
+  };
+  const p = clamp(g.x, g.y, g.w);
+
+  const track = (e: React.PointerEvent, next: (dx: number, dy: number) => { x: number; y: number; w: number }) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const start = { x: e.clientX, y: e.clientY };
+    let last = p;
+    const move = (ev: PointerEvent) => {
+      last = next(ev.clientX - start.x, ev.clientY - start.y);
+      setLive(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLive(null);
+      setSettings({ [which]: last });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div
+      ref={box}
+      className="group absolute flex flex-col gap-2 z-[600]"
+      style={{ left: p.x, top: p.y, width: p.w, maxHeight: `calc(100% - ${bottom + 20}px)` }}
+    >
+      <div
+        className="absolute left-1/2 -translate-x-1/2 -top-2 z-[720] h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
+        title={t("video.panelDrag")}
+        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w))}
+        onDoubleClick={() => setSettings({ [which]: null })}
+      >
+        <GripHorizontal size={12} />
+      </div>
+      {children}
+      <div
+        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-[720] opacity-0 group-hover:opacity-100 touch-none"
+        title={t("video.resize")}
+        style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
+        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect)))}
+      />
     </div>
   );
 }
@@ -150,7 +266,35 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
     [t("tele.thr"), String(tel.throttle), "%", "throttle"],
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],
   ];
-  const shown = min ? cells.slice(0, 2) : cells;
+  if (min) {
+    // Collapsed: one chip with the two key values; one click restores the full strip.
+    return (
+      <div ref={card} className="absolute z-[600] panel flex items-stretch h-7 select-none" style={style}>
+        <div
+          className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-r border-line/60 touch-none"
+          title={t("tele.drag")}
+          onPointerDown={onDown}
+          onDoubleClick={() => setSettings({ teleCard: null })}
+        >
+          <GripVertical size={12} />
+        </div>
+        <button
+          className="flex items-center gap-2 px-2 text-[12px] whitespace-nowrap text-muted hover:text-fg hover:bg-raised rounded-r-lg"
+          title={t("tele.expand")}
+          onClick={() => setSettings({ teleCardMin: false })}
+        >
+          {cells.slice(0, 2).map(([label, value, unit]) => (
+            <span key={label}>
+              <span className="text-[10px] text-dim mr-1">{label}</span>
+              <b className="num font-medium text-fg">{value}</b>
+              {unit && <small className="text-[10px] text-muted ml-0.5">{unit}</small>}
+            </span>
+          ))}
+          <Maximize2 size={11} className="text-dim" />
+        </button>
+      </div>
+    );
+  }
   return (
     <div ref={card} className="absolute z-[600] panel flex items-stretch select-none" style={style}>
       <div
@@ -162,7 +306,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
         <GripVertical size={12} />
       </div>
       <div className="flex gap-4 px-3 py-1.5">
-        {shown.map(([label, value, unit, key]) => (
+        {cells.map(([label, value, unit, key]) => (
           <div
             key={label}
             title={t("gadget.cellHint")}
@@ -181,10 +325,10 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       </div>
       <button
         className="w-5 flex items-center justify-center text-dim hover:text-fg border-l border-line/60"
-        title={t(min ? "tele.expand" : "tele.minimize")}
-        onClick={() => setSettings({ teleCardMin: !min })}
+        title={t("tele.minimize")}
+        onClick={() => setSettings({ teleCardMin: true })}
       >
-        {min ? <Maximize2 size={11} /> : <Minus size={12} />}
+        <Minus size={12} />
       </button>
       {menu && (
         <div className="fixed inset-0 z-[2100]" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>

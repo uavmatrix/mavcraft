@@ -3,7 +3,7 @@ name: Release
 # Runs when a GitHub Release is published (usually the draft that Release
 # Drafter keeps up to date as PRs merge). It:
 #   1. sets the app version from the release tag (v0.2.0 -> 0.2.0),
-#   2. builds signed installers for Windows, macOS and Linux and attaches them
+#   2. builds signed installers (Windows only for now; see the matrix) and attaches them
 #      to the release, and uploads the update files to the UAVmatrix Store,
 #   3. publishes the Store update with the release's notes.
 # A pre-release, or a tag like v0.2.0-beta.1, goes to the beta channel.
@@ -14,6 +14,8 @@ name: Release
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
 #   MAVRIX_STORE_UPLOAD_TOKEN           same value as the uav-apps secret of that name
 # and the matching public key in branding.toml ([updates] pubkey).
+# Without MAVRIX_STORE_UPLOAD_TOKEN the installers are still built and attached
+# to the release; only the Store upload and publish are skipped, with a warning.
 on:
   release:
     types: [published]
@@ -34,6 +36,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       channel: ${{ steps.v.outputs.channel }}
+      store: ${{ steps.v.outputs.store }}
     steps:
       - uses: actions/checkout@v4
       - id: v
@@ -41,6 +44,8 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          HAS_STORE_TOKEN: ${{ secrets.MAVRIX_STORE_UPLOAD_TOKEN != '' }}
         run: |
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
@@ -52,6 +57,15 @@ jobs:
             echo "::error::branding.toml has no update public key ([updates] pubkey)"
             exit 1
           fi
+          if [ "$HAS_SIGNING_KEY" != true ]; then
+            echo "::error::Repository secret TAURI_SIGNING_PRIVATE_KEY is not set; installers can't be signed for updates"
+            exit 1
+          fi
+          if [ "$HAS_STORE_TOKEN" = true ]; then store=true; else
+            store=false
+            echo "::warning::Repository secret MAVRIX_STORE_UPLOAD_TOKEN is not set: installers go on the GitHub Release only, not to the UAVmatrix Store"
+          fi
+          echo "store=$store" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "Releasing $version on $channel"
@@ -59,24 +73,27 @@ jobs:
   build:
     needs: prepare
     strategy:
-      fail-fast: true
+      # One platform failing doesn't cancel the others' installers.
+      fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
-            name: linux-x64
-            bundles: deb,appimage
-            args: ""
-            bundle: target/release/bundle
+          # Windows only for now, to save Actions minutes. To build Linux and
+          # macOS again, uncomment their entries below.
+          # - os: ubuntu-22.04
+          #   name: linux-x64
+          #   bundles: deb,appimage
+          #   args: ""
+          #   bundle: target/release/bundle
           - os: windows-latest
             name: windows-x64
             bundles: nsis
             args: ""
             bundle: target/release/bundle
-          - os: macos-latest
-            name: macos-universal
-            bundles: app,dmg
-            args: "--target universal-apple-darwin"
-            bundle: target/universal-apple-darwin/release/bundle
+          # - os: macos-latest
+          #   name: macos-universal
+          #   bundles: app,dmg
+          #   args: "--target universal-apple-darwin"
+          #   bundle: target/universal-apple-darwin/release/bundle
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
@@ -127,6 +144,7 @@ jobs:
           done
           gh release upload "${{ github.event.release.tag_name }}" "${files[@]}" --clobber
       - name: Upload to the Store
+        if: needs.prepare.outputs.store == 'true'
         shell: bash
         run: |
           b="${{ matrix.bundle }}"
@@ -141,11 +159,15 @@ jobs:
               ;;
             macos-universal)
               up darwin-universal "$(ls "$b"/macos/*.app.tar.gz | head -1)"
+              # Installer for the private download link (no updater signature).
+              up darwin-universal-dmg "$(ls "$b"/dmg/*.dmg | head -1)" ||
+                echo "::warning::macOS .dmg not uploaded to the Store (needs the Store with darwin-universal-dmg support)"
               ;;
           esac
 
   publish:
     needs: [prepare, build]
+    if: needs.prepare.outputs.store == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Publish the Store update

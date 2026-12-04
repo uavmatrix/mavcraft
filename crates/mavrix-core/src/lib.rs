@@ -11,6 +11,7 @@ pub mod ftp;
 pub mod gcs;
 pub mod inspector;
 pub mod link;
+pub mod livefields;
 pub mod logging;
 pub mod logs;
 pub mod mission;

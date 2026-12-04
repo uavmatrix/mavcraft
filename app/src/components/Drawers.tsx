@@ -367,10 +367,9 @@ function VideoDrawer() {
       <div className="px-3 py-2 flex gap-2">
         <button
           className="btn btn-primary flex-1"
-          onClick={() => {
-            showVideo(url);
-            s.set({ mainView: "video" });
-          }}
+          // Show the stream in its usual place: the main view is the user's
+          // own choice (Main view below, or the swap button).
+          onClick={() => showVideo(url)}
         >
           {t("video.show")}
         </button>

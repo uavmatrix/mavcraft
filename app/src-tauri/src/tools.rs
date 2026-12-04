@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavrix_core::autopilot::Firmware;
-use mavrix_core::ftp::DirEntry;
+use mavrix_core::ftp::Listing;
 use mavrix_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
 use mavrix_core::logs::{LandingWatch, LogEntry};
 use mavrix_core::{Gcs, LinkConfig};
@@ -51,6 +51,16 @@ pub enum ToolsEvent {
     },
     /// Looking for the board in bootloader mode.
     FwSearching,
+    /// Where the install is: "download", "reboot" (asking the running
+    /// firmware to restart into its bootloader), "search" (waiting for the
+    /// bootloader on USB, `left_s` to go), "found", "retry" (attempt
+    /// `attempt` after `detail` went wrong), "reconnect".
+    FwPhase {
+        phase: &'static str,
+        left_s: Option<u64>,
+        attempt: Option<u32>,
+        detail: Option<String>,
+    },
     FwDownload {
         done: u64,
         total: u64,
@@ -73,6 +83,8 @@ pub struct ToolsState {
     inspector: Mutex<Option<Inspector>>,
     /// Board waiting in its bootloader for a firmware choice.
     bootloader: Arc<Mutex<Option<SerialBl>>>,
+    /// The USB link closed to reach the bootloader, to reopen afterwards.
+    closed_link: Arc<Mutex<Option<String>>>,
     auto: Arc<Mutex<AutoLogs>>,
 }
 
@@ -163,6 +175,7 @@ pub fn setup(app: &AppHandle, gcs: Gcs) {
         cancel_fw: Arc::default(),
         inspector: Mutex::new(None),
         bootloader: Arc::default(),
+        closed_link: Arc::default(),
         auto,
     });
 }
@@ -269,9 +282,9 @@ fn download_one(
 // ------------------------------------------------------------------ MAVFTP
 
 #[tauri::command]
-pub async fn ftp_list(state: State<'_, ToolsState>, path: String) -> CmdResult<Vec<DirEntry>> {
+pub async fn ftp_list(state: State<'_, ToolsState>, path: String) -> CmdResult<Listing> {
     let g = state.gcs.clone();
-    blocking(move || g.ftp_list(&path).map_err(CmdError::from)).await
+    blocking(move || g.ftp_browse(&path).map_err(CmdError::from)).await
 }
 
 /// Download a file from the vehicle; asks where to save it. Returns false
@@ -566,43 +579,22 @@ pub struct DetectedBoard {
     board: mavrix_firmware::BoardInfo,
 }
 
-/// Put the board in its bootloader and hold it there. If a vehicle is
-/// connected over USB it is rebooted into the bootloader first; otherwise
-/// the user plugs the board in within `wait_s` seconds.
-#[tauri::command]
-pub async fn fw_detect(state: State<'_, ToolsState>, wait_s: u64) -> CmdResult<DetectedBoard> {
-    let (g, app, cancel, held) = (
-        state.gcs.clone(),
-        state.app.clone(),
-        state.cancel_fw.clone(),
-        state.bootloader.clone(),
+fn phase(app: &AppHandle, phase: &'static str) {
+    emit(
+        app,
+        ToolsEvent::FwPhase {
+            phase,
+            left_s: None,
+            attempt: None,
+            detail: None,
+        },
     );
-    cancel.store(false, Ordering::SeqCst);
-    if let Some(bl) = held.lock().unwrap().as_ref() {
-        return Ok(DetectedBoard {
-            board: bl.info.clone(),
-        });
-    }
-    emit(&app, ToolsEvent::FwSearching);
-    let bl = blocking(move || {
-        // A serial link holds the port the bootloader will appear on.
-        let serial = g
-            .link_url()
-            .is_some_and(|u| matches!(LinkConfig::parse(&u), Ok(LinkConfig::Serial { .. })));
-        if serial {
-            if g.target().0 != 0 {
-                let _ = g.reboot_to_bootloader();
-            }
-            g.disconnect();
-            std::thread::sleep(Duration::from_millis(1500));
-        }
-        mavrix_firmware::find_bootloader(Duration::from_secs(wait_s.clamp(1, 120)), &cancel)
-            .map_err(fw_err)
-    })
-    .await?;
-    let info = bl.info.clone();
+}
+
+/// Keep a found board in its bootloader (it would start its firmware after
+/// a few seconds otherwise) until it is taken for flashing or released.
+fn hold(held: &Arc<Mutex<Option<SerialBl>>>, bl: SerialBl) {
     *held.lock().unwrap() = Some(bl);
-    // Keep it in the bootloader while the user picks a firmware.
     let h = held.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(800));
@@ -614,6 +606,108 @@ pub async fn fw_detect(state: State<'_, ToolsState>, wait_s: u64) -> CmdResult<D
             return;
         }
     });
+}
+
+/// Find the board in its bootloader. If the vehicle is connected over USB,
+/// ask it to restart into the bootloader first and let go of the port.
+/// Returns the board and the serial link that was closed for it, if any.
+fn find_board(
+    g: &Gcs,
+    app: &AppHandle,
+    cancel: &AtomicBool,
+    wait: Duration,
+    closed_link: &Mutex<Option<String>>,
+) -> Result<SerialBl, mavrix_firmware::Error> {
+    let url = g.link_url();
+    let serial = url
+        .as_deref()
+        .is_some_and(|u| matches!(LinkConfig::parse(u), Ok(LinkConfig::Serial { .. })));
+    if serial {
+        if g.target().0 != 0 {
+            // Never restart a flying vehicle.
+            if g.telemetry().armed {
+                return Err(mavrix_firmware::Error::Armed);
+            }
+            phase(app, "reboot");
+            let _ = g.reboot_to_bootloader();
+        }
+        g.disconnect();
+        *closed_link.lock().unwrap() = url;
+        // Let the port close and the board drop off USB before looking.
+        std::thread::sleep(Duration::from_millis(800));
+    }
+    emit(app, ToolsEvent::FwSearching);
+    let bl = mavrix_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
+        emit(
+            app,
+            ToolsEvent::FwPhase {
+                phase: "search",
+                left_s: Some(left.as_secs()),
+                attempt: None,
+                detail: None,
+            },
+        )
+    })?;
+    phase(app, "found");
+    Ok(bl)
+}
+
+/// Reopen the USB link closed for the bootloader, once the firmware has
+/// started (it takes a few seconds to come up on USB).
+fn reconnect(g: &Gcs, app: &AppHandle, closed_link: &Mutex<Option<String>>) {
+    let Some(url) = closed_link.lock().unwrap().take() else {
+        return;
+    };
+    let Ok(cfg) = LinkConfig::parse(&url) else {
+        return;
+    };
+    phase(app, "reconnect");
+    let until = std::time::Instant::now() + Duration::from_secs(20);
+    std::thread::sleep(Duration::from_secs(3));
+    while std::time::Instant::now() < until {
+        // The user connected somewhere else meanwhile.
+        if g.link_url().is_some() {
+            return;
+        }
+        if g.connect(&cfg).is_ok() {
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    log::info!("could not reopen {url} after the bootloader");
+}
+
+/// Put the board in its bootloader and hold it there. If a vehicle is
+/// connected over USB it is rebooted into the bootloader first; otherwise
+/// the user plugs the board in within `wait_s` seconds.
+#[tauri::command]
+pub async fn fw_detect(state: State<'_, ToolsState>, wait_s: u64) -> CmdResult<DetectedBoard> {
+    let (g, app, cancel, held, closed) = (
+        state.gcs.clone(),
+        state.app.clone(),
+        state.cancel_fw.clone(),
+        state.bootloader.clone(),
+        state.closed_link.clone(),
+    );
+    cancel.store(false, Ordering::SeqCst);
+    if let Some(bl) = held.lock().unwrap().as_ref() {
+        return Ok(DetectedBoard {
+            board: bl.info.clone(),
+        });
+    }
+    let bl = blocking(move || {
+        find_board(
+            &g,
+            &app,
+            &cancel,
+            Duration::from_secs(wait_s.clamp(1, 120)),
+            &closed,
+        )
+        .map_err(fw_err)
+    })
+    .await?;
+    let info = bl.info.clone();
+    hold(&state.bootloader, bl);
     Ok(DetectedBoard { board: info })
 }
 
@@ -631,61 +725,152 @@ pub async fn fw_pick_file() -> CmdResult<Option<(String, ImageInfo)>> {
     Ok(Some((f.path().to_string_lossy().to_string(), img.info())))
 }
 
-/// Install firmware from `url` (official) or `file` (local) on the held board.
+/// Install firmware from `url` (official) or `file` (local).
+///
+/// 1. Download and check the file first, so a failed download never leaves
+///    the board waiting in its bootloader.
+/// 2. Find the board (restarting it into the bootloader if it is connected
+///    over USB), unless one is already held.
+/// 3. Erase, write, verify, restart. A failed or interrupted write is
+///    retried from scratch up to three times: the bootloader itself is never
+///    written, and a board without valid firmware stays in its bootloader,
+///    so it can always be found again (also after being unplugged).
+/// 4. Reconnect the USB link that was closed for it.
 #[tauri::command]
 pub async fn fw_flash(
     state: State<'_, ToolsState>,
     url: Option<String>,
     file: Option<String>,
+    wait_s: Option<u64>,
 ) -> CmdResult<ImageInfo> {
-    let (app, cancel, held) = (
+    let (g, app, cancel, held, closed) = (
+        state.gcs.clone(),
         state.app.clone(),
         state.cancel_fw.clone(),
         state.bootloader.clone(),
+        state.closed_link.clone(),
     );
     cancel.store(false, Ordering::SeqCst);
-    blocking(move || {
+    let wait = Duration::from_secs(wait_s.unwrap_or(30).clamp(1, 120));
+    let res = blocking(move || {
+        phase(&app, "download");
         let bytes = match (url, file) {
-            (Some(u), _) => manifest::download(&u, &|done, total| {
-                emit(&app, ToolsEvent::FwDownload { done, total })
-            })
-            .map_err(fw_err)?,
+            (Some(u), _) => {
+                let mut last = None;
+                let mut got = None;
+                for attempt in 1..=3 {
+                    match manifest::download(&u, &|done, total| {
+                        emit(&app, ToolsEvent::FwDownload { done, total })
+                    }) {
+                        Ok(b) => {
+                            got = Some(b);
+                            break;
+                        }
+                        Err(e) => {
+                            log::warn!("firmware download attempt {attempt}: {e}");
+                            last = Some(e);
+                            if cancel.load(Ordering::SeqCst) {
+                                return Err(fw_err(mavrix_firmware::Error::Cancelled));
+                            }
+                            std::thread::sleep(Duration::from_secs(attempt));
+                        }
+                    }
+                }
+                match got {
+                    Some(b) => b,
+                    None => return Err(fw_err(last.expect("an error"))),
+                }
+            }
             (None, Some(f)) => std::fs::read(f).map_err(io_err)?,
             (None, None) => return Err(io_err("no firmware given")),
         };
         let img = FirmwareImage::parse(&bytes).map_err(fw_err)?;
-        let mut bl = held
-            .lock()
-            .unwrap()
-            .take()
-            .ok_or_else(|| fw_err(mavrix_firmware::Error::NoBoard))?;
         if cancel.load(Ordering::SeqCst) {
-            *held.lock().unwrap() = Some(bl);
             return Err(fw_err(mavrix_firmware::Error::Cancelled));
         }
-        let res = bl.flash(
+
+        let first = held.lock().unwrap().take();
+        let res = mavrix_firmware::bootloader::install(
             &img,
+            first,
+            3,
+            &mut |attempt| {
+                // After a failed write the board stays in its bootloader:
+                // give the user a full minute to plug it back in.
+                let w = if attempt == 1 {
+                    wait
+                } else {
+                    wait.max(Duration::from_secs(60))
+                };
+                find_board(&g, &app, &cancel, w, &closed)
+            },
             &|stage, done, total| emit(&app, ToolsEvent::Fw { stage, done, total }),
+            &|attempt, e| {
+                emit(
+                    &app,
+                    ToolsEvent::FwPhase {
+                        phase: "retry",
+                        left_s: None,
+                        attempt: Some(attempt),
+                        detail: Some(e.to_string()),
+                    },
+                )
+            },
             &cancel,
         );
-        match res {
-            Ok(()) => Ok(img.info()),
-            Err(e) => {
-                // Wrong board or a failed write: keep the board in the bootloader to retry.
-                *held.lock().unwrap() = Some(bl);
-                Err(fw_err(e))
+        if let Err((e, bl)) = res {
+            match bl {
+                // Stopped before anything was erased: back to the firmware.
+                Some(mut bl) if matches!(e, mavrix_firmware::Error::Cancelled) => {
+                    bl.reboot();
+                    drop(bl);
+                    reconnect(&g, &app, &closed);
+                }
+                // Wrong file for the board: keep it ready for another one.
+                Some(bl) => hold(&held, bl),
+                None => {}
             }
+            return Err(fw_err(e));
         }
+        reconnect(&g, &app, &closed);
+        Ok(img.info())
     })
-    .await
+    .await;
+    res
+}
+
+/// Before a serial link opens: stop a running bootloader search (it opens
+/// every USB port in turn) and let go of a board held in its bootloader, so
+/// the port is free. Returns true if a held board was rebooted; its normal
+/// USB port takes a moment to come back.
+pub fn release_serial(state: &ToolsState) -> bool {
+    state.cancel_fw.store(true, Ordering::SeqCst);
+    // The user picked a link: don't reopen the old one behind their back.
+    state.closed_link.lock().unwrap().take();
+    let held = state.bootloader.lock().unwrap().take();
+    match held {
+        Some(mut bl) => {
+            bl.reboot();
+            true
+        }
+        None => false,
+    }
 }
 
 /// Give up: reboot a held board into its firmware.
 #[tauri::command]
 pub fn fw_cancel(state: State<'_, ToolsState>) {
     state.cancel_fw.store(true, Ordering::SeqCst);
-    if let Some(mut bl) = state.bootloader.lock().unwrap().take() {
+    let held = state.bootloader.lock().unwrap().take();
+    if let Some(mut bl) = held {
         bl.reboot();
+        drop(bl);
+        let (g, app, closed) = (
+            state.gcs.clone(),
+            state.app.clone(),
+            state.closed_link.clone(),
+        );
+        std::thread::spawn(move || reconnect(&g, &app, &closed));
     }
 }
 

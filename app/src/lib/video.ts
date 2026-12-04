@@ -261,3 +261,23 @@ export function openAddCamera(el?: HTMLElement | null) {
   useApp.getState().set({ addCamera: r ? { x: r.left, y: r.bottom + 6 } : { x: window.innerWidth / 2 - 150, y: 90 } });
   void detectVideo(false);
 }
+
+// ------------------------------------------------------------ HUD window
+
+const HUD_LABEL = "hud-1";
+
+/** Show the HUD in its own window (or focus it if it is already open). */
+export async function detachHud() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const open = await WebviewWindow.getByLabel(HUD_LABEL);
+  if (open) return void (await open.setFocus());
+  const w = new WebviewWindow(HUD_LABEL, {
+    url: "index.html#hud",
+    title: i18n.t("video.hudWindow"),
+    width: 760,
+    height: 500,
+    minWidth: 320,
+    minHeight: 210,
+  });
+  void w.once("tauri://error", (e) => useApp.getState().toast("error", String(e.payload)));
+}

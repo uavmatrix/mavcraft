@@ -826,6 +826,13 @@ impl Gcs {
 
     // ---------------------------------------------------------------- state
 
+    pub(crate) fn with_latest<R>(
+        &self,
+        f: impl FnOnce(&crate::livefields::LatestMessages) -> R,
+    ) -> R {
+        f(&self.inner.state.lock().unwrap().latest)
+    }
+
     pub fn telemetry(&self) -> Telemetry {
         let mut t = self.inner.state.lock().unwrap().snapshot();
         self.patch_replay_telemetry(&mut t);
@@ -1047,15 +1054,22 @@ impl Gcs {
     // ---------------------------------------------------------------- parameters
 
     /// Download every parameter. Emits progress events; returns the number loaded.
+    ///
+    /// A call while a download is already running is ignored and returns the
+    /// count received so far, so repeated refreshes never queue up full downloads.
     pub fn fetch_params(&self) -> Result<usize, Error> {
         let (sys, comp) = self.require_vehicle()?;
-        let _tx = self.inner.tx_lock.lock().unwrap();
-        let sub = self.subscribe();
         {
+            // Check and claim under one lock, before waiting on the transaction lock.
             let mut store = self.inner.params.lock().unwrap();
+            if store.downloading {
+                return Ok(store.len());
+            }
             store.clear();
             store.downloading = true;
         }
+        let _tx = self.inner.tx_lock.lock().unwrap();
+        let sub = self.subscribe();
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let res = (|| {
             self.send(&MavMessage::PARAM_REQUEST_LIST(PARAM_REQUEST_LIST_DATA {

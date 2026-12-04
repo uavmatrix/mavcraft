@@ -141,6 +141,9 @@ pub struct BoardInfo {
     pub vendor_id: u16,
     pub product_id: u16,
     pub uid: u64,
+    /// The board name the running firmware reports (ArduPilot's banner line,
+    /// e.g. "CubeBlack"), which is also the name of its firmware target.
+    pub board_name: Option<String>,
 }
 
 impl BoardInfo {
@@ -161,8 +164,20 @@ impl BoardInfo {
             vendor_id: v.vendor_id,
             product_id: v.product_id,
             uid: v.uid,
+            board_name: None,
         }
     }
+}
+
+/// The board name in ArduPilot's banner line "CubeBlack 003A0030 3436510D 31373232"
+/// (board target name, then the MCU's unique id as three 8-digit hex words).
+pub fn banner_board_name(text: &str) -> Option<String> {
+    let mut words = text.split_whitespace();
+    let name = words.next()?;
+    let ids: Vec<&str> = words.collect();
+    let hex = |w: &&str| w.len() == 8 && w.chars().all(|c| c.is_ascii_hexdigit());
+    (ids.len() == 3 && ids.iter().all(hex) && !name.chars().all(|c| c.is_ascii_hexdigit()))
+        .then(|| name.to_string())
 }
 
 impl Gcs {
@@ -188,10 +203,45 @@ impl Gcs {
                 MavMessage::AUTOPILOT_VERSION(v) => Some(v.clone()),
                 _ => None,
             }) {
-                return Ok(BoardInfo::from_msg(&v));
+                let mut info = BoardInfo::from_msg(&v);
+                info.board_name = self.banner_board(&sub);
+                return Ok(info);
             }
         }
         Err(Error::Timeout("autopilot version"))
+    }
+
+    /// The board name from ArduPilot's banner: from the messages already
+    /// received, else ask for the banner again (MAV_CMD_DO_SEND_BANNER).
+    fn banner_board(&self, sub: &crate::gcs::Sub) -> Option<String> {
+        let seen = self.status_messages();
+        if let Some(n) = seen.iter().rev().find_map(|m| banner_board_name(&m.text)) {
+            return Some(n);
+        }
+        if self.firmware() != crate::autopilot::Firmware::ArduPilot {
+            return None;
+        }
+        let (sys, comp) = self.require_vehicle().ok()?;
+        self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+            param1: 0.0,
+            param2: 0.0,
+            param3: 0.0,
+            param4: 0.0,
+            param5: 0.0,
+            param6: 0.0,
+            param7: 0.0,
+            command: MavCmd::MAV_CMD_DO_SEND_BANNER,
+            target_system: sys,
+            target_component: comp,
+            confirmation: 0,
+        }))
+        .ok()?;
+        wait_for(sub, Duration::from_millis(1500), |m| match m {
+            MavMessage::STATUSTEXT(s) => {
+                banner_board_name(s.text.to_str().unwrap_or("").trim_end_matches('\0'))
+            }
+            _ => None,
+        })
     }
 
     /// Reboot into the bootloader so new firmware can be flashed over USB.
@@ -224,5 +274,25 @@ impl Gcs {
             MavCmd::MAV_CMD_DO_SET_SAFETY_SWITCH_STATE,
             [safety_on as u8 as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         )
+    }
+}
+
+#[cfg(test)]
+mod banner_tests {
+    use super::banner_board_name;
+
+    #[test]
+    fn board_from_banner() {
+        assert_eq!(
+            banner_board_name("CubeBlack 003A0030 3436510D 31373232").as_deref(),
+            Some("CubeBlack")
+        );
+        assert_eq!(
+            banner_board_name("fmuv3 00350036 3436510D 31373232").as_deref(),
+            Some("fmuv3")
+        );
+        assert_eq!(banner_board_name("ArduCopter V4.6.3 (92b0cd78)"), None);
+        assert_eq!(banner_board_name("ChibiOS: 6a85082c"), None);
+        assert_eq!(banner_board_name("Frame: QUAD/X"), None);
     }
 }

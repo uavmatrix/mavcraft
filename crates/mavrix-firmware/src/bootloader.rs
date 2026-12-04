@@ -57,6 +57,10 @@ pub struct BoardInfo {
     pub board_id: u32,
     pub board_rev: u32,
     pub flash_size: u32,
+    /// The USB product name of the bootloader, without its "-BL" suffix
+    /// (ArduPilot bootloaders name themselves after the board target, e.g.
+    /// "CubeBlack-BL"). Not every OS reports it.
+    pub usb_product: Option<String>,
 }
 
 /// Flashing progress stages.
@@ -77,10 +81,10 @@ pub struct Bootloader<P: Port> {
 impl<P: Port> Bootloader<P> {
     /// Sync with the bootloader and read the board's identity.
     pub fn open(mut port: P, name: &str) -> Result<Self, Error> {
-        port.set_timeout(Duration::from_millis(250));
+        port.set_timeout(Duration::from_millis(200));
         port.clear_input();
         let mut synced = false;
-        for _ in 0..3 {
+        for _ in 0..2 {
             if sync(&mut port).is_ok() {
                 synced = true;
                 break;
@@ -102,6 +106,7 @@ impl<P: Port> Bootloader<P> {
             board_id: get_device(&mut port, INFO_BOARD_ID)?,
             board_rev: get_device(&mut port, INFO_BOARD_REV)?,
             flash_size: get_device(&mut port, INFO_FLASH_SIZE)?,
+            usb_product: None,
         };
         Ok(Bootloader { port, info })
     }
@@ -307,46 +312,187 @@ const BOOTLOADER_VIDS: &[u16] = &[
     0x26ac, 0x1209, 0x2dae, 0x3162, 0x35a7, 0x1fc9, 0x0483, 0x3185, 0x27ac, 0x2341,
 ];
 
+/// Errors where trying again can't help: the file doesn't fit the board, or
+/// the user stopped. All of them happen before anything is erased.
+pub fn is_final(e: &Error) -> bool {
+    matches!(
+        e,
+        Error::WrongBoard { .. }
+            | Error::TooBig { .. }
+            | Error::ExternalFlash
+            | Error::Cancelled
+            | Error::Armed
+            | Error::BadImage(_)
+    )
+}
+
+/// Flash with retries. A failed or interrupted write (cable pulled, bad
+/// verify) starts over from erase, up to `attempts` times, on a board that
+/// `find(attempt)` finds again. That is safe: the bootloader itself is never
+/// written, and a board without valid firmware stays in its bootloader.
+///
+/// `board` is a board already found (or None to `find` one first). On a
+/// final error the board is handed back, still in its bootloader.
+#[allow(clippy::type_complexity)]
+pub fn install<P: Port>(
+    fw: &FirmwareImage,
+    board: Option<Bootloader<P>>,
+    attempts: u32,
+    find: &mut dyn FnMut(u32) -> Result<Bootloader<P>, Error>,
+    progress: &dyn Fn(Stage, usize, usize),
+    on_retry: &dyn Fn(u32, &Error),
+    cancel: &AtomicBool,
+) -> Result<(), (Error, Option<Bootloader<P>>)> {
+    let mut board = board;
+    let mut last = Error::NoBoard;
+    for attempt in 1..=attempts.max(1) {
+        let mut bl = match board.take() {
+            Some(b) => b,
+            None => find(attempt).map_err(|e| (e, None))?,
+        };
+        match bl.flash(fw, progress, cancel) {
+            Ok(()) => return Ok(()),
+            Err(e) if is_final(&e) => return Err((e, Some(bl))),
+            Err(e) => {
+                log::warn!("flash attempt {attempt} failed: {e}");
+                // Close the port so the board can be found again.
+                drop(bl);
+                if attempt < attempts {
+                    on_retry(attempt + 1, &e);
+                }
+                last = e;
+            }
+        }
+    }
+    Err((last, None))
+}
+
+/// A serial port that may be a board in its bootloader.
+#[derive(Debug, Clone)]
+struct Candidate {
+    name: String,
+    /// USB vendor id of a known autopilot maker.
+    known: bool,
+    product: Option<String>,
+}
+
+fn candidates() -> Vec<Candidate> {
+    serialport::available_ports()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| match p.port_type {
+            serialport::SerialPortType::UsbPort(u) => Some(Candidate {
+                name: p.port_name,
+                known: BOOTLOADER_VIDS.contains(&u.vid),
+                product: u.product.as_deref().and_then(board_from_usb_product),
+            }),
+            // Windows lists some USB CDC ports (the second interface of a
+            // composite device, or one whose driver details it can't read)
+            // without their USB details: try those too. Elsewhere unknown
+            // ports are on-board UARTs (/dev/ttyS*), which are never a board.
+            serialport::SerialPortType::Unknown if cfg!(windows) => Some(Candidate {
+                name: p.port_name,
+                known: false,
+                product: None,
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Probe order: ports that appeared after the search started (the board
+/// just plugged in or restarted), then known autopilot vendors, then the rest.
+fn probe_order(ports: &mut [Candidate], at_start: &std::collections::HashSet<String>) {
+    ports.sort_by_key(|c| (at_start.contains(&c.name), !c.known));
+}
+
 /// Look for a board in bootloader mode on the USB serial ports, for up to
 /// `wait` (the user may be plugging it in).
 pub fn find_bootloader(
     wait: Duration,
     cancel: &AtomicBool,
 ) -> Result<Bootloader<Box<dyn serialport::SerialPort>>, Error> {
-    let deadline = Instant::now() + wait;
+    find_bootloader_with(wait, cancel, &|_| {})
+}
+
+/// [`find_bootloader`], calling `tick(time left)` about twice a second.
+///
+/// The bootloader only waits a few seconds after power-up before starting
+/// the firmware, and Windows takes a second or two to list a new port, so
+/// each round is kept short: new ports are tried first, a port that isn't a
+/// bootloader costs at most ~0.4 s, and the list is re-read every 100 ms.
+pub fn find_bootloader_with(
+    wait: Duration,
+    cancel: &AtomicBool,
+    tick: &dyn Fn(Duration),
+) -> Result<Bootloader<Box<dyn serialport::SerialPort>>, Error> {
+    let started = Instant::now();
+    let deadline = started + wait;
+    let at_start: std::collections::HashSet<String> =
+        candidates().into_iter().map(|c| c.name).collect();
+    let mut last_tick: Option<Instant> = None;
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Err(Error::Cancelled);
         }
-        let ports = serialport::available_ports().unwrap_or_default();
-        // Known bootloader vendors first, other USB ports after.
-        let mut usb: Vec<(String, bool)> = ports
-            .into_iter()
-            .filter_map(|p| match p.port_type {
-                serialport::SerialPortType::UsbPort(u) => {
-                    Some((p.port_name, BOOTLOADER_VIDS.contains(&u.vid)))
-                }
-                _ => None,
-            })
-            .collect();
-        usb.sort_by_key(|(_, known)| !*known);
-        for (name, _) in usb {
-            let Ok(port) = serialport::new(&name, 115_200)
-                .timeout(Duration::from_millis(250))
+        let now = Instant::now();
+        if last_tick.is_none_or(|t| now.duration_since(t) >= Duration::from_millis(500)) {
+            last_tick = Some(now);
+            tick(deadline.saturating_duration_since(now));
+        }
+        let mut ports = candidates();
+        probe_order(&mut ports, &at_start);
+        for c in ports {
+            if cancel.load(Ordering::Relaxed) {
+                return Err(Error::Cancelled);
+            }
+            // Many USB CDC stacks only pass data once DTR is set (pyserial,
+            // which the reference uploader uses, sets it by default).
+            let port = match serialport::new(&c.name, 115_200)
+                .timeout(Duration::from_millis(200))
+                .dtr_on_open(true)
                 .open()
-            else {
-                continue;
+            {
+                Ok(p) => p,
+                // In use, or just listed and not ready yet: next round.
+                Err(e) => {
+                    log::debug!("{}: {e}", c.name);
+                    continue;
+                }
             };
-            match Bootloader::open(port, &name) {
-                Ok(bl) => return Ok(bl),
-                Err(e) => log::debug!("{name}: not a bootloader ({e})"),
+            match Bootloader::open(port, &c.name) {
+                Ok(mut bl) => {
+                    bl.info.usb_product = c.product;
+                    return Ok(bl);
+                }
+                Err(e) => log::debug!("{}: not a bootloader ({e})", c.name),
             }
         }
         if Instant::now() >= deadline {
             return Err(Error::NoBoard);
         }
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// The board target in a bootloader's USB product name: "CubeBlack-BL" →
+/// "CubeBlack". Generic names ("PX4 BL FMU v2.x", "USB Serial Device") give none.
+pub fn board_from_usb_product(product: &str) -> Option<String> {
+    // Windows reports the friendly name, "CubeBlack-BL (COM5)".
+    let p = product.trim();
+    let p = match p.rfind(" (COM") {
+        Some(i) if p.ends_with(')') => p[..i].trim(),
+        _ => p,
+    };
+    let name = p
+        .strip_suffix("-BL")
+        .or_else(|| p.strip_suffix("_BL"))
+        .or_else(|| p.strip_suffix(" BL"))
+        .unwrap_or(p)
+        .trim();
+    let generic =
+        name.is_empty() || name.contains(' ') || name.contains("(COM") || name.starts_with("PX4");
+    (!generic).then(|| name.to_string())
 }
 
 #[cfg(test)]
@@ -364,6 +510,10 @@ pub(crate) mod tests {
         pub rebooted: bool,
         pub corrupt: bool,
         prog_at: usize,
+        /// Stop answering after this many write chunks (cable pulled).
+        pub unplug_after: Option<usize>,
+        pub dead: bool,
+        chunks: usize,
     }
 
     impl FakeBl {
@@ -376,6 +526,9 @@ pub(crate) mod tests {
                 rebooted: false,
                 corrupt: false,
                 prog_at: 0,
+                unplug_after: None,
+                dead: false,
+                chunks: 0,
             }
         }
 
@@ -400,6 +553,9 @@ pub(crate) mod tests {
                     return;
                 }
                 let req: Vec<u8> = self.rx.drain(..need).collect();
+                if self.dead {
+                    continue;
+                }
                 assert_eq!(*req.last().unwrap(), EOC);
                 match cmd {
                     GET_SYNC => self.ok(),
@@ -424,6 +580,12 @@ pub(crate) mod tests {
                         let at = self.prog_at;
                         self.flash[at..at + data.len()].copy_from_slice(data);
                         self.prog_at += data.len();
+                        self.chunks += 1;
+                        if self.unplug_after == Some(self.chunks) {
+                            self.unplug_after = None;
+                            self.dead = true;
+                            continue;
+                        }
                         self.ok();
                     }
                     GET_CRC => {
@@ -533,5 +695,178 @@ pub(crate) mod tests {
         assert_eq!(padded_crc(b"hello", 10_000), crc32(&full, 0));
         // The standard CRC-32 check value, without the final xor and init.
         assert_eq!(!crc32(b"123456789", !0), 0xCBF4_3926);
+    }
+
+    fn image(board: u32) -> (Vec<u8>, FirmwareImage) {
+        let img: Vec<u8> = (0..20_001u32).map(|i| (i * 7) as u8).collect();
+        let fw = FirmwareImage::parse(&FirmwareImage::to_apj(board, &img, "test")).unwrap();
+        (img, fw)
+    }
+
+    /// "Plug the board back in": a fresh connection to the same board.
+    fn replug(bl: &Arc<Mutex<FakeBl>>) -> Result<Bootloader<FakePort>, Error> {
+        let mut g = bl.lock().unwrap();
+        g.dead = false;
+        g.rx.clear();
+        g.tx.clear();
+        drop(g);
+        Bootloader::open(FakePort(bl.clone()), "fake")
+    }
+
+    #[test]
+    fn install_recovers_from_unplug_mid_write() {
+        let bl = Arc::new(Mutex::new(FakeBl::new(140, 64 * 1024)));
+        bl.lock().unwrap().unplug_after = Some(20);
+        let (img, fw) = image(140);
+        let retries = Mutex::new(Vec::new());
+        let finds = Mutex::new(Vec::new());
+        let no = AtomicBool::new(false);
+        let first = Bootloader::open(FakePort(bl.clone()), "fake").unwrap();
+        install(
+            &fw,
+            Some(first),
+            3,
+            &mut |n| {
+                finds.lock().unwrap().push(n);
+                replug(&bl)
+            },
+            &|_, _, _| {},
+            &|n, _| retries.lock().unwrap().push(n),
+            &no,
+        )
+        .map_err(|(e, _)| e)
+        .unwrap();
+        assert_eq!(*retries.lock().unwrap(), vec![2]);
+        assert_eq!(*finds.lock().unwrap(), vec![2]);
+        let g = bl.lock().unwrap();
+        assert_eq!(&g.flash[..img.len()], &img[..]);
+        assert!(g.rebooted);
+    }
+
+    #[test]
+    fn install_gives_up_after_three_bad_verifies() {
+        let bl = Arc::new(Mutex::new(FakeBl::new(140, 64 * 1024)));
+        bl.lock().unwrap().corrupt = true;
+        let (_, fw) = image(140);
+        let no = AtomicBool::new(false);
+        let tries = Mutex::new(0);
+        let r = install(
+            &fw,
+            None,
+            3,
+            &mut |_| {
+                *tries.lock().unwrap() += 1;
+                replug(&bl)
+            },
+            &|_, _, _| {},
+            &|_, _| {},
+            &no,
+        );
+        assert!(matches!(r, Err((Error::Verify { .. }, None))));
+        assert_eq!(*tries.lock().unwrap(), 3);
+        // Never told to start a half-written firmware.
+        assert!(!bl.lock().unwrap().rebooted);
+    }
+
+    #[test]
+    fn install_stops_at_once_for_the_wrong_board() {
+        let bl = Arc::new(Mutex::new(FakeBl::new(9, 64 * 1024)));
+        let (_, fw) = image(140);
+        let no = AtomicBool::new(false);
+        let first = Bootloader::open(FakePort(bl.clone()), "fake").unwrap();
+        let r = install(
+            &fw,
+            Some(first),
+            3,
+            &mut |_| panic!("no retry"),
+            &|_, _, _| {},
+            &|_, _| {},
+            &no,
+        );
+        match r {
+            Err((
+                Error::WrongBoard {
+                    image: 140,
+                    board: 9,
+                },
+                Some(b),
+            )) => assert_eq!(b.info.board_id, 9),
+            other => panic!("{:?}", other.map_err(|(e, _)| e)),
+        }
+        // Nothing erased.
+        assert!(bl.lock().unwrap().flash.iter().all(|b| *b == 0));
+    }
+
+    #[test]
+    fn install_reports_a_board_that_never_comes_back() {
+        let bl = Arc::new(Mutex::new(FakeBl::new(140, 64 * 1024)));
+        bl.lock().unwrap().unplug_after = Some(5);
+        let (_, fw) = image(140);
+        let no = AtomicBool::new(false);
+        let first = Bootloader::open(FakePort(bl.clone()), "fake").unwrap();
+        let r = install(
+            &fw,
+            Some(first),
+            3,
+            &mut |_| Err(Error::NoBoard),
+            &|_, _, _| {},
+            &|_, _| {},
+            &no,
+        );
+        assert!(matches!(r, Err((Error::NoBoard, None))));
+    }
+
+    #[test]
+    fn cancel_before_erase_writes_nothing() {
+        let bl = Arc::new(Mutex::new(FakeBl::new(140, 64 * 1024)));
+        let (_, fw) = image(140);
+        let yes = AtomicBool::new(true);
+        let first = Bootloader::open(FakePort(bl.clone()), "fake").unwrap();
+        let r = install(
+            &fw,
+            Some(first),
+            3,
+            &mut |_| panic!("no retry"),
+            &|_, _, _| {},
+            &|_, _| {},
+            &yes,
+        );
+        assert!(matches!(r, Err((Error::Cancelled, Some(_)))));
+        assert!(bl.lock().unwrap().flash.iter().all(|b| *b == 0));
+    }
+
+    #[test]
+    fn new_ports_first() {
+        let c = |name: &str, known: bool| Candidate {
+            name: name.into(),
+            known,
+            product: None,
+        };
+        let mut v = vec![
+            c("COM1", false),
+            c("COM4", true),
+            c("COM7", false),
+            c("COM9", true),
+        ];
+        let at_start = ["COM1".to_string(), "COM4".to_string()]
+            .into_iter()
+            .collect();
+        probe_order(&mut v, &at_start);
+        let names: Vec<_> = v.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, vec!["COM9", "COM7", "COM4", "COM1"]);
+    }
+
+    #[test]
+    fn usb_product_names() {
+        assert_eq!(
+            board_from_usb_product("CubeBlack-BL").as_deref(),
+            Some("CubeBlack")
+        );
+        assert_eq!(
+            board_from_usb_product("MatekH743").as_deref(),
+            Some("MatekH743")
+        );
+        assert_eq!(board_from_usb_product("PX4 BL FMU v2.x"), None);
+        assert_eq!(board_from_usb_product("USB Serial Device (COM5)"), None);
     }
 }

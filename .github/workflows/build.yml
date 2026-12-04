@@ -1,6 +1,6 @@
 name: Build installers
 
-# Manual test build: unsigned installers for Windows, macOS and Linux as
+# Manual test build: unsigned installers (Windows only for now; see the matrix) as
 # workflow artifacts (kept 3 days). Run it from the Actions tab when you want
 # to try a branch. Pushes and PRs only run ci.yml; real releases are built by
 # release.yml from a version tag.
@@ -17,21 +17,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
-            name: linux-x64
-            bundles: deb,appimage
-            args: ""
-            bundle: target/release/bundle
+          # Windows only for now, to save Actions minutes. To build Linux and
+          # macOS again, uncomment their entries below.
+          # - os: ubuntu-22.04
+          #   name: linux-x64
+          #   bundles: deb,appimage
+          #   args: ""
+          #   bundle: target/release/bundle
           - os: windows-latest
             name: windows-x64
             bundles: nsis
             args: ""
             bundle: target/release/bundle
-          - os: macos-latest
-            name: macos-universal
-            bundles: dmg
-            args: "--target universal-apple-darwin"
-            bundle: target/universal-apple-darwin/release/bundle
+          # Intel runner: GitHub's arm64 macOS pool often has no free runner
+          # (jobs were cancelled unacquired). The universal build works from either.
+          # - os: macos-15-intel
+          #   name: macos-universal
+          #   bundles: dmg
+          #   args: "--target universal-apple-darwin"
+          #   bundle: target/universal-apple-darwin/release/bundle
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     steps:
@@ -43,7 +47,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.name }}

@@ -95,10 +95,19 @@ fn serial_ports() -> Vec<SerialPortInfo> {
 }
 
 #[tauri::command]
-async fn connect(state: State<'_, AppState>, url: String) -> CmdResult<()> {
+async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
+    if matches!(cfg, LinkConfig::Serial { .. }) {
+        // The firmware tools may hold the port (bootloader search or a board
+        // waiting in its bootloader): free it first.
+        let rebooted = app
+            .try_state::<tools::ToolsState>()
+            .is_some_and(|t| tools::release_serial(&t));
+        let wait = if rebooted { 3000 } else { 400 };
+        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+    }
     blocking(&state.gcs, move |g| g.connect(&cfg)).await
 }
 
@@ -311,6 +320,18 @@ fn subscribe_telemetry(
         .insert(window.label().to_string(), channel);
 }
 
+/// Every message type the vehicle sends with its numeric fields (gadget picker).
+#[tauri::command]
+fn mav_fields(state: State<'_, AppState>) -> Vec<mavrix_core::livefields::MsgFields> {
+    state.gcs.field_catalog()
+}
+
+/// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
+#[tauri::command]
+fn mav_values(state: State<'_, AppState>, keys: Vec<String>) -> Vec<Option<f64>> {
+    state.gcs.field_values(&keys)
+}
+
 #[tauri::command]
 fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<String, f64> {
     state.gcs.param_defaults()
@@ -454,6 +475,26 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
     };
     file.write(text.as_bytes()).await.map_err(io_err)?;
     Ok(true)
+}
+
+/// Save a JSON document the UI made (e.g. a cockpit template) through a save dialog.
+#[tauri::command]
+async fn json_save(name: String, text: String) -> CmdResult<bool> {
+    save_text(&name, "JSON", "json", text).await
+}
+
+/// Pick a JSON file and return its text, or None when cancelled.
+#[tauri::command]
+async fn json_open() -> CmdResult<Option<String>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter("JSON", &["json"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let bytes = file.read().await;
+    String::from_utf8(bytes).map(Some).map_err(io_err)
 }
 
 // ------------------------------------------------------------------ setup and calibration
@@ -1005,6 +1046,8 @@ pub fn run() {
             video_detect,
             status_messages,
             param_defaults,
+            mav_fields,
+            mav_values,
             arm,
             flight_modes,
             set_mode,
@@ -1022,6 +1065,8 @@ pub fn run() {
             mission_clear,
             mission_save,
             mission_load,
+            json_save,
+            json_open,
             video_start,
             video_stop,
             video_record,
