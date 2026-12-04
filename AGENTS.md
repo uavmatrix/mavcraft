@@ -89,6 +89,7 @@ All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the
 ## CI and cost
 
 - CI runs on pushes to `main` and on pull requests (`.github/workflows/ci.yml`): Rust core tests, clippy, UI typecheck and tests, and the branding check.
+- `sitl.yml` runs `crates/oxide-core/tests/ardupilot_sitl.rs` against real ArduCopter SITL on PRs that touch `oxide-core`, nightly and by hand. The SITL binary is built once per ArduPilot tag and cached. Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`; without them the test skips.
 - macOS and Windows runners are expensive. Keep path filters on jobs, and do not add new jobs casually.
 - Installer builds (`build.yml`) are manual. Releases (`release.yml`) are built from a published GitHub Release and currently build Windows only. Linux and macOS entries are commented out in the matrix.
 - Keep CI artifact storage low: installers only, with short retention.
