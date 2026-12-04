@@ -17,11 +17,11 @@ Every push builds installers in GitHub Actions (workflow **Build installers**). 
 
 ## Try it without a vehicle
 
-Click **Start demo** on the welcome screen, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
+Open the **Connections** drawer (right edge) and click **Start demo**, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
 
 ## Connect a vehicle
 
-Open the **Link** drawer (right edge) or press ⌘K / Ctrl+K and type "connect".
+On startup the app looks for a vehicle on UDP 14550, TCP 5760 and USB autopilots or telemetry radios, and connects to the first that answers. If none does, it listens on UDP 14550 (or your last link). To pick a link yourself, open the **Connections** drawer or press ⌘K / Ctrl+K and type "connect".
 
 | Link | Example |
 | --- | --- |
@@ -34,7 +34,7 @@ From the command line: `mavrix --connect udp://0.0.0.0:14550`.
 
 ## Video
 
-Open the **Video** drawer, enter a URL and press **Show**. One stream in the MVP.
+Video is found and started automatically: streams the vehicle's camera announces over MAVLink, RTP arriving on UDP 5600-5602, and RTSP on the vehicle (UAVcast Pro's `:8554/camera`). Right-click the HUD or video for sources, HUD overlay, main view and full screen, or enter a URL in the **Video** drawer. One stream for now.
 
 * `rtsp://user:pass@camera/stream` (TCP; add `#udp` for RTP over UDP)
 * `udp://0.0.0.0:5600` raw RTP H.264 (UAVcast Pro, GStreamer `rtph264pay`)
@@ -56,10 +56,12 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
 * UDP, TCP and serial links, auto-detect ArduPilot or PX4
 * HUD (attitude, speed/alt tapes, heading, battery, GPS, EKF/vibration) with Full / Minimal / Off over video
 * Map with vehicle, track, home and mission
-* Mission plan: click to add waypoints, edit, upload, download, clear, save/load `.waypoints`
+* Mission plan: waypoint grid in a bottom drawer with all common mission commands, params, frames, distance, gradient and ETA, multi-select and bulk edit, reorder; upload, download, save/load `.waypoints`
 * Parameter tree with search, edit, save to file
 * Setup: frame, basics and failsafes (battery, RC, GCS, geofence) for ArduPilot and PX4
 * Arm/disarm (double-click to confirm), takeoff, RTL, land, mission start, flight modes, reboot
+* Gadgets: opt-in dials, numbers, bars and graphs for any telemetry value (+ Gadget on the map, or right-click a value)
+* Slide to arm and disarm
 * Right-edge drawers, any setting within 3 clicks, ⌘K palette, every string through i18n (English)
 
 ## Not done yet
