@@ -52,9 +52,10 @@ export function scheduleVideoDetect() {
   const step = (k: number) => {
     timer = null;
     const s = useApp.getState();
-    if (!s.settings.videoAuto || userStopped || s.settings.videoAutoStart || k >= delays.length) return;
+    // Keep looking after the first stream plays, so a second camera is offered too.
+    if (!s.settings.videoAuto || userStopped || k >= delays.length) return;
     void detectVideo(true).then(() => {
-      if (!useApp.getState().settings.videoAutoStart) timer = setTimeout(() => step(k + 1), delays[k + 1] ?? 0);
+      timer = setTimeout(() => step(k + 1), delays[k + 1] ?? 0);
     });
   };
   timer = setTimeout(() => step(0), delays[0]);
@@ -229,4 +230,34 @@ export function makeMain(url: string) {
     s.setSettings({ videoTiles: tiles });
   }
   showVideo(url);
+}
+
+/** Found or recent cameras not on screen, for "Add camera view". */
+export function availableCameras(): { url: string; kind: string }[] {
+  const s = useApp.getState();
+  const shown = new Set(shownStreams());
+  const out: { url: string; kind: string }[] = s.videoSources.filter((v) => !shown.has(v.url)).map((v) => ({ url: v.url, kind: v.kind }));
+  for (const u of s.settings.recentVideo) if (!shown.has(u) && !out.some((o) => o.url === u)) out.push({ url: u, kind: "recent" });
+  return out;
+}
+
+/** A camera that was found but isn't showing yet, to offer once a stream already plays. */
+export function offeredCamera(): string | null {
+  const s = useApp.getState();
+  if (!(s.settings.videoAutoStart && s.settings.videoUrl)) return null;
+  if (shownStreams().length >= MAX_STREAMS) return null;
+  const shown = new Set(shownStreams());
+  return s.videoSources.find((v) => !shown.has(v.url) && !s.videoDismissed.includes(v.url))?.url ?? null;
+}
+
+export function dismissCamera(url: string) {
+  const s = useApp.getState();
+  s.set({ videoDismissed: [...s.videoDismissed, url] });
+}
+
+/** Open the "Add camera view" popover, below `el` or centred near the top. */
+export function openAddCamera(el?: HTMLElement | null) {
+  const r = el?.getBoundingClientRect();
+  useApp.getState().set({ addCamera: r ? { x: r.left, y: r.bottom + 6 } : { x: window.innerWidth / 2 - 150, y: 90 } });
+  void detectVideo(false);
 }

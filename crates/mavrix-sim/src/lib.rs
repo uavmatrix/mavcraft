@@ -2,7 +2,9 @@
 //! A small simulated ArduCopter-like vehicle that speaks enough MAVLink for the
 //! ground station to be tried and tested without hardware: heartbeat and
 //! telemetry, arming, flight modes, takeoff, missions (upload, download, AUTO),
-//! RTL, LAND and the parameter protocol.
+//! RTL, LAND, the parameter protocol, and the setup flows: 6-position
+//! accelerometer calibration, onboard compass calibration, motor test and
+//! live RC input.
 //!
 //! The flight model is deliberately simple kinematics, not physics. For real
 //! testing use ArduPilot or PX4 SITL.
@@ -16,6 +18,7 @@ use mavlink::dialects::ardupilotmega::*;
 use mavlink::{MavConnection, MavHeader};
 use num_traits::FromPrimitive;
 
+pub mod files;
 pub mod params;
 
 const SYSID: u8 = 1;
@@ -33,6 +36,9 @@ const LAND: u32 = 9;
 const POSHOLD: u32 = 16;
 const BRAKE: u32 = 17;
 const SMART_RTL: u32 = 21;
+
+const ACCEL_SUCCESS: u32 = 16_777_215;
+const MAG_CAL_SECS: f32 = 6.0;
 
 #[derive(Clone)]
 struct Item {
@@ -64,6 +70,14 @@ struct Vehicle {
     params: Vec<(String, f32, MavParamType)>,
     texts: Vec<(MavSeverity, String)>,
     t0: Instant,
+    /// Messages to send on the next tick (e.g. accel-cal position requests).
+    outbox: Vec<MavMessage>,
+    /// 6-position accelerometer calibration: the position we are waiting for.
+    accel_pos: Option<u32>,
+    /// Onboard compass calibration: start time and autosave flag.
+    mag_cal: Option<(Instant, bool)>,
+    /// Motor test: first motor (1-based), percent, end time, motor count.
+    motor_test: Option<(u8, f32, Instant, u8, f32)>,
 }
 
 impl Vehicle {
@@ -98,6 +112,53 @@ impl Vehicle {
                 ),
             ],
             t0: Instant::now(),
+            outbox: Vec::new(),
+            accel_pos: None,
+            mag_cal: None,
+            motor_test: None,
+        }
+    }
+
+    fn accel_request(&mut self, pos: u32) {
+        self.accel_pos = if pos <= 6 { Some(pos) } else { None };
+        let text = match pos {
+            1 => "Place vehicle level and press any key.",
+            2 => "Place vehicle on its LEFT side and press any key.",
+            3 => "Place vehicle on its RIGHT side and press any key.",
+            4 => "Place vehicle nose DOWN and press any key.",
+            5 => "Place vehicle nose UP and press any key.",
+            6 => "Place vehicle on its BACK and press any key.",
+            ACCEL_SUCCESS => "Calibration successful",
+            _ => "Calibration FAILED",
+        };
+        self.say(MavSeverity::MAV_SEVERITY_CRITICAL, text);
+        self.outbox
+            .push(MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: pos as f32,
+                command: MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS,
+                target_system: 255,
+                target_component: 190,
+                ..Default::default()
+            }));
+    }
+
+    /// PWM on motor output `n` (1-based) right now.
+    fn motor_pwm(&self, n: u8) -> u16 {
+        if let Some((first, pct, until, count, secs)) = self.motor_test {
+            let now = Instant::now();
+            if now < until {
+                // Sequence: each motor runs `secs` in turn.
+                let elapsed = secs * count as f32 - (until - now).as_secs_f32();
+                let cur = first + (elapsed / secs.max(0.1)) as u8;
+                if cur == n {
+                    return 1100 + (pct * 8.0) as u16;
+                }
+            }
+        }
+        if self.armed {
+            1100 + ((45.0 - self.vd * 8.0).clamp(0.0, 100.0) * 8.0) as u16
+        } else {
+            1000
         }
     }
 
@@ -335,6 +396,8 @@ fn offset_ll(lat: f64, lon: f64, dn: f32, de: f32) -> (f64, f64) {
 pub struct Sim {
     stop: Arc<AtomicBool>,
     pub address: String,
+    /// The vehicle's file system (MAVFTP and onboard logs).
+    pub files: Arc<Mutex<files::Files>>,
 }
 
 impl Drop for Sim {
@@ -357,15 +420,17 @@ impl Sim {
                 .name("sim-tx".into())
                 .spawn(move || tx_loop(conn, stop, v))?;
         }
+        let files = Arc::new(Mutex::new(files::Files::new()));
         {
-            let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
+            let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v))?;
+                .spawn(move || rx_loop(conn, stop, v, f))?;
         }
         Ok(Sim {
             stop,
             address: address.to_string(),
+            files,
         })
     }
 }
@@ -526,6 +591,92 @@ fn tx_loop(
                     ..Default::default()
                 }));
             }
+            // Live RC input: sticks wander so radio calibration has something to show.
+            if tick % 4 == 0 {
+                let ts = start.elapsed().as_secs_f32();
+                let stick = |period: f32, phase: f32| {
+                    (1500.0 + 400.0 * ((ts / period + phase) * std::f32::consts::TAU).sin()) as u16
+                };
+                out.push(MavMessage::RC_CHANNELS(RC_CHANNELS_DATA {
+                    time_boot_ms: boot_ms,
+                    chancount: 8,
+                    chan1_raw: stick(7.0, 0.0),
+                    chan2_raw: stick(9.0, 0.3),
+                    chan3_raw: stick(13.0, 0.75),
+                    chan4_raw: stick(11.0, 0.5),
+                    chan5_raw: 1165, // flight mode slot 1
+                    chan6_raw: 1000,
+                    chan7_raw: 1000,
+                    chan8_raw: 1500,
+                    rssi: 230,
+                    ..Default::default()
+                }));
+                let m = |n| v.motor_pwm(n);
+                out.push(MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
+                    time_usec: boot_ms.wrapping_mul(1000),
+                    servo1_raw: m(1),
+                    servo2_raw: m(2),
+                    servo3_raw: m(3),
+                    servo4_raw: m(4),
+                    ..Default::default()
+                }));
+            }
+            // Onboard compass calibration: two compasses, the second a bit slower.
+            if let Some((t0, autosave)) = v.mag_cal {
+                let secs = t0.elapsed().as_secs_f32();
+                if tick % 3 == 0 {
+                    for id in 0..2u8 {
+                        let span = MAG_CAL_SECS * (1.0 + id as f32 * 0.25);
+                        let pct = (secs / span * 100.0).min(100.0) as u8;
+                        if pct < 100 {
+                            let mut mask = [0u8; 10];
+                            let bits = (pct as usize * 80) / 100;
+                            for b in 0..bits {
+                                // Spread the filled sectors around the sphere.
+                                let k = (b * 37) % 80;
+                                mask[k / 8] |= 1 << (k % 8);
+                            }
+                            out.push(MavMessage::MAG_CAL_PROGRESS(MAG_CAL_PROGRESS_DATA {
+                                compass_id: id,
+                                cal_mask: 3,
+                                cal_status: if pct < 50 {
+                                    MagCalStatus::MAG_CAL_RUNNING_STEP_ONE
+                                } else {
+                                    MagCalStatus::MAG_CAL_RUNNING_STEP_TWO
+                                },
+                                attempt: 1,
+                                completion_pct: pct,
+                                completion_mask: mask,
+                                direction_x: (secs * 1.3).cos(),
+                                direction_y: (secs * 1.3).sin(),
+                                direction_z: (secs * 0.7).sin(),
+                            }));
+                        } else if tick % 12 == 0 {
+                            out.push(MavMessage::MAG_CAL_REPORT(MAG_CAL_REPORT_DATA {
+                                compass_id: id,
+                                cal_mask: 3,
+                                cal_status: MagCalStatus::MAG_CAL_SUCCESS,
+                                autosaved: autosave as u8,
+                                fitness: 6.5 + id as f32 * 3.2,
+                                ofs_x: 21.0 - id as f32 * 30.0,
+                                ofs_y: -8.0 + id as f32 * 11.0,
+                                ofs_z: 44.0 - id as f32 * 10.0,
+                                diag_x: 1.01,
+                                diag_y: 0.99,
+                                diag_z: 1.02,
+                                ..Default::default()
+                            }));
+                        }
+                    }
+                }
+                if secs > MAG_CAL_SECS * 1.25 + 2.0 {
+                    v.mag_cal = None;
+                    if autosave {
+                        v.say(MavSeverity::MAV_SEVERITY_INFO, "Compass calibration saved");
+                    }
+                }
+            }
+            out.append(&mut v.outbox);
             for (sev, text) in v.texts.drain(..) {
                 out.push(MavMessage::STATUSTEXT(STATUSTEXT_DATA {
                     severity: sev,
@@ -548,6 +699,7 @@ fn rx_loop(
     conn: Arc<mavlink::Connection<MavMessage>>,
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
+    files: Arc<Mutex<files::Files>>,
 ) {
     let mut upload: Option<(u16, Vec<Item>)> = None;
     while !stop.load(Ordering::SeqCst) {
@@ -558,6 +710,11 @@ fn rx_loop(
         let mut replies: Vec<MavMessage> = Vec::new();
         {
             let mut v = v.lock().unwrap();
+            {
+                let mut f = files.lock().unwrap();
+                f.armed(v.armed);
+                replies.extend(f.handle(&msg));
+            }
             match msg {
                 MavMessage::COMMAND_LONG(c) => {
                     let result = handle_command(&mut v, &c);
@@ -725,9 +882,89 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
         MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
             MAV_RESULT_ACCEPTED
         }
+        MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION => {
+            if v.armed {
+                return MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            match (c.param1 as u8, c.param3 as u8, c.param5 as u8) {
+                (1, _, _) => v.say(MavSeverity::MAV_SEVERITY_INFO, "Gyro calibration done"),
+                (_, 1, _) => v.say(MavSeverity::MAV_SEVERITY_INFO, "Barometer calibration done"),
+                (_, _, 1) => v.accel_request(1),
+                (_, _, 2) => v.say(
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    "Trim OK: roll=0.01 pitch=-0.02",
+                ),
+                (_, _, 4) => v.say(MavSeverity::MAV_SEVERITY_INFO, "Calibration successful"),
+                _ => return MAV_RESULT_UNSUPPORTED,
+            }
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS => match v.accel_pos {
+            Some(p) if p == c.param1 as u32 => {
+                v.accel_request(if p >= 6 { ACCEL_SUCCESS } else { p + 1 });
+                MAV_RESULT_ACCEPTED
+            }
+            _ => MAV_RESULT_FAILED,
+        },
+        MavCmd::MAV_CMD_DO_START_MAG_CAL => {
+            if v.armed {
+                return MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            v.mag_cal = Some((Instant::now(), c.param3 > 0.5));
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_CANCEL_MAG_CAL => {
+            v.mag_cal = None;
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_ACCEPT_MAG_CAL => {
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "Compass calibration saved");
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_FIXED_MAG_CAL_YAW => {
+            if v.armed {
+                return MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!("Fixed yaw calibration done ({:.0}°)", c.param1),
+            );
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_MOTOR_TEST => {
+            if v.armed {
+                v.say(
+                    MavSeverity::MAV_SEVERITY_CRITICAL,
+                    "Motor Test: vehicle armed",
+                );
+                return MAV_RESULT_FAILED;
+            }
+            let (motor, pct, secs) = (c.param1 as u8, c.param3, c.param4);
+            if motor == 0 || motor > 8 {
+                return MAV_RESULT_FAILED;
+            }
+            let count = (c.param5 as u8).max(1);
+            if pct <= 0.0 || secs <= 0.0 {
+                v.motor_test = None;
+            } else {
+                let secs = secs.min(30.0);
+                v.motor_test = Some((
+                    motor,
+                    pct,
+                    Instant::now() + Duration::from_secs_f32(secs * count as f32),
+                    count,
+                    secs,
+                ));
+            }
+            MAV_RESULT_ACCEPTED
+        }
         MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN => {
             if v.armed {
                 return MAV_RESULT_FAILED;
+            }
+            // ArduPilot runs a pending ESC calibration at boot, then clears it.
+            if let Some(p) = v.params.iter_mut().find(|p| p.0 == "ESC_CALIBRATION") {
+                p.1 = 0.0;
             }
             *v = Vehicle {
                 params: std::mem::take(&mut v.params),

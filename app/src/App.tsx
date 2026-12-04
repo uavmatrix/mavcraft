@@ -4,6 +4,7 @@ import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
 import { Toasts } from "./components/Toasts";
 import { VideoMenu } from "./components/VideoMenu";
+import { AddCameraMenu } from "./components/AddCamera";
 import { TopBar } from "./components/TopBar";
 import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
@@ -13,8 +14,10 @@ import { FlyView } from "./views/FlyView";
 import { ParamsView } from "./views/ParamsView";
 import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
+import { ToolsView } from "./views/ToolsView";
+import { startToolsBridge } from "./lib/tools";
 
-const VIEWS: View[] = ["fly", "plan", "setup", "params"];
+const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
 export function App() {
   const view = useApp((s) => s.view);
@@ -29,6 +32,9 @@ export function App() {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
+  // Tools listen from the start: logs can download after landing on any view.
+  useEffect(() => void startToolsBridge(), []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useApp.getState();
@@ -41,7 +47,7 @@ export function App() {
       if (s.paletteOpen || target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "h" || e.key === "H") toggleHud();
       else if (e.key === "v" || e.key === "V") swapView();
-      else if (/^[1-4]$/.test(e.key)) s.set({ view: VIEWS[Number(e.key) - 1] });
+      else if (/^[1-5]$/.test(e.key)) s.set({ view: VIEWS[Number(e.key) - 1] });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -57,11 +63,13 @@ export function App() {
         {view === "plan" && <PlanView />}
         {view === "setup" && <SetupView />}
         {view === "params" && <ParamsView />}
+        {view === "tools" && <ToolsView />}
       </main>
       <ReplayBar />
       <DrawerTabs />
       <Drawer />
       <VideoMenu />
+      <AddCameraMenu />
       <CommandPalette />
       <Toasts />
     </div>

@@ -99,6 +99,12 @@ pub struct Telemetry {
     pub rssi: u8,
     pub remrssi: u8,
     pub rc_rssi: u8,
+    /// RC input PWM per channel (µs, 0 = no signal), from RC_CHANNELS.
+    pub rc: [u16; 18],
+    /// Number of RC channels the receiver delivers.
+    pub rc_count: u8,
+    /// Servo / motor output PWM per channel (µs), from SERVO_OUTPUT_RAW.
+    pub servo: [u16; 16],
 
     // Link
     pub link_msgs_per_s: f32,
@@ -356,7 +362,51 @@ impl VehicleState {
                 t.rssi = r.rssi;
                 t.remrssi = r.remrssi;
             }
-            MavMessage::RC_CHANNELS(r) => t.rc_rssi = r.rssi,
+            MavMessage::RC_CHANNELS(r) => {
+                t.rc_rssi = r.rssi;
+                t.rc_count = r.chancount;
+                t.rc = [
+                    r.chan1_raw,
+                    r.chan2_raw,
+                    r.chan3_raw,
+                    r.chan4_raw,
+                    r.chan5_raw,
+                    r.chan6_raw,
+                    r.chan7_raw,
+                    r.chan8_raw,
+                    r.chan9_raw,
+                    r.chan10_raw,
+                    r.chan11_raw,
+                    r.chan12_raw,
+                    r.chan13_raw,
+                    r.chan14_raw,
+                    r.chan15_raw,
+                    r.chan16_raw,
+                    r.chan17_raw,
+                    r.chan18_raw,
+                ];
+                // 65535 = channel not used.
+                for c in t.rc.iter_mut() {
+                    if *c == u16::MAX {
+                        *c = 0;
+                    }
+                }
+            }
+            MavMessage::SERVO_OUTPUT_RAW(s) => {
+                let base = if s.port == 1 { 8 } else { 0 };
+                if s.port <= 1 {
+                    t.servo[base..base + 8].copy_from_slice(&[
+                        s.servo1_raw,
+                        s.servo2_raw,
+                        s.servo3_raw,
+                        s.servo4_raw,
+                        s.servo5_raw,
+                        s.servo6_raw,
+                        s.servo7_raw,
+                        s.servo8_raw,
+                    ]);
+                }
+            }
             MavMessage::STATUSTEXT(s) => {
                 let text = s
                     .text

@@ -78,6 +78,16 @@ pub enum CoreEvent {
     ReplaySeeked {
         pos_us: u64,
     },
+    /// Accelerometer calibration: the vehicle asks for a position (1 level,
+    /// 2 left side down, 3 right side down, 4 nose down, 5 nose up, 6 on its
+    /// back), or reports the end (see `calibration::ACCEL_SUCCESS`/`ACCEL_FAILED`).
+    AccelCalPos {
+        pos: u32,
+    },
+    /// Onboard compass calibration progress, one per compass.
+    MagCalProgress(crate::calibration::MagProgress),
+    /// Onboard compass calibration result, one per compass.
+    MagCalReport(crate::calibration::MagReport),
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -113,7 +123,7 @@ pub struct Gcs {
 }
 
 /// A subscription to every incoming message from the target vehicle.
-struct Sub(Receiver<MavMessage>);
+pub(crate) struct Sub(pub(crate) Receiver<MavMessage>);
 
 impl Gcs {
     pub fn new(sink: EventSink) -> Self {
@@ -133,7 +143,7 @@ impl Gcs {
         }
     }
 
-    fn emit(&self, e: CoreEvent) {
+    pub(crate) fn emit(&self, e: CoreEvent) {
         if self.events_muted() {
             return;
         }
@@ -367,6 +377,7 @@ impl Gcs {
         if let Some(st) = status {
             self.emit(CoreEvent::StatusText(st));
         }
+        self.calibration_event(&msg);
         if let MavMessage::PARAM_VALUE(p) = &msg {
             // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
             let mut store = self.inner.params.lock().unwrap();
@@ -430,6 +441,13 @@ impl Gcs {
         );
         if let Err(e) = self.fetch_params() {
             log::warn!("parameter download failed: {e}");
+            return;
+        }
+        // Firmware defaults for "reset to default"; optional, so failures are quiet.
+        if self.firmware() == Firmware::ArduPilot {
+            if let Err(e) = self.fetch_param_defaults() {
+                log::info!("no parameter defaults over MAVFTP: {e}");
+            }
         }
     }
 
@@ -498,7 +516,7 @@ impl Gcs {
         )
     }
 
-    fn require_vehicle(&self) -> Result<(u8, u8), Error> {
+    pub(crate) fn require_vehicle(&self) -> Result<(u8, u8), Error> {
         if self.is_replaying() {
             return Err(Error::Replaying);
         }
@@ -510,7 +528,7 @@ impl Gcs {
         }
     }
 
-    fn subscribe(&self) -> Sub {
+    pub(crate) fn subscribe(&self) -> Sub {
         let (tx, rx) = channel();
         self.inner.subs.lock().unwrap().push(tx);
         Sub(rx)
@@ -1033,7 +1051,7 @@ impl Drop for Inner {
     }
 }
 
-fn header() -> MavHeader {
+pub(crate) fn header() -> MavHeader {
     MavHeader {
         system_id: GCS_SYSID as u32,
         component_id: GCS_COMPID,
@@ -1041,7 +1059,7 @@ fn header() -> MavHeader {
     }
 }
 
-fn wait_for<T>(
+pub(crate) fn wait_for<T>(
     sub: &Sub,
     timeout: Duration,
     mut f: impl FnMut(&MavMessage) -> Option<T>,
