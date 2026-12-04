@@ -83,6 +83,8 @@ export interface Settings {
   rtlStep: number;
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
+  /** Width of the right-side settings drawer, px (shared by every drawer). */
+  drawerWidth: number;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -122,6 +124,7 @@ const DEFAULT_SETTINGS: Settings = {
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  drawerWidth: 340,
 };
 
 function loadSettings(): Settings {

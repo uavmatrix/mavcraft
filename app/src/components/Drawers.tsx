@@ -1,6 +1,6 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Cable, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
@@ -64,11 +64,22 @@ export function DrawerTabs() {
   );
 }
 
+export const DRAWER_MIN = 280;
+export const DRAWER_MAX = 720;
+export const DRAWER_DEFAULT = 340;
+const clampWidth = (w: number) => Math.round(Math.min(DRAWER_MAX, Math.max(DRAWER_MIN, w)));
+
 export function Drawer() {
   const { t } = useTranslation();
   const drawer = useApp((s) => s.drawer);
   const pinned = useApp((s) => s.drawerPinned);
   const set = useApp((s) => s.set);
+  const setSettings = useApp((s) => s.setSettings);
+  const savedWidth = useApp((s) => clampWidth(s.settings.drawerWidth ?? DRAWER_DEFAULT));
+  // While dragging, the width follows the pointer; it is saved when the drag ends.
+  const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const drag = useRef<{ x: number; w: number; last: number } | null>(null);
+  const width = liveWidth ?? savedWidth;
   // Stop above the replay bar.
   const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
   useEffect(() => {
@@ -78,9 +89,51 @@ export function Drawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [pinned, set]);
+  const commitWidth = (w: number) => {
+    setLiveWidth(null);
+    if (w !== savedWidth) setSettings({ drawerWidth: w });
+  };
   if (!drawer) return null;
   return (
-    <aside style={{ bottom: replayBarH }} className="absolute right-[26px] top-[38px] w-[340px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+      {/* Drag the left edge to resize. Double-click resets; arrow keys step it. */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("drawer.resize")}
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={DRAWER_MAX}
+        aria-valuenow={width}
+        tabIndex={0}
+        title={t("drawer.resize")}
+        className="absolute left-0 top-0 bottom-0 w-1.5 -ml-[3px] cursor-col-resize z-10 hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, w: width, last: width };
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const w = clampWidth(drag.current.w + (drag.current.x - e.clientX));
+          drag.current.last = w;
+          setLiveWidth(w);
+        }}
+        onPointerUp={() => {
+          if (!drag.current) return;
+          const w = drag.current.last;
+          drag.current = null;
+          commitWidth(w);
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          setLiveWidth(null);
+        }}
+        onDoubleClick={() => commitWidth(DRAWER_DEFAULT)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          commitWidth(clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16)));
+        }}
+      />
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>

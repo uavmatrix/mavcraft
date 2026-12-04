@@ -61,6 +61,7 @@
   },
   "drawer": {
     "settings": "Settings",
+    "resize": "Drag to resize. Double-click to reset.",
     "pin": "Pin drawer",
     "unpin": "Unpin drawer",
     "vehicle": "Vehicle",
