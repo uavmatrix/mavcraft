@@ -1,29 +1,26 @@
 // What a fleet command will do to each vehicle, worked out before it is sent,
 // so the confirmation shows its impact per vehicle. Pure functions (tested).
-import type { FleetAction, FleetVehicle, Firmware, VehicleClass } from "./core";
+import type { FleetAction, FleetVehicle } from "./core";
 
 export type ActionKind = FleetAction["kind"];
 
-/** Mirrors the core's choice of mode for each action. */
-export function rtlMode(fw: Firmware, cls: VehicleClass) {
-  return fw !== "px4" && cls === "sub" ? "SURFACE" : "RTL";
+/**
+ * The mode each generic action switches to on vehicle `v`, as the core sends
+ * it (from the core's per-vehicle command table, never worked out here).
+ * null: the action does not apply to this vehicle and the core refuses it.
+ */
+export function rtlMode(v: FleetVehicle) {
+  return v.commands?.rtl ?? null;
 }
-export function landMode(fw: Firmware, cls: VehicleClass) {
-  if (fw === "px4") return "LAND";
-  if (cls === "plane") return "QLAND";
-  if (cls === "rover" || cls === "boat") return "HOLD";
-  if (cls === "sub") return "SURFACE";
-  return "LAND";
+export function landMode(v: FleetVehicle) {
+  const l = v.commands?.land;
+  return l?.type === "mode" ? l.mode : null;
 }
-export function autoMode(fw: Firmware) {
-  return fw === "px4" ? "MISSION" : "AUTO";
+export function autoMode(v: FleetVehicle) {
+  return v.commands?.mission ?? null;
 }
-export function holdMode(fw: Firmware, cls: VehicleClass) {
-  if (fw === "px4") return "HOLD";
-  if (cls === "plane") return "LOITER";
-  if (cls === "rover" || cls === "boat") return "HOLD";
-  if (cls === "sub") return "POSHOLD";
-  return "BRAKE";
+export function holdMode(v: FleetVehicle) {
+  return v.commands?.hold ?? null;
 }
 
 /** Modes that need a pilot on the sticks; risky to select in the air. */
@@ -133,6 +130,13 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
     const warnings = commonWarnings(v, kind);
     const row: PlanRow = { sysid: v.sysid, impact: null, warnings };
     const skip = (key: string, vars?: Msg["vars"]) => (row.skip = m(key, vars));
+    // An unknown kind of vehicle is sent nothing but disarm: every other
+    // command means something different per vehicle type.
+    if (!v.commands?.supported && kind !== "disarm") {
+      skip("fleet.skip.unsupported");
+      rows.push(row);
+      continue;
+    }
     switch (kind) {
       case "arm":
         if (v.armed) skip("fleet.skip.alreadyArmed");
@@ -148,9 +152,17 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
           skip("fleet.skip.airborne");
           break;
         }
+        const method = v.commands.takeoff;
+        // A fixed-wing ArduPlane whose parameters haven't loaded: the core asks
+        // it whether it is a QuadPlane first, and refuses if it is not.
+        const check = !method && v.class === "plane" && v.vtol === "unknown";
+        if (!method && !check) {
+          skip("fleet.skip.noTakeoff");
+          break;
+        }
         const i = takeoffOrder.indexOf(v);
         row.alt = takeoffAlt + i * (o.takeoffStep ?? 0);
-        const key = v.firmware === "px4" ? "fleet.impact.takeoffPx4" : "fleet.impact.takeoff";
+        const key = check ? "fleet.impact.takeoffPlaneCheck" : method === "px4_nav_takeoff" ? "fleet.impact.takeoffPx4" : "fleet.impact.takeoff";
         row.impact = m(v.armed ? `${key}Armed` : key, { alt: row.alt });
         if (v.class === "plane") warnings.push(m("fleet.warn.planeTakeoff"));
         break;
@@ -167,7 +179,11 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         break;
       }
       case "rtl": {
-        const mode = rtlMode(v.firmware, v.class);
+        const mode = rtlMode(v);
+        if (!mode) {
+          skip("fleet.skip.notForVehicle");
+          break;
+        }
         if (v.mode === mode) {
           skip("fleet.skip.alreadyInMode", { mode });
           break;
@@ -184,18 +200,28 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         break;
       }
       case "land": {
-        const mode = landMode(v.firmware, v.class);
-        if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
+        const land = v.commands.land;
+        const mode = landMode(v);
+        // A fixed-wing ArduPlane whose parameters haven't loaded: the core asks
+        // it for Q_ENABLE first and refuses if it can't tell.
+        if (!land && !(v.class === "plane" && v.vtol === "unknown")) skip("fleet.skip.notForVehicle");
+        else if (mode && v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else if (!v.airborne) skip("fleet.skip.notFlying");
         else {
-          row.impact = m("fleet.impact.land", { alt: Math.round(v.alt_rel) });
+          row.impact =
+            land?.type === "land_start"
+              ? m("fleet.impact.landStart")
+              : !land
+                ? m("fleet.impact.landPlaneCheck")
+                : m("fleet.impact.land", { alt: Math.round(v.alt_rel) });
           if (v.dist_to_home > 300) warnings.push(m("fleet.warn.landAway", { dist: fmtDist(v.dist_to_home) }));
         }
         break;
       }
       case "startMission": {
-        const mode = autoMode(v.firmware);
-        if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
+        const mode = autoMode(v);
+        if (!mode) skip("fleet.skip.notForVehicle");
+        else if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else {
           row.impact = m("fleet.impact.mission", { from: v.mode, to: mode });
           if (!v.armed) warnings.push(m("fleet.warn.missionOnGround"));
@@ -203,8 +229,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         break;
       }
       case "hold": {
-        const mode = holdMode(v.firmware, v.class);
-        if (!v.armed) skip("fleet.skip.disarmed");
+        const mode = holdMode(v);
+        if (!mode) skip("fleet.skip.notForVehicle");
+        else if (!v.armed) skip("fleet.skip.disarmed");
         else if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else row.impact = m("fleet.impact.hold", { from: v.mode, to: mode });
         break;
@@ -250,7 +277,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         break;
       case "missionCurrent":
       case "jumpTag": {
-        const auto = v.mode === autoMode(v.firmware);
+        const auto = v.mode === autoMode(v);
         if (kind === "missionCurrent" && v.wp_current === o.seq) skip("fleet.skip.atItem");
         else {
           const what = kind === "jumpTag" ? m("fleet.impact.jumpTag", { tag: o.tag ?? 0 }) : m("fleet.impact.missionCurrent", { n: o.seq ?? 0 });

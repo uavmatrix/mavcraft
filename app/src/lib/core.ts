@@ -5,6 +5,31 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type Firmware = "ardupilot" | "px4" | "generic";
 export type VehicleClass = "copter" | "plane" | "rover" | "boat" | "sub" | "other";
+/** Whether a plane takes off and lands vertically (QuadPlane); "unknown" until its parameters load. */
+export type Vtol = "yes" | "no" | "unknown";
+
+/**
+ * What the generic buttons do on one vehicle, worked out by the core from its
+ * heartbeat (and Q_ENABLE). null: the command does not apply to it and the core
+ * refuses it. The UI shows and previews from this, never from its own guess.
+ */
+export interface VehicleCommands {
+  /** False while the vehicle type is unknown or unsupported: only disarm is allowed. */
+  supported: boolean;
+  rtl: string | null;
+  land: { type: "mode"; mode: string } | { type: "land_start" } | null;
+  hold: string | null;
+  mission: string | null;
+  takeoff: "guided_nav_takeoff" | "px4_nav_takeoff" | null;
+  aux_functions: boolean;
+}
+
+/** The active vehicle's kind, modes and command meanings, read together. */
+export interface VehicleProfile {
+  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol };
+  modes: FlightMode[];
+  commands: VehicleCommands;
+}
 
 export interface Telemetry {
   sysid: number;
@@ -214,6 +239,8 @@ export interface FleetVehicle {
   compid: number;
   firmware: Firmware;
   class: VehicleClass;
+  vtol: Vtol;
+  commands: VehicleCommands;
   active: boolean;
   link: string;
   health: LinkHealth;
@@ -444,6 +471,7 @@ export const core = {
   statusMessages: () => invoke<StatusText[]>("status_messages"),
   arm: (arm: boolean, force = false) => invoke<void>("arm", { arm, force }),
   flightModes: () => invoke<FlightMode[]>("flight_modes"),
+  vehicleProfile: () => invoke<VehicleProfile>("vehicle_profile"),
   setMode: (mode: string) => invoke<void>("set_mode", { mode }),
   takeoff: (alt: number) => invoke<void>("takeoff", { alt }),
   rtl: () => invoke<void>("rtl"),

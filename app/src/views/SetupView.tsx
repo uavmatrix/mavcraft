@@ -189,10 +189,16 @@ function FramePage() {
 
 function ModesPage() {
   const { t } = useTranslation();
-  const modes = useApp((s) => s.modes);
-  const ch = useApp((s) => s.params.FLTMODE_CH?.value ?? 5);
+  const profile = useApp((s) => s.profile);
+  const fw = useVehicle((v) => v.firmware, null);
+  const cls = useVehicle((v) => v.class, null);
   const mode = useVehicle((v) => v.mode, "");
-  const opts = modes.map((m) => ({ v: m.custom_mode, label: t(`mode.${m.name}`, { defaultValue: m.name }) }));
+  const { prefix, chParam } = modeParams(cls);
+  const ch = useApp((s) => s.params[chParam]?.value ?? (cls === "rover" || cls === "boat" ? 8 : 5));
+  // The slots store mode *numbers*, which mean different modes on each kind
+  // of vehicle. Offer only a table read for this very vehicle, never a stale one.
+  const ready = !!profile && profile.commands.supported && profile.kind.firmware === fw && profile.kind.class === cls;
+  const opts = ready ? profile.modes.map((m) => ({ v: m.custom_mode, label: t(`mode.${m.name}`, { defaultValue: m.name }) })) : [];
   // The active slot lights up as the mode switch moves; drawn without re-rendering.
   const slots = useRef<(HTMLDivElement | null)[]>([]);
   const pwmEl = useRef<HTMLSpanElement>(null);
@@ -204,6 +210,14 @@ function ModesPage() {
     });
     if (pwmEl.current) pwmEl.current.textContent = pwm ? `${pwm} µs` : "–";
   });
+  if (!ready || !prefix) {
+    return (
+      <div>
+        <SectionTitle>{t("setup.modeSwitch")}</SectionTitle>
+        <Lead>{t(prefix ? "setup.modes.waitType" : "setup.modes.noSwitch")}</Lead>
+      </div>
+    );
+  }
   return (
     <div>
       <SectionTitle>{t("setup.modeSwitch")}</SectionTitle>
@@ -216,7 +230,7 @@ function ModesPage() {
         </span>
       </div>
       <ParamSelect
-        name="FLTMODE_CH"
+        name={chParam}
         label={t("setup.modeChannel")}
         options={[5, 6, 7, 8, 9, 10, 11, 12].map((v) => ({ v, label: t("setup.channel", { n: v }) }))}
       />
@@ -229,12 +243,20 @@ function ModesPage() {
           className="relative data-[on=true]:bg-primary-soft data-[on=true]:[&>div]:border-l-primary"
         >
           <div className="border-l-2 border-l-transparent">
-            <ParamSelect name={`FLTMODE${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />
+            <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />
           </div>
         </div>
       ))}
     </div>
   );
+}
+
+/** ArduPilot's mode switch parameters: Rover calls them MODE1-6 and MODE_CH;
+ *  Sub has no mode switch (it uses joystick buttons). */
+export function modeParams(cls: string | null): { prefix: string | null; chParam: string } {
+  if (cls === "rover" || cls === "boat") return { prefix: "MODE", chParam: "MODE_CH" };
+  if (cls === "sub" || cls === "other" || !cls) return { prefix: null, chParam: "FLTMODE_CH" };
+  return { prefix: "FLTMODE", chParam: "FLTMODE_CH" };
 }
 
 const PWM = ["0–1230", "1231–1360", "1361–1490", "1491–1620", "1621–1749", "1750+"];

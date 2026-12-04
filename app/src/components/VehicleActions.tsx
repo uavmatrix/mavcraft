@@ -40,6 +40,10 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const [alt, setAlt] = useState(s.settings.takeoffAlt);
   const [arming, setArming] = useState(false);
   const disabled = !s.vehicleSeen;
+  // What each button means on this vehicle, from the core. A button that
+  // doesn't apply (takeoff on a rover, anything on an unknown type) is off.
+  const cmds = s.profile?.commands;
+  const off = (has: unknown) => disabled || !cmds?.supported || !has;
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
@@ -66,16 +70,17 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           />
           {armPrompt && <ArmPrompt onArm={() => doArm(true)} />}
         </div>
-        <ConfirmButton disabled={disabled} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+        <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
           {t("actions.takeoff", { alt })}
         </ConfirmButton>
-        <ConfirmButton disabled={disabled} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+        <ConfirmButton disabled={off(cmds?.mission)} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
           {t("actions.startMission")}
         </ConfirmButton>
-        <button className="btn" disabled={disabled} onClick={() => run(core.rtl())}>
+        <button className="btn" disabled={off(cmds?.rtl)} onClick={() => run(core.rtl())}>
           {t("actions.rtl")}
         </button>
-        <button className="btn" disabled={disabled} onClick={() => run(core.land())}>
+        {/* A plane whose parameters haven't loaded: the core asks it whether it is a QuadPlane. */}
+        <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
           {t("actions.land")}
         </button>
         {armed && (
@@ -100,7 +105,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         </Row>
       )}
       <SectionTitle>{t("actions.modes")}</SectionTitle>
-      {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t("actions.noModes")}</p>}
+      {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
       {compact && s.modes.length > 0 && (
         <div className="px-3 pb-1.5">
           <select

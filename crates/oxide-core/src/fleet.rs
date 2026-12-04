@@ -17,7 +17,9 @@ use mavlink::MavHeader;
 use num_traits::FromPrimitive;
 use serde::{Deserialize, Serialize};
 
-use crate::autopilot::{self, Firmware, FlightMode, VehicleClass};
+use crate::autopilot::{
+    self, same_vehicle, Commands, Firmware, FlightMode, Kind, Land, Takeoff, VehicleClass, Vtol,
+};
 use crate::gcs::{CoreEvent, Gcs, LinkRef, GCS_SYSID};
 use crate::link::Connection;
 use crate::logging::OpKind;
@@ -133,6 +135,11 @@ pub struct FleetVehicle {
     pub compid: u8,
     pub firmware: Firmware,
     pub class: VehicleClass,
+    /// Whether a plane hovers (QuadPlane): decides Land and Takeoff.
+    pub vtol: Vtol,
+    /// What Return, Land, Hold, Mission and Takeoff do on this vehicle, as
+    /// the core will send them. The UI previews from this, never its own guess.
+    pub commands: Commands,
     pub active: bool,
     /// The link it is heard on (URL).
     pub link: String,
@@ -368,6 +375,7 @@ struct Target {
     link_id: u32,
     fw: Firmware,
     class: VehicleClass,
+    kind: Kind,
     /// Weak, so a running command never keeps a closed link's socket open.
     conn: Weak<Connection>,
 }
@@ -385,28 +393,14 @@ enum Outcome {
     Skipped(&'static str),
 }
 
-/// Mode used to stop and hold position.
-pub fn hold_mode(fw: Firmware, class: VehicleClass) -> &'static str {
-    match (fw, class) {
-        (Firmware::Px4, _) => "HOLD",
-        (_, VehicleClass::Plane) => "LOITER",
-        (_, VehicleClass::Rover | VehicleClass::Boat) => "HOLD",
-        (_, VehicleClass::Sub) => "POSHOLD",
-        _ => {
-            if autopilot::mode_by_name(fw, class, "BRAKE").is_some() {
-                "BRAKE"
-            } else {
-                "LOITER"
-            }
-        }
-    }
-}
+/// Mode used to stop and hold position (`None`: no such mode on this vehicle).
+pub use autopilot::hold_mode;
 
 /// Return-altitude parameters to try, with the factor from metres to the parameter's unit.
 fn rtl_alt_params(fw: Firmware, class: VehicleClass) -> &'static [(&'static str, f64)] {
     match (fw, class) {
         (Firmware::Px4, _) => &[("RTL_RETURN_ALT", 1.0)],
-        (Firmware::ArduPilot, VehicleClass::Copter | VehicleClass::Other) => &[("RTL_ALT", 100.0)],
+        (Firmware::ArduPilot, VehicleClass::Copter) => &[("RTL_ALT", 100.0)],
         (Firmware::ArduPilot, VehicleClass::Plane) => {
             &[("RTL_ALTITUDE", 1.0), ("ALT_HOLD_RTL", 100.0)]
         }
@@ -438,8 +432,7 @@ impl Gcs {
             let foreign = f.vehicles.get(&sysid).is_some_and(|e| e.link_id != src.id);
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
-                    let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
-                        && h.mavtype != MavType::MAV_TYPE_GCS;
+                    let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype);
                     // With nothing paired yet, the first vehicle pairs itself
                     // (single-vehicle use works as before). After that, only
                     // the Pair window lets new vehicles in.
@@ -498,6 +491,12 @@ impl Gcs {
                 if hdr.component_id == e.compid && e.link_id == src.id {
                     let now = Instant::now();
                     e.last_seen = now;
+                    // Keep the type current: the same id can come back as
+                    // another vehicle (a swapped airframe on the same radio).
+                    if let MavMessage::HEARTBEAT(h) = msg {
+                        e.firmware = Firmware::from_autopilot(h.autopilot);
+                        e.class = VehicleClass::from_mav_type(h.mavtype);
+                    }
                     if e.health != LinkHealth::Ok {
                         e.health = LinkHealth::Ok;
                         recovered = Some(());
@@ -684,11 +683,14 @@ impl Gcs {
             .iter_mut()
             .map(|(sys, e)| {
                 let t = e.state.snapshot();
+                let kind = entry_kind(e, t.mav_type);
                 FleetVehicle {
                     sysid: *sys,
                     compid: e.compid,
                     firmware: e.firmware,
                     class: e.class,
+                    vtol: kind.vtol,
+                    commands: kind.commands(),
                     active: *sys == active,
                     link: e.link_url.clone(),
                     health: e.health,
@@ -734,7 +736,7 @@ impl Gcs {
     pub fn fleet_modes(&self, sysid: u8) -> Result<Vec<FlightMode>, Error> {
         let f = self.inner.fleet.lock().unwrap();
         let e = f.vehicles.get(&sysid).ok_or(Error::UnknownVehicle(sysid))?;
-        Ok(autopilot::modes(e.firmware, e.class).to_vec())
+        Ok(entry_kind(e, e.state.telemetry.mav_type).modes())
     }
 
     // ------------------------------------------------------------ active vehicle
@@ -1092,6 +1094,8 @@ impl Gcs {
                     link_id: *link_id,
                     fw: c.firmware,
                     class: c.class,
+                    // Only parameters are written here, never a mode or a command.
+                    kind: Kind::new(c.firmware, c.class, 0, None),
                     conn: Arc::downgrade(&c.conn),
                 },
                 *link_id,
@@ -1310,12 +1314,14 @@ impl Gcs {
     fn fleet_target(&self, sys: u8) -> Result<Target, Error> {
         let f = self.inner.fleet.lock().unwrap();
         let e = f.vehicles.get(&sys).ok_or(Error::UnknownVehicle(sys))?;
+        let kind = entry_kind(e, e.state.telemetry.mav_type);
         Ok(Target {
             sys,
             comp: e.compid,
             link_id: e.link_id,
-            fw: e.firmware,
-            class: e.class,
+            fw: kind.firmware,
+            class: kind.class,
+            kind,
             conn: Arc::downgrade(&e.conn),
         })
     }
@@ -1375,6 +1381,9 @@ impl Gcs {
                     Error::Timeout(_) => ("timeout", self.warning_since(sys, started)),
                     Error::Cancelled => ("superseded", None),
                     Error::UnknownMode(m) => ("unknownMode", Some(m.clone())),
+                    Error::UnsupportedVehicle => ("unsupported", None),
+                    Error::NotForVehicle(what) => ("notForVehicle", Some(what.clone())),
+                    Error::VehicleChanged => ("vehicleChanged", None),
                     Error::UnknownVehicle(_) => ("gone", None),
                     other => ("error", Some(other.to_string())),
                 };
@@ -1400,8 +1409,26 @@ impl Gcs {
     }
 
     fn fleet_exec_inner(&self, job: u64, sys: u8, action: &FleetAction) -> Result<Outcome, Error> {
-        let v = self.fleet_target(sys)?;
+        let mut v = self.fleet_target(sys)?;
         let tel = self.fleet_tel(sys).ok_or(Error::UnknownVehicle(sys))?;
+        // Never guess what a command means: an unknown kind of vehicle gets
+        // nothing but disarm.
+        if !v.kind.supported() && !matches!(action, FleetAction::Disarm) {
+            return Err(Error::UnsupportedVehicle);
+        }
+        // A fixed-wing ArduPlane may be a QuadPlane: ask it before choosing
+        // between a vertical and a runway landing or takeoff.
+        if v.kind.vtol == Vtol::Unknown
+            && matches!(action, FleetAction::Land | FleetAction::Takeoff { .. })
+        {
+            if let Some((_, q)) = self.read_param_from(&v, "Q_ENABLE") {
+                v.kind.vtol = if q.round() as i64 != 0 {
+                    Vtol::Yes
+                } else {
+                    Vtol::No
+                };
+            }
+        }
         match action {
             FleetAction::Arm => {
                 if tel.armed {
@@ -1423,18 +1450,23 @@ impl Gcs {
                     return Ok(Outcome::Skipped("airborne"));
                 }
                 let alt = alt_for(alts, sys).unwrap_or(*alt);
-                if v.fw != Firmware::Px4 && !tel.mode.eq_ignore_ascii_case("GUIDED") {
+                // Checked before arming: a rover or fixed-wing plane must
+                // never be armed by a takeoff it can't do.
+                let method = autopilot::takeoff_method(v.kind)
+                    .ok_or_else(|| Error::NotForVehicle("takeoff".into()))?;
+                if method == Takeoff::GuidedNavTakeoff && !tel.mode.eq_ignore_ascii_case("GUIDED") {
                     self.mode_to(job, &v, "GUIDED")?;
                 }
                 if !tel.armed {
                     self.arm_to(job, &v, true)?;
                 }
-                let p = if v.fw == Firmware::Px4 {
-                    let t = self.fleet_tel(sys).unwrap_or(tel);
-                    let amsl = t.alt_msl - t.alt_rel + alt;
-                    [f32::NAN, 0.0, 0.0, f32::NAN, f32::NAN, f32::NAN, amsl]
-                } else {
-                    [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt]
+                let p = match method {
+                    Takeoff::Px4NavTakeoff => {
+                        let t = self.fleet_tel(sys).unwrap_or(tel);
+                        let amsl = t.alt_msl - t.alt_rel + alt;
+                        [f32::NAN, 0.0, 0.0, f32::NAN, f32::NAN, f32::NAN, amsl]
+                    }
+                    Takeoff::GuidedNavTakeoff => [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
                 };
                 self.command_to(job, &v, MavCmd::MAV_CMD_NAV_TAKEOFF, p, "takeoff")?;
                 self.step(
@@ -1449,7 +1481,7 @@ impl Gcs {
                 }
             }
             FleetAction::Mode { mode } => {
-                if autopilot::mode_by_name(v.fw, v.class, mode).is_none() {
+                if v.kind.mode(mode).is_none() {
                     return Err(Error::UnknownMode(mode.clone()));
                 }
                 if tel.mode.eq_ignore_ascii_case(mode) {
@@ -1458,24 +1490,31 @@ impl Gcs {
                 self.mode_to(job, &v, mode)?;
             }
             FleetAction::Rtl { alts } => {
+                let m = autopilot::rtl_mode(v.fw, v.class)
+                    .ok_or_else(|| Error::NotForVehicle("rtl".into()))?;
                 if let Some(alt) = alt_for(alts, sys) {
                     self.set_rtl_alt(job, &v, alt)?;
                 }
-                let m = autopilot::rtl_mode(v.fw, v.class);
                 if tel.mode.eq_ignore_ascii_case(m) {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
                 self.mode_to(job, &v, m)?;
             }
-            FleetAction::Land => {
-                let m = autopilot::land_mode(v.fw, v.class);
-                if tel.mode.eq_ignore_ascii_case(m) {
-                    return Ok(Outcome::Skipped("alreadyInMode"));
+            FleetAction::Land => match autopilot::land_action(v.kind) {
+                Some(Land::Mode(m)) => {
+                    if tel.mode.eq_ignore_ascii_case(m) {
+                        return Ok(Outcome::Skipped("alreadyInMode"));
+                    }
+                    self.mode_to(job, &v, m)?;
                 }
-                self.mode_to(job, &v, m)?;
-            }
+                Some(Land::LandStart) => {
+                    self.command_to(job, &v, MavCmd::MAV_CMD_DO_LAND_START, [0.0; 7], "land")?;
+                }
+                None => return Err(Error::NotForVehicle("land".into())),
+            },
             FleetAction::StartMission => {
-                let m = autopilot::auto_mode(v.fw);
+                let m = autopilot::auto_mode(v.fw, v.class)
+                    .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
                 if tel.mode.eq_ignore_ascii_case(m) {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
@@ -1485,7 +1524,8 @@ impl Gcs {
                 if !tel.armed {
                     return Ok(Outcome::Skipped("disarmed"));
                 }
-                let m = hold_mode(v.fw, v.class);
+                let m =
+                    hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
                 if tel.mode.eq_ignore_ascii_case(m) {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
@@ -1869,9 +1909,18 @@ impl Gcs {
     }
 
     fn mode_to(&self, job: u64, v: &Target, name: &str) -> Result<(), Error> {
-        let mode = autopilot::mode_by_name(v.fw, v.class, name)
+        let mode = v
+            .kind
+            .mode(name)
             .ok_or_else(|| Error::UnknownMode(name.into()))?;
         let (p1, p2, p3) = autopilot::set_mode_params(v.fw, mode.custom_mode);
+        // The number only means `name` on this kind of vehicle: make sure the
+        // id still belongs to the same kind right before it goes out.
+        match self.fleet_target(v.sys) {
+            Ok(now) if same_vehicle(now.kind, v.kind) => {}
+            Ok(_) => return Err(Error::VehicleChanged),
+            Err(e) => return Err(e),
+        }
         self.command_to(
             job,
             v,
@@ -1915,6 +1964,12 @@ impl Gcs {
         } else {
             Err(Error::Timeout("arming"))
         }
+    }
+
+    /// Ask vehicle `sys` for Q_ENABLE (is this ArduPlane a QuadPlane?).
+    pub(crate) fn ask_q_enable(&self, sys: u8) -> Option<f64> {
+        let v = self.fleet_target(sys).ok()?;
+        self.read_param_from(&v, "Q_ENABLE").map(|(_, q)| q)
     }
 
     /// Read a parameter by name from a fleet member: (type, raw value decoded).
@@ -2051,6 +2106,17 @@ impl Gcs {
     }
 }
 
+/// A fleet member's kind from its latest heartbeat (and `Q_ENABLE` when its
+/// parameters were loaded).
+fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
+    let q = e
+        .params
+        .as_ref()
+        .and_then(|p| p.get("Q_ENABLE"))
+        .map(|p| p.value);
+    Kind::new(e.firmware, e.class, mav_type, q)
+}
+
 fn alt_for(alts: &[(u8, f32)], sys: u8) -> Option<f32> {
     alts.iter().find(|(s, _)| *s == sys).map(|(_, a)| *a)
 }
@@ -2085,21 +2151,27 @@ mod tests {
     fn hold_modes() {
         assert_eq!(
             hold_mode(Firmware::ArduPilot, VehicleClass::Copter),
-            "BRAKE"
+            Some("BRAKE")
         );
         assert_eq!(
             hold_mode(Firmware::ArduPilot, VehicleClass::Plane),
-            "LOITER"
+            Some("LOITER")
         );
-        assert_eq!(hold_mode(Firmware::ArduPilot, VehicleClass::Rover), "HOLD");
-        assert_eq!(hold_mode(Firmware::Px4, VehicleClass::Copter), "HOLD");
+        assert_eq!(
+            hold_mode(Firmware::ArduPilot, VehicleClass::Rover),
+            Some("HOLD")
+        );
+        assert_eq!(hold_mode(Firmware::Px4, VehicleClass::Copter), Some("HOLD"));
+        assert_eq!(hold_mode(Firmware::ArduPilot, VehicleClass::Other), None);
+        assert_eq!(hold_mode(Firmware::Generic, VehicleClass::Copter), None);
         for (fw, class) in [
             (Firmware::ArduPilot, VehicleClass::Copter),
             (Firmware::ArduPilot, VehicleClass::Plane),
             (Firmware::ArduPilot, VehicleClass::Rover),
+            (Firmware::ArduPilot, VehicleClass::Sub),
             (Firmware::Px4, VehicleClass::Copter),
         ] {
-            assert!(autopilot::mode_by_name(fw, class, hold_mode(fw, class)).is_some());
+            assert!(autopilot::mode_by_name(fw, class, hold_mode(fw, class).unwrap()).is_some());
         }
     }
 

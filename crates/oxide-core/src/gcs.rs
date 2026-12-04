@@ -13,7 +13,7 @@ use mavlink::{MavConnection, MavHeader, Message as _};
 use num_traits::FromPrimitive;
 use serde::Serialize;
 
-use crate::autopilot::{self, Firmware, VehicleClass};
+use crate::autopilot::{self, same_vehicle, Firmware, Kind, Land, Takeoff, VehicleClass};
 use crate::fleet::{Fleet, FleetJobEvent, LinkHealth};
 use crate::link::{Connection, LinkConfig};
 use crate::mission::MissionItem;
@@ -693,8 +693,7 @@ impl Gcs {
         let target = self.inner.target_sys.load(Ordering::SeqCst);
         if target == 0 {
             if let MavMessage::HEARTBEAT(h) = &msg {
-                let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
-                    && h.mavtype != MavType::MAV_TYPE_GCS
+                let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype)
                     && sysid != our_sysid()
                     // Live links: only paired vehicles become active.
                     && (src.is_none() || self.inner.fleet.lock().unwrap().is_tracked(sysid));
@@ -1190,6 +1189,9 @@ impl Gcs {
     /// Send COMMAND_LONG and wait for COMMAND_ACK, retrying up to 3 times.
     fn command_long_inner(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
+        if !autopilot::safe_without_kind(cmd, p[0]) {
+            self.require_kind()?;
+        }
         let sub = self.subscribe();
         for attempt in 0..3u8 {
             self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
@@ -1242,15 +1244,73 @@ impl Gcs {
         )
     }
 
+    /// The active vehicle's kind (firmware, class, VTOL), read from one
+    /// heartbeat so the parts always belong together.
+    pub fn vehicle_kind(&self) -> Kind {
+        let (fw, class, mav_type) = {
+            let st = self.inner.state.lock().unwrap();
+            let t = &st.telemetry;
+            match (t.firmware, t.class) {
+                (Some(fw), Some(class)) => (fw, class, t.mav_type),
+                _ => return Kind::UNKNOWN,
+            }
+        };
+        Kind::new(fw, class, mav_type, self.param("Q_ENABLE"))
+    }
+
+    /// The active vehicle's kind, asking a fixed-wing ArduPlane whether it is
+    /// a QuadPlane when its parameters haven't loaded (Land and Takeoff
+    /// differ completely between the two).
+    fn vehicle_kind_vtol(&self) -> Result<Kind, Error> {
+        let mut k = self.require_kind()?;
+        if k.vtol == autopilot::Vtol::Unknown {
+            let sys = self.inner.target_sys.load(Ordering::SeqCst);
+            if let Some(q) = self.ask_q_enable(sys) {
+                k.vtol = if q.round() as i64 != 0 {
+                    autopilot::Vtol::Yes
+                } else {
+                    autopilot::Vtol::No
+                };
+            }
+        }
+        Ok(k)
+    }
+
+    /// The active vehicle's kind, or an error when it can't be commanded.
+    pub(crate) fn require_kind(&self) -> Result<Kind, Error> {
+        let k = self.vehicle_kind();
+        if k.supported() {
+            Ok(k)
+        } else {
+            Err(Error::UnsupportedVehicle)
+        }
+    }
+
+    /// The active vehicle's kind, modes and what each generic command does
+    /// on it (for the UI).
+    pub fn vehicle_profile(&self) -> autopilot::Profile {
+        self.vehicle_kind().profile()
+    }
+
     pub fn available_modes(&self) -> Vec<autopilot::FlightMode> {
-        autopilot::modes(self.firmware(), self.vehicle_class()).to_vec()
+        self.vehicle_kind().modes()
     }
 
     pub fn set_mode(&self, name: &str) -> Result<(), Error> {
-        let fw = self.firmware();
-        let mode = autopilot::mode_by_name(fw, self.vehicle_class(), name)
+        let kind = self.require_kind()?;
+        self.set_mode_on(kind, name)
+    }
+
+    fn set_mode_on(&self, kind: Kind, name: &str) -> Result<(), Error> {
+        let mode = kind
+            .mode(name)
             .ok_or_else(|| Error::UnknownMode(name.into()))?;
-        let (p1, p2, p3) = autopilot::set_mode_params(fw, mode.custom_mode);
+        let (p1, p2, p3) = autopilot::set_mode_params(kind.firmware, mode.custom_mode);
+        // The number only means `name` on this kind of vehicle: check it is
+        // still the same vehicle right before sending.
+        if !same_vehicle(self.vehicle_kind(), kind) {
+            return Err(Error::VehicleChanged);
+        }
         self.command_long(
             MavCmd::MAV_CMD_DO_SET_MODE,
             [p1, p2, p3, 0.0, 0.0, 0.0, 0.0],
@@ -1266,10 +1326,13 @@ impl Gcs {
         Err(Error::Timeout("mode change"))
     }
 
-    /// Take off to `alt` metres above home. Copter: GUIDED + NAV_TAKEOFF; PX4: TAKEOFF.
+    /// Take off to `alt` metres above home, the way this vehicle does it
+    /// (see [`autopilot::takeoff_method`]). Refused on vehicles that don't
+    /// take off on command (rovers, boats, subs, fixed-wing ArduPlane).
     pub fn takeoff(&self, alt: f32) -> Result<(), Error> {
-        match self.firmware() {
-            Firmware::Px4 => {
+        let kind = self.vehicle_kind_vtol()?;
+        match autopilot::takeoff_method(kind) {
+            Some(Takeoff::Px4NavTakeoff) => {
                 let t = self.telemetry();
                 self.command_long(
                     MavCmd::MAV_CMD_NAV_TAKEOFF,
@@ -1284,28 +1347,40 @@ impl Gcs {
                     ],
                 )
             }
-            _ => {
+            Some(Takeoff::GuidedNavTakeoff) => {
                 if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {
-                    self.set_mode("GUIDED")?;
+                    self.set_mode_on(kind, "GUIDED")?;
                 }
                 self.command_long(
                     MavCmd::MAV_CMD_NAV_TAKEOFF,
                     [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
                 )
             }
+            None => Err(Error::NotForVehicle("takeoff".into())),
         }
     }
 
     pub fn return_to_launch(&self) -> Result<(), Error> {
-        self.set_mode(autopilot::rtl_mode(self.firmware(), self.vehicle_class()))
+        let kind = self.require_kind()?;
+        let m = autopilot::rtl_mode(kind.firmware, kind.class)
+            .ok_or_else(|| Error::NotForVehicle("rtl".into()))?;
+        self.set_mode_on(kind, m)
     }
 
     pub fn land(&self) -> Result<(), Error> {
-        self.set_mode(autopilot::land_mode(self.firmware(), self.vehicle_class()))
+        let kind = self.vehicle_kind_vtol()?;
+        match autopilot::land_action(kind) {
+            Some(Land::Mode(m)) => self.set_mode_on(kind, m),
+            Some(Land::LandStart) => self.command_long(MavCmd::MAV_CMD_DO_LAND_START, [0.0; 7]),
+            None => Err(Error::NotForVehicle("land".into())),
+        }
     }
 
     pub fn start_mission(&self) -> Result<(), Error> {
-        self.set_mode(autopilot::auto_mode(self.firmware()))
+        let kind = self.require_kind()?;
+        let m = autopilot::auto_mode(kind.firmware, kind.class)
+            .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        self.set_mode_on(kind, m)
     }
 
     /// Refuse commands that must never reach an armed vehicle (reboot, tests,

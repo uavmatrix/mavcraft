@@ -5,6 +5,7 @@
 
 pub mod adsb;
 pub mod autopilot;
+pub mod aux_functions;
 pub mod calibration;
 pub mod detect;
 pub mod fleet;
@@ -44,6 +45,16 @@ pub enum Error {
     Rejected(String),
     #[error("unknown flight mode {0}")]
     UnknownMode(String),
+    /// The vehicle's type isn't known yet (or isn't one Oxide knows how to
+    /// command): every command but disarm is refused rather than guessed.
+    #[error("the vehicle type is not known, so commands are blocked")]
+    UnsupportedVehicle,
+    /// The command has no meaning on this kind of vehicle (takeoff on a rover...).
+    #[error("{0} does not apply to this vehicle")]
+    NotForVehicle(String),
+    /// The vehicle on this system id changed type while a command was running.
+    #[error("the vehicle changed type; command stopped")]
+    VehicleChanged,
     #[error("unknown parameter {0}")]
     UnknownParam(String),
     #[error("bad file: {0}")]

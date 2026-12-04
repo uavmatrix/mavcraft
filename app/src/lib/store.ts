@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
-import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
+import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
@@ -374,7 +374,10 @@ interface AppStore {
   reconnecting: { url: string; attempt: number } | null;
   // vehicle
   t: Telemetry | null;
+  /** The active vehicle's modes (from `profile`; empty while its type is unknown or changing). */
   modes: FlightMode[];
+  /** The active vehicle's kind, modes and command meanings, as the core reads them. */
+  profile: VehicleProfile | null;
   messages: StatusText[];
   // params
   params: Record<string, Param>;
@@ -439,6 +442,7 @@ export const useApp = create<AppStore>((set, get) => ({
   reconnecting: null,
   t: null,
   modes: [],
+  profile: null,
   messages: [],
   params: {},
   paramDefaults: {},

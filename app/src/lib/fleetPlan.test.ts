@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
-import type { FleetVehicle } from "./core";
+import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
 import { fmtDist, holdMode, landMode, planAction, rtlMode } from "./fleetPlan";
+// Written by the core's own tests from its per-vehicle tables (autopilot.rs).
+import table from "./vehicleCommands.fixture.json";
+
+function kindOf(firmware: Firmware, cls: VehicleClass, vtol: Vtol = "no") {
+  const row = table.find((r) => r.firmware === firmware && r.class === cls && r.vtol === vtol);
+  if (!row) throw new Error(`no fixture for ${firmware}/${cls}/${vtol}`);
+  return { firmware, class: cls, vtol, commands: row.commands as VehicleCommands, modes: row.modes };
+}
 
 function veh(sysid: number, p: Partial<FleetVehicle> = {}): FleetVehicle {
+  const k = kindOf(p.firmware ?? "ardupilot", p.class ?? "copter", p.vtol ?? "no");
   return {
     sysid,
     compid: 1,
-    firmware: "ardupilot",
-    class: "copter",
+    firmware: k.firmware,
+    class: k.class,
+    vtol: k.vtol,
+    commands: k.commands,
     active: sysid === 1,
     link: `udpin:0.0.0.0:${14550 + sysid}`,
     health: "ok",
@@ -38,14 +49,17 @@ function veh(sysid: number, p: Partial<FleetVehicle> = {}): FleetVehicle {
 }
 
 describe("modes per firmware and class", () => {
-  it("picks the core's modes", () => {
-    expect(rtlMode("ardupilot", "sub")).toBe("SURFACE");
-    expect(rtlMode("px4", "copter")).toBe("RTL");
-    expect(landMode("ardupilot", "plane")).toBe("QLAND");
-    expect(landMode("ardupilot", "rover")).toBe("HOLD");
-    expect(holdMode("ardupilot", "copter")).toBe("BRAKE");
-    expect(holdMode("ardupilot", "plane")).toBe("LOITER");
-    expect(holdMode("px4", "copter")).toBe("HOLD");
+  it("takes each action's mode from the core's table for that vehicle", () => {
+    expect(rtlMode(veh(1, { class: "sub" }))).toBe("SURFACE");
+    expect(rtlMode(veh(1, { firmware: "px4" }))).toBe("RTL");
+    expect(landMode(veh(1, { class: "plane", vtol: "yes" }))).toBe("QLAND");
+    expect(landMode(veh(1, { class: "plane", vtol: "no" }))).toBe(null); // landing sequence, not a mode
+    expect(landMode(veh(1, { class: "rover" }))).toBe("HOLD");
+    expect(holdMode(veh(1))).toBe("BRAKE");
+    expect(holdMode(veh(1, { class: "plane" }))).toBe("LOITER");
+    expect(holdMode(veh(1, { firmware: "px4" }))).toBe("HOLD");
+    expect(rtlMode(veh(1, { firmware: "generic" }))).toBe(null);
+    expect(rtlMode(veh(1, { class: "other" }))).toBe(null);
   });
   it("formats distances", () => {
     expect(fmtDist(420.4)).toBe("420 m");
@@ -169,5 +183,76 @@ describe("map commands", () => {
     expect(planAction("missionCurrent", [veh(1, { wp_current: 4 })], { seq: 4 }).rows[0].skip?.key).toBe("fleet.skip.atItem");
     expect(planAction("triggerCamera", [flying(1)]).risky).toBe(false);
     expect(planAction("gimbal", [flying(1)], { pitch: -90 }).action).toEqual({ kind: "gimbal", pitch: -90, yaw: 0 });
+  });
+});
+
+describe("a mixed fleet: every vehicle gets its own meaning", () => {
+  const mixed = () => [
+    veh(1, { class: "copter", armed: true, airborne: true, alt_rel: 20, mode: "GUIDED" }),
+    veh(2, { class: "plane", vtol: "no", armed: true, airborne: true, alt_rel: 80, mode: "AUTO" }),
+    veh(3, { class: "plane", vtol: "yes", armed: true, airborne: true, alt_rel: 40, mode: "AUTO" }),
+    veh(4, { class: "rover", armed: true, mode: "AUTO" }),
+    veh(5, { class: "sub", armed: true, mode: "ALT_HOLD" }),
+    veh(6, { firmware: "px4", armed: true, airborne: true, alt_rel: 20, mode: "MISSION" }),
+    veh(7, { firmware: "generic", armed: true, mode: "UNKNOWN" }),
+  ];
+  const row = (p: ReturnType<typeof planAction>, s: number) => p.rows.find((r) => r.sysid === s)!;
+
+  it("refuses everything but disarm on a vehicle of unknown type", () => {
+    for (const kind of ["arm", "takeoff", "rtl", "land", "hold", "startMission", "flyTo", "roi", "triggerCamera", "gimbal", "setHome"] as const) {
+      const r = row(planAction(kind, mixed(), { mode: "RTL", point: { lat: 59.91, lon: 10.71 } }), 7);
+      expect(r.skip?.key, kind).toBe("fleet.skip.unsupported");
+      expect(r.impact).toBe(null);
+    }
+    const disarm = planAction("disarm", [veh(7, { firmware: "generic", armed: true })]);
+    expect(disarm.rows[0].impact?.key).toBe("fleet.impact.disarm");
+  });
+
+  it("lands each vehicle its own way", () => {
+    const p = planAction("land", mixed());
+    expect(row(p, 1).impact?.key).toBe("fleet.impact.land");
+    expect(row(p, 2).impact?.key).toBe("fleet.impact.landStart");
+    expect(row(p, 3).impact?.key).toBe("fleet.impact.land");
+    expect(row(p, 6).impact?.key).toBe("fleet.impact.land");
+    // A plane whose parameters haven't loaded is checked by the core first.
+    const unknown = planAction("land", [veh(8, { class: "plane", vtol: "unknown", airborne: true, armed: true, alt_rel: 50 })]);
+    expect(unknown.rows[0].impact?.key).toBe("fleet.impact.landPlaneCheck");
+  });
+
+  it("never offers takeoff to rovers, boats, subs or fixed-wing ArduPlane", () => {
+    const ground = [
+      veh(1, { class: "rover" }),
+      veh(2, { class: "boat" }),
+      veh(3, { class: "sub" }),
+      veh(4, { class: "plane", vtol: "no" }),
+      veh(5, { class: "rover", firmware: "px4" }),
+    ];
+    const p = planAction("takeoff", ground);
+    for (const r of p.rows) {
+      expect(r.skip?.key).toBe("fleet.skip.noTakeoff");
+      expect(r.impact).toBe(null);
+    }
+    expect(p.sends).toBe(0);
+    expect(p.action).toMatchObject({ kind: "takeoff", alts: [] });
+    const air = planAction("takeoff", [veh(1), veh(2, { class: "plane", vtol: "yes" }), veh(3, { firmware: "px4" })]);
+    expect(air.sends).toBe(3);
+  });
+
+  it("only offers a mode to vehicles whose own table has it", () => {
+    const modes = Object.fromEntries(
+      mixed().map((v) => [v.sysid, kindOf(v.firmware, v.class, v.vtol).modes]),
+    );
+    // FBWB is mode 6 on a plane, the number Copter uses for RTL: only the planes get it.
+    const p = planAction("mode", mixed(), { mode: "FBWB", modes });
+    expect(p.rows.filter((r) => r.impact).map((r) => r.sysid)).toEqual([2, 3]);
+    // QLAND only on the QuadPlane.
+    const q = planAction("mode", mixed(), { mode: "QLAND", modes });
+    expect(q.rows.filter((r) => r.impact).map((r) => r.sysid)).toEqual([3]);
+  });
+
+  it("returns each vehicle with its own mode", () => {
+    const p = planAction("rtl", mixed());
+    expect(p.rows.filter((r) => r.impact).map((r) => r.sysid)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(rtlMode(mixed()[4])).toBe("SURFACE");
   });
 });

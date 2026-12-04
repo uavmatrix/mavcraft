@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use oxide_core::autopilot::{Firmware, VehicleClass};
+use oxide_core::autopilot::{same_vehicle, Firmware, Kind, VehicleClass};
 use oxide_core::mavlink::dialects::ardupilotmega::MavCmd;
 use oxide_core::Gcs;
 use serde::Serialize;
@@ -38,6 +38,8 @@ pub enum StopReason {
     Button,
     DeviceLost,
     LinkLost,
+    /// The vehicle on the target id turned out to be another kind of vehicle.
+    VehicleChanged,
     Replay,
     Shutdown,
 }
@@ -64,6 +66,10 @@ pub enum JoyError {
     /// Another device is sending; stop it first.
     #[error("another joystick is in use")]
     Busy,
+    /// The vehicle type isn't known (or supported): stick channels and
+    /// buttons mean different things per vehicle, so nothing is sent.
+    #[error("the vehicle type is not known")]
+    UnsupportedVehicle,
 }
 
 /// The on-screen sticks: a device like any other, present only while the UI
@@ -140,6 +146,8 @@ struct Session {
     key: String,
     url: Option<String>,
     target: (u8, u8),
+    /// The vehicle's kind when sending started; output stops if it changes.
+    kind: Kind,
     output: OutputMode,
     /// Last values sent, for holding while unfocused.
     last: [Option<f32>; CHANNELS],
@@ -360,8 +368,12 @@ impl Joystick {
         if target.0 == 0 {
             return Err(JoyError::NoVehicle);
         }
+        let kind = gcs.vehicle_kind();
+        if !kind.supported() {
+            return Err(JoyError::UnsupportedVehicle);
+        }
         let profile = sh.store.profiles.get(&key).cloned().unwrap_or_default();
-        let output = resolve_output(profile.output, gcs.firmware(), gcs.vehicle_class());
+        let output = resolve_output(profile.output, kind.firmware, kind.class);
         if output == OutputMode::RcOverride && gcs.firmware() == Firmware::ArduPilot {
             if let Some(id) = gcs.param("SYSID_MYGCS") {
                 if id.round() as u32 != oxide_core::gcs::GCS_SYSID as u32 {
@@ -387,6 +399,7 @@ impl Joystick {
             key,
             url: gcs.link_url(),
             target,
+            kind,
             output,
             last: [None; CHANNELS],
         });
@@ -606,6 +619,8 @@ impl Joystick {
                         stop_why = Some(StopReason::Replay);
                     } else if g.link_url() != s.url || g.target() != s.target {
                         stop_why = Some(StopReason::LinkLost);
+                    } else if !same_vehicle(g.vehicle_kind(), s.kind) {
+                        stop_why = Some(StopReason::VehicleChanged);
                     }
                 }
 

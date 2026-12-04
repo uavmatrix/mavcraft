@@ -78,6 +78,7 @@ All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the
 - Performance first. Avoid per-frame allocations and unnecessary re-renders in the HUD, map and telemetry paths.
 - Aim for full Mission Planner and QGroundControl parity over time.
 - Safety first for anything that sends commands. Never send an arm or a mode change while armed without confirmation. Handle link loss with a failsafe.
+- Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Pick every command from `autopilot::Kind` (firmware, class from the autopilot's own HEARTBEAT, and VTOL from `Q_ENABLE`), per vehicle. Unknown or unsupported vehicles get nothing but disarm. The UI shows and previews from the core's `Commands`/`Profile`, never its own copy. `tests/vehicle_types.rs` checks the numbers sent for every vehicle type.
 
 ## Contribution rules
 
