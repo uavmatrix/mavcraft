@@ -161,3 +161,86 @@ fn autodetect_finds_udp_vehicle() {
     assert_eq!(found.link.to_url(), "udpin:0.0.0.0:14550");
     assert_eq!(found.peer, Some("127.0.0.1".parse().unwrap()));
 }
+
+#[test]
+fn accel_six_position_calibration() {
+    use mavrix_core::calibration::{AccelCal, ACCEL_SUCCESS};
+    let (_sim, gcs, events) = setup(14661, false);
+    let last_pos = |ev: &Arc<Mutex<Vec<CoreEvent>>>| {
+        ev.lock().unwrap().iter().rev().find_map(|e| match e {
+            CoreEvent::AccelCalPos { pos } => Some(*pos),
+            _ => None,
+        })
+    };
+    gcs.accel_cal_start(AccelCal::Full).unwrap();
+    for pos in 1..=6u32 {
+        wait_until(&format!("position {pos}"), Duration::from_secs(5), || {
+            last_pos(&events) == Some(pos)
+        });
+        gcs.accel_cal_next(pos).unwrap();
+    }
+    wait_until("success", Duration::from_secs(5), || {
+        last_pos(&events) == Some(ACCEL_SUCCESS)
+    });
+    gcs.accel_cal_start(AccelCal::Level).unwrap();
+    gcs.gyro_cal().unwrap();
+}
+
+#[test]
+fn compass_calibration_reports() {
+    let (_sim, gcs, events) = setup(14662, false);
+    gcs.mag_cal_start(0, true).unwrap();
+    wait_until("progress", Duration::from_secs(5), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::MagCalProgress(p) if p.pct > 10))
+    });
+    wait_until("both reports", Duration::from_secs(15), || {
+        let ev = events.lock().unwrap();
+        (0..2u8).all(|id| {
+            ev.iter().any(|e| {
+                matches!(e, CoreEvent::MagCalReport(r) if r.compass_id == id && r.status == 4 && r.autosaved)
+            })
+        })
+    });
+    gcs.mag_cal_cancel(0).unwrap();
+}
+
+#[test]
+fn motor_test_and_radio() {
+    use mavrix_core::calibration::RcChannelCal;
+    let (_sim, gcs, _events) = setup(14663, false);
+    wait_until("rc input", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.rc_count == 8 && t.rc[0] > 1000
+    });
+    gcs.motor_test(2, 10.0, 2.0, 1).unwrap();
+    wait_until("motor 2 spinning", Duration::from_secs(3), || {
+        let s = gcs.telemetry().servo;
+        s[1] > 1100 && s[0] == 1000
+    });
+    gcs.motor_test_stop(4).unwrap();
+    wait_until("motors stopped", Duration::from_secs(3), || {
+        gcs.telemetry().servo[1] == 1000
+    });
+    // Radio calibration writes RCn_MIN/MAX/TRIM, and refuses bad ranges.
+    wait_until("params", Duration::from_secs(10), || {
+        gcs.param("RC1_MIN").is_some()
+    });
+    let cal = RcChannelCal {
+        ch: 1,
+        min: 1012,
+        max: 1987,
+        trim: 1502,
+    };
+    assert!(gcs
+        .rc_cal_save(&[RcChannelCal { max: 1050, ..cal }])
+        .is_err());
+    assert_eq!(gcs.rc_cal_save(&[cal]).unwrap(), 1);
+    assert_eq!(gcs.param("RC1_MAX"), Some(1987.0));
+    // ESC calibration is armed for the next power-up.
+    gcs.esc_cal_arm().unwrap();
+    assert_eq!(gcs.param("ESC_CALIBRATION"), Some(3.0));
+}

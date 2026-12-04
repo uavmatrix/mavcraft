@@ -7,6 +7,7 @@ import { run } from "../lib/actions";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { PRESETS, addGadget } from "./Gadgets";
 import { useApp, type DrawerId, type View } from "../lib/store";
+import { openSetup, SETUP_PAGES } from "../views/SetupView";
 
 interface Item {
   id: string;
@@ -94,6 +95,15 @@ export function CommandPalette() {
         run: () => s.setSettings({ theme: s.settings.theme === "dark" ? "light" : "dark" }),
       },
     );
+    for (const p of SETUP_PAGES) {
+      out.push({
+        id: `setup.${p}`,
+        group: t("setup.title"),
+        label: t(`setup.pages.${p}`),
+        keywords: t(`setup.kw.${p}`),
+        run: () => openSetup(p),
+      });
+    }
     for (const m of s.modes) {
       out.push({ id: `mode.${m.name}`, group: t("palette.modes"), label: t("palette.modeTo", { mode: t(`mode.${m.name}`, { defaultValue: m.name }) }), keywords: m.name, run: () => run(core.setMode(m.name)) });
     }
