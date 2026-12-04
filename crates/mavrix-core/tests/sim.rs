@@ -248,7 +248,9 @@ fn motor_test_and_radio() {
 #[test]
 fn overlapping_param_refreshes_share_one_download() {
     let (_sim, gcs, events) = setup(14671, false);
-    wait_until("params", Duration::from_secs(10), || gcs.params().len() > 300);
+    wait_until("params", Duration::from_secs(10), || {
+        gcs.params().len() > 300
+    });
     let before = events
         .lock()
         .unwrap()
