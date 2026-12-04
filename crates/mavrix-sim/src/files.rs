@@ -21,6 +21,9 @@ pub struct Files {
     was_armed: bool,
     /// Drop every n-th burst packet (tests gap filling). 0 = never.
     pub drop_every: usize,
+    /// Behave like ArduPilot without an SD card: everything outside the
+    /// built-in "@" folders fails with errno 28, the root listing included.
+    pub no_sd: bool,
     sent: usize,
 }
 
@@ -40,6 +43,7 @@ impl Files {
             next_log: 1,
             was_armed: false,
             drop_every: 0,
+            no_sd: false,
             sent: 0,
         };
         f.files.insert(
@@ -48,6 +52,10 @@ impl Files {
         );
         f.files
             .insert("@PARAM/param.pck?withdefaults=1".into(), packed_params());
+        f.files.insert(
+            "@SYS/uarts.txt".into(),
+            b"SERIAL0 OTG1  TX=0 RX=0\n".to_vec(),
+        );
         f.add_log(150_000);
         f.add_log(40_000);
         f
@@ -152,8 +160,17 @@ impl Files {
         let text = String::from_utf8_lossy(data)
             .trim_end_matches('\0')
             .to_string();
+        // ArduPilot ignores the slash in front of a built-in folder ("/@SYS").
+        let text = match text.strip_prefix("/@") {
+            Some(rest) => format!("@{rest}"),
+            None => text,
+        };
         let ack = |d: &[u8], ofs: usize| reply(seq, session, 128, op, ofs, d, false);
         let nak = |code: u8| reply(seq, session, 129, op, 0, &[code], false);
+        if self.no_sd && matches!(op, 3 | 4 | 6 | 8 | 9 | 10 | 13 | 14) && !text.starts_with('@') {
+            // FatFS FR_NOT_ENABLED, which ArduPilot reports as ENOSPC.
+            return vec![reply(seq, session, 129, op, 0, &[2, 28], false)];
+        }
         let replies = match op {
             1 | 2 => {
                 self.session = None;
@@ -346,6 +363,10 @@ impl Files {
             }
         }
         let mut out = vec!["D.".to_string(), "D..".to_string()];
+        if dir.is_empty() {
+            // ArduPilot lists its built-in folders at the root.
+            out.extend(["D@SYS".to_string(), "D@PARAM".to_string()]);
+        }
         out.extend(subdirs);
         out.extend(files);
         out

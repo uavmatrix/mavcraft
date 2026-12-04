@@ -1,11 +1,12 @@
 // Install firmware: find the board (reboot to bootloader over USB, or plug
 // in), pick an official ArduPilot or PX4 build or a local file, flash.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cpu, FileUp, Search, Usb } from "lucide-react";
+import { Check, Circle, Cpu, FileUp, Loader2, RotateCcw, Search, Usb, Unplug } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
 import { useApp } from "../../lib/store";
-import { fmtBytes, frac, tools, useTools, type BootloaderBoard, type Channel, type FirmwareChoice, type ImageInfo, type VehicleBoard } from "../../lib/tools";
+import { FW_FINAL, fmtBytes, frac, installSteps, linkIsUsb, rankChoices, tools, useTools, type BootloaderBoard, type Channel, type FirmwareChoice, type Fit, type ImageInfo, type InstallStep } from "../../lib/tools";
+import { isCoreError } from "../../lib/core";
 import { Step } from "../setup/common";
 import { Bar, Header } from "./common";
 
@@ -16,8 +17,8 @@ export function FirmwarePage() {
   const { t } = useTranslation();
   const vehicleSeen = useApp((s) => s.vehicleSeen && !s.vehicleLost);
   const vehicleFw = useApp((s) => s.t?.firmware);
+  const linkUrl = useApp((s) => (s.connected && !s.demo ? s.linkUrl : null));
   const st = useTools();
-  const [vehicle, setVehicle] = useState<VehicleBoard | null>(null);
   const [board, setBoard] = useState<BootloaderBoard | null>(null);
   const [ap, setAp] = useState<Ap>(vehicleFw === "px4" ? "px4" : "ardupilot");
   const [channel, setChannel] = useState<Channel>("stable");
@@ -26,17 +27,56 @@ export function FirmwarePage() {
   const [choices, setChoices] = useState<FirmwareChoice[] | null>(null);
   const [listing, setListing] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
-  const [pick, setPick] = useState<{ url?: string; file?: string; label: string } | null>(null);
+  // `auto`: preselected for the detected board, replaced when the list changes.
+  const [pick, setPick] = useState<{ url?: string; file?: string; label: string; auto?: boolean } | null>(null);
   const [fileInfo, setFileInfo] = useState<ImageInfo | null>(null);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string; retry?: boolean } | null>(null);
   const [flashing, setFlashing] = useState(false);
+  // Shape of the running install (fixed when it starts).
+  const [run0, setRun0] = useState<{ fromUrl: boolean; reconnect: boolean } | null>(null);
 
-  // The connected vehicle tells us its board id (no bootloader needed to list firmware).
+  // Leaving the page lets go of the USB port: stop a search and send a board
+  // waiting in its bootloader back to its firmware (never mid-flash).
+  const busy = useRef({ board: false, flashing: false });
+  busy.current = { board: !!board, flashing };
+  useEffect(
+    () => () => {
+      const b = busy.current;
+      if (!b.flashing && (b.board || useTools.getState().fwSearching)) void tools.fwCancel();
+    },
+    [],
+  );
+
+  // The connected vehicle tells us its board (no bootloader needed to list
+  // firmware). Kept between visits; asked again for a new link, with retries.
+  const linkKey = useApp((s) => s.linkUrl ?? "");
+  const cached = st.fwVehicle;
+  const vehicle = cached && cached.link === linkKey ? cached.info : null;
   useEffect(() => {
-    if (vehicleSeen) void tools.boardInfo().then(setVehicle, () => setVehicle(null));
-  }, [vehicleSeen]);
+    if (!vehicleSeen || vehicle) return;
+    let stop = false;
+    void (async () => {
+      for (let i = 0; i < 3 && !stop; i++) {
+        try {
+          const info = await tools.boardInfo();
+          if (!stop) useTools.getState().set({ fwVehicle: { link: linkKey, info } });
+          return;
+        } catch {
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [vehicleSeen, linkKey, vehicle]);
 
   const boardId = board?.board_id ?? (vehicle && vehicle.board_id > 0 ? vehicle.board_id : null);
+  // What the board calls itself: the bootloader's USB name, else the banner of the running firmware.
+  const boardName = board?.usb_product ?? (vehicle?.board_id === boardId ? vehicle?.board_name : null) ?? null;
+  // Over UDP/TCP (or with no link) the board can't be rebooted into its bootloader from here.
+  const overNetwork = !!linkUrl && !linkIsUsb(linkUrl);
+  const linkKind = linkUrl?.split(":")[0].replace(/(in|out)$/, "").toUpperCase() ?? "";
 
   const loadList = async (which: Ap = ap) => {
     setListing(true);
@@ -59,44 +99,79 @@ export function FirmwarePage() {
   const shown = useMemo(() => {
     if (!choices) return [];
     const q = filter.trim().toLowerCase();
-    return choices
+    const list = choices
       .filter((c) => c.channel === channel)
       .filter((c) => (ap === "ardupilot" ? c.vehicle === kind : true))
-      .filter((c) => !q || c.platform.toLowerCase().includes(q))
-      .sort((a, b) => Number(b.board_id === boardId) - Number(a.board_id === boardId))
-      .slice(0, 200);
-  }, [choices, channel, kind, filter, ap, boardId]);
+      .filter((c) => !q || c.platform.toLowerCase().includes(q));
+    return rankChoices(list, boardId, boardName ? [boardName] : []).slice(0, 200);
+  }, [choices, channel, kind, filter, ap, boardId, boardName]);
+
+  const recommended = shown.find((x) => x.fit === "recommended")?.c ?? null;
+  const sameIdCount = shown.filter((x) => x.fit !== "other").length;
+
+  // Preselect the build for the detected board, unless the user picked one.
+  useEffect(() => {
+    if (pick && !pick.auto) return;
+    if (recommended) {
+      if (pick?.url !== recommended.url) {
+        setPick({ url: recommended.url, label: `${recommended.platform} ${recommended.version}`, auto: true });
+        setFileInfo(null);
+      }
+    } else if (pick) setPick(null);
+  }, [recommended]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
   const detect = async () => {
     setResult(null);
+    resetLive();
     try {
       setBoard(await tools.fwDetect(30));
     } catch (e) {
       setResult({ ok: false, text: errorText(e) });
     } finally {
-      useTools.getState().set({ fwSearching: false });
+      resetLive();
     }
   };
 
   const install = async () => {
     if (!pick) return;
     setResult(null);
+    resetLive();
+    setRun0({ fromUrl: !!pick.url, reconnect: !board && linkIsUsb(linkUrl) });
     setFlashing(true);
     try {
-      if (!board) setBoard(await tools.fwDetect(30));
-      useTools.getState().set({ fwSearching: false });
-      const info = await tools.fwFlash({ url: pick.url, file: pick.file });
+      // The core downloads first, then finds the board (restarting it into
+      // its bootloader over USB), writes, verifies and retries on its own.
+      const info = await tools.fwFlash({ url: pick.url, file: pick.file, waitS: 30 });
       setBoard(null);
+      useTools.getState().set({ fwVehicle: null });
       setResult({ ok: true, text: t("tools.fw.done", { what: info.summary || pick.label }) });
     } catch (e) {
-      setResult({ ok: false, text: errorText(e) });
+      const code = isCoreError(e) ? e.code : "";
+      // The wrong file for the board: it waits in its bootloader for another one.
+      if (code === "fw_wrong_board" || code === "fw_too_big" || code === "fw_external_flash") setBoard(await tools.fwDetect(1).catch(() => null));
+      else setBoard(null);
+      setResult({ ok: false, text: errorText(e), retry: !FW_FINAL.has(code) || code === "fw_cancelled" });
     } finally {
       setFlashing(false);
-      useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false });
+      resetLive();
     }
   };
 
-  const step1 = board ? "done" : "now";
+  const step1 = board || vehicle ? "done" : "now";
+  const searchText =
+    st.fwPhase?.phase === "reboot"
+      ? t("tools.fw.live.rebooting")
+      : st.fwPhase?.left_s != null
+        ? `${t("tools.fw.live.waiting", { s: st.fwPhase.left_s })}. ${t("tools.fw.plugIn")}`
+        : t("tools.fw.plugIn");
+  const fitLabel: Record<Fit, string> = {
+    recommended: t("tools.fw.recommended"),
+    variant: t("tools.fw.variant"),
+    sameId: t("tools.fw.sameId"),
+    other: "",
+  };
   const step2 = pick ? "done" : board || boardId !== null ? "now" : "todo";
 
   return (
@@ -125,10 +200,17 @@ export function FirmwarePage() {
                 {t("tools.fw.leaveBootloader")}
               </button>
             ) : (
-              <button className="btn" disabled={st.fwSearching || flashing} onClick={detect}>
-                <Usb size={14} />
-                {st.fwSearching ? t("tools.fw.searching") : t("tools.fw.find")}
-              </button>
+              <div className="flex gap-1.5">
+                {st.fwSearching && !flashing && (
+                  <button className="btn btn-ghost h-6 text-[11px]" onClick={() => void tools.fwCancel()}>
+                    {t("tools.fw.cancel")}
+                  </button>
+                )}
+                <button className="btn" disabled={st.fwSearching || flashing} onClick={detect}>
+                  <Usb size={14} />
+                  {st.fwSearching ? t("tools.fw.searching") : t("tools.fw.find")}
+                </button>
+              </div>
             )}
           </div>
           <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 px-3 py-2 text-[11.5px]">
@@ -142,6 +224,12 @@ export function FirmwarePage() {
                 <span className="num">{fmtBytes(board.flash_size)}</span>
                 <span className="text-dim">{t("tools.fw.blRev")}</span>
                 <span className="num">{board.bl_rev}</span>
+                {board.usb_product && (
+                  <>
+                    <span className="text-dim">{t("tools.fw.boardName")}</span>
+                    <span className="num">{board.usb_product}</span>
+                  </>
+                )}
               </>
             ) : vehicle ? (
               <>
@@ -151,9 +239,24 @@ export function FirmwarePage() {
                 </span>
                 <span className="text-dim">{t("tools.fw.boardId")}</span>
                 <span className="num">{vehicle.board_id || "–"}</span>
+                {vehicle.board_name && (
+                  <>
+                    <span className="text-dim">{t("tools.fw.boardName")}</span>
+                    <span className="num">{vehicle.board_name}</span>
+                  </>
+                )}
               </>
             ) : null}
-            <span className="col-span-2 text-[10.5px] text-dim pt-1">{st.fwSearching ? t("tools.fw.plugIn") : t("tools.fw.findHelp")}</span>
+            {flashing ? (
+              <span className="col-span-2 text-[10.5px] text-dim pt-1">{t("tools.fw.seeBelow")}</span>
+            ) : overNetwork && !board ? (
+              <p className="col-span-2 flex items-start gap-1.5 mt-1 px-2 py-1.5 rounded bg-warn/10 text-[11.5px] text-warn">
+                <Unplug size={13} className="shrink-0 mt-px" />
+                <span>{st.fwSearching ? searchText : t("tools.fw.usbOnly", { link: linkKind })}</span>
+              </p>
+            ) : (
+              <span className={`col-span-2 text-[10.5px] pt-1 ${st.fwSearching ? "text-warn" : "text-dim"}`}>{st.fwSearching ? searchText : vehicle && !board ? t("tools.fw.fromLink") : t("tools.fw.findHelp")}</span>
+            )}
           </div>
         </section>
 
@@ -228,9 +331,8 @@ export function FirmwarePage() {
             ) : (
               <table className="w-full text-[12px]">
                 <tbody>
-                  {shown.map((c) => {
+                  {shown.map(({ c, fit }) => {
                     const on = pick?.url === c.url;
-                    const match = boardId !== null && c.board_id === boardId;
                     return (
                       <tr
                         key={c.url}
@@ -240,10 +342,14 @@ export function FirmwarePage() {
                         <td className="px-3 py-1 w-5">
                           <span className={`inline-block w-2.5 h-2.5 rounded-full border ${on ? "bg-primary border-primary" : "border-line"}`} />
                         </td>
-                        <td className="py-1 num">{c.platform}</td>
+                        <td className={`py-1 num ${fit === "sameId" && recommended ? "text-muted" : ""}`}>{c.platform}</td>
                         <td className="py-1 text-muted">{ap === "ardupilot" ? t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle }) : ""}</td>
                         <td className="py-1 num">{c.version}</td>
-                        <td className="py-1 pr-3 text-right">{match && <span className="text-[10px] text-ok">{t("tools.fw.matches")}</span>}</td>
+                        <td className="py-1 pr-3 text-right">
+                          {fit !== "other" && (
+                            <span className={`text-[10px] ${fit === "recommended" ? "text-ok font-semibold" : "text-dim"}`}>{fitLabel[fit]}</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -251,6 +357,15 @@ export function FirmwarePage() {
               </table>
             )}
           </div>
+          {ap === "ardupilot" && boardId !== null && sameIdCount > 1 && !listing && !listError && (
+            <p className="px-3 py-1.5 border-t border-line text-[11px] text-dim">
+              {recommended
+                ? t("tools.fw.recommendedHelp", { name: recommended.platform })
+                : boardName
+                  ? t("tools.fw.unknownName", { name: boardName, id: boardId })
+                  : t("tools.fw.manyTargets", { id: boardId })}
+            </p>
+          )}
         </section>
 
         {/* 3. Install */}
@@ -271,21 +386,99 @@ export function FirmwarePage() {
                 <span className="text-dim">{t("tools.fw.pickFirst")}</span>
               )}
             </div>
-            <button className="btn btn-primary" disabled={!pick || flashing} onClick={install}>
-              {t("tools.fw.install")}
+            <button className="btn btn-primary" disabled={!pick || flashing} onClick={install} title={overNetwork && !board ? t("tools.fw.usbOnly", { link: linkKind }) : undefined}>
+              {overNetwork && !board ? <Usb size={14} /> : null}
+              {flashing ? t("tools.fw.installing") : overNetwork && !board ? t("tools.fw.installUsb") : t("tools.fw.install")}
             </button>
           </div>
-          {flashing && (
-            <div className="flex flex-col gap-1">
-              {st.fwSearching && <p className="text-[11.5px] text-warn">{t("tools.fw.plugIn")}</p>}
-              {st.fwDownload && <Bar value={frac(st.fwDownload)} label={t("tools.fw.downloading")} />}
-              {st.fw && <Bar value={frac(st.fw)} label={t(`tools.fw.stage.${st.fw.stage}`)} />}
-              <p className="text-[11px] text-warn">{t("tools.fw.dontUnplug")}</p>
+          {pick && !flashing && !result && (
+            <p className="text-[11px] text-dim">{board ? t("tools.fw.readyHeld") : linkIsUsb(linkUrl) ? t("tools.fw.readyUsb") : t("tools.fw.installUsbHelp")}</p>
+          )}
+          {flashing && run0 && <InstallProgress fromUrl={run0.fromUrl} reconnect={run0.reconnect} />}
+          {result && (
+            <div className={`flex items-start gap-2 text-[12px] ${result.ok ? "text-ok" : "text-bad"}`}>
+              <p className="flex-1">{result.text}</p>
+              {!result.ok && result.retry && pick && (
+                <button className="btn h-6 text-[11px]" onClick={install}>
+                  <RotateCcw size={12} />
+                  {t("tools.fw.tryAgain")}
+                </button>
+              )}
             </div>
           )}
-          {result && <p className={`text-[12px] ${result.ok ? "text-ok" : "text-bad"}`}>{result.text}</p>}
         </section>
       </div>
     </div>
   );
 }
+
+const STEP_ICON = { done: Check, now: Loader2, todo: Circle } as const;
+
+/** Live install status: every step, the one running, progress and what to do. */
+function InstallProgress({ fromUrl, reconnect }: { fromUrl: boolean; reconnect: boolean }) {
+  const { t } = useTranslation();
+  const st = useTools();
+  const steps = installSteps({ phase: st.fwPhase?.phase ?? null, stage: st.fw?.stage ?? null, fromUrl, reconnect, finished: false });
+  const now = steps.find((s) => s.state === "now")?.key;
+  // Writing has started once erase begins: from there the board must stay plugged in.
+  const committed = now === "erase" || now === "program" || now === "verify" || now === "restart";
+  const searching = st.fwPhase?.phase === "search";
+  const rebooting = st.fwPhase?.phase === "reboot";
+  const left = st.fwPhase?.left_s ?? null;
+
+  const label = (k: InstallStep) => {
+    if (k === "board" && now === "board") {
+      if (rebooting) return t("tools.fw.live.rebooting");
+      if (searching) return left !== null ? t("tools.fw.live.waiting", { s: left }) : t("tools.fw.live.waitingNoTime");
+    }
+    return t(`tools.fw.live.${k}`);
+  };
+
+  const bar = (k: InstallStep) => {
+    if (k === "download" && st.fwDownload) return frac(st.fwDownload);
+    if ((k === "erase" || k === "program") && st.fw && st.fw.stage === k) return frac(st.fw);
+    return null;
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5 pt-1" role="status" aria-live="polite">
+      <ol className="flex flex-col gap-0.5">
+        {steps.map(({ key, state }) => {
+          const Icon = STEP_ICON[state];
+          const b = state === "now" ? bar(key) : null;
+          return (
+            <li key={key} className={`flex items-center gap-2 text-[12px] ${state === "todo" ? "text-dim" : state === "now" ? "text-fg" : "text-muted"}`}>
+              <Icon size={12} className={`shrink-0 ${state === "done" ? "text-ok" : state === "now" ? "text-primary animate-spin" : ""}`} />
+              <span className={b !== null ? "w-56 shrink-0" : ""}>{label(key)}</span>
+              {b !== null && (
+                <div className="flex-1">
+                  <Bar value={b} />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {st.fwRetry && now === "board" && (
+        <p className="text-[11.5px] text-warn">{t("tools.fw.live.retry", { n: st.fwRetry.attempt, detail: st.fwRetry.detail })}</p>
+      )}
+      {now === "board" && searching && (
+        <p className="flex items-start gap-1.5 px-2 py-1.5 rounded bg-warn/10 text-[11.5px] text-warn">
+          <Unplug size={13} className="shrink-0 mt-px" />
+          <span>{st.fwRetry ? t("tools.fw.live.replugAfterFail") : t("tools.fw.live.replug")}</span>
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        <p className={`flex-1 text-[11px] ${committed ? "text-warn" : "text-dim"}`}>
+          {committed ? t("tools.fw.dontUnplug") : now === "reconnect" ? t("tools.fw.live.reconnectHelp") : t("tools.fw.live.safe")}
+        </p>
+        {!committed && now !== "reconnect" && (
+          <button className="btn btn-ghost h-6 text-[11px]" onClick={() => void tools.fwCancel()}>
+            {t("tools.fw.cancel")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+

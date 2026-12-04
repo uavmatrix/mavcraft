@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Download, File, Folder, FolderPlus, Pencil, RefreshCw, Trash2, Upload } from "lucide-react";
-import { run } from "../../lib/actions";
+import { errorText, ftpErrorText, run } from "../../lib/actions";
 import { fmtBytes, frac, joinPath, parentPath, tools, useTools, type DirEntry } from "../../lib/tools";
 import { Bar, Header, NeedVehicle, useHasVehicle } from "./common";
 
@@ -23,6 +23,7 @@ export function FilesPage() {
   const [entries, setEntries] = useState<DirEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ kind: "rename" | "mkdir"; from?: string; value: string } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const ftp = useTools((s) => s.ftp);
@@ -31,11 +32,14 @@ export function FilesPage() {
     async (p: string) => {
       setLoading(true);
       setError(null);
+      setProblem(null);
       try {
-        setEntries(await tools.ftpList(p));
+        const l = await tools.ftpList(p);
+        setEntries(l.entries);
+        setProblem(l.problem ? (ftpErrorText(l.problem) ?? l.problem) : null);
         setPath(p);
       } catch (e) {
-        setError(String((e as { detail?: string }).detail ?? (e as { code?: string }).code ?? e));
+        setError(errorText(e));
         setEntries(null);
         setPath(p);
       } finally {
@@ -140,6 +144,7 @@ export function FilesPage() {
       )}
 
       {error && <p className="px-3 py-3 text-[12px] text-bad">{t("tools.files.listFailed", { error })}</p>}
+      {problem && <p className="px-3 py-2 text-[12px] text-warn border-b border-line">{problem}</p>}
       {entries && entries.length === 0 && !error && <p className="px-3 py-3 text-[12px] text-dim">{t("tools.files.empty")}</p>}
 
       {entries && entries.length > 0 && (

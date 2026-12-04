@@ -2,9 +2,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowLeftRight, Check, Circle, CircleDot, ExternalLink, Link2, Loader2, Maximize, Play, Plus, Radar, Square } from "lucide-react";
+import { ArrowLeftRight, Check, Circle, CircleDot, ExternalLink, Link2, Loader2, Maximize, Play, Plus, Radar, Square, Gauge } from "lucide-react";
 import { useApp } from "../lib/store";
-import { addVideoTile, canRecord, closeStream, detachVideo, detectVideo, makeMain, shownStreams, showVideo, toggleRecording, MAX_STREAMS } from "../lib/video";
+import { addVideoTile, canRecord, closeStream, detachHud, detachVideo, detectVideo, makeMain, shownStreams, showVideo, toggleRecording, MAX_STREAMS } from "../lib/video";
 
 /** Open the menu from an onContextMenu handler, for stream `url` (default: the main one). */
 export function openVideoMenu(e: React.MouseEvent, url?: string) {
@@ -85,6 +85,9 @@ export function VideoMenu() {
       </Item>
       <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target), close())}>
         {t("video.detach")}
+      </Item>
+      <Item icon={Gauge} onClick={() => (void detachHud(), close())}>
+        {t("video.detachHud")}
       </Item>
 
       <Head>{t("video.sources")}</Head>

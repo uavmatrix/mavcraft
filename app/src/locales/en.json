@@ -56,7 +56,8 @@
     "on": "On",
     "soon": "Soon",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "retry": "Retry"
   },
   "drawer": {
     "settings": "Settings",
@@ -987,7 +988,7 @@
     "wp": "WP",
     "drag": "Drag to move. Double-click to put it back.",
     "minimize": "Minimize",
-    "expand": "Show all"
+    "expand": "Show telemetry"
   },
   "top": {
     "gps": "GPS",
@@ -1045,6 +1046,8 @@
     "enterUrl": "Enter URL…",
     "fullscreen": "Full screen",
     "detach": "Open in a window",
+    "detachHud": "Open HUD in a window",
+    "hudWindow": "HUD",
     "record": "Record to MP4",
     "autoStart": "Start video automatically",
     "autoStartHelp": "Uses the first stream found on UDP 5600-5602, RTSP on the vehicle, or announced by its camera",
@@ -1077,7 +1080,29 @@
     "add": "Add",
     "cameraFound": "Another camera found",
     "showCamera": "Show",
-    "panelDrag": "Drag to move, double-click to put it back"
+    "panelDrag": "Drag to move, double-click to put it back",
+    "mjpegError": "Can't load this stream, retrying…",
+    "crashed": "This video couldn't be shown."
+  },
+  "ftpErrors": {
+    "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",
+    "io": "The autopilot's SD card gave a read or write error. Try reseating or replacing the card.",
+    "busy": "The autopilot's SD card is not ready yet. Try again in a moment.",
+    "denied": "The autopilot does not allow access to this path.",
+    "readonly": "The autopilot's SD card is write-protected.",
+    "notempty": "The folder is not empty. Delete what is inside it first.",
+    "nomem": "The autopilot is out of memory for file transfers. Try again, or reboot it.",
+    "toomany": "The autopilot has too many files open. Try again in a moment.",
+    "errno": "The autopilot reported file system error {{n}}.",
+    "file_not_found": "The file or folder does not exist on the autopilot.",
+    "file_exists": "A file with that name already exists.",
+    "file_protected": "The autopilot protects this file.",
+    "no_sessions": "The autopilot is busy with another file transfer. Try again in a moment.",
+    "invalid_session": "The file transfer was interrupted. Try again.",
+    "unknown_command": "The autopilot does not support this file operation.",
+    "invalid_data_size": "The path is too long for the autopilot.",
+    "fail": "The autopilot could not do that.",
+    "timeout": "The autopilot did not answer. Check the link and try again."
   },
   "errors": {
     "bad_address": "Bad link address",
@@ -1100,7 +1125,20 @@
     "no_device": "Choose a joystick and plug it in first",
     "throttle_high": "Move the throttle to low or centre first",
     "armed_needs_confirm": "The vehicle is armed: confirm to take control",
-    "my_gcs": "The vehicle only accepts RC override from ground station id (SYSID_MYGCS)"
+    "my_gcs": "The vehicle only accepts RC override from ground station id (SYSID_MYGCS)",
+    "portBusy": "{{port}} is in use by another program. Close it there (Mission Planner, QGroundControl, a serial monitor) and try again.",
+    "portGone": "{{port}} is not there. Check the USB cable or pick another port.",
+    "fw_no_board": "No board showed up in its bootloader. Unplug the USB cable, press Install, and plug it back in when asked. If it still isn't found, close Mission Planner, QGroundControl or anything else that uses the port, or try another cable or USB port.",
+    "fw_bootloader": "The bootloader stopped answering ({{detail}}). Check the USB cable and press Try again. The bootloader itself is never changed, so the board can always be recovered.",
+    "fw_wrong_board": "This firmware is for a different board ({{detail}}). Pick a build marked for your board. Nothing was written.",
+    "fw_too_big": "This firmware doesn't fit the board's flash ({{detail}}). Nothing was written.",
+    "fw_verify": "The written firmware didn't check out after 3 tries ({{detail}}). Press Try again, or use another USB cable or port. The board stays in its bootloader until it has valid firmware.",
+    "fw_external_flash": "This board needs external flash, which isn't supported yet. Nothing was written.",
+    "fw_download": "Could not download the firmware ({{detail}}). Check the internet connection and press Try again. The board wasn't touched.",
+    "fw_cancelled": "Cancelled. Nothing was written to the board.",
+    "fw_io": "USB error: {{detail}}. Check the cable and press Try again.",
+    "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
+    "fw_armed": "The vehicle is armed. Disarm it before installing firmware."
   },
   "field": {
     "airspeed": "Airspeed",
@@ -1128,6 +1166,12 @@
     "addTitle": "Add a gauge or readout to the map",
     "suggested": "Suggested",
     "custom": "Custom",
+    "common": "Common",
+    "searchFields": "Search any value, e.g. servo3 or ekf vel",
+    "noLiveFields": "Connect a vehicle to pick from every MAVLink field it sends",
+    "noMatch": "No value matches",
+    "refineSearch": "More matches: type more to narrow them down",
+    "liveFieldCount": "{{messages}} messages · {{fields}} fields live",
     "addOne": "Add gadget",
     "addAs": "Add as gadget",
     "cellHint": "Right-click to add as a gadget",
@@ -1210,7 +1254,7 @@
       "uploading": "Uploading {{path}}",
       "renameTo": "Rename to",
       "ok": "OK",
-      "listFailed": "Could not list the folder: {{error}}",
+      "listFailed": "Could not list the folder. {{error}}",
       "empty": "This folder is empty.",
       "name": "Name",
       "size": "Size",
@@ -1255,9 +1299,12 @@
       "boardId": "Board ID",
       "flash": "Flash",
       "blRev": "Bootloader",
+      "boardName": "Board name",
       "running": "Running",
-      "plugIn": "Plug the board in over USB now.",
+      "plugIn": "If it doesn't show up, unplug the USB cable and plug it back in.",
       "findHelp": "Connected over USB, the board restarts into its bootloader. Otherwise plug it in after pressing Find board.",
+      "usbOnly": "Connected over {{link}}. Firmware installs over USB only: unplug the board, press Install or Find board, then plug it into this computer within 30 seconds.",
+      "cancel": "Cancel",
       "filter": "Filter",
       "localFile": "Local file",
       "manifest": "Loading firmware list",
@@ -1265,13 +1312,17 @@
       "loading": "Loading firmware",
       "retry": "Retry",
       "noneFor": "No firmware found for this choice.",
-      "matches": "Matches board",
+      "recommended": "Recommended",
+      "variant": "Same board, variant",
+      "sameId": "Same board ID",
       "selected": "Selected",
       "forBoard": "for board {{id}}",
       "pickFirst": "Pick a firmware build or a local file.",
       "install": "Install",
+      "installUsb": "Install over USB",
+      "installUsbHelp": "Nothing is sent over the network. After you press Install, plug the board into this computer's USB within 30 seconds.",
       "downloading": "Downloading firmware",
-      "done": "Installed {{what}}.",
+      "done": "Installed {{what}}. The board restarted with the new firmware.",
       "dontUnplug": "Keep the board plugged in until it restarts.",
       "channel": {
         "stable": "Stable",
@@ -1290,7 +1341,33 @@
         "program": "Writing",
         "verify": "Verifying",
         "reboot": "Restarting"
-      }
+      },
+      "recommendedHelp": "Your board reports itself as {{name}}, so that build is preselected. The other targets share its board ID but are built for different hardware.",
+      "unknownName": "Your board reports itself as {{name}}, but no build has that name. Pick the target named after your flight controller.",
+      "manyTargets": "Several targets share board ID {{id}}. Pick the one named after your flight controller, or connect over USB and press Find board to identify it.",
+      "readyHeld": "The board is waiting in its bootloader. Press Install to write the firmware.",
+      "readyUsb": "Press Install: the board restarts into its bootloader by itself, then the firmware is written.",
+      "tryAgain": "Try again",
+      "live": {
+        "download": "Download firmware",
+        "board": "Find the board",
+        "rebooting": "Restarting the board into its bootloader",
+        "waiting": "Waiting for the board on USB · {{s}} s left",
+        "waitingNoTime": "Waiting for the board on USB",
+        "erase": "Erase",
+        "program": "Write",
+        "verify": "Verify",
+        "restart": "Restart the board",
+        "reconnect": "Reconnect",
+        "retry": "Attempt {{n}} of 3. The last one stopped: {{detail}}",
+        "replug": "If it isn't found in a few seconds, unplug the USB cable and plug it back in.",
+        "replugAfterFail": "The board waits in its bootloader until it gets firmware. If it isn't found, unplug the USB cable and plug it back in.",
+        "reconnectHelp": "Waiting for the new firmware to start, then reconnecting over USB.",
+        "safe": "Nothing has been written yet. You can cancel."
+      },
+      "fromLink": "Read from the connected vehicle. Find board is only needed when nothing is connected.",
+      "seeBelow": "Installing. Follow the steps under Install.",
+      "installing": "Installing"
     },
     "inspector": {
       "total_one": "{{count}} message · {{hz}} msg/s",
@@ -1602,5 +1679,10 @@
     "chipTitle": "Joystick control is on: click for the Joystick page",
     "chipPaused": "Joystick paused: click into the app to resume",
     "chipStopped": "Joystick stopped"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "help": "The flight data keeps running. Reload the screen to carry on.",
+    "reload": "Reload"
   }
 }

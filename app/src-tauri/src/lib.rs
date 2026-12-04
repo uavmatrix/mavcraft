@@ -88,9 +88,18 @@ fn serial_ports() -> Vec<SerialPortInfo> {
 }
 
 #[tauri::command]
-async fn connect(state: State<'_, AppState>, url: String) -> CmdResult<()> {
+async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     state.sim.lock().unwrap().take();
+    if matches!(cfg, LinkConfig::Serial { .. }) {
+        // The firmware tools may hold the port (bootloader search or a board
+        // waiting in its bootloader): free it first.
+        let rebooted = app
+            .try_state::<tools::ToolsState>()
+            .is_some_and(|t| tools::release_serial(&t));
+        let wait = if rebooted { 3000 } else { 400 };
+        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+    }
     blocking(&state.gcs, move |g| g.connect(&cfg)).await
 }
 
@@ -295,6 +304,18 @@ fn subscribe_telemetry(
         .lock()
         .unwrap()
         .insert(window.label().to_string(), channel);
+}
+
+/// Every message type the vehicle sends with its numeric fields (gadget picker).
+#[tauri::command]
+fn mav_fields(state: State<'_, AppState>) -> Vec<mavrix_core::livefields::MsgFields> {
+    state.gcs.field_catalog()
+}
+
+/// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
+#[tauri::command]
+fn mav_values(state: State<'_, AppState>, keys: Vec<String>) -> Vec<Option<f64>> {
+    state.gcs.field_values(&keys)
 }
 
 #[tauri::command]
@@ -984,6 +1005,8 @@ pub fn run() {
             video_detect,
             status_messages,
             param_defaults,
+            mav_fields,
+            mav_values,
             arm,
             flight_modes,
             set_mode,

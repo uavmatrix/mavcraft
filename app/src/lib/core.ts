@@ -193,7 +193,7 @@ export interface RcChannelCal {
 /** Errors from the core carry a code the UI translates (`errors.<code>`). */
 export interface CoreError {
   code: string;
-  detail?: string | null;
+  detail?: string | string[] | null;
 }
 
 export type UpdateChannel = "stable" | "beta";

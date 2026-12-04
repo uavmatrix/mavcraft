@@ -36,6 +36,18 @@ export function ParamsView() {
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** A refresh requested from this button is still running. */
+  const [refreshing, setRefreshing] = useState(false);
+  /** Any full download is running: ours, or the one started on connect. */
+  const busy = refreshing || !!progress;
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await run(core.refreshParams());
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const hasDefaults = Object.keys(defaults).length > 0;
   /** Differs from the firmware default; without a known default, written since connecting. */
   // Descriptions, units, ranges and value names (PX4 ships them; loaded on first use).
@@ -134,8 +146,8 @@ export function ParamsView() {
               </button>
             </>
           )}
-          <button className="btn" disabled={!vehicle} onClick={() => run(core.refreshParams())}>
-            <RefreshCw size={13} /> {t("params.refresh")}
+          <button className="btn" disabled={!vehicle || busy} onClick={() => void refresh()}>
+            <RefreshCw size={13} className={busy ? "animate-spin" : ""} /> {t("params.refresh")}
           </button>
           <button className="btn" disabled={!all.length} onClick={() => run(core.saveParams(), undefined)}>
             <Save size={13} /> {t("params.saveFile")}

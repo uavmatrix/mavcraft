@@ -172,6 +172,8 @@ pub struct VehicleState {
     last_heartbeat: Option<Instant>,
     stats: LinkStats,
     opened: Instant,
+    /// Latest copy of each message type, for gadgets showing any field.
+    pub(crate) latest: crate::livefields::LatestMessages,
 }
 
 impl Default for VehicleState {
@@ -207,6 +209,7 @@ impl VehicleState {
             last_heartbeat: None,
             stats: LinkStats::default(),
             opened: Instant::now(),
+            latest: Default::default(),
         }
     }
 
@@ -262,6 +265,7 @@ impl VehicleState {
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
         self.stats.on_packet(seq, now);
+        self.latest.insert(msg);
         let t = &mut self.telemetry;
         t.seq += 1;
         match msg {
