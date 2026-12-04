@@ -3,7 +3,7 @@ name: Release
 # Runs when a GitHub Release is published (usually the draft that Release
 # Drafter keeps up to date as PRs merge). It:
 #   1. sets the app version from the release tag (v0.2.0 -> 0.2.0),
-#   2. builds signed installers for Windows, macOS and Linux and attaches them
+#   2. builds signed installers (Windows only for now; see the matrix) and attaches them
 #      to the release, and uploads the update files to the UAVmatrix Store,
 #   3. publishes the Store update with the release's notes.
 # A pre-release, or a tag like v0.2.0-beta.1, goes to the beta channel.
@@ -77,21 +77,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
-            name: linux-x64
-            bundles: deb,appimage
-            args: ""
-            bundle: target/release/bundle
+          # Windows only for now, to save Actions minutes. To build Linux and
+          # macOS again, uncomment their entries below.
+          # - os: ubuntu-22.04
+          #   name: linux-x64
+          #   bundles: deb,appimage
+          #   args: ""
+          #   bundle: target/release/bundle
           - os: windows-latest
             name: windows-x64
             bundles: nsis
             args: ""
             bundle: target/release/bundle
-          - os: macos-latest
-            name: macos-universal
-            bundles: app,dmg
-            args: "--target universal-apple-darwin"
-            bundle: target/universal-apple-darwin/release/bundle
+          # - os: macos-latest
+          #   name: macos-universal
+          #   bundles: app,dmg
+          #   args: "--target universal-apple-darwin"
+          #   bundle: target/universal-apple-darwin/release/bundle
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
