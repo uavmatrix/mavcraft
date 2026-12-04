@@ -869,7 +869,8 @@ fn tx_loop(
                     }
                 }
             }
-            if tick % 25 == 12 {
+            // Demo wingmen leave the traffic to the lead, so each aircraft has one source.
+            if tick % 25 == 12 && v.tour.as_ref().is_none_or(|t| t.lead()) {
                 // ADS-B traffic at 1 Hz, as from a vehicle with a receiver.
                 out.extend(traffic::adsb_at(
                     start.elapsed().as_secs_f32(),
