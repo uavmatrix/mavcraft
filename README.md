@@ -53,6 +53,29 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
   -c:v libx264 -tune zerolatency -profile:v baseline -f rtp rtp://127.0.0.1:5600
 ```
 
+## Maps
+
+Open the **Map** drawer (right edge) to pick a provider and map type (street, satellite, hybrid, terrain), turn on the dark map, and choose where ground elevation comes from.
+
+| Provider | Types | Key | Offline downloads |
+| --- | --- | --- | --- |
+| OpenStreetMap | Street | none | no (OSM tile policy) |
+| OpenTopoMap | Terrain | none | no |
+| Kartverket (Norway) | Street, terrain | none | yes |
+| USGS National Map (US) | Satellite, hybrid, terrain | none | yes |
+| Esri | Street, satellite, hybrid, terrain | Esri API key | no |
+| Mapbox | Street, satellite, hybrid, terrain, your own style | Mapbox token | no |
+| MapTiler | Street, satellite, hybrid, terrain | MapTiler key | no |
+| VWorld (South Korea) | Street, satellite, hybrid | VWorld key | no |
+| Custom tile server | `{z}`/`{zoom}`, `{x}`, `{y}`, `{s}`, `{-y}`, `{q}` | – | yes (check your server's terms) |
+
+Google and Bing are not offered: their terms don't allow their tiles outside their own SDKs.
+
+* **Tile cache.** Tiles are loaded through the app, cached on disk and in memory (limits in MB under **Tile cache**) and shown when offline. Cache headers are honoured and requests carry the app's name, as tile servers ask.
+* **Offline maps.** **Add area** draws a box on the map (drag the corners or the middle) and picks a zoom range; the drawer shows the tile count and size before downloading. Sets can be edited, resumed, shown on the map, exported to a `.mvxtiles` pack and imported on another computer. `.mbtiles` files (raster) can be imported too and show up as a provider of their own.
+* **Dark map** uses the provider's dark style where it has one (Mapbox, Esri, MapTiler) and darkens street and terrain maps otherwise. Satellite imagery is left as it is.
+* **Elevation** under the cursor comes from Terrain Tiles (global, also offline for downloaded areas) or Kartverket's 1 m terrain model (Norway, online).
+
 ## Logging and replay
 
 Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Mavrix/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
@@ -97,6 +120,18 @@ To try hundreds of aircraft without a receiver:
 ```sh
 cargo run -p mavrix-sim --example sbs_feed -- 300   # aircraft, then optional port, lat, lon
 ```
+## Joystick
+
+**Setup → Joystick** (or ⌘K "joystick") maps a joystick or gamepad, like Mission Planner's joystick setup:
+
+* Pick the device. Every axis and button shows live; gamepads come mapped (mode 2), other sticks map with **Detect** (click, then move the stick).
+* Per channel (up to 18): input axis or buttons (high/low, momentary or latching), reverse, expo, deadzone, and the PWM range (the vehicle's radio calibration by default). **Calibrate** records each axis' travel and centre.
+* Buttons (and hat or axis directions) run actions while sending: flight mode, arm and disarm (held 1 s), RTL, land, start mission, relay set/toggle/cycle, servo set/while held/cycle, take photo, gimbal mode, and a kill switch that stops the joystick.
+* Sends RC_CHANNELS_OVERRIDE (ArduPilot) or MANUAL_CONTROL (PX4, ArduSub) at 10-50 Hz, from the Rust core so a busy or minimised UI never stutters it. Saved per device.
+
+Safety: off at every start and never turned on by itself. Starting needs the throttle low or centred, and a slide to confirm if the vehicle is armed. Unplugging the device, changing the link or starting a replay stops it and hands control back to the RC transmitter (optionally switching mode as well). **JOY** in the top bar shows while it sends. On Windows the joystick can only be read while the app has focus; until you click back in, sticks centre and the throttle holds (configurable). Try it with the demo vehicle: it flies from the sticks in Stabilize, AltHold, Loiter and PosHold.
+
+**On-screen joystick**: the gamepad button on the Fly map (or the Map drawer, or ⌘K) shows two translucent thumbsticks for mouse or touch: left throttle and yaw, right pitch and roll. **Take control** starts them with the same rules as a real joystick (throttle at centre or below, slide to confirm when armed). If they are hidden or the window goes to the background, output stops within half a second. The throttle springs back to centre by default (hover in AltHold/Loiter); turn that off in the Map drawer to have it stay where you leave it. Mapping, rate and buttons are under Setup, Joystick, device "On-screen sticks".
 
 ## Keyboard
 
@@ -116,6 +151,7 @@ cargo run -p mavrix-sim --example sbs_feed -- 300   # aircraft, then optional po
 * Arm/disarm (double-click to confirm), takeoff, RTL, land, mission start, flight modes, reboot
 * Gadgets: opt-in dials, numbers, bars and graphs for any telemetry value (+ Gadget on the map, or right-click a value)
 * Slide to arm and disarm
+* Joystick and gamepad control with per-device profiles (see Joystick above)
 * Right-edge drawers, any setting within 3 clicks, ⌘K palette, every string through i18n (English)
 
 ## Not done yet

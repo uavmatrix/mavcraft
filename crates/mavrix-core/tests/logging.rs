@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use mavrix_core::logging::{export, list_logs, oplog, OpKind, Tlog};
+use mavrix_core::logging::{export, list_logs, oplog, LogOptions, OpKind, Tlog};
 use mavrix_core::{CoreEvent, Gcs, LinkConfig};
 use mavrix_sim::Sim;
 
@@ -27,7 +27,15 @@ fn log_fly_and_replay() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let ev = events.clone();
     let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
-    gcs.configure_logging(true, Some(dir.clone()));
+    gcs.configure_logging(
+        true,
+        Some(dir.clone()),
+        LogOptions {
+            after_flight: false,
+            keep_unarmed: true,
+            csv: true,
+        },
+    );
 
     // Nothing arrives: no file.
     let port = 14671;

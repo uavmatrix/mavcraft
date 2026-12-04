@@ -17,7 +17,9 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod fleet;
+mod joystick;
 mod logs;
+mod maps;
 mod tools;
 mod updates;
 
@@ -106,6 +108,19 @@ fn serial_ports() -> Vec<SerialPortInfo> {
     list_serial_ports()
 }
 
+/// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
+#[tauri::command]
+fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
+    state.gcs.set_identity(sysid, heartbeat);
+}
+
+/// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
+#[tauri::command]
+fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
+    state.gcs.set_forward(target.as_deref())?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
@@ -192,6 +207,27 @@ fn app_version() -> AppVersion {
         version: env!("CARGO_PKG_VERSION"),
         git: env!("MAVRIX_GIT_HASH"),
     }
+}
+
+/// Open an https or mailto link in the system browser or mail client (Help page).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "https" | "mailto") {
+        return Err("only https and mailto links can be opened".into());
+    }
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(parsed.as_str())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -1024,6 +1060,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
+        .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
+            maps::protocol(ctx.app_handle(), req, responder)
+        })
         .setup(|app| {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
@@ -1125,6 +1164,10 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            joystick::setup(app.handle(), gcs.clone());
+            if let Err(e) = maps::setup(app.handle()) {
+                log::error!("map tile store: {e}");
+            }
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
@@ -1139,7 +1182,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(f) = event {
+                joystick::on_focus(window.app_handle(), window.label(), *f);
+            }
             if let tauri::WindowEvent::Destroyed = event {
+                joystick::on_window_closed(window.app_handle(), window.label());
                 if let Some(state) = window.try_state::<AppState>() {
                     state
                         .telemetry_channel
@@ -1168,6 +1215,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            open_url,
             serial_ports,
             connect,
             start_demo,
@@ -1225,6 +1273,8 @@ pub fn run() {
             video_record,
             logs::logs_status,
             logs::logs_configure,
+            gcs_set_identity,
+            gcs_set_forward,
             logs::logs_list,
             logs::logs_pick_dir,
             logs::logs_open_folder,
@@ -1282,16 +1332,42 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            maps::tiles_configure,
+            maps::tiles_register,
+            maps::tiles_stats,
+            maps::tiles_clear_cache,
+            maps::tiles_sets,
+            maps::tiles_count,
+            maps::tiles_set_create,
+            maps::tiles_set_update,
+            maps::tiles_set_download,
+            maps::tiles_set_cancel,
+            maps::tiles_set_delete,
+            maps::tiles_export,
+            maps::tiles_import,
+            maps::elevation_kartverket,
             updates::update_supported,
             updates::update_check,
             updates::update_download,
             updates::update_install_now,
+            joystick::joy_subscribe,
+            joystick::joy_unsubscribe,
+            joystick::joy_status,
+            joystick::joy_profile,
+            joystick::joy_set_profile,
+            joystick::joy_delete_profile,
+            joystick::joy_select,
+            joystick::joy_enable,
+            joystick::joy_disable,
+            joystick::joy_virtual,
+            joystick::joy_virtual_enable,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
         .run(|app, event| {
             // A downloaded update installs as the app quits and applies on next launch.
             if let tauri::RunEvent::Exit = event {
+                joystick::shutdown(app);
                 updates::install_on_exit(app);
             }
         });

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
@@ -23,7 +24,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
+export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app" | "help";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -42,8 +43,21 @@ export interface Settings {
   videoUrl: string;
   videoAutoStart: boolean;
   hudOverVideo: HudMode;
-  tileUrl: string;
-  tileAttribution: string;
+  /** Map provider id (see lib/maps.ts), or "imported:<set id>". */
+  mapProvider: string;
+  mapType: MapType;
+  /** Dark map: the provider's dark style, or darkened street maps. Independent of the app theme. */
+  mapDark: boolean;
+  elevationProvider: ElevationProvider;
+  mapTokens: Record<TokenId, string>;
+  mapboxAccount: string;
+  mapboxStyle: string;
+  /** Custom tile server, with {z} or {zoom}, {x} and {y}. */
+  customTileUrl: string;
+  customTileAttribution: string;
+  /** Browsing tile cache limits, MB. Offline sets don't count. */
+  tileCacheDiskMb: number;
+  tileCacheMemMb: number;
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
@@ -107,6 +121,18 @@ export interface Settings {
   /** Advisory volume, m. */
   adsbAdvDist: number;
   adsbAdvAlt: number;
+  /** On-screen joystick over the Fly view. */
+  virtualSticks: boolean;
+  /** The on-screen throttle springs back to centre (otherwise it stays where it is left). */
+  virtualThrottleCentre: boolean;
+  /** MAVLink system ID we send with (1 to 255). */
+  gcsSysid: number;
+  /** Send the GCS heartbeat. */
+  gcsHeartbeat: boolean;
+  /** Forward all vehicle traffic over UDP to `mavForwardHost`. */
+  mavForward: boolean;
+  /** host:port the forwarded traffic goes to. */
+  mavForwardHost: string;
   /** Paired vehicles by system id; only these join the fleet and get commands. */
   paired: number[];
   /** Names and colours the user gave vehicles, by system id. */
@@ -118,6 +144,16 @@ export interface Settings {
   rtlStep: number;
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
+  /** Direction lines on the vehicle marker (map). */
+  hlHeading: boolean;
+  hlNav: boolean;
+  hlTarget: boolean;
+  hlCog: boolean;
+  /** Line length on screen, px. */
+  hlLength: number;
+  hlLegend: boolean;
+  /** Which other fleet vehicles get the lines too. */
+  hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
 }
@@ -128,8 +164,17 @@ const DEFAULT_SETTINGS: Settings = {
   videoUrl: "udp://0.0.0.0:5600",
   videoAutoStart: false,
   hudOverVideo: "full",
-  tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  tileAttribution: "© OpenStreetMap contributors",
+  mapProvider: "osm",
+  mapType: "street",
+  mapDark: false,
+  elevationProvider: "terrain-tiles",
+  mapTokens: { mapbox: "", esri: "", maptiler: "", vworld: "" },
+  mapboxAccount: "",
+  mapboxStyle: "",
+  customTileUrl: "",
+  customTileAttribution: "",
+  tileCacheDiskMb: 1024,
+  tileCacheMemMb: 128,
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
@@ -168,19 +213,42 @@ const DEFAULT_SETTINGS: Settings = {
   adsbWarnAlt: 150,
   adsbAdvDist: 3000,
   adsbAdvAlt: 300,
+  virtualSticks: false,
+  virtualThrottleCentre: true,
+  gcsSysid: 255,
+  gcsHeartbeat: true,
+  mavForward: false,
+  mavForwardHost: "localhost:14445",
   paired: [],
   vehicleMeta: {},
   groups: [],
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  hlHeading: true,
+  hlNav: true,
+  hlTarget: true,
+  hlCog: true,
+  hlLength: 110,
+  hlLegend: true,
+  hlFleet: "selected",
   drawerWidth: 340,
 };
+
+/** Settings saved by older versions: the single tile URL became a provider. */
+export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string }): Settings {
+  const { tileUrl, tileAttribution, ...r } = s;
+  const rest = { ...r, mapTokens: { ...DEFAULT_SETTINGS.mapTokens, ...r.mapTokens } };
+  if (!tileUrl) return rest;
+  if (tileUrl.includes("opentopomap")) return { ...rest, mapProvider: "opentopomap", mapType: "terrain" };
+  if (tileUrl.includes("tile.openstreetmap.org")) return rest;
+  return { ...rest, mapProvider: "custom", mapType: "custom", customTileUrl: tileUrl, customTileAttribution: tileAttribution ?? "" };
+}
 
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem("mavrix.settings");
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
   } catch {
     /* storage unavailable */
   }
@@ -207,6 +275,8 @@ export interface GadgetCfg {
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
   home?: { x: number; y: number };
+  /** Position and size are fixed: no dragging or resizing. */
+  locked?: boolean;
 }
 
 export interface Cockpit {

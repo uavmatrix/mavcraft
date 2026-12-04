@@ -2,21 +2,24 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Cable, CircleHelp, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
-import { run, autoDetect, rememberLink } from "../lib/actions";
+import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
+import { applyGroundStation } from "../lib/groundStation";
 import { detectVideo, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
-import { useApp, type DrawerId } from "../lib/store";
+import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
+import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
 import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
+import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
@@ -27,6 +30,7 @@ const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "map", icon: MapIcon, key: "drawer.map" },
   { id: "logs", icon: ScrollText, key: "drawer.logs" },
   { id: "app", icon: Settings, key: "drawer.app" },
+  { id: "help", icon: CircleHelp, key: "drawer.help" },
 ];
 
 export function DrawerTabs() {
@@ -156,6 +160,7 @@ export function Drawer() {
         {drawer === "map" && <MapDrawer />}
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
+        {drawer === "help" && <HelpDrawer />}
       </div>
     </aside>
   );
@@ -388,7 +393,82 @@ function LinkDrawer() {
           ))}
         </select>
       </div>
+      <GroundStationSection />
     </div>
+  );
+}
+
+/** Our MAVLink identity and UDP forwarding. Applied to the core at once. */
+function GroundStationSection() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const [sysidDraft, setSysidDraft] = useState(String(s.settings.gcsSysid));
+  const [hostDraft, setHostDraft] = useState(s.settings.mavForwardHost);
+  const set = (p: Partial<AppSettings>) => {
+    s.setSettings(p);
+    applyGroundStation().catch((e) => {
+      s.setSettings({ mavForward: false });
+      s.toast("error", t("groundStation.forwardError", { error: errorText(e) }));
+    });
+  };
+  const commitSysid = () => {
+    const n = Math.round(Number(sysidDraft));
+    const v = Number.isFinite(n) ? Math.min(255, Math.max(1, n)) : s.settings.gcsSysid;
+    setSysidDraft(String(v));
+    if (v !== s.settings.gcsSysid) set({ gcsSysid: v });
+  };
+  const commitHost = () => {
+    const v = hostDraft.trim();
+    setHostDraft(v);
+    if (v && v !== s.settings.mavForwardHost) set({ mavForwardHost: v });
+  };
+  return (
+    <>
+      <SectionTitle>{t("groundStation.title")}</SectionTitle>
+      <Row label={t("groundStation.sysid")} help={t("groundStation.sysidHelp")}>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          min={1}
+          max={255}
+          value={sysidDraft}
+          onChange={(e) => setSysidDraft(e.target.value)}
+          onBlur={commitSysid}
+          onKeyDown={(e) => e.key === "Enter" && commitSysid()}
+        />
+      </Row>
+      <Row label={t("groundStation.heartbeat")} help={t("groundStation.heartbeatHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <SectionTitle>{t("groundStation.forwarding")}</SectionTitle>
+      <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.mavForward} onClick={() => set({ mavForward: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.mavForward} onClick={() => set({ mavForward: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <Row label={t("groundStation.forwardHost")}>
+        <input
+          className="input w-40 num"
+          value={hostDraft}
+          disabled={!s.settings.mavForward}
+          onChange={(e) => setHostDraft(e.target.value)}
+          onBlur={commitHost}
+          onKeyDown={(e) => e.key === "Enter" && commitHost()}
+        />
+      </Row>
+    </>
   );
 }
 
@@ -617,59 +697,6 @@ function AspectRow({ url }: { url: string }) {
   );
 }
 
-// ---------------------------------------------------------------- map
-
-const TILE_PRESETS = [
-  { id: "osm", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap contributors" },
-  {
-    id: "topo",
-    url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    attribution: "© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)",
-  },
-];
-
-function MapDrawer() {
-  const { t } = useTranslation();
-  const s = useApp();
-  const [custom, setCustom] = useState(s.settings.tileUrl);
-  return (
-    <div>
-      <SectionTitle>{t("map.base")}</SectionTitle>
-      <Row label={t("map.layer")}>
-        <div className="seg">
-          {TILE_PRESETS.map((p) => (
-            <button key={p.id} data-on={s.settings.tileUrl === p.url} onClick={() => s.setSettings({ tileUrl: p.url, tileAttribution: p.attribution })}>
-              {t(`map.presets.${p.id}`)}
-            </button>
-          ))}
-        </div>
-      </Row>
-      <SectionTitle>{t("map.custom")}</SectionTitle>
-      <div className="px-3">
-        <input className="input w-full num" value={custom} onChange={(e) => setCustom(e.target.value)} />
-        <p className="text-[10.5px] text-dim mt-1">{t("map.customHelp")}</p>
-        <button className="btn mt-2 w-full" onClick={() => s.setSettings({ tileUrl: custom, tileAttribution: "" })}>
-          {t("map.useCustom")}
-        </button>
-      </div>
-      <AdsbSettings />
-      <SectionTitle>{t("map.planning")}</SectionTitle>
-      <Row label={t("map.defaultAlt")}>
-        <input
-          className="input w-20 num text-right"
-          type="number"
-          value={s.settings.defaultWpAlt}
-          onChange={(e) => s.setSettings({ defaultWpAlt: Number(e.target.value) || 0 })}
-        />
-        <span className="text-xs text-dim">m</span>
-      </Row>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- ADS-B
-
-/** A text field that writes its value when it loses focus or on Enter. */
 function CommitInput({ value, onCommit, className, numeric }: { value: string; onCommit: (v: string) => void; className: string; numeric?: boolean }) {
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
@@ -685,7 +712,7 @@ function CommitInput({ value, onCommit, className, numeric }: { value: string; o
   );
 }
 
-function AdsbSettings() {
+export function AdsbSettings() {
   const { t } = useTranslation();
   const st = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
@@ -771,23 +798,6 @@ function AppDrawer() {
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
-      <SectionTitle>{t("app.shortcuts")}</SectionTitle>
-      {[
-        ["⌘K / Ctrl K", "app.keys.palette"],
-        ["H", "app.keys.hud"],
-        ["V", "app.keys.swap"],
-        ["1–5", "app.keys.views"],
-        ["B", "app.keys.bookmark"],
-        ["Space", "app.keys.replayPlay"],
-        ["← →", "app.keys.replaySeek"],
-        ["[ ]", "app.keys.replaySpeed"],
-        [", .", "app.keys.replayBookmarks"],
-        ["Esc", "app.keys.close"],
-      ].map(([k, l]) => (
-        <Row key={k} label={t(l)}>
-          <span className="kbd">{k}</span>
-        </Row>
-      ))}
       <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
       <p className="px-3 text-xs text-muted leading-relaxed">
