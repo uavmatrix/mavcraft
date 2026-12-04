@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
 
@@ -24,7 +25,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app" | "help";
+export type DrawerId = "link" | "vehicle" | "preflight" | "safety" | "video" | "map" | "logs" | "app" | "help";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -36,6 +37,28 @@ export interface VideoTile {
 }
 
 export type VideoDecoderPref = "auto" | "software" | "hardware";
+
+/** Parts of the HUD that can be hidden from its right-click menu. */
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa"] as const;
+export type HudItem = (typeof HUD_ITEMS)[number];
+
+export interface HudPrefs {
+  /** Custom sky and ground colours (#rrggbb), null = default. */
+  sky: string | null;
+  ground: string | null;
+  /** Battery cell count for volts per cell: 0 off, -1 guess from the voltage. */
+  cells: number;
+  /** Status icons: link bars and the home and waypoint bugs on the heading tape. */
+  icons: boolean;
+  hidden: HudItem[];
+  /** Extra telemetry values listed on the HUD (field keys, see fields.ts). */
+  user: string[];
+}
+
+export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [] };
+
+/** The HUD preferences with defaults for anything an older save lacks. */
+export const hudPrefs = (s: { hud?: Partial<HudPrefs> }): HudPrefs => ({ ...DEFAULT_HUD, ...s.hud });
 
 export interface Settings {
   theme: "dark" | "light";
@@ -70,6 +93,8 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** HUD look and content, set from its right-click menu. */
+  hud: HudPrefs;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -156,6 +181,12 @@ export interface Settings {
   hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
+  /** Plan map: the cursor info box (distances, bearing, position, ground). */
+  cursorInfo: boolean;
+  /** Where the box sits: next to the cursor, or in a corner of the map. */
+  cursorInfoPos: "follow" | "tl" | "tr" | "bl" | "br";
+  /** How positions are written on the map readouts. */
+  coordFormat: CoordFormat;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -183,6 +214,7 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  hud: DEFAULT_HUD,
   videoDecoder: "auto",
   videoLowLatency: true,
   videoAspect: {},
@@ -233,6 +265,9 @@ const DEFAULT_SETTINGS: Settings = {
   hlLegend: true,
   hlFleet: "selected",
   drawerWidth: 340,
+  cursorInfo: true,
+  cursorInfoPos: "follow",
+  coordFormat: "dec",
 };
 
 /** Settings saved by older versions: the single tile URL became a provider. */

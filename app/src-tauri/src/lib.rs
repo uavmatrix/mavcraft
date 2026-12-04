@@ -1277,6 +1277,7 @@ pub fn run() {
             logs::logs_open_folder,
             logs::op_log,
             logs::log_bookmark,
+            logs::log_checklist,
             logs::replay_open,
             logs::replay_info,
             logs::replay_control,

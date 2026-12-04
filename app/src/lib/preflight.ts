@@ -1,0 +1,403 @@
+// Preflight checklist: automatic checks evaluated live from telemetry, and
+// manual items the operator ticks. One editable list per vehicle type. Ticks
+// are not saved: they reset when the vehicle disarms after a flight and when a
+// new link opens.
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
+import i18n from "../i18n";
+import type { Param, StatusText, Telemetry } from "./core";
+import { useApp } from "./store";
+
+export type Profile = "copter" | "plane" | "vtol" | "rover";
+export const PROFILES: Profile[] = ["copter", "plane", "vtol", "rover"];
+
+export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc";
+export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc"];
+
+export interface ChecklistItem {
+  id: string;
+  kind: "auto" | "manual";
+  /** Automatic checks: which one. */
+  check?: AutoCheck;
+  /** Limit for the check; unset = the default (or, for battery voltage, from the vehicle's parameters). */
+  threshold?: number;
+  /** Text the operator wrote. Built-in items use `key` so they follow the language. */
+  label?: string;
+  key?: string;
+}
+
+export type Level = "ok" | "bad" | "unknown";
+
+export interface CheckResult {
+  level: Level;
+  /** Current value, ready to show. */
+  value: string;
+  /** The rule, e.g. "≥ 3D". */
+  rule: string;
+  /** Extra detail, e.g. the last PreArm message. */
+  detail?: string;
+}
+
+/** Defaults and units of each automatic check's threshold. Checks without one take no threshold. */
+export const THRESHOLDS: Partial<Record<AutoCheck, { def: number; unit: string; step: number; min: number; max: number }>> = {
+  gps: { def: 3, unit: "", step: 1, min: 2, max: 6 },
+  sats: { def: 6, unit: "", step: 1, min: 0, max: 40 },
+  hdop: { def: 2, unit: "", step: 0.1, min: 0.5, max: 10 },
+  link: { def: 70, unit: "%", step: 5, min: 0, max: 100 },
+  battV: { def: 0, unit: "V", step: 0.1, min: 0, max: 100 },
+  battPct: { def: 50, unit: "%", step: 5, min: 0, max: 100 },
+  alt: { def: 5, unit: "m", step: 1, min: 1, max: 100 },
+  ekf: { def: 0.5, unit: "", step: 0.05, min: 0.1, max: 1 },
+};
+
+// ---------------------------------------------------------------- defaults
+
+const auto = (check: AutoCheck): ChecklistItem => ({ id: `a.${check}`, kind: "auto", check });
+const manual = (key: string): ChecklistItem => ({ id: `m.${key}`, kind: "manual", key: `preflight.item.${key}` });
+const COMMON_AUTO: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc"];
+
+const DEFAULT_MANUAL: Record<Profile, string[]> = {
+  copter: ["props", "motors", "frame", "battery", "gpsMast", "payload", "area"],
+  plane: ["wings", "linkages", "servosInput", "servosAttitude", "cg", "prop", "pitot", "battery", "area"],
+  vtol: ["liftProps", "prop", "wings", "linkages", "servosAttitude", "cg", "pitot", "battery", "area"],
+  rover: ["wheels", "steering", "battery", "payload", "area"],
+};
+
+export function defaultItems(p: Profile): ChecklistItem[] {
+  const autos = COMMON_AUTO.filter((c) => !(p === "rover" && c === "alt"));
+  return [...autos.map(auto), ...DEFAULT_MANUAL[p].map(manual)];
+}
+
+// ---------------------------------------------------------------- settings
+
+export interface PreflightSettings {
+  /** Edited lists by profile; missing = the defaults. */
+  lists: Partial<Record<Profile, ChecklistItem[]>>;
+  /** Ask before arming when items are not passed (never blocks). */
+  warnOnArm: boolean;
+}
+
+const KEY = "oxide.preflight";
+
+function load(): PreflightSettings {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { lists: {}, warnOnArm: true, ...JSON.parse(raw) };
+  } catch {
+    /* storage unavailable */
+  }
+  return { lists: {}, warnOnArm: true };
+}
+
+interface PreflightStore {
+  settings: PreflightSettings;
+  /** Profile picked by hand this session; null = from the vehicle. */
+  override: Profile | null;
+  /** Ticked manual items, by item id. */
+  ticked: Record<string, true>;
+  editing: boolean;
+  /** An arm request waiting for "arm anyway". */
+  armPrompt: boolean;
+  set: (p: Partial<PreflightStore>) => void;
+  save: (p: Partial<PreflightSettings>) => void;
+}
+
+export const usePreflight = create<PreflightStore>((set, get) => ({
+  settings: load(),
+  override: null,
+  ticked: {},
+  editing: false,
+  armPrompt: false,
+  set: (p) => set(p),
+  save: (p) => {
+    const settings = { ...get().settings, ...p };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(settings));
+    } catch {
+      /* ignore */
+    }
+    set({ settings });
+  },
+}));
+
+export function itemsFor(p: Profile, s: PreflightSettings = usePreflight.getState().settings): ChecklistItem[] {
+  return s.lists[p] ?? defaultItems(p);
+}
+
+export function setItems(p: Profile, items: ChecklistItem[]) {
+  const s = usePreflight.getState();
+  s.save({ lists: { ...s.settings.lists, [p]: items } });
+}
+
+export function resetItems(p: Profile) {
+  const s = usePreflight.getState();
+  const lists = { ...s.settings.lists };
+  delete lists[p];
+  s.save({ lists });
+}
+
+export function moveItem(items: ChecklistItem[], from: number, to: number): ChecklistItem[] {
+  if (to < 0 || to >= items.length || from === to) return items;
+  const out = items.slice();
+  const [it] = out.splice(from, 1);
+  out.splice(to, 0, it);
+  return out;
+}
+
+export function itemLabel(it: ChecklistItem): string {
+  if (it.label) return it.label;
+  if (it.key) return i18n.t(it.key);
+  return it.check ? i18n.t(`preflight.check.${it.check}`) : "";
+}
+
+// ---------------------------------------------------------------- profile
+
+/** The checklist profile for a vehicle: VTOL MAV_TYPEs and QuadPlanes are VTOL, boats use the rover list. */
+export function profileOf(t: Telemetry | null, params: Record<string, Param>): Profile {
+  if (!t) return "copter";
+  if (t.mav_type >= 19 && t.mav_type <= 25) return "vtol";
+  if (t.class === "plane") return (params.Q_ENABLE?.value ?? 0) > 0 ? "vtol" : "plane";
+  if (t.class === "rover" || t.class === "boat") return "rover";
+  return "copter";
+}
+
+// ---------------------------------------------------------------- checks
+
+const SENSOR_RC = 0x10000;
+const SENSOR_PREARM = 0x10000000;
+const PREARM_RE = /^(PreArm|Preflight Fail|Arm:|Arming denied)/i;
+/** ArduPilot repeats failing PreArm messages every 30 s while disarmed. */
+const PREARM_FRESH_MS = 40_000;
+
+/** Arrival time (performance.now()) of the newest pre-arm failure message. */
+let lastPrearm: { text: string; at: number } | null = null;
+let seenMessages = 0;
+
+/** Note pre-arm failures as they arrive (the messages list carries link time, not wall time). */
+export function notePrearmMessages(messages: StatusText[], now = performance.now()) {
+  if (messages.length < seenMessages) seenMessages = 0;
+  for (const m of messages.slice(seenMessages)) if (PREARM_RE.test(m.text)) lastPrearm = { text: m.text, at: now };
+  seenMessages = messages.length;
+}
+
+export function resetPrearm() {
+  lastPrearm = null;
+  seenMessages = 0;
+}
+
+const FIX = ["—", "—", "2D", "3D", "DGPS", "RTK float", "RTK fixed"];
+const fixName = (f: number) => FIX[f] ?? String(f);
+
+export interface CheckContext {
+  params: Record<string, Param>;
+  linkAgeOk: boolean;
+  now?: number;
+}
+
+export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: number | undefined, ctx: CheckContext): CheckResult {
+  const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+  const lim = threshold ?? THRESHOLDS[check]?.def ?? 0;
+  if (!t) return { level: "unknown", value: "—", rule: "" };
+  switch (check) {
+    case "gps":
+      return { level: t.gps_fix >= lim ? "ok" : "bad", value: fixName(t.gps_fix), rule: `≥ ${fixName(lim)}` };
+    case "sats":
+      return { level: t.gps_sats >= lim ? "ok" : "bad", value: tr("preflight.value.sats", { n: t.gps_sats }), rule: `≥ ${lim}` };
+    case "hdop": {
+      const h = t.gps_hdop;
+      if (!(h > 0) || h >= 99) return { level: t.gps_fix >= 2 ? "unknown" : "bad", value: "—", rule: `≤ ${lim}` };
+      return { level: h <= lim ? "ok" : "bad", value: h.toFixed(2), rule: `≤ ${lim}` };
+    }
+    case "link": {
+      const q = Math.max(0, Math.min(100, Math.round(100 - t.link_loss_pct)));
+      const ok = ctx.linkAgeOk && q >= lim;
+      const rssi = t.rssi > 0 ? ` · RSSI ${t.rssi}` : "";
+      return { level: ok ? "ok" : "bad", value: `${ctx.linkAgeOk ? q : 0}%${rssi}`, rule: `≥ ${lim}%` };
+    }
+    case "battV": {
+      const v = t.battery_voltage;
+      let min = threshold ?? 0;
+      let source = "";
+      if (!min) {
+        const arm = ctx.params.BATT_ARM_VOLT?.value ?? 0;
+        const low = ctx.params.BATT_LOW_VOLT?.value ?? 0;
+        min = arm > 0 ? arm : low;
+        source = arm > 0 ? "BATT_ARM_VOLT" : low > 0 ? "BATT_LOW_VOLT" : "";
+      }
+      if (!(v > 0.5)) return { level: "bad", value: "0 V", rule: min ? `> ${min.toFixed(1)} V` : "> 0 V" };
+      return { level: v > min ? "ok" : "bad", value: `${v.toFixed(2)} V`, rule: min ? `> ${min.toFixed(1)} V` : "> 0 V", detail: source || undefined };
+    }
+    case "battPct": {
+      const r = t.battery_remaining;
+      if (r < 0) return { level: "unknown", value: "—", rule: `≥ ${lim}%`, detail: tr("preflight.noBattPct") };
+      return { level: r >= lim ? "ok" : "bad", value: `${r}%`, rule: `≥ ${lim}%` };
+    }
+    case "mode": {
+      const known = !!t.mode && !/^(unknown|mode \d+|\d+)$/i.test(t.mode);
+      return { level: known ? "ok" : "bad", value: t.mode || tr("preflight.value.unknown"), rule: tr("preflight.rule.known") };
+    }
+    case "alt": {
+      const a = t.alt_rel;
+      return { level: Math.abs(a) < lim ? "ok" : "bad", value: `${a.toFixed(1)} m`, rule: `< ${lim} m` };
+    }
+    case "ekf": {
+      const worst = Math.max(t.ekf_vel_var, t.ekf_pos_var, t.ekf_hgt_var, t.ekf_compass_var);
+      if (!t.ekf_flags && worst === 0) return { level: "unknown", value: "—", rule: `< ${lim}`, detail: tr("preflight.noEkf") };
+      return { level: worst < lim ? "ok" : "bad", value: worst.toFixed(2), rule: `< ${lim}` };
+    }
+    case "prearm": {
+      const now = ctx.now ?? performance.now();
+      const fresh = lastPrearm && now - lastPrearm.at < PREARM_FRESH_MS ? lastPrearm.text : undefined;
+      if (t.sensors_present & SENSOR_PREARM) {
+        const ok = (t.sensors_health & SENSOR_PREARM) !== 0;
+        return { level: ok ? "ok" : "bad", value: tr(ok ? "preflight.value.passed" : "preflight.value.failing"), rule: "", detail: ok ? undefined : fresh };
+      }
+      // No pre-arm bit (PX4, older firmware): go by recent PreArm / Preflight Fail messages.
+      if (fresh) return { level: "bad", value: tr("preflight.value.failing"), rule: "", detail: fresh };
+      return { level: "unknown", value: tr("preflight.value.noReport"), rule: "" };
+    }
+    case "rc": {
+      const hasRc = t.rc_count > 0 && t.rc.some((v) => v > 800);
+      if (t.sensors_present & SENSOR_RC) {
+        const ok = (t.sensors_health & SENSOR_RC) !== 0;
+        return { level: ok ? "ok" : "bad", value: tr(ok ? "preflight.value.rcOk" : "preflight.value.rcFailsafe"), rule: "" };
+      }
+      return { level: hasRc ? "ok" : "bad", value: tr(hasRc ? "preflight.value.rcOk" : "preflight.value.noRc"), rule: "" };
+    }
+  }
+}
+
+export interface ItemState {
+  item: ChecklistItem;
+  label: string;
+  /** Automatic checks only. */
+  result?: CheckResult;
+  passed: boolean;
+}
+
+export interface ChecklistState {
+  profile: Profile;
+  rows: ItemState[];
+  passed: number;
+  total: number;
+  /** Labels of the items that are not passed. */
+  failing: string[];
+  complete: boolean;
+}
+
+export function computeChecklist(
+  profile: Profile,
+  items: ChecklistItem[],
+  t: Telemetry | null,
+  ticked: Record<string, true>,
+  ctx: CheckContext,
+): ChecklistState {
+  const rows = items.map((item): ItemState => {
+    const label = itemLabel(item);
+    if (item.kind === "auto" && item.check) {
+      const result = evaluate(item.check, t, item.threshold, ctx);
+      // "No report" counts as passed: some autopilots never send it; the row shows it amber.
+      return { item, label, result, passed: result.level !== "bad" };
+    }
+    return { item, label, passed: !!ticked[item.id] };
+  });
+  const failing = rows.filter((r) => !r.passed).map((r) => r.label);
+  const passed = rows.length - failing.length;
+  return { profile, rows, passed, total: rows.length, failing, complete: rows.length > 0 && failing.length === 0 };
+}
+
+// ---------------------------------------------------------------- live
+
+/** The checklist for the connected vehicle, refreshed with the 5 Hz telemetry. */
+export function useChecklist(): ChecklistState {
+  const t = useApp((s) => s.t);
+  const params = useApp((s) => s.params);
+  const vehicleLost = useApp((s) => s.vehicleLost);
+  const { settings, override, ticked } = usePreflight();
+  const profile = override ?? profileOf(t, params);
+  return computeChecklist(profile, itemsFor(profile, settings), t, ticked, { params, linkAgeOk: !!t && !vehicleLost && t.heartbeat_age_ms < 3000 });
+}
+
+/** The checklist outside React. */
+export function checklistNow(): ChecklistState {
+  const a = useApp.getState();
+  const p = usePreflight.getState();
+  const profile = p.override ?? profileOf(a.t, a.params);
+  return computeChecklist(profile, itemsFor(profile, p.settings), a.t, p.ticked, {
+    params: a.params,
+    linkAgeOk: !!a.t && !a.vehicleLost && a.t.heartbeat_age_ms < 3000,
+  });
+}
+
+const logChecklist = (c: ChecklistState) =>
+  invoke("log_checklist", { profile: c.profile, passed: c.passed, total: c.total, failed: c.failing, complete: c.complete }).catch(() => {});
+
+let loggedComplete = false;
+let started = false;
+
+/** Follow arming, links and messages: reset ticks after each flight and log the checklist. Main window only. */
+export function startPreflight() {
+  if (started) return;
+  started = true;
+  let armed = useApp.getState().t?.armed ?? false;
+  let link = useApp.getState().linkUrl;
+  useApp.subscribe((s, prev) => {
+    if (s.messages !== prev.messages) notePrearmMessages(s.messages);
+    if (s.linkUrl !== link) {
+      link = s.linkUrl;
+      resetPrearm();
+      resetTicks();
+    }
+    const now = s.t?.armed ?? false;
+    if (now !== armed) {
+      armed = now;
+      if (now) {
+        // Arming with items open goes in the operator log; a complete list was logged when it completed.
+        const c = checklistNow();
+        if (!c.complete) void logChecklist(c);
+        usePreflight.getState().set({ armPrompt: false });
+      } else resetTicks();
+    }
+  });
+  // Log the list once each time it becomes complete before a flight.
+  usePreflight.subscribe(() => maybeLogComplete());
+  useApp.subscribe((s, prev) => s.t !== prev.t && maybeLogComplete());
+}
+
+function maybeLogComplete() {
+  const t = useApp.getState().t;
+  if (!t || t.armed) return;
+  const c = checklistNow();
+  if (c.complete && !loggedComplete) {
+    loggedComplete = true;
+    void logChecklist(c);
+  }
+}
+
+export function resetTicks() {
+  loggedComplete = false;
+  usePreflight.getState().set({ ticked: {}, armPrompt: false });
+}
+
+export function toggleTick(id: string) {
+  const s = usePreflight.getState();
+  const ticked = { ...s.ticked };
+  if (ticked[id]) delete ticked[id];
+  else ticked[id] = true;
+  s.set({ ticked });
+}
+
+/**
+ * Arm through the checklist: with the warning on and items not passed, show
+ * the "arm anyway" prompt instead and return false. Never blocks: the prompt
+ * always offers arming.
+ */
+export function shouldArmNow(): boolean {
+  const p = usePreflight.getState();
+  if (!p.settings.warnOnArm) return true;
+  if (checklistNow().complete) return true;
+  p.set({ armPrompt: true });
+  return false;
+}
+
+export const newItemId = () => `u.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

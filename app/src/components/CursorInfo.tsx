@@ -1,0 +1,218 @@
+// The Plan map's cursor info box, like Mission Planner's: total mission
+// distance, distance and azimuth from the last waypoint, distance from home,
+// the cursor's position, and the ground under it. It is painted straight into
+// the DOM once per animation frame, so moving the mouse never renders React or
+// the map; the ground height is looked up after the cursor rests for a moment.
+import type L from "leaflet";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { COORD_FORMATS, fmtCoord } from "../lib/coords";
+import { groundElevation } from "../lib/offline";
+import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
+import { isNavWithPosition, pathLength } from "../lib/mission";
+import { live, useApp, type Settings } from "../lib/store";
+import { Row, SectionTitle } from "./ParamControls";
+
+type Pos = Settings["cursorInfoPos"];
+const FIELDS = ["total", "prev", "home", "pos", "ground", "rel"] as const;
+type Field = (typeof FIELDS)[number];
+
+const CORNER: Record<Exclude<Pos, "follow">, string> = {
+  tl: "left-2.5 top-2.5",
+  tr: "right-2.5 top-2.5",
+  bl: "left-2.5 bottom-[58px]",
+  br: "right-[52px] bottom-[28px]",
+};
+
+/** Home for distances: the mission's home row, else the vehicle's home. */
+function homeOf(): { lat: number; lon: number } | null {
+  const h = useApp.getState().mission[0];
+  if (h && (h.x !== 0 || h.y !== 0)) return { lat: h.x, lon: h.y };
+  const t = live.t;
+  return t?.has_home ? { lat: t.home_lat, lon: t.home_lon } : null;
+}
+
+/** The last item with a position (MP's "previous waypoint"), else home. */
+function lastPoint(): { lat: number; lon: number } | null {
+  const m = useApp.getState().mission;
+  for (let i = m.length - 1; i > 0; i--) if (isNavWithPosition(m[i]) && (m[i].x !== 0 || m[i].y !== 0)) return { lat: m[i].x, lon: m[i].y };
+  return homeOf();
+}
+
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)} m`;
+
+export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }) {
+  const { t } = useTranslation();
+  const on = useApp((s) => s.settings.cursorInfo);
+  const pos = useApp((s) => s.settings.cursorInfoPos);
+  const fmt = useApp((s) => s.settings.coordFormat);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!on) return;
+    const el = box.current!;
+    const host = el.parentElement!;
+    const v = {} as Record<Field, HTMLElement>;
+    for (const f of FIELDS) v[f] = el.querySelector(`[data-v="${f}"]`)!;
+    const follow = pos === "follow";
+    // Coming from follow mode, drop the offset and visibility it left behind.
+    el.style.transform = "";
+    el.style.display = follow ? "none" : "";
+
+    let pt: { x: number; y: number } | null = null;
+    let raf = 0;
+    let timer = 0;
+    let seq = 0;
+    let hooked: L.Map | null = null;
+    let homeKey = "";
+    let homeElev: Promise<number | null> = Promise.resolve(null);
+
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+
+    const lookupGround = (lat: number, lon: number) => {
+      clearTimeout(timer);
+      const mine = ++seq;
+      timer = window.setTimeout(async () => {
+        const home = homeOf();
+        const k = home ? `${home.lat.toFixed(6)},${home.lon.toFixed(6)}` : "";
+        if (k !== homeKey) {
+          homeKey = k;
+          homeElev = home ? groundElevation(home.lat, home.lon) : Promise.resolve(null);
+        }
+        const [g, h] = await Promise.all([groundElevation(lat, lon), homeElev]);
+        if (mine !== seq) return;
+        v.ground.textContent = g === null ? "—" : `${g.toFixed(0)} m`;
+        v.rel.textContent = g === null || h === null ? "—" : signed(g - h);
+      }, 150);
+    };
+
+    function paint() {
+      raf = 0;
+      const map = mapRef.current;
+      if (map && hooked !== map) {
+        hooked = map;
+        map.on("move", schedule);
+      }
+      v.total.textContent = fmtDistance(pathLength(useApp.getState().mission));
+      if (!pt || !map) {
+        if (follow) el.style.display = "none";
+        for (const f of ["prev", "home", "pos", "ground", "rel"] as const) v[f].textContent = "—";
+        clearTimeout(timer);
+        seq++;
+        return;
+      }
+      const ll = map.containerPointToLatLng([pt.x, pt.y]);
+      const lat = ll.lat;
+      const lon = ll.lng;
+      const prev = lastPoint();
+      if (prev) {
+        const d = distanceM(prev.lat, prev.lon, lat, lon);
+        v.prev.textContent = `${fmtDistance(d)} · AZ ${bearingDeg(prev.lat, prev.lon, lat, lon).toFixed(0)}°`;
+      } else v.prev.textContent = "—";
+      const home = homeOf();
+      v.home.textContent = home ? fmtDistance(distanceM(home.lat, home.lon, lat, lon)) : "—";
+      v.pos.textContent = fmtCoord(lat, lon, fmt);
+      lookupGround(lat, lon);
+      if (follow) {
+        el.style.display = "";
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        const x = pt.x + 18 + w > host.clientWidth ? pt.x - 14 - w : pt.x + 18;
+        const y = pt.y + 20 + h > host.clientHeight ? pt.y - 12 - h : pt.y + 20;
+        el.style.transform = `translate(${Math.max(0, x)}px, ${Math.max(0, y)}px)`;
+      }
+    }
+
+    const onMove = (e: MouseEvent) => {
+      const r = host.getBoundingClientRect();
+      pt = { x: e.clientX - r.left, y: e.clientY - r.top };
+      schedule();
+    };
+    const onLeave = () => {
+      pt = null;
+      schedule();
+    };
+    host.addEventListener("mousemove", onMove, { passive: true });
+    host.addEventListener("mouseleave", onLeave);
+    const unsub = useApp.subscribe((s, p) => {
+      if (s.mission !== p.mission) schedule();
+    });
+    paint();
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      host.removeEventListener("mousemove", onMove);
+      host.removeEventListener("mouseleave", onLeave);
+      hooked?.off("move", schedule);
+      unsub();
+    };
+  }, [on, pos, fmt, mapRef]);
+
+  if (!on) return null;
+  const place = pos === "follow" ? "left-0 top-0" : CORNER[pos];
+  const line = (f: Field, label: string) => (
+    <>
+      <span className="text-dim">{label}</span>
+      <span data-v={f} className="num whitespace-nowrap">
+        —
+      </span>
+    </>
+  );
+  return (
+    <div
+      ref={box}
+      className={`absolute ${place} z-[480] pointer-events-none select-none rounded-md border border-line bg-panel/90 backdrop-blur-sm px-2 py-1.5 text-[11px] leading-[15px] shadow-lg grid grid-cols-[auto_minmax(9.5rem,auto)] gap-x-2.5`}
+      style={pos === "follow" ? { display: "none", willChange: "transform" } : undefined}
+    >
+      {line("total", t("cursorInfo.total"))}
+      {line("prev", t("cursorInfo.prev"))}
+      {line("home", t("cursorInfo.home"))}
+      {line("pos", t("cursorInfo.pos"))}
+      {line("ground", t("cursorInfo.ground"))}
+      {line("rel", t("cursorInfo.rel"))}
+    </div>
+  );
+}
+
+/** The cursor info section of the Map drawer. */
+export function CursorInfoSettings() {
+  const { t } = useTranslation();
+  const s = useApp((x) => x.settings);
+  const set = useApp((x) => x.setSettings);
+  const POS: Pos[] = ["follow", "tl", "tr", "bl", "br"];
+  return (
+    <>
+      <SectionTitle>{t("cursorInfo.title")}</SectionTitle>
+      <Row label={t("cursorInfo.show")} help={t("cursorInfo.help")}>
+        <div className="seg">
+          <button data-on={s.cursorInfo} onClick={() => set({ cursorInfo: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.cursorInfo} onClick={() => set({ cursorInfo: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      <Row label={t("cursorInfo.position")}>
+        <div className="seg">
+          {POS.map((p) => (
+            <button key={p} data-on={s.cursorInfoPos === p} disabled={!s.cursorInfo} onClick={() => set({ cursorInfoPos: p })} title={t(`cursorInfo.positions.${p}`)}>
+              {t(`cursorInfo.positionsShort.${p}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("cursorInfo.format")}>
+        <div className="seg">
+          {COORD_FORMATS.map((f) => (
+            <button key={f} data-on={s.coordFormat === f} onClick={() => set({ coordFormat: f })}>
+              {t(`cursorInfo.formats.${f}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+    </>
+  );
+}

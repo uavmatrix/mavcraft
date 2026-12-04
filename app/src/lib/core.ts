@@ -52,6 +52,14 @@ export interface Telemetry {
   nav_bearing: number;
   target_bearing: number;
   alt_error: number;
+  xtrack_error: number;
+  has_battery2: boolean;
+  battery2_voltage: number;
+  battery2_current: number;
+  battery2_remaining: number;
+  has_aoa: boolean;
+  aoa: number;
+  ssa: number;
   /** NAV_CONTROLLER_OUTPUT received: nav_bearing and target_bearing are real. */
   has_nav: boolean;
   ekf_flags: number;
