@@ -15,6 +15,8 @@ describe("tools", () => {
     expect(joinPath("", "APM")).toBe("/APM");
     expect(joinPath("/APM", "LOGS")).toBe("/APM/LOGS");
     expect(joinPath("/APM/", "LOGS")).toBe("/APM/LOGS");
+    expect(joinPath("/", "@SYS")).toBe("@SYS");
+    expect(joinPath("@SYS", "uarts.txt")).toBe("@SYS/uarts.txt");
   });
   it("finds the parent of an FTP path", () => {
     expect(parentPath("/APM/LOGS")).toBe("/APM");

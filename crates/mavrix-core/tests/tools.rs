@@ -88,6 +88,28 @@ fn ftp_browse_read_write() {
 }
 
 #[test]
+fn ftp_root_without_sd_card() {
+    let (sim, gcs) = setup(14679);
+    // With a card the root lists the built-in folders and the card's.
+    let root = gcs.ftp_browse("/").unwrap();
+    assert!(root.problem.is_none());
+    let names: Vec<_> = root.entries.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, vec!["@PARAM", "@SYS", "APM"]);
+
+    // Without one ArduPilot fails the whole root with errno 28; the browser
+    // still offers the built-in folders and says why the rest is missing.
+    sim.files.lock().unwrap().no_sd = true;
+    let root = gcs.ftp_browse("/").unwrap();
+    assert_eq!(root.problem.as_deref(), Some("ftp errno 28"));
+    let names: Vec<_> = root.entries.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, vec!["@SYS", "@PARAM"]);
+    let sys = gcs.ftp_list("@SYS").unwrap();
+    assert_eq!(sys[0].name, "uarts.txt");
+    // Other folders still report the error.
+    assert!(gcs.ftp_browse("/APM").is_err());
+}
+
+#[test]
 fn logs_list_and_download() {
     let (sim, gcs) = setup(14672);
     let list = gcs.log_list().unwrap();
