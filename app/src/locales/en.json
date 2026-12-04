@@ -56,7 +56,8 @@
     "on": "On",
     "soon": "Soon",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "retry": "Retry"
   },
   "drawer": {
     "settings": "Settings",
@@ -1073,7 +1074,9 @@
     "add": "Add",
     "cameraFound": "Another camera found",
     "showCamera": "Show",
-    "panelDrag": "Drag to move, double-click to put it back"
+    "panelDrag": "Drag to move, double-click to put it back",
+    "mjpegError": "Can't load this stream, retrying…",
+    "crashed": "This video couldn't be shown."
   },
   "errors": {
     "bad_address": "Bad link address",
@@ -1441,5 +1444,10 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "help": "The flight data keeps running. Reload the screen to carry on.",
+    "reload": "Reload"
   }
 }

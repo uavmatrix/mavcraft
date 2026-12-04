@@ -5,6 +5,7 @@ import "./i18n";
 import "./styles.css";
 import { App } from "./App";
 import { DetachedVideo } from "./components/DetachedVideo";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GadgetBoard } from "./components/GadgetBoard";
 import { BOARD, watchBoard } from "./lib/gadgetBoard";
 import i18n from "./i18n";
@@ -14,7 +15,15 @@ import { startUpdateChecks } from "./lib/updates";
 
 // A detached video window loads `index.html#video=<url>`.
 const detached = /^#video=(.+)$/.exec(location.hash);
-const videoUrl = detached ? decodeURIComponent(detached[1]) : null;
+const videoUrl = detached ? safeDecode(detached[1]) : null;
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
 
 document.title = videoUrl ?? (BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 if (inTauri) {
@@ -27,5 +36,23 @@ if (inTauri) {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>{videoUrl ? <DetachedVideo url={videoUrl} /> : BOARD ? <GadgetBoard /> : <App />}</StrictMode>,
+  <StrictMode>
+    {/* Last resort: any render error shows a message and a Reload button, never a black window. */}
+    <ErrorBoundary
+      fallback={(e) => (
+        <div className="h-full grid place-items-center bg-bg text-fg p-6 text-center">
+          <div className="max-w-md">
+            <div className="text-base font-semibold">{i18n.t("crash.title")}</div>
+            <p className="text-muted text-sm mt-1">{i18n.t("crash.help")}</p>
+            <p className="text-dim text-xs mt-2 num break-all">{e.message}</p>
+            <button className="btn btn-primary mt-3" onClick={() => location.reload()}>
+              {i18n.t("crash.reload")}
+            </button>
+          </div>
+        </div>
+      )}
+    >
+      {videoUrl ? <DetachedVideo url={videoUrl} /> : BOARD ? <GadgetBoard /> : <App />}
+    </ErrorBoundary>
+  </StrictMode>,
 );
