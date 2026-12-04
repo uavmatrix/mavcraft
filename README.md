@@ -123,8 +123,22 @@ off or switch to the beta channel in the App drawer.
 
 ### Releasing
 
-Pushes and pull requests only run the checks (`ci.yml`). Installers are built
-only when a release is cut.
+Releases work like Torqvoice's: Release Drafter keeps a draft GitHub
+Release up to date as PRs merge into `main`, and publishing that draft builds
+and ships the version. Pushes and pull requests only run the checks
+(`ci.yml`), never the installer builds.
+
+- **Versioning.** The draft's version is the last release plus a patch bump.
+  Label a PR `minor` or `major` for a bigger bump. PR titles become the
+  release notes, so write them as imperatives ("Add terrain following").
+- **Cutting a release.** Open the draft under Releases, check the notes and
+  the tag, and press Publish. For a beta, change the tag to something like
+  `v0.3.0-beta.1` or tick "Set as a pre-release".
+- **What happens then** (`release.yml`): the app version is set from the tag,
+  signed installers are built for Windows (`.exe`), macOS (`.dmg`) and Linux
+  (`.deb`, `.AppImage`) and attached to the release, and the update files go
+  to the UAVmatrix Store, where apps see the update with the release's notes.
+  This takes about 20 minutes. No workflow artifacts are kept.
 
 Once, before the first release: run `npx tauri signer generate -w
 ~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
@@ -134,29 +148,8 @@ Once, before the first release: run `npx tauri signer generate -w
 `APP_UPDATES_TOKEN`). Keep the private key safe: without it, installed copies
 can't verify new updates.
 
-To release, from an up-to-date `main`:
-
-```sh
-scripts/release.sh 0.2.0          # or 0.2.0-beta.1 for the beta channel
-git push origin HEAD v0.2.0
-```
-
-`release.sh` sets the version in `Cargo.toml` and `app/package.json`,
-commits "Release v0.2.0" and makes an annotated tag. Your editor opens for
-the tag message, which becomes the top of the release notes. Pushing the tag
-starts the Release workflow (`release.yml`), which:
-
-1. drafts a GitHub Release for the tag, with the tag message followed by
-   GitHub's generated list of changes since the previous release (a version
-   with `-beta` is marked as a pre-release),
-2. builds signed installers for Windows (`.exe`), macOS (`.dmg`) and Linux
-   (`.deb`, `.AppImage`), attaches them to the release and uploads the update
-   files to the UAVmatrix Store,
-3. publishes the GitHub Release and the Store update together, so apps see
-   the update with the same notes.
-
-No workflow artifacts are kept. For a one-off test build of a branch without
-releasing, run "Build installers" by hand from the Actions tab.
+For a one-off test build of a branch, run "Build installers" by hand from the
+Actions tab.
 
 A bad release can be pulled from the Store's admin pages (Installer, App
 updates), which also list every uploaded file.
