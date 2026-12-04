@@ -18,6 +18,7 @@ use mavlink::dialects::ardupilotmega::*;
 use mavlink::{MavConnection, MavHeader};
 use num_traits::FromPrimitive;
 
+pub mod files;
 pub mod params;
 
 const SYSID: u8 = 1;
@@ -395,6 +396,8 @@ fn offset_ll(lat: f64, lon: f64, dn: f32, de: f32) -> (f64, f64) {
 pub struct Sim {
     stop: Arc<AtomicBool>,
     pub address: String,
+    /// The vehicle's file system (MAVFTP and onboard logs).
+    pub files: Arc<Mutex<files::Files>>,
 }
 
 impl Drop for Sim {
@@ -417,15 +420,17 @@ impl Sim {
                 .name("sim-tx".into())
                 .spawn(move || tx_loop(conn, stop, v))?;
         }
+        let files = Arc::new(Mutex::new(files::Files::new()));
         {
-            let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
+            let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v))?;
+                .spawn(move || rx_loop(conn, stop, v, f))?;
         }
         Ok(Sim {
             stop,
             address: address.to_string(),
+            files,
         })
     }
 }
@@ -694,6 +699,7 @@ fn rx_loop(
     conn: Arc<mavlink::Connection<MavMessage>>,
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
+    files: Arc<Mutex<files::Files>>,
 ) {
     let mut upload: Option<(u16, Vec<Item>)> = None;
     while !stop.load(Ordering::SeqCst) {
@@ -704,6 +710,11 @@ fn rx_loop(
         let mut replies: Vec<MavMessage> = Vec::new();
         {
             let mut v = v.lock().unwrap();
+            {
+                let mut f = files.lock().unwrap();
+                f.armed(v.armed);
+                replies.extend(f.handle(&msg));
+            }
             match msg {
                 MavMessage::COMMAND_LONG(c) => {
                     let result = handle_command(&mut v, &c);

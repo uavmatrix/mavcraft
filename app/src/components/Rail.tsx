@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
+import { Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
@@ -7,6 +7,7 @@ const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
   { id: "plan", icon: Route, key: "nav.plan" },
   { id: "setup", icon: Wrench, key: "nav.setup" },
   { id: "params", icon: SlidersHorizontal, key: "nav.params" },
+  { id: "tools", icon: Hammer, key: "nav.tools" },
 ];
 
 export function Rail() {
