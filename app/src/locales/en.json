@@ -55,7 +55,8 @@
     "off": "Off",
     "on": "On",
     "soon": "Soon",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "drawer": {
     "settings": "Settings",
@@ -1132,7 +1133,24 @@
     },
     "paletteAdd": "Add gadget: {{what}} ({{kind}})",
     "popOut": "Open in its own window",
-    "board": "Gadgets"
+    "board": "Gadgets",
+    "cockpits": "Cockpits",
+    "import": "Import",
+    "importCockpit": "Import a cockpit from a JSON file",
+    "cockpitImported": "Imported cockpit {{name}}",
+    "noCockpits": "Pop a gadget out, arrange a board and save it as a cockpit",
+    "noCockpitsBoard": "Name this board and press Save to keep it as a cockpit",
+    "openCockpit": "Open in the gadget window",
+    "openCockpitNamed": "Open cockpit: {{name}}",
+    "rename": "Rename",
+    "export": "Export as JSON",
+    "deleteCockpit": "Delete",
+    "cockpitName": "Cockpit name",
+    "saveCockpit": "Save changes to this cockpit",
+    "saveAsCockpit": "Save as a cockpit template",
+    "cockpitSaved": "Saved cockpit {{name}}",
+    "cockpitDefault": "Cockpit",
+    "notCockpit": "This file is not a cockpit"
   },
   "tools": {
     "title": "Tools",

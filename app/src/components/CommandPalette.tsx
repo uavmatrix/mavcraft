@@ -5,6 +5,7 @@ import i18n from "../i18n";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
+import { openCockpit } from "../lib/gadgetBoard";
 import { PRESETS, addGadget } from "./Gadgets";
 import { addBookmark, openReplay } from "../lib/logs";
 import { useApp, type DrawerId, type View } from "../lib/store";
@@ -78,6 +79,13 @@ export function CommandPalette() {
         label: t("gadget.paletteAdd", { what: t(`field.${g.field}`), kind: t(`gadget.kind.${g.kind}`) }),
         keywords: "gadget gauge dial widget overlay",
         run: () => addGadget(g.kind, g.field),
+      })),
+      ...s.settings.cockpits.map((c) => ({
+        id: `cockpit.${c.id}`,
+        group: t("palette.view"),
+        label: t("gadget.openCockpitNamed", { name: c.name }),
+        keywords: "cockpit gadget board window template",
+        run: () => void openCockpit(c.id),
       })),
       { id: "camera.add", group: t("palette.view"), label: `${t("video.addCamera")}…`, keywords: "camera video stream second another tile", run: () => openAddCamera() },
       ...availableCameras().map((c) => ({

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useApp } from "../lib/store";
 import { trackBoardPosition } from "../lib/gadgetBoard";
 import { AddGadgetButton, GadgetLayer } from "./Gadgets";
+import { CockpitBar } from "./Cockpits";
 import { Toasts } from "./Toasts";
 
 export function GadgetBoard() {
@@ -17,6 +18,7 @@ export function GadgetBoard() {
   return (
     <div className="h-full relative bg-bg overflow-hidden" data-gadget-board>
       <GadgetLayer />
+      <CockpitBar />
       <AddGadgetButton />
       <Toasts />
     </div>

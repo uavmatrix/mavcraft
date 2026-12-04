@@ -51,6 +51,10 @@ export interface Settings {
   teleCardMin: boolean;
   /** Last screen position of the gadget board window. */
   gadgetBoardPos: { x: number; y: number } | null;
+  /** Saved gadget boards ("cockpits") with their layout and window size. */
+  cockpits: Cockpit[];
+  /** The cockpit the open board was loaded from or saved as. */
+  activeCockpit: string | null;
   /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
   mainPanel: { x: number; y: number; w: number } | null;
   planOpen: boolean;
@@ -84,6 +88,8 @@ const DEFAULT_SETTINGS: Settings = {
   teleCard: null,
   teleCardMin: false,
   gadgetBoardPos: null,
+  cockpits: [],
+  activeCockpit: null,
   mainPanel: null,
   planOpen: true,
   planH: 300,
@@ -121,6 +127,15 @@ export interface GadgetCfg {
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
   home?: { x: number; y: number };
+}
+
+export interface Cockpit {
+  id: string;
+  name: string;
+  /** Inner window size, CSS px. */
+  w: number;
+  h: number;
+  gadgets: GadgetCfg[];
 }
 
 export interface Toast {

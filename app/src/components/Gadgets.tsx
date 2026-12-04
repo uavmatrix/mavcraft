@@ -8,6 +8,7 @@ import { ExternalLink, Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-
 import { FIELDS, field, level, type Field, type Level } from "../lib/fields";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
+import { CockpitList } from "./Cockpits";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [240, 96] };
@@ -508,6 +509,8 @@ export function AddGadgetButton() {
               <span className="ml-auto text-[10.5px] text-dim">{t(`gadget.kind.${p.kind}`)}</span>
             </button>
           ))}
+          <div className="my-1 h-px bg-line" />
+          <CockpitList onDone={() => setOpen(false)} />
           <div className="my-1 h-px bg-line" />
           <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.custom")}</div>
           <div className="px-3 pb-2 grid gap-1.5">
