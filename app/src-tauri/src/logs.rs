@@ -1,5 +1,5 @@
 //! Tauri commands for the telemetry log, operator log, replay, replayed
-//! video and export. The logic is in `mavrix_core::logging`; this is glue.
+//! video and export. The logic is in `oxide_core::logging`; this is glue.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -7,12 +7,12 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavrix_core::logging::export::{self, Format};
-use mavrix_core::logging::media::{find_recordings, Recording};
-use mavrix_core::logging::{list_logs, LogFile, LogStatus, OpEntry, ReplayInfo, ReplayState, Tlog};
-use mavrix_core::Gcs;
-use mavrix_video::playback::Mp4Source;
-use mavrix_video::VideoEvent;
+use oxide_core::logging::export::{self, Format};
+use oxide_core::logging::media::{find_recordings, Recording};
+use oxide_core::logging::{list_logs, LogFile, LogStatus, OpEntry, ReplayInfo, ReplayState, Tlog};
+use oxide_core::Gcs;
+use oxide_video::playback::Mp4Source;
+use oxide_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
@@ -165,7 +165,7 @@ pub async fn replay_open(
     let a = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         g.open_replay(&path)?;
-        Ok::<_, mavrix_core::Error>(opened(&a, &g))
+        Ok::<_, oxide_core::Error>(opened(&a, &g))
     })
     .await
     .map_err(io_err)?
@@ -195,7 +195,7 @@ pub fn replay_control(
         g.replay_play(p)?;
     }
     g.replay_state()
-        .ok_or_else(|| mavrix_core::Error::NotConnected.into())
+        .ok_or_else(|| oxide_core::Error::NotConnected.into())
 }
 
 // ------------------------------------------------------------------ export
@@ -287,7 +287,7 @@ fn feed(
     mut src: Mp4Source,
     start_us: u64,
     gcs: Gcs,
-    replay: Arc<mavrix_core::gcs::Replay>,
+    replay: Arc<oxide_core::gcs::Replay>,
     channel: Channel<InvokeResponseBody>,
     stop: Arc<AtomicBool>,
     offset: Arc<AtomicI64>,

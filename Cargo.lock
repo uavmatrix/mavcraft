@@ -2443,82 +2443,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mavrix"
-version = "0.1.0"
-dependencies = [
- "env_logger",
- "log",
- "mavrix-core",
- "mavrix-firmware",
- "mavrix-sim",
- "mavrix-video",
- "rfd",
- "serde",
- "serde_json",
- "serialport",
- "tauri",
- "tauri-build",
- "tauri-plugin-updater",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "mavrix-core"
-version = "0.1.0"
-dependencies = [
- "env_logger",
- "log",
- "mavlink",
- "mavrix-sim",
- "num-traits",
- "serde",
- "serde_json",
- "serialport",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "mavrix-firmware"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "flate2",
- "log",
- "serde",
- "serde_json",
- "serialport",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "mavrix-sim"
-version = "0.1.0"
-dependencies = [
- "log",
- "mavlink",
- "num-traits",
- "serde_json",
-]
-
-[[package]]
-name = "mavrix-video"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "futures",
- "log",
- "mp4",
- "retina",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "url",
-]
-
-[[package]]
 name = "md-5"
 version = "0.10.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3038,6 +2962,82 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "oxide"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "log",
+ "oxide-core",
+ "oxide-firmware",
+ "oxide-sim",
+ "oxide-video",
+ "rfd",
+ "serde",
+ "serde_json",
+ "serialport",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-updater",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "oxide-core"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "log",
+ "mavlink",
+ "num-traits",
+ "oxide-sim",
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "oxide-firmware"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "flate2",
+ "log",
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
+name = "oxide-sim"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mavlink",
+ "num-traits",
+ "serde_json",
+]
+
+[[package]]
+name = "oxide-video"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "futures",
+ "log",
+ "mp4",
+ "retina",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
 ]
 
 [[package]]

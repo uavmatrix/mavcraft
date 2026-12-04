@@ -1,4 +1,4 @@
-# Mavrix
+# Oxide GCS
 
 Ground control station for ArduPilot and PX4, built with Tauri 2 (Rust core, React UI).
 Licensed under GPLv3. The product name lives in `branding.toml` only.
@@ -11,9 +11,9 @@ Every push builds installers in GitHub Actions (workflow **Build installers**). 
 
 | OS | Artifact | Notes |
 | --- | --- | --- |
-| Windows | `mavrix-windows-x64-*` (`.msi` or `-setup.exe`) | Unsigned: SmartScreen shows "More info → Run anyway". |
-| macOS (Intel + Apple Silicon) | `mavrix-macos-universal-*` (`.dmg`) | Unsigned: after copying to Applications run `xattr -cr /Applications/Mavrix.app`, then open it. |
-| Linux | `mavrix-linux-x64-*` (`.AppImage`, `.deb`, `.rpm`) | AppImage: `chmod +x` and run. Serial ports need your user in the `dialout` group. |
+| Windows | `oxide-windows-x64-*` (`.msi` or `-setup.exe`) | Unsigned: SmartScreen shows "More info → Run anyway". |
+| macOS (Intel + Apple Silicon) | `oxide-macos-universal-*` (`.dmg`) | Unsigned: after copying to Applications run `xattr -cr "/Applications/Oxide GCS.app"`, then open it. |
+| Linux | `oxide-linux-x64-*` (`.AppImage`, `.deb`, `.rpm`) | AppImage: `chmod +x` and run. Serial ports need your user in the `dialout` group. |
 
 ## Try it without a vehicle
 
@@ -32,7 +32,7 @@ On startup the app looks for a vehicle on UDP 14550, TCP 5760 and USB autopilots
 | TCP (SITL `--out tcp`) | `tcp://127.0.0.1:5760` |
 | Serial | pick the port, 57600 or 115200 baud |
 
-From the command line: `mavrix --connect udp://0.0.0.0:14550`.
+From the command line: `oxide --connect udp://0.0.0.0:14550`.
 
 ## Video
 
@@ -55,7 +55,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
 
 ## Logging and replay
 
-Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Mavrix/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
+Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Oxide GCS/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
 
 Next to each tlog is an operator log, `<name>.ops.jsonl`, which records:
 
@@ -75,7 +75,7 @@ The replay bar has play/pause and speeds from 0.25x to 20x. Its timeline is colo
 
 Replay keys: Space play/pause · Left/Right 5 s (Shift 30 s) · [ and ] slower/faster · , and . previous/next bookmark · Home/End · B bookmark
 
-Video recordings (MP4 files in `Videos/Mavrix` or next to the log) that overlap the log play in step with it. Hover the video to nudge the sync by 0.1 s.
+Video recordings (MP4 files in `Videos/Oxide GCS` or next to the log) that overlap the log play in step with it. Hover the video to nudge the sync by 0.1 s.
 
 Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one column per value), all-messages CSV (every MAVLink message with its fields), KML (3D track plus mode-change pins, for Google Earth) and GPX.
 
@@ -112,7 +112,7 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 
 ## Updates
 
-Mavrix gets its updates from the UAVmatrix Store. It checks quietly in the
+Oxide GCS gets its updates from the UAVmatrix Store. It checks quietly in the
 background (a minute after start, then every six hours). When a new version
 is out, a small "Update" label appears under the version number at the bottom
 of the left rail; there is no popup. Click it to open the App drawer, where
@@ -141,7 +141,7 @@ and ships the version. Pushes and pull requests only run the checks
   This takes about 20 minutes. No workflow artifacts are kept.
 
 Once, before the first release: run `npx tauri signer generate -w
-~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
+~/.tauri/oxide.key` in `app/`. Put the public key in `branding.toml`
 (`[updates] pubkey`), and add the repository secrets
 `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents),
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `MAVRIX_STORE_UPLOAD_TOKEN` (the same
@@ -160,12 +160,14 @@ updates), which also list every uploaded file.
 cd app && npm ci
 npm run tauri dev          # app with hot reload
 npm run tauri dev -- -- --demo
-cargo test -p mavrix-core -p mavrix-sim -p mavrix-video
+cargo test -p oxide-core -p oxide-sim -p oxide-video
 npm run typecheck && npm test
 ```
 
-Workspace: `crates/mavrix-core` (MAVLink, no UI code), `crates/mavrix-sim` (simulated vehicle), `crates/mavrix-video` (RTSP/RTP receive), `app/` (Tauri shell and React UI).
+Workspace: `crates/oxide-core` (MAVLink, no UI code), `crates/oxide-sim` (simulated vehicle), `crates/oxide-video` (RTSP/RTP receive), `app/` (Tauri shell and React UI).
 
 Rename the product by editing `branding.toml` and running `node scripts/apply-branding.mjs`.
+
+The app was called Mavrix before 0.3. A few identifiers keep that name on purpose, because changing them would cut existing installs off from updates: the app identifier `com.uavmatrix.mavrix` (it also decides where settings are stored), the Store app key `mavrix` in the update feed and upload URLs, and the `MAVRIX_STORE_UPLOAD_TOKEN` secret. Settings saved under the old `mavrix.*` keys are moved to `oxide.*` on first start.
 
 No code was copied from UAVcast Pro; only the UAVmatrix colour palette was reused. Written clean-room, with no Mission Planner or QGroundControl code.

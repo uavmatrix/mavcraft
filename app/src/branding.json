@@ -1,8 +1,8 @@
 {
-  "name": "Mavrix",
-  "shortName": "Mavrix",
+  "name": "Oxide GCS",
+  "shortName": "Oxide",
   "tagline": "Ground control station",
   "company": "UAVmatrix",
   "website": "https://uavmatrix.com",
-  "windowTitle": "Mavrix"
+  "windowTitle": "Oxide GCS"
 }

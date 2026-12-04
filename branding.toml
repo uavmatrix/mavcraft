@@ -1,12 +1,14 @@
 # The only place the product's display name lives.
 # Run `node scripts/apply-branding.mjs` (done automatically by `npm run dev/build`)
 # to write these values into tauri.conf.json and the UI.
-# Package names, crate names, the app identifier and the data folder stay
-# `mavrix` / `com.uavmatrix.mavrix` even if the display name changes.
+# Package and crate names are lowercase `oxide` (`oxide`, `oxide-core`, ...).
+# The app identifier `com.uavmatrix.mavrix` and the Store app key `mavrix` in the
+# update feed below stay as they are: changing them breaks updates for
+# existing installs. The data folder follows the identifier.
 
 [product]
-name = "Mavrix"
-short_name = "Mavrix"
+name = "Oxide GCS"
+short_name = "Oxide"
 tagline = "Ground control station"
 company = "UAVmatrix"
 website = "https://uavmatrix.com"

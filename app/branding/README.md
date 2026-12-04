@@ -1,4 +1,4 @@
-# Mavrix logo
+# Oxide GCS logo
 
 The mark is an aircraft leaving a loiter orbit. The tapered ring follows the UAVmatrix rotor swoosh.
 
@@ -27,4 +27,4 @@ convert branding/png/logo-{16,24,32,48,64,256}.png src-tauri/icons/icon.ico
 
 The last two steps swap in the small-size variant so the taskbar and tray icons stay crisp.
 
-The OpenGraph image shows the product name as text. If the name in `branding.toml` changes, re-export `og-image.png`.
+The OpenGraph image shows the product name as text. Its source is `og-image.html`. If the name, tagline or company in `branding.toml` changes, re-export it from the repo root with `node scripts/export-og-image.mjs` (needs Playwright with Chromium).

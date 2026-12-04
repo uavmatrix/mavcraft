@@ -146,7 +146,7 @@ interface LogSettings {
 
 function loadSettings(): LogSettings {
   try {
-    const raw = localStorage.getItem("mavrix.logs");
+    const raw = localStorage.getItem("oxide.logs");
     if (raw) return { enabled: true, dir: null, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable */
@@ -157,7 +157,7 @@ function loadSettings(): LogSettings {
 export async function configureLogging(p: Partial<LogSettings>) {
   const s = { ...loadSettings(), ...p };
   try {
-    localStorage.setItem("mavrix.logs", JSON.stringify(s));
+    localStorage.setItem("oxide.logs", JSON.stringify(s));
   } catch {
     /* ignore */
   }

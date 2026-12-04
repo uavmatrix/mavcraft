@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/mavrix-core", "crates/mavrix-sim", "crates/mavrix-video", "crates/mavrix-firmware", "app/src-tauri"]
+members = ["crates/oxide-core", "crates/oxide-sim", "crates/oxide-video", "crates/oxide-firmware", "app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/uavmatrix/mavrix"
+repository = "https://github.com/uavmatrix/oxide"
 authors = ["UAVmatrix"]
 rust-version = "1.85"
 
