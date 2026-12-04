@@ -7,6 +7,7 @@ import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink } from "../lib/actions";
 import { detectVideo, showVideo, stopVideo } from "../lib/video";
+import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
@@ -490,7 +491,128 @@ function VideoDrawer() {
           ))}
         </div>
       </Row>
+      <AspectRow url={s.settings.videoUrl} />
+      <SectionTitle>{t("video.decoding")}</SectionTitle>
+      <DecoderRow />
+      <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
+        <OnOff on={s.settings.videoLowLatency} set={(v) => s.setSettings({ videoLowLatency: v })} />
+      </Row>
+      <SectionTitle>{t("video.storage")}</SectionTitle>
+      <Row label={t("video.recordFormat")} help={t(`video.formatHelp.${s.settings.recordFormat}`)}>
+        <div className="seg">
+          {(["mp4", "mov", "mkv"] as const).map((f) => (
+            <button key={f} data-on={s.settings.recordFormat === f} onClick={() => s.setSettings({ recordFormat: f })}>
+              {f.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("video.autoDelete")} help={t("video.autoDeleteHelp")}>
+        <OnOff on={s.settings.recordAutoDelete} set={(v) => s.setSettings({ recordAutoDelete: v })} />
+      </Row>
+      <Row label={t("video.maxStorage")}>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          min={1}
+          step={1}
+          disabled={!s.settings.recordAutoDelete}
+          value={s.settings.recordMaxGB}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (Number.isFinite(v) && v > 0) s.setSettings({ recordMaxGB: v });
+          }}
+        />
+        <span className="text-xs text-dim">GB</span>
+      </Row>
     </div>
+  );
+}
+
+function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="seg">
+      <button data-on={on} onClick={() => set(true)}>
+        {t("common.on")}
+      </button>
+      <button data-on={!on} onClick={() => set(false)}>
+        {t("common.off")}
+      </button>
+    </div>
+  );
+}
+
+/** Decoder choice: only forced decoders this computer has are offered. */
+function DecoderRow() {
+  const { t } = useTranslation();
+  const pref = useApp((s) => s.settings.videoDecoder);
+  const setSettings = useApp((s) => s.setSettings);
+  const [avail, setAvail] = useState<{ hardware: boolean; software: boolean } | null>(null);
+  useEffect(() => {
+    void decoderSupport().then(setAvail);
+  }, []);
+  const options = (["auto", "software", "hardware"] as const).filter((o) => o === "auto" || o === pref || avail?.[o]);
+  return (
+    <Row label={t("video.decoderPriority")} help={t("video.decoderHelp", { gpu: hardwareDecoderName() })}>
+      <select className="input w-48" value={pref} onChange={(e) => setSettings({ videoDecoder: e.target.value as typeof pref })}>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o === "hardware" ? t("video.decoder.hardwareNamed", { gpu: hardwareDecoderName() }) : t(`video.decoder.${o}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  );
+}
+
+const ASPECTS = [
+  { id: "16:9", r: 16 / 9 },
+  { id: "4:3", r: 4 / 3 },
+  { id: "21:9", r: 21 / 9 },
+];
+
+/** Aspect ratio of one stream: from the stream, a preset, or a typed value. */
+function AspectRow({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const all = useApp((s) => s.settings.videoAspect);
+  const setSettings = useApp((s) => s.setSettings);
+  const cur = all[url];
+  const [text, setText] = useState(cur ? String(+cur.toFixed(6)) : "");
+  useEffect(() => setText(cur ? String(+cur.toFixed(6)) : ""), [cur]);
+  const put = (r: number | null) => {
+    const { [url]: _, ...rest } = all;
+    setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
+  };
+  const commit = () => {
+    // "1.777777", "16:9" or "16/9".
+    const m = /^\s*([\d.]+)\s*(?:[:/]\s*([\d.]+))?\s*$/.exec(text);
+    const r = m ? (m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1])) : NaN;
+    if (Number.isFinite(r) && r >= 0.2 && r <= 5) put(r);
+    else setText(cur ? String(+cur.toFixed(6)) : "");
+  };
+  if (!url) return null;
+  return (
+    <Row label={t("video.aspect")} help={t("video.aspectHelp")}>
+      <div className="seg">
+        <button data-on={!cur} onClick={() => put(null)}>
+          {t("video.aspectAuto")}
+        </button>
+        {ASPECTS.map((a) => (
+          <button key={a.id} data-on={!!cur && Math.abs(cur - a.r) < 0.001} onClick={() => put(a.r)}>
+            {a.id}
+          </button>
+        ))}
+      </div>
+      <input
+        className="input w-20 num text-right"
+        value={text}
+        placeholder={t("video.aspectCustom")}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+      />
+    </Row>
   );
 }
 

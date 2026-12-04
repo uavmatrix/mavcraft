@@ -26,6 +26,8 @@ export interface VideoTile {
   w: number;
 }
 
+export type VideoDecoderPref = "auto" | "software" | "hardware";
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
@@ -46,6 +48,17 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
+  videoDecoder: VideoDecoderPref;
+  /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
+  videoLowLatency: boolean;
+  /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
+  videoAspect: Record<string, number>;
+  /** Container for new recordings. */
+  recordFormat: "mp4" | "mov" | "mkv";
+  /** Delete the oldest recordings when they use more than `recordMaxGB`. */
+  recordAutoDelete: boolean;
+  recordMaxGB: number;
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
@@ -103,6 +116,12 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  videoDecoder: "auto",
+  videoLowLatency: true,
+  videoAspect: {},
+  recordFormat: "mp4",
+  recordAutoDelete: false,
+  recordMaxGB: 20,
   teleCard: null,
   teleCardMin: false,
   gadgetBoardPos: null,

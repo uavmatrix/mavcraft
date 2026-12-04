@@ -362,7 +362,8 @@ export const core = {
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Start or stop recording a stream to MP4; returns the file. */
-  videoRecord: (id: number, on: boolean) => invoke<string | null>("video_record", { id, on }),
+  videoRecord: (id: number, on: boolean, format?: string, maxMb?: number | null) =>
+    invoke<string | null>("video_record", { id, on, format, maxMb }),
   // setup and calibration
   accelCalStart: (kind: AccelCalKind) => invoke<void>("accel_cal_start", { kind }),
   accelCalNext: (pos: number) => invoke<void>("accel_cal_next", { pos }),
