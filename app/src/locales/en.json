@@ -222,7 +222,8 @@
     "battery2": "Bat2",
     "xtrack": "XTE",
     "prearmOk": "Ready to arm",
-    "prearmBad": "Pre-arm checks failing"
+    "prearmBad": "Pre-arm checks failing",
+    "stale": "NO TELEMETRY · {{s}} s"
   },
   "link": {
     "baud": "Baud",
@@ -261,7 +262,8 @@
     "autoFound": "Connected on {{url}}",
     "autoListening": "No vehicle found yet. Listening on {{url}}",
     "recent": "Recent",
-    "startDemoPx4": "PX4 demo"
+    "startDemoPx4": "PX4 demo",
+    "noTelemetry": "No telemetry"
   },
   "map": {
     "base": "Map",
@@ -2491,8 +2493,14 @@
     "cellsAuto": "Auto (from voltage)",
     "showIcons": "Show icons",
     "tapes": "Speed and altitude tapes",
-    "speedSource": { "ground": "Speed: ground speed", "air": "Speed: airspeed" },
-    "altRef": { "home": "Altitude: above home", "msl": "Altitude: above sea level" },
+    "speedSource": {
+      "ground": "Speed: ground speed",
+      "air": "Speed: airspeed"
+    },
+    "altRef": {
+      "home": "Altitude: above home",
+      "msl": "Altitude: above sea level"
+    },
     "items": "HUD items",
     "item": {
       "heading": "Heading",

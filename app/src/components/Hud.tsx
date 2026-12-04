@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { field, fieldLabel, isMav } from "../lib/fields";
+import { isStale, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
@@ -41,6 +42,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     xtrack: "",
     prearmOk: "",
     prearmBad: "",
+    stale: "",
     user: {},
   });
   labels.current = {
@@ -54,6 +56,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     xtrack: t("hud.xtrack"),
     prearmOk: t("hud.prearmOk"),
     prearmBad: t("hud.prearmBad"),
+    stale: t("hud.stale", { s: "\u0001" }),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
 
@@ -98,6 +101,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
         sm.spd += (spd - sm.spd) * k;
       }
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
+      // Old data is never drawn as live: grey it out and say how old it is.
+      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), labels.current.stale);
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -133,7 +138,27 @@ type Smooth = {
   alt: number;
   spd: number;
 };
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad", string> & {
+function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, label: string) {
+  c.save();
+  c.fillStyle = "rgba(20,20,20,0.55)";
+  c.fillRect(0, 0, w, h);
+  const text = label.replace("\u0001", String(Math.round(ageMs / 1000)));
+  c.font = "700 13px Inter, system-ui, sans-serif";
+  const tw = c.measureText(text).width + 24;
+  const x = (w - tw) / 2;
+  const y = h / 2 - 14;
+  c.fillStyle = "rgba(220,38,38,0.92)";
+  c.beginPath();
+  c.roundRect(x, y, tw, 28, 6);
+  c.fill();
+  c.fillStyle = "#fff";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(text, w / 2, y + 14);
+  c.restore();
+}
+
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad" | "stale", string> & {
   user: Record<string, string>;
 };
 
