@@ -2309,6 +2309,11 @@
     "confirmArmed": "The vehicle is armed. Send {{pwm}} µs?",
     "send": "Send",
     "noRelays": "No relays are set up on this vehicle (RELAYn_FUNCTION).",
+    "aux": "Aux functions",
+    "auxFunction": "Aux function",
+    "auxAdd": "Add a row",
+    "auxRemove": "Remove this row",
+    "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
     "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs."
   },
   "preflight": {

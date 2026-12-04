@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptsSetServo, isFlightCritical, outputsFor, parsePwm, servoFunctionName, servoLimits, togglePwm, visibleRelays, visibleServos } from "./outputs";
+import { auxName, auxOptions, acceptsSetServo, isFlightCritical, outputsFor, parsePwm, servoFunctionName, servoLimits, togglePwm, visibleRelays, visibleServos } from "./outputs";
 
 describe("servo outputs", () => {
   it("knows which functions move the vehicle", () => {
@@ -38,7 +38,7 @@ describe("servo outputs", () => {
   });
 
   it("keeps settings per vehicle with Mission Planner defaults", () => {
-    const settings = { outputs: { 2: { servo: { 9: { name: "Drop", low: 1000, high: 2000 } }, relay: {} } } };
+    const settings = { outputs: { 2: { servo: { 9: { name: "Drop", low: 1000, high: 2000 } }, relay: {}, aux: [] } } };
     expect(servoLimits(outputsFor(settings, 2), 9)).toEqual({ low: 1000, high: 2000, mid: 1500 });
     expect(servoLimits(outputsFor(settings, 1), 9)).toEqual({ low: 1100, high: 1900, mid: 1500 });
   });
@@ -54,5 +54,19 @@ describe("servo outputs", () => {
     expect(visibleRelays(0b101, () => undefined)).toEqual([0, 2]);
     expect(visibleRelays(0, (n) => n === 2)).toEqual([1]);
     expect(visibleRelays(0, () => undefined)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it("offers the aux functions the vehicle has", () => {
+    const copter = auxOptions("copter");
+    expect(copter[0]).toEqual({ v: 0, name: "Do Nothing" });
+    expect(copter.some((o) => o.name === "FLIP Mode")).toBe(true);
+    expect(auxOptions("plane").some((o) => o.name === "FLIP Mode")).toBe(false);
+    expect(auxOptions("boat").some((o) => o.v === 4)).toBe(true);
+    expect(auxOptions(null).length).toBeGreaterThan(copter.length);
+    expect(auxName(9)).toBe("Camera Trigger");
+  });
+
+  it("starts with seven empty aux rows", () => {
+    expect(outputsFor({ outputs: {} }, 1).aux).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });

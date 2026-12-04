@@ -1,15 +1,18 @@
-// Servo outputs and relays by hand, like Mission Planner's Servo/Relay tab:
-// Low, Mid, High and Toggle per output with its live PWM, and Off, On and
-// Toggle per relay. Names and PWM limits are kept per vehicle. Outputs that
-// drive motors or control surfaces ask before they move.
+// Servo outputs, relays and aux functions by hand, like Mission Planner's
+// Servo/Relay and Aux Function tabs: Low, Mid, High and Toggle per output with
+// its live PWM, Off, On and Toggle per relay, and rows that run an RC aux
+// function at a switch position. Names, PWM limits and aux rows are kept per
+// vehicle. Outputs that drive motors or control surfaces ask before they move.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Check, TriangleAlert } from "lucide-react";
+import { Pencil, Check, Plus, TriangleAlert, X } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import {
   acceptsSetServo,
+  auxOptions,
+  AUX_ROWS_MAX,
   isFlightCritical,
   outputsFor,
   parsePwm,
@@ -57,6 +60,7 @@ export function OutputsDrawer() {
     <div key={sysid} className="pb-3">
       <Servos />
       <Relays />
+      <AuxFunctions />
     </div>
   );
 }
@@ -149,13 +153,13 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
             <span className="block text-xs truncate">{name || t("outputs.servoN", { n: ch })}</span>
             <span className={`block text-[10px] truncate ${critical ? "text-warn" : "text-dim"}`}>
               {fnName ?? "—"}
-              {inUse && !critical && <span className="text-warn/80"> · {t("outputs.inUseTag")}</span>}
               {pwm ? (
                 <>
                   {" · "}
                   <span className="num text-muted">{pwm}</span>
                 </>
               ) : null}
+              {inUse && !critical && <span className="text-warn/80"> · {t("outputs.inUseTag")}</span>}
             </span>
           </span>
         )}
@@ -286,6 +290,84 @@ function RelayRow({ instance, cfg, update, editing, reported }: { instance: numb
           </button>
         </span>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- aux functions
+
+const POSITIONS = ["outputs.low", "outputs.mid", "outputs.high"] as const;
+
+function AuxFunctions() {
+  const { t } = useTranslation();
+  const [cfg, update] = useOutputsCfg();
+  const cls = useApp((s) => s.t?.class ?? null);
+  const options = auxOptions(cls);
+  const setRow = (i: number, fn: number | null) =>
+    update((c) => ({ ...c, aux: fn === null ? c.aux.filter((_, j) => j !== i) : c.aux.map((v, j) => (j === i ? fn : v)) }));
+  return (
+    <>
+      <div className="flex items-center pr-2">
+        <div className="flex-1">
+          <SectionTitle>{t("outputs.aux")}</SectionTitle>
+        </div>
+        <button
+          className="btn btn-ghost h-6 w-6 p-0"
+          title={t("outputs.auxAdd")}
+          disabled={cfg.aux.length >= AUX_ROWS_MAX}
+          onClick={() => update((c) => ({ ...c, aux: [...c.aux, 0] }))}
+        >
+          <Plus size={13} />
+        </button>
+      </div>
+      {cfg.aux.map((fn, i) => (
+        <AuxRow key={i} fn={fn} options={options} onChange={(v) => setRow(i, v)} onRemove={() => setRow(i, null)} />
+      ))}
+      <p className="px-3 pt-1.5 text-[10.5px] text-dim">{t("outputs.auxHelp")}</p>
+    </>
+  );
+}
+
+function AuxRow({ fn, options, onChange, onRemove }: { fn: number; options: { v: number; name: string }[]; onChange: (v: number) => void; onRemove: () => void }) {
+  const { t } = useTranslation();
+  const seen = useApp((s) => s.vehicleSeen);
+  const [sent, setSent] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  // A function saved for another vehicle type stays listed, so it isn't lost.
+  const list = options.some((o) => o.v === fn) ? options : [...options, { v: fn, name: `#${fn}` }];
+  const send = async (pos: 0 | 1 | 2) => {
+    setBusy(true);
+    const ok = await run(core.auxFunction(fn, pos));
+    if (ok !== undefined) setSent(pos);
+    setBusy(false);
+  };
+  return (
+    <div className="grid grid-cols-[1fr_auto_auto] items-center gap-1.5 px-3 py-1 border-b border-line/60">
+      <select
+        className="input h-6 px-1 text-xs"
+        value={fn}
+        aria-label={t("outputs.auxFunction")}
+        onChange={(e) => {
+          setSent(null);
+          onChange(Number(e.target.value));
+        }}
+      >
+        {list.map((o) => (
+          <option key={o.v} value={o.v}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+      <span className="seg">
+        {POSITIONS.map((k, pos) => (
+          <button key={k} data-on={sent === pos} disabled={!seen || busy || fn === 0} onClick={() => void send(pos as 0 | 1 | 2)}>
+            {t(k)}
+          </button>
+        ))}
+      </span>
+      <button className="btn btn-ghost h-6 w-5 p-0 text-dim" title={t("outputs.auxRemove")} onClick={onRemove}>
+        <X size={12} />
+      </button>
     </div>
   );
 }
