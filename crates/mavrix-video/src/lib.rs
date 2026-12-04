@@ -4,12 +4,14 @@
 //!
 //! Supported in the MVP:
 //! * `rtsp://[user:pass@]host[:port]/path` (TCP interleaved; add `#udp` for UDP)
-//! * `udp://[bind]:port` raw RTP H.264 (payload type 96, e.g. UAVcast Pro, GStreamer `rtph264pay`)
+//! * `udp://[bind]:port` raw RTP H.264 or H.265 (e.g. UAVcast Pro, GStreamer `rtph264pay` / `rtph265pay`)
 //!
 //! MJPEG over HTTP is played directly by the UI and does not pass through here.
 
 pub mod detect;
 mod h264;
+mod h265;
+mod mkv;
 pub mod playback;
 pub mod record;
 mod rtp;

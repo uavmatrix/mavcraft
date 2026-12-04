@@ -22,9 +22,38 @@ pub mod files;
 pub mod params;
 mod px4;
 
-const SYSID: u8 = 1;
 const COMPID: u8 = 1;
-const HOME: (f64, f64, f32) = (59.91180, 10.75090, 30.0); // Oslo, near the fjord
+/// Default home position: Oslo, near the fjord. Latitude, longitude, altitude (m AMSL).
+const DEFAULT_HOME: (f64, f64, f32) = (59.91180, 10.75090, 30.0);
+
+/// How a simulated vehicle identifies itself.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SimOptions {
+    /// MAVLink system id (1..=250). Also written to `SYSID_THISMAV` (or PX4's `MAV_SYS_ID`).
+    pub sysid: u8,
+    /// Home position: latitude and longitude in degrees, altitude in metres AMSL.
+    pub home: (f64, f64, f32),
+    /// Speak PX4 instead of ArduPilot.
+    pub px4: bool,
+}
+
+impl Default for SimOptions {
+    fn default() -> Self {
+        Self {
+            sysid: 1,
+            home: DEFAULT_HOME,
+            px4: false,
+        }
+    }
+}
+
+/// Home position for the `index`th vehicle of a demo fleet: the default home
+/// shifted about 12 m east per index, so the vehicles sit side by side.
+/// Index 0 is the default home.
+pub fn fleet_home(index: usize) -> (f64, f64, f32) {
+    let (lat, lon) = offset_ll(DEFAULT_HOME.0, DEFAULT_HOME.1, 0.0, 12.0 * index as f32);
+    (lat, lon, DEFAULT_HOME.2)
+}
 
 // ArduCopter custom modes
 const STABILIZE: u32 = 0;
@@ -50,6 +79,9 @@ struct Item {
     y: i32,
     z: f32,
 }
+
+/// Heading offset while flying to a point, as if holding against a crosswind.
+const CRAB_RAD: f32 = 0.14;
 
 struct Vehicle {
     armed: bool,
@@ -86,37 +118,19 @@ struct Vehicle {
     px4_for: u32,
     /// PX4: the calibration being narrated.
     cal: Option<px4::CalRun>,
+    /// MAVLink system id this vehicle sends as and accepts targeted messages for.
+    sysid: u8,
+    /// Home position (lat, lon, alt AMSL).
+    home: (f64, f64, f32),
 }
 
 impl Vehicle {
-    fn new_as(px4: bool) -> Self {
-        let mut v = Self::new();
-        if px4 {
-            v.px4 = true;
-            v.params = px4::params();
-            v.px4_mode = px4::reported(v.mode);
-            v.px4_for = v.mode;
-            v.texts = vec![
-                (
-                    MavSeverity::MAV_SEVERITY_INFO,
-                    "PX4 v1.18.0 (mavrix-sim)".into(),
-                ),
-                (
-                    MavSeverity::MAV_SEVERITY_INFO,
-                    "Airframe: 4001 Generic Quadcopter".into(),
-                ),
-                (MavSeverity::MAV_SEVERITY_INFO, "[ekf2] using GPS".into()),
-            ];
-        }
-        v
-    }
-
-    fn new() -> Self {
-        Self {
+    fn new(opts: &SimOptions) -> Self {
+        let mut v = Self {
             armed: false,
             mode: STABILIZE,
-            lat: HOME.0,
-            lon: HOME.1,
+            lat: opts.home.0,
+            lon: opts.home.1,
             alt: 0.0,
             vn: 0.0,
             ve: 0.0,
@@ -150,6 +164,36 @@ impl Vehicle {
             px4_mode: 0,
             px4_for: 0,
             cal: None,
+            sysid: opts.sysid,
+            home: opts.home,
+        };
+        if opts.px4 {
+            v.px4 = true;
+            v.params = px4::params();
+            v.px4_mode = px4::reported(v.mode);
+            v.px4_for = v.mode;
+            v.texts = vec![
+                (
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    "PX4 v1.18.0 (mavrix-sim)".into(),
+                ),
+                (
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    "Airframe: 4001 Generic Quadcopter".into(),
+                ),
+                (MavSeverity::MAV_SEVERITY_INFO, "[ekf2] using GPS".into()),
+            ];
+            v.set_param("MAV_SYS_ID", opts.sysid as f32);
+        } else {
+            v.set_param("SYSID_THISMAV", opts.sysid as f32);
+        }
+        v
+    }
+
+    /// Set a parameter's value if this vehicle has it.
+    fn set_param(&mut self, name: &str, value: f32) {
+        if let Some(p) = self.params.iter_mut().find(|p| p.0 == name) {
+            p.1 = value;
         }
     }
 
@@ -347,7 +391,9 @@ impl Vehicle {
             let k = s / dist;
             self.vn += (dn * k - self.vn) * (dt * 1.5).min(1.0);
             self.ve += (de * k - self.ve) * (dt * 1.5).min(1.0);
-            self.yaw = de.atan2(dn);
+            // Crab a little into a steady crosswind, so heading and course
+            // over ground differ the way they do on a real vehicle.
+            self.yaw = de.atan2(dn) - CRAB_RAD;
         } else {
             self.vn *= 0.8;
             self.ve *= 0.8;
@@ -489,7 +535,7 @@ impl Vehicle {
                 }
             }
             1 => {
-                if self.fly_to(HOME.0, HOME.1, rtl_alt, speed, dt) < 1.5 {
+                if self.fly_to(self.home.0, self.home.1, rtl_alt, speed, dt) < 1.5 {
                     self.rtl_phase = 2;
                 }
             }
@@ -521,6 +567,8 @@ fn offset_ll(lat: f64, lon: f64, dn: f32, de: f32) -> (f64, f64) {
 pub struct Sim {
     stop: Arc<AtomicBool>,
     pub address: String,
+    /// The MAVLink system id of the simulated vehicle.
+    pub sysid: u8,
     /// The vehicle's file system (MAVFTP and onboard logs).
     pub files: Arc<Mutex<files::Files>>,
 }
@@ -535,53 +583,88 @@ impl Sim {
     /// Start a simulator on a MAVLink address, e.g. `udpout:127.0.0.1:14550`
     /// (the GCS listens on udpin 14550) or `tcpin:127.0.0.1:5760`.
     pub fn start(address: &str) -> std::io::Result<Sim> {
-        Self::start_as(address, false)
+        Self::start_with(address, SimOptions::default())
     }
 
     /// Like [`Sim::start`], but the vehicle is a PX4 quadcopter: PX4 modes,
     /// parameters and calibration protocol.
     pub fn start_px4(address: &str) -> std::io::Result<Sim> {
-        Self::start_as(address, true)
+        Self::start_with(
+            address,
+            SimOptions {
+                px4: true,
+                ..SimOptions::default()
+            },
+        )
     }
 
-    fn start_as(address: &str, px4: bool) -> std::io::Result<Sim> {
+    /// Start a simulator with its own system id, home position and firmware.
+    /// Several simulators can run at once, each on its own address.
+    pub fn start_with(address: &str, opts: SimOptions) -> std::io::Result<Sim> {
         let conn: Arc<mavlink::Connection<MavMessage>> = Arc::new(mavlink::connect(address)?);
         let stop = Arc::new(AtomicBool::new(false));
-        let v = Arc::new(Mutex::new(Vehicle::new_as(px4)));
+        let v = Arc::new(Mutex::new(Vehicle::new(&opts)));
         // Outgoing: physics + telemetry
         {
             let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
+            let sysid = opts.sysid;
             thread::Builder::new()
                 .name("sim-tx".into())
-                .spawn(move || tx_loop(conn, stop, v))?;
+                .spawn(move || tx_loop(conn, stop, v, sysid))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
         {
             let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
+            let sysid = opts.sysid;
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v, f))?;
+                .spawn(move || rx_loop(conn, stop, v, f, sysid))?;
         }
         Ok(Sim {
             stop,
             address: address.to_string(),
+            sysid: opts.sysid,
             files,
         })
     }
 }
 
-fn hdr() -> MavHeader {
+fn hdr(sysid: u8) -> MavHeader {
     MavHeader {
-        system_id: SYSID as u32,
+        system_id: sysid as u32,
         component_id: COMPID,
         sequence: 0,
     }
+}
+
+/// The target system of a message the simulator acts on, if it has one.
+fn target_system(msg: &MavMessage) -> Option<u8> {
+    Some(match msg {
+        MavMessage::COMMAND_LONG(m) => m.target_system,
+        MavMessage::COMMAND_INT(m) => m.target_system,
+        MavMessage::SET_MODE(m) => m.target_system,
+        MavMessage::PARAM_REQUEST_LIST(m) => m.target_system,
+        MavMessage::PARAM_REQUEST_READ(m) => m.target_system,
+        MavMessage::PARAM_SET(m) => m.target_system,
+        MavMessage::MISSION_REQUEST_LIST(m) => m.target_system,
+        MavMessage::MISSION_REQUEST_INT(m) => m.target_system,
+        MavMessage::MISSION_COUNT(m) => m.target_system,
+        MavMessage::MISSION_ITEM_INT(m) => m.target_system,
+        MavMessage::MISSION_CLEAR_ALL(m) => m.target_system,
+        MavMessage::MISSION_SET_CURRENT(m) => m.target_system,
+        MavMessage::FILE_TRANSFER_PROTOCOL(m) => m.target_system,
+        MavMessage::LOG_REQUEST_LIST(m) => m.target_system,
+        MavMessage::LOG_REQUEST_DATA(m) => m.target_system,
+        MavMessage::LOG_ERASE(m) => m.target_system,
+        _ => return None,
+    })
 }
 
 fn tx_loop(
     conn: Arc<mavlink::Connection<MavMessage>>,
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
+    _sysid: u8,
 ) {
     let dt = 0.04; // 25 Hz
     let mut tick: u64 = 0;
@@ -609,7 +692,7 @@ fn tx_loop(
                     time_boot_ms: boot_ms,
                     lat: (v.lat * 1e7) as i32,
                     lon: (v.lon * 1e7) as i32,
-                    alt: ((HOME.2 + v.alt) * 1000.0) as i32,
+                    alt: ((v.home.2 + v.alt) * 1000.0) as i32,
                     relative_alt: (v.alt * 1000.0) as i32,
                     vx: (v.vn * 100.0) as i16,
                     vy: (v.ve * 100.0) as i16,
@@ -619,7 +702,7 @@ fn tx_loop(
                 out.push(MavMessage::VFR_HUD(VFR_HUD_DATA {
                     airspeed: gs,
                     groundspeed: gs,
-                    alt: HOME.2 + v.alt,
+                    alt: v.home.2 + v.alt,
                     climb: -v.vd,
                     heading: hdg as i16,
                     throttle: if v.armed {
@@ -640,7 +723,7 @@ fn tx_loop(
                                 alt_error: it.z - v.alt,
                                 aspd_error: 0.0,
                                 xtrack_error: 0.0,
-                                nav_bearing: brg as i16,
+                                nav_bearing: ((brg - CRAB_RAD.to_degrees() + 360.0) % 360.0) as i16,
                                 target_bearing: brg as i16,
                                 wp_dist: (dn * dn + de * de).sqrt() as u16,
                             },
@@ -693,18 +776,18 @@ fn tx_loop(
                     time_usec: 0,
                     lat: (v.lat * 1e7) as i32,
                     lon: (v.lon * 1e7) as i32,
-                    alt: ((HOME.2 + v.alt) * 1000.0) as i32,
+                    alt: ((v.home.2 + v.alt) * 1000.0) as i32,
                     eph: 70,
                     epv: 110,
-                    vel: 0,
-                    cog: 0,
+                    vel: ((v.vn * v.vn + v.ve * v.ve).sqrt() * 100.0) as u16,
+                    cog: (((v.ve.atan2(v.vn).to_degrees() + 360.0) % 360.0) * 100.0) as u16,
                     fix_type: GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
                     satellites_visible: 18,
                 }));
                 out.push(MavMessage::HOME_POSITION(HOME_POSITION_DATA {
-                    latitude: (HOME.0 * 1e7) as i32,
-                    longitude: (HOME.1 * 1e7) as i32,
-                    altitude: (HOME.2 * 1000.0) as i32,
+                    latitude: (v.home.0 * 1e7) as i32,
+                    longitude: (v.home.1 * 1e7) as i32,
+                    altitude: (v.home.2 * 1000.0) as i32,
                     ..Default::default()
                 }));
                 out.push(MavMessage::MISSION_CURRENT(MISSION_CURRENT_DATA {
@@ -825,8 +908,10 @@ fn tx_loop(
             }
             out
         };
+        // The id can change at a reboot (SYSID_THISMAV / MAV_SYS_ID).
+        let sysid = v.lock().unwrap().sysid;
         for m in msgs {
-            if conn.send(&hdr(), &m).is_err() {
+            if conn.send(&hdr(sysid), &m).is_err() {
                 break;
             }
         }
@@ -840,6 +925,7 @@ fn rx_loop(
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
     files: Arc<Mutex<files::Files>>,
+    _sysid: u8,
 ) {
     let mut upload: Option<(u16, Vec<Item>)> = None;
     while !stop.load(Ordering::SeqCst) {
@@ -847,6 +933,14 @@ fn rx_loop(
             thread::sleep(Duration::from_millis(5));
             continue;
         };
+        // Messages addressed to another vehicle (or to a system id that is not ours)
+        // are not ours to act on. 0 means broadcast.
+        let sysid = v.lock().unwrap().sysid;
+        if let Some(t) = target_system(&msg) {
+            if t != 0 && t != sysid {
+                continue;
+            }
+        }
         let mut replies: Vec<MavMessage> = Vec::new();
         {
             let mut v = v.lock().unwrap();
@@ -917,7 +1011,7 @@ fn rx_loop(
                 }
                 MavMessage::MISSION_REQUEST_INT(r) => {
                     let it = if r.seq == 0 && v.mission.is_empty() && !v.px4 {
-                        Some(home_item())
+                        Some(home_item(v.home))
                     } else {
                         v.mission.get(r.seq as usize).cloned()
                     };
@@ -954,7 +1048,7 @@ fn rx_loop(
                         if items.len() as u16 >= *count {
                             let mut items = std::mem::take(items);
                             if !v.px4 {
-                                items[0] = home_item(); // ArduPilot keeps its own home in slot 0
+                                items[0] = home_item(v.home); // ArduPilot keeps its own home in slot 0
                             }
                             v.mission = items;
                             upload = None;
@@ -980,7 +1074,7 @@ fn rx_loop(
             }
         }
         for (i, r) in replies.iter().enumerate() {
-            let _ = conn.send(&hdr(), r);
+            let _ = conn.send(&hdr(sysid), r);
             // A full parameter list is thousands of packets; let the receiver keep up.
             if i % 4 == 3 {
                 thread::sleep(Duration::from_millis(1));
@@ -1038,7 +1132,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                 return MAV_RESULT_FAILED;
             }
             if c.param7.is_finite() {
-                v.target_alt = Some((c.param7 - HOME.2).max(1.0));
+                v.target_alt = Some((c.param7 - v.home.2).max(1.0));
             }
             v.say(MavSeverity::MAV_SEVERITY_INFO, "Takeoff detected");
             MAV_RESULT_ACCEPTED
@@ -1206,10 +1300,23 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             if let Some(p) = v.params.iter_mut().find(|p| p.0 == "SYS_AUTOCONFIG") {
                 p.1 = 0.0;
             }
+            // A new system id takes effect at boot, as on a real autopilot.
+            let id_param = if v.px4 { "MAV_SYS_ID" } else { "SYSID_THISMAV" };
+            let sysid = v
+                .params
+                .iter()
+                .find(|p| p.0 == id_param)
+                .map(|p| p.1 as u8)
+                .filter(|id| *id != 0)
+                .unwrap_or(v.sysid);
             *v = Vehicle {
                 params: std::mem::take(&mut v.params),
                 mission: std::mem::take(&mut v.mission),
-                ..Vehicle::new_as(v.px4)
+                ..Vehicle::new(&SimOptions {
+                    sysid,
+                    home: v.home,
+                    px4: v.px4,
+                })
             };
             MAV_RESULT_ACCEPTED
         }
@@ -1234,14 +1341,14 @@ fn param_value(
     })
 }
 
-fn home_item() -> Item {
+fn home_item(home: (f64, f64, f32)) -> Item {
     Item {
         command: MavCmd::MAV_CMD_NAV_WAYPOINT,
         frame: MavFrame::MAV_FRAME_GLOBAL,
         p: [0.0; 4],
-        x: (HOME.0 * 1e7) as i32,
-        y: (HOME.1 * 1e7) as i32,
-        z: HOME.2,
+        x: (home.0 * 1e7) as i32,
+        y: (home.1 * 1e7) as i32,
+        z: home.2,
     }
 }
 
@@ -1275,4 +1382,74 @@ fn mission_ack() -> MavMessage {
 #[allow(dead_code)]
 fn cmd_from(n: u16) -> Option<MavCmd> {
     MavCmd::from_u16(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    /// Two simulators with different system ids, each on its own port: the
+    /// heartbeats from each port carry that simulator's system id.
+    #[test]
+    fn two_sims_have_their_own_sysid() {
+        let ports = [(14791u16, 1u8), (14792, 2)];
+        let mut listeners = Vec::new();
+        let mut sims = Vec::new();
+        for (port, sysid) in ports {
+            // Listen first so the first heartbeat is not lost.
+            let conn =
+                mavlink::connect::<MavMessage>(&format!("udpin:127.0.0.1:{port}")).expect("listen");
+            let (tx, rx) = mpsc::channel();
+            thread::spawn(move || loop {
+                let Ok((h, msg)) = conn.recv() else { continue };
+                if let MavMessage::HEARTBEAT(_) = msg {
+                    if tx.send(h.system_id).is_err() {
+                        return;
+                    }
+                }
+            });
+            listeners.push((port, sysid, rx));
+            let opts = SimOptions {
+                sysid,
+                home: fleet_home(sysid as usize - 1),
+                px4: false,
+            };
+            sims.push(Sim::start_with(&format!("udpout:127.0.0.1:{port}"), opts).expect("sim"));
+        }
+        for (port, sysid, rx) in &listeners {
+            let got = rx
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap_or_else(|_| panic!("no heartbeat on port {port}"));
+            assert_eq!(got, *sysid as u32, "heartbeat on port {port}");
+        }
+        assert_eq!(sims[0].sysid, 1);
+        assert_eq!(sims[1].sysid, 2);
+    }
+
+    #[test]
+    fn fleet_homes_line_up_east() {
+        assert_eq!(fleet_home(0), DEFAULT_HOME);
+        let (lat1, lon1, alt1) = fleet_home(1);
+        assert!((lat1 - DEFAULT_HOME.0).abs() < 1e-9);
+        assert_eq!(alt1, DEFAULT_HOME.2);
+        let (dn, de) = ne_offset(DEFAULT_HOME.0, DEFAULT_HOME.1, lat1, lon1);
+        assert!(dn.abs() < 0.01, "dn {dn}");
+        assert!((de - 12.0).abs() < 0.05, "de {de}");
+    }
+
+    #[test]
+    fn vehicle_carries_its_identity() {
+        let opts = SimOptions {
+            sysid: 7,
+            home: fleet_home(2),
+            px4: false,
+        };
+        let v = Vehicle::new(&opts);
+        assert_eq!(v.param("SYSID_THISMAV"), 7.0);
+        assert_eq!(v.home, fleet_home(2));
+        let p = Vehicle::new(&SimOptions { px4: true, ..opts });
+        assert_eq!(p.param("MAV_SYS_ID"), 7.0);
+    }
 }

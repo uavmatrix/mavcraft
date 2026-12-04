@@ -1,0 +1,506 @@
+// The fleet in the UI: every paired vehicle, the selection and groups, fleet
+// commands with their per-vehicle progress, and the Pair window.
+import { create } from "zustand";
+import i18n from "../i18n";
+import {
+  core,
+  onCoreEvent,
+  subscribeFleet,
+  type CoreEvent,
+  type FleetAction,
+  type FleetJobEvent,
+  type FleetVehicle,
+  type PairingState,
+} from "./core";
+import { errorText, run } from "./actions";
+import { live, useApp } from "./store";
+import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+
+/** Distinct, readable on the dark map; the active vehicle keeps the app orange. */
+export const PALETTE = ["#ff8a3d", "#5ab0ff", "#b98cff", "#4fcf86", "#e5e070", "#ff6b9a", "#4dd4d4", "#d9a066", "#9fb4ff", "#c0c0c0"];
+
+export const PAIR_SECONDS = 300;
+
+export type RowState = "pending" | "sending" | "waiting" | "done" | "skipped" | "failed";
+
+export interface JobRow {
+  sysid: number;
+  state: RowState;
+  /** The latest step, as a translation key and values. */
+  text: { key: string; vars?: Record<string, string | number> };
+  /** What the preview said would happen. */
+  goal?: { key: string; vars?: Record<string, string | number> };
+  /** Extra facts on the way (return altitude changed, ...). */
+  notes: { key: string; vars?: Record<string, string | number> }[];
+  attempt: number;
+  started: number;
+  ended?: number;
+}
+
+export interface Job {
+  id: number;
+  kind: ActionKind | "reassign";
+  /** Label for the job, e.g. "RTL" or "Mode LOITER". */
+  label: string;
+  action?: FleetAction;
+  rows: Record<number, JobRow>;
+  started: number;
+  /** Summary toast shown. */
+  reported?: boolean;
+}
+
+export type Dialog =
+  | { kind: "preview"; action: ActionKind; targets: number[]; opts: PlanOptions; source?: string }
+  | { kind: "job"; id: number }
+  | { kind: "forget"; sysid: number }
+  | { kind: "unpair"; sysid: number }
+  | { kind: "rename"; sysid: number }
+  | null;
+
+interface FleetStore {
+  vehicles: FleetVehicle[];
+  /** Selected vehicles (for group commands). The active one is separate. */
+  selection: number[];
+  /** The map follows this vehicle (null = the active one, as before). */
+  follow: number | null;
+  /** Right-click menu for a vehicle, at screen coordinates. */
+  menu: { x: number; y: number; sysid: number } | null;
+  modes: Record<number, string[]>;
+  jobs: Record<number, Job>;
+  dialog: Dialog;
+  pairOpen: boolean;
+  pairing: PairingState;
+  /** A vehicle is becoming active (waiting for the core). */
+  switching: number | null;
+  /** Open links, the primary first. */
+  links: string[];
+  set: (p: Partial<FleetStore>) => void;
+}
+
+export const useFleet = create<FleetStore>((set) => ({
+  vehicles: [],
+  selection: [],
+  follow: null,
+  menu: null,
+  modes: {},
+  jobs: {},
+  dialog: null,
+  pairOpen: false,
+  pairing: { open: false, remaining_s: 0, candidates: [] },
+  switching: null,
+  links: [],
+  set: (p) => set(p),
+}));
+
+/** Positions for the map's animation loop, updated outside React. */
+export const fleetLive: { vehicles: FleetVehicle[]; trails: Record<number, [number, number][]>; rev: number } = {
+  vehicles: [],
+  trails: {},
+  rev: 0,
+};
+
+// ------------------------------------------------------------------ names and colours
+
+export function vehicleColor(sysid: number) {
+  const meta = useApp.getState().settings.vehicleMeta[sysid];
+  if (meta?.color) return meta.color;
+  return PALETTE[(sysid - 1 + PALETTE.length) % PALETTE.length];
+}
+
+export function vehicleName(sysid: number) {
+  const meta = useApp.getState().settings.vehicleMeta[sysid];
+  if (meta?.name) return meta.name;
+  const v = useFleet.getState().vehicles.find((x) => x.sysid === sysid);
+  const cls = v ? t(`vehicleClass.${v.class}`) : t("fleet.vehicle");
+  return `${cls} ${sysid}`;
+}
+
+export function setVehicleMeta(sysid: number, p: { name?: string; color?: string }) {
+  const s = useApp.getState();
+  const cur = s.settings.vehicleMeta[sysid] ?? {};
+  s.setSettings({ vehicleMeta: { ...s.settings.vehicleMeta, [sysid]: { ...cur, ...p } } });
+}
+
+/** True when the fleet UI is worth showing: two vehicles, or pairing going on. */
+export function useFleetShown() {
+  return useFleet((f) => f.vehicles.length >= 2 || f.pairOpen || f.pairing.open || f.pairing.candidates.length > 0);
+}
+
+// ------------------------------------------------------------------ selection and groups
+
+export function select(sysid: number, additive: boolean) {
+  const f = useFleet.getState();
+  if (!additive) f.set({ selection: f.selection.length === 1 && f.selection[0] === sysid ? [] : [sysid] });
+  else f.set({ selection: f.selection.includes(sysid) ? f.selection.filter((s) => s !== sysid) : [...f.selection, sysid] });
+}
+
+export function selectGroup(id: string) {
+  const g = useApp.getState().settings.groups.find((x) => x.id === id);
+  if (!g) return;
+  const present = useFleet.getState().vehicles.map((v) => v.sysid);
+  useFleet.getState().set({ selection: g.members.filter((m) => present.includes(m)) });
+}
+
+export function saveGroup(name: string, members: number[]) {
+  const s = useApp.getState();
+  const id = `g${Date.now().toString(36)}`;
+  s.setSettings({ groups: [...s.settings.groups, { id, name, members: [...members].sort((a, b) => a - b) }] });
+  s.toast("ok", t("fleet.groupSaved", { name, count: members.length }));
+  return id;
+}
+
+export function toggleInGroup(id: string, sysid: number) {
+  const s = useApp.getState();
+  const groups = s.settings.groups.map((g) =>
+    g.id !== id ? g : { ...g, members: g.members.includes(sysid) ? g.members.filter((m) => m !== sysid) : [...g.members, sysid].sort((a, b) => a - b) },
+  );
+  s.setSettings({ groups });
+  const g = groups.find((x) => x.id === id)!;
+  s.toast("ok", t(g.members.includes(sysid) ? "fleet.addedToGroup" : "fleet.removedFromGroup", { name: vehicleName(sysid), group: g.name }));
+}
+
+export function deleteGroup(id: string) {
+  const s = useApp.getState();
+  s.setSettings({ groups: s.settings.groups.filter((g) => g.id !== id) });
+}
+
+// ------------------------------------------------------------------ active vehicle
+
+export async function makeActive(sysid: number) {
+  const f = useFleet.getState();
+  const v = f.vehicles.find((x) => x.sysid === sysid);
+  if (!v) return false;
+  if (v.active) return true;
+  f.set({ switching: sysid });
+  const ok = await run(core.setActive(sysid));
+  if (ok === undefined) useFleet.getState().set({ switching: null });
+  return ok !== undefined;
+}
+
+/** Make a vehicle active, then open a screen for it. */
+export async function openFor(sysid: number, go: () => void) {
+  if (await makeActive(sysid)) go();
+}
+
+// ------------------------------------------------------------------ commands
+
+export function openPreview(action: ActionKind, targets: number[], opts: PlanOptions = {}, source?: string) {
+  useFleet.getState().set({ dialog: { kind: "preview", action, targets, opts, source }, menu: null });
+}
+
+export function jobLabel(action: FleetAction) {
+  return action.kind === "mode" ? t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) }) : t(`fleet.action.${action.kind}`);
+}
+
+/** Send a planned command; opens the progress view. */
+export async function runPlan(plan: Plan) {
+  const targets = plan.rows.filter((r) => r.impact).map((r) => r.sysid);
+  if (targets.length === 0) return;
+  try {
+    const id = await core.fleetRun(plan.action, targets);
+    registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action);
+    // Skipped vehicles are shown too, so nobody wonders why they didn't move.
+    const job = useFleet.getState().jobs[id];
+    for (const r of plan.rows) {
+      if (r.impact && job.rows[r.sysid]) job.rows[r.sysid] = { ...job.rows[r.sysid], goal: r.impact };
+      if (!r.impact && r.skip) job.rows[r.sysid] = { sysid: r.sysid, state: "skipped", text: r.skip, notes: [], attempt: 0, started: Date.now(), ended: Date.now() };
+    }
+    useFleet.getState().set({ dialog: { kind: "job", id }, jobs: { ...useFleet.getState().jobs } });
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+  }
+}
+
+/** Run the same command again on the vehicles that failed. */
+export async function retryFailed(job: Job) {
+  if (!job.action) return;
+  const failed = Object.values(job.rows)
+    .filter((r) => r.state === "failed")
+    .map((r) => r.sysid);
+  if (!failed.length) return;
+  const vs = useFleet.getState().vehicles.filter((v) => failed.includes(v.sysid));
+  const a = job.action;
+  const plan = planAction(job.kind as ActionKind, vs, a.kind === "mode" ? { mode: a.mode, modes: useFleet.getState().modes } : {});
+  // Send the same values as the first time, and say so in the rows.
+  const alts = "alts" in a && a.alts ? new Map(a.alts) : null;
+  for (const r of plan.rows) {
+    const goal = job.rows[r.sysid]?.goal;
+    if (r.impact && goal) r.impact = goal;
+    if (alts?.has(r.sysid)) r.alt = alts.get(r.sysid);
+  }
+  plan.action = a;
+  await runPlan(plan);
+}
+
+/** Stop all: every armed vehicle brakes or loiters where it is. */
+export async function stopAll() {
+  const vs = useFleet.getState().vehicles.filter((v) => v.armed);
+  if (!vs.length) return;
+  await runPlan(planAction("hold", vs));
+}
+
+const pendingEvents: Record<number, FleetJobEvent[]> = {};
+
+export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction) {
+  const now = Date.now();
+  const rows: Record<number, JobRow> = {};
+  for (const s of targets) rows[s] = { sysid: s, state: "pending", text: { key: "fleet.step.pending" }, notes: [], attempt: 0, started: now };
+  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, started: now } };
+  useFleet.getState().set({ jobs });
+  for (const e of pendingEvents[id] ?? []) applyJobEvent(e);
+  delete pendingEvents[id];
+}
+
+function applyJobEvent(e: FleetJobEvent) {
+  const f = useFleet.getState();
+  const job = f.jobs[e.job];
+  if (!job) {
+    (pendingEvents[e.job] ??= []).push(e);
+    return;
+  }
+  const prev = job.rows[e.sysid] ?? { sysid: e.sysid, state: "pending" as RowState, text: { key: "fleet.step.pending" }, notes: [], attempt: 0, started: Date.now() };
+  const row: JobRow = { ...prev, notes: [...prev.notes] };
+  const what = (w: string) => t(`fleet.what.${w}`, { defaultValue: w });
+  switch (e.step) {
+    case "started":
+      row.state = "sending";
+      row.text = { key: "fleet.step.started" };
+      break;
+    case "sending":
+      row.state = "sending";
+      row.attempt = e.attempt;
+      row.text = e.attempt > 1 ? { key: "fleet.step.retrying", vars: { what: what(e.what), n: e.attempt } } : { key: "fleet.step.sending", vars: { what: what(e.what) } };
+      break;
+    case "waiting":
+      row.state = "waiting";
+      row.text = { key: "fleet.step.waiting", vars: { what: what(e.what) } };
+      break;
+    case "param":
+      row.notes.push({ key: e.name.includes("SYS") ? "fleet.note.sysid" : "fleet.note.rtlAlt", vars: { from: e.from === null ? "?" : Math.round(e.from), to: Math.round(e.to), name: e.name } });
+      break;
+    case "note":
+      row.notes.push({ key: `fleet.note.${e.code}` });
+      break;
+    case "done":
+      row.state = "done";
+      row.ended = Date.now();
+      row.text = { key: "fleet.step.done", vars: { s: ((row.ended - row.started) / 1000).toFixed(1) } };
+      break;
+    case "skipped":
+      row.state = "skipped";
+      row.ended = Date.now();
+      // The core says only "already in mode"; the plan knew which one.
+      row.text = e.reason === "alreadyInMode" ? { key: "fleet.skip.alreadyThere" } : { key: `fleet.skip.${e.reason}` };
+      break;
+    case "failed":
+      row.state = "failed";
+      row.ended = Date.now();
+      row.text = { key: `fleet.fail.${e.reason}`, vars: { detail: e.detail ? `: ${e.detail}` : "" } };
+      break;
+  }
+  const rows = { ...job.rows, [e.sysid]: row };
+  const next = { ...job, rows };
+  f.set({ jobs: { ...f.jobs, [e.job]: next } });
+  maybeReport(next);
+}
+
+export function jobCounts(job: Job) {
+  const rows = Object.values(job.rows);
+  const n = (s: RowState) => rows.filter((r) => r.state === s).length;
+  return { total: rows.length, done: n("done"), failed: n("failed"), skipped: n("skipped"), running: rows.length - n("done") - n("failed") - n("skipped") };
+}
+
+/** One summary toast when every vehicle of a job has finished. */
+function maybeReport(job: Job) {
+  const c = jobCounts(job);
+  if (c.running > 0 || job.reported) return;
+  job.reported = true;
+  const s = useApp.getState();
+  const firstFail = Object.values(job.rows).find((r) => r.state === "failed");
+  const kind = c.failed ? "error" : c.done ? "ok" : "info";
+  let text = t("fleet.summary", { label: job.label, done: c.done, total: c.total });
+  if (c.skipped) text += ` · ${t("fleet.summarySkipped", { n: c.skipped })}`;
+  if (firstFail) text += ` · ${vehicleName(firstFail.sysid)}: ${t(firstFail.text.key, firstFail.text.vars)}`;
+  // The open progress view already says it; the toast is for when it is closed.
+  const d = useFleet.getState().dialog;
+  if (!(d?.kind === "job" && d.id === job.id) || c.failed) s.toast(kind, text);
+}
+
+// ------------------------------------------------------------------ pairing
+
+export async function refreshPairing() {
+  const p = await core.pairingState().catch(() => null);
+  if (p) useFleet.getState().set({ pairing: p });
+}
+
+export async function pairStart(allowArmed: boolean) {
+  const ok = await run(core.pairStart(PAIR_SECONDS, allowArmed));
+  if (ok !== undefined) await refreshPairing();
+}
+
+export async function pairAdd(sysid: number, link: string) {
+  const ok = await run(core.pairAdd(sysid, link));
+  // The "joined" toast confirms it.
+  if (ok !== undefined) await refreshPairing();
+}
+
+function rememberPaired(sysid: number, on: boolean) {
+  const s = useApp.getState();
+  const has = s.settings.paired.includes(sysid);
+  if (on && !has) s.setSettings({ paired: [...s.settings.paired, sysid].sort((a, b) => a - b) });
+  if (!on && has) s.setSettings({ paired: s.settings.paired.filter((x) => x !== sysid) });
+}
+
+// ------------------------------------------------------------------ bridge
+
+let started = false;
+let pairTimer = 0;
+const modesKind: Record<number, string> = {};
+let activeTurn = 0;
+
+function forgetModes(sysid?: number) {
+  const modes = { ...useFleet.getState().modes };
+  for (const k of sysid === undefined ? Object.keys(modes).map(Number) : [sysid]) {
+    delete modes[k];
+    delete modesKind[k];
+  }
+  useFleet.getState().set({ modes });
+}
+
+export async function startFleetBridge() {
+  if (started) return;
+  started = true;
+  await core.setPaired(useApp.getState().settings.paired).catch(() => {});
+  await subscribeFleet(onFleet);
+  await onCoreEvent(onEvent);
+  onFleet(await core.fleetList().catch(() => []));
+  void refreshPairing();
+  void refreshLinks();
+}
+
+export async function refreshLinks() {
+  const info = await core.linkInfo().catch(() => null);
+  if (!info) return;
+  useFleet.getState().set({ links: info.links ?? (info.url ? [info.url] : []) });
+  // Removing the first link promotes another; the connection chip follows it.
+  const s = useApp.getState();
+  if (info.connected && info.url !== s.linkUrl) s.set({ linkUrl: info.url });
+}
+
+function onFleet(list: FleetVehicle[]) {
+  fleetLive.vehicles = list;
+  fleetLive.rev++;
+  for (const v of list) {
+    if (!v.has_position) continue;
+    const tr = (fleetLive.trails[v.sysid] ??= []);
+    const last = tr[tr.length - 1];
+    if (!last || Math.abs(last[0] - v.lat) + Math.abs(last[1] - v.lon) > 3e-6) {
+      tr.push([v.lat, v.lon]);
+      if (tr.length > 1200) tr.splice(0, 200);
+    }
+  }
+  const f = useFleet.getState();
+  const present = new Set(list.map((v) => v.sysid));
+  const selection = f.selection.filter((s) => present.has(s));
+  f.set({ vehicles: list, selection: selection.length === f.selection.length ? f.selection : selection });
+  // Fetch each new vehicle's modes once, for the Mode menu and plans, and
+  // again if the ID comes back as another kind of vehicle.
+  for (const v of list) {
+    const kind = `${v.firmware}/${v.class}`;
+    if (!f.modes[v.sysid] || modesKind[v.sysid] !== kind) {
+      modesKind[v.sysid] = kind;
+      useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: [] } });
+      void core.fleetModes(v.sysid).then((ms) => useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: ms.map((x) => x.name) } })).catch(() => {});
+    }
+  }
+}
+
+async function onEvent(e: CoreEvent) {
+  const s = useApp.getState();
+  const f = useFleet.getState();
+  switch (e.type) {
+    case "fleetJob":
+      applyJobEvent(e);
+      break;
+    case "activeVehicle": {
+      f.set({ switching: null });
+      live.trail = [...(fleetLive.trails[e.sysid] ?? [])];
+      live.trailRev++;
+      const keepMission = s.missionDirty;
+      // Clear at once: the new vehicle's parameters may arrive while the
+      // modes and messages below are still loading.
+      s.set({
+        vehicleSeen: true,
+        vehicleLost: false,
+        t: null,
+        params: {},
+        paramsChanged: {},
+        paramDefaults: {},
+        paramProgress: null,
+        ...(keepMission ? {} : { mission: [], selectedWp: null }),
+      });
+      const turn = ++activeTurn;
+      s.toast("ok", t("fleet.nowActive", { name: vehicleName(e.sysid) }));
+      const [modes, messages] = await Promise.all([core.flightModes(), core.statusMessages()]);
+      // A later switch has already loaded its own.
+      if (turn === activeTurn) useApp.getState().set({ modes, messages });
+      break;
+    }
+    case "fleetJoined":
+      if (f.vehicles.length >= 1) {
+        const name = s.settings.vehicleMeta[e.sysid]?.name ?? `${t(`vehicleClass.${e.class}`)} ${e.sysid}`;
+        s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: e.link }));
+      }
+      break;
+    case "fleetLeft":
+      f.set({ selection: f.selection.filter((x) => x !== e.sysid), follow: f.follow === e.sysid ? null : f.follow });
+      delete fleetLive.trails[e.sysid];
+      forgetModes(e.sysid);
+      break;
+    case "fleetLink":
+      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }));
+      else if (e.health === "ok" && f.vehicles.find((v) => v.sysid === e.sysid)?.health === "lost") s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
+      break;
+    case "fleetStatusText":
+      s.set({ messages: [...s.messages.slice(-199), { severity: e.severity, text: `${vehicleName(e.sysid)}: ${e.text}`, t_ms: Date.now() }] });
+      break;
+    case "fleetPaired":
+      if (e.remember) rememberPaired(e.sysid, true);
+      break;
+    case "fleetUnpaired":
+      rememberPaired(e.sysid, false);
+      break;
+    case "pairingChanged":
+      await refreshPairing();
+      // Count down without asking the core every second.
+      window.clearInterval(pairTimer);
+      if (useFleet.getState().pairing.open) {
+        pairTimer = window.setInterval(() => {
+          const p = useFleet.getState().pairing;
+          if (!p.open) return window.clearInterval(pairTimer);
+          useFleet.getState().set({ pairing: { ...p, remaining_s: Math.max(0, p.remaining_s - 1) } });
+          if (p.remaining_s % 5 === 0) void refreshPairing();
+        }, 1000);
+      }
+      break;
+    case "linkAdded":
+      s.toast("ok", t("fleet.linkAdded", { url: e.url }));
+      void refreshLinks();
+      break;
+    case "linkOpened":
+      void refreshLinks();
+      break;
+    case "linkRemoved":
+      s.toast(e.reason ? "warn" : "info", e.reason ? t("fleet.linkRemovedReason", { url: e.url, reason: e.reason }) : t("fleet.linkRemoved", { url: e.url }));
+      void refreshLinks();
+      break;
+    case "linkClosed":
+      forgetModes();
+      f.set({ vehicles: [], selection: [], follow: null, links: [] });
+      fleetLive.vehicles = [];
+      fleetLive.trails = {};
+      break;
+  }
+}

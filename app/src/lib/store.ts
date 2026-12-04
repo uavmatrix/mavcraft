@@ -27,6 +27,8 @@ export interface VideoTile {
   w: number;
 }
 
+export type VideoDecoderPref = "auto" | "software" | "hardware";
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
@@ -60,6 +62,17 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
+  videoDecoder: VideoDecoderPref;
+  /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
+  videoLowLatency: boolean;
+  /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
+  videoAspect: Record<string, number>;
+  /** Container for new recordings. */
+  recordFormat: "mp4" | "mov" | "mkv";
+  /** Delete the oldest recordings when they use more than `recordMaxGB`. */
+  recordAutoDelete: boolean;
+  recordMaxGB: number;
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
@@ -86,6 +99,29 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** Paired vehicles by system id; only these join the fleet and get commands. */
+  paired: number[];
+  /** Names and colours the user gave vehicles, by system id. */
+  vehicleMeta: Record<string, { name?: string; color?: string }>;
+  /** Saved selections of vehicles. */
+  groups: { id: string; name: string; members: number[] }[];
+  /** Group RTL: lowest return altitude and the step between vehicles, m. */
+  rtlBase: number;
+  rtlStep: number;
+  /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
+  takeoffStep: number;
+  /** Direction lines on the vehicle marker (map). */
+  hlHeading: boolean;
+  hlNav: boolean;
+  hlTarget: boolean;
+  hlCog: boolean;
+  /** Line length on screen, px. */
+  hlLength: number;
+  hlLegend: boolean;
+  /** Which other fleet vehicles get the lines too. */
+  hlFleet: "off" | "selected" | "all";
+  /** Width of the right-side settings drawer, px (shared by every drawer). */
+  drawerWidth: number;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -113,6 +149,12 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  videoDecoder: "auto",
+  videoLowLatency: true,
+  videoAspect: {},
+  recordFormat: "mp4",
+  recordAutoDelete: false,
+  recordMaxGB: 20,
   teleCard: null,
   teleCardMin: false,
   gadgetBoardPos: null,
@@ -128,6 +170,20 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  paired: [],
+  vehicleMeta: {},
+  groups: [],
+  rtlBase: 30,
+  rtlStep: 5,
+  takeoffStep: 3,
+  hlHeading: true,
+  hlNav: true,
+  hlTarget: true,
+  hlCog: true,
+  hlLength: 110,
+  hlLegend: true,
+  hlFleet: "selected",
+  drawerWidth: 340,
 };
 
 /** Settings saved by older versions: the single tile URL became a provider. */

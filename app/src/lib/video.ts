@@ -144,7 +144,9 @@ export async function setRecording(url: string, on: boolean) {
   if (!canRecord(url)) return s.toast("warn", i18n.t("video.recordUnsupported"));
   if (id === undefined) return s.toast("warn", i18n.t("video.recordNotPlaying"));
   try {
-    const path = await core.videoRecord(id, on);
+    const { recordFormat, recordAutoDelete, recordMaxGB } = s.settings;
+    const maxMb = recordAutoDelete && recordMaxGB > 0 ? Math.round(recordMaxGB * 1024) : null;
+    const path = await core.videoRecord(id, on, recordFormat, maxMb);
     const st = useApp.getState();
     if (on && path) {
       st.set({ recording: { ...st.recording, [url]: { since: Date.now(), path } } });

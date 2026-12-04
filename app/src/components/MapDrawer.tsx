@@ -9,6 +9,7 @@ import { ELEVATION_PROVIDERS, PROVIDERS, TOKENS, fmtBytes, providerById, provide
 import { clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, useOffline, type TileSet } from "../lib/offline";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
+import { HeadingLinesSection } from "./HeadingLegend";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -156,6 +157,7 @@ export function MapDrawer() {
         <span className="text-xs text-dim">MB</span>
       </Row>
 
+      <HeadingLinesSection />
       <SectionTitle>{t("map.planning")}</SectionTitle>
       <Row label={t("map.defaultAlt")}>
         <input className="input w-20 num text-right" type="number" value={s.defaultWpAlt} onChange={(e) => setSettings({ defaultWpAlt: Number(e.target.value) || 0 })} />
