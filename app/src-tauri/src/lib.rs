@@ -100,9 +100,18 @@ fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdRes
 }
 
 #[tauri::command]
-async fn connect(state: State<'_, AppState>, url: String) -> CmdResult<()> {
+async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     state.sim.lock().unwrap().take();
+    if matches!(cfg, LinkConfig::Serial { .. }) {
+        // The firmware tools may hold the port (bootloader search or a board
+        // waiting in its bootloader): free it first.
+        let rebooted = app
+            .try_state::<tools::ToolsState>()
+            .is_some_and(|t| tools::release_serial(&t));
+        let wait = if rebooted { 3000 } else { 400 };
+        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+    }
     blocking(&state.gcs, move |g| g.connect(&cfg)).await
 }
 

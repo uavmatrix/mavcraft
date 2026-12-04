@@ -126,29 +126,134 @@ pub struct SerialPortInfo {
     pub description: String,
 }
 
+/// USB vendor ids of flight controllers (ArduPilot, 3DR/PX4, CubePilot, Holybro, mRo, CUAV...).
+const AUTOPILOT_VIDS: &[u16] = &[0x1209, 0x26ac, 0x2dae, 0x3162, 0x35a7, 0x3185, 0x27ac];
+
+/// vid, pid, serial number, interface, product name.
+type UsbIds = (u16, u16, Option<String>, Option<u8>, String);
+
+/// One USB serial port as the OS reports it, before naming.
+#[derive(Debug, Clone)]
+struct RawPort {
+    name: String,
+    usb: Option<UsbIds>,
+    bluetooth: bool,
+}
+
+/// Windows appends the port to the friendly name ("ArduPilot (COM5)").
+fn strip_com_suffix(s: &str, port: &str) -> String {
+    let s = s.trim();
+    s.strip_suffix(&format!("({port})"))
+        .unwrap_or(s)
+        .trim()
+        .to_string()
+}
+
+/// Name the ports. A flight controller with two USB serial interfaces (dual
+/// CDC) shows up as two ports from one device: both get the board's name,
+/// the first interface (the main MAVLink port) is listed first and marked.
+fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
+    type Key = (u16, u16, String);
+    let key = |r: &RawPort| -> Option<Key> {
+        let (vid, pid, sn, _, _) = r.usb.as_ref()?;
+        Some((*vid, *pid, sn.clone()?))
+    };
+    let mut groups: std::collections::HashMap<Key, Vec<usize>> = Default::default();
+    for (i, r) in raw.iter().enumerate() {
+        if let Some(k) = key(r) {
+            groups.entry(k).or_default().push(i);
+        }
+    }
+    let mut out: Vec<(u8, u8, SerialPortInfo)> = raw
+        .iter()
+        .map(|r| {
+            let Some((vid, pid, _, iface, product)) = &r.usb else {
+                let d = if r.bluetooth { "Bluetooth" } else { "" };
+                return (
+                    2,
+                    0,
+                    SerialPortInfo {
+                        name: r.name.clone(),
+                        description: d.into(),
+                    },
+                );
+            };
+            let siblings = key(r)
+                .and_then(|k| groups.get(&k))
+                .map(|g| g.as_slice())
+                .unwrap_or(&[]);
+            // A name from whichever interface of the device has one.
+            let mut d = siblings
+                .iter()
+                .map(|&j| {
+                    raw[j]
+                        .usb
+                        .as_ref()
+                        .map(|u| strip_com_suffix(&u.4, &raw[j].name))
+                        .unwrap_or_default()
+                })
+                .chain(std::iter::once(strip_com_suffix(product, &r.name)))
+                .find(|d| !d.is_empty() && !d.starts_with("USB Serial Device"))
+                .unwrap_or_else(|| strip_com_suffix(product, &r.name));
+            if d.is_empty() {
+                d = format!("USB {vid:04x}:{pid:04x}");
+            }
+            let mut order = 0;
+            if siblings.len() > 1 {
+                let first = siblings
+                    .iter()
+                    .filter_map(|&j| raw[j].usb.as_ref().and_then(|u| u.3))
+                    .min();
+                let main = iface.is_some() && *iface == first;
+                order = u8::from(!main);
+                d = format!("{d} · {}", if main { "MAVLink" } else { "2nd port" });
+            }
+            let known = u8::from(!AUTOPILOT_VIDS.contains(vid));
+            (
+                known,
+                order,
+                SerialPortInfo {
+                    name: r.name.clone(),
+                    description: d,
+                },
+            )
+        })
+        .collect();
+    // Flight controllers first, their main interface before the second one.
+    out.sort_by_key(|a| (a.0, a.1));
+    out.into_iter().map(|(_, _, p)| p).collect()
+}
+
 /// List serial ports on this machine (USB autopilots and telemetry radios).
 pub fn list_serial_ports() -> Vec<SerialPortInfo> {
-    serialport::available_ports()
+    let raw = serialport::available_ports()
         .unwrap_or_default()
         .into_iter()
-        .map(|p| {
-            let description = match &p.port_type {
-                serialport::SerialPortType::UsbPort(u) => {
-                    let mut d = u.product.clone().unwrap_or_default();
-                    if d.is_empty() {
-                        d = format!("USB {:04x}:{:04x}", u.vid, u.pid);
-                    }
-                    d
-                }
-                serialport::SerialPortType::BluetoothPort => "Bluetooth".into(),
-                _ => String::new(),
-            };
-            SerialPortInfo {
+        .map(|p| match p.port_type {
+            serialport::SerialPortType::UsbPort(u) => RawPort {
                 name: p.port_name,
-                description,
-            }
+                usb: Some((
+                    u.vid,
+                    u.pid,
+                    u.serial_number,
+                    u.interface,
+                    u.product.unwrap_or_default(),
+                )),
+                bluetooth: false,
+            },
+            serialport::SerialPortType::BluetoothPort => RawPort {
+                name: p.port_name,
+                usb: None,
+                bluetooth: true,
+            },
+            _ => RawPort {
+                name: p.port_name,
+                usb: None,
+                bluetooth: false,
+            },
         })
-        .collect()
+        .collect();
+    describe(raw)
 }
 
 #[cfg(test)]
@@ -174,5 +279,41 @@ mod tests {
             }
         );
         assert!(LinkConfig::parse("nope").is_err());
+    }
+
+    #[test]
+    fn dual_cdc_ports() {
+        let usb = |name: &str, iface: u8, product: &str| RawPort {
+            name: name.into(),
+            usb: Some((
+                0x1209,
+                0x5741,
+                Some("ABC".into()),
+                Some(iface),
+                product.into(),
+            )),
+            bluetooth: false,
+        };
+        let ports = describe(vec![
+            RawPort {
+                name: "COM1".into(),
+                usb: None,
+                bluetooth: false,
+            },
+            usb("COM5", 2, ""),
+            usb("COM4", 0, "ArduPilot (COM4)"),
+        ]);
+        let got: Vec<_> = ports
+            .iter()
+            .map(|p| format!("{} {}", p.name, p.description))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                "COM4 ArduPilot · MAVLink",
+                "COM5 ArduPilot · 2nd port",
+                "COM1 "
+            ]
+        );
     }
 }
