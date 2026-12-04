@@ -7,6 +7,7 @@ import { core } from "../lib/core";
 import { useAlerts } from "../lib/alerts";
 import { stopSpeaking } from "../lib/speech";
 import { run } from "../lib/actions";
+import { guard, guardLinkChange } from "../lib/safety";
 import { startDemoMode, startSim, stopDemoMode } from "../lib/demo";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
@@ -72,12 +73,12 @@ export function CommandPalette() {
     );
     out.push(
       { id: "fs", group: t("palette.settings"), label: t("palette.failsafe"), keywords: "fs failsafe battery batt radio rc gcs rtl fence", run: drawer("safety") },
-      { id: "arm", group: t("palette.actions"), label: t("actions.arm"), run: () => (shouldArmNow() ? run(core.arm(true), "actions.armed") : s.set({ drawer: "vehicle" })) },
-      { id: "disarm", group: t("palette.actions"), label: t("actions.disarm"), run: () => run(core.arm(false), "actions.disarmed") },
-      { id: "takeoff", group: t("palette.actions"), label: t("actions.takeoff", { alt: s.settings.takeoffAlt }), run: () => run(core.takeoff(s.settings.takeoffAlt)) },
+      { id: "arm", group: t("palette.actions"), label: t("actions.arm"), run: () => (shouldArmNow() ? void guard({ kind: "arm" }, () => run(core.arm(true), "actions.armed")) : s.set({ drawer: "vehicle" })) },
+      { id: "disarm", group: t("palette.actions"), label: t("actions.disarm"), run: () => void guard({ kind: "disarm" }, () => run(core.arm(false), "actions.disarmed")) },
+      { id: "takeoff", group: t("palette.actions"), label: t("actions.takeoff", { alt: s.settings.takeoffAlt }), run: () => void guard({ kind: "takeoff", alt: s.settings.takeoffAlt }, () => run(core.takeoff(s.settings.takeoffAlt))) },
       { id: "rtl", group: t("palette.actions"), label: t("actions.rtl"), keywords: "rtl return home", run: () => run(core.rtl()) },
       { id: "land", group: t("palette.actions"), label: t("actions.land"), run: () => run(core.land()) },
-      { id: "mission", group: t("palette.actions"), label: t("actions.startMission"), keywords: "auto", run: () => run(core.startMission()) },
+      { id: "mission", group: t("palette.actions"), label: t("actions.startMission"), keywords: "auto", run: () => void guard({ kind: "mission" }, () => run(core.startMission())) },
       { id: "hud", group: t("palette.view"), label: t("app.keys.hud"), hint: "H", run: toggleHud },
       {
         id: "mute",
@@ -115,13 +116,13 @@ export function CommandPalette() {
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
       s.demo
         ? { id: "demo-stop", group: t("palette.link"), label: t("demo.stop"), keywords: "demo sim simulator end quit", run: () => void stopDemoMode() }
-        : { id: "demo-mode", group: t("palette.link"), label: t("demo.start"), keywords: "demo sim simulator tour showcase swarm adsb", run: () => void startDemoMode() },
-      { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => void startSim(core.startDemo, "link.demoStarted") },
-      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => void startSim(core.startDemoPx4, "link.demoStarted") },
-      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void startSim(() => core.startDemoFleet(5), "fleet.demoStarted") },
+        : { id: "demo-mode", group: t("palette.link"), label: t("demo.start"), keywords: "demo sim simulator tour showcase swarm adsb", run: () => void guardLinkChange(() => startDemoMode()) },
+      { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => void guardLinkChange(() => startSim(core.startDemo, "link.demoStarted")) },
+      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => void guardLinkChange(() => startSim(core.startDemoPx4, "link.demoStarted")) },
+      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void guardLinkChange(() => startSim(() => core.startDemoFleet(5), "fleet.demoStarted")) },
       { id: "pair", group: t("palette.link"), label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },
       { id: "stop-all", group: t("palette.link"), label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", run: () => void stopAll() },
-      { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },
+      { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => run(core.disconnect())) },
       { id: "replay", group: t("palette.logs"), label: t("logs.openFile"), keywords: "replay tlog log playback", run: () => void openReplay() },
       { id: "bookmark", group: t("palette.logs"), label: t("logs.addBookmark"), hint: "B", keywords: "bookmark mark", run: () => void addBookmark() },
       {
@@ -170,12 +171,12 @@ export function CommandPalette() {
       { id: "tools.newestLog", group: t("tools.title"), label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },
       { id: "tools.autoLogs", group: t("tools.title"), label: t(auto ? "tools.palette.autoOff" : "tools.palette.autoOn"), keywords: "log auto download landing", run: () => void setAutoLogs(!auto) },
       { id: "tools.bootloader", group: t("tools.title"), label: t("tools.vehicle.bootloader"), keywords: "bootloader dfu flash firmware", run: () => openTools("firmware") },
-      { id: "tools.safetyOff", group: t("palette.actions"), label: t("tools.vehicle.safetyOff"), keywords: "safety switch", run: () => run(tools.setSafety(false), "tools.vehicle.safetyIsOff") },
+      { id: "tools.safetyOff", group: t("palette.actions"), label: t("tools.vehicle.safetyOff"), keywords: "safety switch", run: () => void guard({ kind: "safetyOff" }, () => run(tools.setSafety(false), "tools.vehicle.safetyIsOff")) },
       { id: "tools.safetyOn", group: t("palette.actions"), label: t("tools.vehicle.safetyOn"), keywords: "safety switch", run: () => run(tools.setSafety(true), "tools.vehicle.safetyIsOn") },
       { id: "tools.reboot", group: t("palette.actions"), label: t("tools.vehicle.reboot"), keywords: "restart autopilot", run: () => openTools("vehicle") },
     );
     for (const m of s.modes) {
-      out.push({ id: `mode.${m.name}`, group: t("palette.modes"), label: t("palette.modeTo", { mode: t(`mode.${m.name}`, { defaultValue: m.name }) }), keywords: m.name, run: () => run(core.setMode(m.name)) });
+      out.push({ id: `mode.${m.name}`, group: t("palette.modes"), label: t("palette.modeTo", { mode: t(`mode.${m.name}`, { defaultValue: m.name }) }), keywords: m.name, run: () => void guard({ kind: "mode", mode: m.name }, () => run(core.setMode(m.name))) });
     }
     for (const p of Object.values(s.params)) {
       out.push({

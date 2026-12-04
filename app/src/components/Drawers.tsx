@@ -7,6 +7,7 @@ import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
+import { guard, guardLinkChange } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
@@ -204,10 +205,11 @@ function parseLink(url: string): { kind: LinkKind; host: string; port: string; s
 }
 
 export async function connectTo(url: string) {
-  const s = useApp.getState();
-  if (s.connected) await core.disconnect().catch(() => {});
-  const ok = await run(core.connect(url));
-  if (ok !== undefined) rememberLink(url);
+  await guardLinkChange(async () => {
+    if (useApp.getState().connected) await core.disconnect().catch(() => {});
+    const ok = await run(core.connect(url));
+    if (ok !== undefined) rememberLink(url);
+  });
 }
 
 /** Extra links for a fleet: one UDP port per vehicle, like Fleet Manager assigns. */
@@ -298,7 +300,7 @@ function LinkDrawer() {
           <div className="flex items-center gap-2">
             <i className={`w-2 h-2 rounded-full ${s.vehicleSeen ? "bg-ok" : "bg-warn"}`} />
             <span className="flex-1 num truncate">{s.demo ? t("link.demo") : s.linkUrl}</span>
-            <button className="btn btn-danger" onClick={() => run(core.disconnect())}>
+            <button className="btn btn-danger" onClick={() => void guard({ kind: "disconnect" }, () => run(core.disconnect()))}>
               {t("link.disconnect")}
             </button>
           </div>
@@ -313,11 +315,13 @@ function LinkDrawer() {
         <button
           className="btn btn-primary flex-1"
           disabled={s.searching}
-          onClick={async () => {
-            if (s.connected) await core.disconnect().catch(() => {});
-            useApp.getState().set({ connected: false });
-            await autoDetect();
-          }}
+          onClick={() =>
+            void guardLinkChange(async () => {
+              if (useApp.getState().connected) await core.disconnect().catch(() => {});
+              useApp.getState().set({ connected: false });
+              await autoDetect();
+            })
+          }
         >
           {s.searching ? t("link.searching") : t("link.autoDetect")}
         </button>
@@ -406,15 +410,15 @@ function LinkDrawer() {
       </div>
       <p className="px-3 pt-2.5 text-xs text-dim">{t("link.demoHelp")}</p>
       <div className="px-3 py-2.5 flex gap-2">
-        <button className="btn flex-1" onClick={() => startSim(core.startDemo, "link.demoStarted")}>
+        <button className="btn flex-1" onClick={() => void guardLinkChange(() => startSim(core.startDemo, "link.demoStarted"))}>
           {t("link.startDemo")}
         </button>
-        <button className="btn flex-1" onClick={() => startSim(core.startDemoPx4, "link.demoStarted")}>
+        <button className="btn flex-1" onClick={() => void guardLinkChange(() => startSim(core.startDemoPx4, "link.demoStarted"))}>
           {t("link.startDemoPx4")}
         </button>
       </div>
       <div className="px-3 pb-2.5 flex gap-2 items-center">
-        <button className="btn flex-1" onClick={() => startSim(() => core.startDemoFleet(demoCount), "fleet.demoStarted")}>
+        <button className="btn flex-1" onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFleet(demoCount), "fleet.demoStarted"))}>
           {t("fleet.demo")}
         </button>
         <select className="input w-16 num" value={demoCount} onChange={(e) => setDemoCount(Number(e.target.value))} title={t("fleet.demoCount")}>

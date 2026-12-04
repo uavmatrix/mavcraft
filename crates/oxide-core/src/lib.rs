@@ -60,4 +60,6 @@ pub enum Error {
     PairClosed,
     #[error("system id {0} is already in the fleet")]
     SysidClash(u8),
+    #[error("not while the vehicle is armed")]
+    Armed,
 }

@@ -1216,7 +1216,19 @@ impl Gcs {
         self.set_mode(autopilot::auto_mode(self.firmware()))
     }
 
+    /// Refuse commands that must never reach an armed vehicle (reboot, tests,
+    /// calibration). The autopilot checks too; this is the GCS-side guard.
+    pub(crate) fn require_disarmed(&self) -> Result<(), Error> {
+        if self.telemetry().armed {
+            Err(Error::Armed)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Reboot the autopilot. Refused while armed.
     pub fn reboot(&self) -> Result<(), Error> {
+        self.require_disarmed()?;
         self.command_long(
             MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
             [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
