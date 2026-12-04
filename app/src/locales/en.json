@@ -61,6 +61,7 @@
   },
   "drawer": {
     "settings": "Settings",
+    "resize": "Drag to resize. Double-click to reset.",
     "pin": "Pin drawer",
     "unpin": "Unpin drawer",
     "vehicle": "Vehicle",
@@ -1064,7 +1065,7 @@
     "detach": "Open in a window",
     "detachHud": "Open HUD in a window",
     "hudWindow": "HUD",
-    "record": "Record to MP4",
+    "record": "Record",
     "autoStart": "Start video automatically",
     "autoStartHelp": "Uses the first stream found on UDP 5600-5602, RTSP on the vehicle, or announced by its camera",
     "autoFound": "Video found: {{url}}",
@@ -1098,7 +1099,34 @@
     "showCamera": "Show",
     "panelDrag": "Drag to move, double-click to put it back",
     "mjpegError": "Can't load this stream, retrying…",
-    "crashed": "This video couldn't be shown."
+    "crashed": "This video couldn't be shown.",
+    "decoding": "Decoding",
+    "decoderPriority": "Video decoder",
+    "decoderHelp": "Automatic uses the graphics card ({{gpu}}: NVIDIA, AMD or Intel) when it can, otherwise software. Only decoders this computer has are listed.",
+    "decoder": {
+      "auto": "Automatic",
+      "software": "Force software decoder",
+      "hardware": "Force hardware decoder",
+      "hardwareNamed": "Force hardware ({{gpu}})"
+    },
+    "decoderFallback": "{{decoder}} failed on this stream, using automatic decoding",
+    "hevcUnsupported": "This computer has no H.265 (HEVC) decoder. Use H.264 on the camera, or a PC with HEVC hardware decoding",
+    "lowLatency": "Low latency mode",
+    "lowLatencyHelp": "Skips late frames for the shortest delay. Off gives a smoother picture with a little more delay",
+    "aspect": "Aspect ratio",
+    "aspectHelp": "For the main stream. Auto uses the stream's own size; type a value such as 1.777777 or 16:9",
+    "aspectAuto": "Auto",
+    "aspectCustom": "Custom",
+    "storage": "Local video storage",
+    "recordFormat": "Record file format",
+    "formatHelp": {
+      "mp4": "Plays everywhere and can be replayed with flight logs. H.265 streams are saved as MKV",
+      "mov": "QuickTime. Can be replayed with flight logs. H.265 streams are saved as MKV",
+      "mkv": "Keeps what was recorded if the app or PC stops mid-recording. Not replayed with flight logs yet"
+    },
+    "autoDelete": "Auto-delete saved recordings",
+    "autoDeleteHelp": "Deletes the oldest recordings when a new one starts and the folder is over the limit",
+    "maxStorage": "Max storage usage"
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",

@@ -1,11 +1,12 @@
 // One video stream. RTSP and RTP/UDP H.264/H.265 come from the core as encoded
 // frames and are decoded here with WebCodecs (hardware decode where available).
 // HTTP(S) URLs are treated as MJPEG and shown directly.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
+import i18n from "../i18n";
 import { attachVideo, recordingFailed, recordingSaved, streamEnding, streamStarted } from "../lib/video";
 import { createVideoSink, hasWebCodecs, statusOnlySink } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
@@ -54,6 +55,10 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
   const isMjpeg = /^https?:\/\//i.test(url);
   const away = useApp((s) => !standalone && s.detached.includes(url));
   const mjpeg = useMjpeg(isMjpeg && !away ? url : null);
+  const aspect = useApp((s) => s.settings.videoAspect[url]);
+  const decoderPref = useApp((s) => s.settings.videoDecoder);
+  const lowLatency = useApp((s) => s.settings.videoLowLatency);
+  const sinkRef = useRef<ReturnType<typeof createVideoSink> | null>(null);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
@@ -65,7 +70,14 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
     };
     // Without WebCodecs the stream still runs, so it can be recorded.
-    const sink = hasWebCodecs ? createVideoSink(canvas.current!, onStatus) : statusOnlySink(onStatus);
+    const sink = hasWebCodecs
+      ? createVideoSink(canvas.current!, onStatus, {
+          prefs: () => ({ decoder: useApp.getState().settings.videoDecoder, lowLatency: useApp.getState().settings.videoLowLatency }),
+          onFallback: (pref, detail) =>
+            alive && useApp.getState().toast("warn", i18n.t("video.decoderFallback", { decoder: i18n.t(`video.decoder.${pref}`) }) + (detail ? ` (${detail})` : "")),
+        })
+      : statusOnlySink(onStatus);
+    sinkRef.current = sink;
     if (!hasWebCodecs) onStatus({ code: "video.noWebCodecs" });
     const fpsTimer = setInterval(() => setFps(sink.takeFrameCount()), 1000);
     let streamId: number | undefined;
@@ -86,9 +98,17 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
         .then(recordingSaved)
         .catch(() => {});
       sink.close();
+      sinkRef.current = null;
       if (primary) useApp.getState().set({ videoState: "video.off" });
     };
   }, [url, isMjpeg, away, primary]);
+
+  // A new decoder choice applies to the running stream without restarting it.
+  const firstPrefs = useRef(true);
+  useEffect(() => {
+    if (firstPrefs.current) return void (firstPrefs.current = false);
+    sinkRef.current?.reconfigure();
+  }, [decoderPref, lowLatency]);
 
   if (away) {
     return (
@@ -109,19 +129,20 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
   const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
   const playing = shown.code === "video.playing";
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
+    <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
         <img
           key={mjpeg.attempt}
           ref={mjpeg.img}
           src={url}
-          className={`absolute inset-0 w-full h-full object-contain ${mjpeg.code === "video.mjpegError" ? "invisible" : ""}`}
+          className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${mjpeg.code === "video.mjpegError" ? "invisible" : ""}`}
+          style={aspectBox(aspect)}
           alt=""
           draggable={false}
           onError={mjpeg.onError}
         />
       ) : (
-        <canvas ref={canvas} className="absolute inset-0 w-full h-full object-contain" />
+        <canvas ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`} style={aspectBox(aspect)} />
       )}
       {!playing && (
         <div className="absolute inset-0 grid place-items-center text-center px-4">
@@ -143,6 +164,12 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       )}
     </div>
   );
+}
+
+/** Fit a picture of aspect `r` (width / height) inside the stream area, stretched to that shape. */
+function aspectBox(r: number | undefined): CSSProperties | undefined {
+  if (!r) return undefined;
+  return { width: `min(100cqw, ${100 * r}cqh)`, height: `min(100cqh, ${100 / r}cqw)` };
 }
 
 /** Red REC dot and running time while this stream records. */

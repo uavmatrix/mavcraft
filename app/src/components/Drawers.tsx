@@ -1,12 +1,13 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Cable, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink } from "../lib/actions";
 import { detectVideo, showVideo, stopVideo } from "../lib/video";
+import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
@@ -37,6 +38,8 @@ export function DrawerTabs() {
     <div className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
+        // A tab with a notification dot also colours its label in the dot's colour.
+        const dot = id === "link" && needsLink;
         return (
           <button
             key={id}
@@ -51,9 +54,11 @@ export function DrawerTabs() {
             }`}
           >
             {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
-            {id === "link" && needsLink && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
+            {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
             <Icon size={13} strokeWidth={1.8} />
-            <span style={{ writingMode: "vertical-rl" }}>{t(key)}</span>
+            <span style={{ writingMode: "vertical-rl" }} className={dot ? "text-warn font-semibold" : undefined}>
+              {t(key)}
+            </span>
           </button>
         );
       })}
@@ -61,11 +66,22 @@ export function DrawerTabs() {
   );
 }
 
+export const DRAWER_MIN = 280;
+export const DRAWER_MAX = 720;
+export const DRAWER_DEFAULT = 340;
+const clampWidth = (w: number) => Math.round(Math.min(DRAWER_MAX, Math.max(DRAWER_MIN, w)));
+
 export function Drawer() {
   const { t } = useTranslation();
   const drawer = useApp((s) => s.drawer);
   const pinned = useApp((s) => s.drawerPinned);
   const set = useApp((s) => s.set);
+  const setSettings = useApp((s) => s.setSettings);
+  const savedWidth = useApp((s) => clampWidth(s.settings.drawerWidth ?? DRAWER_DEFAULT));
+  // While dragging, the width follows the pointer; it is saved when the drag ends.
+  const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const drag = useRef<{ x: number; w: number; last: number } | null>(null);
+  const width = liveWidth ?? savedWidth;
   // Stop above the replay bar.
   const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
   useEffect(() => {
@@ -75,9 +91,51 @@ export function Drawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [pinned, set]);
+  const commitWidth = (w: number) => {
+    setLiveWidth(null);
+    if (w !== savedWidth) setSettings({ drawerWidth: w });
+  };
   if (!drawer) return null;
   return (
-    <aside style={{ bottom: replayBarH }} className="absolute right-[26px] top-[38px] w-[340px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+      {/* Drag the left edge to resize. Double-click resets; arrow keys step it. */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("drawer.resize")}
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={DRAWER_MAX}
+        aria-valuenow={width}
+        tabIndex={0}
+        title={t("drawer.resize")}
+        className="absolute left-0 top-0 bottom-0 w-1.5 -ml-[3px] cursor-col-resize z-10 hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, w: width, last: width };
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const w = clampWidth(drag.current.w + (drag.current.x - e.clientX));
+          drag.current.last = w;
+          setLiveWidth(w);
+        }}
+        onPointerUp={() => {
+          if (!drag.current) return;
+          const w = drag.current.last;
+          drag.current = null;
+          commitWidth(w);
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          setLiveWidth(null);
+        }}
+        onDoubleClick={() => commitWidth(DRAWER_DEFAULT)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          commitWidth(clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16)));
+        }}
+      />
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
@@ -434,7 +492,128 @@ function VideoDrawer() {
           ))}
         </div>
       </Row>
+      <AspectRow url={s.settings.videoUrl} />
+      <SectionTitle>{t("video.decoding")}</SectionTitle>
+      <DecoderRow />
+      <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
+        <OnOff on={s.settings.videoLowLatency} set={(v) => s.setSettings({ videoLowLatency: v })} />
+      </Row>
+      <SectionTitle>{t("video.storage")}</SectionTitle>
+      <Row label={t("video.recordFormat")} help={t(`video.formatHelp.${s.settings.recordFormat}`)}>
+        <div className="seg">
+          {(["mp4", "mov", "mkv"] as const).map((f) => (
+            <button key={f} data-on={s.settings.recordFormat === f} onClick={() => s.setSettings({ recordFormat: f })}>
+              {f.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("video.autoDelete")} help={t("video.autoDeleteHelp")}>
+        <OnOff on={s.settings.recordAutoDelete} set={(v) => s.setSettings({ recordAutoDelete: v })} />
+      </Row>
+      <Row label={t("video.maxStorage")}>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          min={1}
+          step={1}
+          disabled={!s.settings.recordAutoDelete}
+          value={s.settings.recordMaxGB}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (Number.isFinite(v) && v > 0) s.setSettings({ recordMaxGB: v });
+          }}
+        />
+        <span className="text-xs text-dim">GB</span>
+      </Row>
     </div>
+  );
+}
+
+function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="seg">
+      <button data-on={on} onClick={() => set(true)}>
+        {t("common.on")}
+      </button>
+      <button data-on={!on} onClick={() => set(false)}>
+        {t("common.off")}
+      </button>
+    </div>
+  );
+}
+
+/** Decoder choice: only forced decoders this computer has are offered. */
+function DecoderRow() {
+  const { t } = useTranslation();
+  const pref = useApp((s) => s.settings.videoDecoder);
+  const setSettings = useApp((s) => s.setSettings);
+  const [avail, setAvail] = useState<{ hardware: boolean; software: boolean } | null>(null);
+  useEffect(() => {
+    void decoderSupport().then(setAvail);
+  }, []);
+  const options = (["auto", "software", "hardware"] as const).filter((o) => o === "auto" || o === pref || avail?.[o]);
+  return (
+    <Row label={t("video.decoderPriority")} help={t("video.decoderHelp", { gpu: hardwareDecoderName() })}>
+      <select className="input w-48" value={pref} onChange={(e) => setSettings({ videoDecoder: e.target.value as typeof pref })}>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o === "hardware" ? t("video.decoder.hardwareNamed", { gpu: hardwareDecoderName() }) : t(`video.decoder.${o}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  );
+}
+
+const ASPECTS = [
+  { id: "16:9", r: 16 / 9 },
+  { id: "4:3", r: 4 / 3 },
+  { id: "21:9", r: 21 / 9 },
+];
+
+/** Aspect ratio of one stream: from the stream, a preset, or a typed value. */
+function AspectRow({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const all = useApp((s) => s.settings.videoAspect);
+  const setSettings = useApp((s) => s.setSettings);
+  const cur = all[url];
+  const [text, setText] = useState(cur ? String(+cur.toFixed(6)) : "");
+  useEffect(() => setText(cur ? String(+cur.toFixed(6)) : ""), [cur]);
+  const put = (r: number | null) => {
+    const { [url]: _, ...rest } = all;
+    setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
+  };
+  const commit = () => {
+    // "1.777777", "16:9" or "16/9".
+    const m = /^\s*([\d.]+)\s*(?:[:/]\s*([\d.]+))?\s*$/.exec(text);
+    const r = m ? (m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1])) : NaN;
+    if (Number.isFinite(r) && r >= 0.2 && r <= 5) put(r);
+    else setText(cur ? String(+cur.toFixed(6)) : "");
+  };
+  if (!url) return null;
+  return (
+    <Row label={t("video.aspect")} help={t("video.aspectHelp")}>
+      <div className="seg">
+        <button data-on={!cur} onClick={() => put(null)}>
+          {t("video.aspectAuto")}
+        </button>
+        {ASPECTS.map((a) => (
+          <button key={a.id} data-on={!!cur && Math.abs(cur - a.r) < 0.001} onClick={() => put(a.r)}>
+            {a.id}
+          </button>
+        ))}
+      </div>
+      <input
+        className="input w-20 num text-right"
+        value={text}
+        placeholder={t("video.aspectCustom")}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+      />
+    </Row>
   );
 }
 
