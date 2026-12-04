@@ -1,5 +1,6 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
@@ -387,8 +388,9 @@ export function FlyMap({ editable = false }: Props) {
     const onClick = (e: L.LeafletMouseEvent) => {
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
-      items.push(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame));
+      items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));
       s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
+      void verifyHeight(items.length - 1);
     };
     map.on("click", onClick);
     el.current!.style.cursor = "crosshair";
