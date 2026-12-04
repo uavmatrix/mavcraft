@@ -44,7 +44,7 @@ impl Files {
         };
         f.files.insert(
             "/APM/scripts/hello.lua".into(),
-            b"-- Mavrix simulator\nfunction update() gcs:send_text(6, 'hello') return update, 5000 end\nreturn update()\n".to_vec(),
+            b"-- simulator example script\nfunction update() gcs:send_text(6, 'hello') return update, 5000 end\nreturn update()\n".to_vec(),
         );
         f.add_log(150_000);
         f.add_log(40_000);
@@ -55,7 +55,7 @@ impl Files {
         let id = self.next_log;
         self.next_log += 1;
         // Recognisable content: a header then a counting pattern.
-        let mut data = format!("MAVRIX-SIM LOG {id}\n").into_bytes();
+        let mut data = format!("SIMULATED LOG {id}\n").into_bytes();
         let mut i = 0u32;
         while data.len() < size {
             data.push((i.wrapping_mul(31).wrapping_add(id as u32) % 251) as u8);

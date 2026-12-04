@@ -176,7 +176,7 @@ fn logs_dir(app: &AppHandle, custom: &str) -> PathBuf {
         .config()
         .product_name
         .clone()
-        .unwrap_or_else(|| "Mavrix".into());
+        .unwrap_or_else(|| app.package_info().name.clone());
     app.path()
         .document_dir()
         .or_else(|_| app.path().home_dir())
