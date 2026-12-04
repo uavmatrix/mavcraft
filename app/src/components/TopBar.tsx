@@ -5,6 +5,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
+import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 
 function Chip({ tone = "ok", children, title }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -23,13 +24,16 @@ export function TopBar() {
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
   const batTone = !tel || tel.battery_remaining < 0 ? "off" : tel.battery_remaining < 20 ? "bad" : tel.battery_remaining < 35 ? "warn" : "ok";
+  const fleetShown = useFleetShown();
+  useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
   const linkTone = !s.connected ? "off" : s.vehicleLost ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header className="h-[38px] flex items-center gap-2 px-2.5 pl-[62px] bg-panel border-b border-line relative z-20">
       {vehicle ? (
         <>
-          <span className="font-semibold text-sm">
-            {t(`vehicleClass.${tel.class ?? "other"}`)}
+          <span className="font-semibold text-sm inline-flex items-center gap-1.5">
+            {fleetShown && <i className="w-2.5 h-2.5 rounded-full" style={{ background: vehicleColor(tel.sysid) }} />}
+            {fleetShown ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
             <small className="text-muted font-normal ml-1.5">
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>

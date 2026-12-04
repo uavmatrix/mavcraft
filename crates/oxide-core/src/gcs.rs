@@ -2,18 +2,19 @@
 //! state, and runs the request/response protocols (commands, parameters, missions).
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader};
+use mavlink::{MavConnection, MavHeader, Message as _};
 use num_traits::FromPrimitive;
 use serde::Serialize;
 
 use crate::autopilot::{self, Firmware, VehicleClass};
+use crate::fleet::{Fleet, FleetJobEvent, LinkHealth};
 use crate::link::{Connection, LinkConfig};
 use crate::mission::MissionItem;
 use crate::params::{self, Param, ParamStore};
@@ -38,6 +39,61 @@ pub enum CoreEvent {
         url: String,
         reason: Option<String>,
     },
+    /// An additional link opened next to the first one (multi-vehicle).
+    LinkAdded {
+        url: String,
+    },
+    /// An additional link closed; the vehicles only heard on it left the fleet.
+    LinkRemoved {
+        url: String,
+        reason: Option<String>,
+    },
+    /// A vehicle joined the fleet (any system id, active or not).
+    FleetJoined {
+        sysid: u8,
+        firmware: Firmware,
+        class: VehicleClass,
+        link: String,
+    },
+    /// A vehicle was paired (`remember`: store it in the app's settings).
+    FleetPaired {
+        sysid: u8,
+        firmware: Firmware,
+        class: VehicleClass,
+        link: String,
+        remember: bool,
+    },
+    /// A vehicle was unpaired.
+    FleetUnpaired {
+        sysid: u8,
+    },
+    /// The Pair window opened or closed, or the unpaired vehicles changed; read `pairing`.
+    PairingChanged,
+    /// A vehicle left the fleet (its link closed, or the user disconnected it).
+    FleetLeft {
+        sysid: u8,
+    },
+    /// A fleet member's link health changed (ok, stale after 2 s, lost after 5 s).
+    FleetLink {
+        sysid: u8,
+        health: LinkHealth,
+        age_ms: u64,
+    },
+    /// A warning or error status text from a vehicle that is not the active one.
+    FleetStatusText {
+        sysid: u8,
+        severity: u8,
+        text: String,
+    },
+    /// The active vehicle changed: the HUD, setup, parameters and missions follow it.
+    ActiveVehicle {
+        sysid: u8,
+        compid: u8,
+        firmware: Firmware,
+        class: VehicleClass,
+    },
+    /// Progress of one vehicle in a fleet command.
+    FleetJob(FleetJobEvent),
     VehicleFound {
         sysid: u8,
         compid: u8,
@@ -94,34 +150,56 @@ pub enum CoreEvent {
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
 
-struct ActiveLink {
+pub(crate) struct ActiveLink {
+    pub(crate) id: u32,
     /// `None` while replaying a log.
-    conn: Option<Arc<Connection>>,
+    pub(crate) conn: Option<Arc<Connection>>,
     stop: Arc<AtomicBool>,
-    url: String,
+    pub(crate) url: String,
     threads: Vec<JoinHandle<()>>,
 }
 
-struct Inner {
-    sink: EventSink,
-    link: Mutex<Option<ActiveLink>>,
-    state: Mutex<VehicleState>,
-    params: Mutex<ParamStore>,
-    subs: Mutex<Vec<Sender<MavMessage>>>,
-    target_sys: AtomicU8,
-    target_comp: AtomicU8,
+/// Where a message came from: the link's id, URL and connection.
+#[derive(Clone)]
+pub(crate) struct LinkRef {
+    pub(crate) id: u32,
+    pub(crate) url: String,
+    pub(crate) conn: Arc<Connection>,
+}
+
+pub(crate) struct Inner {
+    pub(crate) sink: EventSink,
+    /// The first link (or the replay). Extra links for more vehicles are in `extra_links`.
+    pub(crate) link: Mutex<Option<ActiveLink>>,
+    pub(crate) extra_links: Mutex<Vec<ActiveLink>>,
+    pub(crate) link_seq: AtomicU32,
+    /// Every vehicle heard on any link, by system id.
+    pub(crate) fleet: Mutex<Fleet>,
+    /// Subscriptions to messages from every vehicle, with the sender's system id.
+    pub(crate) fleet_subs: Mutex<Vec<Sender<(u8, u32, MavMessage)>>>,
+    pub(crate) job_seq: AtomicU64,
+    /// The active vehicle's link is lost (reported once until it comes back).
+    pub(crate) active_lost: AtomicBool,
+    /// Bumped when the active vehicle changes, so long transactions give up.
+    pub(crate) active_gen: AtomicU32,
+    pub(crate) state: Mutex<VehicleState>,
+    pub(crate) params: Mutex<ParamStore>,
+    pub(crate) subs: Mutex<Vec<Sender<MavMessage>>>,
+    pub(crate) target_sys: AtomicU8,
+    pub(crate) target_comp: AtomicU8,
     /// Serialises long transactions (params, mission) so they don't interleave.
-    tx_lock: Mutex<()>,
+    pub(crate) tx_lock: Mutex<()>,
     /// ATTITUDE messages since the stream watchdog last looked.
-    attitude_count: AtomicU32,
+    pub(crate) attitude_count: AtomicU32,
     /// Telemetry log, operator log and replay.
     logs: logs::Logs,
 }
 
-/// Cheap to clone; all clones share one link and vehicle.
+/// Cheap to clone; all clones share the links and the fleet. Most calls act on
+/// the active vehicle; the fleet calls (`fleet_*`) address vehicles by system id.
 #[derive(Clone)]
 pub struct Gcs {
-    inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 /// A subscription to every incoming message from the target vehicle.
@@ -129,10 +207,17 @@ pub(crate) struct Sub(pub(crate) Receiver<MavMessage>);
 
 impl Gcs {
     pub fn new(sink: EventSink) -> Self {
-        Self {
+        let g = Self {
             inner: Arc::new(Inner {
                 sink,
                 link: Mutex::new(None),
+                extra_links: Mutex::new(Vec::new()),
+                link_seq: AtomicU32::new(1),
+                fleet: Mutex::new(Fleet::default()),
+                fleet_subs: Mutex::new(Vec::new()),
+                job_seq: AtomicU64::new(1),
+                active_lost: AtomicBool::new(false),
+                active_gen: AtomicU32::new(0),
                 state: Mutex::new(VehicleState::new()),
                 params: Mutex::new(ParamStore::default()),
                 subs: Mutex::new(Vec::new()),
@@ -142,7 +227,13 @@ impl Gcs {
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
             }),
-        }
+        };
+        // One supervisor for all links: stream watchdog and fleet link health.
+        let weak = Arc::downgrade(&g.inner);
+        let _ = thread::Builder::new()
+            .name("mav-supervisor".into())
+            .spawn(move || supervisor_loop(weak));
+        g
     }
 
     pub(crate) fn emit(&self, e: CoreEvent) {
@@ -167,23 +258,36 @@ impl Gcs {
             .map(|l| l.url.clone())
     }
 
-    /// Open a link and start listening. Replaces any existing link.
-    pub fn connect(&self, cfg: &LinkConfig) -> Result<(), Error> {
-        self.disconnect();
+    /// Every open link: the first one, then the extra ones.
+    pub fn link_urls(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.link_url().into_iter().collect();
+        v.extend(
+            self.inner
+                .extra_links
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|l| l.url.clone()),
+        );
+        v
+    }
+
+    fn open_link(&self, cfg: &LinkConfig) -> Result<ActiveLink, Error> {
         let conn = Arc::new(cfg.open()?);
         let stop = Arc::new(AtomicBool::new(false));
         let url = cfg.to_url();
-        *self.inner.state.lock().unwrap() = VehicleState::new();
-        *self.inner.params.lock().unwrap() = ParamStore::default();
-        self.inner.target_sys.store(0, Ordering::SeqCst);
-
+        let id = self.inner.link_seq.fetch_add(1, Ordering::SeqCst);
+        let src = LinkRef {
+            id,
+            url: url.clone(),
+            conn: conn.clone(),
+        };
         let reader = {
             let me = self.clone();
-            let conn = conn.clone();
             let stop = stop.clone();
             thread::Builder::new()
                 .name("mav-reader".into())
-                .spawn(move || me.reader_loop(conn, stop))
+                .spawn(move || me.reader_loop(src, stop))
                 .unwrap()
         };
         let beat = {
@@ -195,18 +299,107 @@ impl Gcs {
                 .spawn(move || me.heartbeat_loop(conn, stop))
                 .unwrap()
         };
-        *self.inner.link.lock().unwrap() = Some(ActiveLink {
+        Ok(ActiveLink {
+            id,
             conn: Some(conn),
             stop,
-            url: url.clone(),
+            url,
             threads: vec![reader, beat],
+        })
+    }
+
+    /// Open another link next to the existing ones, for more vehicles (one UDP
+    /// port per drone, a second radio...). With no link open this is `connect`.
+    pub fn add_link(&self, cfg: &LinkConfig) -> Result<(), Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        if !self.is_connected() {
+            return self.connect(cfg);
+        }
+        let url = cfg.to_url();
+        if self.link_urls().contains(&url) {
+            return Ok(());
+        }
+        let link = self.open_link(cfg)?;
+        self.inner.extra_links.lock().unwrap().push(link);
+        self.op_link(&url, true);
+        self.emit(CoreEvent::LinkAdded { url });
+        Ok(())
+    }
+
+    /// Close one link by URL. Vehicles only heard on it leave the fleet; if the
+    /// active vehicle was one of them, another vehicle becomes active.
+    pub fn remove_link(&self, url: &str) -> Result<(), Error> {
+        let primary = self.link_url().as_deref() == Some(url);
+        if primary {
+            let next = {
+                let mut extra = self.inner.extra_links.lock().unwrap();
+                (!extra.is_empty()).then(|| extra.remove(0))
+            };
+            let Some(next) = next else {
+                self.disconnect();
+                return Ok(());
+            };
+            let old = self.inner.link.lock().unwrap().replace(next);
+            if let Some(old) = old {
+                self.close_link(old, None, false);
+            }
+        } else {
+            let link = {
+                let mut extra = self.inner.extra_links.lock().unwrap();
+                let i = extra
+                    .iter()
+                    .position(|l| l.url == url)
+                    .ok_or_else(|| Error::BadAddress(url.into()))?;
+                extra.remove(i)
+            };
+            self.close_link(link, None, false);
+        }
+        Ok(())
+    }
+
+    /// Stop a link that was already taken out of the link list and drop its vehicles.
+    fn close_link(&self, link: ActiveLink, reason: Option<String>, from_reader: bool) {
+        link.stop.store(true, Ordering::SeqCst);
+        if !from_reader {
+            for t in link.threads {
+                let _ = t.join();
+            }
+        }
+        self.op_link(&link.url, false);
+        self.fleet_drop_link(link.id);
+        self.emit(CoreEvent::LinkRemoved {
+            url: link.url,
+            reason,
         });
+    }
+
+    /// Open a link and start listening. Replaces any existing link.
+    pub fn connect(&self, cfg: &LinkConfig) -> Result<(), Error> {
+        self.disconnect();
+        *self.inner.state.lock().unwrap() = VehicleState::new();
+        *self.inner.params.lock().unwrap() = ParamStore::default();
+        self.inner.target_sys.store(0, Ordering::SeqCst);
+        self.inner.active_lost.store(false, Ordering::SeqCst);
+        self.inner.fleet.lock().unwrap().reset();
+        let link = self.open_link(cfg)?;
+        let url = link.url.clone();
+        *self.inner.link.lock().unwrap() = Some(link);
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkOpened { url });
         Ok(())
     }
 
     pub fn disconnect(&self) {
+        let extra: Vec<ActiveLink> = self.inner.extra_links.lock().unwrap().drain(..).collect();
+        for l in extra {
+            l.stop.store(true, Ordering::SeqCst);
+            for t in l.threads {
+                let _ = t.join();
+            }
+            self.op_link(&l.url, false);
+        }
         let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
             link.stop.store(true, Ordering::SeqCst);
@@ -224,9 +417,17 @@ impl Gcs {
             });
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
+        self.inner.fleet.lock().unwrap().reset();
     }
 
+    /// The link to the active vehicle (the one it was heard on), else the first link.
     fn conn(&self) -> Result<Arc<Connection>, Error> {
+        let sys = self.inner.target_sys.load(Ordering::SeqCst);
+        if sys != 0 {
+            if let Some(c) = self.inner.fleet.lock().unwrap().conn_of(sys) {
+                return Ok(c);
+            }
+        }
         self.inner
             .link
             .lock()
@@ -236,16 +437,15 @@ impl Gcs {
             .unwrap_or(Err(Error::NotConnected))
     }
 
-    fn reader_loop(&self, conn: Arc<Connection>, stop: Arc<AtomicBool>) {
+    fn reader_loop(&self, src: LinkRef, stop: Arc<AtomicBool>) {
         let mut errors = 0u32;
-        let mut lost_reported = false;
-        let mut last_seen = Instant::now();
+        let conn = src.conn.clone();
         while !stop.load(Ordering::SeqCst) {
             match conn.recv_raw() {
                 Ok(raw) => {
                     errors = 0;
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
-                        self.on_message(hdr, msg, &mut last_seen, &mut lost_reported);
+                        self.on_message(hdr, msg, Some(&src));
                     }
                 }
                 Err(e) => {
@@ -262,47 +462,83 @@ impl Gcs {
                     if !timeout_like {
                         errors += 1;
                         if errors > 50 {
-                            log::warn!("link read failing: {e}");
-                            let url = self.link_url().unwrap_or_default();
-                            // Drop the link without joining ourselves.
-                            if let Some(l) = self.inner.link.lock().unwrap().take() {
-                                l.stop.store(true, Ordering::SeqCst);
-                            }
-                            self.close_log(&url);
-                            self.emit(CoreEvent::LinkClosed {
-                                url,
-                                reason: Some(e.to_string()),
-                            });
+                            log::warn!("link {} read failing: {e}", src.url);
+                            self.reader_failed(src.id, e.to_string());
                             return;
                         }
                         thread::sleep(Duration::from_millis(20));
                     }
                 }
             }
-            let sys = self.inner.target_sys.load(Ordering::SeqCst);
-            if sys != 0 && !lost_reported && last_seen.elapsed() > Duration::from_secs(5) {
-                lost_reported = true;
-                self.emit(CoreEvent::VehicleLost { sysid: sys });
+        }
+    }
+
+    /// A reader gave up on its link: drop the link without joining ourselves.
+    fn reader_failed(&self, id: u32, reason: String) {
+        let primary = self.inner.link.lock().unwrap().as_ref().map(|l| l.id) == Some(id);
+        if primary {
+            let next = {
+                let mut extra = self.inner.extra_links.lock().unwrap();
+                (!extra.is_empty()).then(|| extra.remove(0))
+            };
+            match next {
+                // Other links stay up: the next one becomes the first link.
+                Some(next) => {
+                    let old = self.inner.link.lock().unwrap().replace(next);
+                    if let Some(old) = old {
+                        self.close_link(old, Some(reason), true);
+                    }
+                }
+                None => {
+                    let old = self.inner.link.lock().unwrap().take();
+                    if let Some(l) = old {
+                        l.stop.store(true, Ordering::SeqCst);
+                        self.close_log(&l.url);
+                        self.inner.fleet.lock().unwrap().reset();
+                        self.inner.target_sys.store(0, Ordering::SeqCst);
+                        self.emit(CoreEvent::LinkClosed {
+                            url: l.url,
+                            reason: Some(reason),
+                        });
+                    }
+                }
+            }
+        } else {
+            let link = {
+                let mut extra = self.inner.extra_links.lock().unwrap();
+                extra
+                    .iter()
+                    .position(|l| l.id == id)
+                    .map(|i| extra.remove(i))
+            };
+            if let Some(l) = link {
+                self.close_link(l, Some(reason), true);
             }
         }
     }
 
-    fn on_message(
-        &self,
-        hdr: MavHeader,
-        msg: MavMessage,
-        last_seen: &mut Instant,
-        lost_reported: &mut bool,
-    ) {
+    pub(crate) fn on_message(&self, hdr: MavHeader, msg: MavMessage, src: Option<&LinkRef>) {
         let sysid = hdr.system_id as u8;
+        if let Some(src) = src {
+            self.fleet_on_message(&hdr, &msg, src);
+        }
         let target = self.inner.target_sys.load(Ordering::SeqCst);
         if target == 0 {
             if let MavMessage::HEARTBEAT(h) = &msg {
                 let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
                     && h.mavtype != MavType::MAV_TYPE_GCS
-                    && sysid != GCS_SYSID;
-                if is_vehicle {
-                    self.inner.target_sys.store(sysid, Ordering::SeqCst);
+                    && sysid != GCS_SYSID
+                    // Live links: only paired vehicles become active.
+                    && (src.is_none() || self.inner.fleet.lock().unwrap().is_tracked(sysid));
+                // One reader per link: only the first to claim the empty
+                // slot sets the vehicle up.
+                if is_vehicle
+                    && self
+                        .inner
+                        .target_sys
+                        .compare_exchange(0, sysid, Ordering::SeqCst, Ordering::SeqCst)
+                        .is_ok()
+                {
                     self.inner
                         .target_comp
                         .store(hdr.component_id, Ordering::SeqCst);
@@ -321,11 +557,19 @@ impl Gcs {
                     }
                 }
             }
-            if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
+            // Another reader may have claimed it for another vehicle.
+            if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
             }
         } else if sysid != target {
             return;
+        }
+        // The same id heard on another link is a different (unpaired) vehicle.
+        if let Some(src) = src {
+            let own = self.inner.fleet.lock().unwrap().link_of(sysid);
+            if own.is_some_and(|id| id != src.id) {
+                return;
+            }
         }
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
@@ -333,19 +577,16 @@ impl Gcs {
                 MavMessage::STATUSTEXT(_) => {}
                 // Camera components announce their streams; pass them to waiters only.
                 MavMessage::VIDEO_STREAM_INFORMATION(_) => {
-                    self.inner
-                        .subs
-                        .lock()
-                        .unwrap()
-                        .retain(|s| s.send(msg.clone()).is_ok());
+                    let mut subs = self.inner.subs.lock().unwrap();
+                    if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                        subs.retain(|s| s.send(msg.clone()).is_ok());
+                    }
                     return;
                 }
                 _ => return,
             }
         }
-        *last_seen = Instant::now();
-        if *lost_reported {
-            *lost_reported = false;
+        if self.inner.active_lost.swap(false, Ordering::SeqCst) {
             let fw = self.inner.params.lock().unwrap().firmware;
             let class = self
                 .inner
@@ -365,8 +606,14 @@ impl Gcs {
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
         }
+        // set_active swaps the state, parameters and target while holding
+        // these locks, so checking the target under each lock keeps a
+        // message from the old vehicle out of the new vehicle's stores.
         let (status, before) = {
             let mut state = self.inner.state.lock().unwrap();
+            if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
+                return;
+            }
             let before = matches!(msg, MavMessage::HEARTBEAT(_))
                 .then(|| (state.telemetry.mode.clone(), state.telemetry.armed));
             state.telemetry.sysid = sysid;
@@ -384,6 +631,9 @@ impl Gcs {
         if let MavMessage::PARAM_VALUE(p) = &msg {
             // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
             let mut store = self.inner.params.lock().unwrap();
+            if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
+                return;
+            }
             if let Some((name, value)) = store.apply(p) {
                 if !store.downloading {
                     drop(store);
@@ -391,11 +641,10 @@ impl Gcs {
                 }
             }
         }
-        self.inner
-            .subs
-            .lock()
-            .unwrap()
-            .retain(|s| s.send(msg.clone()).is_ok());
+        let mut subs = self.inner.subs.lock().unwrap();
+        if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+            subs.retain(|s| s.send(msg.clone()).is_ok());
+        }
     }
 
     fn heartbeat_loop(&self, conn: Arc<Connection>, stop: Arc<AtomicBool>) {
@@ -408,35 +657,46 @@ impl Gcs {
             mavlink_version: 3,
         });
         let mut tick = 0u32;
-        let mut retries = 0u32;
         while !stop.load(Ordering::SeqCst) {
             if tick % 10 == 0 {
                 let _ = self.tx(&conn, &hb);
-            }
-            // Stream watchdog: the HUD needs attitude at display-ish rates. If the
-            // vehicle is sending less than 10 Hz (request lost, vehicle rebooted,
-            // another GCS lowered the rates), ask again. Back off after a while.
-            if tick % 30 == 29 {
-                let n = self.inner.attitude_count.swap(0, Ordering::Relaxed);
-                let found = self.inner.target_sys.load(Ordering::SeqCst) != 0;
-                let every = if retries < 10 { 30 } else { 300 };
-                if found && n < 30 && tick % every == 29 {
-                    retries += 1;
-                    log::info!(
-                        "attitude at {:.1} Hz, re-requesting streams",
-                        n as f32 / 3.0
-                    );
-                    self.request_streams();
-                } else if n >= 30 {
-                    retries = 0;
-                }
             }
             tick += 1;
             thread::sleep(Duration::from_millis(100));
         }
     }
 
-    fn on_vehicle_found(&self) {
+    /// Stream watchdog for the active vehicle: the HUD needs attitude at
+    /// display-ish rates. If the vehicle sends less than 10 Hz (request lost,
+    /// vehicle rebooted, another GCS lowered the rates), ask again. Backs off.
+    fn stream_watchdog(&self, tick: u32, retries: &mut u32) {
+        if tick % 30 != 29 || self.is_replaying() || !self.is_connected() {
+            return;
+        }
+        let n = self.inner.attitude_count.swap(0, Ordering::Relaxed);
+        let found = self.inner.target_sys.load(Ordering::SeqCst) != 0;
+        let every = if *retries < 10 { 30 } else { 300 };
+        if found && n < 30 && tick % every == 29 {
+            *retries += 1;
+            log::info!(
+                "attitude at {:.1} Hz, re-requesting streams",
+                n as f32 / 3.0
+            );
+            self.request_streams();
+        } else if n >= 30 {
+            *retries = 0;
+        }
+    }
+
+    /// The active vehicle's link is lost: tell the UI once until it is heard again.
+    pub(crate) fn report_active_lost(&self) {
+        let sys = self.inner.target_sys.load(Ordering::SeqCst);
+        if sys != 0 && !self.inner.active_lost.swap(true, Ordering::SeqCst) {
+            self.emit(CoreEvent::VehicleLost { sysid: sys });
+        }
+    }
+
+    pub(crate) fn on_vehicle_found(&self) {
         self.request_streams();
         let _ = self.command_long(
             MavCmd::MAV_CMD_REQUEST_MESSAGE,
@@ -455,28 +715,51 @@ impl Gcs {
     }
 
     /// Ask for the telemetry the UI needs at sensible rates.
-    fn request_streams(&self) {
+    pub(crate) fn request_streams(&self) {
         let (sys, comp) = self.target();
         let Ok(conn) = self.conn() else { return };
+        self.request_streams_on(&conn, sys, comp, true);
+    }
+
+    /// Full rates for the active vehicle; low rates (position a few times a
+    /// second, status once a second) for the rest of the fleet, which keeps
+    /// 4G links and the UI light.
+    pub(crate) fn request_streams_on(&self, conn: &Connection, sys: u8, comp: u8, full: bool) {
+        let rates: &[(u32, f32)] = if full {
+            &[
+                (30, 30.0), // ATTITUDE
+                (74, 20.0), // VFR_HUD
+                (33, 20.0), // GLOBAL_POSITION_INT
+                (1, 2.0),   // SYS_STATUS
+                (24, 2.0),  // GPS_RAW_INT
+                (147, 1.0), // BATTERY_STATUS
+                (42, 1.0),  // MISSION_CURRENT
+                (62, 5.0),  // NAV_CONTROLLER_OUTPUT
+                (36, 5.0),  // SERVO_OUTPUT_RAW
+                (65, 5.0),  // RC_CHANNELS
+            ]
+        } else {
+            &[
+                (30, 2.0),  // ATTITUDE
+                (74, 2.0),  // VFR_HUD
+                (33, 4.0),  // GLOBAL_POSITION_INT
+                (1, 1.0),   // SYS_STATUS
+                (24, 1.0),  // GPS_RAW_INT
+                (147, 1.0), // BATTERY_STATUS
+                (42, 1.0),  // MISSION_CURRENT
+                (62, 1.0),  // NAV_CONTROLLER_OUTPUT
+                (36, -1.0), // SERVO_OUTPUT_RAW off
+                (65, -1.0), // RC_CHANNELS off
+            ]
+        };
         // Per-message intervals (PX4 and ArduPilot 4.x). Fire and forget: the
-        // watchdog asks again if the rates don't arrive.
-        for (id, hz) in [
-            (30u32, 30.0f32), // ATTITUDE
-            (74, 20.0),       // VFR_HUD
-            (33, 20.0),       // GLOBAL_POSITION_INT
-            (1, 2.0),         // SYS_STATUS
-            (24, 2.0),        // GPS_RAW_INT
-            (147, 1.0),       // BATTERY_STATUS
-            (42, 1.0),        // MISSION_CURRENT
-            (62, 5.0),        // NAV_CONTROLLER_OUTPUT
-            (36, 5.0),        // SERVO_OUTPUT_RAW
-            (65, 5.0),        // RC_CHANNELS
-        ] {
+        // watchdog asks again if the rates don't arrive. -1 turns a message off.
+        for &(id, hz) in rates {
             let _ = self.tx(
-                &conn,
+                conn,
                 &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                     param1: id as f32,
-                    param2: 1_000_000.0 / hz,
+                    param2: if hz > 0.0 { 1_000_000.0 / hz } else { -1.0 },
                     param3: 0.0,
                     param4: 0.0,
                     param5: 0.0,
@@ -490,23 +773,36 @@ impl Gcs {
             );
         }
         // Legacy streams (ArduPilot honours these; PX4 ignores them).
-        for (stream, rate) in [
-            (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
-            (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
-            (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
-            (MavDataStream::MAV_DATA_STREAM_POSITION, 10),
-            (MavDataStream::MAV_DATA_STREAM_EXTRA1, 30),
-            (MavDataStream::MAV_DATA_STREAM_EXTRA2, 20),
-            (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
-        ] {
+        let legacy: [(MavDataStream, u16); 7] = if full {
+            [
+                (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
+                (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
+                (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
+                (MavDataStream::MAV_DATA_STREAM_POSITION, 10),
+                (MavDataStream::MAV_DATA_STREAM_EXTRA1, 30),
+                (MavDataStream::MAV_DATA_STREAM_EXTRA2, 20),
+                (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
+            ]
+        } else {
+            [
+                (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 0),
+                (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 1),
+                (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 0),
+                (MavDataStream::MAV_DATA_STREAM_POSITION, 4),
+                (MavDataStream::MAV_DATA_STREAM_EXTRA1, 2),
+                (MavDataStream::MAV_DATA_STREAM_EXTRA2, 2),
+                (MavDataStream::MAV_DATA_STREAM_EXTRA3, 1),
+            ]
+        };
+        for (stream, rate) in legacy {
             let _ = self.tx(
-                &conn,
+                conn,
                 &MavMessage::REQUEST_DATA_STREAM(REQUEST_DATA_STREAM_DATA {
                     req_message_rate: rate,
                     target_system: sys,
                     target_component: comp,
                     req_stream_id: stream,
-                    start_stop: 1,
+                    start_stop: (rate > 0) as u8,
                 }),
             );
         }
@@ -537,9 +833,17 @@ impl Gcs {
         Sub(rx)
     }
 
+    /// Send to the active vehicle. A message addressed to a vehicle that is
+    /// no longer active (a transaction that outlived a switch) is refused,
+    /// so it never goes out on the next vehicle's link.
     pub fn send(&self, msg: &MavMessage) -> Result<(), Error> {
-        self.tx(&*self.conn()?, msg)
-            .map_err(|e| Error::Io(e.to_string()))?;
+        let conn = self.conn()?;
+        if let Some(t) = msg.target_system_id().filter(|&t| t != 0) {
+            if t != self.inner.target_sys.load(Ordering::SeqCst) {
+                return Err(Error::Cancelled);
+            }
+        }
+        self.tx(&conn, msg).map_err(|e| Error::Io(e.to_string()))?;
         Ok(())
     }
 
@@ -777,10 +1081,16 @@ impl Gcs {
     /// A call while a download is already running is ignored and returns the
     /// count received so far, so repeated refreshes never queue up full downloads.
     pub fn fetch_params(&self) -> Result<usize, Error> {
+        // The download belongs to the vehicle active now; a switch (which
+        // bumps the generation first) cancels it.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let (sys, comp) = self.require_vehicle()?;
         {
             // Check and claim under one lock, before waiting on the transaction lock.
             let mut store = self.inner.params.lock().unwrap();
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+                return Err(Error::Cancelled);
+            }
             if store.downloading {
                 return Ok(store.len());
             }
@@ -788,6 +1098,17 @@ impl Gcs {
             store.downloading = true;
         }
         let _tx = self.inner.tx_lock.lock().unwrap();
+        // set_active swaps the vehicle under the transaction lock: if it ran
+        // while this waited, the claimed store and target are gone.
+        {
+            let store = self.inner.params.lock().unwrap();
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen
+                || self.target() != (sys, comp)
+                || !store.downloading
+            {
+                return Err(Error::Cancelled);
+            }
+        }
         let sub = self.subscribe();
         let res = (|| {
             self.send(&MavMessage::PARAM_REQUEST_LIST(PARAM_REQUEST_LIST_DATA {
@@ -800,7 +1121,12 @@ impl Gcs {
             let mut retries = 0;
             let mut received_at_retry = 0usize;
             loop {
-                match sub.0.recv_timeout(Duration::from_millis(250)) {
+                let got = sub.0.recv_timeout(Duration::from_millis(250));
+                if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+                    // Another vehicle became active; its parameters load instead.
+                    return Err(Error::Cancelled);
+                }
+                match got {
                     Ok(MavMessage::PARAM_VALUE(_)) => idle_since = Instant::now(),
                     Ok(_) => {}
                     Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
@@ -852,7 +1178,13 @@ impl Gcs {
                 }
             }
         })();
-        self.inner.params.lock().unwrap().downloading = false;
+        {
+            // After a switch the store is the next vehicle's: leave its flag alone.
+            let mut store = self.inner.params.lock().unwrap();
+            if self.inner.active_gen.load(Ordering::SeqCst) == gen {
+                store.downloading = false;
+            }
+        }
         if let Ok(n) = res {
             self.emit(CoreEvent::ParamsLoaded { count: n });
         }
@@ -1086,6 +1418,23 @@ impl Drop for Inner {
         if let Some(l) = self.link.get_mut().ok().and_then(|l| l.take()) {
             l.stop.store(true, Ordering::SeqCst);
         }
+    }
+}
+
+/// Watchdogs shared by all links. Holds only a weak reference, so it ends
+/// when the last `Gcs` clone is dropped.
+fn supervisor_loop(weak: Weak<Inner>) {
+    let mut tick = 0u32;
+    let mut retries = 0u32;
+    loop {
+        thread::sleep(Duration::from_millis(100));
+        let Some(inner) = weak.upgrade() else { return };
+        let g = Gcs { inner };
+        g.stream_watchdog(tick, &mut retries);
+        if tick % 2 == 0 {
+            g.fleet_watchdog();
+        }
+        tick = tick.wrapping_add(1);
     }
 }
 
