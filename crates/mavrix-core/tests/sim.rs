@@ -248,8 +248,13 @@ fn motor_test_and_radio() {
 #[test]
 fn overlapping_param_refreshes_share_one_download() {
     let (_sim, gcs, events) = setup(14671, false);
+    // The first download has finished, not only got far.
     wait_until("params", Duration::from_secs(10), || {
-        gcs.params().len() > 300
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::ParamsLoaded { .. }))
     });
     let before = events
         .lock()

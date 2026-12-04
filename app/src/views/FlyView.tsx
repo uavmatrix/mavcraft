@@ -16,6 +16,8 @@ import { fmtDistance } from "../lib/geo";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
+import { FleetPanel } from "../components/FleetPanel";
+import { useFleetShown } from "../lib/fleet";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -29,6 +31,7 @@ export function FlyView() {
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
+  const fleetShown = useFleetShown() && !replaying;
   const video = (compact: boolean) =>
     replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={s.settings.videoUrl} hud={hudMode} compact={compact} />;
   return (
@@ -85,6 +88,12 @@ export function FlyView() {
           </div>
         </div>
         <CameraOffer />
+        {/* The fleet rides under the HUD, so it moves with the panel. */}
+        {fleetShown && (
+          <div className="mt-2">
+            <FleetPanel />
+          </div>
+        )}
       </MainPanel>
       {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
       {videoOn && hudMode === "off" && (

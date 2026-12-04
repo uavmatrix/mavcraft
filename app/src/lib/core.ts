@@ -184,12 +184,100 @@ export interface Proximity {
 export interface LinkInfo {
   connected: boolean;
   url: string | null;
+  /** Every open link; the first is `url`. */
+  links: string[];
   demo: boolean;
   vehicle: boolean;
 }
 
+export type LinkHealth = "ok" | "stale" | "lost";
+
+/** One vehicle of the fleet, about 4 times a second. */
+export interface FleetVehicle {
+  sysid: number;
+  compid: number;
+  firmware: Firmware;
+  class: VehicleClass;
+  active: boolean;
+  link: string;
+  health: LinkHealth;
+  age_ms: number;
+  mode: string;
+  armed: boolean;
+  airborne: boolean;
+  lat: number;
+  lon: number;
+  has_position: boolean;
+  alt_rel: number;
+  heading: number;
+  groundspeed: number;
+  climb: number;
+  battery_remaining: number;
+  battery_voltage: number;
+  gps_fix: number;
+  gps_sats: number;
+  home_lat: number;
+  home_lon: number;
+  has_home: boolean;
+  dist_to_home: number;
+  wp_current: number;
+  link_loss_pct: number;
+  warning: string | null;
+}
+
+export type FleetAction =
+  | { kind: "arm" }
+  | { kind: "disarm" }
+  | { kind: "takeoff"; alt: number; alts?: [number, number][] }
+  | { kind: "mode"; mode: string }
+  | { kind: "rtl"; alts?: [number, number][] }
+  | { kind: "land" }
+  | { kind: "startMission" }
+  | { kind: "hold" };
+
+export type FleetStep =
+  | { step: "started" }
+  | { step: "sending"; what: string; attempt: number }
+  | { step: "waiting"; what: string }
+  | { step: "param"; name: string; from: number | null; to: number }
+  | { step: "note"; code: string }
+  | { step: "done" }
+  | { step: "skipped"; reason: string }
+  | { step: "failed"; reason: string; detail: string | null };
+
+export type FleetJobEvent = { job: number; sysid: number } & FleetStep;
+
+export interface PairCandidate {
+  sysid: number;
+  firmware: Firmware;
+  class: VehicleClass;
+  link: string;
+  age_ms: number;
+  can_add: boolean;
+  clash: boolean;
+}
+
+export interface PairingState {
+  open: boolean;
+  remaining_s: number;
+  candidates: PairCandidate[];
+}
+
+export type ForgetOutcome = { kind: "closedLink"; url: string } | { kind: "muted" };
+
 export type CoreEvent =
   | { type: "linkOpened"; url: string }
+  | { type: "linkAdded"; url: string }
+  | { type: "linkRemoved"; url: string; reason: string | null }
+  | { type: "fleetJoined"; sysid: number; firmware: Firmware; class: VehicleClass; link: string }
+  | { type: "fleetLeft"; sysid: number }
+  | { type: "fleetLink"; sysid: number; health: LinkHealth; age_ms: number }
+  | { type: "fleetStatusText"; sysid: number; severity: number; text: string }
+  | { type: "fleetPaired"; sysid: number; firmware: Firmware; class: VehicleClass; link: string; remember: boolean }
+  | { type: "fleetUnpaired"; sysid: number }
+  | { type: "pairingChanged" }
+  | { type: "activeVehicle"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
+  | ({ type: "fleetJob" } & FleetJobEvent)
   | { type: "linkClosed"; url: string; reason: string | null }
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | { type: "vehicleLost"; sysid: number }
@@ -295,6 +383,23 @@ export const core = {
   /** Probe UDP 14550, TCP 5760 and USB serial for a vehicle; fall back to listening. */
   autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean }>("auto_connect", { fallback }),
   startDemo: () => invoke<void>("start_demo"),
+  // fleet
+  startDemoFleet: (count: number) => invoke<void>("start_demo_fleet", { count }),
+  addLink: (url: string) => invoke<void>("add_link", { url }),
+  removeLink: (url: string) => invoke<void>("remove_link", { url }),
+  fleetList: () => invoke<FleetVehicle[]>("fleet_list"),
+  setActive: (sysid: number) => invoke<void>("set_active", { sysid }),
+  fleetModes: (sysid: number) => invoke<FlightMode[]>("fleet_modes", { sysid }),
+  /** Returns the job id; progress arrives as `fleetJob` events. */
+  fleetRun: (action: FleetAction, targets: number[]) => invoke<number>("fleet_run", { action, targets }),
+  fleetForget: (sysid: number) => invoke<ForgetOutcome>("fleet_forget", { sysid }),
+  setPaired: (sysids: number[]) => invoke<void>("set_paired", { sysids }),
+  pairStart: (secs: number, allowArmed: boolean) => invoke<void>("pair_start", { secs, allowArmed }),
+  pairStop: () => invoke<void>("pair_stop"),
+  pairingState: () => invoke<PairingState>("pairing_state"),
+  pairAdd: (sysid: number, link: string) => invoke<void>("pair_add", { sysid, link }),
+  pairReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("pair_reassign", { sysid, link, newSysid }),
+  unpair: (sysid: number) => invoke<void>("unpair", { sysid }),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),
   statusMessages: () => invoke<StatusText[]>("status_messages"),
@@ -321,7 +426,8 @@ export const core = {
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Start or stop recording a stream to MP4; returns the file. */
-  videoRecord: (id: number, on: boolean) => invoke<string | null>("video_record", { id, on }),
+  videoRecord: (id: number, on: boolean, format?: string, maxMb?: number | null) =>
+    invoke<string | null>("video_record", { id, on, format, maxMb }),
   // setup and calibration
   accelCalStart: (kind: AccelCalKind) => invoke<void>("accel_cal_start", { kind }),
   accelCalNext: (pos: number) => invoke<void>("accel_cal_next", { pos }),
@@ -365,6 +471,12 @@ export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {
   const ch = new Channel<Telemetry>();
   ch.onmessage = onTelemetry;
   return invoke<void>("subscribe_telemetry", { channel: ch });
+}
+
+export function subscribeFleet(onFleet: (f: FleetVehicle[]) => void) {
+  const ch = new Channel<FleetVehicle[]>();
+  ch.onmessage = onFleet;
+  return invoke<void>("subscribe_fleet", { channel: ch });
 }
 
 export function onCoreEvent(cb: (e: CoreEvent) => void): Promise<UnlistenFn> {

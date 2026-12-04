@@ -7,6 +7,7 @@ pub mod adsb;
 pub mod autopilot;
 pub mod calibration;
 pub mod detect;
+pub mod fleet;
 pub mod ftp;
 pub mod gcs;
 pub mod inspector;
@@ -48,4 +49,14 @@ pub enum Error {
     Io(String),
     #[error("not available while replaying a log")]
     Replaying,
+    #[error("no vehicle with system id {0}")]
+    UnknownVehicle(u8),
+    #[error("cancelled")]
+    Cancelled,
+    #[error("a fleet vehicle is armed")]
+    PairWhileArmed,
+    #[error("the Pair window is closed")]
+    PairClosed,
+    #[error("system id {0} is already in the fleet")]
+    SysidClash(u8),
 }

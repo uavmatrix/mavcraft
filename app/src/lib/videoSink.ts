@@ -8,6 +8,8 @@ export interface VideoStatus {
 
 export interface VideoSink {
   push(buf: ArrayBuffer): void;
+  /** Set up the decoder again with the current preferences (after a settings change). */
+  reconfigure(): void;
   close(): void;
   /** Frames drawn since the last call. */
   takeFrameCount(): number;
@@ -15,10 +17,69 @@ export interface VideoSink {
 
 export const hasWebCodecs = typeof window !== "undefined" && "VideoDecoder" in window;
 
+export type DecoderPref = "auto" | "software" | "hardware";
+
+export interface SinkPrefs {
+  decoder: DecoderPref;
+  lowLatency: boolean;
+}
+
+/** Order to try WebCodecs' hardware hints in, for a preference. */
+const TRY_ORDER: Record<DecoderPref, HardwareAcceleration[]> = {
+  auto: ["prefer-hardware", "no-preference", "prefer-software"],
+  hardware: ["prefer-hardware"],
+  software: ["prefer-software"],
+};
+
+let support: Promise<{ hardware: boolean; software: boolean }> | null = null;
+
+/** Which forced decoders this computer has, checked once with a common H.264 profile. */
+export function decoderSupport(): Promise<{ hardware: boolean; software: boolean }> {
+  if (!hasWebCodecs) return Promise.resolve({ hardware: false, software: false });
+  support ??= (async () => {
+    const check = async (hw: HardwareAcceleration) => {
+      try {
+        return !!(await VideoDecoder.isConfigSupported({ codec: "avc1.64001f", codedWidth: 1280, codedHeight: 720, hardwareAcceleration: hw })).supported;
+      } catch {
+        return false;
+      }
+    };
+    const [hardware, software] = await Promise.all([check("prefer-hardware"), check("prefer-software")]);
+    return { hardware, software };
+  })();
+  return support;
+}
+
+/** The GPU decode path the system's web engine uses on this OS. */
+export function hardwareDecoderName(): string {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  if (/Windows/i.test(ua)) return "Direct3D 11";
+  if (/Mac OS X|Macintosh/i.test(ua)) return "VideoToolbox";
+  return "VA-API";
+}
+
 /** `dropLate: false` decodes every frame even when the decoder falls behind
- *  (replayed recordings, where a seek sends a burst from the keyframe). */
-export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoStatus) => void, opts: { dropLate?: boolean } = {}): VideoSink {
-  const dropLate = opts.dropLate ?? true;
+ *  (replayed recordings, where a seek sends a burst from the keyframe).
+ *  `prefs` is read each time the decoder is set up; `onFallback` is called
+ *  when a forced decoder fails and the automatic choice is used instead. */
+export function createVideoSink(
+  canvas: HTMLCanvasElement,
+  onStatus: (s: VideoStatus) => void,
+  opts: { dropLate?: boolean; prefs?: () => SinkPrefs; onFallback?: (pref: DecoderPref, detail: string) => void } = {},
+): VideoSink {
+  const prefs = (): SinkPrefs => opts.prefs?.() ?? { decoder: "auto", lowLatency: true };
+  const dropLate = () => (opts.dropLate ?? true) && prefs().lowLatency;
+  let lastCfg: Parameters<typeof configure>[0] | null = null;
+  // Set when a forced decoder failed for this stream: use automatic from then on.
+  let fellBack = false;
+  let forced = false;
+  const fallBack = (detail: string) => {
+    if (!forced || fellBack) return false;
+    fellBack = true;
+    opts.onFallback?.(prefs().decoder, detail);
+    if (lastCfg) void configure(lastCfg);
+    return true;
+  };
   const ctx = canvas.getContext("2d")!;
   const td = new TextDecoder();
   let decoder: VideoDecoder | null = null;
@@ -46,21 +107,25 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
       error: (e) => {
         playing = false;
         needKey = true;
-        onStatus({ code: "video.decodeError", detail: e.message });
+        if (!fallBack(e.message)) onStatus({ code: "video.decodeError", detail: e.message });
       },
     });
 
-  const configure = async (cfg: { codec: string; description?: number[]; width?: number; height?: number }) => {
+  async function configure(cfg: { codec: string; description?: number[]; width?: number; height?: number }) {
     const id = ++configId;
-    const conf: VideoDecoderConfig = { codec: cfg.codec, optimizeForLatency: true };
+    lastCfg = cfg;
+    const p = prefs();
+    const pref: DecoderPref = fellBack ? "auto" : p.decoder;
+    forced = pref !== "auto";
+    const conf: VideoDecoderConfig = { codec: cfg.codec, optimizeForLatency: p.lowLatency };
     if (cfg.description?.length) conf.description = new Uint8Array(cfg.description);
     if (cfg.width) {
       conf.codedWidth = cfg.width;
       conf.codedHeight = cfg.height;
     }
-    // Prefer the GPU decoder; fall back to software if the platform has none.
+    // Automatic: prefer the GPU decoder, fall back to software if the platform has none.
     let chosen: VideoDecoderConfig | null = null;
-    for (const hw of ["prefer-hardware", "no-preference", "prefer-software"] as HardwareAcceleration[]) {
+    for (const hw of TRY_ORDER[pref]) {
       try {
         const r = await VideoDecoder.isConfigSupported({ ...conf, hardwareAcceleration: hw });
         if (r.supported) {
@@ -73,7 +138,8 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
     }
     if (id !== configId) return;
     if (!chosen) {
-      onStatus({ code: "video.codecUnsupported", detail: cfg.codec });
+      if (fallBack(cfg.codec)) return;
+      onStatus({ code: cfg.codec.startsWith("hvc1") || cfg.codec.startsWith("hev1") ? "video.hevcUnsupported" : "video.codecUnsupported", detail: cfg.codec });
       return;
     }
     try {
@@ -82,9 +148,9 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
       decoder.configure(chosen);
       needKey = true;
     } catch (e) {
-      onStatus({ code: "video.decodeError", detail: String(e) });
+      if (!fallBack(String(e))) onStatus({ code: "video.decodeError", detail: String(e) });
     }
-  };
+  }
 
   return {
     push(buf) {
@@ -96,7 +162,7 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
         if (!decoder || decoder.state !== "configured") return;
         const key = b[1] === 1;
         // Keep latency low: if the decoder falls behind, skip to the next keyframe.
-        if (dropLate && decoder.decodeQueueSize > 3 && !key) needKey = true;
+        if (dropLate() && decoder.decodeQueueSize > 3 && !key) needKey = true;
         if (needKey && !key) return;
         needKey = false;
         const ts = Number(new DataView(buf, b.byteOffset).getBigInt64(2, true));
@@ -110,6 +176,10 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
           onStatus({ code: st.code, detail: st.detail });
         } else if (!playing) onStatus({ code: "video.waitingKey" });
       }
+    },
+    reconfigure() {
+      fellBack = false;
+      if (lastCfg) void configure(lastCfg);
     },
     close() {
       configId++;
@@ -134,6 +204,7 @@ export function statusOnlySink(onStatus: (s: VideoStatus) => void): VideoSink {
       const st = JSON.parse(td.decode(b.subarray(1)));
       if (String(st.code).startsWith("video.record")) onStatus(st);
     },
+    reconfigure() {},
     close() {},
     takeFrameCount: () => 0,
   };
