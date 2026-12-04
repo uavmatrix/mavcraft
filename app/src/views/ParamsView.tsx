@@ -1,10 +1,11 @@
 // Full parameter list: groups on the left, a filterable table on the right.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, RotateCcw, Save, Search } from "lucide-react";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { bitsSet, checkValue, loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
 
 /** Equal within float32 rounding (values travel as f32). */
@@ -37,6 +38,13 @@ export function ParamsView() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const hasDefaults = Object.keys(defaults).length > 0;
   /** Differs from the firmware default; without a known default, written since connecting. */
+  // Descriptions, units, ranges and value names (PX4 ships them; loaded on first use).
+  const fw = useApp((s) => s.t?.firmware);
+  useEffect(() => {
+    if (fw === "px4") void loadPx4Meta();
+  }, [fw]);
+  const px4Meta = usePx4Meta((s) => s.params);
+  const meta = fw === "px4" ? px4Meta : null;
   const isModified = (p: Param) => (defaults[p.name] !== undefined ? !sameValue(defaults[p.name], p.value) : !!changed[p.name]);
 
   const all = useMemo(() => Object.values(params).sort((a, b) => a.name.localeCompare(b.name)), [params]);
@@ -47,9 +55,22 @@ export function ParamsView() {
   }, [all]);
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
   const modifiedCount = all.filter(isModified).length;
+  const words = q.trim().toLowerCase();
   const rows = all.filter(
-    (p) => (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) && (!query || p.name.includes(query)),
+    (p) =>
+      (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) &&
+      (!query || p.name.includes(query) || (words.length > 2 && !!meta?.[p.name]?.s?.toLowerCase().includes(words))),
   );
+  /** Write one value after checking it against the metadata. */
+  const write = async (name: string, v: number) => {
+    const bad = checkValue(meta?.[name], v);
+    if (bad) {
+      const m = meta?.[name];
+      useApp.getState().toast("warn", bad === "integer" ? t("params.notInteger") : t("params.outOfRange", { min: m?.min ?? "−∞", max: m?.max ?? "∞" }));
+      return false;
+    }
+    return (await run(core.setParam(name, v), "params.saved", { name, value: v })) !== undefined;
+  };
   const resettable = (n: string) => defaults[n] !== undefined && params[n] && !sameValue(defaults[n], params[n].value);
   const toReset = [...selected].filter(resettable);
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
@@ -70,7 +91,7 @@ export function ParamsView() {
   const writeAll = async () => {
     for (const name of pending) {
       const v = Number(edits[name]);
-      if (!isFinite(v)) continue;
+      if (!isFinite(v) || checkValue(meta?.[name], v)) continue;
       await run(core.setParam(name, v));
     }
     setEdits({});
@@ -148,7 +169,14 @@ export function ParamsView() {
                   <th className="font-medium px-3 py-1.5 border-b border-line w-[150px]" title={hasDefaults ? undefined : t("params.noDefaults")}>
                     {t("params.default")}
                   </th>
-                  <th className="font-medium px-3 py-1.5 border-b border-line">{t("params.type")}</th>
+                  {meta ? (
+                    <>
+                      <th className="font-medium px-3 py-1.5 border-b border-line w-[60px]">{t("params.unit")}</th>
+                      <th className="font-medium px-3 py-1.5 border-b border-line">{t("params.description")}</th>
+                    </>
+                  ) : (
+                    <th className="font-medium px-3 py-1.5 border-b border-line">{t("params.type")}</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -157,6 +185,7 @@ export function ParamsView() {
                   const def = defaults[p.name];
                   const mod = isModified(p);
                   const canReset = def !== undefined && !sameValue(def, p.value);
+                  const m = meta?.[p.name];
                   return (
                     <tr
                       key={p.name}
@@ -170,6 +199,9 @@ export function ParamsView() {
                         {p.name}
                       </td>
                       <td className="px-3 py-0.5 border-b border-line/40">
+                        {m?.v ? (
+                          <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
+                        ) : (
                         <input
                           className={`input h-[22px] w-[130px] num text-right ${edited ? "border-warn text-warn" : ""}`}
                           value={edits[p.name] ?? fmtParam(p)}
@@ -177,7 +209,7 @@ export function ParamsView() {
                           onKeyDown={async (e) => {
                             if (e.key === "Enter" && edited) {
                               const v = Number(edits[p.name]);
-                              if (isFinite(v) && (await run(core.setParam(p.name, v), "params.saved", { name: p.name, value: v })) !== undefined) {
+                              if (isFinite(v) && (await write(p.name, v))) {
                                 const next = { ...edits };
                                 delete next[p.name];
                                 setEdits(next);
@@ -190,6 +222,7 @@ export function ParamsView() {
                             }
                           }}
                         />
+                        )}
                       </td>
                       <td className="px-3 py-0.5 border-b border-line/40 num text-dim">
                         <span className="inline-flex items-center gap-1.5">
@@ -206,7 +239,18 @@ export function ParamsView() {
                           )}
                         </span>
                       </td>
-                      <td className="px-3 py-0.5 border-b border-line/40 text-dim">{t(`params.types.${p.ptype}`, { defaultValue: String(p.ptype) })}</td>
+                      {meta ? (
+                        <>
+                          <td className="px-3 py-0.5 border-b border-line/40 text-dim">{unitLabel(m?.u)}</td>
+                          <td className="px-3 py-0.5 border-b border-line/40 text-muted max-w-0 truncate" title={describe(m)}>
+                            {m?.s ?? ""}
+                            {m?.b && p.value ? <span className="text-dim"> · {bitsSet(m, p.value).join(", ")}</span> : null}
+                            {m?.r ? <span className="text-warn"> · {t("params.reboot")}</span> : null}
+                          </td>
+                        </>
+                      ) : (
+                        <td className="px-3 py-0.5 border-b border-line/40 text-dim">{t(`params.types.${p.ptype}`, { defaultValue: String(p.ptype) })}</td>
+                      )}
                     </tr>
                   );
                 })}
@@ -216,6 +260,28 @@ export function ParamsView() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Tooltip: long description, range and default. */
+function describe(m?: ParamMeta): string | undefined {
+  if (!m) return undefined;
+  const range = m.min !== undefined || m.max !== undefined ? `\n[${m.min ?? "…"} … ${m.max ?? "…"}]` : "";
+  return `${m.s ?? ""}${m.l ? `\n\n${m.l}` : ""}${range}`;
+}
+
+function EnumCell({ meta, value, onPick }: { meta: ParamMeta; value: number; onPick: (v: number) => void }) {
+  const opts = Object.entries(meta.v ?? {});
+  const known = opts.some(([k]) => Number(k) === value);
+  return (
+    <select className="input h-[22px] w-[130px] pr-5 text-[11.5px]" value={value} onChange={(e) => onPick(Number(e.target.value))}>
+      {!known && <option value={value}>{value}</option>}
+      {opts.map(([k, label]) => (
+        <option key={k} value={k}>
+          {label}
+        </option>
+      ))}
+    </select>
   );
 }
 

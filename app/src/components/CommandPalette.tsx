@@ -89,6 +89,7 @@ export function CommandPalette() {
       })),
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
       { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },
+      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => run(core.startDemoPx4(), "link.demoStarted") },
       { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },
       { id: "replay", group: t("palette.logs"), label: t("logs.openFile"), keywords: "replay tlog log playback", run: () => void openReplay() },
       { id: "bookmark", group: t("palette.logs"), label: t("logs.addBookmark"), hint: "B", keywords: "bookmark mark", run: () => void addBookmark() },

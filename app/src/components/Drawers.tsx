@@ -252,9 +252,12 @@ function LinkDrawer() {
       </div>
       <SectionTitle>{t("link.demoTitle")}</SectionTitle>
       <p className="px-3 text-xs text-dim">{t("link.demoHelp")}</p>
-      <div className="px-3 py-2.5">
-        <button className="btn w-full" onClick={() => run(core.startDemo(), "link.demoStarted")}>
+      <div className="px-3 py-2.5 flex gap-2">
+        <button className="btn flex-1" onClick={() => run(core.startDemo(), "link.demoStarted")}>
           {t("link.startDemo")}
+        </button>
+        <button className="btn flex-1" onClick={() => run(core.startDemoPx4(), "link.demoStarted")}>
+          {t("link.startDemoPx4")}
         </button>
       </div>
     </div>

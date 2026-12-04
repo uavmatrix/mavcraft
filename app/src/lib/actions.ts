@@ -2,6 +2,7 @@ import i18n from "../i18n";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } from "./core";
 import { live, useApp } from "./store";
 import { scheduleVideoDetect } from "./video";
+import { px4Defaults } from "./px4";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
 
@@ -125,7 +126,9 @@ async function handleEvent(e: CoreEvent) {
 }
 
 async function loadParamDefaults() {
-  const d = await core.paramDefaults().catch(() => ({}));
+  let d: Record<string, number> = await core.paramDefaults().catch(() => ({}));
+  // PX4 doesn't send defaults; use the bundled metadata's (loaded on first use).
+  if (Object.keys(d).length === 0 && useApp.getState().t?.firmware === "px4") d = await px4Defaults(useApp.getState().params);
   useApp.getState().set({ paramDefaults: d });
 }
 

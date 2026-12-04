@@ -20,6 +20,7 @@ use num_traits::FromPrimitive;
 
 pub mod files;
 pub mod params;
+mod px4;
 
 const SYSID: u8 = 1;
 const COMPID: u8 = 1;
@@ -78,9 +79,38 @@ struct Vehicle {
     mag_cal: Option<(Instant, bool)>,
     /// Motor test: first motor (1-based), percent, end time, motor count.
     motor_test: Option<(u8, f32, Instant, u8, f32)>,
+    /// Speak PX4 instead of ArduPilot.
+    px4: bool,
+    /// PX4: the mode reported in HEARTBEAT, and the behaviour it was chosen for.
+    px4_mode: u32,
+    px4_for: u32,
+    /// PX4: the calibration being narrated.
+    cal: Option<px4::CalRun>,
 }
 
 impl Vehicle {
+    fn new_as(px4: bool) -> Self {
+        let mut v = Self::new();
+        if px4 {
+            v.px4 = true;
+            v.params = px4::params();
+            v.px4_mode = px4::reported(v.mode);
+            v.px4_for = v.mode;
+            v.texts = vec![
+                (
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    "PX4 v1.18.0 (mavrix-sim)".into(),
+                ),
+                (
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    "Airframe: 4001 Generic Quadcopter".into(),
+                ),
+                (MavSeverity::MAV_SEVERITY_INFO, "[ekf2] using GPS".into()),
+            ];
+        }
+        v
+    }
+
     fn new() -> Self {
         Self {
             armed: false,
@@ -116,6 +146,100 @@ impl Vehicle {
             accel_pos: None,
             mag_cal: None,
             motor_test: None,
+            px4: false,
+            px4_mode: 0,
+            px4_for: 0,
+            cal: None,
+        }
+    }
+
+    /// HEARTBEAT.custom_mode: ArduCopter's number, or PX4's packed mode.
+    fn custom_mode(&mut self) -> u32 {
+        if !self.px4 {
+            return self.mode;
+        }
+        if self.mode != self.px4_for {
+            // The simulator changed behaviour on its own (mission end, RTL landing...).
+            self.px4_mode = px4::reported(self.mode);
+            self.px4_for = self.mode;
+        }
+        self.px4_mode
+    }
+
+    /// Enter a PX4 mode. False when the mode can't be entered now.
+    fn set_px4_mode(&mut self, custom_mode: u32) -> bool {
+        let Some(b) = px4::behaviour(custom_mode) else {
+            return false;
+        };
+        if custom_mode == px4::TAKEOFF {
+            if !self.armed {
+                return false;
+            }
+            let alt = self.param("MIS_TAKEOFF_ALT").max(1.0);
+            self.mode = GUIDED;
+            self.target_alt = Some(alt);
+        } else if !self.set_mode(b) {
+            return false;
+        } else if b == LOITER || b == POSHOLD || b == ALT_HOLD {
+            self.target_alt = Some(self.alt);
+        }
+        self.px4_mode = custom_mode;
+        self.px4_for = self.mode;
+        true
+    }
+
+    /// Cruise speed in m/s and return altitude in metres, from either firmware's parameters.
+    fn wp_speed(&self) -> f32 {
+        if self.px4 {
+            self.param("MPC_XY_CRUISE").max(1.0)
+        } else {
+            self.param("WPNAV_SPEED") / 100.0
+        }
+    }
+
+    fn rtl_alt(&self) -> f32 {
+        if self.px4 {
+            self.param("RTL_RETURN_ALT")
+        } else {
+            self.param("RTL_ALT") / 100.0
+        }
+    }
+
+    /// PX4 per-tick behaviour: takeoff hands over to Hold, calibrations narrate.
+    fn px4_tick(&mut self) {
+        if !self.px4 {
+            return;
+        }
+        if self.px4_mode == px4::TAKEOFF {
+            if let Some(t) = self.target_alt {
+                if (self.alt - t).abs() < 0.3 {
+                    self.say(MavSeverity::MAV_SEVERITY_INFO, "Takeoff complete, holding");
+                    self.mode = LOITER;
+                    self.px4_mode = px4::HOLD;
+                    self.px4_for = LOITER;
+                }
+            }
+        }
+        if let Some(mut run) = self.cal.take() {
+            let mut texts = Vec::new();
+            let finished = run.due(&mut texts);
+            for t in texts {
+                let sev = if t.contains("failed") || t.contains("cancelled") {
+                    MavSeverity::MAV_SEVERITY_CRITICAL
+                } else {
+                    MavSeverity::MAV_SEVERITY_INFO
+                };
+                self.say(sev, t);
+            }
+            if finished {
+                for (name, v) in run.effects.iter() {
+                    if let Some(p) = self.params.iter_mut().find(|p| p.0 == *name) {
+                        p.1 = *v;
+                    }
+                }
+            } else {
+                self.cal = Some(run);
+            }
         }
     }
 
@@ -195,7 +319,8 @@ impl Vehicle {
         if !ok {
             return false;
         }
-        if mode == AUTO && self.mission.len() < 2 {
+        let first = if self.px4 { 0 } else { 1 };
+        if mode == AUTO && self.mission.len() < first + 1 {
             self.say(
                 MavSeverity::MAV_SEVERITY_WARNING,
                 "Mode change to AUTO failed: no mission",
@@ -205,7 +330,7 @@ impl Vehicle {
         self.mode = mode;
         self.target_alt = None;
         if mode == AUTO {
-            self.wp = 1;
+            self.wp = first as u16;
         }
         if mode == RTL || mode == SMART_RTL {
             self.rtl_phase = 0;
@@ -253,7 +378,7 @@ impl Vehicle {
             self.ve = 0.0;
             self.vd = 0.0;
         } else {
-            let wp_speed = self.param("WPNAV_SPEED") / 100.0;
+            let wp_speed = self.wp_speed();
             match self.mode {
                 AUTO => self.step_auto(wp_speed, dt),
                 RTL | SMART_RTL => self.step_rtl(wp_speed, dt),
@@ -353,7 +478,7 @@ impl Vehicle {
     }
 
     fn step_rtl(&mut self, speed: f32, dt: f32) {
-        let rtl_alt = (self.param("RTL_ALT") / 100.0).max(self.alt);
+        let rtl_alt = self.rtl_alt().max(self.alt);
         match self.rtl_phase {
             0 => {
                 self.climb_to(rtl_alt, 2.5, dt);
@@ -410,9 +535,19 @@ impl Sim {
     /// Start a simulator on a MAVLink address, e.g. `udpout:127.0.0.1:14550`
     /// (the GCS listens on udpin 14550) or `tcpin:127.0.0.1:5760`.
     pub fn start(address: &str) -> std::io::Result<Sim> {
+        Self::start_as(address, false)
+    }
+
+    /// Like [`Sim::start`], but the vehicle is a PX4 quadcopter: PX4 modes,
+    /// parameters and calibration protocol.
+    pub fn start_px4(address: &str) -> std::io::Result<Sim> {
+        Self::start_as(address, true)
+    }
+
+    fn start_as(address: &str, px4: bool) -> std::io::Result<Sim> {
         let conn: Arc<mavlink::Connection<MavMessage>> = Arc::new(mavlink::connect(address)?);
         let stop = Arc::new(AtomicBool::new(false));
-        let v = Arc::new(Mutex::new(Vehicle::new()));
+        let v = Arc::new(Mutex::new(Vehicle::new_as(px4)));
         // Outgoing: physics + telemetry
         {
             let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
@@ -455,6 +590,7 @@ fn tx_loop(
         let msgs = {
             let mut v = v.lock().unwrap();
             v.step(dt);
+            v.px4_tick();
             let mut out = Vec::new();
             let boot_ms = start.elapsed().as_millis() as u32;
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
@@ -519,9 +655,13 @@ fn tx_loop(
                     base |= MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED;
                 }
                 out.push(MavMessage::HEARTBEAT(HEARTBEAT_DATA {
-                    custom_mode: v.mode,
+                    custom_mode: v.custom_mode(),
                     mavtype: MavType::MAV_TYPE_QUADROTOR,
-                    autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                    autopilot: if v.px4 {
+                        MavAutopilot::MAV_AUTOPILOT_PX4
+                    } else {
+                        MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA
+                    },
                     base_mode: base,
                     system_status: if v.armed {
                         MavState::MAV_STATE_ACTIVE
@@ -724,12 +864,16 @@ fn rx_loop(
                     }));
                 }
                 MavMessage::SET_MODE(s) => {
-                    v.set_mode(s.custom_mode);
+                    if v.px4 {
+                        v.set_px4_mode(s.custom_mode);
+                    } else {
+                        v.set_mode(s.custom_mode);
+                    }
                 }
                 MavMessage::PARAM_REQUEST_LIST(_) => {
                     let n = v.params.len() as u16;
                     for (i, (name, val, t)) in v.params.iter().enumerate() {
-                        replies.push(param_value(name, *val, *t, i as u16, n));
+                        replies.push(param_value(v.px4, name, *val, *t, i as u16, n));
                     }
                 }
                 MavMessage::PARAM_REQUEST_READ(r) => {
@@ -743,27 +887,36 @@ fn rx_loop(
                         v.params.iter().enumerate().find(|(_, p)| p.0 == name)
                     };
                     if let Some((i, (name, val, t))) = found {
-                        replies.push(param_value(name, *val, *t, i as u16, n));
+                        replies.push(param_value(v.px4, name, *val, *t, i as u16, n));
                     }
                 }
                 MavMessage::PARAM_SET(s) => {
                     let name = s.param_id.to_str().unwrap_or("").to_string();
                     let n = v.params.len() as u16;
                     if let Some(i) = v.params.iter().position(|p| p.0 == name) {
-                        v.params[i].1 = s.param_value;
+                        let t = v.params[i].2;
+                        v.params[i].1 = if v.px4 {
+                            px4::decode(t, s.param_value)
+                        } else {
+                            s.param_value
+                        };
                         let (name, val, t) = v.params[i].clone();
-                        replies.push(param_value(&name, val, t, i as u16, n));
+                        replies.push(param_value(v.px4, &name, val, t, i as u16, n));
                     }
                 }
                 MavMessage::MISSION_REQUEST_LIST(_) => {
                     replies.push(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
-                        count: v.mission.len().max(1) as u16,
+                        count: if v.px4 {
+                            v.mission.len() as u16
+                        } else {
+                            v.mission.len().max(1) as u16
+                        },
                         target_system: 255,
                         target_component: 190,
                     }));
                 }
                 MavMessage::MISSION_REQUEST_INT(r) => {
-                    let it = if r.seq == 0 && v.mission.is_empty() {
+                    let it = if r.seq == 0 && v.mission.is_empty() && !v.px4 {
                         Some(home_item())
                     } else {
                         v.mission.get(r.seq as usize).cloned()
@@ -800,7 +953,9 @@ fn rx_loop(
                         }
                         if items.len() as u16 >= *count {
                             let mut items = std::mem::take(items);
-                            items[0] = home_item(); // ArduPilot keeps its own home in slot 0
+                            if !v.px4 {
+                                items[0] = home_item(); // ArduPilot keeps its own home in slot 0
+                            }
                             v.mission = items;
                             upload = None;
                             v.say(MavSeverity::MAV_SEVERITY_INFO, "Mission received");
@@ -824,8 +979,12 @@ fn rx_loop(
                 _ => {}
             }
         }
-        for r in replies {
-            let _ = conn.send(&hdr(), &r);
+        for (i, r) in replies.iter().enumerate() {
+            let _ = conn.send(&hdr(), r);
+            // A full parameter list is thousands of packets; let the receiver keep up.
+            if i % 4 == 3 {
+                thread::sleep(Duration::from_millis(1));
+            }
         }
     }
 }
@@ -835,7 +994,11 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
     match c.command {
         MavCmd::MAV_CMD_COMPONENT_ARM_DISARM => {
             if c.param1 > 0.5 {
-                if v.mode == AUTO || v.mode == RTL || v.mode == LAND {
+                if v.cal.is_some() {
+                    return MAV_RESULT_TEMPORARILY_REJECTED;
+                }
+                // PX4 arms in Mission (it takes off from the mission); ArduPilot doesn't in AUTO.
+                if (v.mode == AUTO && !v.px4) || v.mode == RTL || v.mode == LAND {
                     v.say(MavSeverity::MAV_SEVERITY_CRITICAL, "Arm: Mode not armable");
                     return MAV_RESULT_FAILED;
                 }
@@ -854,12 +1017,31 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             }
             MAV_RESULT_ACCEPTED
         }
+        MavCmd::MAV_CMD_DO_SET_MODE if v.px4 => {
+            let custom = ((c.param2 as u32) << 16) | ((c.param3 as u32) << 24);
+            if v.set_px4_mode(custom) {
+                MAV_RESULT_ACCEPTED
+            } else {
+                MAV_RESULT_FAILED
+            }
+        }
         MavCmd::MAV_CMD_DO_SET_MODE => {
             if v.set_mode(c.param2 as u32) {
                 MAV_RESULT_ACCEPTED
             } else {
                 MAV_RESULT_FAILED
             }
+        }
+        MavCmd::MAV_CMD_NAV_TAKEOFF if v.px4 => {
+            // PX4: param7 is AMSL; NaN means MIS_TAKEOFF_ALT above home.
+            if !v.armed || !v.set_px4_mode(px4::TAKEOFF) {
+                return MAV_RESULT_FAILED;
+            }
+            if c.param7.is_finite() {
+                v.target_alt = Some((c.param7 - HOME.2).max(1.0));
+            }
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "Takeoff detected");
+            MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_NAV_TAKEOFF => {
             if !v.armed || v.mode != GUIDED {
@@ -872,6 +1054,13 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             );
             MAV_RESULT_ACCEPTED
         }
+        MavCmd::MAV_CMD_MISSION_START if v.px4 => {
+            if v.set_px4_mode(px4::MISSION) {
+                MAV_RESULT_ACCEPTED
+            } else {
+                MAV_RESULT_FAILED
+            }
+        }
         MavCmd::MAV_CMD_MISSION_START => {
             if v.set_mode(AUTO) {
                 MAV_RESULT_ACCEPTED
@@ -880,6 +1069,53 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             }
         }
         MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION if v.px4 => {
+            let p = [
+                c.param1, c.param2, c.param3, c.param4, c.param5, c.param6, c.param7,
+            ];
+            if p.iter().all(|x| x.round() == 0.0) {
+                // All zero cancels the running calibration.
+                if v.cal.take().is_some() {
+                    v.say(
+                        MavSeverity::MAV_SEVERITY_CRITICAL,
+                        "[cal] calibration cancelled",
+                    );
+                }
+                return MAV_RESULT_ACCEPTED;
+            }
+            if v.armed || v.cal.is_some() {
+                return MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            match px4::calibration(p) {
+                Some(run) => {
+                    v.cal = Some(run);
+                    MAV_RESULT_ACCEPTED
+                }
+                None => MAV_RESULT_UNSUPPORTED,
+            }
+        }
+        MavCmd::MAV_CMD_ACTUATOR_TEST if v.px4 => {
+            if v.armed {
+                return MAV_RESULT_DENIED;
+            }
+            let f = c.param5.round() as i32;
+            if !(1..=12).contains(&f) {
+                return MAV_RESULT_UNSUPPORTED;
+            }
+            let secs = c.param2.clamp(0.0, 3.0);
+            if c.param1.is_nan() || secs <= 0.0 {
+                v.motor_test = None;
+            } else {
+                v.motor_test = Some((
+                    f as u8,
+                    c.param1.clamp(0.0, 1.0) * 100.0,
+                    Instant::now() + Duration::from_secs_f32(secs),
+                    1,
+                    secs,
+                ));
+            }
             MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION => {
@@ -966,10 +1202,14 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             if let Some(p) = v.params.iter_mut().find(|p| p.0 == "ESC_CALIBRATION") {
                 p.1 = 0.0;
             }
+            // PX4 loads the selected airframe's defaults once, then clears the request.
+            if let Some(p) = v.params.iter_mut().find(|p| p.0 == "SYS_AUTOCONFIG") {
+                p.1 = 0.0;
+            }
             *v = Vehicle {
                 params: std::mem::take(&mut v.params),
                 mission: std::mem::take(&mut v.mission),
-                ..Vehicle::new()
+                ..Vehicle::new_as(v.px4)
             };
             MAV_RESULT_ACCEPTED
         }
@@ -977,9 +1217,16 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
     }
 }
 
-fn param_value(name: &str, val: f32, t: MavParamType, index: u16, count: u16) -> MavMessage {
+fn param_value(
+    px4: bool,
+    name: &str,
+    val: f32,
+    t: MavParamType,
+    index: u16,
+    count: u16,
+) -> MavMessage {
     MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
-        param_value: val,
+        param_value: if px4 { px4::encode(t, val) } else { val },
         param_count: count,
         param_index: index,
         param_id: name.into(),

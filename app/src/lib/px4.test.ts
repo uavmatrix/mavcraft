@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import {
+  airframeGroups,
+  airframeLayout,
+  bitsSet,
+  checkValue,
+  enumOptions,
+  PX4_CAL_IDLE,
+  px4CalReduce,
+  px4ModeSlot,
+  rotorLayout,
+  unitLabel,
+  type Px4CalState,
+} from "./px4";
+import type { Px4CalStep } from "./core";
+import params from "./px4/params.json";
+import frames from "./px4/airframes.json";
+
+const run = (steps: Px4CalStep[], from: Px4CalState = PX4_CAL_IDLE) => steps.reduce(px4CalReduce, from);
+
+describe("px4CalReduce", () => {
+  it("walks the six-side accelerometer flow", () => {
+    let s = run([{ kind: "started", sensor: "accel" }, { kind: "pending", sides: ["back", "front", "left", "right", "up", "down"] }]);
+    expect(s.status).toBe("running");
+    expect(s.pending).toHaveLength(6);
+    expect(s.done).toHaveLength(0);
+    s = run([{ kind: "detected", side: "down" }, { kind: "progress", pct: 17 }], s);
+    expect(s.current).toBe("down");
+    expect(s.pct).toBe(17);
+    s = run([{ kind: "sideDone", side: "down" }, { kind: "pending", sides: ["back", "front", "left", "right", "up"] }], s);
+    expect(s.done).toEqual(["down"]);
+    expect(s.current).toBeNull();
+    s = run([{ kind: "done", sensor: "accel" }], s);
+    expect(s.status).toBe("done");
+    expect(s.done).toHaveLength(6);
+  });
+
+  it("tracks compass rotation per side", () => {
+    const s = run([
+      { kind: "started", sensor: "mag" },
+      { kind: "detected", side: "left" },
+      { kind: "sideProgress", side: "left", pct: 50 },
+    ]);
+    expect(s.current).toBe("left");
+    expect(s.sidePct).toBe(50);
+  });
+
+  it("reports failures, cancels, motion and ESC battery steps", () => {
+    expect(run([{ kind: "started", sensor: "gyro" }, { kind: "failed", reason: "reading sensor" }]).note).toBe("reading sensor");
+    expect(run([{ kind: "started", sensor: "mag" }, { kind: "cancelled" }]).status).toBe("cancelled");
+    expect(run([{ kind: "started", sensor: "accel" }, { kind: "holdStill" }]).holdStill).toBe(true);
+    const esc = run([{ kind: "started", sensor: "esc" }, { kind: "connectBattery" }]);
+    expect(esc.battery).toBe("connect");
+    expect(run([{ kind: "batteryConnected" }], esc).battery).toBe("connected");
+  });
+
+  it("ignores unknown sides", () => {
+    const s = run([{ kind: "started", sensor: "accel" }, { kind: "detected", side: "sideways" }]);
+    expect(s.current).toBeNull();
+  });
+});
+
+describe("px4ModeSlot", () => {
+  it("splits the calibrated range in six", () => {
+    expect(px4ModeSlot(1000)).toBe(1);
+    expect(px4ModeSlot(1165)).toBe(1);
+    expect(px4ModeSlot(1170)).toBe(2);
+    expect(px4ModeSlot(1500)).toBe(4);
+    expect(px4ModeSlot(2000)).toBe(6);
+    expect(px4ModeSlot(2100)).toBe(6);
+  });
+  it("honours reversed channels and custom ranges", () => {
+    expect(px4ModeSlot(1000, 1000, 2000, true)).toBe(6);
+    expect(px4ModeSlot(1100, 1100, 1900)).toBe(1);
+    expect(px4ModeSlot(1900, 1100, 1900)).toBe(6);
+  });
+});
+
+describe("geometry", () => {
+  it("reads the rotor layout from CA_ROTOR parameters", () => {
+    const p: Record<string, { value: number }> = {
+      CA_ROTOR_COUNT: { value: 4 },
+      CA_ROTOR0_PX: { value: 1 },
+      CA_ROTOR0_PY: { value: 1 },
+      CA_ROTOR1_PX: { value: -1 },
+      CA_ROTOR1_PY: { value: -1 },
+      CA_ROTOR2_PX: { value: 1 },
+      CA_ROTOR2_PY: { value: -1 },
+      CA_ROTOR2_KM: { value: -0.05 },
+      CA_ROTOR3_PX: { value: -1 },
+      CA_ROTOR3_PY: { value: 1 },
+      CA_ROTOR3_KM: { value: -0.05 },
+    };
+    const l = rotorLayout(p)!;
+    expect(l.map((m) => Math.round(m.angle))).toEqual([45, -135, -45, 135]);
+    expect(l.map((m) => m.cw)).toEqual([false, false, true, true]);
+    expect(rotorLayout({ CA_ROTOR_COUNT: { value: 4 } })).toBeNull();
+  });
+
+  it("previews airframes from the bundled list", () => {
+    const quad = (frames.airframes as { id: number }[]).find((a) => a.id === 4001) as Parameters<typeof airframeLayout>[0];
+    expect(airframeLayout(quad)).toHaveLength(4);
+    const groups = airframeGroups(frames.airframes as Parameters<typeof airframeGroups>[0]);
+    expect(groups[0][0]).toBe("Copter");
+  });
+});
+
+describe("metadata", () => {
+  const meta = params.params as Record<string, Parameters<typeof checkValue>[0]>;
+  it("bundles the parameters the setup pages use", () => {
+    for (const n of ["SYS_AUTOSTART", "COM_FLTMODE1", "RC_MAP_FLTMODE", "NAV_RCL_ACT", "CA_ROTOR0_PX", "PWM_MAIN_FUNC1", "PWM_MAIN_TIM0", "BAT_LOW_THR", "GF_ACTION"]) {
+      expect(meta[n], n).toBeDefined();
+    }
+  });
+  it("checks ranges and integers", () => {
+    expect(checkValue(meta.BAT_LOW_THR, 0.2)).toBeNull();
+    expect(checkValue(meta.BAT_LOW_THR, 0.9)).toBe("range");
+    expect(checkValue(meta.SYS_AUTOSTART, 4001.5)).toBe("integer");
+    expect(checkValue(undefined, 1e9)).toBeNull();
+  });
+  it("turns enums and bitmasks into labels", () => {
+    expect(enumOptions(meta.GF_ACTION)?.find((o) => o.v === 3)?.label).toMatch(/Return/);
+    expect(bitsSet({ g: "", t: "m", b: { "0": "A", "2": "C" } }, 5)).toEqual(["A", "C"]);
+    expect(unitLabel("us")).toBe("µs");
+  });
+});

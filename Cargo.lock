@@ -2414,6 +2414,7 @@ dependencies = [
  "log",
  "mavlink",
  "num-traits",
+ "serde_json",
 ]
 
 [[package]]

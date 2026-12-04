@@ -1,0 +1,276 @@
+// PX4 actuators: rotor geometry, output mapping with live values, motor test
+// through PX4's actuator test, and ESC calibration.
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { core } from "../../../lib/core";
+import { run } from "../../../lib/actions";
+import { useApp, useVehicle } from "../../../lib/store";
+import { rotorLayout, usePx4Meta } from "../../../lib/px4";
+import { Row, SectionTitle, useParam } from "../../../components/ParamControls";
+import { FrameDiagram, FrameLegend } from "../FrameDiagram";
+import { PropsOff } from "../MotorsPage";
+import { Lead, Step, useLiveFrame } from "../common";
+import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
+import { usePx4EscCal } from "./SensorPages";
+
+/** PX4 output function numbers (PWM_MAIN_FUNCn): motors are 101..112. */
+const MOTOR1 = 101;
+
+export function Px4ActuatorsPage() {
+  const { t } = useTranslation();
+  usePx4MetaLoaded();
+  const params = useApp((s) => s.params);
+  const funcLabels = usePx4Meta((s) => s.params?.PWM_MAIN_FUNC1?.v);
+  const armed = useVehicle((v) => v.armed, false);
+  const layout = rotorLayout(params);
+  const motors = params.CA_ROTOR_COUNT?.value ?? layout?.length ?? 4;
+  const [safe, setSafe] = useState(false);
+  const [throttle, setThrottle] = useState(10);
+  const [active, setActive] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const canSpin = safe && !armed;
+
+  // Which output drives each motor (from PWM_MAIN_FUNCn), for the live view.
+  const outputs = Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => params[`PWM_MAIN_FUNC${n}`] !== undefined);
+  const outOfMotor = (m: number) => outputs.find((n) => params[`PWM_MAIN_FUNC${n}`]?.value === MOTOR1 + m - 1) ?? 0;
+
+  const bars = useRef<Record<number, HTMLDivElement | null>>({});
+  const vals = useRef<Record<number, HTMLSpanElement | null>>({});
+  const circles = useRef<Record<number, SVGCircleElement | null>>({});
+  useLiveFrame((tel) => {
+    for (const n of outputs) {
+      const v = tel.servo?.[n - 1] ?? 0;
+      const b = bars.current[n];
+      if (b) b.style.width = `${Math.max(0, Math.min(100, (v - 800) / 14))}%`;
+      const el = vals.current[n];
+      if (el) el.textContent = v ? String(v) : "–";
+    }
+    for (let m = 1; m <= motors; m++) {
+      const c = circles.current[m];
+      const out = outOfMotor(m);
+      const v = out ? tel.servo?.[out - 1] ?? 0 : 0;
+      if (c) {
+        const on = v > 1050;
+        c.style.fill = on ? "var(--primary)" : "";
+        c.style.fillOpacity = on ? String(Math.min(1, (v - 1000) / 600) * 0.8 + 0.2) : "";
+      }
+    }
+  });
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // PX4 stops each test after at most 3 s; holding a motor repeats it.
+  const spin = (m: number) => {
+    if (!canSpin) return;
+    setActive(m);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setActive(null), 2000);
+    void run(core.actuatorTest(m, throttle / 100, 2));
+  };
+  const stop = () => {
+    clearTimeout(timer.current);
+    setActive(null);
+    void run(core.actuatorTestStop(motors));
+  };
+
+  return (
+    <div>
+      <SectionTitle>{t("setup.motors.title")}</SectionTitle>
+      <Lead>{t("setup.px4.act.lead")}</Lead>
+      <PropsOff onChange={setSafe} />
+      {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
+      <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
+        <div className="shrink-0 flex flex-col items-center gap-1">
+          {layout ? (
+            <FrameDiagram
+              layout={layout}
+              size={190}
+              numbered
+              active={active}
+              onMotor={canSpin ? spin : undefined}
+              outputRefs={(m, el) => {
+                circles.current[m] = el;
+              }}
+            />
+          ) : (
+            <p className="w-[190px] text-[11px] text-dim">{t("setup.frame.noDiagram")}</p>
+          )}
+          <FrameLegend />
+        </div>
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
+          <label className="text-[11px] text-dim">
+            {t("setup.motors.throttle")} <b className="text-fg num">{throttle}%</b>
+            <input
+              type="range"
+              min={1}
+              max={40}
+              value={throttle}
+              onChange={(e) => setThrottle(Number(e.target.value))}
+              className="w-full accent-[var(--primary)]"
+            />
+          </label>
+          <div className="grid grid-cols-4 gap-1">
+            {Array.from({ length: motors }, (_, i) => i + 1).map((m) => (
+              <button
+                key={m}
+                className={`btn h-8 font-semibold ${active === m ? "btn-primary" : ""}`}
+                disabled={!canSpin}
+                onClick={() => spin(m)}
+                title={outOfMotor(m) ? t("setup.motors.output", { n: outOfMotor(m) }) : undefined}
+              >
+                {t("setup.motors.motor", { m })}
+              </button>
+            ))}
+          </div>
+          <button className="btn btn-ghost self-start text-bad" onClick={stop}>
+            {t("setup.motors.stop")}
+          </button>
+          <p className="text-[10.5px] text-dim">{t("setup.px4.act.testHelp")}</p>
+        </div>
+      </div>
+
+      <SectionTitle>{t("setup.px4.act.outputs")}</SectionTitle>
+      <div className="mx-3 rounded-lg border border-line">
+        <div className="grid grid-cols-[52px_1fr_110px_42px] gap-2 px-2 py-1 text-[10px] text-dim border-b border-line">
+          <span>{t("setup.px4.act.output")}</span>
+          <span>{t("setup.px4.act.function")}</span>
+          <span>{t("setup.px4.act.live")}</span>
+          <span className="text-right">µs</span>
+        </div>
+        {outputs.length === 0 && <p className="px-2 py-1.5 text-[11.5px] text-dim">{t("setup.px4.act.noOutputs")}</p>}
+        {outputs.map((n) => {
+          const name = `PWM_MAIN_FUNC${n}`;
+          const v = params[name].value;
+          return (
+            <div key={n} className="grid grid-cols-[52px_1fr_110px_42px] gap-2 items-center px-2 h-[26px] border-b border-line/40 last:border-0">
+              <span className="text-[11px] num text-muted">MAIN {n}</span>
+              <select className="input h-[22px] pr-6 text-[11.5px]" value={v} onChange={(e) => run(core.setParam(name, Number(e.target.value)))}>
+                {funcLabels ? (
+                  <>
+                    {!funcLabels[String(v)] && <option value={v}>{v}</option>}
+                    {Object.entries(funcLabels).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </>
+                ) : (
+                  <option value={v}>{v}</option>
+                )}
+              </select>
+              <div className="relative h-2 rounded-sm bg-raised overflow-hidden">
+                <div
+                  ref={(el) => {
+                    bars.current[n] = el;
+                  }}
+                  className={`absolute inset-y-0 left-0 ${v >= MOTOR1 && v < MOTOR1 + 12 ? "bg-primary" : "bg-muted"}`}
+                />
+              </div>
+              <span
+                ref={(el) => {
+                  vals.current[n] = el;
+                }}
+                className="text-[11px] num text-right"
+              >
+                –
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <SectionTitle>{t("setup.px4.act.geometry")}</SectionTitle>
+      <MetaParam name="CA_AIRFRAME" label={t("setup.px4.mixer")} />
+      <MetaParam name="CA_ROTOR_COUNT" label={t("setup.px4.act.rotorCount")} />
+      {Array.from({ length: Math.min(motors, 12) }, (_, i) => (
+        <div key={i} className="grid grid-cols-3 border-b border-line/60">
+          <div className="col-span-3 px-3 pt-1 text-[10.5px] text-dim">{t("setup.motors.motor", { m: i + 1 })}</div>
+          <MetaParam name={`CA_ROTOR${i}_PX`} label={t("setup.px4.act.posX")} />
+          <MetaParam name={`CA_ROTOR${i}_PY`} label={t("setup.px4.act.posY")} />
+          <Direction name={`CA_ROTOR${i}_KM`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Spin direction from the rotor's moment coefficient: negative is clockwise. */
+function Direction({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const km = useParam(name);
+  if (km === undefined) return null;
+  const cw = km < 0;
+  const mag = Math.abs(km) || 0.05;
+  return (
+    <Row label={t("setup.px4.act.direction")} name={name}>
+      <div className="seg">
+        <button data-on={!cw} onClick={() => cw && run(core.setParam(name, mag))}>
+          {t("setup.frame.ccw")}
+        </button>
+        <button data-on={cw} onClick={() => !cw && run(core.setParam(name, -mag))}>
+          {t("setup.frame.cw")}
+        </button>
+      </div>
+    </Row>
+  );
+}
+
+export function Px4EscPage() {
+  usePx4MetaLoaded();
+  const { cal, mine, running, step, armed, start, t } = usePx4EscCal();
+  const [safe, setSafe] = useState(false);
+  const params = useApp((s) => s.params);
+  const isMotor = (n: number) => {
+    const f = params[`PWM_MAIN_FUNC${n}`]?.value ?? 0;
+    return f >= MOTOR1 && f < MOTOR1 + 12;
+  };
+  const outputs = Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => params[`PWM_MAIN_MIN${n}`] !== undefined && isMotor(n));
+  return (
+    <div>
+      <SectionTitle>{t("setup.esc.protocol")}</SectionTitle>
+      <MetaParam name="PWM_MAIN_TIM0" label={t("setup.px4.esc.protocolGroup", { n: 1 })} />
+      <MetaParam name="PWM_MAIN_TIM1" label={t("setup.px4.esc.protocolGroup", { n: 2 })} />
+      <MetaParam name="PWM_MAIN_TIM2" label={t("setup.px4.esc.protocolGroup", { n: 3 })} />
+
+      <SectionTitle>{t("setup.esc.title")}</SectionTitle>
+      <Lead>{t("setup.px4.esc.lead")}</Lead>
+      <PropsOff onChange={setSafe} />
+      <div className="mx-3 mt-2 rounded-lg border border-line p-3">
+        <ol>
+          <Step n={1} state={step > 1 ? "done" : step === 1 ? "now" : "todo"}>
+            {t("setup.px4.esc.step1")}
+          </Step>
+          <Step n={2} state={step > 2 ? "done" : step === 2 ? "now" : "todo"}>
+            {t("setup.px4.esc.step2")}
+          </Step>
+          <Step n={3} state={mine && cal.status === "done" ? "done" : step === 3 ? "now" : "todo"}>
+            {t("setup.px4.esc.step3")}
+          </Step>
+        </ol>
+        <div className="flex items-center gap-2 mt-2">
+          {running ? (
+            <button className="btn btn-ghost" onClick={() => run(core.px4CalCancel())}>
+              {t("common.cancel")}
+            </button>
+          ) : (
+            <button className="btn btn-primary" disabled={!safe || armed} onClick={start}>
+              {t("setup.px4.esc.start")}
+            </button>
+          )}
+          {mine && cal.status === "done" && <span className="text-[11.5px] text-ok">✓ {t("setup.px4.esc.done")}</span>}
+          {mine && cal.status === "failed" && <span className="text-[11.5px] text-bad">{cal.note || t("setup.accel.failed")}</span>}
+        </div>
+        <p className="text-[10.5px] text-dim mt-2">{t("setup.esc.dshot")}</p>
+      </div>
+
+      <SectionTitle>{t("setup.px4.esc.range")}</SectionTitle>
+      {outputs.map((n) => (
+        <div key={n} className="grid grid-cols-3 border-b border-line/60">
+          <div className="col-span-3 px-3 pt-1 text-[10.5px] text-dim">MAIN {n}</div>
+          <MetaParam name={`PWM_MAIN_MIN${n}`} label={t("setup.esc.pwmMin")} />
+          <MetaParam name={`PWM_MAIN_MAX${n}`} label={t("setup.esc.pwmMax")} />
+          <MetaParam name={`PWM_MAIN_DIS${n}`} label={t("setup.px4.esc.disarmed")} />
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -88,6 +88,8 @@ pub enum CoreEvent {
     MagCalProgress(crate::calibration::MagProgress),
     /// Onboard compass calibration result, one per compass.
     MagCalReport(crate::calibration::MagReport),
+    /// One step of a PX4 calibration, parsed from its `[cal]` status texts.
+    Px4Cal(crate::px4::CalStep),
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -378,6 +380,7 @@ impl Gcs {
             self.emit(CoreEvent::StatusText(st));
         }
         self.calibration_event(&msg);
+        self.px4_cal_event(&msg);
         if let MavMessage::PARAM_VALUE(p) = &msg {
             // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
             let mut store = self.inner.params.lock().unwrap();
@@ -781,6 +784,7 @@ impl Gcs {
             let mut last_progress = 0usize;
             let mut idle_since = Instant::now();
             let mut retries = 0;
+            let mut received_at_retry = 0usize;
             loop {
                 match sub.0.recv_timeout(Duration::from_millis(250)) {
                     Ok(MavMessage::PARAM_VALUE(_)) => idle_since = Instant::now(),
@@ -790,7 +794,7 @@ impl Gcs {
                 }
                 let (received, total, missing) = {
                     let s = self.inner.params.lock().unwrap();
-                    (s.len(), s.total, s.missing(20))
+                    (s.len(), s.total, s.missing(50))
                 };
                 if received >= last_progress + 25
                     || (total > 0 && received == total && last_progress != received)
@@ -802,6 +806,12 @@ impl Gcs {
                     return Ok(received);
                 }
                 if idle_since.elapsed() > Duration::from_millis(1000) {
+                    // Big lists (PX4 has thousands) need many rounds; only
+                    // rounds that bring nothing count towards giving up.
+                    if received > received_at_retry {
+                        retries = 0;
+                    }
+                    received_at_retry = received;
                     if retries >= 10 {
                         return Err(Error::Timeout("parameter download"));
                     }
@@ -944,11 +954,25 @@ impl Gcs {
             target_component: comp,
             mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
         }))?;
+        if self.firmware() == Firmware::Px4 {
+            let t = self.telemetry();
+            return Ok(crate::mission::px4_incoming(
+                items,
+                (t.home_lat, t.home_lon, t.home_alt as f64),
+            ));
+        }
         Ok(items)
     }
 
     /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
     fn mission_upload_inner(&self, items: &[MissionItem]) -> Result<(), Error> {
+        let px4_items;
+        let items = if self.firmware() == Firmware::Px4 {
+            px4_items = crate::mission::px4_outgoing(items);
+            &px4_items[..]
+        } else {
+            items
+        };
         let (sys, comp) = self.require_vehicle()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();

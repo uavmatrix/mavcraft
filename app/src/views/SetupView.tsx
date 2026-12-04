@@ -1,5 +1,6 @@
 // Vehicle setup: frame, flight modes, sensor calibration, radio, motors, ESCs,
-// failsafe and arming. ArduPilot first; PX4 gets its own flows later.
+// failsafe and arming, for ArduPilot and PX4. The page ids are shared, so the
+// palette and drawers open the right page whichever firmware is connected.
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FailsafeSettings } from "../components/Failsafe";
@@ -12,6 +13,11 @@ import { FrameDiagram, FrameLegend } from "./setup/FrameDiagram";
 import { EscPage, MotorTestPage } from "./setup/MotorsPage";
 import { RadioPage } from "./setup/RadioPage";
 import { Lead, useLiveFrame } from "./setup/common";
+import { Px4AirframePage } from "./setup/px4/AirframePage";
+import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
+import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
+import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
+import { px4CalBusy, usePx4Cal } from "../lib/px4";
 
 export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "radio", "motors", "esc", "failsafe", "arming"] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
@@ -41,18 +47,23 @@ export function SetupView() {
   const fw = useApp((s) => s.t?.firmware);
   const accelBusy = useCal((s) => s.accel.status === "running" || s.accel.status === "starting");
   const magBusy = useCal((s) => s.mag.running);
+  const px4Cal = usePx4Cal((s) => s.cal);
   useEffect(startCalBridge, []);
 
   const has = (n: string) => params[n] !== undefined;
   // ✓ when the vehicle's values show the step was done, ! when it clearly wasn't.
-  const done: Partial<Record<SetupPage, boolean | undefined>> = {
+  const done: Partial<Record<SetupPage, boolean | undefined>> = fw === "px4" ? px4Done(params) : {
     frame: has("FRAME_CLASS") ? params.FRAME_CLASS.value > 0 : undefined,
     accel: has("INS_ACCOFFS_X") ? !isDefault(params, ["INS_ACCOFFS_X", "INS_ACCOFFS_Y", "INS_ACCOFFS_Z"], 0) : undefined,
     compass: has("COMPASS_OFS_X") ? !isDefault(params, ["COMPASS_OFS_X", "COMPASS_OFS_Y", "COMPASS_OFS_Z"], 0) : undefined,
     radio: has("RC1_MIN") ? !(params.RC1_MIN.value === 1100 && params.RC1_MAX?.value === 1900) : undefined,
     arming: has("ARMING_CHECK") ? params.ARMING_CHECK.value !== 0 : undefined,
   };
-  const busy: Partial<Record<SetupPage, boolean>> = { accel: accelBusy, compass: magBusy };
+  const px4Busy = px4CalBusy(px4Cal);
+  const busy: Partial<Record<SetupPage, boolean>> =
+    fw === "px4"
+      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc" }
+      : { accel: accelBusy, compass: magBusy };
 
   return (
     <div className="absolute inset-0 flex bg-bg">
@@ -78,7 +89,7 @@ export function SetupView() {
                     <span className="text-warn font-bold">!</span>
                   ) : null}
                 </span>
-                {t(`setup.pages.${p}`)}
+                {t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) })}
               </button>
             ))}
           </div>
@@ -88,8 +99,18 @@ export function SetupView() {
         <div className="max-w-[640px] py-2 pb-8">
           {Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
-          ) : fw === "px4" && page !== "failsafe" ? (
-            <p className="p-4 text-sm text-dim">{t("setup.px4Later")}</p>
+          ) : fw === "px4" ? (
+            <>
+              {page === "frame" && <Px4AirframePage />}
+              {page === "modes" && <Px4ModesPage />}
+              {page === "accel" && <Px4AccelPage />}
+              {page === "compass" && <Px4CompassPage />}
+              {page === "radio" && <RadioPage />}
+              {page === "motors" && <Px4ActuatorsPage />}
+              {page === "esc" && <Px4EscPage />}
+              {page === "failsafe" && <FailsafeSettings />}
+              {page === "arming" && <Px4ArmingPage />}
+            </>
           ) : (
             <>
               {page === "frame" && <FramePage />}
@@ -107,6 +128,19 @@ export function SetupView() {
       </div>
     </div>
   );
+}
+
+/** ✓ / ! per page from a PX4 vehicle's parameters. */
+function px4Done(p: Record<string, { value: number }>): Partial<Record<SetupPage, boolean | undefined>> {
+  const has = (n: string) => p[n] !== undefined;
+  const nonZero = (names: string[]) => names.some((n) => (p[n]?.value ?? 0) !== 0);
+  return {
+    frame: has("SYS_AUTOSTART") ? p.SYS_AUTOSTART.value > 0 : undefined,
+    accel: has("CAL_ACC0_XOFF") ? nonZero(["CAL_ACC0_XOFF", "CAL_ACC0_YOFF", "CAL_ACC0_ZOFF"]) : undefined,
+    compass: has("CAL_MAG0_XOFF") ? nonZero(["CAL_MAG0_XOFF", "CAL_MAG0_YOFF", "CAL_MAG0_ZOFF"]) || (p.CAL_MAG0_ID?.value ?? 0) === 0 : undefined,
+    radio: has("RC1_MIN") ? !(p.RC1_MIN.value === 1000 && p.RC1_MAX?.value === 2000) : undefined,
+    modes: has("RC_MAP_FLTMODE") ? p.RC_MAP_FLTMODE.value > 0 : undefined,
+  };
 }
 
 function FramePage() {

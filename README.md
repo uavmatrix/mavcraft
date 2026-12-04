@@ -19,6 +19,8 @@ Every push builds installers in GitHub Actions (workflow **Build installers**). 
 
 Open the **Connections** drawer (right edge) and click **Start demo**, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
 
+**PX4 demo** (next to it, or ⌘K "PX4 demo") starts the same simulator as a PX4 quadcopter: PX4 flight modes, about 2,500 PX4 parameters with descriptions, and the PX4 setup flows (airframe, sensor and compass calibration, actuator test, ESC calibration).
+
 ## Connect a vehicle
 
 On startup the app looks for a vehicle on UDP 14550, TCP 5760 and USB autopilots or telemetry radios, and connects to the first that answers. If none does, it listens on UDP 14550 (or your last link). To pick a link yourself, open the **Connections** drawer or press ⌘K / Ctrl+K and type "connect".
@@ -90,6 +92,8 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 * Parameter tree with search, edit, save to file
 * Logging to `.tlog` with an operator log, replay with video sync, CSV, KML and GPX export
 * Setup: frame, basics and failsafes (battery, RC, GCS, geofence) for ArduPilot and PX4
+* PX4 parity: every PX4 flight mode, airframe selection, accelerometer/level/gyro/compass/airspeed/ESC calibration over PX4's calibration protocol, radio, mode switch and dedicated switches, actuator outputs, geometry and motor test, safety and failsafes
+* PX4 parameter metadata (descriptions, units, ranges, value names) bundled from PX4 v1.18.0 by `scripts/px4-metadata.py`, loaded only when a PX4 vehicle connects
 * Arm/disarm (double-click to confirm), takeoff, RTL, land, mission start, flight modes, reboot
 * Gadgets: opt-in dials, numbers, bars and graphs for any telemetry value (+ Gadget on the map, or right-click a value)
 * Slide to arm and disarm
@@ -102,7 +106,7 @@ Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one col
 * Offline map tiles and tile caching
 * MAVFTP, log download, firmware upload
 * Sensor and radio calibration, motor test
-* PX4-specific setup pages (PX4 shows parameters and failsafes only)
+* Loading PX4 metadata from the vehicle itself (needs MAVFTP; the bundled v1.18.0 set is used until then)
 * Multi-vehicle, detachable map and HUD windows, H.265 recording
 * Translations beyond English
 
