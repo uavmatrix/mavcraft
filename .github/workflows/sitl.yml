@@ -31,7 +31,7 @@ jobs:
 
       - name: Cached SITL binary
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/sitl
           key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
@@ -48,6 +48,14 @@ jobs:
           mkdir -p ~/sitl
           cp build/sitl/bin/arducopter ~/sitl/
           cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      # Saved right after the build, so a failing test doesn't throw it away.
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
