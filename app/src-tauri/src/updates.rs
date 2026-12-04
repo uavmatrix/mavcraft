@@ -18,10 +18,10 @@ use crate::{io_err, AppState, CmdError, CmdResult};
 
 #[derive(Default)]
 pub struct Updates {
-    /// The update found by the last check.
-    found: Mutex<Option<Update>>,
-    /// A downloaded, signature-checked update waiting to be installed.
-    ready: Mutex<Option<(Update, Vec<u8>)>>,
+    /// The update found by the last check, and its channel.
+    found: Mutex<Option<(Update, String)>>,
+    /// A downloaded, signature-checked update waiting to be installed, and its channel.
+    ready: Mutex<Option<(Update, Vec<u8>, String)>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -66,10 +66,11 @@ fn endpoints(app: &AppHandle, channel: &str) -> Option<Vec<url::Url>> {
     (!list.is_empty()).then_some(list)
 }
 
-/// True while the connected vehicle is armed: no installing then.
+/// True while a live vehicle is armed: no installing then. A replayed log
+/// that shows an armed vehicle doesn't count.
 fn vehicle_armed(app: &AppHandle) -> bool {
     app.try_state::<AppState>()
-        .map(|s| s.gcs.is_connected() && s.gcs.telemetry().armed)
+        .map(|s| s.gcs.is_connected() && !s.gcs.is_replaying() && s.gcs.telemetry().armed)
         .unwrap_or(false)
 }
 
@@ -87,6 +88,13 @@ pub async fn update_check(
     channel: String,
 ) -> CmdResult<Option<UpdateInfo>> {
     let channel = if channel == "beta" { "beta" } else { "stable" };
+    // Switching channel drops what the other channel offered or downloaded.
+    {
+        let mut ready = updates.ready.lock().unwrap();
+        if ready.as_ref().is_some_and(|(_, _, c)| c != channel) {
+            *ready = None;
+        }
+    }
     let Some(urls) = endpoints(&app, channel) else {
         return Ok(None);
     };
@@ -110,11 +118,14 @@ pub async fn update_check(
     // A different version than what is already downloaded replaces it.
     if let Some(u) = &update {
         let mut ready = updates.ready.lock().unwrap();
-        if ready.as_ref().is_some_and(|(r, _)| r.version != u.version) {
+        if ready
+            .as_ref()
+            .is_some_and(|(r, _, _)| r.version != u.version)
+        {
             *ready = None;
         }
     }
-    *updates.found.lock().unwrap() = update;
+    *updates.found.lock().unwrap() = update.map(|u| (u, channel.to_string()));
     Ok(info)
 }
 
@@ -124,7 +135,7 @@ pub async fn update_download(
     updates: State<'_, Updates>,
     progress: Channel<Progress>,
 ) -> CmdResult<()> {
-    let Some(update) = updates.found.lock().unwrap().clone() else {
+    let Some((update, channel)) = updates.found.lock().unwrap().clone() else {
         return Err(err("update_none", "no update found"));
     };
     if updates
@@ -132,7 +143,7 @@ pub async fn update_download(
         .lock()
         .unwrap()
         .as_ref()
-        .is_some_and(|(r, _)| r.version == update.version)
+        .is_some_and(|(r, _, c)| r.version == update.version && *c == channel)
     {
         return Ok(());
     }
@@ -155,7 +166,17 @@ pub async fn update_download(
         done: bytes.len() as u64,
         total: Some(bytes.len() as u64),
     });
-    *updates.ready.lock().unwrap() = Some((update, bytes));
+    // A check on another channel while downloading made this one stale.
+    let current = updates
+        .found
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|(u, c)| (u.version.clone(), c.clone()));
+    if current != Some((update.version.clone(), channel.clone())) {
+        return Err(err("update_none", "the update changed while downloading"));
+    }
+    *updates.ready.lock().unwrap() = Some((update, bytes, channel));
     Ok(())
 }
 
@@ -165,13 +186,15 @@ pub async fn update_install_now(app: AppHandle, updates: State<'_, Updates>) -> 
     if vehicle_armed(&app) {
         return Err(err("update_armed", "vehicle is armed"));
     }
-    let Some((update, bytes)) = updates.ready.lock().unwrap().take() else {
+    let Some((update, bytes, channel)) = updates.ready.lock().unwrap().take() else {
         return Err(err("update_none", "nothing downloaded"));
     };
     // On Windows this hands over to the installer, which restarts the app.
-    update
-        .install(&bytes)
-        .map_err(|e| err("update_install", e.to_string()))?;
+    if let Err(e) = update.install(&bytes) {
+        // Keep it for another try, or for installing on quit.
+        *updates.ready.lock().unwrap() = Some((update, bytes, channel));
+        return Err(err("update_install", e.to_string()));
+    }
     app.restart();
 }
 
@@ -180,7 +203,7 @@ pub fn install_on_exit(app: &AppHandle) {
     let Some(updates) = app.try_state::<Updates>() else {
         return;
     };
-    let Some((update, bytes)) = updates.ready.lock().unwrap().take() else {
+    let Some((update, bytes, _)) = updates.ready.lock().unwrap().take() else {
         return;
     };
     if vehicle_armed(app) {

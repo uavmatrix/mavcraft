@@ -9,7 +9,8 @@ const core = vi.hoisted(() => ({
 vi.mock("./core", () => ({ core, inTauri: false }));
 vi.mock("./actions", () => ({ errorText: (e: unknown) => String((e as { code?: string }).code ?? e) }));
 
-import { checkForUpdate, downloadUpdate, installUpdateNow, shouldCheck, useUpdates } from "./updates";
+import { useApp } from "./store";
+import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, shouldCheck, useUpdates } from "./updates";
 
 const info = { version: "0.2.0", current: "0.1.0", notes: "Faster HUD", date: null };
 
@@ -59,5 +60,34 @@ describe("updates", () => {
     core.updateInstallNow.mockRejectedValue({ code: "update_armed" });
     await installUpdateNow();
     expect(useUpdates.getState()).toMatchObject({ phase: "ready", error: "update_armed" });
+  });
+
+  it("never reports up to date after a failed check", async () => {
+    useUpdates.setState({ checkedAt: 123 });
+    core.updateCheck.mockRejectedValue({ code: "update_check" });
+    await checkForUpdate();
+    expect(useUpdates.getState().checkedAt).toBeNull();
+  });
+
+  it("drops the old channel's offer and checks the new one", async () => {
+    useApp.getState().setSettings({ updateChannel: "beta" });
+    useUpdates.setState({ phase: "ready", info: { ...info, version: "0.3.0-beta.1" } });
+    core.updateCheck.mockResolvedValue(null);
+    await setUpdateChannel("stable");
+    expect(core.updateCheck).toHaveBeenCalledWith("stable");
+    expect(useUpdates.getState()).toMatchObject({ phase: "idle", info: null });
+  });
+
+  it("ignores a download that finishes after a channel switch", async () => {
+    useApp.getState().setSettings({ updateChannel: "beta" });
+    useUpdates.setState({ phase: "available", info });
+    let finish: () => void = () => {};
+    core.updateDownload.mockImplementation(() => new Promise<void>((r) => (finish = r)));
+    core.updateCheck.mockResolvedValue(null);
+    const dl = downloadUpdate();
+    await setUpdateChannel("stable");
+    finish();
+    await dl;
+    expect(useUpdates.getState().phase).toBe("idle");
   });
 });

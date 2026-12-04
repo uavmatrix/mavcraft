@@ -16,7 +16,7 @@ interface UpdateState {
   /** Download progress 0..1, or null when the size is unknown. */
   progress: number | null;
   error: string | null;
-  /** Time of the last finished check, ms. */
+  /** Time of the last successful check, ms. */
   checkedAt: number | null;
 }
 
@@ -30,6 +30,9 @@ export const useUpdates = create<UpdateState>(() => ({
 }));
 
 const set = useUpdates.setState;
+
+/** Bumped on a channel change, so results from the old channel are dropped. */
+let generation = 0;
 
 /** First background check a minute after start, then every six hours. */
 export const FIRST_CHECK_MS = 60_000;
@@ -47,24 +50,29 @@ export function shouldCheck(phase: UpdatePhase): boolean {
 export async function checkForUpdate(manual = false): Promise<void> {
   const s = useUpdates.getState();
   if (!s.supported || !shouldCheck(s.phase)) return;
+  const gen = generation;
   set({ phase: "checking", error: null });
   try {
     const info = await core.updateCheck(useApp.getState().settings.updateChannel);
+    if (gen !== generation) return;
     set({ info, phase: info ? "available" : "idle", checkedAt: Date.now() });
   } catch (e) {
-    set({ phase: manual ? "error" : s.info ? "available" : "idle", error: manual ? errorText(e) : null, checkedAt: Date.now() });
+    if (gen !== generation) return;
+    // A failed check never counts as "up to date".
+    set({ phase: manual ? "error" : s.info ? "available" : "idle", error: manual ? errorText(e) : null, checkedAt: null });
   }
 }
 
 /** Download the found update; it then installs when the app quits, or on "Restart now". */
 export async function downloadUpdate(): Promise<void> {
   if (useUpdates.getState().phase !== "available") return;
+  const gen = generation;
   set({ phase: "downloading", progress: 0, error: null });
   try {
-    await core.updateDownload(({ done, total }) => set({ progress: total ? done / total : null }));
-    set({ phase: "ready", progress: 1 });
+    await core.updateDownload(({ done, total }) => gen === generation && set({ progress: total ? done / total : null }));
+    if (gen === generation) set({ phase: "ready", progress: 1 });
   } catch (e) {
-    set({ phase: "available", progress: null, error: errorText(e) });
+    if (gen === generation) set({ phase: "available", progress: null, error: errorText(e) });
   }
 }
 
@@ -77,6 +85,18 @@ export async function installUpdateNow(): Promise<void> {
   } catch (e) {
     set({ phase: "ready", error: errorText(e) });
   }
+}
+
+/**
+ * Switch update channel: forget the old channel's offer and check the new one
+ * now. The core drops a download from the old channel on that check.
+ */
+export async function setUpdateChannel(channel: "stable" | "beta"): Promise<void> {
+  if (useApp.getState().settings.updateChannel === channel) return;
+  useApp.getState().setSettings({ updateChannel: channel });
+  generation++;
+  set({ phase: "idle", info: null, progress: null, error: null, checkedAt: null });
+  await checkForUpdate(true);
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;

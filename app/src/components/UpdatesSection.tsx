@@ -2,14 +2,17 @@
 // an update is downloaded or installed, always on the user's request.
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
-import { checkForUpdate, downloadUpdate, installUpdateNow, useUpdates } from "../lib/updates";
+import { useLogs } from "../lib/logs";
+import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdates } from "../lib/updates";
 import { Row, SectionTitle } from "./ParamControls";
 
 export function UpdatesSection() {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
-  const armed = useApp((s) => s.connected && !!s.t?.armed);
+  // Same rule as the core: a replayed log showing an armed vehicle doesn't block updates.
+  const replaying = useLogs((s) => !!s.replay);
+  const armed = useApp((s) => s.connected && !!s.t?.armed) && !replaying;
   const u = useUpdates();
 
   return (
@@ -32,7 +35,7 @@ export function UpdatesSection() {
           <Row label={t("updates.channel")}>
             <div className="seg">
               {(["stable", "beta"] as const).map((c) => (
-                <button key={c} data-on={settings.updateChannel === c} onClick={() => setSettings({ updateChannel: c })}>
+                <button key={c} data-on={settings.updateChannel === c} onClick={() => setUpdateChannel(c)}>
                   {t(`updates.channels.${c}`)}
                 </button>
               ))}
@@ -47,7 +50,7 @@ export function UpdatesSection() {
             )}
             {u.error && <p className="text-bad">{u.error}</p>}
             <div className="flex gap-1.5">
-              {(u.phase === "idle" || u.phase === "error" || u.phase === "checking") && (
+              {(u.phase === "idle" || u.phase === "error" || u.phase === "checking" || u.phase === "available") && (
                 <button className="btn h-6" disabled={u.phase === "checking"} onClick={() => checkForUpdate(true)}>
                   {t(u.phase === "checking" ? "updates.checking" : "updates.checkNow")}
                 </button>
