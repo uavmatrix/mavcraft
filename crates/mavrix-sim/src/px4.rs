@@ -205,14 +205,13 @@ impl Script {
 pub fn calibration(p: [f32; 7]) -> Option<CalRun> {
     let mut sc = Script::default();
     let i = |v: f32| v.round() as i32;
-    let effects: Vec<(&'static str, f32)>;
-    if i(p[0]) == 1 {
+    let effects: Vec<(&'static str, f32)> = if i(p[0]) == 1 {
         sc.simple("gyro");
-        effects = vec![
+        vec![
             ("CAL_GYRO0_XOFF", 0.0021),
             ("CAL_GYRO0_YOFF", -0.0013),
             ("CAL_GYRO0_ZOFF", 0.0007),
-        ];
+        ]
     } else if i(p[1]) == 1 || i(p[4]) == 1 {
         let mag = i(p[1]) == 1;
         let sensor = if mag { "mag" } else { "accel" };
@@ -242,7 +241,7 @@ pub fn calibration(p: [f32; 7]) -> Option<CalRun> {
             }
         }
         sc.at(0.6, format!("calibration done: {sensor}"));
-        effects = if mag {
+        if mag {
             vec![
                 ("CAL_MAG0_XOFF", 0.082),
                 ("CAL_MAG0_YOFF", -0.031),
@@ -256,16 +255,16 @@ pub fn calibration(p: [f32; 7]) -> Option<CalRun> {
                 ("CAL_ACC0_ZOFF", 0.118),
                 ("CAL_ACC0_XSCALE", 1.003),
             ]
-        };
+        }
     } else if i(p[2]) == 1 {
         sc.simple("baro");
-        effects = vec![];
+        vec![]
     } else if i(p[4]) == 2 {
         sc.simple("level");
-        effects = vec![("SENS_BOARD_X_OFF", 0.4), ("SENS_BOARD_Y_OFF", -0.7)];
+        vec![("SENS_BOARD_X_OFF", 0.4), ("SENS_BOARD_Y_OFF", -0.7)]
     } else if i(p[4]) == 4 {
         sc.simple("accel");
-        effects = vec![("CAL_ACC0_XOFF", 0.039), ("CAL_ACC0_YOFF", -0.022)];
+        vec![("CAL_ACC0_XOFF", 0.039), ("CAL_ACC0_YOFF", -0.022)]
     } else if i(p[5]) == 1 || i(p[5]) == 2 {
         sc.at(0.1, "calibration started: 2 airspeed".into());
         sc.at(0.3, "Ensure sensor is not measuring wind".into());
@@ -273,16 +272,16 @@ pub fn calibration(p: [f32; 7]) -> Option<CalRun> {
         sc.at(0.3, "Blow into front of pitot without touching".into());
         sc.at(2.5, "Positive pressure: OK (68 Pa)".into());
         sc.at(0.3, "calibration done: airspeed".into());
-        effects = vec![];
+        vec![]
     } else if i(p[6]) == 1 {
         sc.at(0.1, "calibration started: 2 esc".into());
         sc.at(0.3, "Connect battery now".into());
         sc.at(3.0, "Battery connected".into());
         sc.at(2.5, "calibration done: esc".into());
-        effects = vec![];
+        vec![]
     } else {
         return None;
-    }
+    };
     Some(CalRun {
         t0: Instant::now(),
         script: sc.lines,
