@@ -1,4 +1,4 @@
-//! A small Matroska (MKV) writer for one H.264 track. Each cluster (one GOP,
+//! A small Matroska (MKV) writer for one H.264 or H.265 track. Each cluster (one GOP,
 //! at most 30 s) is written whole as soon as the next keyframe arrives, so a
 //! file cut short by a crash or power loss still plays up to its last cluster.
 
@@ -37,8 +37,14 @@ fn cat(parts: &[Vec<u8>]) -> Vec<u8> {
 }
 
 impl MkvWriter {
-    /// Write the header and the track. `avcc` is the decoder config record.
-    pub fn create(f: File, avcc: &[u8], width: u32, height: u32) -> std::io::Result<Self> {
+    /// Write the header and the track. `config` is the avcC or hvcC record.
+    pub fn create(
+        f: File,
+        hevc: bool,
+        config: &[u8],
+        width: u32,
+        height: u32,
+    ) -> std::io::Result<Self> {
         let mut w = BufWriter::new(f);
         let ebml = el(
             &[0x1a, 0x45, 0xdf, 0xa3],
@@ -78,8 +84,15 @@ impl MkvWriter {
                 el(&[0x73, 0xc5], &uint(1)),
                 el(&[0x83], &uint(1)),
                 el(&[0x9c], &uint(0)), // no lacing
-                el(&[0x86], b"V_MPEG4/ISO/AVC"),
-                el(&[0x63, 0xa2], avcc),
+                el(
+                    &[0x86],
+                    if hevc {
+                        b"V_MPEGH/ISO/HEVC"
+                    } else {
+                        b"V_MPEG4/ISO/AVC"
+                    },
+                ),
+                el(&[0x63, 0xa2], config),
                 video,
             ]),
         );

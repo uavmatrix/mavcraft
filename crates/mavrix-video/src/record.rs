@@ -1,7 +1,8 @@
 //! Record a stream as it arrives, without re-encoding: the H.264 access units
 //! the UI decodes are written as they are. The file's extension picks the
 //! container: `.mp4`, `.mov` (QuickTime) or `.mkv` (Matroska, which survives
-//! a crash or power loss mid-recording).
+//! a crash or power loss mid-recording). H.265 streams are always written as
+//! MKV.
 
 use std::fs::File;
 use std::io::BufWriter;
@@ -64,32 +65,36 @@ impl Recorder {
         width: u32,
         height: u32,
     ) -> Result<Self, VideoError> {
-        if !codec.starts_with("avc1") {
+        let hevc = codec.starts_with("hvc1") || codec.starts_with("hev1");
+        if !codec.starts_with("avc1") && !hevc {
             return Err(VideoError::Source(format!(
                 "recording {codec} is not supported yet"
             )));
         }
-        let (sps, pps) = sps_pps_from_avcc(avcc)
-            .ok_or_else(|| VideoError::Source("no SPS/PPS to record".into()))?;
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| VideoError::Source(e.to_string()))?;
-        }
-        let f = File::create(path).map_err(|e| VideoError::Source(e.to_string()))?;
         let ext = path
             .extension()
             .and_then(|e| e.to_str())
             .unwrap_or("mp4")
             .to_ascii_lowercase();
-        if ext == "mkv" {
-            let w = MkvWriter::create(f, avcc, width, height).map_err(io)?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| VideoError::Source(e.to_string()))?;
+        }
+        // H.265 is always written as MKV: the MP4 writer can't store its parameter sets.
+        if ext == "mkv" || hevc {
+            let path = path.with_extension("mkv");
+            let f = File::create(&path).map_err(|e| VideoError::Source(e.to_string()))?;
+            let w = MkvWriter::create(f, hevc, avcc, width, height).map_err(io)?;
             return Ok(Self {
                 w: Sink::Mkv(w),
-                path: path.to_path_buf(),
+                path,
                 pending: None,
                 start_us: None,
                 written: 0,
             });
         }
+        let (sps, pps) = sps_pps_from_avcc(avcc)
+            .ok_or_else(|| VideoError::Source("no SPS/PPS to record".into()))?;
+        let f = File::create(path).map_err(|e| VideoError::Source(e.to_string()))?;
         let qt = ext == "mov";
         let cfg = Mp4Config {
             major_brand: str::parse(if qt { "qt  " } else { "isom" }).unwrap(),
@@ -276,6 +281,24 @@ mod tests {
                 assert_eq!(&bytes[8..12], b"qt  ");
             }
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn hevc_goes_to_mkv() {
+        let dir = std::env::temp_dir().join(format!("mavrix-rec-hevc-{}", std::process::id()));
+        let cfg = crate::h265::hvcc(
+            &[0x40, 0x01, 0x0c],
+            &crate::h265::tests_sps(),
+            &[0x44, 0x01, 0xc1],
+        );
+        let mut r =
+            Recorder::create(&dir.join("t.mp4"), "hvc1.1.6.L123.90", &cfg, 1920, 1080).unwrap();
+        r.push(true, 0, &[0, 0, 0, 3, 0x26, 0x01, 0xaf]).unwrap();
+        let (p, n) = r.finish().unwrap();
+        assert_eq!((p.extension().unwrap().to_str().unwrap(), n), ("mkv", 1));
+        let bytes = std::fs::read(&p).unwrap();
+        assert!(bytes.windows(16).any(|w| w == b"V_MPEGH/ISO/HEVC"));
         let _ = std::fs::remove_dir_all(dir);
     }
 }

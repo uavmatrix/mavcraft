@@ -1099,8 +1099,8 @@
     "storage": "Local video storage",
     "recordFormat": "Record file format",
     "formatHelp": {
-      "mp4": "Plays everywhere and can be replayed with flight logs",
-      "mov": "QuickTime. Can be replayed with flight logs",
+      "mp4": "Plays everywhere and can be replayed with flight logs. H.265 streams are saved as MKV",
+      "mov": "QuickTime. Can be replayed with flight logs. H.265 streams are saved as MKV",
       "mkv": "Keeps what was recorded if the app or PC stops mid-recording. Not replayed with flight logs yet"
     },
     "autoDelete": "Auto-delete saved recordings",
