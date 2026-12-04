@@ -8,7 +8,7 @@ import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
 import { applyGroundStation } from "../lib/groundStation";
-import { detectVideo, showVideo, stopVideo } from "../lib/video";
+import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
@@ -649,24 +649,14 @@ function DecoderRow() {
   );
 }
 
-const ASPECTS = [
-  { id: "16:9", r: 16 / 9 },
-  { id: "4:3", r: 4 / 3 },
-  { id: "21:9", r: 21 / 9 },
-];
-
 /** Aspect ratio of one stream: from the stream, a preset, or a typed value. */
 function AspectRow({ url }: { url: string }) {
   const { t } = useTranslation();
   const all = useApp((s) => s.settings.videoAspect);
-  const setSettings = useApp((s) => s.setSettings);
   const cur = all[url];
   const [text, setText] = useState(cur ? String(+cur.toFixed(6)) : "");
   useEffect(() => setText(cur ? String(+cur.toFixed(6)) : ""), [cur]);
-  const put = (r: number | null) => {
-    const { [url]: _, ...rest } = all;
-    setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
-  };
+  const put = (r: number | null) => setAspect(url, r);
   const commit = () => {
     // "1.777777", "16:9" or "16/9".
     const m = /^\s*([\d.]+)\s*(?:[:/]\s*([\d.]+))?\s*$/.exec(text);
