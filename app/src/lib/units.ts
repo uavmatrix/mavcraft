@@ -1,0 +1,103 @@
+// Display units. Everything inside the app stays SI (metres, m/s); values are
+// converted only where they are shown or typed.
+import { definePrefs } from "./prefs";
+
+export type DistUnit = "m" | "ft";
+export type SpeedUnit = "m/s" | "km/h" | "mph" | "kn";
+export type VSpeedUnit = "m/s" | "ft/min";
+export type TempUnit = "C" | "F";
+/** What a value measures: decides which unit it is shown in. */
+export type Dim = "dist" | "alt" | "speed" | "vspeed" | "temp";
+
+export interface UnitPrefs {
+  /** Horizontal distances: home, waypoints, legs, map scale. */
+  dist: DistUnit;
+  /** Altitudes and heights. */
+  alt: DistUnit;
+  /** Air and ground speed. */
+  speed: SpeedUnit;
+  /** Climb rate. */
+  vspeed: VSpeedUnit;
+  temp: TempUnit;
+}
+
+export const UNIT_PRESETS: Record<"metric" | "imperial" | "aviation", UnitPrefs> = {
+  metric: { dist: "m", alt: "m", speed: "m/s", vspeed: "m/s", temp: "C" },
+  imperial: { dist: "ft", alt: "ft", speed: "mph", vspeed: "ft/min", temp: "F" },
+  aviation: { dist: "m", alt: "ft", speed: "kn", vspeed: "ft/min", temp: "C" },
+};
+
+export const useUnits = definePrefs<UnitPrefs>("units", UNIT_PRESETS.metric);
+
+export const UNIT_CHOICES = {
+  dist: ["m", "ft"],
+  alt: ["m", "ft"],
+  speed: ["m/s", "km/h", "mph", "kn"],
+  vspeed: ["m/s", "ft/min"],
+  temp: ["C", "F"],
+} as const;
+
+const FT = 0.3048;
+/** SI value times this = display value (temperature is handled apart). */
+const FACTOR: Record<string, number> = {
+  m: 1,
+  ft: 1 / FT,
+  "m/s": 1,
+  "km/h": 3.6,
+  mph: 3600 / 1609.344,
+  kn: 3600 / 1852,
+  "ft/min": 60 / FT,
+};
+
+export function prefs(): UnitPrefs {
+  const s = useUnits.getState();
+  return { dist: s.dist, alt: s.alt, speed: s.speed, vspeed: s.vspeed, temp: s.temp };
+}
+
+/** The unit a dimension is shown in now. */
+export function unitOf(dim: Dim, u: UnitPrefs = prefs()): string {
+  return dim === "temp" ? (u.temp === "F" ? "°F" : "°C") : u[dim];
+}
+
+/** SI value to the display unit of `dim`. */
+export function toDisplay(dim: Dim, v: number, u: UnitPrefs = prefs()): number {
+  if (dim === "temp") return u.temp === "F" ? (v * 9) / 5 + 32 : v;
+  return v * FACTOR[u[dim]];
+}
+
+/** A typed display value back to SI. */
+export function fromDisplay(dim: Dim, v: number, u: UnitPrefs = prefs()): number {
+  if (dim === "temp") return u.temp === "F" ? ((v - 32) * 5) / 9 : v;
+  return v / FACTOR[u[dim]];
+}
+
+/** "12.3" in the display unit, without the unit. */
+export function fmtNum(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs()): string {
+  if (!isFinite(v)) return "—";
+  // ft/min is big; decimals add noise.
+  const d = dim === "vspeed" && u.vspeed === "ft/min" ? 0 : decimals;
+  return toDisplay(dim, v, u).toFixed(d);
+}
+
+/** "12.3 m/s". */
+export function fmtUnit(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs()): string {
+  return `${fmtNum(dim, v, decimals, u)} ${unitOf(dim, u)}`;
+}
+
+/** A horizontal distance with a sensible larger unit past 1 km or 1 mile. */
+export function fmtDist(m: number, u: UnitPrefs = prefs()): string {
+  if (!isFinite(m)) return "—";
+  if (u.dist === "ft") {
+    const ft = m / FT;
+    return ft >= 5280 ? `${(m / 1609.344).toFixed(2)} mi` : `${ft.toFixed(0)} ft`;
+  }
+  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(0)} m`;
+}
+
+/** Which preset the prefs match, if any. */
+export function presetOf(u: UnitPrefs): keyof typeof UNIT_PRESETS | null {
+  for (const [k, p] of Object.entries(UNIT_PRESETS)) {
+    if ((Object.keys(p) as (keyof UnitPrefs)[]).every((x) => p[x] === u[x])) return k as keyof typeof UNIT_PRESETS;
+  }
+  return null;
+}

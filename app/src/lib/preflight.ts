@@ -77,7 +77,7 @@ export interface PreflightSettings {
   warnOnArm: boolean;
 }
 
-const KEY = "mavrix.preflight";
+const KEY = "oxide.preflight";
 
 function load(): PreflightSettings {
   try {
