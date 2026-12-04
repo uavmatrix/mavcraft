@@ -68,7 +68,8 @@
     "link": "Connections",
     "map": "Map",
     "app": "App",
-    "logs": "Logs"
+    "logs": "Logs",
+    "help": "Help"
   },
   "failsafe": {
     "battAction": {
@@ -352,7 +353,8 @@
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
-      "logs": "log tlog replay playback export csv kml gpx bookmark recording"
+      "logs": "log tlog replay playback export csv kml gpx bookmark recording",
+      "help": "help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
     "link": "Link",
     "modeTo": "Switch to {{mode}}",
@@ -1491,6 +1493,30 @@
     "videoSync": "Sync",
     "videoEarlier": "Show video 0.1 s earlier",
     "videoLater": "Show video 0.1 s later"
+  },
+  "help": {
+    "title": "Help",
+    "about": "About",
+    "version": "Version",
+    "build": "Build",
+    "platform": "Platform",
+    "connection": "Connection",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "simulator": "Simulator",
+    "resources": "Resources",
+    "docs": "Documentation",
+    "forum": "Forum",
+    "issues": "GitHub issues",
+    "store": "UAVmatrix Store",
+    "support": "Contact support",
+    "open": "Open",
+    "problem": "Report a problem",
+    "problemHelp": "Copies the version, platform, connection and recent log to the clipboard, so you can paste them into your report. Nothing is sent anywhere.",
+    "copy": "Copy diagnostics",
+    "copied": "Diagnostics copied to the clipboard",
+    "copyFailed": "Could not copy to the clipboard",
+    "openIssues": "Open issues page"
   },
   "updates": {
     "title": "Updates",

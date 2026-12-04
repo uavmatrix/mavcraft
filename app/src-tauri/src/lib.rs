@@ -172,6 +172,27 @@ fn app_version() -> AppVersion {
     }
 }
 
+/// Open an https or mailto link in the system browser or mail client (Help page).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "https" | "mailto") {
+        return Err("only https and mailto links can be opened".into());
+    }
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(parsed.as_str())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[derive(Serialize)]
 struct VideoSource {
     url: String,
@@ -988,6 +1009,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            open_url,
             serial_ports,
             connect,
             start_demo,
