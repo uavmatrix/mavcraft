@@ -6,6 +6,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { PRESETS, addGadget } from "./Gadgets";
+import { addBookmark, openReplay } from "../lib/logs";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
@@ -59,7 +60,7 @@ export function CommandPalette() {
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
-    (["vehicle", "safety", "video", "link", "map", "app"] as DrawerId[]).forEach((d) =>
+    (["vehicle", "safety", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
       out.push({ id: `drawer.${d}`, group: t("palette.settings"), label: t(`drawer.${d}`), keywords: t(`palette.kw.${d}`), run: drawer(d) }),
     );
     out.push(
@@ -89,6 +90,8 @@ export function CommandPalette() {
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
       { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },
       { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },
+      { id: "replay", group: t("palette.logs"), label: t("logs.openFile"), keywords: "replay tlog log playback", run: () => void openReplay() },
+      { id: "bookmark", group: t("palette.logs"), label: t("logs.addBookmark"), hint: "B", keywords: "bookmark mark", run: () => void addBookmark() },
       {
         id: "theme",
         group: t("palette.view"),

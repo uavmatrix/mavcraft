@@ -32,7 +32,12 @@
       "swap": "Swap map and video",
       "palette": "Command palette",
       "views": "Switch views",
-      "close": "Close drawer"
+      "close": "Close drawer",
+      "bookmark": "Add a bookmark to the log",
+      "replayPlay": "Replay: play or pause",
+      "replaySeek": "Replay: back or forward 5 s (Shift 30 s)",
+      "replaySpeed": "Replay: slower or faster",
+      "replayBookmarks": "Replay: previous or next bookmark"
     },
     "language": "Language",
     "license": "GPL-3.0",
@@ -61,7 +66,8 @@
     "video": "Video",
     "link": "Connections",
     "map": "Map",
-    "app": "App"
+    "app": "App",
+    "logs": "Logs"
   },
   "failsafe": {
     "battAction": {
@@ -330,7 +336,8 @@
       "video": "video camera stream rtsp udp hud",
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
-      "app": "app theme language appearance settings about"
+      "app": "app theme language appearance settings about",
+      "logs": "log tlog replay playback export csv kml gpx bookmark recording"
     },
     "link": "Link",
     "modeTo": "Switch to {{mode}}",
@@ -341,7 +348,8 @@
     "settings": "Settings",
     "theme": "Toggle theme",
     "title": "Command palette",
-    "view": "View"
+    "view": "View",
+    "logs": "Logs"
   },
   "params": {
     "all": "All",
@@ -938,7 +946,8 @@
     "unknown_mode": "Unknown flight mode",
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",
-    "io": "Error"
+    "io": "Error",
+    "replaying": "Not available while replaying a log"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -1154,5 +1163,91 @@
       "uid": "UID",
       "confirm": "Click again to confirm"
     }
+  },
+  "logs": {
+    "recording": "Recording",
+    "telemetryLog": "Telemetry log",
+    "telemetryLogHelp": "Every message on the link goes to a .tlog file, from the first message after connecting. Mission Planner and QGroundControl can open it.",
+    "waiting": "Starts when a vehicle sends data",
+    "off": "Not logging",
+    "folder": "Folder",
+    "change": "Change",
+    "showFolder": "Show in file manager",
+    "addBookmark": "Add bookmark",
+    "bookmarked": "Bookmark at {{time}}",
+    "bookmarkNoLog": "Nothing is being logged yet, so there is nothing to bookmark",
+    "opsLive": "Operator log",
+    "opsReplay": "Operator log of this flight",
+    "opsNone": "Nothing yet. Commands, mode changes, parameter writes and bookmarks show up here.",
+    "files": "Logs",
+    "openFile": "Open a log to replay…",
+    "refresh": "Refresh",
+    "none": "No logs in this folder yet.",
+    "live": "logging",
+    "replay": "Replay",
+    "replaying": "Replaying",
+    "export": "Export",
+    "exportAs": "Export as",
+    "exported": "Exported",
+    "format": {
+      "csv": "Telemetry CSV",
+      "messagesCsv": "All messages CSV",
+      "kml": "KML (Google Earth)",
+      "gpx": "GPX track"
+    },
+    "formatHelp": {
+      "csv": "Position, attitude, speeds, battery and more at 10 Hz",
+      "messagesCsv": "Every MAVLink message with all its fields",
+      "kml": "3D track with mode changes",
+      "gpx": "Track points with altitude and time"
+    },
+    "op": {
+      "linkOpen": "Connected {{url}}",
+      "linkClose": "Disconnected {{url}}",
+      "command": "{{command}}: {{result}}",
+      "mode": "Mode {{from}} → {{to}}",
+      "modeFirst": "Mode {{to}}",
+      "armed": "Armed",
+      "disarmed": "Disarmed",
+      "param": "{{name}} {{old}} → {{new}}",
+      "paramFailed": "{{name}} → {{new}} failed",
+      "mission": "Mission {{op}} ({{count}} items)",
+      "missionFailed": "Mission {{op}} failed",
+      "bookmark": "Bookmark",
+      "bookmarkLabel": "Bookmark: {{label}}"
+    },
+    "result": {
+      "accepted": "accepted",
+      "denied": "denied",
+      "failed": "failed",
+      "unsupported": "not supported",
+      "temporarily_rejected": "temporarily rejected",
+      "timeout": "no answer",
+      "replaying": "not sent (replay)"
+    },
+    "missionOp": {
+      "upload": "upload",
+      "clear": "clear",
+      "download": "download"
+    }
+  },
+  "replay": {
+    "badge": "REPLAY",
+    "play": "Play (Space)",
+    "pause": "Pause (Space)",
+    "prevBookmark": "Previous bookmark (,)",
+    "nextBookmark": "Next bookmark (.)",
+    "wallClock": "Time of day when this was logged",
+    "speedHint": "Replay speed ([ and ])",
+    "bookmark": "Bookmark",
+    "bookmarkHint": "Mark this moment in the log (B)",
+    "openOther": "Open another log",
+    "close": "Close replay",
+    "recording": "Video recording",
+    "videoNotYet": "Video starts at {{time}}",
+    "videoEnded": "Video ended",
+    "videoSync": "Sync",
+    "videoEarlier": "Show video 0.1 s earlier",
+    "videoLater": "Show video 0.1 s later"
   }
 }

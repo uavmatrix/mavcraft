@@ -1,0 +1,480 @@
+//! The GCS side of logging and replay: feeding the telemetry log from the
+//! link, writing the operator log, and running a `.tlog` as a link source so
+//! every view works on replayed data.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::{MavCmd, MavMessage};
+use mavlink::{MAVLinkMessageRaw, MavHeader, Message};
+
+use super::{header, ActiveLink, CoreEvent, Gcs};
+use crate::autopilot::{Firmware, VehicleClass};
+use crate::link::Connection;
+use crate::logging::oplog::{self, OpWriter};
+use crate::logging::replay::{self, ReplayClock};
+use crate::logging::{now_us, LiveLog, LogStatus, OpEntry, OpKind, ReplayInfo, ReplayState, Tlog};
+use crate::mission::MissionItem;
+use crate::params::ParamStore;
+use crate::state::{Telemetry, VehicleState};
+use crate::Error;
+
+#[derive(Default)]
+pub(super) struct Logs {
+    live: Mutex<LiveLog>,
+    replay: Mutex<Option<Arc<Replay>>>,
+    /// Events are held back while a seek rebuilds the state.
+    muted: AtomicBool,
+}
+
+/// A log being replayed.
+pub struct Replay {
+    pub log: Tlog,
+    pub clock: ReplayClock,
+    info: Mutex<ReplayInfo>,
+    /// Log time of the vehicle's latest heartbeat, for the link-age display.
+    last_hb_us: AtomicU64,
+}
+
+impl Replay {
+    pub fn info(&self) -> ReplayInfo {
+        self.info.lock().unwrap().clone()
+    }
+}
+
+impl Gcs {
+    pub(super) fn events_muted(&self) -> bool {
+        self.inner.logs.muted.load(Ordering::Relaxed)
+    }
+
+    // ------------------------------------------------------------ live log
+
+    /// Turn the telemetry log on or off and choose its folder.
+    pub fn configure_logging(&self, enabled: bool, dir: Option<PathBuf>) {
+        self.inner.logs.live.lock().unwrap().configure(enabled, dir);
+    }
+
+    pub fn log_status(&self) -> LogStatus {
+        self.inner.logs.live.lock().unwrap().status()
+    }
+
+    pub fn log_dir(&self) -> Option<PathBuf> {
+        self.inner
+            .logs
+            .live
+            .lock()
+            .unwrap()
+            .dir()
+            .map(Path::to_path_buf)
+    }
+
+    /// The operator log: of the replayed log while replaying, else the live one.
+    pub fn op_log(&self) -> Vec<OpEntry> {
+        match self.replay() {
+            Some(r) => r.info().ops,
+            None => self.inner.logs.live.lock().unwrap().recent(),
+        }
+    }
+
+    /// Log a frame from the link and decode it.
+    pub(super) fn log_rx(&self, raw: &MAVLinkMessageRaw) -> Option<(MavHeader, MavMessage)> {
+        let bytes = match raw {
+            MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
+            MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
+        };
+        let started = self.inner.logs.live.lock().unwrap().on_rx(bytes);
+        if let Some(p) = started {
+            self.emit(CoreEvent::LogStarted {
+                path: p.display().to_string(),
+            });
+        }
+        let msg = MavMessage::parse(raw.version(), raw.message_id(), raw.payload()).ok()?;
+        Some((
+            MavHeader {
+                system_id: raw.system_id() as _,
+                component_id: raw.component_id(),
+                sequence: raw.sequence(),
+            },
+            msg,
+        ))
+    }
+
+    /// Send a message on `conn`, logging it.
+    pub(super) fn tx(
+        &self,
+        conn: &Connection,
+        msg: &MavMessage,
+    ) -> Result<usize, mavlink::error::MessageWriteError> {
+        {
+            let mut live = self.inner.logs.live.lock().unwrap();
+            if live.status().path.is_some() {
+                live.on_tx(&crate::logging::tlog::encode(header(), msg));
+            }
+        }
+        use mavlink::MavConnection;
+        conn.send(&header(), msg)
+    }
+
+    fn op(&self, kind: OpKind) {
+        if self.is_replaying() {
+            return;
+        }
+        let e = OpEntry {
+            t_us: now_us(),
+            kind,
+        };
+        self.inner.logs.live.lock().unwrap().op(e.clone());
+        self.emit(CoreEvent::OpLogged(e));
+    }
+
+    pub(super) fn op_link(&self, url: &str, open: bool) {
+        self.op(OpKind::Link {
+            url: url.into(),
+            open,
+        });
+    }
+
+    /// Finish the telemetry log of a link that closed.
+    pub(super) fn close_log(&self, url: &str) {
+        if url.starts_with("replay:") {
+            return;
+        }
+        self.op_link(url, false);
+        self.inner.logs.live.lock().unwrap().close();
+    }
+
+    /// Note mode and arming changes after a heartbeat was applied.
+    pub(super) fn op_mode_change(&self, (mode, armed): (String, bool)) {
+        if self.is_replaying() {
+            return;
+        }
+        let (now_mode, now_armed) = {
+            let s = self.inner.state.lock().unwrap();
+            (s.telemetry.mode.clone(), s.telemetry.armed)
+        };
+        if now_mode != mode {
+            self.op(OpKind::Mode {
+                from: mode,
+                to: now_mode,
+            });
+        }
+        if now_armed != armed {
+            self.op(OpKind::Armed { armed: now_armed });
+        }
+    }
+
+    /// Send COMMAND_LONG and wait for COMMAND_ACK, retrying up to 3 times.
+    /// Operator commands go in the operator log.
+    pub fn command_long(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+        let r = self.command_long_inner(cmd, p);
+        let routine = matches!(
+            cmd,
+            MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL
+        );
+        if !routine {
+            self.op(OpKind::Command {
+                command: format!("{cmd:?}")
+                    .trim_start_matches("MAV_CMD_")
+                    .to_string(),
+                params: p.iter().map(|v| v.is_finite().then_some(*v)).collect(),
+                result: result_text(&r),
+            });
+        }
+        r
+    }
+
+    /// Write a parameter and wait for the vehicle to echo it back. Returns the stored value.
+    pub fn set_param(&self, name: &str, value: f64) -> Result<f64, Error> {
+        let old = self.param(name);
+        let r = self.set_param_inner(name, value);
+        self.op(OpKind::Param {
+            name: name.into(),
+            old,
+            new: *r.as_ref().unwrap_or(&value),
+            ok: r.is_ok(),
+        });
+        r
+    }
+
+    /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
+    pub fn mission_upload(&self, items: &[MissionItem]) -> Result<(), Error> {
+        let r = self.mission_upload_inner(items);
+        self.op(OpKind::Mission {
+            op: "upload".into(),
+            count: items.len(),
+            ok: r.is_ok(),
+        });
+        r
+    }
+
+    pub fn mission_clear(&self) -> Result<(), Error> {
+        let r = self.mission_clear_inner();
+        self.op(OpKind::Mission {
+            op: "clear".into(),
+            count: 0,
+            ok: r.is_ok(),
+        });
+        r
+    }
+
+    /// Mark this moment: in the live log, or at the replay position in the
+    /// replayed log's operator log.
+    pub fn bookmark(&self, label: Option<String>) -> Result<OpEntry, Error> {
+        let label = label.unwrap_or_default();
+        if let Some(r) = self.replay() {
+            let e = OpEntry {
+                t_us: r.clock.pos(),
+                kind: OpKind::Bookmark { label },
+            };
+            let path = oplog::ops_path(&r.log.path);
+            OpWriter::open(&path)?
+                .write(&e)
+                .map_err(|x| Error::Io(x.to_string()))?;
+            {
+                let mut info = r.info.lock().unwrap();
+                let i = info.ops.partition_point(|o| o.t_us <= e.t_us);
+                info.ops.insert(i, e.clone());
+            }
+            self.emit(CoreEvent::OpLogged(e.clone()));
+            return Ok(e);
+        }
+        if self.log_status().path.is_none() {
+            return Err(Error::NotConnected);
+        }
+        let e = OpEntry {
+            t_us: now_us(),
+            kind: OpKind::Bookmark { label },
+        };
+        self.inner.logs.live.lock().unwrap().op(e.clone());
+        self.emit(CoreEvent::OpLogged(e.clone()));
+        Ok(e)
+    }
+
+    // ------------------------------------------------------------ replay
+
+    pub fn is_replaying(&self) -> bool {
+        self.inner.logs.replay.lock().unwrap().is_some()
+    }
+
+    /// The log being replayed, with its clock (for syncing video).
+    pub fn replay(&self) -> Option<Arc<Replay>> {
+        self.inner.logs.replay.lock().unwrap().clone()
+    }
+
+    pub fn replay_info(&self) -> Option<ReplayInfo> {
+        self.replay().map(|r| r.info())
+    }
+
+    pub fn replay_state(&self) -> Option<ReplayState> {
+        self.replay().map(|r| r.clock.state())
+    }
+
+    /// Replay a `.tlog` in place of a live link. Starts paused at the beginning.
+    pub fn open_replay(&self, path: &Path) -> Result<ReplayInfo, Error> {
+        let log = Tlog::open(path)?;
+        let info = replay::analyze(&log);
+        self.disconnect();
+        *self.inner.state.lock().unwrap() = VehicleState::new();
+        *self.inner.params.lock().unwrap() = ParamStore::default();
+        self.inner.target_sys.store(0, Ordering::SeqCst);
+        let r = Arc::new(Replay {
+            clock: ReplayClock::new(log.start_us(), log.end_us()),
+            log,
+            info: Mutex::new(info.clone()),
+            last_hb_us: AtomicU64::new(0),
+        });
+        let stop = Arc::new(AtomicBool::new(false));
+        let url = format!("replay:{}", path.display());
+        *self.inner.logs.replay.lock().unwrap() = Some(r.clone());
+        let player = {
+            let me = self.clone();
+            let stop = stop.clone();
+            let r = r.clone();
+            thread::Builder::new()
+                .name("replay".into())
+                .spawn(move || me.replay_loop(r, stop))
+                .map_err(|e| Error::Io(e.to_string()))?
+        };
+        *self.inner.link.lock().unwrap() = Some(ActiveLink {
+            conn: None,
+            stop,
+            url: url.clone(),
+            threads: vec![player],
+        });
+        self.emit(CoreEvent::LinkOpened { url });
+        self.emit(CoreEvent::Replay(r.clock.state()));
+        Ok(info)
+    }
+
+    pub fn replay_play(&self, on: bool) -> Result<ReplayState, Error> {
+        self.replay_ctl(|c| c.play(on))
+    }
+
+    pub fn replay_speed(&self, speed: f64) -> Result<ReplayState, Error> {
+        self.replay_ctl(|c| c.set_speed(speed))
+    }
+
+    pub fn replay_seek(&self, t_us: u64) -> Result<ReplayState, Error> {
+        self.replay_ctl(|c| c.seek(t_us))
+    }
+
+    fn replay_ctl(&self, f: impl FnOnce(&ReplayClock)) -> Result<ReplayState, Error> {
+        let r = self.replay().ok_or(Error::NotConnected)?;
+        f(&r.clock);
+        let st = r.clock.state();
+        self.emit(CoreEvent::Replay(st));
+        Ok(st)
+    }
+
+    /// Called by `disconnect` before joining the player.
+    pub(super) fn stop_replay(&self) {
+        if let Some(r) = self.inner.logs.replay.lock().unwrap().take() {
+            r.clock.notify();
+        }
+    }
+
+    /// While replaying, link age and rate follow log time, not wall time, so
+    /// a paused replay doesn't look like a lost link.
+    pub(super) fn patch_replay_telemetry(&self, t: &mut Telemetry) {
+        if let Some(r) = self.replay() {
+            let hb = r.last_hb_us.load(Ordering::Relaxed);
+            t.heartbeat_age_ms = if hb == 0 {
+                u64::MAX
+            } else {
+                r.clock.pos().saturating_sub(hb) / 1000
+            };
+            let c = r.clock.state();
+            t.link_msgs_per_s = if c.playing {
+                t.link_msgs_per_s / c.speed as f32
+            } else {
+                0.0
+            };
+        }
+    }
+
+    fn replay_frame(&self, r: &Replay, i: usize, last_seen: &mut Instant, lost: &mut bool) {
+        let f = &r.log.frames[i];
+        let Some((hdr, msg)) = r.log.decode(f) else {
+            return;
+        };
+        if f.msgid == 0 && f.sysid == r.info.lock().unwrap().sysid {
+            r.last_hb_us.store(f.t_us, Ordering::Relaxed);
+        }
+        self.on_message(hdr, msg, last_seen, lost);
+    }
+
+    /// Rebuild the vehicle state at `t_us`. Returns the next frame to play.
+    fn replay_rebuild(
+        &self,
+        r: &Replay,
+        t_us: u64,
+        last_seen: &mut Instant,
+        lost: &mut bool,
+    ) -> usize {
+        let next = r.log.frames.partition_point(|f| f.t_us <= t_us);
+        let (sysid, compid, fw, class) = {
+            let i = r.info.lock().unwrap();
+            (i.sysid, i.compid, i.firmware, i.class)
+        };
+        // The plan applies the latest heartbeat last, so pick the vehicle first.
+        let found_now = sysid != 0 && self.inner.target_sys.load(Ordering::SeqCst) == 0;
+        if found_now {
+            self.inner.target_sys.store(sysid, Ordering::SeqCst);
+            self.inner.target_comp.store(compid, Ordering::SeqCst);
+            if let Some(fw) = fw {
+                self.inner.params.lock().unwrap().firmware = fw;
+            }
+        }
+        self.inner.logs.muted.store(true, Ordering::Relaxed);
+        *self.inner.state.lock().unwrap() = VehicleState::new();
+        r.last_hb_us.store(0, Ordering::Relaxed);
+        // Feed the plan with consecutive sequence numbers so the link-loss
+        // estimate doesn't count the frames we skipped.
+        for (n, i) in replay::seek_plan(&r.log, next, sysid)
+            .into_iter()
+            .enumerate()
+        {
+            let f = &r.log.frames[i];
+            if let Some((mut hdr, msg)) = r.log.decode(f) {
+                hdr.sequence = n as u8;
+                if f.msgid == 0 && f.sysid == sysid {
+                    r.last_hb_us.store(f.t_us, Ordering::Relaxed);
+                }
+                self.on_message(hdr, msg, last_seen, lost);
+            }
+        }
+        self.inner.logs.muted.store(false, Ordering::Relaxed);
+        if found_now {
+            self.emit(CoreEvent::VehicleFound {
+                sysid,
+                compid,
+                firmware: fw.unwrap_or(Firmware::Generic),
+                class: class.unwrap_or(VehicleClass::Other),
+            });
+        }
+        next
+    }
+
+    fn replay_loop(&self, r: Arc<Replay>, stop: Arc<AtomicBool>) {
+        let mut next = 0usize;
+        let mut last_seen = Instant::now();
+        let mut lost = false;
+        let mut last_emit = Instant::now();
+        let n = r.log.frames.len();
+        while !stop.load(Ordering::SeqCst) {
+            if let Some(t) = r.clock.take_seek() {
+                next = self.replay_rebuild(&r, t, &mut last_seen, &mut lost);
+                self.emit(CoreEvent::ReplaySeeked { pos_us: t });
+                self.emit(CoreEvent::Replay(r.clock.state()));
+            }
+            let pos = r.clock.pos();
+            // Bounded batches so a seek or stop is noticed quickly at 20x.
+            let mut batch = 0;
+            while next < n && r.log.frames[next].t_us <= pos && batch < 2000 {
+                self.replay_frame(&r, next, &mut last_seen, &mut lost);
+                next += 1;
+                batch += 1;
+            }
+            let playing = r.clock.playing();
+            if next >= n && playing {
+                r.clock.reached_end();
+                self.emit(CoreEvent::Replay(r.clock.state()));
+                continue;
+            }
+            if playing && last_emit.elapsed() >= Duration::from_millis(100) {
+                last_emit = Instant::now();
+                self.emit(CoreEvent::Replay(r.clock.state()));
+            }
+            if batch >= 2000 {
+                continue;
+            }
+            let wait = if !playing {
+                Duration::from_millis(250)
+            } else {
+                let dt = r.log.frames[next].t_us.saturating_sub(pos) as f64 / r.clock.speed();
+                Duration::from_micros(dt as u64).min(Duration::from_millis(20))
+            };
+            if !wait.is_zero() {
+                r.clock.wait(wait);
+            }
+        }
+    }
+}
+
+fn result_text(r: &Result<(), Error>) -> String {
+    match r {
+        Ok(()) => "accepted".into(),
+        Err(Error::Rejected(s)) => s.trim_start_matches("MAV_RESULT_").to_ascii_lowercase(),
+        Err(Error::Timeout(_)) => "timeout".into(),
+        Err(e) => {
+            let v = serde_json::to_value(e).unwrap_or_default();
+            v.get("code")
+                .and_then(|c| c.as_str())
+                .unwrap_or("error")
+                .to_string()
+        }
+    }
+}
