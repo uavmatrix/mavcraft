@@ -123,18 +123,40 @@ off or switch to the beta channel in the App drawer.
 
 ### Releasing
 
-1. Once: run `npx tauri signer generate -w ~/.tauri/mavrix.key` in `app/`.
-   Put the public key in `branding.toml` (`[updates] pubkey`), and add the
-   repository secrets `TAURI_SIGNING_PRIVATE_KEY` (the private key file's
-   contents), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `STORE_UPDATES_TOKEN`
-   (the Store's `APP_UPDATES_TOKEN`). Keep the private key safe: losing it
-   means installed copies can't verify new updates.
-2. Bump `version` in the root `Cargo.toml`, then push an annotated tag such as
-   `v0.2.0` (stable) or `v0.2.0-beta.1` (beta). The tag message becomes the
-   release notes.
-3. The "Release to the Store" workflow builds signed installers for every OS,
-   uploads them straight to the Store and publishes them on all platforms at
-   once. It keeps no workflow artifacts.
+Pushes and pull requests only run the checks (`ci.yml`). Installers are built
+only when a release is cut.
+
+Once, before the first release: run `npx tauri signer generate -w
+~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
+(`[updates] pubkey`), and add the repository secrets
+`TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents),
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `STORE_UPDATES_TOKEN` (the Store's
+`APP_UPDATES_TOKEN`). Keep the private key safe: without it, installed copies
+can't verify new updates.
+
+To release, from an up-to-date `main`:
+
+```sh
+scripts/release.sh 0.2.0          # or 0.2.0-beta.1 for the beta channel
+git push origin HEAD v0.2.0
+```
+
+`release.sh` sets the version in `Cargo.toml` and `app/package.json`,
+commits "Release v0.2.0" and makes an annotated tag. Your editor opens for
+the tag message, which becomes the top of the release notes. Pushing the tag
+starts the Release workflow (`release.yml`), which:
+
+1. drafts a GitHub Release for the tag, with the tag message followed by
+   GitHub's generated list of changes since the previous release (a version
+   with `-beta` is marked as a pre-release),
+2. builds signed installers for Windows (`.exe`), macOS (`.dmg`) and Linux
+   (`.deb`, `.AppImage`), attaches them to the release and uploads the update
+   files to the UAVmatrix Store,
+3. publishes the GitHub Release and the Store update together, so apps see
+   the update with the same notes.
+
+No workflow artifacts are kept. For a one-off test build of a branch without
+releasing, run "Build installers" by hand from the Actions tab.
 
 A bad release can be pulled from the Store's admin pages (Installer, App
 updates), which also list every uploaded file.

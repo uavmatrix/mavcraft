@@ -1,11 +1,13 @@
-name: Release to the Store
+name: Release
 
-# Builds signed installers for Windows, macOS and Linux, uploads the update
-# files straight to the UAVmatrix Store, then publishes them on every
-# platform at once. Nothing is kept as a workflow artifact.
-#
-# Start it by pushing a tag that matches the workspace version (v0.2.0, or
-# v0.2.0-beta.1 for the beta channel), or run it by hand.
+# Runs only when a release is cut. For a version tag (v0.2.0, or
+# v0.2.0-beta.1 for beta) it:
+#   1. creates a draft GitHub Release with notes generated from the changes,
+#   2. builds signed installers for Windows, macOS and Linux and attaches them
+#      to the release, and uploads the update files to the UAVmatrix Store,
+#   3. publishes the GitHub Release and the Store update together.
+# Nothing is kept as a workflow artifact. Cut a release with
+# scripts/release.sh <version>, then push the commit and the tag.
 #
 # Needs these repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
@@ -15,17 +17,9 @@ name: Release to the Store
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      channel:
-        description: Update channel
-        type: choice
-        options: [stable, beta]
-        default: beta
-      notes:
-        description: Release notes shown in the app
-        type: string
-        default: ""
+
+permissions:
+  contents: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -42,18 +36,17 @@ jobs:
       channel: ${{ steps.v.outputs.channel }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: v
         name: Version and channel
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          if [ "${{ github.ref_type }}" = tag ] && [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match the workspace version $version"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the workspace version $version (run scripts/release.sh)"
             exit 1
           fi
-          channel="${{ inputs.channel }}"
-          if [ -z "$channel" ]; then
-            case "$version" in *-*) channel=beta ;; *) channel=stable ;; esac
-          fi
+          case "$version" in *-*) channel=beta ;; *) channel=stable ;; esac
           if ! grep -Eq '^pubkey = ".+"' branding.toml; then
             echo "::error::branding.toml has no update public key ([updates] pubkey)"
             exit 1
@@ -61,6 +54,19 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "Releasing $version on $channel"
+      - name: Draft the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+        run: |
+          # The tag message goes first, then GitHub's list of changes since the last tag.
+          git fetch -q --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | grep -v -- "-----BEGIN PGP" > notes.md || true
+          name=$(sed -n 's/^name = "\(.*\)"/\1/p' branding.toml | head -1)
+          flags=(--draft --verify-tag --generate-notes --title "$name $VERSION" --notes-file notes.md)
+          [ "$CHANNEL" = beta ] && flags+=(--prerelease)
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" "${flags[@]}"
 
   build:
     needs: prepare
@@ -116,6 +122,17 @@ jobs:
         working-directory: app
         shell: bash
         run: npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - name: Attach installers to the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          b="${{ matrix.bundle }}"
+          files=()
+          for f in "$b"/deb/*.deb "$b"/appimage/*.AppImage "$b"/nsis/*-setup.exe "$b"/dmg/*.dmg; do
+            [ -f "$f" ] && files+=("$f")
+          done
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
       - name: Upload to the Store
         shell: bash
         run: |
@@ -138,21 +155,15 @@ jobs:
     needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Publish on every platform
+      - name: Publish the Store update and the GitHub Release
         env:
+          GH_TOKEN: ${{ github.token }}
           STORE_UPDATES_TOKEN: ${{ secrets.STORE_UPDATES_TOKEN }}
           VERSION: ${{ needs.prepare.outputs.version }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
-          NOTES_INPUT: ${{ inputs.notes }}
         run: |
-          notes="$NOTES_INPUT"
-          if [ -z "$notes" ] && [ "${{ github.ref_type }}" = tag ]; then
-            git fetch -q --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
-            notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
-          fi
+          # The app shows the release's notes (tag message plus the generated list of changes).
+          notes="$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json body --jq .body)"
           jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$notes" \
             '{version: $v, channel: $c, notes: $n}' > body.json
           curl --fail-with-body -sS -X POST \
@@ -161,3 +172,4 @@ jobs:
             --data @body.json \
             "$STORE_URL/api/updates/mavrix/publish"
           echo
+          gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft=false
