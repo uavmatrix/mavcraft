@@ -602,10 +602,7 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
 }
 
 #[tauri::command]
-async fn px4_cal_start(
-    state: State<'_, AppState>,
-    kind: oxide_core::px4::Px4Cal,
-) -> CmdResult<()> {
+async fn px4_cal_start(state: State<'_, AppState>, kind: oxide_core::px4::Px4Cal) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.px4_cal_start(kind)).await
 }
 
