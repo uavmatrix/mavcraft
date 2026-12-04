@@ -1,0 +1,1071 @@
+//! The GCS handle: owns the link, the reader and heartbeat threads, the vehicle
+//! state, and runs the request/response protocols (commands, parameters, missions).
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::*;
+use mavlink::{MavConnection, MavHeader};
+use num_traits::FromPrimitive;
+use serde::Serialize;
+
+use crate::autopilot::{self, Firmware, VehicleClass};
+use crate::link::{Connection, LinkConfig};
+use crate::mission::MissionItem;
+use crate::params::{self, Param, ParamStore};
+use crate::state::{StatusText, Telemetry, VehicleState};
+use crate::Error;
+
+/// Our own MAVLink identity: system 255, component 190 (ground station).
+pub const GCS_SYSID: u8 = 255;
+pub const GCS_COMPID: u8 = 190;
+
+/// Events pushed to the UI. Every user-facing text is a code plus data; the UI translates.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum CoreEvent {
+    LinkOpened {
+        url: String,
+    },
+    LinkClosed {
+        url: String,
+        reason: Option<String>,
+    },
+    VehicleFound {
+        sysid: u8,
+        compid: u8,
+        firmware: Firmware,
+        class: VehicleClass,
+    },
+    VehicleLost {
+        sysid: u8,
+    },
+    StatusText(StatusText),
+    ParamProgress {
+        received: usize,
+        total: usize,
+    },
+    ParamsLoaded {
+        count: usize,
+    },
+    /// Firmware defaults became known; read them with `param_defaults`.
+    ParamDefaults,
+    ParamChanged {
+        name: String,
+        value: f64,
+    },
+    MissionProgress {
+        op: &'static str,
+        done: usize,
+        total: usize,
+    },
+}
+
+pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
+
+struct ActiveLink {
+    conn: Arc<Connection>,
+    stop: Arc<AtomicBool>,
+    url: String,
+    threads: Vec<JoinHandle<()>>,
+}
+
+struct Inner {
+    sink: EventSink,
+    link: Mutex<Option<ActiveLink>>,
+    state: Mutex<VehicleState>,
+    params: Mutex<ParamStore>,
+    subs: Mutex<Vec<Sender<MavMessage>>>,
+    target_sys: AtomicU8,
+    target_comp: AtomicU8,
+    /// Serialises long transactions (params, mission) so they don't interleave.
+    tx_lock: Mutex<()>,
+    /// ATTITUDE messages since the stream watchdog last looked.
+    attitude_count: AtomicU32,
+}
+
+/// Cheap to clone; all clones share one link and vehicle.
+#[derive(Clone)]
+pub struct Gcs {
+    inner: Arc<Inner>,
+}
+
+/// A subscription to every incoming message from the target vehicle.
+struct Sub(Receiver<MavMessage>);
+
+impl Gcs {
+    pub fn new(sink: EventSink) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                sink,
+                link: Mutex::new(None),
+                state: Mutex::new(VehicleState::new()),
+                params: Mutex::new(ParamStore::default()),
+                subs: Mutex::new(Vec::new()),
+                target_sys: AtomicU8::new(0),
+                target_comp: AtomicU8::new(0),
+                tx_lock: Mutex::new(()),
+                attitude_count: AtomicU32::new(0),
+            }),
+        }
+    }
+
+    fn emit(&self, e: CoreEvent) {
+        (self.inner.sink)(e)
+    }
+
+    // ---------------------------------------------------------------- link
+
+    pub fn is_connected(&self) -> bool {
+        self.inner.link.lock().unwrap().is_some()
+    }
+
+    pub fn link_url(&self) -> Option<String> {
+        self.inner
+            .link
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|l| l.url.clone())
+    }
+
+    /// Open a link and start listening. Replaces any existing link.
+    pub fn connect(&self, cfg: &LinkConfig) -> Result<(), Error> {
+        self.disconnect();
+        let conn = Arc::new(cfg.open()?);
+        let stop = Arc::new(AtomicBool::new(false));
+        let url = cfg.to_url();
+        *self.inner.state.lock().unwrap() = VehicleState::new();
+        *self.inner.params.lock().unwrap() = ParamStore::default();
+        self.inner.target_sys.store(0, Ordering::SeqCst);
+
+        let reader = {
+            let me = self.clone();
+            let conn = conn.clone();
+            let stop = stop.clone();
+            thread::Builder::new()
+                .name("mav-reader".into())
+                .spawn(move || me.reader_loop(conn, stop))
+                .unwrap()
+        };
+        let beat = {
+            let me = self.clone();
+            let conn = conn.clone();
+            let stop = stop.clone();
+            thread::Builder::new()
+                .name("mav-heartbeat".into())
+                .spawn(move || me.heartbeat_loop(conn, stop))
+                .unwrap()
+        };
+        *self.inner.link.lock().unwrap() = Some(ActiveLink {
+            conn,
+            stop,
+            url: url.clone(),
+            threads: vec![reader, beat],
+        });
+        self.emit(CoreEvent::LinkOpened { url });
+        Ok(())
+    }
+
+    pub fn disconnect(&self) {
+        let link = self.inner.link.lock().unwrap().take();
+        if let Some(link) = link {
+            link.stop.store(true, Ordering::SeqCst);
+            // Wake any running transaction so it gives up the link.
+            self.inner.subs.lock().unwrap().clear();
+            for t in link.threads {
+                // The reader may block in a TCP read for up to its timeout.
+                let _ = t.join();
+            }
+            self.emit(CoreEvent::LinkClosed {
+                url: link.url,
+                reason: None,
+            });
+        }
+        self.inner.target_sys.store(0, Ordering::SeqCst);
+    }
+
+    fn conn(&self) -> Result<Arc<Connection>, Error> {
+        self.inner
+            .link
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|l| l.conn.clone())
+            .ok_or(Error::NotConnected)
+    }
+
+    fn reader_loop(&self, conn: Arc<Connection>, stop: Arc<AtomicBool>) {
+        let mut errors = 0u32;
+        let mut lost_reported = false;
+        let mut last_seen = Instant::now();
+        while !stop.load(Ordering::SeqCst) {
+            match conn.recv() {
+                Ok((hdr, msg)) => {
+                    errors = 0;
+                    self.on_message(hdr, msg, &mut last_seen, &mut lost_reported);
+                }
+                Err(e) => {
+                    use mavlink::error::MessageReadError;
+                    let timeout_like = match &e {
+                        MessageReadError::Io(io) => matches!(
+                            io.kind(),
+                            std::io::ErrorKind::WouldBlock
+                                | std::io::ErrorKind::TimedOut
+                                | std::io::ErrorKind::Interrupted
+                        ),
+                        _ => true, // parse errors: skip the frame
+                    };
+                    if !timeout_like {
+                        errors += 1;
+                        if errors > 50 {
+                            log::warn!("link read failing: {e}");
+                            let url = self.link_url().unwrap_or_default();
+                            // Drop the link without joining ourselves.
+                            if let Some(l) = self.inner.link.lock().unwrap().take() {
+                                l.stop.store(true, Ordering::SeqCst);
+                            }
+                            self.emit(CoreEvent::LinkClosed {
+                                url,
+                                reason: Some(e.to_string()),
+                            });
+                            return;
+                        }
+                        thread::sleep(Duration::from_millis(20));
+                    }
+                }
+            }
+            let sys = self.inner.target_sys.load(Ordering::SeqCst);
+            if sys != 0 && !lost_reported && last_seen.elapsed() > Duration::from_secs(5) {
+                lost_reported = true;
+                self.emit(CoreEvent::VehicleLost { sysid: sys });
+            }
+        }
+    }
+
+    fn on_message(
+        &self,
+        hdr: MavHeader,
+        msg: MavMessage,
+        last_seen: &mut Instant,
+        lost_reported: &mut bool,
+    ) {
+        let sysid = hdr.system_id as u8;
+        let target = self.inner.target_sys.load(Ordering::SeqCst);
+        if target == 0 {
+            if let MavMessage::HEARTBEAT(h) = &msg {
+                let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
+                    && h.mavtype != MavType::MAV_TYPE_GCS
+                    && sysid != GCS_SYSID;
+                if is_vehicle {
+                    self.inner.target_sys.store(sysid, Ordering::SeqCst);
+                    self.inner
+                        .target_comp
+                        .store(hdr.component_id, Ordering::SeqCst);
+                    let fw = Firmware::from_autopilot(h.autopilot);
+                    let class = VehicleClass::from_mav_type(h.mavtype);
+                    self.inner.params.lock().unwrap().firmware = fw;
+                    self.emit(CoreEvent::VehicleFound {
+                        sysid,
+                        compid: hdr.component_id,
+                        firmware: fw,
+                        class,
+                    });
+                    let me = self.clone();
+                    thread::spawn(move || me.on_vehicle_found());
+                }
+            }
+            if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
+                return;
+            }
+        } else if sysid != target {
+            return;
+        }
+        // Only the autopilot component drives the state (ignore cameras, gimbals...).
+        if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
+            match msg {
+                MavMessage::STATUSTEXT(_) => {}
+                // Camera components announce their streams; pass them to waiters only.
+                MavMessage::VIDEO_STREAM_INFORMATION(_) => {
+                    self.inner
+                        .subs
+                        .lock()
+                        .unwrap()
+                        .retain(|s| s.send(msg.clone()).is_ok());
+                    return;
+                }
+                _ => return,
+            }
+        }
+        *last_seen = Instant::now();
+        if *lost_reported {
+            *lost_reported = false;
+            let fw = self.inner.params.lock().unwrap().firmware;
+            let class = self
+                .inner
+                .state
+                .lock()
+                .unwrap()
+                .telemetry
+                .class
+                .unwrap_or(VehicleClass::Other);
+            self.emit(CoreEvent::VehicleFound {
+                sysid,
+                compid: hdr.component_id,
+                firmware: fw,
+                class,
+            });
+        }
+        if matches!(msg, MavMessage::ATTITUDE(_)) {
+            self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
+        }
+        let status = {
+            let mut state = self.inner.state.lock().unwrap();
+            state.telemetry.sysid = sysid;
+            state.telemetry.compid = self.inner.target_comp.load(Ordering::SeqCst);
+            state.apply(hdr.sequence, &msg)
+        };
+        if let Some(st) = status {
+            self.emit(CoreEvent::StatusText(st));
+        }
+        if let MavMessage::PARAM_VALUE(p) = &msg {
+            // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
+            let mut store = self.inner.params.lock().unwrap();
+            if let Some((name, value)) = store.apply(p) {
+                if !store.downloading {
+                    drop(store);
+                    self.emit(CoreEvent::ParamChanged { name, value });
+                }
+            }
+        }
+        self.inner
+            .subs
+            .lock()
+            .unwrap()
+            .retain(|s| s.send(msg.clone()).is_ok());
+    }
+
+    fn heartbeat_loop(&self, conn: Arc<Connection>, stop: Arc<AtomicBool>) {
+        let hb = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+            custom_mode: 0,
+            mavtype: MavType::MAV_TYPE_GCS,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_INVALID,
+            base_mode: MavModeFlag::empty(),
+            system_status: MavState::MAV_STATE_ACTIVE,
+            mavlink_version: 3,
+        });
+        let mut tick = 0u32;
+        let mut retries = 0u32;
+        while !stop.load(Ordering::SeqCst) {
+            if tick % 10 == 0 {
+                let _ = conn.send(&header(), &hb);
+            }
+            // Stream watchdog: the HUD needs attitude at display-ish rates. If the
+            // vehicle is sending less than 10 Hz (request lost, vehicle rebooted,
+            // another GCS lowered the rates), ask again. Back off after a while.
+            if tick % 30 == 29 {
+                let n = self.inner.attitude_count.swap(0, Ordering::Relaxed);
+                let found = self.inner.target_sys.load(Ordering::SeqCst) != 0;
+                let every = if retries < 10 { 30 } else { 300 };
+                if found && n < 30 && tick % every == 29 {
+                    retries += 1;
+                    log::info!(
+                        "attitude at {:.1} Hz, re-requesting streams",
+                        n as f32 / 3.0
+                    );
+                    self.request_streams();
+                } else if n >= 30 {
+                    retries = 0;
+                }
+            }
+            tick += 1;
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    fn on_vehicle_found(&self) {
+        self.request_streams();
+        let _ = self.command_long(
+            MavCmd::MAV_CMD_REQUEST_MESSAGE,
+            [242.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        );
+        if let Err(e) = self.fetch_params() {
+            log::warn!("parameter download failed: {e}");
+        }
+    }
+
+    /// Ask for the telemetry the UI needs at sensible rates.
+    fn request_streams(&self) {
+        let (sys, comp) = self.target();
+        let Ok(conn) = self.conn() else { return };
+        // Per-message intervals (PX4 and ArduPilot 4.x). Fire and forget: the
+        // watchdog asks again if the rates don't arrive.
+        for (id, hz) in [
+            (30u32, 30.0f32), // ATTITUDE
+            (74, 20.0),       // VFR_HUD
+            (33, 20.0),       // GLOBAL_POSITION_INT
+            (1, 2.0),         // SYS_STATUS
+            (24, 2.0),        // GPS_RAW_INT
+            (147, 1.0),       // BATTERY_STATUS
+            (42, 1.0),        // MISSION_CURRENT
+            (62, 5.0),        // NAV_CONTROLLER_OUTPUT
+            (36, 5.0),        // SERVO_OUTPUT_RAW
+            (65, 5.0),        // RC_CHANNELS
+        ] {
+            let _ = conn.send(
+                &header(),
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: id as f32,
+                    param2: 1_000_000.0 / hz,
+                    param3: 0.0,
+                    param4: 0.0,
+                    param5: 0.0,
+                    param6: 0.0,
+                    param7: 0.0,
+                    command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+                    target_system: sys,
+                    target_component: comp,
+                    confirmation: 0,
+                }),
+            );
+        }
+        // Legacy streams (ArduPilot honours these; PX4 ignores them).
+        for (stream, rate) in [
+            (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
+            (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
+            (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
+            (MavDataStream::MAV_DATA_STREAM_POSITION, 10),
+            (MavDataStream::MAV_DATA_STREAM_EXTRA1, 30),
+            (MavDataStream::MAV_DATA_STREAM_EXTRA2, 20),
+            (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
+        ] {
+            let _ = conn.send(
+                &header(),
+                &MavMessage::REQUEST_DATA_STREAM(REQUEST_DATA_STREAM_DATA {
+                    req_message_rate: rate,
+                    target_system: sys,
+                    target_component: comp,
+                    req_stream_id: stream,
+                    start_stop: 1,
+                }),
+            );
+        }
+    }
+
+    pub fn target(&self) -> (u8, u8) {
+        (
+            self.inner.target_sys.load(Ordering::SeqCst),
+            self.inner.target_comp.load(Ordering::SeqCst),
+        )
+    }
+
+    fn require_vehicle(&self) -> Result<(u8, u8), Error> {
+        let t = self.target();
+        if t.0 == 0 {
+            Err(Error::NoVehicle)
+        } else {
+            Ok(t)
+        }
+    }
+
+    fn subscribe(&self) -> Sub {
+        let (tx, rx) = channel();
+        self.inner.subs.lock().unwrap().push(tx);
+        Sub(rx)
+    }
+
+    pub fn send(&self, msg: &MavMessage) -> Result<(), Error> {
+        self.conn()?
+            .send(&header(), msg)
+            .map_err(|e| Error::Io(e.to_string()))?;
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- state
+
+    pub fn telemetry(&self) -> Telemetry {
+        self.inner.state.lock().unwrap().snapshot()
+    }
+
+    /// Stream URIs the vehicle's cameras announce (MAVLink camera protocol).
+    /// Asks every component for VIDEO_STREAM_INFORMATION and collects answers
+    /// for `wait`.
+    pub fn video_stream_uris(&self, wait: Duration) -> Vec<String> {
+        let (sys, _) = self.target();
+        if sys == 0 {
+            return Vec::new();
+        }
+        let sub = self.subscribe();
+        let Ok(conn) = self.conn() else {
+            return Vec::new();
+        };
+        // target_component 0 = all components; 100 = the first camera.
+        for comp in [0u8, 100] {
+            let _ = conn.send(
+                &header(),
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: 269.0, // VIDEO_STREAM_INFORMATION
+                    param2: 0.0,   // all streams
+                    param3: 0.0,
+                    param4: 0.0,
+                    param5: 0.0,
+                    param6: 0.0,
+                    param7: 0.0,
+                    command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
+                    target_system: sys,
+                    target_component: comp,
+                    confirmation: 0,
+                }),
+            );
+        }
+        let end = Instant::now() + wait;
+        let mut out = Vec::new();
+        while let Some(left) = end.checked_duration_since(Instant::now()) {
+            match sub.0.recv_timeout(left) {
+                Ok(MavMessage::VIDEO_STREAM_INFORMATION(v)) => {
+                    let uri = String::from_utf8_lossy(v.uri.as_ref())
+                        .trim_end_matches('\0')
+                        .trim()
+                        .to_string();
+                    if !uri.is_empty() && !out.contains(&uri) {
+                        out.push(uri);
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+        out
+    }
+
+    pub fn status_messages(&self) -> Vec<StatusText> {
+        self.inner
+            .state
+            .lock()
+            .unwrap()
+            .messages
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    pub fn firmware(&self) -> Firmware {
+        self.inner
+            .state
+            .lock()
+            .unwrap()
+            .telemetry
+            .firmware
+            .unwrap_or(Firmware::Generic)
+    }
+
+    pub fn vehicle_class(&self) -> VehicleClass {
+        self.inner
+            .state
+            .lock()
+            .unwrap()
+            .telemetry
+            .class
+            .unwrap_or(VehicleClass::Other)
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    /// Send COMMAND_LONG and wait for COMMAND_ACK, retrying up to 3 times.
+    pub fn command_long(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let sub = self.subscribe();
+        for attempt in 0..3u8 {
+            self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: p[0],
+                param2: p[1],
+                param3: p[2],
+                param4: p[3],
+                param5: p[4],
+                param6: p[5],
+                param7: p[6],
+                command: cmd,
+                target_system: sys,
+                target_component: comp,
+                confirmation: attempt,
+            }))?;
+            let ack = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+                MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
+                _ => None,
+            });
+            match ack {
+                Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
+                Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
+                    // Wait a bit longer for the final result.
+                    let fin = wait_for(&sub, Duration::from_secs(5), |m| match m {
+                        MavMessage::COMMAND_ACK(a)
+                            if a.command == cmd
+                                && a.result != MavResult::MAV_RESULT_IN_PROGRESS =>
+                        {
+                            Some(a.result)
+                        }
+                        _ => None,
+                    });
+                    return match fin {
+                        Some(MavResult::MAV_RESULT_ACCEPTED) | None => Ok(()),
+                        Some(r) => Err(Error::Rejected(format!("{r:?}"))),
+                    };
+                }
+                Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                None => continue,
+            }
+        }
+        Err(Error::Timeout("command"))
+    }
+
+    pub fn arm(&self, arm: bool, force: bool) -> Result<(), Error> {
+        let magic = if force { 21196.0 } else { 0.0 };
+        self.command_long(
+            MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
+            [arm as u8 as f32, magic, 0.0, 0.0, 0.0, 0.0, 0.0],
+        )
+    }
+
+    pub fn available_modes(&self) -> Vec<autopilot::FlightMode> {
+        autopilot::modes(self.firmware(), self.vehicle_class()).to_vec()
+    }
+
+    pub fn set_mode(&self, name: &str) -> Result<(), Error> {
+        let fw = self.firmware();
+        let mode = autopilot::mode_by_name(fw, self.vehicle_class(), name)
+            .ok_or_else(|| Error::UnknownMode(name.into()))?;
+        let (p1, p2, p3) = autopilot::set_mode_params(fw, mode.custom_mode);
+        self.command_long(
+            MavCmd::MAV_CMD_DO_SET_MODE,
+            [p1, p2, p3, 0.0, 0.0, 0.0, 0.0],
+        )?;
+        // Confirm via heartbeat.
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline {
+            if self.telemetry().mode.eq_ignore_ascii_case(mode.name) {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        Err(Error::Timeout("mode change"))
+    }
+
+    /// Take off to `alt` metres above home. Copter: GUIDED + NAV_TAKEOFF; PX4: TAKEOFF.
+    pub fn takeoff(&self, alt: f32) -> Result<(), Error> {
+        match self.firmware() {
+            Firmware::Px4 => {
+                let t = self.telemetry();
+                self.command_long(
+                    MavCmd::MAV_CMD_NAV_TAKEOFF,
+                    [
+                        f32::NAN,
+                        0.0,
+                        0.0,
+                        f32::NAN,
+                        f32::NAN,
+                        f32::NAN,
+                        t.alt_msl - t.alt_rel + alt,
+                    ],
+                )
+            }
+            _ => {
+                if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {
+                    self.set_mode("GUIDED")?;
+                }
+                self.command_long(
+                    MavCmd::MAV_CMD_NAV_TAKEOFF,
+                    [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
+                )
+            }
+        }
+    }
+
+    pub fn return_to_launch(&self) -> Result<(), Error> {
+        self.set_mode(autopilot::rtl_mode(self.firmware(), self.vehicle_class()))
+    }
+
+    pub fn land(&self) -> Result<(), Error> {
+        self.set_mode(autopilot::land_mode(self.firmware(), self.vehicle_class()))
+    }
+
+    pub fn start_mission(&self) -> Result<(), Error> {
+        self.set_mode(autopilot::auto_mode(self.firmware()))
+    }
+
+    pub fn reboot(&self) -> Result<(), Error> {
+        self.command_long(
+            MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+            [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        )
+    }
+
+    // ---------------------------------------------------------------- parameters
+
+    /// Download every parameter. Emits progress events; returns the number loaded.
+    pub fn fetch_params(&self) -> Result<usize, Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let _tx = self.inner.tx_lock.lock().unwrap();
+        let sub = self.subscribe();
+        {
+            let mut store = self.inner.params.lock().unwrap();
+            store.clear();
+            store.downloading = true;
+        }
+        let res = (|| {
+            self.send(&MavMessage::PARAM_REQUEST_LIST(PARAM_REQUEST_LIST_DATA {
+                target_system: sys,
+                target_component: comp,
+            }))?;
+            let started = Instant::now();
+            let mut last_progress = 0usize;
+            let mut idle_since = Instant::now();
+            let mut retries = 0;
+            loop {
+                match sub.0.recv_timeout(Duration::from_millis(250)) {
+                    Ok(MavMessage::PARAM_VALUE(_)) => idle_since = Instant::now(),
+                    Ok(_) => {}
+                    Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
+                    Err(RecvTimeoutError::Timeout) => {}
+                }
+                let (received, total, missing) = {
+                    let s = self.inner.params.lock().unwrap();
+                    (s.len(), s.total, s.missing(20))
+                };
+                if received >= last_progress + 25
+                    || (total > 0 && received == total && last_progress != received)
+                {
+                    last_progress = received;
+                    self.emit(CoreEvent::ParamProgress { received, total });
+                }
+                if total > 0 && received >= total {
+                    return Ok(received);
+                }
+                if idle_since.elapsed() > Duration::from_millis(1000) {
+                    if retries >= 10 {
+                        return Err(Error::Timeout("parameter download"));
+                    }
+                    retries += 1;
+                    idle_since = Instant::now();
+                    if total == 0 {
+                        self.send(&MavMessage::PARAM_REQUEST_LIST(PARAM_REQUEST_LIST_DATA {
+                            target_system: sys,
+                            target_component: comp,
+                        }))?;
+                    } else {
+                        for idx in missing {
+                            self.send(&MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                                param_index: idx as i16,
+                                target_system: sys,
+                                target_component: comp,
+                                param_id: "".into(),
+                            }))?;
+                        }
+                    }
+                }
+                if started.elapsed() > Duration::from_secs(120) {
+                    return Err(Error::Timeout("parameter download"));
+                }
+            }
+        })();
+        self.inner.params.lock().unwrap().downloading = false;
+        if let Ok(n) = res {
+            self.emit(CoreEvent::ParamsLoaded { count: n });
+        }
+        res
+    }
+
+    pub fn params(&self) -> Vec<Param> {
+        self.inner.params.lock().unwrap().list()
+    }
+
+    /// Firmware default values, where known (empty when the vehicle can't tell).
+    pub fn param_defaults(&self) -> std::collections::BTreeMap<String, f64> {
+        self.inner.params.lock().unwrap().defaults.clone()
+    }
+
+    /// Record firmware defaults, e.g. from `@PARAM/param.pck?withdefaults=1`.
+    pub fn set_param_defaults(&self, defaults: impl IntoIterator<Item = (String, f64)>) {
+        self.inner.params.lock().unwrap().defaults.extend(defaults);
+        self.emit(CoreEvent::ParamDefaults);
+    }
+
+    pub fn param(&self, name: &str) -> Option<f64> {
+        self.inner.params.lock().unwrap().get(name).map(|p| p.value)
+    }
+
+    /// Write a parameter and wait for the vehicle to echo it back. Returns the stored value.
+    pub fn set_param(&self, name: &str, value: f64) -> Result<f64, Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let (ptype, fw) = {
+            let s = self.inner.params.lock().unwrap();
+            let p = s
+                .get(name)
+                .ok_or_else(|| Error::UnknownParam(name.into()))?;
+            (p.ptype, s.firmware)
+        };
+        let ptype_enum =
+            MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+        let sub = self.subscribe();
+        for _ in 0..3 {
+            self.send(&MavMessage::PARAM_SET(PARAM_SET_DATA {
+                param_value: params::encode(fw, ptype, value),
+                target_system: sys,
+                target_component: comp,
+                param_id: name.into(),
+                param_type: ptype_enum,
+            }))?;
+            let got = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+                MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                    Some(params::decode(fw, p.param_type as u8, p.param_value))
+                }
+                _ => None,
+            });
+            if let Some(v) = got {
+                self.emit(CoreEvent::ParamChanged {
+                    name: name.into(),
+                    value: v,
+                });
+                return Ok(v);
+            }
+        }
+        Err(Error::Timeout("parameter write"))
+    }
+
+    // ---------------------------------------------------------------- missions
+
+    pub fn mission_download(&self) -> Result<Vec<MissionItem>, Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let _tx = self.inner.tx_lock.lock().unwrap();
+        let sub = self.subscribe();
+        let mut count = None;
+        for _ in 0..3 {
+            self.send(&MavMessage::MISSION_REQUEST_LIST(
+                MISSION_REQUEST_LIST_DATA {
+                    target_system: sys,
+                    target_component: comp,
+                },
+            ))?;
+            count = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+                MavMessage::MISSION_COUNT(c) => Some(c.count),
+                _ => None,
+            });
+            if count.is_some() {
+                break;
+            }
+        }
+        let count = count.ok_or(Error::Timeout("mission count"))? as usize;
+        let mut items = Vec::with_capacity(count);
+        for seq in 0..count as u16 {
+            let mut got = None;
+            for _ in 0..5 {
+                self.send(&MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
+                    seq,
+                    target_system: sys,
+                    target_component: comp,
+                }))?;
+                got = wait_for(&sub, Duration::from_millis(1000), |m| match m {
+                    MavMessage::MISSION_ITEM_INT(it) if it.seq == seq => Some(from_item_int(it)),
+                    _ => None,
+                });
+                if got.is_some() {
+                    break;
+                }
+            }
+            items.push(got.ok_or(Error::Timeout("mission item"))?);
+            self.emit(CoreEvent::MissionProgress {
+                op: "download",
+                done: seq as usize + 1,
+                total: count,
+            });
+        }
+        self.send(&MavMessage::MISSION_ACK(MISSION_ACK_DATA {
+            target_system: sys,
+            target_component: comp,
+            mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+        }))?;
+        Ok(items)
+    }
+
+    /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
+    pub fn mission_upload(&self, items: &[MissionItem]) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let _tx = self.inner.tx_lock.lock().unwrap();
+        let sub = self.subscribe();
+        let total = items.len();
+        let send_count = || {
+            self.send(&MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
+                count: total as u16,
+                target_system: sys,
+                target_component: comp,
+            }))
+        };
+        send_count()?;
+        let deadline = Instant::now() + Duration::from_secs(10 + total as u64);
+        let mut last_activity = Instant::now();
+        let mut count_resends = 0;
+        let mut highest = 0usize;
+        loop {
+            if Instant::now() > deadline {
+                return Err(Error::Timeout("mission upload"));
+            }
+            let msg = match sub.0.recv_timeout(Duration::from_millis(200)) {
+                Ok(m) => m,
+                Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
+                Err(RecvTimeoutError::Timeout) => {
+                    if highest == 0 && last_activity.elapsed() > Duration::from_millis(1500) {
+                        if count_resends >= 4 {
+                            return Err(Error::Timeout("mission upload"));
+                        }
+                        count_resends += 1;
+                        last_activity = Instant::now();
+                        send_count()?;
+                    }
+                    continue;
+                }
+            };
+            let seq = match &msg {
+                MavMessage::MISSION_REQUEST_INT(r) => Some(r.seq),
+                MavMessage::MISSION_REQUEST(r) => Some(r.seq),
+                MavMessage::MISSION_ACK(a) => {
+                    return match a.mavtype {
+                        MavMissionResult::MAV_MISSION_ACCEPTED => {
+                            self.emit(CoreEvent::MissionProgress {
+                                op: "upload",
+                                done: total,
+                                total,
+                            });
+                            Ok(())
+                        }
+                        r => Err(Error::Rejected(format!("{r:?}"))),
+                    };
+                }
+                _ => None,
+            };
+            if let Some(seq) = seq {
+                last_activity = Instant::now();
+                let it = items
+                    .get(seq as usize)
+                    .ok_or_else(|| Error::Rejected(format!("vehicle asked for item {seq}")))?;
+                self.send(&MavMessage::MISSION_ITEM_INT(to_item_int(it, sys, comp)?))?;
+                if seq as usize + 1 > highest {
+                    highest = seq as usize + 1;
+                    self.emit(CoreEvent::MissionProgress {
+                        op: "upload",
+                        done: highest,
+                        total,
+                    });
+                }
+            }
+        }
+    }
+
+    pub fn mission_clear(&self) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let sub = self.subscribe();
+        for _ in 0..3 {
+            self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
+                target_system: sys,
+                target_component: comp,
+            }))?;
+            if let Some(r) = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+                MavMessage::MISSION_ACK(a) => Some(a.mavtype),
+                _ => None,
+            }) {
+                return if r == MavMissionResult::MAV_MISSION_ACCEPTED {
+                    Ok(())
+                } else {
+                    Err(Error::Rejected(format!("{r:?}")))
+                };
+            }
+        }
+        Err(Error::Timeout("mission clear"))
+    }
+}
+
+impl Drop for Inner {
+    fn drop(&mut self) {
+        if let Some(l) = self.link.get_mut().ok().and_then(|l| l.take()) {
+            l.stop.store(true, Ordering::SeqCst);
+        }
+    }
+}
+
+fn header() -> MavHeader {
+    MavHeader {
+        system_id: GCS_SYSID as u32,
+        component_id: GCS_COMPID,
+        sequence: 0,
+    }
+}
+
+fn wait_for<T>(
+    sub: &Sub,
+    timeout: Duration,
+    mut f: impl FnMut(&MavMessage) -> Option<T>,
+) -> Option<T> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let left = deadline.checked_duration_since(Instant::now())?;
+        match sub.0.recv_timeout(left) {
+            Ok(m) => {
+                if let Some(v) = f(&m) {
+                    return Some(v);
+                }
+            }
+            Err(_) => return None,
+        }
+    }
+}
+
+fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
+    MissionItem {
+        seq: it.seq,
+        frame: it.frame as u8,
+        command: it.command as u16,
+        current: it.current != 0,
+        autocontinue: it.autocontinue != 0,
+        param1: it.param1,
+        param2: it.param2,
+        param3: it.param3,
+        param4: it.param4,
+        x: it.x as f64 / 1e7,
+        y: it.y as f64 / 1e7,
+        z: it.z,
+    }
+}
+
+fn to_item_int(it: &MissionItem, sys: u8, comp: u8) -> Result<MISSION_ITEM_INT_DATA, Error> {
+    Ok(MISSION_ITEM_INT_DATA {
+        param1: it.param1,
+        param2: it.param2,
+        param3: it.param3,
+        param4: it.param4,
+        x: (it.x * 1e7).round() as i32,
+        y: (it.y * 1e7).round() as i32,
+        z: it.z,
+        seq: it.seq,
+        command: MavCmd::from_u16(it.command)
+            .ok_or_else(|| Error::Rejected(format!("unknown command {}", it.command)))?,
+        target_system: sys,
+        target_component: comp,
+        frame: MavFrame::from_u8(it.frame).unwrap_or(MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
+        current: it.current as u8,
+        autocontinue: it.autocontinue as u8,
+    })
+}
+
+/// Map of the vehicle's parameters grouped by prefix, for the parameter tree.
+pub fn group_params(params: &[Param]) -> BTreeMap<String, Vec<Param>> {
+    let mut groups: BTreeMap<String, Vec<Param>> = BTreeMap::new();
+    for p in params {
+        groups
+            .entry(params::group_of(&p.name).to_string())
+            .or_default()
+            .push(p.clone());
+    }
+    groups
+}

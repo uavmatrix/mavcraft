@@ -1,0 +1,516 @@
+// Mission planning: the map on top, the waypoint grid in a resizable bottom
+// drawer. Rows and map markers share one list in the store, so dragging a
+// marker updates the grid and editing the grid moves the marker.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, FolderOpen, GripVertical, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { FlyMap } from "../components/FlyMap";
+import { core, type MissionItem } from "../lib/core";
+import { run } from "../lib/actions";
+import { fmtDistance } from "../lib/geo";
+import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
+import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
+import { live, useApp } from "../lib/store";
+
+const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
+const HEADER_H = 30;
+
+export function PlanView() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const items = s.mission;
+  const open = s.settings.planOpen;
+  const height = s.settings.planH;
+  const [sel, setSel] = useState<number[]>([]);
+  const anchor = useRef<number | null>(null);
+
+  // Selecting a marker on the map selects its row.
+  useEffect(() => {
+    if (s.selectedWp !== null && !sel.includes(s.selectedWp)) setSel([s.selectedWp]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.selectedWp]);
+
+  const update = (next: MissionItem[], nextSel?: number[]) => {
+    s.set({ mission: renumber(next), missionDirty: true });
+    if (nextSel) {
+      setSel(nextSel);
+      s.set({ selectedWp: nextSel.length ? nextSel[nextSel.length - 1] : null });
+    }
+  };
+  const patch = (i: number, p: Partial<MissionItem>) => update(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const base = () => (items.length ? items : ensureHome([]));
+
+  const select = (i: number, e: React.MouseEvent) => {
+    let next: number[];
+    if (e.shiftKey && anchor.current !== null) {
+      const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)];
+      next = Array.from({ length: b - a + 1 }, (_, k) => a + k).filter((k) => k > 0);
+    } else if (e.metaKey || e.ctrlKey) {
+      next = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i];
+      anchor.current = i;
+    } else {
+      next = [i];
+      anchor.current = i;
+    }
+    setSel(next);
+    s.set({ selectedWp: i });
+  };
+
+  const removeSel = () => {
+    if (!sel.length) return;
+    const set = new Set(sel);
+    update(
+      items.filter((_, j) => j === 0 || !set.has(j)),
+      [],
+    );
+  };
+  const insertAfter = (i: number) => {
+    const b = base();
+    const wp = waypointAfter(b, i, s.settings.defaultWpAlt, s.settings.defaultFrame);
+    update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
+  };
+  const nudge = (d: -1 | 1) => {
+    if (!sel.length) return;
+    const sorted = [...sel].sort((a, b) => a - b);
+    const to = d < 0 ? sorted[0] - 1 : sorted[sorted.length - 1] + 2;
+    if (to < 1 || to > items.length) return;
+    const next = moveRows(items, sorted, to);
+    const first = d < 0 ? sorted[0] - 1 : sorted[0] + 1;
+    update(next, sorted.map((_, k) => first + k));
+  };
+
+  // Delete key removes the selection when no field has focus.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "Delete" || e.key === "Backspace") && !(e.target as HTMLElement).closest("input, select, textarea") && sel.length) {
+        e.preventDefault();
+        removeSel();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const download = async () => {
+    const m = await run(core.missionDownload(), "plan.downloaded");
+    if (m) {
+      s.set({ mission: m, missionDirty: false, selectedWp: null });
+      setSel([]);
+    }
+  };
+  const upload = async () => {
+    if (items.length < 2) return s.toast("warn", t("plan.empty"));
+    const ok = await run(core.missionUpload(ensureHome(items)), "plan.uploaded", { count: items.length - 1 });
+    if (ok !== undefined) s.set({ missionDirty: false });
+  };
+  const load = async () => {
+    const m = await run(core.missionLoad());
+    if (m) {
+      s.set({ mission: m, missionDirty: true, selectedWp: null });
+      setSel([]);
+    }
+  };
+  const addTakeoff = () => {
+    const b = base();
+    const tk: MissionItem = { seq: 1, frame: s.settings.defaultFrame, command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
+    update([b[0], tk, ...b.slice(1)], [1]);
+  };
+  const addCommand = (command: number) => {
+    const b = base();
+    const at = sel.length ? Math.max(...sel) + 1 : b.length;
+    const prev = b[at - 1];
+    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, s.settings.defaultFrame) }, command, prev && prev.x ? { lat: prev.x, lon: prev.y } : undefined);
+    update([...b.slice(0, at), it, ...b.slice(at)], [at]);
+  };
+
+  const L = useMemo(() => legs(items, s.settings.planSpeed), [items, s.settings.planSpeed]);
+  const total = pathLength(items);
+  const lastEta = L.reduce<number | null>((m, l) => (l.eta !== null ? l.eta : m), null);
+  const primary = sel.length ? items[sel[sel.length - 1]] : undefined;
+  const pdef = primary ? commandDef(primary.command) : undefined;
+  const h = open ? height : HEADER_H;
+
+  return (
+    <div className="absolute inset-0">
+      <div className="absolute left-0 right-0 top-0" style={{ bottom: h }}>
+        <FlyMap editable />
+      </div>
+      <section className="absolute left-0 right-0 bottom-0 z-[650] bg-panel border-t border-line flex flex-col" style={{ height: h }}>
+        {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
+        {/* toolbar */}
+        <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs">
+          <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
+            {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          </button>
+          <b className="text-sm mr-1">{t("plan.title")}</b>
+          {s.missionDirty && <span className="text-warn mr-2">{t("plan.unsaved")}</span>}
+          <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
+            <Download size={13} /> {t("plan.read")}
+          </button>
+          <button className="btn btn-primary h-6 px-2" onClick={upload} disabled={!s.vehicleSeen} title={t("plan.upload")}>
+            <Upload size={13} /> {t("plan.write")}
+          </button>
+          <Sep />
+          <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("plan.load")}>
+            <FolderOpen size={13} />
+          </button>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => run(core.missionSave(items), "plan.saved")} disabled={!items.length} title={t("plan.save")}>
+            <Save size={13} />
+          </button>
+          <Sep />
+          <button className="btn btn-ghost h-6 px-1.5" onClick={addTakeoff}>
+            +{t("plan.cmd.takeoff")}
+          </button>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_WAYPOINT)}>
+            +{t("plan.cmd.waypoint")}
+          </button>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_LAND)}>
+            +{t("plan.cmd.land")}
+          </button>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_RETURN_TO_LAUNCH)}>
+            +{t("plan.cmd.rtl")}
+          </button>
+          <Sep />
+          <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
+            <ArrowUp size={13} />
+          </button>
+          <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
+            <ArrowDown size={13} />
+          </button>
+          <button className="btn btn-ghost h-6 w-6 p-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
+            <X size={14} />
+          </button>
+          <span className="flex-1" />
+          <label className="flex items-center gap-1 text-dim">
+            {t("plan.defaultAlt")}
+            <NumInput className="w-12" value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+          </label>
+          <select className="input h-6 px-1 text-xs" value={s.settings.defaultFrame} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+            {FRAMES.map((f) => (
+              <option key={f.id} value={f.id}>
+                {t(f.key)}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-1 text-dim">
+            {t("plan.speed")}
+            <NumInput className="w-10" value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
+            m/s
+          </label>
+          <Sep />
+          <span className="num text-muted">
+            {t("plan.items", { count: Math.max(0, items.length - 1) })} · {fmtDistance(total)} · {fmtDuration(lastEta)}
+          </span>
+          <button className="btn btn-ghost h-6 w-6 p-0 text-bad ml-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
+            <Trash2 size={13} />
+          </button>
+        </div>
+
+        {open && (
+          <>
+            {sel.length > 1 && <BulkBar items={items} sel={sel} onApply={(next) => update(next)} onDelete={removeSel} />}
+            <div className="flex-1 overflow-auto min-h-0">
+              <div className="min-w-[1100px]">
+                <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
+                  <span />
+                  <span>#</span>
+                  <span>{t("plan.command")}</span>
+                  {[0, 1, 2, 3].map((k) => (
+                    <span key={k} className="text-right truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
+                      {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
+                    </span>
+                  ))}
+                  <span className="text-right">{t("plan.lat")}</span>
+                  <span className="text-right">{t("plan.lon")}</span>
+                  <span className="text-right">{t("plan.alt")}</span>
+                  <span>{t("plan.frameCol")}</span>
+                  <span className="text-right">{t("plan.dist")}</span>
+                  <span className="text-right">{t("plan.grad")}</span>
+                  <span className="text-right">{t("plan.az")}</span>
+                  <span className="text-right">{t("plan.eta")}</span>
+                  <span />
+                </div>
+                {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
+                {items.map((it, i) =>
+                  i === 0 ? (
+                    <HomeRow key="home" it={it} onInsert={() => insertAfter(0)} />
+                  ) : (
+                    <Row
+                      key={i}
+                      i={i}
+                      it={it}
+                      leg={L[i]}
+                      selected={sel.includes(i)}
+                      onSelect={select}
+                      onPatch={(p) => patch(i, p)}
+                      onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i)) : x)))}
+                      onInsert={() => insertAfter(i)}
+                      onDelete={() => update(items.filter((_, j) => j !== i), [])}
+                      onDrop={(from) => {
+                        const moving = sel.includes(from) ? [...sel].sort((a, b) => a - b) : [from];
+                        update(moveRows(items, moving, i), []);
+                      }}
+                    />
+                  ),
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Sep() {
+  return <span className="w-px h-4 bg-line mx-1" />;
+}
+
+function prevPos(items: MissionItem[], i: number) {
+  for (let k = i - 1; k >= 0; k--) if (items[k].x !== 0 || items[k].y !== 0) return { lat: items[k].x, lon: items[k].y };
+  return undefined;
+}
+
+function ResizeHandle({ height, onChange }: { height: number; onChange: (h: number) => void }) {
+  const onDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const y0 = e.clientY;
+    const h0 = height;
+    const parent = (e.currentTarget as HTMLElement).closest("section")?.parentElement;
+    const max = (parent?.clientHeight ?? 800) - 120;
+    const move = (ev: PointerEvent) => onChange(Math.round(Math.min(max, Math.max(120, h0 + (y0 - ev.clientY)))));
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return <div className="absolute left-0 right-0 -top-1 h-2 cursor-ns-resize z-20 hover:bg-primary/40" onPointerDown={onDown} />;
+}
+
+/** A number field that commits on Enter or blur, so typing doesn't thrash the map. */
+function NumInput({ value, onCommit, className = "", disabled, title, digits = 4 }: { value: number; onCommit: (v: number) => void; className?: string; disabled?: boolean; title?: string; digits?: number }) {
+  const shown = String(+value.toFixed(digits));
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
+  return (
+    <input
+      className={`input h-6 px-1 num text-right text-xs ${className}`}
+      value={disabled ? "" : text}
+      disabled={disabled}
+      title={title}
+      onChange={(e) => setText(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => {
+        const v = Number(text);
+        if (text.trim() === "" || !isFinite(v)) setText(shown);
+        else if (v !== value) onCommit(v);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") {
+          setText(shown);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
+}
+
+function CommandSelect({ value, onChange, className = "" }: { value: number; onChange: (c: number) => void; className?: string }) {
+  const { t } = useTranslation();
+  const known = !!commandDef(value);
+  return (
+    <select className={`input h-6 px-1 text-xs ${className}`} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {!known && <option value={value}>{t("plan.cmd.other", { id: value })}</option>}
+      {CATEGORIES.map((cat) => (
+        <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
+          {COMMANDS.filter((c) => c.cat === cat).map((c) => (
+            <option key={c.id} value={c.id}>
+              {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
+interface RowProps {
+  i: number;
+  it: MissionItem;
+  leg: ReturnType<typeof legs>[number];
+  selected: boolean;
+  onSelect: (i: number, e: React.MouseEvent) => void;
+  onPatch: (p: Partial<MissionItem>) => void;
+  onCommand: (c: number) => void;
+  onInsert: () => void;
+  onDelete: () => void;
+  onDrop: (from: number) => void;
+}
+
+function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, onDrop }: RowProps) {
+  const { t } = useTranslation();
+  const def = commandDef(it.command);
+  const [over, setOver] = useState(false);
+  const hasPos = def ? def.pos : it.frame !== 2;
+  const hasAlt = usesAlt(it);
+  const pkeys = ["param1", "param2", "param3", "param4"] as const;
+  return (
+    <div
+      onMouseDown={(e) => {
+        if (!(e.target as HTMLElement).closest("input, select, button")) onSelect(i, e);
+        else if (!selected) onSelect(i, e);
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        const from = Number(e.dataTransfer.getData("text/x-row"));
+        if (from && from !== i) onDrop(from);
+      }}
+      className={`grid gap-1 px-2 py-[3px] items-center border-b border-line/50 text-xs ${selected ? "bg-raised shadow-[inset_3px_0_var(--route)]" : "hover:bg-raised/50"} ${
+        over ? "shadow-[inset_0_2px_0_var(--primary)]" : ""
+      }`}
+      style={{ gridTemplateColumns: COLS }}
+    >
+      <span
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData("text/x-row", String(i));
+          e.dataTransfer.effectAllowed = "move";
+        }}
+        className="text-dim cursor-grab active:cursor-grabbing flex justify-center"
+        title={t("plan.dragRow")}
+      >
+        <GripVertical size={12} />
+      </span>
+      <span className="num text-muted">{i}</span>
+      <CommandSelect value={it.command} onChange={onCommand} />
+      {pkeys.map((k, n) => {
+        const p = def?.params[n];
+        return (
+          <NumInput
+            key={k}
+            value={it[k]}
+            disabled={def ? !p : false}
+            title={p ? `${t(`plan.p.${p.key}`)}${p.unit ? ` (${p.unit})` : ""}` : undefined}
+            onCommit={(v) => onPatch({ [k]: v } as Partial<MissionItem>)}
+          />
+        );
+      })}
+      <NumInput value={it.x} digits={7} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+      <NumInput value={it.y} digits={7} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
+      <NumInput value={it.z} digits={1} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
+      {hasAlt ? (
+        <select className="input h-6 px-1 text-xs" value={it.frame} onChange={(e) => onPatch({ frame: Number(e.target.value) })}>
+          {!FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>{it.frame}</option>}
+          {FRAMES.map((f) => (
+            <option key={f.id} value={f.id}>
+              {t(f.key)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span />
+      )}
+      <span className="num text-right text-muted">{leg.dist !== null ? fmtDistance(leg.dist) : ""}</span>
+      <span className={`num text-right ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? `${leg.grad.toFixed(0)}%` : ""}</span>
+      <span className="num text-right text-muted">{leg.az !== null ? `${leg.az.toFixed(0)}°` : ""}</span>
+      <span className="num text-right text-muted">{fmtDuration(leg.eta)}</span>
+      <span className="flex justify-end gap-0.5">
+        <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+          <Plus size={13} />
+        </button>
+        <button className="text-dim hover:text-bad" onClick={onDelete} title={t("common.delete")}>
+          <X size={13} />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+function HomeRow({ it, onInsert }: { it: MissionItem; onInsert: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid gap-1 px-2 py-1 items-center border-b border-line/50 text-xs text-muted" style={{ gridTemplateColumns: COLS }}>
+      <span />
+      <span className="num">H</span>
+      <span>{t("plan.home")}</span>
+      <span />
+      <span />
+      <span />
+      <span />
+      <span className="num text-right">{it.x ? it.x.toFixed(7) : "—"}</span>
+      <span className="num text-right">{it.y ? it.y.toFixed(7) : "—"}</span>
+      <span className="num text-right">{it.z.toFixed(1)}</span>
+      <span>{t("plan.frame.absolute")}</span>
+      <span />
+      <span />
+      <span />
+      <span />
+      <span className="flex justify-end">
+        <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+          <Plus size={13} />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** Edit several rows at once: altitude, frame, command, delete. */
+function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel: number[]; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+  const set = new Set(sel);
+  const first = items[sel[0]];
+  const [alt, setAlt] = useState(first?.z ?? 30);
+  const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
+  return (
+    <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
+      <b>{t("plan.selected", { count: sel.length })}</b>
+      <span className="text-dim">{t("plan.alt")}</span>
+      <NumInput className="w-14" value={alt} onCommit={setAlt} />
+      <button className="btn h-6 px-2" onClick={() => apply((it) => (usesAlt(it) ? { ...it, z: alt } : it))}>
+        {t("plan.applyAlt")}
+      </button>
+      <span className="text-dim ml-2">{t("plan.frameCol")}</span>
+      <select className="input h-6 px-1 text-xs" value="" onChange={(e) => e.target.value !== "" && apply((it) => (usesAlt(it) ? { ...it, frame: Number(e.target.value) } : it))}>
+        <option value="">—</option>
+        {FRAMES.map((f) => (
+          <option key={f.id} value={f.id}>
+            {t(f.key)}
+          </option>
+        ))}
+      </select>
+      <span className="text-dim ml-2">{t("plan.command")}</span>
+      <CommandSelect value={first?.command ?? CMD.NAV_WAYPOINT} onChange={(c) => apply((it, i) => withCommand(it, c, prevPos(items, i)))} className="w-44" />
+      <span className="flex-1" />
+      <button className="btn h-6 px-2 text-bad" onClick={onDelete}>
+        <Trash2 size={12} /> {t("plan.deleteSelected")}
+      </button>
+    </div>
+  );
+}
+
+/** ArduPilot expects item 0 to be home; make sure there is one. */
+function ensureHome(items: MissionItem[]): MissionItem[] {
+  if (items.length && items[0].frame === 0 && items[0].command === CMD.NAV_WAYPOINT) return items;
+  const tel = live.t;
+  const home: MissionItem = {
+    seq: 0,
+    frame: 0,
+    command: CMD.NAV_WAYPOINT,
+    param1: 0,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: tel?.home_lat ?? 0,
+    y: tel?.home_lon ?? 0,
+    z: 0,
+  };
+  return items.length ? renumber([home, ...items]) : [home];
+}

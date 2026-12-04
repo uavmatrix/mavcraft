@@ -1,0 +1,104 @@
+name: Build installers
+
+# Builds unsigned installers for Windows, macOS and Linux and uploads them as
+# workflow artifacts. Download them from the run's summary page.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux-x64
+            bundles: deb,appimage
+            args: ""
+            bundle: target/release/bundle
+          - os: windows-latest
+            name: windows-x64
+            bundles: nsis
+            args: ""
+            bundle: target/release/bundle
+          - os: macos-latest
+            name: macos-universal
+            bundles: dmg
+            args: "--target universal-apple-darwin"
+            bundle: target/universal-apple-darwin/release/bundle
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci
+      - name: Build
+        working-directory: app
+        # One installer format per OS: NSIS on Windows, deb + AppImage on Linux, dmg on macOS.
+        run: npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }}
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: mavrix-${{ matrix.name }}-${{ github.sha }}
+          if-no-files-found: error
+          # Keep storage low: installers only, kept a few days, and the
+          # cleanup job below removes older builds of the same branch.
+          retention-days: 3
+          compression-level: 0 # installers are already compressed
+          path: |
+            ${{ matrix.bundle }}/deb/*.deb
+            ${{ matrix.bundle }}/appimage/*.AppImage
+            ${{ matrix.bundle }}/nsis/*.exe
+            ${{ matrix.bundle }}/dmg/*.dmg
+
+  # Delete artifacts from older runs of this branch, so only the newest
+  # installers count towards the account's Actions storage.
+  cleanup:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete older artifacts for this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          page=1
+          while :; do
+            ids=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" \
+              --jq ".artifacts[] | select(.workflow_run.head_branch == env.BRANCH and (.workflow_run.id|tostring) != env.RUN_ID) | .id")
+            count=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" --jq '.artifacts | length')
+            for id in $ids; do
+              echo "deleting artifact $id"
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+            done
+            [ "$count" -lt 100 ] && break
+            page=$((page+1))
+          done

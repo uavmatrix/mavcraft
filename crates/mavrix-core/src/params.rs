@@ -1,0 +1,301 @@
+//! Parameter cache and value encoding.
+//!
+//! ArduPilot sends every parameter as a float holding the numeric value
+//! ("cast" encoding). PX4 puts integer parameters' raw bytes into the float
+//! ("bytewise" encoding). Both are handled here.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use mavlink::dialects::ardupilotmega::PARAM_VALUE_DATA;
+use mavlink::types::CharArray;
+use serde::Serialize;
+
+use crate::autopilot::Firmware;
+
+// MAV_PARAM_TYPE
+pub const UINT8: u8 = 1;
+pub const INT8: u8 = 2;
+pub const UINT16: u8 = 3;
+pub const INT16: u8 = 4;
+pub const UINT32: u8 = 5;
+pub const INT32: u8 = 6;
+pub const REAL32: u8 = 9;
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Param {
+    pub name: String,
+    pub value: f64,
+    /// MAV_PARAM_TYPE
+    pub ptype: u8,
+    pub index: u16,
+}
+
+impl Param {
+    pub fn is_integer(&self) -> bool {
+        self.ptype != REAL32 && self.ptype != 10
+    }
+}
+
+pub fn id_str(id: &CharArray<16>) -> String {
+    id.to_str().unwrap_or("").trim_end_matches('\0').to_string()
+}
+
+pub fn decode(fw: Firmware, ptype: u8, raw: f32) -> f64 {
+    if fw != Firmware::Px4 {
+        return raw as f64;
+    }
+    let b = raw.to_le_bytes();
+    match ptype {
+        UINT8 => b[0] as f64,
+        INT8 => b[0] as i8 as f64,
+        UINT16 => u16::from_le_bytes([b[0], b[1]]) as f64,
+        INT16 => i16::from_le_bytes([b[0], b[1]]) as f64,
+        UINT32 => u32::from_le_bytes(b) as f64,
+        INT32 => i32::from_le_bytes(b) as f64,
+        _ => raw as f64,
+    }
+}
+
+pub fn encode(fw: Firmware, ptype: u8, value: f64) -> f32 {
+    if fw != Firmware::Px4 {
+        return value as f32;
+    }
+    let bytes: [u8; 4] = match ptype {
+        UINT8 => [value as u8, 0, 0, 0],
+        INT8 => [value as i8 as u8, 0, 0, 0],
+        UINT16 => {
+            let v = (value as u16).to_le_bytes();
+            [v[0], v[1], 0, 0]
+        }
+        INT16 => {
+            let v = (value as i16).to_le_bytes();
+            [v[0], v[1], 0, 0]
+        }
+        UINT32 => (value as u32).to_le_bytes(),
+        INT32 => (value as i32).to_le_bytes(),
+        _ => return value as f32,
+    };
+    f32::from_le_bytes(bytes)
+}
+
+/// The tree group a parameter belongs to: the text before the first `_`
+/// (`BATT_CAPACITY` → `BATT`), or the whole name when there is none.
+pub fn group_of(name: &str) -> &str {
+    match name.find('_') {
+        Some(i) if i > 0 => &name[..i],
+        _ => name,
+    }
+}
+
+#[derive(Default)]
+pub struct ParamStore {
+    pub firmware: Firmware,
+    pub total: usize,
+    pub downloading: bool,
+    by_name: BTreeMap<String, Param>,
+    seen_index: BTreeSet<u16>,
+    /// Firmware defaults, when known (ArduPilot's `@PARAM/param.pck?withdefaults=1`
+    /// over MAVFTP, or the simulator). Kept across a re-download.
+    pub defaults: BTreeMap<String, f64>,
+}
+
+impl ParamStore {
+    pub fn clear(&mut self) {
+        self.total = 0;
+        self.by_name.clear();
+        self.seen_index.clear();
+    }
+
+    pub fn len(&self) -> usize {
+        self.by_name.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_name.is_empty()
+    }
+
+    /// Store a PARAM_VALUE. Returns (name, value) when it was stored.
+    pub fn apply(&mut self, p: &PARAM_VALUE_DATA) -> Option<(String, f64)> {
+        let name = id_str(&p.param_id);
+        if name.is_empty() {
+            return None;
+        }
+        let ptype = p.param_type as u8;
+        let value = decode(self.firmware, ptype, p.param_value);
+        if p.param_count != u16::MAX && p.param_count > 0 {
+            self.total = p.param_count as usize;
+        }
+        if p.param_index != u16::MAX {
+            self.seen_index.insert(p.param_index);
+        }
+        let index = p.param_index;
+        self.by_name.insert(
+            name.clone(),
+            Param {
+                name: name.clone(),
+                value,
+                ptype,
+                index,
+            },
+        );
+        Some((name, value))
+    }
+
+    pub fn get(&self, name: &str) -> Option<&Param> {
+        self.by_name.get(name)
+    }
+
+    pub fn list(&self) -> Vec<Param> {
+        self.by_name.values().cloned().collect()
+    }
+
+    /// Up to `max` indices we have not received yet.
+    pub fn missing(&self, max: usize) -> Vec<u16> {
+        (0..self.total as u16)
+            .filter(|i| !self.seen_index.contains(i))
+            .take(max)
+            .collect()
+    }
+}
+
+/// One entry of ArduPilot's packed parameter file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PackedParam {
+    pub name: String,
+    pub value: f64,
+    pub default: Option<f64>,
+}
+
+/// Parse ArduPilot's `param.pck` (MAVFTP `@PARAM/param.pck`, optionally
+/// `?withdefaults=1`). Layout, little-endian: magic u16 (0x671b, or 0x671c with
+/// defaults), num_params u16, total_params u16, then per parameter: a type byte
+/// (low nibble type 1 i8, 2 i16, 3 i32, 4 f32; high nibble flags, bit 0 = has
+/// default), a length byte (low nibble bytes shared with the previous name,
+/// high nibble new bytes - 1), the new name bytes, the value and, if flagged,
+/// the default. Zero bytes may pad between entries.
+pub fn parse_pck(data: &[u8]) -> Option<Vec<PackedParam>> {
+    let rd16 =
+        |i: usize| -> Option<u16> { Some(u16::from_le_bytes([*data.get(i)?, *data.get(i + 1)?])) };
+    let magic = rd16(0)?;
+    if magic != 0x671b && magic != 0x671c {
+        return None;
+    }
+    let n = rd16(2)? as usize;
+    let mut out = Vec::with_capacity(n);
+    let mut i = 6;
+    let mut last = String::new();
+    let value = |t: u8, i: usize| -> Option<(f64, usize)> {
+        let b = |k: usize| data.get(i + k).copied();
+        Some(match t {
+            1 => (b(0)? as i8 as f64, 1),
+            2 => (i16::from_le_bytes([b(0)?, b(1)?]) as f64, 2),
+            3 => (i32::from_le_bytes([b(0)?, b(1)?, b(2)?, b(3)?]) as f64, 4),
+            4 => (f32::from_le_bytes([b(0)?, b(1)?, b(2)?, b(3)?]) as f64, 4),
+            _ => return None,
+        })
+    };
+    while out.len() < n {
+        // Padding.
+        while data.get(i) == Some(&0) {
+            i += 1;
+        }
+        let tf = *data.get(i)?;
+        let lens = *data.get(i + 1)?;
+        i += 2;
+        let (ptype, flags) = (tf & 0x0f, tf >> 4);
+        let common = (lens & 0x0f) as usize;
+        let len = (lens >> 4) as usize + 1;
+        let mut name = last.get(..common)?.to_string();
+        name.push_str(std::str::from_utf8(data.get(i..i + len)?).ok()?);
+        i += len;
+        let (v, sz) = value(ptype, i)?;
+        i += sz;
+        let default = if flags & 1 != 0 {
+            let (d, sz) = value(ptype, i)?;
+            i += sz;
+            Some(d)
+        } else {
+            None
+        };
+        // Floats are sent as f32; round to what the UI shows.
+        let tidy = |x: f64| {
+            if ptype == 4 {
+                (x * 1e6).round() / 1e6
+            } else {
+                x
+            }
+        };
+        out.push(PackedParam {
+            name: name.clone(),
+            value: tidy(v),
+            default: default.map(tidy),
+        });
+        last = name;
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn px4_bytewise() {
+        for v in [0.0, 1.0, -5.0, 1234567.0] {
+            let raw = encode(Firmware::Px4, INT32, v);
+            assert_eq!(decode(Firmware::Px4, INT32, raw), v);
+        }
+        assert_eq!(decode(Firmware::ArduPilot, INT32, 3.0), 3.0);
+        assert_eq!(encode(Firmware::ArduPilot, INT8, 3.0), 3.0);
+    }
+
+    #[test]
+    fn groups() {
+        assert_eq!(group_of("BATT_CAPACITY"), "BATT");
+        assert_eq!(group_of("SYSID_THISMAV"), "SYSID");
+        assert_eq!(group_of("FORMAT_VERSION"), "FORMAT");
+        assert_eq!(group_of("_X"), "_X");
+        assert_eq!(group_of("ARMING"), "ARMING");
+    }
+
+    #[test]
+    fn packed_params_with_defaults() {
+        // Hand-built: RTL_ALT i16 1500 (default 1500), RTL_SPEED f32 0.5 (default 0),
+        // then a pad byte and ARMING_CHECK i8 1 without default.
+        let mut d = vec![0x1c, 0x67, 3, 0, 3, 0];
+        d.extend([0x12, 0x60]);
+        d.extend(b"RTL_ALT");
+        d.extend(1500i16.to_le_bytes());
+        d.extend(1500i16.to_le_bytes());
+        d.extend([0x14, 0x44]);
+        d.extend(b"SPEED");
+        d.extend(0.5f32.to_le_bytes());
+        d.extend(0f32.to_le_bytes());
+        d.push(0);
+        d.extend([0x01, 0xb0]);
+        d.extend(b"ARMING_CHECK");
+        d.push(1);
+        let p = parse_pck(&d).unwrap();
+        assert_eq!(
+            p,
+            vec![
+                PackedParam {
+                    name: "RTL_ALT".into(),
+                    value: 1500.0,
+                    default: Some(1500.0)
+                },
+                PackedParam {
+                    name: "RTL_SPEED".into(),
+                    value: 0.5,
+                    default: Some(0.0)
+                },
+                PackedParam {
+                    name: "ARMING_CHECK".into(),
+                    value: 1.0,
+                    default: None
+                },
+            ]
+        );
+        assert!(parse_pck(&[0, 0, 0, 0, 0, 0]).is_none());
+    }
+}

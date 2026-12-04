@@ -1,0 +1,231 @@
+import { create } from "zustand";
+import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
+
+/** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
+ *  read this directly in their animation loops; React components use `useVehicle`
+ *  which is refreshed at 5 Hz. */
+export const live: { t: Telemetry | null; at: number; trail: [number, number][] } = { t: null, at: 0, trail: [] };
+
+export type View = "fly" | "plan" | "setup" | "params";
+export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "app";
+export type HudMode = "full" | "minimal" | "off";
+
+/** An extra stream tile: position and width in the Fly view (height follows 16:9). */
+export interface VideoTile {
+  url: string;
+  x: number;
+  y: number;
+  w: number;
+}
+
+export interface Settings {
+  theme: "dark" | "light";
+  lastLink: string;
+  videoUrl: string;
+  videoAutoStart: boolean;
+  hudOverVideo: HudMode;
+  tileUrl: string;
+  tileAttribution: string;
+  takeoffAlt: number;
+  defaultWpAlt: number;
+  logOpen: boolean;
+  /** Height of the open log strip, px. */
+  logH: number;
+  /** Opt-in gauge and text overlays on the Fly view. */
+  gadgets: GadgetCfg[];
+  /** Find and start video automatically. */
+  videoAuto: boolean;
+  recentVideo: string[];
+  /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
+  videoTiles: VideoTile[];
+  /** Telemetry card on the Fly map: position (null = default) and minimized. */
+  teleCard: { x: number; y: number } | null;
+  teleCardMin: boolean;
+  planOpen: boolean;
+  planH: number;
+  /** Cruise speed for ETA, m/s. */
+  planSpeed: number;
+  /** MAV_FRAME for new waypoints (3 relative, 0 absolute, 10 terrain). */
+  defaultFrame: number;
+  /** Most recent first, at most 5. */
+  recentLinks: string[];
+  /** Connect automatically on startup (auto-detect, or the last link). */
+  autoConnect: boolean;
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  theme: "dark",
+  lastLink: "udpin:0.0.0.0:14550",
+  videoUrl: "udp://0.0.0.0:5600",
+  videoAutoStart: false,
+  hudOverVideo: "full",
+  tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  tileAttribution: "© OpenStreetMap contributors",
+  takeoffAlt: 10,
+  defaultWpAlt: 30,
+  logOpen: true,
+  logH: 132,
+  gadgets: [],
+  videoAuto: true,
+  recentVideo: [],
+  videoTiles: [],
+  teleCard: null,
+  teleCardMin: false,
+  planOpen: true,
+  planH: 300,
+  planSpeed: 10,
+  defaultFrame: 3,
+  recentLinks: [],
+  autoConnect: true,
+};
+
+function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem("mavrix.settings");
+    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    /* storage unavailable */
+  }
+  return DEFAULT_SETTINGS;
+}
+
+export type GadgetKind = "dial" | "readout" | "bar" | "spark";
+
+export interface GadgetCfg {
+  id: string;
+  kind: GadgetKind;
+  field: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  min?: number;
+  max?: number;
+  warn?: number;
+  crit?: number;
+}
+
+export interface Toast {
+  id: number;
+  kind: "info" | "ok" | "warn" | "error";
+  text: string;
+}
+
+interface AppStore {
+  // link
+  connected: boolean;
+  videoSources: VideoSource[];
+  videoDetecting: boolean;
+  /** Right-click menu for the HUD / video, at screen coordinates. */
+  videoMenu: { x: number; y: number; url?: string } | null;
+  /** Streams being recorded, by URL: when it started and the file. */
+  recording: Record<string, { since: number; path: string }>;
+  /** Streams showing in their own window. */
+  detached: string[];
+  /** "Add camera view" popover, at screen coordinates. */
+  addCamera: { x: number; y: number } | null;
+  /** Found cameras the user waved away this session (not offered again). */
+  videoDismissed: string[];
+  /** e.g. "0.1.0" and the build's short git hash. */
+  version: { version: string; git: string } | null;
+  /** Auto-detect is probing links. */
+  searching: boolean;
+  linkUrl: string | null;
+  demo: boolean;
+  vehicleSeen: boolean;
+  vehicleLost: boolean;
+  // vehicle
+  t: Telemetry | null;
+  modes: FlightMode[];
+  messages: StatusText[];
+  // params
+  params: Record<string, Param>;
+  /** Firmware defaults by name, where the vehicle reports them. */
+  paramDefaults: Record<string, number>;
+  /** Parameters written since connecting. */
+  paramsChanged: Record<string, true>;
+  paramProgress: { received: number; total: number } | null;
+  // mission (editor copy; item 0 is home for ArduPilot)
+  mission: MissionItem[];
+  missionDirty: boolean;
+  missionProgress: { op: string; done: number; total: number } | null;
+  selectedWp: number | null;
+  paramFilter: string;
+  // UI
+  view: View;
+  drawer: DrawerId | null;
+  drawerPinned: boolean;
+  paletteOpen: boolean;
+  mainView: "map" | "video";
+  videoState: string;
+  videoDetail: string | null;
+  toasts: Toast[];
+  settings: Settings;
+
+  set: (p: Partial<AppStore>) => void;
+  setSettings: (p: Partial<Settings>) => void;
+  toast: (kind: Toast["kind"], text: string) => void;
+  dismissToast: (id: number) => void;
+  openDrawer: (d: DrawerId | null) => void;
+}
+
+let toastId = 0;
+
+export const useApp = create<AppStore>((set, get) => ({
+  connected: false,
+  videoSources: [],
+  videoDetecting: false,
+  videoMenu: null,
+  recording: {},
+  detached: [],
+  addCamera: null,
+  videoDismissed: [],
+  version: null,
+  searching: false,
+  linkUrl: null,
+  demo: false,
+  vehicleSeen: false,
+  vehicleLost: false,
+  t: null,
+  modes: [],
+  messages: [],
+  params: {},
+  paramDefaults: {},
+  paramsChanged: {},
+  paramProgress: null,
+  mission: [],
+  missionDirty: false,
+  missionProgress: null,
+  selectedWp: null,
+  paramFilter: "",
+  view: "fly",
+  drawer: null,
+  drawerPinned: false,
+  paletteOpen: false,
+  mainView: "map",
+  videoState: "video.off",
+  videoDetail: null,
+  toasts: [],
+  settings: loadSettings(),
+
+  set: (p) => set(p),
+  setSettings: (p) => {
+    const settings = { ...get().settings, ...p };
+    try {
+      localStorage.setItem("mavrix.settings", JSON.stringify(settings));
+    } catch {
+      /* ignore */
+    }
+    set({ settings });
+  },
+  toast: (kind, text) => {
+    const id = ++toastId;
+    set({ toasts: [...get().toasts.slice(-3), { id, kind, text }] });
+    setTimeout(() => get().dismissToast(id), kind === "error" ? 7000 : 3500);
+  },
+  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+  openDrawer: (d) => set({ drawer: get().drawer === d ? null : d }),
+}));
+
+export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
+  useApp((s) => (s.t ? sel(s.t) : fallback));

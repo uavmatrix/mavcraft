@@ -1,0 +1,157 @@
+import type { MissionItem } from "./core";
+import { bearingDeg, distanceM } from "./geo";
+import { commandDef } from "./missionCommands";
+
+export const CMD = {
+  NAV_WAYPOINT: 16,
+  NAV_LOITER_TIME: 19,
+  NAV_RETURN_TO_LAUNCH: 20,
+  NAV_LAND: 21,
+  NAV_TAKEOFF: 22,
+  DO_JUMP: 177,
+  DO_CHANGE_SPEED: 178,
+} as const;
+
+export const FRAME_GLOBAL = 0;
+export const FRAME_MISSION = 2;
+export const FRAME_RELATIVE = 3;
+
+/** True for items drawn on the map (they have a position). */
+export function isNavWithPosition(it: MissionItem) {
+  const def = commandDef(it.command);
+  const pos = def ? def.pos : it.command < 80 && it.command !== CMD.NAV_RETURN_TO_LAUNCH;
+  return pos && it.frame !== FRAME_MISSION && (it.x !== 0 || it.y !== 0);
+}
+
+/** True if the command uses the altitude column. */
+export function usesAlt(it: MissionItem) {
+  const def = commandDef(it.command);
+  return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
+}
+
+export function newWaypoint(seq: number, lat: number, lon: number, alt: number, frame = FRAME_RELATIVE): MissionItem {
+  return { seq, frame, command: CMD.NAV_WAYPOINT, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z: alt };
+}
+
+export function renumber(items: MissionItem[]): MissionItem[] {
+  return items.map((it, i) => ({ ...it, seq: i }));
+}
+
+/** Change an item's command: set its param defaults and fix up frame and position. */
+export function withCommand(it: MissionItem, command: number, fallbackPos?: { lat: number; lon: number }): MissionItem {
+  const def = commandDef(command);
+  const next: MissionItem = { ...it, command, param1: 0, param2: 0, param3: 0, param4: 0 };
+  if (def) {
+    def.params.forEach((p, i) => {
+      if (p?.def !== undefined) (next as unknown as Record<string, number>)[`param${i + 1}`] = p.def;
+    });
+  }
+  const hasPos = def ? def.pos : true;
+  const hasAlt = def ? def.pos || !!def.alt : true;
+  if (!hasPos && !hasAlt) return { ...next, frame: FRAME_MISSION, x: 0, y: 0, z: 0 };
+  if (next.frame === FRAME_MISSION) next.frame = FRAME_RELATIVE;
+  if (!hasPos) return { ...next, x: 0, y: 0 };
+  if (next.x === 0 && next.y === 0 && fallbackPos) {
+    next.x = fallbackPos.lat;
+    next.y = fallbackPos.lon;
+  }
+  return next;
+}
+
+/** Total horizontal path length in metres, home first. */
+export function pathLength(items: MissionItem[], dist: (a: number, b: number, c: number, d: number) => number = distanceM) {
+  let total = 0;
+  let prev: MissionItem | null = null;
+  for (const it of items) {
+    if (!isNavWithPosition(it)) continue;
+    if (prev) total += dist(prev.x, prev.y, it.x, it.y);
+    prev = it;
+  }
+  return total;
+}
+
+export interface Leg {
+  /** Horizontal distance from the previous positioned item, metres. */
+  dist: number | null;
+  /** Climb over distance, percent. */
+  grad: number | null;
+  /** Bearing from the previous positioned item, degrees. */
+  az: number | null;
+  /** Seconds from the start of the mission when this item is reached. */
+  eta: number | null;
+}
+
+/**
+ * Per-row distance, gradient, bearing and ETA, like a ground station's waypoint
+ * grid. `speed` is the cruise speed in m/s; DO_CHANGE_SPEED rows change it.
+ */
+export function legs(items: MissionItem[], speed: number): Leg[] {
+  let prev: MissionItem | null = null;
+  let prevAlt = 0;
+  let t = 0;
+  let v = speed > 0 ? speed : 5;
+  return items.map((it, i) => {
+    const out: Leg = { dist: null, grad: null, az: null, eta: null };
+    if (i === 0) {
+      if (isNavWithPosition(it)) prev = it;
+      return out;
+    }
+    if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
+    const def = commandDef(it.command);
+    if (it.command === CMD.NAV_TAKEOFF) {
+      t += Math.abs(it.z - prevAlt) / 2.5;
+      prevAlt = it.z;
+    }
+    if (isNavWithPosition(it)) {
+      if (prev) {
+        const d = distanceM(prev.x, prev.y, it.x, it.y);
+        out.dist = d;
+        out.az = d > 0.5 ? bearingDeg(prev.x, prev.y, it.x, it.y) : null;
+        out.grad = d > 0.5 ? ((it.z - prevAlt) / d) * 100 : null;
+        t += Math.max(d / v, Math.abs(it.z - prevAlt) / 2.5);
+      }
+      prev = it;
+      prevAlt = it.z;
+    }
+    out.eta = t;
+    if (def?.holdS) t += Math.max(0, def.holdS([it.param1, it.param2, it.param3, it.param4]));
+    return out;
+  });
+}
+
+/** Move rows `from` (indexes, home excluded) so they land before row `to`. */
+export function moveRows(items: MissionItem[], from: number[], to: number): MissionItem[] {
+  const set = new Set(from.filter((i) => i > 0));
+  const moving = items.filter((_, i) => set.has(i));
+  const rest = items.filter((_, i) => !set.has(i));
+  const before = items.slice(0, to).filter((_, i) => !set.has(i)).length;
+  const at = Math.max(1, before);
+  return renumber([...rest.slice(0, at), ...moving, ...rest.slice(at)]);
+}
+
+/** A waypoint after row `i`, halfway to the next positioned row (or nudged north-east). */
+export function waypointAfter(items: MissionItem[], i: number, alt: number, frame: number): MissionItem {
+  const pos = (from: number, step: number) => {
+    for (let k = from; k >= 0 && k < items.length; k += step) if (isNavWithPosition(items[k])) return items[k];
+    return null;
+  };
+  const a = pos(i, -1);
+  const b = pos(i + 1, 1);
+  let lat = 0;
+  let lon = 0;
+  if (a && b) {
+    lat = (a.x + b.x) / 2;
+    lon = (a.y + b.y) / 2;
+  } else if (a) {
+    lat = a.x + 0.0005;
+    lon = a.y + 0.0005;
+  }
+  return newWaypoint(i + 1, lat, lon, a && a !== items[0] ? a.z : alt, frame);
+}
+
+export function fmtDuration(s: number | null): string {
+  if (s === null || !isFinite(s)) return "";
+  const m = Math.floor(s / 60);
+  const ss = Math.round(s % 60);
+  return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${m}:${String(ss).padStart(2, "0")}`;
+}

@@ -1,0 +1,62 @@
+import { useEffect } from "react";
+import { CommandPalette, swapView, toggleHud } from "./components/CommandPalette";
+import { Drawer, DrawerTabs } from "./components/Drawers";
+import { Rail } from "./components/Rail";
+import { Toasts } from "./components/Toasts";
+import { VideoMenu } from "./components/VideoMenu";
+import { AddCameraMenu } from "./components/AddCamera";
+import { TopBar } from "./components/TopBar";
+import { useApp, type View } from "./lib/store";
+import { FlyView } from "./views/FlyView";
+import { ParamsView } from "./views/ParamsView";
+import { PlanView } from "./views/PlanView";
+import { SetupView } from "./views/SetupView";
+
+const VIEWS: View[] = ["fly", "plan", "setup", "params"];
+
+export function App() {
+  const view = useApp((s) => s.view);
+  const theme = useApp((s) => s.settings.theme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = useApp.getState();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        s.set({ paletteOpen: !s.paletteOpen });
+        return;
+      }
+      const target = e.target as HTMLElement;
+      if (s.paletteOpen || target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "h" || e.key === "H") toggleHud();
+      else if (e.key === "v" || e.key === "V") swapView();
+      else if (/^[1-4]$/.test(e.key)) s.set({ view: VIEWS[Number(e.key) - 1] });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="h-full relative">
+      <Rail />
+      <TopBar />
+      {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
+      <main className="absolute left-[52px] right-[26px] top-[38px] bottom-0 isolate">
+        {view === "fly" && <FlyView />}
+        {view === "plan" && <PlanView />}
+        {view === "setup" && <SetupView />}
+        {view === "params" && <ParamsView />}
+      </main>
+      <DrawerTabs />
+      <Drawer />
+      <VideoMenu />
+      <AddCameraMenu />
+      <CommandPalette />
+      <Toasts />
+    </div>
+  );
+}

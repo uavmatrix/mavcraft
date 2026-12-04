@@ -1,0 +1,41 @@
+#![allow(deprecated)] // REQUEST_DATA_STREAM etc. are still what ArduPilot honours
+//! mavrix-core: everything protocol-related for the ground station.
+//! No UI code lives here, so it can be tested headless against SITL or the
+//! built-in simulator.
+
+pub mod autopilot;
+pub mod detect;
+pub mod gcs;
+pub mod link;
+pub mod mission;
+pub mod params;
+pub mod state;
+
+pub use gcs::{CoreEvent, EventSink, Gcs};
+pub use link::LinkConfig;
+pub use mavlink;
+
+#[derive(Debug, thiserror::Error, serde::Serialize)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
+pub enum Error {
+    #[error("bad link address: {0}")]
+    BadAddress(String),
+    #[error("could not open {0}: {1}")]
+    Open(String, String),
+    #[error("not connected")]
+    NotConnected,
+    #[error("no vehicle on the link yet")]
+    NoVehicle,
+    #[error("timed out: {0}")]
+    Timeout(&'static str),
+    #[error("vehicle rejected the request: {0}")]
+    Rejected(String),
+    #[error("unknown flight mode {0}")]
+    UnknownMode(String),
+    #[error("unknown parameter {0}")]
+    UnknownParam(String),
+    #[error("bad file: {0}")]
+    BadFile(String),
+    #[error("i/o: {0}")]
+    Io(String),
+}
