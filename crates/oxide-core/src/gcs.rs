@@ -269,6 +269,30 @@ impl Gcs {
 
     /// Set our MAVLink system ID (1 to 255) and whether to emit the GCS heartbeat.
     /// Applies at once, on every link. Out-of-range IDs are clamped to 1..=255.
+    /// MAVLink signing for links opened from now on (see `crate::signing`).
+    pub fn set_signing(&self, s: &crate::signing::SigningSettings) -> Result<(), Error> {
+        crate::signing::set(s)
+    }
+
+    /// Install a signing key on the active vehicle (SETUP_SIGNING), or remove
+    /// it with `None`. Not while armed: a mismatch would cut the link.
+    pub fn send_signing_key(&self, key: Option<[u8; 32]>) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        if self.telemetry().armed {
+            return Err(Error::Armed);
+        }
+        let msg = MavMessage::SETUP_SIGNING(SETUP_SIGNING_DATA {
+            initial_timestamp: crate::signing::timestamp_now(),
+            target_system: sys,
+            target_component: comp,
+            secret_key: key.unwrap_or([0; 32]),
+        });
+        // ArduPilot doesn't acknowledge it; send twice in case one is lost.
+        self.send(&msg)?;
+        thread::sleep(Duration::from_millis(100));
+        self.send(&msg)
+    }
+
     pub fn set_identity(&self, sysid: u8, heartbeat: bool) {
         OUR_SYSID.store(sysid.clamp(1, 255), Ordering::Relaxed);
         EMIT_HEARTBEAT.store(heartbeat, Ordering::Relaxed);

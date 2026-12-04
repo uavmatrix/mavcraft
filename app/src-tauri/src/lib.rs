@@ -120,6 +120,30 @@ fn gcs_set_stream_rates(state: State<'_, AppState>, rates: oxide_core::rates::St
     state.gcs.set_stream_rates(rates);
 }
 
+/// MAVLink signing for links opened from now on.
+#[tauri::command]
+fn signing_set(
+    state: State<'_, AppState>,
+    settings: oxide_core::signing::SigningSettings,
+) -> CmdResult<()> {
+    state.gcs.set_signing(&settings)?;
+    Ok(())
+}
+
+/// Install a signing key (64 hex digits) on the active vehicle; `None` removes it.
+#[tauri::command]
+async fn signing_send_key(state: State<'_, AppState>, key: Option<String>) -> CmdResult<()> {
+    let key = match key {
+        Some(k) => Some(oxide_core::signing::parse_key(&k).ok_or(oxide_core::Error::BadKey)?),
+        None => None,
+    };
+    let gcs = state.gcs.clone();
+    tauri::async_runtime::spawn_blocking(move || gcs.send_signing_key(key))
+        .await
+        .map_err(io_err)??;
+    Ok(())
+}
+
 /// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
 #[tauri::command]
 fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
@@ -1314,6 +1338,8 @@ pub fn run() {
             logs::logs_status,
             logs::logs_configure,
             gcs_set_identity,
+            signing_set,
+            signing_send_key,
             gcs_set_stream_rates,
             gcs_set_forward,
             logs::logs_list,
