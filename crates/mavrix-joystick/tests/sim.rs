@@ -114,8 +114,11 @@ fn setup(port: u16, px4: bool) -> Rig {
 #[test]
 fn flies_the_simulator_and_stops_safely() {
     let r = setup(14681, false);
-    // Discovered inputs are remembered in the profile.
-    assert_eq!(r.joy.profile("pad").axes.len(), 4);
+    // Discovered inputs are remembered in the profile (the engine adds them
+    // back on its next tick if a saved profile left them out).
+    wait_until("inputs remembered", Duration::from_secs(2), || {
+        r.joy.profile("pad").axes.len() == 4
+    });
 
     // Throttle high: refused.
     r.dev.set("pad", "a2", 0.8);

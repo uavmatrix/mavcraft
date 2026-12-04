@@ -36,7 +36,7 @@ export function ftpErrorText(detail: string): string | null {
 
 export function errorText(e: unknown): string {
   if (isCoreError(e) && e.code === "rejected" && e.detail) {
-    const friendly = ftpErrorText(e.detail);
+    const friendly = typeof e.detail === "string" ? ftpErrorText(e.detail) : null;
     if (friendly) return friendly;
   }
   if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
