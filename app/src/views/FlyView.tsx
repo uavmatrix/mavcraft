@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CirclePlus, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, openAddCamera, toggleRecording } from "../lib/video";
+import { canRecord, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
 import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
@@ -71,6 +71,13 @@ export function FlyView() {
                 {hudMode === "off" ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             )}
+            {videoOn && !replaying ? (
+              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detach")} onClick={() => void detachVideo(s.settings.videoUrl)}>
+                <ExternalLink size={12} />
+              </button>
+            ) : (
+              !videoOn && <HudPopOut />
+            )}
           </div>
         </div>
         <CameraOffer />
@@ -78,6 +85,9 @@ export function FlyView() {
         {videoOn && hudMode === "off" && (
           <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
             <Hud mode="full" />
+            <div className="absolute right-1.5 top-1.5 z-[700]">
+              <HudPopOut />
+            </div>
           </div>
         )}
       </MainPanel>
@@ -88,6 +98,16 @@ export function FlyView() {
       <TelemetryStrip bottom={logH + 10} />
       <Messages />
     </div>
+  );
+}
+
+/** Opens the HUD in its own window. */
+function HudPopOut() {
+  const { t } = useTranslation();
+  return (
+    <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detachHud")} onClick={() => void detachHud()}>
+      <ExternalLink size={12} />
+    </button>
   );
 }
 
