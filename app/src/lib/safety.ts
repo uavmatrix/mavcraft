@@ -1,0 +1,120 @@
+// Safety rules for commands, shared by every path that can send one (panel,
+// top bar, ⌘K, keyboard). The panel's slide-to-arm and confirm buttons are the
+// visible form of these rules; other paths ask through `confirmAction`.
+import { create } from "zustand";
+import { useApp } from "./store";
+
+/**
+ * Modes that only make an armed vehicle safer (return, land, hold position).
+ * Switching to these while armed is not asked about, so the operator is never
+ * slowed down in an emergency.
+ */
+export const SAFE_MODES: ReadonlySet<string> = new Set([
+  "RTL",
+  "SMART_RTL",
+  "AUTO_RTL",
+  "QRTL",
+  "LAND",
+  "QLAND",
+  "PRECLAND",
+  "LOITER",
+  "QLOITER",
+  "BRAKE",
+  "HOLD",
+  "SURFACE",
+]);
+
+/** Modes that can bring the vehicle down: always asked about, as a danger. */
+export const DANGER_MODES: ReadonlySet<string> = new Set(["TERMINATION"]);
+
+export type Action =
+  | { kind: "arm" }
+  | { kind: "disarm" }
+  | { kind: "takeoff"; alt: number }
+  | { kind: "mission" }
+  | { kind: "mode"; mode: string }
+  | { kind: "disconnect" }
+  | { kind: "switchLink" }
+  | { kind: "safetyOff" };
+
+export interface Ask {
+  /** i18n key under `safety.` for the question. */
+  key: string;
+  vars?: Record<string, unknown>;
+  danger: boolean;
+}
+
+/**
+ * Whether `action` needs the operator's confirmation, and how to ask.
+ * `armed` is the active vehicle's state; `null` means nothing to ask.
+ */
+export function askFor(action: Action, armed: boolean): Ask | null {
+  switch (action.kind) {
+    case "arm":
+      return { key: "arm", danger: false };
+    case "disarm":
+      return armed ? { key: "disarm", danger: true } : null;
+    case "takeoff":
+      return { key: "takeoff", vars: { alt: action.alt }, danger: false };
+    case "mission":
+      return { key: "mission", danger: false };
+    case "mode":
+      if (DANGER_MODES.has(action.mode)) return { key: "modeDanger", vars: { mode: action.mode }, danger: true };
+      if (!armed || SAFE_MODES.has(action.mode)) return null;
+      return { key: "modeArmed", vars: { mode: action.mode }, danger: false };
+    case "disconnect":
+      return armed ? { key: "disconnectArmed", danger: true } : null;
+    case "switchLink":
+      return armed ? { key: "switchLinkArmed", danger: true } : null;
+    case "safetyOff":
+      return { key: "safetyOff", danger: false };
+  }
+}
+
+interface Pending extends Ask {
+  resolve: (ok: boolean) => void;
+}
+
+export const useConfirm = create<{ pending: Pending | null }>(() => ({ pending: null }));
+
+/** Ask the operator; resolves true on confirm. A newer question cancels an older one. */
+export function ask(q: Ask): Promise<boolean> {
+  return new Promise((resolve) => {
+    useConfirm.getState().pending?.resolve(false);
+    useConfirm.setState({ pending: { ...q, resolve } });
+  });
+}
+
+export function answer(ok: boolean) {
+  const p = useConfirm.getState().pending;
+  if (!p) return;
+  useConfirm.setState({ pending: null });
+  p.resolve(ok);
+}
+
+/**
+ * Run `send` if `action` is allowed: right away when no question is needed,
+ * otherwise after the operator confirms. Returns false when they cancel.
+ * `confirmed` skips the question for paths that already asked (slide-to-arm).
+ */
+export async function guarded(action: Action, armed: boolean, send: () => unknown, confirmed = false): Promise<boolean> {
+  const q = confirmed ? null : askFor(action, armed);
+  if (q && !(await ask(q))) return false;
+  await send();
+  return true;
+}
+
+/** Whether the active vehicle is armed right now. */
+export function armedNow(): boolean {
+  return useApp.getState().t?.armed ?? false;
+}
+
+/** `guarded` for the active vehicle: the usual way UI code sends a command. */
+export function guard(action: Action, send: () => unknown, confirmed = false): Promise<boolean> {
+  return guarded(action, armedNow(), send, confirmed);
+}
+
+/** Leaving the current link (connect elsewhere, demo, replay): asks first when armed. */
+export function guardLinkChange(send: () => unknown): Promise<boolean> {
+  return guard({ kind: "switchLink" }, send);
+}

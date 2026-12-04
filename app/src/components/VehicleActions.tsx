@@ -7,6 +7,8 @@ import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
+import { shouldArmNow, usePreflight } from "../lib/preflight";
+import { ArmPrompt } from "./PreflightDrawer";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -39,6 +41,11 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const disabled = !s.vehicleSeen;
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
+  const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
+  const doArm = (arm: boolean) => {
+    setArming(true);
+    void run(core.arm(arm), arm ? "actions.armed" : "actions.disarmed").finally(() => setArming(false));
+  };
   return (
     <div className={compact ? "" : "pb-3"}>
       {!compact && <SectionTitle>{t("actions.title")}</SectionTitle>}
@@ -52,10 +59,11 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             disabled={disabled}
             busy={arming}
             onConfirm={() => {
-              setArming(true);
-              void run(core.arm(!armed), armed ? "actions.disarmed" : "actions.armed").finally(() => setArming(false));
+              // Open preflight items ask first (when that warning is on); arming stays one click away.
+              if (armed || shouldArmNow()) doArm(!armed);
             }}
           />
+          {armPrompt && <ArmPrompt onArm={() => doArm(true)} />}
         </div>
         <ConfirmButton disabled={disabled} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
           {t("actions.takeoff", { alt })}

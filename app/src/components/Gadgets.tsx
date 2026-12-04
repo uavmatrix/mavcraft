@@ -4,10 +4,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
+import { ExternalLink, Gauge, GripHorizontal, Lock, Plus, Settings2, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { watchMavKeys } from "../lib/mavFields";
-import { FieldPicker } from "./FieldPicker";
+import { FieldPicker, PickerPanel } from "./FieldPicker";
+import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
+import { useUnits } from "../lib/units";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { CockpitList } from "./Cockpits";
@@ -68,6 +70,35 @@ function removeGadget(id: string) {
   s.setSettings({ gadgets: s.settings.gadgets.filter((g) => g.id !== id) });
 }
 
+/** Switch style at that style's default size. A raw field graphed on auto scale has no range yet; give the dial or bar one. */
+function changeKind(g: GadgetCfg, k: GadgetKind) {
+  updateGadget(g.id, {
+    kind: k,
+    w: SIZES[k][0],
+    h: SIZES[k][1],
+    ...(isMav(g.field) && g.min === undefined && g.max === undefined ? rawRange(k, g.field, mavValues.get(g.field) ?? NaN) : {}),
+  });
+}
+
+/** Back to the value's own range and thresholds (a raw field's guessed from its current value). */
+function resetRange(g: GadgetCfg) {
+  updateGadget(g.id, { ...rawRange(g.kind, g.field, mavValues.get(g.field) ?? NaN), warn: undefined, crit: undefined });
+}
+
+/** A copy just below and right of the original, kept inside the view. */
+function duplicateGadget(g: GadgetCfg, view: { w: number; h: number }) {
+  const s = useApp.getState();
+  const copy: GadgetCfg = {
+    ...g,
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    x: Math.max(0, Math.min(view.w - g.w, g.x + 18)),
+    y: Math.max(0, Math.min(view.h - g.h, g.y + 18)),
+    locked: undefined,
+    home: undefined,
+  };
+  s.setSettings({ gadgets: [...s.settings.gadgets, copy] });
+}
+
 /** Calls `draw` every frame with the field's current value (NaN without telemetry). */
 function useLive(f: Field, draw: (v: number, dt: number) => void) {
   const ref = useRef(draw);
@@ -106,16 +137,51 @@ export function GadgetLayer() {
 
 function GadgetFrame({ g }: { g: GadgetCfg }) {
   const { t } = useTranslation();
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const f = field(g.field);
   const box = useRef<HTMLDivElement>(null);
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [picking, setPicking] = useState(false);
   const r = live2 ?? g;
+
+  const view = () => {
+    const p = box.current?.offsetParent as HTMLElement | null;
+    return { w: p?.clientWidth ?? window.innerWidth, h: p?.clientHeight ?? window.innerHeight };
+  };
+  const actions: GadgetActions = {
+    edit: () => setEditing(true),
+    changeValue: () => setPicking(true),
+    setKind: (k) => changeKind(g, k),
+    duplicate: () => duplicateGadget(g, view()),
+    popOut: BOARD ? undefined : () => void popOutGadget(g.id),
+    resetRange: () => resetRange(g),
+    toggleLock: () => updateGadget(g.id, { locked: !g.locked || undefined }),
+    remove: () => removeGadget(g.id),
+  };
+  const openMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setEditing(false);
+    setMenu({ x: e.clientX, y: e.clientY });
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.target !== box.current) return;
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      const a = box.current!.getBoundingClientRect();
+      setMenu({ x: a.left + 8, y: a.top + 8 });
+    } else if (e.key === "Delete") removeGadget(g.id);
+    else if (e.key === "Enter") setEditing(true);
+    else return;
+    e.preventDefault();
+  };
 
   // Drag (move) or resize with pointer capture; commit once on release.
   const start = (e: React.PointerEvent, mode: "move" | "size") => {
     e.preventDefault();
     e.stopPropagation();
+    if (g.locked || e.button !== 0) return;
     const parent = box.current!.offsetParent as HTMLElement;
     const x0 = e.clientX;
     const y0 = e.clientY;
@@ -149,7 +215,16 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   };
 
   return (
-    <div ref={box} className="group absolute z-[610] select-none" style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
+    <div
+      ref={box}
+      tabIndex={0}
+      aria-label={t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-haspopup="menu"
+      className="group absolute z-[610] select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+      onContextMenu={openMenu}
+      onKeyDown={onKey}
+    >
       <div className="absolute inset-0 rounded-xl bg-[color-mix(in_oklch,var(--panel),transparent_18%)] backdrop-blur-[6px] border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden">
         {g.kind === "dial" && <Dial g={g} f={f} />}
         {g.kind === "readout" && <Readout g={g} f={f} />}
@@ -158,11 +233,11 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       </div>
       {/* hover chrome: drag handle, settings, remove, resize */}
       <div
-        className="absolute left-1/2 -translate-x-1/2 -top-2.5 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
+        className={`absolute left-1/2 -translate-x-1/2 -top-2.5 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${g.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => start(e, "move")}
-        title={t("gadget.drag")}
+        title={g.locked ? t("gadget.locked") : t("gadget.drag")}
       >
-        <GripHorizontal size={12} />
+        {g.locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
         <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(!editing)} title={t("gadget.settings")}>
           <Settings2 size={11} />
         </button>
@@ -175,12 +250,27 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           <X size={12} />
         </button>
       </div>
-      <div
-        className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
-        style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
-        onPointerDown={(e) => start(e, "size")}
-      />
+      {!g.locked && (
+        <div
+          className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
+          style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
+          onPointerDown={(e) => start(e, "size")}
+        />
+      )}
       {editing && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
+      {menu && <GadgetMenu g={g} at={menu} actions={actions} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()} />}
+      {picking && (
+        <PickerPanel
+          anchor={box}
+          value={g.field}
+          onClose={() => setPicking(false)}
+          onPick={(k, v) => {
+            setPicking(false);
+            updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined });
+            box.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -721,15 +811,7 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
             key={k}
             className="flex-1"
             data-on={g.kind === k}
-            onClick={() =>
-              updateGadget(g.id, {
-                kind: k,
-                w: SIZES[k][0],
-                h: SIZES[k][1],
-                // A raw field graphed on auto scale has no range yet; give the dial or bar one.
-                ...(isMav(g.field) && g.min === undefined && g.max === undefined ? rawRange(k, g.field, mavValues.get(g.field) ?? NaN) : {}),
-              })
-            }
+            onClick={() => changeKind(g, k)}
           >
             {t(`gadget.kind.${k}`)}
           </button>

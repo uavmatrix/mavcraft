@@ -14,7 +14,7 @@ async function write(name: string, value: number) {
 }
 
 interface RowProps {
-  label: string;
+  label: React.ReactNode;
   help?: string;
   children: React.ReactNode;
   name?: string;
