@@ -15,6 +15,7 @@ import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
+import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
@@ -121,6 +122,61 @@ export async function connectTo(url: string) {
   if (ok !== undefined) rememberLink(url);
 }
 
+/** Extra links for a fleet: one UDP port per vehicle, like Fleet Manager assigns. */
+function FleetLinks() {
+  const { t } = useTranslation();
+  const links = useFleet((f) => f.links);
+  const vehicles = useFleet((f) => f.vehicles);
+  const demo = useApp((s) => s.demo);
+  const [port, setPort] = useState("14551");
+  const [adding, setAdding] = useState(false);
+  useEffect(() => void refreshLinks(), []);
+  return (
+    <>
+      <SectionTitle>{t("fleet.links.title")}</SectionTitle>
+      {links.map((u, i) => {
+        const on = vehicles.filter((v) => v.link === u);
+        return (
+          <div key={u} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
+            <i className={`w-1.5 h-1.5 rounded-full ${on.length ? "bg-ok" : "bg-warn"}`} />
+            <span className="flex-1 min-w-0">
+              <span className="block num text-xs truncate">{u}</span>
+              <span className="block text-[10.5px] text-dim">
+                {i === 0 ? `${t("fleet.links.primary")} · ` : ""}
+                {on.length ? on.map((v) => vehicleName(v.sysid)).join(", ") : t("fleet.links.noVehicle")}
+              </span>
+            </span>
+            {i > 0 && (
+              <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => run(core.removeLink(u))}>
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {!demo && (
+        <div className="px-3 py-2 flex gap-2 items-center">
+          <span className="text-xs text-dim">{t("fleet.links.udpPort")}</span>
+          <input className="input w-20 num text-right" value={port} onChange={(e) => setPort(e.target.value)} />
+          <button
+            className="btn flex-1"
+            disabled={adding || !/^\d+$/.test(port)}
+            onClick={async () => {
+              setAdding(true);
+              await run(core.addLink(`udpin:0.0.0.0:${port}`));
+              setPort(String(Number(port) + 1));
+              setAdding(false);
+            }}
+          >
+            {t("fleet.links.add")}
+          </button>
+        </div>
+      )}
+      <p className="px-3 pb-2 text-[10.5px] text-dim">{t("fleet.links.help")}</p>
+    </>
+  );
+}
+
 function LinkDrawer() {
   const { t } = useTranslation();
   const s = useApp();
@@ -133,6 +189,7 @@ function LinkDrawer() {
   const [baud, setBaud] = useState(init.baud);
   const [ports, setPorts] = useState<SerialPortInfo[]>([]);
   const [busy, setBusy] = useState(false);
+  const [demoCount, setDemoCount] = useState(5);
   useEffect(() => {
     if (kind === "serial") void core.serialPorts().then((p) => {
       setPorts(p);
@@ -161,6 +218,7 @@ function LinkDrawer() {
           <span className="text-dim">{t("link.offline")}</span>
         )}
       </div>
+      {s.connected && <FleetLinks />}
       <SectionTitle>{t("link.auto")}</SectionTitle>
       <p className="px-3 text-xs text-dim">{t("link.autoHelp")}</p>
       <div className="px-3 py-2 flex gap-2">
@@ -260,6 +318,16 @@ function LinkDrawer() {
         <button className="btn flex-1" onClick={() => run(core.startDemoPx4(), "link.demoStarted")}>
           {t("link.startDemoPx4")}
         </button>
+      </div>
+      <div className="px-3 pb-2.5 flex gap-2 items-center">
+        <button className="btn flex-1" onClick={() => run(core.startDemoFleet(demoCount), "fleet.demoStarted")}>
+          {t("fleet.demo")}
+        </button>
+        <select className="input w-16 num" value={demoCount} onChange={(e) => setDemoCount(Number(e.target.value))} title={t("fleet.demoCount")}>
+          {[2, 3, 4, 5, 6, 8, 10].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
       </div>
     </div>
   );

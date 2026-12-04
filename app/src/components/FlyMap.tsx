@@ -7,6 +7,8 @@ import { Crosshair } from "lucide-react";
 import type { MissionItem } from "../lib/core";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { live, useApp } from "../lib/store";
+import { useFleet } from "../lib/fleet";
+import { activeMenu, fleetLayer } from "./fleetLayer";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -61,9 +63,12 @@ export function FlyMap({ editable = false }: Props) {
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
       icon: L.divIcon({ className: "", html: `<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
-      interactive: false,
+      interactive: !editable,
+      keyboard: false,
       zIndexOffset: 1000,
     });
+    if (!editable) vehicle.on("contextmenu", activeMenu);
+    const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -75,6 +80,7 @@ export function FlyMap({ editable = false }: Props) {
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      fleet?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
         ghost.setLatLngs(lastGhost);
@@ -97,7 +103,7 @@ export function FlyMap({ editable = false }: Props) {
           centered = true;
           map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
           if (!editable) setFollow(true);
-        } else if (followRef.current && centered) {
+        } else if (followRef.current && centered && !fleet?.followsOther()) {
           // Follow in steps: only re-centre when the vehicle leaves the middle
           // 60% of the view, so the map isn't nudged on every pixel of movement.
           if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
@@ -126,12 +132,16 @@ export function FlyMap({ editable = false }: Props) {
       }
     };
     raf = requestAnimationFrame(frame);
-    map.on("dragstart", () => setFollow(false));
+    map.on("dragstart", () => {
+      setFollow(false);
+      if (useFleet.getState().follow !== null) useFleet.getState().set({ follow: null });
+    });
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);
     return () => {
       cancelAnimationFrame(raf);
+      fleet?.remove();
       ro.disconnect();
       map.remove();
       mapRef.current = null;
@@ -217,6 +227,7 @@ export function FlyMap({ editable = false }: Props) {
         title={t("map.follow")}
         onClick={() => {
           setFollow(true);
+          useFleet.getState().set({ follow: null });
           const tel = live.t;
           if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
         }}

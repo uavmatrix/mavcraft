@@ -14,6 +14,8 @@ import { fmtDistance } from "../lib/geo";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
+import { FleetPanel } from "../components/FleetPanel";
+import { useFleetShown } from "../lib/fleet";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -25,6 +27,7 @@ export function FlyView() {
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
+  const fleetShown = useFleetShown() && !replaying;
   const video = (compact: boolean) =>
     replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={s.settings.videoUrl} hud={hudMode} compact={compact} />;
   return (
@@ -78,6 +81,7 @@ export function FlyView() {
             <Hud mode="full" />
           </div>
         )}
+        {fleetShown && <FleetPanel />}
       </div>
 
       {!replaying && <VideoTiles bottom={logH} />}

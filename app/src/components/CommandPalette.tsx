@@ -1,4 +1,5 @@
 // ⌘K: one search box for views, drawers, actions, flight modes and parameters.
+import { stopAll, useFleet } from "../lib/fleet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
@@ -90,6 +91,9 @@ export function CommandPalette() {
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
       { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },
       { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => run(core.startDemoPx4(), "link.demoStarted") },
+      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => run(core.startDemoFleet(5), "fleet.demoStarted") },
+      { id: "pair", group: t("palette.link"), label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },
+      { id: "stop-all", group: t("palette.link"), label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", run: () => void stopAll() },
       { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },
       { id: "replay", group: t("palette.logs"), label: t("logs.openFile"), keywords: "replay tlog log playback", run: () => void openReplay() },
       { id: "bookmark", group: t("palette.logs"), label: t("logs.addBookmark"), hint: "B", keywords: "bookmark mark", run: () => void addBookmark() },

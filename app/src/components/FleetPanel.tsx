@@ -1,0 +1,398 @@
+// The fleet in the Fly view: one row per paired vehicle, saved groups, the
+// Pair button and the group command bar. Click selects, Shift/Ctrl-click adds,
+// double-click makes a vehicle active, right-click opens its menu.
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Crown, Home, Layers, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, X } from "lucide-react";
+import type { FleetVehicle } from "../lib/core";
+import { useApp } from "../lib/store";
+import {
+  deleteGroup,
+  makeActive,
+  openPreview,
+  saveGroup,
+  select,
+  selectGroup,
+  stopAll,
+  useFleet,
+  vehicleColor,
+  vehicleName,
+} from "../lib/fleet";
+import type { ActionKind } from "../lib/fleetPlan";
+
+export function fmtCountdown(s: number) {
+  const m = Math.floor(s / 60);
+  return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+export function HealthDot({ v, size = 7 }: { v: Pick<FleetVehicle, "health" | "age_ms">; size?: number }) {
+  const { t } = useTranslation();
+  const cls = v.health === "ok" ? "bg-ok" : v.health === "stale" ? "bg-warn" : "bg-bad animate-pulse";
+  return (
+    <i
+      className={`rounded-full shrink-0 ${cls}`}
+      style={{ width: size, height: size }}
+      title={t(`fleet.health.${v.health}`, { s: Math.round(v.age_ms / 1000) })}
+    />
+  );
+}
+
+export function openMenu(e: React.MouseEvent, sysid: number) {
+  e.preventDefault();
+  e.stopPropagation();
+  useFleet.getState().set({ menu: { x: e.clientX, y: e.clientY, sysid } });
+}
+
+export function FleetPanel() {
+  const { t } = useTranslation();
+  const vehicles = useFleet((f) => f.vehicles);
+  const selection = useFleet((f) => f.selection);
+  const switching = useFleet((f) => f.switching);
+  const pairing = useFleet((f) => f.pairing);
+  const groups = useApp((s) => s.settings.groups);
+  const [naming, setNaming] = useState<string | null>(null);
+
+  const unpaired = pairing.candidates.length;
+  const present = new Set(vehicles.map((v) => v.sysid));
+  const activeGroup = groups.find((g) => {
+    const m = g.members.filter((x) => present.has(x));
+    return m.length > 0 && m.length === selection.length && m.every((x) => selection.includes(x));
+  });
+
+  return (
+    <div className="panel flex flex-col overflow-hidden" data-fleet-panel>
+      <div className="flex items-center gap-2 px-2.5 h-8 border-b border-line/70">
+        <Layers size={13} className="text-muted" />
+        <span className="text-[12px] font-semibold cursor-help" title={t("fleet.rowHelp")}>
+          {t("fleet.title")}
+        </span>
+        <span className="text-[11px] text-dim num">
+          {selection.length ? t("fleet.selectedOf", { n: selection.length, total: vehicles.length }) : t("fleet.count", { count: vehicles.length })}
+        </span>
+        <span className="flex-1" />
+        {selection.length > 0 && (
+          <button className="text-[11px] text-dim hover:text-fg" onClick={() => useFleet.getState().set({ selection: [] })}>
+            {t("fleet.clear")}
+          </button>
+        )}
+        {selection.length < vehicles.length && vehicles.length > 1 && (
+          <button className="text-[11px] text-dim hover:text-fg" onClick={() => useFleet.getState().set({ selection: vehicles.map((v) => v.sysid) })}>
+            {t("fleet.all")}
+          </button>
+        )}
+        <PairButton />
+      </div>
+
+      {(groups.length > 0 || selection.length >= 2) && (
+        <div className="flex items-center gap-1 px-2 py-1.5 border-b border-line/70 flex-wrap">
+          {groups.map((g) => (
+            <span
+              key={g.id}
+              className={`group inline-flex items-center h-[22px] pl-2 pr-1 rounded-full text-[11px] border cursor-pointer ${
+                activeGroup?.id === g.id ? "border-primary bg-primary-soft text-fg" : "border-line text-muted hover:text-fg hover:bg-raised"
+              }`}
+              title={g.members.map((m) => vehicleName(m)).join(", ")}
+              onClick={() => selectGroup(g.id)}
+            >
+              {g.name}
+              <span className="num text-dim ml-1">{g.members.filter((m) => present.has(m)).length}</span>
+              <button
+                className="ml-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-raised"
+                title={t("fleet.deleteGroup")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteGroup(g.id);
+                }}
+              >
+                <X size={10} />
+              </button>
+            </span>
+          ))}
+          {selection.length >= 2 && !activeGroup && naming === null && (
+            <button className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[11px] border border-dashed border-line text-dim hover:text-fg" onClick={() => setNaming("")}>
+              <Plus size={11} /> {t("fleet.saveGroup")}
+            </button>
+          )}
+          {naming !== null && (
+            <form
+              className="inline-flex"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (naming.trim()) saveGroup(naming.trim(), selection);
+                setNaming(null);
+              }}
+            >
+              <input
+                autoFocus
+                className="input h-[22px] w-32 text-[11px]"
+                placeholder={t("fleet.groupName")}
+                value={naming}
+                onChange={(e) => setNaming(e.target.value)}
+                onBlur={() => setNaming(null)}
+                onKeyDown={(e) => e.key === "Escape" && setNaming(null)}
+              />
+            </form>
+          )}
+        </div>
+      )}
+
+      <div className="max-h-[260px] overflow-y-auto">
+        {vehicles.map((v) => (
+          <VehicleRow key={v.sysid} v={v} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
+        ))}
+      </div>
+
+      {unpaired > 0 && !pairing.open && (
+        <button
+          className="flex items-center gap-1.5 px-2.5 h-7 text-[11px] text-dim hover:text-fg border-t border-line/70 text-left"
+          onClick={() => useFleet.getState().set({ pairOpen: true })}
+          title={t("pair.seenHelp")}
+        >
+          <Radio size={11} />
+          {t("pair.seen", { count: unpaired })}
+        </button>
+      )}
+
+      <GroupBar />
+    </div>
+  );
+}
+
+function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boolean; switching: boolean }) {
+  const { t } = useTranslation();
+  const color = vehicleColor(v.sysid);
+  const lost = v.health === "lost";
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      className={`relative flex items-center gap-2 pl-2.5 pr-2 h-[38px] border-b border-line/50 last:border-b-0 cursor-pointer select-none ${
+        selected ? "bg-primary-soft" : "hover:bg-raised/70"
+      } ${lost ? "opacity-70" : ""}`}
+      onClick={(e) => select(v.sysid, e.shiftKey || e.ctrlKey || e.metaKey)}
+      onDoubleClick={() => void makeActive(v.sysid)}
+      onContextMenu={(e) => openMenu(e, v.sysid)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") void makeActive(v.sysid);
+        if (e.key === " ") (e.preventDefault(), select(v.sysid, true));
+      }}
+    >
+      {selected && <span className="absolute left-0 inset-y-0 w-[3px] bg-primary" />}
+      <span className="w-[18px] h-[18px] rounded-full grid place-items-center shrink-0" style={{ background: lost ? "var(--dim)" : color }}>
+        <Navigation size={10} className="text-black" style={{ transform: `rotate(${v.heading - 45}deg)` }} fill="currentColor" />
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[12.5px] font-semibold truncate">{vehicleName(v.sysid)}</span>
+          {v.active && (
+            <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold uppercase tracking-wide text-primary" title={t("fleet.activeHelp")}>
+              <Crown size={9} /> {t("fleet.active")}
+            </span>
+          )}
+          {switching && <span className="text-[10px] text-dim animate-pulse">{t("fleet.switching")}</span>}
+        </div>
+        <div className="text-[10.5px] text-dim num truncate">
+          {t(`mode.${v.mode}`, { defaultValue: v.mode })}
+          {v.airborne && ` · ${v.alt_rel.toFixed(0)} m`}
+          {v.has_home && v.dist_to_home > 5 && ` · ${fmtShort(v.dist_to_home)}`}
+          {lost && ` · ${t("fleet.lostFor", { s: Math.round(v.age_ms / 1000) })}`}
+          {!lost && v.warning && <span className="text-warn"> · {v.warning}</span>}
+        </div>
+      </div>
+      <span className={`text-[10px] px-1.5 py-[1px] rounded ${v.armed ? "bg-bad text-white font-bold tracking-wide" : "text-dim"}`}>{v.armed ? t("fleet.armedShort") : t("fleet.disarmedShort")}</span>
+      <Battery pct={v.battery_remaining} volts={v.battery_voltage} />
+      <HealthDot v={v} />
+    </div>
+  );
+}
+
+function fmtShort(d: number) {
+  return d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+}
+
+function Battery({ pct, volts }: { pct: number; volts: number }) {
+  if (pct < 0) return <span className="num text-[10.5px] text-dim w-[34px] text-right">{volts.toFixed(1)}V</span>;
+  const tone = pct < 20 ? "text-bad" : pct < 35 ? "text-warn" : "text-muted";
+  return <span className={`num text-[10.5px] w-[34px] text-right ${tone}`} title={`${volts.toFixed(1)} V`}>{pct}%</span>;
+}
+
+function PairButton() {
+  const { t } = useTranslation();
+  const pairing = useFleet((f) => f.pairing);
+  return (
+    <button
+      className={`btn h-[22px] px-2 text-[11px] gap-1 ${pairing.open ? "border-primary text-primary" : ""}`}
+      title={t("pair.buttonHelp")}
+      onClick={() => useFleet.getState().set({ pairOpen: true })}
+    >
+      <Radio size={11} className={pairing.open ? "animate-pulse" : ""} />
+      {pairing.open ? <span className="num">{fmtCountdown(pairing.remaining_s)}</span> : t("pair.button")}
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------- group commands
+
+const ACTIONS: { kind: ActionKind; icon: React.ReactNode; tone?: string }[] = [
+  { kind: "arm", icon: <Power size={13} /> },
+  { kind: "takeoff", icon: <PlaneTakeoff size={13} /> },
+  { kind: "startMission", icon: <Play size={13} /> },
+  { kind: "rtl", icon: <Home size={13} /> },
+  { kind: "land", icon: <PlaneLanding size={13} /> },
+  { kind: "disarm", icon: <PowerOff size={13} /> },
+];
+
+/** Who group commands go to: the selection, or the whole fleet. */
+export function useTargets() {
+  const vehicles = useFleet((f) => f.vehicles);
+  const selection = useFleet((f) => f.selection);
+  return selection.length ? selection : vehicles.map((v) => v.sysid);
+}
+
+function GroupBar() {
+  const { t } = useTranslation();
+  const targets = useTargets();
+  const selection = useFleet((f) => f.selection);
+  const anyArmed = useFleet((f) => f.vehicles.some((v) => v.armed));
+  const [modeMenu, setModeMenu] = useState<DOMRect | null>(null);
+  return (
+    <div className="border-t border-line/70 px-2 py-2 flex flex-col gap-1.5 bg-raised/30">
+      <div className="flex items-center text-[10.5px] text-dim">
+        <span className="uppercase tracking-wider font-semibold">{t("fleet.commandTo")}</span>
+        <span className="ml-1.5 num">{selection.length ? t("fleet.toSelected", { n: targets.length }) : t("fleet.toAll", { count: targets.length })}</span>
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {ACTIONS.slice(0, 3).map((a) => (
+          <ActionButton key={a.kind} kind={a.kind} icon={a.icon} targets={targets} />
+        ))}
+        <button
+          className="btn h-[42px] flex-col gap-0.5 px-0 text-[10px]"
+          disabled={!targets.length}
+          onClick={(e) => setModeMenu(e.currentTarget.getBoundingClientRect())}
+          title={t("fleet.action.modeHelp")}
+        >
+          <Plane size={13} />
+          {t("fleet.action.mode")}
+        </button>
+        {ACTIONS.slice(3).map((a) => (
+          <ActionButton key={a.kind} kind={a.kind} icon={a.icon} targets={targets} />
+        ))}
+      </div>
+      <HoldToStop disabled={!anyArmed} />
+      {modeMenu && <ModeMenu at={modeMenu} targets={targets} onClose={() => setModeMenu(null)} />}
+    </div>
+  );
+}
+
+function ActionButton({ kind, icon, targets }: { kind: ActionKind; icon: React.ReactNode; targets: number[] }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      className="btn h-[42px] flex-col gap-0.5 px-0 text-[10px]"
+      disabled={!targets.length}
+      title={t(`fleet.action.${kind}Help`)}
+      onClick={() => openPreview(kind, targets)}
+    >
+      {icon}
+      <span className="truncate max-w-full">{t(`fleet.action.${kind}Short`)}</span>
+    </button>
+  );
+}
+
+/** Modes offered by the targets: those all of them have come first. */
+export function fleetModes(targets: number[]) {
+  const modes = useFleet.getState().modes;
+  const lists = targets.map((s) => modes[s] ?? []).filter((l) => l.length);
+  const all = new Set(lists.flat());
+  const common = [...all].filter((m) => lists.every((l) => l.includes(m)));
+  const partial = [...all].filter((m) => !common.includes(m));
+  return { common, partial };
+}
+
+function ModeMenu({ at, targets, onClose }: { at: DOMRect; targets: number[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { common, partial } = fleetModes(targets);
+  return (
+    <div className="fixed inset-0 z-[2100]" onMouseDown={onClose} onContextMenu={(e) => (e.preventDefault(), onClose())}>
+      <div
+        className="absolute panel py-1 w-[200px] max-h-[360px] overflow-y-auto text-[12.5px] shadow-2xl"
+        style={{ left: at.left, top: at.bottom + 4 }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        {common.length === 0 && partial.length === 0 && <div className="px-3 py-2 text-dim text-xs">{t("fleet.noModes")}</div>}
+        {common.map((m) => (
+          <button
+            key={m}
+            className="w-full text-left px-3 h-7 hover:bg-raised"
+            onClick={() => {
+              onClose();
+              openPreview("mode", targets, { mode: m });
+            }}
+          >
+            {t(`mode.${m}`, { defaultValue: m })}
+          </button>
+        ))}
+        {partial.length > 0 && <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("fleet.modesSome")}</div>}
+        {partial.map((m) => (
+          <button
+            key={m}
+            className="w-full text-left px-3 h-7 hover:bg-raised text-muted"
+            onClick={() => {
+              onClose();
+              openPreview("mode", targets, { mode: m });
+            }}
+          >
+            {t(`mode.${m}`, { defaultValue: m })}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Stop all: hold for a second, then every armed vehicle brakes or loiters. */
+function HoldToStop({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation();
+  const [p, setP] = useState(0);
+  const timer = useRef(0);
+  const start = useRef(0);
+  const HOLD = 1000;
+  const cancel = () => {
+    cancelAnimationFrame(timer.current);
+    setP(0);
+  };
+  useEffect(() => () => cancelAnimationFrame(timer.current), []);
+  const down = (e: React.PointerEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    start.current = performance.now();
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - start.current) / HOLD);
+      setP(k);
+      if (k >= 1) {
+        setP(0);
+        void stopAll();
+        return;
+      }
+      timer.current = requestAnimationFrame(tick);
+    };
+    timer.current = requestAnimationFrame(tick);
+  };
+  return (
+    <button
+      className="relative h-8 rounded-md border border-bad/60 bg-bad/10 text-bad text-[12px] font-bold tracking-wide overflow-hidden disabled:opacity-40 select-none"
+      disabled={disabled}
+      title={t("fleet.stopAllHelp")}
+      onPointerDown={down}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onKeyDown={(e) => e.key === "Enter" && !disabled && void stopAll()}
+    >
+      <span className="absolute inset-y-0 left-0 bg-bad/35" style={{ width: `${p * 100}%` }} />
+      <span className="relative inline-flex items-center gap-1.5">
+        <OctagonX size={14} />
+        {p > 0 ? t("fleet.stopAllHolding") : t("fleet.stopAll")}
+      </span>
+    </button>
+  );
+}

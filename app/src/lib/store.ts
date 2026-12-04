@@ -62,6 +62,17 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** Paired vehicles by system id; only these join the fleet and get commands. */
+  paired: number[];
+  /** Names and colours the user gave vehicles, by system id. */
+  vehicleMeta: Record<string, { name?: string; color?: string }>;
+  /** Saved selections of vehicles. */
+  groups: { id: string; name: string; members: number[] }[];
+  /** Group RTL: lowest return altitude and the step between vehicles, m. */
+  rtlBase: number;
+  rtlStep: number;
+  /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
+  takeoffStep: number;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -90,6 +101,12 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  paired: [],
+  vehicleMeta: {},
+  groups: [],
+  rtlBase: 30,
+  rtlStep: 5,
+  takeoffStep: 3,
 };
 
 function loadSettings(): Settings {
