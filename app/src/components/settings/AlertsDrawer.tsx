@@ -1,0 +1,162 @@
+// Alerts drawer: voice, what is announced, and the warning thresholds the
+// HUD, top bar and alerts share (Mission Planner's speech and warning options).
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Play } from "lucide-react";
+import { Row, SectionTitle } from "../ParamControls";
+import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
+import { beep, onVoicesChanged, say, speechAvailable, voices } from "../../lib/speech";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
+import i18n from "../../i18n";
+
+type BoolKey = { [K in keyof AlertPrefs]: AlertPrefs[K] extends boolean ? K : never }[keyof AlertPrefs];
+
+function Toggle({ k }: { k: BoolKey }) {
+  const { t } = useTranslation();
+  const on = useAlerts((a) => a[k]);
+  const set = useAlerts((a) => a.set);
+  return (
+    <div className="seg">
+      <button data-on={on} onClick={() => set({ [k]: true })}>
+        {t("common.on")}
+      </button>
+      <button data-on={!on} onClick={() => set({ [k]: false })}>
+        {t("common.off")}
+      </button>
+    </div>
+  );
+}
+
+/** A number that commits on Enter or blur; empty or invalid snaps back. */
+export function NumField({ value, onCommit, unit, step = 1, min = 0, max, digits = 1 }: { value: number; onCommit: (v: number) => void; unit?: string; step?: number; min?: number; max?: number; digits?: number }) {
+  const shown = String(+value.toFixed(digits));
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
+  const commit = () => {
+    const v = Number(text);
+    if (text.trim() === "" || !isFinite(v)) return setText(shown);
+    const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
+    if (c !== value) onCommit(c);
+    else setText(shown);
+  };
+  return (
+    <>
+      <input
+        className="input w-16 num text-right"
+        type="number"
+        step={step}
+        min={min}
+        max={max}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      />
+      {unit !== undefined && <span className="text-xs text-dim w-9">{unit}</span>}
+    </>
+  );
+}
+
+export function AlertsDrawer() {
+  const { t } = useTranslation();
+  const a = useAlerts();
+  const u = useUnits();
+  const [, bump] = useState(0);
+  useEffect(() => onVoicesChanged(() => bump((n) => n + 1)), []);
+  const vs = voices();
+  const canSpeak = speechAvailable();
+  const altU = unitOf("alt", u);
+  const distU = unitOf("dist", u);
+  return (
+    <div>
+      <SectionTitle>{t("alerts.voice")}</SectionTitle>
+      {!canSpeak && <p className="px-3 pb-1 text-[10.5px] text-warn">{t("alerts.speechMissing")}</p>}
+      <Row label={t("alerts.speech")}>
+        <Toggle k="speech" />
+      </Row>
+      <Row label={t("alerts.volume")}>
+        <input type="range" className="w-32 accent-[var(--primary)]" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
+        <span className="num text-xs text-muted w-9 text-right">{Math.round(a.volume * 100)}%</span>
+      </Row>
+      {canSpeak && (
+        <>
+          <Row label={t("alerts.rate")}>
+            <input type="range" className="w-32 accent-[var(--primary)]" min={0.6} max={1.8} step={0.05} value={a.rate} onChange={(e) => a.set({ rate: Number(e.target.value) })} />
+            <span className="num text-xs text-muted w-9 text-right">{a.rate.toFixed(2)}×</span>
+          </Row>
+          <Row label={t("alerts.voiceName")}>
+            <select className="input w-44" value={a.voice} onChange={(e) => a.set({ voice: e.target.value })}>
+              <option value="">{t("alerts.systemVoice")}</option>
+              {vs.map((v) => (
+                <option key={v.name} value={v.name}>
+                  {v.name} ({v.lang})
+                </option>
+              ))}
+            </select>
+          </Row>
+        </>
+      )}
+      <Row label={t("alerts.beep")} help={t("alerts.beepHelp")}>
+        <Toggle k="beep" />
+      </Row>
+      <div className="px-3 py-2">
+        <button
+          className="btn w-full"
+          onClick={() => {
+            beep("warn");
+            say(i18n.t("alerts.testLine"), true);
+          }}
+        >
+          <Play size={13} /> {t("alerts.test")}
+        </button>
+      </div>
+
+      <SectionTitle>{t("alerts.announce")}</SectionTitle>
+      {(["sayMode", "sayArm", "sayWaypoint", "sayBattery", "sayLink", "sayGps", "sayCritical"] as const).map((k) => (
+        <Row key={k} label={t(`alerts.${k}`)} help={k === "sayBattery" ? t("alerts.sayBatteryHelp") : undefined}>
+          <Toggle k={k} />
+        </Row>
+      ))}
+      <Row label={t("alerts.altCallout")} help={t("alerts.altCalloutHelp", { unit: altU })}>
+        <span className="text-xs text-dim">{t("alerts.every")}</span>
+        <NumField value={a.altCallout} digits={0} step={5} unit={altU} onCommit={(v) => a.set({ altCallout: Math.round(v) })} />
+      </Row>
+      <Row label={t("alerts.readoutEvery")} help={t("alerts.readoutHelp")}>
+        <span className="text-xs text-dim">{t("alerts.every")}</span>
+        <NumField value={a.readoutEvery} digits={0} step={10} unit={t("alerts.seconds")} onCommit={(v) => a.set({ readoutEvery: Math.round(v) })} />
+      </Row>
+
+      <SectionTitle>{t("alerts.thresholds")}</SectionTitle>
+      <p className="px-3 pb-1 text-[10.5px] text-dim">{t("alerts.thresholdsHelp")}</p>
+      <Row label={t("alerts.battLowPct")}>
+        <NumField value={a.battLowPct} digits={0} max={100} unit="%" onCommit={(v) => a.set({ battLowPct: v })} />
+      </Row>
+      <Row label={t("alerts.battCritPct")}>
+        <NumField value={a.battCritPct} digits={0} max={100} unit="%" onCommit={(v) => a.set({ battCritPct: v })} />
+      </Row>
+      <Row label={t("alerts.battLowV")}>
+        <NumField value={a.battLowV} step={0.1} digits={2} unit="V" onCommit={(v) => a.set({ battLowV: v })} />
+      </Row>
+      <Row label={t("alerts.battCritV")} help={t("alerts.battVHelp")}>
+        <NumField value={a.battCritV} step={0.1} digits={2} unit="V" onCommit={(v) => a.set({ battCritV: v })} />
+      </Row>
+      <Row label={t("alerts.rssiLow")}>
+        <NumField value={a.rssiLow} digits={0} max={100} unit="%" onCommit={(v) => a.set({ rssiLow: v })} />
+      </Row>
+      <Row label={t("alerts.linkLossPct")}>
+        <NumField value={a.linkLossPct} digits={0} max={100} unit="%" onCommit={(v) => a.set({ linkLossPct: v })} />
+      </Row>
+      <Row label={t("alerts.altMax")}>
+        <NumField value={toDisplay("alt", a.altMax, u)} digits={0} step={10} unit={altU} onCommit={(v) => a.set({ altMax: fromDisplay("alt", v, u) })} />
+      </Row>
+      <Row label={t("alerts.distMax")} help={t("alerts.limitHelp")}>
+        <NumField value={toDisplay("dist", a.distMax, u)} digits={0} step={50} unit={distU} onCommit={(v) => a.set({ distMax: fromDisplay("dist", v, u) })} />
+      </Row>
+      <div className="px-3 py-3">
+        <button className="btn btn-ghost w-full text-muted" onClick={() => a.set(ALERT_DEFAULTS)}>
+          {t("alerts.reset")}
+        </button>
+      </div>
+    </div>
+  );
+}

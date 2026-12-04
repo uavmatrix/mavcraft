@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { core } from "../lib/core";
+import { useAlerts } from "../lib/alerts";
+import { stopSpeaking } from "../lib/speech";
 import { run } from "../lib/actions";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
@@ -62,7 +64,7 @@ export function CommandPalette() {
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
-    (["vehicle", "safety", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
+    (["vehicle", "safety", "alerts", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
       out.push({ id: `drawer.${d}`, group: t("palette.settings"), label: t(`drawer.${d}`), keywords: t(`palette.kw.${d}`), run: drawer(d) }),
     );
     out.push(
@@ -74,6 +76,17 @@ export function CommandPalette() {
       { id: "land", group: t("palette.actions"), label: t("actions.land"), run: () => run(core.land()) },
       { id: "mission", group: t("palette.actions"), label: t("actions.startMission"), keywords: "auto", run: () => run(core.startMission()) },
       { id: "hud", group: t("palette.view"), label: t("app.keys.hud"), hint: "H", run: toggleHud },
+      {
+        id: "mute",
+        group: t("palette.actions"),
+        label: t(useAlerts.getState().speech ? "alerts.mute" : "alerts.unmute"),
+        keywords: "mute unmute speech voice audio sound quiet",
+        run: () => {
+          const a = useAlerts.getState();
+          if (a.speech) stopSpeaking();
+          a.set({ speech: !a.speech });
+        },
+      },
       ...PRESETS.map((g) => ({
         id: `gadget.${g.kind}.${g.field}`,
         group: t("palette.view"),

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { live, useApp, type HudMode } from "../lib/store";
+import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 
 const D2R = Math.PI / 180;
@@ -345,7 +346,8 @@ function draw(
   c.textAlign = "left";
   c.font = font(11, 600);
   const pct = tel.battery_remaining;
-  c.fillStyle = pct >= 0 && pct < 20 ? RED : pct >= 0 && pct < 35 ? YELLOW : WHITE;
+  const bl = batteryLevel(tel, useAlerts.getState());
+  c.fillStyle = bl === "crit" ? RED : bl === "warn" ? YELLOW : WHITE;
   c.fillText(
     `${L.bat} ${tel.battery_voltage.toFixed(1)}V ${tel.battery_current.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`,
     pad,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Command, Plug, Unplug } from "lucide-react";
 import { core } from "../lib/core";
@@ -37,7 +38,9 @@ export function TopBar() {
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
-  const batTone = !tel || tel.battery_remaining < 0 ? "off" : tel.battery_remaining < 20 ? "bad" : tel.battery_remaining < 35 ? "warn" : "ok";
+  const alerts = useAlerts();
+  const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
+  const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
   const linkTone = !s.connected ? "off" : s.vehicleLost ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";

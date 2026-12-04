@@ -66,6 +66,7 @@
     "unpin": "Unpin drawer",
     "vehicle": "Vehicle",
     "safety": "Safety",
+    "alerts": "Alerts",
     "video": "Video",
     "link": "Connections",
     "map": "Map",
@@ -350,6 +351,7 @@
     "kw": {
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",
+      "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",
       "video": "video camera stream rtsp udp hud",
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
