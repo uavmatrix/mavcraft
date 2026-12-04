@@ -44,7 +44,8 @@ export function FlyView() {
             )}
           </div>
         </div>
-        {videoOn && !videoMain && (
+        {/* One HUD only: over the video, or standalone when the overlay is off. */}
+        {videoOn && hudMode === "off" && (
           <div className="panel overflow-hidden h-[160px] relative">
             <Hud mode="full" />
           </div>
