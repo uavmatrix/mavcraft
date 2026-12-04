@@ -1,15 +1,17 @@
 // One video stream. RTSP and RTP/UDP H.264/H.265 come from the core as encoded
 // frames and are decoded here with WebCodecs (hardware decode where available).
 // HTTP(S) URLs are treated as MJPEG and shown directly.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
+import i18n from "../i18n";
 import { attachVideo, recordingFailed, recordingSaved, streamEnding, streamStarted } from "../lib/video";
 import { createVideoSink, hasWebCodecs, statusOnlySink } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 interface Props {
   url: string;
@@ -22,13 +24,41 @@ interface Props {
   standalone?: boolean;
 }
 
-export function VideoView({ url, hud, compact = false, primary = true, standalone = false }: Props) {
+/** A video that fails to render shows a message in its own area, not a black window. */
+export function VideoView(props: Props) {
+  const { t } = useTranslation();
+  return (
+    <ErrorBoundary
+      resetKey={props.url}
+      fallback={(_e, reset) => (
+        <div className="absolute inset-0 bg-black grid place-items-center text-center px-3">
+          <div>
+            <div className="text-muted text-sm">{t("video.crashed")}</div>
+            {!props.compact && <div className="text-dim text-xs mt-1 num break-all">{props.url}</div>}
+            <button className="btn h-6 mt-2 text-[11.5px]" onClick={reset}>
+              {t("common.retry")}
+            </button>
+          </div>
+        </div>
+      )}
+    >
+      <Stream {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function Stream({ url, hud, compact = false, primary = true, standalone = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
   const [status, setStatus] = useState<{ code: string; detail?: string | null }>({ code: "video.connecting" });
   const [fps, setFps] = useState(0);
   const isMjpeg = /^https?:\/\//i.test(url);
   const away = useApp((s) => !standalone && s.detached.includes(url));
+  const mjpeg = useMjpeg(isMjpeg && !away ? url : null);
+  const aspect = useApp((s) => s.settings.videoAspect[url]);
+  const decoderPref = useApp((s) => s.settings.videoDecoder);
+  const lowLatency = useApp((s) => s.settings.videoLowLatency);
+  const sinkRef = useRef<ReturnType<typeof createVideoSink> | null>(null);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
@@ -40,7 +70,14 @@ export function VideoView({ url, hud, compact = false, primary = true, standalon
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
     };
     // Without WebCodecs the stream still runs, so it can be recorded.
-    const sink = hasWebCodecs ? createVideoSink(canvas.current!, onStatus) : statusOnlySink(onStatus);
+    const sink = hasWebCodecs
+      ? createVideoSink(canvas.current!, onStatus, {
+          prefs: () => ({ decoder: useApp.getState().settings.videoDecoder, lowLatency: useApp.getState().settings.videoLowLatency }),
+          onFallback: (pref, detail) =>
+            alive && useApp.getState().toast("warn", i18n.t("video.decoderFallback", { decoder: i18n.t(`video.decoder.${pref}`) }) + (detail ? ` (${detail})` : "")),
+        })
+      : statusOnlySink(onStatus);
+    sinkRef.current = sink;
     if (!hasWebCodecs) onStatus({ code: "video.noWebCodecs" });
     const fpsTimer = setInterval(() => setFps(sink.takeFrameCount()), 1000);
     let streamId: number | undefined;
@@ -61,9 +98,17 @@ export function VideoView({ url, hud, compact = false, primary = true, standalon
         .then(recordingSaved)
         .catch(() => {});
       sink.close();
+      sinkRef.current = null;
       if (primary) useApp.getState().set({ videoState: "video.off" });
     };
   }, [url, isMjpeg, away, primary]);
+
+  // A new decoder choice applies to the running stream without restarting it.
+  const firstPrefs = useRef(true);
+  useEffect(() => {
+    if (firstPrefs.current) return void (firstPrefs.current = false);
+    sinkRef.current?.reconfigure();
+  }, [decoderPref, lowLatency]);
 
   if (away) {
     return (
@@ -81,19 +126,29 @@ export function VideoView({ url, hud, compact = false, primary = true, standalon
     );
   }
 
-  const playing = isMjpeg || status.code === "video.playing";
+  const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
+  const playing = shown.code === "video.playing";
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
+    <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
-        <img src={url} className="absolute inset-0 w-full h-full object-contain" alt="" draggable={false} />
+        <img
+          key={mjpeg.attempt}
+          ref={mjpeg.img}
+          src={url}
+          className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${mjpeg.code === "video.mjpegError" ? "invisible" : ""}`}
+          style={aspectBox(aspect)}
+          alt=""
+          draggable={false}
+          onError={mjpeg.onError}
+        />
       ) : (
-        <canvas ref={canvas} className="absolute inset-0 w-full h-full object-contain" />
+        <canvas ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`} style={aspectBox(aspect)} />
       )}
       {!playing && (
         <div className="absolute inset-0 grid place-items-center text-center px-4">
           <div>
-            <div className="text-muted text-sm">{t(status.code, { codec: status.detail })}</div>
-            {status.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{status.detail}</div>}
+            <div className="text-muted text-sm">{t(shown.code, { codec: shown.detail })}</div>
+            {shown.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{shown.detail}</div>}
             {!compact && <div className="text-dim text-xs mt-1 num">{url}</div>}
           </div>
         </div>
@@ -109,6 +164,12 @@ export function VideoView({ url, hud, compact = false, primary = true, standalon
       )}
     </div>
   );
+}
+
+/** Fit a picture of aspect `r` (width / height) inside the stream area, stretched to that shape. */
+function aspectBox(r: number | undefined): CSSProperties | undefined {
+  if (!r) return undefined;
+  return { width: `min(100cqw, ${100 * r}cqh)`, height: `min(100cqh, ${100 / r}cqw)` };
 }
 
 /** Red REC dot and running time while this stream records. */
@@ -133,4 +194,37 @@ function RecBadge({ url }: { url: string }) {
       {t("video.rec")} {mmss}
     </div>
   );
+}
+
+/**
+ * MJPEG over HTTP is shown by an <img>. It counts as playing once a frame has
+ * arrived; a failed load shows a message and tries again every few seconds.
+ */
+function useMjpeg(url: string | null) {
+  const img = useRef<HTMLImageElement>(null);
+  const [code, setCode] = useState("video.connecting");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setCode("video.connecting");
+    setAttempt(0);
+  }, [url]);
+
+  // A multipart stream doesn't fire "load" everywhere, so look for a frame.
+  useEffect(() => {
+    if (!url || code === "video.playing") return;
+    const id = setInterval(() => {
+      if ((img.current?.naturalWidth ?? 0) > 0) setCode("video.playing");
+    }, 300);
+    return () => clearInterval(id);
+  }, [url, code, attempt]);
+
+  // After an error, load again (a fresh <img>) in a few seconds.
+  useEffect(() => {
+    if (!url || code !== "video.mjpegError") return;
+    const id = setTimeout(() => setAttempt((a) => a + 1), 3000);
+    return () => clearTimeout(id);
+  }, [url, code, attempt]);
+
+  return { img, code, attempt, onError: () => setCode("video.mjpegError") };
 }
