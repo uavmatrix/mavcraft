@@ -67,6 +67,7 @@ export async function startBridge(secondary = false) {
     app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
     const ps = await core.params();
     app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+    void loadParamDefaults();
   }
 }
 
@@ -75,7 +76,7 @@ async function handleEvent(e: CoreEvent) {
   switch (e.type) {
     case "linkOpened":
       live.trail = [];
-      s.set({ connected: true, linkUrl: e.url, vehicleSeen: false, vehicleLost: false, params: {}, messages: [], t: null });
+      s.set({ connected: true, linkUrl: e.url, vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
       break;
     case "linkClosed": {
       const info = await core.linkInfo();
@@ -103,17 +104,29 @@ async function handleEvent(e: CoreEvent) {
     case "paramsLoaded": {
       const ps = await core.params();
       s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+      void loadParamDefaults();
       break;
     }
+    case "paramDefaults":
+      void loadParamDefaults();
+      break;
     case "paramChanged": {
       const p = s.params[e.name];
-      if (p) s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } } });
+      if (p) {
+        const changed = p.value !== e.value ? { ...s.paramsChanged, [e.name]: true as const } : s.paramsChanged;
+        s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } }, paramsChanged: changed });
+      }
       break;
     }
     case "missionProgress":
       s.set({ missionProgress: e.done >= e.total ? null : e });
       break;
   }
+}
+
+async function loadParamDefaults() {
+  const d = await core.paramDefaults().catch(() => ({}));
+  useApp.getState().set({ paramDefaults: d });
 }
 
 /** Find a vehicle on the usual links and connect; otherwise listen on the last link. */

@@ -1,7 +1,8 @@
 // Gadgets: opt-in gauges and readouts the user places on the Fly view.
 // Values are drawn from `live.t` in an animation-frame loop that writes to the
 // DOM directly, so telemetry never re-renders React.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
 import { FIELDS, field, level, type Field, type Level } from "../lib/fields";
@@ -158,7 +159,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
         onPointerDown={(e) => start(e, "size")}
       />
-      {editing && <GadgetSettings g={g} onClose={() => setEditing(false)} />}
+      {editing && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
     </div>
   );
 }
@@ -377,8 +378,37 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
 
 // ---------------------------------------------------------------- settings
 
-function GadgetSettings({ g, onClose }: { g: GadgetCfg; onClose: () => void }) {
+/** Right edge reserved for the drawer tabs, so popovers never slide under them. */
+const RIGHT_TABS_W = 26;
+
+function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const { t } = useTranslation();
+  const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  // Drawn in a portal above everything, placed under the gadget (or above it,
+  // or to its left) so it stays fully on screen and clear of the drawer tabs.
+  useLayoutEffect(() => {
+    const place = () => {
+      const a = anchor.current?.getBoundingClientRect();
+      const p = panel.current;
+      if (!a || !p) return;
+      const w = p.offsetWidth;
+      const h = p.offsetHeight;
+      const maxX = window.innerWidth - RIGHT_TABS_W - w - 8;
+      let x = Math.max(8, Math.min(a.left, maxX));
+      let y = a.bottom + 6;
+      if (y + h > window.innerHeight - 8) y = a.top - h - 6;
+      if (y < 8) {
+        // No room above or below: beside the gadget, left side first.
+        y = Math.max(8, Math.min(a.top, window.innerHeight - h - 8));
+        x = a.left - w - 6 >= 8 ? a.left - w - 6 : Math.min(a.right + 6, maxX);
+      }
+      setPos({ x, y });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [anchor, g.x, g.y, g.w, g.h]);
   const f = field(g.field);
   const r = range(g, f);
   const num = (k: "min" | "max" | "warn" | "crit") => (
@@ -392,8 +422,13 @@ function GadgetSettings({ g, onClose }: { g: GadgetCfg; onClose: () => void }) {
       />
     </label>
   );
-  return (
-    <div className="absolute left-0 top-full mt-1.5 z-[700] w-[220px] panel p-2.5 grid gap-1.5 text-xs" onPointerDown={(e) => e.stopPropagation()}>
+  return createPortal(
+    <div
+      ref={panel}
+      className="fixed z-[2200] w-[220px] panel p-2.5 grid gap-1.5 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       <label className="flex items-center justify-between gap-2">
         <span className="text-dim">{t("gadget.value")}</span>
         <select className="input h-6 text-xs w-32" value={g.field} onChange={(e) => updateGadget(g.id, { field: e.target.value, min: undefined, max: undefined, warn: undefined, crit: undefined })}>
@@ -423,7 +458,8 @@ function GadgetSettings({ g, onClose }: { g: GadgetCfg; onClose: () => void }) {
       <button className="btn h-6 mt-1" onClick={onClose}>
         {t("common.close")}
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

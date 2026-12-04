@@ -3,8 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeftRight, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
-import { LOG_CLOSED_H, LOG_OPEN_H, Messages } from "../components/Messages";
-import { VehicleActions } from "../components/VehicleActions";
+import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
 import { canRecord, toggleRecording } from "../lib/video";
@@ -24,7 +23,7 @@ export function FlyView() {
   const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
-  const logH = s.settings.logOpen ? LOG_OPEN_H : LOG_CLOSED_H;
+  const logH = useLogHeight();
   const video = (compact: boolean) =>
     replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={s.settings.videoUrl} hud={hudMode} compact={compact} />;
   return (
@@ -68,12 +67,6 @@ export function FlyView() {
         {videoOn && hudMode === "off" && (
           <div className="panel overflow-hidden h-[160px] relative" onContextMenu={openVideoMenu}>
             <Hud mode="full" />
-          </div>
-        )}
-        {/* Nothing to command in a replay. */}
-        {!replaying && (
-          <div className="panel py-2">
-            <VehicleActions compact />
           </div>
         )}
       </div>

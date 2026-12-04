@@ -37,6 +37,8 @@ export interface Settings {
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
+  /** Height of the open log strip, px. */
+  logH: number;
   /** Opt-in gauge and text overlays on the Fly view. */
   gadgets: GadgetCfg[];
   /** Find and start video automatically. */
@@ -70,6 +72,7 @@ const DEFAULT_SETTINGS: Settings = {
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
+  logH: 132,
   gadgets: [],
   videoAuto: true,
   recentVideo: [],
@@ -141,6 +144,10 @@ interface AppStore {
   messages: StatusText[];
   // params
   params: Record<string, Param>;
+  /** Firmware defaults by name, where the vehicle reports them. */
+  paramDefaults: Record<string, number>;
+  /** Parameters written since connecting. */
+  paramsChanged: Record<string, true>;
   paramProgress: { received: number; total: number } | null;
   // mission (editor copy; item 0 is home for ArduPilot)
   mission: MissionItem[];
@@ -185,6 +192,8 @@ export const useApp = create<AppStore>((set, get) => ({
   modes: [],
   messages: [],
   params: {},
+  paramDefaults: {},
+  paramsChanged: {},
   paramProgress: null,
   mission: [],
   missionDirty: false,

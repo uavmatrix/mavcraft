@@ -51,8 +51,8 @@ export function FlyMap({ editable = false }: Props) {
   useEffect(() => {
     const t0 = live.t;
     const start: [number, number] = t0?.has_position ? [t0.lat, t0.lon] : [59.9118, 10.7509];
-    const map = L.map(el.current!, { zoomControl: true, attributionControl: true, preferCanvas: true }).setView(start, 16);
-    map.zoomControl.setPosition("bottomright");
+    // No +/- buttons: scroll, pinch and double-click zoom.
+    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(start, 16);
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
     const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
@@ -213,7 +213,7 @@ export function FlyMap({ editable = false }: Props) {
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
       <button
-        className={`btn absolute right-2.5 bottom-[84px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
+        className={`btn absolute right-2.5 bottom-[28px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
         title={t("map.follow")}
         onClick={() => {
           setFollow(true);
