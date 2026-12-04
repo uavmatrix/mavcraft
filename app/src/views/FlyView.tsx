@@ -12,27 +12,34 @@ import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
 import { useApp } from "../lib/store";
+import { useLogs } from "../lib/logs";
+import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 
 export function FlyView() {
   const { t } = useTranslation();
   const s = useApp();
-  const videoOn = s.settings.videoAutoStart && !!s.settings.videoUrl;
+  // Replaying a log shows its recordings instead of live video.
+  const replaying = useLogs((l) => !!l.replay);
+  const rec = useReplayRecording();
+  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = s.settings.logOpen ? LOG_OPEN_H : LOG_CLOSED_H;
+  const video = (compact: boolean) =>
+    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={s.settings.videoUrl} hud={hudMode} compact={compact} />;
   return (
     <div className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
       <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
-        {videoMain ? <VideoView url={s.settings.videoUrl} hud={hudMode} /> : <FlyMap />}
+        {videoMain ? video(false) : <FlyMap />}
       </div>
 
       {/* left column */}
       <div className="absolute left-2.5 top-2.5 w-[380px] flex flex-col gap-2 z-[600] overflow-y-auto" style={{ maxHeight: `calc(100% - ${logH + 20}px)` }}>
         <div className="panel overflow-hidden relative h-[250px]" onContextMenu={openVideoMenu}>
-          {videoMain ? <FlyMap /> : videoOn ? <VideoView url={s.settings.videoUrl} hud={hudMode} compact /> : <Hud />}
+          {videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}
           <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
-            {videoOn && canRecord(s.settings.videoUrl) && !s.detached.includes(s.settings.videoUrl) && (
+            {videoOn && !replaying && canRecord(s.settings.videoUrl) && !s.detached.includes(s.settings.videoUrl) && (
               <button
                 className={`btn h-6 w-6 p-0 bg-black/50 border-white/15 ${s.recording[s.settings.videoUrl] ? "text-[#ef4444]" : "text-white"}`}
                 title={t(s.recording[s.settings.videoUrl] ? "video.stopRecord" : "video.record")}
@@ -63,12 +70,15 @@ export function FlyView() {
             <Hud mode="full" />
           </div>
         )}
-        <div className="panel py-2">
-          <VehicleActions compact />
-        </div>
+        {/* Nothing to command in a replay. */}
+        {!replaying && (
+          <div className="panel py-2">
+            <VehicleActions compact />
+          </div>
+        )}
       </div>
 
-      <VideoTiles bottom={logH} />
+      {!replaying && <VideoTiles bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />

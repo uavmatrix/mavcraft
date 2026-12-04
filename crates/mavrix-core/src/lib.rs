@@ -7,6 +7,7 @@ pub mod autopilot;
 pub mod detect;
 pub mod gcs;
 pub mod link;
+pub mod logging;
 pub mod mission;
 pub mod params;
 pub mod state;
@@ -38,4 +39,6 @@ pub enum Error {
     BadFile(String),
     #[error("i/o: {0}")]
     Io(String),
+    #[error("not available while replaying a log")]
+    Replaying,
 }

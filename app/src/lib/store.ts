@@ -4,10 +4,18 @@ import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
  *  which is refreshed at 5 Hz. */
-export const live: { t: Telemetry | null; at: number; trail: [number, number][] } = { t: null, at: 0, trail: [] };
+export const live: {
+  t: Telemetry | null;
+  at: number;
+  trail: [number, number][];
+  /** Bumped when `trail` is replaced (a replay jump), so the map redraws it. */
+  trailRev: number;
+  /** The whole track of a replayed log, drawn faintly under the trail. */
+  ghost: [number, number][];
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
 
 export type View = "fly" | "plan" | "setup" | "params";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "app";
+export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */

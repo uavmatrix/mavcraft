@@ -55,7 +55,10 @@ export function FlyMap({ editable = false }: Props) {
     map.zoomControl.setPosition("bottomright");
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
+    const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
     const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
+    let lastGhost: [number, number][] = [];
+    let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
       icon: L.divIcon({ className: "", html: `<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
       interactive: false,
@@ -72,6 +75,11 @@ export function FlyMap({ editable = false }: Props) {
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      if (live.ghost !== lastGhost) {
+        lastGhost = live.ghost;
+        ghost.setLatLngs(lastGhost);
+        if (lastGhost.length) map.fitBounds(ghost.getBounds(), { padding: [40, 40], animate: false });
+      }
       const tel = live.t;
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
@@ -106,7 +114,11 @@ export function FlyMap({ editable = false }: Props) {
         if (!map.hasLayer(home)) home.addTo(map);
       }
       const n = live.trail.length;
-      if (n !== lastTrailLen) {
+      if (live.trailRev !== lastTrailRev) {
+        lastTrailRev = live.trailRev;
+        trail.setLatLngs(live.trail);
+        lastTrailLen = n;
+      } else if (n !== lastTrailLen) {
         // Append new points; rebuild only when the trail was cleared or trimmed.
         if (n > lastTrailLen) for (let i = lastTrailLen; i < n; i++) trail.addLatLng(live.trail[i]);
         else trail.setLatLngs(live.trail);

@@ -5,6 +5,9 @@ import { Rail } from "./components/Rail";
 import { Toasts } from "./components/Toasts";
 import { VideoMenu } from "./components/VideoMenu";
 import { TopBar } from "./components/TopBar";
+import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
+import { startLogsBridge, useLogs } from "./lib/logs";
+import { inTauri } from "./lib/core";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
 import { ParamsView } from "./views/ParamsView";
@@ -16,6 +19,11 @@ const VIEWS: View[] = ["fly", "plan", "setup", "params"];
 export function App() {
   const view = useApp((s) => s.view);
   const theme = useApp((s) => s.settings.theme);
+  const replaying = useLogs((s) => !!s.replay);
+
+  useEffect(() => {
+    if (inTauri) void startLogsBridge();
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -44,12 +52,13 @@ export function App() {
       <Rail />
       <TopBar />
       {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
-      <main className="absolute left-[52px] right-[26px] top-[38px] bottom-0 isolate">
+      <main className="absolute left-[52px] right-[26px] top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
         {view === "fly" && <FlyView />}
         {view === "plan" && <PlanView />}
         {view === "setup" && <SetupView />}
         {view === "params" && <ParamsView />}
       </main>
+      <ReplayBar />
       <DrawerTabs />
       <Drawer />
       <VideoMenu />
