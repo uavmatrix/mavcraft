@@ -2619,5 +2619,13 @@
       "body": "The outputs go live: motors and servos can move when the vehicle is armed.",
       "ok": "Turn off"
     }
+  },
+  "licences": {
+    "open": "Licences",
+    "title": "Licences",
+    "gpl": "{{name}} is free software from {{company}}: you can redistribute and change it under the GNU General Public License, version 3 or later. It comes with no warranty. It includes the open-source software listed below, each under its own licence.",
+    "readGpl": "Read the GNU GPL v3",
+    "loading": "Loading…",
+    "devBuild": "The third-party notices are added to installer builds. Run node scripts/third-party-notices.mjs --out <file> to see them in a development build."
   }
 }

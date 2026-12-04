@@ -294,6 +294,15 @@ pub fn diag_ui_error(message: String, stack: Option<String>) {
     log::error!(target: "oxide::ui", "{message}\n{stack}");
 }
 
+// ------------------------------------------------------------------ licences
+
+/// The third-party notices bundled with the installer (None in dev builds).
+#[tauri::command]
+pub fn third_party_notices(app: AppHandle) -> Option<String> {
+    let dir = app.path().resource_dir().ok()?;
+    fs::read_to_string(dir.join("THIRD_PARTY_NOTICES.txt")).ok()
+}
+
 // ------------------------------------------------------------------ support bundle
 
 /// Settings keys that may hold secrets; their values are replaced.
