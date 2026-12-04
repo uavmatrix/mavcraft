@@ -2435,6 +2435,9 @@
     "cells": "Battery cell voltage",
     "cellsAuto": "Auto (from voltage)",
     "showIcons": "Show icons",
+    "tapes": "Speed and altitude tapes",
+    "speedSource": { "ground": "Speed: ground speed", "air": "Speed: airspeed" },
+    "altRef": { "home": "Altitude: above home", "msl": "Altitude: above sea level" },
     "items": "HUD items",
     "item": {
       "heading": "Heading",
@@ -2449,7 +2452,9 @@
       "ekf": "EKF",
       "vibe": "Vibration",
       "prearm": "Pre-arm status",
-      "aoa": "Angle of attack"
+      "aoa": "Angle of attack",
+      "clock": "Clock",
+      "messages": "Autopilot messages"
     }
   },
   "vjoy": {
