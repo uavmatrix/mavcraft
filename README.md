@@ -17,7 +17,9 @@ Every push builds installers in GitHub Actions (workflow **Build installers**). 
 
 ## Try it without a vehicle
 
-Open the **Connections** drawer (right edge) and click **Start demo**, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
+Click **Demo** in the top bar while no vehicle is connected (or start with `--demo-mode`). Four simulated copters connect: the lead boots like a real autopilot (EKF and GPS messages, a pre-arm failure until the GPS is fixed), then arms and flies a mission on its own with a GPS glitch and a low-battery warning on the way, lands and flies again. Three wingmen follow it, a synthetic camera stands in for video, and an ADS-B helicopter passes close by every few minutes. Change a mode, arm or upload a mission and that vehicle is yours to fly. The top bar turns amber and says DEMO; **Stop** ends it, connecting a real link ends it, and a vehicle sending to UDP 14550 (or your last UDP link) ends it and connects to that vehicle.
+
+For a single plain simulator, open the **Connections** drawer (right edge) and click **Start demo**, or start with `--demo`. A built-in simulated ArduCopter connects over UDP. You can arm, take off, change modes, plan and upload a mission, fly it in AUTO, and browse and edit about 340 parameters.
 
 **PX4 demo** (next to it, or ⌘K "PX4 demo") starts the same simulator as a PX4 quadcopter: PX4 flight modes, about 2,500 PX4 parameters with descriptions, and the PX4 setup flows (airframe, sensor and compass calibration, actuator test, ESC calibration).
 

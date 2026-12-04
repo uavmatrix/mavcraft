@@ -1803,5 +1803,20 @@
     "title": "Something went wrong",
     "help": "The flight data keeps running. Reload the screen to carry on.",
     "reload": "Reload"
+  },
+  "demo": {
+    "button": "Demo",
+    "buttonHelp": "Try the app with simulated drones: one boots and flies a mission on its own with flight messages and warnings, three more fly behind it, and a helicopter shows up as ADS-B traffic. Take control any time.",
+    "start": "Start demo mode",
+    "help": "Four simulated drones that fly a mission on their own, with flight messages, warnings, a demo camera and ADS-B traffic. Change mode, arm or upload a mission to take over.",
+    "started": "Demo started. Everything you see is simulated.",
+    "badge": "DEMO",
+    "badgeHelp": "Simulated drones and traffic, not a real link. Connecting a real vehicle ends the demo.",
+    "stop": "Stop demo",
+    "stopShort": "Stop",
+    "stopped": "Demo stopped",
+    "endedByVehicle": "A vehicle is sending on {{url}}. The demo stopped and the app connected to it.",
+    "hudTag": "DEMO",
+    "camera": "Demo camera · simulated"
   }
 }

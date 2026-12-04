@@ -135,6 +135,12 @@ pub const DEMO_FLEET_PORT: u16 = 14600;
 /// Start `count` simulated copters, each on its own link (like drones that
 /// each send to their own port), 12 m apart. They are paired for this session.
 pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavrix_sim::Sim>, String> {
+    launch_fleet(gcs, count, false)
+}
+
+/// Like [`start_fleet`], with `tour` set each vehicle flies the demo script
+/// (vehicle 1 leads, the others follow as wingmen).
+pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<mavrix_sim::Sim>, String> {
     let count = count.clamp(1, 20);
     gcs.disconnect();
     let ids: Vec<u8> = (1..=count).collect();
@@ -152,14 +158,21 @@ pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavrix_sim::Sim>, String>
             gcs.add_link(&cfg)
         };
         r.map_err(|e| e.to_string())?;
-        let sim = mavrix_sim::Sim::start_with(
-            &format!("udpout:127.0.0.1:{port}"),
-            mavrix_sim::SimOptions {
-                sysid: *id,
-                home: mavrix_sim::fleet_home(i),
-                px4: false,
-            },
-        )
+        let address = format!("udpout:127.0.0.1:{port}");
+        let opts = mavrix_sim::SimOptions {
+            sysid: *id,
+            home: mavrix_sim::fleet_home(i),
+            px4: false,
+        };
+        let sim = if tour {
+            let role = match i {
+                0 => mavrix_sim::TourRole::Lead,
+                n => mavrix_sim::TourRole::Wingman(n as u8),
+            };
+            mavrix_sim::Sim::start_tour(&address, opts, role)
+        } else {
+            mavrix_sim::Sim::start_with(&address, opts)
+        }
         .map_err(|e| e.to_string())?;
         sims.push(sim);
     }
@@ -169,6 +182,7 @@ pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavrix_sim::Sim>, String>
 
 #[tauri::command]
 pub async fn start_demo_fleet(state: State<'_, AppState>, count: u8) -> CmdResult<()> {
+    crate::demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     let g = state.gcs.clone();

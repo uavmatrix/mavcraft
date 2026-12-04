@@ -3,6 +3,7 @@ import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } fr
 import { live, useApp } from "./store";
 import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
+import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
 
@@ -87,6 +88,7 @@ export async function startBridge(secondary = false) {
   isSecondary = secondary;
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
+    if (demoMuted()) return;
     const now = performance.now();
     live.t = tel;
     live.at = now;
@@ -103,6 +105,7 @@ export async function startBridge(secondary = false) {
     }
   });
   await onCoreEvent(handleEvent);
+  wireDemo();
   void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
@@ -114,6 +117,7 @@ export async function startBridge(secondary = false) {
     const ps = await core.params();
     app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
     void loadParamDefaults();
+    if (info.demo && info.vehicle) onDemoVehicle();
   }
 }
 
@@ -121,8 +125,10 @@ async function handleEvent(e: CoreEvent) {
   const s = useApp.getState();
   switch (e.type) {
     case "linkOpened":
+      unmuteDemo();
       live.trail = [];
-      s.set({ connected: true, linkUrl: e.url, vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      // A link opened by anything but a demo ends the demo.
+      s.set({ connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
       break;
     case "linkClosed": {
       const info = await core.linkInfo();
@@ -133,6 +139,7 @@ async function handleEvent(e: CoreEvent) {
     }
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false, modes: await core.flightModes() });
+      if (useApp.getState().demo) onDemoVehicle();
       s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
       if (!isSecondary) scheduleVideoDetect();
       break;

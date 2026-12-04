@@ -21,6 +21,9 @@ use num_traits::FromPrimitive;
 pub mod files;
 pub mod params;
 mod px4;
+mod tour;
+
+pub use tour::TourRole;
 
 const COMPID: u8 = 1;
 /// Default home position: Oslo, near the fjord. Latitude, longitude, altitude (m AMSL).
@@ -119,6 +122,14 @@ struct Vehicle {
     sysid: u8,
     /// Home position (lat, lon, alt AMSL).
     home: (f64, f64, f32),
+    /// GPS fix, satellites and HDOP x100.
+    gps: (GpsFixType, u8, u16),
+    /// Simulated seconds since start (advances with `step`).
+    clock: f32,
+    /// A timed loiter in AUTO ends at this clock time.
+    hold_until: Option<f32>,
+    /// Demo mode: the scripted show, while it runs.
+    tour: Option<tour::Tour>,
 }
 
 impl Vehicle {
@@ -163,6 +174,10 @@ impl Vehicle {
             cal: None,
             sysid: opts.sysid,
             home: opts.home,
+            gps: (GpsFixType::GPS_FIX_TYPE_RTK_FIXED, 18, 70),
+            clock: 0.0,
+            hold_until: None,
+            tour: None,
         };
         if opts.px4 {
             v.px4 = true;
@@ -414,6 +429,7 @@ impl Vehicle {
     }
 
     fn step(&mut self, dt: f32) {
+        self.clock += dt;
         if !self.armed {
             self.vn = 0.0;
             self.ve = 0.0;
@@ -480,7 +496,14 @@ impl Vehicle {
                     (it.x as f64 / 1e7, it.y as f64 / 1e7)
                 };
                 let d = self.fly_to(lat, lon, it.z, speed, dt);
-                d < 2.0 && (self.alt - it.z).abs() < 1.0
+                let there = d < 2.0 && (self.alt - it.z).abs() < 1.0;
+                if there && it.command == MavCmd::MAV_CMD_NAV_LOITER_TIME {
+                    // Hold for param1 seconds once there.
+                    let until = *self.hold_until.get_or_insert(self.clock + it.p[0].max(0.0));
+                    self.clock >= until
+                } else {
+                    there
+                }
             }
             MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH => {
                 self.mode = RTL;
@@ -501,6 +524,7 @@ impl Vehicle {
             _ => true, // DO_ commands complete immediately
         };
         if advance {
+            self.hold_until = None;
             let reached = self.wp;
             self.say(
                 MavSeverity::MAV_SEVERITY_INFO,
@@ -596,9 +620,24 @@ impl Sim {
     /// Start a simulator with its own system id, home position and firmware.
     /// Several simulators can run at once, each on its own address.
     pub fn start_with(address: &str, opts: SimOptions) -> std::io::Result<Sim> {
+        Self::launch(address, opts, None)
+    }
+
+    /// Start a simulator in demo mode: it boots like a real autopilot and
+    /// flies a mission on its own (see [`TourRole`]) until the ground
+    /// station commands it. ArduPilot only.
+    pub fn start_tour(address: &str, opts: SimOptions, role: TourRole) -> std::io::Result<Sim> {
+        Self::launch(address, SimOptions { px4: false, ..opts }, Some(role))
+    }
+
+    fn launch(address: &str, opts: SimOptions, role: Option<TourRole>) -> std::io::Result<Sim> {
         let conn: Arc<mavlink::Connection<MavMessage>> = Arc::new(mavlink::connect(address)?);
         let stop = Arc::new(AtomicBool::new(false));
-        let v = Arc::new(Mutex::new(Vehicle::new(&opts)));
+        let mut vehicle = Vehicle::new(&opts);
+        if let Some(role) = role {
+            tour::prepare(&mut vehicle, role);
+        }
+        let v = Arc::new(Mutex::new(vehicle));
         // Outgoing: physics + telemetry
         {
             let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
@@ -621,6 +660,38 @@ impl Sim {
             sysid: opts.sysid,
             files,
         })
+    }
+}
+
+/// Messages by which the ground station flies the vehicle itself, which ends
+/// the demo script for that vehicle. Requests for data and parameters don't.
+fn takes_control(msg: &MavMessage) -> bool {
+    match msg {
+        MavMessage::SET_MODE(_)
+        | MavMessage::MISSION_COUNT(_)
+        | MavMessage::MISSION_SET_CURRENT(_)
+        | MavMessage::MISSION_CLEAR_ALL(_)
+        | MavMessage::SET_POSITION_TARGET_GLOBAL_INT(_)
+        | MavMessage::MANUAL_CONTROL(_)
+        | MavMessage::RC_CHANNELS_OVERRIDE(_) => true,
+        MavMessage::COMMAND_LONG(c) => matches!(
+            c.command,
+            MavCmd::MAV_CMD_COMPONENT_ARM_DISARM
+                | MavCmd::MAV_CMD_DO_SET_MODE
+                | MavCmd::MAV_CMD_NAV_TAKEOFF
+                | MavCmd::MAV_CMD_NAV_LAND
+                | MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH
+                | MavCmd::MAV_CMD_MISSION_START
+                | MavCmd::MAV_CMD_DO_REPOSITION
+                | MavCmd::MAV_CMD_DO_CHANGE_SPEED
+                | MavCmd::MAV_CMD_DO_SET_HOME
+                | MavCmd::MAV_CMD_DO_MOTOR_TEST
+        ),
+        MavMessage::COMMAND_INT(c) => matches!(
+            c.command,
+            MavCmd::MAV_CMD_DO_REPOSITION | MavCmd::MAV_CMD_DO_SET_ROI_LOCATION
+        ),
+        _ => false,
     }
 }
 
@@ -669,7 +740,7 @@ fn tx_loop(
             let mut v = v.lock().unwrap();
             v.step(dt);
             v.px4_tick();
-            let mut out = Vec::new();
+            let mut out = tour::tick(&mut v, dt);
             let boot_ms = start.elapsed().as_millis() as u32;
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
                 time_boot_ms: boot_ms,
@@ -772,12 +843,12 @@ fn tx_loop(
                     lat: (v.lat * 1e7) as i32,
                     lon: (v.lon * 1e7) as i32,
                     alt: ((v.home.2 + v.alt) * 1000.0) as i32,
-                    eph: 70,
-                    epv: 110,
+                    eph: v.gps.2,
+                    epv: v.gps.2.saturating_add(40),
                     vel: 0,
                     cog: 0,
-                    fix_type: GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
-                    satellites_visible: 18,
+                    fix_type: v.gps.0,
+                    satellites_visible: v.gps.1,
                 }));
                 out.push(MavMessage::HOME_POSITION(HOME_POSITION_DATA {
                     latitude: (v.home.0 * 1e7) as i32,
@@ -939,6 +1010,11 @@ fn rx_loop(
         let mut replies: Vec<MavMessage> = Vec::new();
         {
             let mut v = v.lock().unwrap();
+            if takes_control(&msg) {
+                if let Some(t) = v.tour.as_mut() {
+                    t.release();
+                }
+            }
             {
                 let mut f = files.lock().unwrap();
                 f.armed(v.armed);

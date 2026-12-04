@@ -81,7 +81,24 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     };
   }, [mode, transparent]);
 
-  return <canvas ref={ref} className="w-full h-full block" />;
+  return (
+    <div className="relative w-full h-full">
+      <canvas ref={ref} className="w-full h-full block" />
+      <DemoTag />
+    </div>
+  );
+}
+
+/** Every HUD (also in pop-out windows) says when the vehicle is simulated. */
+function DemoTag() {
+  const { t } = useTranslation();
+  const demo = useApp((s) => s.demo);
+  if (!demo) return null;
+  return (
+    <span className="absolute left-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
+      {t("demo.hudTag")}
+    </span>
+  );
 }
 
 type Smooth = { roll: number; pitch: number; hdg: number; alt: number; spd: number };

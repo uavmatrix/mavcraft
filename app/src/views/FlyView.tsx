@@ -6,7 +6,7 @@ import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
 import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
@@ -25,13 +25,17 @@ export function FlyView() {
   const rec = useReplayRecording();
   // A stream open in its own window is hidden here until that window closes.
   const poppedOut = s.detached.includes(s.settings.videoUrl);
-  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
+  const realVideo = s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
+  // The demo shows its synthetic camera while no real video is on.
+  const demoCam = s.demo && !replaying && !realVideo;
+  const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
+  const videoOn = replaying ? !!rec : realVideo || demoCam;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
   const video = (compact: boolean) =>
-    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={s.settings.videoUrl} hud={hudMode} compact={compact} />;
+    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} />;
   return (
     <div className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
@@ -51,7 +55,7 @@ export function FlyView() {
             >
               <CirclePlus size={12} />
             </button>
-            {videoOn && !replaying && canRecord(s.settings.videoUrl) && !s.detached.includes(s.settings.videoUrl) && (
+            {videoOn && !replaying && canRecord(mainUrl) && !s.detached.includes(mainUrl) && (
               <button
                 className={`btn h-6 w-6 p-0 bg-black/50 border-white/15 ${s.recording[s.settings.videoUrl] ? "text-[#ef4444]" : "text-white"}`}
                 title={t(s.recording[s.settings.videoUrl] ? "video.stopRecord" : "video.record")}
@@ -74,12 +78,12 @@ export function FlyView() {
                 {hudMode === "off" ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             )}
-            {videoOn && !replaying ? (
+            {videoOn && !replaying && !demoCam ? (
               <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detach")} onClick={() => void detachVideo(s.settings.videoUrl)}>
                 <ExternalLink size={12} />
               </button>
             ) : (
-              !videoOn && <HudPopOut />
+              (!videoOn || demoCam) && <HudPopOut />
             )}
           </div>
         </div>
