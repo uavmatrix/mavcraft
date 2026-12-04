@@ -28,5 +28,6 @@ mavrix-core = { path = "../../crates/mavrix-core" }
 mavrix-sim = { path = "../../crates/mavrix-sim" }
 mavrix-video = { path = "../../crates/mavrix-video" }
 mavrix-firmware = { path = "../../crates/mavrix-firmware" }
+mavrix-joystick = { path = "../../crates/mavrix-joystick" }
 serialport = { version = "4", default-features = false }
 tauri-plugin-updater = "2"

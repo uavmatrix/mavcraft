@@ -255,6 +255,14 @@ impl Gcs {
 
     // ------------------------------------------------------------ replay
 
+    /// Joystick control started or stopped (operator log).
+    pub fn log_joystick(&self, on: bool, reason: &str) {
+        self.op(OpKind::Joystick {
+            on,
+            reason: reason.into(),
+        });
+    }
+
     pub fn is_replaying(&self) -> bool {
         self.inner.logs.replay.lock().unwrap().is_some()
     }
