@@ -103,7 +103,7 @@ impl Gcs {
     }
 
     /// Send a message on `conn`, logging it.
-    pub(super) fn tx(
+    pub(crate) fn tx(
         &self,
         conn: &Connection,
         msg: &MavMessage,
@@ -118,7 +118,7 @@ impl Gcs {
         conn.send(&header(), msg)
     }
 
-    fn op(&self, kind: OpKind) {
+    pub(crate) fn op(&self, kind: OpKind) {
         if self.is_replaying() {
             return;
         }
@@ -299,6 +299,7 @@ impl Gcs {
                 .map_err(|e| Error::Io(e.to_string()))?
         };
         *self.inner.link.lock().unwrap() = Some(ActiveLink {
+            id: 0,
             conn: None,
             stop,
             url: url.clone(),
@@ -355,7 +356,7 @@ impl Gcs {
         }
     }
 
-    fn replay_frame(&self, r: &Replay, i: usize, last_seen: &mut Instant, lost: &mut bool) {
+    fn replay_frame(&self, r: &Replay, i: usize) {
         let f = &r.log.frames[i];
         let Some((hdr, msg)) = r.log.decode(f) else {
             return;
@@ -363,17 +364,11 @@ impl Gcs {
         if f.msgid == 0 && f.sysid == r.info.lock().unwrap().sysid {
             r.last_hb_us.store(f.t_us, Ordering::Relaxed);
         }
-        self.on_message(hdr, msg, last_seen, lost);
+        self.on_message(hdr, msg, None);
     }
 
     /// Rebuild the vehicle state at `t_us`. Returns the next frame to play.
-    fn replay_rebuild(
-        &self,
-        r: &Replay,
-        t_us: u64,
-        last_seen: &mut Instant,
-        lost: &mut bool,
-    ) -> usize {
+    fn replay_rebuild(&self, r: &Replay, t_us: u64) -> usize {
         let next = r.log.frames.partition_point(|f| f.t_us <= t_us);
         let (sysid, compid, fw, class) = {
             let i = r.info.lock().unwrap();
@@ -403,7 +398,7 @@ impl Gcs {
                 if f.msgid == 0 && f.sysid == sysid {
                     r.last_hb_us.store(f.t_us, Ordering::Relaxed);
                 }
-                self.on_message(hdr, msg, last_seen, lost);
+                self.on_message(hdr, msg, None);
             }
         }
         self.inner.logs.muted.store(false, Ordering::Relaxed);
@@ -420,13 +415,11 @@ impl Gcs {
 
     fn replay_loop(&self, r: Arc<Replay>, stop: Arc<AtomicBool>) {
         let mut next = 0usize;
-        let mut last_seen = Instant::now();
-        let mut lost = false;
         let mut last_emit = Instant::now();
         let n = r.log.frames.len();
         while !stop.load(Ordering::SeqCst) {
             if let Some(t) = r.clock.take_seek() {
-                next = self.replay_rebuild(&r, t, &mut last_seen, &mut lost);
+                next = self.replay_rebuild(&r, t);
                 self.emit(CoreEvent::ReplaySeeked { pos_us: t });
                 self.emit(CoreEvent::Replay(r.clock.state()));
             }
@@ -434,7 +427,7 @@ impl Gcs {
             // Bounded batches so a seek or stop is noticed quickly at 20x.
             let mut batch = 0;
             while next < n && r.log.frames[next].t_us <= pos && batch < 2000 {
-                self.replay_frame(&r, next, &mut last_seen, &mut lost);
+                self.replay_frame(&r, next);
                 next += 1;
                 batch += 1;
             }

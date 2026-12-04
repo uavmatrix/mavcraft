@@ -123,7 +123,7 @@ impl Telemetry {
 }
 
 /// Tracks link quality per sender.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct LinkStats {
     last_seq: Option<u8>,
     received: u64,
@@ -165,7 +165,8 @@ impl LinkStats {
     }
 }
 
-/// Mutable state of the active vehicle.
+/// Mutable state of one vehicle (the active one, or a fleet member).
+#[derive(Clone)]
 pub struct VehicleState {
     pub telemetry: Telemetry,
     pub messages: VecDeque<StatusText>,

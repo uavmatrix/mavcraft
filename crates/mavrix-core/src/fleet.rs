@@ -1,0 +1,1773 @@
+//! Multi-vehicle support: every vehicle heard on any link, keyed by MAVLink
+//! system id, plus fleet commands that address vehicles one by one and report
+//! each vehicle's progress (sent, retrying, accepted, confirmed, failed).
+//!
+//! The rest of the core still acts on one *active* vehicle; the fleet keeps a
+//! full state for every vehicle so the active one can be switched instantly.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::{Arc, Weak};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::*;
+use mavlink::MavHeader;
+use num_traits::FromPrimitive;
+use serde::{Deserialize, Serialize};
+
+use crate::autopilot::{self, Firmware, FlightMode, VehicleClass};
+use crate::gcs::{CoreEvent, Gcs, LinkRef, GCS_SYSID};
+use crate::link::Connection;
+use crate::logging::OpKind;
+use crate::params::{self, ParamStore};
+use crate::state::{Telemetry, VehicleState};
+use crate::Error;
+
+/// After this long without a message a vehicle's link is stale, then lost.
+pub const STALE_AFTER: Duration = Duration::from_secs(2);
+pub const LOST_AFTER: Duration = Duration::from_secs(5);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LinkHealth {
+    Ok,
+    Stale,
+    Lost,
+}
+
+pub(crate) struct Entry {
+    pub(crate) compid: u8,
+    pub(crate) firmware: Firmware,
+    pub(crate) class: VehicleClass,
+    pub(crate) link_id: u32,
+    pub(crate) link_url: String,
+    pub(crate) conn: Arc<Connection>,
+    pub(crate) state: VehicleState,
+    pub(crate) last_seen: Instant,
+    pub(crate) health: LinkHealth,
+    /// Parameters downloaded while this vehicle was active, kept for the next switch.
+    pub(crate) params: Option<ParamStore>,
+    /// Latest warning or error text (severity <= 4) and when it came.
+    pub(crate) warning: Option<(Instant, String)>,
+}
+
+/// A vehicle heard that is not paired (or a paired id heard on another link).
+pub(crate) struct Candidate {
+    firmware: Firmware,
+    class: VehicleClass,
+    link_url: String,
+    conn: Arc<Connection>,
+    last_seen: Instant,
+    /// Heard while the Pair window was open, so it may be added.
+    seen_while_open: bool,
+}
+
+#[derive(Default)]
+pub(crate) struct Fleet {
+    /// Paired vehicles that are being heard, by system id.
+    pub(crate) vehicles: BTreeMap<u8, Entry>,
+    /// System ids the user paired (remembered by the UI across sessions).
+    paired: BTreeSet<u8>,
+    /// Ids trusted for this session only (the built-in simulators). They are
+    /// never remembered and are replaced by the next `pair_trusted`.
+    trusted: BTreeSet<u8>,
+    /// The Pair window: new vehicles can be added until then.
+    pair_until: Option<Instant>,
+    /// Unpaired vehicles heard recently, by (system id, link id).
+    candidates: BTreeMap<(u8, u32), Candidate>,
+    /// Vehicles the user disconnected on a shared link; ignored until reconnecting.
+    ignored: BTreeSet<u8>,
+    /// The newest fleet command for each vehicle; older ones stop at the next step.
+    current_job: BTreeMap<u8, u64>,
+}
+
+impl Fleet {
+    pub(crate) fn link_of(&self, sysid: u8) -> Option<u32> {
+        self.vehicles.get(&sysid).map(|e| e.link_id)
+    }
+
+    pub(crate) fn is_tracked(&self, sysid: u8) -> bool {
+        self.vehicles.contains_key(&sysid)
+    }
+
+    fn is_paired(&self, sysid: u8) -> bool {
+        self.paired.contains(&sysid) || self.trusted.contains(&sysid)
+    }
+
+    fn pairing_open(&self) -> bool {
+        self.pair_until.is_some_and(|t| Instant::now() < t)
+    }
+
+    /// Reset for a new connection; pairings stay.
+    pub(crate) fn reset(&mut self) {
+        let paired = std::mem::take(&mut self.paired);
+        let trusted = std::mem::take(&mut self.trusted);
+        let pair_until = self.pair_until;
+        *self = Fleet {
+            paired,
+            trusted,
+            pair_until,
+            ..Default::default()
+        };
+    }
+
+    pub(crate) fn conn_of(&self, sysid: u8) -> Option<Arc<Connection>> {
+        self.vehicles.get(&sysid).map(|e| e.conn.clone())
+    }
+}
+
+/// One vehicle as the fleet list and map show it.
+#[derive(Debug, Clone, Serialize)]
+pub struct FleetVehicle {
+    pub sysid: u8,
+    pub compid: u8,
+    pub firmware: Firmware,
+    pub class: VehicleClass,
+    pub active: bool,
+    /// The link it is heard on (URL).
+    pub link: String,
+    pub health: LinkHealth,
+    /// ms since the last message.
+    pub age_ms: u64,
+    pub mode: String,
+    pub armed: bool,
+    /// Armed and moving or above 1 m: treated as flying.
+    pub airborne: bool,
+    pub lat: f64,
+    pub lon: f64,
+    pub has_position: bool,
+    pub alt_rel: f32,
+    pub heading: f32,
+    pub groundspeed: f32,
+    pub climb: f32,
+    /// -1 when unknown.
+    pub battery_remaining: i8,
+    pub battery_voltage: f32,
+    pub gps_fix: u8,
+    pub gps_sats: u8,
+    pub home_lat: f64,
+    pub home_lon: f64,
+    pub has_home: bool,
+    pub dist_to_home: f32,
+    pub wp_current: u16,
+    pub link_loss_pct: f32,
+    /// Latest warning text from the vehicle, for 30 s.
+    pub warning: Option<String>,
+}
+
+/// Armed and above 1 m or moving: flying (or driving). Used to refuse a
+/// disarm in the air and to skip takeoffs of vehicles already up.
+pub fn airborne(t: &Telemetry) -> bool {
+    t.armed && (t.alt_rel > 1.0 || t.groundspeed > 1.0)
+}
+
+/// A command for one or more vehicles.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FleetAction {
+    Arm,
+    Disarm,
+    /// Arm if needed and climb to `alt` m (or the vehicle's entry in `alts`).
+    Takeoff {
+        alt: f32,
+        #[serde(default)]
+        alts: Vec<(u8, f32)>,
+    },
+    Mode {
+        mode: String,
+    },
+    /// Return home. `alts` sets each vehicle's return altitude first (m), so
+    /// vehicles fly home at different heights.
+    Rtl {
+        #[serde(default)]
+        alts: Vec<(u8, f32)>,
+    },
+    Land,
+    StartMission,
+    /// Stop and hold position: Brake or Loiter (copter), Loiter (plane), Hold (rover, PX4).
+    Hold,
+}
+
+impl FleetAction {
+    fn name(&self) -> String {
+        match self {
+            FleetAction::Arm => "ARM".into(),
+            FleetAction::Disarm => "DISARM".into(),
+            FleetAction::Takeoff { .. } => "TAKEOFF".into(),
+            FleetAction::Mode { mode } => format!("MODE {mode}"),
+            FleetAction::Rtl { .. } => "RTL".into(),
+            FleetAction::Land => "LAND".into(),
+            FleetAction::StartMission => "START_MISSION".into(),
+            FleetAction::Hold => "HOLD".into(),
+        }
+    }
+}
+
+/// Progress of one vehicle in a fleet command.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetJobEvent {
+    pub job: u64,
+    pub sysid: u8,
+    #[serde(flatten)]
+    pub step: FleetStep,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "step", rename_all = "camelCase")]
+pub enum FleetStep {
+    /// The vehicle's part of the job started.
+    Started,
+    /// Sending `what` ("mode", "arm", "disarm", "takeoff", "param"); attempt 1-3.
+    Sending {
+        what: String,
+        attempt: u8,
+    },
+    /// The vehicle accepted; waiting until it shows the change ("mode", "armed", "climb", ...).
+    Waiting {
+        what: String,
+    },
+    /// A parameter was changed on the way (e.g. the return altitude), in metres.
+    Param {
+        name: String,
+        from: Option<f64>,
+        to: f64,
+    },
+    /// Something the operator should know but that didn't stop the command.
+    Note {
+        code: String,
+    },
+    Done,
+    /// Nothing to do: "alreadyArmed", "alreadyDisarmed", "airborne", "alreadyInMode", "disarmed".
+    Skipped {
+        reason: String,
+    },
+    /// "rejected", "timeout", "superseded", "unknownMode", "gone", "error";
+    /// `detail` is the vehicle's own reason when it sent one.
+    Failed {
+        reason: String,
+        detail: Option<String>,
+    },
+}
+
+/// What disconnecting one vehicle did.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ForgetOutcome {
+    /// The vehicle had its own link; it was closed.
+    ClosedLink { url: String },
+    /// The link is shared with other vehicles: the GCS stops listening to this
+    /// one until the link is reconnected.
+    Muted,
+}
+
+/// The Pair window and the unpaired vehicles heard.
+#[derive(Debug, Clone, Serialize)]
+pub struct PairingState {
+    pub open: bool,
+    /// Seconds left in the Pair window.
+    pub remaining_s: u32,
+    pub candidates: Vec<PairCandidate>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PairCandidate {
+    pub sysid: u8,
+    pub firmware: Firmware,
+    pub class: VehicleClass,
+    pub link: String,
+    pub age_ms: u64,
+    /// Heard while the Pair window was open: it can be added.
+    pub can_add: bool,
+    /// A paired vehicle with the same system id is flying on another link.
+    pub clash: bool,
+}
+
+/// The vehicle-side facts a fleet command needs.
+#[derive(Clone)]
+struct Target {
+    sys: u8,
+    comp: u8,
+    link_id: u32,
+    fw: Firmware,
+    class: VehicleClass,
+    /// Weak, so a running command never keeps a closed link's socket open.
+    conn: Weak<Connection>,
+}
+
+impl Target {
+    fn conn(&self) -> Result<Arc<Connection>, Error> {
+        self.conn.upgrade().ok_or(Error::NotConnected)
+    }
+}
+
+struct FleetSub(Receiver<(u8, u32, MavMessage)>);
+
+enum Outcome {
+    Done,
+    Skipped(&'static str),
+}
+
+/// Mode used to stop and hold position.
+pub fn hold_mode(fw: Firmware, class: VehicleClass) -> &'static str {
+    match (fw, class) {
+        (Firmware::Px4, _) => "HOLD",
+        (_, VehicleClass::Plane) => "LOITER",
+        (_, VehicleClass::Rover | VehicleClass::Boat) => "HOLD",
+        (_, VehicleClass::Sub) => "POSHOLD",
+        _ => {
+            if autopilot::mode_by_name(fw, class, "BRAKE").is_some() {
+                "BRAKE"
+            } else {
+                "LOITER"
+            }
+        }
+    }
+}
+
+/// Return-altitude parameters to try, with the factor from metres to the parameter's unit.
+fn rtl_alt_params(fw: Firmware, class: VehicleClass) -> &'static [(&'static str, f64)] {
+    match (fw, class) {
+        (Firmware::Px4, _) => &[("RTL_RETURN_ALT", 1.0)],
+        (Firmware::ArduPilot, VehicleClass::Copter | VehicleClass::Other) => &[("RTL_ALT", 100.0)],
+        (Firmware::ArduPilot, VehicleClass::Plane) => {
+            &[("RTL_ALTITUDE", 1.0), ("ALT_HOLD_RTL", 100.0)]
+        }
+        _ => &[],
+    }
+}
+
+impl Gcs {
+    // ------------------------------------------------------------ tracking
+
+    /// Track every vehicle heard on any link (called for each live message).
+    pub(crate) fn fleet_on_message(&self, hdr: &MavHeader, msg: &MavMessage, src: &LinkRef) {
+        let sysid = hdr.system_id as u8;
+        if sysid == GCS_SYSID || sysid == 0 {
+            return;
+        }
+        let mut joined = None;
+        let mut text = None;
+        let mut recovered = None;
+        let mut paired_now = false;
+        let mut new_candidate = false;
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            if f.ignored.contains(&sysid) {
+                return;
+            }
+            // A paired id heard on a different link than its own is not trusted:
+            // it may be another vehicle with the same id. It shows as a candidate.
+            let foreign = f.vehicles.get(&sysid).is_some_and(|e| e.link_id != src.id);
+            if !f.vehicles.contains_key(&sysid) || foreign {
+                if let MavMessage::HEARTBEAT(h) = msg {
+                    let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
+                        && h.mavtype != MavType::MAV_TYPE_GCS;
+                    // With nothing paired yet, the first vehicle pairs itself
+                    // (single-vehicle use works as before). After that, only
+                    // the Pair window lets new vehicles in.
+                    let auto = f.paired.is_empty() && f.trusted.is_empty() && f.vehicles.is_empty();
+                    if is_vehicle && auto {
+                        f.paired.insert(sysid);
+                        paired_now = true;
+                    }
+                    if is_vehicle && (foreign || !f.is_paired(sysid)) {
+                        let open = f.pairing_open();
+                        let fresh = !f.candidates.contains_key(&(sysid, src.id));
+                        let c = f.candidates.entry((sysid, src.id)).or_insert(Candidate {
+                            firmware: Firmware::from_autopilot(h.autopilot),
+                            class: VehicleClass::from_mav_type(h.mavtype),
+                            link_url: src.url.clone(),
+                            conn: src.conn.clone(),
+                            last_seen: Instant::now(),
+                            seen_while_open: false,
+                        });
+                        if fresh
+                            || c.last_seen.elapsed() > Duration::from_secs(30)
+                            || c.seen_while_open != open && open
+                        {
+                            new_candidate = true;
+                        }
+                        c.last_seen = Instant::now();
+                        c.seen_while_open |= open;
+                        if c.firmware != Firmware::from_autopilot(h.autopilot) {
+                            c.firmware = Firmware::from_autopilot(h.autopilot);
+                            c.class = VehicleClass::from_mav_type(h.mavtype);
+                        }
+                    } else if is_vehicle {
+                        let fw = Firmware::from_autopilot(h.autopilot);
+                        let class = VehicleClass::from_mav_type(h.mavtype);
+                        f.vehicles.insert(
+                            sysid,
+                            Entry {
+                                compid: hdr.component_id,
+                                firmware: fw,
+                                class,
+                                link_id: src.id,
+                                link_url: src.url.clone(),
+                                conn: src.conn.clone(),
+                                state: VehicleState::new(),
+                                last_seen: Instant::now(),
+                                health: LinkHealth::Ok,
+                                params: None,
+                                warning: None,
+                            },
+                        );
+                        joined = Some((fw, class, src.url.clone(), src.conn.clone()));
+                    }
+                }
+            }
+            if let Some(e) = f.vehicles.get_mut(&sysid) {
+                if hdr.component_id == e.compid && e.link_id == src.id {
+                    let now = Instant::now();
+                    e.last_seen = now;
+                    if e.health != LinkHealth::Ok {
+                        e.health = LinkHealth::Ok;
+                        recovered = Some(());
+                    }
+                    if let Some(st) = e.state.apply(hdr.sequence, msg) {
+                        if st.severity <= 4 {
+                            e.warning = Some((now, st.text.clone()));
+                            text = Some(st);
+                        }
+                    }
+                }
+            }
+        }
+        let active = self.inner.target_sys.load(Ordering::SeqCst);
+        if new_candidate {
+            self.emit(CoreEvent::PairingChanged);
+        }
+        if let Some((firmware, class, link, conn)) = joined {
+            if paired_now {
+                self.emit(CoreEvent::FleetPaired {
+                    sysid,
+                    firmware,
+                    class,
+                    link: link.clone(),
+                    remember: true,
+                });
+            }
+            self.emit(CoreEvent::FleetJoined {
+                sysid,
+                firmware,
+                class,
+                link,
+            });
+            // Low telemetry rates for everyone but the active vehicle. Wait a
+            // moment: the first vehicle heard becomes the active one.
+            let me = self.clone();
+            let comp = hdr.component_id;
+            // Weak: a disconnect right after must be able to close the socket.
+            let conn = Arc::downgrade(&conn);
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(400));
+                if me.inner.target_sys.load(Ordering::SeqCst) != sysid {
+                    if let Some(conn) = conn.upgrade() {
+                        me.request_streams_on(&conn, sysid, comp, false);
+                    }
+                }
+            });
+        }
+        if recovered.is_some() {
+            self.emit(CoreEvent::FleetLink {
+                sysid,
+                health: LinkHealth::Ok,
+                age_ms: 0,
+            });
+        }
+        if let Some(st) = text {
+            if sysid != active {
+                self.emit(CoreEvent::FleetStatusText {
+                    sysid,
+                    severity: st.severity,
+                    text: st.text,
+                });
+            }
+        }
+        if matches!(
+            msg,
+            MavMessage::COMMAND_ACK(_) | MavMessage::PARAM_VALUE(_) | MavMessage::HEARTBEAT(_)
+        ) {
+            let mut subs = self.inner.fleet_subs.lock().unwrap();
+            if !subs.is_empty() {
+                subs.retain(|s| s.send((sysid, src.id, msg.clone())).is_ok());
+            }
+        }
+    }
+
+    /// Link health per vehicle; runs a few times a second.
+    pub(crate) fn fleet_watchdog(&self) {
+        if self.is_replaying() {
+            return;
+        }
+        let active = self.inner.target_sys.load(Ordering::SeqCst);
+        let mut events = Vec::new();
+        let mut active_lost = false;
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            for (sys, e) in f.vehicles.iter_mut() {
+                let age = e.last_seen.elapsed();
+                let h = if age > LOST_AFTER {
+                    LinkHealth::Lost
+                } else if age > STALE_AFTER {
+                    LinkHealth::Stale
+                } else {
+                    LinkHealth::Ok
+                };
+                if h != e.health {
+                    e.health = h;
+                    events.push(CoreEvent::FleetLink {
+                        sysid: *sys,
+                        health: h,
+                        age_ms: age.as_millis() as u64,
+                    });
+                }
+                if *sys == active && h == LinkHealth::Lost {
+                    active_lost = true;
+                }
+            }
+        }
+        let pairing_changed = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            let before = f.candidates.len();
+            f.candidates
+                .retain(|_, c| c.last_seen.elapsed() < Duration::from_secs(30));
+            let closed = f.pair_until.is_some_and(|t| Instant::now() >= t);
+            if closed {
+                f.pair_until = None;
+            }
+            closed || f.candidates.len() != before
+        };
+        if pairing_changed {
+            events.push(CoreEvent::PairingChanged);
+        }
+        for e in events {
+            self.emit(e);
+        }
+        if active_lost {
+            self.report_active_lost();
+        }
+    }
+
+    /// A link closed: its vehicles leave the fleet.
+    pub(crate) fn fleet_drop_link(&self, link_id: u32) {
+        let gone: Vec<u8> = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            let gone: Vec<u8> = f
+                .vehicles
+                .iter()
+                .filter(|(_, e)| e.link_id == link_id)
+                .map(|(s, _)| *s)
+                .collect();
+            for s in &gone {
+                f.vehicles.remove(s);
+            }
+            gone
+        };
+        for s in &gone {
+            self.emit(CoreEvent::FleetLeft { sysid: *s });
+        }
+        let active = self.inner.target_sys.load(Ordering::SeqCst);
+        if gone.contains(&active) {
+            self.activate_next(active);
+        }
+    }
+
+    /// The active vehicle left: make the next one active, or none.
+    fn activate_next(&self, old: u8) {
+        let next = {
+            let f = self.inner.fleet.lock().unwrap();
+            f.vehicles.keys().copied().find(|s| *s != old)
+        };
+        match next {
+            Some(n) => {
+                if let Err(e) = self.set_active(n) {
+                    log::warn!("could not switch to vehicle {n}: {e}");
+                }
+            }
+            None => {
+                self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+                self.inner.target_sys.store(0, Ordering::SeqCst);
+                *self.inner.state.lock().unwrap() = VehicleState::new();
+                *self.inner.params.lock().unwrap() = ParamStore::default();
+                self.inner.subs.lock().unwrap().clear();
+                self.emit(CoreEvent::VehicleLost { sysid: old });
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ queries
+
+    /// Every vehicle, for the fleet list and the map.
+    pub fn fleet(&self) -> Vec<FleetVehicle> {
+        let active = self.inner.target_sys.load(Ordering::SeqCst);
+        let mut f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .iter_mut()
+            .map(|(sys, e)| {
+                let t = e.state.snapshot();
+                FleetVehicle {
+                    sysid: *sys,
+                    compid: e.compid,
+                    firmware: e.firmware,
+                    class: e.class,
+                    active: *sys == active,
+                    link: e.link_url.clone(),
+                    health: e.health,
+                    age_ms: e.last_seen.elapsed().as_millis() as u64,
+                    airborne: airborne(&t),
+                    mode: t.mode,
+                    armed: t.armed,
+                    lat: t.lat,
+                    lon: t.lon,
+                    has_position: t.has_position,
+                    alt_rel: t.alt_rel,
+                    heading: t.heading,
+                    groundspeed: t.groundspeed,
+                    climb: t.climb,
+                    battery_remaining: t.battery_remaining,
+                    battery_voltage: t.battery_voltage,
+                    gps_fix: t.gps_fix,
+                    gps_sats: t.gps_sats,
+                    home_lat: t.home_lat,
+                    home_lon: t.home_lon,
+                    has_home: t.has_home,
+                    dist_to_home: t.dist_to_home,
+                    wp_current: t.wp_current,
+                    link_loss_pct: t.link_loss_pct,
+                    warning: e
+                        .warning
+                        .as_ref()
+                        .filter(|w| w.0.elapsed() < Duration::from_secs(30))
+                        .map(|w| w.1.clone()),
+                }
+            })
+            .collect()
+    }
+
+    /// The flight modes a fleet member offers.
+    pub fn fleet_modes(&self, sysid: u8) -> Result<Vec<FlightMode>, Error> {
+        let f = self.inner.fleet.lock().unwrap();
+        let e = f.vehicles.get(&sysid).ok_or(Error::UnknownVehicle(sysid))?;
+        Ok(autopilot::modes(e.firmware, e.class).to_vec())
+    }
+
+    // ------------------------------------------------------------ active vehicle
+
+    /// Make another vehicle the active one: the HUD, setup, parameters and
+    /// missions follow it. Its parameters load if they weren't loaded before.
+    pub fn set_active(&self, sysid: u8) -> Result<(), Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        let old = self.inner.target_sys.load(Ordering::SeqCst);
+        if old == sysid {
+            return Ok(());
+        }
+        if !self
+            .inner
+            .fleet
+            .lock()
+            .unwrap()
+            .vehicles
+            .contains_key(&sysid)
+        {
+            return Err(Error::UnknownVehicle(sysid));
+        }
+        // Running parameter downloads for the old vehicle give up within 250 ms.
+        self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        let tx = self.inner.tx_lock.lock().unwrap();
+        let (compid, fw, class, need_params, lost, old_comp) = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            let old_comp = self.inner.target_comp.load(Ordering::SeqCst);
+            // Park the old vehicle's parameters if they are complete.
+            let old_params = std::mem::take(&mut *self.inner.params.lock().unwrap());
+            if let Some(e) = f.vehicles.get_mut(&old) {
+                if old_params.total > 0 && old_params.len() >= old_params.total {
+                    e.params = Some(old_params);
+                }
+            }
+            let e = f
+                .vehicles
+                .get_mut(&sysid)
+                .ok_or(Error::UnknownVehicle(sysid))?;
+            let params = e.params.take();
+            let need = params.is_none();
+            let mut p = params.unwrap_or_default();
+            p.firmware = e.firmware;
+            p.downloading = false;
+            // Swap stores and target together: readers check the target
+            // under these locks before applying a message.
+            {
+                let mut store = self.inner.params.lock().unwrap();
+                let mut state = self.inner.state.lock().unwrap();
+                *store = p;
+                *state = e.state.clone();
+                self.inner.target_comp.store(e.compid, Ordering::SeqCst);
+                self.inner.target_sys.store(sysid, Ordering::SeqCst);
+            }
+            // Waiters of the old vehicle's transactions stop hearing replies
+            // (the next vehicle's would be taken for them); their next send
+            // is refused.
+            self.inner.subs.lock().unwrap().clear();
+            (
+                e.compid,
+                e.firmware,
+                e.class,
+                need,
+                e.health == LinkHealth::Lost,
+                old_comp,
+            )
+        };
+        self.inner.active_lost.store(lost, Ordering::SeqCst);
+        self.inner.attitude_count.store(0, Ordering::Relaxed);
+        drop(tx);
+        if old != 0 {
+            let conn = self.inner.fleet.lock().unwrap().conn_of(old);
+            if let Some(c) = conn {
+                self.request_streams_on(&c, old, old_comp, false);
+            }
+        }
+        self.op(OpKind::Command {
+            command: "SET_ACTIVE_VEHICLE".into(),
+            params: vec![Some(sysid as f32)],
+            result: "accepted".into(),
+        });
+        self.emit(CoreEvent::ActiveVehicle {
+            sysid,
+            compid,
+            firmware: fw,
+            class,
+        });
+        let me = self.clone();
+        thread::spawn(move || {
+            if need_params {
+                me.on_vehicle_found();
+            } else {
+                me.request_streams();
+                let _ = me.command_long(
+                    MavCmd::MAV_CMD_REQUEST_MESSAGE,
+                    [242.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                );
+                // The UI reloads parameters from the cache.
+                let n = me.inner.params.lock().unwrap().len();
+                me.emit(CoreEvent::ParamsLoaded { count: n });
+            }
+        });
+        Ok(())
+    }
+
+    /// Disconnect one vehicle: close its link if it has one of its own, or
+    /// stop listening to it on a shared link.
+    pub fn fleet_forget(&self, sysid: u8) -> Result<ForgetOutcome, Error> {
+        let (link_id, url, shared) = {
+            let f = self.inner.fleet.lock().unwrap();
+            let e = f.vehicles.get(&sysid).ok_or(Error::UnknownVehicle(sysid))?;
+            let shared = f
+                .vehicles
+                .iter()
+                .any(|(s, o)| *s != sysid && o.link_id == e.link_id);
+            (e.link_id, e.link_url.clone(), shared)
+        };
+        let _ = link_id;
+        if !shared {
+            self.remove_link(&url)?;
+            return Ok(ForgetOutcome::ClosedLink { url });
+        }
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            f.vehicles.remove(&sysid);
+            f.ignored.insert(sysid);
+        }
+        self.emit(CoreEvent::FleetLeft { sysid });
+        if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+            self.activate_next(sysid);
+        }
+        Ok(ForgetOutcome::Muted)
+    }
+
+    // ------------------------------------------------------------ pairing
+
+    /// The system ids the user paired before (from the app's settings).
+    pub fn set_paired(&self, sysids: impl IntoIterator<Item = u8>) {
+        let mut f = self.inner.fleet.lock().unwrap();
+        f.paired = sysids.into_iter().collect();
+    }
+
+    pub fn paired(&self) -> Vec<u8> {
+        self.inner
+            .fleet
+            .lock()
+            .unwrap()
+            .paired
+            .iter()
+            .copied()
+            .collect()
+    }
+
+    /// Open the Pair window: vehicles heard in the next `secs` seconds can be
+    /// added. Refused while a fleet vehicle is armed unless `allow_armed`.
+    pub fn pair_start(&self, secs: u32, allow_armed: bool) -> Result<(), Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        if !allow_armed && self.fleet().iter().any(|v| v.armed) {
+            return Err(Error::PairWhileArmed);
+        }
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            f.pair_until = Some(Instant::now() + Duration::from_secs(secs as u64));
+            // Vehicles already heard and still sending count as seen now.
+            for c in f.candidates.values_mut() {
+                c.seen_while_open = c.last_seen.elapsed() < STALE_AFTER;
+            }
+        }
+        self.op(OpKind::Command {
+            command: "PAIR_START".into(),
+            params: vec![Some(secs as f32)],
+            result: if allow_armed {
+                "accepted (armed)"
+            } else {
+                "accepted"
+            }
+            .into(),
+        });
+        self.emit(CoreEvent::PairingChanged);
+        Ok(())
+    }
+
+    pub fn pair_stop(&self) {
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            f.pair_until = None;
+            for c in f.candidates.values_mut() {
+                c.seen_while_open = false;
+            }
+        }
+        self.emit(CoreEvent::PairingChanged);
+    }
+
+    pub fn pairing(&self) -> PairingState {
+        let f = self.inner.fleet.lock().unwrap();
+        let remaining_s = f
+            .pair_until
+            .and_then(|t| t.checked_duration_since(Instant::now()))
+            .map(|d| d.as_secs_f32().ceil() as u32)
+            .unwrap_or(0);
+        PairingState {
+            open: f.pairing_open(),
+            remaining_s,
+            candidates: f
+                .candidates
+                .iter()
+                .map(|((sysid, link_id), c)| PairCandidate {
+                    sysid: *sysid,
+                    firmware: c.firmware,
+                    class: c.class,
+                    link: c.link_url.clone(),
+                    age_ms: c.last_seen.elapsed().as_millis() as u64,
+                    can_add: c.seen_while_open && f.pairing_open(),
+                    clash: f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id),
+                })
+                .collect(),
+        }
+    }
+
+    /// Add a vehicle heard during the Pair window to the fleet.
+    pub fn pair_add(&self, sysid: u8, link: &str) -> Result<(), Error> {
+        let (fw, class, url, conn, link_id) = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            if !f.pairing_open() {
+                return Err(Error::PairClosed);
+            }
+            let key = f
+                .candidates
+                .iter()
+                .find(|((s, _), c)| *s == sysid && c.link_url == link)
+                .map(|(k, _)| *k)
+                .ok_or(Error::UnknownVehicle(sysid))?;
+            if f.vehicles.contains_key(&sysid) {
+                return Err(Error::SysidClash(sysid));
+            }
+            let c = f.candidates.remove(&key).unwrap();
+            if !c.seen_while_open {
+                return Err(Error::PairClosed);
+            }
+            f.paired.insert(sysid);
+            f.ignored.remove(&sysid);
+            f.vehicles.insert(
+                sysid,
+                Entry {
+                    compid: 1,
+                    firmware: c.firmware,
+                    class: c.class,
+                    link_id: key.1,
+                    link_url: c.link_url.clone(),
+                    conn: c.conn.clone(),
+                    state: VehicleState::new(),
+                    last_seen: c.last_seen,
+                    health: LinkHealth::Ok,
+                    params: None,
+                    warning: None,
+                },
+            );
+            (c.firmware, c.class, c.link_url, c.conn, key.1)
+        };
+        let _ = link_id;
+        self.op(OpKind::Command {
+            command: format!("PAIR #{sysid}"),
+            params: Vec::new(),
+            result: "accepted".into(),
+        });
+        self.emit(CoreEvent::FleetPaired {
+            sysid,
+            firmware: fw,
+            class,
+            link: url.clone(),
+            remember: true,
+        });
+        self.emit(CoreEvent::FleetJoined {
+            sysid,
+            firmware: fw,
+            class,
+            link: url,
+        });
+        self.emit(CoreEvent::PairingChanged);
+        if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
+            let _ = self.set_active(sysid);
+        } else {
+            self.request_streams_on(&conn, sysid, 1, false);
+        }
+        Ok(())
+    }
+
+    /// Pair vehicles without the window, for this session only (the
+    /// built-in simulators). Replaces the ids trusted before.
+    pub fn pair_trusted(&self, sysids: &[u8]) {
+        let mut f = self.inner.fleet.lock().unwrap();
+        f.trusted = sysids.iter().copied().collect();
+    }
+
+    /// End the trust given by `pair_trusted` (a real link is next).
+    pub fn clear_trusted(&self) {
+        self.inner.fleet.lock().unwrap().trusted.clear();
+    }
+
+    /// Remove a vehicle from the fleet. It is no longer tracked or commanded;
+    /// it shows as an unpaired vehicle while it is still heard.
+    pub fn unpair(&self, sysid: u8) -> Result<(), Error> {
+        let was = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            let was = f.paired.remove(&sysid) | f.trusted.remove(&sysid);
+            f.vehicles.remove(&sysid);
+            f.current_job.remove(&sysid);
+            was
+        };
+        if !was {
+            return Err(Error::UnknownVehicle(sysid));
+        }
+        self.op(OpKind::Command {
+            command: format!("UNPAIR #{sysid}"),
+            params: Vec::new(),
+            result: "accepted".into(),
+        });
+        self.emit(CoreEvent::FleetUnpaired { sysid });
+        self.emit(CoreEvent::FleetLeft { sysid });
+        if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+            self.activate_next(sysid);
+        }
+        Ok(())
+    }
+
+    /// Give an unpaired vehicle a new system id (to fix a clash): write
+    /// SYSID_THISMAV / MAV_SYS_ID on its own link, reboot it and wait until it
+    /// is heard with the new id. Only while the Pair window is open. Progress
+    /// arrives as `FleetJob` events for the old id.
+    pub fn pair_reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
+        if new_sysid == 0 || new_sysid == GCS_SYSID {
+            return Err(Error::Rejected(format!("system id {new_sysid}")));
+        }
+        let (target, link_id) = {
+            let f = self.inner.fleet.lock().unwrap();
+            if !f.pairing_open() {
+                return Err(Error::PairClosed);
+            }
+            if f.is_paired(new_sysid) {
+                return Err(Error::SysidClash(new_sysid));
+            }
+            let ((_, link_id), c) = f
+                .candidates
+                .iter()
+                .find(|((s, _), c)| *s == sysid && c.link_url == link)
+                .ok_or(Error::UnknownVehicle(sysid))?;
+            (
+                Target {
+                    sys: sysid,
+                    comp: 1,
+                    link_id: *link_id,
+                    fw: c.firmware,
+                    class: c.class,
+                    conn: Arc::downgrade(&c.conn),
+                },
+                *link_id,
+            )
+        };
+        let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
+        let me = self.clone();
+        thread::spawn(move || {
+            me.step(job, sysid, FleetStep::Started);
+            let r = me.reassign_inner(job, &target, new_sysid, link_id);
+            match &r {
+                Ok(()) => {
+                    // The old id is gone with the reboot: drop it from the list.
+                    me.inner
+                        .fleet
+                        .lock()
+                        .unwrap()
+                        .candidates
+                        .remove(&(sysid, link_id));
+                    me.emit(CoreEvent::PairingChanged);
+                    me.step(job, sysid, FleetStep::Done)
+                }
+                Err(e) => me.step(
+                    job,
+                    sysid,
+                    FleetStep::Failed {
+                        reason: match e {
+                            Error::Timeout(_) => "timeout",
+                            Error::Rejected(_) => "rejected",
+                            _ => "error",
+                        }
+                        .into(),
+                        detail: Some(e.to_string()),
+                    },
+                ),
+            }
+            me.op(OpKind::Command {
+                command: format!("SET_SYSID #{sysid} -> #{new_sysid}"),
+                params: Vec::new(),
+                result: match r {
+                    Ok(()) => "accepted".into(),
+                    Err(e) => e.to_string(),
+                },
+            });
+        });
+        Ok(job)
+    }
+
+    fn reassign_inner(
+        &self,
+        job: u64,
+        v: &Target,
+        new_sysid: u8,
+        link_id: u32,
+    ) -> Result<(), Error> {
+        let name = if v.fw == Firmware::Px4 {
+            "MAV_SYS_ID"
+        } else {
+            "SYSID_THISMAV"
+        };
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Sending {
+                what: "param".into(),
+                attempt: 1,
+            },
+        );
+        let (ptype, current) = self
+            .read_param_from(v, name)
+            .ok_or(Error::Timeout("parameter read"))?;
+        let sub = self.fleet_subscribe();
+        let ptype_enum = MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_INT16);
+        let mut ok = false;
+        for attempt in 0..3u8 {
+            if attempt > 0 {
+                self.step(
+                    job,
+                    v.sys,
+                    FleetStep::Sending {
+                        what: "param".into(),
+                        attempt: attempt + 1,
+                    },
+                );
+            }
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                    param_value: params::encode(v.fw, ptype, new_sysid as f64),
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    param_id: name.into(),
+                    param_type: ptype_enum,
+                }),
+            )
+            .map_err(|e| Error::Io(e.to_string()))?;
+            let got = wait_fleet(
+                &sub,
+                v.sys,
+                Some(link_id),
+                Duration::from_millis(1500),
+                |m| match m {
+                    MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                        Some(params::decode(v.fw, p.param_type as u8, p.param_value))
+                    }
+                    _ => None,
+                },
+            );
+            if let Some(val) = got {
+                if (val - new_sysid as f64).abs() > 0.5 {
+                    return Err(Error::Rejected(format!("{name} stayed {val}")));
+                }
+                ok = true;
+                break;
+            }
+        }
+        if !ok {
+            return Err(Error::Timeout("parameter write"));
+        }
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Param {
+                name: name.into(),
+                from: Some(current),
+                to: new_sysid as f64,
+            },
+        );
+        // Reboot so the new id takes effect. Some autopilots answer before
+        // rebooting, some don't; either way we wait for the new id.
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Sending {
+                what: "reboot".into(),
+                attempt: 1,
+            },
+        );
+        let _ = self.tx(
+            &*v.conn()?,
+            &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: 1.0,
+                param2: 0.0,
+                param3: 0.0,
+                param4: 0.0,
+                param5: 0.0,
+                param6: 0.0,
+                param7: 0.0,
+                command: MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+                target_system: v.sys,
+                target_component: v.comp,
+                confirmation: 0,
+            }),
+        );
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Waiting {
+                what: "newId".into(),
+            },
+        );
+        let end = Instant::now() + Duration::from_secs(60);
+        while Instant::now() < end {
+            {
+                let f = self.inner.fleet.lock().unwrap();
+                if f.candidates.contains_key(&(new_sysid, link_id))
+                    && f.candidates[&(new_sysid, link_id)].last_seen.elapsed() < STALE_AFTER
+                {
+                    return Ok(());
+                }
+            }
+            thread::sleep(Duration::from_millis(200));
+        }
+        Err(Error::Timeout("vehicle with the new id"))
+    }
+
+    // ------------------------------------------------------------ fleet commands
+
+    /// Run a command on several vehicles at once. Returns a job id right away;
+    /// each vehicle's progress arrives as `CoreEvent::FleetJob`. Every vehicle
+    /// is addressed by its own system id and must acknowledge on its own:
+    /// nothing is broadcast.
+    pub fn fleet_run(&self, action: FleetAction, targets: Vec<u8>) -> Result<u64, Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        if targets.is_empty() {
+            return Err(Error::NoVehicle);
+        }
+        let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            for s in &targets {
+                f.current_job.insert(*s, job);
+            }
+        }
+        for sys in targets {
+            let me = self.clone();
+            let action = action.clone();
+            thread::Builder::new()
+                .name(format!("fleet-{job}-{sys}"))
+                .spawn(move || me.fleet_exec(job, sys, &action))
+                .map_err(|e| Error::Io(e.to_string()))?;
+        }
+        Ok(job)
+    }
+
+    fn step(&self, job: u64, sysid: u8, step: FleetStep) {
+        self.emit(CoreEvent::FleetJob(FleetJobEvent { job, sysid, step }));
+    }
+
+    fn is_current(&self, job: u64, sys: u8) -> bool {
+        self.inner.fleet.lock().unwrap().current_job.get(&sys) == Some(&job)
+    }
+
+    fn fleet_target(&self, sys: u8) -> Result<Target, Error> {
+        let f = self.inner.fleet.lock().unwrap();
+        let e = f.vehicles.get(&sys).ok_or(Error::UnknownVehicle(sys))?;
+        Ok(Target {
+            sys,
+            comp: e.compid,
+            link_id: e.link_id,
+            fw: e.firmware,
+            class: e.class,
+            conn: Arc::downgrade(&e.conn),
+        })
+    }
+
+    fn fleet_tel(&self, sys: u8) -> Option<Telemetry> {
+        self.inner
+            .fleet
+            .lock()
+            .unwrap()
+            .vehicles
+            .get_mut(&sys)
+            .map(|e| e.state.snapshot())
+    }
+
+    /// The vehicle's latest warning, if it came after `since` (e.g. "PreArm: ...").
+    fn warning_since(&self, sys: u8, since: Instant) -> Option<String> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .get(&sys)
+            .and_then(|e| e.warning.as_ref())
+            .filter(|w| w.0 >= since)
+            .map(|w| w.1.clone())
+    }
+
+    fn fleet_exec(&self, job: u64, sys: u8, action: &FleetAction) {
+        let started = Instant::now();
+        self.step(job, sys, FleetStep::Started);
+        let r = self.fleet_exec_inner(job, sys, action);
+        let result = match &r {
+            Ok(Outcome::Done) => {
+                self.step(job, sys, FleetStep::Done);
+                "accepted".to_string()
+            }
+            Ok(Outcome::Skipped(why)) => {
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Skipped {
+                        reason: (*why).into(),
+                    },
+                );
+                format!("skipped: {why}")
+            }
+            Err(e) => {
+                // The vehicle's own explanation often comes as a status text
+                // right after the rejection.
+                if matches!(e, Error::Rejected(_) | Error::Timeout(_)) {
+                    thread::sleep(Duration::from_millis(300));
+                }
+                let (reason, detail) = match e {
+                    Error::Rejected(r) => (
+                        "rejected",
+                        self.warning_since(sys, started).or_else(|| {
+                            Some(r.trim_start_matches("MAV_RESULT_").to_ascii_lowercase())
+                        }),
+                    ),
+                    Error::Timeout(_) => ("timeout", self.warning_since(sys, started)),
+                    Error::Cancelled => ("superseded", None),
+                    Error::UnknownMode(m) => ("unknownMode", Some(m.clone())),
+                    Error::UnknownVehicle(_) => ("gone", None),
+                    other => ("error", Some(other.to_string())),
+                };
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Failed {
+                        reason: reason.into(),
+                        detail: detail.clone(),
+                    },
+                );
+                match detail {
+                    Some(d) => format!("{reason}: {d}"),
+                    None => reason.to_string(),
+                }
+            }
+        };
+        self.op(OpKind::Command {
+            command: format!("FLEET {} #{sys}", action.name()),
+            params: Vec::new(),
+            result,
+        });
+    }
+
+    fn fleet_exec_inner(&self, job: u64, sys: u8, action: &FleetAction) -> Result<Outcome, Error> {
+        let v = self.fleet_target(sys)?;
+        let tel = self.fleet_tel(sys).ok_or(Error::UnknownVehicle(sys))?;
+        match action {
+            FleetAction::Arm => {
+                if tel.armed {
+                    return Ok(Outcome::Skipped("alreadyArmed"));
+                }
+                self.arm_to(job, &v, true)?;
+            }
+            FleetAction::Disarm => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("alreadyDisarmed"));
+                }
+                if airborne(&tel) {
+                    return Ok(Outcome::Skipped("airborne"));
+                }
+                self.arm_to(job, &v, false)?;
+            }
+            FleetAction::Takeoff { alt, alts } => {
+                if airborne(&tel) {
+                    return Ok(Outcome::Skipped("airborne"));
+                }
+                let alt = alt_for(alts, sys).unwrap_or(*alt);
+                if v.fw != Firmware::Px4 && !tel.mode.eq_ignore_ascii_case("GUIDED") {
+                    self.mode_to(job, &v, "GUIDED")?;
+                }
+                if !tel.armed {
+                    self.arm_to(job, &v, true)?;
+                }
+                let p = if v.fw == Firmware::Px4 {
+                    let t = self.fleet_tel(sys).unwrap_or(tel);
+                    let amsl = t.alt_msl - t.alt_rel + alt;
+                    [f32::NAN, 0.0, 0.0, f32::NAN, f32::NAN, f32::NAN, amsl]
+                } else {
+                    [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt]
+                };
+                self.command_to(job, &v, MavCmd::MAV_CMD_NAV_TAKEOFF, p, "takeoff")?;
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Waiting {
+                        what: "climb".into(),
+                    },
+                );
+                if !self.wait_tel(sys, Duration::from_secs(10), |t| t.alt_rel > 1.0) {
+                    return Err(Error::Timeout("climb"));
+                }
+            }
+            FleetAction::Mode { mode } => {
+                if autopilot::mode_by_name(v.fw, v.class, mode).is_none() {
+                    return Err(Error::UnknownMode(mode.clone()));
+                }
+                if tel.mode.eq_ignore_ascii_case(mode) {
+                    return Ok(Outcome::Skipped("alreadyInMode"));
+                }
+                self.mode_to(job, &v, mode)?;
+            }
+            FleetAction::Rtl { alts } => {
+                if let Some(alt) = alt_for(alts, sys) {
+                    self.set_rtl_alt(job, &v, alt)?;
+                }
+                let m = autopilot::rtl_mode(v.fw, v.class);
+                if tel.mode.eq_ignore_ascii_case(m) {
+                    return Ok(Outcome::Skipped("alreadyInMode"));
+                }
+                self.mode_to(job, &v, m)?;
+            }
+            FleetAction::Land => {
+                let m = autopilot::land_mode(v.fw, v.class);
+                if tel.mode.eq_ignore_ascii_case(m) {
+                    return Ok(Outcome::Skipped("alreadyInMode"));
+                }
+                self.mode_to(job, &v, m)?;
+            }
+            FleetAction::StartMission => {
+                let m = autopilot::auto_mode(v.fw);
+                if tel.mode.eq_ignore_ascii_case(m) {
+                    return Ok(Outcome::Skipped("alreadyInMode"));
+                }
+                self.mode_to(job, &v, m)?;
+            }
+            FleetAction::Hold => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                let m = hold_mode(v.fw, v.class);
+                if tel.mode.eq_ignore_ascii_case(m) {
+                    return Ok(Outcome::Skipped("alreadyInMode"));
+                }
+                self.mode_to(job, &v, m)?;
+            }
+        }
+        Ok(Outcome::Done)
+    }
+
+    fn fleet_subscribe(&self) -> FleetSub {
+        let (tx, rx) = channel();
+        self.inner.fleet_subs.lock().unwrap().push(tx);
+        FleetSub(rx)
+    }
+
+    /// COMMAND_LONG to one fleet member, with up to 3 attempts; reports each attempt.
+    fn command_to(
+        &self,
+        job: u64,
+        v: &Target,
+        cmd: MavCmd,
+        p: [f32; 7],
+        what: &str,
+    ) -> Result<(), Error> {
+        let sub = self.fleet_subscribe();
+        for attempt in 0..3u8 {
+            if !self.is_current(job, v.sys) {
+                return Err(Error::Cancelled);
+            }
+            self.step(
+                job,
+                v.sys,
+                FleetStep::Sending {
+                    what: what.into(),
+                    attempt: attempt + 1,
+                },
+            );
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: p[0],
+                    param2: p[1],
+                    param3: p[2],
+                    param4: p[3],
+                    param5: p[4],
+                    param6: p[5],
+                    param7: p[6],
+                    command: cmd,
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    confirmation: attempt,
+                }),
+            )
+            .map_err(|e| Error::Io(e.to_string()))?;
+            let ack = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1500),
+                |m| match m {
+                    MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
+                    _ => None,
+                },
+            );
+            match ack {
+                Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
+                Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
+                    let fin = wait_fleet(
+                        &sub,
+                        v.sys,
+                        Some(v.link_id),
+                        Duration::from_secs(5),
+                        |m| match m {
+                            MavMessage::COMMAND_ACK(a)
+                                if a.command == cmd
+                                    && a.result != MavResult::MAV_RESULT_IN_PROGRESS =>
+                            {
+                                Some(a.result)
+                            }
+                            _ => None,
+                        },
+                    );
+                    return match fin {
+                        Some(MavResult::MAV_RESULT_ACCEPTED) | None => Ok(()),
+                        Some(r) => Err(Error::Rejected(format!("{r:?}"))),
+                    };
+                }
+                Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                None => continue,
+            }
+        }
+        Err(Error::Timeout("command"))
+    }
+
+    fn wait_tel(&self, sys: u8, timeout: Duration, ok: impl Fn(&Telemetry) -> bool) -> bool {
+        let end = Instant::now() + timeout;
+        while Instant::now() < end {
+            match self.fleet_tel(sys) {
+                Some(t) if ok(&t) => return true,
+                None => return false,
+                _ => {}
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        false
+    }
+
+    fn mode_to(&self, job: u64, v: &Target, name: &str) -> Result<(), Error> {
+        let mode = autopilot::mode_by_name(v.fw, v.class, name)
+            .ok_or_else(|| Error::UnknownMode(name.into()))?;
+        let (p1, p2, p3) = autopilot::set_mode_params(v.fw, mode.custom_mode);
+        self.command_to(
+            job,
+            v,
+            MavCmd::MAV_CMD_DO_SET_MODE,
+            [p1, p2, p3, 0.0, 0.0, 0.0, 0.0],
+            "mode",
+        )?;
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Waiting {
+                what: "mode".into(),
+            },
+        );
+        if self.wait_tel(v.sys, Duration::from_secs(3), |t| {
+            t.mode.eq_ignore_ascii_case(mode.name)
+        }) {
+            Ok(())
+        } else {
+            Err(Error::Timeout("mode change"))
+        }
+    }
+
+    fn arm_to(&self, job: u64, v: &Target, arm: bool) -> Result<(), Error> {
+        self.command_to(
+            job,
+            v,
+            MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
+            [arm as u8 as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            if arm { "arm" } else { "disarm" },
+        )?;
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Waiting {
+                what: if arm { "armed" } else { "disarmed" }.into(),
+            },
+        );
+        if self.wait_tel(v.sys, Duration::from_secs(3), |t| t.armed == arm) {
+            Ok(())
+        } else {
+            Err(Error::Timeout("arming"))
+        }
+    }
+
+    /// Read a parameter by name from a fleet member: (type, raw value decoded).
+    fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
+        let sub = self.fleet_subscribe();
+        for _ in 0..2 {
+            let _ = self.tx(
+                &*v.conn().ok()?,
+                &MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                    param_index: -1,
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    param_id: name.into(),
+                }),
+            );
+            let got = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1200),
+                |m| match m {
+                    MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => Some((
+                        p.param_type as u8,
+                        params::decode(v.fw, p.param_type as u8, p.param_value),
+                    )),
+                    _ => None,
+                },
+            );
+            if got.is_some() {
+                return got;
+            }
+        }
+        None
+    }
+
+    /// Set the vehicle's return altitude (m) before RTL, so the fleet flies
+    /// home at different heights.
+    fn set_rtl_alt(&self, job: u64, v: &Target, alt_m: f32) -> Result<(), Error> {
+        for &(name, scale) in rtl_alt_params(v.fw, v.class) {
+            self.step(
+                job,
+                v.sys,
+                FleetStep::Sending {
+                    what: "param".into(),
+                    attempt: 1,
+                },
+            );
+            let Some((ptype, current)) = self.read_param_from(v, name) else {
+                continue;
+            };
+            let want = (alt_m as f64 * scale).round();
+            if (current - want).abs() < 0.5 {
+                self.step(
+                    job,
+                    v.sys,
+                    FleetStep::Param {
+                        name: name.into(),
+                        from: Some(current / scale),
+                        to: alt_m as f64,
+                    },
+                );
+                return Ok(());
+            }
+            let sub = self.fleet_subscribe();
+            let ptype_enum =
+                MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+            for attempt in 0..3u8 {
+                if !self.is_current(job, v.sys) {
+                    return Err(Error::Cancelled);
+                }
+                if attempt > 0 {
+                    self.step(
+                        job,
+                        v.sys,
+                        FleetStep::Sending {
+                            what: "param".into(),
+                            attempt: attempt + 1,
+                        },
+                    );
+                }
+                self.tx(
+                    &*v.conn()?,
+                    &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                        param_value: params::encode(v.fw, ptype, want),
+                        target_system: v.sys,
+                        target_component: v.comp,
+                        param_id: name.into(),
+                        param_type: ptype_enum,
+                    }),
+                )
+                .map_err(|e| Error::Io(e.to_string()))?;
+                let got = wait_fleet(
+                    &sub,
+                    v.sys,
+                    Some(v.link_id),
+                    Duration::from_millis(1500),
+                    |m| match m {
+                        MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                            Some(params::decode(v.fw, p.param_type as u8, p.param_value))
+                        }
+                        _ => None,
+                    },
+                );
+                if let Some(val) = got {
+                    self.op(OpKind::Param {
+                        name: format!("#{}:{name}", v.sys),
+                        old: Some(current),
+                        new: val,
+                        ok: (val - want).abs() < 0.5,
+                    });
+                    self.step(
+                        job,
+                        v.sys,
+                        FleetStep::Param {
+                            name: name.into(),
+                            from: Some(current / scale),
+                            to: val / scale,
+                        },
+                    );
+                    return Ok(());
+                }
+            }
+            return Err(Error::Timeout("parameter write"));
+        }
+        // No return-altitude parameter (rover, sub...): RTL uses the vehicle's own setting.
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Note {
+                code: "noAltParam".into(),
+            },
+        );
+        Ok(())
+    }
+}
+
+fn alt_for(alts: &[(u8, f32)], sys: u8) -> Option<f32> {
+    alts.iter().find(|(s, _)| *s == sys).map(|(_, a)| *a)
+}
+
+fn wait_fleet<T>(
+    sub: &FleetSub,
+    sys: u8,
+    link: Option<u32>,
+    timeout: Duration,
+    mut f: impl FnMut(&MavMessage) -> Option<T>,
+) -> Option<T> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let left = deadline.checked_duration_since(Instant::now())?;
+        match sub.0.recv_timeout(left) {
+            Ok((s, l, m)) if s == sys && link.is_none_or(|id| id == l) => {
+                if let Some(v) = f(&m) {
+                    return Some(v);
+                }
+            }
+            Ok(_) => {}
+            Err(_) => return None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hold_modes() {
+        assert_eq!(
+            hold_mode(Firmware::ArduPilot, VehicleClass::Copter),
+            "BRAKE"
+        );
+        assert_eq!(
+            hold_mode(Firmware::ArduPilot, VehicleClass::Plane),
+            "LOITER"
+        );
+        assert_eq!(hold_mode(Firmware::ArduPilot, VehicleClass::Rover), "HOLD");
+        assert_eq!(hold_mode(Firmware::Px4, VehicleClass::Copter), "HOLD");
+        for (fw, class) in [
+            (Firmware::ArduPilot, VehicleClass::Copter),
+            (Firmware::ArduPilot, VehicleClass::Plane),
+            (Firmware::ArduPilot, VehicleClass::Rover),
+            (Firmware::Px4, VehicleClass::Copter),
+        ] {
+            assert!(autopilot::mode_by_name(fw, class, hold_mode(fw, class)).is_some());
+        }
+    }
+
+    #[test]
+    fn action_json() {
+        let a: FleetAction =
+            serde_json::from_str(r#"{"kind":"rtl","alts":[[11,40],[12,45]]}"#).unwrap();
+        match a {
+            FleetAction::Rtl { alts } => assert_eq!(alt_for(&alts, 12), Some(45.0)),
+            _ => panic!(),
+        }
+        let a: FleetAction = serde_json::from_str(r#"{"kind":"mode","mode":"LOITER"}"#).unwrap();
+        assert!(matches!(a, FleetAction::Mode { .. }));
+        let e = CoreEvent::FleetJob(FleetJobEvent {
+            job: 3,
+            sysid: 12,
+            step: FleetStep::Sending {
+                what: "mode".into(),
+                attempt: 2,
+            },
+        });
+        let v = serde_json::to_value(e).unwrap();
+        assert_eq!(v["type"], "fleetJob");
+        assert_eq!(v["step"], "sending");
+        assert_eq!(v["attempt"], 2);
+        assert_eq!(v["sysid"], 12);
+    }
+}

@@ -16,6 +16,7 @@ use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod fleet;
 mod logs;
 mod tools;
 mod updates;
@@ -44,22 +45,29 @@ impl From<mavrix_core::Error> for CmdError {
     }
 }
 
-fn io_err(e: impl std::fmt::Display) -> CmdError {
+pub(crate) fn io_err(e: impl std::fmt::Display) -> CmdError {
     CmdError {
         code: "io".into(),
         detail: Some(e.to_string()),
     }
 }
 
-type CmdResult<T> = Result<T, CmdError>;
+pub(crate) type CmdResult<T> = Result<T, CmdError>;
 
 /// Telemetry channels by window label.
 type TelemetryChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Telemetry>>>>;
 
-struct AppState {
+/// Fleet channels by window label.
+pub(crate) type FleetChannels =
+    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<mavrix_core::fleet::FleetVehicle>>>>>;
+
+pub(crate) struct AppState {
     gcs: Gcs,
     telemetry_channel: TelemetryChannels,
+    fleet_channel: FleetChannels,
     sim: Mutex<Option<mavrix_sim::Sim>>,
+    /// The simulated fleet (Demo fleet), one simulator per vehicle.
+    fleet_sims: Mutex<Vec<mavrix_sim::Sim>>,
     /// Running video streams by id, so a late stop can't kill a newer stream.
     video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
@@ -68,7 +76,7 @@ struct AppState {
 }
 
 /// Run a blocking core call off the async runtime.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     gcs: &Gcs,
     f: impl FnOnce(Gcs) -> Result<T, mavrix_core::Error> + Send + 'static,
 ) -> CmdResult<T> {
@@ -90,6 +98,8 @@ fn serial_ports() -> Vec<SerialPortInfo> {
 async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     state.sim.lock().unwrap().take();
+    state.fleet_sims.lock().unwrap().clear();
+    state.gcs.clear_trusted();
     if matches!(cfg, LinkConfig::Serial { .. }) {
         // The firmware tools may hold the port (bootloader search or a board
         // waiting in its bootloader): free it first.
@@ -242,6 +252,8 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
     state.sim.lock().unwrap().take();
+    state.fleet_sims.lock().unwrap().clear();
+    state.gcs.pair_trusted(&[1]);
     let cfg = LinkConfig::Udp {
         bind: "127.0.0.1".into(),
         port,
@@ -254,7 +266,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
 }
 
 /// The simulator's parameter defaults, so the demo can show and reset them.
-fn sim_defaults() -> Vec<(String, f64)> {
+pub(crate) fn sim_defaults() -> Vec<(String, f64)> {
     mavrix_sim::params::defaults()
         .into_iter()
         .map(|(n, v, _)| (n, (v as f64 * 1e6).round() / 1e6))
@@ -267,7 +279,9 @@ async fn disconnect(state: State<'_, AppState>) -> CmdResult<()> {
     tauri::async_runtime::spawn_blocking(move || g.disconnect())
         .await
         .map_err(io_err)?;
+    state.gcs.clear_trusted();
     state.sim.lock().unwrap().take();
+    state.fleet_sims.lock().unwrap().clear();
     Ok(())
 }
 
@@ -275,6 +289,8 @@ async fn disconnect(state: State<'_, AppState>) -> CmdResult<()> {
 struct LinkInfo {
     connected: bool,
     url: Option<String>,
+    /// Every open link (the first is `url`).
+    links: Vec<String>,
     demo: bool,
     vehicle: bool,
 }
@@ -284,7 +300,8 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
     LinkInfo {
         connected: state.gcs.is_connected(),
         url: state.gcs.link_url(),
-        demo: state.sim.lock().unwrap().is_some(),
+        links: state.gcs.link_urls(),
+        demo: state.sim.lock().unwrap().is_some() || !state.fleet_sims.lock().unwrap().is_empty(),
         vehicle: state.gcs.target().0 != 0,
     }
 }
@@ -572,6 +589,8 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
     state.sim.lock().unwrap().take();
+    state.fleet_sims.lock().unwrap().clear();
+    state.gcs.pair_trusted(&[1]);
     let cfg = LinkConfig::Udp {
         bind: "127.0.0.1".into(),
         port,
@@ -900,6 +919,8 @@ pub fn run() {
                 let _ = emitter.emit("core", e);
             }));
             let telemetry_channel: TelemetryChannels = Default::default();
+            let fleet_channel: FleetChannels = Default::default();
+            fleet::start_pump(gcs.clone(), fleet_channel.clone());
             // Push telemetry to the UI at up to 60 Hz, only when something changed.
             {
                 let gcs = gcs.clone();
@@ -929,7 +950,16 @@ pub fn run() {
             // Command line: `--demo` starts the simulated vehicle, `--connect <url>` opens a link.
             let args: Vec<String> = std::env::args().collect();
             let mut sim = None;
-            if args.iter().any(|a| a == "--demo") {
+            let mut fleet_sims = Vec::new();
+            if let Some(i) = args.iter().position(|a| a == "--demo-fleet") {
+                // `--demo-fleet [n]`: n simulated copters (default 5).
+                let n = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(5);
+                match fleet::start_fleet(&gcs, n) {
+                    Ok(s) => fleet_sims = s,
+                    Err(e) => log::warn!("--demo-fleet failed: {e}"),
+                }
+            } else if args.iter().any(|a| a == "--demo") {
+                gcs.pair_trusted(&[1]);
                 let port = 14599;
                 if gcs
                     .connect(&LinkConfig::Udp {
@@ -953,7 +983,9 @@ pub fn run() {
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
+                fleet_channel,
                 sim: Mutex::new(sim),
+                fleet_sims: Mutex::new(fleet_sims),
                 video: Mutex::new(Default::default()),
                 video_seq: Default::default(),
                 vehicle_ip: Mutex::new(None),
@@ -968,6 +1000,7 @@ pub fn run() {
                         .lock()
                         .unwrap()
                         .remove(window.label());
+                    state.fleet_channel.lock().unwrap().remove(window.label());
                     // Stop the window's streams; this also finishes their recordings.
                     // Closing the main window quits, so stop every stream then.
                     let main = window.label() == "main";
@@ -992,6 +1025,22 @@ pub fn run() {
             connect,
             start_demo,
             disconnect,
+            fleet::subscribe_fleet,
+            fleet::fleet_list,
+            fleet::add_link,
+            fleet::remove_link,
+            fleet::set_active,
+            fleet::fleet_modes,
+            fleet::fleet_run,
+            fleet::fleet_forget,
+            fleet::set_paired,
+            fleet::pair_start,
+            fleet::pair_stop,
+            fleet::pairing_state,
+            fleet::pair_add,
+            fleet::pair_reassign,
+            fleet::unpair,
+            fleet::start_demo_fleet,
             link_info,
             subscribe_telemetry,
             auto_connect,
