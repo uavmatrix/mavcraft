@@ -67,7 +67,22 @@ export interface PlanOptions {
   stagger?: boolean;
   /** Modes each vehicle offers, by sysid (when known). */
   modes?: Record<number, string[]>;
+  /** Map commands: the clicked or typed point. */
+  point?: { lat: number; lon: number };
+  /** Fly To altitude above home, m; null keeps each vehicle's altitude. */
+  flyAlt?: number | null;
+  /** Fly To with several vehicles: keep their offsets from the group centre. */
+  formation?: boolean;
+  /** Gimbal angles, degrees. */
+  pitch?: number;
+  yaw?: number;
+  /** Jump to: the mission item (app numbering, 0 = home) or a JUMP_TAG tag. */
+  seq?: number;
+  tag?: number;
 }
+
+/** Commands that send a vehicle somewhere (they need a slide while armed). */
+export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "flyTo", "setHome", "missionCurrent", "jumpTag", "roi"];
 
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
@@ -75,7 +90,7 @@ export function fmtDist(d: number) {
   return d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
 }
 
-function haversine(a: [number, number], b: [number, number]) {
+export function haversine(a: [number, number], b: [number, number]) {
   const r = 6371000;
   const p1 = (a[0] * Math.PI) / 180;
   const p2 = (b[0] * Math.PI) / 180;
@@ -111,6 +126,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   const rtlTop = Math.max(0, ...rtlOrder.filter((v) => v.airborne).map((v) => Math.ceil(v.alt_rel)));
   const rtlBase = Math.max(o.rtlBase ?? 30, rtlTop);
   const rtlStep = o.rtlStep ?? 5;
+  const pt = o.point ?? { lat: 0, lon: 0 };
+  const flyPoints = flyToPoints(vehicles, pt, o.formation ?? true, o.flyAlt ?? null);
 
   for (const v of sorted) {
     const warnings = commonWarnings(v, kind);
@@ -192,6 +209,55 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else row.impact = m("fleet.impact.hold", { from: v.mode, to: mode });
         break;
       }
+      case "flyTo": {
+        const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
+        const p = flyPoints.get(v.sysid);
+        if (!v.armed) skip("fleet.skip.disarmed");
+        else if (flies && !v.airborne) skip("fleet.skip.notFlying");
+        else if (!p || !v.has_position) skip("fleet.skip.noPosition");
+        else {
+          const dist = fmtDist(haversine([v.lat, v.lon], [p[0], p[1]]));
+          row.alt = p[2];
+          row.impact = flies ? m("fleet.impact.flyTo", { dist, alt: Math.round(p[2]) }) : m("fleet.impact.driveTo", { dist });
+          if (haversine([v.lat, v.lon], [p[0], p[1]]) > 1000) warnings.push(m("fleet.warn.far"));
+          if (v.firmware !== "px4" && v.mode !== "GUIDED") warnings.push(m("fleet.warn.toGuided", { mode: v.mode }));
+        }
+        break;
+      }
+      case "roi":
+        if (!v.has_position) row.impact = m("fleet.impact.roi", { dist: "?" });
+        else row.impact = m("fleet.impact.roi", { dist: fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) });
+        if (v.airborne) warnings.push(m("fleet.warn.roiYaw"));
+        break;
+      case "roiNone":
+        row.impact = m("fleet.impact.roiNone");
+        break;
+      case "triggerCamera":
+        row.impact = m("fleet.impact.triggerCamera");
+        break;
+      case "gimbal":
+        row.impact = m("fleet.impact.gimbal", { pitch: Math.round(o.pitch ?? 0), yaw: Math.round(o.yaw ?? 0) });
+        break;
+      case "setHome": {
+        const d = v.has_home ? haversine([v.home_lat, v.home_lon], [pt.lat, pt.lon]) : null;
+        row.impact = d === null ? m("fleet.impact.setHomeNew") : m("fleet.impact.setHome", { dist: fmtDist(d) });
+        if (v.armed) warnings.push(m("fleet.warn.homeArmed"));
+        break;
+      }
+      case "setOrigin":
+        row.impact = m("fleet.impact.setOrigin");
+        if (v.gps_fix >= 3) warnings.push(m("fleet.warn.originWithGps"));
+        break;
+      case "missionCurrent":
+      case "jumpTag": {
+        const auto = v.mode === autoMode(v.firmware);
+        if (kind === "missionCurrent" && v.wp_current === o.seq) skip("fleet.skip.atItem");
+        else {
+          const what = kind === "jumpTag" ? m("fleet.impact.jumpTag", { tag: o.tag ?? 0 }) : m("fleet.impact.missionCurrent", { n: o.seq ?? 0 });
+          row.impact = v.armed && auto ? { key: `${what.key}Now`, vars: what.vars } : what;
+        }
+        break;
+      }
     }
     rows.push(row);
   }
@@ -212,6 +278,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   }
 
   const sending = rows.filter((r) => r.impact);
+  if (kind === "flyTo" && o.formation === false && sending.length > 1) {
+    for (const r of sending) r.warnings.push(m("fleet.warn.sameSpot", { n: sending.length }));
+  }
   let action: FleetAction;
   switch (kind) {
     case "takeoff":
@@ -223,8 +292,58 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
     case "mode":
       action = { kind, mode: o.mode ?? "" };
       break;
+    case "flyTo":
+      action = {
+        kind,
+        lat: pt.lat,
+        lon: pt.lon,
+        alt: o.flyAlt ?? 0,
+        points: sending.map((r) => [r.sysid, ...(flyPoints.get(r.sysid) ?? [pt.lat, pt.lon, o.flyAlt ?? 0])] as [number, number, number, number]),
+      };
+      break;
+    case "roi":
+      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0 };
+      break;
+    case "setHome":
+    case "setOrigin":
+      action = { kind, lat: pt.lat, lon: pt.lon, alt: null };
+      break;
+    case "gimbal":
+      action = { kind, pitch: o.pitch ?? 0, yaw: o.yaw ?? 0 };
+      break;
+    case "missionCurrent":
+      action = { kind, seq: o.seq ?? 0 };
+      break;
+    case "jumpTag":
+      action = { kind, tag: o.tag ?? 0 };
+      break;
     default:
       action = { kind } as FleetAction;
   }
-  return { kind, rows, sends: sending.length, risky: kind !== "hold", action };
+  // Commands that move a vehicle need a slide, but only while one of them is armed
+  // for those that are harmless on the ground (home, ROI, mission item).
+  const anyArmed = vehicles.some((v) => rows.find((r) => r.sysid === v.sysid)?.impact && v.armed);
+  const risky = kind === "hold" ? false : ["setHome", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
+  return { kind, rows, sends: sending.length, risky, action };
+}
+
+/**
+ * Where each vehicle goes for Fly To: the point itself, or with `formation`
+ * the point plus the vehicle's offset from the group's centre, so a group
+ * arrives in the same shape instead of meeting at one spot. Altitude is
+ * `alt` or, when null, the vehicle's own.
+ */
+export function flyToPoints(vehicles: FleetVehicle[], pt: { lat: number; lon: number }, formation: boolean, alt: number | null) {
+  const placed = vehicles.filter((v) => v.has_position);
+  const out = new Map<number, [number, number, number]>();
+  if (!placed.length) return out;
+  const cLat = placed.reduce((a, v) => a + v.lat, 0) / placed.length;
+  const cLon = placed.reduce((a, v) => a + v.lon, 0) / placed.length;
+  for (const v of placed) {
+    const keep = formation && placed.length > 1;
+    const lat = keep ? pt.lat + (v.lat - cLat) : pt.lat;
+    const lon = keep ? pt.lon + (v.lon - cLon) * (Math.cos((cLat * Math.PI) / 180) / Math.cos((pt.lat * Math.PI) / 180)) : pt.lon;
+    out.set(v.sysid, [lat, lon, alt ?? Math.max(2, Math.round(v.alt_rel))]);
+  }
+  return out;
 }

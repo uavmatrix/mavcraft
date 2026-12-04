@@ -198,6 +198,54 @@ pub enum FleetAction {
     StartMission,
     /// Stop and hold position: Brake or Loiter (copter), Loiter (plane), Hold (rover, PX4).
     Hold,
+    /// Fly to a point and hold there (Guided). `alt` is metres above home;
+    /// `points` gives a vehicle its own point (sysid, lat, lon, alt), so a
+    /// group keeps its formation instead of meeting at one spot.
+    FlyTo {
+        lat: f64,
+        lon: f64,
+        alt: f32,
+        #[serde(default)]
+        points: Vec<(u8, f64, f64, f32)>,
+    },
+    /// Point the vehicle (and gimbal) at a location; `alt` is metres above home.
+    Roi {
+        lat: f64,
+        lon: f64,
+        alt: f32,
+    },
+    /// Stop pointing at a location.
+    RoiNone,
+    /// Take one picture now.
+    TriggerCamera,
+    /// Move home to a point. `alt` is metres above mean sea level; none keeps
+    /// each vehicle's own home altitude.
+    SetHome {
+        lat: f64,
+        lon: f64,
+        #[serde(default)]
+        alt: Option<f32>,
+    },
+    /// Set the EKF origin (for flying without GPS). `alt` is AMSL, none = 0.
+    SetOrigin {
+        lat: f64,
+        lon: f64,
+        #[serde(default)]
+        alt: Option<f32>,
+    },
+    /// Aim the gimbal: pitch and yaw in degrees (yaw relative to the vehicle).
+    Gimbal {
+        pitch: f32,
+        yaw: f32,
+    },
+    /// Continue the mission from this item (the app's numbering: 0 is home).
+    MissionCurrent {
+        seq: u16,
+    },
+    /// Continue the mission from a JUMP_TAG item.
+    JumpTag {
+        tag: u32,
+    },
 }
 
 impl FleetAction {
@@ -211,6 +259,15 @@ impl FleetAction {
             FleetAction::Land => "LAND".into(),
             FleetAction::StartMission => "START_MISSION".into(),
             FleetAction::Hold => "HOLD".into(),
+            FleetAction::FlyTo { .. } => "FLY_TO".into(),
+            FleetAction::Roi { .. } => "ROI".into(),
+            FleetAction::RoiNone => "ROI_NONE".into(),
+            FleetAction::TriggerCamera => "TRIGGER_CAMERA".into(),
+            FleetAction::SetHome { .. } => "SET_HOME".into(),
+            FleetAction::SetOrigin { .. } => "SET_ORIGIN".into(),
+            FleetAction::Gimbal { .. } => "GIMBAL".into(),
+            FleetAction::MissionCurrent { seq } => format!("MISSION_CURRENT {seq}"),
+            FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
         }
     }
 }
@@ -1426,8 +1483,283 @@ impl Gcs {
                 }
                 self.mode_to(job, &v, m)?;
             }
+            FleetAction::FlyTo {
+                lat,
+                lon,
+                alt,
+                points,
+            } => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                let (lat, lon, alt) = points
+                    .iter()
+                    .find(|p| p.0 == sys)
+                    .map(|p| (p.1, p.2, p.3))
+                    .unwrap_or((*lat, *lon, *alt));
+                self.fly_to(job, &v, &tel, lat, lon, alt)?;
+            }
+            FleetAction::Roi { lat, lon, alt } => {
+                self.command_int_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_SET_ROI_LOCATION,
+                    MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                    [0.0; 4],
+                    (*lat, *lon, *alt),
+                    "roi",
+                )?;
+            }
+            FleetAction::RoiNone => {
+                self.command_to(job, &v, MavCmd::MAV_CMD_DO_SET_ROI_NONE, [0.0; 7], "roi")?;
+            }
+            FleetAction::TriggerCamera => {
+                if v.fw == Firmware::Px4 {
+                    // One image, no interval.
+                    self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_IMAGE_START_CAPTURE,
+                        [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+                        "camera",
+                    )?;
+                } else {
+                    // DIGICAM_CONTROL param5 = 1: shoot.
+                    self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_DO_DIGICAM_CONTROL,
+                        [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                        "camera",
+                    )?;
+                }
+            }
+            FleetAction::SetHome { lat, lon, alt } => {
+                let alt = if let Some(a) = alt {
+                    *a
+                } else if tel.has_home {
+                    tel.home_alt
+                } else {
+                    tel.alt_msl - tel.alt_rel
+                };
+                self.command_int_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_SET_HOME,
+                    MavFrame::MAV_FRAME_GLOBAL_INT,
+                    [0.0; 4],
+                    (*lat, *lon, alt),
+                    "home",
+                )?;
+            }
+            FleetAction::SetOrigin { lat, lon, alt } => {
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Sending {
+                        what: "origin".into(),
+                        attempt: 1,
+                    },
+                );
+                let alt = alt.unwrap_or(0.0);
+                self.tx(
+                    &*v.conn()?,
+                    &MavMessage::SET_GPS_GLOBAL_ORIGIN(SET_GPS_GLOBAL_ORIGIN_DATA {
+                        latitude: (*lat * 1e7).round() as i32,
+                        longitude: (*lon * 1e7).round() as i32,
+                        altitude: (alt * 1000.0).round() as i32,
+                        target_system: v.sys,
+                        ..Default::default()
+                    }),
+                )
+                .map_err(|e| Error::Io(e.to_string()))?;
+                // No acknowledgement exists for this message; the vehicle
+                // answers with GPS_GLOBAL_ORIGIN when it takes it.
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Note {
+                        code: "noAck".into(),
+                    },
+                );
+            }
+            FleetAction::Gimbal { pitch, yaw } => {
+                let r = self.command_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW,
+                    [*pitch, *yaw, f32::NAN, f32::NAN, 0.0, 0.0, 0.0],
+                    "gimbal",
+                );
+                if let Err(Error::Rejected(why)) = &r {
+                    if !why.contains("UNSUPPORTED") {
+                        return Err(Error::Rejected(why.clone()));
+                    }
+                    // Older firmware: the mount protocol, MAVLink targeting.
+                    self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_DO_MOUNT_CONTROL,
+                        [*pitch, 0.0, *yaw, 0.0, 0.0, 0.0, 2.0],
+                        "gimbal",
+                    )?;
+                } else {
+                    r?;
+                }
+            }
+            FleetAction::MissionCurrent { seq } => {
+                // PX4 missions have no home item: the app's item n is PX4's n - 1.
+                let target = if v.fw == Firmware::Px4 {
+                    seq.saturating_sub(1)
+                } else {
+                    *seq
+                };
+                let r = self.command_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_SET_MISSION_CURRENT,
+                    [target as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                    "missionItem",
+                );
+                match r {
+                    Ok(()) => {}
+                    Err(Error::Rejected(why)) if why.contains("UNSUPPORTED") => {
+                        // Older firmware: the mission protocol's own message.
+                        self.tx(
+                            &*v.conn()?,
+                            &MavMessage::MISSION_SET_CURRENT(MISSION_SET_CURRENT_DATA {
+                                seq: target,
+                                target_system: v.sys,
+                                target_component: v.comp,
+                            }),
+                        )
+                        .map_err(|e| Error::Io(e.to_string()))?;
+                    }
+                    Err(e) => return Err(e),
+                }
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Waiting {
+                        what: "missionItem".into(),
+                    },
+                );
+                if !self.wait_tel(sys, Duration::from_secs(3), |t| t.wp_current == *seq) {
+                    return Err(Error::Timeout("mission item"));
+                }
+            }
+            FleetAction::JumpTag { tag } => {
+                self.command_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_JUMP_TAG,
+                    [*tag as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                    "jumpTag",
+                )?;
+            }
         }
         Ok(Outcome::Done)
+    }
+
+    /// Guided flight to a point, `alt` metres above home.
+    fn fly_to(
+        &self,
+        job: u64,
+        v: &Target,
+        tel: &Telemetry,
+        lat: f64,
+        lon: f64,
+        alt: f32,
+    ) -> Result<(), Error> {
+        // DO_REPOSITION param2 bit 0: switch to Guided (ArduPilot) or Hold
+        // (PX4) by itself. Set Guided first anyway, so a refusal is clear.
+        if v.fw != Firmware::Px4 && !tel.mode.eq_ignore_ascii_case("GUIDED") {
+            self.mode_to(job, v, "GUIDED")?;
+        }
+        let (frame, z) = if v.fw == Firmware::Px4 {
+            // PX4 takes the altitude above mean sea level.
+            (
+                MavFrame::MAV_FRAME_GLOBAL_INT,
+                tel.alt_msl - tel.alt_rel + alt,
+            )
+        } else {
+            (MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, alt)
+        };
+        self.command_int_to(
+            job,
+            v,
+            MavCmd::MAV_CMD_DO_REPOSITION,
+            frame,
+            [-1.0, 1.0, 0.0, f32::NAN],
+            (lat, lon, z),
+            "flyTo",
+        )
+    }
+
+    /// COMMAND_INT to one fleet member (a position at full precision), with up
+    /// to 3 attempts; reports each attempt.
+    #[allow(clippy::too_many_arguments)]
+    fn command_int_to(
+        &self,
+        job: u64,
+        v: &Target,
+        cmd: MavCmd,
+        frame: MavFrame,
+        p: [f32; 4],
+        (lat, lon, alt): (f64, f64, f32),
+        what: &str,
+    ) -> Result<(), Error> {
+        let sub = self.fleet_subscribe();
+        for attempt in 0..3u8 {
+            if !self.is_current(job, v.sys) {
+                return Err(Error::Cancelled);
+            }
+            self.step(
+                job,
+                v.sys,
+                FleetStep::Sending {
+                    what: what.into(),
+                    attempt: attempt + 1,
+                },
+            );
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::COMMAND_INT(COMMAND_INT_DATA {
+                    param1: p[0],
+                    param2: p[1],
+                    param3: p[2],
+                    param4: p[3],
+                    x: (lat * 1e7).round() as i32,
+                    y: (lon * 1e7).round() as i32,
+                    z: alt,
+                    command: cmd,
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    frame,
+                    current: 0,
+                    autocontinue: 0,
+                }),
+            )
+            .map_err(|e| Error::Io(e.to_string()))?;
+            let ack = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1500),
+                |m| match m {
+                    MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
+                    _ => None,
+                },
+            );
+            match ack {
+                Some(MavResult::MAV_RESULT_ACCEPTED) | Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
+                    return Ok(())
+                }
+                Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                None => continue,
+            }
+        }
+        Err(Error::Timeout("command"))
     }
 
     fn fleet_subscribe(&self) -> FleetSub {

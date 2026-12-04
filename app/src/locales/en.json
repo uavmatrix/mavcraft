@@ -411,7 +411,8 @@
         "6": "RTK fixed"
       },
       "sats": "{{n}} sats"
-    }
+    },
+    "presets": {}
   },
   "messages": {
     "none": "No messages",
@@ -2091,7 +2092,16 @@
       "rtlHelp": "Return home at staggered altitudes (preview first)",
       "landHelp": "Land where they are (preview first)",
       "startMissionHelp": "Start each vehicle’s own mission (preview first)",
-      "holdHelp": "Stop and hold position"
+      "holdHelp": "Stop and hold position",
+      "flyTo": "Fly to",
+      "roi": "Point camera",
+      "roiNone": "Stop pointing",
+      "triggerCamera": "Take picture",
+      "setHome": "Set home",
+      "setOrigin": "Set EKF origin",
+      "gimbal": "Aim gimbal",
+      "missionCurrent": "Continue mission from item",
+      "jumpTag": "Jump to tag"
     },
     "impact": {
       "arm": "Arms in {{mode}}",
@@ -2108,7 +2118,20 @@
       "mission": "{{from}} → {{to}}: flies its uploaded mission",
       "hold": "{{from}} → {{to}}: stops where it is",
       "rtlAltHere": "Over home: goes to {{alt}} m, then lands",
-      "rtlHere": "Over home: lands at its own RTL altitude"
+      "rtlHere": "Over home: lands at its own RTL altitude",
+      "flyTo": "Flies {{dist}} to the point at {{alt}} m, then holds",
+      "driveTo": "Drives {{dist}} to the point, then holds",
+      "roi": "Turns to point at the location ({{dist}} away)",
+      "roiNone": "Stops pointing at a location",
+      "triggerCamera": "Takes a picture",
+      "gimbal": "Gimbal to pitch {{pitch}}°, yaw {{yaw}}°",
+      "setHome": "Home moves {{dist}}",
+      "setHomeNew": "Sets home here",
+      "setOrigin": "Sets the EKF origin here",
+      "missionCurrent": "Continues the mission from item {{n}}",
+      "missionCurrentNow": "Flies to item {{n}} now and continues the mission",
+      "jumpTag": "Continues the mission from tag {{tag}}",
+      "jumpTagNow": "Jumps to tag {{tag}} now and continues the mission"
     },
     "skip": {
       "alreadyArmed": "Already armed",
@@ -2118,7 +2141,9 @@
       "alreadyInMode": "Already in {{mode}}",
       "alreadyThere": "Already in that mode",
       "notFlying": "Not flying",
-      "disarmed": "Disarmed"
+      "disarmed": "Disarmed",
+      "noPosition": "No position",
+      "atItem": "Already at that item"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -2130,7 +2155,13 @@
       "disarmedRtl": "Disarmed: only the mode changes",
       "landAway": "Lands {{dist}} from home",
       "missionOnGround": "On the ground: it starts when armed (and throttle raised for some setups)",
-      "sameHome": "Same home as {{other}}; the stagger keeps them apart in altitude only"
+      "sameHome": "Same home as {{other}}; the stagger keeps them apart in altitude only",
+      "far": "More than 1 km away",
+      "toGuided": "Switches from {{mode}} to Guided",
+      "sameSpot": "{{n}} vehicles go to the same spot; turn on Keep formation to spread them",
+      "roiYaw": "Flying: the vehicle turns to face the point",
+      "homeArmed": "Armed: Return to launch will come here",
+      "originWithGps": "Has a GPS fix; the EKF usually sets its own origin"
     },
     "preview": {
       "sub": "Check what happens to each vehicle before you send it.",
@@ -2154,7 +2185,12 @@
       "warned_one": "1 with warnings",
       "warned_other": "{{count}} with warnings",
       "gone_one": "1 selected vehicle is no longer in the fleet",
-      "gone_other": "{{count}} selected vehicles are no longer in the fleet"
+      "gone_other": "{{count}} selected vehicles are no longer in the fleet",
+      "point": "Point",
+      "keepAlt": "Keep",
+      "setAlt": "Set",
+      "formation": "Keep formation",
+      "formationHelp": "Each vehicle keeps its offset from the group centre, so they arrive in the same shape instead of meeting at one spot"
     },
     "job": {
       "running": "Running · {{s}} s",
@@ -2189,7 +2225,15 @@
       "land": "land",
       "rtl": "RTL",
       "mission": "mission start",
-      "hold": "hold"
+      "hold": "hold",
+      "flyTo": "fly to",
+      "roi": "camera point",
+      "camera": "picture",
+      "home": "home",
+      "origin": "EKF origin",
+      "gimbal": "gimbal",
+      "missionItem": "mission item",
+      "jumpTag": "jump"
     },
     "fail": {
       "rejected": "Refused{{detail}}",
@@ -2202,7 +2246,8 @@
     "note": {
       "rtlAlt": "Return altitude {{from}} → {{to}} m",
       "sysid": "{{name}} {{from}} → {{to}}",
-      "noAltParam": "No return altitude parameter; uses its own setting"
+      "noAltParam": "No return altitude parameter; uses its own setting",
+      "noAck": "Sent; this message has no acknowledgement"
     },
     "menu": {
       "showOnMap": "Show on map",

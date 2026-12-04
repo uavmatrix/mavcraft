@@ -257,7 +257,16 @@ export type FleetAction =
   | { kind: "rtl"; alts?: [number, number][] }
   | { kind: "land" }
   | { kind: "startMission" }
-  | { kind: "hold" };
+  | { kind: "hold" }
+  | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
+  | { kind: "roi"; lat: number; lon: number; alt: number }
+  | { kind: "roiNone" }
+  | { kind: "triggerCamera" }
+  | { kind: "setHome"; lat: number; lon: number; alt: number | null }
+  | { kind: "setOrigin"; lat: number; lon: number; alt: number | null }
+  | { kind: "gimbal"; pitch: number; yaw: number }
+  | { kind: "missionCurrent"; seq: number }
+  | { kind: "jumpTag"; tag: number };
 
 export type FleetStep =
   | { step: "started" }

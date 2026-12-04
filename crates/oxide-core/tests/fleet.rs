@@ -284,3 +284,118 @@ fn pairing_window_and_id_clash() {
     assert!(!gcs.paired().contains(&4));
     assert_eq!(gcs.fleet().len(), 2);
 }
+
+/// Distance in metres between two points (small distances).
+fn dist_m(a: (f64, f64), b: (f64, f64)) -> f64 {
+    let dn = (b.0 - a.0).to_radians() * 6_371_000.0;
+    let de = (b.1 - a.1).to_radians() * 6_371_000.0 * a.0.to_radians().cos();
+    (dn * dn + de * de).sqrt()
+}
+
+#[test]
+fn map_commands_fly_to_point_camera_and_home() {
+    let (_sims, gcs, events) = fleet3(14840);
+
+    // Fly To on the ground is skipped: it needs a flying vehicle.
+    let here = gcs.fleet()[0].clone();
+    let job = gcs
+        .fleet_run(
+            FleetAction::FlyTo {
+                lat: here.lat,
+                lon: here.lon,
+                alt: 20.0,
+                points: Vec::new(),
+            },
+            vec![1],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "skipped:disarmed");
+
+    let job = gcs
+        .fleet_run(
+            FleetAction::Takeoff {
+                alt: 10.0,
+                alts: Vec::new(),
+            },
+            vec![1, 2],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(20));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+
+    // Each vehicle gets its own point (formation kept), 40 m north of where it is.
+    let pos: BTreeMap<u8, (f64, f64)> = gcs
+        .fleet()
+        .iter()
+        .map(|v| (v.sysid, (v.lat, v.lon)))
+        .collect();
+    let north = (40.0f64 / 6_371_000.0).to_degrees();
+    let points: Vec<(u8, f64, f64, f32)> = [1u8, 2]
+        .iter()
+        .map(|s| (*s, pos[s].0 + north, pos[s].1, 15.0))
+        .collect();
+    let job = gcs
+        .fleet_run(
+            FleetAction::FlyTo {
+                lat: 0.0,
+                lon: 0.0,
+                alt: 15.0,
+                points: points.clone(),
+            },
+            vec![1, 2],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(10));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    assert!(gcs
+        .fleet()
+        .iter()
+        .filter(|v| v.sysid <= 2)
+        .all(|v| v.mode == "GUIDED"));
+    wait_until("both at their points", Duration::from_secs(30), || {
+        gcs.fleet().iter().filter(|v| v.sysid <= 2).all(|v| {
+            let p = points.iter().find(|p| p.0 == v.sysid).unwrap();
+            dist_m((v.lat, v.lon), (p.1, p.2)) < 3.0
+        })
+    });
+
+    // Point camera, take a picture, aim the gimbal, stop pointing.
+    for action in [
+        FleetAction::Roi {
+            lat: here.lat,
+            lon: here.lon,
+            alt: 0.0,
+        },
+        FleetAction::TriggerCamera,
+        FleetAction::Gimbal {
+            pitch: -90.0,
+            yaw: 0.0,
+        },
+        FleetAction::RoiNone,
+    ] {
+        let job = gcs.fleet_run(action.clone(), vec![1, 2]).unwrap();
+        let r = wait_job(&events, job, 2, Duration::from_secs(5));
+        assert!(r.values().all(|s| s == "done"), "{action:?}: {r:?}");
+    }
+
+    // Move home of the third vehicle (on the ground).
+    let v3 = gcs.fleet().into_iter().find(|v| v.sysid == 3).unwrap();
+    let new_home = (v3.lat + north, v3.lon);
+    let job = gcs
+        .fleet_run(
+            FleetAction::SetHome {
+                lat: new_home.0,
+                lon: new_home.1,
+                alt: None,
+            },
+            vec![3],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&3], "done");
+    wait_until("the new home", Duration::from_secs(5), || {
+        let v = gcs.fleet().into_iter().find(|v| v.sysid == 3).unwrap();
+        dist_m((v.home_lat, v.home_lon), new_home) < 0.5
+    });
+}

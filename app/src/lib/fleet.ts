@@ -194,8 +194,8 @@ export function jobLabel(action: FleetAction) {
   return action.kind === "mode" ? t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) }) : t(`fleet.action.${action.kind}`);
 }
 
-/** Send a planned command; opens the progress view. */
-export async function runPlan(plan: Plan) {
+/** Send a planned command; opens the progress view unless `quiet` (a toast reports it). */
+export async function runPlan(plan: Plan, quiet = false) {
   const targets = plan.rows.filter((r) => r.impact).map((r) => r.sysid);
   if (targets.length === 0) return;
   try {
@@ -207,7 +207,7 @@ export async function runPlan(plan: Plan) {
       if (r.impact && job.rows[r.sysid]) job.rows[r.sysid] = { ...job.rows[r.sysid], goal: r.impact };
       if (!r.impact && r.skip) job.rows[r.sysid] = { sysid: r.sysid, state: "skipped", text: r.skip, notes: [], attempt: 0, started: Date.now(), ended: Date.now() };
     }
-    useFleet.getState().set({ dialog: { kind: "job", id }, jobs: { ...useFleet.getState().jobs } });
+    useFleet.getState().set({ dialog: quiet ? useFleet.getState().dialog : { kind: "job", id }, jobs: { ...useFleet.getState().jobs } });
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
   }
