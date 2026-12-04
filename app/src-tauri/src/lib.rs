@@ -52,7 +52,9 @@ struct AppState {
     gcs: Gcs,
     telemetry_channel: Arc<Mutex<Option<Channel<Telemetry>>>>,
     sim: Mutex<Option<mavrix_sim::Sim>>,
-    video: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    /// The running video task and its id, so a late stop can't kill a newer stream.
+    video: Mutex<Option<(u64, tauri::async_runtime::JoinHandle<()>)>>,
+    video_seq: std::sync::atomic::AtomicU64,
 }
 
 /// Run a blocking core call off the async runtime.
@@ -79,6 +81,58 @@ async fn connect(state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     state.sim.lock().unwrap().take();
     blocking(&state.gcs, move |g| g.connect(&cfg)).await
+}
+
+#[derive(Serialize)]
+struct AutoConnect {
+    url: String,
+    /// A vehicle answered during detection (otherwise we are listening on the fallback).
+    found: bool,
+}
+
+/// Look for a vehicle on the usual links (UDP 14550, TCP 5760, USB autopilots and
+/// radios) and connect to the first that answers. If none does, open `fallback`
+/// (the last link used, or UDP 14550) and wait there.
+#[tauri::command]
+async fn auto_connect(
+    state: State<'_, AppState>,
+    fallback: Option<String>,
+) -> CmdResult<AutoConnect> {
+    if let Some(url) = state.gcs.link_url() {
+        return Ok(AutoConnect {
+            url,
+            found: state.gcs.target().0 != 0,
+        });
+    }
+    let found = tauri::async_runtime::spawn_blocking(|| {
+        mavrix_core::detect::autodetect(Duration::from_millis(2500))
+    })
+    .await
+    .map_err(io_err)?;
+    let (cfg, hit) = match found {
+        Some(c) => (c, true),
+        None => (
+            fallback
+                .and_then(|u| LinkConfig::parse(&u).ok())
+                .unwrap_or_default(),
+            false,
+        ),
+    };
+    let url = cfg.to_url();
+    if hit {
+        blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
+    } else if let Err(e) = blocking(&state.gcs, move |g| g.connect(&cfg)).await {
+        // A stale fallback (unplugged radio) must not leave us with no link at all.
+        log::warn!("fallback {url} failed ({}); listening on UDP 14550", e.code);
+        let d = LinkConfig::default();
+        let u = d.to_url();
+        blocking(&state.gcs, move |g| g.connect(&d)).await?;
+        return Ok(AutoConnect {
+            url: u,
+            found: false,
+        });
+    }
+    Ok(AutoConnect { url, found: hit })
 }
 
 /// Start the built-in simulated vehicle and connect to it.
@@ -278,46 +332,31 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
 /// byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
 /// byte 1 = keyframe flag, bytes 2..10 = timestamp µs (i64 LE), rest = data.
 #[tauri::command]
-fn video_start(state: State<'_, AppState>, url: String, channel: Channel<InvokeResponseBody>) {
-    if let Some(h) = state.video.lock().unwrap().take() {
+fn video_start(
+    state: State<'_, AppState>,
+    url: String,
+    channel: Channel<InvokeResponseBody>,
+) -> u64 {
+    if let Some((_, h)) = state.video.lock().unwrap().take() {
         h.abort();
     }
+    let id = state
+        .video_seq
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        + 1;
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
             let u = url.clone();
-            let src = tokio::spawn(async move { mavrix_video::run(&u, tx).await });
+            // Abort the source with this task, so its socket is freed at once.
+            let mut src = AbortOnDrop(tokio::spawn(async move { mavrix_video::run(&u, tx).await }));
             while let Some(ev) = rx.recv().await {
-                let bytes = match ev {
-                    VideoEvent::Frame {
-                        key,
-                        timestamp_us,
-                        data,
-                    } => {
-                        let mut b = Vec::with_capacity(data.len() + 10);
-                        b.push(1);
-                        b.push(key as u8);
-                        b.extend_from_slice(&timestamp_us.to_le_bytes());
-                        b.extend_from_slice(&data);
-                        b
-                    }
-                    other @ VideoEvent::Config { .. } => {
-                        let mut b = vec![0];
-                        b.extend(serde_json::to_vec(&other).unwrap_or_default());
-                        b
-                    }
-                    other => {
-                        let mut b = vec![2];
-                        b.extend(serde_json::to_vec(&other).unwrap_or_default());
-                        b
-                    }
-                };
+                let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
-                    src.abort();
                     return;
                 }
             }
-            let detail = match src.await {
+            let detail = match (&mut src.0).await {
                 Ok(Err(e)) => Some(e.to_string()),
                 _ => None,
             };
@@ -325,21 +364,36 @@ fn video_start(state: State<'_, AppState>, url: String, channel: Channel<InvokeR
                 code: "video.retrying",
                 detail,
             };
-            let mut b = vec![2];
-            b.extend(serde_json::to_vec(&status).unwrap_or_default());
-            if channel.send(InvokeResponseBody::Raw(b)).is_err() {
+            if channel
+                .send(InvokeResponseBody::Raw(status.to_wire()))
+                .is_err()
+            {
                 return;
             }
             tokio::time::sleep(Duration::from_secs(2)).await;
         }
     });
-    *state.video.lock().unwrap() = Some(handle);
+    *state.video.lock().unwrap() = Some((id, handle));
+    id
+}
+
+struct AbortOnDrop<T>(tokio::task::JoinHandle<T>);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 #[tauri::command]
-fn video_stop(state: State<'_, AppState>) {
-    if let Some(h) = state.video.lock().unwrap().take() {
-        h.abort();
+fn video_stop(state: State<'_, AppState>, id: Option<u64>) {
+    let mut v = state.video.lock().unwrap();
+    if v.as_ref()
+        .is_some_and(|(cur, _)| id.is_none_or(|i| i == *cur))
+    {
+        if let Some((_, h)) = v.take() {
+            h.abort();
+        }
     }
 }
 
@@ -357,7 +411,7 @@ pub fn run() {
             }));
             let telemetry_channel: Arc<Mutex<Option<Channel<Telemetry>>>> =
                 Arc::new(Mutex::new(None));
-            // Push telemetry to the UI at up to 30 Hz, only when something changed.
+            // Push telemetry to the UI at up to 60 Hz, only when something changed.
             {
                 let gcs = gcs.clone();
                 let ch = telemetry_channel.clone();
@@ -367,7 +421,7 @@ pub fn run() {
                         let mut last_seq = u64::MAX;
                         let mut last_sent = std::time::Instant::now();
                         loop {
-                            std::thread::sleep(Duration::from_millis(33));
+                            std::thread::sleep(Duration::from_millis(16));
                             let t = gcs.telemetry();
                             // Resend at 2 Hz even when idle so link age stays fresh.
                             if t.seq == last_seq && last_sent.elapsed() < Duration::from_millis(500)
@@ -409,6 +463,7 @@ pub fn run() {
                 telemetry_channel,
                 sim: Mutex::new(sim),
                 video: Mutex::new(None),
+                video_seq: Default::default(),
             });
             Ok(())
         })
@@ -419,6 +474,7 @@ pub fn run() {
             disconnect,
             link_info,
             subscribe_telemetry,
+            auto_connect,
             status_messages,
             arm,
             flight_modes,

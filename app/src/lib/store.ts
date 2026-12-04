@@ -20,6 +20,14 @@ export interface Settings {
   tileAttribution: string;
   takeoffAlt: number;
   defaultWpAlt: number;
+  logOpen: boolean;
+  /** Telemetry card on the Fly map: position (null = default) and minimized. */
+  teleCard: { x: number; y: number } | null;
+  teleCardMin: boolean;
+  /** Most recent first, at most 5. */
+  recentLinks: string[];
+  /** Connect automatically on startup (auto-detect, or the last link). */
+  autoConnect: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -32,6 +40,11 @@ const DEFAULT_SETTINGS: Settings = {
   tileAttribution: "© OpenStreetMap contributors",
   takeoffAlt: 10,
   defaultWpAlt: 30,
+  logOpen: true,
+  teleCard: null,
+  teleCardMin: false,
+  recentLinks: [],
+  autoConnect: true,
 };
 
 function loadSettings(): Settings {
@@ -53,6 +66,8 @@ export interface Toast {
 interface AppStore {
   // link
   connected: boolean;
+  /** Auto-detect is probing links. */
+  searching: boolean;
   linkUrl: string | null;
   demo: boolean;
   vehicleSeen: boolean;
@@ -91,6 +106,7 @@ let toastId = 0;
 
 export const useApp = create<AppStore>((set, get) => ({
   connected: false,
+  searching: false,
   linkUrl: null,
   demo: false,
   vehicleSeen: false,

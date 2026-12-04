@@ -7,10 +7,11 @@ import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
-export function ConfirmButton({ className = "", onConfirm, children, confirmText }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string }) {
+export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
   const [armed, setArmed] = useState(false);
   return (
     <button
+      disabled={disabled}
       className={`${className} ${armed ? "ring-2 ring-warn" : ""}`}
       onClick={() => {
         if (armed) {
@@ -40,18 +41,18 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       {!compact && <SectionTitle>{t("actions.title")}</SectionTitle>}
       <div className="grid grid-cols-2 gap-1.5 px-3">
         {armed ? (
-          <ConfirmButton className="btn btn-danger" confirmText={confirm} onConfirm={() => run(core.arm(false), "actions.disarmed")}>
+          <ConfirmButton disabled={disabled} className="btn btn-danger" confirmText={confirm} onConfirm={() => run(core.arm(false), "actions.disarmed")}>
             {t("actions.disarm")}
           </ConfirmButton>
         ) : (
-          <ConfirmButton className="btn btn-primary" confirmText={confirm} onConfirm={() => run(core.arm(true), "actions.armed")}>
+          <ConfirmButton disabled={disabled} className="btn btn-primary" confirmText={confirm} onConfirm={() => run(core.arm(true), "actions.armed")}>
             {t("actions.arm")}
           </ConfirmButton>
         )}
-        <ConfirmButton className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+        <ConfirmButton disabled={disabled} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
           {t("actions.takeoff", { alt })}
         </ConfirmButton>
-        <ConfirmButton className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+        <ConfirmButton disabled={disabled} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
           {t("actions.startMission")}
         </ConfirmButton>
         <button className="btn" disabled={disabled} onClick={() => run(core.rtl())}>

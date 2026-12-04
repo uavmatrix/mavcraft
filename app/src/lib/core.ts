@@ -140,6 +140,8 @@ export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 export const core = {
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   connect: (url: string) => invoke<void>("connect", { url }),
+  /** Probe UDP 14550, TCP 5760 and USB serial for a vehicle; fall back to listening. */
+  autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean }>("auto_connect", { fallback }),
   startDemo: () => invoke<void>("start_demo"),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),
@@ -161,7 +163,7 @@ export const core = {
   missionClear: () => invoke<void>("mission_clear"),
   missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
-  videoStop: () => invoke<void>("video_stop"),
+  videoStop: (id?: number) => invoke<void>("video_stop", { id }),
 };
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {
@@ -179,5 +181,5 @@ export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void) {
   const ch = new Channel<ArrayBuffer | number[]>();
   // Raw bodies normally arrive as ArrayBuffer; older IPC paths send a number array.
   ch.onmessage = (m) => onMessage(m instanceof ArrayBuffer ? m : new Uint8Array(m).buffer);
-  return invoke<void>("video_start", { url, channel: ch });
+  return invoke<number>("video_start", { url, channel: ch });
 }

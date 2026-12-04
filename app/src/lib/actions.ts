@@ -41,7 +41,7 @@ export async function startBridge() {
       const last = live.trail[live.trail.length - 1];
       if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > 2e-6) {
         live.trail.push([tel.lat, tel.lon]);
-        if (live.trail.length > 5000) live.trail.splice(0, live.trail.length - 5000);
+        if (live.trail.length > 5000) live.trail.splice(0, 1000); // trim in chunks so the map rebuilds rarely
       }
     }
     if (now - lastUi > 200) {
@@ -52,6 +52,7 @@ export async function startBridge() {
   await onCoreEvent(handleEvent);
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
+  if (!info.connected && app().settings.autoConnect) void autoDetect();
   if (info.connected) {
     app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
     const ps = await core.params();
@@ -102,4 +103,28 @@ async function handleEvent(e: CoreEvent) {
       s.set({ missionProgress: e.done >= e.total ? null : e });
       break;
   }
+}
+
+/** Find a vehicle on the usual links and connect; otherwise listen on the last link. */
+export async function autoDetect() {
+  const s = useApp.getState();
+  if (s.searching) return;
+  s.set({ searching: true });
+  try {
+    const r = await core.autoConnect(s.settings.lastLink || undefined);
+    useApp.getState().set({ connected: true, linkUrl: r.url, demo: false });
+    if (r.found) rememberLink(r.url);
+    useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: r.url }));
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+  } finally {
+    useApp.getState().set({ searching: false });
+  }
+}
+
+/** Store a link as the last used and at the top of the recent list. */
+export function rememberLink(url: string) {
+  const s = useApp.getState();
+  const recent = [url, ...s.settings.recentLinks.filter((u) => u !== url)].slice(0, 5);
+  s.setSettings({ lastLink: url, recentLinks: recent });
 }

@@ -152,3 +152,14 @@ fn reconnect_same_udp_port() {
         gcs.target().0 == 1
     });
 }
+
+#[test]
+fn autodetect_finds_udp_vehicle() {
+    // A vehicle sending to the standard GCS port is found without configuration.
+    let _sim = Sim::start("udpout:127.0.0.1:14550").unwrap();
+    let found = mavrix_core::detect::autodetect(Duration::from_secs(4));
+    assert_eq!(
+        found.map(|c| c.to_url()),
+        Some("udpin:0.0.0.0:14550".into())
+    );
+}

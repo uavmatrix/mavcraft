@@ -63,32 +63,64 @@ export function FlyMap({ editable = false }: Props) {
     });
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
+    let centered = false;
     let lastTrailLen = 0;
-    const tick = setInterval(() => {
+    let lastLat = NaN;
+    let lastLon = NaN;
+    let lastHdg = NaN;
+    let raf = 0;
+    // Runs every display frame but only touches Leaflet when something changed.
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
       const tel = live.t;
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
-      vehicle.setLatLng(pos);
-      if (!shown) {
-        vehicle.addTo(map);
-        shown = true;
-        map.setView(pos, Math.max(map.getZoom(), 16));
+      if (tel.lat !== lastLat || tel.lon !== lastLon) {
+        lastLat = tel.lat;
+        lastLon = tel.lon;
+        vehicle.setLatLng(pos);
+        if (!shown) {
+          vehicle.addTo(map);
+          shown = true;
+        }
+        // Centre once on the first real GPS fix (2D or better), even if the user
+        // panned around before it arrived.
+        if (!centered && tel.gps_fix >= 2) {
+          centered = true;
+          map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
+          if (!editable) setFollow(true);
+        } else if (followRef.current && centered) {
+          // Follow in steps: only re-centre when the vehicle leaves the middle
+          // 60% of the view, so the map isn't nudged on every pixel of movement.
+          if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
+        }
       }
-      const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
-      if (inner) inner.style.transform = `rotate(${tel.heading}deg)`;
+      if (tel.heading !== lastHdg) {
+        lastHdg = tel.heading;
+        const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
+        if (inner) inner.style.transform = `rotate(${tel.heading}deg)`;
+      }
       if (tel.has_home) {
-        home.setLatLng([tel.home_lat, tel.home_lon]);
+        const hl = home.getLatLng();
+        if (hl.lat !== tel.home_lat || hl.lng !== tel.home_lon) home.setLatLng([tel.home_lat, tel.home_lon]);
         if (!map.hasLayer(home)) home.addTo(map);
       }
-      if (live.trail.length !== lastTrailLen) {
-        lastTrailLen = live.trail.length;
-        trail.setLatLngs(live.trail);
+      const n = live.trail.length;
+      if (n !== lastTrailLen) {
+        // Append new points; rebuild only when the trail was cleared or trimmed.
+        if (n > lastTrailLen) for (let i = lastTrailLen; i < n; i++) trail.addLatLng(live.trail[i]);
+        else trail.setLatLngs(live.trail);
+        lastTrailLen = n;
       }
-      if (followRef.current && !map.getBounds().pad(-0.25).contains(pos)) map.panTo(pos, { animate: true });
-    }, 100);
+    };
+    raf = requestAnimationFrame(frame);
     map.on("dragstart", () => setFollow(false));
+    // Keep tiles filling the box when the log strip or a panel resizes it.
+    const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    ro.observe(el.current!);
     return () => {
-      clearInterval(tick);
+      cancelAnimationFrame(raf);
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };

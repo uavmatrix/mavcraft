@@ -4,6 +4,7 @@
 //! built-in simulator.
 
 pub mod autopilot;
+pub mod detect;
 pub mod gcs;
 pub mod link;
 pub mod mission;

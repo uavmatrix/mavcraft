@@ -2,7 +2,7 @@
 //! state, and runs the request/response protocols (commands, parameters, missions).
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -82,6 +82,8 @@ struct Inner {
     target_comp: AtomicU8,
     /// Serialises long transactions (params, mission) so they don't interleave.
     tx_lock: Mutex<()>,
+    /// ATTITUDE messages since the stream watchdog last looked.
+    attitude_count: AtomicU32,
 }
 
 /// Cheap to clone; all clones share one link and vehicle.
@@ -105,6 +107,7 @@ impl Gcs {
                 target_sys: AtomicU8::new(0),
                 target_comp: AtomicU8::new(0),
                 tx_lock: Mutex::new(()),
+                attitude_count: AtomicU32::new(0),
             }),
         }
     }
@@ -305,6 +308,9 @@ impl Gcs {
                 class,
             });
         }
+        if matches!(msg, MavMessage::ATTITUDE(_)) {
+            self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
+        }
         let status = {
             let mut state = self.inner.state.lock().unwrap();
             state.telemetry.sysid = sysid;
@@ -341,9 +347,28 @@ impl Gcs {
             mavlink_version: 3,
         });
         let mut tick = 0u32;
+        let mut retries = 0u32;
         while !stop.load(Ordering::SeqCst) {
             if tick % 10 == 0 {
                 let _ = conn.send(&header(), &hb);
+            }
+            // Stream watchdog: the HUD needs attitude at display-ish rates. If the
+            // vehicle is sending less than 10 Hz (request lost, vehicle rebooted,
+            // another GCS lowered the rates), ask again. Back off after a while.
+            if tick % 30 == 29 {
+                let n = self.inner.attitude_count.swap(0, Ordering::Relaxed);
+                let found = self.inner.target_sys.load(Ordering::SeqCst) != 0;
+                let every = if retries < 10 { 30 } else { 300 };
+                if found && n < 30 && tick % every == 29 {
+                    retries += 1;
+                    log::info!(
+                        "attitude at {:.1} Hz, re-requesting streams",
+                        n as f32 / 3.0
+                    );
+                    self.request_streams();
+                } else if n >= 30 {
+                    retries = 0;
+                }
             }
             tick += 1;
             thread::sleep(Duration::from_millis(100));
@@ -365,14 +390,45 @@ impl Gcs {
     fn request_streams(&self) {
         let (sys, comp) = self.target();
         let Ok(conn) = self.conn() else { return };
+        // Per-message intervals (PX4 and ArduPilot 4.x). Fire and forget: the
+        // watchdog asks again if the rates don't arrive.
+        for (id, hz) in [
+            (30u32, 30.0f32), // ATTITUDE
+            (74, 20.0),       // VFR_HUD
+            (33, 20.0),       // GLOBAL_POSITION_INT
+            (1, 2.0),         // SYS_STATUS
+            (24, 2.0),        // GPS_RAW_INT
+            (147, 1.0),       // BATTERY_STATUS
+            (42, 1.0),        // MISSION_CURRENT
+            (62, 5.0),        // NAV_CONTROLLER_OUTPUT
+            (36, 5.0),        // SERVO_OUTPUT_RAW
+            (65, 5.0),        // RC_CHANNELS
+        ] {
+            let _ = conn.send(
+                &header(),
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: id as f32,
+                    param2: 1_000_000.0 / hz,
+                    param3: 0.0,
+                    param4: 0.0,
+                    param5: 0.0,
+                    param6: 0.0,
+                    param7: 0.0,
+                    command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+                    target_system: sys,
+                    target_component: comp,
+                    confirmation: 0,
+                }),
+            );
+        }
         // Legacy streams (ArduPilot honours these; PX4 ignores them).
         for (stream, rate) in [
             (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
             (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
             (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
-            (MavDataStream::MAV_DATA_STREAM_POSITION, 5),
-            (MavDataStream::MAV_DATA_STREAM_EXTRA1, 25),
-            (MavDataStream::MAV_DATA_STREAM_EXTRA2, 10),
+            (MavDataStream::MAV_DATA_STREAM_POSITION, 10),
+            (MavDataStream::MAV_DATA_STREAM_EXTRA1, 30),
+            (MavDataStream::MAV_DATA_STREAM_EXTRA2, 20),
             (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
         ] {
             let _ = conn.send(

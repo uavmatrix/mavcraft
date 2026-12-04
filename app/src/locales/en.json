@@ -53,7 +53,7 @@
     "vehicle": "Vehicle",
     "safety": "Safety",
     "video": "Video",
-    "link": "Link",
+    "link": "Connections",
     "map": "Map",
     "app": "App"
   },
@@ -154,7 +154,17 @@
     "generic": "MAVLink"
   },
   "gps": {
-    "fix": ["None", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"]
+    "fix": [
+      "None",
+      "No fix",
+      "2D",
+      "3D",
+      "DGPS",
+      "RTK float",
+      "RTK fixed",
+      "Static",
+      "PPP"
+    ]
   },
   "health": {
     "title": "Health",
@@ -207,11 +217,19 @@
     "startDemo": "Start demo",
     "status": "Status",
     "tcpHelp": "SITL listens on 5760",
-    "title": "Link",
+    "title": "Connections",
     "type": "Type",
     "udpHelp": "Listen for UDP telemetry",
     "vehicleFound": "Vehicle found: system {{sysid}}, {{firmware}}",
-    "vehicleLost": "Vehicle lost"
+    "vehicleLost": "Vehicle lost",
+    "auto": "Auto-detect",
+    "autoHelp": "Looks for a vehicle on UDP 14550, TCP 5760 and USB autopilots or telemetry radios.",
+    "autoDetect": "Find vehicle",
+    "searching": "Searching for vehicle…",
+    "autoOnStart": "Connect on startup",
+    "autoFound": "Connected on {{url}}",
+    "autoListening": "No vehicle found yet. Listening on {{url}}",
+    "recent": "Recent"
   },
   "map": {
     "base": "Base map",
@@ -461,7 +479,10 @@
     "home": "Home",
     "thr": "Thr",
     "vs": "VS",
-    "wp": "WP"
+    "wp": "WP",
+    "drag": "Drag to move. Double-click to put it back.",
+    "minimize": "Minimize",
+    "expand": "Show all"
   },
   "top": {
     "gps": "GPS",
@@ -506,17 +527,9 @@
     "swap": "Swap map and video",
     "toggleHud": "Toggle HUD",
     "urlHelp": "rtsp, udp or http (MJPEG) URL",
-    "waiting": "Waiting for video…"
-  },
-  "welcome": {
-    "demo": "Start demo",
-    "demoHint": "No hardware",
-    "other": "Other link…",
-    "palette": "Press ⌘K for everything",
-    "subtitle": "Connect to a vehicle to start",
-    "tcp": "Connect over TCP",
-    "title": "Welcome to {{name}}",
-    "udp": "Listen for UDP"
+    "waiting": "Waiting for video…",
+    "codecUnsupported": "This computer cannot decode {{codec}} video",
+    "waitingKey": "Waiting for a keyframe…"
   },
   "errors": {
     "bad_address": "Bad link address",

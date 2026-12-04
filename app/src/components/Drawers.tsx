@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Cable, Map as MapIcon, Pin, PinOff, Plane, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
-import { run } from "../lib/actions";
+import { run, autoDetect, rememberLink } from "../lib/actions";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { Row, SectionTitle } from "./ParamControls";
@@ -103,8 +103,9 @@ function parseLink(url: string): { kind: LinkKind; host: string; port: string; s
 
 export async function connectTo(url: string) {
   const s = useApp.getState();
+  if (s.connected) await core.disconnect().catch(() => {});
   const ok = await run(core.connect(url));
-  if (ok !== undefined) s.setSettings({ lastLink: url });
+  if (ok !== undefined) rememberLink(url);
 }
 
 function LinkDrawer() {
@@ -147,6 +148,45 @@ function LinkDrawer() {
           <span className="text-dim">{t("link.offline")}</span>
         )}
       </div>
+      <SectionTitle>{t("link.auto")}</SectionTitle>
+      <p className="px-3 text-xs text-dim">{t("link.autoHelp")}</p>
+      <div className="px-3 py-2 flex gap-2">
+        <button
+          className="btn btn-primary flex-1"
+          disabled={s.searching}
+          onClick={async () => {
+            if (s.connected) await core.disconnect().catch(() => {});
+            useApp.getState().set({ connected: false });
+            await autoDetect();
+          }}
+        >
+          {s.searching ? t("link.searching") : t("link.autoDetect")}
+        </button>
+      </div>
+      <Row label={t("link.autoOnStart")}>
+        <div className="seg">
+          <button data-on={s.settings.autoConnect} onClick={() => s.setSettings({ autoConnect: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.autoConnect} onClick={() => s.setSettings({ autoConnect: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
+      {s.settings.recentLinks.length > 0 && (
+        <>
+          <SectionTitle>{t("link.recent")}</SectionTitle>
+          {s.settings.recentLinks.map((u) => (
+            <div key={u} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
+              <i className={`w-1.5 h-1.5 rounded-full ${s.connected && s.linkUrl === u ? "bg-ok" : "bg-line"}`} />
+              <span className="flex-1 num text-xs truncate">{u}</span>
+              <button className="btn h-6" disabled={s.connected && s.linkUrl === u} onClick={() => connectTo(u)}>
+                {t("link.connect")}
+              </button>
+            </div>
+          ))}
+        </>
+      )}
       <SectionTitle>{t("link.new")}</SectionTitle>
       <Row label={t("link.type")}>
         <div className="seg">

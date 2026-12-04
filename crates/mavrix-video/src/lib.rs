@@ -48,6 +48,38 @@ pub enum VideoEvent {
     },
 }
 
+impl VideoEvent {
+    /// Binary form sent to the UI: byte 0 is the kind (0 config, 1 frame,
+    /// 2 status). Frames carry `[1, key, ts_us: i64 LE, data...]`; config and
+    /// status carry JSON.
+    pub fn to_wire(&self) -> Vec<u8> {
+        match self {
+            VideoEvent::Frame {
+                key,
+                timestamp_us,
+                data,
+            } => {
+                let mut b = Vec::with_capacity(data.len() + 10);
+                b.push(1);
+                b.push(*key as u8);
+                b.extend_from_slice(&timestamp_us.to_le_bytes());
+                b.extend_from_slice(data);
+                b
+            }
+            VideoEvent::Config { .. } => {
+                let mut b = vec![0];
+                b.extend(serde_json::to_vec(self).unwrap_or_default());
+                b
+            }
+            VideoEvent::Status { .. } => {
+                let mut b = vec![2];
+                b.extend(serde_json::to_vec(self).unwrap_or_default());
+                b
+            }
+        }
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum VideoError {
     #[error("unsupported video URL: {0}")]

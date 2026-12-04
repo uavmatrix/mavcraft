@@ -4,7 +4,6 @@ import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
 import { Toasts } from "./components/Toasts";
 import { TopBar } from "./components/TopBar";
-import { Welcome } from "./components/Welcome";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
 import { ParamsView } from "./views/ParamsView";
@@ -43,12 +42,12 @@ export function App() {
     <div className="h-full relative">
       <Rail />
       <TopBar />
-      <main className="absolute left-[52px] right-[26px] top-[38px] bottom-0">
+      {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
+      <main className="absolute left-[52px] right-[26px] top-[38px] bottom-0 isolate">
         {view === "fly" && <FlyView />}
         {view === "plan" && <PlanView />}
         {view === "setup" && <SetupView />}
         {view === "params" && <ParamsView />}
-        {view === "fly" && <Welcome />}
       </main>
       <DrawerTabs />
       <Drawer />

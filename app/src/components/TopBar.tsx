@@ -46,7 +46,7 @@ export function TopBar() {
           </Chip>
         </>
       ) : (
-        <span className="text-muted text-sm">{s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
+        <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
       {s.paramProgress && (

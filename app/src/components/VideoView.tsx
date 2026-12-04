@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
+import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
 import { Hud } from "./Hud";
 
 interface Props {
@@ -14,7 +15,6 @@ interface Props {
   compact?: boolean;
 }
 
-const hasWebCodecs = typeof window !== "undefined" && "VideoDecoder" in window;
 
 export function VideoView({ url, hud, compact = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -29,80 +29,21 @@ export function VideoView({ url, hud, compact = false }: Props) {
       setStatus({ code: "video.noWebCodecs" });
       return;
     }
-    let decoder: VideoDecoder | null = null;
-    let needKey = true;
-    let frames = 0;
     let alive = true;
-    const fpsTimer = setInterval(() => {
-      setFps(frames);
-      frames = 0;
-    }, 1000);
-    const ctx = canvas.current!.getContext("2d")!;
-    const makeDecoder = () =>
-      new VideoDecoder({
-        output: (frame) => {
-          const c = canvas.current;
-          if (c) {
-            if (c.width !== frame.displayWidth || c.height !== frame.displayHeight) {
-              c.width = frame.displayWidth;
-              c.height = frame.displayHeight;
-            }
-            ctx.drawImage(frame, 0, 0);
-          }
-          frame.close();
-          frames++;
-        },
-        error: (e) => {
-          setStatus({ code: "video.decodeError", detail: e.message });
-          needKey = true;
-        },
-      });
-    const td = new TextDecoder();
-    videoStart(url, (buf) => {
+    const sink = createVideoSink(canvas.current!, (st) => {
       if (!alive) return;
-      const b = new Uint8Array(buf);
-      const kind = b[0];
-      if (kind === 0) {
-        const cfg = JSON.parse(td.decode(b.subarray(1)));
-        try {
-          if (decoder && decoder.state !== "closed") decoder.close();
-          decoder = makeDecoder();
-          const conf: VideoDecoderConfig = {
-            codec: cfg.codec,
-            optimizeForLatency: true,
-            hardwareAcceleration: "no-preference",
-          };
-          if (cfg.description?.length) conf.description = new Uint8Array(cfg.description);
-          if (cfg.width) {
-            conf.codedWidth = cfg.width;
-            conf.codedHeight = cfg.height;
-          }
-          decoder.configure(conf);
-          needKey = true;
-        } catch (e) {
-          setStatus({ code: "video.decodeError", detail: String(e) });
-        }
-      } else if (kind === 1) {
-        if (!decoder || decoder.state !== "configured") return;
-        const key = b[1] === 1;
-        // Keep latency low: if the decoder falls behind, skip to the next keyframe.
-        if (decoder.decodeQueueSize > 4 && !key) needKey = true;
-        if (needKey && !key) return;
-        needKey = false;
-        const ts = Number(new DataView(buf).getBigInt64(2, true));
-        decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: ts, data: b.subarray(10) }));
-        setStatus((s) => (s.code === "video.playing" ? s : { code: "video.playing" }));
-      } else {
-        const st = JSON.parse(td.decode(b.subarray(1)));
-        setStatus({ code: st.code, detail: st.detail });
-        useApp.getState().set({ videoState: st.code });
-      }
-    }).catch((e) => setStatus({ code: "video.error", detail: String(e?.detail ?? e) }));
+      setStatus(st);
+      useApp.getState().set({ videoState: st.code });
+    });
+    const fpsTimer = setInterval(() => setFps(sink.takeFrameCount()), 1000);
+    const started = videoStart(url, (buf) => alive && sink.push(buf));
+    started.catch((e) => setStatus({ code: "video.error", detail: String(e?.detail ?? e) }));
     return () => {
       alive = false;
       clearInterval(fpsTimer);
-      void core.videoStop();
-      if (decoder && decoder.state !== "closed") decoder.close();
+      // Stop only this stream: a newer one may already have started.
+      void started.then((id) => core.videoStop(id)).catch(() => {});
+      sink.close();
       useApp.getState().set({ videoState: "video.off" });
     };
   }, [url, isMjpeg]);
@@ -118,7 +59,7 @@ export function VideoView({ url, hud, compact = false }: Props) {
       {!playing && (
         <div className="absolute inset-0 grid place-items-center text-center px-4">
           <div>
-            <div className="text-muted text-sm">{t(status.code)}</div>
+            <div className="text-muted text-sm">{t(status.code, { codec: status.detail })}</div>
             {status.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{status.detail}</div>}
             {!compact && <div className="text-dim text-xs mt-1 num">{url}</div>}
           </div>
