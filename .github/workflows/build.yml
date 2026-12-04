@@ -66,7 +66,7 @@ jobs:
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
-          name: mavrix-${{ matrix.name }}-${{ github.sha }}
+          name: oxide-${{ matrix.name }}-${{ github.sha }}
           if-no-files-found: error
           # Keep storage low: installers only, kept a few days, and the
           # cleanup job below removes older builds of the same branch.

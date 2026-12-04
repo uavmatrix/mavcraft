@@ -1,17 +1,17 @@
-//! Tauri shell: exposes mavrix-core to the UI as commands, events and channels.
+//! Tauri shell: exposes oxide-core to the UI as commands, events and channels.
 //! No protocol logic lives here.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavrix_core::autopilot::FlightMode;
-use mavrix_core::calibration::{AccelCal, RcChannelCal};
-use mavrix_core::link::{list_serial_ports, SerialPortInfo};
-use mavrix_core::mission::{self, MissionItem};
-use mavrix_core::params::Param;
-use mavrix_core::state::{StatusText, Telemetry};
-use mavrix_core::{Gcs, LinkConfig};
-use mavrix_video::VideoEvent;
+use oxide_core::autopilot::FlightMode;
+use oxide_core::calibration::{AccelCal, RcChannelCal};
+use oxide_core::link::{list_serial_ports, SerialPortInfo};
+use oxide_core::mission::{self, MissionItem};
+use oxide_core::params::Param;
+use oxide_core::state::{StatusText, Telemetry};
+use oxide_core::{Gcs, LinkConfig};
+use oxide_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -30,8 +30,8 @@ pub struct CmdError {
     detail: Option<String>,
 }
 
-impl From<mavrix_core::Error> for CmdError {
-    fn from(e: mavrix_core::Error) -> Self {
+impl From<oxide_core::Error> for CmdError {
+    fn from(e: oxide_core::Error) -> Self {
         let v = serde_json::to_value(&e).unwrap_or_default();
         CmdError {
             code: v
@@ -64,24 +64,24 @@ type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Traff
 /// What the map gets twice a second: every target and the SBS client's state.
 #[derive(Serialize, Clone)]
 struct TrafficFrame {
-    targets: Vec<mavrix_core::adsb::TargetView>,
-    sbs: mavrix_core::adsb::SbsStatus,
+    targets: Vec<oxide_core::adsb::TargetView>,
+    sbs: oxide_core::adsb::SbsStatus,
     /// Demo traffic is running.
     demo: bool,
 }
 
 /// Fleet channels by window label.
 pub(crate) type FleetChannels =
-    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<mavrix_core::fleet::FleetVehicle>>>>>;
+    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<oxide_core::fleet::FleetVehicle>>>>>;
 
 pub(crate) struct AppState {
     gcs: Gcs,
     telemetry_channel: TelemetryChannels,
     traffic_channel: TrafficChannels,
     fleet_channel: FleetChannels,
-    sim: Mutex<Option<mavrix_sim::Sim>>,
+    sim: Mutex<Option<oxide_sim::Sim>>,
     /// The simulated fleet (Demo fleet), one simulator per vehicle.
-    fleet_sims: Mutex<Vec<mavrix_sim::Sim>>,
+    fleet_sims: Mutex<Vec<oxide_sim::Sim>>,
     /// Running video streams by id, so a late stop can't kill a newer stream.
     video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
@@ -92,7 +92,7 @@ pub(crate) struct AppState {
 /// Run a blocking core call off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
     gcs: &Gcs,
-    f: impl FnOnce(Gcs) -> Result<T, mavrix_core::Error> + Send + 'static,
+    f: impl FnOnce(Gcs) -> Result<T, oxide_core::Error> + Send + 'static,
 ) -> CmdResult<T> {
     let g = gcs.clone();
     tauri::async_runtime::spawn_blocking(move || f(g))
@@ -161,7 +161,7 @@ async fn auto_connect(
         });
     }
     let found = tauri::async_runtime::spawn_blocking(|| {
-        mavrix_core::detect::autodetect(Duration::from_millis(2500))
+        oxide_core::detect::autodetect(Duration::from_millis(2500))
     })
     .await
     .map_err(io_err)?;
@@ -205,7 +205,7 @@ struct AppVersion {
 fn app_version() -> AppVersion {
     AppVersion {
         version: env!("CARGO_PKG_VERSION"),
-        git: env!("MAVRIX_GIT_HASH"),
+        git: env!("OXIDE_GIT_HASH"),
     }
 }
 
@@ -270,7 +270,7 @@ async fn video_detect(
         .and_then(|u| u.port())
         .into_iter()
         .collect();
-    let probed = mavrix_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
+    let probed = oxide_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
     let mut out: Vec<VideoSource> = announced
         .await
         .map_err(io_err)?
@@ -307,7 +307,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
         port,
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    let sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    let sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
     state.gcs.set_param_defaults(sim_defaults());
     Ok(())
@@ -315,7 +315,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
 
 /// The simulator's parameter defaults, so the demo can show and reset them.
 pub(crate) fn sim_defaults() -> Vec<(String, f64)> {
-    mavrix_sim::params::defaults()
+    oxide_sim::params::defaults()
         .into_iter()
         .map(|(n, v, _)| (n, (v as f64 * 1e6).round() / 1e6))
         .collect()
@@ -372,7 +372,7 @@ fn subscribe_telemetry(
 
 /// Every message type the vehicle sends with its numeric fields (gadget picker).
 #[tauri::command]
-fn mav_fields(state: State<'_, AppState>) -> Vec<mavrix_core::livefields::MsgFields> {
+fn mav_fields(state: State<'_, AppState>) -> Vec<oxide_core::livefields::MsgFields> {
     state.gcs.field_catalog()
 }
 
@@ -417,7 +417,7 @@ async fn adsb_sbs(
 ) -> CmdResult<()> {
     let host = host.trim().to_string();
     if enabled && host.is_empty() {
-        return Err(mavrix_core::Error::BadAddress(host).into());
+        return Err(oxide_core::Error::BadAddress(host).into());
     }
     let g = state.gcs.clone();
     // Stopping a client joins its thread (up to half a second): not on the UI's thread.
@@ -436,7 +436,7 @@ async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> 
 }
 
 #[tauri::command]
-fn adsb_proximity(state: State<'_, AppState>, proximity: mavrix_core::adsb::Proximity) {
+fn adsb_proximity(state: State<'_, AppState>, proximity: oxide_core::adsb::Proximity) {
     state.gcs.set_proximity(proximity);
 }
 
@@ -692,16 +692,13 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
         port,
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    let sim = mavrix_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    let sim = oxide_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
     Ok(())
 }
 
 #[tauri::command]
-async fn px4_cal_start(
-    state: State<'_, AppState>,
-    kind: mavrix_core::px4::Px4Cal,
-) -> CmdResult<()> {
+async fn px4_cal_start(state: State<'_, AppState>, kind: oxide_core::px4::Px4Cal) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.px4_cal_start(kind)).await
 }
 
@@ -750,7 +747,7 @@ struct Stream {
 struct StreamCtl {
     /// The latest decoder config, so a recording can start mid-stream.
     config: Option<(String, Vec<u8>, u32, u32)>,
-    recorder: Option<mavrix_video::record::Recorder>,
+    recorder: Option<oxide_video::record::Recorder>,
     /// Where the next file goes, while waiting for a config.
     record_to: Option<std::path::PathBuf>,
 }
@@ -765,7 +762,7 @@ impl StreamCtl {
         else {
             return Ok(());
         };
-        let r = mavrix_video::record::Recorder::create(path, codec, desc, *w, *h)
+        let r = oxide_video::record::Recorder::create(path, codec, desc, *w, *h)
             .map_err(|e| e.to_string())?;
         self.recorder = Some(r);
         Ok(())
@@ -817,7 +814,7 @@ fn video_start(
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
             let u = url.clone();
             // Abort the source with this task, so its socket is freed at once.
-            let mut src = AbortOnDrop(tokio::spawn(async move { mavrix_video::run(&u, tx).await }));
+            let mut src = AbortOnDrop(tokio::spawn(async move { oxide_video::run(&u, tx).await }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
                 let bytes = ev.to_wire();
@@ -945,7 +942,7 @@ fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usi
             let name = p.file_name()?.to_str()?;
             let ext = p.extension()?.to_str()?.to_ascii_lowercase();
             if !name.starts_with(&format!("{product}-"))
-                || !mavrix_video::record::FORMATS.contains(&ext.as_str())
+                || !oxide_video::record::FORMATS.contains(&ext.as_str())
             {
                 return None;
             }
@@ -999,7 +996,7 @@ fn video_record(
         .join(&app.package_info().name);
     let product = app.package_info().name.clone();
     let ext = format
-        .filter(|f| mavrix_video::record::FORMATS.contains(&f.as_str()))
+        .filter(|f| oxide_video::record::FORMATS.contains(&f.as_str()))
         .unwrap_or_else(|| "mp4".into());
     if let Some(mb) = max_mb.filter(|&m| m > 0) {
         let n = prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
@@ -1116,7 +1113,7 @@ pub fn run() {
                             let demo = gcs.adsb_demo_active();
                             let empty = targets.is_empty()
                                 && !demo
-                                && sbs.state == mavrix_core::adsb::SbsState::Off;
+                                && sbs.state == oxide_core::adsb::SbsState::Off;
                             idle += 1;
                             if empty && was_empty && idle < 4 {
                                 continue;
@@ -1152,7 +1149,7 @@ pub fn run() {
                     })
                     .is_ok()
                 {
-                    sim = mavrix_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
                     gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {

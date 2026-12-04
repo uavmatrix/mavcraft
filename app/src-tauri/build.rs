@@ -7,7 +7,7 @@ fn main() {
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .unwrap_or_default();
-    println!("cargo:rustc-env=MAVRIX_GIT_HASH={hash}");
+    println!("cargo:rustc-env=OXIDE_GIT_HASH={hash}");
     println!("cargo:rerun-if-changed=../../.git/HEAD");
     println!("cargo:rerun-if-changed=../../.git/refs/heads");
     tauri_build::build()

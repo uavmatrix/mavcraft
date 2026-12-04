@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Cable, CircleHelp, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
+import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink, errorText } from "../lib/actions";
 import { applyGroundStation } from "../lib/groundStation";
@@ -800,8 +801,12 @@ function AppDrawer() {
       </Row>
       <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
+      <div className="px-3 pb-1.5 flex items-center gap-2">
+        <LogoMark size={22} />
+        <span className="text-sm font-semibold tracking-tight">{branding.name}</span>
+      </div>
       <p className="px-3 text-xs text-muted leading-relaxed">
-        {branding.name} {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}
+        {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}
         <br />
         {t("app.license")}
         <br />

@@ -162,7 +162,7 @@ const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true,
 
 export function logSettings(): LogSettings {
   try {
-    const raw = localStorage.getItem("mavrix.logs");
+    const raw = localStorage.getItem("oxide.logs");
     if (raw) return { ...LOG_DEFAULTS, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable */
@@ -173,7 +173,7 @@ export function logSettings(): LogSettings {
 export async function configureLogging(p: Partial<LogSettings>) {
   const s = { ...logSettings(), ...p };
   try {
-    localStorage.setItem("mavrix.logs", JSON.stringify(s));
+    localStorage.setItem("oxide.logs", JSON.stringify(s));
   } catch {
     /* ignore */
   }

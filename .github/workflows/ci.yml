@@ -24,9 +24,9 @@ jobs:
       - name: Format
         run: cargo fmt --all --check
       - name: Test core, simulator, video, firmware, tiles and joystick
-        run: cargo test -p mavrix-core -p mavrix-sim -p mavrix-video -p mavrix-firmware -p mavrix-tiles -p mavrix-joystick
+        run: cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
       - name: Clippy (no warnings)
-        run: cargo clippy -p mavrix-core -p mavrix-sim -p mavrix-video -p mavrix-firmware -p mavrix-tiles -p mavrix-joystick --all-targets -- -D warnings
+        run: cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick --all-targets -- -D warnings
 
   ui:
     name: UI checks
