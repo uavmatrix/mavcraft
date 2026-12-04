@@ -730,6 +730,23 @@ async fn actuator_test_stop(state: State<'_, AppState>, count: u8) -> CmdResult<
     blocking(&state.gcs, move |g| g.actuator_test_stop(count)).await
 }
 
+// ------------------------------------------------------------------ servo, relay and aux
+
+#[tauri::command]
+async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_servo(channel, pwm)).await
+}
+
+#[tauri::command]
+async fn set_relay(state: State<'_, AppState>, instance: u8, on: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_relay(instance, on)).await
+}
+
+#[tauri::command]
+async fn aux_function(state: State<'_, AppState>, function: u16, position: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.aux_function(function, position)).await
+}
+
 // ------------------------------------------------------------------ video
 
 /// Most streams running at once.
@@ -1305,6 +1322,9 @@ pub fn run() {
             px4_set_airframe,
             actuator_test,
             actuator_test_stop,
+            set_servo,
+            set_relay,
+            aux_function,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,

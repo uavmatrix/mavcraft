@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
+import type { OutputsCfg } from "./outputs";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -25,7 +26,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
+export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -181,6 +182,10 @@ export interface Settings {
   hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
+  /** Servo/relay names and PWM limits per vehicle, by system id. */
+  outputs: Record<string, OutputsCfg>;
+  /** Servo/Relay drawer: list motor and control-surface outputs too. */
+  outputsShowAll: boolean;
   /** Plan map: the cursor info box (distances, bearing, position, ground). */
   cursorInfo: boolean;
   /** Where the box sits: next to the cursor, or in a corner of the map. */
@@ -265,6 +270,8 @@ const DEFAULT_SETTINGS: Settings = {
   hlLegend: true,
   hlFleet: "selected",
   drawerWidth: 340,
+  outputs: {},
+  outputsShowAll: false,
   cursorInfo: true,
   cursorInfoPos: "follow",
   coordFormat: "dec",

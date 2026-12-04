@@ -2,7 +2,7 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
@@ -13,6 +13,7 @@ import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
+import { OutputsDrawer } from "./OutputsDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
@@ -29,6 +30,7 @@ import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
+  { id: "outputs", icon: SlidersHorizontal, key: "drawer.outputs" },
   { id: "preflight", icon: ListChecks, key: "drawer.preflight" },
   { id: "safety", icon: ShieldCheck, key: "drawer.safety" },
   { id: "alerts", icon: Bell, key: "drawer.alerts" },
@@ -173,6 +175,7 @@ export function Drawer() {
       <div className="flex-1 overflow-y-auto">
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
+        {drawer === "outputs" && <OutputsDrawer />}
         {drawer === "preflight" && <PreflightDrawer />}
         {drawer === "safety" && <SafetyDrawer />}
         {drawer === "alerts" && <AlertsDrawer />}

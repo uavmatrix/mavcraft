@@ -124,6 +124,9 @@ pub struct Telemetry {
     pub rc_count: u8,
     /// Servo / motor output PWM per channel (µs), from SERVO_OUTPUT_RAW.
     pub servo: [u16; 16],
+    /// Relays switched on and relays configured, one bit per instance, from RELAY_STATUS.
+    pub relay_on: u16,
+    pub relay_present: u16,
 
     // Link
     pub link_msgs_per_s: f32,
@@ -465,19 +468,41 @@ impl VehicleState {
                 }
             }
             MavMessage::SERVO_OUTPUT_RAW(s) => {
-                let base = if s.port == 1 { 8 } else { 0 };
-                if s.port <= 1 {
-                    t.servo[base..base + 8].copy_from_slice(&[
-                        s.servo1_raw,
-                        s.servo2_raw,
-                        s.servo3_raw,
-                        s.servo4_raw,
-                        s.servo5_raw,
-                        s.servo6_raw,
-                        s.servo7_raw,
-                        s.servo8_raw,
-                    ]);
+                let low = [
+                    s.servo1_raw,
+                    s.servo2_raw,
+                    s.servo3_raw,
+                    s.servo4_raw,
+                    s.servo5_raw,
+                    s.servo6_raw,
+                    s.servo7_raw,
+                    s.servo8_raw,
+                ];
+                match s.port {
+                    0 => {
+                        t.servo[..8].copy_from_slice(&low);
+                        // MAVLink 2 carries outputs 9-16 in the same message.
+                        let high = [
+                            s.servo9_raw,
+                            s.servo10_raw,
+                            s.servo11_raw,
+                            s.servo12_raw,
+                            s.servo13_raw,
+                            s.servo14_raw,
+                            s.servo15_raw,
+                            s.servo16_raw,
+                        ];
+                        if high.iter().any(|&v| v != 0) {
+                            t.servo[8..].copy_from_slice(&high);
+                        }
+                    }
+                    1 => t.servo[8..].copy_from_slice(&low),
+                    _ => {}
                 }
+            }
+            MavMessage::RELAY_STATUS(r) => {
+                t.relay_on = r.on;
+                t.relay_present = r.present;
             }
             MavMessage::STATUSTEXT(s) => {
                 let text = s
