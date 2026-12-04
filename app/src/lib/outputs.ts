@@ -1,6 +1,7 @@
 // Servo outputs and relays driven by hand from the Fly view, like Mission
 // Planner's Servo/Relay tab. Pure helpers here; the drawer is OutputsDrawer.
-import { SERVO_FUNCTIONS } from "./apFunctions";
+import { AUX_FUNCTIONS, SERVO_FUNCTIONS } from "./apFunctions";
+import type { VehicleClass } from "./core";
 import type { Settings } from "./store";
 
 export const SERVO_COUNT = 16;
@@ -14,14 +15,20 @@ export const PWM_MAX = 2200;
 export interface OutputsCfg {
   servo: Record<string, { name?: string; low?: number; high?: number }>;
   relay: Record<string, { name?: string }>;
+  /** Aux function rows: the RCn_OPTION value each row runs. */
+  aux: number[];
 }
 
-export const emptyOutputs = (): OutputsCfg => ({ servo: {}, relay: {} });
+/** Mission Planner shows seven aux function rows. */
+export const AUX_ROWS_DEFAULT = 7;
+export const AUX_ROWS_MAX = 16;
+
+export const emptyOutputs = (): OutputsCfg => ({ servo: {}, relay: {}, aux: [] });
 
 /** Settings for vehicle `sysid`, filled in where nothing was saved. */
 export function outputsFor(settings: Pick<Settings, "outputs">, sysid: number): OutputsCfg {
   const c = settings.outputs?.[sysid];
-  return { servo: c?.servo ?? {}, relay: c?.relay ?? {} };
+  return { servo: c?.servo ?? {}, relay: c?.relay ?? {}, aux: c?.aux ?? Array(AUX_ROWS_DEFAULT).fill(0) };
 }
 
 export function servoLimits(cfg: OutputsCfg, ch: number): { low: number; high: number; mid: number } {
@@ -91,4 +98,18 @@ export function visibleRelays(present: number, hasParam: (n: number) => boolean 
   const known = all.map((i) => hasParam(i + 1));
   if (known.some((k) => k !== undefined)) return all.filter((i) => known[i]);
   return all.slice(0, 6);
+}
+
+const AUX_VEHICLE: Record<VehicleClass, string | null> = { copter: "C", plane: "P", rover: "R", boat: "R", sub: "S", other: null };
+
+/** Aux functions this kind of vehicle has, "Do Nothing" first, then by name. */
+export function auxOptions(cls: VehicleClass | null): { v: number; name: string }[] {
+  const letter = cls ? AUX_VEHICLE[cls] : null;
+  return AUX_FUNCTIONS.filter(([, , veh]) => !letter || veh === "*" || veh.includes(letter))
+    .map(([v, name]) => ({ v, name }))
+    .sort((a, b) => (a.v === 0 ? -1 : b.v === 0 ? 1 : a.name.localeCompare(b.name)));
+}
+
+export function auxName(fn: number): string {
+  return AUX_FUNCTIONS.find(([v]) => v === fn)?.[1] ?? `#${fn}`;
 }
