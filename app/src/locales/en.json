@@ -267,7 +267,27 @@
       "osm": "Street",
       "topo": "Topo"
     },
-    "useCustom": "Use custom tiles"
+    "useCustom": "Use custom tiles",
+    "lines": {
+      "title": "Direction lines",
+      "heading": "Heading",
+      "headingHelp": "Red: where the nose points (yaw).",
+      "nav": "Nav",
+      "navHelp": "Green: the heading the autopilot wants (nav bearing). Shown while armed.",
+      "target": "Waypoint",
+      "targetHelp": "Orange: bearing to the current waypoint or target. Shown while armed.",
+      "cog": "Course",
+      "cogHelp": "Black: GPS course over ground, where it is actually moving. Shown above 1 m/s.",
+      "length": "Line length",
+      "fleet": "Other vehicles",
+      "fleetHelp": "Draw the lines on other fleet vehicles too. The active vehicle always has them.",
+      "fleetModes": {
+        "off": "Off",
+        "selected": "Selected",
+        "all": "All"
+      },
+      "legend": "Legend on map"
+    }
   },
   "messages": {
     "none": "No messages",

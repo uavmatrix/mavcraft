@@ -36,6 +36,9 @@ export interface Telemetry {
   gps_fix: number;
   gps_sats: number;
   gps_hdop: number;
+  /** GPS course over ground, degrees. */
+  cog: number;
+  has_cog: boolean;
   battery_voltage: number;
   battery_current: number;
   battery_remaining: number;
@@ -49,6 +52,8 @@ export interface Telemetry {
   nav_bearing: number;
   target_bearing: number;
   alt_error: number;
+  /** NAV_CONTROLLER_OUTPUT received: nav_bearing and target_bearing are real. */
+  has_nav: boolean;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;
@@ -158,6 +163,12 @@ export interface FleetVehicle {
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
+  wp_dist: number;
+  nav_bearing: number;
+  target_bearing: number;
+  has_nav: boolean;
+  cog: number;
+  has_cog: boolean;
   link_loss_pct: number;
   warning: string | null;
 }

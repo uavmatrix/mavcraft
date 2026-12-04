@@ -60,6 +60,10 @@ pub struct Telemetry {
     pub gps_fix: u8,
     pub gps_sats: u8,
     pub gps_hdop: f32,
+    /// GPS course over ground, degrees 0..360 (GPS_RAW_INT).
+    pub cog: f32,
+    /// A course over ground has been received.
+    pub has_cog: bool,
 
     // Battery
     pub battery_voltage: f32,
@@ -80,6 +84,8 @@ pub struct Telemetry {
     pub nav_bearing: f32,
     pub target_bearing: f32,
     pub alt_error: f32,
+    /// NAV_CONTROLLER_OUTPUT has been received (nav and target bearing are real).
+    pub has_nav: bool,
 
     // Health
     pub ekf_flags: u32,
@@ -248,6 +254,7 @@ impl VehicleState {
         fin(&mut t.wp_dist);
         fin(&mut t.nav_bearing);
         fin(&mut t.target_bearing);
+        fin(&mut t.cog);
         fin(&mut t.alt_error);
         fin(&mut t.ekf_vel_var);
         fin(&mut t.ekf_pos_var);
@@ -320,6 +327,10 @@ impl VehicleState {
                 } else {
                     g.eph as f32 / 100.0
                 };
+                if g.cog != u16::MAX {
+                    t.cog = g.cog as f32 / 100.0;
+                    t.has_cog = true;
+                }
             }
             MavMessage::SYS_STATUS(s) => {
                 t.battery_voltage = if s.voltage_battery == u16::MAX {
@@ -353,6 +364,7 @@ impl VehicleState {
                 t.wp_dist = n.wp_dist as f32;
                 t.nav_bearing = n.nav_bearing as f32;
                 t.target_bearing = n.target_bearing as f32;
+                t.has_nav = true;
                 t.alt_error = n.alt_error;
             }
             MavMessage::EKF_STATUS_REPORT(e) => {

@@ -11,6 +11,7 @@ import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
+import { HeadingLinesSection } from "./HeadingLegend";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
@@ -643,6 +644,7 @@ function MapDrawer() {
           ))}
         </div>
       </Row>
+      <HeadingLinesSection />
       <SectionTitle>{t("map.custom")}</SectionTitle>
       <div className="px-3">
         <input className="input w-full num" value={custom} onChange={(e) => setCustom(e.target.value)} />

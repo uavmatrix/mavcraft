@@ -96,6 +96,16 @@ export interface Settings {
   rtlStep: number;
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
+  /** Direction lines on the vehicle marker (map). */
+  hlHeading: boolean;
+  hlNav: boolean;
+  hlTarget: boolean;
+  hlCog: boolean;
+  /** Line length on screen, px. */
+  hlLength: number;
+  hlLegend: boolean;
+  /** Which other fleet vehicles get the lines too. */
+  hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
 }
@@ -143,6 +153,13 @@ const DEFAULT_SETTINGS: Settings = {
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  hlHeading: true,
+  hlNav: true,
+  hlTarget: true,
+  hlCog: true,
+  hlLength: 110,
+  hlLegend: true,
+  hlFleet: "selected",
   drawerWidth: 340,
 };
 
