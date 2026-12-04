@@ -10,6 +10,7 @@ pub mod ftp;
 pub mod gcs;
 pub mod inspector;
 pub mod link;
+pub mod logging;
 pub mod logs;
 pub mod mission;
 pub mod params;
@@ -43,4 +44,6 @@ pub enum Error {
     BadFile(String),
     #[error("i/o: {0}")]
     Io(String),
+    #[error("not available while replaying a log")]
+    Replaying,
 }

@@ -53,6 +53,32 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
   -c:v libx264 -tune zerolatency -profile:v baseline -f rtp rtp://127.0.0.1:5600
 ```
 
+## Logging and replay
+
+Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Mavrix/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
+
+Next to each tlog is an operator log, `<name>.ops.jsonl`, which records:
+
+* commands sent and the vehicle's answer
+* mode changes, from any source
+* arming
+* parameter writes, with the old and new value
+* mission upload and clear
+* link open and close
+* bookmarks
+
+Press **B** to bookmark the current moment, live or during replay.
+
+To replay a log, open it from the **Logs** drawer, or press ⌘K / Ctrl+K and type "Open a log to replay". The log becomes the link, so the HUD, map, gadgets, messages and parameters all show the replayed flight. Commands are refused while replaying. The map shows the whole track faintly.
+
+The replay bar has play/pause and speeds from 0.25x to 20x. Its timeline is coloured by flight mode, with an orange line where the vehicle was armed, red and yellow ticks for errors and warnings, white ticks for commands, orange flags for bookmarks, and a blue line where a video recording exists. Click or drag the timeline to jump. Jumping is instant, even on long logs.
+
+Replay keys: Space play/pause · Left/Right 5 s (Shift 30 s) · [ and ] slower/faster · , and . previous/next bookmark · Home/End · B bookmark
+
+Video recordings (MP4 files in `Videos/Mavrix` or next to the log) that overlap the log play in step with it. Hover the video to nudge the sync by 0.1 s.
+
+Export from the **Logs** drawer or the replay bar: telemetry CSV (10 Hz, one column per value), all-messages CSV (every MAVLink message with its fields), KML (3D track plus mode-change pins, for Google Earth) and GPX.
+
 ## Keyboard
 
 ⌘K / Ctrl+K command palette (finds any setting or parameter) · 1–4 switch views · H toggle HUD · V swap map and video.
@@ -64,6 +90,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
 * Map with vehicle, track, home and mission
 * Mission plan: waypoint grid in a bottom drawer with all common mission commands, params, frames, distance, gradient and ETA, multi-select and bulk edit, reorder; upload, download, save/load `.waypoints`
 * Parameter tree with search, edit, save to file
+* Logging to `.tlog` with an operator log, replay with video sync, CSV, KML and GPX export
 * Setup: frame, basics and failsafes (battery, RC, GCS, geofence) for ArduPilot and PX4
 * PX4 parity: every PX4 flight mode, airframe selection, accelerometer/level/gyro/compass/airspeed/ESC calibration over PX4's calibration protocol, radio, mode switch and dedicated switches, actuator outputs, geometry and motor test, safety and failsafes
 * PX4 parameter metadata (descriptions, units, ranges, value names) bundled from PX4 v1.18.0 by `scripts/px4-metadata.py`, loaded only when a PX4 vehicle connects

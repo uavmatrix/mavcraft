@@ -15,7 +15,10 @@ export interface VideoSink {
 
 export const hasWebCodecs = typeof window !== "undefined" && "VideoDecoder" in window;
 
-export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoStatus) => void): VideoSink {
+/** `dropLate: false` decodes every frame even when the decoder falls behind
+ *  (replayed recordings, where a seek sends a burst from the keyframe). */
+export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoStatus) => void, opts: { dropLate?: boolean } = {}): VideoSink {
+  const dropLate = opts.dropLate ?? true;
   const ctx = canvas.getContext("2d")!;
   const td = new TextDecoder();
   let decoder: VideoDecoder | null = null;
@@ -93,7 +96,7 @@ export function createVideoSink(canvas: HTMLCanvasElement, onStatus: (s: VideoSt
         if (!decoder || decoder.state !== "configured") return;
         const key = b[1] === 1;
         // Keep latency low: if the decoder falls behind, skip to the next keyframe.
-        if (decoder.decodeQueueSize > 3 && !key) needKey = true;
+        if (dropLate && decoder.decodeQueueSize > 3 && !key) needKey = true;
         if (needKey && !key) return;
         needKey = false;
         const ts = Number(new DataView(buf, b.byteOffset).getBigInt64(2, true));

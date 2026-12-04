@@ -2,13 +2,16 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, Map as MapIcon, Pin, PinOff, Plane, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Cable, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink } from "../lib/actions";
 import { detectVideo, showVideo, stopVideo } from "../lib/video";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
+import { LogsDrawer } from "./LogsDrawer";
+import { REPLAY_BAR_H } from "./ReplayBar";
+import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 
@@ -18,6 +21,7 @@ const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "video", icon: Video, key: "drawer.video" },
   { id: "link", icon: Cable, key: "drawer.link" },
   { id: "map", icon: MapIcon, key: "drawer.map" },
+  { id: "logs", icon: ScrollText, key: "drawer.logs" },
   { id: "app", icon: Settings, key: "drawer.app" },
 ];
 
@@ -59,6 +63,8 @@ export function Drawer() {
   const drawer = useApp((s) => s.drawer);
   const pinned = useApp((s) => s.drawerPinned);
   const set = useApp((s) => s.set);
+  // Stop above the replay bar.
+  const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen) set({ drawer: null });
@@ -68,7 +74,7 @@ export function Drawer() {
   }, [pinned, set]);
   if (!drawer) return null;
   return (
-    <aside className="absolute right-[26px] top-[38px] bottom-0 w-[340px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside style={{ bottom: replayBarH }} className="absolute right-[26px] top-[38px] w-[340px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
@@ -87,6 +93,7 @@ export function Drawer() {
         {drawer === "safety" && <SafetyDrawer />}
         {drawer === "video" && <VideoDrawer />}
         {drawer === "map" && <MapDrawer />}
+        {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
       </div>
     </aside>
@@ -437,6 +444,11 @@ function AppDrawer() {
         ["H", "app.keys.hud"],
         ["V", "app.keys.swap"],
         ["1–5", "app.keys.views"],
+        ["B", "app.keys.bookmark"],
+        ["Space", "app.keys.replayPlay"],
+        ["← →", "app.keys.replaySeek"],
+        ["[ ]", "app.keys.replaySpeed"],
+        [", .", "app.keys.replayBookmarks"],
         ["Esc", "app.keys.close"],
       ].map(([k, l]) => (
         <Row key={k} label={t(l)}>

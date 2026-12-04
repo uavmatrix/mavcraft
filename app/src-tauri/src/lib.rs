@@ -16,6 +16,7 @@ use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod logs;
 mod tools;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
@@ -903,6 +904,7 @@ pub fn run() {
                     }
                 }
             }
+            logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
             app.manage(AppState {
                 gcs,
@@ -973,6 +975,20 @@ pub fn run() {
             video_start,
             video_stop,
             video_record,
+            logs::logs_status,
+            logs::logs_configure,
+            logs::logs_list,
+            logs::logs_pick_dir,
+            logs::logs_open_folder,
+            logs::op_log,
+            logs::log_bookmark,
+            logs::replay_open,
+            logs::replay_info,
+            logs::replay_control,
+            logs::log_export,
+            logs::replay_video_start,
+            logs::replay_video_stop,
+            logs::replay_video_offset,
             accel_cal_start,
             accel_cal_next,
             gyro_cal,

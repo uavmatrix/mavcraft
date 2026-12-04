@@ -20,6 +20,9 @@ use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
+mod logs;
+pub use logs::Replay;
+
 /// Our own MAVLink identity: system 255, component 190 (ground station).
 pub const GCS_SYSID: u8 = 255;
 pub const GCS_COMPID: u8 = 190;
@@ -63,6 +66,18 @@ pub enum CoreEvent {
         done: usize,
         total: usize,
     },
+    /// The telemetry log started a new file.
+    LogStarted {
+        path: String,
+    },
+    /// An entry was added to the operator log (or a bookmark to a replayed log).
+    OpLogged(crate::logging::OpEntry),
+    /// Replay position, about 10 times a second while playing and on every change.
+    Replay(crate::logging::ReplayState),
+    /// Replay jumped: the vehicle state was rebuilt, so re-read messages and params.
+    ReplaySeeked {
+        pos_us: u64,
+    },
     /// Accelerometer calibration: the vehicle asks for a position (1 level,
     /// 2 left side down, 3 right side down, 4 nose down, 5 nose up, 6 on its
     /// back), or reports the end (see `calibration::ACCEL_SUCCESS`/`ACCEL_FAILED`).
@@ -80,7 +95,8 @@ pub enum CoreEvent {
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
 
 struct ActiveLink {
-    conn: Arc<Connection>,
+    /// `None` while replaying a log.
+    conn: Option<Arc<Connection>>,
     stop: Arc<AtomicBool>,
     url: String,
     threads: Vec<JoinHandle<()>>,
@@ -98,6 +114,8 @@ struct Inner {
     tx_lock: Mutex<()>,
     /// ATTITUDE messages since the stream watchdog last looked.
     attitude_count: AtomicU32,
+    /// Telemetry log, operator log and replay.
+    logs: logs::Logs,
 }
 
 /// Cheap to clone; all clones share one link and vehicle.
@@ -122,11 +140,15 @@ impl Gcs {
                 target_comp: AtomicU8::new(0),
                 tx_lock: Mutex::new(()),
                 attitude_count: AtomicU32::new(0),
+                logs: Default::default(),
             }),
         }
     }
 
     pub(crate) fn emit(&self, e: CoreEvent) {
+        if self.events_muted() {
+            return;
+        }
         (self.inner.sink)(e)
     }
 
@@ -174,11 +196,12 @@ impl Gcs {
                 .unwrap()
         };
         *self.inner.link.lock().unwrap() = Some(ActiveLink {
-            conn,
+            conn: Some(conn),
             stop,
             url: url.clone(),
             threads: vec![reader, beat],
         });
+        self.op_link(&url, true);
         self.emit(CoreEvent::LinkOpened { url });
         Ok(())
     }
@@ -187,12 +210,14 @@ impl Gcs {
         let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
             link.stop.store(true, Ordering::SeqCst);
+            self.stop_replay();
             // Wake any running transaction so it gives up the link.
             self.inner.subs.lock().unwrap().clear();
             for t in link.threads {
                 // The reader may block in a TCP read for up to its timeout.
                 let _ = t.join();
             }
+            self.close_log(&link.url);
             self.emit(CoreEvent::LinkClosed {
                 url: link.url,
                 reason: None,
@@ -207,8 +232,8 @@ impl Gcs {
             .lock()
             .unwrap()
             .as_ref()
-            .map(|l| l.conn.clone())
-            .ok_or(Error::NotConnected)
+            .map(|l| l.conn.clone().ok_or(Error::Replaying))
+            .unwrap_or(Err(Error::NotConnected))
     }
 
     fn reader_loop(&self, conn: Arc<Connection>, stop: Arc<AtomicBool>) {
@@ -216,10 +241,12 @@ impl Gcs {
         let mut lost_reported = false;
         let mut last_seen = Instant::now();
         while !stop.load(Ordering::SeqCst) {
-            match conn.recv() {
-                Ok((hdr, msg)) => {
+            match conn.recv_raw() {
+                Ok(raw) => {
                     errors = 0;
-                    self.on_message(hdr, msg, &mut last_seen, &mut lost_reported);
+                    if let Some((hdr, msg)) = self.log_rx(&raw) {
+                        self.on_message(hdr, msg, &mut last_seen, &mut lost_reported);
+                    }
                 }
                 Err(e) => {
                     use mavlink::error::MessageReadError;
@@ -241,6 +268,7 @@ impl Gcs {
                             if let Some(l) = self.inner.link.lock().unwrap().take() {
                                 l.stop.store(true, Ordering::SeqCst);
                             }
+                            self.close_log(&url);
                             self.emit(CoreEvent::LinkClosed {
                                 url,
                                 reason: Some(e.to_string()),
@@ -287,8 +315,10 @@ impl Gcs {
                         firmware: fw,
                         class,
                     });
-                    let me = self.clone();
-                    thread::spawn(move || me.on_vehicle_found());
+                    if !self.is_replaying() {
+                        let me = self.clone();
+                        thread::spawn(move || me.on_vehicle_found());
+                    }
                 }
             }
             if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
@@ -335,12 +365,17 @@ impl Gcs {
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
         }
-        let status = {
+        let (status, before) = {
             let mut state = self.inner.state.lock().unwrap();
+            let before = matches!(msg, MavMessage::HEARTBEAT(_))
+                .then(|| (state.telemetry.mode.clone(), state.telemetry.armed));
             state.telemetry.sysid = sysid;
             state.telemetry.compid = self.inner.target_comp.load(Ordering::SeqCst);
-            state.apply(hdr.sequence, &msg)
+            (state.apply(hdr.sequence, &msg), before)
         };
+        if let Some(before) = before {
+            self.op_mode_change(before);
+        }
         if let Some(st) = status {
             self.emit(CoreEvent::StatusText(st));
         }
@@ -376,7 +411,7 @@ impl Gcs {
         let mut retries = 0u32;
         while !stop.load(Ordering::SeqCst) {
             if tick % 10 == 0 {
-                let _ = conn.send(&header(), &hb);
+                let _ = self.tx(&conn, &hb);
             }
             // Stream watchdog: the HUD needs attitude at display-ish rates. If the
             // vehicle is sending less than 10 Hz (request lost, vehicle rebooted,
@@ -437,8 +472,8 @@ impl Gcs {
             (36, 5.0),        // SERVO_OUTPUT_RAW
             (65, 5.0),        // RC_CHANNELS
         ] {
-            let _ = conn.send(
-                &header(),
+            let _ = self.tx(
+                &conn,
                 &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                     param1: id as f32,
                     param2: 1_000_000.0 / hz,
@@ -464,8 +499,8 @@ impl Gcs {
             (MavDataStream::MAV_DATA_STREAM_EXTRA2, 20),
             (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
         ] {
-            let _ = conn.send(
-                &header(),
+            let _ = self.tx(
+                &conn,
                 &MavMessage::REQUEST_DATA_STREAM(REQUEST_DATA_STREAM_DATA {
                     req_message_rate: rate,
                     target_system: sys,
@@ -485,6 +520,9 @@ impl Gcs {
     }
 
     pub(crate) fn require_vehicle(&self) -> Result<(u8, u8), Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
         let t = self.target();
         if t.0 == 0 {
             Err(Error::NoVehicle)
@@ -500,8 +538,7 @@ impl Gcs {
     }
 
     pub fn send(&self, msg: &MavMessage) -> Result<(), Error> {
-        self.conn()?
-            .send(&header(), msg)
+        self.tx(&*self.conn()?, msg)
             .map_err(|e| Error::Io(e.to_string()))?;
         Ok(())
     }
@@ -509,7 +546,9 @@ impl Gcs {
     // ---------------------------------------------------------------- state
 
     pub fn telemetry(&self) -> Telemetry {
-        self.inner.state.lock().unwrap().snapshot()
+        let mut t = self.inner.state.lock().unwrap().snapshot();
+        self.patch_replay_telemetry(&mut t);
+        t
     }
 
     /// Stream URIs the vehicle's cameras announce (MAVLink camera protocol).
@@ -526,8 +565,8 @@ impl Gcs {
         };
         // target_component 0 = all components; 100 = the first camera.
         for comp in [0u8, 100] {
-            let _ = conn.send(
-                &header(),
+            let _ = self.tx(
+                &conn,
                 &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                     param1: 269.0, // VIDEO_STREAM_INFORMATION
                     param2: 0.0,   // all streams
@@ -597,7 +636,7 @@ impl Gcs {
     // ---------------------------------------------------------------- commands
 
     /// Send COMMAND_LONG and wait for COMMAND_ACK, retrying up to 3 times.
-    pub fn command_long(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+    fn command_long_inner(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
         let sub = self.subscribe();
         for attempt in 0..3u8 {
@@ -826,7 +865,7 @@ impl Gcs {
     }
 
     /// Write a parameter and wait for the vehicle to echo it back. Returns the stored value.
-    pub fn set_param(&self, name: &str, value: f64) -> Result<f64, Error> {
+    fn set_param_inner(&self, name: &str, value: f64) -> Result<f64, Error> {
         let (sys, comp) = self.require_vehicle()?;
         let (ptype, fw) = {
             let s = self.inner.params.lock().unwrap();
@@ -926,7 +965,7 @@ impl Gcs {
     }
 
     /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
-    pub fn mission_upload(&self, items: &[MissionItem]) -> Result<(), Error> {
+    fn mission_upload_inner(&self, items: &[MissionItem]) -> Result<(), Error> {
         let px4_items;
         let items = if self.firmware() == Firmware::Px4 {
             px4_items = crate::mission::px4_outgoing(items);
@@ -1005,7 +1044,7 @@ impl Gcs {
         }
     }
 
-    pub fn mission_clear(&self) -> Result<(), Error> {
+    fn mission_clear_inner(&self) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
         let sub = self.subscribe();
         for _ in 0..3 {
