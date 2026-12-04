@@ -15,7 +15,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
+export type DrawerId = "link" | "vehicle" | "preflight" | "safety" | "video" | "map" | "logs" | "app";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */

@@ -9,6 +9,7 @@ import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
 import { PRESETS, addGadget } from "./Gadgets";
 import { addBookmark, openReplay } from "../lib/logs";
+import { shouldArmNow } from "../lib/preflight";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
@@ -62,12 +63,12 @@ export function CommandPalette() {
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
-    (["vehicle", "safety", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
+    (["vehicle", "preflight", "safety", "video", "link", "map", "logs", "app"] as DrawerId[]).forEach((d) =>
       out.push({ id: `drawer.${d}`, group: t("palette.settings"), label: t(`drawer.${d}`), keywords: t(`palette.kw.${d}`), run: drawer(d) }),
     );
     out.push(
       { id: "fs", group: t("palette.settings"), label: t("palette.failsafe"), keywords: "fs failsafe battery batt radio rc gcs rtl fence", run: drawer("safety") },
-      { id: "arm", group: t("palette.actions"), label: t("actions.arm"), run: () => run(core.arm(true), "actions.armed") },
+      { id: "arm", group: t("palette.actions"), label: t("actions.arm"), run: () => (shouldArmNow() ? run(core.arm(true), "actions.armed") : s.set({ drawer: "vehicle" })) },
       { id: "disarm", group: t("palette.actions"), label: t("actions.disarm"), run: () => run(core.arm(false), "actions.disarmed") },
       { id: "takeoff", group: t("palette.actions"), label: t("actions.takeoff", { alt: s.settings.takeoffAlt }), run: () => run(core.takeoff(s.settings.takeoffAlt)) },
       { id: "rtl", group: t("palette.actions"), label: t("actions.rtl"), keywords: "rtl return home", run: () => run(core.rtl()) },

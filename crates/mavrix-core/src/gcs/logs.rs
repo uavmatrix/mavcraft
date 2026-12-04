@@ -253,6 +253,28 @@ impl Gcs {
         Ok(e)
     }
 
+    /// Note the preflight checklist's state in the live operator log.
+    /// Skipped while replaying or when nothing is being logged.
+    pub fn log_checklist(
+        &self,
+        profile: String,
+        passed: usize,
+        total: usize,
+        failed: Vec<String>,
+        complete: bool,
+    ) {
+        if self.log_status().path.is_none() {
+            return;
+        }
+        self.op(OpKind::Checklist {
+            profile,
+            passed,
+            total,
+            failed,
+            complete,
+        });
+    }
+
     // ------------------------------------------------------------ replay
 
     pub fn is_replaying(&self) -> bool {

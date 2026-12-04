@@ -53,6 +53,16 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
   -c:v libx264 -tune zerolatency -profile:v baseline -f rtp rtp://127.0.0.1:5600
 ```
 
+## Preflight checklist
+
+The **Preflight** drawer (right edge, or ⌘K "preflight") holds a checklist like Mission Planner's PreFlight tab. Automatic checks go green or red live from telemetry: GPS fix, satellites, HDOP, telemetry signal, battery voltage and remaining, flight mode known, altitude near ground, EKF variance, pre-arm status (SYS_STATUS, or recent PreArm / Preflight Fail messages) and the RC link. Manual items ("Props secure", "CG at indicated point"...) are ticked by hand.
+
+* One list per vehicle type: copter, plane, VTOL and rover. The type is picked from the vehicle (a QuadPlane is VTOL) and can be switched by hand.
+* The pencil edits the list: add, remove and reorder items, add or drop automatic checks, and set each check's threshold. The battery voltage limit comes from `BATT_ARM_VOLT` or `BATT_LOW_VOLT` unless you set one.
+* Ticks reset when the vehicle disarms after a flight and when a new link opens.
+* With "Warn when arming" on, sliding to arm with items not passed shows what is open, with **Arm anyway** one click away. It never blocks arming.
+* A completed checklist, or arming with items open, goes in the operator log.
+
 ## Logging and replay
 
 Every link is logged automatically to a `.tlog` file, the standard format Mission Planner and QGroundControl open. Logging starts with the first message received after connecting, so an idle listening port leaves no empty files. Incoming and outgoing messages are both logged. The default folder is `Documents/Mavrix/Logs`. To turn logging off or change the folder, use the **Logs** drawer (right edge).
@@ -66,6 +76,7 @@ Next to each tlog is an operator log, `<name>.ops.jsonl`, which records:
 * mission upload and clear
 * link open and close
 * bookmarks
+* the preflight checklist (completed, or armed with items open)
 
 Press **B** to bookmark the current moment, live or during replay.
 

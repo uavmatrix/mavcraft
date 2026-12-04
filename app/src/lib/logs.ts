@@ -15,7 +15,8 @@ export type OpKind =
   | { kind: "armed"; armed: boolean }
   | { kind: "param"; name: string; old: number | null; new: number; ok: boolean }
   | { kind: "mission"; op: string; count: number; ok: boolean }
-  | { kind: "bookmark"; label: string };
+  | { kind: "bookmark"; label: string }
+  | { kind: "checklist"; profile: string; passed: number; total: number; failed: string[]; complete: boolean };
 
 export type OpEntry = { t_us: number } & OpKind;
 
@@ -378,6 +379,10 @@ export function opText(e: OpEntry): string {
       return t(e.ok ? "logs.op.mission" : "logs.op.missionFailed", { op: t(`logs.missionOp.${e.op}`, { defaultValue: e.op }), count: e.count });
     case "bookmark":
       return e.label ? t("logs.op.bookmarkLabel", { label: e.label }) : t("logs.op.bookmark");
+    case "checklist":
+      return e.complete
+        ? t("logs.op.checklistComplete", { profile: t(`preflight.profile.${e.profile}`, { defaultValue: e.profile }), total: e.total })
+        : t("logs.op.checklistOpen", { count: e.failed.length, items: e.failed.join(", ") });
   }
 }
 

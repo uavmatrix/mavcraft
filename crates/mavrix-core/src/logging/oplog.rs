@@ -37,6 +37,17 @@ pub enum OpKind {
     Mission { op: String, count: usize, ok: bool },
     /// A point the operator marked (B key).
     Bookmark { label: String },
+    /// The preflight checklist: completed, or armed with items not passed.
+    /// `failed` names the items that were not passed (empty when complete).
+    Checklist {
+        profile: String,
+        passed: usize,
+        total: usize,
+        #[serde(default)]
+        failed: Vec<String>,
+        #[serde(default)]
+        complete: bool,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -123,5 +134,22 @@ mod tests {
             .unwrap();
         assert_eq!(read(&p), vec![b, a]);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn checklist_json() {
+        let e = OpEntry {
+            t_us: 5,
+            kind: OpKind::Checklist {
+                profile: "copter".into(),
+                passed: 12,
+                total: 14,
+                failed: vec!["GPS fix".into(), "Props secure".into()],
+                complete: false,
+            },
+        };
+        let j = serde_json::to_string(&e).unwrap();
+        assert!(j.contains(r#""kind":"checklist""#));
+        assert_eq!(serde_json::from_str::<OpEntry>(&j).unwrap(), e);
     }
 }

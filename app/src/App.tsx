@@ -8,6 +8,7 @@ import { AddCameraMenu } from "./components/AddCamera";
 import { TopBar } from "./components/TopBar";
 import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
+import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
@@ -28,6 +29,7 @@ export function App() {
 
   useEffect(() => {
     if (inTauri) void startLogsBridge();
+    startPreflight();
   }, []);
 
   useEffect(() => {
