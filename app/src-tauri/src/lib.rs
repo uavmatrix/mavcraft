@@ -782,7 +782,8 @@ fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<Invok
                     // Same folder, same product prefix, new timestamp.
                     let next = c.record_to.as_ref().and_then(|p| {
                         let product = p.file_name()?.to_str()?.split('-').next()?.to_string();
-                        Some(p.parent()?.join(recording_name(&product)))
+                        let ext = p.extension()?.to_str()?.to_string();
+                        Some(p.parent()?.join(recording_name(&product, &ext)))
                     });
                     c.stop_recording();
                     c.record_to = next;
@@ -810,8 +811,8 @@ fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<Invok
     }
 }
 
-/// `<Product>-2026-12-04-153012.mp4`, in UTC (no time zone database here).
-fn recording_name(product: &str) -> String {
+/// `<Product>-2026-12-04-153012.<ext>`, in UTC (no time zone database here).
+fn recording_name(product: &str, ext: &str) -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -828,21 +829,62 @@ fn recording_name(product: &str) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!(
-        "{product}-{y:04}-{m:02}-{d:02}-{:02}{:02}{:02}.mp4",
+        "{product}-{y:04}-{m:02}-{d:02}-{:02}{:02}{:02}.{ext}",
         rem / 3600,
         rem % 3600 / 60,
         rem % 60
     )
 }
 
+/// Delete the oldest recordings in `dir` until they use at most `max_bytes`.
+/// Only files this app names and writes are touched. Returns how many went.
+fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usize {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let mut files: Vec<(std::time::SystemTime, u64, std::path::PathBuf)> = rd
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?;
+            let ext = p.extension()?.to_str()?.to_ascii_lowercase();
+            if !name.starts_with(&format!("{product}-"))
+                || !mavrix_video::record::FORMATS.contains(&ext.as_str())
+            {
+                return None;
+            }
+            let m = e.metadata().ok()?;
+            m.is_file()
+                .then(|| (m.modified().unwrap_or(std::time::UNIX_EPOCH), m.len(), p))
+        })
+        .collect();
+    files.sort_by_key(|f| f.0);
+    let mut total: u64 = files.iter().map(|f| f.1).sum();
+    let mut removed = 0;
+    for (_, len, p) in files {
+        if total <= max_bytes {
+            break;
+        }
+        if std::fs::remove_file(&p).is_ok() {
+            total -= len;
+            removed += 1;
+        }
+    }
+    removed
+}
+
 /// Start or stop recording stream `id` to the Videos folder. Starting returns
 /// the file it will write; stopping returns the finished file, if any.
+/// `format` is mp4, mov or mkv; with `max_mb`, the oldest recordings are
+/// deleted first so that the folder stays under that size.
 #[tauri::command]
 fn video_record(
     app: AppHandle,
     state: State<'_, AppState>,
     id: u64,
     on: bool,
+    format: Option<String>,
+    max_mb: Option<u64>,
 ) -> CmdResult<Option<String>> {
     let streams = state.video.lock().unwrap();
     let s = streams.get(&id).ok_or_else(|| io_err("no such stream"))?;
@@ -859,12 +901,22 @@ fn video_record(
         .or_else(|_| app.path().home_dir())
         .map_err(io_err)?
         .join(&app.package_info().name);
-    let mut path = dir.join(recording_name(&app.package_info().name));
+    let product = app.package_info().name.clone();
+    let ext = format
+        .filter(|f| mavrix_video::record::FORMATS.contains(&f.as_str()))
+        .unwrap_or_else(|| "mp4".into());
+    if let Some(mb) = max_mb.filter(|&m| m > 0) {
+        let n = prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
+        if n > 0 {
+            log::info!("recording: deleted {n} old recording(s) to stay under {mb} MB");
+        }
+    }
+    let mut path = dir.join(recording_name(&product, &ext));
     // Two files in the same second (a view swap): don't overwrite the first.
     let mut n = 2;
     while path.exists() {
-        let stem = recording_name(&app.package_info().name).replace(".mp4", "");
-        path = dir.join(format!("{stem}-{n}.mp4"));
+        let stem = recording_name(&product, &ext).replace(&format!(".{ext}"), "");
+        path = dir.join(format!("{stem}-{n}.{ext}"));
         n += 1;
     }
     c.record_to = Some(path.clone());

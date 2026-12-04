@@ -1,5 +1,7 @@
-//! Record a stream to MP4 as it arrives, without re-encoding: the H.264
-//! access units the UI decodes are written as MP4 samples as they are.
+//! Record a stream as it arrives, without re-encoding: the H.264 access units
+//! the UI decodes are written as they are. The file's extension picks the
+//! container: `.mp4`, `.mov` (QuickTime) or `.mkv` (Matroska, which survives
+//! a crash or power loss mid-recording).
 
 use std::fs::File;
 use std::io::BufWriter;
@@ -7,12 +9,21 @@ use std::path::{Path, PathBuf};
 
 use mp4::{AvcConfig, MediaConfig, Mp4Config, Mp4Sample, Mp4Writer, TrackConfig, TrackType};
 
+use crate::mkv::MkvWriter;
 use crate::VideoError;
+
+/// Container formats a recording can be written in.
+pub const FORMATS: [&str; 3] = ["mp4", "mov", "mkv"];
 
 const TIMESCALE: u32 = 90_000;
 
+enum Sink {
+    Mp4(Mp4Writer<BufWriter<File>>),
+    Mkv(MkvWriter),
+}
+
 pub struct Recorder {
-    w: Mp4Writer<BufWriter<File>>,
+    w: Sink,
     path: PathBuf,
     /// The previous frame, written once the next one gives its duration.
     pending: Option<(i64, bool, Vec<u8>)>,
@@ -64,8 +75,24 @@ impl Recorder {
             std::fs::create_dir_all(dir).map_err(|e| VideoError::Source(e.to_string()))?;
         }
         let f = File::create(path).map_err(|e| VideoError::Source(e.to_string()))?;
+        let ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("mp4")
+            .to_ascii_lowercase();
+        if ext == "mkv" {
+            let w = MkvWriter::create(f, avcc, width, height).map_err(io)?;
+            return Ok(Self {
+                w: Sink::Mkv(w),
+                path: path.to_path_buf(),
+                pending: None,
+                start_us: None,
+                written: 0,
+            });
+        }
+        let qt = ext == "mov";
         let cfg = Mp4Config {
-            major_brand: str::parse("isom").unwrap(),
+            major_brand: str::parse(if qt { "qt  " } else { "isom" }).unwrap(),
             minor_version: 512,
             compatible_brands: vec![
                 str::parse("isom").unwrap(),
@@ -89,7 +116,7 @@ impl Recorder {
         })
         .map_err(err)?;
         Ok(Self {
-            w,
+            w: Sink::Mp4(w),
             path: path.to_path_buf(),
             pending: None,
             start_us: None,
@@ -124,20 +151,27 @@ impl Recorder {
         data: Vec<u8>,
         duration: u32,
     ) -> Result<(), VideoError> {
-        let start =
-            ((ts_us - self.start_us.unwrap_or(ts_us)).max(0) as u64) * TIMESCALE as u64 / 1_000_000;
-        self.w
-            .write_sample(
-                1,
-                &Mp4Sample {
-                    start_time: start,
-                    duration,
-                    rendering_offset: 0,
-                    is_sync: key,
-                    bytes: bytes::Bytes::from(data),
-                },
-            )
-            .map_err(err)?;
+        let rel_us = (ts_us - self.start_us.unwrap_or(ts_us)).max(0);
+        let start = rel_us as u64 * TIMESCALE as u64 / 1_000_000;
+        let w = match &mut self.w {
+            Sink::Mkv(m) => {
+                m.push(key, rel_us / 1000, &data).map_err(io)?;
+                self.written += 1;
+                return Ok(());
+            }
+            Sink::Mp4(w) => w,
+        };
+        w.write_sample(
+            1,
+            &Mp4Sample {
+                start_time: start,
+                duration,
+                rendering_offset: 0,
+                is_sync: key,
+                bytes: bytes::Bytes::from(data),
+            },
+        )
+        .map_err(err)?;
         self.written += 1;
         Ok(())
     }
@@ -147,9 +181,16 @@ impl Recorder {
         if let Some((pts, key, data)) = self.pending.take() {
             self.write(pts, key, data, TIMESCALE / 30)?;
         }
-        self.w.write_end().map_err(err)?;
+        match self.w {
+            Sink::Mp4(mut w) => w.write_end().map_err(err)?,
+            Sink::Mkv(m) => m.finish().map_err(io)?,
+        }
         Ok((self.path, self.written))
     }
+}
+
+fn io(e: std::io::Error) -> VideoError {
+    VideoError::Source(e.to_string())
 }
 
 fn err(e: mp4::Error) -> VideoError {
@@ -202,6 +243,39 @@ mod tests {
             "{:?}",
             m.duration()
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn writes_mkv_and_mov() {
+        let dir = std::env::temp_dir().join(format!("mavrix-rec-fmt-{}", std::process::id()));
+        let avcc = avcc_from_sps_pps(&SPS, &PPS);
+        for ext in ["mkv", "mov"] {
+            let path = dir.join(format!("t.{ext}"));
+            let mut r = Recorder::create(&path, "avc1.42c01f", &avcc, 1280, 720).unwrap();
+            for i in 0..30 {
+                let nal: &[u8] = if i % 10 == 0 {
+                    &[0, 0, 0, 2, 0x65, 0x88]
+                } else {
+                    &[0, 0, 0, 2, 0x41, 0x9a]
+                };
+                r.push(i % 10 == 0, 33_333 * i, nal).unwrap();
+            }
+            let (p, n) = r.finish().unwrap();
+            assert_eq!(n, 30);
+            let bytes = std::fs::read(&p).unwrap();
+            if ext == "mkv" {
+                assert_eq!(&bytes[..4], &[0x1a, 0x45, 0xdf, 0xa3]);
+                // Three GOPs, three clusters.
+                let clusters = bytes
+                    .windows(4)
+                    .filter(|w| *w == [0x1f, 0x43, 0xb6, 0x75])
+                    .count();
+                assert_eq!(clusters, 3);
+            } else {
+                assert_eq!(&bytes[8..12], b"qt  ");
+            }
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 }
