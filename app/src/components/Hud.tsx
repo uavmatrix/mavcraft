@@ -6,6 +6,7 @@ import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { field, fieldLabel, isMav } from "../lib/fields";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
+import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 
 const D2R = Math.PI / 180;
@@ -422,13 +423,14 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   const by = h - pad;
   c.textAlign = "left";
   c.font = font(11, 600);
-  const batLine = (label: string, v: number, a: number, pct: number, y: number) => {
-    c.fillStyle = pct >= 0 && pct < 20 ? RED : pct >= 0 && pct < 35 ? YELLOW : WHITE;
+  const batLine = (label: string, v: number, a: number, pct: number, y: number, level?: string) => {
+    const lv = level ?? (pct >= 0 && pct < 20 ? "crit" : pct >= 0 && pct < 35 ? "warn" : "ok");
+    c.fillStyle = lv === "crit" ? RED : lv === "warn" ? YELLOW : WHITE;
     const cell = perCell(v, P.cells);
     const per = cell ? ` ${cell[0].toFixed(2)}V/c ${cell[1]}S` : "";
     c.fillText(`${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, y);
   };
-  if (on("battery")) batLine(L.bat, tel.battery_voltage, tel.battery_current, tel.battery_remaining, by);
+  if (on("battery")) batLine(L.bat, tel.battery_voltage, tel.battery_current, tel.battery_remaining, by, batteryLevel(tel, useAlerts.getState()));
   if (on("battery2") && tel.has_battery2) batLine(L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s);
   // bottom right: gps + home
   c.textAlign = "right";
