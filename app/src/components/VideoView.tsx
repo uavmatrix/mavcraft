@@ -10,6 +10,7 @@ import { attachVideo, recordingFailed, recordingSaved, streamEnding, streamStart
 import { createVideoSink, hasWebCodecs, statusOnlySink } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 interface Props {
   url: string;
@@ -22,13 +23,37 @@ interface Props {
   standalone?: boolean;
 }
 
-export function VideoView({ url, hud, compact = false, primary = true, standalone = false }: Props) {
+/** A video that fails to render shows a message in its own area, not a black window. */
+export function VideoView(props: Props) {
+  const { t } = useTranslation();
+  return (
+    <ErrorBoundary
+      resetKey={props.url}
+      fallback={(_e, reset) => (
+        <div className="absolute inset-0 bg-black grid place-items-center text-center px-3">
+          <div>
+            <div className="text-muted text-sm">{t("video.crashed")}</div>
+            {!props.compact && <div className="text-dim text-xs mt-1 num break-all">{props.url}</div>}
+            <button className="btn h-6 mt-2 text-[11.5px]" onClick={reset}>
+              {t("common.retry")}
+            </button>
+          </div>
+        </div>
+      )}
+    >
+      <Stream {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function Stream({ url, hud, compact = false, primary = true, standalone = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
   const [status, setStatus] = useState<{ code: string; detail?: string | null }>({ code: "video.connecting" });
   const [fps, setFps] = useState(0);
   const isMjpeg = /^https?:\/\//i.test(url);
   const away = useApp((s) => !standalone && s.detached.includes(url));
+  const mjpeg = useMjpeg(isMjpeg && !away ? url : null);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
@@ -81,19 +106,28 @@ export function VideoView({ url, hud, compact = false, primary = true, standalon
     );
   }
 
-  const playing = isMjpeg || status.code === "video.playing";
+  const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
+  const playing = shown.code === "video.playing";
   return (
     <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
-        <img src={url} className="absolute inset-0 w-full h-full object-contain" alt="" draggable={false} />
+        <img
+          key={mjpeg.attempt}
+          ref={mjpeg.img}
+          src={url}
+          className={`absolute inset-0 w-full h-full object-contain ${mjpeg.code === "video.mjpegError" ? "invisible" : ""}`}
+          alt=""
+          draggable={false}
+          onError={mjpeg.onError}
+        />
       ) : (
         <canvas ref={canvas} className="absolute inset-0 w-full h-full object-contain" />
       )}
       {!playing && (
         <div className="absolute inset-0 grid place-items-center text-center px-4">
           <div>
-            <div className="text-muted text-sm">{t(status.code, { codec: status.detail })}</div>
-            {status.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{status.detail}</div>}
+            <div className="text-muted text-sm">{t(shown.code, { codec: shown.detail })}</div>
+            {shown.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{shown.detail}</div>}
             {!compact && <div className="text-dim text-xs mt-1 num">{url}</div>}
           </div>
         </div>
@@ -133,4 +167,37 @@ function RecBadge({ url }: { url: string }) {
       {t("video.rec")} {mmss}
     </div>
   );
+}
+
+/**
+ * MJPEG over HTTP is shown by an <img>. It counts as playing once a frame has
+ * arrived; a failed load shows a message and tries again every few seconds.
+ */
+function useMjpeg(url: string | null) {
+  const img = useRef<HTMLImageElement>(null);
+  const [code, setCode] = useState("video.connecting");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setCode("video.connecting");
+    setAttempt(0);
+  }, [url]);
+
+  // A multipart stream doesn't fire "load" everywhere, so look for a frame.
+  useEffect(() => {
+    if (!url || code === "video.playing") return;
+    const id = setInterval(() => {
+      if ((img.current?.naturalWidth ?? 0) > 0) setCode("video.playing");
+    }, 300);
+    return () => clearInterval(id);
+  }, [url, code, attempt]);
+
+  // After an error, load again (a fresh <img>) in a few seconds.
+  useEffect(() => {
+    if (!url || code !== "video.mjpegError") return;
+    const id = setTimeout(() => setAttempt((a) => a + 1), 3000);
+    return () => clearTimeout(id);
+  }, [url, code, attempt]);
+
+  return { img, code, attempt, onError: () => setCode("video.mjpegError") };
 }
