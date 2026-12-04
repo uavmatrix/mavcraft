@@ -65,7 +65,7 @@ The display name, short name, tagline and company live in `branding.toml`. Do no
 
 Run `npm run branding` (in `app/`) to write the branding into `tauri.conf.json` and the UI. `npm run dev` and `npm run build` do this automatically.
 
-The package names, crate names and app identifier (`oxide`, `oxide-*`, `com.uavmatrix.mavrix`) are separate from the display name. Do not rename the app identifier: it keeps existing installs updating.
+The package names, crate names and app identifier (`oxide`, `oxide-*`, `com.uavmatrix.oxide`) are separate from the display name. Changing the app identifier breaks updates for existing installs, so leave it alone.
 
 ## Internationalisation
 
