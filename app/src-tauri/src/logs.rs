@@ -42,7 +42,13 @@ pub fn init(app: &AppHandle, gcs: &Gcs) {
         .or_else(|_| app.path().home_dir())
         .map(|d| d.join(&app.package_info().name).join("Logs"))
         .ok();
-    gcs.configure_logging(true, dir);
+    // Same defaults as the core; the UI applies the saved settings once it starts.
+    let opts = LogOptions {
+        after_flight: true,
+        keep_unarmed: false,
+        csv: false,
+    };
+    gcs.configure_logging(true, dir, opts);
     app.manage(LogsState::default());
 }
 

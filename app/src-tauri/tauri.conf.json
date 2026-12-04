@@ -44,6 +44,15 @@
       "deb": {
         "depends": []
       }
+    },
+    "licenseFile": "installer/license.txt",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "installer/nsis-header.bmp",
+        "sidebarImage": "installer/nsis-sidebar.bmp"
+      }
     }
   },
   "plugins": {
