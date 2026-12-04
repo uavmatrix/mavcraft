@@ -1,5 +1,5 @@
 // A stream in its own window (opened from "Open in a window"): the video with
-// the HUD over it, and a small toolbar that shows on hover.
+// the HUD over it, and a small toolbar in a strip above it.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -34,8 +34,11 @@ export function DetachedVideo({ url }: { url: string }) {
   const btn = "btn h-7 w-7 p-0 bg-black/55 border-white/15 text-white";
   return (
     <div className="h-full relative group bg-black" onDoubleClick={() => void toggleFullscreen()}>
-      <VideoView url={url} hud={hudOn ? (hud === "off" ? "full" : hud) : "off"} standalone />
-      <div className="absolute right-2 top-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10" onDoubleClick={(e) => e.stopPropagation()}>
+      {/* The toolbar has its own strip above the video, so it never covers the HUD heading tape. */}
+      <div className="absolute inset-x-0 bottom-0 top-8">
+        <VideoView url={url} hud={hudOn ? (hud === "off" ? "full" : hud) : "off"} standalone />
+      </div>
+      <div className="absolute inset-x-0 top-0 h-8 flex items-center justify-end gap-1 px-2 bg-black/80 z-10" onDoubleClick={(e) => e.stopPropagation()}>
         {canRecord(url) && (
           <button className={`${btn} ${recording ? "!text-[#ef4444]" : ""}`} title={t(recording ? "video.stopRecord" : "video.record")} onClick={() => void toggleRecording(url)}>
             {recording ? <Square size={12} /> : <CircleDot size={13} />}
