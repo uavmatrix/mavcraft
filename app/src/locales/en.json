@@ -56,7 +56,8 @@
     "on": "On",
     "soon": "Soon",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "retry": "Retry"
   },
   "drawer": {
     "settings": "Settings",
@@ -1075,7 +1076,9 @@
     "add": "Add",
     "cameraFound": "Another camera found",
     "showCamera": "Show",
-    "panelDrag": "Drag to move, double-click to put it back"
+    "panelDrag": "Drag to move, double-click to put it back",
+    "mjpegError": "Can't load this stream, retrying…",
+    "crashed": "This video couldn't be shown."
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",
@@ -1515,5 +1518,10 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "help": "The flight data keeps running. Reload the screen to carry on.",
+    "reload": "Reload"
   }
 }
