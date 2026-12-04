@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
+import { TrafficBanner } from "../components/TrafficBanner";
+import { TrafficPanel } from "../components/TrafficPanel";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
@@ -38,6 +40,8 @@ export function FlyView() {
       {/* main surface, above the log strip */}
       <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
         {videoMain ? video(false) : <FlyMap />}
+        <TrafficBanner />
+        <TrafficPanel />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}

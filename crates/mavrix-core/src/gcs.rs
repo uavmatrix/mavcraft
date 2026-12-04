@@ -157,6 +157,8 @@ pub enum CoreEvent {
     MagCalReport(crate::calibration::MagReport),
     /// One step of a PX4 calibration, parsed from its `[cal]` status texts.
     Px4Cal(crate::px4::CalStep),
+    /// An ADS-B target's proximity threat went up.
+    TrafficAlert(crate::adsb::TrafficAlert),
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -204,6 +206,11 @@ pub(crate) struct Inner {
     pub(crate) attitude_count: AtomicU32,
     /// Telemetry log, operator log and replay.
     logs: logs::Logs,
+    /// ADS-B traffic from the vehicle and the SBS server.
+    traffic: Arc<Mutex<crate::adsb::Traffic>>,
+    sbs: Mutex<Option<crate::adsb::SbsClient>>,
+    sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
+    demo: Mutex<Option<crate::adsb::DemoFeed>>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -237,6 +244,10 @@ impl Gcs {
                 tx_lock: Mutex::new(()),
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
+                traffic: Default::default(),
+                sbs: Mutex::new(None),
+                sbs_status: Default::default(),
+                demo: Mutex::new(None),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -538,6 +549,25 @@ impl Gcs {
 
     pub(crate) fn on_message(&self, hdr: MavHeader, msg: MavMessage, src: Option<&LinkRef>) {
         let sysid = hdr.system_id as u8;
+        // ADS-B traffic counts from any system and component: the autopilot,
+        // or a receiver with its own MAVLink id (e.g. a uAvionix ping).
+        match &msg {
+            MavMessage::ADSB_VEHICLE(a) => {
+                self.inner
+                    .traffic
+                    .lock()
+                    .unwrap()
+                    .apply_mavlink(a, Instant::now());
+            }
+            MavMessage::COLLISION(c) => {
+                self.inner
+                    .traffic
+                    .lock()
+                    .unwrap()
+                    .apply_collision(c, Instant::now());
+            }
+            _ => {}
+        }
         if let Some(src) = src {
             self.fleet_on_message(&hdr, &msg, src);
         }
@@ -946,6 +976,101 @@ impl Gcs {
             .iter()
             .cloned()
             .collect()
+    }
+
+    // ---------------------------------------------------------------- ADS-B
+
+    /// Connect to an SBS-1 (BaseStation) server such as dump1090 on port 30003,
+    /// reconnecting on its own; `None` disconnects. Replaces any running client.
+    pub fn adsb_sbs(&self, server: Option<(String, u16)>) {
+        let mut slot = self.inner.sbs.lock().unwrap();
+        // Stop the old client first (joins its thread) so it can't overwrite the status.
+        slot.take();
+        *self.inner.sbs_status.lock().unwrap() = Default::default();
+        if let Some((host, port)) = server {
+            *slot = Some(crate::adsb::SbsClient::start(
+                host,
+                port,
+                self.inner.traffic.clone(),
+                self.inner.sbs_status.clone(),
+            ));
+        }
+    }
+
+    /// Show made-up demo traffic around our vehicle, or around `fallback`
+    /// (lat, lon, alt m MSL: e.g. the map centre) when the vehicle has no
+    /// position. Refused while armed; `None` stops it and removes the demo
+    /// aircraft. Demo aircraft are marked as such and never merge with real ones.
+    pub fn adsb_demo(&self, fallback: Option<(f64, f64, f32)>) -> Result<(), Error> {
+        let mut slot = self.inner.demo.lock().unwrap();
+        slot.take();
+        let Some(fallback) = fallback else {
+            return Ok(());
+        };
+        let (armed, pos) = {
+            let t = &self.inner.state.lock().unwrap().telemetry;
+            (t.armed, t.has_position.then_some((t.lat, t.lon, t.alt_msl)))
+        };
+        if armed {
+            return Err(Error::Rejected("demo traffic is off while armed".into()));
+        }
+        let (lat, lon, alt) = pos.unwrap_or(fallback);
+        *slot = Some(crate::adsb::DemoFeed::start(
+            lat,
+            lon,
+            alt,
+            self.inner.traffic.clone(),
+        ));
+        Ok(())
+    }
+
+    pub fn adsb_demo_active(&self) -> bool {
+        self.inner.demo.lock().unwrap().is_some()
+    }
+
+    pub fn adsb_status(&self) -> crate::adsb::SbsStatus {
+        self.inner.sbs_status.lock().unwrap().clone()
+    }
+
+    pub fn set_proximity(&self, p: crate::adsb::Proximity) {
+        self.inner.traffic.lock().unwrap().proximity = p;
+    }
+
+    /// Every ADS-B target with its distance and threat against our vehicle.
+    /// Call this regularly (the app does twice a second): it also emits a
+    /// `TrafficAlert` for each target whose threat went up since the last call.
+    pub fn traffic(&self) -> Vec<crate::adsb::TargetView> {
+        // Demo traffic never runs while the vehicle is armed.
+        if self.inner.state.lock().unwrap().telemetry.armed {
+            if let Some(d) = self.inner.demo.lock().unwrap().take() {
+                log::info!("ADS-B demo stopped: vehicle armed");
+                drop(d);
+            }
+        }
+        let own = {
+            let t = &self.inner.state.lock().unwrap().telemetry;
+            t.has_position.then(|| {
+                let (s, c) = t.heading.to_radians().sin_cos();
+                crate::adsb::Own {
+                    lat: t.lat,
+                    lon: t.lon,
+                    alt: t.alt_msl,
+                    vn: t.groundspeed * c,
+                    ve: t.groundspeed * s,
+                }
+            })
+        };
+        let (targets, alerts) = {
+            let mut tr = self.inner.traffic.lock().unwrap();
+            if tr.is_empty() {
+                return Vec::new();
+            }
+            tr.snapshot(own, Instant::now())
+        };
+        for a in alerts {
+            self.emit(CoreEvent::TrafficAlert(a));
+        }
+        targets
     }
 
     pub fn firmware(&self) -> Firmware {

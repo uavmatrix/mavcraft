@@ -9,6 +9,7 @@ import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
 import { live, useApp } from "../lib/store";
+import { addTrafficLayer } from "./trafficLayer";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
@@ -45,6 +46,7 @@ export function FlyMap({ editable = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
+  const traffic = useRef<ReturnType<typeof addTrafficLayer> | null>(null);
   const [follow, setFollow] = useState(!editable);
   const followRef = useRef(follow);
   followRef.current = follow;
@@ -59,6 +61,8 @@ export function FlyMap({ editable = false }: Props) {
   const readout = useRef<HTMLDivElement>(null);
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
+  const adsbShow = useApp((s) => s.settings.adsbShow);
+  const adsbLabels = useApp((s) => s.settings.adsbLabels);
 
   // Create the map once.
   useEffect(() => {
@@ -68,6 +72,8 @@ export function FlyMap({ editable = false }: Props) {
     const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(start, 16);
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
+    const st = useApp.getState().settings;
+    traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels, selectable: !editable });
     const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
     const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
     let lastGhost: [number, number][] = [];
@@ -91,6 +97,12 @@ export function FlyMap({ editable = false }: Props) {
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      if (live.panTo) {
+        // "Centre on map" from the traffic panel.
+        map.panTo(live.panTo);
+        live.panTo = null;
+        setFollow(false);
+      }
       fleet?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
@@ -151,6 +163,14 @@ export function FlyMap({ editable = false }: Props) {
       setFollow(false);
       if (useFleet.getState().follow !== null) useFleet.getState().set({ follow: null });
     });
+    if (!editable) {
+      const c = () => {
+        const p = map.getCenter();
+        live.mapCenter = [p.lat, p.lng];
+      };
+      c();
+      map.on("moveend", c);
+    }
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);
@@ -158,10 +178,14 @@ export function FlyMap({ editable = false }: Props) {
       cancelAnimationFrame(raf);
       fleet?.remove();
       ro.disconnect();
+      traffic.current?.remove();
+      traffic.current = null;
       map.remove();
       mapRef.current = null;
     };
   }, []);
+
+  useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels, selectable: !editable }), [adsbShow, adsbLabels, editable]);
 
   // Base layer, from the map settings.
   useEffect(() => {

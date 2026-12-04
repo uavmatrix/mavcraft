@@ -58,6 +58,17 @@ pub(crate) type CmdResult<T> = Result<T, CmdError>;
 
 /// Telemetry channels by window label.
 type TelemetryChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Telemetry>>>>;
+/// ADS-B traffic channels by window label.
+type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<TrafficFrame>>>>;
+
+/// What the map gets twice a second: every target and the SBS client's state.
+#[derive(Serialize, Clone)]
+struct TrafficFrame {
+    targets: Vec<mavrix_core::adsb::TargetView>,
+    sbs: mavrix_core::adsb::SbsStatus,
+    /// Demo traffic is running.
+    demo: bool,
+}
 
 /// Fleet channels by window label.
 pub(crate) type FleetChannels =
@@ -66,6 +77,7 @@ pub(crate) type FleetChannels =
 pub(crate) struct AppState {
     gcs: Gcs,
     telemetry_channel: TelemetryChannels,
+    traffic_channel: TrafficChannels,
     fleet_channel: FleetChannels,
     sim: Mutex<Option<mavrix_sim::Sim>>,
     /// The simulated fleet (Demo fleet), one simulator per vehicle.
@@ -378,6 +390,54 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
+}
+
+// ------------------------------------------------------------------ ADS-B
+
+#[tauri::command]
+fn subscribe_traffic(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    channel: Channel<TrafficFrame>,
+) {
+    state
+        .traffic_channel
+        .lock()
+        .unwrap()
+        .insert(window.label().to_string(), channel);
+}
+
+/// Connect to an SBS-1 server (`enabled`), or disconnect. Reconnects on its own.
+#[tauri::command]
+async fn adsb_sbs(
+    state: State<'_, AppState>,
+    enabled: bool,
+    host: String,
+    port: u16,
+) -> CmdResult<()> {
+    let host = host.trim().to_string();
+    if enabled && host.is_empty() {
+        return Err(mavrix_core::Error::BadAddress(host).into());
+    }
+    let g = state.gcs.clone();
+    // Stopping a client joins its thread (up to half a second): not on the UI's thread.
+    tauri::async_runtime::spawn_blocking(move || g.adsb_sbs(enabled.then_some((host, port))))
+        .await
+        .map_err(io_err)
+}
+
+/// Start demo traffic around the vehicle (or `lat`/`lon`, e.g. the map centre), or stop it.
+#[tauri::command]
+async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.adsb_demo(on.then_some((lat, lon, 0.0)))
+    })
+    .await
+}
+
+#[tauri::command]
+fn adsb_proximity(state: State<'_, AppState>, proximity: mavrix_core::adsb::Proximity) {
+    state.gcs.set_proximity(proximity);
 }
 
 // ------------------------------------------------------------------ actions
@@ -1038,6 +1098,39 @@ pub fn run() {
                     })
                     .expect("telemetry thread");
             }
+            // ADS-B traffic twice a second (also drives the proximity alerts);
+            // once every 2 s while there is nothing to show.
+            let traffic_channel: TrafficChannels = Default::default();
+            {
+                let gcs = gcs.clone();
+                let ch = traffic_channel.clone();
+                std::thread::Builder::new()
+                    .name("traffic-pump".into())
+                    .spawn(move || {
+                        let mut idle = 0u32;
+                        let mut was_empty = true;
+                        loop {
+                            std::thread::sleep(Duration::from_millis(500));
+                            let targets = gcs.traffic();
+                            let sbs = gcs.adsb_status();
+                            let demo = gcs.adsb_demo_active();
+                            let empty = targets.is_empty()
+                                && !demo
+                                && sbs.state == mavrix_core::adsb::SbsState::Off;
+                            idle += 1;
+                            if empty && was_empty && idle < 4 {
+                                continue;
+                            }
+                            idle = 0;
+                            was_empty = empty;
+                            let frame = TrafficFrame { targets, sbs, demo };
+                            for c in ch.lock().unwrap().values() {
+                                let _ = c.send(frame.clone());
+                            }
+                        }
+                    })
+                    .expect("traffic thread");
+            }
             // Command line: `--demo` starts the simulated vehicle, `--connect <url>` opens a link.
             let args: Vec<String> = std::env::args().collect();
             let mut sim = None;
@@ -1078,6 +1171,7 @@ pub fn run() {
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
+                traffic_channel,
                 fleet_channel,
                 sim: Mutex::new(sim),
                 fleet_sims: Mutex::new(fleet_sims),
@@ -1099,6 +1193,7 @@ pub fn run() {
                         .lock()
                         .unwrap()
                         .remove(window.label());
+                    state.traffic_channel.lock().unwrap().remove(window.label());
                     state.fleet_channel.lock().unwrap().remove(window.label());
                     // Stop the window's streams; this also finishes their recordings.
                     // Closing the main window quits, so stop every stream then.
@@ -1143,6 +1238,10 @@ pub fn run() {
             fleet::start_demo_fleet,
             link_info,
             subscribe_telemetry,
+            subscribe_traffic,
+            adsb_sbs,
+            adsb_demo,
+            adsb_proximity,
             auto_connect,
             app_version,
             video_detect,

@@ -22,6 +22,7 @@ use num_traits::FromPrimitive;
 pub mod files;
 pub mod params;
 mod px4;
+mod traffic;
 
 const COMPID: u8 = 1;
 /// Default home position: Oslo, near the fjord. Latitude, longitude, altitude (m AMSL).
@@ -767,6 +768,13 @@ fn tx_loop(
                         ));
                     }
                 }
+            }
+            if tick % 25 == 12 {
+                // ADS-B traffic at 1 Hz, as from a vehicle with a receiver.
+                out.extend(traffic::adsb_at(
+                    start.elapsed().as_secs_f32(),
+                    (v.home.0, v.home.1),
+                ));
             }
             if tick % 25 == 0 {
                 let mut base = MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED

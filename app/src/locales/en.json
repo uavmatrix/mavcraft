@@ -1721,6 +1721,89 @@
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
   },
+  "adsb": {
+    "title": "ADS-B traffic",
+    "show": "Show traffic",
+    "count_one": "{{count}} aircraft",
+    "count_other": "{{count}} aircraft",
+    "labels": "Callsign and altitude",
+    "sbsConnect": "Connect to ADS-B SBS server",
+    "sbsHelp": "BaseStation output of dump1090, readsb, PiAware or Virtual Radar Server, usually port 30003. Traffic from the vehicle (ADSB_VEHICLE) shows either way.",
+    "host": "Host address",
+    "port": "Server port",
+    "sbs": {
+      "off": "Not connected",
+      "connecting": "Connecting to {{endpoint}}…",
+      "connected": "Connected to {{endpoint}} · {{messages}} messages",
+      "error": "{{error}} · retrying in {{s}} s"
+    },
+    "proximity": "Proximity warning",
+    "warnWithin": "Warning within",
+    "advWithin": "Advisory within",
+    "mVert": "m vert.",
+    "proximityHelp": "Also warns when an aircraft's course brings it inside the warning distance within 30 s, and when the vehicle itself reports a collision threat.",
+    "banner": {
+      "warning": "Traffic",
+      "advisory": "Traffic advisory"
+    },
+    "cpaIn": "closest in {{s}} s",
+    "alertWarning": "Traffic warning: {{name}}, {{dist}}, {{dalt}}",
+    "alertAdvisory": "Traffic: {{name}}, {{dist}}, {{dalt}}",
+    "onGround": "on ground",
+    "source": {
+      "sbs": "SBS server",
+      "vehicle": "Vehicle",
+      "demo": "Demo traffic (not real)"
+    },
+    "tip": {
+      "icao": "ICAO",
+      "alt": "Altitude",
+      "dalt": "Relative",
+      "dist": "Distance",
+      "speed": "Ground speed",
+      "track": "Track",
+      "climb": "Vertical",
+      "squawk": "Squawk",
+      "cpa": "Closest in",
+      "age": "Age",
+      "from": "From"
+    },
+    "clickForDetails": "Click for details",
+    "panel": {
+      "profile": "Altitude",
+      "centre": "Centre on map",
+      "lost": "Signal lost",
+      "age": "{{s}} s ago"
+    },
+    "emitter": {
+      "1": "Light",
+      "2": "Small",
+      "3": "Large",
+      "4": "Large, high vortex",
+      "5": "Heavy",
+      "6": "High performance",
+      "7": "Rotorcraft",
+      "9": "Glider",
+      "10": "Balloon",
+      "11": "Parachute",
+      "12": "Ultralight",
+      "14": "Drone",
+      "15": "Space vehicle",
+      "16": "Emergency vehicle",
+      "17": "Service vehicle",
+      "18": "Obstacle",
+      "19": "Obstacle"
+    },
+    "demo": {
+      "show": "Show demo traffic",
+      "stop": "Stop demo traffic",
+      "help": "Made-up aircraft around your vehicle (or the map) to see what traffic looks like, with a close pass after about half a minute. Marked DEMO, never mixed with real traffic, and off while armed.",
+      "badge": "DEMO",
+      "banner": "Demo traffic · not real",
+      "stoppedArmed": "Demo traffic stopped: the vehicle armed",
+      "stopShort": "Stop"
+    }
+  },
   "joystick": {
     "title": "Joystick",
     "lead": "Fly with a joystick or gamepad like a transmitter. Map axes to RC channels, bind buttons to actions, and turn it on when ready. Settings are saved for each device.",

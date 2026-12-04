@@ -15,6 +15,7 @@ import { LogsDrawer } from "./LogsDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
+import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
@@ -693,6 +694,87 @@ function AspectRow({ url }: { url: string }) {
         onKeyDown={(e) => e.key === "Enter" && commit()}
       />
     </Row>
+  );
+}
+
+function CommitInput({ value, onCommit, className, numeric }: { value: string; onCommit: (v: string) => void; className: string; numeric?: boolean }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return (
+    <input
+      className={className}
+      value={v}
+      inputMode={numeric ? "numeric" : undefined}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v !== value && onCommit(v)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+    />
+  );
+}
+
+export function AdsbSettings() {
+  const { t } = useTranslation();
+  const st = useApp((s) => s.settings);
+  const setSettings = useApp((s) => s.setSettings);
+  const sbs = useApp((s) => s.sbs);
+  const count = useApp((s) => s.trafficCount);
+  const demo = useApp((s) => s.trafficDemo);
+  const num = (v: string, min: number, max: number, fallback: number) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  };
+  const state = st.adsbSbs ? (sbs?.state ?? "connecting") : "off";
+  const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
+  let status = t("adsb.sbs.off");
+  if (sbs && st.adsbSbs) {
+    if (sbs.state === "connecting") status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
+    else if (sbs.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString() });
+    else if (sbs.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
+  }
+  return (
+    <>
+      <SectionTitle>{t("adsb.title")}</SectionTitle>
+      <Row label={t("adsb.show")} help={t("adsb.count", { count })}>
+        <OnOff on={st.adsbShow} set={(v) => setSettings({ adsbShow: v })} />
+      </Row>
+      <div className="px-3 py-2 border-b border-line/60">
+        <button className={`btn w-full ${demo ? "btn-primary" : ""}`} onClick={() => void toggleDemo()}>
+          {t(demo ? "adsb.demo.stop" : "adsb.demo.show")}
+        </button>
+        <p className="text-[10.5px] text-dim mt-1">{t("adsb.demo.help")}</p>
+      </div>
+      <Row label={t("adsb.labels")}>
+        <OnOff on={st.adsbLabels} set={(v) => setSettings({ adsbLabels: v })} />
+      </Row>
+      <Row label={t("adsb.sbsConnect")} help={t("adsb.sbsHelp")}>
+        <OnOff on={st.adsbSbs} set={(v) => setSettings({ adsbSbs: v })} />
+      </Row>
+      <Row label={t("adsb.host")}>
+        <CommitInput className="input w-36 num" value={st.adsbHost} onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })} />
+      </Row>
+      <Row label={t("adsb.port")}>
+        <CommitInput className="input w-20 num text-right" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
+      </Row>
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-xs text-muted">
+        <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
+        <span className="truncate" title={status}>
+          {status}
+        </span>
+      </div>
+      <SectionTitle>{t("adsb.proximity")}</SectionTitle>
+      <Row label={t("adsb.warnWithin")}>
+        <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />
+        <span className="text-xs text-dim">m</span>
+        <CommitInput className="input w-14 num text-right" numeric value={String(st.adsbWarnAlt)} onCommit={(v) => setSettings({ adsbWarnAlt: num(v, 10, 10_000, st.adsbWarnAlt) })} />
+        <span className="text-xs text-dim">{t("adsb.mVert")}</span>
+      </Row>
+      <Row label={t("adsb.advWithin")} help={t("adsb.proximityHelp")}>
+        <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbAdvDist)} onCommit={(v) => setSettings({ adsbAdvDist: num(v, 50, 100_000, st.adsbAdvDist) })} />
+        <span className="text-xs text-dim">m</span>
+        <CommitInput className="input w-14 num text-right" numeric value={String(st.adsbAdvAlt)} onCommit={(v) => setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })} />
+        <span className="text-xs text-dim">{t("adsb.mVert")}</span>
+      </Row>
+    </>
   );
 }
 
