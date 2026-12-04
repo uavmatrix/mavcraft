@@ -36,6 +36,20 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
   let cfgKey = "";
   let follow: number | null = null;
   let fitted = false;
+  let lastFit = 0;
+  // A pan is caught by FlyMap's dragstart; zooming by hand ends "fit all" here.
+  const byHand = () => {
+    if (useFleet.getState().fitAll) useFleet.getState().set({ fitAll: false });
+  };
+  const box = map.getContainer();
+  const onClick = (e: MouseEvent) => (e.target as HTMLElement).closest?.(".leaflet-control-zoom") && byHand();
+  const onTouch = (e: TouchEvent) => e.touches.length > 1 && byHand();
+  const onKey = (e: KeyboardEvent) => ["+", "-", "=", "_"].includes(e.key) && byHand();
+  box.addEventListener("wheel", byHand, { passive: true });
+  box.addEventListener("dblclick", byHand);
+  box.addEventListener("click", onClick);
+  box.addEventListener("touchstart", onTouch, { passive: true });
+  box.addEventListener("keydown", onKey);
   // A label under the active vehicle too, once there is a fleet.
   const activeLabel = L.marker([0, 0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: "", iconSize: [0, 0] }) });
 
@@ -52,7 +66,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
 
   const frame = () => {
     const f = useFleet.getState();
-    const sel = f.selection.join(",");
+    const sel = `${f.selection.join(",")}|${f.fitAll}`;
     if (f.follow !== follow) {
       follow = f.follow;
       const v = fleetLive.vehicles.find((x) => x.sysid === follow);
@@ -77,6 +91,8 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     if (!fitted && placed.length >= 2) {
       fitted = true;
       map.fitBounds(L.latLngBounds(placed.map((v) => [v.lat, v.lon] as [number, number])), { padding: [120, 120], maxZoom: 19, animate: false });
+    } else if (f.fitAll && follow === null && placed.length >= 2) {
+      keepAllInView(placed);
     }
     const seen = new Set<number>();
     for (const v of list) {
@@ -148,13 +164,48 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     }
   };
 
+  /**
+   * Keep every vehicle inside the free part of the map (the floating panels sit
+   * on the left): zoom out when one leaves it, and back in when they gather.
+   */
+  const keepAllInView = (placed: FleetVehicle[]) => {
+    const now = performance.now();
+    if (now - lastFit < 700) return; // let the last move finish
+    const size = map.getSize();
+    const left = Math.min(460, size.x * 0.35);
+    const pad = { tl: L.point(left, 50), br: L.point(50, 110) };
+    const pts = placed.map((v) => [v.lat, v.lon] as [number, number]);
+    const tel = live.t;
+    if (tel?.has_position) pts.push([tel.lat, tel.lon]);
+    const inside = pts.every((p) => {
+      const c = map.latLngToContainerPoint(p);
+      return c.x >= pad.tl.x && c.y >= pad.tl.y && c.x <= size.x - pad.br.x && c.y <= size.y - pad.br.y;
+    });
+    const bounds = L.latLngBounds(pts);
+    const opts = { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 18 };
+    const best = map.getBoundsZoom(bounds, false, pad.tl.add(pad.br));
+    if (!inside || best >= map.getZoom() + 2) {
+      lastFit = now;
+      map.fitBounds(bounds, { ...opts, animate: true, duration: 0.5 });
+    }
+  };
+
   return {
     frame,
+    /** True while the map keeps the whole fleet in view. */
+    fitsAll: () => useFleet.getState().fitAll && useFleet.getState().follow === null && fleetLive.vehicles.filter((v) => v.has_position).length >= 2,
     /** True once the whole fleet has been framed. */
     fitted: () => fitted,
     /** True while the map follows another vehicle than the active one. */
     followsOther: () => useFleet.getState().follow !== null,
-    remove: () => group.remove(),
+    remove: () => {
+      group.remove();
+      box.removeEventListener("wheel", byHand);
+      box.removeEventListener("dblclick", byHand);
+      box.removeEventListener("click", onClick);
+      box.removeEventListener("touchstart", onTouch);
+      box.removeEventListener("keydown", onKey);
+    },
   };
 }
 

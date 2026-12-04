@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const detect = vi.fn();
+vi.mock("./core", () => ({ core: { videoDetect: (...a: unknown[]) => detect(...a) } }));
+
+import { useApp } from "./store";
+import { detectVideo, removeVideoTile, offeredCamera } from "./video";
+
+const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
+
+describe("new cameras while a stream plays", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({ videoAuto: true, videoAutoStart: true, videoUrl: "rtsp://main", videoTiles: [], videoDismissed: [] } as never);
+    useApp.setState({ videoSources: [], videoDismissed: [] } as never);
+  });
+
+  it("shows a newly found camera as a tile without a prompt", async () => {
+    detect.mockResolvedValue([cam("rtsp://main"), cam("rtsp://second")]);
+    await detectVideo(false);
+    expect(useApp.getState().settings.videoTiles.map((t) => t.url)).toEqual(["rtsp://second"]);
+    expect(offeredCamera()).toBeNull();
+  });
+
+  it("offers a closed camera again instead of re-showing it", async () => {
+    detect.mockResolvedValue([cam("rtsp://main"), cam("rtsp://second")]);
+    await detectVideo(false);
+    removeVideoTile("rtsp://second");
+    await detectVideo(false);
+    expect(useApp.getState().settings.videoTiles).toEqual([]);
+    expect(offeredCamera()).toBe("rtsp://second");
+  });
+
+  it("does not auto-show when auto-detect is off", async () => {
+    useApp.getState().setSettings({ videoAuto: false } as never);
+    detect.mockResolvedValue([cam("rtsp://main"), cam("rtsp://second")]);
+    await detectVideo(false);
+    expect(useApp.getState().settings.videoTiles).toEqual([]);
+  });
+
+  it("respects the stream limit", async () => {
+    useApp.getState().setSettings({ videoTiles: [{ url: "rtsp://t1", x: 0, y: 0, w: 360 }, { url: "rtsp://t2", x: 0, y: 0, w: 360 }] } as never);
+    detect.mockResolvedValue([cam("rtsp://main"), cam("rtsp://t1"), cam("rtsp://t2"), cam("rtsp://third")]);
+    await detectVideo(false);
+    expect(useApp.getState().settings.videoTiles.map((t) => t.url)).toEqual(["rtsp://t1", "rtsp://t2"]);
+  });
+});

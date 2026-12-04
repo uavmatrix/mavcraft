@@ -2027,7 +2027,7 @@
     "active": "Active",
     "activeHelp": "The active vehicle drives the HUD, Setup, Parameters and the Vehicle drawer",
     "switching": "switching…",
-    "rowHelp": "Click to select · Shift/Ctrl-click to add · Double-click to make active · Right-click for more",
+    "rowHelp": "Click to select and follow on the map (again to show the whole fleet) · Shift/Ctrl-click to add · Double-click to make active · Right-click for more",
     "armedShort": "ARMED",
     "disarmedShort": "Disarmed",
     "lostFor": "lost {{s}} s",
@@ -2303,7 +2303,8 @@
     "count_one": "1 vehicle",
     "count_other": "{{count}} vehicles",
     "toAll_one": "the only vehicle",
-    "toAll_other": "all {{count}} vehicles"
+    "toAll_other": "all {{count}} vehicles",
+    "fitAll": "Show the whole fleet and keep it in view"
   },
   "pair": {
     "button": "Pair",
