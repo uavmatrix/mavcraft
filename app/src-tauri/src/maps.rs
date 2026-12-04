@@ -30,7 +30,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         "{}/{} (+https://uavmatrix.com)",
         cfg.product_name
             .as_deref()
-            .unwrap_or("Mavrix")
+            .unwrap_or("app")
             .replace(' ', ""),
         cfg.version.as_deref().unwrap_or("0")
     );
