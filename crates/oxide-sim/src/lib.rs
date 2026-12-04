@@ -22,6 +22,9 @@ use num_traits::FromPrimitive;
 pub mod files;
 pub mod params;
 mod px4;
+mod tour;
+
+pub use tour::TourRole;
 mod traffic;
 
 const COMPID: u8 = 1;
@@ -113,6 +116,10 @@ struct Vehicle {
     mag_cal: Option<(Instant, bool)>,
     /// Motor test: first motor (1-based), percent, end time, motor count.
     motor_test: Option<(u8, f32, Instant, u8, f32)>,
+    /// PWM set by hand on outputs 1-16 (MAV_CMD_DO_SET_SERVO); 0 = not set.
+    servo_set: [u16; 16],
+    /// Relays switched on, one bit per instance (MAV_CMD_DO_SET_RELAY).
+    relays: u16,
     /// Speak PX4 instead of ArduPilot.
     px4: bool,
     /// PX4: the mode reported in HEARTBEAT, and the behaviour it was chosen for.
@@ -128,6 +135,14 @@ struct Vehicle {
     sysid: u8,
     /// Home position (lat, lon, alt AMSL).
     home: (f64, f64, f32),
+    /// GPS fix, satellites and HDOP x100.
+    gps: (GpsFixType, u8, u16),
+    /// Simulated seconds since start (advances with `step`).
+    clock: f32,
+    /// A timed loiter in AUTO ends at this clock time.
+    hold_until: Option<f32>,
+    /// Demo mode: the scripted show, while it runs.
+    tour: Option<tour::Tour>,
 }
 
 impl Vehicle {
@@ -166,6 +181,8 @@ impl Vehicle {
             accel_pos: None,
             mag_cal: None,
             motor_test: None,
+            servo_set: [0; 16],
+            relays: 0,
             px4: false,
             px4_mode: 0,
             px4_for: 0,
@@ -173,6 +190,10 @@ impl Vehicle {
             pilot: None,
             sysid: opts.sysid,
             home: opts.home,
+            gps: (GpsFixType::GPS_FIX_TYPE_RTK_FIXED, 18, 70),
+            clock: 0.0,
+            hold_until: None,
+            tour: None,
         };
         if opts.px4 {
             v.px4 = true;
@@ -337,6 +358,21 @@ impl Vehicle {
         }
     }
 
+    /// PWM on a non-motor output `n` (1-based): what was set by hand, else trim.
+    fn output_pwm(&self, n: usize) -> u16 {
+        match self.servo_set[n - 1] {
+            0 => self.param(&format!("SERVO{n}_TRIM")) as u16,
+            pwm => pwm,
+        }
+    }
+
+    /// Relays with a function, as RELAY_STATUS reports them.
+    fn relays_present(&self) -> u16 {
+        (0..16u16)
+            .filter(|i| self.param(&format!("RELAY{}_FUNCTION", i + 1)) > 0.0)
+            .fold(0, |m, i| m | (1 << i))
+    }
+
     fn param(&self, name: &str) -> f32 {
         self.params
             .iter()
@@ -454,6 +490,7 @@ impl Vehicle {
     }
 
     fn step(&mut self, dt: f32) {
+        self.clock += dt;
         let pilot_mode = matches!(self.mode, STABILIZE | ALT_HOLD | LOITER | POSHOLD);
         if let (true, true, Some(s)) = (self.armed, pilot_mode, self.sticks()) {
             self.fly_sticks(s, dt);
@@ -523,7 +560,14 @@ impl Vehicle {
                     (it.x as f64 / 1e7, it.y as f64 / 1e7)
                 };
                 let d = self.fly_to(lat, lon, it.z, speed, dt);
-                d < 2.0 && (self.alt - it.z).abs() < 1.0
+                let there = d < 2.0 && (self.alt - it.z).abs() < 1.0;
+                if there && it.command == MavCmd::MAV_CMD_NAV_LOITER_TIME {
+                    // Hold for param1 seconds once there.
+                    let until = *self.hold_until.get_or_insert(self.clock + it.p[0].max(0.0));
+                    self.clock >= until
+                } else {
+                    there
+                }
             }
             MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH => {
                 self.mode = RTL;
@@ -544,6 +588,7 @@ impl Vehicle {
             _ => true, // DO_ commands complete immediately
         };
         if advance {
+            self.hold_until = None;
             let reached = self.wp;
             self.say(
                 MavSeverity::MAV_SEVERITY_INFO,
@@ -639,9 +684,24 @@ impl Sim {
     /// Start a simulator with its own system id, home position and firmware.
     /// Several simulators can run at once, each on its own address.
     pub fn start_with(address: &str, opts: SimOptions) -> std::io::Result<Sim> {
+        Self::launch(address, opts, None)
+    }
+
+    /// Start a simulator in demo mode: it boots like a real autopilot and
+    /// flies a mission on its own (see [`TourRole`]) until the ground
+    /// station commands it. ArduPilot only.
+    pub fn start_tour(address: &str, opts: SimOptions, role: TourRole) -> std::io::Result<Sim> {
+        Self::launch(address, SimOptions { px4: false, ..opts }, Some(role))
+    }
+
+    fn launch(address: &str, opts: SimOptions, role: Option<TourRole>) -> std::io::Result<Sim> {
         let conn: Arc<mavlink::Connection<MavMessage>> = Arc::new(mavlink::connect(address)?);
         let stop = Arc::new(AtomicBool::new(false));
-        let v = Arc::new(Mutex::new(Vehicle::new(&opts)));
+        let mut vehicle = Vehicle::new(&opts);
+        if let Some(role) = role {
+            tour::prepare(&mut vehicle, role);
+        }
+        let v = Arc::new(Mutex::new(vehicle));
         // Outgoing: physics + telemetry
         {
             let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
@@ -664,6 +724,38 @@ impl Sim {
             sysid: opts.sysid,
             files,
         })
+    }
+}
+
+/// Messages by which the ground station flies the vehicle itself, which ends
+/// the demo script for that vehicle. Requests for data and parameters don't.
+fn takes_control(msg: &MavMessage) -> bool {
+    match msg {
+        MavMessage::SET_MODE(_)
+        | MavMessage::MISSION_COUNT(_)
+        | MavMessage::MISSION_SET_CURRENT(_)
+        | MavMessage::MISSION_CLEAR_ALL(_)
+        | MavMessage::SET_POSITION_TARGET_GLOBAL_INT(_)
+        | MavMessage::MANUAL_CONTROL(_)
+        | MavMessage::RC_CHANNELS_OVERRIDE(_) => true,
+        MavMessage::COMMAND_LONG(c) => matches!(
+            c.command,
+            MavCmd::MAV_CMD_COMPONENT_ARM_DISARM
+                | MavCmd::MAV_CMD_DO_SET_MODE
+                | MavCmd::MAV_CMD_NAV_TAKEOFF
+                | MavCmd::MAV_CMD_NAV_LAND
+                | MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH
+                | MavCmd::MAV_CMD_MISSION_START
+                | MavCmd::MAV_CMD_DO_REPOSITION
+                | MavCmd::MAV_CMD_DO_CHANGE_SPEED
+                | MavCmd::MAV_CMD_DO_SET_HOME
+                | MavCmd::MAV_CMD_DO_MOTOR_TEST
+        ),
+        MavMessage::COMMAND_INT(c) => matches!(
+            c.command,
+            MavCmd::MAV_CMD_DO_REPOSITION | MavCmd::MAV_CMD_DO_SET_ROI_LOCATION
+        ),
+        _ => false,
     }
 }
 
@@ -712,7 +804,7 @@ fn tx_loop(
             let mut v = v.lock().unwrap();
             v.step(dt);
             v.px4_tick();
-            let mut out = Vec::new();
+            let mut out = tour::tick(&mut v, dt);
             let boot_ms = start.elapsed().as_millis() as u32;
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
                 time_boot_ms: boot_ms,
@@ -822,12 +914,12 @@ fn tx_loop(
                     lat: (v.lat * 1e7) as i32,
                     lon: (v.lon * 1e7) as i32,
                     alt: ((v.home.2 + v.alt) * 1000.0) as i32,
-                    eph: 70,
-                    epv: 110,
+                    eph: v.gps.2,
+                    epv: v.gps.2.saturating_add(40),
                     vel: ((v.vn * v.vn + v.ve * v.ve).sqrt() * 100.0) as u16,
                     cog: (((v.ve.atan2(v.vn).to_degrees() + 360.0) % 360.0) * 100.0) as u16,
-                    fix_type: GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
-                    satellites_visible: 18,
+                    fix_type: v.gps.0,
+                    satellites_visible: v.gps.1,
                     ..Default::default()
                 }));
                 out.push(MavMessage::HOME_POSITION(HOME_POSITION_DATA {
@@ -890,14 +982,34 @@ fn tx_loop(
                     ..Default::default()
                 }));
                 let m = |n| v.motor_pwm(n);
+                let o = |n: usize| v.output_pwm(n);
                 out.push(MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
                     time_usec: boot_ms.wrapping_mul(1000),
                     servo1_raw: m(1),
                     servo2_raw: m(2),
                     servo3_raw: m(3),
                     servo4_raw: m(4),
+                    servo5_raw: o(5),
+                    servo6_raw: o(6),
+                    servo7_raw: o(7),
+                    servo8_raw: o(8),
+                    servo9_raw: o(9),
+                    servo10_raw: o(10),
+                    servo11_raw: o(11),
+                    servo12_raw: o(12),
+                    servo13_raw: o(13),
+                    servo14_raw: o(14),
+                    servo15_raw: o(15),
+                    servo16_raw: o(16),
                     ..Default::default()
                 }));
+                if !v.px4 {
+                    out.push(MavMessage::RELAY_STATUS(RELAY_STATUS_DATA {
+                        time_boot_ms: boot_ms,
+                        on: v.relays,
+                        present: v.relays_present(),
+                    }));
+                }
             }
             // Onboard compass calibration: two compasses, the second a bit slower.
             if let Some((t0, autosave)) = v.mag_cal {
@@ -1000,6 +1112,11 @@ fn rx_loop(
         let mut replies: Vec<MavMessage> = Vec::new();
         {
             let mut v = v.lock().unwrap();
+            if takes_control(&msg) {
+                if let Some(t) = v.tour.as_mut() {
+                    t.release();
+                }
+            }
             {
                 let mut f = files.lock().unwrap();
                 f.armed(v.armed);
@@ -1365,6 +1482,48 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                 format!("Fixed yaw calibration done ({:.0}°)", c.param1),
             );
             MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_SERVO if !v.px4 => {
+            let ch = c.param1 as usize;
+            if !(1..=16).contains(&ch) {
+                return MAV_RESULT_FAILED;
+            }
+            // Like ArduPilot: only outputs nothing else drives.
+            let f = v.param(&format!("SERVO{ch}_FUNCTION")) as i32;
+            if !matches!(f, 0 | 1 | 22 | 23 | 28 | 51..=66 | 140..=155) {
+                v.say(
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    format!("ServoRelayEvent: Channel {ch} is already in use"),
+                );
+                return MAV_RESULT_FAILED;
+            }
+            v.servo_set[ch - 1] = c.param2.clamp(500.0, 2500.0) as u16;
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_RELAY if !v.px4 => {
+            let i = c.param1 as u16;
+            if i >= 16 || v.relays_present() & (1 << i) == 0 {
+                return MAV_RESULT_FAILED;
+            }
+            if c.param2 > 0.5 {
+                v.relays |= 1 << i;
+            } else {
+                v.relays &= !(1 << i);
+            }
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_AUX_FUNCTION if !v.px4 => {
+            let pos = ["low", "middle", "high"].get(c.param2 as usize);
+            match pos {
+                Some(p) => {
+                    v.say(
+                        MavSeverity::MAV_SEVERITY_INFO,
+                        format!("Aux function {} {p}", c.param1 as u32),
+                    );
+                    MAV_RESULT_ACCEPTED
+                }
+                None => MAV_RESULT_DENIED,
+            }
         }
         MavCmd::MAV_CMD_DO_MOTOR_TEST => {
             if v.armed {

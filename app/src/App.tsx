@@ -20,6 +20,7 @@ import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
+import { startAlerts } from "./lib/alertsBridge";
 import { FleetOverlays } from "./components/FleetDialogs";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 
@@ -49,6 +50,7 @@ export function App() {
   useEffect(() => {
     if (inTauri) void startFleetBridge();
   }, []);
+  useEffect(() => startAlerts(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

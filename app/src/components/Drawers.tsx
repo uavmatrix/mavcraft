@@ -2,7 +2,7 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { core, type SerialPortInfo } from "../lib/core";
@@ -12,8 +12,10 @@ import { applyGroundStation } from "../lib/groundStation";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
+import { startDemoMode, startSim } from "../lib/demo";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
+import { OutputsDrawer } from "./OutputsDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
@@ -23,14 +25,17 @@ import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { useChecklist } from "../lib/preflight";
 import { UpdatesSection } from "./UpdatesSection";
+import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
 import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
+  { id: "outputs", icon: SlidersHorizontal, key: "drawer.outputs" },
   { id: "preflight", icon: ListChecks, key: "drawer.preflight" },
   { id: "safety", icon: ShieldCheck, key: "drawer.safety" },
+  { id: "alerts", icon: Bell, key: "drawer.alerts" },
   { id: "video", icon: Video, key: "drawer.video" },
   { id: "link", icon: Cable, key: "drawer.link" },
   { id: "map", icon: MapIcon, key: "drawer.map" },
@@ -172,8 +177,10 @@ export function Drawer() {
       <div className="flex-1 overflow-y-auto">
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
+        {drawer === "outputs" && <OutputsDrawer />}
         {drawer === "preflight" && <PreflightDrawer />}
         {drawer === "safety" && <SafetyDrawer />}
+        {drawer === "alerts" && <AlertsDrawer />}
         {drawer === "video" && <VideoDrawer />}
         {drawer === "map" && <MapDrawer />}
         {drawer === "logs" && <LogsDrawer />}
@@ -395,17 +402,23 @@ function LinkDrawer() {
         </button>
       </div>
       <SectionTitle>{t("link.demoTitle")}</SectionTitle>
-      <p className="px-3 text-xs text-dim">{t("link.demoHelp")}</p>
+      <p className="px-3 text-xs text-dim">{t("demo.help")}</p>
+      <div className="px-3 pt-2.5 flex gap-2">
+        <button className="btn btn-primary flex-1" onClick={() => void startDemoMode()}>
+          {t("demo.start")}
+        </button>
+      </div>
+      <p className="px-3 pt-2.5 text-xs text-dim">{t("link.demoHelp")}</p>
       <div className="px-3 py-2.5 flex gap-2">
-        <button className="btn flex-1" onClick={() => void guardLinkChange(() => run(core.startDemo(), "link.demoStarted"))}>
+        <button className="btn flex-1" onClick={() => void guardLinkChange(() => startSim(core.startDemo, "link.demoStarted"))}>
           {t("link.startDemo")}
         </button>
-        <button className="btn flex-1" onClick={() => void guardLinkChange(() => run(core.startDemoPx4(), "link.demoStarted"))}>
+        <button className="btn flex-1" onClick={() => void guardLinkChange(() => startSim(core.startDemoPx4, "link.demoStarted"))}>
           {t("link.startDemoPx4")}
         </button>
       </div>
       <div className="px-3 pb-2.5 flex gap-2 items-center">
-        <button className="btn flex-1" onClick={() => void guardLinkChange(() => run(core.startDemoFleet(demoCount), "fleet.demoStarted"))}>
+        <button className="btn flex-1" onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFleet(demoCount), "fleet.demoStarted"))}>
           {t("fleet.demo")}
         </button>
         <select className="input w-16 num" value={demoCount} onChange={(e) => setDemoCount(Number(e.target.value))} title={t("fleet.demoCount")}>

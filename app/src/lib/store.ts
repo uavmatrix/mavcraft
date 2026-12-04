@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
+import type { OutputsCfg } from "./outputs";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -25,7 +26,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "preflight" | "safety" | "video" | "map" | "logs" | "app" | "help";
+export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -39,7 +40,7 @@ export interface VideoTile {
 export type VideoDecoderPref = "auto" | "software" | "hardware";
 
 /** Parts of the HUD that can be hidden from its right-click menu. */
-export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa"] as const;
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa", "clock", "messages"] as const;
 export type HudItem = (typeof HUD_ITEMS)[number];
 
 export interface HudPrefs {
@@ -53,9 +54,13 @@ export interface HudPrefs {
   hidden: HudItem[];
   /** Extra telemetry values listed on the HUD (field keys, see fields.ts). */
   user: string[];
+  /** What the speed tape shows. */
+  speedSource: "ground" | "air";
+  /** What the altitude tape shows: above home or above sea level. */
+  altRef: "home" | "msl";
 }
 
-export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [] };
+export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons: true, hidden: [], user: [], speedSource: "ground", altRef: "home" };
 
 /** The HUD preferences with defaults for anything an older save lacks. */
 export const hudPrefs = (s: { hud?: Partial<HudPrefs> }): HudPrefs => ({ ...DEFAULT_HUD, ...s.hud });
@@ -170,6 +175,9 @@ export interface Settings {
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
   /** Direction lines on the vehicle marker (map). */
+  hlTurn: boolean;
+  /** Hover a vehicle on the map for mode, altitude, speed, battery and GPS. */
+  hlTooltip: boolean;
   hlHeading: boolean;
   hlNav: boolean;
   hlTarget: boolean;
@@ -181,6 +189,10 @@ export interface Settings {
   hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
+  /** Servo/relay names and PWM limits per vehicle, by system id. */
+  outputs: Record<string, OutputsCfg>;
+  /** Servo/Relay drawer: list motor and control-surface outputs too. */
+  outputsShowAll: boolean;
   /** Plan map: the cursor info box (distances, bearing, position, ground). */
   cursorInfo: boolean;
   /** Where the box sits: next to the cursor, or in a corner of the map. */
@@ -257,6 +269,8 @@ const DEFAULT_SETTINGS: Settings = {
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  hlTurn: true,
+  hlTooltip: true,
   hlHeading: true,
   hlNav: true,
   hlTarget: true,
@@ -265,6 +279,8 @@ const DEFAULT_SETTINGS: Settings = {
   hlLegend: true,
   hlFleet: "selected",
   drawerWidth: 340,
+  outputs: {},
+  outputsShowAll: false,
   cursorInfo: true,
   cursorInfoPos: "follow",
   coordFormat: "dec",

@@ -84,6 +84,9 @@ export interface Telemetry {
   rc_count: number;
   /** Servo / motor output PWM per channel (µs). */
   servo: number[];
+  /** Relays switched on and relays configured, one bit per instance (RELAY_STATUS). */
+  relay_on: number;
+  relay_present: number;
   seq: number;
 }
 
@@ -240,6 +243,8 @@ export interface FleetVehicle {
   has_nav: boolean;
   cog: number;
   has_cog: boolean;
+  /** Bank angle, radians. */
+  roll: number;
   link_loss_pct: number;
   warning: string | null;
 }
@@ -404,6 +409,8 @@ export const core = {
   /** Probe UDP 14550, TCP 5760 and USB serial for a vehicle; fall back to listening. */
   autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean }>("auto_connect", { fallback }),
   startDemo: () => invoke<void>("start_demo"),
+  /** Demo mode: a simulated swarm that flies on its own. `listen` is watched for a real vehicle meanwhile. */
+  startDemoMode: (listen?: string) => invoke<void>("start_demo_mode", { listen }),
   // fleet
   startDemoFleet: (count: number) => invoke<void>("start_demo_fleet", { count }),
   addLink: (url: string) => invoke<void>("add_link", { url }),
@@ -473,6 +480,13 @@ export const core = {
   /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
   actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
   actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
+  // servo, relay and aux functions
+  /** Output `channel` is 1-based. */
+  setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),
+  /** `instance` is 0-based, as ArduPilot numbers relays. */
+  setRelay: (instance: number, on: boolean) => invoke<void>("set_relay", { instance, on }),
+  /** `position`: 0 low, 1 middle, 2 high. */
+  auxFunction: (fn: number, position: 0 | 1 | 2) => invoke<void>("aux_function", { function: fn, position }),
   // ADS-B
   /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),
@@ -498,6 +512,17 @@ export function subscribeFleet(onFleet: (f: FleetVehicle[]) => void) {
   const ch = new Channel<FleetVehicle[]>();
   ch.onmessage = onFleet;
   return invoke<void>("subscribe_fleet", { channel: ch });
+}
+
+/** Demo mode ended because a real vehicle was heard on `url` (the app is now connected there). */
+export interface DemoEnded {
+  reason: "vehicle";
+  url: string;
+  error: string | null;
+}
+
+export function onDemoEnded(cb: (e: DemoEnded) => void): Promise<UnlistenFn> {
+  return listen<DemoEnded>("demo-ended", (e) => cb(e.payload));
 }
 
 export function onCoreEvent(cb: (e: CoreEvent) => void): Promise<UnlistenFn> {

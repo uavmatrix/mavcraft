@@ -295,6 +295,44 @@ fn overlapping_param_refreshes_share_one_download() {
 }
 
 #[test]
+fn servo_relay_and_aux() {
+    let (_sim, gcs, _events) = setup(14686, false);
+    wait_until("params", Duration::from_secs(10), || {
+        gcs.param("SERVO9_FUNCTION").is_some()
+    });
+    // A free output (function 0) follows DO_SET_SERVO, all 16 are reported.
+    gcs.set_servo(12, 1900).unwrap();
+    wait_until("servo 12 high", Duration::from_secs(3), || {
+        gcs.telemetry().servo[11] == 1900
+    });
+    // Gripper outputs are allowed, gimbal and motor outputs are refused.
+    gcs.set_servo(9, 1100).unwrap();
+    wait_until("servo 9 low", Duration::from_secs(3), || {
+        gcs.telemetry().servo[8] == 1100
+    });
+    assert!(gcs.set_servo(6, 1900).is_err(), "gimbal output in use");
+    assert!(gcs.set_servo(1, 1900).is_err(), "motor output in use");
+    assert!(gcs.set_servo(17, 1500).is_err(), "out of range");
+    // Relays report their state; unconfigured ones are refused.
+    wait_until("relays present", Duration::from_secs(3), || {
+        gcs.telemetry().relay_present == 0b11
+    });
+    gcs.set_relay(1, true).unwrap();
+    wait_until("relay 1 on", Duration::from_secs(3), || {
+        gcs.telemetry().relay_on == 0b10
+    });
+    gcs.set_relay(1, false).unwrap();
+    wait_until("relay 1 off", Duration::from_secs(3), || {
+        gcs.telemetry().relay_on == 0
+    });
+    assert!(gcs.set_relay(4, true).is_err());
+    // Aux functions are acknowledged at each switch position.
+    gcs.aux_function(9, 2).unwrap();
+    gcs.aux_function(9, 0).unwrap();
+    assert!(gcs.aux_function(9, 3).is_err());
+}
+
+#[test]
 fn adsb_traffic_from_the_vehicle() {
     let (_sim, gcs, _events) = setup(14684, false);
     // The simulator sends seven aircraft once a second.

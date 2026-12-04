@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LINES, lineAngles, type LineCfg, type LineSource } from "./headingLines";
+import { LINES, lineAngles, pxPerMetre, turnArc, turnRadius, type LineCfg, type LineSource } from "./headingLines";
 
-const cfg: LineCfg = { hlHeading: true, hlNav: true, hlTarget: true, hlCog: true, hlLength: 100 };
+const cfg: LineCfg = { hlTurn: true, hlHeading: true, hlNav: true, hlTarget: true, hlCog: true, hlLength: 100 };
 const v: LineSource = {
   heading: 90,
   armed: true,
@@ -12,6 +12,7 @@ const v: LineSource = {
   wp_dist: 120,
   has_cog: true,
   cog: 95,
+  roll: 0,
 };
 const at = (a: (number | null)[], k: string) => a[LINES.findIndex((l) => l.k === k)];
 
@@ -46,5 +47,39 @@ describe("direction lines", () => {
 
   it("shows nothing without a vehicle", () => {
     expect(lineAngles(null, cfg).every((x) => x === null)).toBe(true);
+  });
+});
+
+describe("turn radius arc", () => {
+  it("uses v² / (g · tan bank)", () => {
+    // 20 m/s at 30° bank: about 70.7 m.
+    expect(turnRadius(20, Math.PI / 6)).toBeCloseTo(70.7, 0);
+    expect(turnRadius(2, 0.5)).toBeNull();
+    expect(turnRadius(20, 0.01)).toBeNull();
+  });
+
+  it("curves to the side the vehicle banks", () => {
+    // Heading north, 1 px per metre, radius ~70.7 px, 100 px of arc.
+    const right = turnArc({ ...v, heading: 0, groundspeed: 20, roll: Math.PI / 6 }, cfg, 1)!;
+    const left = turnArc({ ...v, heading: 0, groundspeed: 20, roll: -Math.PI / 6 }, cfg, 1)!;
+    const end = (d: string) => d.trim().split(/\s+/).slice(-2).map(Number);
+    const [rx, ry] = end(right);
+    const [lx, ly] = end(left);
+    expect(rx).toBeGreaterThan(0);
+    expect(lx).toBeLessThan(0);
+    expect(ry).toBeLessThan(0);
+    expect(ly).toBeLessThan(0);
+    expect(right).toContain(" 0 0 1 ");
+    expect(left).toContain(" 0 0 0 ");
+  });
+
+  it("is hidden when off or level", () => {
+    expect(turnArc({ ...v, roll: 0.5 }, { ...cfg, hlTurn: false }, 1)).toBeNull();
+    expect(turnArc({ ...v, roll: 0 }, cfg, 1)).toBeNull();
+  });
+
+  it("scales with zoom", () => {
+    expect(pxPerMetre(17, 0) / pxPerMetre(16, 0)).toBeCloseTo(2);
+    expect(pxPerMetre(16, 60)).toBeCloseTo(pxPerMetre(16, 0) * 2, 5);
   });
 });

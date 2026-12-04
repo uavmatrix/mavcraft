@@ -160,6 +160,8 @@ pub struct FleetVehicle {
     pub has_nav: bool,
     pub cog: f32,
     pub has_cog: bool,
+    /// Bank angle, radians (turn radius on the map).
+    pub roll: f32,
     pub link_loss_pct: f32,
     /// Latest warning text from the vehicle, for 30 s.
     pub warning: Option<String>,
@@ -651,6 +653,7 @@ impl Gcs {
                     has_nav: t.has_nav,
                     cog: t.cog,
                     has_cog: t.has_cog,
+                    roll: t.roll,
                     link_loss_pct: t.link_loss_pct,
                     warning: e
                         .warning

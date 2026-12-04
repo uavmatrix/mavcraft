@@ -56,3 +56,34 @@ conf.plugins.updater = {
 };
 writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
 console.log(`branding: ${branding.name}`);
+
+// Agreement shown by the Windows installers (NSIS and MSI): licence summary
+// plus the beta notice from the README. The full GPLv3 text is in LICENSE.
+const year = new Date().getUTCFullYear();
+const license = `${branding.name}
+${branding.tagline}
+Copyright (C) ${year} ${branding.company}
+
+BETA SOFTWARE, USE AT YOUR OWN RISK
+This is an early release, meant for trying the app out. Do not rely on it to
+fly real aircraft yet. Always keep a way to take manual control, follow the
+rules for flying where you are, and check every mission before you fly it.
+
+LICENCE
+${branding.name} is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version.
+
+${branding.name} is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+details.
+
+You should have received a copy of the GNU General Public License along with
+${branding.name}. If not, see https://www.gnu.org/licenses/gpl-3.0.html.
+
+Source code: https://github.com/uavmatrix/oxide
+${branding.company}: ${branding.website}
+`;
+writeFileSync(join(root, "app/src-tauri/installer/license.txt"), license.replace(/\n/g, "\r\n"));

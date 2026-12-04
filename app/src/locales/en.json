@@ -65,7 +65,9 @@
     "pin": "Pin drawer",
     "unpin": "Unpin drawer",
     "vehicle": "Vehicle",
+    "outputs": "Outputs",
     "safety": "Safety",
+    "alerts": "Alerts",
     "video": "Video",
     "link": "Connections",
     "map": "Map",
@@ -386,7 +388,29 @@
         "selected": "Selected",
         "all": "All"
       },
-      "legend": "Legend on map"
+      "legend": "Legend on map",
+      "turn": "Turn",
+      "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
+      "tooltip": "Hover details",
+      "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS."
+    },
+    "tip": {
+      "armed": "Armed",
+      "disarmed": "Disarmed",
+      "alt": "Alt",
+      "speed": "Speed",
+      "battery": "Battery",
+      "gps": "GPS",
+      "fix": {
+        "0": "No GPS",
+        "1": "No fix",
+        "2": "2D",
+        "3": "3D",
+        "4": "DGPS",
+        "5": "RTK float",
+        "6": "RTK fixed"
+      },
+      "sats": "{{n}} sats"
     }
   },
   "messages": {
@@ -470,6 +494,7 @@
     "kw": {
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",
+      "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",
       "video": "video camera stream rtsp udp hud",
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
@@ -2257,6 +2282,56 @@
     "help": "The flight data keeps running. Reload the screen to carry on.",
     "reload": "Reload"
   },
+  "demo": {
+    "button": "Demo",
+    "buttonHelp": "Try the app with simulated drones: one boots and flies a mission on its own with flight messages and warnings, three more fly behind it, and a helicopter shows up as ADS-B traffic. Take control any time.",
+    "start": "Start demo mode",
+    "help": "Four simulated drones that fly a mission on their own, with flight messages, warnings, a demo camera and ADS-B traffic. Change mode, arm or upload a mission to take over.",
+    "started": "Demo started. Everything you see is simulated.",
+    "badge": "DEMO",
+    "badgeHelp": "Simulated drones and traffic, not a real link. Connecting a real vehicle ends the demo.",
+    "stop": "Stop demo",
+    "stopShort": "Stop",
+    "stopped": "Demo stopped",
+    "endedByVehicle": "A vehicle is sending on {{url}}. The demo stopped and the app connected to it.",
+    "hudTag": "DEMO",
+    "camera": "Demo camera · simulated"
+  },
+  "outputs": {
+    "servos": "Servo outputs",
+    "relays": "Relays",
+    "servoN": "Servo {{n}}",
+    "relayN": "Relay {{n}}",
+    "low": "Low",
+    "mid": "Mid",
+    "high": "High",
+    "toggle": "Toggle",
+    "toggleHelp": "Go to Low or High, whichever is further from the output now",
+    "edit": "Rename outputs and set Low and High PWM",
+    "done": "Done",
+    "editHelp": "Names and PWM limits are saved for this vehicle. Low and High default to 1100 and 1900 µs; Mid is halfway.",
+    "nameFor": "Name for servo {{n}}",
+    "relayNameFor": "Name for relay {{n}}",
+    "lowFor": "Low PWM for servo {{n}}",
+    "highFor": "High PWM for servo {{n}}",
+    "lowHelp": "Low PWM, {{min}} to {{max}} µs",
+    "highHelp": "High PWM, {{min}} to {{max}} µs",
+    "showAll": "+{{count}} motor outputs",
+    "showFree": "Hide motor outputs",
+    "showAllHelp": "Also list outputs that drive motors or control surfaces",
+    "inUse": "This output is set to {{fn}}. ArduPilot only lets you set outputs that are unassigned, RC passthrough, gripper or sprayer.",
+    "inUseTag": "in use",
+    "confirmCritical": "This output drives {{fn}} and can move the vehicle. Send {{pwm}} µs?",
+    "confirmArmed": "The vehicle is armed. Send {{pwm}} µs?",
+    "send": "Send",
+    "noRelays": "No relays are set up on this vehicle (RELAYn_FUNCTION).",
+    "aux": "Aux functions",
+    "auxFunction": "Aux function",
+    "auxAdd": "Add a row",
+    "auxRemove": "Remove this row",
+    "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
+    "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs."
+  },
   "preflight": {
     "profile": {
       "copter": "Copter",
@@ -2361,6 +2436,9 @@
     "cells": "Battery cell voltage",
     "cellsAuto": "Auto (from voltage)",
     "showIcons": "Show icons",
+    "tapes": "Speed and altitude tapes",
+    "speedSource": { "ground": "Speed: ground speed", "air": "Speed: airspeed" },
+    "altRef": { "home": "Altitude: above home", "msl": "Altitude: above sea level" },
     "items": "HUD items",
     "item": {
       "heading": "Heading",
@@ -2375,7 +2453,9 @@
       "ekf": "EKF",
       "vibe": "Vibration",
       "prearm": "Pre-arm status",
-      "aoa": "Angle of attack"
+      "aoa": "Angle of attack",
+      "clock": "Clock",
+      "messages": "Autopilot messages"
     }
   },
   "vjoy": {

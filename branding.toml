@@ -1,10 +1,8 @@
 # The only place the product's display name lives.
 # Run `node scripts/apply-branding.mjs` (done automatically by `npm run dev/build`)
 # to write these values into tauri.conf.json and the UI.
-# Package and crate names are lowercase `oxide` (`oxide`, `oxide-core`, ...).
-# The app identifier `com.uavmatrix.mavrix` and the Store app key `mavrix` in the
-# update feed below stay as they are: changing them breaks updates for
-# existing installs. The data folder follows the identifier.
+# Package and crate names are lowercase `oxide` (`oxide`, `oxide-core`, ...),
+# the app identifier is `com.uavmatrix.oxide` and the Store app key is `oxide`.
 
 [product]
 name = "Oxide GCS"
@@ -20,7 +18,7 @@ title = "{name}"
 [updates]
 # Updates come from the UAVmatrix Store. The app adds ?channel=stable|beta.
 # {{target}}, {{arch}}, {{current_version}} and {{bundle_type}} are filled in by the updater.
-feed = "https://uavmatrix.com/api/updates/mavrix/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
+feed = "https://uavmatrix.com/api/updates/oxide/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
 # Public half of the update signing key (`npx tauri signer generate`). The
 # private half is the TAURI_SIGNING_PRIVATE_KEY secret in GitHub Actions.
 # Empty: this build never checks for updates.

@@ -16,6 +16,7 @@ use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod demo;
 mod fleet;
 mod joystick;
 mod logs;
@@ -87,6 +88,10 @@ pub(crate) struct AppState {
     video_seq: std::sync::atomic::AtomicU64,
     /// The vehicle's network address, when a probe saw it (for RTSP on the vehicle).
     vehicle_ip: Mutex<Option<std::net::IpAddr>>,
+    /// Counts demo-mode starts and ends, so a stale watcher knows to stop.
+    demo_gen: std::sync::atomic::AtomicU64,
+    /// Closes when demo mode's watcher has let go of its port.
+    demo_watch: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 /// Run a blocking core call off the async runtime.
@@ -124,6 +129,7 @@ fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdRes
 #[tauri::command]
 async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.clear_trusted();
@@ -160,6 +166,7 @@ async fn auto_connect(
             found: state.gcs.target().0 != 0,
         });
     }
+    demo::end(&state);
     let found = tauri::async_runtime::spawn_blocking(|| {
         oxide_core::detect::autodetect(Duration::from_millis(2500))
     })
@@ -299,6 +306,7 @@ async fn video_detect(
 async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.pair_trusted(&[1]);
@@ -328,6 +336,7 @@ async fn disconnect(state: State<'_, AppState>) -> CmdResult<()> {
         .await
         .map_err(io_err)?;
     state.gcs.clear_trusted();
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     Ok(())
@@ -684,6 +693,7 @@ fn set_message_rate(state: State<'_, AppState>, id: u32, hz: f32) -> CmdResult<(
 async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
+    demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.pair_trusted(&[1]);
@@ -728,6 +738,23 @@ async fn actuator_test(
 #[tauri::command]
 async fn actuator_test_stop(state: State<'_, AppState>, count: u8) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.actuator_test_stop(count)).await
+}
+
+// ------------------------------------------------------------------ servo, relay and aux
+
+#[tauri::command]
+async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_servo(channel, pwm)).await
+}
+
+#[tauri::command]
+async fn set_relay(state: State<'_, AppState>, instance: u8, on: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_relay(instance, on)).await
+}
+
+#[tauri::command]
+async fn aux_function(state: State<'_, AppState>, function: u16, position: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.aux_function(function, position)).await
 }
 
 // ------------------------------------------------------------------ video
@@ -1132,7 +1159,13 @@ pub fn run() {
             let args: Vec<String> = std::env::args().collect();
             let mut sim = None;
             let mut fleet_sims = Vec::new();
-            if let Some(i) = args.iter().position(|a| a == "--demo-fleet") {
+            if args.iter().any(|a| a == "--demo-mode") {
+                // `--demo-mode`: the one-click demo (a simulated swarm that flies on its own).
+                match fleet::launch_fleet(&gcs, demo::DEMO_SIZE, true) {
+                    Ok(s) => fleet_sims = s,
+                    Err(e) => log::warn!("--demo-mode failed: {e}"),
+                }
+            } else if let Some(i) = args.iter().position(|a| a == "--demo-fleet") {
                 // `--demo-fleet [n]`: n simulated copters (default 5).
                 let n = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(5);
                 match fleet::start_fleet(&gcs, n) {
@@ -1175,6 +1208,8 @@ pub fn run() {
                 video: Mutex::new(Default::default()),
                 video_seq: Default::default(),
                 vehicle_ip: Mutex::new(None),
+                demo_gen: Default::default(),
+                demo_watch: Mutex::new(None),
             });
             Ok(())
         })
@@ -1233,6 +1268,7 @@ pub fn run() {
             fleet::pair_reassign,
             fleet::unpair,
             fleet::start_demo_fleet,
+            demo::start_demo_mode,
             link_info,
             subscribe_telemetry,
             subscribe_traffic,
@@ -1305,6 +1341,9 @@ pub fn run() {
             px4_set_airframe,
             actuator_test,
             actuator_test_stop,
+            set_servo,
+            set_relay,
+            aux_function,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,
