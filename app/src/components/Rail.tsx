@@ -20,7 +20,7 @@ export function Rail() {
   return (
     <nav className="absolute left-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-r border-line flex flex-col items-center gap-1.5 z-30">
       <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
-        <LogoMark size={22} />
+        <LogoMark size={30} />
       </span>
       {ITEMS.map(({ id, icon: Icon, key }) => (
         <button

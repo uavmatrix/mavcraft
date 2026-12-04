@@ -460,7 +460,7 @@ function AppDrawer() {
       <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
       <div className="px-3 pb-1.5 flex items-center gap-2">
-        <LogoMark size={18} />
+        <LogoMark size={22} />
         <span className="text-sm font-semibold tracking-tight">{branding.name}</span>
       </div>
       <p className="px-3 text-xs text-muted leading-relaxed">
