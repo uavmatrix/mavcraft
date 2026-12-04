@@ -20,6 +20,7 @@ import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
+import { UnitsSection } from "./settings/UnitsSection";
 import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
@@ -789,6 +790,7 @@ function AppDrawer() {
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
+      <UnitsSection />
       <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
       <div className="px-3 pb-1.5 flex items-center gap-2">

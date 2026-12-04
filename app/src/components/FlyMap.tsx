@@ -1,5 +1,6 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,8 @@ import { addTrafficLayer } from "./trafficLayer";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { useFleet } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { CursorInfo } from "./CursorInfo";
+import { fmtCoord } from "../lib/coords";
 import { HeadingLegend } from "./HeadingLegend";
 import { updateLines, linesHtml } from "./headingLines";
 
@@ -226,9 +229,15 @@ export function FlyMap({ editable = false }: Props) {
     const show = (e: L.LeafletMouseEvent) => {
       const el = readout.current;
       if (!el) return;
+      const st = useApp.getState().settings;
+      // The Plan map's cursor info box already shows position and ground.
+      if (editable && st.cursorInfo) {
+        el.style.display = "none";
+        return;
+      }
       const { lat, lng } = e.latlng;
       el.style.display = "";
-      el.firstElementChild!.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      el.firstElementChild!.textContent = fmtCoord(lat, lng, st.coordFormat);
       clearTimeout(timer);
       const mine = ++seq;
       timer = window.setTimeout(() => {
@@ -397,7 +406,7 @@ export function FlyMap({ editable = false }: Props) {
         const items = s.mission.map((x, j) => (j === i ? { ...x, x: p.lat, y: p.lng } : x));
         s.set({ mission: items, missionDirty: true, selectedWp: i });
       });
-      m.bindTooltip(`${i} · ${it.z.toFixed(0)} m`, { direction: "top", offset: [0, -10] });
+      m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
       layer.addLayer(m);
     });
     if (pts.length > 1) layer.addLayer(L.polyline(pts, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
@@ -406,6 +415,7 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       <div ref={el} className="absolute inset-0" />
+      {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-[500] shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
           <KeyRound size={13} className="text-warn" />
