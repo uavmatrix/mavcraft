@@ -23,6 +23,7 @@ import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
 import { FleetOverlays } from "./components/FleetDialogs";
+import { MapOverlays } from "./components/MapMenu";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
@@ -90,6 +91,7 @@ export function App() {
       <VideoMenu />
       <AddCameraMenu />
       <FleetOverlays />
+      <MapOverlays />
       <CommandPalette />
       <ConfirmDialog />
       <Toasts />

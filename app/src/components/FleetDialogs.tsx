@@ -318,10 +318,15 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const modes = useFleet((f) => f.modes);
   const [mode, setMode] = useState(opts.mode ?? "");
   const [stagger, setStagger] = useState(opts.stagger ?? true);
+  const [flyAlt, setFlyAlt] = useState<number | null>(opts.flyAlt ?? null);
+  const [formation, setFormation] = useState(opts.formation ?? true);
   const [busy, setBusy] = useState(false);
   const vehicles = all.filter((v) => targets.includes(v.sysid));
   const known = Object.fromEntries(Object.entries(modes).filter(([, l]) => l.length));
   const plan = planAction(action, vehicles, {
+    ...opts,
+    flyAlt,
+    formation,
     mode,
     stagger,
     takeoffAlt: settings.takeoffAlt,
@@ -363,6 +368,40 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
       onClose={close}
       width={560}
     >
+      {opts.point && (
+        <div className="px-4 pt-2.5 text-[11.5px] text-dim num">
+          {t("fleet.preview.point")}: {opts.point.lat.toFixed(7)}, {opts.point.lon.toFixed(7)}
+        </div>
+      )}
+      {action === "flyTo" && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
+          <label className="flex items-center gap-2">
+            {t("fleet.preview.alt")}
+            <span className="seg">
+              <button data-on={flyAlt === null} onClick={() => setFlyAlt(null)}>
+                {t("fleet.preview.keepAlt")}
+              </button>
+              <button data-on={flyAlt !== null} onClick={() => setFlyAlt(flyAlt ?? settings.defaultWpAlt)}>
+                {t("fleet.preview.setAlt")}
+              </button>
+            </span>
+            {flyAlt !== null && num(flyAlt, (n) => setFlyAlt(n))}
+          </label>
+          {vehicles.length > 1 && (
+            <label className="flex items-center gap-2" title={t("fleet.preview.formationHelp")}>
+              {t("fleet.preview.formation")}
+              <span className="seg">
+                <button data-on={formation} onClick={() => setFormation(true)}>
+                  {t("common.on")}
+                </button>
+                <button data-on={!formation} onClick={() => setFormation(false)}>
+                  {t("common.off")}
+                </button>
+              </span>
+            </label>
+          )}
+        </div>
+      )}
       {(action === "takeoff" || action === "rtl" || action === "mode") && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
           {action === "takeoff" && (
