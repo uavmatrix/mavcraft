@@ -254,7 +254,8 @@ pub fn gpx(log: &Tlog, out: &mut impl Write) -> io::Result<()> {
     writeln!(out, r#"<?xml version="1.0" encoding="UTF-8"?>"#)?;
     writeln!(
         out,
-        r#"<gpx version="1.1" creator="Mavrix" xmlns="http://www.topografix.com/GPX/1/1">"#
+        r#"<gpx version="1.1" creator="{}" xmlns="http://www.topografix.com/GPX/1/1">"#,
+        env!("CARGO_PKG_NAME")
     )?;
     writeln!(out, "<trk><name>{name}</name><trkseg>")?;
     for p in track(log) {

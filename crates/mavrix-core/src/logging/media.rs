@@ -1,7 +1,7 @@
 //! Find the video recordings that overlap a log, so replay can show them in
 //! sync. A recording's start is its file time minus its length (the file is
 //! finished right after its last frame), checked against the UTC time in
-//! its name (`Mavrix-2026-12-04-153012.mp4`) in case the file was copied.
+//! its name (`Product-2026-12-04-153012.mp4`) in case the file was copied.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn name_time() {
         assert_eq!(
-            time_from_name("Mavrix-2026-12-04-140512.mp4"),
+            time_from_name("Product-2026-12-04-140512.mp4"),
             Some(1_796_393_112_000_000)
         );
         assert_eq!(
@@ -200,7 +200,7 @@ mod tests {
         file.extend_from_slice(&moov);
         let dir = std::env::temp_dir().join(format!("mavrix-media-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let p = dir.join("Mavrix-2026-12-04-140512.mp4");
+        let p = dir.join("Product-2026-12-04-140512.mp4");
         std::fs::write(&p, &file).unwrap();
         assert_eq!(mp4_duration_us(&p), Some(12_345_000));
         let r = recording(&p).unwrap();
