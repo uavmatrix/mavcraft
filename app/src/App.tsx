@@ -8,6 +8,7 @@ import { AddCameraMenu } from "./components/AddCamera";
 import { TopBar } from "./components/TopBar";
 import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
+import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
 import { startStreamRates } from "./lib/streamRates";
@@ -20,6 +21,7 @@ import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
+import { startAlerts } from "./lib/alertsBridge";
 import { FleetOverlays } from "./components/FleetDialogs";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
@@ -35,6 +37,7 @@ export function App() {
       void applyGroundStation().catch(() => {});
       startStreamRates();
     }
+    startPreflight();
   }, []);
 
   useEffect(() => {
@@ -48,6 +51,7 @@ export function App() {
   useEffect(() => {
     if (inTauri) void startFleetBridge();
   }, []);
+  useEffect(() => startAlerts(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

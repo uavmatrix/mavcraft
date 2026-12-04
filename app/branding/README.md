@@ -28,3 +28,7 @@ convert branding/png/logo-{16,24,32,48,64,256}.png src-tauri/icons/icon.ico
 The last two steps swap in the small-size variant so the taskbar and tray icons stay crisp.
 
 The OpenGraph image shows the product name as text. Its source is `og-image.html`. If the name, tagline or company in `branding.toml` changes, re-export it from the repo root with `node scripts/export-og-image.mjs` (needs Playwright with Chromium).
+
+## Windows installer
+
+The NSIS installer and uninstaller use `src-tauri/icons/icon.ico`. Its side panel (`src-tauri/installer/nsis-sidebar.bmp`, 164×314) and page header (`nsis-header.bmp`, 150×57) are made from `png/logo-256.png`; regenerate them if the logo changes. The agreement page shows `src-tauri/installer/license.txt`, which `scripts/apply-branding.mjs` writes from `branding.toml`.

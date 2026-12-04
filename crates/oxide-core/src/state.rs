@@ -84,6 +84,19 @@ pub struct Telemetry {
     pub nav_bearing: f32,
     pub target_bearing: f32,
     pub alt_error: f32,
+    /// Distance off the planned track, m (NAV_CONTROLLER_OUTPUT).
+    pub xtrack_error: f32,
+
+    // Second battery (BATTERY_STATUS id 1), when the vehicle reports one.
+    pub has_battery2: bool,
+    pub battery2_voltage: f32,
+    pub battery2_current: f32,
+    pub battery2_remaining: i8,
+
+    // Angle of attack and sideslip, degrees (ArduPilot AOA_SSA, planes).
+    pub has_aoa: bool,
+    pub aoa: f32,
+    pub ssa: f32,
     /// NAV_CONTROLLER_OUTPUT has been received (nav and target bearing are real).
     pub has_nav: bool,
 
@@ -111,6 +124,9 @@ pub struct Telemetry {
     pub rc_count: u8,
     /// Servo / motor output PWM per channel (µs), from SERVO_OUTPUT_RAW.
     pub servo: [u16; 16],
+    /// Relays switched on and relays configured, one bit per instance, from RELAY_STATUS.
+    pub relay_on: u16,
+    pub relay_present: u16,
 
     // Link
     pub link_msgs_per_s: f32,
@@ -210,6 +226,7 @@ impl VehicleState {
         Self {
             telemetry: Telemetry {
                 battery_remaining: -1,
+                battery2_remaining: -1,
                 ..Default::default()
             },
             messages: VecDeque::with_capacity(200),
@@ -256,6 +273,11 @@ impl VehicleState {
         fin(&mut t.target_bearing);
         fin(&mut t.cog);
         fin(&mut t.alt_error);
+        fin(&mut t.xtrack_error);
+        fin(&mut t.battery2_voltage);
+        fin(&mut t.battery2_current);
+        fin(&mut t.aoa);
+        fin(&mut t.ssa);
         fin(&mut t.ekf_vel_var);
         fin(&mut t.ekf_pos_var);
         fin(&mut t.ekf_hgt_var);
@@ -366,6 +388,38 @@ impl VehicleState {
                 t.target_bearing = n.target_bearing as f32;
                 t.has_nav = true;
                 t.alt_error = n.alt_error;
+                t.xtrack_error = n.xtrack_error;
+            }
+            MavMessage::BATTERY_STATUS(b) if b.id == 1 => {
+                // Cells in mV, u16::MAX = not present.
+                let mv: u32 = b
+                    .voltages
+                    .iter()
+                    .filter(|&&v| v != u16::MAX)
+                    .map(|&v| v as u32)
+                    .sum();
+                t.has_battery2 = true;
+                t.battery2_voltage = mv as f32 / 1000.0;
+                t.battery2_current = if b.current_battery < 0 {
+                    0.0
+                } else {
+                    b.current_battery as f32 / 100.0
+                };
+                t.battery2_remaining = b.battery_remaining;
+            }
+            MavMessage::BATTERY2(b) => {
+                t.has_battery2 = true;
+                t.battery2_voltage = b.voltage as f32 / 1000.0;
+                t.battery2_current = if b.current_battery < 0 {
+                    0.0
+                } else {
+                    b.current_battery as f32 / 100.0
+                };
+            }
+            MavMessage::AOA_SSA(a) => {
+                t.has_aoa = true;
+                t.aoa = a.AOA;
+                t.ssa = a.SSA;
             }
             MavMessage::EKF_STATUS_REPORT(e) => {
                 t.ekf_flags = e.flags.bits() as u32;
@@ -414,19 +468,41 @@ impl VehicleState {
                 }
             }
             MavMessage::SERVO_OUTPUT_RAW(s) => {
-                let base = if s.port == 1 { 8 } else { 0 };
-                if s.port <= 1 {
-                    t.servo[base..base + 8].copy_from_slice(&[
-                        s.servo1_raw,
-                        s.servo2_raw,
-                        s.servo3_raw,
-                        s.servo4_raw,
-                        s.servo5_raw,
-                        s.servo6_raw,
-                        s.servo7_raw,
-                        s.servo8_raw,
-                    ]);
+                let low = [
+                    s.servo1_raw,
+                    s.servo2_raw,
+                    s.servo3_raw,
+                    s.servo4_raw,
+                    s.servo5_raw,
+                    s.servo6_raw,
+                    s.servo7_raw,
+                    s.servo8_raw,
+                ];
+                match s.port {
+                    0 => {
+                        t.servo[..8].copy_from_slice(&low);
+                        // MAVLink 2 carries outputs 9-16 in the same message.
+                        let high = [
+                            s.servo9_raw,
+                            s.servo10_raw,
+                            s.servo11_raw,
+                            s.servo12_raw,
+                            s.servo13_raw,
+                            s.servo14_raw,
+                            s.servo15_raw,
+                            s.servo16_raw,
+                        ];
+                        if high.iter().any(|&v| v != 0) {
+                            t.servo[8..].copy_from_slice(&high);
+                        }
+                    }
+                    1 => t.servo[8..].copy_from_slice(&low),
+                    _ => {}
                 }
+            }
+            MavMessage::RELAY_STATUS(r) => {
+                t.relay_on = r.on;
+                t.relay_present = r.present;
             }
             MavMessage::STATUSTEXT(s) => {
                 let text = s

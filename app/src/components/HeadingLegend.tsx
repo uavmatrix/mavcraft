@@ -81,7 +81,7 @@ export function HeadingLinesSection() {
         <input
           type="range"
           min={40}
-          max={300}
+          max={1000}
           step={10}
           value={s.hlLength}
           onChange={(e) => setSettings({ hlLength: Number(e.target.value) })}
@@ -97,6 +97,9 @@ export function HeadingLinesSection() {
             </button>
           ))}
         </div>
+      </Row>
+      <Row label={t("map.lines.tooltip")} help={t("map.lines.tooltipHelp")}>
+        <OnOff on={s.hlTooltip} set={(v) => setSettings({ hlTooltip: v })} />
       </Row>
       <Row label={t("map.lines.legend")}>
         <OnOff on={s.hlLegend} set={(v) => setSettings({ hlLegend: v })} />
