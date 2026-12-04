@@ -16,6 +16,8 @@ import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
+import { UnitsSection } from "./settings/UnitsSection";
+import { fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
@@ -656,10 +658,10 @@ function MapDrawer() {
         <input
           className="input w-20 num text-right"
           type="number"
-          value={s.settings.defaultWpAlt}
-          onChange={(e) => s.setSettings({ defaultWpAlt: Number(e.target.value) || 0 })}
+          value={+toDisplay("alt", s.settings.defaultWpAlt).toFixed(1)}
+          onChange={(e) => s.setSettings({ defaultWpAlt: fromDisplay("alt", Number(e.target.value) || 0) })}
         />
-        <span className="text-xs text-dim">m</span>
+        <span className="text-xs text-dim">{unitOf("alt")}</span>
       </Row>
     </div>
   );
@@ -685,6 +687,7 @@ function AppDrawer() {
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
+      <UnitsSection />
       <SectionTitle>{t("app.shortcuts")}</SectionTitle>
       {[
         ["⌘K / Ctrl K", "app.keys.palette"],

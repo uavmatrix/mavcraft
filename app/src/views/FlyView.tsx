@@ -11,6 +11,7 @@ import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
+import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
@@ -212,6 +213,7 @@ function MainPanel({
 function TelemetryStrip({ bottom }: { bottom: number }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
   const min = useApp((s) => s.settings.teleCardMin);
   const setSettings = useApp((s) => s.setSettings);
@@ -257,9 +259,9 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const style: React.CSSProperties = placed ? { left: placed.x, top: placed.y } : { left: "50%", bottom, transform: "translateX(-50%)" };
 
   const cells: [string, string, string | undefined, string][] = [
-    [t("tele.alt"), tel.alt_rel.toFixed(1), "m", "alt_rel"],
-    [t("tele.gs"), tel.groundspeed.toFixed(1), "m/s", "groundspeed"],
-    [t("tele.vs"), tel.climb.toFixed(1), "m/s", "climb"],
+    [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
+    [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
+    [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
     [t("tele.hdg"), tel.heading.toFixed(0), "°", "heading"],
     [t("tele.home"), fmtDistance(tel.dist_to_home), undefined, "dist_to_home"],
     [t("tele.wp"), tel.wp_current ? `${tel.wp_current} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],

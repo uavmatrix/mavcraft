@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { UNIT_PRESETS, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
+
+const M = UNIT_PRESETS.metric;
+const I = UNIT_PRESETS.imperial;
+const A = UNIT_PRESETS.aviation;
+
+describe("units", () => {
+  it("converts both ways", () => {
+    expect(toDisplay("alt", 100, I)).toBeCloseTo(328.084, 2);
+    expect(fromDisplay("alt", 328.084, I)).toBeCloseTo(100, 3);
+    expect(toDisplay("speed", 10, A)).toBeCloseTo(19.438, 2);
+    expect(toDisplay("speed", 10, { ...M, speed: "km/h" })).toBeCloseTo(36);
+    expect(toDisplay("vspeed", 1, A)).toBeCloseTo(196.85, 1);
+    expect(toDisplay("temp", 20, I)).toBeCloseTo(68);
+    expect(fromDisplay("temp", 68, I)).toBeCloseTo(20);
+    expect(toDisplay("alt", 42, M)).toBe(42);
+  });
+  it("formats distances with a larger unit when far", () => {
+    expect(fmtDist(250, M)).toBe("250 m");
+    expect(fmtDist(1500, M)).toBe("1.50 km");
+    expect(fmtDist(100, I)).toBe("328 ft");
+    expect(fmtDist(3218.688, I)).toBe("2.00 mi");
+    expect(fmtDist(NaN, M)).toBe("—");
+  });
+  it("drops decimals for ft/min", () => {
+    expect(fmtNum("vspeed", 1, 1, A)).toBe("197");
+    expect(unitOf("vspeed", A)).toBe("ft/min");
+  });
+  it("names the matching preset", () => {
+    expect(presetOf(A)).toBe("aviation");
+    expect(presetOf({ ...M, speed: "kn" })).toBeNull();
+  });
+});

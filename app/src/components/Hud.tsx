@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { live, useApp, type HudMode } from "../lib/store";
+import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -267,17 +268,35 @@ function draw(
   c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
 
   // ----- speed and altitude tapes --------------------------------------------
+  // Tapes run in the user's units; ticks widen for feet so the visible span stays similar.
+  const u = prefs();
+  const spd = toDisplay("speed", sm.spd, u);
+  const alt = toDisplay("alt", sm.alt, u);
+  const altFt = u.alt === "ft";
   if (mode === "full") {
-    tape(c, 46 * s, cy, sm.spd, 2, 5, s, "left", font);
-    tape(c, w - 46 * s, cy, sm.alt, 5, 10, s, "right", font, tel ? tel.alt_rel + tel.alt_error : null, tel?.climb ?? 0);
+    tape(c, 46 * s, cy, spd, 2, 5, s, "left", font, null, 0, unitOf("speed", u));
+    tape(
+      c,
+      w - 46 * s,
+      cy,
+      alt,
+      altFt ? 10 : 5,
+      altFt ? 20 : 10,
+      s,
+      "right",
+      font,
+      tel ? toDisplay("alt", tel.alt_rel + tel.alt_error, u) : null,
+      tel?.climb ?? 0,
+      unitOf("alt", u),
+    );
   } else {
     c.font = font(16, 600);
     c.fillStyle = WHITE;
     c.textBaseline = "middle";
     c.textAlign = "left";
-    c.fillText(`${sm.spd.toFixed(1)}`, 14 * s, cy);
+    c.fillText(`${spd.toFixed(1)}`, 14 * s, cy);
     c.textAlign = "right";
-    c.fillText(`${sm.alt.toFixed(1)}`, w - 14 * s, cy);
+    c.fillText(`${alt.toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
   }
 
   // ----- text: mode, arm state, readouts -------------------------------------
@@ -305,7 +324,7 @@ function draw(
   c.fillText(tel.mode || "—", pad, 22 * s);
   c.font = font(10);
   c.fillStyle = SOFT;
-  c.fillText(`AS ${tel.airspeed.toFixed(1)}  GS ${tel.groundspeed.toFixed(1)}`, pad, 36 * s);
+  c.fillText(`AS ${toDisplay("speed", tel.airspeed, u).toFixed(1)}  GS ${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, 36 * s);
   // top right: link + clock
   c.textAlign = "right";
   c.fillStyle = WHITE;
@@ -366,10 +385,6 @@ function wrap180(d: number) {
   return ((((d + 180) % 360) + 360) % 360) - 180;
 }
 
-function fmtDist(m: number) {
-  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(0)} m`;
-}
-
 function drawBug(c: CanvasRenderingContext2D, x: number, y: number, color: string, s: number) {
   c.fillStyle = color;
   c.beginPath();
@@ -425,6 +440,7 @@ function tape(
   font: (px: number, weight?: number) => string,
   target: number | null = null,
   climb = 0,
+  unit = "",
 ) {
   const th = 190 * s;
   const tw = 46 * s;
@@ -481,5 +497,11 @@ function tape(
   c.fillStyle = WHITE;
   c.font = font(12, 600);
   c.textAlign = "center";
-  c.fillText(value.toFixed(1), x, cy + 0.5 * s);
+  c.fillText(value.toFixed(Math.abs(value) >= 1000 ? 0 : 1), x, cy + 0.5 * s);
+  // unit under the tape
+  if (unit) {
+    c.fillStyle = SOFT;
+    c.font = font(9);
+    c.fillText(unit, x, cy + th / 2 + 9 * s);
+  }
 }

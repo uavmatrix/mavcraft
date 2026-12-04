@@ -1,5 +1,6 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -216,7 +217,7 @@ export function FlyMap({ editable = false }: Props) {
         const items = s.mission.map((x, j) => (j === i ? { ...x, x: p.lat, y: p.lng } : x));
         s.set({ mission: items, missionDirty: true, selectedWp: i });
       });
-      m.bindTooltip(`${i} · ${it.z.toFixed(0)} m`, { direction: "top", offset: [0, -10] });
+      m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
       layer.addLayer(m);
     });
     if (pts.length > 1) layer.addLayer(L.polyline(pts, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
