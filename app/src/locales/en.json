@@ -386,7 +386,29 @@
         "selected": "Selected",
         "all": "All"
       },
-      "legend": "Legend on map"
+      "legend": "Legend on map",
+      "turn": "Turn",
+      "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
+      "tooltip": "Hover details",
+      "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS."
+    },
+    "tip": {
+      "armed": "Armed",
+      "disarmed": "Disarmed",
+      "alt": "Alt",
+      "speed": "Speed",
+      "battery": "Battery",
+      "gps": "GPS",
+      "fix": {
+        "0": "No GPS",
+        "1": "No fix",
+        "2": "2D",
+        "3": "3D",
+        "4": "DGPS",
+        "5": "RTK float",
+        "6": "RTK fixed"
+      },
+      "sats": "{{n}} sats"
     }
   },
   "messages": {
