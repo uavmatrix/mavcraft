@@ -10,6 +10,7 @@ import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
+import { startStreamRates } from "./lib/streamRates";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
 import { ParamsView } from "./views/ParamsView";
@@ -32,6 +33,7 @@ export function App() {
     if (inTauri) {
       void startLogsBridge();
       void applyGroundStation().catch(() => {});
+      startStreamRates();
     }
   }, []);
 
