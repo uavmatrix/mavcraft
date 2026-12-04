@@ -2347,7 +2347,9 @@
       "title_one": "{{count}} preflight item not passed",
       "title_other": "{{count}} preflight items not passed",
       "open": "Open checklist",
-      "armAnyway": "Arm anyway",
+      "armAnyway": "Arm anyway"
+    }
+  },
   "hudMenu": {
     "userItems": "User items",
     "colors": "Sky and ground colour",
