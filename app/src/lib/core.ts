@@ -171,7 +171,10 @@ export const core = {
   missionClear: () => invoke<void>("mission_clear"),
   missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
-  videoStop: (id?: number) => invoke<void>("video_stop", { id }),
+  /** Stop one stream (or all); returns a recording it finished, if any. */
+  videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
+  /** Start or stop recording a stream to MP4; returns the file. */
+  videoRecord: (id: number, on: boolean) => invoke<string | null>("video_record", { id, on }),
 };
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {

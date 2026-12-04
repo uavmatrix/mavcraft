@@ -34,7 +34,11 @@ From the command line: `mavrix --connect udp://0.0.0.0:14550`.
 
 ## Video
 
-Video is found and started automatically: streams the vehicle's camera announces over MAVLink, RTP arriving on UDP 5600-5602, and RTSP on the vehicle (UAVcast Pro's `:8554/camera`). Right-click the HUD or video for sources, HUD overlay, main view and full screen, or enter a URL in the **Video** drawer. One stream for now.
+Video is found and started automatically: streams the vehicle's camera announces over MAVLink, RTP arriving on UDP 5600-5602, and RTSP on the vehicle (UAVcast Pro's `:8554/camera`). Right-click the HUD or video for sources, HUD overlay, main view and full screen, or enter a URL in the **Video** drawer.
+
+* Up to three streams at once: click **+** next to a source in the right-click menu. Extra streams float as tiles you can drag, resize, or double-click to make the main video.
+* **Open in a window** moves a stream to its own window with the HUD (F for full screen, H for the HUD). Close the window, or click **Bring it back**, to return it.
+* **Record** writes the stream to MP4 as it arrives, with no re-encoding, in `Videos/<app name>` (H.264 over RTSP or UDP). REC in the top bar shows what is recording; click it to stop. Recording works even where the system can't decode the video for display.
 
 * `rtsp://user:pass@camera/stream` (TCP; add `#udp` for RTP over UDP)
 * `udp://0.0.0.0:5600` raw RTP H.264 (UAVcast Pro, GStreamer `rtph264pay`)
@@ -72,7 +76,7 @@ ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -pix_fmt yuv420p \
 * MAVFTP, log download, firmware upload
 * Sensor and radio calibration, motor test
 * PX4-specific setup pages (PX4 shows parameters and failsafes only)
-* Multi-vehicle, more than one video stream, detachable windows
+* Multi-vehicle, detachable map and HUD windows, H.265 recording
 * Translations beyond English
 
 ## Development

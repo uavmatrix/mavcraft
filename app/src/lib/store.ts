@@ -10,6 +10,14 @@ export type View = "fly" | "plan" | "setup" | "params";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "app";
 export type HudMode = "full" | "minimal" | "off";
 
+/** An extra stream tile: position and width in the Fly view (height follows 16:9). */
+export interface VideoTile {
+  url: string;
+  x: number;
+  y: number;
+  w: number;
+}
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
@@ -26,6 +34,8 @@ export interface Settings {
   /** Find and start video automatically. */
   videoAuto: boolean;
   recentVideo: string[];
+  /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
+  videoTiles: VideoTile[];
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
@@ -55,6 +65,7 @@ const DEFAULT_SETTINGS: Settings = {
   gadgets: [],
   videoAuto: true,
   recentVideo: [],
+  videoTiles: [],
   teleCard: null,
   teleCardMin: false,
   planOpen: true,
@@ -103,7 +114,11 @@ interface AppStore {
   videoSources: VideoSource[];
   videoDetecting: boolean;
   /** Right-click menu for the HUD / video, at screen coordinates. */
-  videoMenu: { x: number; y: number } | null;
+  videoMenu: { x: number; y: number; url?: string } | null;
+  /** Streams being recorded, by URL: when it started and the file. */
+  recording: Record<string, { since: number; path: string }>;
+  /** Streams showing in their own window. */
+  detached: string[];
   /** e.g. "0.1.0" and the build's short git hash. */
   version: { version: string; git: string } | null;
   /** Auto-detect is probing links. */
@@ -150,6 +165,8 @@ export const useApp = create<AppStore>((set, get) => ({
   videoSources: [],
   videoDetecting: false,
   videoMenu: null,
+  recording: {},
+  detached: [],
   version: null,
   searching: false,
   linkUrl: null,

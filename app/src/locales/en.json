@@ -684,7 +684,7 @@
     "enterUrl": "Enter URL…",
     "fullscreen": "Full screen",
     "detach": "Open in a window",
-    "record": "Record",
+    "record": "Record to MP4",
     "autoStart": "Start video automatically",
     "autoStartHelp": "Uses the first stream found on UDP 5600-5602, RTSP on the vehicle, or announced by its camera",
     "autoFound": "Video found: {{url}}",
@@ -693,8 +693,25 @@
       "udp": "UDP",
       "rtsp": "RTSP",
       "recent": "recent",
-      "current": "showing"
-    }
+      "current": "showing",
+      "tile": "tile"
+    },
+    "addStream": "Add as another stream",
+    "alreadyShown": "This stream is already showing",
+    "maxStreams": "Up to {{n}} streams at once. Close one first",
+    "closeTile": "Close this stream",
+    "makeMain": "Show as main video",
+    "tileHint": "Drag to move, double-click to make it the main video",
+    "resize": "Drag to resize",
+    "rec": "REC",
+    "stopRecord": "Stop recording",
+    "saved": "Recording saved to {{path}}",
+    "recordFailed": "Recording failed",
+    "recordUnsupported": "Only RTSP and UDP streams can be recorded",
+    "recordNotPlaying": "Wait until the video plays, then record",
+    "detached": "Showing in its own window",
+    "bringBack": "Bring it back",
+    "stopAllRecording": "Stop recording"
   },
   "errors": {
     "bad_address": "Bad link address",

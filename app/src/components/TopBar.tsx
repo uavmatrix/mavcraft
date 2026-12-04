@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Command, Plug, Unplug } from "lucide-react";
 import { useApp } from "../lib/store";
+import { setRecording } from "../lib/video";
 
 function Chip({ tone = "ok", children, title }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -49,6 +50,7 @@ export function TopBar() {
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
+      <RecChip />
       {s.paramProgress && (
         <Chip tone="warn">
           {t("params.loading", { received: s.paramProgress.received, total: s.paramProgress.total || "?" })}
@@ -70,5 +72,24 @@ export function TopBar() {
         <Command size={12} /> <span className="text-xs">K</span>
       </button>
     </header>
+  );
+}
+
+/** Shows while any stream records; click to stop them all. */
+function RecChip() {
+  const { t } = useTranslation();
+  const rec = useApp((s) => s.recording);
+  const urls = Object.keys(rec);
+  if (!urls.length) return null;
+  return (
+    <button
+      className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-[#ef4444]/15 text-[#ef4444] text-xs font-semibold num hover:bg-[#ef4444]/25"
+      title={`${t("video.stopAllRecording")}\n${urls.map((u) => rec[u].path).join("\n")}`}
+      onClick={() => urls.forEach((u) => void setRecording(u, false))}
+    >
+      <i className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
+      {t("video.rec")}
+      {urls.length > 1 ? ` ${urls.length}` : ""}
+    </button>
   );
 }

@@ -2,15 +2,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowLeftRight, Check, Circle, ExternalLink, Link2, Loader2, Maximize, Play, Radar, Square } from "lucide-react";
+import { ArrowLeftRight, Check, Circle, CircleDot, ExternalLink, Link2, Loader2, Maximize, Play, Plus, Radar, Square } from "lucide-react";
 import { useApp } from "../lib/store";
-import { detectVideo, showVideo, stopVideo } from "../lib/video";
+import { addVideoTile, canRecord, closeStream, detachVideo, detectVideo, makeMain, shownStreams, showVideo, toggleRecording, MAX_STREAMS } from "../lib/video";
 
-/** Open the menu from an onContextMenu handler. */
-export function openVideoMenu(e: React.MouseEvent) {
+/** Open the menu from an onContextMenu handler, for stream `url` (default: the main one). */
+export function openVideoMenu(e: React.MouseEvent, url?: string) {
   e.preventDefault();
   e.stopPropagation();
-  useApp.getState().set({ videoMenu: { x: e.clientX, y: e.clientY } });
+  useApp.getState().set({ videoMenu: { x: e.clientX, y: e.clientY, url } });
 }
 
 export function VideoMenu() {
@@ -48,10 +48,16 @@ export function VideoMenu() {
   if (!at) return null;
   const on = s.settings.videoAutoStart && !!s.settings.videoUrl;
   const current = on ? s.settings.videoUrl : null;
+  // The stream this menu acts on: the one right-clicked, else the main one.
+  const target = at.url ?? current;
+  const shown = shownStreams();
+  const isTile = !!target && s.settings.videoTiles.some((v) => v.url === target);
+  const recording = !!target && !!s.recording[target];
+  const full = shown.length >= MAX_STREAMS;
   // The stream showing now, then recent ones, then what detection found.
   const recent = [...(current ? [current] : []), ...s.settings.recentVideo.filter((u) => u !== current)].filter((u) => !s.videoSources.some((v) => v.url === u));
   const pick = (url: string) => {
-    showVideo(url);
+    makeMain(url);
     close();
   };
 
@@ -62,24 +68,40 @@ export function VideoMenu() {
       style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <Item icon={on ? Square : Play} onClick={() => (on ? stopVideo() : s.settings.videoUrl ? showVideo(s.settings.videoUrl) : s.set({ drawer: "video" }), close())}>
-        {on ? t("video.stop") : t("video.show")}
-        <span className="ml-auto text-[10.5px] text-dim truncate max-w-[150px]" title={t(s.videoState, { codec: s.videoDetail })}>
-          {t(s.videoState, { codec: s.videoDetail })}
-        </span>
+      <Item
+        icon={target ? Square : Play}
+        onClick={() => (target ? closeStream(target) : s.settings.videoUrl ? showVideo(s.settings.videoUrl) : s.set({ drawer: "video" }), close())}
+      >
+        {target ? t(isTile ? "video.closeTile" : "video.stop") : t("video.show")}
+        {!isTile && (
+          <span className="ml-auto text-[10.5px] text-dim truncate max-w-[150px]" title={t(s.videoState, { codec: s.videoDetail })}>
+            {t(s.videoState, { codec: s.videoDetail })}
+          </span>
+        )}
+      </Item>
+      <Item icon={recording ? Square : CircleDot} disabled={!target || !canRecord(target) || s.detached.includes(target)} onClick={() => (target && void toggleRecording(target), close())}>
+        {recording ? t("video.stopRecord") : t("video.record")}
+        {recording && <span className="ml-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
+      </Item>
+      <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target), close())}>
+        {t("video.detach")}
       </Item>
 
       <Head>{t("video.sources")}</Head>
       {s.videoSources.map((v) => (
-        <Item key={v.url} icon={current === v.url ? Check : Circle} onClick={() => pick(v.url)} mono>
+        <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)} mono>
           <span className="truncate">{v.url}</span>
           <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
+          <AddBtn hidden={shown.includes(v.url) || full || !on} onClick={() => (addVideoTile(v.url), close())} />
         </Item>
       ))}
       {recent.map((u) => (
-        <Item key={u} icon={current === u ? Check : Circle} onClick={() => pick(u)} mono>
+        <Item key={u} icon={shown.includes(u) ? Check : Circle} onClick={() => pick(u)} mono>
           <span className="truncate">{u}</span>
-          <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(u === current ? "video.kind.current" : "video.kind.recent")}</span>
+          <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">
+            {t(u === current ? "video.kind.current" : shown.includes(u) ? "video.kind.tile" : "video.kind.recent")}
+          </span>
+          <AddBtn hidden={shown.includes(u) || full || !on} onClick={() => (addVideoTile(u), close())} />
         </Item>
       ))}
       <Item icon={s.videoDetecting ? Loader2 : Radar} spin={s.videoDetecting} onClick={() => void detectVideo(false)}>
@@ -126,15 +148,26 @@ export function VideoMenu() {
       >
         {t("video.fullscreen")}
       </Item>
-      <Item icon={ExternalLink} disabled>
-        {t("video.detach")}
-        <span className="ml-auto text-[10px] text-dim">{t("common.soon")}</span>
-      </Item>
-      <Item icon={Circle} disabled>
-        {t("video.record")}
-        <span className="ml-auto text-[10px] text-dim">{t("common.soon")}</span>
-      </Item>
     </div>
+  );
+}
+
+/** "+" at the end of a source row: show it as another stream. */
+function AddBtn({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
+  const { t } = useTranslation();
+  if (hidden) return <span className="w-5 shrink-0" />;
+  return (
+    <span
+      role="button"
+      title={t("video.addStream")}
+      className="w-5 h-5 shrink-0 grid place-items-center rounded text-muted hover:text-fg hover:bg-line"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      <Plus size={12} />
+    </span>
   );
 }
 

@@ -27,12 +27,18 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
 }
 
 let started = false;
+let isSecondary = false;
 let lastUi = 0;
 
-/** Wire the core's telemetry channel and events into the stores. Call once. */
-export async function startBridge() {
+/**
+ * Wire the core's telemetry channel and events into the stores. Call once.
+ * A `secondary` window (a detached video) only listens: it never connects or
+ * looks for video itself.
+ */
+export async function startBridge(secondary = false) {
   if (started) return;
   started = true;
+  isSecondary = secondary;
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
     const now = performance.now();
@@ -54,9 +60,9 @@ export async function startBridge() {
   void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
-  if (!info.connected && app().settings.autoConnect) void autoDetect();
+  if (!secondary && !info.connected && app().settings.autoConnect) void autoDetect();
   // RTP pushed to this computer can be found without a vehicle link.
-  scheduleVideoDetect();
+  if (!secondary) scheduleVideoDetect();
   if (info.connected) {
     app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
     const ps = await core.params();
@@ -81,7 +87,7 @@ async function handleEvent(e: CoreEvent) {
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false, modes: await core.flightModes() });
       s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
-      scheduleVideoDetect();
+      if (!isSecondary) scheduleVideoDetect();
       break;
     case "vehicleLost":
       s.set({ vehicleLost: true });
