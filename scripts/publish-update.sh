@@ -4,7 +4,8 @@
 #
 #   scripts/publish-update.sh <platform> <file> <version> <channel>
 #
-# platform: windows-x86_64, linux-x86_64-appimage, linux-x86_64-deb, darwin-universal, ...
+# platform: windows-x86_64, linux-x86_64-appimage, linux-x86_64-deb, darwin-universal,
+#           darwin-universal-dmg (installer for download links, not signed)
 # Needs STORE_URL and MAVRIX_STORE_UPLOAD_TOKEN. Signs the file with
 # TAURI_SIGNING_PRIVATE_KEY when the bundler left no .sig next to it.
 set -euo pipefail
@@ -13,10 +14,15 @@ platform="$1" version="$3" channel="$4"
 file="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 : "${STORE_URL:?}" "${MAVRIX_STORE_UPLOAD_TOKEN:?}"
 
-if [ ! -f "$file.sig" ]; then
-  (cd "$(dirname "$0")/../app" && npx tauri signer sign "$file")
+# The .dmg is only a first-install download, not an update: no signature.
+if [[ "$platform" == *-dmg ]]; then
+  sig=""
+else
+  if [ ! -f "$file.sig" ]; then
+    (cd "$(dirname "$0")/../app" && npx tauri signer sign "$file")
+  fi
+  sig="$(tr -d '\r\n' < "$file.sig")"
 fi
-sig="$(tr -d '\r\n' < "$file.sig")"
 
 # Store file name: no spaces, and the version in it (the macOS bundle has none).
 base="$(basename "$file" | tr ' ' '-')"

@@ -157,6 +157,9 @@ jobs:
               ;;
             macos-universal)
               up darwin-universal "$(ls "$b"/macos/*.app.tar.gz | head -1)"
+              # Installer for the private download link (no updater signature).
+              up darwin-universal-dmg "$(ls "$b"/dmg/*.dmg | head -1)" ||
+                echo "::warning::macOS .dmg not uploaded to the Store (needs the Store with darwin-universal-dmg support)"
               ;;
           esac
 
