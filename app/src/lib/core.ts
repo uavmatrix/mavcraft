@@ -49,6 +49,14 @@ export interface Telemetry {
   nav_bearing: number;
   target_bearing: number;
   alt_error: number;
+  xtrack_error: number;
+  has_battery2: boolean;
+  battery2_voltage: number;
+  battery2_current: number;
+  battery2_remaining: number;
+  has_aoa: boolean;
+  aoa: number;
+  ssa: number;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;

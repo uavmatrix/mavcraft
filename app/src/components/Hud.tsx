@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
-import { live, useApp, type HudMode } from "../lib/store";
+import { field, fieldLabel, isMav } from "../lib/fields";
+import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -26,7 +27,20 @@ interface Props {
 export function Hud({ mode = "full", transparent = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
-  const labels = useRef({ armed: "", disarmed: "", noLink: "", gps: "", home: "", bat: "" });
+  const user = useApp((s) => hudPrefs(s.settings).user);
+  const labels = useRef<Labels>({
+    armed: "",
+    disarmed: "",
+    noLink: "",
+    gps: "",
+    home: "",
+    bat: "",
+    bat2: "",
+    xtrack: "",
+    prearmOk: "",
+    prearmBad: "",
+    user: {},
+  });
   labels.current = {
     armed: t("hud.armed"),
     disarmed: t("hud.disarmed"),
@@ -34,6 +48,11 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     gps: t("hud.gps"),
     home: t("hud.home"),
     bat: t("hud.battery"),
+    bat2: t("hud.battery2"),
+    xtrack: t("hud.xtrack"),
+    prearmOk: t("hud.prearmOk"),
+    prearmBad: t("hud.prearmBad"),
+    user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
 
   useEffect(() => {
@@ -84,19 +103,38 @@ export function Hud({ mode = "full", transparent = false }: Props) {
   return <canvas ref={ref} className="w-full h-full block" />;
 }
 
-type Smooth = { roll: number; pitch: number; hdg: number; alt: number; spd: number };
+type Smooth = {
+  roll: number;
+  pitch: number;
+  hdg: number;
+  alt: number;
+  spd: number;
+};
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad", string> & {
+  user: Record<string, string>;
+};
 
-function draw(
-  c: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  tel: Telemetry | null,
-  sm: Smooth,
-  mode: HudMode,
-  transparent: boolean,
-  L: Record<string, string>,
-) {
+/** SYS_STATUS sensor bit for "pre-arm checks pass" (MAV_SYS_STATUS_PREARM_CHECK). */
+const PREARM_BIT = 0x10000000;
+
+/** `hex` lightened (amt > 0) or darkened (amt < 0), for the sky and ground gradients. */
+function shade(hex: string, amt: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.round(Math.max(0, Math.min(255, amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+  return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+/** Volts per cell, and the cell count used (guessed from 4.2 V full when `cells` is -1). */
+function perCell(v: number, cells: number): [number, number] | null {
+  if (!cells || v <= 0) return null;
+  const n = cells > 0 ? cells : Math.max(1, Math.ceil(v / 4.25));
+  return [v / n, n];
+}
+
+function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels) {
   c.clearRect(0, 0, w, h);
+  const P: HudPrefs = hudPrefs(useApp.getState().settings);
+  const on = (i: HudItem) => !P.hidden.includes(i);
   const s = Math.min(w / 560, h / 360); // design scale
   const cx = w / 2;
   const cy = h / 2 + 8 * s;
@@ -112,13 +150,13 @@ function draw(
   if (!transparent) {
     const big = Math.hypot(w, h) * 2;
     const sky = c.createLinearGradient(0, -big / 4, 0, pitchPx);
-    sky.addColorStop(0, "#14365a");
-    sky.addColorStop(1, "#3f79b0");
+    sky.addColorStop(0, P.sky ? shade(P.sky, -0.45) : "#14365a");
+    sky.addColorStop(1, P.sky ?? "#3f79b0");
     c.fillStyle = sky;
     c.fillRect(-big, -big + pitchPx, big * 2, big);
     const gnd = c.createLinearGradient(0, pitchPx, 0, big / 4);
-    gnd.addColorStop(0, "#7a5532");
-    gnd.addColorStop(1, "#3d2a18");
+    gnd.addColorStop(0, P.ground ?? "#7a5532");
+    gnd.addColorStop(1, P.ground ? shade(P.ground, -0.5) : "#3d2a18");
     c.fillStyle = gnd;
     c.fillRect(-big, pitchPx, big * 2, big);
   }
@@ -133,6 +171,7 @@ function draw(
 
   // pitch ladder (clip to a circle so it stays tidy)
   c.save();
+  if (!on("rollpitch")) c.globalAlpha = 0;
   c.beginPath();
   c.rect(-150 * s, -120 * s, 300 * s, 230 * s);
   c.clip();
@@ -170,6 +209,7 @@ function draw(
   // ----- roll arc -----------------------------------------------------------
   const R = 112 * s;
   c.save();
+  if (!on("rollpitch")) c.globalAlpha = 0;
   c.translate(cx, cy);
   c.strokeStyle = SOFT;
   c.lineWidth = 1.2 * s;
@@ -224,6 +264,7 @@ function draw(
   const tapeY = 16 * s;
   const pxPerHdg = tapeW / 90;
   c.save();
+  if (!on("heading")) c.globalAlpha = 0;
   c.beginPath();
   c.rect(cx - tapeW / 2, 0, tapeW, 40 * s);
   c.clip();
@@ -252,32 +293,34 @@ function draw(
     }
   }
   // Bugs: home (orange) and next waypoint (magenta)
-  if (tel && tel.has_home && tel.has_position) {
+  if (P.icons && tel && tel.has_home && tel.has_position) {
     const hb = bearingDeg(tel.lat, tel.lon, tel.home_lat, tel.home_lon);
     drawBug(c, cx + wrap180(hb - sm.hdg) * pxPerHdg, tapeY - 1 * s, ORANGE, s);
   }
-  if (tel && tel.wp_dist > 0) drawBug(c, cx + wrap180(tel.target_bearing - sm.hdg) * pxPerHdg, tapeY - 1 * s, MAGENTA, s);
+  if (P.icons && tel && tel.wp_dist > 0) drawBug(c, cx + wrap180(tel.target_bearing - sm.hdg) * pxPerHdg, tapeY - 1 * s, MAGENTA, s);
   c.restore();
   // boxed heading
-  box(c, cx, tapeY - 9 * s, 46 * s, 17 * s, s);
-  c.fillStyle = WHITE;
-  c.font = font(12, 600);
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
+  if (on("heading")) {
+    box(c, cx, tapeY - 9 * s, 46 * s, 17 * s, s);
+    c.fillStyle = WHITE;
+    c.font = font(12, 600);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
+  }
 
   // ----- speed and altitude tapes --------------------------------------------
   if (mode === "full") {
-    tape(c, 46 * s, cy, sm.spd, 2, 5, s, "left", font);
-    tape(c, w - 46 * s, cy, sm.alt, 5, 10, s, "right", font, tel ? tel.alt_rel + tel.alt_error : null, tel?.climb ?? 0);
+    if (on("speed")) tape(c, 46 * s, cy, sm.spd, 2, 5, s, "left", font);
+    if (on("alt")) tape(c, w - 46 * s, cy, sm.alt, 5, 10, s, "right", font, tel ? tel.alt_rel + tel.alt_error : null, tel?.climb ?? 0);
   } else {
     c.font = font(16, 600);
     c.fillStyle = WHITE;
     c.textBaseline = "middle";
     c.textAlign = "left";
-    c.fillText(`${sm.spd.toFixed(1)}`, 14 * s, cy);
+    if (on("speed")) c.fillText(`${sm.spd.toFixed(1)}`, 14 * s, cy);
     c.textAlign = "right";
-    c.fillText(`${sm.alt.toFixed(1)}`, w - 14 * s, cy);
+    if (on("alt")) c.fillText(`${sm.alt.toFixed(1)}`, w - 14 * s, cy);
   }
 
   // ----- text: mode, arm state, readouts -------------------------------------
@@ -294,6 +337,13 @@ function draw(
   c.textAlign = "center";
   c.fillStyle = tel.armed ? RED : GREEN;
   c.fillText(tel.armed ? L.armed : L.disarmed, cx, cy + 42 * s);
+  // Pre-arm checks, while disarmed (only when the autopilot reports the bit).
+  if (on("prearm") && !tel.armed && tel.sensors_present & PREARM_BIT) {
+    const ok = (tel.sensors_health & PREARM_BIT) !== 0;
+    c.font = sans(10, 600);
+    c.fillStyle = ok ? GREEN : YELLOW;
+    c.fillText(ok ? L.prearmOk : L.prearmBad, cx, cy + 56 * s);
+  }
 
   if (mode !== "full") return;
 
@@ -305,17 +355,44 @@ function draw(
   c.fillText(tel.mode || "—", pad, 22 * s);
   c.font = font(10);
   c.fillStyle = SOFT;
-  c.fillText(`AS ${tel.airspeed.toFixed(1)}  GS ${tel.groundspeed.toFixed(1)}`, pad, 36 * s);
+  let ly = 36 * s;
+  if (on("speed")) {
+    c.fillText(`AS ${tel.airspeed.toFixed(1)}  GS ${tel.groundspeed.toFixed(1)}`, pad, ly);
+    ly += 13 * s;
+  }
+  if (on("aoa") && tel.has_aoa) {
+    c.fillText(`AOA ${tel.aoa.toFixed(1)}°  SSA ${tel.ssa.toFixed(1)}°`, pad, ly);
+    ly += 13 * s;
+  }
+  if (on("xtrack") && tel.wp_dist > 0) {
+    c.fillStyle = MAGENTA;
+    c.fillText(`${L.xtrack} ${tel.xtrack_error.toFixed(1)} m`, pad, ly);
+    c.fillStyle = SOFT;
+    ly += 13 * s;
+  }
+  // User-picked values, one per line.
+  c.fillStyle = WHITE;
+  for (const k of P.user) {
+    const f = field(k);
+    const v = f.get(tel);
+    if (!Number.isFinite(v)) continue;
+    const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : v.toFixed(f.decimals);
+    c.fillText(`${L.user[k] ?? (isMav(k) ? k.slice(4) : k)} ${txt}${f.unit ? " " + f.unit : ""}`, pad, ly);
+    ly += 13 * s;
+  }
+  c.fillStyle = SOFT;
   // top right: link + clock
   c.textAlign = "right";
   c.fillStyle = WHITE;
   c.font = font(10);
   const now = new Date();
   c.fillText(now.toTimeString().slice(0, 8), w - pad, 22 * s);
-  const q = Math.max(0, 100 - tel.link_loss_pct);
-  bars(c, w - pad - 64 * s, 13 * s, q, s);
-  c.fillStyle = SOFT;
-  c.fillText(`${q.toFixed(0)}%`, w - pad - 68 * s, 22 * s);
+  if (on("connection")) {
+    const q = Math.max(0, 100 - tel.link_loss_pct);
+    if (P.icons) bars(c, w - pad - 64 * s, 13 * s, q, s);
+    c.fillStyle = SOFT;
+    c.fillText(`${q.toFixed(0)}%`, w - pad - (P.icons ? 68 : 62) * s, 22 * s);
+  }
   // waypoint line
   if (tel.wp_dist > 0) {
     c.fillStyle = MAGENTA;
@@ -325,25 +402,34 @@ function draw(
   const by = h - pad;
   c.textAlign = "left";
   c.font = font(11, 600);
-  const pct = tel.battery_remaining;
-  c.fillStyle = pct >= 0 && pct < 20 ? RED : pct >= 0 && pct < 35 ? YELLOW : WHITE;
-  c.fillText(
-    `${L.bat} ${tel.battery_voltage.toFixed(1)}V ${tel.battery_current.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`,
-    pad,
-    by,
-  );
+  const batLine = (label: string, v: number, a: number, pct: number, y: number) => {
+    c.fillStyle = pct >= 0 && pct < 20 ? RED : pct >= 0 && pct < 35 ? YELLOW : WHITE;
+    const cell = perCell(v, P.cells);
+    const per = cell ? ` ${cell[0].toFixed(2)}V/c ${cell[1]}S` : "";
+    c.fillText(`${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, y);
+  };
+  if (on("battery")) batLine(L.bat, tel.battery_voltage, tel.battery_current, tel.battery_remaining, by);
+  if (on("battery2") && tel.has_battery2) batLine(L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s);
   // bottom right: gps + home
   c.textAlign = "right";
-  const fixNames = ["—", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"];
-  c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
-  c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
+  if (on("gps")) {
+    const fixNames = ["—", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"];
+    c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
+    c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
+  }
   c.fillStyle = SOFT;
   c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
   // EKF / Vibe pills
   const ekfBad = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
   const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
-  pill(c, pad, by - 28 * s, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s);
-  pill(c, pad + 38 * s, by - 28 * s, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
+  // Above the battery lines.
+  const py = by - (on("battery2") && tel.has_battery2 ? 42 : 28) * s;
+  let px = pad;
+  if (on("ekf")) {
+    pill(c, px, py, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s);
+    px += 38 * s;
+  }
+  if (on("vibe")) pill(c, px, py, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
   // last status line
   const msgs = useApp.getState().messages;
   const m = msgs[msgs.length - 1];

@@ -214,7 +214,11 @@
     "disarmed": "Disarmed",
     "gps": "GPS",
     "home": "Home",
-    "noVehicle": "No vehicle"
+    "noVehicle": "No vehicle",
+    "battery2": "Bat2",
+    "xtrack": "XTE",
+    "prearmOk": "Ready to arm",
+    "prearmBad": "Pre-arm checks failing"
   },
   "link": {
     "baud": "Baud",
@@ -1106,7 +1110,9 @@
     },
     "autoDelete": "Auto-delete saved recordings",
     "autoDeleteHelp": "Deletes the oldest recordings when a new one starts and the folder is over the limit",
-    "maxStorage": "Max storage usage"
+    "maxStorage": "Max storage usage",
+    "menuVideo": "Video",
+    "aspectCustomMenu": "Custom…"
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",
@@ -1831,5 +1837,32 @@
     "title": "Something went wrong",
     "help": "The flight data keeps running. Reload the screen to carry on.",
     "reload": "Reload"
+  },
+  "hudMenu": {
+    "userItems": "User items",
+    "colors": "Sky and ground colour",
+    "sky": "Sky colour",
+    "ground": "Ground colour",
+    "resetColor": "Back to default",
+    "resetColors": "Reset colours",
+    "cells": "Battery cell voltage",
+    "cellsAuto": "Auto (from voltage)",
+    "showIcons": "Show icons",
+    "items": "HUD items",
+    "item": {
+      "heading": "Heading",
+      "speed": "Speed",
+      "alt": "Altitude",
+      "connection": "Connection",
+      "xtrack": "Cross-track error",
+      "rollpitch": "Roll and pitch",
+      "gps": "GPS",
+      "battery": "Battery",
+      "battery2": "Battery 2",
+      "ekf": "EKF",
+      "vibe": "Vibration",
+      "prearm": "Pre-arm status",
+      "aoa": "Angle of attack"
+    }
   }
 }
