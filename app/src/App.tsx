@@ -3,6 +3,7 @@ import { CommandPalette, swapView, toggleHud } from "./components/CommandPalette
 import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
 import { Toasts } from "./components/Toasts";
+import { VideoMenu } from "./components/VideoMenu";
 import { TopBar } from "./components/TopBar";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
@@ -51,6 +52,7 @@ export function App() {
       </main>
       <DrawerTabs />
       <Drawer />
+      <VideoMenu />
       <CommandPalette />
       <Toasts />
     </div>

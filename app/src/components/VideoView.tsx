@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
+import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 
 interface Props {
@@ -33,7 +34,7 @@ export function VideoView({ url, hud, compact = false }: Props) {
     const sink = createVideoSink(canvas.current!, (st) => {
       if (!alive) return;
       setStatus(st);
-      useApp.getState().set({ videoState: st.code });
+      useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
     });
     const fpsTimer = setInterval(() => setFps(sink.takeFrameCount()), 1000);
     const started = videoStart(url, (buf) => alive && sink.push(buf));
@@ -50,7 +51,7 @@ export function VideoView({ url, hud, compact = false }: Props) {
 
   const playing = isMjpeg || status.code === "video.playing";
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden">
+    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={openVideoMenu}>
       {isMjpeg ? (
         <img src={url} className="absolute inset-0 w-full h-full object-contain" alt="" draggable={false} />
       ) : (

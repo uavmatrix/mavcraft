@@ -55,6 +55,8 @@ struct AppState {
     /// The running video task and its id, so a late stop can't kill a newer stream.
     video: Mutex<Option<(u64, tauri::async_runtime::JoinHandle<()>)>>,
     video_seq: std::sync::atomic::AtomicU64,
+    /// The vehicle's network address, when a probe saw it (for RTSP on the vehicle).
+    vehicle_ip: Mutex<Option<std::net::IpAddr>>,
 }
 
 /// Run a blocking core call off the async runtime.
@@ -109,7 +111,10 @@ async fn auto_connect(
     })
     .await
     .map_err(io_err)?;
-    let (cfg, hit) = match found {
+    if let Some(d) = &found {
+        *state.vehicle_ip.lock().unwrap() = d.peer;
+    }
+    let (cfg, hit) = match found.map(|d| d.link) {
         Some(c) => (c, true),
         None => (
             fallback
@@ -148,6 +153,70 @@ fn app_version() -> AppVersion {
         version: env!("CARGO_PKG_VERSION"),
         git: env!("MAVRIX_GIT_HASH"),
     }
+}
+
+#[derive(Serialize)]
+struct VideoSource {
+    url: String,
+    /// "mavlink", "udp" or "rtsp".
+    kind: &'static str,
+    from: Option<String>,
+}
+
+/// Look for video: streams the vehicle's cameras announce over MAVLink, RTP
+/// arriving on UDP 5600-5602, and RTSP servers on the vehicle's address.
+#[tauri::command]
+async fn video_detect(
+    state: State<'_, AppState>,
+    playing: Option<String>,
+) -> CmdResult<Vec<VideoSource>> {
+    let g = state.gcs.clone();
+    let announced = tauri::async_runtime::spawn_blocking(move || {
+        g.video_stream_uris(Duration::from_millis(1200))
+    });
+    // Vehicle hosts: the probe's peer, or the host of a TCP / UDP-out link.
+    let mut hosts: Vec<std::net::IpAddr> =
+        state.vehicle_ip.lock().unwrap().iter().copied().collect();
+    if let Some(url) = state.gcs.link_url() {
+        if let Ok(LinkConfig::Tcp { host, .. } | LinkConfig::UdpOut { host, .. }) =
+            LinkConfig::parse(&url)
+        {
+            if let Ok(ip) = host.parse() {
+                if !hosts.contains(&ip) {
+                    hosts.push(ip);
+                }
+            }
+        }
+    }
+    // Don't steal the port of a stream that is already playing.
+    let skip: Vec<u16> = playing
+        .and_then(|u| url::Url::parse(&u).ok())
+        .filter(|u| u.scheme() == "udp")
+        .and_then(|u| u.port())
+        .into_iter()
+        .collect();
+    let probed = mavrix_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
+    let mut out: Vec<VideoSource> = announced
+        .await
+        .map_err(io_err)?
+        .into_iter()
+        .filter(|u| u.starts_with("rtsp") || u.starts_with("udp") || u.starts_with("http"))
+        .map(|url| VideoSource {
+            url,
+            kind: "mavlink",
+            from: None,
+        })
+        .collect();
+    for f in probed {
+        if !out.iter().any(|o| o.url == f.url) {
+            out.push(VideoSource {
+                url: f.url,
+                kind: f.kind,
+                from: f.from,
+            });
+        }
+    }
+    Ok(out)
 }
 
 /// Start the built-in simulated vehicle and connect to it.
@@ -479,6 +548,7 @@ pub fn run() {
                 sim: Mutex::new(sim),
                 video: Mutex::new(None),
                 video_seq: Default::default(),
+                vehicle_ip: Mutex::new(None),
             });
             Ok(())
         })
@@ -491,6 +561,7 @@ pub fn run() {
             subscribe_telemetry,
             auto_connect,
             app_version,
+            video_detect,
             status_messages,
             arm,
             flight_modes,

@@ -6,7 +6,7 @@
 //! need a full MAVLink connection and every probe ends by its deadline.
 
 use std::io::Read;
-use std::net::{SocketAddr, TcpStream, UdpSocket};
+use std::net::{IpAddr, SocketAddr, TcpStream, UdpSocket};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -58,8 +58,15 @@ pub fn candidates() -> Vec<LinkConfig> {
     v
 }
 
+/// A link with a vehicle on it, and the vehicle's network address if known.
+#[derive(Debug, Clone)]
+pub struct Detected {
+    pub link: LinkConfig,
+    pub peer: Option<IpAddr>,
+}
+
 /// Probe all candidates for up to `timeout`; the first link with a vehicle wins.
-pub fn autodetect(timeout: Duration) -> Option<LinkConfig> {
+pub fn autodetect(timeout: Duration) -> Option<Detected> {
     let deadline = Instant::now() + timeout;
     let (tx, rx) = mpsc::channel();
     let list = candidates();
@@ -70,7 +77,7 @@ pub fn autodetect(timeout: Duration) -> Option<LinkConfig> {
             .name("autodetect".into())
             .spawn(move || {
                 let found = probe(&cfg, deadline);
-                let _ = tx.send(found.then_some(cfg));
+                let _ = tx.send(found.map(|peer| Detected { link: cfg, peer }));
             })
             .ok();
     }
@@ -87,14 +94,19 @@ pub fn autodetect(timeout: Duration) -> Option<LinkConfig> {
     None
 }
 
-fn probe(cfg: &LinkConfig, deadline: Instant) -> bool {
+/// `Some(peer address)` if a vehicle answered.
+fn probe(cfg: &LinkConfig, deadline: Instant) -> Option<Option<IpAddr>> {
     let res = match cfg {
         LinkConfig::Udp { bind, port } => probe_udp(bind, *port, deadline),
-        LinkConfig::Tcp { host, port } => probe_tcp(host, *port, deadline),
-        LinkConfig::Serial { port, baud } => probe_serial(port, *baud, deadline),
-        LinkConfig::UdpOut { .. } => Ok(false),
+        LinkConfig::Tcp { host, port } => {
+            probe_tcp(host, *port, deadline).map(|ok| ok.then(|| host.parse().ok()))
+        }
+        LinkConfig::Serial { port, baud } => {
+            probe_serial(port, *baud, deadline).map(|ok| ok.then_some(None))
+        }
+        LinkConfig::UdpOut { .. } => Ok(None),
     };
-    res.unwrap_or(false)
+    res.ok().flatten()
 }
 
 fn remaining(deadline: Instant) -> Option<Duration> {
@@ -102,18 +114,18 @@ fn remaining(deadline: Instant) -> Option<Duration> {
     (d > Duration::from_millis(5)).then_some(d.min(Duration::from_millis(250)))
 }
 
-fn probe_udp(bind: &str, port: u16, deadline: Instant) -> std::io::Result<bool> {
+fn probe_udp(bind: &str, port: u16, deadline: Instant) -> std::io::Result<Option<Option<IpAddr>>> {
     let sock = UdpSocket::bind((bind, port))?;
     let mut buf = [0u8; 2048];
     while let Some(t) = remaining(deadline) {
         sock.set_read_timeout(Some(t))?;
-        if let Ok((n, _)) = sock.recv_from(&mut buf) {
+        if let Ok((n, from)) = sock.recv_from(&mut buf) {
             if has_vehicle_heartbeat(&buf[..n]) {
-                return Ok(true);
+                return Ok(Some(Some(from.ip())));
             }
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 fn probe_tcp(host: &str, port: u16, deadline: Instant) -> std::io::Result<bool> {

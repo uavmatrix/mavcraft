@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { FlightMode, MissionItem, Param, StatusText, Telemetry } from "./core";
+import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -21,6 +21,9 @@ export interface Settings {
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
+  /** Find and start video automatically. */
+  videoAuto: boolean;
+  recentVideo: string[];
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
@@ -47,6 +50,8 @@ const DEFAULT_SETTINGS: Settings = {
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,
+  videoAuto: true,
+  recentVideo: [],
   teleCard: null,
   teleCardMin: false,
   planOpen: true,
@@ -76,6 +81,10 @@ export interface Toast {
 interface AppStore {
   // link
   connected: boolean;
+  videoSources: VideoSource[];
+  videoDetecting: boolean;
+  /** Right-click menu for the HUD / video, at screen coordinates. */
+  videoMenu: { x: number; y: number } | null;
   /** e.g. "0.1.0" and the build's short git hash. */
   version: { version: string; git: string } | null;
   /** Auto-detect is probing links. */
@@ -104,6 +113,7 @@ interface AppStore {
   paletteOpen: boolean;
   mainView: "map" | "video";
   videoState: string;
+  videoDetail: string | null;
   toasts: Toast[];
   settings: Settings;
 
@@ -118,6 +128,9 @@ let toastId = 0;
 
 export const useApp = create<AppStore>((set, get) => ({
   connected: false,
+  videoSources: [],
+  videoDetecting: false,
+  videoMenu: null,
   version: null,
   searching: false,
   linkUrl: null,
@@ -140,6 +153,7 @@ export const useApp = create<AppStore>((set, get) => ({
   paletteOpen: false,
   mainView: "map",
   videoState: "video.off",
+  videoDetail: null,
   toasts: [],
   settings: loadSettings(),
 

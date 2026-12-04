@@ -8,6 +8,7 @@
 //!
 //! MJPEG over HTTP is played directly by the UI and does not pass through here.
 
+pub mod detect;
 mod h264;
 mod rtp;
 

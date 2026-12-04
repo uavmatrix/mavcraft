@@ -75,7 +75,10 @@ input, select, textarea { user-select: text; }
   .kbd { @apply inline-block px-1 rounded border border-line text-[10px] text-dim num leading-4; }
 }
 
-.leaflet-container { background: var(--bg); font: inherit; }
+/* Map-toned background (not black) while tiles load; tiles fade in. */
+.leaflet-container { background: #c9d2c4; font: inherit; }
+.dark .leaflet-container { background: #2a2f2c; }
+.leaflet-tile { transition: opacity 180ms ease-out; }
 .leaflet-control-attribution { font-size: 9px; background: oklch(0 0 0 / 45%) !important; color: #bbb !important; }
 .leaflet-control-attribution a { color: #ddd !important; }
 .leaflet-control-zoom a { background: var(--panel) !important; color: var(--fg) !important; border-color: var(--line) !important; }

@@ -6,6 +6,7 @@ import { Hud } from "../components/Hud";
 import { LOG_CLOSED_H, LOG_OPEN_H, Messages } from "../components/Messages";
 import { VehicleActions } from "../components/VehicleActions";
 import { VideoView } from "../components/VideoView";
+import { openVideoMenu } from "../components/VideoMenu";
 import { fmtDistance } from "../lib/geo";
 import { useApp } from "../lib/store";
 
@@ -25,7 +26,7 @@ export function FlyView() {
 
       {/* left column */}
       <div className="absolute left-2.5 top-2.5 w-[380px] flex flex-col gap-2 z-[600] overflow-y-auto" style={{ maxHeight: `calc(100% - ${logH + 20}px)` }}>
-        <div className="panel overflow-hidden relative h-[250px]">
+        <div className="panel overflow-hidden relative h-[250px]" onContextMenu={openVideoMenu}>
           {videoMain ? <FlyMap /> : videoOn ? <VideoView url={s.settings.videoUrl} hud={hudMode} compact /> : <Hud />}
           <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
             {videoOn && (
@@ -46,7 +47,7 @@ export function FlyView() {
         </div>
         {/* One HUD only: over the video, or standalone when the overlay is off. */}
         {videoOn && hudMode === "off" && (
-          <div className="panel overflow-hidden h-[160px] relative">
+          <div className="panel overflow-hidden h-[160px] relative" onContextMenu={openVideoMenu}>
             <Hud mode="full" />
           </div>
         )}

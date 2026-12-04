@@ -129,9 +129,24 @@ export function FlyMap({ editable = false }: Props) {
   // Base layer
   useEffect(() => {
     const map = mapRef.current!;
-    const layer = L.tileLayer(tileUrl, { maxZoom: 20, maxNativeZoom: 19, attribution: tileAttribution, crossOrigin: true });
+    // A coarse copy of the same map underneath: few tiles, loaded fast and
+    // usually cached, so zooming or panning shows a blurry map instead of
+    // empty edges while the sharp tiles arrive.
+    const backdrop = L.tileLayer(tileUrl, { maxZoom: 20, maxNativeZoom: 11, minZoom: 0, keepBuffer: 8, crossOrigin: true, zIndex: 0, className: "mvx-backdrop" });
+    const layer = L.tileLayer(tileUrl, {
+      maxZoom: 20,
+      maxNativeZoom: 19,
+      attribution: tileAttribution,
+      crossOrigin: true,
+      zIndex: 1,
+      // Keep more tiles around the view so short pans and zoom-outs are instant.
+      keepBuffer: 6,
+      updateWhenZooming: false,
+    });
+    backdrop.addTo(map);
     layer.addTo(map);
     return () => {
+      backdrop.remove();
       layer.remove();
     };
   }, [tileUrl, tileAttribution]);

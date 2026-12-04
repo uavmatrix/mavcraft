@@ -48,7 +48,8 @@
     "close": "Close",
     "delete": "Delete",
     "off": "Off",
-    "on": "On"
+    "on": "On",
+    "soon": "Soon"
   },
   "drawer": {
     "settings": "Settings",
@@ -675,7 +676,25 @@
     "urlHelp": "rtsp, udp or http (MJPEG) URL",
     "waiting": "Waiting for video…",
     "codecUnsupported": "This computer cannot decode {{codec}} video",
-    "waitingKey": "Waiting for a keyframe…"
+    "waitingKey": "Waiting for a keyframe…",
+    "sources": "Sources",
+    "detect": "Find video sources",
+    "detecting": "Looking for video…",
+    "noneFound": "No video found yet",
+    "enterUrl": "Enter URL…",
+    "fullscreen": "Full screen",
+    "detach": "Open in a window",
+    "record": "Record",
+    "autoStart": "Start video automatically",
+    "autoStartHelp": "Uses the first stream found on UDP 5600-5602, RTSP on the vehicle, or announced by its camera",
+    "autoFound": "Video found: {{url}}",
+    "kind": {
+      "mavlink": "camera",
+      "udp": "UDP",
+      "rtsp": "RTSP",
+      "recent": "recent",
+      "current": "showing"
+    }
   },
   "errors": {
     "bad_address": "Bad link address",

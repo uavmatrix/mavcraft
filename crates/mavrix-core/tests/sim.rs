@@ -157,8 +157,7 @@ fn autodetect_finds_udp_vehicle() {
     // A vehicle sending to the standard GCS port is found without configuration.
     let _sim = Sim::start("udpout:127.0.0.1:14550").unwrap();
     let found = mavrix_core::detect::autodetect(Duration::from_secs(4));
-    assert_eq!(
-        found.map(|c| c.to_url()),
-        Some("udpin:0.0.0.0:14550".into())
-    );
+    let found = found.expect("vehicle found");
+    assert_eq!(found.link.to_url(), "udpin:0.0.0.0:14550");
+    assert_eq!(found.peer, Some("127.0.0.1".parse().unwrap()));
 }

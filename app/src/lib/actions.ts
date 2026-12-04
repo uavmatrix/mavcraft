@@ -1,6 +1,7 @@
 import i18n from "../i18n";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } from "./core";
 import { live, useApp } from "./store";
+import { scheduleVideoDetect } from "./video";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
 
@@ -54,6 +55,8 @@ export async function startBridge() {
   const info = await core.linkInfo();
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
   if (!info.connected && app().settings.autoConnect) void autoDetect();
+  // RTP pushed to this computer can be found without a vehicle link.
+  scheduleVideoDetect();
   if (info.connected) {
     app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
     const ps = await core.params();
@@ -78,6 +81,7 @@ async function handleEvent(e: CoreEvent) {
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false, modes: await core.flightModes() });
       s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
+      scheduleVideoDetect();
       break;
     case "vehicleLost":
       s.set({ vehicleLost: true });

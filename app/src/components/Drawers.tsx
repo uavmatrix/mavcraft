@@ -6,6 +6,7 @@ import { Cable, Map as MapIcon, Pin, PinOff, Plane, Settings, ShieldCheck, Video
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink } from "../lib/actions";
+import { detectVideo, showVideo, stopVideo } from "../lib/video";
 import { useApp, type DrawerId } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { Row, SectionTitle } from "./ParamControls";
@@ -284,18 +285,52 @@ function VideoDrawer() {
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
-            s.setSettings({ videoUrl: url, videoAutoStart: true });
+            showVideo(url);
             s.set({ mainView: "video" });
           }}
         >
           {t("video.show")}
         </button>
-        <button className="btn flex-1" disabled={!s.settings.videoAutoStart} onClick={() => s.setSettings({ videoAutoStart: false })}>
+        <button className="btn flex-1" disabled={!s.settings.videoAutoStart} onClick={stopVideo}>
           {t("video.stop")}
         </button>
       </div>
       <Row label={t("video.state")}>
-        <span className="text-xs text-muted">{t(s.videoState)}</span>
+        <span className="text-xs text-muted">{t(s.videoState, { codec: s.videoDetail })}</span>
+      </Row>
+      <SectionTitle>{t("video.sources")}</SectionTitle>
+      {s.videoSources.length === 0 && <p className="px-3 text-xs text-dim">{s.videoDetecting ? t("video.detecting") : t("video.noneFound")}</p>}
+      {s.videoSources.map((v) => (
+        <div key={v.url} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
+          <span className="flex-1 num text-xs truncate" title={v.from ?? undefined}>
+            {v.url}
+          </span>
+          <span className="text-[10px] text-dim">{t(`video.kind.${v.kind}`)}</span>
+          <button
+            className="btn h-6"
+            onClick={() => {
+              setUrl(v.url);
+              showVideo(v.url);
+            }}
+          >
+            {t("video.show")}
+          </button>
+        </div>
+      ))}
+      <div className="px-3 py-2">
+        <button className="btn w-full" disabled={s.videoDetecting} onClick={() => void detectVideo(false)}>
+          {s.videoDetecting ? t("video.detecting") : t("video.detect")}
+        </button>
+      </div>
+      <Row label={t("video.autoStart")} help={t("video.autoStartHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.videoAuto} onClick={() => s.setSettings({ videoAuto: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.videoAuto} onClick={() => s.setSettings({ videoAuto: false })}>
+            {t("common.off")}
+          </button>
+        </div>
       </Row>
       <SectionTitle>{t("video.display")}</SectionTitle>
       <Row label={t("video.hudOverlay")} help={t("video.hudOverlayHelp")}>

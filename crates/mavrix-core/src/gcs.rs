@@ -284,10 +284,20 @@ impl Gcs {
             return;
         }
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
-        if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst)
-            && !matches!(msg, MavMessage::STATUSTEXT(_))
-        {
-            return;
+        if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
+            match msg {
+                MavMessage::STATUSTEXT(_) => {}
+                // Camera components announce their streams; pass them to waiters only.
+                MavMessage::VIDEO_STREAM_INFORMATION(_) => {
+                    self.inner
+                        .subs
+                        .lock()
+                        .unwrap()
+                        .retain(|s| s.send(msg.clone()).is_ok());
+                    return;
+                }
+                _ => return,
+            }
         }
         *last_seen = Instant::now();
         if *lost_reported {
@@ -477,6 +487,57 @@ impl Gcs {
 
     pub fn telemetry(&self) -> Telemetry {
         self.inner.state.lock().unwrap().snapshot()
+    }
+
+    /// Stream URIs the vehicle's cameras announce (MAVLink camera protocol).
+    /// Asks every component for VIDEO_STREAM_INFORMATION and collects answers
+    /// for `wait`.
+    pub fn video_stream_uris(&self, wait: Duration) -> Vec<String> {
+        let (sys, _) = self.target();
+        if sys == 0 {
+            return Vec::new();
+        }
+        let sub = self.subscribe();
+        let Ok(conn) = self.conn() else {
+            return Vec::new();
+        };
+        // target_component 0 = all components; 100 = the first camera.
+        for comp in [0u8, 100] {
+            let _ = conn.send(
+                &header(),
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: 269.0, // VIDEO_STREAM_INFORMATION
+                    param2: 0.0,   // all streams
+                    param3: 0.0,
+                    param4: 0.0,
+                    param5: 0.0,
+                    param6: 0.0,
+                    param7: 0.0,
+                    command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
+                    target_system: sys,
+                    target_component: comp,
+                    confirmation: 0,
+                }),
+            );
+        }
+        let end = Instant::now() + wait;
+        let mut out = Vec::new();
+        while let Some(left) = end.checked_duration_since(Instant::now()) {
+            match sub.0.recv_timeout(left) {
+                Ok(MavMessage::VIDEO_STREAM_INFORMATION(v)) => {
+                    let uri = String::from_utf8_lossy(v.uri.as_ref())
+                        .trim_end_matches('\0')
+                        .trim()
+                        .to_string();
+                    if !uri.is_empty() && !out.contains(&uri) {
+                        out.push(uri);
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+        out
     }
 
     pub fn status_messages(&self) -> Vec<StatusText> {

@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
-import branding from "../branding.json";
 import { useApp, type View } from "../lib/store";
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
@@ -15,10 +14,7 @@ export function Rail() {
   const view = useApp((s) => s.view);
   const set = useApp((s) => s.set);
   return (
-    <nav className="absolute left-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-r border-line flex flex-col items-center pt-1 gap-1.5 z-30">
-      <div className="w-[30px] h-[30px] rounded-lg bg-primary text-primary-fg font-extrabold grid place-items-center mb-2.5 text-sm" title={branding.name}>
-        {branding.shortName.charAt(0)}
-      </div>
+    <nav className="absolute left-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-r border-line flex flex-col items-center pt-2 gap-1.5 z-30">
       {ITEMS.map(({ id, icon: Icon, key }) => (
         <button
           key={id}
