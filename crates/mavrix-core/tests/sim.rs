@@ -68,9 +68,13 @@ fn udp_full_flight() {
     assert_eq!(gcs.set_param("RTL_ALT", 2000.0).unwrap(), 2000.0);
     assert_eq!(gcs.param("RTL_ALT"), Some(2000.0));
 
+    // Home and position arrive in the 1 Hz status burst, which can come after the params.
+    wait_until("home", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.has_home && t.has_position
+    });
     let t = gcs.telemetry();
     assert_eq!(t.mode, "STABILIZE");
-    assert!(t.has_home && t.has_position);
 
     // Mission round trip.
     let home = MissionItem {
