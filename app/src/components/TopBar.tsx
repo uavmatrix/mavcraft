@@ -47,7 +47,7 @@ export function TopBar() {
   const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
-  const linkTone = !s.connected ? "off" : s.vehicleLost ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  const linkTone = !s.connected ? "off" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header
       className={`h-[38px] flex items-center gap-2 px-2.5 pl-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
@@ -102,7 +102,7 @@ export function TopBar() {
         <>
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
           <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-            {s.connected ? s.linkUrl : t("link.offline")}
+            {s.connected ? (s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : s.linkUrl) : t("link.offline")}
             {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
           </Chip>
         </>

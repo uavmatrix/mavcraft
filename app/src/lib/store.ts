@@ -368,6 +368,8 @@ interface AppStore {
   demo: boolean;
   vehicleSeen: boolean;
   vehicleLost: boolean;
+  /** What is on screen is older than STALE_MS (no telemetry reaching the UI, or no heartbeat). */
+  telemetryStale: boolean;
   // vehicle
   t: Telemetry | null;
   modes: FlightMode[];
@@ -431,6 +433,7 @@ export const useApp = create<AppStore>((set, get) => ({
   demo: false,
   vehicleSeen: false,
   vehicleLost: false,
+  telemetryStale: false,
   t: null,
   modes: [],
   messages: [],
