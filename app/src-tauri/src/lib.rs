@@ -94,6 +94,19 @@ fn serial_ports() -> Vec<SerialPortInfo> {
     list_serial_ports()
 }
 
+/// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
+#[tauri::command]
+fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
+    state.gcs.set_identity(sysid, heartbeat);
+}
+
+/// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
+#[tauri::command]
+fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
+    state.gcs.set_forward(target.as_deref())?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
@@ -180,6 +193,27 @@ fn app_version() -> AppVersion {
         version: env!("CARGO_PKG_VERSION"),
         git: env!("MAVRIX_GIT_HASH"),
     }
+}
+
+/// Open an https or mailto link in the system browser or mail client (Help page).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "https" | "mailto") {
+        return Err("only https and mailto links can be opened".into());
+    }
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(parsed.as_str())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -1073,6 +1107,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            open_url,
             serial_ports,
             connect,
             start_demo,
@@ -1126,6 +1161,8 @@ pub fn run() {
             video_record,
             logs::logs_status,
             logs::logs_configure,
+            gcs_set_identity,
+            gcs_set_forward,
             logs::logs_list,
             logs::logs_pick_dir,
             logs::logs_open_folder,

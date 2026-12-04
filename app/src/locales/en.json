@@ -70,7 +70,8 @@
     "link": "Connections",
     "map": "Map",
     "app": "App",
-    "logs": "Logs"
+    "logs": "Logs",
+    "help": "Help"
   },
   "failsafe": {
     "battAction": {
@@ -267,7 +268,27 @@
       "osm": "Street",
       "topo": "Topo"
     },
-    "useCustom": "Use custom tiles"
+    "useCustom": "Use custom tiles",
+    "lines": {
+      "title": "Direction lines",
+      "heading": "Heading",
+      "headingHelp": "Red: where the nose points (yaw).",
+      "nav": "Nav",
+      "navHelp": "Green: the heading the autopilot wants (nav bearing). Shown while armed.",
+      "target": "Waypoint",
+      "targetHelp": "Orange: bearing to the current waypoint or target. Shown while armed.",
+      "cog": "Course",
+      "cogHelp": "Black: GPS course over ground, where it is actually moving. Shown above 1 m/s.",
+      "length": "Line length",
+      "fleet": "Other vehicles",
+      "fleetHelp": "Draw the lines on other fleet vehicles too. The active vehicle always has them.",
+      "fleetModes": {
+        "off": "Off",
+        "selected": "Selected",
+        "all": "All"
+      },
+      "legend": "Legend on map"
+    }
   },
   "messages": {
     "none": "No messages",
@@ -354,7 +375,8 @@
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
-      "logs": "log tlog replay playback export csv kml gpx bookmark recording"
+      "logs": "log tlog replay playback export csv kml gpx bookmark recording",
+      "help": "help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
     "link": "Link",
     "modeTo": "Switch to {{mode}}",
@@ -1202,6 +1224,16 @@
     "drag": "Drag to move",
     "settings": "Settings",
     "remove": "Remove",
+    "menu": "Gadget",
+    "aria": "{{what}} {{kind}} gadget. Press the menu key or Shift+F10 for options",
+    "edit": "Edit…",
+    "changeValue": "Change value…",
+    "style": "Style",
+    "duplicate": "Duplicate",
+    "resetRange": "Reset range",
+    "lock": "Lock position",
+    "unlock": "Unlock position",
+    "locked": "Locked. Right-click to unlock",
     "value": "Value",
     "min": "Min",
     "max": "Max",
@@ -1507,7 +1539,13 @@
       "upload": "upload",
       "clear": "clear",
       "download": "download"
-    }
+    },
+    "afterFlight": "Save log after each flight",
+    "afterFlightHelp": "Finish the log at each disarm, so every flight is its own file.",
+    "keepUnarmed": "Save logs even if vehicle was not armed",
+    "keepUnarmedHelp": "Off deletes logs in which the vehicle never armed.",
+    "csv": "Save CSV log of telemetry data",
+    "csvHelp": "Also writes a .csv next to each .tlog."
   },
   "replay": {
     "badge": "REPLAY",
@@ -1527,6 +1565,30 @@
     "videoSync": "Sync",
     "videoEarlier": "Show video 0.1 s earlier",
     "videoLater": "Show video 0.1 s later"
+  },
+  "help": {
+    "title": "Help",
+    "about": "About",
+    "version": "Version",
+    "build": "Build",
+    "platform": "Platform",
+    "connection": "Connection",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "simulator": "Simulator",
+    "resources": "Resources",
+    "docs": "Documentation",
+    "forum": "Forum",
+    "issues": "GitHub issues",
+    "store": "UAVmatrix Store",
+    "support": "Contact support",
+    "open": "Open",
+    "problem": "Report a problem",
+    "problemHelp": "Copies the version, platform, connection and recent log to the clipboard, so you can paste them into your report. Nothing is sent anywhere.",
+    "copy": "Copy diagnostics",
+    "copied": "Diagnostics copied to the clipboard",
+    "copyFailed": "Could not copy to the clipboard",
+    "openIssues": "Open issues page"
   },
   "updates": {
     "title": "Updates",
@@ -1551,6 +1613,18 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "groundStation": {
+    "title": "Ground Station",
+    "sysid": "MAVLink System ID",
+    "sysidHelp": "The system ID this app sends with. 255 is the usual ground station ID; range 1 to 255.",
+    "heartbeat": "Emit heartbeat",
+    "heartbeatHelp": "Send the ground station heartbeat, so vehicles see this app as a GCS. Off keeps the link silent.",
+    "forwarding": "MAVLink Forwarding",
+    "forwardEnable": "Enable",
+    "forwardHelp": "Sends all vehicle traffic over UDP to the host below, for other tools.",
+    "forwardHost": "Host name",
+    "forwardError": "Could not forward MAVLink: {{error}}"
   },
   "fleet": {
     "title": "Fleet",

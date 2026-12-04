@@ -152,6 +152,14 @@ pub struct FleetVehicle {
     pub has_home: bool,
     pub dist_to_home: f32,
     pub wp_current: u16,
+    pub wp_dist: f32,
+    /// Map direction lines: desired heading and bearing to the waypoint
+    /// (NAV_CONTROLLER_OUTPUT), and GPS course over ground.
+    pub nav_bearing: f32,
+    pub target_bearing: f32,
+    pub has_nav: bool,
+    pub cog: f32,
+    pub has_cog: bool,
     pub link_loss_pct: f32,
     /// Latest warning text from the vehicle, for 30 s.
     pub warning: Option<String>,
@@ -637,6 +645,12 @@ impl Gcs {
                     has_home: t.has_home,
                     dist_to_home: t.dist_to_home,
                     wp_current: t.wp_current,
+                    wp_dist: t.wp_dist,
+                    nav_bearing: t.nav_bearing,
+                    target_bearing: t.target_bearing,
+                    has_nav: t.has_nav,
+                    cog: t.cog,
+                    has_cog: t.has_cog,
                     link_loss_pct: t.link_loss_pct,
                     warning: e
                         .warning

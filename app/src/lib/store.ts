@@ -16,7 +16,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
+export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app" | "help";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -86,6 +86,14 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** MAVLink system ID we send with (1 to 255). */
+  gcsSysid: number;
+  /** Send the GCS heartbeat. */
+  gcsHeartbeat: boolean;
+  /** Forward all vehicle traffic over UDP to `mavForwardHost`. */
+  mavForward: boolean;
+  /** host:port the forwarded traffic goes to. */
+  mavForwardHost: string;
   /** Paired vehicles by system id; only these join the fleet and get commands. */
   paired: number[];
   /** Names and colours the user gave vehicles, by system id. */
@@ -97,6 +105,16 @@ export interface Settings {
   rtlStep: number;
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
+  /** Direction lines on the vehicle marker (map). */
+  hlHeading: boolean;
+  hlNav: boolean;
+  hlTarget: boolean;
+  hlCog: boolean;
+  /** Line length on screen, px. */
+  hlLength: number;
+  hlLegend: boolean;
+  /** Which other fleet vehicles get the lines too. */
+  hlFleet: "off" | "selected" | "all";
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
   /** Plan map: the cursor info box (distances, bearing, position, ground). */
@@ -144,12 +162,23 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  gcsSysid: 255,
+  gcsHeartbeat: true,
+  mavForward: false,
+  mavForwardHost: "localhost:14445",
   paired: [],
   vehicleMeta: {},
   groups: [],
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  hlHeading: true,
+  hlNav: true,
+  hlTarget: true,
+  hlCog: true,
+  hlLength: 110,
+  hlLegend: true,
+  hlFleet: "selected",
   drawerWidth: 340,
   cursorInfo: true,
   cursorInfoPos: "follow",
@@ -186,6 +215,8 @@ export interface GadgetCfg {
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
   home?: { x: number; y: number };
+  /** Position and size are fixed: no dragging or resizing. */
+  locked?: boolean;
 }
 
 export interface Cockpit {

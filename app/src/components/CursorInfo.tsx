@@ -20,7 +20,7 @@ type Field = (typeof FIELDS)[number];
 const CORNER: Record<Exclude<Pos, "follow">, string> = {
   tl: "left-2.5 top-2.5",
   tr: "right-2.5 top-2.5",
-  bl: "left-2.5 bottom-[28px]",
+  bl: "left-2.5 bottom-[58px]",
   br: "right-[52px] bottom-[28px]",
 };
 
