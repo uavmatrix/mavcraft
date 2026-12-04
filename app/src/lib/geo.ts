@@ -1,3 +1,4 @@
+import { fmtDist } from "./units";
 const R = 6371000;
 const toRad = (d: number) => (d * Math.PI) / 180;
 
@@ -19,7 +20,7 @@ export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+/** A horizontal distance in the user's units ("250 m", "1.50 km", "820 ft", "2.10 mi"). */
 export function fmtDistance(m: number): string {
-  if (!isFinite(m)) return "—";
-  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(0)} m`;
+  return fmtDist(m);
 }

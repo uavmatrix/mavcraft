@@ -1,5 +1,6 @@
 // The Map drawer: provider and type, dark map, elevation, offline tile sets,
 // API tokens, a custom tile server and the tile cache limits.
+import { fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, FileDown, FileUp, Locate, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -163,8 +164,13 @@ export function MapDrawer() {
       <AdsbSettings />
       <SectionTitle>{t("map.planning")}</SectionTitle>
       <Row label={t("map.defaultAlt")}>
-        <input className="input w-20 num text-right" type="number" value={s.defaultWpAlt} onChange={(e) => setSettings({ defaultWpAlt: Number(e.target.value) || 0 })} />
-        <span className="text-xs text-dim">m</span>
+        <input
+          className="input w-20 num text-right"
+          type="number"
+          value={+toDisplay("alt", s.defaultWpAlt).toFixed(1)}
+          onChange={(e) => setSettings({ defaultWpAlt: fromDisplay("alt", Number(e.target.value) || 0) })}
+        />
+        <span className="text-xs text-dim">{unitOf("alt")}</span>
       </Row>
       <CursorInfoSettings />
     </div>

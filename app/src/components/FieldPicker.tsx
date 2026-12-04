@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
-import { FIELDS, fieldLabel, fmtValue, isMav, mavKey, MAV } from "../lib/fields";
+import { FIELDS, field, fieldLabel, fmtValue, isMav, mavKey, MAV } from "../lib/fields";
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
 import { live } from "../lib/store";
 
@@ -124,7 +124,7 @@ export function PickerPanel({
     const commonRows = FIELDS.filter((f) => !searching || matches(`${f.key} ${t(`field.${f.key}`)}`.toLowerCase(), terms));
     if (commonRows.length) {
       headers.push({ name: common, at: rows.length });
-      for (const f of commonRows) rows.push({ key: f.key, label: t(`field.${f.key}`), value: tl ? f.get(tl) : NaN, group: common });
+      for (const f of commonRows) rows.push({ key: f.key, label: t(`field.${f.key}`), value: tl ? field(f.key).get(tl) : NaN, group: common });
     }
     let total = 0;
     for (const m of cat ?? []) {
