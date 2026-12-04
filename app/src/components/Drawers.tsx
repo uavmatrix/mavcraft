@@ -17,6 +17,7 @@ import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
 import { UnitsSection } from "./settings/UnitsSection";
+import { HudSection } from "./settings/HudSection";
 import { fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
@@ -494,6 +495,7 @@ function VideoDrawer() {
         </div>
       </Row>
       <AspectRow url={s.settings.videoUrl} />
+      <HudSection />
       <SectionTitle>{t("video.decoding")}</SectionTitle>
       <DecoderRow />
       <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
