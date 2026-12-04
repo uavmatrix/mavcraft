@@ -17,6 +17,7 @@ pub mod logs;
 pub mod mission;
 pub mod params;
 pub mod px4;
+pub mod servo;
 pub mod state;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};

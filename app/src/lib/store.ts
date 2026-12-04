@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
+import type { OutputsCfg } from "./outputs";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -15,7 +16,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
+export type DrawerId = "link" | "vehicle" | "outputs" | "safety" | "video" | "map" | "logs" | "app";
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -98,6 +99,10 @@ export interface Settings {
   takeoffStep: number;
   /** Width of the right-side settings drawer, px (shared by every drawer). */
   drawerWidth: number;
+  /** Servo/relay names and PWM limits per vehicle, by system id. */
+  outputs: Record<string, OutputsCfg>;
+  /** Servo/Relay drawer: list motor and control-surface outputs too. */
+  outputsShowAll: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -144,6 +149,8 @@ const DEFAULT_SETTINGS: Settings = {
   rtlStep: 5,
   takeoffStep: 3,
   drawerWidth: 340,
+  outputs: {},
+  outputsShowAll: false,
 };
 
 function loadSettings(): Settings {

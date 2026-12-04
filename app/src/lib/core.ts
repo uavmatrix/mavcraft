@@ -71,6 +71,9 @@ export interface Telemetry {
   rc_count: number;
   /** Servo / motor output PWM per channel (µs). */
   servo: number[];
+  /** Relays switched on and relays configured, one bit per instance (RELAY_STATUS). */
+  relay_on: number;
+  relay_present: number;
   seq: number;
 }
 
@@ -388,6 +391,13 @@ export const core = {
   /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
   actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
   actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
+  // servo, relay and aux functions
+  /** Output `channel` is 1-based. */
+  setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),
+  /** `instance` is 0-based, as ArduPilot numbers relays. */
+  setRelay: (instance: number, on: boolean) => invoke<void>("set_relay", { instance, on }),
+  /** `position`: 0 low, 1 middle, 2 high. */
+  auxFunction: (fn: number, position: 0 | 1 | 2) => invoke<void>("aux_function", { function: fn, position }),
 };
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {

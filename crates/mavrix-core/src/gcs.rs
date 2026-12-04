@@ -1260,6 +1260,7 @@ impl Gcs {
                 MISSION_REQUEST_LIST_DATA {
                     target_system: sys,
                     target_component: comp,
+                    ..Default::default()
                 },
             ))?;
             count = wait_for(&sub, Duration::from_millis(1500), |m| match m {
@@ -1279,6 +1280,7 @@ impl Gcs {
                     seq,
                     target_system: sys,
                     target_component: comp,
+                    ..Default::default()
                 }))?;
                 got = wait_for(&sub, Duration::from_millis(1000), |m| match m {
                     MavMessage::MISSION_ITEM_INT(it) if it.seq == seq => Some(from_item_int(it)),
@@ -1299,6 +1301,7 @@ impl Gcs {
             target_system: sys,
             target_component: comp,
             mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+            ..Default::default()
         }))?;
         if self.firmware() == Firmware::Px4 {
             let t = self.telemetry();
@@ -1328,6 +1331,7 @@ impl Gcs {
                 count: total as u16,
                 target_system: sys,
                 target_component: comp,
+                ..Default::default()
             }))
         };
         send_count()?;
@@ -1397,6 +1401,7 @@ impl Gcs {
             self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
                 target_system: sys,
                 target_component: comp,
+                ..Default::default()
             }))?;
             if let Some(r) = wait_for(&sub, Duration::from_millis(1500), |m| match m {
                 MavMessage::MISSION_ACK(a) => Some(a.mavtype),
@@ -1499,6 +1504,7 @@ fn to_item_int(it: &MissionItem, sys: u8, comp: u8) -> Result<MISSION_ITEM_INT_D
         frame: MavFrame::from_u8(it.frame).unwrap_or(MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
         current: it.current as u8,
         autocontinue: it.autocontinue as u8,
+        ..Default::default()
     })
 }
 

@@ -108,6 +108,10 @@ struct Vehicle {
     mag_cal: Option<(Instant, bool)>,
     /// Motor test: first motor (1-based), percent, end time, motor count.
     motor_test: Option<(u8, f32, Instant, u8, f32)>,
+    /// PWM set by hand on outputs 1-16 (MAV_CMD_DO_SET_SERVO); 0 = not set.
+    servo_set: [u16; 16],
+    /// Relays switched on, one bit per instance (MAV_CMD_DO_SET_RELAY).
+    relays: u16,
     /// Speak PX4 instead of ArduPilot.
     px4: bool,
     /// PX4: the mode reported in HEARTBEAT, and the behaviour it was chosen for.
@@ -157,6 +161,8 @@ impl Vehicle {
             accel_pos: None,
             mag_cal: None,
             motor_test: None,
+            servo_set: [0; 16],
+            relays: 0,
             px4: false,
             px4_mode: 0,
             px4_for: 0,
@@ -325,6 +331,21 @@ impl Vehicle {
         } else {
             1000
         }
+    }
+
+    /// PWM on a non-motor output `n` (1-based): what was set by hand, else trim.
+    fn output_pwm(&self, n: usize) -> u16 {
+        match self.servo_set[n - 1] {
+            0 => self.param(&format!("SERVO{n}_TRIM")) as u16,
+            pwm => pwm,
+        }
+    }
+
+    /// Relays with a function, as RELAY_STATUS reports them.
+    fn relays_present(&self) -> u16 {
+        (0..16u16)
+            .filter(|i| self.param(&format!("RELAY{}_FUNCTION", i + 1)) > 0.0)
+            .fold(0, |m, i| m | (1 << i))
     }
 
     fn param(&self, name: &str) -> f32 {
@@ -778,6 +799,7 @@ fn tx_loop(
                     cog: 0,
                     fix_type: GpsFixType::GPS_FIX_TYPE_RTK_FIXED,
                     satellites_visible: 18,
+                    ..Default::default()
                 }));
                 out.push(MavMessage::HOME_POSITION(HOME_POSITION_DATA {
                     latitude: (v.home.0 * 1e7) as i32,
@@ -787,6 +809,7 @@ fn tx_loop(
                 }));
                 out.push(MavMessage::MISSION_CURRENT(MISSION_CURRENT_DATA {
                     seq: v.wp,
+                    ..Default::default()
                 }));
                 out.push(MavMessage::EKF_STATUS_REPORT(EKF_STATUS_REPORT_DATA {
                     velocity_variance: 0.05,
@@ -795,6 +818,7 @@ fn tx_loop(
                     compass_variance: 0.03,
                     terrain_alt_variance: 0.0,
                     flags: EkfStatusFlags::from_bits_truncate(0x3ff),
+                    ..Default::default()
                 }));
                 let vib = if v.armed { 8.0 } else { 0.5 };
                 out.push(MavMessage::VIBRATION(VIBRATION_DATA {
@@ -830,14 +854,34 @@ fn tx_loop(
                     ..Default::default()
                 }));
                 let m = |n| v.motor_pwm(n);
+                let o = |n: usize| v.output_pwm(n);
                 out.push(MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
                     time_usec: boot_ms.wrapping_mul(1000),
                     servo1_raw: m(1),
                     servo2_raw: m(2),
                     servo3_raw: m(3),
                     servo4_raw: m(4),
+                    servo5_raw: o(5),
+                    servo6_raw: o(6),
+                    servo7_raw: o(7),
+                    servo8_raw: o(8),
+                    servo9_raw: o(9),
+                    servo10_raw: o(10),
+                    servo11_raw: o(11),
+                    servo12_raw: o(12),
+                    servo13_raw: o(13),
+                    servo14_raw: o(14),
+                    servo15_raw: o(15),
+                    servo16_raw: o(16),
                     ..Default::default()
                 }));
+                if !v.px4 {
+                    out.push(MavMessage::RELAY_STATUS(RELAY_STATUS_DATA {
+                        time_boot_ms: boot_ms,
+                        on: v.relays,
+                        present: v.relays_present(),
+                    }));
+                }
             }
             // Onboard compass calibration: two compasses, the second a bit slower.
             if let Some((t0, autosave)) = v.mag_cal {
@@ -899,6 +943,7 @@ fn tx_loop(
                 out.push(MavMessage::STATUSTEXT(STATUSTEXT_DATA {
                     severity: sev,
                     text: text.as_str().into(),
+                    ..Default::default()
                 }));
             }
             out
@@ -950,6 +995,7 @@ fn rx_loop(
                     replies.push(MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
                         command: c.command,
                         result,
+                        ..Default::default()
                     }));
                 }
                 MavMessage::SET_MODE(s) => {
@@ -1002,6 +1048,7 @@ fn rx_loop(
                         },
                         target_system: 255,
                         target_component: 190,
+                        ..Default::default()
                     }));
                 }
                 MavMessage::MISSION_REQUEST_INT(r) => {
@@ -1025,6 +1072,7 @@ fn rx_loop(
                             seq: 0,
                             target_system: 255,
                             target_component: 190,
+                            ..Default::default()
                         }));
                     }
                 }
@@ -1055,6 +1103,7 @@ fn rx_loop(
                                     seq: items.len() as u16,
                                     target_system: 255,
                                     target_component: 190,
+                                    ..Default::default()
                                 },
                             ));
                         }
@@ -1256,6 +1305,48 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             );
             MAV_RESULT_ACCEPTED
         }
+        MavCmd::MAV_CMD_DO_SET_SERVO if !v.px4 => {
+            let ch = c.param1 as usize;
+            if !(1..=16).contains(&ch) {
+                return MAV_RESULT_FAILED;
+            }
+            // Like ArduPilot: only outputs nothing else drives.
+            let f = v.param(&format!("SERVO{ch}_FUNCTION")) as i32;
+            if !matches!(f, 0 | 1 | 22 | 23 | 28 | 51..=66 | 140..=155) {
+                v.say(
+                    MavSeverity::MAV_SEVERITY_INFO,
+                    format!("ServoRelayEvent: Channel {ch} is already in use"),
+                );
+                return MAV_RESULT_FAILED;
+            }
+            v.servo_set[ch - 1] = c.param2.clamp(500.0, 2500.0) as u16;
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_SET_RELAY if !v.px4 => {
+            let i = c.param1 as u16;
+            if i >= 16 || v.relays_present() & (1 << i) == 0 {
+                return MAV_RESULT_FAILED;
+            }
+            if c.param2 > 0.5 {
+                v.relays |= 1 << i;
+            } else {
+                v.relays &= !(1 << i);
+            }
+            MAV_RESULT_ACCEPTED
+        }
+        MavCmd::MAV_CMD_DO_AUX_FUNCTION if !v.px4 => {
+            let pos = ["low", "middle", "high"].get(c.param2 as usize);
+            match pos {
+                Some(p) => {
+                    v.say(
+                        MavSeverity::MAV_SEVERITY_INFO,
+                        format!("Aux function {} {p}", c.param1 as u32),
+                    );
+                    MAV_RESULT_ACCEPTED
+                }
+                None => MAV_RESULT_DENIED,
+            }
+        }
         MavCmd::MAV_CMD_DO_MOTOR_TEST => {
             if v.armed {
                 v.say(
@@ -1363,6 +1454,7 @@ fn item_int(seq: u16, it: &Item) -> MavMessage {
         frame: it.frame,
         current: (seq == 0) as u8,
         autocontinue: 1,
+        ..Default::default()
     })
 }
 
@@ -1371,6 +1463,7 @@ fn mission_ack() -> MavMessage {
         target_system: 255,
         target_component: 190,
         mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+        ..Default::default()
     })
 }
 

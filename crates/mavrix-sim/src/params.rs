@@ -166,6 +166,12 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
         ("AVOID_ENABLE", 7.0, i8t),
         ("CAM1_TYPE", 0.0, i8t),
         ("MNT1_TYPE", 0.0, i8t),
+        ("RELAY1_FUNCTION", 1.0, i8t),
+        ("RELAY2_FUNCTION", 1.0, i8t),
+        ("RELAY3_FUNCTION", 0.0, i8t),
+        ("RELAY4_FUNCTION", 0.0, i8t),
+        ("RELAY5_FUNCTION", 0.0, i8t),
+        ("RELAY6_FUNCTION", 0.0, i8t),
         ("RCMAP_ROLL", 1.0, i8t),
         ("RCMAP_PITCH", 2.0, i8t),
         ("RCMAP_THROTTLE", 3.0, i8t),
@@ -202,7 +208,12 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
         out.push((format!("SERVO{ch}_REVERSED"), 0.0, i8t));
         out.push((
             format!("SERVO{ch}_FUNCTION"),
-            if ch <= 4 { 32.0 + ch as f32 } else { 0.0 },
+            match ch {
+                1..=4 => 32.0 + ch as f32,
+                6 => 7.0,  // gimbal pitch: in use, ArduPilot refuses DO_SET_SERVO
+                9 => 28.0, // gripper
+                _ => 0.0,
+            },
             i16t,
         ));
     }
