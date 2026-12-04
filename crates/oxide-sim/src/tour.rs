@@ -202,7 +202,7 @@ impl Tour {
         self.scripted = false;
     }
 
-    fn lead(&self) -> bool {
+    pub(crate) fn lead(&self) -> bool {
         self.role == TourRole::Lead
     }
 

@@ -192,7 +192,9 @@ pub async fn replay_open(
             }
         }
     };
+    crate::demo::end(&state);
     state.sim.lock().unwrap().take();
+    state.fleet_sims.lock().unwrap().clear();
     let g = state.gcs.clone();
     let a = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
