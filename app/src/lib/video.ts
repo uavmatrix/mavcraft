@@ -34,6 +34,7 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
       showVideo(found[0].url);
       st.toast("ok", i18n.t("video.autoFound", { url: found[0].url }));
     }
+    if (st.settings.videoAuto) showNewCameras(found);
     return found;
   } catch {
     return [];
@@ -258,6 +259,25 @@ export function availableCameras(): { url: string; kind: string }[] {
   const out: { url: string; kind: string }[] = s.videoSources.filter((v) => !shown.has(v.url)).map((v) => ({ url: v.url, kind: v.kind }));
   for (const u of s.settings.recentVideo) if (!shown.has(u) && !out.some((o) => o.url === u)) out.push({ url: u, kind: "recent" });
   return out;
+}
+
+/** Sources already handled this session, so each one is shown automatically only once. */
+const seenSources = new Set<string>();
+
+/**
+ * A camera that turns up while a stream is already playing is shown as a tile
+ * straight away, if there is room. Once the user closes that tile it is not
+ * shown again: it goes back to the "camera found" offer, so they can bring it back.
+ */
+function showNewCameras(found: VideoSource[]) {
+  const s = useApp.getState();
+  for (const v of found) {
+    if (seenSources.has(v.url)) continue;
+    seenSources.add(v.url);
+    if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
+    if (shownStreams().includes(v.url) || shownStreams().length >= MAX_STREAMS) continue;
+    addVideoTile(v.url);
+  }
 }
 
 /** A camera that was found but isn't showing yet, to offer once a stream already plays. */
