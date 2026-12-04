@@ -140,6 +140,8 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
 
   return {
     frame,
+    /** True once the whole fleet has been framed. */
+    fitted: () => fitted,
     /** True while the map follows another vehicle than the active one. */
     followsOther: () => useFleet.getState().follow !== null,
     remove: () => group.remove(),

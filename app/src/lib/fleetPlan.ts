@@ -105,7 +105,11 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   const rtlOrder = [...vehicles].filter((v) => v.armed).sort((a, b) => a.dist_to_home - b.dist_to_home || a.sysid - b.sysid);
   const takeoffOrder = sorted.filter((v) => !v.airborne);
   const takeoffAlt = o.takeoffAlt ?? 10;
-  const rtlBase = o.rtlBase ?? 30;
+  // Vehicles climb to their RTL altitude but never descend to it, so the
+  // stagger starts at or above the highest one, or they would all return at
+  // the height they are flying at.
+  const rtlTop = Math.max(0, ...rtlOrder.filter((v) => v.airborne).map((v) => Math.ceil(v.alt_rel)));
+  const rtlBase = Math.max(o.rtlBase ?? 30, rtlTop);
   const rtlStep = o.rtlStep ?? 5;
 
   for (const v of sorted) {

@@ -84,6 +84,12 @@ describe("planAction", () => {
     expect(p.action.kind === "rtl" && p.action.alts).toEqual([[1, 40], [2, 30], [3, 35]]);
   });
 
+  it("starts the RTL stagger above the highest vehicle", () => {
+    const vs = [veh(1, { armed: true, airborne: true, alt_rel: 99.2, dist_to_home: 50 }), veh(2, { armed: true, airborne: true, alt_rel: 100, dist_to_home: 80 })];
+    const p = planAction("rtl", vs, { stagger: true, rtlBase: 30, rtlStep: 5 });
+    expect(p.rows.map((r) => r.alt)).toEqual([100, 105]);
+  });
+
   it("leaves RTL altitudes alone without stagger, and warns on a shared home", () => {
     const vs = [veh(1, { armed: true, home_lat: 59.9, home_lon: 10.7 }), veh(2, { armed: true, home_lat: 59.9, home_lon: 10.7 })];
     const p = planAction("rtl", vs, { stagger: false });

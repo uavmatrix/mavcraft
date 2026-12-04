@@ -229,10 +229,11 @@ fn pairing_window_and_id_clash() {
     gcs.add_link(&udp(14831)).unwrap();
     gcs.add_link(&udp(14832)).unwrap();
     let _a = sim(14830, 1, 0);
+    // The paired vehicle is placed on its own link before the clash starts.
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
     let _b = sim(14831, 4, 1);
     // A second vehicle with id 1 on another link: a clash.
     let _c = sim(14832, 1, 2);
-    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
     wait_until("unpaired vehicles seen", Duration::from_secs(5), || {
         gcs.pairing().candidates.len() == 2
     });

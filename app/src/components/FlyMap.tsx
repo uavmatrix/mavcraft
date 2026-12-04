@@ -101,8 +101,11 @@ export function FlyMap({ editable = false }: Props) {
         // panned around before it arrived.
         if (!centered && tel.gps_fix >= 2) {
           centered = true;
-          map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
-          if (!editable) setFollow(true);
+          // A fleet already in view keeps its whole-fleet framing.
+          if (!fleet?.fitted()) {
+            map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
+            if (!editable) setFollow(true);
+          }
         } else if (followRef.current && centered && !fleet?.followsOther()) {
           // Follow in steps: only re-centre when the vehicle leaves the middle
           // 60% of the view, so the map isn't nudged on every pixel of movement.

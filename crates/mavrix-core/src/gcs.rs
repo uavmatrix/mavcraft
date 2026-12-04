@@ -9,7 +9,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader};
+use mavlink::{MavConnection, MavHeader, Message as _};
 use num_traits::FromPrimitive;
 use serde::Serialize;
 
@@ -530,8 +530,15 @@ impl Gcs {
                     && sysid != GCS_SYSID
                     // Live links: only paired vehicles become active.
                     && (src.is_none() || self.inner.fleet.lock().unwrap().is_tracked(sysid));
-                if is_vehicle {
-                    self.inner.target_sys.store(sysid, Ordering::SeqCst);
+                // One reader per link: only the first to claim the empty
+                // slot sets the vehicle up.
+                if is_vehicle
+                    && self
+                        .inner
+                        .target_sys
+                        .compare_exchange(0, sysid, Ordering::SeqCst, Ordering::SeqCst)
+                        .is_ok()
+                {
                     self.inner
                         .target_comp
                         .store(hdr.component_id, Ordering::SeqCst);
@@ -550,7 +557,8 @@ impl Gcs {
                     }
                 }
             }
-            if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
+            // Another reader may have claimed it for another vehicle.
+            if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
             }
         } else if sysid != target {
@@ -569,11 +577,10 @@ impl Gcs {
                 MavMessage::STATUSTEXT(_) => {}
                 // Camera components announce their streams; pass them to waiters only.
                 MavMessage::VIDEO_STREAM_INFORMATION(_) => {
-                    self.inner
-                        .subs
-                        .lock()
-                        .unwrap()
-                        .retain(|s| s.send(msg.clone()).is_ok());
+                    let mut subs = self.inner.subs.lock().unwrap();
+                    if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                        subs.retain(|s| s.send(msg.clone()).is_ok());
+                    }
                     return;
                 }
                 _ => return,
@@ -599,8 +606,14 @@ impl Gcs {
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
         }
+        // set_active swaps the state, parameters and target while holding
+        // these locks, so checking the target under each lock keeps a
+        // message from the old vehicle out of the new vehicle's stores.
         let (status, before) = {
             let mut state = self.inner.state.lock().unwrap();
+            if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
+                return;
+            }
             let before = matches!(msg, MavMessage::HEARTBEAT(_))
                 .then(|| (state.telemetry.mode.clone(), state.telemetry.armed));
             state.telemetry.sysid = sysid;
@@ -618,6 +631,9 @@ impl Gcs {
         if let MavMessage::PARAM_VALUE(p) = &msg {
             // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
             let mut store = self.inner.params.lock().unwrap();
+            if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
+                return;
+            }
             if let Some((name, value)) = store.apply(p) {
                 if !store.downloading {
                     drop(store);
@@ -625,11 +641,10 @@ impl Gcs {
                 }
             }
         }
-        self.inner
-            .subs
-            .lock()
-            .unwrap()
-            .retain(|s| s.send(msg.clone()).is_ok());
+        let mut subs = self.inner.subs.lock().unwrap();
+        if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+            subs.retain(|s| s.send(msg.clone()).is_ok());
+        }
     }
 
     fn heartbeat_loop(&self, conn: Arc<Connection>, stop: Arc<AtomicBool>) {
@@ -818,9 +833,17 @@ impl Gcs {
         Sub(rx)
     }
 
+    /// Send to the active vehicle. A message addressed to a vehicle that is
+    /// no longer active (a transaction that outlived a switch) is refused,
+    /// so it never goes out on the next vehicle's link.
     pub fn send(&self, msg: &MavMessage) -> Result<(), Error> {
-        self.tx(&*self.conn()?, msg)
-            .map_err(|e| Error::Io(e.to_string()))?;
+        let conn = self.conn()?;
+        if let Some(t) = msg.target_system_id().filter(|&t| t != 0) {
+            if t != self.inner.target_sys.load(Ordering::SeqCst) {
+                return Err(Error::Cancelled);
+            }
+        }
+        self.tx(&conn, msg).map_err(|e| Error::Io(e.to_string()))?;
         Ok(())
     }
 
@@ -1058,10 +1081,16 @@ impl Gcs {
     /// A call while a download is already running is ignored and returns the
     /// count received so far, so repeated refreshes never queue up full downloads.
     pub fn fetch_params(&self) -> Result<usize, Error> {
+        // The download belongs to the vehicle active now; a switch (which
+        // bumps the generation first) cancels it.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let (sys, comp) = self.require_vehicle()?;
         {
             // Check and claim under one lock, before waiting on the transaction lock.
             let mut store = self.inner.params.lock().unwrap();
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+                return Err(Error::Cancelled);
+            }
             if store.downloading {
                 return Ok(store.len());
             }
@@ -1069,8 +1098,18 @@ impl Gcs {
             store.downloading = true;
         }
         let _tx = self.inner.tx_lock.lock().unwrap();
+        // set_active swaps the vehicle under the transaction lock: if it ran
+        // while this waited, the claimed store and target are gone.
+        {
+            let store = self.inner.params.lock().unwrap();
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen
+                || self.target() != (sys, comp)
+                || !store.downloading
+            {
+                return Err(Error::Cancelled);
+            }
+        }
         let sub = self.subscribe();
-        let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let res = (|| {
             self.send(&MavMessage::PARAM_REQUEST_LIST(PARAM_REQUEST_LIST_DATA {
                 target_system: sys,
@@ -1082,15 +1121,16 @@ impl Gcs {
             let mut retries = 0;
             let mut received_at_retry = 0usize;
             loop {
-                match sub.0.recv_timeout(Duration::from_millis(250)) {
+                let got = sub.0.recv_timeout(Duration::from_millis(250));
+                if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+                    // Another vehicle became active; its parameters load instead.
+                    return Err(Error::Cancelled);
+                }
+                match got {
                     Ok(MavMessage::PARAM_VALUE(_)) => idle_since = Instant::now(),
                     Ok(_) => {}
                     Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
                     Err(RecvTimeoutError::Timeout) => {}
-                }
-                if self.inner.active_gen.load(Ordering::SeqCst) != gen {
-                    // Another vehicle became active; its parameters load instead.
-                    return Err(Error::Cancelled);
                 }
                 let (received, total, missing) = {
                     let s = self.inner.params.lock().unwrap();
@@ -1138,7 +1178,13 @@ impl Gcs {
                 }
             }
         })();
-        self.inner.params.lock().unwrap().downloading = false;
+        {
+            // After a switch the store is the next vehicle's: leave its flag alone.
+            let mut store = self.inner.params.lock().unwrap();
+            if self.inner.active_gen.load(Ordering::SeqCst) == gen {
+                store.downloading = false;
+            }
+        }
         if let Ok(n) = res {
             self.emit(CoreEvent::ParamsLoaded { count: n });
         }

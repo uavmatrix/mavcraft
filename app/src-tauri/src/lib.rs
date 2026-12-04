@@ -99,6 +99,7 @@ async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> Cmd
     let cfg = LinkConfig::parse(&url)?;
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
+    state.gcs.clear_trusted();
     if matches!(cfg, LinkConfig::Serial { .. }) {
         // The firmware tools may hold the port (bootloader search or a board
         // waiting in its bootloader): free it first.
@@ -278,6 +279,7 @@ async fn disconnect(state: State<'_, AppState>) -> CmdResult<()> {
     tauri::async_runtime::spawn_blocking(move || g.disconnect())
         .await
         .map_err(io_err)?;
+    state.gcs.clear_trusted();
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     Ok(())

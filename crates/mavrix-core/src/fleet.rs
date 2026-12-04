@@ -70,6 +70,9 @@ pub(crate) struct Fleet {
     pub(crate) vehicles: BTreeMap<u8, Entry>,
     /// System ids the user paired (remembered by the UI across sessions).
     paired: BTreeSet<u8>,
+    /// Ids trusted for this session only (the built-in simulators). They are
+    /// never remembered and are replaced by the next `pair_trusted`.
+    trusted: BTreeSet<u8>,
     /// The Pair window: new vehicles can be added until then.
     pair_until: Option<Instant>,
     /// Unpaired vehicles heard recently, by (system id, link id).
@@ -89,6 +92,10 @@ impl Fleet {
         self.vehicles.contains_key(&sysid)
     }
 
+    fn is_paired(&self, sysid: u8) -> bool {
+        self.paired.contains(&sysid) || self.trusted.contains(&sysid)
+    }
+
     fn pairing_open(&self) -> bool {
         self.pair_until.is_some_and(|t| Instant::now() < t)
     }
@@ -96,9 +103,11 @@ impl Fleet {
     /// Reset for a new connection; pairings stay.
     pub(crate) fn reset(&mut self) {
         let paired = std::mem::take(&mut self.paired);
+        let trusted = std::mem::take(&mut self.trusted);
         let pair_until = self.pair_until;
         *self = Fleet {
             paired,
+            trusted,
             pair_until,
             ..Default::default()
         };
@@ -359,12 +368,12 @@ impl Gcs {
                     // With nothing paired yet, the first vehicle pairs itself
                     // (single-vehicle use works as before). After that, only
                     // the Pair window lets new vehicles in.
-                    let auto = f.paired.is_empty() && f.vehicles.is_empty();
+                    let auto = f.paired.is_empty() && f.trusted.is_empty() && f.vehicles.is_empty();
                     if is_vehicle && auto {
                         f.paired.insert(sysid);
                         paired_now = true;
                     }
-                    if is_vehicle && (foreign || !f.paired.contains(&sysid)) {
+                    if is_vehicle && (foreign || !f.is_paired(sysid)) {
                         let open = f.pairing_open();
                         let fresh = !f.candidates.contains_key(&(sysid, src.id));
                         let c = f.candidates.entry((sysid, src.id)).or_insert(Candidate {
@@ -584,6 +593,7 @@ impl Gcs {
                 self.inner.target_sys.store(0, Ordering::SeqCst);
                 *self.inner.state.lock().unwrap() = VehicleState::new();
                 *self.inner.params.lock().unwrap() = ParamStore::default();
+                self.inner.subs.lock().unwrap().clear();
                 self.emit(CoreEvent::VehicleLost { sysid: old });
             }
         }
@@ -689,10 +699,20 @@ impl Gcs {
             let mut p = params.unwrap_or_default();
             p.firmware = e.firmware;
             p.downloading = false;
-            *self.inner.params.lock().unwrap() = p;
-            *self.inner.state.lock().unwrap() = e.state.clone();
-            self.inner.target_comp.store(e.compid, Ordering::SeqCst);
-            self.inner.target_sys.store(sysid, Ordering::SeqCst);
+            // Swap stores and target together: readers check the target
+            // under these locks before applying a message.
+            {
+                let mut store = self.inner.params.lock().unwrap();
+                let mut state = self.inner.state.lock().unwrap();
+                *store = p;
+                *state = e.state.clone();
+                self.inner.target_comp.store(e.compid, Ordering::SeqCst);
+                self.inner.target_sys.store(sysid, Ordering::SeqCst);
+            }
+            // Waiters of the old vehicle's transactions stop hearing replies
+            // (the next vehicle's would be taken for them); their next send
+            // is refused.
+            self.inner.subs.lock().unwrap().clear();
             (
                 e.compid,
                 e.firmware,
@@ -924,10 +944,16 @@ impl Gcs {
         Ok(())
     }
 
-    /// Pair vehicles without the window (the built-in simulated fleet).
+    /// Pair vehicles without the window, for this session only (the
+    /// built-in simulators). Replaces the ids trusted before.
     pub fn pair_trusted(&self, sysids: &[u8]) {
         let mut f = self.inner.fleet.lock().unwrap();
-        f.paired.extend(sysids.iter().copied());
+        f.trusted = sysids.iter().copied().collect();
+    }
+
+    /// End the trust given by `pair_trusted` (a real link is next).
+    pub fn clear_trusted(&self) {
+        self.inner.fleet.lock().unwrap().trusted.clear();
     }
 
     /// Remove a vehicle from the fleet. It is no longer tracked or commanded;
@@ -935,7 +961,7 @@ impl Gcs {
     pub fn unpair(&self, sysid: u8) -> Result<(), Error> {
         let was = {
             let mut f = self.inner.fleet.lock().unwrap();
-            let was = f.paired.remove(&sysid);
+            let was = f.paired.remove(&sysid) | f.trusted.remove(&sysid);
             f.vehicles.remove(&sysid);
             f.current_job.remove(&sysid);
             was
@@ -969,7 +995,7 @@ impl Gcs {
             if !f.pairing_open() {
                 return Err(Error::PairClosed);
             }
-            if f.paired.contains(&new_sysid) {
+            if f.is_paired(new_sysid) {
                 return Err(Error::SysidClash(new_sysid));
             }
             let ((_, link_id), c) = f
