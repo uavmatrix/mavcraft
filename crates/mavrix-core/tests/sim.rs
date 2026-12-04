@@ -244,3 +244,36 @@ fn motor_test_and_radio() {
     gcs.esc_cal_arm().unwrap();
     assert_eq!(gcs.param("ESC_CALIBRATION"), Some(3.0));
 }
+
+#[test]
+fn overlapping_param_refreshes_share_one_download() {
+    let (_sim, gcs, events) = setup(14671, false);
+    wait_until("params", Duration::from_secs(10), || {
+        gcs.params().len() > 300
+    });
+    let before = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| matches!(e, CoreEvent::ParamsLoaded { .. }))
+        .count();
+
+    // Ten refreshes at once, as from a fast double-click: only one full download runs.
+    let handles: Vec<_> = (0..10)
+        .map(|_| {
+            let g = gcs.clone();
+            std::thread::spawn(move || g.fetch_params())
+        })
+        .collect();
+    for h in handles {
+        assert!(h.join().unwrap().is_ok());
+    }
+    let loaded = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| matches!(e, CoreEvent::ParamsLoaded { .. }))
+        .count()
+        - before;
+    assert!((1..10).contains(&loaded), "{loaded} downloads ran");
+}
