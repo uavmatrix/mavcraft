@@ -36,6 +36,9 @@ export interface Telemetry {
   gps_fix: number;
   gps_sats: number;
   gps_hdop: number;
+  /** GPS course over ground, degrees. */
+  cog: number;
+  has_cog: boolean;
   battery_voltage: number;
   battery_current: number;
   battery_remaining: number;
@@ -49,6 +52,8 @@ export interface Telemetry {
   nav_bearing: number;
   target_bearing: number;
   alt_error: number;
+  /** NAV_CONTROLLER_OUTPUT received: nav_bearing and target_bearing are real. */
+  has_nav: boolean;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;
@@ -118,6 +123,69 @@ export interface SerialPortInfo {
   description: string;
 }
 
+/** ADS-B proximity level, lowest first. */
+export type Threat = "none" | "advisory" | "warning";
+
+/** One ADS-B aircraft. Units are SI: m, m/s, degrees. */
+export interface TrafficTarget {
+  /** ICAO address, 6 hex digits. */
+  icao: string;
+  /** Empty when unknown. */
+  callsign: string;
+  lat: number;
+  lon: number;
+  /** m MSL. */
+  alt: number | null;
+  track: number | null;
+  speed: number | null;
+  climb: number | null;
+  squawk: number | null;
+  on_ground: boolean;
+  /** ADSB_EMITTER_TYPE (7 = rotorcraft). */
+  emitter: number;
+  /** "demo" is made-up traffic from Show demo, never real. */
+  source: "sbs" | "vehicle" | "demo";
+  age_ms: number;
+  /** From our vehicle (null without a position). */
+  dist: number | null;
+  dalt: number | null;
+  bearing: number | null;
+  /** Seconds to the closest point of approach, when closing. */
+  tcpa: number | null;
+  threat: Threat;
+}
+
+export type SbsStatus = (
+  | { state: "off" }
+  | { state: "connecting"; endpoint: string }
+  | { state: "connected"; endpoint: string }
+  | { state: "error"; endpoint: string; error: string; retry_s: number }
+) & { messages: number };
+
+export interface TrafficFrame {
+  targets: TrafficTarget[];
+  sbs: SbsStatus;
+  /** Demo traffic is running. */
+  demo: boolean;
+}
+
+export interface TrafficAlert {
+  icao: string;
+  callsign: string;
+  threat: Threat;
+  dist: number | null;
+  dalt: number | null;
+  demo: boolean;
+}
+
+export interface Proximity {
+  warn_dist: number;
+  warn_alt: number;
+  adv_dist: number;
+  adv_alt: number;
+  lookahead_s: number;
+}
+
 export interface LinkInfo {
   connected: boolean;
   url: string | null;
@@ -158,6 +226,12 @@ export interface FleetVehicle {
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
+  wp_dist: number;
+  nav_bearing: number;
+  target_bearing: number;
+  has_nav: boolean;
+  cog: number;
+  has_cog: boolean;
   link_loss_pct: number;
   warning: string | null;
 }
@@ -227,7 +301,8 @@ export type CoreEvent =
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
-  | ({ type: "px4Cal" } & Px4CalStep);
+  | ({ type: "px4Cal" } & Px4CalStep)
+  | ({ type: "trafficAlert" } & TrafficAlert);
 
 export type AccelCalKind = "full" | "level" | "simple";
 
@@ -304,6 +379,8 @@ export const core = {
   connect: (url: string) => invoke<void>("connect", { url }),
   videoDetect: (playing?: string) => invoke<VideoSource[]>("video_detect", { playing }),
   appVersion: () => invoke<{ version: string; git: string }>("app_version"),
+  /** Open an https or mailto link outside the app. */
+  openUrl: (url: string) => invoke<void>("open_url", { url }),
   /** False for builds without an update key (dev builds, forks). */
   updateSupported: () => invoke<boolean>("update_supported"),
   /** Ask the Store for a newer version; null when up to date. */
@@ -362,7 +439,8 @@ export const core = {
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Start or stop recording a stream to MP4; returns the file. */
-  videoRecord: (id: number, on: boolean) => invoke<string | null>("video_record", { id, on }),
+  videoRecord: (id: number, on: boolean, format?: string, maxMb?: number | null) =>
+    invoke<string | null>("video_record", { id, on, format, maxMb }),
   // setup and calibration
   accelCalStart: (kind: AccelCalKind) => invoke<void>("accel_cal_start", { kind }),
   accelCalNext: (pos: number) => invoke<void>("accel_cal_next", { pos }),
@@ -387,7 +465,20 @@ export const core = {
   /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
   actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
   actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
+  // ADS-B
+  /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
+  adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),
+  /** Demo traffic around the vehicle, or around lat/lon when it has no position. Refused while armed. */
+  adsbDemo: (on: boolean, lat = 0, lon = 0) => invoke<void>("adsb_demo", { on, lat, lon }),
+  adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
 };
+
+/** ADS-B traffic, about twice a second. */
+export function subscribeTraffic(onFrame: (f: TrafficFrame) => void) {
+  const ch = new Channel<TrafficFrame>();
+  ch.onmessage = onFrame;
+  return invoke<void>("subscribe_traffic", { channel: ch });
+}
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {
   const ch = new Channel<Telemetry>();

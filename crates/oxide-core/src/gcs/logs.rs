@@ -2,6 +2,7 @@
 //! link, writing the operator log, and running a `.tlog` as a link source so
 //! every view works on replayed data.
 
+use std::net::{ToSocketAddrs, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -16,7 +17,9 @@ use crate::autopilot::{Firmware, VehicleClass};
 use crate::link::Connection;
 use crate::logging::oplog::{self, OpWriter};
 use crate::logging::replay::{self, ReplayClock};
-use crate::logging::{now_us, LiveLog, LogStatus, OpEntry, OpKind, ReplayInfo, ReplayState, Tlog};
+use crate::logging::{
+    now_us, LiveLog, LogOptions, LogStatus, OpEntry, OpKind, ReplayInfo, ReplayState, Tlog,
+};
 use crate::mission::MissionItem;
 use crate::params::ParamStore;
 use crate::state::{Telemetry, VehicleState};
@@ -28,6 +31,8 @@ pub(super) struct Logs {
     replay: Mutex<Option<Arc<Replay>>>,
     /// Events are held back while a seek rebuilds the state.
     muted: AtomicBool,
+    /// UDP socket that forwards every frame from the vehicle, when enabled.
+    forward: Mutex<Option<UdpSocket>>,
 }
 
 /// A log being replayed.
@@ -53,8 +58,13 @@ impl Gcs {
     // ------------------------------------------------------------ live log
 
     /// Turn the telemetry log on or off and choose its folder.
-    pub fn configure_logging(&self, enabled: bool, dir: Option<PathBuf>) {
-        self.inner.logs.live.lock().unwrap().configure(enabled, dir);
+    pub fn configure_logging(&self, enabled: bool, dir: Option<PathBuf>, opts: LogOptions) {
+        self.inner
+            .logs
+            .live
+            .lock()
+            .unwrap()
+            .configure(enabled, dir, opts);
     }
 
     pub fn log_status(&self) -> LogStatus {
@@ -79,12 +89,36 @@ impl Gcs {
         }
     }
 
+    /// Forward every frame from the vehicle to `host:port` over UDP, or stop
+    /// forwarding when `target` is empty.
+    pub fn set_forward(&self, target: Option<&str>) -> Result<(), Error> {
+        let sock = match target.map(str::trim).filter(|t| !t.is_empty()) {
+            None => None,
+            Some(t) => {
+                let addr = t
+                    .to_socket_addrs()
+                    .map_err(|_| Error::BadAddress(t.to_string()))?
+                    .next()
+                    .ok_or_else(|| Error::BadAddress(t.to_string()))?;
+                let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| Error::Io(e.to_string()))?;
+                sock.connect(addr).map_err(|e| Error::Io(e.to_string()))?;
+                Some(sock)
+            }
+        };
+        *self.inner.logs.forward.lock().unwrap() = sock;
+        Ok(())
+    }
+
+    /// Send a frame from the vehicle on to the forwarding target, if any.
+    pub(super) fn forward_rx(&self, raw: &MAVLinkMessageRaw) {
+        if let Some(sock) = self.inner.logs.forward.lock().unwrap().as_ref() {
+            let _ = sock.send(raw_bytes(raw));
+        }
+    }
+
     /// Log a frame from the link and decode it.
     pub(super) fn log_rx(&self, raw: &MAVLinkMessageRaw) -> Option<(MavHeader, MavMessage)> {
-        let bytes = match raw {
-            MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
-            MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
-        };
+        let bytes = raw_bytes(raw);
         let started = self.inner.logs.live.lock().unwrap().on_rx(bytes);
         if let Some(p) = started {
             self.emit(CoreEvent::LogStarted {
@@ -144,6 +178,11 @@ impl Gcs {
         }
         self.op_link(url, false);
         self.inner.logs.live.lock().unwrap().close();
+    }
+
+    /// The vehicle's armed state changed or was seen, for the telemetry log.
+    pub(super) fn log_armed(&self, armed: bool) {
+        self.inner.logs.live.lock().unwrap().on_armed(armed);
     }
 
     /// Note mode and arming changes after a heartbeat was applied.
@@ -254,6 +293,14 @@ impl Gcs {
     }
 
     // ------------------------------------------------------------ replay
+
+    /// Joystick control started or stopped (operator log).
+    pub fn log_joystick(&self, on: bool, reason: &str) {
+        self.op(OpKind::Joystick {
+            on,
+            reason: reason.into(),
+        });
+    }
 
     pub fn is_replaying(&self) -> bool {
         self.inner.logs.replay.lock().unwrap().is_some()
@@ -469,5 +516,12 @@ fn result_text(r: &Result<(), Error>) -> String {
                 .unwrap_or("error")
                 .to_string()
         }
+    }
+}
+
+fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
+    match raw {
+        MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
+        MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
     }
 }

@@ -25,8 +25,19 @@ mod logs;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
+/// `GCS_SYSID` is the default; the configured system ID may differ (see `set_identity`).
 pub const GCS_SYSID: u8 = 255;
 pub const GCS_COMPID: u8 = 190;
+
+/// The system ID we send with. Process-wide, so a change applies to every link at once.
+static OUR_SYSID: AtomicU8 = AtomicU8::new(GCS_SYSID);
+/// Whether the GCS heartbeat is sent.
+static EMIT_HEARTBEAT: AtomicBool = AtomicBool::new(true);
+
+/// The system ID we send with now.
+pub fn our_sysid() -> u8 {
+    OUR_SYSID.load(Ordering::Relaxed)
+}
 
 /// Events pushed to the UI. Every user-facing text is a code plus data; the UI translates.
 #[derive(Debug, Clone, Serialize)]
@@ -146,6 +157,8 @@ pub enum CoreEvent {
     MagCalReport(crate::calibration::MagReport),
     /// One step of a PX4 calibration, parsed from its `[cal]` status texts.
     Px4Cal(crate::px4::CalStep),
+    /// An ADS-B target's proximity threat went up.
+    TrafficAlert(crate::adsb::TrafficAlert),
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -193,6 +206,11 @@ pub(crate) struct Inner {
     pub(crate) attitude_count: AtomicU32,
     /// Telemetry log, operator log and replay.
     logs: logs::Logs,
+    /// ADS-B traffic from the vehicle and the SBS server.
+    traffic: Arc<Mutex<crate::adsb::Traffic>>,
+    sbs: Mutex<Option<crate::adsb::SbsClient>>,
+    sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
+    demo: Mutex<Option<crate::adsb::DemoFeed>>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -226,6 +244,10 @@ impl Gcs {
                 tx_lock: Mutex::new(()),
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
+                traffic: Default::default(),
+                sbs: Mutex::new(None),
+                sbs_status: Default::default(),
+                demo: Mutex::new(None),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -244,6 +266,13 @@ impl Gcs {
     }
 
     // ---------------------------------------------------------------- link
+
+    /// Set our MAVLink system ID (1 to 255) and whether to emit the GCS heartbeat.
+    /// Applies at once, on every link. Out-of-range IDs are clamped to 1..=255.
+    pub fn set_identity(&self, sysid: u8, heartbeat: bool) {
+        OUR_SYSID.store(sysid.clamp(1, 255), Ordering::Relaxed);
+        EMIT_HEARTBEAT.store(heartbeat, Ordering::Relaxed);
+    }
 
     pub fn is_connected(&self) -> bool {
         self.inner.link.lock().unwrap().is_some()
@@ -444,6 +473,7 @@ impl Gcs {
             match conn.recv_raw() {
                 Ok(raw) => {
                     errors = 0;
+                    self.forward_rx(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }
@@ -519,6 +549,25 @@ impl Gcs {
 
     pub(crate) fn on_message(&self, hdr: MavHeader, msg: MavMessage, src: Option<&LinkRef>) {
         let sysid = hdr.system_id as u8;
+        // ADS-B traffic counts from any system and component: the autopilot,
+        // or a receiver with its own MAVLink id (e.g. a uAvionix ping).
+        match &msg {
+            MavMessage::ADSB_VEHICLE(a) => {
+                self.inner
+                    .traffic
+                    .lock()
+                    .unwrap()
+                    .apply_mavlink(a, Instant::now());
+            }
+            MavMessage::COLLISION(c) => {
+                self.inner
+                    .traffic
+                    .lock()
+                    .unwrap()
+                    .apply_collision(c, Instant::now());
+            }
+            _ => {}
+        }
         if let Some(src) = src {
             self.fleet_on_message(&hdr, &msg, src);
         }
@@ -527,7 +576,7 @@ impl Gcs {
             if let MavMessage::HEARTBEAT(h) = &msg {
                 let is_vehicle = h.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
                     && h.mavtype != MavType::MAV_TYPE_GCS
-                    && sysid != GCS_SYSID
+                    && sysid != our_sysid()
                     // Live links: only paired vehicles become active.
                     && (src.is_none() || self.inner.fleet.lock().unwrap().is_tracked(sysid));
                 // One reader per link: only the first to claim the empty
@@ -609,7 +658,7 @@ impl Gcs {
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
-        let (status, before) = {
+        let (status, before, armed) = {
             let mut state = self.inner.state.lock().unwrap();
             if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
@@ -618,10 +667,15 @@ impl Gcs {
                 .then(|| (state.telemetry.mode.clone(), state.telemetry.armed));
             state.telemetry.sysid = sysid;
             state.telemetry.compid = self.inner.target_comp.load(Ordering::SeqCst);
-            (state.apply(hdr.sequence, &msg), before)
+            (
+                state.apply(hdr.sequence, &msg),
+                before,
+                state.telemetry.armed,
+            )
         };
         if let Some(before) = before {
             self.op_mode_change(before);
+            self.log_armed(armed);
         }
         if let Some(st) = status {
             self.emit(CoreEvent::StatusText(st));
@@ -658,7 +712,7 @@ impl Gcs {
         });
         let mut tick = 0u32;
         while !stop.load(Ordering::SeqCst) {
-            if tick % 10 == 0 {
+            if tick % 10 == 0 && EMIT_HEARTBEAT.load(Ordering::Relaxed) {
                 let _ = self.tx(&conn, &hb);
             }
             tick += 1;
@@ -922,6 +976,101 @@ impl Gcs {
             .iter()
             .cloned()
             .collect()
+    }
+
+    // ---------------------------------------------------------------- ADS-B
+
+    /// Connect to an SBS-1 (BaseStation) server such as dump1090 on port 30003,
+    /// reconnecting on its own; `None` disconnects. Replaces any running client.
+    pub fn adsb_sbs(&self, server: Option<(String, u16)>) {
+        let mut slot = self.inner.sbs.lock().unwrap();
+        // Stop the old client first (joins its thread) so it can't overwrite the status.
+        slot.take();
+        *self.inner.sbs_status.lock().unwrap() = Default::default();
+        if let Some((host, port)) = server {
+            *slot = Some(crate::adsb::SbsClient::start(
+                host,
+                port,
+                self.inner.traffic.clone(),
+                self.inner.sbs_status.clone(),
+            ));
+        }
+    }
+
+    /// Show made-up demo traffic around our vehicle, or around `fallback`
+    /// (lat, lon, alt m MSL: e.g. the map centre) when the vehicle has no
+    /// position. Refused while armed; `None` stops it and removes the demo
+    /// aircraft. Demo aircraft are marked as such and never merge with real ones.
+    pub fn adsb_demo(&self, fallback: Option<(f64, f64, f32)>) -> Result<(), Error> {
+        let mut slot = self.inner.demo.lock().unwrap();
+        slot.take();
+        let Some(fallback) = fallback else {
+            return Ok(());
+        };
+        let (armed, pos) = {
+            let t = &self.inner.state.lock().unwrap().telemetry;
+            (t.armed, t.has_position.then_some((t.lat, t.lon, t.alt_msl)))
+        };
+        if armed {
+            return Err(Error::Rejected("demo traffic is off while armed".into()));
+        }
+        let (lat, lon, alt) = pos.unwrap_or(fallback);
+        *slot = Some(crate::adsb::DemoFeed::start(
+            lat,
+            lon,
+            alt,
+            self.inner.traffic.clone(),
+        ));
+        Ok(())
+    }
+
+    pub fn adsb_demo_active(&self) -> bool {
+        self.inner.demo.lock().unwrap().is_some()
+    }
+
+    pub fn adsb_status(&self) -> crate::adsb::SbsStatus {
+        self.inner.sbs_status.lock().unwrap().clone()
+    }
+
+    pub fn set_proximity(&self, p: crate::adsb::Proximity) {
+        self.inner.traffic.lock().unwrap().proximity = p;
+    }
+
+    /// Every ADS-B target with its distance and threat against our vehicle.
+    /// Call this regularly (the app does twice a second): it also emits a
+    /// `TrafficAlert` for each target whose threat went up since the last call.
+    pub fn traffic(&self) -> Vec<crate::adsb::TargetView> {
+        // Demo traffic never runs while the vehicle is armed.
+        if self.inner.state.lock().unwrap().telemetry.armed {
+            if let Some(d) = self.inner.demo.lock().unwrap().take() {
+                log::info!("ADS-B demo stopped: vehicle armed");
+                drop(d);
+            }
+        }
+        let own = {
+            let t = &self.inner.state.lock().unwrap().telemetry;
+            t.has_position.then(|| {
+                let (s, c) = t.heading.to_radians().sin_cos();
+                crate::adsb::Own {
+                    lat: t.lat,
+                    lon: t.lon,
+                    alt: t.alt_msl,
+                    vn: t.groundspeed * c,
+                    ve: t.groundspeed * s,
+                }
+            })
+        };
+        let (targets, alerts) = {
+            let mut tr = self.inner.traffic.lock().unwrap();
+            if tr.is_empty() {
+                return Vec::new();
+            }
+            tr.snapshot(own, Instant::now())
+        };
+        for a in alerts {
+            self.emit(CoreEvent::TrafficAlert(a));
+        }
+        targets
     }
 
     pub fn firmware(&self) -> Firmware {
@@ -1260,6 +1409,7 @@ impl Gcs {
                 MISSION_REQUEST_LIST_DATA {
                     target_system: sys,
                     target_component: comp,
+                    ..Default::default()
                 },
             ))?;
             count = wait_for(&sub, Duration::from_millis(1500), |m| match m {
@@ -1279,6 +1429,7 @@ impl Gcs {
                     seq,
                     target_system: sys,
                     target_component: comp,
+                    ..Default::default()
                 }))?;
                 got = wait_for(&sub, Duration::from_millis(1000), |m| match m {
                     MavMessage::MISSION_ITEM_INT(it) if it.seq == seq => Some(from_item_int(it)),
@@ -1299,6 +1450,7 @@ impl Gcs {
             target_system: sys,
             target_component: comp,
             mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+            ..Default::default()
         }))?;
         if self.firmware() == Firmware::Px4 {
             let t = self.telemetry();
@@ -1328,6 +1480,7 @@ impl Gcs {
                 count: total as u16,
                 target_system: sys,
                 target_component: comp,
+                ..Default::default()
             }))
         };
         send_count()?;
@@ -1397,6 +1550,7 @@ impl Gcs {
             self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
                 target_system: sys,
                 target_component: comp,
+                ..Default::default()
             }))?;
             if let Some(r) = wait_for(&sub, Duration::from_millis(1500), |m| match m {
                 MavMessage::MISSION_ACK(a) => Some(a.mavtype),
@@ -1440,7 +1594,7 @@ fn supervisor_loop(weak: Weak<Inner>) {
 
 pub(crate) fn header() -> MavHeader {
     MavHeader {
-        system_id: GCS_SYSID as u32,
+        system_id: our_sysid() as u32,
         component_id: GCS_COMPID,
         sequence: 0,
     }
@@ -1499,6 +1653,7 @@ fn to_item_int(it: &MissionItem, sys: u8, comp: u8) -> Result<MISSION_ITEM_INT_D
         frame: MavFrame::from_u8(it.frame).unwrap_or(MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
         current: it.current as u8,
         autocontinue: it.autocontinue as u8,
+        ..Default::default()
     })
 }
 

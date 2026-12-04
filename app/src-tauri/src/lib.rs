@@ -17,7 +17,9 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod fleet;
+mod joystick;
 mod logs;
+mod maps;
 mod tools;
 mod updates;
 
@@ -56,6 +58,17 @@ pub(crate) type CmdResult<T> = Result<T, CmdError>;
 
 /// Telemetry channels by window label.
 type TelemetryChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Telemetry>>>>;
+/// ADS-B traffic channels by window label.
+type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<TrafficFrame>>>>;
+
+/// What the map gets twice a second: every target and the SBS client's state.
+#[derive(Serialize, Clone)]
+struct TrafficFrame {
+    targets: Vec<oxide_core::adsb::TargetView>,
+    sbs: oxide_core::adsb::SbsStatus,
+    /// Demo traffic is running.
+    demo: bool,
+}
 
 /// Fleet channels by window label.
 pub(crate) type FleetChannels =
@@ -64,6 +77,7 @@ pub(crate) type FleetChannels =
 pub(crate) struct AppState {
     gcs: Gcs,
     telemetry_channel: TelemetryChannels,
+    traffic_channel: TrafficChannels,
     fleet_channel: FleetChannels,
     sim: Mutex<Option<oxide_sim::Sim>>,
     /// The simulated fleet (Demo fleet), one simulator per vehicle.
@@ -92,6 +106,19 @@ pub(crate) async fn blocking<T: Send + 'static>(
 #[tauri::command]
 fn serial_ports() -> Vec<SerialPortInfo> {
     list_serial_ports()
+}
+
+/// Our MAVLink system ID (1 to 255) and whether to send the GCS heartbeat. Live.
+#[tauri::command]
+fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
+    state.gcs.set_identity(sysid, heartbeat);
+}
+
+/// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
+#[tauri::command]
+fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
+    state.gcs.set_forward(target.as_deref())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -180,6 +207,27 @@ fn app_version() -> AppVersion {
         version: env!("CARGO_PKG_VERSION"),
         git: env!("OXIDE_GIT_HASH"),
     }
+}
+
+/// Open an https or mailto link in the system browser or mail client (Help page).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "https" | "mailto") {
+        return Err("only https and mailto links can be opened".into());
+    }
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(parsed.as_str())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -342,6 +390,54 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
+}
+
+// ------------------------------------------------------------------ ADS-B
+
+#[tauri::command]
+fn subscribe_traffic(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    channel: Channel<TrafficFrame>,
+) {
+    state
+        .traffic_channel
+        .lock()
+        .unwrap()
+        .insert(window.label().to_string(), channel);
+}
+
+/// Connect to an SBS-1 server (`enabled`), or disconnect. Reconnects on its own.
+#[tauri::command]
+async fn adsb_sbs(
+    state: State<'_, AppState>,
+    enabled: bool,
+    host: String,
+    port: u16,
+) -> CmdResult<()> {
+    let host = host.trim().to_string();
+    if enabled && host.is_empty() {
+        return Err(oxide_core::Error::BadAddress(host).into());
+    }
+    let g = state.gcs.clone();
+    // Stopping a client joins its thread (up to half a second): not on the UI's thread.
+    tauri::async_runtime::spawn_blocking(move || g.adsb_sbs(enabled.then_some((host, port))))
+        .await
+        .map_err(io_err)
+}
+
+/// Start demo traffic around the vehicle (or `lat`/`lon`, e.g. the map centre), or stop it.
+#[tauri::command]
+async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.adsb_demo(on.then_some((lat, lon, 0.0)))
+    })
+    .await
+}
+
+#[tauri::command]
+fn adsb_proximity(state: State<'_, AppState>, proximity: oxide_core::adsb::Proximity) {
+    state.gcs.set_proximity(proximity);
 }
 
 // ------------------------------------------------------------------ actions
@@ -779,7 +875,8 @@ fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<Invok
                     // Same folder, same product prefix, new timestamp.
                     let next = c.record_to.as_ref().and_then(|p| {
                         let product = p.file_name()?.to_str()?.split('-').next()?.to_string();
-                        Some(p.parent()?.join(recording_name(&product)))
+                        let ext = p.extension()?.to_str()?.to_string();
+                        Some(p.parent()?.join(recording_name(&product, &ext)))
                     });
                     c.stop_recording();
                     c.record_to = next;
@@ -807,8 +904,8 @@ fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<Invok
     }
 }
 
-/// `<Product>-2026-12-04-153012.mp4`, in UTC (no time zone database here).
-fn recording_name(product: &str) -> String {
+/// `<Product>-2026-12-04-153012.<ext>`, in UTC (no time zone database here).
+fn recording_name(product: &str, ext: &str) -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -825,21 +922,62 @@ fn recording_name(product: &str) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!(
-        "{product}-{y:04}-{m:02}-{d:02}-{:02}{:02}{:02}.mp4",
+        "{product}-{y:04}-{m:02}-{d:02}-{:02}{:02}{:02}.{ext}",
         rem / 3600,
         rem % 3600 / 60,
         rem % 60
     )
 }
 
+/// Delete the oldest recordings in `dir` until they use at most `max_bytes`.
+/// Only files this app names and writes are touched. Returns how many went.
+fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usize {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let mut files: Vec<(std::time::SystemTime, u64, std::path::PathBuf)> = rd
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?;
+            let ext = p.extension()?.to_str()?.to_ascii_lowercase();
+            if !name.starts_with(&format!("{product}-"))
+                || !oxide_video::record::FORMATS.contains(&ext.as_str())
+            {
+                return None;
+            }
+            let m = e.metadata().ok()?;
+            m.is_file()
+                .then(|| (m.modified().unwrap_or(std::time::UNIX_EPOCH), m.len(), p))
+        })
+        .collect();
+    files.sort_by_key(|f| f.0);
+    let mut total: u64 = files.iter().map(|f| f.1).sum();
+    let mut removed = 0;
+    for (_, len, p) in files {
+        if total <= max_bytes {
+            break;
+        }
+        if std::fs::remove_file(&p).is_ok() {
+            total -= len;
+            removed += 1;
+        }
+    }
+    removed
+}
+
 /// Start or stop recording stream `id` to the Videos folder. Starting returns
 /// the file it will write; stopping returns the finished file, if any.
+/// `format` is mp4, mov or mkv; with `max_mb`, the oldest recordings are
+/// deleted first so that the folder stays under that size.
 #[tauri::command]
 fn video_record(
     app: AppHandle,
     state: State<'_, AppState>,
     id: u64,
     on: bool,
+    format: Option<String>,
+    max_mb: Option<u64>,
 ) -> CmdResult<Option<String>> {
     let streams = state.video.lock().unwrap();
     let s = streams.get(&id).ok_or_else(|| io_err("no such stream"))?;
@@ -856,12 +994,22 @@ fn video_record(
         .or_else(|_| app.path().home_dir())
         .map_err(io_err)?
         .join(&app.package_info().name);
-    let mut path = dir.join(recording_name(&app.package_info().name));
+    let product = app.package_info().name.clone();
+    let ext = format
+        .filter(|f| oxide_video::record::FORMATS.contains(&f.as_str()))
+        .unwrap_or_else(|| "mp4".into());
+    if let Some(mb) = max_mb.filter(|&m| m > 0) {
+        let n = prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
+        if n > 0 {
+            log::info!("recording: deleted {n} old recording(s) to stay under {mb} MB");
+        }
+    }
+    let mut path = dir.join(recording_name(&product, &ext));
     // Two files in the same second (a view swap): don't overwrite the first.
     let mut n = 2;
     while path.exists() {
-        let stem = recording_name(&app.package_info().name).replace(".mp4", "");
-        path = dir.join(format!("{stem}-{n}.mp4"));
+        let stem = recording_name(&product, &ext).replace(&format!(".{ext}"), "");
+        path = dir.join(format!("{stem}-{n}.{ext}"));
         n += 1;
     }
     c.record_to = Some(path.clone());
@@ -909,6 +1057,9 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
+        .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
+            maps::protocol(ctx.app_handle(), req, responder)
+        })
         .setup(|app| {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
@@ -944,6 +1095,39 @@ pub fn run() {
                     })
                     .expect("telemetry thread");
             }
+            // ADS-B traffic twice a second (also drives the proximity alerts);
+            // once every 2 s while there is nothing to show.
+            let traffic_channel: TrafficChannels = Default::default();
+            {
+                let gcs = gcs.clone();
+                let ch = traffic_channel.clone();
+                std::thread::Builder::new()
+                    .name("traffic-pump".into())
+                    .spawn(move || {
+                        let mut idle = 0u32;
+                        let mut was_empty = true;
+                        loop {
+                            std::thread::sleep(Duration::from_millis(500));
+                            let targets = gcs.traffic();
+                            let sbs = gcs.adsb_status();
+                            let demo = gcs.adsb_demo_active();
+                            let empty = targets.is_empty()
+                                && !demo
+                                && sbs.state == oxide_core::adsb::SbsState::Off;
+                            idle += 1;
+                            if empty && was_empty && idle < 4 {
+                                continue;
+                            }
+                            idle = 0;
+                            was_empty = empty;
+                            let frame = TrafficFrame { targets, sbs, demo };
+                            for c in ch.lock().unwrap().values() {
+                                let _ = c.send(frame.clone());
+                            }
+                        }
+                    })
+                    .expect("traffic thread");
+            }
             // Command line: `--demo` starts the simulated vehicle, `--connect <url>` opens a link.
             let args: Vec<String> = std::env::args().collect();
             let mut sim = None;
@@ -977,9 +1161,14 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            joystick::setup(app.handle(), gcs.clone());
+            if let Err(e) = maps::setup(app.handle()) {
+                log::error!("map tile store: {e}");
+            }
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
+                traffic_channel,
                 fleet_channel,
                 sim: Mutex::new(sim),
                 fleet_sims: Mutex::new(fleet_sims),
@@ -990,13 +1179,18 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(f) = event {
+                joystick::on_focus(window.app_handle(), window.label(), *f);
+            }
             if let tauri::WindowEvent::Destroyed = event {
+                joystick::on_window_closed(window.app_handle(), window.label());
                 if let Some(state) = window.try_state::<AppState>() {
                     state
                         .telemetry_channel
                         .lock()
                         .unwrap()
                         .remove(window.label());
+                    state.traffic_channel.lock().unwrap().remove(window.label());
                     state.fleet_channel.lock().unwrap().remove(window.label());
                     // Stop the window's streams; this also finishes their recordings.
                     // Closing the main window quits, so stop every stream then.
@@ -1018,6 +1212,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            open_url,
             serial_ports,
             connect,
             start_demo,
@@ -1040,6 +1235,10 @@ pub fn run() {
             fleet::start_demo_fleet,
             link_info,
             subscribe_telemetry,
+            subscribe_traffic,
+            adsb_sbs,
+            adsb_demo,
+            adsb_proximity,
             auto_connect,
             app_version,
             video_detect,
@@ -1071,6 +1270,8 @@ pub fn run() {
             video_record,
             logs::logs_status,
             logs::logs_configure,
+            gcs_set_identity,
+            gcs_set_forward,
             logs::logs_list,
             logs::logs_pick_dir,
             logs::logs_open_folder,
@@ -1128,16 +1329,42 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            maps::tiles_configure,
+            maps::tiles_register,
+            maps::tiles_stats,
+            maps::tiles_clear_cache,
+            maps::tiles_sets,
+            maps::tiles_count,
+            maps::tiles_set_create,
+            maps::tiles_set_update,
+            maps::tiles_set_download,
+            maps::tiles_set_cancel,
+            maps::tiles_set_delete,
+            maps::tiles_export,
+            maps::tiles_import,
+            maps::elevation_kartverket,
             updates::update_supported,
             updates::update_check,
             updates::update_download,
             updates::update_install_now,
+            joystick::joy_subscribe,
+            joystick::joy_unsubscribe,
+            joystick::joy_status,
+            joystick::joy_profile,
+            joystick::joy_set_profile,
+            joystick::joy_delete_profile,
+            joystick::joy_select,
+            joystick::joy_enable,
+            joystick::joy_disable,
+            joystick::joy_virtual,
+            joystick::joy_virtual_enable,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
         .run(|app, event| {
             // A downloaded update installs as the app quits and applies on next launch.
             if let tauri::RunEvent::Exit = event {
+                joystick::shutdown(app);
                 updates::install_on_exit(app);
             }
         });
