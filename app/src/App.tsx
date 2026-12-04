@@ -4,6 +4,7 @@ import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
 import { Toasts } from "./components/Toasts";
 import { VideoMenu } from "./components/VideoMenu";
+import { AddCameraMenu } from "./components/AddCamera";
 import { TopBar } from "./components/TopBar";
 import { useApp, type View } from "./lib/store";
 import { FlyView } from "./views/FlyView";
@@ -53,6 +54,7 @@ export function App() {
       <DrawerTabs />
       <Drawer />
       <VideoMenu />
+      <AddCameraMenu />
       <CommandPalette />
       <Toasts />
     </div>

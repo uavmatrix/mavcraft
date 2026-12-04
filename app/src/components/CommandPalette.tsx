@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { PRESETS, addGadget } from "./Gadgets";
 import { useApp, type DrawerId, type View } from "../lib/store";
 
@@ -74,6 +75,14 @@ export function CommandPalette() {
         label: t("gadget.paletteAdd", { what: t(`field.${g.field}`), kind: t(`gadget.kind.${g.kind}`) }),
         keywords: "gadget gauge dial widget overlay",
         run: () => addGadget(g.kind, g.field),
+      })),
+      { id: "camera.add", group: t("palette.view"), label: `${t("video.addCamera")}…`, keywords: "camera video stream second another tile", run: () => openAddCamera() },
+      ...availableCameras().map((c) => ({
+        id: `camera.${c.url}`,
+        group: t("palette.view"),
+        label: `${t("video.addCamera")}: ${c.url}`,
+        keywords: "camera video stream second another",
+        run: () => addVideoTile(c.url),
       })),
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
       { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },

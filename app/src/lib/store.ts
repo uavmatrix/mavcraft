@@ -122,6 +122,10 @@ interface AppStore {
   recording: Record<string, { since: number; path: string }>;
   /** Streams showing in their own window. */
   detached: string[];
+  /** "Add camera view" popover, at screen coordinates. */
+  addCamera: { x: number; y: number } | null;
+  /** Found cameras the user waved away this session (not offered again). */
+  videoDismissed: string[];
   /** e.g. "0.1.0" and the build's short git hash. */
   version: { version: string; git: string } | null;
   /** Auto-detect is probing links. */
@@ -174,6 +178,8 @@ export const useApp = create<AppStore>((set, get) => ({
   videoMenu: null,
   recording: {},
   detached: [],
+  addCamera: null,
+  videoDismissed: [],
   version: null,
   searching: false,
   linkUrl: null,

@@ -727,7 +727,11 @@
     "recordNotPlaying": "Wait until the video plays, then record",
     "detached": "Showing in its own window",
     "bringBack": "Bring it back",
-    "stopAllRecording": "Stop recording"
+    "stopAllRecording": "Stop recording",
+    "addCamera": "Add camera view",
+    "add": "Add",
+    "cameraFound": "Another camera found",
+    "showCamera": "Show"
   },
   "errors": {
     "bad_address": "Bad link address",
