@@ -11,6 +11,7 @@ import { applyGroundStation } from "../lib/groundStation";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useApp, type DrawerId, type Settings as AppSettings } from "../lib/store";
+import { startDemoMode, startSim } from "../lib/demo";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
 import { OutputsDrawer } from "./OutputsDrawer";
@@ -397,17 +398,23 @@ function LinkDrawer() {
         </button>
       </div>
       <SectionTitle>{t("link.demoTitle")}</SectionTitle>
-      <p className="px-3 text-xs text-dim">{t("link.demoHelp")}</p>
+      <p className="px-3 text-xs text-dim">{t("demo.help")}</p>
+      <div className="px-3 pt-2.5 flex gap-2">
+        <button className="btn btn-primary flex-1" onClick={() => void startDemoMode()}>
+          {t("demo.start")}
+        </button>
+      </div>
+      <p className="px-3 pt-2.5 text-xs text-dim">{t("link.demoHelp")}</p>
       <div className="px-3 py-2.5 flex gap-2">
-        <button className="btn flex-1" onClick={() => run(core.startDemo(), "link.demoStarted")}>
+        <button className="btn flex-1" onClick={() => startSim(core.startDemo, "link.demoStarted")}>
           {t("link.startDemo")}
         </button>
-        <button className="btn flex-1" onClick={() => run(core.startDemoPx4(), "link.demoStarted")}>
+        <button className="btn flex-1" onClick={() => startSim(core.startDemoPx4, "link.demoStarted")}>
           {t("link.startDemoPx4")}
         </button>
       </div>
       <div className="px-3 pb-2.5 flex gap-2 items-center">
-        <button className="btn flex-1" onClick={() => run(core.startDemoFleet(demoCount), "fleet.demoStarted")}>
+        <button className="btn flex-1" onClick={() => startSim(() => core.startDemoFleet(demoCount), "fleet.demoStarted")}>
           {t("fleet.demo")}
         </button>
         <select className="input w-16 num" value={demoCount} onChange={(e) => setDemoCount(Number(e.target.value))} title={t("fleet.demoCount")}>

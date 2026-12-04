@@ -1,0 +1,97 @@
+// Demo mode: one click in the top bar starts a simulated swarm that boots,
+// flies a mission with warnings on the way and meets ADS-B traffic, so every
+// part of the app has something to show. It is labelled everywhere, one click
+// stops it, and a real link (or a vehicle heard on the usual port) ends it.
+import i18n from "../i18n";
+import { core, onDemoEnded } from "./core";
+import { autoDetect, errorText, rememberLink } from "./actions";
+import { live, useApp } from "./store";
+
+/** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
+let starting = false;
+export const demoStarting = () => starting;
+
+/**
+ * After the demo stops, the core keeps the last simulated state until a link
+ * opens: ignore it, so no simulated vehicle comes back on the map.
+ */
+let muted = false;
+export const demoMuted = () => muted;
+export const unmuteDemo = () => void (muted = false);
+
+/** The link to keep an ear on for a real vehicle while the demo runs. */
+function watchedLink(): string {
+  const s = useApp.getState();
+  const current = s.connected && !s.demo ? s.linkUrl : null;
+  const candidates = [current, s.settings.lastLink, "udpin:0.0.0.0:14550"];
+  return candidates.find((u) => !!u && /^udp(in)?:/.test(u)) ?? "udpin:0.0.0.0:14550";
+}
+
+/** Start a simulator (`start`) and mark the app as in demo. */
+export async function startSim(start: () => Promise<void>, okKey = "demo.started"): Promise<boolean> {
+  const s = useApp.getState();
+  starting = true;
+  try {
+    if (s.connected) await core.disconnect().catch(() => {});
+    await start();
+    useApp.getState().set({ demo: true, connected: true });
+    s.toast("ok", i18n.t(okKey));
+    return true;
+  } catch (e) {
+    s.toast("error", errorText(e));
+    return false;
+  } finally {
+    starting = false;
+  }
+}
+
+/** The one-click demo: four drones that fly on their own until you take over. */
+export function startDemoMode() {
+  const listen = watchedLink();
+  return startSim(() => core.startDemoMode(listen));
+}
+
+/** Stop the demo and go back to waiting for a real vehicle. */
+export async function stopDemoMode() {
+  const s = useApp.getState();
+  muted = true;
+  await core.disconnect().catch(() => {});
+  // Nothing simulated stays behind: no vehicle, trail or demo mission on the map.
+  live.t = null;
+  live.trail = [];
+  live.trailRev++;
+  s.set({ demo: false, connected: false, vehicleSeen: false, vehicleLost: false, t: null, messages: [], mission: s.missionDirty ? s.mission : [] });
+  s.toast("info", i18n.t("demo.stopped"));
+  if (s.settings.autoConnect) void autoDetect();
+}
+
+/** The demo vehicle is up: show its mission on the map (unless a plan is being edited). */
+export function onDemoVehicle() {
+  setTimeout(async () => {
+    const s = useApp.getState();
+    if (!s.demo || s.missionDirty || s.mission.length > 1) return;
+    const m = await core.missionDownload().catch(() => null);
+    const now = useApp.getState();
+    if (m && now.demo && !now.missionDirty && now.mission.length <= 1) now.set({ mission: m, selectedWp: null });
+  }, 2500);
+}
+
+let wired = false;
+/** Listen for the core ending the demo because a real vehicle showed up. */
+export function wireDemo() {
+  if (wired) return;
+  wired = true;
+  void onDemoEnded((e) => {
+    const s = useApp.getState();
+    // Take the simulated vehicle off the map; the real one recentres it.
+    live.t = null;
+    live.trail = [];
+    live.trailRev++;
+    s.set({ demo: false, mission: s.missionDirty ? s.mission : [] });
+    if (e.error) s.toast("error", e.error);
+    else {
+      rememberLink(e.url);
+      s.toast("ok", i18n.t("demo.endedByVehicle", { url: e.url }));
+    }
+  });
+}

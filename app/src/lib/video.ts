@@ -108,7 +108,10 @@ const streamIds = new Map<string, number>();
 /** Streams that were recording when their view unmounted (map/video swap). */
 const resume = new Map<string, number>();
 
-export const canRecord = (url: string) => !/^https?:\/\//i.test(url);
+export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url);
+/** The demo's synthetic camera, shown while the demo runs and no other video is on. */
+export const DEMO_CAMERA = "demo:camera";
+export const isDemoCamera = (url: string) => url.startsWith("demo:");
 export const streamId = (url: string) => streamIds.get(url);
 
 export function streamStarted(url: string, id: number) {

@@ -15,6 +15,8 @@
 
 > **Early MVP.** Good for trying the app out. Not yet for flying real aircraft.
 
+**Try it without a drone:** click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
+
 ## Features
 
 - **Flight view:** HUD, map, video and telemetry gadgets, with up to three video streams at once

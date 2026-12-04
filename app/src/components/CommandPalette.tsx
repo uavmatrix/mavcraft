@@ -7,6 +7,7 @@ import { core } from "../lib/core";
 import { useAlerts } from "../lib/alerts";
 import { stopSpeaking } from "../lib/speech";
 import { run } from "../lib/actions";
+import { startDemoMode, startSim, stopDemoMode } from "../lib/demo";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
 import { PRESETS, addGadget } from "./Gadgets";
@@ -112,9 +113,12 @@ export function CommandPalette() {
         run: () => addVideoTile(c.url),
       })),
       { id: "swap", group: t("palette.view"), label: t("app.keys.swap"), hint: "V", run: swapView },
-      { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => run(core.startDemo(), "link.demoStarted") },
-      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => run(core.startDemoPx4(), "link.demoStarted") },
-      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => run(core.startDemoFleet(5), "fleet.demoStarted") },
+      s.demo
+        ? { id: "demo-stop", group: t("palette.link"), label: t("demo.stop"), keywords: "demo sim simulator end quit", run: () => void stopDemoMode() }
+        : { id: "demo-mode", group: t("palette.link"), label: t("demo.start"), keywords: "demo sim simulator tour showcase swarm adsb", run: () => void startDemoMode() },
+      { id: "demo", group: t("palette.link"), label: t("link.startDemo"), keywords: "sim simulator", run: () => void startSim(core.startDemo, "link.demoStarted") },
+      { id: "demo-px4", group: t("palette.link"), label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => void startSim(core.startDemoPx4, "link.demoStarted") },
+      { id: "demo-fleet", group: t("palette.link"), label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void startSim(() => core.startDemoFleet(5), "fleet.demoStarted") },
       { id: "pair", group: t("palette.link"), label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },
       { id: "stop-all", group: t("palette.link"), label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", run: () => void stopAll() },
       { id: "disconnect", group: t("palette.link"), label: t("link.disconnect"), run: () => run(core.disconnect()) },
@@ -183,7 +187,7 @@ export function CommandPalette() {
       });
     }
     return out;
-  }, [s.paletteOpen, s.modes, s.params, s.settings, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.paletteOpen, s.demo, s.modes, s.params, s.settings, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const results = useMemo(() => {
     if (!q.trim()) return items.filter((i) => !i.id.startsWith("param.") && !i.id.startsWith("mode.")).slice(0, 40);

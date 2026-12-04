@@ -113,6 +113,17 @@ export function FlyMap({ editable = false }: Props) {
         ghost.setLatLngs(lastGhost);
         if (lastGhost.length) map.fitBounds(ghost.getBounds(), { padding: [40, 40], animate: false });
       }
+      // Cleared with no vehicle (the demo stopped): take the old vehicle off the map.
+      if (live.trailRev !== lastTrailRev && !live.t) {
+        lastTrailRev = live.trailRev;
+        trail.setLatLngs([]);
+        lastTrailLen = 0;
+        vehicle.remove();
+        home.remove();
+        shown = false;
+        centered = false;
+        lastLat = lastLon = lastHdg = NaN;
+      }
       const tel = live.t;
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
