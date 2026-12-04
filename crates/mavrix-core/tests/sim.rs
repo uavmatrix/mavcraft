@@ -277,3 +277,20 @@ fn overlapping_param_refreshes_share_one_download() {
         - before;
     assert!((1..10).contains(&loaded), "{loaded} downloads ran");
 }
+
+#[test]
+fn adsb_traffic_from_the_vehicle() {
+    let (_sim, gcs, _events) = setup(14684, false);
+    // The simulator sends five aircraft once a second.
+    wait_until("traffic", Duration::from_secs(5), || {
+        gcs.traffic().len() == 5
+    });
+    let t = gcs.traffic();
+    let heli = t
+        .iter()
+        .find(|x| x.callsign == "LNOHX")
+        .expect("helicopter");
+    assert_eq!(heli.source, mavrix_core::adsb::Source::Vehicle);
+    assert!(heli.dist.is_some(), "distance against our vehicle");
+    assert!(heli.age_ms < 2000);
+}

@@ -118,6 +118,65 @@ export interface SerialPortInfo {
   description: string;
 }
 
+/** ADS-B proximity level, lowest first. */
+export type Threat = "none" | "advisory" | "warning";
+
+/** One ADS-B aircraft. Units are SI: m, m/s, degrees. */
+export interface TrafficTarget {
+  /** ICAO address, 6 hex digits. */
+  icao: string;
+  /** Empty when unknown. */
+  callsign: string;
+  lat: number;
+  lon: number;
+  /** m MSL. */
+  alt: number | null;
+  track: number | null;
+  speed: number | null;
+  climb: number | null;
+  squawk: number | null;
+  on_ground: boolean;
+  /** ADSB_EMITTER_TYPE (7 = rotorcraft). */
+  emitter: number;
+  source: "sbs" | "vehicle";
+  age_ms: number;
+  /** From our vehicle (null without a position). */
+  dist: number | null;
+  dalt: number | null;
+  bearing: number | null;
+  /** Seconds to the closest point of approach, when closing. */
+  tcpa: number | null;
+  threat: Threat;
+}
+
+export type SbsStatus = (
+  | { state: "off" }
+  | { state: "connecting"; endpoint: string }
+  | { state: "connected"; endpoint: string }
+  | { state: "error"; endpoint: string; error: string; retry_s: number }
+) & { messages: number };
+
+export interface TrafficFrame {
+  targets: TrafficTarget[];
+  sbs: SbsStatus;
+}
+
+export interface TrafficAlert {
+  icao: string;
+  callsign: string;
+  threat: Threat;
+  dist: number | null;
+  dalt: number | null;
+}
+
+export interface Proximity {
+  warn_dist: number;
+  warn_alt: number;
+  adv_dist: number;
+  adv_alt: number;
+  lookahead_s: number;
+}
+
 export interface LinkInfo {
   connected: boolean;
   url: string | null;
@@ -139,7 +198,8 @@ export type CoreEvent =
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
-  | ({ type: "px4Cal" } & Px4CalStep);
+  | ({ type: "px4Cal" } & Px4CalStep)
+  | ({ type: "trafficAlert" } & TrafficAlert);
 
 export type AccelCalKind = "full" | "level" | "simple";
 
@@ -282,7 +342,18 @@ export const core = {
   /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
   actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
   actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
+  // ADS-B
+  /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
+  adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),
+  adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
 };
+
+/** ADS-B traffic, about twice a second. */
+export function subscribeTraffic(onFrame: (f: TrafficFrame) => void) {
+  const ch = new Channel<TrafficFrame>();
+  ch.onmessage = onFrame;
+  return invoke<void>("subscribe_traffic", { channel: ch });
+}
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {
   const ch = new Channel<Telemetry>();

@@ -1515,5 +1515,52 @@
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."
+  },
+  "adsb": {
+    "title": "ADS-B traffic",
+    "show": "Show traffic",
+    "count_one": "{{count}} aircraft",
+    "count_other": "{{count}} aircraft",
+    "labels": "Callsign and altitude",
+    "sbsConnect": "Connect to ADS-B SBS server",
+    "sbsHelp": "BaseStation output of dump1090, readsb, PiAware or Virtual Radar Server, usually port 30003. Traffic from the vehicle (ADSB_VEHICLE) shows either way.",
+    "host": "Host address",
+    "port": "Server port",
+    "sbs": {
+      "off": "Not connected",
+      "connecting": "Connecting to {{endpoint}}…",
+      "connected": "Connected to {{endpoint}} · {{messages}} messages",
+      "error": "{{error}} · retrying in {{s}} s"
+    },
+    "proximity": "Proximity warning",
+    "warnWithin": "Warning within",
+    "advWithin": "Advisory within",
+    "mVert": "m vert.",
+    "proximityHelp": "Also warns when an aircraft's course brings it inside the warning distance within 30 s, and when the vehicle itself reports a collision threat.",
+    "banner": {
+      "warning": "Traffic",
+      "advisory": "Traffic advisory"
+    },
+    "cpaIn": "closest in {{s}} s",
+    "alertWarning": "Traffic warning: {{name}}, {{dist}}, {{dalt}}",
+    "alertAdvisory": "Traffic: {{name}}, {{dist}}, {{dalt}}",
+    "onGround": "on ground",
+    "source": {
+      "sbs": "SBS server",
+      "vehicle": "Vehicle"
+    },
+    "tip": {
+      "icao": "ICAO",
+      "alt": "Altitude",
+      "dalt": "Relative",
+      "dist": "Distance",
+      "speed": "Speed",
+      "track": "Track",
+      "climb": "Climb",
+      "squawk": "Squawk",
+      "cpa": "Closest in",
+      "age": "Age",
+      "from": "From"
+    }
   }
 }

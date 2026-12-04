@@ -7,6 +7,7 @@ import { Crosshair } from "lucide-react";
 import type { MissionItem } from "../lib/core";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { live, useApp } from "../lib/store";
+import { addTrafficLayer } from "./trafficLayer";
 
 const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
 <path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
@@ -38,6 +39,7 @@ export function FlyMap({ editable = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
+  const traffic = useRef<ReturnType<typeof addTrafficLayer> | null>(null);
   const [follow, setFollow] = useState(!editable);
   const followRef = useRef(follow);
   followRef.current = follow;
@@ -46,6 +48,8 @@ export function FlyMap({ editable = false }: Props) {
   const tileAttribution = useApp((s) => s.settings.tileAttribution);
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
+  const adsbShow = useApp((s) => s.settings.adsbShow);
+  const adsbLabels = useApp((s) => s.settings.adsbLabels);
 
   // Create the map once.
   useEffect(() => {
@@ -55,6 +59,8 @@ export function FlyMap({ editable = false }: Props) {
     const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(start, 16);
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
+    const st = useApp.getState().settings;
+    traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels });
     const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
     const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
     let lastGhost: [number, number][] = [];
@@ -133,10 +139,14 @@ export function FlyMap({ editable = false }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      traffic.current?.remove();
+      traffic.current = null;
       map.remove();
       mapRef.current = null;
     };
   }, []);
+
+  useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels }), [adsbShow, adsbLabels]);
 
   // Base layer
   useEffect(() => {

@@ -3,6 +3,7 @@
 //! No UI code lives here, so it can be tested headless against SITL or the
 //! built-in simulator.
 
+pub mod adsb;
 pub mod autopilot;
 pub mod calibration;
 pub mod detect;

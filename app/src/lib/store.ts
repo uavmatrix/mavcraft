@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
+import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -12,7 +12,11 @@ export const live: {
   trailRev: number;
   /** The whole track of a replayed log, drawn faintly under the trail. */
   ghost: [number, number][];
-} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
+  /** ADS-B targets, threats last (drawn on top). Replaced about twice a second. */
+  traffic: TrafficTarget[];
+  /** Bumped with every new `traffic`, so the map redraws. */
+  trafficRev: number;
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0 };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
@@ -72,6 +76,20 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** Draw ADS-B traffic on the map. */
+  adsbShow: boolean;
+  /** Callsign and altitude next to each aircraft. */
+  adsbLabels: boolean;
+  /** Connect to an SBS-1 (BaseStation) server such as dump1090. */
+  adsbSbs: boolean;
+  adsbHost: string;
+  adsbPort: number;
+  /** Proximity warning volume, m (horizontal and vertical). */
+  adsbWarnDist: number;
+  adsbWarnAlt: number;
+  /** Advisory volume, m. */
+  adsbAdvDist: number;
+  adsbAdvAlt: number;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -105,6 +123,15 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  adsbShow: true,
+  adsbLabels: true,
+  adsbSbs: false,
+  adsbHost: "127.0.0.1",
+  adsbPort: 30003,
+  adsbWarnDist: 1000,
+  adsbWarnAlt: 150,
+  adsbAdvDist: 3000,
+  adsbAdvAlt: 300,
 };
 
 function loadSettings(): Settings {
@@ -206,6 +233,10 @@ interface AppStore {
   videoDetail: string | null;
   toasts: Toast[];
   settings: Settings;
+  /** ADS-B: the SBS client, how many aircraft, and the most urgent threat. */
+  sbs: SbsStatus | null;
+  trafficCount: number;
+  trafficThreat: TrafficTarget | null;
 
   set: (p: Partial<AppStore>) => void;
   setSettings: (p: Partial<Settings>) => void;
@@ -253,6 +284,9 @@ export const useApp = create<AppStore>((set, get) => ({
   videoDetail: null,
   toasts: [],
   settings: loadSettings(),
+  sbs: null,
+  trafficCount: 0,
+  trafficThreat: null,
 
   set: (p) => set(p),
   setSettings: (p) => {
