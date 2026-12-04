@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavrix_tiles::{CacheStats, LayerUrl, Progress, SetInfo, SetSpec, TileId, TileStore};
+use oxide_tiles::{CacheStats, LayerUrl, Progress, SetInfo, SetSpec, TileId, TileStore};
 use serde::Serialize;
 use tauri::http::{Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
@@ -98,7 +98,7 @@ fn store(m: &State<'_, Maps>) -> Arc<TileStore> {
 }
 
 async fn blocking<T: Send + 'static>(
-    f: impl FnOnce() -> Result<T, mavrix_tiles::Error> + Send + 'static,
+    f: impl FnOnce() -> Result<T, oxide_tiles::Error> + Send + 'static,
 ) -> CmdResult<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
@@ -152,7 +152,7 @@ pub async fn tiles_sets(maps: State<'_, Maps>) -> CmdResult<Vec<SetRow>> {
 
 #[tauri::command]
 pub fn tiles_count(spec: SetSpec) -> u64 {
-    mavrix_tiles::count(&spec)
+    oxide_tiles::count(&spec)
 }
 
 /// Create a set and start downloading it.

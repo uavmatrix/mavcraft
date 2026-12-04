@@ -17,6 +17,7 @@ import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
+import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { FleetOverlays } from "./components/FleetDialogs";
 
@@ -40,6 +41,8 @@ export function App() {
 
   // Tools listen from the start: logs can download after landing on any view.
   useEffect(() => void startToolsBridge(), []);
+  // The top bar shows joystick state on every view.
+  useEffect(() => void startJoyBridge(), []);
   useEffect(() => {
     if (inTauri) void startFleetBridge();
   }, []);

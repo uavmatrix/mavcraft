@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
-import type { FlightMode, MissionItem, Param, StatusText, Telemetry, VideoSource } from "./core";
+import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VideoSource } from "./core";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
@@ -14,7 +14,15 @@ export const live: {
   trailRev: number;
   /** The whole track of a replayed log, drawn faintly under the trail. */
   ghost: [number, number][];
-} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [] };
+  /** ADS-B targets, threats last (drawn on top). Replaced about twice a second. */
+  traffic: TrafficTarget[];
+  /** Bumped with every new `traffic`, so the map redraws. */
+  trafficRev: number;
+  /** A position the Fly map should pan to once (then cleared). */
+  panTo: [number, number] | null;
+  /** Centre of the Fly map, for starting demo traffic without a vehicle position. */
+  mapCenter: [number, number] | null;
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app" | "help";
@@ -100,6 +108,24 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** Draw ADS-B traffic on the map. */
+  adsbShow: boolean;
+  /** Callsign and altitude next to each aircraft. */
+  adsbLabels: boolean;
+  /** Connect to an SBS-1 (BaseStation) server such as dump1090. */
+  adsbSbs: boolean;
+  adsbHost: string;
+  adsbPort: number;
+  /** Proximity warning volume, m (horizontal and vertical). */
+  adsbWarnDist: number;
+  adsbWarnAlt: number;
+  /** Advisory volume, m. */
+  adsbAdvDist: number;
+  adsbAdvAlt: number;
+  /** On-screen joystick over the Fly view. */
+  virtualSticks: boolean;
+  /** The on-screen throttle springs back to centre (otherwise it stays where it is left). */
+  virtualThrottleCentre: boolean;
   /** MAVLink system ID we send with (1 to 255). */
   gcsSysid: number;
   /** Send the GCS heartbeat. */
@@ -185,6 +211,17 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  adsbShow: true,
+  adsbLabels: true,
+  adsbSbs: false,
+  adsbHost: "127.0.0.1",
+  adsbPort: 30003,
+  adsbWarnDist: 1000,
+  adsbWarnAlt: 150,
+  adsbAdvDist: 3000,
+  adsbAdvAlt: 300,
+  virtualSticks: false,
+  virtualThrottleCentre: true,
   gcsSysid: 255,
   gcsHeartbeat: true,
   mavForward: false,
@@ -220,7 +257,7 @@ export function migrateSettings(s: Settings & { tileUrl?: string; tileAttributio
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem("mavrix.settings");
+    const raw = localStorage.getItem("oxide.settings");
     if (raw) return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
   } catch {
     /* storage unavailable */
@@ -319,6 +356,15 @@ interface AppStore {
   videoDetail: string | null;
   toasts: Toast[];
   settings: Settings;
+  /** ADS-B: the SBS client, how many aircraft, and the most urgent threat. */
+  sbs: SbsStatus | null;
+  trafficCount: number;
+  trafficThreat: TrafficTarget | null;
+  /** The aircraft picked on the map (ICAO) and its latest data, for the details panel. */
+  trafficSel: string | null;
+  trafficSelTarget: TrafficTarget | null;
+  /** Demo traffic is running (from the core). */
+  trafficDemo: boolean;
 
   set: (p: Partial<AppStore>) => void;
   setSettings: (p: Partial<Settings>) => void;
@@ -366,12 +412,18 @@ export const useApp = create<AppStore>((set, get) => ({
   videoDetail: null,
   toasts: [],
   settings: loadSettings(),
+  sbs: null,
+  trafficCount: 0,
+  trafficThreat: null,
+  trafficSel: null,
+  trafficSelTarget: null,
+  trafficDemo: false,
 
   set: (p) => set(p),
   setSettings: (p) => {
     const settings = { ...get().settings, ...p };
     try {
-      localStorage.setItem("mavrix.settings", JSON.stringify(settings));
+      localStorage.setItem("oxide.settings", JSON.stringify(settings));
     } catch {
       /* ignore */
     }
@@ -393,7 +445,7 @@ export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
 // pick up what another window saved, so no window overwrites it with a stale copy.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== "mavrix.settings" || !e.newValue) return;
+    if (e.key !== "oxide.settings" || !e.newValue) return;
     try {
       useApp.setState({ settings: { ...useApp.getState().settings, ...JSON.parse(e.newValue) } });
     } catch {

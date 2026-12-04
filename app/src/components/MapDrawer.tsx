@@ -11,6 +11,7 @@ import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { HeadingLinesSection } from "./HeadingLegend";
 import { CursorInfoSettings } from "./CursorInfo";
+import { AdsbSettings } from "./Drawers";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -159,6 +160,7 @@ export function MapDrawer() {
       </Row>
 
       <HeadingLinesSection />
+      <AdsbSettings />
       <SectionTitle>{t("map.planning")}</SectionTitle>
       <Row label={t("map.defaultAlt")}>
         <input className="input w-20 num text-right" type="number" value={s.defaultWpAlt} onChange={(e) => setSettings({ defaultWpAlt: Number(e.target.value) || 0 })} />
