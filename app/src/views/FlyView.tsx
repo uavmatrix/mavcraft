@@ -81,16 +81,18 @@ export function FlyView() {
           </div>
         </div>
         <CameraOffer />
-        {/* One HUD only: over the video, or standalone when the overlay is off. */}
-        {videoOn && hudMode === "off" && (
+      </MainPanel>
+      {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
+      {videoOn && hudMode === "off" && (
+        <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380}>
           <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
             <Hud mode="full" />
             <div className="absolute right-1.5 top-1.5 z-[700]">
               <HudPopOut />
             </div>
           </div>
-        )}
-      </MainPanel>
+        </MainPanel>
+      )}
 
       {!replaying && <VideoTiles bottom={logH} />}
       <GadgetLayer />
@@ -114,14 +116,30 @@ function HudPopOut() {
 const PANEL_W = 380;
 const PANEL_MIN_W = 260;
 
-/** Wraps the main panel column: drag handle on top, resize grip at the bottom right. */
-function MainPanel({ bottom, children }: { bottom: number; children: React.ReactNode }) {
+/** Default spot of each floating panel: the main one top left, the HUD panel under it. */
+const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10 + 250 + 8, w: PANEL_W } };
+
+/**
+ * A floating Fly-view panel: drag handle on top, resize grip at the bottom right.
+ * `which` names the setting that keeps its place; `aspect` is height/width for resizing.
+ */
+function MainPanel({
+  bottom,
+  children,
+  which = "mainPanel",
+  aspect = 250 / PANEL_W,
+}: {
+  bottom: number;
+  children: React.ReactNode;
+  which?: "mainPanel" | "hudPanel";
+  aspect?: number;
+}) {
   const { t } = useTranslation();
-  const saved = useApp((s) => s.settings.mainPanel);
+  const saved = useApp((s) => s.settings[which]);
   const setSettings = useApp((s) => s.setSettings);
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
-  const g = live ?? saved ?? { x: 10, y: 10, w: PANEL_W };
+  const g = live ?? saved ?? PANEL_HOME[which];
 
   // Keep it inside the Fly view, also after the window shrinks.
   const clamp = (x: number, y: number, w: number) => {
@@ -151,7 +169,7 @@ function MainPanel({ bottom, children }: { bottom: number; children: React.React
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setLive(null);
-      setSettings({ mainPanel: last });
+      setSettings({ [which]: last });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -167,7 +185,7 @@ function MainPanel({ bottom, children }: { bottom: number; children: React.React
         className="absolute left-1/2 -translate-x-1/2 -top-2 z-[720] h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
         title={t("video.panelDrag")}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w))}
-        onDoubleClick={() => setSettings({ mainPanel: null })}
+        onDoubleClick={() => setSettings({ [which]: null })}
       >
         <GripHorizontal size={12} />
       </div>
@@ -176,7 +194,7 @@ function MainPanel({ bottom, children }: { bottom: number; children: React.React
         className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-[720] opacity-0 group-hover:opacity-100 touch-none"
         title={t("video.resize")}
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
-        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, (dy * PANEL_W) / 250)))}
+        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect)))}
       />
     </div>
   );
