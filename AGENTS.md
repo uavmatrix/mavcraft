@@ -16,6 +16,8 @@ The code is written clean-room. Do not copy code from Mission Planner, QGroundCo
 | `crates/oxide-sim` | Simulated ArduCopter and PX4 vehicle for demos and tests. Not a flight dynamics model. |
 | `crates/oxide-video` | Video sources (RTSP, RTP/UDP), delivered as encoded frames for WebCodecs. |
 | `crates/oxide-firmware` | Firmware images (.apj, .px4), official manifests, and flashing over USB bootloaders. |
+| `crates/oxide-joystick` | Joystick and gamepad input (gilrs), profiles, and RC override or MANUAL_CONTROL output. |
+| `crates/oxide-tiles` | Map tile store: cache, offline tile sets and elevation data (SQLite). |
 | `app/src-tauri` | Tauri shell and Tauri commands (crate `oxide`, lib `oxide_lib`). |
 | `app/` | React + TypeScript UI (Vite, Tailwind, zustand, i18next). |
 | `scripts/` | Branding, OG image and update publishing helpers. |
@@ -31,7 +33,7 @@ Prerequisites: Rust stable (1.85 or newer), Node 22, and on Linux the GTK and We
 sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev pkg-config
 ```
 
-The Tauri crate needs GTK on Linux. The crates under `crates/` do not, so `cargo test -p oxide-core` works without it.
+The Tauri crate needs GTK on Linux. The crates under `crates/` do not (oxide-joystick needs libudev-dev), so `cargo test -p oxide-core` works without it.
 
 ```sh
 cd app && npm ci
@@ -43,8 +45,8 @@ Tests and checks:
 
 ```sh
 cargo fmt --all --check
-cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware
-cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware --all-targets -- -D warnings
+cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
+cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick --all-targets -- -D warnings
 cd app && npm run typecheck && npm test
 node scripts/check-branding.mjs
 ```
