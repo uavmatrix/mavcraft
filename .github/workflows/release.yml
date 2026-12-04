@@ -12,7 +12,7 @@ name: Release
 # Needs these repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
-#   STORE_RELEASE_UPLOAD_TOKEN          same value as the uav-apps secret of that name
+#   MAVRIX_STORE_UPLOAD_TOKEN           same value as the uav-apps secret of that name
 # and the matching public key in branding.toml ([updates] pubkey).
 on:
   release:
@@ -82,7 +82,7 @@ jobs:
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      STORE_RELEASE_UPLOAD_TOKEN: ${{ secrets.STORE_RELEASE_UPLOAD_TOKEN }}
+      MAVRIX_STORE_UPLOAD_TOKEN: ${{ secrets.MAVRIX_STORE_UPLOAD_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
       CHANNEL: ${{ needs.prepare.outputs.channel }}
     steps:
@@ -150,7 +150,7 @@ jobs:
     steps:
       - name: Publish the Store update
         env:
-          STORE_RELEASE_UPLOAD_TOKEN: ${{ secrets.STORE_RELEASE_UPLOAD_TOKEN }}
+          MAVRIX_STORE_UPLOAD_TOKEN: ${{ secrets.MAVRIX_STORE_UPLOAD_TOKEN }}
           VERSION: ${{ needs.prepare.outputs.version }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
           NOTES: ${{ github.event.release.body }}
@@ -159,7 +159,7 @@ jobs:
           jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$NOTES" \
             '{version: $v, channel: $c, notes: $n}' > body.json
           curl --fail-with-body -sS -X POST \
-            -H "Authorization: Bearer $STORE_RELEASE_UPLOAD_TOKEN" \
+            -H "Authorization: Bearer $MAVRIX_STORE_UPLOAD_TOKEN" \
             -H "Content-Type: application/json" \
             --data @body.json \
             "$STORE_URL/api/updates/mavrix/publish"

@@ -144,7 +144,7 @@ Once, before the first release: run `npx tauri signer generate -w
 ~/.tauri/mavrix.key` in `app/`. Put the public key in `branding.toml`
 (`[updates] pubkey`), and add the repository secrets
 `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents),
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `STORE_RELEASE_UPLOAD_TOKEN` (the same
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `MAVRIX_STORE_UPLOAD_TOKEN` (the same
 value as the secret of that name in uav-apps). Keep the private key safe: without it, installed copies
 can't verify new updates.
 

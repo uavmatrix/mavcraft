@@ -5,13 +5,13 @@
 #   scripts/publish-update.sh <platform> <file> <version> <channel>
 #
 # platform: windows-x86_64, linux-x86_64-appimage, linux-x86_64-deb, darwin-universal, ...
-# Needs STORE_URL and STORE_RELEASE_UPLOAD_TOKEN. Signs the file with
+# Needs STORE_URL and MAVRIX_STORE_UPLOAD_TOKEN. Signs the file with
 # TAURI_SIGNING_PRIVATE_KEY when the bundler left no .sig next to it.
 set -euo pipefail
 
 platform="$1" version="$3" channel="$4"
 file="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
-: "${STORE_URL:?}" "${STORE_RELEASE_UPLOAD_TOKEN:?}"
+: "${STORE_URL:?}" "${MAVRIX_STORE_UPLOAD_TOKEN:?}"
 
 if [ ! -f "$file.sig" ]; then
   (cd "$(dirname "$0")/../app" && npx tauri signer sign "$file")
@@ -28,7 +28,7 @@ esac
 
 echo "Uploading $name for $platform ($channel $version)"
 curl --fail-with-body --retry 3 --retry-all-errors -sS -X PUT \
-  -H "Authorization: Bearer $STORE_RELEASE_UPLOAD_TOKEN" \
+  -H "Authorization: Bearer $MAVRIX_STORE_UPLOAD_TOKEN" \
   -H "X-Update-Signature: $sig" \
   -H "Content-Type: application/octet-stream" \
   --upload-file "$file" \
