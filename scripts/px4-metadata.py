@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Mavrix's bundled PX4 metadata from a PX4-Autopilot checkout.
+"""Build the app's bundled PX4 metadata from a PX4-Autopilot checkout.
 
 Reads (as data, never executes) the module.yaml parameter definitions and the
 airframe headers of a PX4 release, and writes two compact JSON files the app
