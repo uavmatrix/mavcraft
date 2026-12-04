@@ -315,6 +315,8 @@ export const core = {
   connect: (url: string) => invoke<void>("connect", { url }),
   videoDetect: (playing?: string) => invoke<VideoSource[]>("video_detect", { playing }),
   appVersion: () => invoke<{ version: string; git: string }>("app_version"),
+  /** Open an https or mailto link outside the app. */
+  openUrl: (url: string) => invoke<void>("open_url", { url }),
   /** False for builds without an update key (dev builds, forks). */
   updateSupported: () => invoke<boolean>("update_supported"),
   /** Ask the Store for a newer version; null when up to date. */

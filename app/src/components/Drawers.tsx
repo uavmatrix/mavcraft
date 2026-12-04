@@ -2,7 +2,7 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
+import { Cable, CircleHelp, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, rememberLink } from "../lib/actions";
@@ -17,6 +17,7 @@ import { useLogs } from "../lib/logs";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
+import { HelpDrawer } from "./HelpDrawer";
 import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 
 const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
@@ -27,6 +28,7 @@ const TABS: { id: DrawerId; icon: typeof Plane; key: string }[] = [
   { id: "map", icon: MapIcon, key: "drawer.map" },
   { id: "logs", icon: ScrollText, key: "drawer.logs" },
   { id: "app", icon: Settings, key: "drawer.app" },
+  { id: "help", icon: CircleHelp, key: "drawer.help" },
 ];
 
 export function DrawerTabs() {
@@ -156,6 +158,7 @@ export function Drawer() {
         {drawer === "map" && <MapDrawer />}
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
+        {drawer === "help" && <HelpDrawer />}
       </div>
     </aside>
   );
@@ -687,23 +690,6 @@ function AppDrawer() {
       <Row label={t("app.language")}>
         <span className="text-xs text-muted">English</span>
       </Row>
-      <SectionTitle>{t("app.shortcuts")}</SectionTitle>
-      {[
-        ["⌘K / Ctrl K", "app.keys.palette"],
-        ["H", "app.keys.hud"],
-        ["V", "app.keys.swap"],
-        ["1–5", "app.keys.views"],
-        ["B", "app.keys.bookmark"],
-        ["Space", "app.keys.replayPlay"],
-        ["← →", "app.keys.replaySeek"],
-        ["[ ]", "app.keys.replaySpeed"],
-        [", .", "app.keys.replayBookmarks"],
-        ["Esc", "app.keys.close"],
-      ].map(([k, l]) => (
-        <Row key={k} label={t(l)}>
-          <span className="kbd">{k}</span>
-        </Row>
-      ))}
       <UpdatesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
       <p className="px-3 text-xs text-muted leading-relaxed">

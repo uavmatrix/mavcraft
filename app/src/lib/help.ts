@@ -1,0 +1,96 @@
+// Help page data: the keyboard shortcuts (the real bindings from App.tsx and
+// the replay bar), external links from branding.toml, and the diagnostics
+// text that "Report a problem" copies to the clipboard.
+import branding from "../branding.json";
+import { inTauri, core } from "./core";
+import { useLogs } from "./logs";
+import { useApp } from "./store";
+
+export interface Shortcut {
+  keys: string;
+  label: string; // i18n key
+}
+
+/** Keep in step with the key handler in App.tsx and the replay bar. */
+export const SHORTCUTS: Shortcut[] = [
+  { keys: "⌘K / Ctrl K", label: "app.keys.palette" },
+  { keys: "H", label: "app.keys.hud" },
+  { keys: "V", label: "app.keys.swap" },
+  { keys: "1–5", label: "app.keys.views" },
+  { keys: "B", label: "app.keys.bookmark" },
+  { keys: "Space", label: "app.keys.replayPlay" },
+  { keys: "← →", label: "app.keys.replaySeek" },
+  { keys: "[ ]", label: "app.keys.replaySpeed" },
+  { keys: ", .", label: "app.keys.replayBookmarks" },
+  { keys: "Esc", label: "app.keys.close" },
+];
+
+export interface HelpLink {
+  id: "docs" | "forum" | "issues" | "store" | "support";
+  label: string; // i18n key
+  url: string;
+}
+
+/** Links with an empty value in branding.toml are left out. */
+export function helpLinks(): HelpLink[] {
+  const l = branding.links;
+  const all: HelpLink[] = [
+    { id: "docs", label: "help.docs", url: l.docs },
+    { id: "forum", label: "help.forum", url: l.forum },
+    { id: "issues", label: "help.issues", url: l.issues },
+    { id: "store", label: "help.store", url: l.store },
+    { id: "support", label: "help.support", url: l.supportEmail ? `mailto:${l.supportEmail}` : "" },
+  ];
+  return all.filter((x) => x.url);
+}
+
+/** Open an https or mailto link: the system browser inside the app, a new tab in dev. */
+export async function openExternal(url: string): Promise<void> {
+  if (inTauri) {
+    try {
+      await core.openUrl(url);
+      return;
+    } catch (e) {
+      useApp.getState().toast("error", String(e));
+      return;
+    }
+  }
+  window.open(url, "_blank", "noopener");
+}
+
+function severityLabel(sev: number): string {
+  if (sev <= 3) return "ERR ";
+  if (sev === 4) return "WARN";
+  return "INFO";
+}
+
+/** Plain text for a bug report. English on purpose: it is read by developers. */
+export function buildDiagnostics(): string {
+  const s = useApp.getState();
+  const logPath = useLogs.getState().status?.path ?? "none";
+  const lines = [
+    `${branding.name} ${s.version?.version ?? "unknown"} (build ${s.version?.git || "unknown"})`,
+    `Platform: ${navigator.platform || "unknown"}`,
+    `User agent: ${navigator.userAgent}`,
+    `Connection: ${s.connected ? s.linkUrl ?? "connected" : "not connected"}${s.demo ? " (simulator)" : ""}`,
+    `Vehicle seen: ${s.vehicleSeen ? "yes" : "no"}`,
+    `Armed: ${s.t ? (s.t.armed ? "yes" : "no") : "n/a"}`,
+    `Telemetry log: ${logPath}`,
+    "",
+    `Recent log (last ${Math.min(s.messages.length, 50)} status messages):`,
+  ];
+  const recent = s.messages.slice(-50);
+  if (recent.length === 0) lines.push("  (none)");
+  for (const m of recent) lines.push(`  [${severityLabel(m.severity)}] ${m.text}`);
+  return lines.join("\n");
+}
+
+/** Copy diagnostics; returns false when the clipboard is not available. */
+export async function copyDiagnostics(): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(buildDiagnostics());
+    return true;
+  } catch {
+    return false;
+  }
+}
