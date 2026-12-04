@@ -1,0 +1,26 @@
+{
+  "title": "HUD",
+  "speedSource": "Speed tape",
+  "speed": { "ground": "Ground", "air": "Air" },
+  "altRef": "Altitude tape",
+  "alt": { "home": "Above home", "msl": "Sea level" },
+  "show": "Show on the HUD",
+  "items": {
+    "headingTape": "Heading tape",
+    "speedTape": "Speed tape",
+    "altTape": "Altitude tape",
+    "pitchLadder": "Pitch ladder",
+    "rollArc": "Roll scale",
+    "climbBar": "Climb rate bar",
+    "modeLine": "Mode and AS/GS",
+    "battery": "Battery",
+    "gps": "GPS",
+    "health": "EKF and vibration",
+    "link": "Link quality",
+    "clock": "Clock",
+    "waypoint": "Next waypoint",
+    "homeDist": "Distance to home",
+    "messages": "Autopilot messages"
+  },
+  "reset": "Show everything"
+}

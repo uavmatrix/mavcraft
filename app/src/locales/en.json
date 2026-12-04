@@ -465,7 +465,7 @@
     "kw": {
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",
-      "video": "video camera stream rtsp udp hud",
+      "video": "video camera stream rtsp udp hud heading tape ladder airspeed msl",
       "link": "link connect serial udp tcp demo disconnect",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",

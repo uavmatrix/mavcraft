@@ -6,6 +6,7 @@ import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { live, useApp, type HudMode } from "../lib/store";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
+import { useHudOptions, type HudOptions } from "../lib/hudOptions";
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -70,10 +71,14 @@ export function Hud({ mode = "full", transparent = false }: Props) {
         if (dh > 180) dh -= 360;
         if (dh < -180) dh += 360;
         sm.hdg = (sm.hdg + dh * k + 360) % 360;
-        sm.alt += (tel.alt_rel - sm.alt) * k;
-        sm.spd += (tel.groundspeed - sm.spd) * k;
+        const o = useHudOptions.getState();
+        const alt = o.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
+        const spd = o.speedSource === "air" ? tel.airspeed : tel.groundspeed;
+        // A switch of source jumps rather than glides.
+        sm.alt = Math.abs(alt - sm.alt) > 200 ? alt : sm.alt + (alt - sm.alt) * k;
+        sm.spd += (spd - sm.spd) * k;
       }
-      draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
+      draw(ctx, w, h, tel, sm, mode, transparent, labels.current, useHudOptions.getState());
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -96,6 +101,7 @@ function draw(
   mode: HudMode,
   transparent: boolean,
   L: Record<string, string>,
+  o: HudOptions,
 ) {
   c.clearRect(0, 0, w, h);
   const s = Math.min(w / 560, h / 360); // design scale
@@ -133,67 +139,71 @@ function draw(
   c.stroke();
 
   // pitch ladder (clip to a circle so it stays tidy)
-  c.save();
-  c.beginPath();
-  c.rect(-150 * s, -120 * s, 300 * s, 230 * s);
-  c.clip();
-  c.font = font(10);
-  c.fillStyle = WHITE;
-  c.textBaseline = "middle";
-  for (let deg = -30; deg <= 30; deg += 5) {
-    if (deg === 0) continue;
-    const y = pitchPx - deg * pxPerDeg;
-    const major = deg % 10 === 0;
-    const half = (major ? 34 : 16) * s;
-    c.setLineDash(deg < 0 ? [5 * s, 4 * s] : []);
+  if (o.pitchLadder) {
+    c.save();
     c.beginPath();
-    c.moveTo(-half, y);
-    c.lineTo(half, y);
-    if (major) {
-      const tick = (deg > 0 ? 6 : -6) * s;
+    c.rect(-150 * s, -120 * s, 300 * s, 230 * s);
+    c.clip();
+    c.font = font(10);
+    c.fillStyle = WHITE;
+    c.textBaseline = "middle";
+    for (let deg = -30; deg <= 30; deg += 5) {
+      if (deg === 0) continue;
+      const y = pitchPx - deg * pxPerDeg;
+      const major = deg % 10 === 0;
+      const half = (major ? 34 : 16) * s;
+      c.setLineDash(deg < 0 ? [5 * s, 4 * s] : []);
+      c.beginPath();
       c.moveTo(-half, y);
-      c.lineTo(-half, y + tick);
-      c.moveTo(half, y);
-      c.lineTo(half, y + tick);
+      c.lineTo(half, y);
+      if (major) {
+        const tick = (deg > 0 ? 6 : -6) * s;
+        c.moveTo(-half, y);
+        c.lineTo(-half, y + tick);
+        c.moveTo(half, y);
+        c.lineTo(half, y + tick);
+      }
+      c.stroke();
+      if (major) {
+        c.textAlign = "right";
+        c.fillText(String(Math.abs(deg)), -half - 5 * s, y);
+        c.textAlign = "left";
+        c.fillText(String(Math.abs(deg)), half + 5 * s, y);
+      }
     }
-    c.stroke();
-    if (major) {
-      c.textAlign = "right";
-      c.fillText(String(Math.abs(deg)), -half - 5 * s, y);
-      c.textAlign = "left";
-      c.fillText(String(Math.abs(deg)), half + 5 * s, y);
-    }
+    c.setLineDash([]);
+    c.restore();
   }
-  c.setLineDash([]);
-  c.restore();
   c.restore();
 
   // ----- roll arc -----------------------------------------------------------
   const R = 112 * s;
-  c.save();
-  c.translate(cx, cy);
-  c.strokeStyle = SOFT;
-  c.lineWidth = 1.2 * s;
-  c.beginPath();
-  c.arc(0, 0, R, (-90 - 60) * D2R, (-90 + 60) * D2R);
-  c.stroke();
-  for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
-    const len = (a % 30 === 0 ? 9 : 5) * s;
-    const ang = (a - 90) * D2R;
+  if (o.rollArc) {
+    c.save();
+    c.translate(cx, cy);
+    c.strokeStyle = SOFT;
+    c.lineWidth = 1.2 * s;
     c.beginPath();
-    c.moveTo(Math.cos(ang) * R, Math.sin(ang) * R);
-    c.lineTo(Math.cos(ang) * (R - len), Math.sin(ang) * (R - len));
+    c.arc(0, 0, R, (-90 - 60) * D2R, (-90 + 60) * D2R);
     c.stroke();
+    for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+      const len = (a % 30 === 0 ? 9 : 5) * s;
+      const ang = (a - 90) * D2R;
+      c.beginPath();
+      c.moveTo(Math.cos(ang) * R, Math.sin(ang) * R);
+      c.lineTo(Math.cos(ang) * (R - len), Math.sin(ang) * (R - len));
+      c.stroke();
+    }
+    c.rotate(-sm.roll);
+    c.fillStyle = ORANGE;
+    c.beginPath();
+    c.moveTo(0, -R + 2 * s);
+    c.lineTo(-6 * s, -R + 12 * s);
+    c.lineTo(6 * s, -R + 12 * s);
+    c.closePath();
+    c.fill();
+    c.restore();
   }
-  c.rotate(-sm.roll);
-  c.fillStyle = ORANGE;
-  c.beginPath();
-  c.moveTo(0, -R + 2 * s);
-  c.lineTo(-6 * s, -R + 12 * s);
-  c.lineTo(6 * s, -R + 12 * s);
-  c.closePath();
-  c.fill();
-  c.restore();
 
   // ----- aircraft symbol ----------------------------------------------------
   c.save();
@@ -224,48 +234,50 @@ function draw(
   const tapeW = Math.min(w * 0.62, 360 * s);
   const tapeY = 16 * s;
   const pxPerHdg = tapeW / 90;
-  c.save();
-  c.beginPath();
-  c.rect(cx - tapeW / 2, 0, tapeW, 40 * s);
-  c.clip();
-  c.strokeStyle = WHITE;
-  c.fillStyle = WHITE;
-  c.lineWidth = 1.2 * s;
-  c.font = font(10);
-  c.textAlign = "center";
-  c.textBaseline = "top";
-  const start = Math.floor((sm.hdg - 50) / 5) * 5;
-  for (let d = start; d <= sm.hdg + 50; d += 5) {
-    const x = cx + (d - sm.hdg) * pxPerHdg;
-    const dd = ((d % 360) + 360) % 360;
-    const major = dd % 15 === 0;
+  if (o.headingTape) {
+    c.save();
     c.beginPath();
-    c.moveTo(x, tapeY);
-    c.lineTo(x, tapeY + (major ? 7 : 4) * s);
-    c.stroke();
-    if (dd % 45 === 0) {
-      const name = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][dd / 45];
-      c.font = sans(11, 700);
-      c.fillText(name, x, tapeY + 9 * s);
-      c.font = font(10);
-    } else if (major) {
-      c.fillText(String(dd).padStart(3, "0"), x, tapeY + 9 * s);
+    c.rect(cx - tapeW / 2, 0, tapeW, 40 * s);
+    c.clip();
+    c.strokeStyle = WHITE;
+    c.fillStyle = WHITE;
+    c.lineWidth = 1.2 * s;
+    c.font = font(10);
+    c.textAlign = "center";
+    c.textBaseline = "top";
+    const start = Math.floor((sm.hdg - 50) / 5) * 5;
+    for (let d = start; d <= sm.hdg + 50; d += 5) {
+      const x = cx + (d - sm.hdg) * pxPerHdg;
+      const dd = ((d % 360) + 360) % 360;
+      const major = dd % 15 === 0;
+      c.beginPath();
+      c.moveTo(x, tapeY);
+      c.lineTo(x, tapeY + (major ? 7 : 4) * s);
+      c.stroke();
+      if (dd % 45 === 0) {
+        const name = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][dd / 45];
+        c.font = sans(11, 700);
+        c.fillText(name, x, tapeY + 9 * s);
+        c.font = font(10);
+      } else if (major) {
+        c.fillText(String(dd).padStart(3, "0"), x, tapeY + 9 * s);
+      }
     }
+    // Bugs: home (orange) and next waypoint (magenta)
+    if (tel && tel.has_home && tel.has_position) {
+      const hb = bearingDeg(tel.lat, tel.lon, tel.home_lat, tel.home_lon);
+      drawBug(c, cx + wrap180(hb - sm.hdg) * pxPerHdg, tapeY - 1 * s, ORANGE, s);
+    }
+    if (tel && tel.wp_dist > 0) drawBug(c, cx + wrap180(tel.target_bearing - sm.hdg) * pxPerHdg, tapeY - 1 * s, MAGENTA, s);
+    c.restore();
+    // boxed heading
+    box(c, cx, tapeY - 9 * s, 46 * s, 17 * s, s);
+    c.fillStyle = WHITE;
+    c.font = font(12, 600);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
   }
-  // Bugs: home (orange) and next waypoint (magenta)
-  if (tel && tel.has_home && tel.has_position) {
-    const hb = bearingDeg(tel.lat, tel.lon, tel.home_lat, tel.home_lon);
-    drawBug(c, cx + wrap180(hb - sm.hdg) * pxPerHdg, tapeY - 1 * s, ORANGE, s);
-  }
-  if (tel && tel.wp_dist > 0) drawBug(c, cx + wrap180(tel.target_bearing - sm.hdg) * pxPerHdg, tapeY - 1 * s, MAGENTA, s);
-  c.restore();
-  // boxed heading
-  box(c, cx, tapeY - 9 * s, 46 * s, 17 * s, s);
-  c.fillStyle = WHITE;
-  c.font = font(12, 600);
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
 
   // ----- speed and altitude tapes --------------------------------------------
   // Tapes run in the user's units; ticks widen for feet so the visible span stays similar.
@@ -274,29 +286,30 @@ function draw(
   const alt = toDisplay("alt", sm.alt, u);
   const altFt = u.alt === "ft";
   if (mode === "full") {
-    tape(c, 46 * s, cy, spd, 2, 5, s, "left", font, null, 0, unitOf("speed", u));
-    tape(
-      c,
-      w - 46 * s,
-      cy,
-      alt,
-      altFt ? 10 : 5,
-      altFt ? 20 : 10,
-      s,
-      "right",
-      font,
-      tel ? toDisplay("alt", tel.alt_rel + tel.alt_error, u) : null,
-      tel?.climb ?? 0,
-      unitOf("alt", u),
-    );
+    if (o.speedTape) tape(c, 46 * s, cy, spd, 2, 5, s, "left", font, null, 0, unitOf("speed", u));
+    if (o.altTape)
+      tape(
+        c,
+        w - 46 * s,
+        cy,
+        alt,
+        altFt ? 10 : 5,
+        altFt ? 20 : 10,
+        s,
+        "right",
+        font,
+        tel && o.altRef === "home" ? toDisplay("alt", tel.alt_rel + tel.alt_error, u) : null,
+        o.climbBar ? (tel?.climb ?? 0) : null,
+        o.altRef === "msl" ? `${unitOf("alt", u)} MSL` : unitOf("alt", u),
+      );
   } else {
     c.font = font(16, 600);
     c.fillStyle = WHITE;
     c.textBaseline = "middle";
     c.textAlign = "left";
-    c.fillText(`${spd.toFixed(1)}`, 14 * s, cy);
+    if (o.speedTape) c.fillText(`${spd.toFixed(1)}`, 14 * s, cy);
     c.textAlign = "right";
-    c.fillText(`${alt.toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
+    if (o.altTape) c.fillText(`${alt.toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
   }
 
   // ----- text: mode, arm state, readouts -------------------------------------
@@ -319,24 +332,32 @@ function draw(
   const pad = 10 * s;
   // top left: mode + speeds
   c.textAlign = "left";
-  c.font = sans(14, 700);
-  c.fillStyle = WHITE;
-  c.fillText(tel.mode || "—", pad, 22 * s);
-  c.font = font(10);
-  c.fillStyle = SOFT;
-  c.fillText(`AS ${toDisplay("speed", tel.airspeed, u).toFixed(1)}  GS ${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, 36 * s);
+  if (o.modeLine) {
+    c.font = sans(14, 700);
+    c.fillStyle = WHITE;
+    c.fillText(tel.mode || "—", pad, 22 * s);
+    c.font = font(10);
+    c.fillStyle = SOFT;
+    c.fillText(
+      `AS ${toDisplay("speed", tel.airspeed, u).toFixed(1)}  GS ${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`,
+      pad,
+      36 * s,
+    );
+  }
   // top right: link + clock
   c.textAlign = "right";
   c.fillStyle = WHITE;
   c.font = font(10);
-  const now = new Date();
-  c.fillText(now.toTimeString().slice(0, 8), w - pad, 22 * s);
-  const q = Math.max(0, 100 - tel.link_loss_pct);
-  bars(c, w - pad - 64 * s, 13 * s, q, s);
-  c.fillStyle = SOFT;
-  c.fillText(`${q.toFixed(0)}%`, w - pad - 68 * s, 22 * s);
+  if (o.clock) c.fillText(new Date().toTimeString().slice(0, 8), w - pad, 22 * s);
+  if (o.link) {
+    const q = Math.max(0, 100 - tel.link_loss_pct);
+    const lx = o.clock ? w - pad - 64 * s : w - pad - 14 * s;
+    bars(c, lx, 13 * s, q, s);
+    c.fillStyle = SOFT;
+    c.fillText(`${q.toFixed(0)}%`, lx - 4 * s, 22 * s);
+  }
   // waypoint line
-  if (tel.wp_dist > 0) {
+  if (o.waypoint && tel.wp_dist > 0) {
     c.fillStyle = MAGENTA;
     c.fillText(`WP ${tel.wp_current} · ${fmtDist(tel.wp_dist)}`, w - pad, 36 * s);
   }
@@ -345,28 +366,33 @@ function draw(
   c.textAlign = "left";
   c.font = font(11, 600);
   const pct = tel.battery_remaining;
-  c.fillStyle = pct >= 0 && pct < 20 ? RED : pct >= 0 && pct < 35 ? YELLOW : WHITE;
-  c.fillText(
-    `${L.bat} ${tel.battery_voltage.toFixed(1)}V ${tel.battery_current.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`,
-    pad,
-    by,
-  );
+  if (o.battery) {
+    c.fillStyle = pct >= 0 && pct < 20 ? RED : pct >= 0 && pct < 35 ? YELLOW : WHITE;
+    c.fillText(`${L.bat} ${tel.battery_voltage.toFixed(1)}V ${tel.battery_current.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, by);
+  }
   // bottom right: gps + home
   c.textAlign = "right";
   const fixNames = ["—", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"];
-  c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
-  c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
-  c.fillStyle = SOFT;
-  c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
+  if (o.gps) {
+    c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
+    c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
+  }
+  if (o.homeDist) {
+    c.fillStyle = SOFT;
+    c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, o.gps ? by - 14 * s : by);
+  }
   // EKF / Vibe pills
-  const ekfBad = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
-  const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
-  pill(c, pad, by - 28 * s, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s);
-  pill(c, pad + 38 * s, by - 28 * s, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
+  if (o.health) {
+    const ekfBad = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
+    const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
+    const py = o.battery ? by - 28 * s : by - 6 * s;
+    pill(c, pad, py, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s);
+    pill(c, pad + 38 * s, py, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
+  }
   // last status line
   const msgs = useApp.getState().messages;
   const m = msgs[msgs.length - 1];
-  if (m && performance.now() - (lastMsgAt.get(m) ?? markMsg(m)) < 10000) {
+  if (o.messages && m && performance.now() - (lastMsgAt.get(m) ?? markMsg(m)) < 10000) {
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = SEV_COLOR[m.severity] ?? WHITE;
@@ -439,7 +465,7 @@ function tape(
   side: "left" | "right",
   font: (px: number, weight?: number) => string,
   target: number | null = null,
-  climb = 0,
+  climb: number | null = 0,
   unit = "",
 ) {
   const th = 190 * s;
@@ -480,7 +506,7 @@ function tape(
   }
   c.restore();
   // climb bar on the altitude side
-  if (side === "right") {
+  if (side === "right" && climb !== null) {
     const cl = Math.max(-5, Math.min(5, climb));
     c.fillStyle = cl >= 0 ? GREEN : YELLOW;
     const bx = left + tw + 3 * s;
