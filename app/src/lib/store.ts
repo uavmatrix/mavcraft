@@ -125,6 +125,8 @@ interface AppStore {
   missionProgress: { op: string; done: number; total: number } | null;
   selectedWp: number | null;
   paramFilter: string;
+  /** The open page in the Setup view. */
+  setupPage: string;
   // UI
   view: View;
   drawer: DrawerId | null;
@@ -166,6 +168,7 @@ export const useApp = create<AppStore>((set, get) => ({
   missionProgress: null,
   selectedWp: null,
   paramFilter: "",
+  setupPage: "frame",
   view: "fly",
   drawer: null,
   drawerPinned: false,

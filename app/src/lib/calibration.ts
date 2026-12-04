@@ -1,0 +1,250 @@
+// State and pure helpers for vehicle setup and calibration. Calibration events
+// from the core land in `useCal`, so a running calibration survives switching
+// pages in Setup.
+import { create } from "zustand";
+import { onCoreEvent, type MagProgress, type MagReport, type RcChannelCal } from "./core";
+
+/** The 6 accelerometer positions in the order ArduPilot asks for them. */
+export const ACCEL_POSES = ["level", "left", "right", "noseDown", "noseUp", "back"] as const;
+export type AccelPose = (typeof ACCEL_POSES)[number];
+export const ACCEL_SUCCESS = 16777215;
+export const ACCEL_FAILED = 16777216;
+
+/** CSS 3D body rotation for each pose (applied before the camera tilt). */
+export const POSE_TRANSFORM: Record<AccelPose, string> = {
+  level: "rotateY(0deg)",
+  left: "rotateY(-90deg)",
+  right: "rotateY(90deg)",
+  noseDown: "rotateX(-90deg)",
+  noseUp: "rotateX(90deg)",
+  back: "rotateY(180deg)",
+};
+
+/** Expected attitude (deg) for each pose, to hint when the vehicle looks right. */
+const POSE_ATTITUDE: Record<AccelPose, { roll?: number; pitch?: number }> = {
+  level: { roll: 0, pitch: 0 },
+  left: { roll: -90 },
+  right: { roll: 90 },
+  noseDown: { pitch: -90 },
+  noseUp: { pitch: 90 },
+  back: { roll: 180 },
+};
+
+/** Whether roll/pitch (radians) look like `pose`, within 25°. */
+export function poseMatches(pose: AccelPose, roll: number, pitch: number): boolean {
+  const want = POSE_ATTITUDE[pose];
+  const r = (roll * 180) / Math.PI;
+  const p = (pitch * 180) / Math.PI;
+  const angDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+  if (want.pitch !== undefined && Math.abs(p - want.pitch) > 25) return false;
+  if (want.roll !== undefined && Math.abs(want.pitch ?? 0) < 60 && angDiff(r, want.roll) > 25) return false;
+  return true;
+}
+
+export type AccelStatus = "idle" | "starting" | "running" | "done" | "failed";
+
+interface CalStore {
+  accel: { status: AccelStatus; pos: number; confirmed: number };
+  mag: { running: boolean; progress: Record<number, MagProgress>; reports: Record<number, MagReport>; autosave: boolean };
+  set: (p: Partial<Omit<CalStore, "set">>) => void;
+}
+
+export const useCal = create<CalStore>((set) => ({
+  accel: { status: "idle", pos: 0, confirmed: 0 },
+  mag: { running: false, progress: {}, reports: {}, autosave: true },
+  set: (p) => set(p),
+}));
+
+let bridged = false;
+
+/** Route calibration events into `useCal`. Safe to call more than once. */
+export function startCalBridge() {
+  if (bridged) return;
+  bridged = true;
+  void onCoreEvent((e) => {
+    const s = useCal.getState();
+    switch (e.type) {
+      case "accelCalPos": {
+        if (e.pos === ACCEL_SUCCESS) s.set({ accel: { ...s.accel, status: "done", pos: 0 } });
+        else if (e.pos === ACCEL_FAILED) s.set({ accel: { ...s.accel, status: "failed", pos: 0 } });
+        else if (e.pos >= 1 && e.pos <= 6) s.set({ accel: { ...s.accel, status: "running", pos: e.pos } });
+        break;
+      }
+      case "magCalProgress": {
+        if (!s.mag.running) break;
+        const { type: _t, ...p } = e;
+        s.set({ mag: { ...s.mag, progress: { ...s.mag.progress, [p.compass_id]: p } } });
+        break;
+      }
+      case "magCalReport": {
+        if (!s.mag.running && !Object.keys(s.mag.progress).length) break;
+        const { type: _t, ...r } = e;
+        const reports = { ...s.mag.reports, [r.compass_id]: r };
+        // Finished once every compass that reported progress has a result.
+        const ids = Object.keys(s.mag.progress);
+        const running = ids.length === 0 || ids.some((id) => !reports[Number(id)]);
+        s.set({ mag: { ...s.mag, reports, running } });
+        break;
+      }
+      case "linkClosed":
+      case "vehicleLost":
+        s.set({ accel: { status: "idle", pos: 0, confirmed: 0 }, mag: { ...s.mag, running: false } });
+        break;
+    }
+  });
+}
+
+/** MAG_CAL_STATUS values. */
+export const MAG_SUCCESS = 4;
+export const magFailed = (status: number) => status >= 5;
+
+/** Compass fit quality from the RMS residual (milligauss). ArduPilot's default
+ *  acceptance limit (COMPASS_CAL_FIT) is 16. */
+export function fitnessGrade(fitness: number): "good" | "ok" | "poor" {
+  if (fitness <= 8) return "good";
+  if (fitness <= 16) return "ok";
+  return "poor";
+}
+
+/** Number of filled sectors (of 80) in a MAG_CAL_PROGRESS completion mask. */
+export function maskBits(mask: number[]): number {
+  let n = 0;
+  for (const b of mask) for (let i = 0; i < 8; i++) if (b & (1 << i)) n++;
+  return n;
+}
+
+// ---------------------------------------------------------------- radio
+
+export interface RcRange {
+  min: number;
+  max: number;
+  trim: number;
+}
+
+/** Widen each channel's captured range with a new sample. Zero = no signal. */
+export function captureRc(prev: RcRange[], sample: number[], count: number): RcRange[] {
+  const out: RcRange[] = [];
+  for (let i = 0; i < count; i++) {
+    const v = sample[i] ?? 0;
+    const p = prev[i];
+    if (!v) {
+      out.push(p ?? { min: 0, max: 0, trim: 0 });
+      continue;
+    }
+    if (!p || !p.min) out.push({ min: v, max: v, trim: v });
+    else out.push({ min: Math.min(p.min, v), max: Math.max(p.max, v), trim: p.trim });
+  }
+  return out;
+}
+
+/** Set trims from the current (centered) stick positions. The throttle channel
+ *  trims at its minimum, as ArduPilot expects. */
+export function setTrims(ranges: RcRange[], sample: number[], throttleCh: number): RcRange[] {
+  return ranges.map((r, i) => {
+    if (!r.min) return r;
+    const v = i + 1 === throttleCh ? r.min : sample[i] || r.trim;
+    return { ...r, trim: Math.min(r.max, Math.max(r.min, v)) };
+  });
+}
+
+/** Channels whose captured travel is real (≥ 200 µs), ready to save. */
+export function rcResults(ranges: RcRange[]): RcChannelCal[] {
+  return ranges.map((r, i) => ({ ch: i + 1, ...r })).filter((r) => r.min >= 800 && r.max <= 2200 && r.max - r.min >= 200);
+}
+
+// ---------------------------------------------------------------- flight modes
+
+/** The flight mode slot (1..6) ArduPilot selects for a PWM value. */
+export function modeSlot(pwm: number): number {
+  if (pwm <= 1230) return 1;
+  if (pwm <= 1360) return 2;
+  if (pwm <= 1490) return 3;
+  if (pwm <= 1620) return 4;
+  if (pwm <= 1749) return 5;
+  return 6;
+}
+
+// ---------------------------------------------------------------- frames
+
+export interface MotorPos {
+  /** Output number (SERVOn). */
+  out: number;
+  /** Degrees clockwise from the nose. */
+  angle: number;
+  cw: boolean;
+  /** Motor test order: 1 = A, 2 = B... clockwise from the front. */
+  test: number;
+}
+
+type Raw = [out: number, angle: number, dir: "cw" | "ccw", test: number][];
+const m = (raw: Raw): MotorPos[] => raw.map(([out, angle, dir, test]) => ({ out, angle, cw: dir === "cw", test }));
+
+/** Motor layouts for the common ArduCopter frames, keyed `class:type`. */
+const LAYOUTS: Record<string, MotorPos[]> = {
+  "1:0": m([
+    [1, 90, "ccw", 2],
+    [2, -90, "ccw", 4],
+    [3, 0, "cw", 1],
+    [4, 180, "cw", 3],
+  ]),
+  "1:1": m([
+    [1, 45, "ccw", 1],
+    [2, -135, "ccw", 3],
+    [3, -45, "cw", 4],
+    [4, 135, "cw", 2],
+  ]),
+  "1:3": m([
+    [1, 45, "cw", 1],
+    [2, -135, "cw", 3],
+    [3, -45, "ccw", 4],
+    [4, 135, "ccw", 2],
+  ]),
+  "2:0": m([
+    [1, 0, "cw", 1],
+    [2, 180, "ccw", 4],
+    [3, -120, "cw", 5],
+    [4, 60, "ccw", 2],
+    [5, -60, "ccw", 6],
+    [6, 120, "cw", 3],
+  ]),
+  "2:1": m([
+    [1, 90, "cw", 2],
+    [2, -90, "ccw", 5],
+    [3, -30, "cw", 6],
+    [4, 150, "ccw", 3],
+    [5, 30, "ccw", 1],
+    [6, -150, "cw", 4],
+  ]),
+  "3:0": m([
+    [1, 0, "cw", 1],
+    [2, 180, "cw", 5],
+    [3, 45, "ccw", 2],
+    [4, 135, "ccw", 4],
+    [5, -45, "ccw", 8],
+    [6, -135, "ccw", 6],
+    [7, -90, "cw", 7],
+    [8, 90, "cw", 3],
+  ]),
+  "3:1": m([
+    [1, 22.5, "cw", 1],
+    [2, -157.5, "cw", 5],
+    [3, 67.5, "ccw", 2],
+    [4, 157.5, "ccw", 4],
+    [5, -22.5, "ccw", 8],
+    [6, -112.5, "ccw", 6],
+    [7, -67.5, "cw", 7],
+    [8, 112.5, "cw", 3],
+  ]),
+};
+
+export function frameLayout(frameClass: number, frameType: number): MotorPos[] | null {
+  return LAYOUTS[`${frameClass}:${frameType}`] ?? null;
+}
+
+/** Motors per ArduCopter FRAME_CLASS (matches the core's `motor_count`). */
+export function motorCount(frameClass: number): number {
+  const n: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 6, 7: 3, 10: 1, 11: 2, 12: 12, 13: 4, 14: 10 };
+  return n[frameClass] ?? 4;
+}
+
+export const motorLetter = (test: number) => String.fromCharCode(64 + test);

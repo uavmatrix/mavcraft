@@ -66,6 +66,11 @@ export interface Telemetry {
   rc_rssi: number;
   link_msgs_per_s: number;
   link_loss_pct: number;
+  /** RC input PWM per channel (µs, 0 = no signal). */
+  rc: number[];
+  rc_count: number;
+  /** Servo / motor output PWM per channel (µs). */
+  servo: number[];
   seq: number;
 }
 
@@ -129,7 +134,40 @@ export type CoreEvent =
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; count: number }
   | { type: "paramChanged"; name: string; value: number }
-  | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number };
+  | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number }
+  | { type: "accelCalPos"; pos: number }
+  | ({ type: "magCalProgress" } & MagProgress)
+  | ({ type: "magCalReport" } & MagReport);
+
+export type AccelCalKind = "full" | "level" | "simple";
+
+export interface MagProgress {
+  compass_id: number;
+  pct: number;
+  /** MAG_CAL_STATUS: 1 waiting, 2 step one, 3 step two, 4 success, 5+ failed. */
+  status: number;
+  attempt: number;
+  /** 80 sphere sectors as 10 bytes. */
+  mask: number[];
+  direction: [number, number, number];
+}
+
+export interface MagReport {
+  compass_id: number;
+  status: number;
+  fitness: number;
+  offsets: [number, number, number];
+  diag: [number, number, number];
+  offdiag: [number, number, number];
+  autosaved: boolean;
+}
+
+export interface RcChannelCal {
+  ch: number;
+  min: number;
+  max: number;
+  trim: number;
+}
 
 /** Errors from the core carry a code the UI translates (`errors.<code>`). */
 export interface CoreError {
@@ -172,6 +210,22 @@ export const core = {
   missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
   videoStop: (id?: number) => invoke<void>("video_stop", { id }),
+  // setup and calibration
+  accelCalStart: (kind: AccelCalKind) => invoke<void>("accel_cal_start", { kind }),
+  accelCalNext: (pos: number) => invoke<void>("accel_cal_next", { pos }),
+  gyroCal: () => invoke<void>("gyro_cal"),
+  baroCal: () => invoke<void>("baro_cal"),
+  magCalStart: (mask: number, autosave: boolean) => invoke<void>("mag_cal_start", { mask, autosave }),
+  magCalCancel: (mask = 0) => invoke<void>("mag_cal_cancel", { mask }),
+  magCalAccept: (mask = 0) => invoke<void>("mag_cal_accept", { mask }),
+  magCalFixedYaw: (yaw: number) => invoke<void>("mag_cal_fixed_yaw", { yaw }),
+  motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
+    invoke<void>("motor_test", { motor, pct, seconds, count }),
+  motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),
+  rcCalSave: (channels: RcChannelCal[]) => invoke<number>("rc_cal_save", { channels }),
+  escCalArm: () => invoke<void>("esc_cal_arm"),
+  setParams: (values: [string, number][]) => invoke<number>("set_params", { values }),
+  setMessageRate: (id: number, hz: number) => invoke<void>("set_message_rate", { id, hz }),
 };
 
 export function subscribeTelemetry(onTelemetry: (t: Telemetry) => void) {

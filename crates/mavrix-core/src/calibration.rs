@@ -1,0 +1,397 @@
+//! Vehicle setup and calibration: accelerometer (6-position, level, simple),
+//! gyro and baro, onboard compass calibration, radio calibration, ESC
+//! calibration and motor test.
+//!
+//! The flows follow the ArduPilot MAVLink protocols. PX4 gets its own
+//! implementation later; the commands here check the firmware where it matters.
+
+use std::time::Duration;
+
+use mavlink::dialects::ardupilotmega::*;
+use serde::{Deserialize, Serialize};
+
+use crate::gcs::{wait_for, CoreEvent, Gcs};
+use crate::Error;
+
+/// `AccelCalPos.pos` when the 6-position calibration succeeded.
+pub const ACCEL_SUCCESS: u32 = 16_777_215;
+/// `AccelCalPos.pos` when it failed.
+pub const ACCEL_FAILED: u32 = 16_777_216;
+
+/// Which accelerometer calibration to run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AccelCal {
+    /// Full 6-position calibration, guided by `AccelCalPos` events.
+    Full,
+    /// Level only: trims the horizon with the vehicle sitting level.
+    Level,
+    /// One-position calibration (copters that are hard to turn over).
+    Simple,
+}
+
+/// One compass's progress during onboard calibration.
+#[derive(Debug, Clone, Serialize)]
+pub struct MagProgress {
+    pub compass_id: u8,
+    /// 0..100
+    pub pct: u8,
+    /// MAG_CAL_STATUS: 1 waiting, 2 step one, 3 step two, 4 success, 5+ failed.
+    pub status: u8,
+    pub attempt: u8,
+    /// The sphere coverage as 80 bits (10 bytes), one per sector.
+    pub mask: [u8; 10],
+    /// Direction the vehicle should be rotated toward next (body frame).
+    pub direction: [f32; 3],
+}
+
+/// One compass's result after onboard calibration.
+#[derive(Debug, Clone, Serialize)]
+pub struct MagReport {
+    pub compass_id: u8,
+    pub status: u8,
+    /// RMS residual in milligauss; lower is better.
+    pub fitness: f32,
+    pub offsets: [f32; 3],
+    pub diag: [f32; 3],
+    pub offdiag: [f32; 3],
+    pub autosaved: bool,
+}
+
+/// The result of a radio calibration for one channel.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct RcChannelCal {
+    /// 1-based channel number.
+    pub ch: u8,
+    pub min: u16,
+    pub max: u16,
+    pub trim: u16,
+}
+
+impl RcChannelCal {
+    /// The parameters to write for this channel (ArduPilot `RCn_MIN/MAX/TRIM`).
+    pub fn params(&self) -> [(String, f64); 3] {
+        [
+            (format!("RC{}_MIN", self.ch), self.min as f64),
+            (format!("RC{}_MAX", self.ch), self.max as f64),
+            (format!("RC{}_TRIM", self.ch), self.trim as f64),
+        ]
+    }
+
+    /// Whether the captured range is plausible: a real stick travel of at
+    /// least 200 µs, inside the 800..2200 µs band, with trim inside the range.
+    pub fn is_valid(&self) -> bool {
+        self.min >= 800
+            && self.max <= 2200
+            && self.max >= self.min + 200
+            && (self.min..=self.max).contains(&self.trim)
+    }
+}
+
+/// Number of motors for an ArduCopter FRAME_CLASS (for motor test buttons).
+pub fn motor_count(frame_class: u8) -> u8 {
+    match frame_class {
+        1 => 4,     // quad
+        2 => 6,     // hexa
+        3 | 4 => 8, // octa, octaquad
+        5 => 6,     // Y6
+        7 => 3,     // tri
+        10 => 1,    // single
+        11 => 2,    // coax
+        12 => 12,   // dodecahexa
+        14 => 10,   // deca
+        13 => 4,    // heli quad
+        _ => 4,
+    }
+}
+
+impl Gcs {
+    /// Turn calibration messages into UI events. Called by the reader for
+    /// every message from the target vehicle.
+    pub(crate) fn calibration_event(&self, msg: &MavMessage) {
+        let e = match msg {
+            MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS => {
+                CoreEvent::AccelCalPos {
+                    pos: c.param1 as u32,
+                }
+            }
+            MavMessage::MAG_CAL_PROGRESS(p) => CoreEvent::MagCalProgress(MagProgress {
+                compass_id: p.compass_id,
+                pct: p.completion_pct,
+                status: p.cal_status as u8,
+                attempt: p.attempt,
+                mask: p.completion_mask,
+                direction: [p.direction_x, p.direction_y, p.direction_z],
+            }),
+            MavMessage::MAG_CAL_REPORT(r) => CoreEvent::MagCalReport(MagReport {
+                compass_id: r.compass_id,
+                status: r.cal_status as u8,
+                fitness: r.fitness,
+                offsets: [r.ofs_x, r.ofs_y, r.ofs_z],
+                diag: [r.diag_x, r.diag_y, r.diag_z],
+                offdiag: [r.offdiag_x, r.offdiag_y, r.offdiag_z],
+                autosaved: r.autosaved != 0,
+            }),
+            _ => return,
+        };
+        self.emit(e);
+    }
+
+    /// Send one COMMAND_LONG and wait up to `timeout` for its final ACK. Unlike
+    /// `command_long` it never resends, because resending a calibration
+    /// command restarts it.
+    pub fn command_once(&self, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let sub = self.subscribe();
+        self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+            param1: p[0],
+            param2: p[1],
+            param3: p[2],
+            param4: p[3],
+            param5: p[4],
+            param6: p[5],
+            param7: p[6],
+            command: cmd,
+            target_system: sys,
+            target_component: comp,
+            confirmation: 0,
+        }))?;
+        let ack = wait_for(&sub, timeout, |m| match m {
+            MavMessage::COMMAND_ACK(a)
+                if a.command == cmd && a.result != MavResult::MAV_RESULT_IN_PROGRESS =>
+            {
+                Some(a.result)
+            }
+            _ => None,
+        });
+        match ack {
+            Some(MavResult::MAV_RESULT_ACCEPTED) => Ok(()),
+            Some(r) => Err(Error::Rejected(format!("{r:?}"))),
+            None => Err(Error::Timeout("calibration")),
+        }
+    }
+
+    fn require_disarmed(&self) -> Result<(), Error> {
+        if self.telemetry().armed {
+            Err(Error::Rejected("armed".into()))
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Start an accelerometer calibration. For `Full`, the vehicle then asks for
+    /// each position with `AccelCalPos` events; answer with `accel_cal_next`.
+    pub fn accel_cal_start(&self, kind: AccelCal) -> Result<(), Error> {
+        self.require_disarmed()?;
+        let p5 = match kind {
+            AccelCal::Full => 1.0,
+            AccelCal::Level => 2.0,
+            AccelCal::Simple => 4.0,
+        };
+        // Level and simple run to completion before the ACK (a few seconds).
+        self.command_once(
+            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+            [0.0, 0.0, 0.0, 0.0, p5, 0.0, 0.0],
+            Duration::from_secs(if kind == AccelCal::Full { 3 } else { 12 }),
+        )
+    }
+
+    /// Tell the vehicle it is now in position `pos` (1..6) of the 6-position
+    /// calibration.
+    pub fn accel_cal_next(&self, pos: u32) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        // ArduPilot 4.x takes the position as a command; it doesn't ACK it,
+        // it answers with the next position request.
+        self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+            param1: pos as f32,
+            command: MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS,
+            target_system: sys,
+            target_component: comp,
+            ..Default::default()
+        }))
+    }
+
+    /// Gyro calibration: keep the vehicle still for a few seconds.
+    pub fn gyro_cal(&self) -> Result<(), Error> {
+        self.require_disarmed()?;
+        self.command_once(
+            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+            [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            Duration::from_secs(15),
+        )
+    }
+
+    /// Barometer (and airspeed) ground calibration.
+    pub fn baro_cal(&self) -> Result<(), Error> {
+        self.require_disarmed()?;
+        self.command_once(
+            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+            [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+            Duration::from_secs(15),
+        )
+    }
+
+    /// Start onboard compass calibration for the compasses in `mask` (0 = all).
+    /// Progress and results arrive as `MagCalProgress` / `MagCalReport` events.
+    /// With `autosave` the vehicle stores good results itself.
+    pub fn mag_cal_start(&self, mask: u8, autosave: bool) -> Result<(), Error> {
+        self.require_disarmed()?;
+        // Progress at 10 Hz and reports at 2 Hz while it runs.
+        self.set_message_rate(191, 10.0)?;
+        self.set_message_rate(192, 2.0)?;
+        self.command_once(
+            MavCmd::MAV_CMD_DO_START_MAG_CAL,
+            [mask as f32, 1.0, autosave as u8 as f32, 0.0, 0.0, 0.0, 0.0],
+            Duration::from_secs(3),
+        )
+    }
+
+    pub fn mag_cal_cancel(&self, mask: u8) -> Result<(), Error> {
+        let r = self.command_once(
+            MavCmd::MAV_CMD_DO_CANCEL_MAG_CAL,
+            [mask as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            Duration::from_secs(3),
+        );
+        self.mag_rates_off();
+        r
+    }
+
+    /// Store results that were not autosaved.
+    pub fn mag_cal_accept(&self, mask: u8) -> Result<(), Error> {
+        let r = self.command_once(
+            MavCmd::MAV_CMD_DO_ACCEPT_MAG_CAL,
+            [mask as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            Duration::from_secs(3),
+        );
+        self.mag_rates_off();
+        r
+    }
+
+    /// Put the compass message rates back to the vehicle's defaults.
+    pub fn mag_rates_off(&self) {
+        let _ = self.set_message_rate(191, 0.0);
+        let _ = self.set_message_rate(192, 0.0);
+    }
+
+    /// Large-vehicle compass calibration: the vehicle points at true heading
+    /// `yaw_deg` and uses its GPS position for the expected field.
+    pub fn mag_cal_fixed_yaw(&self, yaw_deg: f32) -> Result<(), Error> {
+        self.require_disarmed()?;
+        self.command_once(
+            MavCmd::MAV_CMD_FIXED_MAG_CAL_YAW,
+            [yaw_deg, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            Duration::from_secs(5),
+        )
+    }
+
+    /// Spin motor `motor` (1-based, in test order A, B, C...) at `pct` percent
+    /// throttle for `seconds`. With `count` > 1 the vehicle runs that many motors
+    /// one after the other. Only when disarmed; the vehicle refuses otherwise.
+    pub fn motor_test(&self, motor: u8, pct: f32, seconds: f32, count: u8) -> Result<(), Error> {
+        self.require_disarmed()?;
+        if !(0.0..=100.0).contains(&pct) || !(0.0..=30.0).contains(&seconds) {
+            return Err(Error::Rejected("out of range".into()));
+        }
+        self.command_once(
+            MavCmd::MAV_CMD_DO_MOTOR_TEST,
+            [
+                motor as f32,
+                0.0, // MOTOR_TEST_THROTTLE_PERCENT
+                pct,
+                seconds,
+                count as f32,
+                0.0, // MOTOR_TEST_ORDER_DEFAULT
+                0.0,
+            ],
+            Duration::from_secs(3),
+        )
+    }
+
+    /// Stop every motor test at once (zero throttle on each motor).
+    pub fn motor_test_stop(&self, motors: u8) -> Result<(), Error> {
+        let mut res = Ok(());
+        for m in 1..=motors.max(1) {
+            let r = self.command_once(
+                MavCmd::MAV_CMD_DO_MOTOR_TEST,
+                [m as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                Duration::from_millis(800),
+            );
+            if res.is_ok() {
+                res = r;
+            }
+        }
+        res
+    }
+
+    /// Ask for message `id` at `hz` (0 = the vehicle's default rate). Fire and forget.
+    pub fn set_message_rate(&self, id: u32, hz: f32) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        let interval = if hz <= 0.0 { 0.0 } else { 1_000_000.0 / hz };
+        self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+            param1: id as f32,
+            param2: interval,
+            command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+            target_system: sys,
+            target_component: comp,
+            ..Default::default()
+        }))
+    }
+
+    /// Write several parameters in order. Stops at the first failure and
+    /// returns how many were written.
+    pub fn set_params(&self, values: &[(String, f64)]) -> Result<usize, Error> {
+        for (i, (name, v)) in values.iter().enumerate() {
+            if let Err(e) = self.set_param(name, *v) {
+                log::warn!("set_params stopped at {name} ({i} written): {e}");
+                return Err(e);
+            }
+        }
+        Ok(values.len())
+    }
+
+    /// Save a radio calibration. Rejects implausible ranges before writing
+    /// anything, so a half-finished capture can't break the RC setup.
+    pub fn rc_cal_save(&self, channels: &[RcChannelCal]) -> Result<usize, Error> {
+        if let Some(bad) = channels.iter().find(|c| !c.is_valid()) {
+            return Err(Error::Rejected(format!("channel {} range", bad.ch)));
+        }
+        let values: Vec<(String, f64)> = channels.iter().flat_map(|c| c.params()).collect();
+        self.set_params(&values)?;
+        Ok(channels.len())
+    }
+
+    /// Arm ArduCopter's ESC calibration for the next power-up (all ESCs at
+    /// once). The vehicle must then be power-cycled with props off.
+    pub fn esc_cal_arm(&self) -> Result<(), Error> {
+        self.require_disarmed()?;
+        self.set_param("ESC_CALIBRATION", 3.0).map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rc_validation() {
+        let ok = RcChannelCal {
+            ch: 1,
+            min: 1000,
+            max: 2000,
+            trim: 1500,
+        };
+        assert!(ok.is_valid());
+        assert!(!RcChannelCal { max: 1100, ..ok }.is_valid());
+        assert!(!RcChannelCal { trim: 2100, ..ok }.is_valid());
+        assert!(!RcChannelCal { min: 500, ..ok }.is_valid());
+        assert_eq!(ok.params()[2], ("RC1_TRIM".to_string(), 1500.0));
+    }
+
+    #[test]
+    fn motors_per_frame() {
+        assert_eq!(motor_count(1), 4);
+        assert_eq!(motor_count(2), 6);
+        assert_eq!(motor_count(3), 8);
+        assert_eq!(motor_count(7), 3);
+    }
+}

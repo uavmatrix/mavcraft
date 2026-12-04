@@ -6,6 +6,7 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { openSetup, SETUP_PAGES } from "../views/SetupView";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -124,6 +125,14 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         <>
           <SectionTitle>{t("health.title")}</SectionTitle>
           <Health />
+          <SectionTitle>{t("setup.drawerTitle")}</SectionTitle>
+          <div className="grid grid-cols-3 gap-1 px-3">
+            {SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
+              <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
+                {t(`setup.pages.${p}`)}
+              </button>
+            ))}
+          </div>
           <div className="px-3 pt-3">
             <ConfirmButton className="btn w-full" confirmText={confirm} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
               {t("actions.reboot")}

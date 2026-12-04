@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavrix_core::autopilot::FlightMode;
+use mavrix_core::calibration::{AccelCal, RcChannelCal};
 use mavrix_core::link::{list_serial_ports, SerialPortInfo};
 use mavrix_core::mission::{self, MissionItem};
 use mavrix_core::params::Param;
@@ -410,6 +411,88 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
     Ok(true)
 }
 
+// ------------------------------------------------------------------ setup and calibration
+
+#[tauri::command]
+async fn accel_cal_start(state: State<'_, AppState>, kind: AccelCal) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.accel_cal_start(kind)).await
+}
+
+#[tauri::command]
+async fn accel_cal_next(state: State<'_, AppState>, pos: u32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.accel_cal_next(pos)).await
+}
+
+#[tauri::command]
+async fn gyro_cal(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.gyro_cal()).await
+}
+
+#[tauri::command]
+async fn baro_cal(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.baro_cal()).await
+}
+
+#[tauri::command]
+async fn mag_cal_start(state: State<'_, AppState>, mask: u8, autosave: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.mag_cal_start(mask, autosave)).await
+}
+
+#[tauri::command]
+async fn mag_cal_cancel(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.mag_cal_cancel(mask)).await
+}
+
+#[tauri::command]
+async fn mag_cal_accept(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.mag_cal_accept(mask)).await
+}
+
+#[tauri::command]
+async fn mag_cal_fixed_yaw(state: State<'_, AppState>, yaw: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.mag_cal_fixed_yaw(yaw)).await
+}
+
+#[tauri::command]
+async fn motor_test(
+    state: State<'_, AppState>,
+    motor: u8,
+    pct: f32,
+    seconds: f32,
+    count: u8,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.motor_test(motor, pct, seconds, count)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn motor_test_stop(state: State<'_, AppState>, motors: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.motor_test_stop(motors)).await
+}
+
+#[tauri::command]
+async fn rc_cal_save(state: State<'_, AppState>, channels: Vec<RcChannelCal>) -> CmdResult<usize> {
+    blocking(&state.gcs, move |g| g.rc_cal_save(&channels)).await
+}
+
+#[tauri::command]
+async fn esc_cal_arm(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.esc_cal_arm()).await
+}
+
+#[tauri::command]
+async fn set_params(state: State<'_, AppState>, values: Vec<(String, f64)>) -> CmdResult<usize> {
+    blocking(&state.gcs, move |g| g.set_params(&values)).await
+}
+
+/// Ask for MAVLink message `id` at `hz` (0 = the vehicle's default rate).
+#[tauri::command]
+fn set_message_rate(state: State<'_, AppState>, id: u32, hz: f32) -> CmdResult<()> {
+    state.gcs.set_message_rate(id, hz).map_err(CmdError::from)
+}
+
 // ------------------------------------------------------------------ video
 
 /// Start a video source. Frames arrive on `channel` as binary messages:
@@ -582,6 +665,20 @@ pub fn run() {
             mission_load,
             video_start,
             video_stop,
+            accel_cal_start,
+            accel_cal_next,
+            gyro_cal,
+            baro_cal,
+            mag_cal_start,
+            mag_cal_cancel,
+            mag_cal_accept,
+            mag_cal_fixed_yaw,
+            motor_test,
+            motor_test_stop,
+            rc_cal_save,
+            esc_cal_arm,
+            set_params,
+            set_message_rate,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");
