@@ -20,6 +20,7 @@ use crate::gcs::Gcs;
 /// Values older than this (on a live link) read as missing.
 const STALE: Duration = Duration::from_secs(5);
 
+#[derive(Clone)]
 struct Latest {
     id: u32,
     at: Instant,
@@ -29,7 +30,7 @@ struct Latest {
 }
 
 /// The latest message of each type from the vehicle.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct LatestMessages {
     by_name: HashMap<&'static str, Latest>,
 }

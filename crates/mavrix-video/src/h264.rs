@@ -39,14 +39,14 @@ pub fn sps_dimensions(sps: &[u8]) -> (u32, u32) {
     parse_sps(sps).unwrap_or((0, 0))
 }
 
-struct Bits<'a> {
+pub(crate) struct Bits<'a> {
     data: Vec<u8>,
     pos: usize,
     _p: std::marker::PhantomData<&'a ()>,
 }
 
 impl Bits<'_> {
-    fn new(nal: &[u8]) -> Self {
+    pub(crate) fn new(nal: &[u8]) -> Self {
         // Remove emulation prevention bytes.
         let mut data = Vec::with_capacity(nal.len());
         let mut zeros = 0;
@@ -64,20 +64,20 @@ impl Bits<'_> {
             _p: std::marker::PhantomData,
         }
     }
-    fn bit(&mut self) -> Option<u32> {
+    pub(crate) fn bit(&mut self) -> Option<u32> {
         let byte = *self.data.get(self.pos / 8)?;
         let b = (byte >> (7 - (self.pos % 8))) & 1;
         self.pos += 1;
         Some(b as u32)
     }
-    fn bits(&mut self, n: u32) -> Option<u32> {
+    pub(crate) fn bits(&mut self, n: u32) -> Option<u32> {
         let mut v = 0;
         for _ in 0..n {
             v = (v << 1) | self.bit()?;
         }
         Some(v)
     }
-    fn ue(&mut self) -> Option<u32> {
+    pub(crate) fn ue(&mut self) -> Option<u32> {
         let mut zeros = 0;
         while self.bit()? == 0 {
             zeros += 1;

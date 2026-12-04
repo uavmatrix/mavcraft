@@ -75,9 +75,12 @@ fn mvhd(moov: &[u8]) -> Option<u64> {
     None
 }
 
-/// UTC time in a recording's name: `<product>-YYYY-MM-DD-HHMMSS[...].mp4`.
+/// UTC time in a recording's name: `<product>-YYYY-MM-DD-HHMMSS[...].mp4` (or `.mov`).
 pub fn time_from_name(name: &str) -> Option<u64> {
-    let stem = name.strip_suffix(".mp4")?;
+    // MP4 and QuickTime files share a layout, so both can be replayed.
+    let stem = name
+        .strip_suffix(".mp4")
+        .or_else(|| name.strip_suffix(".mov"))?;
     let parts: Vec<&str> = stem.split('-').collect();
     // Find "YYYY", "MM", "DD", "HHMMSS" in a row.
     for w in parts.windows(4) {
@@ -139,7 +142,10 @@ pub fn find_recordings(dirs: &[PathBuf], start_us: u64, end_us: u64) -> Vec<Reco
             continue;
         };
         for p in rd.filter_map(Result::ok).map(|e| e.path()) {
-            if !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("mp4")) {
+            if !p
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("mp4") || x.eq_ignore_ascii_case("mov"))
+            {
                 continue;
             }
             // Skip by name first: no need to open files from other days.

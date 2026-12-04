@@ -17,6 +17,8 @@ import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
 import { startToolsBridge } from "./lib/tools";
+import { startFleetBridge } from "./lib/fleet";
+import { FleetOverlays } from "./components/FleetDialogs";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
@@ -38,6 +40,9 @@ export function App() {
 
   // Tools listen from the start: logs can download after landing on any view.
   useEffect(() => void startToolsBridge(), []);
+  useEffect(() => {
+    if (inTauri) void startFleetBridge();
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -74,6 +79,7 @@ export function App() {
       <Drawer />
       <VideoMenu />
       <AddCameraMenu />
+      <FleetOverlays />
       <CommandPalette />
       <Toasts />
     </div>
