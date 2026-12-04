@@ -12,6 +12,7 @@ import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
+import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { UpdatesSection } from "./UpdatesSection";
@@ -457,6 +458,7 @@ function AdsbSettings() {
   const setSettings = useApp((s) => s.setSettings);
   const sbs = useApp((s) => s.sbs);
   const count = useApp((s) => s.trafficCount);
+  const demo = useApp((s) => s.trafficDemo);
   const num = (v: string, min: number, max: number, fallback: number) => {
     const n = Math.round(Number(v));
     return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
@@ -475,6 +477,12 @@ function AdsbSettings() {
       <Row label={t("adsb.show")} help={t("adsb.count", { count })}>
         <OnOff on={st.adsbShow} set={(v) => setSettings({ adsbShow: v })} />
       </Row>
+      <div className="px-3 py-2 border-b border-line/60">
+        <button className={`btn w-full ${demo ? "btn-primary" : ""}`} onClick={() => void toggleDemo()}>
+          {t(demo ? "adsb.demo.stop" : "adsb.demo.show")}
+        </button>
+        <p className="text-[10.5px] text-dim mt-1">{t("adsb.demo.help")}</p>
+      </div>
       <Row label={t("adsb.labels")}>
         <OnOff on={st.adsbLabels} set={(v) => setSettings({ adsbLabels: v })} />
       </Row>

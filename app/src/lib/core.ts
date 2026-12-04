@@ -138,7 +138,8 @@ export interface TrafficTarget {
   on_ground: boolean;
   /** ADSB_EMITTER_TYPE (7 = rotorcraft). */
   emitter: number;
-  source: "sbs" | "vehicle";
+  /** "demo" is made-up traffic from Show demo, never real. */
+  source: "sbs" | "vehicle" | "demo";
   age_ms: number;
   /** From our vehicle (null without a position). */
   dist: number | null;
@@ -159,6 +160,8 @@ export type SbsStatus = (
 export interface TrafficFrame {
   targets: TrafficTarget[];
   sbs: SbsStatus;
+  /** Demo traffic is running. */
+  demo: boolean;
 }
 
 export interface TrafficAlert {
@@ -167,6 +170,7 @@ export interface TrafficAlert {
   threat: Threat;
   dist: number | null;
   dalt: number | null;
+  demo: boolean;
 }
 
 export interface Proximity {
@@ -345,6 +349,8 @@ export const core = {
   // ADS-B
   /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),
+  /** Demo traffic around the vehicle, or around lat/lon when it has no position. Refused while armed. */
+  adsbDemo: (on: boolean, lat = 0, lon = 0) => invoke<void>("adsb_demo", { on, lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
 };
 

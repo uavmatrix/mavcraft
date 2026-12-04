@@ -122,6 +122,7 @@ struct Inner {
     traffic: Arc<Mutex<crate::adsb::Traffic>>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
+    demo: Mutex<Option<crate::adsb::DemoFeed>>,
 }
 
 /// Cheap to clone; all clones share one link and vehicle.
@@ -150,6 +151,7 @@ impl Gcs {
                 traffic: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
+                demo: Mutex::new(None),
             }),
         }
     }
@@ -667,6 +669,37 @@ impl Gcs {
         }
     }
 
+    /// Show made-up demo traffic around our vehicle, or around `fallback`
+    /// (lat, lon, alt m MSL: e.g. the map centre) when the vehicle has no
+    /// position. Refused while armed; `None` stops it and removes the demo
+    /// aircraft. Demo aircraft are marked as such and never merge with real ones.
+    pub fn adsb_demo(&self, fallback: Option<(f64, f64, f32)>) -> Result<(), Error> {
+        let mut slot = self.inner.demo.lock().unwrap();
+        slot.take();
+        let Some(fallback) = fallback else {
+            return Ok(());
+        };
+        let (armed, pos) = {
+            let t = &self.inner.state.lock().unwrap().telemetry;
+            (t.armed, t.has_position.then_some((t.lat, t.lon, t.alt_msl)))
+        };
+        if armed {
+            return Err(Error::Rejected("demo traffic is off while armed".into()));
+        }
+        let (lat, lon, alt) = pos.unwrap_or(fallback);
+        *slot = Some(crate::adsb::DemoFeed::start(
+            lat,
+            lon,
+            alt,
+            self.inner.traffic.clone(),
+        ));
+        Ok(())
+    }
+
+    pub fn adsb_demo_active(&self) -> bool {
+        self.inner.demo.lock().unwrap().is_some()
+    }
+
     pub fn adsb_status(&self) -> crate::adsb::SbsStatus {
         self.inner.sbs_status.lock().unwrap().clone()
     }
@@ -679,6 +712,13 @@ impl Gcs {
     /// Call this regularly (the app does twice a second): it also emits a
     /// `TrafficAlert` for each target whose threat went up since the last call.
     pub fn traffic(&self) -> Vec<crate::adsb::TargetView> {
+        // Demo traffic never runs while the vehicle is armed.
+        if self.inner.state.lock().unwrap().telemetry.armed {
+            if let Some(d) = self.inner.demo.lock().unwrap().take() {
+                log::info!("ADS-B demo stopped: vehicle armed");
+                drop(d);
+            }
+        }
         let own = {
             let t = &self.inner.state.lock().unwrap().telemetry;
             t.has_position.then(|| {

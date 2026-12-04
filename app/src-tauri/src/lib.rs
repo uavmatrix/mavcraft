@@ -63,6 +63,8 @@ type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Traff
 struct TrafficFrame {
     targets: Vec<mavrix_core::adsb::TargetView>,
     sbs: mavrix_core::adsb::SbsStatus,
+    /// Demo traffic is running.
+    demo: bool,
 }
 
 struct AppState {
@@ -369,6 +371,15 @@ async fn adsb_sbs(
     tauri::async_runtime::spawn_blocking(move || g.adsb_sbs(enabled.then_some((host, port))))
         .await
         .map_err(io_err)
+}
+
+/// Start demo traffic around the vehicle (or `lat`/`lon`, e.g. the map centre), or stop it.
+#[tauri::command]
+async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.adsb_demo(on.then_some((lat, lon, 0.0)))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -990,15 +1001,17 @@ pub fn run() {
                             std::thread::sleep(Duration::from_millis(500));
                             let targets = gcs.traffic();
                             let sbs = gcs.adsb_status();
-                            let empty =
-                                targets.is_empty() && sbs.state == mavrix_core::adsb::SbsState::Off;
+                            let demo = gcs.adsb_demo_active();
+                            let empty = targets.is_empty()
+                                && !demo
+                                && sbs.state == mavrix_core::adsb::SbsState::Off;
                             idle += 1;
                             if empty && was_empty && idle < 4 {
                                 continue;
                             }
                             idle = 0;
                             was_empty = empty;
-                            let frame = TrafficFrame { targets, sbs };
+                            let frame = TrafficFrame { targets, sbs, demo };
                             for c in ch.lock().unwrap().values() {
                                 let _ = c.send(frame.clone());
                             }
@@ -1078,6 +1091,7 @@ pub fn run() {
             subscribe_telemetry,
             subscribe_traffic,
             adsb_sbs,
+            adsb_demo,
             adsb_proximity,
             auto_connect,
             app_version,

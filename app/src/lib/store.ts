@@ -18,7 +18,9 @@ export const live: {
   trafficRev: number;
   /** A position the Fly map should pan to once (then cleared). */
   panTo: [number, number] | null;
-} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null };
+  /** Centre of the Fly map, for starting demo traffic without a vehicle position. */
+  mapCenter: [number, number] | null;
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "safety" | "video" | "map" | "logs" | "app";
@@ -242,6 +244,8 @@ interface AppStore {
   /** The aircraft picked on the map (ICAO) and its latest data, for the details panel. */
   trafficSel: string | null;
   trafficSelTarget: TrafficTarget | null;
+  /** Demo traffic is running (from the core). */
+  trafficDemo: boolean;
 
   set: (p: Partial<AppStore>) => void;
   setSettings: (p: Partial<Settings>) => void;
@@ -294,6 +298,7 @@ export const useApp = create<AppStore>((set, get) => ({
   trafficThreat: null,
   trafficSel: null,
   trafficSelTarget: null,
+  trafficDemo: false,
 
   set: (p) => set(p),
   setSettings: (p) => {

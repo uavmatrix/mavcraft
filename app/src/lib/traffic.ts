@@ -122,11 +122,31 @@ export function worstThreat(targets: TrafficTarget[]): TrafficTarget | null {
 
 /** Toast for a target whose threat went up. */
 export function alertText(a: TrafficAlert): string {
-  return i18n.t(a.threat === "warning" ? "adsb.alertWarning" : "adsb.alertAdvisory", {
+  const prefix = a.demo ? `${i18n.t("adsb.demo.badge")}: ` : "";
+  return prefix + i18n.t(a.threat === "warning" ? "adsb.alertWarning" : "adsb.alertAdvisory", {
     name: a.callsign || a.icao,
     dist: a.dist === null ? "—" : fmtDistance(a.dist),
     dalt: fmtRelAlt(a.dalt),
   });
+}
+
+/** Start or stop demo traffic: around the vehicle, or the map centre without a vehicle position. */
+export async function toggleDemo() {
+  const s = useApp.getState();
+  const on = !s.trafficDemo;
+  const c = live.mapCenter ?? (live.t?.has_position ? [live.t.lat, live.t.lon] : [59.9118, 10.7509]);
+  try {
+    await core.adsbDemo(on, c[0], c[1]);
+    s.set({ trafficDemo: on, ...(on ? {} : { trafficSel: null, trafficSelTarget: null }) });
+    if (!on) {
+      // Drop demo aircraft from the map now rather than on the next frame.
+      live.traffic = live.traffic.filter((t) => t.source !== "demo");
+      live.trafficRev++;
+    }
+  } catch (e) {
+    const { errorText } = await import("./actions");
+    s.toast("error", errorText(e));
+  }
 }
 
 const sbsKey = (s: Settings) => `${s.adsbSbs}|${s.adsbHost}|${s.adsbPort}`;
@@ -164,6 +184,11 @@ export async function startTrafficBridge(secondary: boolean) {
       prev === threat ||
       (prev && threat && prev.icao === threat.icao && prev.threat === threat.threat && Math.round(prev.dist ?? 0) === Math.round(threat.dist ?? 0) && Math.round(prev.dalt ?? 0) === Math.round(threat.dalt ?? 0));
     const sameSbs = JSON.stringify(s.sbs) === JSON.stringify(f.sbs);
+    if (s.trafficDemo !== f.demo) {
+      // The core stops the demo when the vehicle arms.
+      if (s.trafficDemo && !f.demo && live.t?.armed) s.toast("info", i18n.t("adsb.demo.stoppedArmed"));
+      s.set({ trafficDemo: f.demo });
+    }
     if (!sameThreat || !sameSbs || s.trafficCount !== f.targets.length) {
       s.set({ trafficThreat: threat, sbs: f.sbs, trafficCount: f.targets.length });
     }

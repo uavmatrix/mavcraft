@@ -1550,7 +1550,8 @@
     "onGround": "on ground",
     "source": {
       "sbs": "SBS server",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "demo": "Demo traffic (not real)"
     },
     "tip": {
       "icao": "ICAO",
@@ -1590,6 +1591,15 @@
       "17": "Service vehicle",
       "18": "Obstacle",
       "19": "Obstacle"
+    },
+    "demo": {
+      "show": "Show demo traffic",
+      "stop": "Stop demo traffic",
+      "help": "Made-up aircraft around your vehicle (or the map) to see what traffic looks like, with a close pass after about half a minute. Marked DEMO, never mixed with real traffic, and off while armed.",
+      "badge": "DEMO",
+      "banner": "Demo traffic · not real",
+      "stoppedArmed": "Demo traffic stopped: the vehicle armed",
+      "stopShort": "Stop"
     }
   },
   "crash": {

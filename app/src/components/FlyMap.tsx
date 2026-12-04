@@ -139,6 +139,14 @@ export function FlyMap({ editable = false }: Props) {
     };
     raf = requestAnimationFrame(frame);
     map.on("dragstart", () => setFollow(false));
+    if (!editable) {
+      const c = () => {
+        const p = map.getCenter();
+        live.mapCenter = [p.lat, p.lng];
+      };
+      c();
+      map.on("moveend", c);
+    }
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);

@@ -90,6 +90,8 @@ Aircraft are drawn as silhouettes shaped and sized by type (light, jet, heavy, h
 
 **Proximity warning**: an aircraft inside the warning volume (default 1000 m horizontally and 150 m vertically), or whose course brings it inside within 30 seconds, turns red, gets a 30-second leader line, and shows a banner over the Fly view. The advisory volume (default 3000 m and 300 m) turns it amber. A `COLLISION` report from the vehicle counts too. Both volumes are in the Map drawer.
 
+**Show demo traffic** (Map drawer) puts about 45 made-up aircraft of every kind around the vehicle, or around the map without one, with a helicopter passing close within half a minute so the warning can be seen. Demo aircraft are called DEMO…, a purple badge says the traffic is not real, they never merge with real targets, and the demo stops when the vehicle arms. Click Stop on the badge to end it.
+
 To try hundreds of aircraft without a receiver:
 
 ```sh
