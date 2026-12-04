@@ -370,6 +370,8 @@ interface AppStore {
   vehicleLost: boolean;
   /** What is on screen is older than STALE_MS (no telemetry reaching the UI, or no heartbeat). */
   telemetryStale: boolean;
+  /** The link failed and is being reopened (the vehicle and its data are kept). */
+  reconnecting: { url: string; attempt: number } | null;
   // vehicle
   t: Telemetry | null;
   modes: FlightMode[];
@@ -434,6 +436,7 @@ export const useApp = create<AppStore>((set, get) => ({
   vehicleSeen: false,
   vehicleLost: false,
   telemetryStale: false,
+  reconnecting: null,
   t: null,
   modes: [],
   messages: [],

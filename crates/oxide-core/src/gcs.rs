@@ -50,6 +50,17 @@ pub enum CoreEvent {
         url: String,
         reason: Option<String>,
     },
+    /// The first link failed (USB unplugged, TCP dropped). The vehicle,
+    /// parameters and mission are kept while it is reopened with backoff.
+    LinkReconnecting {
+        url: String,
+        reason: String,
+        attempt: u32,
+    },
+    /// A link that was reconnecting is open again.
+    LinkRestored {
+        url: String,
+    },
     /// An additional link opened next to the first one (multi-vehicle).
     LinkAdded {
         url: String,
@@ -186,6 +197,10 @@ pub(crate) struct Inner {
     pub(crate) link: Mutex<Option<ActiveLink>>,
     pub(crate) extra_links: Mutex<Vec<ActiveLink>>,
     pub(crate) link_seq: AtomicU32,
+    /// Bumped by connect and disconnect; a reconnect loop stops when it changes.
+    link_gen: AtomicU64,
+    /// URL of the first link while it is being reopened.
+    reconnecting: Mutex<Option<String>>,
     /// Every vehicle heard on any link, by system id.
     pub(crate) fleet: Mutex<Fleet>,
     /// Subscriptions to messages from every vehicle, with the sender's system id.
@@ -231,6 +246,8 @@ impl Gcs {
                 link: Mutex::new(None),
                 extra_links: Mutex::new(Vec::new()),
                 link_seq: AtomicU32::new(1),
+                link_gen: AtomicU64::new(0),
+                reconnecting: Mutex::new(None),
                 fleet: Mutex::new(Fleet::default()),
                 fleet_subs: Mutex::new(Vec::new()),
                 job_seq: AtomicU64::new(1),
@@ -445,6 +462,11 @@ impl Gcs {
     }
 
     pub fn disconnect(&self) {
+        // Stops a reconnect loop; the UI still needs to hear the link closed.
+        self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
+        if let Some(url) = self.inner.reconnecting.lock().unwrap().take() {
+            self.emit(CoreEvent::LinkClosed { url, reason: None });
+        }
         let extra: Vec<ActiveLink> = self.inner.extra_links.lock().unwrap().drain(..).collect();
         for l in extra {
             l.stop.store(true, Ordering::SeqCst);
@@ -545,7 +567,17 @@ impl Gcs {
                 }
                 None => {
                     let old = self.inner.link.lock().unwrap().take();
-                    if let Some(l) = old {
+                    let cfg = old
+                        .as_ref()
+                        .and_then(|l| LinkConfig::parse(&l.url).ok())
+                        .filter(LinkConfig::can_reconnect);
+                    if let (Some(l), Some(cfg)) = (&old, cfg) {
+                        // Keep the vehicle, parameters and mission: only the
+                        // transport went away. Reopen it in the background.
+                        l.stop.store(true, Ordering::SeqCst);
+                        self.close_log(&l.url);
+                        self.start_reconnect(cfg, l.id, l.url.clone(), reason);
+                    } else if let Some(l) = old {
                         l.stop.store(true, Ordering::SeqCst);
                         self.close_log(&l.url);
                         self.inner.fleet.lock().unwrap().reset();
@@ -569,6 +601,69 @@ impl Gcs {
                 self.close_link(l, Some(reason), true);
             }
         }
+    }
+
+    /// Reopen the first link with backoff (0.5 s growing to 3 s) until it
+    /// opens or the user connects elsewhere or disconnects.
+    fn start_reconnect(&self, cfg: LinkConfig, old_id: u32, url: String, reason: String) {
+        let gen = self.inner.link_gen.load(Ordering::SeqCst);
+        *self.inner.reconnecting.lock().unwrap() = Some(url.clone());
+        log::warn!("link {url} lost ({reason}); reconnecting");
+        let me = self.clone();
+        let spawned = thread::Builder::new()
+            .name("link-reconnect".into())
+            .spawn(move || {
+                let mut delay = Duration::from_millis(500);
+                for attempt in 1u32.. {
+                    if me.inner.link_gen.load(Ordering::SeqCst) != gen {
+                        return;
+                    }
+                    me.emit(CoreEvent::LinkReconnecting {
+                        url: url.clone(),
+                        reason: reason.clone(),
+                        attempt,
+                    });
+                    thread::sleep(delay);
+                    delay = (delay * 2).min(Duration::from_secs(3));
+                    if me.inner.link_gen.load(Ordering::SeqCst) != gen {
+                        return;
+                    }
+                    let Ok(link) = me.open_link(&cfg) else {
+                        continue;
+                    };
+                    // Install it unless the user moved on while it opened.
+                    let mut slot = me.inner.link.lock().unwrap();
+                    if me.inner.link_gen.load(Ordering::SeqCst) != gen || slot.is_some() {
+                        drop(slot);
+                        link.stop.store(true, Ordering::SeqCst);
+                        return;
+                    }
+                    if let Some(conn) = &link.conn {
+                        me.inner
+                            .fleet
+                            .lock()
+                            .unwrap()
+                            .rebind_link(old_id, link.id, conn);
+                    }
+                    *slot = Some(link);
+                    drop(slot);
+                    me.inner.reconnecting.lock().unwrap().take();
+                    me.op_link(&url, true);
+                    log::info!("link {url} restored after {attempt} attempt(s)");
+                    me.emit(CoreEvent::LinkRestored { url: url.clone() });
+                    // Streams were requested on the old link; ask again.
+                    me.request_streams();
+                    return;
+                }
+            });
+        if let Err(e) = spawned {
+            log::error!("could not start the reconnect thread: {e}");
+        }
+    }
+
+    /// The first link is being reopened after it failed.
+    pub fn is_reconnecting(&self) -> bool {
+        self.inner.reconnecting.lock().unwrap().is_some()
     }
 
     pub(crate) fn on_message(&self, hdr: MavHeader, msg: MavMessage, src: Option<&LinkRef>) {

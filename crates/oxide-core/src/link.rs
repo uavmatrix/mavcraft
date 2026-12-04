@@ -35,6 +35,12 @@ impl Default for LinkConfig {
 }
 
 impl LinkConfig {
+    /// Links that can fail and come back (a USB radio unplugged, a TCP server
+    /// restarted). UDP listening never fails, so it isn't reopened.
+    pub fn can_reconnect(&self) -> bool {
+        matches!(self, LinkConfig::Tcp { .. } | LinkConfig::Serial { .. })
+    }
+
     /// Human readable form, also accepted by [`LinkConfig::parse`].
     pub fn to_url(&self) -> String {
         match self {

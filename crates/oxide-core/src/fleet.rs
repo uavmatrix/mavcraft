@@ -84,6 +84,14 @@ pub(crate) struct Fleet {
 }
 
 impl Fleet {
+    /// A link was reopened under a new id: its vehicles now talk over it.
+    pub(crate) fn rebind_link(&mut self, old: u32, new: u32, conn: &Arc<Connection>) {
+        for e in self.vehicles.values_mut().filter(|e| e.link_id == old) {
+            e.link_id = new;
+            e.conn = conn.clone();
+        }
+    }
+
     pub(crate) fn link_of(&self, sysid: u8) -> Option<u32> {
         self.vehicles.get(&sysid).map(|e| e.link_id)
     }
