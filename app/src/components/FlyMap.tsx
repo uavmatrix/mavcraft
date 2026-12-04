@@ -143,7 +143,7 @@ export function FlyMap({ editable = false }: Props) {
     const onClick = (e: L.LeafletMouseEvent) => {
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
-      items.push(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt));
+      items.push(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame));
       s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
     };
     map.on("click", onClick);

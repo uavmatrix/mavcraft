@@ -83,3 +83,10 @@ input, select, textarea { user-select: text; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--raised); border-radius: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes nudge {
+  0%, 60%, 100% { transform: translateX(0); }
+  75% { transform: translateX(3px); }
+  85% { transform: translateX(0); }
+  92% { transform: translateX(2px); }
+}

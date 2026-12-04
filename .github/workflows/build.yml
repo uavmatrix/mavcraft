@@ -20,14 +20,17 @@ jobs:
         include:
           - os: ubuntu-22.04
             name: linux-x64
+            bundles: deb,appimage
             args: ""
             bundle: target/release/bundle
           - os: windows-latest
             name: windows-x64
+            bundles: nsis
             args: ""
             bundle: target/release/bundle
           - os: macos-latest
             name: macos-universal
+            bundles: dmg
             args: "--target universal-apple-darwin"
             bundle: target/universal-apple-darwin/release/bundle
     name: ${{ matrix.name }}
@@ -55,17 +58,47 @@ jobs:
         run: npm ci
       - name: Build
         working-directory: app
-        run: npx tauri build ${{ matrix.args }}
+        # One installer format per OS: NSIS on Windows, deb + AppImage on Linux, dmg on macOS.
+        run: npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }}
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
           name: mavrix-${{ matrix.name }}-${{ github.sha }}
           if-no-files-found: error
-          retention-days: 30
+          # Keep storage low: installers only, kept a few days, and the
+          # cleanup job below removes older builds of the same branch.
+          retention-days: 3
+          compression-level: 0 # installers are already compressed
           path: |
             ${{ matrix.bundle }}/deb/*.deb
-            ${{ matrix.bundle }}/rpm/*.rpm
             ${{ matrix.bundle }}/appimage/*.AppImage
-            ${{ matrix.bundle }}/msi/*.msi
             ${{ matrix.bundle }}/nsis/*.exe
             ${{ matrix.bundle }}/dmg/*.dmg
+
+  # Delete artifacts from older runs of this branch, so only the newest
+  # installers count towards the account's Actions storage.
+  cleanup:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete older artifacts for this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          page=1
+          while :; do
+            ids=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" \
+              --jq ".artifacts[] | select(.workflow_run.head_branch == env.BRANCH and (.workflow_run.id|tostring) != env.RUN_ID) | .id")
+            count=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" --jq '.artifacts | length')
+            for id in $ids; do
+              echo "deleting artifact $id"
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+            done
+            [ "$count" -lt 100 ] && break
+            page=$((page+1))
+          done

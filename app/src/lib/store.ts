@@ -24,6 +24,12 @@ export interface Settings {
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
+  planOpen: boolean;
+  planH: number;
+  /** Cruise speed for ETA, m/s. */
+  planSpeed: number;
+  /** MAV_FRAME for new waypoints (3 relative, 0 absolute, 10 terrain). */
+  defaultFrame: number;
   /** Most recent first, at most 5. */
   recentLinks: string[];
   /** Connect automatically on startup (auto-detect, or the last link). */
@@ -43,6 +49,10 @@ const DEFAULT_SETTINGS: Settings = {
   logOpen: true,
   teleCard: null,
   teleCardMin: false,
+  planOpen: true,
+  planH: 300,
+  planSpeed: 10,
+  defaultFrame: 3,
   recentLinks: [],
   autoConnect: true,
 };

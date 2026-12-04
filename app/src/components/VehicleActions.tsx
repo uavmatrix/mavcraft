@@ -5,6 +5,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
+import { SlideToConfirm } from "./SlideToConfirm";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -33,6 +34,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const s = useApp();
   const tel = s.t;
   const [alt, setAlt] = useState(s.settings.takeoffAlt);
+  const [arming, setArming] = useState(false);
   const disabled = !s.vehicleSeen;
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
@@ -40,15 +42,20 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
     <div className={compact ? "" : "pb-3"}>
       {!compact && <SectionTitle>{t("actions.title")}</SectionTitle>}
       <div className="grid grid-cols-2 gap-1.5 px-3">
-        {armed ? (
-          <ConfirmButton disabled={disabled} className="btn btn-danger" confirmText={confirm} onConfirm={() => run(core.arm(false), "actions.disarmed")}>
-            {t("actions.disarm")}
-          </ConfirmButton>
-        ) : (
-          <ConfirmButton disabled={disabled} className="btn btn-primary" confirmText={confirm} onConfirm={() => run(core.arm(true), "actions.armed")}>
-            {t("actions.arm")}
-          </ConfirmButton>
-        )}
+        <div className="col-span-2">
+          <SlideToConfirm
+            key={armed ? "disarm" : "arm"}
+            label={armed ? t("actions.slideDisarm") : t("actions.slideArm")}
+            releaseLabel={armed ? t("actions.releaseDisarm") : t("actions.releaseArm")}
+            tone={armed ? "danger" : "primary"}
+            disabled={disabled}
+            busy={arming}
+            onConfirm={() => {
+              setArming(true);
+              void run(core.arm(!armed), armed ? "actions.disarmed" : "actions.armed").finally(() => setArming(false));
+            }}
+          />
+        </div>
         <ConfirmButton disabled={disabled} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
           {t("actions.takeoff", { alt })}
         </ConfirmButton>
