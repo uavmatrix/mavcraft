@@ -1,0 +1,89 @@
+// Help: version and build, links, keyboard shortcuts, "Report a problem" and
+// the update check. Opened from the right-edge tabs or the ⌘K palette.
+import { useTranslation } from "react-i18next";
+import { BookOpen, Bug, ExternalLink, Mail, MessageSquare, Store } from "lucide-react";
+import branding from "../branding.json";
+import { copyDiagnostics, helpLinks, openExternal, SHORTCUTS } from "../lib/help";
+import { useApp } from "../lib/store";
+import { Row, SectionTitle } from "./ParamControls";
+import { UpdatesSection } from "./UpdatesSection";
+
+const ICONS = { docs: BookOpen, forum: MessageSquare, issues: Bug, store: Store, support: Mail } as const;
+
+export function HelpDrawer() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const v = s.version;
+  const connection = s.connected ? (s.demo ? t("help.simulator") : (s.linkUrl ?? t("help.connected"))) : t("help.notConnected");
+  const links = helpLinks();
+
+  const report = async () => {
+    const ok = await copyDiagnostics();
+    s.toast(ok ? "ok" : "error", t(ok ? "help.copied" : "help.copyFailed"));
+  };
+
+  return (
+    <div className="flex flex-col">
+      <SectionTitle>{t("help.about")}</SectionTitle>
+      <Row label={t("help.version")}>
+        <span className="num text-xs">{v ? v.version : "—"}</span>
+      </Row>
+      <Row label={t("help.build")}>
+        <span className="num text-xs text-muted">{v?.git || "—"}</span>
+      </Row>
+      <Row label={t("help.platform")}>
+        <span className="text-xs text-muted">{navigator.platform || "—"}</span>
+      </Row>
+      <Row label={t("help.connection")}>
+        <span className="text-xs text-muted truncate max-w-[200px]" title={connection}>
+          {connection}
+        </span>
+      </Row>
+      <p className="px-3 pt-2 text-xs text-muted leading-relaxed">
+        {branding.name} · {t("app.license")} · {branding.company}
+      </p>
+
+      {links.length > 0 && (
+        <>
+          <SectionTitle>{t("help.resources")}</SectionTitle>
+          {links.map((l) => {
+            const Icon = ICONS[l.id];
+            return (
+              <Row key={l.id} label={t(l.label)}>
+                <button className="btn h-6 gap-1.5" onClick={() => void openExternal(l.url)} title={l.url}>
+                  <Icon size={13} strokeWidth={1.8} />
+                  <span className="text-xs">{t("help.open")}</span>
+                  <ExternalLink size={11} strokeWidth={1.8} className="text-dim" />
+                </button>
+              </Row>
+            );
+          })}
+        </>
+      )}
+
+      <SectionTitle>{t("app.shortcuts")}</SectionTitle>
+      {SHORTCUTS.map((k) => (
+        <Row key={k.keys} label={t(k.label)}>
+          <span className="kbd">{k.keys}</span>
+        </Row>
+      ))}
+
+      <SectionTitle>{t("help.problem")}</SectionTitle>
+      <div className="px-3 py-2 flex flex-col gap-2">
+        <p className="text-xs text-muted leading-relaxed">{t("help.problemHelp")}</p>
+        <div className="flex gap-1.5">
+          <button className="btn btn-primary h-6 gap-1.5" onClick={() => void report()}>
+            {t("help.copy")}
+          </button>
+          {links.some((l) => l.id === "issues") && (
+            <button className="btn h-6" onClick={() => void openExternal(links.find((l) => l.id === "issues")!.url)}>
+              {t("help.openIssues")}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <UpdatesSection />
+    </div>
+  );
+}

@@ -335,7 +335,7 @@ impl<'a> Session<'a> {
             };
             match self.sub.0.recv_timeout(left) {
                 Ok(MavMessage::FILE_TRANSFER_PROTOCOL(f)) => {
-                    if f.target_system != 0 && f.target_system != crate::gcs::GCS_SYSID {
+                    if f.target_system != 0 && f.target_system != crate::gcs::our_sysid() {
                         continue;
                     }
                     return Ok(Some(Packet::decode(&f.payload)));

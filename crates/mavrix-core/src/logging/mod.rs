@@ -9,7 +9,7 @@ pub mod oplog;
 pub mod replay;
 pub mod tlog;
 
-pub use live::{LiveLog, LogStatus};
+pub use live::{LiveLog, LogOptions, LogStatus};
 pub use oplog::{OpEntry, OpKind};
 pub use replay::{ReplayInfo, ReplayState};
 pub use tlog::Tlog;
