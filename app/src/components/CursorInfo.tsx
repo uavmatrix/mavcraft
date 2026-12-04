@@ -11,6 +11,7 @@ import { groundElevation } from "../lib/offline";
 import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
 import { isNavWithPosition, pathLength } from "../lib/mission";
 import { live, useApp, type Settings } from "../lib/store";
+import { fmtUnit, useUnits } from "../lib/units";
 import { Row, SectionTitle } from "./ParamControls";
 
 type Pos = Settings["cursorInfoPos"];
@@ -39,13 +40,15 @@ function lastPoint(): { lat: number; lon: number } | null {
   return homeOf();
 }
 
-const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)} m`;
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${fmtUnit("alt", Math.abs(v), 0)}`;
 
 export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }) {
   const { t } = useTranslation();
   const on = useApp((s) => s.settings.cursorInfo);
   const pos = useApp((s) => s.settings.cursorInfoPos);
   const fmt = useApp((s) => s.settings.coordFormat);
+  // Distances and heights follow the units setting; a change repaints the box.
+  const units = useUnits((u) => `${u.dist}/${u.alt}`);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,7 +86,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
         }
         const [g, h] = await Promise.all([groundElevation(lat, lon), homeElev]);
         if (mine !== seq) return;
-        v.ground.textContent = g === null ? "—" : `${g.toFixed(0)} m`;
+        v.ground.textContent = g === null ? "—" : fmtUnit("alt", g, 0);
         v.rel.textContent = g === null || h === null ? "—" : signed(g - h);
       }, 150);
     };
@@ -148,7 +151,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
       hooked?.off("move", schedule);
       unsub();
     };
-  }, [on, pos, fmt, mapRef]);
+  }, [on, pos, fmt, units, mapRef]);
 
   if (!on) return null;
   const place = pos === "follow" ? "left-0 top-0" : CORNER[pos];
