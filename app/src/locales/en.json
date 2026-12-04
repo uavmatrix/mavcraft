@@ -1071,7 +1071,8 @@
     "addCamera": "Add camera view",
     "add": "Add",
     "cameraFound": "Another camera found",
-    "showCamera": "Show"
+    "showCamera": "Show",
+    "panelDrag": "Drag to move, double-click to put it back"
   },
   "errors": {
     "bad_address": "Bad link address",
@@ -1129,7 +1130,9 @@
       "bar": "Bar",
       "spark": "Graph"
     },
-    "paletteAdd": "Add gadget: {{what}} ({{kind}})"
+    "paletteAdd": "Add gadget: {{what}} ({{kind}})",
+    "popOut": "Open in its own window",
+    "board": "Gadgets"
   },
   "tools": {
     "title": "Tools",

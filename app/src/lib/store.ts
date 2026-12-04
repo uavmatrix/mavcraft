@@ -49,6 +49,10 @@ export interface Settings {
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   teleCardMin: boolean;
+  /** Last screen position of the gadget board window. */
+  gadgetBoardPos: { x: number; y: number } | null;
+  /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
+  mainPanel: { x: number; y: number; w: number } | null;
   planOpen: boolean;
   planH: number;
   /** Cruise speed for ETA, m/s. */
@@ -79,6 +83,8 @@ const DEFAULT_SETTINGS: Settings = {
   videoTiles: [],
   teleCard: null,
   teleCardMin: false,
+  gadgetBoardPos: null,
+  mainPanel: null,
   planOpen: true,
   planH: 300,
   planSpeed: 10,
@@ -111,6 +117,10 @@ export interface GadgetCfg {
   max?: number;
   warn?: number;
   crit?: number;
+  /** Set while the gadget sits on the gadget board window, not the Fly view. */
+  board?: string;
+  /** Where it was on the Fly view before it was popped out, to return it there. */
+  home?: { x: number; y: number };
 }
 
 export interface Toast {
@@ -240,3 +250,16 @@ export const useApp = create<AppStore>((set, get) => ({
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
   useApp((s) => (s.t ? sel(s.t) : fallback));
+
+// Settings are shared by every window (Fly view, gadget board, video windows):
+// pick up what another window saved, so no window overwrites it with a stale copy.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== "mavrix.settings" || !e.newValue) return;
+    try {
+      useApp.setState({ settings: { ...useApp.getState().settings, ...JSON.parse(e.newValue) } });
+    } catch {
+      /* ignore */
+    }
+  });
+}

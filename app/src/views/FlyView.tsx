@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CirclePlus, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square } from "lucide-react";
+import { ArrowLeftRight, CirclePlus, CircleDot, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
@@ -21,7 +21,9 @@ export function FlyView() {
   // Replaying a log shows its recordings instead of live video.
   const replaying = useLogs((l) => !!l.replay);
   const rec = useReplayRecording();
-  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl;
+  // A stream open in its own window is hidden here until that window closes.
+  const poppedOut = s.detached.includes(s.settings.videoUrl);
+  const videoOn = replaying ? !!rec : s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
   const videoMain = videoOn && s.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
@@ -34,9 +36,9 @@ export function FlyView() {
         {videoMain ? video(false) : <FlyMap />}
       </div>
 
-      {/* left column */}
-      <div className="absolute left-2.5 top-2.5 w-[380px] flex flex-col gap-2 z-[600] overflow-y-auto" style={{ maxHeight: `calc(100% - ${logH + 20}px)` }}>
-        <div className="panel overflow-hidden relative h-[250px]" onContextMenu={openVideoMenu}>
+      {/* main video / HUD panel: drag to move, corner to resize */}
+      <MainPanel bottom={logH}>
+        <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}
           <div className="absolute right-1.5 top-1.5 flex gap-1 z-[700]">
             <button
@@ -74,17 +76,88 @@ export function FlyView() {
         <CameraOffer />
         {/* One HUD only: over the video, or standalone when the overlay is off. */}
         {videoOn && hudMode === "off" && (
-          <div className="panel overflow-hidden h-[160px] relative" onContextMenu={openVideoMenu}>
+          <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
             <Hud mode="full" />
           </div>
         )}
-      </div>
+      </MainPanel>
 
       {!replaying && <VideoTiles bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />
       <Messages />
+    </div>
+  );
+}
+
+const PANEL_W = 380;
+const PANEL_MIN_W = 260;
+
+/** Wraps the main panel column: drag handle on top, resize grip at the bottom right. */
+function MainPanel({ bottom, children }: { bottom: number; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const saved = useApp((s) => s.settings.mainPanel);
+  const setSettings = useApp((s) => s.setSettings);
+  const box = useRef<HTMLDivElement>(null);
+  const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
+  const g = live ?? saved ?? { x: 10, y: 10, w: PANEL_W };
+
+  // Keep it inside the Fly view, also after the window shrinks.
+  const clamp = (x: number, y: number, w: number) => {
+    const parent = box.current?.offsetParent as HTMLElement | null;
+    if (!parent) return { x, y, w };
+    w = Math.max(PANEL_MIN_W, Math.min(w, parent.clientWidth - 8));
+    const h = box.current?.offsetHeight ?? 0;
+    return {
+      x: Math.max(0, Math.min(x, parent.clientWidth - w)),
+      y: Math.max(0, Math.min(y, Math.max(0, parent.clientHeight - bottom - Math.min(h, 120)))),
+      w,
+    };
+  };
+  const p = clamp(g.x, g.y, g.w);
+
+  const track = (e: React.PointerEvent, next: (dx: number, dy: number) => { x: number; y: number; w: number }) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const start = { x: e.clientX, y: e.clientY };
+    let last = p;
+    const move = (ev: PointerEvent) => {
+      last = next(ev.clientX - start.x, ev.clientY - start.y);
+      setLive(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLive(null);
+      setSettings({ mainPanel: last });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div
+      ref={box}
+      className="group absolute flex flex-col gap-2 z-[600]"
+      style={{ left: p.x, top: p.y, width: p.w, maxHeight: `calc(100% - ${bottom + 20}px)` }}
+    >
+      <div
+        className="absolute left-1/2 -translate-x-1/2 -top-2 z-[720] h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
+        title={t("video.panelDrag")}
+        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w))}
+        onDoubleClick={() => setSettings({ mainPanel: null })}
+      >
+        <GripHorizontal size={12} />
+      </div>
+      {children}
+      <div
+        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-[720] opacity-0 group-hover:opacity-100 touch-none"
+        title={t("video.resize")}
+        style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
+        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, (dy * PANEL_W) / 250)))}
+      />
     </div>
   );
 }

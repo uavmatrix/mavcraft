@@ -5,6 +5,9 @@ import "./i18n";
 import "./styles.css";
 import { App } from "./App";
 import { DetachedVideo } from "./components/DetachedVideo";
+import { GadgetBoard } from "./components/GadgetBoard";
+import { BOARD, watchBoard } from "./lib/gadgetBoard";
+import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
 
@@ -12,9 +15,12 @@ import { inTauri } from "./lib/core";
 const detached = /^#video=(.+)$/.exec(location.hash);
 const videoUrl = detached ? decodeURIComponent(detached[1]) : null;
 
-document.title = videoUrl ?? branding.windowTitle;
-if (inTauri) void startBridge(!!videoUrl);
+document.title = videoUrl ?? (BOARD ? i18n.t("gadget.board") : branding.windowTitle);
+if (inTauri) {
+  void startBridge(!!videoUrl || !!BOARD);
+  if (!videoUrl && !BOARD) void watchBoard();
+}
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>{videoUrl ? <DetachedVideo url={videoUrl} /> : <App />}</StrictMode>,
+  <StrictMode>{videoUrl ? <DetachedVideo url={videoUrl} /> : BOARD ? <GadgetBoard /> : <App />}</StrictMode>,
 );

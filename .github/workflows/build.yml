@@ -28,7 +28,9 @@ jobs:
             bundles: nsis
             args: ""
             bundle: target/release/bundle
-          - os: macos-latest
+          # Intel runner: GitHub's arm64 macOS pool often has no free runner
+          # (jobs were cancelled unacquired). The universal build works from either.
+          - os: macos-15-intel
             name: macos-universal
             bundles: dmg
             args: "--target universal-apple-darwin"
@@ -44,7 +46,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.name }}

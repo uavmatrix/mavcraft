@@ -4,9 +4,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
+import { ExternalLink, Gauge, GripHorizontal, Plus, Settings2, X } from "lucide-react";
 import { FIELDS, field, level, type Field, type Level } from "../lib/fields";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
+import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [240, 96] };
@@ -29,14 +30,16 @@ export const PRESETS: { kind: GadgetKind; field: string }[] = [
 export function addGadget(kind: GadgetKind, fieldKey: string) {
   const s = useApp.getState();
   const [w, h] = SIZES[kind];
-  const list = s.settings.gadgets;
-  const view = document.querySelector("[data-fly-view]") as HTMLElement | null;
+  // Only gadgets on this surface (Fly view or the board window) take up room.
+  const list = s.settings.gadgets.filter((g) => g.board === BOARD);
+  const view = document.querySelector(BOARD ? "[data-gadget-board]" : "[data-fly-view]") as HTMLElement | null;
   const W = view?.clientWidth ?? 1200;
-  const H = (view?.clientHeight ?? 700) - 140;
+  const H = (view?.clientHeight ?? 700) - (BOARD ? 0 : 140);
+  const minX = BOARD ? 0 : 400;
   const gap = 10;
   const hits = (x: number, y: number) => list.some((o) => x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y);
   let spot = { x: W - w - 12, y: 48 };
-  search: for (let x = W - w - 12; x >= 400; x -= 20) {
+  search: for (let x = W - w - 12; x >= minX; x -= 20) {
     for (let y = 48; y + h <= H; y += 12) {
       if (!hits(x, y)) {
         spot = { x, y };
@@ -44,8 +47,8 @@ export function addGadget(kind: GadgetKind, fieldKey: string) {
       }
     }
   }
-  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h };
-  s.setSettings({ gadgets: [...list, g] });
+  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h, board: BOARD };
+  s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
 function updateGadget(id: string, p: Partial<GadgetCfg>) {
@@ -77,8 +80,10 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
   }, [f]);
 }
 
+/** The gadgets on this surface: the Fly view, or the gadget board in its own window. */
 export function GadgetLayer() {
-  const gadgets = useApp((s) => s.settings.gadgets);
+  const all = useApp((s) => s.settings.gadgets);
+  const gadgets = all.filter((g) => g.board === BOARD);
   return (
     <>
       {gadgets.map((g) => (
@@ -150,6 +155,11 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(!editing)} title={t("gadget.settings")}>
           <Settings2 size={11} />
         </button>
+        {!BOARD && (
+          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
+            <ExternalLink size={11} />
+          </button>
+        )}
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={() => removeGadget(g.id)} title={t("gadget.remove")}>
           <X size={12} />
         </button>
