@@ -193,6 +193,8 @@ export interface GadgetCfg {
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
   home?: { x: number; y: number };
+  /** Position and size are fixed: no dragging or resizing. */
+  locked?: boolean;
 }
 
 export interface Cockpit {
