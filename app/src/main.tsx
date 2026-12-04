@@ -10,6 +10,7 @@ import { BOARD, watchBoard } from "./lib/gadgetBoard";
 import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
+import { startUpdateChecks } from "./lib/updates";
 
 // A detached video window loads `index.html#video=<url>`.
 const detached = /^#video=(.+)$/.exec(location.hash);
@@ -18,7 +19,11 @@ const videoUrl = detached ? decodeURIComponent(detached[1]) : null;
 document.title = videoUrl ?? (BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 if (inTauri) {
   void startBridge(!!videoUrl || !!BOARD);
-  if (!videoUrl && !BOARD) void watchBoard();
+  // Only the main window watches the board and checks for updates.
+  if (!videoUrl && !BOARD) {
+    void watchBoard();
+    void startUpdateChecks();
+  }
 }
 
 createRoot(document.getElementById("root")!).render(

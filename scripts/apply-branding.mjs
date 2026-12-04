@@ -39,5 +39,12 @@ const confPath = join(root, "app/src-tauri/tauri.conf.json");
 const conf = JSON.parse(readFileSync(confPath, "utf8"));
 conf.productName = branding.name;
 conf.app.windows[0].title = branding.windowTitle;
+// Update feed from the Store. Without a public key the app never checks.
+conf.plugins ??= {};
+conf.plugins.updater = {
+  pubkey: b.updates?.pubkey ?? "",
+  endpoints: b.updates?.feed ? [b.updates.feed] : [],
+  windows: { installMode: "passive" },
+};
 writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
 console.log(`branding: ${branding.name}`);

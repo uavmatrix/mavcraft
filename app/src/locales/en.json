@@ -1086,7 +1086,12 @@
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",
     "io": "Error",
-    "replaying": "Not available while replaying a log"
+    "replaying": "Not available while replaying a log",
+    "update_check": "Could not reach the update server",
+    "update_download": "The update download failed",
+    "update_install": "The update could not be installed",
+    "update_armed": "Not while the vehicle is armed",
+    "update_none": "No update to install"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -1412,5 +1417,29 @@
     "videoSync": "Sync",
     "videoEarlier": "Show video 0.1 s earlier",
     "videoLater": "Show video 0.1 s later"
+  },
+  "updates": {
+    "title": "Updates",
+    "auto": "Check for updates",
+    "autoHelp": "Checks quietly in the background. Nothing is downloaded or installed until you choose to.",
+    "channel": "Channel",
+    "channels": {
+      "stable": "Stable",
+      "beta": "Beta"
+    },
+    "checkNow": "Check now",
+    "checking": "Checking…",
+    "current": "You have version {{version}}.",
+    "upToDate": "Version {{version}} is the latest (checked {{time}}).",
+    "available": "Version {{version}} is available.",
+    "download": "Download",
+    "downloading": "Downloading {{version}}…",
+    "ready": "Version {{version}} is downloaded. It installs when you quit, or restart now.",
+    "restartNow": "Restart now",
+    "armed": "Not while the vehicle is armed. The update installs when you quit after landing.",
+    "unsupported": "This build does not update itself.",
+    "railAvailable": "Update",
+    "railReady": "Ready",
+    "railTitle": "Version {{version}} is available. Open the App drawer to update."
   }
 }

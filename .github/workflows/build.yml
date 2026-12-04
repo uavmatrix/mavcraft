@@ -1,11 +1,10 @@
 name: Build installers
 
-# Builds unsigned installers for Windows, macOS and Linux and uploads them as
-# workflow artifacts. Download them from the run's summary page.
+# Manual test build: unsigned installers for Windows, macOS and Linux as
+# workflow artifacts (kept 3 days). Run it from the Actions tab when you want
+# to try a branch. Pushes and PRs only run ci.yml; real releases are built by
+# release.yml from a version tag.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:

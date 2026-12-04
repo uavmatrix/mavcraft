@@ -18,6 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 mod logs;
 mod tools;
+mod updates;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
 #[derive(Debug, Serialize)]
@@ -869,6 +870,8 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .setup(|app| {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
@@ -1056,7 +1059,17 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            updates::update_supported,
+            updates::update_check,
+            updates::update_download,
+            updates::update_install_now,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running the app");
+        .build(tauri::generate_context!())
+        .expect("error while building the app")
+        .run(|app, event| {
+            // A downloaded update installs as the app quits and applies on next launch.
+            if let tauri::RunEvent::Exit = event {
+                updates::install_on_exit(app);
+            }
+        });
 }

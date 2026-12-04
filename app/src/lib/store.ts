@@ -67,6 +67,9 @@ export interface Settings {
   recentLinks: string[];
   /** Connect automatically on startup (auto-detect, or the last link). */
   autoConnect: boolean;
+  /** Look for app updates in the background (never installs on its own). */
+  updateCheck: boolean;
+  updateChannel: "stable" | "beta";
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -97,6 +100,8 @@ const DEFAULT_SETTINGS: Settings = {
   defaultFrame: 3,
   recentLinks: [],
   autoConnect: true,
+  updateCheck: true,
+  updateChannel: "stable",
 };
 
 function loadSettings(): Settings {
