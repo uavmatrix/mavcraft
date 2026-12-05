@@ -1831,6 +1831,7 @@
       "review": "Analiza logów",
       "firmware": "Oprogramowanie",
       "inspector": "Inspektor",
+      "shell": "Konsola",
       "vehicle": "Pojazd"
     },
     "kw": {
@@ -1839,6 +1840,7 @@
       "review": "analiza logów wykres dataflash bin ulog kml gpx geotagowanie zdjęcia log review graph geotag",
       "firmware": "oprogramowanie firmware flash instalacja aktualizacja bootloader apj px4 ardupilot",
       "inspector": "mavlink inspektor wiadomości częstotliwości hz",
+      "shell": "mavlink konsola shell nsh terminal port szeregowy przekazywanie passthrough serial_control gps telem wiersz poleceń",
       "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka"
     },
     "palette": {
@@ -2025,6 +2027,56 @@
       "usb": "ID USB",
       "uid": "UID",
       "confirm": "Kliknij ponownie, aby potwierdzić"
+    },
+    "shell": {
+      "nsh": "Konsola NSH",
+      "port": "Port",
+      "serialPort": "SERIALn",
+      "baud": "Prędkość",
+      "baudKeep": "Bez zmiany prędkości",
+      "open": "Otwórz",
+      "close": "Zamknij",
+      "clear": "Wyczyść",
+      "copyAll": "Kopiuj wszystko",
+      "reconnect": "Połącz ponownie",
+      "command": "Polecenie",
+      "placeholder": "Wpisz polecenie",
+      "notOpen": "Brak połączenia",
+      "none": "Ten pojazd nie udostępnia konsoli ani przekazywania portu przez MAVLink.",
+      "armedShell": "Pojazd jest uzbrojony. Polecenia działają na prawdziwym pojeździe.",
+      "armedPort": "Przekazywanie jest niedostępne po uzbrojeniu: zabiera port autopilotowi.",
+      "hintNsh": "NSH na kontrolerze lotu. Spróbuj help albo wybierz sprawdzenie poniżej.",
+      "hintPort": "Otwórz, aby przekazywać bajty do {{port}}. Autopilot odzyska port po zamknięciu lub uzbrojeniu.",
+      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu.",
+      "fromHistory": "historia",
+      "interrupt": "Przerwij bieżące polecenie",
+      "keys": "↑↓ historia · Tab uzupełnij · Ctrl+L wyczyść",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Przekazywanie zamknięte: pojazd został uzbrojony.",
+        "vehicle": "Zamknięto: zmienił się aktywny pojazd.",
+        "link": "Zamknięto: utracono łącze z pojazdem."
+      },
+      "cmd": {
+        "commander": "uzbrajanie, tryby, kalibracja",
+        "dmesg": "komunikaty startu i sterowników",
+        "ekf2": "stan estymatora",
+        "free": "użycie pamięci",
+        "gps": "stan GPS",
+        "help": "lista poleceń",
+        "listener": "pokaż temat uORB",
+        "logger": "stan logowania",
+        "ls": "lista plików",
+        "mavlink": "instancje MAVLink",
+        "param": "pokaż i ustaw parametry",
+        "perf": "liczniki wydajności",
+        "reboot": "uruchom płytę ponownie",
+        "sensors": "stan czujników",
+        "top": "obciążenie CPU na zadanie",
+        "uorb": "tematy uORB i częstotliwości",
+        "ver": "firmware i płyta",
+        "work_queue": "stan kolejek zadań"
+      }
     }
   },
   "logs": {

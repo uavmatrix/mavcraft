@@ -130,6 +130,7 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
 
   # The same buttons on other vehicles: each must get its own mode numbers,
