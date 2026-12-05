@@ -5,7 +5,7 @@
 // armed vehicle needs a slide to confirm, and if the sticks stop being fed
 // (hidden, window in the background, app frozen) output stops within half a
 // second and control returns to the RC transmitter.
-import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { inTauri } from "../lib/core";
@@ -13,7 +13,7 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { joy, joyEnable, useJoy, VIRTUAL_KEY } from "../lib/joystick";
 import { SlideToConfirm } from "./SlideToConfirm";
-import { clearStrip, useTeleStrip } from "../lib/teleStrip";
+import { clearOf, useObstacles } from "../lib/obstacles";
 
 type Vals = [number, number, number, number];
 
@@ -36,19 +36,28 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   const sending = !!status?.enabled && status.device === VIRTUAL_KEY;
   const otherSending = !!status?.enabled && status.device !== VIRTUAL_KEY;
 
-  // Step around the telemetry strip: anything that would cover it moves up to
-  // sit just above it, so its values stay readable at every window size.
-  const strip = useTeleStrip((s) => s.box);
+  // Step around the readouts at the bottom of the view (telemetry strip,
+  // heading-line legend): anything that would cover one moves up to sit just
+  // above it, so its values stay readable at every window size.
+  const boxes = Object.values(useObstacles((s) => s.boxes));
+  const wrap = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const [barW, setBarW] = useState(0);
+  const [frame, setFrame] = useState({ left: 0, right: 0, floor: 0, barW: 0 });
+  const [, relayout] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
-    const w = barRef.current?.offsetWidth ?? 0;
-    if (Math.abs(w - barW) > 0.5) setBarW(w);
+    const r = wrap.current?.getBoundingClientRect();
+    const next = { left: r?.left ?? 0, right: r?.right ?? 0, floor: r?.bottom ?? 0, barW: barRef.current?.offsetWidth ?? 0 };
+    if ((Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs(next[k] - frame[k]) > 0.5)) setFrame(next);
   });
-  const viewW = strip?.viewW ?? 0;
-  const barBottom = clearStrip(strip, bottom, viewW / 2 - barW / 2, viewW / 2 + barW / 2, BAR_BOTTOM, BAR_H);
-  const leftBottom = clearStrip(strip, bottom, STICK_INSET_L, STICK_INSET_L + SIZE, STICK_BOTTOM, SIZE);
-  const rightBottom = clearStrip(strip, bottom, viewW - STICK_INSET_R - SIZE, viewW - STICK_INSET_R, STICK_BOTTOM, SIZE);
+  useEffect(() => {
+    window.addEventListener("resize", relayout);
+    return () => window.removeEventListener("resize", relayout);
+  }, []);
+  const { left, right, floor, barW } = frame;
+  const mid = (left + right) / 2;
+  const barBottom = clearOf(boxes, floor, mid - barW / 2, mid + barW / 2, BAR_BOTTOM, BAR_H);
+  const leftBottom = clearOf(boxes, floor, left + STICK_INSET_L, left + STICK_INSET_L + SIZE, STICK_BOTTOM, SIZE);
+  const rightBottom = clearOf(boxes, floor, right - STICK_INSET_R - SIZE, right - STICK_INSET_R, STICK_BOTTOM, SIZE);
 
   // Feed the engine while shown. Background windows throttle timers to about
   // once a second, which the engine treats as the sticks going away.
@@ -67,7 +76,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   }, []);
 
   return (
-    <div className="absolute inset-x-0 z-[650] pointer-events-none" style={{ bottom }}>
+    <div ref={wrap} className="absolute inset-x-0 z-[650] pointer-events-none" style={{ bottom }}>
       <Stick
         side="left"
         bottom={leftBottom}
