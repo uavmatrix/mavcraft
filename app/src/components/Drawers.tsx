@@ -58,7 +58,9 @@ export function DrawerTabs() {
   const preflight = usePreflightDot();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
-    <div data-drawer-tabs data-side="right" className="pointer-events-none absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
+    <div data-drawer-tabs data-side="right" className="drawer-rail-track pointer-events-none absolute right-0 top-[38px] bottom-0 w-[44px] pl-[18px] py-2.5 z-40">
+      {/* Centred when it fits; scrolls instead of clipping on short windows. */}
+      <div className="drawer-rail pointer-events-auto my-auto shrink-0">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
@@ -70,21 +72,12 @@ export function DrawerTabs() {
             onClick={() => open(id)}
             title={t(key)}
             data-active={on || undefined}
-            className={`drawer-chip pointer-events-auto flex flex-col items-center gap-1.5 py-2.5 text-[10.5px] font-medium tracking-wide ${
-              on
-                ? "w-[26px]"
-                : id === "vehicle"
-                  ? "w-[24px] ml-[2px] bg-primary text-primary-fg !border-primary shadow-[-4px_4px_14px_rgba(0,0,0,.35)] hover:brightness-110"
-                  : "w-[24px] ml-[2px] bg-raised/95 text-muted shadow-[-4px_4px_14px_rgba(0,0,0,.35)] hover:text-fg"
+            data-filled={(!on && id === "vehicle") || undefined}
+            className={`drawer-chip w-full flex flex-col items-center gap-1 py-2 text-[10.5px] font-medium tracking-wide ${
+              on ? "" : id === "vehicle" ? "bg-primary text-primary-fg hover:brightness-110" : "text-muted hover:text-fg hover:bg-fg/5"
             }`}
           >
-            {on && (
-              <>
-                <ChipFillet className="top" />
-                <ChipFillet className="bottom" />
-                <span className="drawer-chip-accent" />
-              </>
-            )}
+            {on && <span className="drawer-chip-accent" />}
             {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
             {pfDot && <i className={`absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full ring-2 ring-bg ${pfDot}`} title={t("drawer.preflight")} />}
             <Icon size={13} strokeWidth={1.8} />
@@ -94,17 +87,8 @@ export function DrawerTabs() {
           </button>
         );
       })}
+      </div>
     </div>
-  );
-}
-
-/** Concave corner that blends the active chip's edge into the drawer edge (see .drawer-chip-fillet). */
-function ChipFillet({ className }: { className: string }) {
-  return (
-    <svg className={`drawer-chip-fillet ${className}`} viewBox="0 0 6 7" aria-hidden>
-      <path d="M0 0V0.5A6 6 0 0 0 6 6.5V7H0Z" stroke="none" />
-      <path d="M0 0.5A6 6 0 0 0 6 6.5" fill="none" />
-    </svg>
   );
 }
 
