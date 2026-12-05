@@ -25,6 +25,7 @@ mod dronecan;
 mod follow;
 mod logs;
 mod rtk;
+mod terrain;
 mod tracker;
 
 pub use dronecan::{CanBusView, CanState};
@@ -287,6 +288,8 @@ pub(crate) struct Inner {
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
+    /// Answers the vehicles' terrain requests (see `terrain.rs`).
+    pub(crate) terrain: crate::terrain::Server,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -343,6 +346,7 @@ impl Gcs {
                 follow: Default::default(),
                 trackers: Default::default(),
                 can: Mutex::new(None),
+                terrain: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -816,6 +820,7 @@ impl Gcs {
             _ => {}
         }
         if let Some(src) = src {
+            self.terrain_on_message(&hdr, &msg, src);
             self.fleet_on_message(&hdr, &msg, src);
             self.tracker_on_message(&hdr, &msg, src);
         }

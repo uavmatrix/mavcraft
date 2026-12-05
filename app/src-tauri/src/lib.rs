@@ -32,6 +32,7 @@ mod review;
 mod rtk;
 mod shell;
 mod sik;
+mod terrain;
 mod tools;
 mod updates;
 
@@ -1619,6 +1620,7 @@ pub fn run() {
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
             }
+            terrain::setup(app.handle(), &gcs);
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
@@ -1900,6 +1902,8 @@ pub fn run() {
             maps::tiles_export,
             maps::tiles_import,
             maps::elevation_kartverket,
+            terrain::terrain_serve,
+            terrain::terrain_status,
             updates::update_supported,
             updates::update_check,
             updates::update_download,
