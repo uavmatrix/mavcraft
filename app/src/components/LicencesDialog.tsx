@@ -21,7 +21,7 @@ export function LicencesDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[2500] bg-black/45 grid place-items-center p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-2500 bg-black/45 grid place-items-center p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"

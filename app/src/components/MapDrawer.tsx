@@ -324,7 +324,7 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
       </div>
       {pct !== null && (
         <div className="mt-1 flex items-center gap-2">
-          <div className="flex-1 h-1 rounded bg-raised overflow-hidden">
+          <div className="flex-1 h-1 rounded-sm bg-raised overflow-hidden">
             <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
           </div>
           <span className="text-[10px] text-dim num">

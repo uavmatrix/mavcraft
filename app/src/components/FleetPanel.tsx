@@ -199,7 +199,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
           {!lost && v.warning && <span className="text-warn"> · {v.warning}</span>}
         </div>
       </div>
-      <span className={`text-[10px] px-1.5 py-[1px] rounded ${v.armed ? "bg-bad text-white font-bold tracking-wide" : "text-dim"}`}>{v.armed ? t("fleet.armedShort") : t("fleet.disarmedShort")}</span>
+      <span className={`text-[10px] px-1.5 py-px rounded-sm ${v.armed ? "bg-bad text-white font-bold tracking-wide" : "text-dim"}`}>{v.armed ? t("fleet.armedShort") : t("fleet.disarmedShort")}</span>
       <Battery pct={v.battery_remaining} volts={v.battery_voltage} />
       <HealthDot v={v} />
     </div>
@@ -313,7 +313,7 @@ function ModeMenu({ at, targets, onClose }: { at: DOMRect; targets: number[]; on
   const { t } = useTranslation();
   const { common, partial } = fleetModes(targets);
   return (
-    <div className="fixed inset-0 z-[2100]" onMouseDown={onClose} onContextMenu={(e) => (e.preventDefault(), onClose())}>
+    <div className="fixed inset-0 z-2100" onMouseDown={onClose} onContextMenu={(e) => (e.preventDefault(), onClose())}>
       <div
         className="absolute panel py-1 w-[200px] max-h-[360px] overflow-y-auto text-[12.5px] shadow-2xl"
         style={{ left: at.left, top: at.bottom + 4 }}

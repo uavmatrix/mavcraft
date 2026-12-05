@@ -210,7 +210,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       data-side={side}
       style={{ bottom: replayBarH, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
-        left ? "left-[52px] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-[var(--rail-w)] border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
+        left ? "left-[52px] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-(--rail-w) border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}
     >
       {/* Drag the inner edge to resize. Double-click resets; arrow keys step it. */}
@@ -223,7 +223,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         aria-valuenow={width}
         tabIndex={0}
         title={t("drawer.resize")}
-        className={`group absolute top-0 bottom-0 w-2 cursor-col-resize z-10 hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-none ${left ? "right-0 -mr-[4px]" : "left-0 -ml-[4px]"}`}
+        className={`group absolute top-0 bottom-0 w-2 cursor-col-resize z-10 hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-hidden ${left ? "right-0 mr-[-4px]" : "left-0 ml-[-4px]"}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, w: width, last: width };

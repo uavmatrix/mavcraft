@@ -241,7 +241,7 @@ function ModesPage() {
           ref={(el) => {
             slots.current[n - 1] = el;
           }}
-          className="relative data-[on=true]:bg-primary-soft data-[on=true]:[&>div]:border-l-primary"
+          className="relative data-[on=true]:bg-primary-soft [&>div]:data-[on=true]:border-l-primary"
         >
           <div className="border-l-2 border-l-transparent">
             <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />

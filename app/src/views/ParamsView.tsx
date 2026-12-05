@@ -166,7 +166,7 @@ export function ParamsView() {
                   <th className="font-medium pl-3 py-1.5 border-b border-line w-[30px]">
                     <input
                       type="checkbox"
-                      className="accent-[var(--primary)] align-middle"
+                      className="accent-(--primary) align-middle"
                       title={t("params.selectShown")}
                       checked={allShownSelected}
                       onChange={() => {
@@ -201,11 +201,11 @@ export function ParamsView() {
                   return (
                     <tr
                       key={p.name}
-                      className={mod ? "bg-warn/[.13] hover:bg-warn/[.2]" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"}
+                      className={mod ? "bg-warn/13 hover:bg-warn/20" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"}
                       style={{ contentVisibility: "auto", containIntrinsicSize: "24px" }}
                     >
                       <td className={`pl-3 py-0.5 border-b border-line/40 ${mod ? "shadow-[inset_2px_0_0_var(--warn)]" : ""}`}>
-                        <input type="checkbox" className="accent-[var(--primary)] align-middle" checked={selected.has(p.name)} onChange={() => toggle(p.name)} />
+                        <input type="checkbox" className="accent-(--primary) align-middle" checked={selected.has(p.name)} onChange={() => toggle(p.name)} />
                       </td>
                       <td className={`px-3 py-0.5 border-b border-line/40 num select-text ${mod ? "text-warn" : ""}`} title={changed[p.name] ? t("params.changedHint") : undefined}>
                         {p.name}
@@ -241,7 +241,7 @@ export function ParamsView() {
                           <span className="w-[86px] text-right">{def === undefined ? "—" : fmtParam({ ...p, value: def })}</span>
                           {canReset && (
                             <button
-                              className="h-5 w-5 grid place-items-center rounded text-muted hover:text-fg hover:bg-raised disabled:opacity-40"
+                              className="h-5 w-5 grid place-items-center rounded-sm text-muted hover:text-fg hover:bg-raised disabled:opacity-40"
                               disabled={!vehicle}
                               title={t("params.resetOne", { value: fmtParam({ ...p, value: def }) })}
                               onClick={() => run(core.setParam(p.name, def), "params.saved", { name: p.name, value: fmtParam({ ...p, value: def }) })}
@@ -299,7 +299,7 @@ function EnumCell({ meta, value, onPick }: { meta: ParamMeta; value: number; onP
 
 function GroupItem({ label, count, on, onClick, tone }: { label: string; count: number; on: boolean; onClick: () => void; tone?: "warn" }) {
   return (
-    <button onClick={onClick} className={`w-[calc(100%-12px)] mx-1.5 flex justify-between px-2 py-[3px] rounded text-[11.5px] ${on ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
+    <button onClick={onClick} className={`w-[calc(100%-12px)] mx-1.5 flex justify-between px-2 py-[3px] rounded-sm text-[11.5px] ${on ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
       <span className={tone === "warn" && count > 0 ? "text-warn" : ""}>{label}</span>
       <span className="text-dim num">{count}</span>
     </button>

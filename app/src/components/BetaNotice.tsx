@@ -28,7 +28,7 @@ export function BetaNotice() {
 
   return (
     <div
-      className="fixed inset-0 z-[2900] bg-black/45 grid place-items-center p-4"
+      className="fixed inset-0 z-2900 bg-black/45 grid place-items-center p-4"
       onKeyDown={(e) => e.key === "Escape" && close()}
     >
       <div

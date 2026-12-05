@@ -13,7 +13,7 @@ const ORDER = [...LINES].reverse();
 function Swatch({ color, k }: { color: string; k: string }) {
   return (
     <i
-      className="inline-block w-3 h-[3px] rounded-sm shrink-0"
+      className="inline-block w-3 h-[3px] rounded-xs shrink-0"
       style={{ background: color, boxShadow: k === "cog" ? "0 0 0 1px rgba(255,255,255,.55)" : "0 0 0 1px rgba(0,0,0,.4)" }}
     />
   );
@@ -33,11 +33,11 @@ export function HeadingLegend() {
   const spot = useFloating("headingLegend", box, { anchor, order: PLACE.headingLegend, bias: VERTICAL, off: !shown });
   if (!shown) return null;
   return (
-    <div ref={box} style={spot ? { left: spot.x, top: spot.y } : anchorCss(anchor)} className="absolute z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
+    <div ref={box} style={spot ? { left: spot.x, top: spot.y } : anchorCss(anchor)} className="absolute z-500 panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
       {ORDER.map((l) => (
         <button
           key={l.k}
-          className={`flex items-center gap-1 px-1.5 h-5 rounded hover:bg-raised ${s[l.setting] ? "text-fg" : "text-dim opacity-50"}`}
+          className={`flex items-center gap-1 px-1.5 h-5 rounded-sm hover:bg-raised ${s[l.setting] ? "text-fg" : "text-dim opacity-50"}`}
           title={t(`map.lines.${l.k}Help`)}
           onClick={() => setSettings({ [l.setting]: !s[l.setting] } as Partial<Settings>)}
         >
@@ -93,7 +93,7 @@ export function HeadingLinesSection() {
           step={10}
           value={s.hlLength}
           onChange={(e) => setSettings({ hlLength: Number(e.target.value) })}
-          className="w-24 accent-[var(--primary)]"
+          className="w-24 accent-(--primary)"
         />
         <span className="text-xs text-dim num w-12 text-right">{s.hlLength} px</span>
       </Row>

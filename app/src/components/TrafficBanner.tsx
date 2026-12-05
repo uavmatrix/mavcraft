@@ -18,7 +18,7 @@ export function TrafficBanner() {
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div ref={box} className="absolute left-1/2 -translate-x-1/2 top-2 z-[650] flex flex-col items-center gap-1.5 pointer-events-none">
+    <div ref={box} className="absolute left-1/2 -translate-x-1/2 top-2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
       {th && (
         <div
           role="alert"
@@ -27,7 +27,7 @@ export function TrafficBanner() {
           }`}
         >
           <TriangleAlert size={14} strokeWidth={2.2} />
-          {th.source === "demo" && <span className="px-1.5 rounded bg-black/25 text-[10px] tracking-wider">{t("adsb.demo.badge")}</span>}
+          {th.source === "demo" && <span className="px-1.5 rounded-sm bg-black/25 text-[10px] tracking-wider">{t("adsb.demo.badge")}</span>}
           <span className="uppercase tracking-wider text-[11px]">{t(warning ? "adsb.banner.warning" : "adsb.banner.advisory")}</span>
           <span>{targetName(th)}</span>
           <span className="num font-medium">{th.dist === null ? "—" : fmtDistance(th.dist)}</span>

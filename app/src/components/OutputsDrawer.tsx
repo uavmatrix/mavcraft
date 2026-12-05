@@ -138,7 +138,7 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
   return (
     <div role="row" className="border-b border-line/60">
       <div className="grid grid-cols-[22px_1fr_auto] items-center gap-1.5 px-3 py-1">
-        <span className={`num text-[11px] text-center rounded ${critical ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{ch}</span>
+        <span className={`num text-[11px] text-center rounded-sm ${critical ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{ch}</span>
         {editing ? (
           <input
             className="input h-6 text-xs"
@@ -190,7 +190,7 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
         )}
       </div>
       {!editing && pos !== null && (
-        <div className="mx-3 mb-1 -mt-0.5 h-[2px] bg-raised rounded overflow-hidden" aria-hidden>
+        <div className="mx-3 mb-1 -mt-0.5 h-[2px] bg-raised rounded-sm overflow-hidden" aria-hidden>
           <div className={`h-full ${critical ? "bg-warn/70" : "bg-primary/70"}`} style={{ width: `${pos * 100}%` }} />
         </div>
       )}
@@ -260,7 +260,7 @@ function RelayRow({ instance, cfg, update, editing, reported }: { instance: numb
   };
   return (
     <div className="grid grid-cols-[22px_1fr_auto] items-center gap-1.5 px-3 py-1 border-b border-line/60">
-      <span className="num text-[11px] text-center rounded bg-raised text-muted">{n}</span>
+      <span className="num text-[11px] text-center rounded-sm bg-raised text-muted">{n}</span>
       {editing ? (
         <input
           className="input h-6 text-xs"

@@ -190,7 +190,7 @@ function Health() {
           const healthy = (tel.sensors_health & b) !== 0;
           const tone = !enabled ? "text-dim" : healthy ? "text-ok" : "text-bad";
           return (
-            <span key={k} className={`text-[11px] px-1.5 py-0.5 rounded bg-raised ${tone}`}>
+            <span key={k} className={`text-[11px] px-1.5 py-0.5 rounded-sm bg-raised ${tone}`}>
               {healthy || !enabled ? "✓" : "!"} {t(`health.sensor.${k}`)}
             </span>
           );

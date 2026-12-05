@@ -250,7 +250,7 @@ export function FirmwarePage() {
             {flashing ? (
               <span className="col-span-2 text-[10.5px] text-dim pt-1">{t("tools.fw.seeBelow")}</span>
             ) : overNetwork && !board ? (
-              <p className="col-span-2 flex items-start gap-1.5 mt-1 px-2 py-1.5 rounded bg-warn/10 text-[11.5px] text-warn">
+              <p className="col-span-2 flex items-start gap-1.5 mt-1 px-2 py-1.5 rounded-sm bg-warn/10 text-[11.5px] text-warn">
                 <Unplug size={13} className="shrink-0 mt-px" />
                 <span>{st.fwSearching ? searchText : t("tools.fw.usbOnly", { link: linkKind })}</span>
               </p>
@@ -463,7 +463,7 @@ function InstallProgress({ fromUrl, reconnect }: { fromUrl: boolean; reconnect: 
         <p className="text-[11.5px] text-warn">{t("tools.fw.live.retry", { n: st.fwRetry.attempt, detail: st.fwRetry.detail })}</p>
       )}
       {now === "board" && searching && (
-        <p className="flex items-start gap-1.5 px-2 py-1.5 rounded bg-warn/10 text-[11.5px] text-warn">
+        <p className="flex items-start gap-1.5 px-2 py-1.5 rounded-sm bg-warn/10 text-[11.5px] text-warn">
           <Unplug size={13} className="shrink-0 mt-px" />
           <span>{st.fwRetry ? t("tools.fw.live.replugAfterFail") : t("tools.fw.live.replug")}</span>
         </p>

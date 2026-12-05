@@ -67,7 +67,7 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
   };
 
   return (
-    <div className="absolute left-1/2 -translate-x-1/2 top-3 z-[600] w-[330px] panel shadow-2xl p-2.5 flex flex-col gap-2 text-sm">
+    <div className="absolute left-1/2 -translate-x-1/2 top-3 z-600 w-[330px] panel shadow-2xl p-2.5 flex flex-col gap-2 text-sm">
       <div className="flex items-center gap-2">
         <b className="flex-1">{editing ? t("map.offline.editArea") : t("map.offline.newArea")}</b>
         <span className="text-[10.5px] text-dim">{providerName}</span>

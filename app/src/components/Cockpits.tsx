@@ -13,7 +13,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
   const active = useApp((s) => s.settings.activeCockpit);
   const toast = useApp((s) => s.toast);
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
-  const icon = "h-5 w-5 grid place-items-center rounded text-dim hover:text-fg hover:bg-line shrink-0";
+  const icon = "h-5 w-5 grid place-items-center rounded-sm text-dim hover:text-fg hover:bg-line shrink-0";
   return (
     <>
       <div className="px-3 pt-1.5 pb-1 flex items-center text-[10px] font-semibold uppercase tracking-wider text-dim">
@@ -68,7 +68,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
               <button className={icon} title={t("gadget.export")} onClick={() => void exportCockpit(c.id)}>
                 <Download size={11} />
               </button>
-              <button className={`${icon} hover:!text-bad`} title={t("gadget.deleteCockpit")} onClick={() => deleteCockpit(c.id)}>
+              <button className={`${icon} hover:text-bad!`} title={t("gadget.deleteCockpit")} onClick={() => deleteCockpit(c.id)}>
                 <Trash2 size={11} />
               </button>
             </span>
@@ -87,7 +87,7 @@ export function CockpitBar() {
   const value = name ?? active?.name ?? "";
   return (
     <form
-      className="absolute left-2.5 top-2.5 z-[640] flex items-center gap-1"
+      className="absolute left-2.5 top-2.5 z-640 flex items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
         void saveCockpit(value);

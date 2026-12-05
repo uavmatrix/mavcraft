@@ -79,7 +79,7 @@ export function DemoCamera({ compact = false, label = true }: { compact?: boolea
     <>
       <canvas ref={ref} className="absolute inset-0 w-full h-full" />
       {label && (
-        <div className={`absolute left-2 bottom-2 rounded bg-black/50 px-1.5 py-0.5 num text-white/85 pointer-events-none ${compact ? "text-[9px]" : "text-[10.5px]"}`}>
+        <div className={`absolute left-2 bottom-2 rounded-sm bg-black/50 px-1.5 py-0.5 num text-white/85 pointer-events-none ${compact ? "text-[9px]" : "text-[10.5px]"}`}>
           {t("demo.camera")}
         </div>
       )}

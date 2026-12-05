@@ -72,7 +72,7 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
         if (e.key === "ArrowLeft") setX((v) => Math.max(0, v - max() / 4));
         if (e.key === "Enter" && done) onConfirm();
       }}
-      className={`relative h-[38px] rounded-full border select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`relative h-[38px] rounded-full border select-none overflow-hidden outline-hidden focus-visible:ring-2 focus-visible:ring-primary ${
         disabled ? "opacity-45 border-line bg-raised" : "border-line bg-raised"
       }`}
     >

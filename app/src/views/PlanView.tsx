@@ -139,7 +139,7 @@ export function PlanView() {
       <div className="absolute left-0 right-0 top-0" style={{ bottom: h }}>
         <FlyMap editable />
       </div>
-      <section className="absolute left-0 right-0 bottom-0 z-[650] bg-panel border-t border-line flex flex-col" style={{ height: h }}>
+      <section className="absolute left-0 right-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
         {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
         {/* toolbar */}
         <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs">

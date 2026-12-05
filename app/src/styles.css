@@ -1,7 +1,47 @@
-@import "leaflet/dist/leaflet.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "leaflet/dist/leaflet.css" layer(base);
+@import "tailwindcss";
+
+/* Dark mode follows the `dark` class, as before. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Theme colours come from the CSS variables below, so `.dark` can swap them.
+  Opacity modifiers like `bg-bad/10` mix the variable with transparent.
+*/
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-route: var(--route);
+}
+
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-xs--line-height: 15px;
+  --text-sm: 12px;
+  --text-sm--line-height: 16px;
+  --text-base: 13px;
+  --text-base--line-height: 18px;
+}
+
+/* Tailwind 3 defaults that Tailwind 4 changed, kept so the UI looks the same. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: #e5e7eb; }
+  input::placeholder, textarea::placeholder { color: #9ca3af; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+}
 
 /* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */
 :root {
@@ -67,14 +107,14 @@ input, select, textarea { user-select: text; }
   .btn-danger { @apply border-bad/60 text-bad bg-bad/10; }
   .btn-ghost { @apply bg-transparent border-transparent hover:bg-raised; }
   .input {
-    @apply h-7 px-2 rounded-md border border-line bg-bg text-fg text-sm outline-none focus:border-primary min-w-0;
+    @apply h-7 px-2 rounded-md border border-line bg-bg text-fg text-sm outline-hidden focus:border-primary min-w-0;
   }
-  .panel { @apply bg-panel/90 border border-line rounded-lg backdrop-blur-sm; }
+  .panel { @apply bg-panel/90 border border-line rounded-lg backdrop-blur-xs; }
   .label { @apply text-xs text-dim; }
   .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
   .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
   .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
-  .kbd { @apply inline-block px-1 rounded border border-line text-[10px] text-dim num leading-4; }
+  .kbd { @apply inline-block px-1 rounded-sm border border-line text-[10px] text-dim leading-4; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 }
 
 /* Map-toned background (not black) while tiles load; tiles fade in. */

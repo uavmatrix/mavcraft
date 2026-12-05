@@ -73,10 +73,10 @@ function AppTabs() {
             aria-pressed={on}
             className={`relative h-10 grid place-items-center text-[9.5px] leading-tight ${tone} ${
               // The open tab joins its drawer: drawer surface, square on the drawer side, over the nav border.
-              on ? "w-[calc(100%+7px)] ml-[1px] -mr-[8px] rounded-l-lg bg-panel z-10" : "w-10 rounded-lg"
+              on ? "w-[calc(100%+7px)] ml-px mr-[-8px] rounded-l-lg bg-panel z-10" : "w-10 rounded-lg"
             }`}
           >
-            {on && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded bg-primary" />}
+            {on && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-sm bg-primary" />}
             {level && <i className="drawer-chip-badge" data-level={level}>!</i>}
             <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
               <Icon size={17} strokeWidth={1.8} />
