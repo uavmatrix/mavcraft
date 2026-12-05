@@ -483,7 +483,10 @@
       "turn": "Zakręt",
       "turnHelp": "Turkusowa: łuk, po którym pojazd leci przy bieżącej prędkości i przechyle (promień zakrętu). Widoczna powyżej 3 m/s i przechyle 3°.",
       "tooltip": "Szczegóły po najechaniu",
-      "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS."
+      "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS.",
+      "iconStyle": "Ikona pojazdu",
+      "iconStyleHelp": "Kontur na ciemnym szkle lub wypełniona sylwetka w kolorze pojazdu.",
+      "iconStyles": { "outline": "Kontur", "solid": "Wypełniona" }
     },
     "tip": {
       "armed": "Uzbrojony",

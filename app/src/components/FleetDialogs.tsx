@@ -10,6 +10,7 @@ import {
   Crosshair,
   Crown,
   Film,
+  Shapes,
   Home,
   Loader2,
   OctagonX,
@@ -124,6 +125,9 @@ const close = () => useFleet.getState().set({ dialog: null });
 
 // ---------------------------------------------------------------- vehicle menu
 
+// One shared empty list: a new [] from a store selector re-renders forever.
+const NO_MODES: string[] = [];
+
 // Menu rows live at module level. Declared inside VehicleMenu they were a new
 // component type on every render, so each fleet telemetry update remounted
 // every button and a click whose press and release straddled an update was
@@ -174,11 +178,12 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   const { t } = useTranslation();
   const tm = useMsg();
   const v = useFleet((f) => f.vehicles.find((x) => x.sysid === sysid));
-  const modes = useFleet((f) => f.modes[sysid] ?? []);
+  const modes = useFleet((f) => f.modes[sysid] ?? NO_MODES);
   const groups = useApp((s) => s.settings.groups);
   const set = useApp((s) => s.set);
   const openDrawer = useApp((s) => s.openDrawer);
-  const [sub, setSub] = useState<"mode" | "group" | null>(null);
+  const [sub, setSub] = useState<"mode" | "group" | "icon" | null>(null);
+  const iconStyle = useApp((x) => x.settings.vehicleIconStyle);
   const [newGroup, setNewGroup] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
@@ -270,6 +275,28 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             useFleet.getState().set({ dialog: { kind: "rename", sysid } });
           }}
         />
+        <Item
+          icon={<Shapes size={13} />}
+          label={t("map.lines.iconStyle")}
+          hint={t(`map.lines.iconStyles.${iconStyle}`)}
+          chevron
+          open={sub === "icon"}
+          onClick={() => setSub(sub === "icon" ? null : "icon")}
+        />
+        {sub === "icon" && (
+          <div className="pl-8 pr-2 pb-1">
+            {(["outline", "solid"] as const).map((m) => (
+              <button
+                key={m}
+                className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === iconStyle ? "text-primary" : ""}`}
+                onClick={() => useApp.getState().setSettings({ vehicleIconStyle: m })}
+              >
+                <span className="w-3">{m === iconStyle && <Check size={12} />}</span>
+                {t(`map.lines.iconStyles.${m}`)}
+              </button>
+            ))}
+          </div>
+        )}
         <Item icon={<Radio size={13} />} label={t("fleet.menu.group")} hint={groupHint(groups, sysid, t)} chevron open={sub === "group"} onClick={() => setSub(sub === "group" ? null : "group")} />
         {sub === "group" && (
           <div className="pl-8 pr-2 pb-1">

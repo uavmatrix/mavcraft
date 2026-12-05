@@ -481,7 +481,10 @@
       "turn": "Dönüş",
       "turnHelp": "Turkuaz: mevcut hızında ve yatışında uçacağı yay (dönüş yarıçapı). 3 m/s ve 3° yatış üzerinde gösterilir.",
       "tooltip": "Üzerine gelince ayrıntılar",
-      "tooltipHelp": "Mod, irtifa, hız, batarya ve GPS için bir araç üzerine gelin."
+      "tooltipHelp": "Mod, irtifa, hız, batarya ve GPS için bir araç üzerine gelin.",
+      "iconStyle": "Araç simgesi",
+      "iconStyleHelp": "Koyu cam üzerinde kontur ya da araç renginde dolu siluet.",
+      "iconStyles": { "outline": "Kontur", "solid": "Dolu" }
     },
     "tip": {
       "armed": "Kilidi açık",

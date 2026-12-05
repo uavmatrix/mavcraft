@@ -483,7 +483,10 @@
       "turn": "Turn",
       "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
       "tooltip": "Hover details",
-      "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS."
+      "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS.",
+      "iconStyle": "Vehicle icon",
+      "iconStyleHelp": "Outline on dark glass, or a filled silhouette in the vehicle colour.",
+      "iconStyles": { "outline": "Outline", "solid": "Solid" }
     },
     "tip": {
       "armed": "Armed",

@@ -481,7 +481,10 @@
       "turn": "Virata",
       "turnHelp": "Ciano: l'arco che percorre alla velocità e all'inclinazione attuali (raggio di virata). Mostrato sopra 3 m/s e 3° di inclinazione.",
       "tooltip": "Dettagli al passaggio",
-      "tooltipHelp": "Passa sopra un veicolo per vedere modalità, quota, velocità, batteria e GPS."
+      "tooltipHelp": "Passa sopra un veicolo per vedere modalità, quota, velocità, batteria e GPS.",
+      "iconStyle": "Icona del veicolo",
+      "iconStyleHelp": "Contorno su vetro scuro o sagoma piena nel colore del veicolo.",
+      "iconStyles": { "outline": "Contorno", "solid": "Pieno" }
     },
     "tip": {
       "armed": "Armato",

@@ -480,7 +480,10 @@
       "turn": "轉彎",
       "turnHelp": "青色：以目前速度與傾斜角飛行的弧線（轉彎半徑）。速度高於 3 m/s 且傾斜角 3° 以上時顯示。",
       "tooltip": "懸停詳細資料",
-      "tooltipHelp": "將游標移到載具上，即可查看模式、高度、速度、電池與 GPS。"
+      "tooltipHelp": "將游標移到載具上，即可查看模式、高度、速度、電池與 GPS。",
+      "iconStyle": "載具圖示",
+      "iconStyleHelp": "深色玻璃底上的輪廓，或填滿載具顏色的剪影。",
+      "iconStyles": { "outline": "輪廓", "solid": "實心" }
     },
     "tip": {
       "armed": "已解鎖",

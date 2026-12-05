@@ -480,7 +480,10 @@
       "turn": "转弯",
       "turnHelp": "青色:飞行器以当前速度和倾斜角飞出的弧线(转弯半径)。速度超过 3 m/s 且倾斜角超过 3° 时显示。",
       "tooltip": "悬停详情",
-      "tooltipHelp": "悬停在飞行器上可查看模式、高度、速度、电池和 GPS。"
+      "tooltipHelp": "悬停在飞行器上可查看模式、高度、速度、电池和 GPS。",
+      "iconStyle": "飞行器图标",
+      "iconStyleHelp": "深色玻璃底上的轮廓，或填充飞行器颜色的剪影。",
+      "iconStyles": { "outline": "轮廓", "solid": "实心" }
     },
     "tip": {
       "armed": "已解锁",

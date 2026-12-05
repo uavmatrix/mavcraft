@@ -109,6 +109,15 @@ export function HeadingLinesSection() {
       <Row label={t("map.lines.tooltip")} help={t("map.lines.tooltipHelp")}>
         <OnOff on={s.hlTooltip} set={(v) => setSettings({ hlTooltip: v })} />
       </Row>
+      <Row label={t("map.lines.iconStyle")} help={t("map.lines.iconStyleHelp")}>
+        <div className="seg">
+          {(["outline", "solid"] as const).map((m) => (
+            <button key={m} data-on={s.vehicleIconStyle === m} onClick={() => setSettings({ vehicleIconStyle: m })}>
+              {t(`map.lines.iconStyles.${m}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
       <Row label={t("map.lines.legend")}>
         <OnOff on={s.hlLegend} set={(v) => setSettings({ hlLegend: v })} />
       </Row>
