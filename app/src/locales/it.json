@@ -484,7 +484,10 @@
       "tooltipHelp": "Passa sopra un veicolo per vedere modalità, quota, velocità, batteria e GPS.",
       "iconStyle": "Icona del veicolo",
       "iconStyleHelp": "Contorno su vetro scuro o sagoma piena nel colore del veicolo.",
-      "iconStyles": { "outline": "Contorno", "solid": "Pieno" }
+      "iconStyles": {
+        "outline": "Contorno",
+        "solid": "Pieno"
+      }
     },
     "tip": {
       "armed": "Armato",
@@ -3253,5 +3256,49 @@
     "focusFar": "Fuoco più lontano (tieni premuto)",
     "autoFocus": "Auto",
     "autoFocusHint": "Messa a fuoco automatica"
+  },
+  "wizard": {
+    "title": "Procedura guidata di configurazione",
+    "open_wizard": "Avvia procedura guidata",
+    "keywords": "wizard first run new vehicle setup guide calibrate procedura guidata primo avvio nuovo veicolo configurazione guida calibra",
+    "chip": "Setup {{done}}/{{total}}",
+    "chipTitle": "Questo veicolo non è configurato completamente. Apri la procedura guidata.",
+    "review": "Rivedi",
+    "allPages": "Tutte le pagine di configurazione",
+    "back": "Indietro",
+    "skip": "Salta",
+    "nextTo": "Avanti: {{step}}",
+    "toReview": "Rivedi",
+    "open": "Apri",
+    "finish": "Fine",
+    "finishHelp": "Fine nasconde il promemoria nella barra in alto. Ricompare solo se un altro passo smette di essere configurato. I passi saltati restano nell'elenco.",
+    "allDone": "Tutti i passi sono completati.",
+    "someLeft": "{{done}} passi su {{total}} completati.",
+    "state": {
+      "done": "completato",
+      "needed": "necessario",
+      "skipped": "saltato",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Scegli il telaio e come è montata la scheda. Un cambio di telaio richiede un riavvio.",
+      "accel": "Calibra l'accelerometro: tieni il veicolo in ogni posizione, o almeno appoggialo in piano.",
+      "compass": "Calibra la bussola: ruota il veicolo su ogni asse finché le barre non sono piene.",
+      "radio": "Porta ogni stick e interruttore alle estremità, poi salva. Nessun ricevitore RC? Salta questo passo.",
+      "modes": "Scegli una modalità di volo per ogni posizione dell'interruttore modi.",
+      "battery": "Imposta il monitor della batteria perché tensione e corrente siano letti correttamente.",
+      "failsafe": "Scegli cosa fa il veicolo in caso di perdita RC, batteria scarica e perdita GCS.",
+      "motors": "Eliche rimosse. Fai girare ogni motore e controlla ordine e senso di rotazione.",
+      "arming": "Tieni attivi i controlli di armamento, a meno che tu non sappia perché uno debba essere disattivato.",
+      "failsafeOff": "Nessuna azione è impostata per perdita RC o batteria scarica. Verifica che sia quello che vuoi."
+    },
+    "needed": {
+      "frame": "Il telaio non è ancora impostato. Scegline uno, poi riavvia il veicolo.",
+      "accel": "L'accelerometro non è ancora calibrato.",
+      "compass": "La bussola non è ancora calibrata.",
+      "radio": "La radio non è ancora calibrata. Nessun ricevitore RC? Salta questo passo.",
+      "arming": "I controlli di armamento sono disattivati.",
+      "modes": "Nessun canale per la modalità di volo è impostato."
+    }
   }
 }

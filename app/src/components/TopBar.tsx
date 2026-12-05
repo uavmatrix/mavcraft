@@ -12,6 +12,7 @@ import { useJoy } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
 import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 import { TransponderChip } from "./TransponderChip";
+import { SetupChip } from "../views/setup/Wizard";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -82,6 +83,7 @@ export function TopBar() {
           <Chip tone={batTone}>
             {tel.battery_voltage.toFixed(1)} V{tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}
           </Chip>
+          <SetupChip />
         </>
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>

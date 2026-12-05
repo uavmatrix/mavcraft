@@ -484,7 +484,10 @@
       "tooltipHelp": "Mod, irtifa, hız, batarya ve GPS için bir araç üzerine gelin.",
       "iconStyle": "Araç simgesi",
       "iconStyleHelp": "Koyu cam üzerinde kontur ya da araç renginde dolu siluet.",
-      "iconStyles": { "outline": "Kontur", "solid": "Dolu" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Dolu"
+      }
     },
     "tip": {
       "armed": "Kilidi açık",
@@ -3253,5 +3256,49 @@
     "focusFar": "Daha uzağa odakla (basılı tut)",
     "autoFocus": "Oto",
     "autoFocusHint": "Otomatik odak"
+  },
+  "wizard": {
+    "title": "Kurulum sihirbazı",
+    "open_wizard": "Kurulum sihirbazını başlat",
+    "keywords": "wizard first run new vehicle setup guide calibrate sihirbaz ilk çalıştırma yeni araç kurulum rehber kalibrasyon",
+    "chip": "Kurulum {{done}}/{{total}}",
+    "chipTitle": "Bu araç tam olarak kurulmadı. Kurulum sihirbazını aç.",
+    "review": "İncele",
+    "allPages": "Tüm kurulum sayfaları",
+    "back": "Geri",
+    "skip": "Atla",
+    "nextTo": "Sonraki: {{step}}",
+    "toReview": "İncele",
+    "open": "Aç",
+    "finish": "Bitir",
+    "finishHelp": "Bitir, üst çubuktaki hatırlatmayı gizler. Yalnızca başka bir adım kurulmamış hale gelirse geri döner. Atlanan adımlar listede kalır.",
+    "allDone": "Tüm adımlar tamamlandı.",
+    "someLeft": "{{total}} adımdan {{done}} tanesi tamamlandı.",
+    "state": {
+      "done": "tamam",
+      "needed": "gerekli",
+      "skipped": "atlandı",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Çerçeveyi ve kartın nasıl monte edildiğini seç. Çerçeve değişikliği yeniden başlatma gerektirir.",
+      "accel": "İvmeölçeri kalibre et: aracı her konumda tut ya da en azından düz yerleştir.",
+      "compass": "Pusulayı kalibre et: çubuklar dolana kadar aracı her eksende döndür.",
+      "radio": "Her kolu ve anahtarı uçlarına getir, sonra kaydet. RC alıcın yok mu? Bu adımı atla.",
+      "modes": "Uçuş modu anahtarının her konumu için bir uçuş modu seç.",
+      "battery": "Batarya monitörünü, gerilim ve akımın doğru okunması için ayarla.",
+      "failsafe": "RC kaybında, düşük bataryada ve GCS kaybında aracın ne yapacağını seç.",
+      "motors": "Pervaneler çıkarılmış olmalı. Her motoru döndür ve sırasını ile yönünü kontrol et.",
+      "arming": "Neden kapatılması gerektiğini bilmiyorsan arming kontrollerini açık tut.",
+      "failsafeOff": "RC kaybı veya düşük batarya için bir işlem ayarlanmamış. Bunun istediğin şey olduğundan emin ol."
+    },
+    "needed": {
+      "frame": "Çerçeve henüz seçilmedi. Birini seç, sonra aracı yeniden başlat.",
+      "accel": "İvmeölçer henüz kalibre edilmedi.",
+      "compass": "Pusula henüz kalibre edilmedi.",
+      "radio": "Kumanda henüz kalibre edilmedi. RC alıcın yok mu? Bu adımı atla.",
+      "arming": "Arming kontrolleri kapalı.",
+      "modes": "Uçuş modu kanalı ayarlanmamış."
+    }
   }
 }

@@ -486,7 +486,10 @@
       "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS.",
       "iconStyle": "Ikona pojazdu",
       "iconStyleHelp": "Kontur na ciemnym szkle lub wypełniona sylwetka w kolorze pojazdu.",
-      "iconStyles": { "outline": "Kontur", "solid": "Wypełniona" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Wypełniona"
+      }
     },
     "tip": {
       "armed": "Uzbrojony",
@@ -3267,5 +3270,49 @@
     "focusFar": "Ostrość dalej (przytrzymaj)",
     "autoFocus": "Auto",
     "autoFocusHint": "Autofokus"
+  },
+  "wizard": {
+    "title": "Kreator konfiguracji",
+    "open_wizard": "Uruchom kreator konfiguracji",
+    "keywords": "wizard first run new vehicle setup guide calibrate kreator pierwsze uruchomienie nowy pojazd konfiguracja przewodnik kalibracja",
+    "chip": "Konfig. {{done}}/{{total}}",
+    "chipTitle": "Ten pojazd nie jest w pełni skonfigurowany. Otwórz kreator konfiguracji.",
+    "review": "Przegląd",
+    "allPages": "Wszystkie strony konfiguracji",
+    "back": "Wstecz",
+    "skip": "Pomiń",
+    "nextTo": "Dalej: {{step}}",
+    "toReview": "Przegląd",
+    "open": "Otwórz",
+    "finish": "Zakończ",
+    "finishHelp": "Zakończ ukrywa przypomnienie na pasku górnym. Wróci tylko wtedy, gdy inny krok przestanie być skonfigurowany. Pominięte kroki pozostają na liście.",
+    "allDone": "Wszystkie kroki są wykonane.",
+    "someLeft": "Wykonano {{done}} z {{total}} kroków.",
+    "state": {
+      "done": "wykonane",
+      "needed": "wymagane",
+      "skipped": "pominięte",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Wybierz ramę i sposób montażu płyty. Zmiana ramy wymaga restartu.",
+      "accel": "Skalibruj akcelerometr: trzymaj pojazd w każdej pozycji albo przynajmniej ustaw go poziomo.",
+      "compass": "Skalibruj kompas: obracaj pojazdem we wszystkich osiach, aż słupki się wypełnią.",
+      "radio": "Przesuń każdy drążek i przełącznik do skrajnych pozycji, potem zapisz. Brak odbiornika RC? Pomiń ten krok.",
+      "modes": "Wybierz tryb lotu dla każdej pozycji przełącznika trybów.",
+      "battery": "Ustaw monitor baterii tak, aby napięcie i prąd były odczytywane poprawnie.",
+      "failsafe": "Wybierz, co pojazd ma zrobić przy utracie RC, niskim poziomie baterii i utracie GCS.",
+      "motors": "Śmigła zdjęte. Zakręć każdym silnikiem i sprawdź kolejność oraz kierunek.",
+      "arming": "Zostaw włączone kontrole uzbrajania, chyba że wiesz, dlaczego któraś ma być wyłączona.",
+      "failsafeOff": "Nie ustawiono akcji na utratę RC ani niski poziom baterii. Sprawdź, czy tego chcesz."
+    },
+    "needed": {
+      "frame": "Rama nie jest jeszcze ustawiona. Wybierz ją, potem zrestartuj pojazd.",
+      "accel": "Akcelerometr nie jest jeszcze skalibrowany.",
+      "compass": "Kompas nie jest jeszcze skalibrowany.",
+      "radio": "Radio nie jest jeszcze skalibrowane. Brak odbiornika RC? Pomiń ten krok.",
+      "arming": "Kontrole uzbrajania są wyłączone.",
+      "modes": "Nie ustawiono kanału trybu lotu."
+    }
   }
 }

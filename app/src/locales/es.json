@@ -484,7 +484,10 @@
       "tooltipHelp": "Pasa el cursor sobre un vehículo para ver modo, altitud, velocidad, batería y GPS.",
       "iconStyle": "Icono del vehículo",
       "iconStyleHelp": "Contorno sobre cristal oscuro o silueta rellena con el color del vehículo.",
-      "iconStyles": { "outline": "Contorno", "solid": "Sólido" }
+      "iconStyles": {
+        "outline": "Contorno",
+        "solid": "Sólido"
+      }
     },
     "tip": {
       "armed": "Armado",
@@ -3253,5 +3256,49 @@
     "focusFar": "Enfocar más lejos (mantener)",
     "autoFocus": "Auto",
     "autoFocusHint": "Enfoque automático"
+  },
+  "wizard": {
+    "title": "Asistente de configuración",
+    "open_wizard": "Iniciar asistente de configuración",
+    "keywords": "wizard first run new vehicle setup guide calibrate asistente configuracion primer inicio nuevo vehiculo guia calibrar",
+    "chip": "Config {{done}}/{{total}}",
+    "chipTitle": "Este vehículo no está completamente configurado. Abre el asistente de configuración.",
+    "review": "Revisar",
+    "allPages": "Todas las páginas de configuración",
+    "back": "Atrás",
+    "skip": "Omitir",
+    "nextTo": "Siguiente: {{step}}",
+    "toReview": "Revisar",
+    "open": "Abrir",
+    "finish": "Terminar",
+    "finishHelp": "Terminar oculta el aviso de la barra superior. Solo vuelve si otro paso deja de estar configurado. Los pasos omitidos siguen en la lista.",
+    "allDone": "Todos los pasos están hechos.",
+    "someLeft": "{{done}} de {{total}} pasos hechos.",
+    "state": {
+      "done": "hecho",
+      "needed": "necesario",
+      "skipped": "omitido",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Elige el chasis y cómo va montada la placa. Cambiar el chasis requiere reiniciar.",
+      "accel": "Calibra el acelerómetro: sostén el vehículo en cada posición, o al menos nivélalo.",
+      "compass": "Calibra la brújula: gira el vehículo en todos los ejes hasta que se llenen las barras.",
+      "radio": "Mueve cada palanca e interruptor a sus extremos y guarda. ¿Sin receptor RC? Omite este paso.",
+      "modes": "Elige un modo de vuelo para cada posición del interruptor de modos.",
+      "battery": "Configura el monitor de batería para que el voltaje y la corriente se lean bien.",
+      "failsafe": "Elige qué hace el vehículo al perder el RC, con batería baja y al perder el GCS.",
+      "motors": "Sin hélices. Haz girar cada motor y comprueba su orden y sentido.",
+      "arming": "Mantén activadas las comprobaciones de armado salvo que sepas por qué debe desactivarse una.",
+      "failsafeOff": "No hay acción configurada para pérdida de RC ni batería baja. Comprueba que es lo que quieres."
+    },
+    "needed": {
+      "frame": "El chasis aún no está configurado. Elige uno y reinicia el vehículo.",
+      "accel": "El acelerómetro aún no está calibrado.",
+      "compass": "La brújula aún no está calibrada.",
+      "radio": "La radio aún no está calibrada. ¿Sin receptor RC? Omite este paso.",
+      "arming": "Las comprobaciones de armado están desactivadas.",
+      "modes": "No hay canal de modo de vuelo configurado."
+    }
   }
 }

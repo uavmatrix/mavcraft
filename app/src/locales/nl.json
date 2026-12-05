@@ -484,7 +484,10 @@
       "tooltipHelp": "Wijs een voertuig aan voor modus, hoogte, snelheid, batterij en GPS.",
       "iconStyle": "Voertuigpictogram",
       "iconStyleHelp": "Omtrek op donker glas, of een gevuld silhouet in de kleur van het voertuig.",
-      "iconStyles": { "outline": "Omtrek", "solid": "Gevuld" }
+      "iconStyles": {
+        "outline": "Omtrek",
+        "solid": "Gevuld"
+      }
     },
     "tip": {
       "armed": "Gescherpt",
@@ -3253,5 +3256,49 @@
     "focusFar": "Verder scherpstellen (vasthouden)",
     "autoFocus": "Auto",
     "autoFocusHint": "Autofocus"
+  },
+  "wizard": {
+    "title": "Installatiewizard",
+    "open_wizard": "Installatiewizard starten",
+    "keywords": "wizard first run new vehicle setup guide calibrate installatiewizard eerste keer nieuw voertuig installatie gids kalibreren",
+    "chip": "Setup {{done}}/{{total}}",
+    "chipTitle": "Dit voertuig is nog niet volledig ingesteld. Open de installatiewizard.",
+    "review": "Controleren",
+    "allPages": "Alle installatiepagina's",
+    "back": "Terug",
+    "skip": "Overslaan",
+    "nextTo": "Volgende: {{step}}",
+    "toReview": "Controleren",
+    "open": "Openen",
+    "finish": "Klaar",
+    "finishHelp": "Klaar verbergt de melding in de bovenbalk. Die komt alleen terug als een andere stap niet meer is ingesteld. Overgeslagen stappen blijven in de lijst staan.",
+    "allDone": "Alle stappen zijn klaar.",
+    "someLeft": "{{done}} van {{total}} stappen klaar.",
+    "state": {
+      "done": "klaar",
+      "needed": "nodig",
+      "skipped": "overgeslagen",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Kies het frame en hoe het bord is gemonteerd. Een framewijziging vereist een herstart.",
+      "accel": "Kalibreer de accelerometer: houd het voertuig in elke positie, of leg het minstens waterpas.",
+      "compass": "Kalibreer het kompas: draai het voertuig op elke as tot de balken vol zijn.",
+      "radio": "Beweeg elke stick en schakelaar naar de uiteinden en sla op. Geen RC-ontvanger? Sla deze stap over.",
+      "modes": "Kies een vliegmodus voor elke stand van de modusschakelaar.",
+      "battery": "Stel de batterijmonitor zo in dat spanning en stroom juist worden weergegeven.",
+      "failsafe": "Kies wat het voertuig doet bij RC-verlies, lage batterij en GCS-verlies.",
+      "motors": "Propellers eraf. Laat elke motor draaien en controleer volgorde en draairichting.",
+      "arming": "Houd de arm-controles aan, tenzij je weet waarom er één uit moet.",
+      "failsafeOff": "Er is geen actie ingesteld voor RC-verlies of lage batterij. Controleer of dit is wat je wilt."
+    },
+    "needed": {
+      "frame": "Het frame is nog niet ingesteld. Kies er een en herstart het voertuig.",
+      "accel": "De accelerometer is nog niet gekalibreerd.",
+      "compass": "Het kompas is nog niet gekalibreerd.",
+      "radio": "De zender is nog niet gekalibreerd. Geen RC-ontvanger? Sla deze stap over.",
+      "arming": "De arm-controles zijn uitgeschakeld.",
+      "modes": "Er is geen kanaal voor vliegmodi ingesteld."
+    }
   }
 }

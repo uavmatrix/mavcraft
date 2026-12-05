@@ -31,6 +31,8 @@ import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { openWizard, useWizard, WizardFooter, WizardNav, WizardReview } from "./setup/Wizard";
+import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 
 export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
@@ -53,6 +55,9 @@ const GROUPS: { id: string; pages: SetupPage[] }[] = [
 
 /** Open Setup on a page (for the palette and drawers). */
 export function openSetup(page: SetupPage) {
+  // A page outside the wizard's steps leaves the wizard.
+  if (!(WIZARD_STEPS as readonly string[]).includes(page)) useWizardUi.setState({ on: false, review: false });
+  else useWizardUi.setState({ review: false });
   useApp.getState().set({ view: "setup", setupPage: page });
   useApp.getState().closeUnpinnedDrawers();
 }
@@ -72,6 +77,10 @@ export function SetupView() {
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
+  const wiz = useWizard();
+  const wizOn = useWizardUi((s) => s.on) && wiz.steps.length > 0;
+  const wizReview = useWizardUi((s) => s.review);
+  const wizPage = wizOn && (wiz.steps as string[]).includes(page) ? (page as WizardStep) : null;
 
   const done = (fw === "px4" ? px4Status(params) : ardupilotStatus(params)) as Partial<Record<SetupPage, boolean | undefined>>;
   const px4Busy = px4CalBusy(px4Cal);
@@ -82,8 +91,16 @@ export function SetupView() {
 
   return (
     <div className="absolute inset-0 flex bg-bg">
+      {wizOn ? (
+        <WizardNav m={wiz} page={page} />
+      ) : (
       <nav className="w-[200px] border-r border-line py-2 overflow-y-auto">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("setup.title")}</h5>
+        {wiz.steps.length > 0 && (
+          <button data-testid="wizard-open" className="mx-3 mb-2 w-[calc(100%-24px)] btn h-[24px] text-[11.5px] justify-center" onClick={() => openWizard(wiz)}>
+            {t("wizard.open_wizard")}
+          </button>
+        )}
         {GROUPS.map((g) => ({ ...g, pages: g.pages.filter(applies) })).map((g) => (
           <div key={g.id} className="mb-1.5" hidden={g.pages.length === 0}>
             <div className="px-3 pt-1.5 pb-0.5 text-[10px] text-dim">{t(`setup.groups.${g.id}`)}</div>
@@ -110,12 +127,18 @@ export function SetupView() {
           </div>
         ))}
       </nav>
-      {page === "can" && applies(page) && Object.keys(params).length > 0 ? (
+      )}
+      {wizOn && wizReview ? (
+        <div className="flex-1 overflow-y-auto">
+          <WizardReview m={wiz} />
+        </div>
+      ) : page === "can" && applies(page) && Object.keys(params).length > 0 ? (
         // Full width: the bus map, traffic and a side panel of its own.
         <div className="flex-1 min-w-0 relative">
           <CanPage />
         </div>
       ) : (
+        <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-y-auto">
         <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuning" ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
@@ -171,6 +194,8 @@ export function SetupView() {
             </>
           )}
         </div>
+        </div>
+        {wizPage && <WizardFooter m={wiz} page={wizPage} />}
         </div>
       )}
     </div>
