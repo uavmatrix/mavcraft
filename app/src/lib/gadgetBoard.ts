@@ -176,8 +176,16 @@ export async function watchBoard() {
   if (BOARD || watching) return;
   const existing = await boardWindow().catch(() => null);
   if (!existing) {
-    // No board open (e.g. the app was closed with it open): nothing may stay hidden.
-    if (useApp.getState().settings.gadgets.some((g) => g.board)) closeBoardGadgets();
+    // The app was closed with the board open: open it again as it was.
+    const s = useApp.getState();
+    const onBoard = s.settings.gadgets.filter((g) => g.board === BOARD_ID);
+    // Gadgets on any other board can't be shown: bring them back to the Fly view.
+    if (s.settings.gadgets.some((g) => g.board && g.board !== BOARD_ID)) closeBoardGadgets();
+    if (!onBoard.length) return;
+    const c = s.settings.cockpits.find((x) => x.id === s.settings.activeCockpit);
+    const w = c?.w ?? Math.max(...onBoard.map((g) => g.x + g.w)) + PAD;
+    const h = c?.h ?? Math.max(...onBoard.map((g) => g.y + g.h)) + PAD;
+    await ensureBoard(w, h).catch(() => closeBoardGadgets());
     return;
   }
   watching = true;

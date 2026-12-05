@@ -191,14 +191,37 @@ export const toggleRecording = (url: string) => setRecording(url, !useApp.getSta
 
 // ------------------------------------------------------------ own window
 
-let windowSeq = 0;
+/** A stream window's label: the same for the same stream, so its size and
+ *  place on screen are remembered between runs. Labels allow only a few
+ *  characters, so the URL is written in hex. */
+export function videoWindowLabel(url: string): string {
+  let hex = "";
+  for (const b of new TextEncoder().encode(url)) hex += b.toString(16).padStart(2, "0");
+  return `video-${hex}`;
+}
+
+/** The stream a window label made by `videoWindowLabel` shows, or null. */
+export function videoWindowUrl(label: string): string | null {
+  const m = /^video-((?:[0-9a-f]{2})+)$/.exec(label);
+  if (!m) return null;
+  const bytes = new Uint8Array(m[1].length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(m[1].slice(i * 2, i * 2 + 2), 16);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
 
 /** Show `url` in its own window, with the HUD. The main window shows a placeholder until it closes. */
 export async function detachVideo(url: string) {
   const s = useApp.getState();
   if (s.detached.includes(url)) return focusDetached(url);
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-  const label = `video-${Date.now().toString(36)}-${++windowSeq}`;
+  const label = videoWindowLabel(url);
+  // Already open (from another window): just bring it forward.
+  const open = await WebviewWindow.getByLabel(label).catch(() => null);
+  if (open) return void (await open.setFocus());
   const w = new WebviewWindow(label, {
     url: `index.html#video=${encodeURIComponent(url)}`,
     title: url,
@@ -303,7 +326,7 @@ export function openAddCamera(el?: HTMLElement | null) {
 
 // ------------------------------------------------------------ HUD window
 
-const HUD_LABEL = "hud-1";
+export const HUD_LABEL = "hud-1";
 
 /** Show the HUD in its own window (or focus it if it is already open). */
 export async function detachHud() {
