@@ -7,6 +7,7 @@ import { FailsafeSettings } from "../components/Failsafe";
 import { ParamNumber, ParamSelect, SectionTitle } from "../components/ParamControls";
 import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibration";
 import { useApp, useVehicle } from "../lib/store";
+import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
 import { CompassPage } from "./setup/CompassPage";
 import { FrameDiagram, FrameLegend } from "./setup/FrameDiagram";
@@ -38,9 +39,6 @@ export function openSetup(page: SetupPage) {
   useApp.getState().closeUnpinnedDrawers();
 }
 
-const isDefault = (p: Record<string, { value: number }>, names: string[], dflt: number) =>
-  names.every((n) => p[n] === undefined || p[n].value === dflt);
-
 export function SetupView() {
   const { t } = useTranslation();
   const stored = useApp((s) => s.setupPage) as SetupPage;
@@ -54,15 +52,7 @@ export function SetupView() {
   const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
 
-  const has = (n: string) => params[n] !== undefined;
-  // ✓ when the vehicle's values show the step was done, ! when it clearly wasn't.
-  const done: Partial<Record<SetupPage, boolean | undefined>> = fw === "px4" ? px4Done(params) : {
-    frame: has("FRAME_CLASS") ? params.FRAME_CLASS.value > 0 : undefined,
-    accel: has("INS_ACCOFFS_X") ? !isDefault(params, ["INS_ACCOFFS_X", "INS_ACCOFFS_Y", "INS_ACCOFFS_Z"], 0) : undefined,
-    compass: has("COMPASS_OFS_X") ? !isDefault(params, ["COMPASS_OFS_X", "COMPASS_OFS_Y", "COMPASS_OFS_Z"], 0) : undefined,
-    radio: has("RC1_MIN") ? !(params.RC1_MIN.value === 1100 && params.RC1_MAX?.value === 1900) : undefined,
-    arming: has("ARMING_CHECK") ? params.ARMING_CHECK.value !== 0 : undefined,
-  };
+  const done = (fw === "px4" ? px4Status(params) : ardupilotStatus(params)) as Partial<Record<SetupPage, boolean | undefined>>;
   const px4Busy = px4CalBusy(px4Cal);
   const busy: Partial<Record<SetupPage, boolean>> =
     fw === "px4"
@@ -137,19 +127,6 @@ export function SetupView() {
   );
 }
 
-/** ✓ / ! per page from a PX4 vehicle's parameters. */
-function px4Done(p: Record<string, { value: number }>): Partial<Record<SetupPage, boolean | undefined>> {
-  const has = (n: string) => p[n] !== undefined;
-  const nonZero = (names: string[]) => names.some((n) => (p[n]?.value ?? 0) !== 0);
-  return {
-    frame: has("SYS_AUTOSTART") ? p.SYS_AUTOSTART.value > 0 : undefined,
-    accel: has("CAL_ACC0_XOFF") ? nonZero(["CAL_ACC0_XOFF", "CAL_ACC0_YOFF", "CAL_ACC0_ZOFF"]) : undefined,
-    compass: has("CAL_MAG0_XOFF") ? nonZero(["CAL_MAG0_XOFF", "CAL_MAG0_YOFF", "CAL_MAG0_ZOFF"]) || (p.CAL_MAG0_ID?.value ?? 0) === 0 : undefined,
-    radio: has("RC1_MIN") ? !(p.RC1_MIN.value === 1000 && p.RC1_MAX?.value === 2000) : undefined,
-    modes: has("RC_MAP_FLTMODE") ? p.RC_MAP_FLTMODE.value > 0 : undefined,
-  };
-}
-
 function FramePage() {
   const { t } = useTranslation();
   const fc = useApp((s) => s.params.FRAME_CLASS?.value ?? 0);
@@ -157,9 +134,12 @@ function FramePage() {
   const classes = [0, 1, 2, 3, 4, 5, 7, 10, 12, 14].map((v) => ({ v, label: t(`setup.frameClass.${v}`) }));
   const types = [0, 1, 2, 3, 10, 11, 12, 13, 14, 18].map((v) => ({ v, label: t(`setup.frameType.${v}`) }));
   const layout = frameLayout(fc, ft);
+  // 0 only on a board that was never set up; once picked it stays on the board.
+  const unset = useApp((s) => s.params.FRAME_CLASS?.value === 0);
   return (
     <div>
       <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
+      {unset && <p className="mx-3 mb-2 px-2.5 py-2 rounded border border-warn/40 bg-warn/10 text-[11.5px] text-fg leading-relaxed max-w-[560px]">{t("setup.frame.unset")}</p>}
       <ParamSelect name="FRAME_CLASS" label={t("setup.frameClassLabel")} help={t("setup.rebootNeeded")} options={classes} />
       <ParamSelect name="FRAME_TYPE" label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={types} />
       <ParamSelect
@@ -264,16 +244,17 @@ const PWM = ["0–1230", "1231–1360", "1361–1490", "1491–1620", "1621–17
 
 function ArmingPage() {
   const { t } = useTranslation();
+  const arming = armingParam(useApp((s) => s.params));
   return (
     <div>
       <SectionTitle>{t("setup.pages.arming")}</SectionTitle>
       <ParamSelect
-        name="ARMING_CHECK"
+        name={arming.name}
         label={t("setup.armingChecks")}
         help={t("setup.armingHelp")}
         options={[
-          { v: 1, label: t("setup.armingAll") },
-          { v: 0, label: t("setup.armingNone") },
+          { v: arming.all, label: t("setup.armingAll") },
+          { v: arming.none, label: t("setup.armingNone") },
         ]}
       />
       <ParamNumber name="DISARM_DELAY" label={t("setup.disarmDelay")} help={t("setup.zeroOff")} unit="s" min={0} max={127} />
