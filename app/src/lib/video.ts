@@ -81,11 +81,10 @@ export function addVideoTile(url: string) {
   if (!shown.length) return showVideo(url);
   if (shown.length >= MAX_STREAMS) return s.toast("warn", i18n.t("video.maxStreams", { n: MAX_STREAMS }));
   const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
-  // Stack new tiles down the right side of the Fly view.
+  // Stack new tiles down the left side of the Fly view.
   const n = s.settings.videoTiles.length;
-  const fly = document.querySelector("[data-fly-view]") as HTMLElement | null;
   const w = 360;
-  const x = Math.max(0, (fly?.clientWidth ?? 1200) - w - 12);
+  const x = 12;
   const y = 12 + n * (Math.round((w * 9) / 16) + 40);
   s.setSettings({ videoTiles: [...s.settings.videoTiles, { url, x, y, w }], recentVideo: recent });
 }

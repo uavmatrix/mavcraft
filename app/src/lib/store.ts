@@ -98,6 +98,8 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** Which view fills the main area, kept across restarts. */
+  mainView: "map" | "video";
   /** HUD look and content, set from its right-click menu. */
   hud: HudPrefs;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
@@ -226,6 +228,7 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  mainView: "map",
   hud: DEFAULT_HUD,
   videoDecoder: "auto",
   videoLowLatency: true,
@@ -294,6 +297,16 @@ export function migrateSettings(s: Settings & { tileUrl?: string; tileAttributio
   if (tileUrl.includes("opentopomap")) return { ...rest, mapProvider: "opentopomap", mapType: "terrain" };
   if (tileUrl.includes("tile.openstreetmap.org")) return rest;
   return { ...rest, mapProvider: "custom", mapType: "custom", customTileUrl: tileUrl, customTileAttribution: tileAttribution ?? "" };
+}
+
+/** The settings saved right now, as any window last wrote them. */
+function savedSettings(): Partial<Settings> {
+  try {
+    const raw = localStorage.getItem("oxide.settings");
+    return raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+  } catch {
+    return {};
+  }
 }
 
 function loadSettings(): Settings {
@@ -399,7 +412,6 @@ interface AppStore {
   drawer: DrawerId | null;
   drawerPinned: boolean;
   paletteOpen: boolean;
-  mainView: "map" | "video";
   videoState: string;
   videoDetail: string | null;
   toasts: Toast[];
@@ -458,7 +470,6 @@ export const useApp = create<AppStore>((set, get) => ({
   drawer: null,
   drawerPinned: false,
   paletteOpen: false,
-  mainView: "map",
   videoState: "video.off",
   videoDetail: null,
   toasts: [],
@@ -472,7 +483,9 @@ export const useApp = create<AppStore>((set, get) => ({
 
   set: (p) => set(p),
   setSettings: (p) => {
-    const settings = { ...get().settings, ...p };
+    // Merge onto what is saved now, from any window: a window with an older copy
+    // then only writes the keys it changes, and cannot bring back what was closed.
+    const settings = { ...get().settings, ...savedSettings(), ...p };
     try {
       localStorage.setItem("oxide.settings", JSON.stringify(settings));
     } catch {

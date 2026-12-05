@@ -35,7 +35,7 @@ export function FlyView() {
   const demoCam = s.demo && !replaying && !realVideo;
   const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
   const videoOn = replaying ? !!rec : realVideo || demoCam;
-  const videoMain = videoOn && s.mainView === "video";
+  const videoMain = videoOn && s.settings.mainView === "video";
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
@@ -73,7 +73,7 @@ export function FlyView() {
               </button>
             )}
             {videoOn && (
-              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.swap")} onClick={() => s.set({ mainView: videoMain ? "map" : "video" })}>
+              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.swap")} onClick={() => s.setSettings({ mainView: videoMain ? "map" : "video" })}>
                 <ArrowLeftRight size={12} />
               </button>
             )}

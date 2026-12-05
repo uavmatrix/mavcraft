@@ -264,14 +264,14 @@ export function VideoMenu() {
       <div className="px-2 pb-1">
         <div className="seg w-full">
           {(["map", "video"] as const).map((m) => (
-            <button key={m} className="flex-1" data-on={s.mainView === m} disabled={m === "video" && !on} onClick={() => s.set({ mainView: m })}>
+            <button key={m} className="flex-1" data-on={s.settings.mainView === m} disabled={m === "video" && !on} onClick={() => s.setSettings({ mainView: m })}>
               {t(`video.main.${m}`)}
             </button>
           ))}
         </div>
       </div>
       <Sep />
-      <Item icon={ArrowLeftRight} disabled={!on} onClick={() => (s.set({ mainView: s.mainView === "video" ? "map" : "video" }), close())}>
+      <Item icon={ArrowLeftRight} disabled={!on} onClick={() => (s.setSettings({ mainView: s.settings.mainView === "video" ? "map" : "video" }), close())}>
         {t("video.swap")}
         <span className="kbd ml-auto">V</span>
       </Item>
@@ -279,7 +279,7 @@ export function VideoMenu() {
         icon={Maximize}
         disabled={!on}
         onClick={async () => {
-          s.set({ mainView: "video" });
+          s.setSettings({ mainView: "video" });
           const w = getCurrentWindow();
           await w.setFullscreen(!(await w.isFullscreen())).catch(() => {});
           close();
