@@ -452,14 +452,15 @@ fn battery(log: &ReviewLog, df: bool) -> Check {
     let (Some(max), Some(min)) = (percentile(&vals, 99.0), percentile(&vals, 0.5)) else {
         return check("battery", Status::Na, "noData");
     };
-    // Cells from the full voltage: a pack starts at 3.8-4.35 V per cell.
+    // Cells from the highest voltage: a pack starts at 3.8-4.2 V per cell
+    // (4.25 leaves room for a full 3S at 12.6 V reading as 3 cells).
     let cells = match log
         .param("BATT_CELL_COUNT")
         .or_else(|| log.param("BAT1_N_CELLS"))
         .or_else(|| log.param("BAT_N_CELLS"))
     {
         Some(n) if n >= 1.0 => n.round(),
-        _ => (max / 4.2).ceil().max(1.0),
+        _ => (max / 4.25).ceil().max(1.0),
     };
     let per = min / cells;
     let t = min_at(&f).map(|m| m.1);
