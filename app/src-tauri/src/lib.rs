@@ -26,6 +26,7 @@ mod logs;
 mod maps;
 mod review;
 mod rtk;
+mod shell;
 mod tools;
 mod updates;
 
@@ -1567,6 +1568,7 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            app.manage(std::sync::Arc::new(oxide_core::shell::ShellSlot::default()));
             joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
@@ -1763,6 +1765,10 @@ pub fn run() {
             camera_focus,
             camera_mode,
             rtk::rtk_start,
+            shell::shell_devices,
+            shell::shell_open,
+            shell::shell_write,
+            shell::shell_close,
             rtk::rtk_status,
             rtk::rtk_set_password,
             rtk::rtk_has_password,

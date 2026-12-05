@@ -1817,6 +1817,7 @@
       "review": "日誌分析",
       "firmware": "韌體",
       "inspector": "檢視器",
+      "shell": "命令列",
       "vehicle": "載具"
     },
     "kw": {
@@ -1825,6 +1826,7 @@
       "review": "日誌 分析 圖表 dataflash bin ulog kml gpx 地理標記 照片 log review graph geotag",
       "firmware": "韌體 firmware 燒錄 flash 安裝 install 更新 update bootloader apj px4 ardupilot",
       "inspector": "檢視器 mavlink inspector 訊息 messages 速率 rates hz",
+      "shell": "mavlink shell nsh 主控台 終端機 序列埠 透傳 passthrough serial_control gps telem 命令列",
       "vehicle": "重新啟動 安全開關 bootloader 陀螺儀 氣壓計 飛控 reboot safety switch gyro baro board"
     },
     "palette": {
@@ -2011,6 +2013,56 @@
       "usb": "USB ID",
       "uid": "UID",
       "confirm": "再點一次以確認"
+    },
+    "shell": {
+      "nsh": "NSH 命令列",
+      "port": "連接埠",
+      "serialPort": "SERIALn",
+      "baud": "鮑率",
+      "baudKeep": "保持鮑率",
+      "open": "開啟",
+      "close": "關閉",
+      "clear": "清除",
+      "copyAll": "全部複製",
+      "reconnect": "重新連線",
+      "command": "指令",
+      "placeholder": "輸入指令",
+      "notOpen": "未連線",
+      "none": "此飛行器不支援透過 MAVLink 的命令列或序列埠透傳。",
+      "armedShell": "飛行器已解鎖。指令會在實際飛行器上執行。",
+      "armedPort": "解鎖時無法透傳：透傳會佔用飛控的連接埠。",
+      "hintNsh": "飛控上的 NSH。可以試試 help，或選擇下方的檢查。",
+      "hintPort": "開啟後將位元組透傳到 {{port}}。關閉或解鎖時飛控會收回該連接埠。",
+      "portNote": "開啟期間飛控無法使用此連接埠。飛行器解鎖時自動關閉。",
+      "fromHistory": "歷史",
+      "interrupt": "中斷正在執行的指令",
+      "keys": "↑↓ 歷史 · Tab 補全 · Ctrl+L 清除",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "透傳已關閉：飛行器已解鎖。",
+        "vehicle": "已關閉：目前飛行器已切換。",
+        "link": "已關閉：與飛行器的連線中斷。"
+      },
+      "cmd": {
+        "commander": "解鎖、模式、校準",
+        "dmesg": "開機與驅動訊息",
+        "ekf2": "估測器狀態",
+        "free": "記憶體使用",
+        "gps": "GPS 狀態",
+        "help": "列出指令",
+        "listener": "印出 uORB 主題",
+        "logger": "記錄狀態",
+        "ls": "列出檔案",
+        "mavlink": "MAVLink 實例",
+        "param": "檢視與設定參數",
+        "perf": "效能計數器",
+        "reboot": "重新啟動飛控板",
+        "sensors": "感測器狀態",
+        "top": "各工作 CPU 負載",
+        "uorb": "uORB 主題與頻率",
+        "ver": "韌體與飛控板",
+        "work_queue": "工作佇列狀態"
+      }
     }
   },
   "logs": {
