@@ -1,0 +1,896 @@
+// Control panel gadget: the user's own action buttons (RTL, Land, a mode, a
+// servo...). Everything is set from right-click menus: label, icon, colour,
+// action and how it is confirmed. What a button may do on the vehicle on the
+// link, and how it is confirmed, comes from lib/actionButtons.ts; sending goes
+// through lib/buttonSend.ts and guard().
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import {
+  Anchor,
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  Camera,
+  Check,
+  Circle,
+  Compass,
+  Copy,
+  Crosshair,
+  ExternalLink,
+  Fan,
+  Flag,
+  House,
+  LayoutGrid,
+  Lightbulb,
+  Lock,
+  LockOpen,
+  MapPin,
+  Navigation,
+  OctagonX,
+  Package,
+  Pause,
+  Pencil,
+  PlaneLanding,
+  PlaneTakeoff,
+  Play,
+  Plus,
+  Power,
+  PowerOff,
+  RotateCw,
+  Route,
+  Shield,
+  Siren,
+  Star,
+  Target,
+  ToggleRight,
+  Trash2,
+  TriangleAlert,
+  Umbrella,
+  Video,
+  Wind,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  ACTION_GROUPS,
+  COLORS,
+  CONFIRMS,
+  DEFAULT_ICON,
+  ICONS,
+  availability,
+  confirmAtLeast,
+  cssColor,
+  effectiveConfirm,
+  floorConfirm,
+  gridOf,
+  isActive,
+  isIcon,
+  kindKey,
+  minConfirm,
+  needsRemap,
+  newAction,
+  newButtonId,
+  panelSize,
+  SPECIFIC,
+  type ActionButton,
+  type ActionType,
+    type ButtonAction,
+  type ButtonCtx,
+  type IconName,
+} from "../lib/actionButtons";
+import { buttonCtx, kindName, sendButton, whyText } from "../lib/buttonSend";
+import { AUX_FUNCTIONS } from "../lib/apFunctions";
+import { DANGER_MODES } from "../lib/safety";
+import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
+import { useApp, type GadgetCfg } from "../lib/store";
+import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { SlideToConfirm } from "./SlideToConfirm";
+
+const ICON: Record<IconName, LucideIcon> = {
+  home: House,
+  landing: PlaneLanding,
+  pause: Pause,
+  play: Play,
+  takeoff: PlaneTakeoff,
+  power: Power,
+  powerOff: PowerOff,
+  octagon: OctagonX,
+  navigation: Navigation,
+  compass: Compass,
+  crosshair: Crosshair,
+  target: Target,
+  flag: Flag,
+  mapPin: MapPin,
+  route: Route,
+  rotate: RotateCw,
+  camera: Camera,
+  video: Video,
+  lightbulb: Lightbulb,
+  zap: Zap,
+  toggle: ToggleRight,
+  package: Package,
+  anchor: Anchor,
+  parachute: Umbrella,
+  bell: Bell,
+  siren: Siren,
+  shield: Shield,
+  lock: Lock,
+  wind: Wind,
+  fan: Fan,
+  circle: Circle,
+  star: Star,
+};
+
+const iconOf = (b: ActionButton): LucideIcon => ICON[isIcon(b.icon) ? b.icon : DEFAULT_ICON[b.action.type]];
+
+// ------------------------------------------------------------ text
+
+const modeName = (t: TFunction, m: string) => t(`mode.${m}`, { defaultValue: m });
+
+/** The button's own label, or its action's name. */
+export function buttonLabel(t: TFunction, b: ActionButton): string {
+  if (b.label?.trim()) return b.label.trim();
+  const a = b.action;
+  switch (a.type) {
+    case "mode":
+      return modeName(t, a.mode);
+    case "servo":
+      return t("gadget.btn.short.servo", { n: a.channel });
+    case "relay":
+      return t("gadget.btn.short.relay", { n: a.instance + 1 });
+    case "aux":
+      return a.fn ? auxName(a.fn) : t("gadget.btn.act.aux");
+    case "takeoff":
+      return t("gadget.btn.short.takeoff", { alt: a.alt });
+    default:
+      return t(`gadget.btn.act.${a.type}`);
+  }
+}
+
+/** What the press does on this vehicle, in words (tooltip and editor). */
+function describe(t: TFunction, a: ButtonAction, ctx: ButtonCtx): string {
+  const cmds = ctx.profile?.commands;
+  switch (a.type) {
+    case "rtl":
+      return t("gadget.btn.desc.rtl", { mode: modeName(t, cmds?.rtl ?? "RTL") });
+    case "hold":
+      return t("gadget.btn.desc.hold", { mode: modeName(t, cmds?.hold ?? "HOLD") });
+    case "mode":
+      return t("gadget.btn.desc.mode", { mode: modeName(t, a.mode) });
+    case "takeoff":
+      return t("gadget.btn.desc.takeoff", { alt: a.alt });
+    case "servo":
+      return t("gadget.btn.desc.servo", { n: a.channel, fn: servoFunctionName(ctx.servoFn(a.channel)) ?? "?", pwm: a.pwm });
+    case "relay":
+      return t("gadget.btn.desc.relay", { n: a.instance + 1, state: t(`gadget.btn.${a.state}`).toLowerCase() });
+    case "aux":
+      return t("gadget.btn.desc.aux", { name: auxName(a.fn), pos: t(`gadget.btn.${["low", "mid", "high"][a.position]}`).toLowerCase() });
+    default:
+      return t(`gadget.btn.desc.${a.type}`);
+  }
+}
+
+
+// ------------------------------------------------------------ store
+
+function patchGadget(id: string, p: Partial<GadgetCfg> | ((g: GadgetCfg) => Partial<GadgetCfg>)) {
+  const s = useApp.getState();
+  s.setSettings({ gadgets: s.settings.gadgets.map((g) => (g.id === id ? { ...g, ...(typeof p === "function" ? p(g) : p) } : g)) });
+}
+
+function setButtons(g: GadgetCfg, f: (bs: ActionButton[]) => ActionButton[], grow = false) {
+  patchGadget(g.id, (cur) => {
+    const buttons = f(cur.buttons ?? []);
+    if (!grow || cur.locked) return { buttons };
+    const fit = panelSize(buttons.length, cur.cols, !!cur.title);
+    // Room for a new row of buttons, never smaller than the user made it.
+    const rowsBefore = gridOf(cur.buttons?.length ?? 0, cur.cols).rows;
+    const rowsAfter = gridOf(buttons.length, cur.cols).rows;
+    return { buttons, w: Math.max(cur.w, fit.w), h: rowsAfter > rowsBefore ? Math.max(cur.h + (fit.h - panelSize(cur.buttons?.length ?? 0, cur.cols, !!cur.title).h), fit.h) : cur.h };
+  });
+}
+
+/** The rules' view of the vehicle, kept in React state only where it changes. */
+function useCtx(): { ctx: ButtonCtx; mode: string | undefined; relayOn: number } {
+  const seen = useApp((s) => s.vehicleSeen);
+  const profile = useApp((s) => s.profile);
+  const armed = useApp((s) => s.t?.armed ?? false);
+  const mode = useApp((s) => s.t?.mode);
+  const relayOn = useApp((s) => s.t?.relay_on ?? 0);
+  const params = useApp((s) => s.params);
+  const ctx = useMemo<ButtonCtx>(() => ({ seen, profile, armed, servoFn: (ch) => params[`SERVO${ch}_FUNCTION`]?.value }), [seen, profile, armed, params]);
+  return { ctx, mode, relayOn };
+}
+
+/** Whether a slide for this action reads as a danger (red). */
+function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
+  if (a.type === "disarm") return true;
+  if (a.type === "mode") return DANGER_MODES.has(a.mode);
+  if (a.type === "servo") {
+    const fn = ctx.servoFn(a.channel);
+    return fn !== undefined && isFlightCritical(fn);
+  }
+  return a.type === "aux" && minConfirm(a, ctx) === "slide";
+}
+
+// ------------------------------------------------------------ panel
+
+export type PanelMenuAt = { x: number; y: number; button?: string };
+
+export interface PanelFrame {
+  popOut?: () => void;
+  toggleLock: () => void;
+  remove: () => void;
+}
+
+export function ButtonPanel({
+  g,
+  frame,
+  menu,
+  setMenu,
+  settings,
+  setSettings,
+  returnFocus,
+}: {
+  g: GadgetCfg;
+  frame: PanelFrame;
+  menu: PanelMenuAt | null;
+  setMenu: (m: PanelMenuAt | null) => void;
+  settings: boolean;
+  setSettings: (on: boolean) => void;
+  returnFocus: () => void;
+}) {
+  const { t } = useTranslation();
+  const { ctx, mode, relayOn } = useCtx();
+  const buttons = g.buttons ?? [];
+  const [pending, setPending] = useState<string | null>(null);
+  const [slide, setSlide] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const refs = useRef(new Map<string, HTMLButtonElement>());
+  const panel = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { cols, rows } = gridOf(buttons.length, g.cols);
+  const head = g.title ? 18 : 0;
+  const cellH = (g.h - 12 - head - (rows - 1) * 6) / rows;
+  const cellW = (g.w - 12 - (cols - 1) * 6) / cols;
+  // Short cells put the icon beside the label; tiny ones show only the icon.
+  const layout: "stack" | "row" | "icon" = cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
+
+  const clearPending = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setPending(null);
+  };
+  useEffect(() => () => clearPending(), []);
+
+  const sliding = buttons.find((b) => b.id === slide);
+  // The vehicle changed under an open slide: close it rather than send something else.
+  const slideOk = sliding ? availability(sliding.action, ctx, sliding.for).ok : false;
+  useEffect(() => {
+    if (slide && !slideOk) setSlide(null);
+  }, [slide, slideOk]);
+  useEffect(() => {
+    if (!slide) return;
+    const id = setTimeout(() => setSlide(null), 10000);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSlide(null);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [slide]);
+
+  const press = (b: ActionButton) => {
+    const now = buttonCtx();
+    if (!availability(b.action, now, b.for).ok) return;
+    const need = effectiveConfirm(b, now);
+    if (need === "slide") {
+      clearPending();
+      setSlide(b.id);
+    } else if (need === "click") {
+      if (pending === b.id) {
+        clearPending();
+        void sendButton(b, "click");
+      } else {
+        clearPending();
+        setPending(b.id);
+        timer.current = setTimeout(() => setPending(null), 3000);
+      }
+    } else {
+      clearPending();
+      void sendButton(b, "none");
+    }
+  };
+
+  const openMenu = (e: React.MouseEvent, button?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    clearPending();
+    setMenu({ x: e.clientX, y: e.clientY, button });
+  };
+
+  const addButton = () => {
+    const have = new Set(buttons.map((b) => b.action.type));
+    const type = (["rtl", "land", "hold", "mission", "takeoff", "camera", "mode"] as ActionType[]).find((x) => !have.has(x)) ?? "mode";
+    const b = bindTo({ id: newButtonId(), action: newAction(type, useApp.getState().settings.takeoffAlt) });
+    setButtons(g, (bs) => [...bs, b], true);
+    // Open its editor once it is drawn.
+    setTimeout(() => setEditing(b.id), 0);
+  };
+
+  const menuButton = buttons.find((b) => b.id === menu?.button);
+  const idx = menuButton ? buttons.indexOf(menuButton) : -1;
+  const move = (d: -1 | 1) =>
+    setButtons(g, (bs) => {
+      const out = [...bs];
+      const [x] = out.splice(idx, 1);
+      out.splice(idx + d, 0, x);
+      return out;
+    });
+  const run = (f: () => void) => () => {
+    setMenu(null);
+    f();
+  };
+
+  return (
+    <div ref={panel} className="h-full flex flex-col p-1.5" onContextMenu={(e) => openMenu(e)}>
+      {g.title && <div className="h-[18px] px-1 -mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-dim truncate">{g.title}</div>}
+      {buttons.length === 0 ? (
+        <button className="flex-1 grid place-items-center rounded-lg border border-dashed border-line text-[11px] text-dim hover:text-fg hover:border-muted" onClick={addButton}>
+          <span className="flex items-center gap-1.5">
+            <Plus size={13} />
+            {t("gadget.btn.empty")}
+          </span>
+        </button>
+      ) : (
+        <div className="flex-1 grid gap-1.5 min-h-0" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+          {buttons.map((b) => {
+            const av = availability(b.action, ctx, b.for);
+            const remap = needsRemap(av);
+            return (
+              <PanelButton
+                key={b.id}
+                b={b}
+                ref={(el) => {
+                  if (el) refs.current.set(b.id, el);
+                  else refs.current.delete(b.id);
+                }}
+                label={buttonLabel(t, b)}
+                tip={av.ok ? `${buttonLabel(t, b)}: ${describe(t, b.action, ctx)}` : `${buttonLabel(t, b)}: ${whyText(av)}${remap ? `. ${t("gadget.btn.remap")}` : ""}`}
+                ok={av.ok}
+                remap={remap}
+                active={av.ok && isActive(b.action, ctx.profile, mode, ctx.armed, relayOn)}
+                pending={pending === b.id}
+                layout={layout}
+                onPress={() => (remap ? setEditing(b.id) : press(b))}
+                onMenu={(e) => openMenu(e, b.id)}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {sliding && slideOk && (
+        <div className="absolute inset-0 z-10 flex items-center gap-1.5 px-2 rounded-xl bg-panel" onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}>
+          <div className="flex-1 min-w-0">
+            <SlideToConfirm
+              label={t("gadget.btn.slide", { what: buttonLabel(t, sliding) })}
+              releaseLabel={t("gadget.btn.release", { what: buttonLabel(t, sliding) })}
+              tone={dangerous(sliding.action, ctx) ? "danger" : "primary"}
+              onConfirm={() => {
+                setSlide(null);
+                void sendButton(sliding, "slide");
+              }}
+            />
+          </div>
+          <button className="btn h-7 w-7 p-0 grid place-items-center shrink-0" title={t("common.cancel")} aria-label={t("common.cancel")} onClick={() => setSlide(null)}>
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {menu && (
+        <MenuBox at={menu} label={t("gadget.btn.panel")} onClose={() => setMenu(null)} returnFocus={returnFocus}>
+          {menuButton && (
+            <>
+              <Item icon={Pencil} onClick={run(() => setEditing(menuButton.id))}>
+                {t("gadget.btn.editButton")}
+              </Item>
+              <Item icon={Copy} onClick={run(() => setButtons(g, (bs) => [...bs.slice(0, idx + 1), { ...menuButton, id: newButtonId() }, ...bs.slice(idx + 1)], true))}>
+                {t("gadget.btn.duplicate")}
+              </Item>
+              <Item icon={ArrowLeft} disabled={idx <= 0} onClick={run(() => move(-1))}>
+                {t("gadget.btn.moveLeft")}
+              </Item>
+              <Item icon={ArrowRight} disabled={idx >= buttons.length - 1} onClick={run(() => move(1))}>
+                {t("gadget.btn.moveRight")}
+              </Item>
+              <Item icon={Trash2} danger onClick={run(() => setButtons(g, (bs) => bs.filter((x) => x.id !== menuButton.id)))}>
+                {t("gadget.btn.removeButton")}
+              </Item>
+              <Sep />
+            </>
+          )}
+          <Item icon={Plus} onClick={run(addButton)}>
+            {t("gadget.btn.addButton")}
+          </Item>
+          <Item icon={LayoutGrid} onClick={run(() => setSettings(true))}>
+            {t("gadget.btn.panelSettings")}
+          </Item>
+          {frame.popOut && (
+            <Item icon={ExternalLink} onClick={run(frame.popOut)}>
+              {t("gadget.popOut")}
+            </Item>
+          )}
+          <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
+            {g.locked ? t("gadget.unlock") : t("gadget.lock")}
+          </Item>
+          <Sep />
+          <Item icon={Trash2} danger onClick={run(frame.remove)}>
+            {t("gadget.btn.removePanel")}
+          </Item>
+        </MenuBox>
+      )}
+
+      {editing && buttons.some((b) => b.id === editing) && (
+        <ButtonEditor g={g} b={buttons.find((b) => b.id === editing)!} anchor={() => refs.current.get(editing) ?? panel.current} ctx={ctx} onClose={() => setEditing(null)} />
+      )}
+      {settings && <PanelSettings g={g} anchor={() => panel.current} onClose={() => setSettings(false)} />}
+    </div>
+  );
+}
+
+function PanelButton({
+  b,
+  ref,
+  label,
+  tip,
+  ok,
+  remap,
+  active,
+  pending,
+  layout,
+  onPress,
+  onMenu,
+}: {
+  b: ActionButton;
+  ref: (el: HTMLButtonElement | null) => void;
+  label: string;
+  tip: string;
+  ok: boolean;
+  /** Off because it doesn't fit this vehicle: a click opens its editor. */
+  remap: boolean;
+  active: boolean;
+  pending: boolean;
+  layout: "stack" | "row" | "icon";
+  onPress: () => void;
+  onMenu: (e: React.MouseEvent) => void;
+}) {
+  const { t } = useTranslation();
+  const Icon = iconOf(b);
+  const c = cssColor(b.color, b.action);
+  return (
+    <button
+      ref={ref}
+      // aria-disabled, not disabled: a disabled button gets no right-click and no tooltip.
+      aria-disabled={!ok && !remap}
+      aria-pressed={active}
+      title={tip}
+      data-active={active}
+      data-pending={pending}
+      data-off={!ok}
+      data-remap={remap}
+      className="ab-btn"
+      style={{ "--c": c } as React.CSSProperties}
+      onClick={() => (ok || remap) && onPress()}
+      onContextMenu={onMenu}
+    >
+      {remap && <span className="ab-remap" aria-hidden />}
+      <span className={`ab-face ${layout === "stack" ? "flex-col gap-1" : "gap-1.5"}`}>
+        <Icon size={layout === "stack" ? 17 : 14} strokeWidth={2.1} className="ab-icon shrink-0" />
+        {layout !== "icon" && <span className="truncate max-w-full leading-tight">{pending ? t("gadget.btn.confirmClick") : label}</span>}
+      </span>
+    </button>
+  );
+}
+
+// ------------------------------------------------------------ popovers
+
+/** Right edge reserved for the drawer tab rail (--rail-w), so popovers never slide under it. */
+const railWidth = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail-w")) || 34;
+
+/** Places a popover under its anchor (or above, or beside), on screen and clear of the rail. Closes on Esc or an outside click. */
+function usePopover(anchor: () => Element | null, onClose: () => void) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const a = anchor()?.getBoundingClientRect();
+      const p = box.current;
+      if (!a || !p) return;
+      const w = p.offsetWidth;
+      const h = p.offsetHeight;
+      const maxX = window.innerWidth - railWidth() - w - 8;
+      let x = Math.max(8, Math.min(a.left, maxX));
+      let y = a.bottom + 6;
+      if (y + h > window.innerHeight - 8) y = a.top - h - 6;
+      if (y < 8) {
+        y = Math.max(8, Math.min(a.top, window.innerHeight - h - 8));
+        x = a.left - w - 6 >= 8 ? a.left - w - 6 : Math.min(a.right + 6, maxX);
+      }
+      setPos({ x, y });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (box.current) ro.observe(box.current);
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [anchor]);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // After the click that opened it.
+    const id = setTimeout(() => window.addEventListener("mousedown", onDown), 0);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+  const style: React.CSSProperties = { left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" };
+  return { box, style };
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="grid grid-cols-[78px_minmax(0,1fr)] items-center gap-2">
+      <span className="text-dim truncate">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionButton; anchor: () => Element | null; ctx: ButtonCtx; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { box, style } = usePopover(anchor, onClose);
+  // Any change made with a vehicle on the link sets the button up for that vehicle.
+  const set = (p: Partial<ActionButton>) => setButtons(g, (bs) => bs.map((x) => (x.id === b.id ? bindTo({ ...x, ...p }) : x)));
+  const setAction = (a: ButtonAction) => set({ action: a });
+  const done = () => {
+    set({});
+    onClose();
+  };
+  const a = b.action;
+  const here = kindKey(ctx.profile);
+  // Shown as it will be once remapped here.
+  const av = availability(a, ctx, SPECIFIC.has(a.type) ? (here ?? b.for) : undefined);
+  const movedFrom = SPECIFIC.has(a.type) && here && b.for && b.for !== here ? b.for : null;
+  const floor = floorConfirm(a);
+  const now = effectiveConfirm(b, ctx);
+  const custom = b.color && !(b.color in COLORS) ? b.color : null;
+  const Icon = iconOf(b);
+  const takeoffAlt = useApp((s) => s.settings.takeoffAlt);
+
+  return createPortal(
+    <div
+      ref={box}
+      role="dialog"
+      aria-label={t("gadget.btn.editButton")}
+      className="fixed z-[2200] w-[300px] panel p-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
+      style={style}
+      onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}
+    >
+      {/* Preview and label */}
+      <div className="flex items-center gap-2.5">
+        <span className="ab-btn w-[64px] h-[46px] pointer-events-none shrink-0" style={{ "--c": cssColor(b.color, a) } as React.CSSProperties}>
+          <span className="ab-face flex-col gap-0.5">
+            <Icon size={16} strokeWidth={2.1} className="ab-icon" />
+            <span className="truncate max-w-full text-[10px]">{buttonLabel(t, b)}</span>
+          </span>
+        </span>
+        <input
+          className="input h-7 flex-1 min-w-0"
+          aria-label={t("gadget.btn.label")}
+          placeholder={buttonLabel(t, { ...b, label: undefined })}
+          value={b.label ?? ""}
+          maxLength={40}
+          autoFocus
+          onChange={(e) => set({ label: e.target.value || undefined })}
+        />
+      </div>
+
+      <Field label={t("gadget.btn.action")}>
+        <select className="input h-7" value={a.type} onChange={(e) => setAction(newAction(e.target.value as ActionType, takeoffAlt))}>
+          {ACTION_GROUPS.map((grp) => (
+            <optgroup key={grp.key} label={t(`gadget.btn.group.${grp.key}`)}>
+              {grp.types.map((ty) => (
+                <option key={ty} value={ty}>
+                  {t(`gadget.btn.act.${ty}`)}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </Field>
+      <ActionParams a={a} ctx={ctx} onChange={setAction} />
+
+      <div>
+        <div className="text-dim mb-1">{t("gadget.btn.icon")}</div>
+        <div className="grid grid-cols-8 gap-1">
+          {ICONS.map((name) => {
+            const I = ICON[name];
+            const on = (isIcon(b.icon) ? b.icon : DEFAULT_ICON[a.type]) === name;
+            return (
+              <button
+                key={name}
+                aria-label={name}
+                aria-pressed={on}
+                className={`h-7 grid place-items-center rounded-md border ${on ? "border-primary bg-primary/15 text-fg" : "border-transparent text-muted hover:bg-raised hover:text-fg"}`}
+                onClick={() => set({ icon: name === DEFAULT_ICON[a.type] ? undefined : name })}
+              >
+                <I size={14} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-dim mb-1">{t("gadget.btn.color")}</div>
+        <div className="flex items-center gap-1.5">
+          {Object.entries(COLORS).map(([k, v]) => {
+            const on = (b.color ?? "") === k || (!b.color && cssColor(undefined, a) === v);
+            return (
+              <button
+                key={k}
+                aria-label={k}
+                aria-pressed={on}
+                className={`w-[22px] h-[22px] rounded-full border-2 ${on ? "border-fg" : "border-transparent"}`}
+                style={{ background: v }}
+                onClick={() => set({ color: k })}
+              />
+            );
+          })}
+          <label
+            title={t("gadget.btn.customColor")}
+            className={`relative w-[22px] h-[22px] rounded-full border-2 cursor-pointer overflow-hidden ${custom ? "border-fg" : "border-transparent"}`}
+            style={{ background: custom ?? "conic-gradient(#f43, #fc3, #3c6, #39f, #a6f, #f43)" }}
+          >
+            <input type="color" className="absolute inset-0 opacity-0 cursor-pointer" value={custom ?? "#ff8a00"} onChange={(e) => set({ color: e.target.value })} aria-label={t("gadget.btn.customColor")} />
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <div className="text-dim mb-1">{t("gadget.btn.confirm")}</div>
+        <div className="seg w-full">
+          {CONFIRMS.map((c) => {
+            const below = !confirmAtLeast(c, floor);
+            return (
+              <button
+                key={c}
+                className="flex-1 disabled:opacity-35 disabled:hover:bg-transparent"
+                data-on={(b.confirm ?? "none") === c || (below && c === floor)}
+                disabled={below}
+                title={below ? t("gadget.btn.confirmFloor", { min: t(`gadget.btn.confirmOpt.${floor}`) }) : undefined}
+                onClick={() => set({ confirm: c === "none" ? undefined : c })}
+              >
+                {t(`gadget.btn.confirmOpt.${c}`)}
+              </button>
+            );
+          })}
+        </div>
+        {floor !== "none" && <p className="mt-1 text-[10.5px] text-dim">{t("gadget.btn.confirmFloor", { min: t(`gadget.btn.confirmOpt.${floor}`) })}</p>}
+        {floor !== "slide" && now !== (b.confirm ?? "none") && !confirmAtLeast(b.confirm ?? "none", now) && <p className="mt-0.5 text-[10.5px] text-warn">{t("gadget.btn.armedRaises")}</p>}
+      </div>
+
+      <div className={`flex items-start gap-1.5 rounded-md px-2 py-1.5 ${av.ok ? "bg-ok/10" : "bg-warn/10"}`}>
+        {av.ok ? <Check size={13} className="text-ok mt-px shrink-0" /> : <TriangleAlert size={13} className="text-warn mt-px shrink-0" />}
+        <span className="leading-snug">
+          <span className="text-dim">{t("gadget.btn.onVehicle")}: </span>
+          {av.ok ? describe(t, a, ctx) : whyText(av)}
+        </span>
+      </div>
+
+      {movedFrom && <p className="-mt-1 text-[10.5px] text-warn leading-snug">{t("gadget.btn.remapHint", { was: kindName(movedFrom), now: kindName(here!) })}</p>}
+
+      <button className="btn btn-primary h-7" onClick={done}>
+        {t("gadget.btn.done")}
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
+/** Vehicle-specific buttons take the kind of the vehicle on the link; the rest carry none. */
+function bindTo(b: ActionButton): ActionButton {
+  if (!SPECIFIC.has(b.action.type)) {
+    const { for: _f, ...rest } = b;
+    return rest;
+  }
+  const here = kindKey(useApp.getState().profile);
+  return here ? { ...b, for: here } : b;
+}
+
+function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; onChange: (a: ButtonAction) => void }) {
+  const { t } = useTranslation();
+  const p = ctx.profile;
+  switch (a.type) {
+    case "takeoff":
+      return (
+        <Field label={t("gadget.btn.alt")}>
+          <input
+            className="input h-7 num w-24"
+            type="number"
+            min={1}
+            max={1000}
+            defaultValue={a.alt}
+            onBlur={(e) => {
+              const v = Number(e.target.value);
+              if (v > 0 && v <= 1000) onChange({ ...a, alt: v });
+            }}
+          />
+        </Field>
+      );
+    case "mode": {
+      // The vehicle's own modes; a mode it doesn't have stays listed (and the button off).
+      const names = p?.modes.map((m) => m.name) ?? [];
+      if (!names.length)
+        return (
+          <Field label={t("gadget.btn.mode")}>
+            <input
+              className="input h-7 uppercase"
+              defaultValue={a.mode}
+              onBlur={(e) => {
+                const v = e.target.value.trim().toUpperCase();
+                if (/^[A-Z0-9_]{1,24}$/.test(v)) onChange({ ...a, mode: v });
+              }}
+            />
+          </Field>
+        );
+      return (
+        <Field label={t("gadget.btn.mode")}>
+          <select className="input h-7" value={a.mode} onChange={(e) => onChange({ ...a, mode: e.target.value })}>
+            {!names.includes(a.mode) && <option value={a.mode}>{a.mode} ⚠</option>}
+            {names.map((m) => (
+              <option key={m} value={m}>
+                {t(`mode.${m}`, { defaultValue: m })}
+              </option>
+            ))}
+          </select>
+        </Field>
+      );
+    }
+    case "servo":
+      return (
+        <>
+          <Field label={t("gadget.btn.channel")}>
+            <select className="input h-7" value={a.channel} onChange={(e) => onChange({ ...a, channel: Number(e.target.value) })}>
+              {Array.from({ length: SERVO_COUNT }, (_, i) => i + 1).map((ch) => {
+                const fn = ctx.servoFn(ch);
+                return (
+                  <option key={ch} value={ch}>
+                    {ch} · {servoFunctionName(fn) ?? "?"}
+                    {fn !== undefined && isFlightCritical(fn) ? " ⚠" : ""}
+                  </option>
+                );
+              })}
+            </select>
+          </Field>
+          <Field label={t("gadget.btn.pwm")}>
+            <span className="flex items-center gap-1.5">
+              <input
+                key={a.pwm}
+                className="input h-7 num w-16"
+                type="number"
+                min={PWM_MIN}
+                max={PWM_MAX}
+                defaultValue={a.pwm}
+                onBlur={(e) => {
+                  const v = Math.round(Number(e.target.value));
+                  if (v >= PWM_MIN && v <= PWM_MAX) onChange({ ...a, pwm: v });
+                }}
+              />
+              <span className="seg">
+                {[1100, 1500, 1900].map((v) => (
+                  <button key={v} data-on={a.pwm === v} onClick={(e) => (e.preventDefault(), onChange({ ...a, pwm: v }))}>
+                    {v}
+                  </button>
+                ))}
+              </span>
+            </span>
+          </Field>
+        </>
+      );
+    case "relay":
+      return (
+        <>
+          <Field label={t("gadget.btn.relay")}>
+            <select className="input h-7" value={a.instance} onChange={(e) => onChange({ ...a, instance: Number(e.target.value) })}>
+              {Array.from({ length: RELAY_COUNT }, (_, i) => (
+                <option key={i} value={i}>
+                  {t("gadget.btn.short.relay", { n: i + 1 })}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t("gadget.btn.state")}>
+            <span className="seg w-fit">
+              {(["on", "off", "toggle"] as const).map((s) => (
+                <button key={s} data-on={a.state === s} onClick={(e) => (e.preventDefault(), onChange({ ...a, state: s }))}>
+                  {t(`gadget.btn.${s}`)}
+                </button>
+              ))}
+            </span>
+          </Field>
+        </>
+      );
+    case "aux": {
+      // Only this vehicle's aux functions when it is known; every name otherwise (the button stays off until it fits).
+      const opts = p ? auxOptions(p.kind.firmware, p.kind.class).filter((o) => o.v !== 0) : AUX_FUNCTIONS.filter(([v]) => v !== 0).map(([v, name]) => ({ v, name })).sort((x, y) => x.name.localeCompare(y.name));
+      return (
+        <>
+          <Field label={t("gadget.btn.fn")}>
+            <select className="input h-7" value={a.fn} onChange={(e) => onChange({ ...a, fn: Number(e.target.value) })}>
+              {!opts.some((o) => o.v === a.fn) && <option value={a.fn}>{a.fn ? `${auxName(a.fn)} ⚠` : "—"}</option>}
+              {opts.map((o) => (
+                <option key={o.v} value={o.v}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t("gadget.btn.position")}>
+            <span className="seg">
+              {(["low", "mid", "high"] as const).map((s, i) => (
+                <button key={s} data-on={a.position === i} onClick={(e) => (e.preventDefault(), onChange({ ...a, position: i as 0 | 1 | 2 }))}>
+                  {t(`gadget.btn.${s}`)}
+                </button>
+              ))}
+            </span>
+          </Field>
+        </>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+function PanelSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: () => Element | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { box, style } = usePopover(anchor, onClose);
+  const n = g.buttons?.length ?? 0;
+  return createPortal(
+    <div ref={box} role="dialog" aria-label={t("gadget.btn.panelSettings")} className="fixed z-[2200] w-[250px] panel p-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]" style={style} onPointerDown={(e) => e.stopPropagation()}>
+      <Field label={t("gadget.btn.title")}>
+        <input className="input h-7" placeholder={t("gadget.btn.titlePlaceholder")} value={g.title ?? ""} maxLength={40} autoFocus onChange={(e) => patchGadget(g.id, { title: e.target.value || undefined })} />
+      </Field>
+      <Field label={t("gadget.btn.columns")}>
+        <span className="seg">
+          {[undefined, 1, 2, 3, 4, 5, 6].map((c) => (
+            <button key={c ?? 0} data-on={g.cols === c} onClick={() => patchGadget(g.id, { cols: c })}>
+              {c ?? t("gadget.btn.auto")}
+            </button>
+          ))}
+        </span>
+      </Field>
+      <button className="btn h-7" disabled={g.locked} onClick={() => patchGadget(g.id, panelSize(n, g.cols, !!g.title))}>
+        {t("gadget.btn.fit")}
+      </button>
+      <button className="btn btn-primary h-7" onClick={onClose}>
+        {t("gadget.btn.done")}
+      </button>
+    </div>,
+    document.body,
+  );
+}

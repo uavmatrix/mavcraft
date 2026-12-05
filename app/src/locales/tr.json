@@ -1475,7 +1475,8 @@
       "dial": "Gösterge",
       "readout": "Sayı",
       "bar": "Çubuk",
-      "spark": "Grafik"
+      "spark": "Grafik",
+      "buttons": "Düğmeler"
     },
     "paletteAdd": "Gadget ekle: {{what}} ({{kind}})",
     "popOut": "Kendi penceresinde aç",
@@ -1501,7 +1502,120 @@
     "minMax": "Görünümdeki en düşük ve en yüksek",
     "auto": "otomatik",
     "span": "Zaman aralığı",
-    "seconds": "{{n}} sn"
+    "seconds": "{{n}} sn",
+    "btn": {
+      "panel": "Kontrol paneli",
+      "panelHint": "Kendi düğmeleriniz: dönüş, iniş, modlar, çıkışlar",
+      "panelAria": "{{n}} düğmeli kontrol paneli. Seçenekler için bir düğmeye sağ tıklayın",
+      "addButton": "Düğme ekle",
+      "editButton": "Düğmeyi düzenle…",
+      "duplicate": "Düğmeyi çoğalt",
+      "moveLeft": "Sola taşı",
+      "moveRight": "Sağa taşı",
+      "removeButton": "Düğmeyi kaldır",
+      "panelSettings": "Panel…",
+      "removePanel": "Paneli kaldır",
+      "empty": "Düğme eklemek için sağ tıklayın",
+      "label": "Etiket",
+      "action": "Eylem",
+      "icon": "Simge",
+      "color": "Renk",
+      "customColor": "Özel renk",
+      "confirm": "Onay",
+      "confirmOpt": {
+        "none": "Anında",
+        "click": "İki kez tıkla",
+        "slide": "Kaydır"
+      },
+      "confirmFloor": "Bu eylem her zaman en az şunu gerektirir: {{min}}",
+      "armedRaises": "Silahlıyken daha fazla onay isteyebilir",
+      "done": "Tamam",
+      "onVehicle": "Bu araçta",
+      "ready": "Hazır",
+      "title": "Başlık",
+      "titlePlaceholder": "Başlıksız",
+      "columns": "Sütunlar",
+      "auto": "Oto",
+      "fit": "Boyutu düğmelere göre ayarla",
+      "mode": "Mod",
+      "alt": "Yükseklik (m)",
+      "channel": "Çıkış",
+      "pwm": "PWM (µs)",
+      "relay": "Röle",
+      "state": "Durum",
+      "on": "Açık",
+      "off": "Kapalı",
+      "toggle": "Değiştir",
+      "fn": "İşlev",
+      "position": "Konum",
+      "low": "Düşük",
+      "mid": "Orta",
+      "high": "Yüksek",
+      "confirmClick": "Onaylansın mı?",
+      "slide": "{{what}} için kaydır",
+      "release": "{{what}} için bırak",
+      "group": {
+        "flight": "Uçuş",
+        "arming": "Silahlama",
+        "mode": "Uçuş modu",
+        "outputs": "Çıkışlar",
+        "payload": "Yük"
+      },
+      "act": {
+        "rtl": "Eve dön",
+        "land": "İniş",
+        "hold": "Konumda bekle",
+        "mission": "Görevi başlat",
+        "takeoff": "Kalkış",
+        "arm": "Silahla",
+        "disarm": "Silahı kaldır",
+        "mode": "Uçuş modu",
+        "servo": "Servo ayarla",
+        "relay": "Röle",
+        "aux": "Yardımcı işlev",
+        "camera": "Fotoğraf çek"
+      },
+      "short": {
+        "servo": "Servo {{n}}",
+        "relay": "Röle {{n}}",
+        "takeoff": "Kalkış {{alt}} m"
+      },
+      "desc": {
+        "rtl": "{{mode}} moduna geçer",
+        "land": "Aracı indirir",
+        "hold": "{{mode}} moduna geçer",
+        "mission": "Araçtaki görevi başlatır",
+        "takeoff": "{{alt}} m yüksekliğe kalkar",
+        "arm": "Motorları silahlar",
+        "disarm": "Motorları durdurur",
+        "mode": "{{mode}} moduna geçer",
+        "servo": "{{n}} çıkışını ({{fn}}) {{pwm}} µs olarak ayarlar",
+        "relay": "{{n}} numaralı röleyi {{state}} konumuna getirir",
+        "aux": "{{name}} işlevini {{pos}} konumunda çalıştırır",
+        "camera": "Bir fotoğraf çeker"
+      },
+      "why": {
+        "noVehicle": "Bağlı araç yok",
+        "notArmed": "Araç silahlı değil",
+        "loading": "Araç tipi bekleniyor",
+        "unsupported": "Bu araç tipi desteklenmiyor: yalnızca silahsızlandırma çalışır",
+        "alreadyArmed": "Zaten silahlı",
+        "notOnVehicle": "Bu araçta böyle bir komut yok",
+        "vtolUnknown": "Bunun bir QuadPlane olup olmadığını anlamak için parametreler bekleniyor",
+        "badAlt": "1 ile 1000 m arasında bir kalkış yüksekliği girin",
+        "modeMissing": "Bu araçta {{mode}} modu yok",
+        "apOnly": "Yalnızca ArduPilot araçlarında",
+        "badOutput": "Geçerli bir çıkış seçin",
+        "servoUnknown": "Parametreler bekleniyor: {{n}} çıkışının işlevi henüz bilinmiyor",
+        "servoInUse": "{{n}} çıkışı otopilot tarafından sürülüyor, elle ayarlanamaz",
+        "auxMissing": "{{name}} bu araçta bir yardımcı işlev değil",
+        "unbound": "Henüz bir araç için ayarlanmadı",
+        "otherVehicle": "{{was}} için ayarlandı, bu {{now}} için değil"
+      },
+      "remap": "Yeniden eşlemek için tıklayın",
+      "remapHint": "{{was}} için ayarlandı. Ayarları kontrol edin, ardından bu {{now}} üzerinde kullanmak için Tamam'a basın.",
+      "kindVtol": "{{name}} (QuadPlane)"
+    }
   },
   "tools": {
     "title": "Araçlar",
@@ -2705,6 +2819,26 @@
       "title": "Güvenlik anahtarı kapatılsın mı?",
       "body": "Çıkışlar canlı olur: araç kilidi açıkken motorlar ve servolar hareket edebilir.",
       "ok": "Kapat"
+    },
+    "outputCritical": {
+      "title": "{{what}} hareket ettirilsin mi?",
+      "body": "Bu çıkış motorları veya kumanda yüzeylerini sürer. Ayarlamak aracı hareket ettirebilir.",
+      "ok": "Gönder"
+    },
+    "outputArmed": {
+      "title": "Silahlıyken {{what}} ayarlansın mı?",
+      "body": "Araç silahlı. Bu çıkış yüzünden yakında kimsenin zarar görmediğinden emin olun.",
+      "ok": "Gönder"
+    },
+    "auxDanger": {
+      "title": "{{name}} çalıştırılsın mı?",
+      "body": "Bu işlev motorları durdurabilir, aracı silahlayabilir veya sensörlerini kesebilir.",
+      "ok": "Çalıştır"
+    },
+    "auxArmed": {
+      "title": "Silahlıyken {{name}} çalıştırılsın mı?",
+      "body": "Araç silahlı ve bu, davranışını değiştirir.",
+      "ok": "Çalıştır"
     }
   },
   "licences": {

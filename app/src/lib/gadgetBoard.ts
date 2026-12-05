@@ -4,6 +4,9 @@
 import i18n from "../i18n";
 import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
+import { cleanButton, type ActionButton } from "./actionButtons";
+
+const cleanButtons = (xs: unknown): ActionButton[] => (Array.isArray(xs) ? xs.flatMap((x, i) => cleanButton(x, `${newId()}${i}`) ?? []) : []);
 
 const BOARD_ID = "1";
 const LABEL = `gadgets-${BOARD_ID}`;
@@ -144,7 +147,17 @@ export async function importCockpit(): Promise<string | null> {
   if (d?.type !== "cockpit" || !Array.isArray(d.gadgets)) throw new Error(i18n.t("gadget.notCockpit"));
   const gadgets: GadgetCfg[] = d.gadgets
     .filter((g: GadgetCfg) => g && typeof g.kind === "string" && typeof g.field === "string")
-    .map((g: GadgetCfg) => ({ ...strip(g), id: newId(), x: +g.x || 0, y: +g.y || 0, w: +g.w || 150, h: +g.h || 76 }));
+    .filter((g: GadgetCfg) => g.kind !== "buttons" || Array.isArray(g.buttons))
+    .map((g: GadgetCfg) => ({
+      ...strip(g),
+      id: newId(),
+      x: +g.x || 0,
+      y: +g.y || 0,
+      w: +g.w || 150,
+      h: +g.h || 76,
+      // A file's buttons are checked one by one; anything that isn't a known action is dropped.
+      ...(g.kind === "buttons" ? { buttons: cleanButtons(g.buttons) } : {}),
+    }));
   const c: Cockpit = { id: newId(), name: String(d.name || i18n.t("gadget.cockpitDefault")), w: +d.w || 600, h: +d.h || 400, gadgets };
   const s = useApp.getState();
   s.setSettings({ cockpits: [...s.settings.cockpits, c] });

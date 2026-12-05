@@ -1477,7 +1477,8 @@
       "dial": "Zegar",
       "readout": "Liczba",
       "bar": "Pasek",
-      "spark": "Wykres"
+      "spark": "Wykres",
+      "buttons": "Przyciski"
     },
     "paletteAdd": "Dodaj gadżet: {{what}} ({{kind}})",
     "popOut": "Otwórz we własnym oknie",
@@ -1503,7 +1504,120 @@
     "minMax": "Najniższa i najwyższa w widoku",
     "auto": "auto",
     "span": "Zakres czasu",
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "btn": {
+      "panel": "Panel sterowania",
+      "panelHint": "Własne przyciski: powrót, lądowanie, tryby, wyjścia",
+      "panelAria": "Panel sterowania z {{n}} przyciskami. Kliknij prawym przyciskiem myszy przycisk, aby zobaczyć opcje",
+      "addButton": "Dodaj przycisk",
+      "editButton": "Edytuj przycisk…",
+      "duplicate": "Duplikuj przycisk",
+      "moveLeft": "Przesuń w lewo",
+      "moveRight": "Przesuń w prawo",
+      "removeButton": "Usuń przycisk",
+      "panelSettings": "Panel…",
+      "removePanel": "Usuń panel",
+      "empty": "Kliknij prawym przyciskiem, aby dodać przycisk",
+      "label": "Etykieta",
+      "action": "Akcja",
+      "icon": "Ikona",
+      "color": "Kolor",
+      "customColor": "Kolor niestandardowy",
+      "confirm": "Potwierdzenie",
+      "confirmOpt": {
+        "none": "Natychmiast",
+        "click": "Kliknij dwa razy",
+        "slide": "Przesuń"
+      },
+      "confirmFloor": "Ta akcja zawsze wymaga co najmniej: {{min}}",
+      "armedRaises": "Po uzbrojeniu może wymagać więcej potwierdzeń",
+      "done": "Gotowe",
+      "onVehicle": "Na tym pojeździe",
+      "ready": "Gotowe",
+      "title": "Tytuł",
+      "titlePlaceholder": "Bez tytułu",
+      "columns": "Kolumny",
+      "auto": "Auto",
+      "fit": "Dopasuj rozmiar do przycisków",
+      "mode": "Tryb",
+      "alt": "Wysokość (m)",
+      "channel": "Wyjście",
+      "pwm": "PWM (µs)",
+      "relay": "Przekaźnik",
+      "state": "Stan",
+      "on": "Włączony",
+      "off": "Wyłączony",
+      "toggle": "Przełącz",
+      "fn": "Funkcja",
+      "position": "Pozycja",
+      "low": "Niska",
+      "mid": "Średnia",
+      "high": "Wysoka",
+      "confirmClick": "Potwierdzić?",
+      "slide": "Przesuń, aby {{what}}",
+      "release": "Puść, aby {{what}}",
+      "group": {
+        "flight": "Lot",
+        "arming": "Uzbrajanie",
+        "mode": "Tryb lotu",
+        "outputs": "Wyjścia",
+        "payload": "Ładunek"
+      },
+      "act": {
+        "rtl": "Powrót",
+        "land": "Ląduj",
+        "hold": "Zawis",
+        "mission": "Start misji",
+        "takeoff": "Start",
+        "arm": "Uzbrój",
+        "disarm": "Rozbrój",
+        "mode": "Tryb lotu",
+        "servo": "Ustaw serwo",
+        "relay": "Przekaźnik",
+        "aux": "Funkcja aux",
+        "camera": "Zrób zdjęcie"
+      },
+      "short": {
+        "servo": "Serwo {{n}}",
+        "relay": "Przekaźnik {{n}}",
+        "takeoff": "Start {{alt}} m"
+      },
+      "desc": {
+        "rtl": "Przełącza na {{mode}}",
+        "land": "Ląduje pojazdem",
+        "hold": "Przełącza na {{mode}}",
+        "mission": "Uruchamia misję zapisaną w pojeździe",
+        "takeoff": "Startuje na {{alt}} m",
+        "arm": "Uzbraja silniki",
+        "disarm": "Zatrzymuje silniki",
+        "mode": "Przełącza na {{mode}}",
+        "servo": "Ustawia wyjście {{n}} ({{fn}}) na {{pwm}} µs",
+        "relay": "Przełącza przekaźnik {{n}} na {{state}}",
+        "aux": "Uruchamia {{name}} w pozycji {{pos}}",
+        "camera": "Robi jedno zdjęcie"
+      },
+      "why": {
+        "noVehicle": "Brak połączonego pojazdu",
+        "notArmed": "Pojazd nie jest uzbrojony",
+        "loading": "Oczekiwanie na typ pojazdu",
+        "unsupported": "Ten typ pojazdu nie jest obsługiwany: działa tylko rozbrajanie",
+        "alreadyArmed": "Już uzbrojony",
+        "notOnVehicle": "Ten pojazd nie ma takiego polecenia",
+        "vtolUnknown": "Oczekiwanie na parametry, aby sprawdzić, czy to QuadPlane",
+        "badAlt": "Ustaw wysokość startu między 1 a 1000 m",
+        "modeMissing": "Ten pojazd nie ma trybu {{mode}}",
+        "apOnly": "Tylko w pojazdach ArduPilot",
+        "badOutput": "Wybierz poprawne wyjście",
+        "servoUnknown": "Oczekiwanie na parametry: funkcja wyjścia {{n}} jest jeszcze nieznana",
+        "servoInUse": "Wyjście {{n}} steruje autopilot i nie można go ustawić ręcznie",
+        "auxMissing": "{{name}} nie jest funkcją aux w tym pojeździe",
+        "unbound": "Jeszcze nie skonfigurowany dla pojazdu",
+        "otherVehicle": "Skonfigurowany dla {{was}}, nie dla tego {{now}}"
+      },
+      "remap": "Kliknij, aby przypisać ponownie",
+      "remapHint": "Skonfigurowany dla {{was}}. Sprawdź ustawienia i naciśnij Gotowe, aby używać go na tym {{now}}.",
+      "kindVtol": "{{name}} (QuadPlane)"
+    }
   },
   "tools": {
     "title": "Narzędzia",
@@ -2707,6 +2821,26 @@
       "title": "Wyłączyć przełącznik bezpieczeństwa?",
       "body": "Wyjścia będą aktywne: silniki i serwa mogą się poruszyć, gdy pojazd jest uzbrojony.",
       "ok": "Wyłącz"
+    },
+    "outputCritical": {
+      "title": "Przesunąć {{what}}?",
+      "body": "To wyjście steruje silnikami lub powierzchniami sterowymi. Ustawienie go może poruszyć pojazdem.",
+      "ok": "Wyślij"
+    },
+    "outputArmed": {
+      "title": "Ustawić {{what}} po uzbrojeniu?",
+      "body": "Pojazd jest uzbrojony. Upewnij się, że nic w pobliżu nie ucierpi od tego wyjścia.",
+      "ok": "Wyślij"
+    },
+    "auxDanger": {
+      "title": "Uruchomić {{name}}?",
+      "body": "Ta funkcja może zatrzymać silniki, uzbroić pojazd lub odciąć jego czujniki.",
+      "ok": "Uruchom"
+    },
+    "auxArmed": {
+      "title": "Uruchomić {{name}} po uzbrojeniu?",
+      "body": "Pojazd jest uzbrojony, a to zmienia jego zachowanie.",
+      "ok": "Uruchom"
     }
   },
   "licences": {

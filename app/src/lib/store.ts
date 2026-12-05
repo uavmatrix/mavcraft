@@ -1,3 +1,4 @@
+import type { ActionButton } from "./actionButtons";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
@@ -329,7 +330,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons";
 
 export interface GadgetCfg {
   id: string;
@@ -351,6 +352,12 @@ export interface GadgetCfg {
   home?: { x: number; y: number };
   /** Position and size are fixed: no dragging or resizing. */
   locked?: boolean;
+  /** Control panel ("buttons"): its action buttons, in order. */
+  buttons?: ActionButton[];
+  /** Control panel: columns (absent: up to 3). */
+  cols?: number;
+  /** Control panel: a small heading. */
+  title?: string;
 }
 
 export interface Cockpit {

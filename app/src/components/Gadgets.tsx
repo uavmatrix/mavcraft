@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Gauge, GripHorizontal, Lock, Plus, Settings2, X } from "lucide-react";
+import { ExternalLink, Gauge, GripHorizontal, LayoutGrid, Lock, Plus, Settings2, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
@@ -14,9 +14,11 @@ import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
+import { ButtonPanel, type PanelMenuAt } from "./ButtonPanel";
+import { panelSize, starterButtons } from "../lib/actionButtons";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -33,9 +35,10 @@ export const PRESETS: { kind: GadgetKind; field: string }[] = [
  * Add a gadget in the first free spot, scanning columns from the right edge
  * (below the add button) towards the left panel.
  */
-export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN) {
+export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extra: Partial<GadgetCfg> = {}) {
   const s = useApp.getState();
-  const [w, h] = SIZES[kind];
+  const w = extra.w ?? SIZES[kind][0];
+  const h = extra.h ?? SIZES[kind][1];
   // Only gadgets on this surface (Fly view or the board window) take up room.
   const list = s.settings.gadgets.filter((g) => g.board === BOARD);
   const view = document.querySelector(BOARD ? "[data-gadget-board]" : "[data-fly-view]") as HTMLElement | null;
@@ -57,8 +60,14 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN) {
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...rawRange(kind, fieldKey, sample) };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(kind === "buttons" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
+}
+
+/** A control panel with return, land, hold, mission, arm and disarm, ready to edit. */
+export function addButtonPanel() {
+  const buttons = starterButtons();
+  addGadget("buttons", "", NaN, { buttons, ...panelSize(buttons.length) });
 }
 
 /** Raw MAVLink fields have no known range: start dials and bars around the current value. */
@@ -148,7 +157,9 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [panelMenu, setPanelMenu] = useState<PanelMenuAt | null>(null);
   const [picking, setPicking] = useState(false);
+  const isPanel = g.kind === "buttons";
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
   const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
   const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
@@ -171,13 +182,13 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     e.preventDefault();
     e.stopPropagation();
     setEditing(false);
-    setMenu({ x: e.clientX, y: e.clientY });
+    (isPanel ? setPanelMenu : setMenu)({ x: e.clientX, y: e.clientY });
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.target !== box.current) return;
     if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       const a = box.current!.getBoundingClientRect();
-      setMenu({ x: a.left + 8, y: a.top + 8 });
+      (isPanel ? setPanelMenu : setMenu)({ x: a.left + 8, y: a.top + 8 });
     } else if (e.key === "Delete") removeGadget(g.id);
     else if (e.key === "Enter") setEditing(true);
     else return;
@@ -227,7 +238,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     <div
       ref={box}
       tabIndex={0}
-      aria-label={t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
       className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
@@ -239,6 +250,17 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         {g.kind === "readout" && <Readout g={g} f={f} />}
         {g.kind === "bar" && <Bar g={g} f={f} />}
         {g.kind === "spark" && <Spark g={g} f={f} />}
+        {isPanel && (
+          <ButtonPanel
+            g={g}
+            frame={{ popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }}
+            menu={panelMenu}
+            setMenu={setPanelMenu}
+            settings={editing}
+            setSettings={setEditing}
+            returnFocus={() => box.current?.focus()}
+          />
+        )}
       </div>
       {/* hover chrome: drag handle, settings, remove, resize */}
       <div
@@ -266,7 +288,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           onPointerDown={(e) => start(e, "size")}
         />
       )}
-      {editing && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
+      {editing && !isPanel && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
       {menu && <GadgetMenu g={g} at={menu} actions={actions} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()} />}
       {picking && (
         <PickerPanel
@@ -872,6 +894,20 @@ export function AddGadgetButton() {
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-1.5 w-[250px] panel py-1 text-[12.5px]">
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-left hover:bg-raised"
+            onClick={() => {
+              addButtonPanel();
+              setOpen(false);
+            }}
+          >
+            <LayoutGrid size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("gadget.btn.panel")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
+            </span>
+          </button>
+          <div className="my-1 h-px bg-line" />
           <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.suggested")}</div>
           {PRESETS.map((p) => (
             <button

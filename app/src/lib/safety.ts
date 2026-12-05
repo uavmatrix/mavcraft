@@ -35,7 +35,15 @@ export type Action =
   | { kind: "mode"; mode: string }
   | { kind: "disconnect" }
   | { kind: "switchLink" }
-  | { kind: "safetyOff" };
+  | { kind: "safetyOff" }
+  | { kind: "rtl" }
+  | { kind: "land" }
+  | { kind: "hold" }
+  | { kind: "camera" }
+  /** A servo or relay set by hand; `critical` when it drives motors or control surfaces. */
+  | { kind: "output"; what: string; critical: boolean }
+  /** An RC aux function; `danger` when it can stop motors, arm or cut sensors. */
+  | { kind: "aux"; name: string; danger: boolean };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -68,6 +76,18 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return armed ? { key: "switchLinkArmed", danger: true } : null;
     case "safetyOff":
       return { key: "safetyOff", danger: false };
+    // Return, land and hold only make a vehicle safer; a picture changes nothing.
+    case "rtl":
+    case "land":
+    case "hold":
+    case "camera":
+      return null;
+    case "output":
+      if (action.critical) return { key: "outputCritical", vars: { what: action.what }, danger: true };
+      return armed ? { key: "outputArmed", vars: { what: action.what }, danger: false } : null;
+    case "aux":
+      if (action.danger) return { key: "auxDanger", vars: { name: action.name }, danger: true };
+      return armed ? { key: "auxArmed", vars: { name: action.name }, danger: false } : null;
   }
 }
 

@@ -39,6 +39,74 @@ export function GadgetMenu({
   returnFocus: () => void;
 }) {
   const { t } = useTranslation();
+  const run = (f: () => void) => () => {
+    onClose();
+    f();
+  };
+  return (
+    <MenuBox at={at} label={t("gadget.menu")} onClose={onClose} returnFocus={returnFocus}>
+      <Item icon={Settings2} onClick={run(actions.edit)}>
+        {t("gadget.edit")}
+      </Item>
+      <Item icon={ListTree} onClick={run(actions.changeValue)}>
+        {t("gadget.changeValue")}
+      </Item>
+      <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.style")}</div>
+      <div className="px-2 pb-1">
+        <div className="seg w-full" role="group" aria-label={t("gadget.style")}>
+          {GADGET_KINDS.map((k) => (
+            <button
+              key={k}
+              role="menuitemradio"
+              aria-checked={g.kind === k}
+              className="flex-1"
+              data-on={g.kind === k}
+              tabIndex={-1}
+              onClick={() => g.kind !== k && actions.setKind(k)}
+            >
+              {t(`gadget.kind.${k}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Sep />
+      <Item icon={Copy} onClick={run(actions.duplicate)}>
+        {t("gadget.duplicate")}
+      </Item>
+      {actions.popOut && (
+        <Item icon={ExternalLink} onClick={run(actions.popOut)}>
+          {t("gadget.popOut")}
+        </Item>
+      )}
+      <Item icon={RotateCcw} disabled={!hasCustomRange(g)} onClick={run(actions.resetRange)}>
+        {t("gadget.resetRange")}
+      </Item>
+      <Item icon={g.locked ? LockOpen : Lock} onClick={run(actions.toggleLock)}>
+        {g.locked ? t("gadget.unlock") : t("gadget.lock")}
+      </Item>
+      <Sep />
+      <Item icon={Trash2} danger onClick={run(actions.remove)}>
+        {t("gadget.remove")}
+        <span className="kbd ml-auto">Del</span>
+      </Item>
+    </MenuBox>
+  );
+}
+
+/** A right-click menu: kept on screen, closed by an outside click, driven by the keyboard. */
+export function MenuBox({
+  at,
+  label,
+  onClose,
+  returnFocus,
+  children,
+}: {
+  at: { x: number; y: number };
+  label: string;
+  onClose: () => void;
+  returnFocus: () => void;
+  children: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -87,76 +155,28 @@ export function GadgetMenu({
     e.stopPropagation();
   };
 
-  const run = (f: () => void) => () => {
-    onClose();
-    f();
-  };
-
   return createPortal(
     <div
       ref={box}
       role="menu"
-      aria-label={t("gadget.menu")}
+      aria-label={label}
       className="fixed z-2100 w-[232px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
       onKeyDown={onKey}
       onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <Item icon={Settings2} onClick={run(actions.edit)}>
-        {t("gadget.edit")}
-      </Item>
-      <Item icon={ListTree} onClick={run(actions.changeValue)}>
-        {t("gadget.changeValue")}
-      </Item>
-      <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.style")}</div>
-      <div className="px-2 pb-1">
-        <div className="seg w-full" role="group" aria-label={t("gadget.style")}>
-          {GADGET_KINDS.map((k) => (
-            <button
-              key={k}
-              role="menuitemradio"
-              aria-checked={g.kind === k}
-              className="flex-1"
-              data-on={g.kind === k}
-              tabIndex={-1}
-              onClick={() => g.kind !== k && actions.setKind(k)}
-            >
-              {t(`gadget.kind.${k}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <Sep />
-      <Item icon={Copy} onClick={run(actions.duplicate)}>
-        {t("gadget.duplicate")}
-      </Item>
-      {actions.popOut && (
-        <Item icon={ExternalLink} onClick={run(actions.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
-      <Item icon={RotateCcw} disabled={!hasCustomRange(g)} onClick={run(actions.resetRange)}>
-        {t("gadget.resetRange")}
-      </Item>
-      <Item icon={g.locked ? LockOpen : Lock} onClick={run(actions.toggleLock)}>
-        {g.locked ? t("gadget.unlock") : t("gadget.lock")}
-      </Item>
-      <Sep />
-      <Item icon={Trash2} danger onClick={run(actions.remove)}>
-        {t("gadget.remove")}
-        <span className="kbd ml-auto">Del</span>
-      </Item>
+      {children}
     </div>,
     document.body,
   );
 }
 
-function Sep() {
+export function Sep() {
   return <div className="my-1 h-px bg-line" role="separator" />;
 }
 
-function Item({ icon: Icon, children, onClick, disabled, danger }: { icon: LucideIcon; children: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+export function Item({ icon: Icon, children, onClick, disabled, danger }: { icon: LucideIcon; children: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return (
     <button
       role="menuitem"

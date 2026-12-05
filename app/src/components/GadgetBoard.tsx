@@ -6,6 +6,7 @@ import { trackBoardPosition } from "../lib/gadgetBoard";
 import { AddGadgetButton, GadgetLayer } from "./Gadgets";
 import { CockpitBar } from "./Cockpits";
 import { Toasts } from "./Toasts";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export function GadgetBoard() {
   const theme = useApp((s) => s.settings.theme);
@@ -21,6 +22,8 @@ export function GadgetBoard() {
       <CockpitBar />
       <AddGadgetButton />
       <Toasts />
+      {/* Commands sent from this window (control panels) ask here, through the same guard. */}
+      <ConfirmDialog />
     </div>
   );
 }

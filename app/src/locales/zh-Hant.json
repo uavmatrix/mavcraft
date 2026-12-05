@@ -1474,7 +1474,8 @@
       "dial": "錶盤",
       "readout": "數字",
       "bar": "長條",
-      "spark": "曲線"
+      "spark": "曲線",
+      "buttons": "按鈕"
     },
     "paletteAdd": "新增儀表：{{what}}（{{kind}}）",
     "popOut": "在獨立視窗開啟",
@@ -1500,7 +1501,120 @@
     "minMax": "可見範圍內的最低與最高值",
     "auto": "自動",
     "span": "時間範圍",
-    "seconds": "{{n}} 秒"
+    "seconds": "{{n}} 秒",
+    "btn": {
+      "panel": "控制面板",
+      "panelHint": "自訂按鈕：返航、降落、模式、輸出",
+      "panelAria": "控制面板，共 {{n}} 個按鈕。右鍵點擊按鈕查看選項",
+      "addButton": "新增按鈕",
+      "editButton": "編輯按鈕…",
+      "duplicate": "複製按鈕",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "removeButton": "移除按鈕",
+      "panelSettings": "面板…",
+      "removePanel": "移除面板",
+      "empty": "右鍵點擊以新增按鈕",
+      "label": "標籤",
+      "action": "動作",
+      "icon": "圖示",
+      "color": "顏色",
+      "customColor": "自訂顏色",
+      "confirm": "確認方式",
+      "confirmOpt": {
+        "none": "立即執行",
+        "click": "點擊兩次",
+        "slide": "滑動"
+      },
+      "confirmFloor": "此動作至少需要：{{min}}",
+      "armedRaises": "解鎖後可能會要求更多確認",
+      "done": "完成",
+      "onVehicle": "在此載具上",
+      "ready": "就緒",
+      "title": "標題",
+      "titlePlaceholder": "無標題",
+      "columns": "欄數",
+      "auto": "自動",
+      "fit": "依按鈕調整大小",
+      "mode": "模式",
+      "alt": "高度 (m)",
+      "channel": "輸出",
+      "pwm": "PWM (µs)",
+      "relay": "繼電器",
+      "state": "狀態",
+      "on": "開",
+      "off": "關",
+      "toggle": "切換",
+      "fn": "功能",
+      "position": "位置",
+      "low": "低",
+      "mid": "中",
+      "high": "高",
+      "confirmClick": "確認？",
+      "slide": "滑動以{{what}}",
+      "release": "放開以{{what}}",
+      "group": {
+        "flight": "飛行",
+        "arming": "解鎖",
+        "mode": "飛行模式",
+        "outputs": "輸出",
+        "payload": "酬載"
+      },
+      "act": {
+        "rtl": "返航",
+        "land": "降落",
+        "hold": "懸停",
+        "mission": "開始任務",
+        "takeoff": "起飛",
+        "arm": "解鎖",
+        "disarm": "上鎖",
+        "mode": "飛行模式",
+        "servo": "設定伺服",
+        "relay": "繼電器",
+        "aux": "輔助功能",
+        "camera": "拍照"
+      },
+      "short": {
+        "servo": "伺服 {{n}}",
+        "relay": "繼電器 {{n}}",
+        "takeoff": "起飛 {{alt}} m"
+      },
+      "desc": {
+        "rtl": "切換到{{mode}}",
+        "land": "使載具降落",
+        "hold": "切換到{{mode}}",
+        "mission": "啟動載具上的任務",
+        "takeoff": "起飛至 {{alt}} m",
+        "arm": "解鎖馬達",
+        "disarm": "停止馬達",
+        "mode": "切換到{{mode}}",
+        "servo": "將輸出 {{n}}（{{fn}}）設為 {{pwm}} µs",
+        "relay": "將繼電器 {{n}} 切換為{{state}}",
+        "aux": "在{{pos}}執行{{name}}",
+        "camera": "拍攝一張照片"
+      },
+      "why": {
+        "noVehicle": "未連接載具",
+        "notArmed": "載具未解鎖",
+        "loading": "等待載具類型",
+        "unsupported": "不支援此載具類型：僅能上鎖",
+        "alreadyArmed": "已解鎖",
+        "notOnVehicle": "此載具沒有此指令",
+        "vtolUnknown": "等待參數以判斷是否為 QuadPlane",
+        "badAlt": "請設定 1 到 1000 m 之間的起飛高度",
+        "modeMissing": "此載具沒有{{mode}}模式",
+        "apOnly": "僅適用於 ArduPilot 載具",
+        "badOutput": "請選擇有效的輸出",
+        "servoUnknown": "等待參數：尚不知道輸出 {{n}} 的功能",
+        "servoInUse": "輸出 {{n}} 由自動駕駛控制，無法手動設定",
+        "auxMissing": "{{name}} 不是此載具的輔助功能",
+        "unbound": "尚未為載具設定",
+        "otherVehicle": "為 {{was}} 設定，而非目前的 {{now}}"
+      },
+      "remap": "點擊重新對應",
+      "remapHint": "為 {{was}} 設定。請檢查設定，然後按「完成」以在目前的 {{now}} 上使用。",
+      "kindVtol": "{{name}}（QuadPlane）"
+    }
   },
   "tools": {
     "title": "工具",
@@ -2704,6 +2818,26 @@
       "title": "要關閉安全開關嗎？",
       "body": "輸出將會啟用：載具解鎖時，馬達與伺服可能會移動。",
       "ok": "關閉"
+    },
+    "outputCritical": {
+      "title": "移動{{what}}？",
+      "body": "此輸出會驅動馬達或操控面。設定它可能使載具移動。",
+      "ok": "傳送"
+    },
+    "outputArmed": {
+      "title": "解鎖狀態下設定{{what}}？",
+      "body": "載具已解鎖。請確認附近沒有人或物會因此輸出而受傷。",
+      "ok": "傳送"
+    },
+    "auxDanger": {
+      "title": "執行{{name}}？",
+      "body": "此功能可能停止馬達、解鎖載具或切斷其感測器。",
+      "ok": "執行"
+    },
+    "auxArmed": {
+      "title": "解鎖狀態下執行{{name}}？",
+      "body": "載具已解鎖，此操作會改變其行為。",
+      "ok": "執行"
     }
   },
   "licences": {

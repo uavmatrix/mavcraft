@@ -1475,7 +1475,8 @@
       "dial": "Meter",
       "readout": "Getal",
       "bar": "Balk",
-      "spark": "Grafiek"
+      "spark": "Grafiek",
+      "buttons": "Knoppen"
     },
     "paletteAdd": "Gadget toevoegen: {{what}} ({{kind}})",
     "popOut": "Openen in een eigen venster",
@@ -1501,7 +1502,120 @@
     "minMax": "Laagste en hoogste in beeld",
     "auto": "auto",
     "span": "Tijdspanne",
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "btn": {
+      "panel": "Bedieningspaneel",
+      "panelHint": "Je eigen knoppen: terug, landen, modi, uitgangen",
+      "panelAria": "Bedieningspaneel met {{n}} knoppen. Klik met de rechtermuisknop op een knop voor opties",
+      "addButton": "Knop toevoegen",
+      "editButton": "Knop bewerken…",
+      "duplicate": "Knop dupliceren",
+      "moveLeft": "Naar links",
+      "moveRight": "Naar rechts",
+      "removeButton": "Knop verwijderen",
+      "panelSettings": "Paneel…",
+      "removePanel": "Paneel verwijderen",
+      "empty": "Klik met de rechtermuisknop om een knop toe te voegen",
+      "label": "Label",
+      "action": "Actie",
+      "icon": "Pictogram",
+      "color": "Kleur",
+      "customColor": "Aangepaste kleur",
+      "confirm": "Bevestigen",
+      "confirmOpt": {
+        "none": "Direct",
+        "click": "Twee keer klikken",
+        "slide": "Schuiven"
+      },
+      "confirmFloor": "Deze actie vereist altijd minstens: {{min}}",
+      "armedRaises": "Terwijl gearmd kan er om meer bevestiging worden gevraagd",
+      "done": "Klaar",
+      "onVehicle": "Op dit voertuig",
+      "ready": "Gereed",
+      "title": "Titel",
+      "titlePlaceholder": "Geen titel",
+      "columns": "Kolommen",
+      "auto": "Auto",
+      "fit": "Formaat aanpassen aan knoppen",
+      "mode": "Modus",
+      "alt": "Hoogte (m)",
+      "channel": "Uitgang",
+      "pwm": "PWM (µs)",
+      "relay": "Relais",
+      "state": "Status",
+      "on": "Aan",
+      "off": "Uit",
+      "toggle": "Wisselen",
+      "fn": "Functie",
+      "position": "Positie",
+      "low": "Laag",
+      "mid": "Midden",
+      "high": "Hoog",
+      "confirmClick": "Bevestigen?",
+      "slide": "Schuif om te {{what}}",
+      "release": "Laat los om te {{what}}",
+      "group": {
+        "flight": "Vlucht",
+        "arming": "Armen",
+        "mode": "Vluchtmodus",
+        "outputs": "Uitgangen",
+        "payload": "Lading"
+      },
+      "act": {
+        "rtl": "Terug",
+        "land": "Landen",
+        "hold": "Positie houden",
+        "mission": "Missie starten",
+        "takeoff": "Opstijgen",
+        "arm": "Armen",
+        "disarm": "Ontwapenen",
+        "mode": "Vluchtmodus",
+        "servo": "Servo instellen",
+        "relay": "Relais",
+        "aux": "Aux-functie",
+        "camera": "Foto maken"
+      },
+      "short": {
+        "servo": "Servo {{n}}",
+        "relay": "Relais {{n}}",
+        "takeoff": "Opstijgen {{alt}} m"
+      },
+      "desc": {
+        "rtl": "Schakelt naar {{mode}}",
+        "land": "Landt het voertuig",
+        "hold": "Schakelt naar {{mode}}",
+        "mission": "Start de missie die op het voertuig staat",
+        "takeoff": "Stijgt op naar {{alt}} m",
+        "arm": "Armt de motoren",
+        "disarm": "Stopt de motoren",
+        "mode": "Schakelt naar {{mode}}",
+        "servo": "Zet uitgang {{n}} ({{fn}}) op {{pwm}} µs",
+        "relay": "Zet relais {{n}} op {{state}}",
+        "aux": "Voert {{name}} uit op {{pos}}",
+        "camera": "Maakt één foto"
+      },
+      "why": {
+        "noVehicle": "Geen voertuig verbonden",
+        "notArmed": "Het voertuig is niet gearmd",
+        "loading": "Wachten op het voertuigtype",
+        "unsupported": "Dit voertuigtype wordt niet ondersteund: alleen ontwapenen werkt",
+        "alreadyArmed": "Al gearmd",
+        "notOnVehicle": "Dit voertuig heeft dit commando niet",
+        "vtolUnknown": "Wachten op parameters om te bepalen of dit een QuadPlane is",
+        "badAlt": "Stel een opstijghoogte in tussen 1 en 1000 m",
+        "modeMissing": "Dit voertuig heeft geen {{mode}}-modus",
+        "apOnly": "Alleen op ArduPilot-voertuigen",
+        "badOutput": "Kies een geldige uitgang",
+        "servoUnknown": "Wachten op parameters: de functie van uitgang {{n}} is nog niet bekend",
+        "servoInUse": "Uitgang {{n}} wordt door de autopiloot aangestuurd en kan niet met de hand worden ingesteld",
+        "auxMissing": "{{name}} is geen aux-functie op dit voertuig",
+        "unbound": "Nog niet ingesteld voor een voertuig",
+        "otherVehicle": "Ingesteld voor {{was}}, niet voor deze {{now}}"
+      },
+      "remap": "Klik om opnieuw toe te wijzen",
+      "remapHint": "Ingesteld voor {{was}}. Controleer de instellingen en druk op Klaar om hem op deze {{now}} te gebruiken.",
+      "kindVtol": "{{name}} (QuadPlane)"
+    }
   },
   "tools": {
     "title": "Gereedschap",
@@ -2705,6 +2819,26 @@
       "title": "Veiligheidsschakelaar uitzetten?",
       "body": "De uitgangen worden actief: motoren en servo's kunnen bewegen wanneer het voertuig gescherpt is.",
       "ok": "Uitzetten"
+    },
+    "outputCritical": {
+      "title": "{{what}} verplaatsen?",
+      "body": "Deze uitgang stuurt motoren of besturingsvlakken aan. Instellen kan het voertuig laten bewegen.",
+      "ok": "Verzenden"
+    },
+    "outputArmed": {
+      "title": "{{what}} instellen terwijl gearmd?",
+      "body": "Het voertuig is gearmd. Zorg dat niemand in de buurt door deze uitgang gewond kan raken.",
+      "ok": "Verzenden"
+    },
+    "auxDanger": {
+      "title": "{{name}} uitvoeren?",
+      "body": "Deze functie kan de motoren stoppen, het voertuig armen of de sensoren uitschakelen.",
+      "ok": "Uitvoeren"
+    },
+    "auxArmed": {
+      "title": "{{name}} uitvoeren terwijl gearmd?",
+      "body": "Het voertuig is gearmd en dit verandert het gedrag.",
+      "ok": "Uitvoeren"
     }
   },
   "licences": {
