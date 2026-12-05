@@ -26,11 +26,11 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Cached SITL binary
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/sitl
           key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
@@ -51,7 +51,7 @@ jobs:
       # Saved right after the build, so a failing test doesn't throw it away.
       - name: Save the SITL binary
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/sitl
           key: ${{ steps.cache.outputs.cache-primary-key }}
@@ -78,11 +78,11 @@ jobs:
     env:
       VEHICLES_TAG: Plane-4.6.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Cached SITL binaries
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/sitl-vehicles
           key: ardupilot-sitl-vehicles-${{ env.VEHICLES_TAG }}-ubuntu-22.04
@@ -103,7 +103,7 @@ jobs:
 
       - name: Save the SITL binaries
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/sitl-vehicles
           key: ${{ steps.cache.outputs.cache-primary-key }}
