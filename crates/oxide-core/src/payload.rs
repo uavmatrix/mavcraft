@@ -1,0 +1,1512 @@
+//! Payload control: the gimbals and cameras on the active vehicle.
+//!
+//! What a vehicle carries, and which protocol each part speaks, is found out,
+//! never guessed:
+//! * Gimbal protocol v2: a gimbal manager answers GIMBAL_MANAGER_INFORMATION
+//!   (asked of every component of the vehicle). It is aimed with
+//!   MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW and GIMBAL_MANAGER_SET_PITCHYAW.
+//! * Mount protocol (v1): no gimbal manager, but the autopilot has a mount
+//!   configured (ArduPilot `MNT1_TYPE`/`MNT_TYPE`, PX4 `MNT_MODE_IN` set to a
+//!   v1 input). It is aimed with MAV_CMD_DO_MOUNT_CONTROL.
+//! * Camera protocol v2: a camera answers CAMERA_INFORMATION; its flags say
+//!   whether it takes pictures, records video, zooms, focuses and has modes.
+//! * Camera trigger (v1): no camera answers, but the autopilot has a camera
+//!   trigger configured (ArduPilot `CAM1_TYPE`, PX4 `TRIG_MODE`). It only
+//!   takes pictures, with MAV_CMD_DO_DIGICAM_CONTROL.
+//!
+//! A command for something that was not found is refused.
+
+use std::thread;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::*;
+use mavlink::MavHeader;
+use serde::{Deserialize, Serialize};
+
+use crate::autopilot::Firmware;
+use crate::gcs::{our_sysid, Gcs, GCS_COMPID};
+use crate::Error;
+
+const MSG_CAMERA_INFORMATION: f32 = 259.0;
+const MSG_CAMERA_SETTINGS: f32 = 260.0;
+const MSG_CAMERA_CAPTURE_STATUS: f32 = 262.0;
+const MSG_GIMBAL_MANAGER_INFORMATION: f32 = 280.0;
+const MSG_GIMBAL_MANAGER_STATUS: f32 = 281.0;
+const MSG_GIMBAL_DEVICE_ATTITUDE_STATUS: f32 = 285.0;
+const MSG_MOUNT_STATUS: f32 = 158.0;
+
+/// Rounds of asking for gimbal managers and cameras, and the wait after each.
+const SEARCH_ROUNDS: u32 = 3;
+const SEARCH_WAIT: Duration = Duration::from_millis(1200);
+/// An attitude older than this is not shown.
+const ATTITUDE_STALE: Duration = Duration::from_secs(3);
+/// Fastest a stream of aiming commands goes out.
+const STREAM_PERIOD: Duration = Duration::from_millis(80);
+
+/// Which protocol a gimbal or camera is driven with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Protocol {
+    /// Gimbal protocol v2 / camera protocol v2.
+    V2,
+    /// MAV_CMD_DO_MOUNT_CONTROL / MAV_CMD_DO_DIGICAM_CONTROL.
+    V1,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Search {
+    /// Nobody asked yet.
+    #[default]
+    Idle,
+    Searching,
+    Done,
+}
+
+/// A gimbal or camera: the component that answers for it, and its id there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PartRef {
+    pub comp: u8,
+    pub device: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GimbalView {
+    pub comp: u8,
+    pub device: u8,
+    pub protocol: Protocol,
+    /// Limits, degrees. Yaw is relative to the vehicle's nose.
+    pub pitch_min: f32,
+    pub pitch_max: f32,
+    pub yaw_min: f32,
+    pub yaw_max: f32,
+    pub has_pitch: bool,
+    pub has_yaw: bool,
+    pub can_retract: bool,
+    pub can_neutral: bool,
+    /// Can hold its heading relative to north while the vehicle turns.
+    pub can_lock: bool,
+    /// Where it points now, degrees (yaw relative to the nose), when reported.
+    pub pitch: Option<f32>,
+    pub yaw: Option<f32>,
+    /// Yaw held relative to north.
+    pub locked: bool,
+    pub retracted: bool,
+    /// Another ground station or controller has control of it (its system id).
+    pub controller: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CameraView {
+    pub comp: u8,
+    pub device: u8,
+    pub protocol: Protocol,
+    /// Vendor and model, when the camera says.
+    pub name: String,
+    pub can_photo: bool,
+    pub can_video: bool,
+    pub has_modes: bool,
+    pub can_zoom: bool,
+    pub can_focus: bool,
+    /// "image", "video" or "survey", when the camera reports it.
+    pub mode: Option<&'static str>,
+    /// 0..100, when reported.
+    pub zoom: Option<f32>,
+    pub recording: bool,
+    /// Length of the recording so far, ms.
+    pub recording_ms: u32,
+    /// Pictures taken, when reported (-1 unknown).
+    pub images: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Default)]
+pub struct PayloadView {
+    pub sysid: u8,
+    pub search: Search,
+    pub gimbals: Vec<GimbalView>,
+    pub cameras: Vec<CameraView>,
+}
+
+/// Gimbal targets from the panel or a joystick.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GimbalMode {
+    Retract,
+    Neutral,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+pub enum Zoom {
+    /// -1 zoom out, 0 stop, 1 zoom in (continuous, while held).
+    Step(i8),
+    /// 0..100 % of the range.
+    Level(f32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+pub enum Focus {
+    /// -1 focus nearer, 0 stop, 1 further (continuous, while held).
+    Step(i8),
+    Auto,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CameraModeName {
+    Image,
+    Video,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Attitude {
+    pitch: f32,
+    yaw: f32,
+    /// Yaw is relative to north (else to the nose).
+    earth: bool,
+    at: Instant,
+}
+
+#[derive(Debug, Clone)]
+struct GimbalState {
+    comp: u8,
+    device: u8,
+    caps: u32,
+    pitch_min: f32,
+    pitch_max: f32,
+    yaw_min: f32,
+    yaw_max: f32,
+    /// GIMBAL_MANAGER_STATUS flags.
+    flags: Option<u32>,
+    primary: (u8, u8),
+}
+
+#[derive(Debug, Clone)]
+struct CameraState {
+    comp: u8,
+    device: u8,
+    flags: u32,
+    name: String,
+    mode: Option<CameraMode>,
+    zoom: Option<f32>,
+    recording: bool,
+    recording_ms: u32,
+    status_at: Instant,
+    images: i32,
+}
+
+/// Payload state of the active vehicle.
+#[derive(Debug, Default)]
+pub struct Store {
+    sysid: u8,
+    search: Search,
+    gimbals: Vec<GimbalState>,
+    cameras: Vec<CameraState>,
+    /// Latest attitude per gimbal device id.
+    attitudes: Vec<(u8, Attitude)>,
+    /// We asked to be the gimbals' primary controller (v2).
+    in_control: bool,
+    /// Yaw lock the operator picked (v2), sent with every aiming command.
+    lock: bool,
+    /// Mount protocol: where we last aimed, to move from with rates.
+    v1_target: Option<(f32, f32)>,
+    last_stream: Option<Instant>,
+    last_status_ask: Option<Instant>,
+}
+
+impl Store {
+    /// Forget what belonged to another vehicle.
+    fn for_vehicle(&mut self, sysid: u8) {
+        if self.sysid != sysid {
+            *self = Store {
+                sysid,
+                ..Default::default()
+            };
+        }
+    }
+
+    pub(crate) fn apply(&mut self, hdr: &MavHeader, msg: &MavMessage, now: Instant) {
+        let comp = hdr.component_id;
+        match msg {
+            MavMessage::GIMBAL_MANAGER_INFORMATION(m) => {
+                let g = GimbalState {
+                    comp,
+                    device: m.gimbal_device_id,
+                    caps: m.cap_flags.bits(),
+                    pitch_min: deg_or(m.pitch_min, -90.0),
+                    pitch_max: deg_or(m.pitch_max, 30.0),
+                    yaw_min: deg_or(m.yaw_min, -180.0),
+                    yaw_max: deg_or(m.yaw_max, 180.0),
+                    flags: None,
+                    primary: (0, 0),
+                };
+                match self
+                    .gimbals
+                    .iter_mut()
+                    .find(|x| x.comp == comp && x.device == g.device)
+                {
+                    Some(x) => {
+                        let (flags, primary) = (x.flags, x.primary);
+                        *x = GimbalState {
+                            flags,
+                            primary,
+                            ..g
+                        };
+                    }
+                    None => self.gimbals.push(g),
+                }
+            }
+            MavMessage::GIMBAL_MANAGER_STATUS(m) => {
+                let one = self.gimbals.len() == 1;
+                if let Some(g) = self
+                    .gimbals
+                    .iter_mut()
+                    .find(|x| (x.comp == comp && x.device == m.gimbal_device_id) || one)
+                {
+                    g.flags = Some(m.flags.bits());
+                    g.primary = (m.primary_control_sysid, m.primary_control_compid);
+                }
+            }
+            MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(m) => {
+                let Some((pitch, yaw)) = pitch_yaw(m.q) else {
+                    return;
+                };
+                let f = m.flags.bits();
+                let in_vehicle =
+                    f & GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME.bits() != 0;
+                let earth = !in_vehicle
+                    && f & (GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME.bits()
+                        | GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_LOCK.bits())
+                        != 0;
+                // A gimbal device that is its own component reports id 0.
+                let id = if m.gimbal_device_id != 0 {
+                    m.gimbal_device_id
+                } else {
+                    comp
+                };
+                self.set_attitude(
+                    id,
+                    Attitude {
+                        pitch,
+                        yaw,
+                        earth,
+                        at: now,
+                    },
+                );
+            }
+            MavMessage::MOUNT_STATUS(m) => {
+                // Mount protocol: centidegrees, yaw relative to the nose.
+                self.set_attitude(
+                    1,
+                    Attitude {
+                        pitch: m.pointing_a as f32 / 100.0,
+                        yaw: m.pointing_c as f32 / 100.0,
+                        earth: false,
+                        at: now,
+                    },
+                );
+            }
+            MavMessage::CAMERA_INFORMATION(m) => {
+                let name = [text(&m.vendor_name), text(&m.model_name)]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let c = CameraState {
+                    comp,
+                    device: m.camera_device_id,
+                    flags: m.flags.bits(),
+                    name,
+                    mode: None,
+                    zoom: None,
+                    recording: false,
+                    recording_ms: 0,
+                    status_at: now,
+                    images: -1,
+                };
+                match self
+                    .cameras
+                    .iter_mut()
+                    .find(|x| x.comp == comp && x.device == c.device)
+                {
+                    Some(x) => {
+                        x.flags = c.flags;
+                        x.name = c.name;
+                    }
+                    None => self.cameras.push(c),
+                }
+            }
+            MavMessage::CAMERA_SETTINGS(m) => {
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.mode = Some(m.mode_id);
+                    c.zoom = m
+                        .zoomLevel
+                        .is_finite()
+                        .then_some(m.zoomLevel.clamp(0.0, 100.0));
+                }
+            }
+            MavMessage::CAMERA_CAPTURE_STATUS(m) => {
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.recording = m.video_status == 1;
+                    c.recording_ms = m.recording_time_ms;
+                    c.status_at = now;
+                    c.images = m.image_count;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn set_attitude(&mut self, id: u8, a: Attitude) {
+        match self.attitudes.iter_mut().find(|x| x.0 == id) {
+            Some(x) => x.1 = a,
+            None => self.attitudes.push((id, a)),
+        }
+    }
+
+    /// The camera a status message from `comp` is about: by its id, or the
+    /// only camera that component has.
+    fn camera_from(&mut self, comp: u8, device: u8) -> Option<&mut CameraState> {
+        let n = self.cameras.iter().filter(|c| c.comp == comp).count();
+        self.cameras
+            .iter_mut()
+            .find(|c| c.comp == comp && (c.device == device || n == 1))
+    }
+
+    /// The attitude of gimbal `device`, or the only one reported.
+    fn attitude(&self, device: u8, now: Instant) -> Option<Attitude> {
+        let a = self
+            .attitudes
+            .iter()
+            .find(|x| x.0 == device)
+            .or_else(|| (self.attitudes.len() == 1).then(|| &self.attitudes[0]))
+            .map(|x| x.1)?;
+        (now.duration_since(a.at) < ATTITUDE_STALE).then_some(a)
+    }
+}
+
+/// The vehicle's own parameters, as far as payload detection needs them.
+pub(crate) struct Fallback {
+    pub firmware: Firmware,
+    pub autopilot: u8,
+    /// Mount type (ArduPilot) or mount input mode (PX4).
+    pub mount: Option<f64>,
+    pub trigger: Option<f64>,
+    /// Pitch and yaw limits, degrees, when the parameters give them.
+    pub pitch: Option<(f32, f32)>,
+    pub yaw: Option<(f32, f32)>,
+}
+
+impl Fallback {
+    fn mount_v1(&self) -> bool {
+        match (self.firmware, self.mount) {
+            (Firmware::ArduPilot, Some(t)) => t > 0.0,
+            // MNT_MODE_IN 2 and 3: MAVLink gimbal protocol v1.
+            (Firmware::Px4, Some(m)) => m == 2.0 || m == 3.0,
+            _ => false,
+        }
+    }
+
+    fn trigger_v1(&self) -> bool {
+        matches!(self.firmware, Firmware::ArduPilot | Firmware::Px4)
+            && self.trigger.is_some_and(|t| t > 0.0)
+    }
+}
+
+/// What the panel shows, from the messages heard and the vehicle's parameters.
+pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> PayloadView {
+    let mut gimbals: Vec<GimbalView> = s
+        .gimbals
+        .iter()
+        .map(|g| {
+            let caps = GimbalManagerCapFlags::from_bits_truncate(g.caps);
+            let has = |f: GimbalManagerCapFlags| caps.contains(f);
+            let flags = g.flags.unwrap_or(0);
+            let att = s.attitude(g.device, now);
+            let us = (our_sysid(), GCS_COMPID);
+            let controller = (g.primary.0 != 0 && g.primary.0 != s.sysid && g.primary != us)
+                .then_some(g.primary.0);
+            GimbalView {
+                comp: g.comp,
+                device: g.device,
+                protocol: Protocol::V2,
+                pitch_min: g.pitch_min,
+                pitch_max: g.pitch_max,
+                yaw_min: g.yaw_min,
+                yaw_max: g.yaw_max,
+                has_pitch: has(GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_PITCH_AXIS),
+                has_yaw: has(GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_YAW_AXIS),
+                can_retract: has(GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_RETRACT),
+                can_neutral: has(GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_NEUTRAL),
+                can_lock: has(GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_YAW_LOCK),
+                pitch: att.map(|a| a.pitch),
+                yaw: att.map(|a| nose_yaw(a, heading)),
+                locked: match g.flags {
+                    Some(f) => f & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK.bits() != 0,
+                    None => s.lock,
+                },
+                retracted: flags & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0,
+                controller,
+            }
+        })
+        .collect();
+    if gimbals.is_empty() && fb.mount_v1() {
+        let att = s.attitude(1, now);
+        let (pitch_min, pitch_max) = fb.pitch.unwrap_or((-90.0, 30.0));
+        let (yaw_min, yaw_max) = fb.yaw.unwrap_or((-180.0, 180.0));
+        gimbals.push(GimbalView {
+            comp: fb.autopilot,
+            device: 1,
+            protocol: Protocol::V1,
+            pitch_min,
+            pitch_max,
+            yaw_min,
+            yaw_max,
+            has_pitch: true,
+            has_yaw: yaw_max > yaw_min,
+            can_retract: true,
+            can_neutral: true,
+            can_lock: false,
+            pitch: att.map(|a| a.pitch),
+            yaw: att.map(|a| nose_yaw(a, heading)),
+            locked: false,
+            retracted: false,
+            controller: None,
+        });
+    }
+    let mut cameras: Vec<CameraView> = s
+        .cameras
+        .iter()
+        .map(|c| {
+            let f = CameraCapFlags::from_bits_truncate(c.flags);
+            let elapsed = if c.recording {
+                now.duration_since(c.status_at).as_millis() as u32
+            } else {
+                0
+            };
+            CameraView {
+                comp: c.comp,
+                device: c.device,
+                protocol: Protocol::V2,
+                name: c.name.clone(),
+                can_photo: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_IMAGE),
+                can_video: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_VIDEO),
+                has_modes: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_MODES),
+                can_zoom: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM),
+                can_focus: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS),
+                mode: c.mode.map(|m| match m {
+                    CameraMode::CAMERA_MODE_IMAGE => "image",
+                    CameraMode::CAMERA_MODE_VIDEO => "video",
+                    _ => "survey",
+                }),
+                zoom: c.zoom,
+                recording: c.recording,
+                recording_ms: c.recording_ms.saturating_add(elapsed),
+                images: c.images,
+            }
+        })
+        .collect();
+    if cameras.is_empty() && fb.trigger_v1() {
+        cameras.push(CameraView {
+            comp: fb.autopilot,
+            device: 0,
+            protocol: Protocol::V1,
+            name: String::new(),
+            can_photo: true,
+            can_video: false,
+            has_modes: false,
+            can_zoom: false,
+            can_focus: false,
+            mode: None,
+            zoom: None,
+            recording: false,
+            recording_ms: 0,
+            images: -1,
+        });
+    }
+    PayloadView {
+        sysid: s.sysid,
+        search: s.search,
+        gimbals,
+        cameras,
+    }
+}
+
+/// Yaw relative to the nose, -180..180.
+fn nose_yaw(a: Attitude, heading: f32) -> f32 {
+    let y = if a.earth { a.yaw - heading } else { a.yaw };
+    wrap180(y)
+}
+
+pub(crate) fn wrap180(d: f32) -> f32 {
+    let r = (d + 180.0).rem_euclid(360.0) - 180.0;
+    if r == -180.0 {
+        180.0
+    } else {
+        r
+    }
+}
+
+/// Radians from the vehicle to degrees, or `default` when not given.
+fn deg_or(rad: f32, default: f32) -> f32 {
+    if rad.is_finite() {
+        (rad.to_degrees() * 10.0).round() / 10.0
+    } else {
+        default
+    }
+}
+
+/// Pitch and yaw in degrees from an attitude quaternion (w, x, y, z).
+pub(crate) fn pitch_yaw(q: [f32; 4]) -> Option<(f32, f32)> {
+    if q.iter().any(|v| !v.is_finite()) || q.iter().all(|v| *v == 0.0) {
+        return None;
+    }
+    let [w, x, y, z] = q;
+    let pitch = (2.0 * (w * y - z * x)).clamp(-1.0, 1.0).asin();
+    let yaw = (2.0 * (w * z + x * y)).atan2(1.0 - 2.0 * (y * y + z * z));
+    Some((pitch.to_degrees(), yaw.to_degrees()))
+}
+
+fn text(b: &[u8]) -> String {
+    let end = b.iter().position(|c| *c == 0).unwrap_or(b.len());
+    String::from_utf8_lossy(&b[..end]).trim().to_string()
+}
+
+impl Gcs {
+    pub(crate) fn payload_on_message(&self, hdr: &MavHeader, msg: &MavMessage) {
+        if !matches!(
+            msg,
+            MavMessage::GIMBAL_MANAGER_INFORMATION(_)
+                | MavMessage::GIMBAL_MANAGER_STATUS(_)
+                | MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(_)
+                | MavMessage::MOUNT_STATUS(_)
+                | MavMessage::CAMERA_INFORMATION(_)
+                | MavMessage::CAMERA_SETTINGS(_)
+                | MavMessage::CAMERA_CAPTURE_STATUS(_)
+        ) {
+            return;
+        }
+        let mut s = self.inner.payload.lock().unwrap();
+        s.for_vehicle(hdr.system_id as u8);
+        s.apply(hdr, msg, Instant::now());
+    }
+
+    fn fallback(&self) -> Fallback {
+        let fw = self.firmware();
+        let p = |n: &str| self.param(n);
+        let (mount, trigger, pitch, yaw) = match fw {
+            Firmware::ArduPilot => {
+                let pair = |a: &str, b: &str, scale: f64| {
+                    Some(((p(a)? * scale) as f32, (p(b)? * scale) as f32))
+                };
+                let new = p("MNT1_TYPE").is_some();
+                (
+                    p("MNT1_TYPE").or_else(|| p("MNT_TYPE")),
+                    p("CAM1_TYPE"),
+                    if new {
+                        pair("MNT1_PITCH_MIN", "MNT1_PITCH_MAX", 1.0)
+                    } else {
+                        pair("MNT_ANGMIN_TIL", "MNT_ANGMAX_TIL", 0.01)
+                    },
+                    if new {
+                        pair("MNT1_YAW_MIN", "MNT1_YAW_MAX", 1.0)
+                    } else {
+                        pair("MNT_ANGMIN_PAN", "MNT_ANGMAX_PAN", 0.01)
+                    },
+                )
+            }
+            Firmware::Px4 => (p("MNT_MODE_IN"), p("TRIG_MODE"), None, None),
+            _ => (None, None, None, None),
+        };
+        Fallback {
+            firmware: fw,
+            autopilot: self.target().1,
+            mount,
+            trigger,
+            pitch: pitch.filter(|(a, b)| b > a),
+            yaw: yaw.filter(|(a, b)| b > a),
+        }
+    }
+
+    /// The active vehicle's gimbals and cameras. The first call for a vehicle
+    /// starts looking for them.
+    pub fn payload(&self) -> PayloadView {
+        let (sys, _) = self.target();
+        if sys == 0 {
+            return PayloadView::default();
+        }
+        let start = {
+            let mut s = self.inner.payload.lock().unwrap();
+            s.for_vehicle(sys);
+            s.search == Search::Idle
+        };
+        if start && !self.is_replaying() {
+            self.payload_search();
+        }
+        self.keep_capture_status();
+        let fb = self.fallback();
+        let heading = self.telemetry().heading;
+        let s = self.inner.payload.lock().unwrap();
+        view(&s, &fb, heading, Instant::now())
+    }
+
+    /// Look (again) for gimbal managers and cameras on the active vehicle.
+    pub fn payload_search(&self) {
+        let (sys, _) = self.target();
+        if sys == 0 || self.is_replaying() {
+            return;
+        }
+        {
+            let mut s = self.inner.payload.lock().unwrap();
+            s.for_vehicle(sys);
+            if s.search == Search::Searching {
+                return;
+            }
+            s.search = Search::Searching;
+        }
+        let me = self.clone();
+        thread::spawn(move || {
+            for round in 0..SEARCH_ROUNDS {
+                if me.target().0 != sys {
+                    return;
+                }
+                // Every component: target component 0.
+                me.request_message(0, MSG_GIMBAL_MANAGER_INFORMATION);
+                me.request_message(0, MSG_CAMERA_INFORMATION);
+                thread::sleep(SEARCH_WAIT);
+                let s = me.inner.payload.lock().unwrap();
+                if round > 0 && (!s.gimbals.is_empty() || !s.cameras.is_empty()) {
+                    break;
+                }
+            }
+            let (gimbals, cameras) = {
+                let mut s = me.inner.payload.lock().unwrap();
+                if s.sysid != sys {
+                    return;
+                }
+                s.search = Search::Done;
+                (
+                    s.gimbals.iter().map(|g| g.comp).collect::<Vec<_>>(),
+                    s.cameras.iter().map(|c| c.comp).collect::<Vec<_>>(),
+                )
+            };
+            // Where the gimbals point, at a rate fit for the sliders.
+            for comp in gimbals {
+                me.message_interval(comp, MSG_GIMBAL_DEVICE_ATTITUDE_STATUS, 100_000.0);
+                me.message_interval(comp, MSG_GIMBAL_MANAGER_STATUS, 1_000_000.0);
+            }
+            if me.fallback().mount_v1() {
+                me.message_interval(me.target().1, MSG_MOUNT_STATUS, 200_000.0);
+            }
+            for comp in cameras {
+                me.request_message(comp, MSG_CAMERA_SETTINGS);
+                me.request_message(comp, MSG_CAMERA_CAPTURE_STATUS);
+            }
+        });
+    }
+
+    /// While a camera records, ask for its status now and then.
+    fn keep_capture_status(&self) {
+        let comps: Vec<u8> = {
+            let mut s = self.inner.payload.lock().unwrap();
+            let due = s
+                .last_status_ask
+                .is_none_or(|t| t.elapsed() > Duration::from_secs(2));
+            if !due || !s.cameras.iter().any(|c| c.recording) {
+                return;
+            }
+            s.last_status_ask = Some(Instant::now());
+            s.cameras
+                .iter()
+                .filter(|c| c.recording)
+                .map(|c| c.comp)
+                .collect()
+        };
+        for c in comps {
+            self.request_message(c, MSG_CAMERA_CAPTURE_STATUS);
+        }
+    }
+
+    fn request_message(&self, comp: u8, id: f32) {
+        let _ = self.command_nowait(
+            comp,
+            MavCmd::MAV_CMD_REQUEST_MESSAGE,
+            [id, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        );
+    }
+
+    fn message_interval(&self, comp: u8, id: f32, us: f32) {
+        let _ = self.command_nowait(
+            comp,
+            MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+            [id, us, 0.0, 0.0, 0.0, 0.0, 0.0],
+        );
+    }
+
+    /// COMMAND_LONG without waiting for the answer: for streams of aiming
+    /// commands and requests sent to every component.
+    fn command_nowait(&self, comp: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+        let (sys, _) = self.require_vehicle()?;
+        if !crate::autopilot::safe_without_kind(cmd, p[0]) {
+            self.require_kind()?;
+        }
+        self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+            param1: p[0],
+            param2: p[1],
+            param3: p[2],
+            param4: p[3],
+            param5: p[4],
+            param6: p[5],
+            param7: p[6],
+            command: cmd,
+            target_system: sys,
+            target_component: comp,
+            confirmation: 0,
+        }))
+    }
+
+    fn find_gimbal(&self, r: PartRef) -> Result<GimbalView, Error> {
+        self.require_vehicle()?;
+        self.require_kind()?;
+        self.payload()
+            .gimbals
+            .into_iter()
+            .find(|g| g.comp == r.comp && g.device == r.device)
+            .ok_or_else(|| Error::NotForVehicle("gimbal".into()))
+    }
+
+    fn find_camera(&self, r: PartRef) -> Result<CameraView, Error> {
+        self.require_vehicle()?;
+        self.require_kind()?;
+        self.payload()
+            .cameras
+            .into_iter()
+            .find(|c| c.comp == r.comp && c.device == r.device)
+            .ok_or_else(|| Error::NotForVehicle("camera".into()))
+    }
+
+    /// Gimbal protocol v2: ask to be the gimbal's primary controller, once per
+    /// vehicle (or again with `force`, to take it from another station).
+    fn gimbal_control(&self, g: &GimbalView, force: bool) {
+        {
+            let mut s = self.inner.payload.lock().unwrap();
+            if s.in_control && !force {
+                return;
+            }
+            s.in_control = true;
+        }
+        let _ = self.command_long_to(
+            Some(g.comp),
+            MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_CONFIGURE,
+            [
+                our_sysid() as f32,
+                GCS_COMPID as f32,
+                -1.0,
+                -1.0,
+                0.0,
+                0.0,
+                g.device as f32,
+            ],
+        );
+    }
+
+    /// Take control of a gimbal another station controls.
+    pub fn gimbal_take_control(&self, r: PartRef) -> Result<(), Error> {
+        let g = self.find_gimbal(r)?;
+        if g.protocol == Protocol::V2 {
+            self.gimbal_control(&g, true);
+        }
+        Ok(())
+    }
+
+    fn manager_flags(&self, lock: bool) -> f32 {
+        if lock {
+            GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK.bits() as f32
+        } else {
+            0.0
+        }
+    }
+
+    /// Aim a gimbal: pitch (down negative) and yaw in degrees. Yaw is relative
+    /// to the nose, or to north with `lock`. `wait`: confirm with the vehicle
+    /// (a button); otherwise send at once without waiting (a slider being
+    /// dragged), at most every 80 ms.
+    pub fn gimbal_point(
+        &self,
+        r: PartRef,
+        pitch: f32,
+        yaw: f32,
+        lock: bool,
+        wait: bool,
+    ) -> Result<(), Error> {
+        let g = self.find_gimbal(r)?;
+        if !pitch.is_finite() || !yaw.is_finite() {
+            return Err(Error::Rejected("out of range".into()));
+        }
+        if lock && !g.can_lock {
+            return Err(Error::NotForVehicle("yaw lock".into()));
+        }
+        let pitch = pitch.clamp(g.pitch_min, g.pitch_max);
+        let yaw = if lock {
+            wrap180(yaw)
+        } else {
+            yaw.clamp(g.yaw_min, g.yaw_max)
+        };
+        if !wait && !self.stream_due() {
+            return Ok(());
+        }
+        match g.protocol {
+            Protocol::V2 => {
+                self.gimbal_control(&g, false);
+                self.inner.payload.lock().unwrap().lock = lock;
+                if wait {
+                    let r = self.command_long_to(
+                        Some(g.comp),
+                        MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW,
+                        [
+                            pitch,
+                            yaw,
+                            f32::NAN,
+                            f32::NAN,
+                            self.manager_flags(lock),
+                            0.0,
+                            g.device as f32,
+                        ],
+                    );
+                    // Its lock and retract state, at once.
+                    self.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
+                    r
+                } else {
+                    self.set_pitchyaw(&g, pitch, yaw, f32::NAN, f32::NAN, lock)
+                }
+            }
+            Protocol::V1 => {
+                self.inner.payload.lock().unwrap().v1_target = Some((pitch, yaw));
+                self.mount_control(&g, pitch, yaw, 2.0, wait)
+            }
+        }
+    }
+
+    /// Move a gimbal at a rate, degrees per second (pitch up and yaw right
+    /// positive); 0, 0 stops it. Sent at most every 80 ms, so a joystick can
+    /// call it every tick. The mount protocol has no rates: the target angle
+    /// moves instead.
+    pub fn gimbal_rate(&self, r: PartRef, pitch_rate: f32, yaw_rate: f32) -> Result<(), Error> {
+        let g = self.find_gimbal(r)?;
+        if !pitch_rate.is_finite() || !yaw_rate.is_finite() {
+            return Err(Error::Rejected("out of range".into()));
+        }
+        let stop = pitch_rate == 0.0 && yaw_rate == 0.0;
+        let dt = {
+            let s = self.inner.payload.lock().unwrap();
+            s.last_stream
+                .map(|t| t.elapsed().as_secs_f32().min(0.25))
+                .unwrap_or(0.0)
+        };
+        // A stop always goes out, so a gimbal never keeps turning.
+        if !stop && !self.stream_due() {
+            return Ok(());
+        }
+        if stop {
+            self.inner.payload.lock().unwrap().last_stream = Some(Instant::now());
+        }
+        match g.protocol {
+            Protocol::V2 => {
+                self.gimbal_control(&g, false);
+                let lock = g.locked;
+                self.set_pitchyaw(
+                    &g,
+                    f32::NAN,
+                    f32::NAN,
+                    pitch_rate.to_radians(),
+                    yaw_rate.to_radians(),
+                    lock,
+                )
+            }
+            Protocol::V1 => {
+                if stop {
+                    return Ok(());
+                }
+                let (p0, y0) = {
+                    let s = self.inner.payload.lock().unwrap();
+                    s.v1_target
+                        .or_else(|| g.pitch.zip(g.yaw))
+                        .unwrap_or((0.0, 0.0))
+                };
+                let pitch = (p0 + pitch_rate * dt).clamp(g.pitch_min, g.pitch_max);
+                let yaw = (y0 + yaw_rate * dt).clamp(g.yaw_min, g.yaw_max);
+                self.inner.payload.lock().unwrap().v1_target = Some((pitch, yaw));
+                self.mount_control(&g, pitch, yaw, 2.0, false)
+            }
+        }
+    }
+
+    /// Retract or go to the neutral position.
+    pub fn gimbal_mode(&self, r: PartRef, mode: GimbalMode) -> Result<(), Error> {
+        let g = self.find_gimbal(r)?;
+        let ok = match mode {
+            GimbalMode::Retract => g.can_retract,
+            GimbalMode::Neutral => g.can_neutral,
+        };
+        if !ok {
+            return Err(Error::NotForVehicle(format!("{mode:?}").to_lowercase()));
+        }
+        match g.protocol {
+            Protocol::V2 => {
+                self.gimbal_control(&g, false);
+                let flag = match mode {
+                    GimbalMode::Retract => GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT,
+                    GimbalMode::Neutral => GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_NEUTRAL,
+                };
+                let r = self.command_long_to(
+                    Some(g.comp),
+                    MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW,
+                    [
+                        f32::NAN,
+                        f32::NAN,
+                        f32::NAN,
+                        f32::NAN,
+                        flag.bits() as f32,
+                        0.0,
+                        g.device as f32,
+                    ],
+                );
+                self.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
+                r
+            }
+            Protocol::V1 => {
+                self.inner.payload.lock().unwrap().v1_target = None;
+                let m = match mode {
+                    GimbalMode::Retract => MavMountMode::MAV_MOUNT_MODE_RETRACT,
+                    GimbalMode::Neutral => MavMountMode::MAV_MOUNT_MODE_NEUTRAL,
+                };
+                self.mount_control(&g, 0.0, 0.0, m as u32 as f32, true)
+            }
+        }
+    }
+
+    fn stream_due(&self) -> bool {
+        let mut s = self.inner.payload.lock().unwrap();
+        let due = s.last_stream.is_none_or(|t| t.elapsed() >= STREAM_PERIOD);
+        if due {
+            s.last_stream = Some(Instant::now());
+        }
+        due
+    }
+
+    fn set_pitchyaw(
+        &self,
+        g: &GimbalView,
+        pitch: f32,
+        yaw: f32,
+        pitch_rate: f32,
+        yaw_rate: f32,
+        lock: bool,
+    ) -> Result<(), Error> {
+        let (sys, _) = self.require_vehicle()?;
+        let flags = if lock {
+            GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK
+        } else {
+            GimbalManagerFlags::empty()
+        };
+        self.send(&MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(
+            GIMBAL_MANAGER_SET_PITCHYAW_DATA {
+                flags,
+                pitch: pitch.to_radians(),
+                yaw: yaw.to_radians(),
+                pitch_rate,
+                yaw_rate,
+                target_system: sys,
+                target_component: g.comp,
+                gimbal_device_id: g.device,
+            },
+        ))
+    }
+
+    /// MAV_CMD_DO_MOUNT_CONTROL: pitch, roll 0, yaw, and the mount mode.
+    fn mount_control(
+        &self,
+        g: &GimbalView,
+        pitch: f32,
+        yaw: f32,
+        mode: f32,
+        wait: bool,
+    ) -> Result<(), Error> {
+        let p = [pitch, 0.0, yaw, 0.0, 0.0, 0.0, mode];
+        if wait {
+            self.command_long_to(Some(g.comp), MavCmd::MAV_CMD_DO_MOUNT_CONTROL, p)
+        } else {
+            self.command_nowait(g.comp, MavCmd::MAV_CMD_DO_MOUNT_CONTROL, p)
+        }
+    }
+
+    /// After a camera command: ask for its settings and capture status.
+    fn camera_refresh(&self, c: &CameraView) {
+        if c.protocol == Protocol::V2 {
+            self.request_message(c.comp, MSG_CAMERA_SETTINGS);
+            self.request_message(c.comp, MSG_CAMERA_CAPTURE_STATUS);
+        }
+    }
+
+    /// Take one picture.
+    pub fn camera_photo(&self, r: PartRef) -> Result<(), Error> {
+        let c = self.find_camera(r)?;
+        if !c.can_photo {
+            return Err(Error::NotForVehicle("photo".into()));
+        }
+        let res = match c.protocol {
+            // Camera id, no interval, one picture, no sequence number.
+            Protocol::V2 => self.command_long_to(
+                Some(c.comp),
+                MavCmd::MAV_CMD_IMAGE_START_CAPTURE,
+                [c.device as f32, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+            ),
+            // DIGICAM_CONTROL param5 = 1: shoot.
+            Protocol::V1 => self.command_long_to(
+                Some(c.comp),
+                MavCmd::MAV_CMD_DO_DIGICAM_CONTROL,
+                [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            ),
+        };
+        self.camera_refresh(&c);
+        res
+    }
+
+    /// Start or stop recording video.
+    pub fn camera_video(&self, r: PartRef, start: bool) -> Result<(), Error> {
+        let c = self.find_camera(r)?;
+        if !c.can_video {
+            return Err(Error::NotForVehicle("video".into()));
+        }
+        let res = if start {
+            // All streams, capture status once a second.
+            self.command_long_to(
+                Some(c.comp),
+                MavCmd::MAV_CMD_VIDEO_START_CAPTURE,
+                [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )
+        } else {
+            self.command_long_to(
+                Some(c.comp),
+                MavCmd::MAV_CMD_VIDEO_STOP_CAPTURE,
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )
+        };
+        if res.is_ok() {
+            let mut s = self.inner.payload.lock().unwrap();
+            if let Some(x) = s
+                .cameras
+                .iter_mut()
+                .find(|x| x.comp == c.comp && x.device == c.device)
+            {
+                x.recording = start;
+                x.recording_ms = 0;
+                x.status_at = Instant::now();
+            }
+        }
+        self.camera_refresh(&c);
+        res
+    }
+
+    pub fn camera_zoom(&self, r: PartRef, zoom: Zoom) -> Result<(), Error> {
+        let c = self.find_camera(r)?;
+        if !c.can_zoom {
+            return Err(Error::NotForVehicle("zoom".into()));
+        }
+        let (kind, v) = match zoom {
+            Zoom::Step(d) => (CameraZoomType::ZOOM_TYPE_CONTINUOUS, d.signum() as f32),
+            Zoom::Level(l) if l.is_finite() => {
+                (CameraZoomType::ZOOM_TYPE_RANGE, l.clamp(0.0, 100.0))
+            }
+            Zoom::Level(_) => return Err(Error::Rejected("out of range".into())),
+        };
+        let res = self.command_long_to(
+            Some(c.comp),
+            MavCmd::MAV_CMD_SET_CAMERA_ZOOM,
+            [kind as u32 as f32, v, c.device as f32, 0.0, 0.0, 0.0, 0.0],
+        );
+        if matches!(zoom, Zoom::Level(_) | Zoom::Step(0)) {
+            self.camera_refresh(&c);
+        }
+        res
+    }
+
+    pub fn camera_focus(&self, r: PartRef, focus: Focus) -> Result<(), Error> {
+        let c = self.find_camera(r)?;
+        if !c.can_focus {
+            return Err(Error::NotForVehicle("focus".into()));
+        }
+        let (kind, v) = match focus {
+            Focus::Step(d) => (SetFocusType::FOCUS_TYPE_CONTINUOUS, d.signum() as f32),
+            Focus::Auto => (SetFocusType::FOCUS_TYPE_AUTO, 0.0),
+        };
+        self.command_long_to(
+            Some(c.comp),
+            MavCmd::MAV_CMD_SET_CAMERA_FOCUS,
+            [kind as u32 as f32, v, c.device as f32, 0.0, 0.0, 0.0, 0.0],
+        )
+    }
+
+    pub fn camera_mode(&self, r: PartRef, mode: CameraModeName) -> Result<(), Error> {
+        let c = self.find_camera(r)?;
+        if !c.has_modes {
+            return Err(Error::NotForVehicle("camera mode".into()));
+        }
+        let m = match mode {
+            CameraModeName::Image => CameraMode::CAMERA_MODE_IMAGE,
+            CameraModeName::Video => CameraMode::CAMERA_MODE_VIDEO,
+        };
+        let res = self.command_long_to(
+            Some(c.comp),
+            MavCmd::MAV_CMD_SET_CAMERA_MODE,
+            [c.device as f32, m as u32 as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
+        );
+        self.camera_refresh(&c);
+        res
+    }
+
+    /// The first gimbal, for a joystick that drives "the" gimbal.
+    pub fn first_gimbal(&self) -> Option<PartRef> {
+        self.payload().gimbals.first().map(|g| PartRef {
+            comp: g.comp,
+            device: g.device,
+        })
+    }
+
+    /// The first camera that does `what` ("photo" or "video").
+    pub fn first_camera(&self, video: bool) -> Option<(PartRef, bool)> {
+        self.payload()
+            .cameras
+            .into_iter()
+            .find(|c| if video { c.can_video } else { c.can_photo })
+            .map(|c| {
+                (
+                    PartRef {
+                        comp: c.comp,
+                        device: c.device,
+                    },
+                    c.recording,
+                )
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hdr(comp: u8) -> MavHeader {
+        MavHeader {
+            system_id: 1,
+            component_id: comp,
+            sequence: 0,
+        }
+    }
+
+    fn no_fallback() -> Fallback {
+        Fallback {
+            firmware: Firmware::ArduPilot,
+            autopilot: 1,
+            mount: None,
+            trigger: None,
+            pitch: None,
+            yaw: None,
+        }
+    }
+
+    fn store() -> Store {
+        let mut s = Store::default();
+        s.for_vehicle(1);
+        s
+    }
+
+    fn manager(_comp: u8, device: u8, caps: GimbalManagerCapFlags) -> MavMessage {
+        MavMessage::GIMBAL_MANAGER_INFORMATION(GIMBAL_MANAGER_INFORMATION_DATA {
+            cap_flags: caps,
+            pitch_min: (-90f32).to_radians(),
+            pitch_max: 20f32.to_radians(),
+            yaw_min: (-160f32).to_radians(),
+            yaw_max: 160f32.to_radians(),
+            gimbal_device_id: device,
+            ..Default::default()
+        })
+    }
+
+    /// Quaternion for pitch then yaw, degrees.
+    fn quat(pitch: f32, yaw: f32) -> [f32; 4] {
+        let (p, y) = (pitch.to_radians() / 2.0, yaw.to_radians() / 2.0);
+        [
+            p.cos() * y.cos(),
+            -p.sin() * y.sin(),
+            p.sin() * y.cos(),
+            p.cos() * y.sin(),
+        ]
+    }
+
+    #[test]
+    fn nothing_found_means_nothing_shown() {
+        let v = view(&store(), &no_fallback(), 0.0, Instant::now());
+        assert!(v.gimbals.is_empty() && v.cameras.is_empty());
+        // Another firmware's parameters never make up a gimbal.
+        let fb = Fallback {
+            firmware: Firmware::Generic,
+            mount: Some(1.0),
+            trigger: Some(1.0),
+            ..no_fallback()
+        };
+        let v = view(&store(), &fb, 0.0, Instant::now());
+        assert!(v.gimbals.is_empty() && v.cameras.is_empty());
+    }
+
+    #[test]
+    fn a_gimbal_manager_is_protocol_v2_with_its_limits_and_abilities() {
+        let mut s = store();
+        let caps = GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_PITCH_AXIS
+            | GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_YAW_AXIS
+            | GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_YAW_LOCK
+            | GimbalManagerCapFlags::GIMBAL_MANAGER_CAP_FLAGS_HAS_RETRACT;
+        s.apply(&hdr(1), &manager(1, 1, caps), Instant::now());
+        // The same answer twice is still one gimbal.
+        s.apply(&hdr(1), &manager(1, 1, caps), Instant::now());
+        let v = view(&s, &no_fallback(), 0.0, Instant::now());
+        assert_eq!(v.gimbals.len(), 1);
+        let g = &v.gimbals[0];
+        assert_eq!((g.protocol, g.comp, g.device), (Protocol::V2, 1, 1));
+        assert!((g.pitch_min + 90.0).abs() < 0.01 && (g.yaw_max - 160.0).abs() < 0.01);
+        assert!(g.has_pitch && g.has_yaw && g.can_lock && g.can_retract && !g.can_neutral);
+        assert_eq!(g.pitch, None, "no attitude reported yet");
+    }
+
+    #[test]
+    fn attitude_is_shown_relative_to_the_nose() {
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        let att = |yaw: f32, flags: GimbalDeviceFlags| {
+            MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(GIMBAL_DEVICE_ATTITUDE_STATUS_DATA {
+                q: quat(-30.0, yaw),
+                flags,
+                gimbal_device_id: 1,
+                ..Default::default()
+            })
+        };
+        s.apply(
+            &hdr(1),
+            &att(
+                20.0,
+                GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME,
+            ),
+            Instant::now(),
+        );
+        let g = view(&s, &no_fallback(), 90.0, Instant::now()).gimbals[0].clone();
+        assert!((g.pitch.unwrap() + 30.0).abs() < 0.1, "{:?}", g.pitch);
+        assert!((g.yaw.unwrap() - 20.0).abs() < 0.1, "{:?}", g.yaw);
+        // Earth frame: 100° true with the vehicle heading 90° is 10° right of the nose.
+        s.apply(
+            &hdr(1),
+            &att(
+                100.0,
+                GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_EARTH_FRAME,
+            ),
+            Instant::now(),
+        );
+        let g = view(&s, &no_fallback(), 90.0, Instant::now()).gimbals[0].clone();
+        assert!((g.yaw.unwrap() - 10.0).abs() < 0.1, "{:?}", g.yaw);
+        // Stale attitudes are not shown.
+        let later = Instant::now() + ATTITUDE_STALE + Duration::from_millis(10);
+        assert_eq!(view(&s, &no_fallback(), 90.0, later).gimbals[0].pitch, None);
+    }
+
+    #[test]
+    fn mount_parameters_give_a_protocol_v1_gimbal() {
+        let fb = Fallback {
+            mount: Some(1.0),
+            pitch: Some((-80.0, 10.0)),
+            ..no_fallback()
+        };
+        let v = view(&store(), &fb, 0.0, Instant::now());
+        assert_eq!(v.gimbals.len(), 1);
+        let g = &v.gimbals[0];
+        assert_eq!(g.protocol, Protocol::V1);
+        assert!(!g.can_lock, "the mount protocol can't hold yaw to north");
+        assert_eq!((g.pitch_min, g.pitch_max), (-80.0, 10.0));
+        // MNT1_TYPE 0: no mount.
+        let fb = Fallback {
+            mount: Some(0.0),
+            ..no_fallback()
+        };
+        assert!(view(&store(), &fb, 0.0, Instant::now()).gimbals.is_empty());
+        // PX4: only the v1 input modes.
+        for (mode, v1) in [
+            (-1.0, false),
+            (0.0, false),
+            (1.0, false),
+            (2.0, true),
+            (3.0, true),
+            (4.0, false),
+        ] {
+            let fb = Fallback {
+                firmware: Firmware::Px4,
+                mount: Some(mode),
+                ..no_fallback()
+            };
+            assert_eq!(
+                !view(&store(), &fb, 0.0, Instant::now()).gimbals.is_empty(),
+                v1,
+                "MNT_MODE_IN {mode}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_gimbal_manager_wins_over_mount_parameters() {
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        let fb = Fallback {
+            mount: Some(1.0),
+            ..no_fallback()
+        };
+        let v = view(&s, &fb, 0.0, Instant::now());
+        assert_eq!(v.gimbals.len(), 1);
+        assert_eq!(v.gimbals[0].protocol, Protocol::V2);
+    }
+
+    #[test]
+    fn cameras_report_what_they_can_do_and_their_state() {
+        let mut s = store();
+        let mut vendor = [0u8; 32];
+        vendor[..4].copy_from_slice(b"Acme");
+        let mut model = [0u8; 32];
+        model[..4].copy_from_slice(b"Z30 ");
+        s.apply(
+            &hdr(100),
+            &MavMessage::CAMERA_INFORMATION(CAMERA_INFORMATION_DATA {
+                flags: CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_IMAGE
+                    | CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_VIDEO
+                    | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM,
+                vendor_name: vendor,
+                model_name: model,
+                ..Default::default()
+            }),
+            Instant::now(),
+        );
+        s.apply(
+            &hdr(100),
+            &MavMessage::CAMERA_SETTINGS(CAMERA_SETTINGS_DATA {
+                mode_id: CameraMode::CAMERA_MODE_VIDEO,
+                zoomLevel: 40.0,
+                focusLevel: f32::NAN,
+                ..Default::default()
+            }),
+            Instant::now(),
+        );
+        s.apply(
+            &hdr(100),
+            &MavMessage::CAMERA_CAPTURE_STATUS(CAMERA_CAPTURE_STATUS_DATA {
+                video_status: 1,
+                recording_time_ms: 5000,
+                image_count: 7,
+                ..Default::default()
+            }),
+            Instant::now(),
+        );
+        let fb = Fallback {
+            trigger: Some(1.0),
+            ..no_fallback()
+        };
+        let v = view(&s, &fb, 0.0, Instant::now());
+        assert_eq!(
+            v.cameras.len(),
+            1,
+            "the trigger fallback is only for vehicles with no camera"
+        );
+        let c = &v.cameras[0];
+        assert_eq!(
+            (c.protocol, c.comp, c.name.as_str()),
+            (Protocol::V2, 100, "Acme Z30")
+        );
+        assert!(c.can_photo && c.can_video && c.can_zoom && !c.can_focus && !c.has_modes);
+        assert_eq!(
+            (c.mode, c.zoom, c.recording, c.images),
+            (Some("video"), Some(40.0), true, 7)
+        );
+        assert!(c.recording_ms >= 5000);
+    }
+
+    #[test]
+    fn a_camera_trigger_parameter_gives_a_photo_only_camera() {
+        let fb = Fallback {
+            trigger: Some(1.0),
+            ..no_fallback()
+        };
+        let v = view(&store(), &fb, 0.0, Instant::now());
+        assert_eq!(v.cameras.len(), 1);
+        let c = &v.cameras[0];
+        assert_eq!(c.protocol, Protocol::V1);
+        assert!(c.can_photo && !c.can_video && !c.can_zoom && !c.has_modes);
+    }
+
+    #[test]
+    fn another_vehicle_starts_from_nothing() {
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        s.for_vehicle(2);
+        assert!(view(&s, &no_fallback(), 0.0, Instant::now())
+            .gimbals
+            .is_empty());
+    }
+
+    #[test]
+    fn another_station_in_control_is_named() {
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        let status = |sys: u8| {
+            MavMessage::GIMBAL_MANAGER_STATUS(GIMBAL_MANAGER_STATUS_DATA {
+                gimbal_device_id: 1,
+                primary_control_sysid: sys,
+                primary_control_compid: 190,
+                ..Default::default()
+            })
+        };
+        s.apply(&hdr(1), &status(200), Instant::now());
+        assert_eq!(
+            view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].controller,
+            Some(200)
+        );
+        // The vehicle itself (a mission) and nobody are not "another station".
+        for sys in [0, 1, our_sysid()] {
+            s.apply(&hdr(1), &status(sys), Instant::now());
+            assert_eq!(
+                view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].controller,
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn angles_wrap_and_quaternions_convert() {
+        assert_eq!(wrap180(190.0), -170.0);
+        assert_eq!(wrap180(-190.0), 170.0);
+        assert_eq!(wrap180(180.0), 180.0);
+        let (p, y) = pitch_yaw(quat(-90.0, 0.0)).unwrap();
+        assert!((p + 90.0).abs() < 0.1 && y.abs() < 1.0);
+        assert_eq!(pitch_yaw([f32::NAN; 4]), None);
+        assert_eq!(pitch_yaw([0.0; 4]), None);
+    }
+}

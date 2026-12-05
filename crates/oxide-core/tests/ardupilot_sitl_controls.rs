@@ -2,9 +2,11 @@
 //! the vehicle the way the button says. Checked on what the vehicle reports
 //! back (HEARTBEAT, SERVO_OUTPUT_RAW, RELAY_STATUS), not on what was sent.
 //!
-//! Covers disarm, servo output, relay, aux functions (and their per-vehicle
-//! check), the motor test, compass-motor calibration, and stopping
-//! accelerometer and compass calibration. Mode buttons, takeoff, mission, Return and Land
+//! Covers the payload panel (a servo gimbal and a servo-triggered camera,
+//! found and driven over gimbal and camera protocol v2), disarm, servo
+//! output, relay, aux functions (and their per-vehicle check), the motor
+//! test, compass-motor calibration, and stopping accelerometer and compass
+//! calibration. Mode buttons, takeoff, mission, Return and Land
 //! are in `ardupilot_sitl.rs`; Plane, QuadPlane and Rover in
 //! `ardupilot_sitl_vehicles.rs`.
 //!
@@ -27,6 +29,15 @@ const EXTRA_PARAMS: &str = "\
 SERVO9_FUNCTION 0
 RELAY1_FUNCTION 1
 RELAY1_PIN 13
+MNT1_TYPE 1
+MNT1_PITCH_MIN -90
+MNT1_PITCH_MAX 20
+MNT1_YAW_MIN -90
+MNT1_YAW_MAX 90
+SERVO10_FUNCTION 7
+SERVO11_FUNCTION 6
+CAM1_TYPE 1
+SERVO12_FUNCTION 10
 ";
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
@@ -167,6 +178,8 @@ fn ardupilot_copter_controls_sitl() {
         let t = gcs.telemetry();
         t.has_home && t.has_position
     });
+
+    payload(&gcs);
 
     // Servo output: SERVO9 has no function, so the vehicle drives it to
     // exactly the PWM we asked for, and reports it back.
@@ -363,4 +376,74 @@ fn ardupilot_copter_controls_sitl() {
     assert!(!cal.lock().unwrap().accel_since(t).contains(&2));
     gcs.accel_cal_cancel().unwrap();
     gcs.disconnect();
+}
+
+/// The payload panel: the servo gimbal answers as a gimbal manager (v2) and
+/// moves where it is told, as GIMBAL_DEVICE_ATTITUDE_STATUS and its servo
+/// outputs report; the camera takes a picture.
+fn payload(gcs: &Gcs) {
+    use oxide_core::payload::{PartRef, Protocol, Search};
+    wait_until("payload search", Duration::from_secs(20), || {
+        gcs.payload().search == Search::Done
+    });
+    let p = gcs.payload();
+    eprintln!("payload: {p:?}");
+    let g = p.gimbals.first().expect("the servo gimbal is found");
+    assert_eq!(g.protocol, Protocol::V2, "ArduPilot is a gimbal manager");
+    assert!(
+        (g.pitch_min + 90.0).abs() < 0.5 && (g.pitch_max - 20.0).abs() < 0.5,
+        "{g:?}"
+    );
+    let gr = PartRef {
+        comp: g.comp,
+        device: g.device,
+    };
+    let at = |pitch: f32, yaw: f32| {
+        let g = &gcs.payload().gimbals[0];
+        g.pitch.is_some_and(|p| (p - pitch).abs() < 2.0)
+            && g.yaw.is_some_and(|y| (y - yaw).abs() < 2.0)
+    };
+    gcs.gimbal_point(gr, 0.0, 0.0, false, true).unwrap();
+    wait_until("gimbal level", Duration::from_secs(5), || at(0.0, 0.0));
+    // SERVO_OUTPUT_RAW streams slower than the gimbal attitude, so let the
+    // outputs catch up before reading them.
+    sleep(Duration::from_secs(1));
+    let tilt0 = gcs.telemetry().servo[9];
+    gcs.gimbal_point(gr, -45.0, 30.0, false, true).unwrap();
+    wait_until("gimbal at -45, 30", Duration::from_secs(5), || {
+        at(-45.0, 30.0)
+    });
+    wait_until("tilt servo follows", Duration::from_secs(5), || {
+        gcs.telemetry().servo[9].abs_diff(tilt0) > 50
+    });
+    // Rates: up for a second, then stopped.
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(1) {
+        gcs.gimbal_rate(gr, 20.0, 0.0).unwrap();
+        sleep(Duration::from_millis(80));
+    }
+    gcs.gimbal_rate(gr, 0.0, 0.0).unwrap();
+    sleep(Duration::from_millis(500));
+    let p1 = gcs.payload().gimbals[0].pitch.unwrap();
+    assert!(p1 > -40.0, "rate moved it up from -45: {p1}");
+    sleep(Duration::from_secs(1));
+    let p2 = gcs.payload().gimbals[0].pitch.unwrap();
+    assert!((p2 - p1).abs() < 2.0, "stopped: {p1} then {p2}");
+    // Nadir, as the panel's button sends it.
+    gcs.gimbal_point(gr, -90.0, 0.0, false, true).unwrap();
+    wait_until("gimbal at nadir", Duration::from_secs(5), || at(-90.0, 0.0));
+
+    // The camera: found (protocol v2 on 4.5+) and takes a picture.
+    let c = p.cameras.first().expect("the servo camera is found");
+    assert!(c.can_photo, "{c:?}");
+    let cr = PartRef {
+        comp: c.comp,
+        device: c.device,
+    };
+    let fb = || gcs.field_values(&["CAMERA_FEEDBACK.img_idx".to_string()])[0];
+    let before = fb();
+    gcs.camera_photo(cr).unwrap();
+    wait_until("camera feedback", Duration::from_secs(5), || {
+        fb().is_some() && fb() != before
+    });
 }

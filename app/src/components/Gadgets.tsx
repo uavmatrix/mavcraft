@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ExternalLink, Gauge, GripHorizontal, LayoutGrid, Lock, Plus, Settings2, X } from "lucide-react";
+import i18n from "../i18n";
+import { Crosshair, ExternalLink, Gauge, GripHorizontal, LayoutGrid, Lock, Plus, Settings2, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
@@ -20,10 +21,12 @@ import { PanelTemplateList } from "./PanelTemplates";
 import { panelFrom } from "../lib/panelTemplates";
 import { panelSize, starterButtons } from "../lib/actionButtons";
 import { QuickPanel, type QuickFrame, type QuickMenuAt } from "./QuickPanel";
+import { PayloadPanel, type PayloadMenuAt } from "./PayloadPanel";
+import { PAYLOAD_SIZE } from "../lib/payload";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -65,7 +68,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(kind === "buttons" || kind === "quick" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(kind === "buttons" || kind === "quick" || kind === "payload" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
@@ -73,6 +76,16 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
 export function addButtonPanel() {
   const buttons = starterButtons();
   addGadget("buttons", "", NaN, { buttons, ...panelSize(buttons.length) });
+}
+
+/** The payload control panel (gimbal and camera); one per surface is enough. */
+export function addPayloadPanel() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "payload" && g.board === BOARD)) {
+    s.toast("info", i18n.t("payload.alreadyOpen"));
+    return;
+  }
+  addGadget("payload", "");
 }
 
 /** Raw MAVLink fields have no known range: start dials and bars around the current value. */
@@ -187,10 +200,12 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [panelMenu, setPanelMenu] = useState<PanelMenuAt | null>(null);
   const [picking, setPicking] = useState(false);
   const [quickMenu, setQuickMenu] = useState<QuickMenuAt | null>(null);
+  const [payloadMenu, setPayloadMenu] = useState<PayloadMenuAt | null>(null);
   // Quick values: which value the picker replaces (-1 adds one).
   const [quickPick, setQuickPick] = useState<number | null>(null);
   const isPanel = g.kind === "buttons";
   const isQuick = g.kind === "quick";
+  const isPayload = g.kind === "payload";
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
   const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
   const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
@@ -220,7 +235,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     },
     setCols: (c) => updateGadget(g.id, withFields(g, g.fields ?? [], c)),
   };
-  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : setMenu(at));
+  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : setMenu(at));
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -233,7 +248,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       const a = box.current!.getBoundingClientRect();
       menuAt({ x: a.left + 8, y: a.top + 8 });
     } else if (e.key === "Delete") removeGadget(g.id);
-    else if (e.key === "Enter") setEditing(true);
+    else if (e.key === "Enter" && !isPayload) setEditing(true);
     else return;
     e.preventDefault();
   };
@@ -259,8 +274,9 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           y: Math.max(0, Math.min(parent.clientHeight - s0.h, s0.y + dy)),
         };
       } else {
-        const w = Math.max(90, s0.w + dx);
-        const h = square ? w : Math.max(52, s0.h + dy);
+        const w = Math.max(isPayload ? 260 : 90, s0.w + dx);
+        // The payload panel's height follows what it shows.
+        const h = square ? w : isPayload ? s0.h : Math.max(52, s0.h + dy);
         cur = { ...s0, w, h };
       }
       setLive2(cur);
@@ -281,7 +297,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     <div
       ref={box}
       tabIndex={0}
-      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
       className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
@@ -293,6 +309,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         {g.kind === "readout" && <Readout g={g} f={f} />}
         {g.kind === "bar" && <Bar g={g} f={f} />}
         {g.kind === "spark" && <Spark g={g} f={f} />}
+        {isPayload && <PayloadPanel g={g} frame={{ popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
         {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
         {isPanel && (
           <ButtonPanel
@@ -316,7 +333,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         <button
           className="hover:text-fg"
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
+          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
           title={t("gadget.settings")}
         >
           <Settings2 size={11} />
@@ -337,7 +354,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           onPointerDown={(e) => start(e, "size")}
         />
       )}
-      {editing && !isPanel && !isQuick && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
+      {editing && !isPanel && !isQuick && !isPayload && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
       {menu && <GadgetMenu g={g} at={menu} actions={actions} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()} />}
       {quickPick !== null && (
         <PickerPanel
@@ -967,6 +984,19 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
             <span className="min-w-0 leading-tight">
               <span className="block">{t("gadget.btn.panel")}</span>
               <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
+            </span>
+          </button>
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-left hover:bg-raised"
+            onClick={() => {
+              addPayloadPanel();
+              setOpen(false);
+            }}
+          >
+            <Crosshair size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("payload.title")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("payload.addHint")}</span>
             </span>
           </button>
           <PanelTemplateList

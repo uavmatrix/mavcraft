@@ -21,6 +21,7 @@ use num_traits::FromPrimitive;
 
 pub mod files;
 pub mod params;
+mod payload;
 mod px4;
 mod renames;
 pub mod rtk;
@@ -156,6 +157,8 @@ struct Vehicle {
     hold_until: Option<f32>,
     /// Demo mode: the scripted show, while it runs.
     tour: Option<tour::Tour>,
+    /// The gimbal and camera on board.
+    payload: payload::Payload,
 }
 
 impl Vehicle {
@@ -211,6 +214,7 @@ impl Vehicle {
             clock: 0.0,
             hold_until: None,
             tour: None,
+            payload: Default::default(),
         };
         if opts.px4 {
             v.px4 = true;
@@ -881,6 +885,8 @@ fn tx_loop(
             v.step(dt);
             v.px4_tick();
             let mut out = tour::tick(&mut v, dt);
+            let (heading, clock) = (v.yaw.to_degrees(), v.clock);
+            out.extend(v.payload.tick(dt, heading, clock));
             let boot_ms = start.elapsed().as_millis() as u32;
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
                 time_boot_ms: boot_ms,
@@ -1207,7 +1213,19 @@ fn rx_loop(
             }
             match msg {
                 MavMessage::COMMAND_LONG(c) => {
-                    let result = handle_command(&mut v, &c);
+                    let (heading, clock) = (v.yaw.to_degrees(), v.clock);
+                    let mut out = Vec::new();
+                    let sender = (_h.system_id as u8, _h.component_id);
+                    let result = match v.payload.command(&c, sender, heading, clock, &mut out) {
+                        Some((r, text)) => {
+                            if let Some(text) = text {
+                                v.say(MavSeverity::MAV_SEVERITY_INFO, text);
+                            }
+                            r
+                        }
+                        None => handle_command(&mut v, &c),
+                    };
+                    v.outbox.extend(out);
                     replies.push(MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
                         command: c.command,
                         result,
@@ -1221,6 +1239,10 @@ fn rx_loop(
                         result,
                         ..Default::default()
                     }));
+                }
+                MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
+                    let heading = v.yaw.to_degrees();
+                    v.payload.set_pitchyaw(&m, heading);
                 }
                 MavMessage::RC_CHANNELS_OVERRIDE(o) if o.target_system == sysid => {
                     let p = [
@@ -1740,11 +1762,6 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             v.say(MavSeverity::MAV_SEVERITY_INFO, "ROI cleared");
             MAV_RESULT_ACCEPTED
         }
-        MavCmd::MAV_CMD_DO_DIGICAM_CONTROL | MavCmd::MAV_CMD_IMAGE_START_CAPTURE => {
-            v.say(MavSeverity::MAV_SEVERITY_INFO, "Camera: picture taken");
-            MAV_RESULT_ACCEPTED
-        }
-        MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW => MAV_RESULT_ACCEPTED,
         MavCmd::MAV_CMD_DO_SET_MISSION_CURRENT => {
             let seq = c.param1.max(0.0) as usize;
             if seq >= v.mission.len() {
@@ -1797,6 +1814,10 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
             MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_DO_SET_ROI_LOCATION => {
+            let (dn, de) = ne_offset(v.lat, v.lon, lat, lon);
+            let alt = v.alt - c.z;
+            let heading = v.yaw.to_degrees();
+            v.payload.point_at(dn, de, alt, heading);
             v.say(MavSeverity::MAV_SEVERITY_INFO, "ROI set");
             MAV_RESULT_ACCEPTED
         }

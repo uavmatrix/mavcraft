@@ -22,6 +22,7 @@ pub mod mission;
 pub mod param_docs;
 pub mod param_names;
 pub mod params;
+pub mod payload;
 pub mod plan_file;
 pub mod px4;
 pub mod rates;

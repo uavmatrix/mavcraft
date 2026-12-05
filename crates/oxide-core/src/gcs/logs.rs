@@ -208,7 +208,13 @@ impl Gcs {
     /// Send COMMAND_LONG and wait for COMMAND_ACK, retrying up to 3 times.
     /// Operator commands go in the operator log.
     pub fn command_long(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
-        let r = self.command_long_inner(cmd, p);
+        self.command_long_to(None, cmd, p)
+    }
+
+    /// `command_long` to another component of the vehicle (a camera, a
+    /// gimbal); `None` is the autopilot.
+    pub fn command_long_to(&self, to: Option<u8>, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+        let r = self.command_long_inner(to, cmd, p);
         let routine = matches!(
             cmd,
             MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL

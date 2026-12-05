@@ -51,7 +51,32 @@ export type Action =
   | { type: "servo_repeat"; servo: number; pwm: number; count: number; period_s: number }
   | { type: "camera_trigger" }
   | { type: "gimbal_mode"; mode: number }
+  | { type: "gimbal_center" }
+  | { type: "gimbal_nadir" }
+  | { type: "gimbal_retract" }
+  | { type: "video_toggle" }
+  | { type: "zoom_in" }
+  | { type: "zoom_out" }
   | { type: "disable_joystick" };
+
+/** Gimbal pitch and yaw from two axes, as rates (full deflection = `rate` °/s). */
+export interface GimbalSticks {
+  pitch: string | null;
+  yaw: string | null;
+  reverse_pitch: boolean;
+  reverse_yaw: boolean;
+  rate: number;
+  deadzone: number;
+}
+
+export const DEFAULT_GIMBAL_STICKS: GimbalSticks = { pitch: null, yaw: null, reverse_pitch: false, reverse_yaw: false, rate: 60, deadzone: 0.08 };
+
+/** Axes that drive an RC channel too: a gimbal axis there moves both. */
+export function gimbalAxisClash(p: Profile): string[] {
+  const g = p.gimbal ?? DEFAULT_GIMBAL_STICKS;
+  const used = new Set(p.channels.flatMap((c) => (c.source.type === "axis" ? [c.source.input] : [])));
+  return [g.pitch, g.yaw].filter((a): a is string => !!a && used.has(a));
+}
 
 export type ActionType = Action["type"];
 
@@ -73,6 +98,8 @@ export interface Profile {
   loss_mode: string;
   axes: string[];
   button_ids: string[];
+  /** Absent in profiles saved before gimbal axes existed. */
+  gimbal?: GimbalSticks;
 }
 
 export interface JoyStatus {
@@ -307,6 +334,12 @@ export const ACTION_TYPES: ActionType[] = [
   "servo_hold",
   "servo_repeat",
   "camera_trigger",
+  "video_toggle",
+  "zoom_in",
+  "zoom_out",
+  "gimbal_center",
+  "gimbal_nadir",
+  "gimbal_retract",
   "gimbal_mode",
   "disable_joystick",
 ];

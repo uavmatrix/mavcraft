@@ -31,6 +31,63 @@ export interface VehicleProfile {
   commands: VehicleCommands;
 }
 
+// ---------------------------------------------------------------- payload
+
+/** A gimbal or camera: the component that answers for it and its id there. */
+export interface PartRef {
+  comp: number;
+  device: number;
+}
+
+/** v2: gimbal / camera protocol v2. v1: DO_MOUNT_CONTROL / DO_DIGICAM_CONTROL. */
+export type PayloadProtocol = "v2" | "v1";
+
+export interface GimbalView extends PartRef {
+  protocol: PayloadProtocol;
+  /** Limits in degrees; yaw relative to the nose. */
+  pitch_min: number;
+  pitch_max: number;
+  yaw_min: number;
+  yaw_max: number;
+  has_pitch: boolean;
+  has_yaw: boolean;
+  can_retract: boolean;
+  can_neutral: boolean;
+  /** Can hold its heading relative to north. */
+  can_lock: boolean;
+  pitch: number | null;
+  yaw: number | null;
+  locked: boolean;
+  retracted: boolean;
+  /** System id of another station in control, if any. */
+  controller: number | null;
+}
+
+export interface CameraView extends PartRef {
+  protocol: PayloadProtocol;
+  name: string;
+  can_photo: boolean;
+  can_video: boolean;
+  has_modes: boolean;
+  can_zoom: boolean;
+  can_focus: boolean;
+  mode: "image" | "video" | "survey" | null;
+  zoom: number | null;
+  recording: boolean;
+  recording_ms: number;
+  images: number;
+}
+
+export interface PayloadView {
+  sysid: number;
+  search: "idle" | "searching" | "done";
+  gimbals: GimbalView[];
+  cameras: CameraView[];
+}
+
+export type Zoom = { type: "step"; value: -1 | 0 | 1 } | { type: "level"; value: number };
+export type Focus = { type: "step"; value: -1 | 0 | 1 } | { type: "auto" };
+
 export interface Telemetry {
   sysid: number;
   compid: number;
@@ -661,6 +718,21 @@ export const core = {
   setRelay: (instance: number, on: boolean) => invoke<void>("set_relay", { instance, on }),
   /** `position`: 0 low, 1 middle, 2 high. */
   auxFunction: (fn: number, position: 0 | 1 | 2) => invoke<void>("aux_function", { function: fn, position }),
+  // Gimbal and camera
+  /** The active vehicle's gimbals and cameras; the first call starts looking for them. */
+  payload: () => invoke<PayloadView>("payload_state"),
+  payloadSearch: () => invoke<void>("payload_search"),
+  /** `wait`: confirmed by the vehicle (a button); else sent at once (a slider being dragged). */
+  gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
+  /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
+  gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
+  gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),
+  gimbalTakeControl: (part: PartRef) => invoke<void>("gimbal_take_control", { part }),
+  cameraPhoto: (part: PartRef) => invoke<void>("camera_photo", { part }),
+  cameraVideo: (part: PartRef, start: boolean) => invoke<void>("camera_video", { part, start }),
+  cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
+  cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
+  cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
   // ADS-B
   /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),
