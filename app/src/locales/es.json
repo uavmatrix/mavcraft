@@ -84,7 +84,13 @@
       "sensorFault": "Fallo de sensor",
       "battLow": "Batería baja",
       "battCrit": "Batería crítica",
-      "crash": "La aplicación se cerró inesperadamente la última vez"
+      "crash": "La aplicación se cerró inesperadamente la última vez",
+      "videoError": "Error de transmisión",
+      "recordFailed": "La grabación falló",
+      "videoStalled": "Sin imagen",
+      "logError": "Registro detenido",
+      "diskFull": "Disco casi lleno",
+      "diskLow": "Poco espacio en disco"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "Elimina las grabaciones más antiguas cuando empieza una nueva y la carpeta supera el límite",
     "maxStorage": "Uso máximo de almacenamiento",
     "menuVideo": "Vídeo",
-    "aspectCustomMenu": "Personalizada…"
+    "aspectCustomMenu": "Personalizada…",
+    "stalled": "Sin imagen desde hace unos segundos"
   },
   "ftpErrors": {
     "nocard": "El piloto automático no tiene tarjeta SD o no pudo leerla. Inserta una tarjeta FAT32 y reinicia el piloto automático. Las carpetas integradas, como @SYS, siguen funcionando.",

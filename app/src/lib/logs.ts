@@ -28,6 +28,10 @@ export interface LogStatus {
   path: string | null;
   bytes: number;
   start_us: number;
+  /** Why the last log could not be started or written. */
+  error: string | null;
+  /** Space left in the log folder, bytes. */
+  free_bytes: number | null;
 }
 
 export interface LogFile {
@@ -197,6 +201,14 @@ export async function startLogsBridge() {
   const r = await logsApi.info().catch(() => null);
   if (r) enterReplay(r.info, r.recordings);
   else useLogs.getState().set({ ops });
+  // Keep the status fresh so a write failure or a filling disk shows on the Logs tab.
+  setInterval(() => {
+    if (useLogs.getState().replay) return;
+    void logsApi
+      .status()
+      .then((status) => useLogs.getState().set({ status }))
+      .catch(() => {});
+  }, 10_000);
 }
 
 async function onEvent(e: LogEvent) {

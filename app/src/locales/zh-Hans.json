@@ -84,7 +84,13 @@
       "sensorFault": "传感器故障",
       "battLow": "电池电量低",
       "battCrit": "电池电量严重不足",
-      "crash": "应用上次崩溃了"
+      "crash": "应用上次崩溃了",
+      "videoError": "视频流错误",
+      "recordFailed": "录制失败",
+      "videoStalled": "无画面",
+      "logError": "日志记录已停止",
+      "diskFull": "磁盘即将写满",
+      "diskLow": "磁盘空间不足"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "新录像开始且文件夹超出限制时,删除最旧的录像",
     "maxStorage": "最大存储占用",
     "menuVideo": "视频",
-    "aspectCustomMenu": "自定义…"
+    "aspectCustomMenu": "自定义…",
+    "stalled": "数秒内无画面"
   },
   "ftpErrors": {
     "nocard": "飞控没有 SD 卡,或无法读取。请插入 FAT32 格式的卡并重启飞控。@SYS 等内置文件夹仍可使用。",

@@ -84,7 +84,13 @@
       "sensorFault": "Falha de sensor",
       "battLow": "Bateria baixa",
       "battCrit": "Bateria crítica",
-      "crash": "O app travou da última vez"
+      "crash": "O app travou da última vez",
+      "videoError": "Erro no stream",
+      "recordFailed": "Falha na gravação",
+      "videoStalled": "Sem imagem",
+      "logError": "Registro interrompido",
+      "diskFull": "Disco quase cheio",
+      "diskLow": "Pouco espaço em disco"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "Exclui as gravações mais antigas quando uma nova começa e a pasta passa do limite",
     "maxStorage": "Uso máximo de armazenamento",
     "menuVideo": "Vídeo",
-    "aspectCustomMenu": "Personalizado…"
+    "aspectCustomMenu": "Personalizado…",
+    "stalled": "Sem imagem há alguns segundos"
   },
   "ftpErrors": {
     "nocard": "O autopiloto não tem cartão SD, ou não conseguiu lê-lo. Insira um cartão FAT32 e reinicie o autopiloto. Pastas internas como @SYS continuam funcionando.",

@@ -62,6 +62,9 @@ function DemoStream({ url, hud, compact = false }: Props) {
   );
 }
 
+/** Seconds without frames before a playing stream counts as stalled. */
+const STALL_S = 3;
+
 function Stream({ url, hud, compact = false, primary = true, standalone = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
@@ -94,7 +97,17 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       : statusOnlySink(onStatus);
     sinkRef.current = sink;
     if (!hasWebCodecs) onStatus({ code: "video.noWebCodecs" });
-    const fpsTimer = setInterval(() => setFps(sink.takeFrameCount()), 1000);
+    // A playing stream that delivers no frames for STALL_S seconds is "stalled" (main stream only).
+    let idle = 0;
+    const fpsTimer = setInterval(() => {
+      const n = sink.takeFrameCount();
+      setFps(n);
+      if (!primary) return;
+      const st = useApp.getState();
+      idle = n > 0 ? 0 : idle + 1;
+      if (n === 0 && idle >= STALL_S && st.videoState === "video.playing") st.set({ videoState: "video.stalled" });
+      else if (n > 0 && st.videoState === "video.stalled") st.set({ videoState: "video.playing" });
+    }, 1000);
     let streamId: number | undefined;
     const started = videoStart(url, (buf) => alive && sink.push(buf));
     started

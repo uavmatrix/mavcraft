@@ -84,7 +84,13 @@
       "sensorFault": "Błąd czujnika",
       "battLow": "Niski poziom baterii",
       "battCrit": "Krytyczny poziom baterii",
-      "crash": "Aplikacja ostatnio uległa awarii"
+      "crash": "Aplikacja ostatnio uległa awarii",
+      "videoError": "Błąd strumienia",
+      "recordFailed": "Nagrywanie nie powiodło się",
+      "videoStalled": "Brak obrazu",
+      "logError": "Zapis logu zatrzymany",
+      "diskFull": "Dysk prawie pełny",
+      "diskLow": "Mało miejsca na dysku"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "Usuwa najstarsze nagrania, gdy startuje nowe, a folder przekracza limit",
     "maxStorage": "Maks. zajętość pamięci",
     "menuVideo": "Wideo",
-    "aspectCustomMenu": "Własne…"
+    "aspectCustomMenu": "Własne…",
+    "stalled": "Brak obrazu od kilku sekund"
   },
   "ftpErrors": {
     "nocard": "Autopilot nie ma karty SD albo nie może jej odczytać. Włóż kartę FAT32 i zrestartuj autopilota. Wbudowane foldery, np. @SYS, nadal działają.",

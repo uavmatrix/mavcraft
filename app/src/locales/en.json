@@ -85,7 +85,13 @@
       "sensorFault": "Sensor fault",
       "battLow": "Battery low",
       "battCrit": "Battery critical",
-      "crash": "The app crashed last time"
+      "crash": "The app crashed last time",
+      "videoError": "Stream error",
+      "recordFailed": "Recording failed",
+      "videoStalled": "No picture",
+      "logError": "Logging stopped",
+      "diskFull": "Disk almost full",
+      "diskLow": "Disk space low"
     }
   },
   "failsafe": {
@@ -1282,7 +1288,8 @@
     "autoDeleteHelp": "Deletes the oldest recordings when a new one starts and the folder is over the limit",
     "maxStorage": "Max storage usage",
     "menuVideo": "Video",
-    "aspectCustomMenu": "Custom…"
+    "aspectCustomMenu": "Custom…",
+    "stalled": "No picture for a few seconds"
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",
