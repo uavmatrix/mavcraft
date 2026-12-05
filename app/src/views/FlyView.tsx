@@ -153,9 +153,13 @@ function MinimizedChips() {
   if (minimized.includes("mainPanel")) chips.push({ id: "mainPanel", label: videoOn ? t("video.chipVideo") : t("video.chipHud") });
   if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud") });
   for (const v of tiles) if (minimized.includes(v.url)) chips.push({ id: v.url, label: v.url });
+  // They keep their dock by the left rail; the panels and cards make room for them.
+  const box = useRef<HTMLDivElement>(null);
+  const anchor = { left: 60, top: 12 };
+  const spot = useFloating("minimizedChips", box, { anchor, order: ORDER.minimizedChips, off: !chips.length });
   if (!chips.length) return null;
   return (
-    <div className="absolute left-[60px] top-3 z-[650] flex flex-col items-start gap-1.5">
+    <div ref={box} className="absolute z-[650] flex flex-col items-start gap-1.5" style={spot ? { left: spot.x, top: spot.y } : anchor}>
       {chips.map((c) => (
         <button
           key={c.id}
@@ -210,7 +214,7 @@ function MainPanel({
   const g = saved ?? PANEL_HOME[which];
   const w = Math.max(PANEL_MIN_W, g.w);
   // The layout manager keeps it inside the view and clear of everything else.
-  const spot = useFloating(which, box, { at: g, size: { w }, order: ORDER[which], bias: VERTICAL });
+  const spot = useFloating(which, box, { at: g, size: { w }, order: ORDER[which], bias: VERTICAL, off: hidden });
 
   // While dragging, only keep it inside the view.
   const clamp = (x: number, y: number, w: number) => {

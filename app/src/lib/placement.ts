@@ -22,10 +22,12 @@ export type Bias = { wx: number; wy: number };
 
 /**
  * Who keeps their spot when two items want the same place (lower wins). The
- * panels come first, so cards added later (video tiles, gadgets) find room
- * around them; the joystick comes last and steps around every readout.
+ * chips of minimized views keep their dock by the left rail. Then come the
+ * panels, so cards added later (video tiles, gadgets) find room around them.
+ * The joystick comes last and steps around every readout.
  */
 export const ORDER = {
+  minimizedChips: 5,
   mainPanel: 10,
   hudPanel: 20,
   videoTile: 30,

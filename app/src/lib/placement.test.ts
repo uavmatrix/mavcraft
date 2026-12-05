@@ -69,6 +69,12 @@ describe("solve", () => {
     expect(out.hud).toEqual(hud);
     expect(hits(out.tile, out.hud, 8)).toBe(false);
   });
+  it("moves the HUD under the minimized-view chips docked in its corner", () => {
+    const chips = { key: "minimizedChips", want: { x: 60, y: 12, w: 220, h: 28 }, order: 5 };
+    const out = solve([chips, { key: "hud", want: hud, order: 10, bias: VERTICAL }], [], view);
+    expect(out.minimizedChips).toEqual(chips.want);
+    expect(out.hud).toEqual({ ...hud, y: 12 + 28 + 8 });
+  });
   it("returns items to their saved spot once the blocker is gone", () => {
     const items = [{ key: "hud", want: hud, order: 10 }];
     const leftDrawer = { key: "drawer:left", rect: { x: 0, y: 0, w: 340, h: 700 } };
