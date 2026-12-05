@@ -20,7 +20,7 @@ import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
-import { useClearance, useObstacle } from "../lib/obstacles";
+import { ORDER, PlacementScope, VERTICAL, settle, useFloating, usePlacementRoot } from "../lib/placement";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -39,10 +39,13 @@ export function FlyView() {
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
+  // Everything floating over the view is placed by lib/placement.ts.
+  const root = useRef<HTMLDivElement>(null);
+  usePlacementRoot(root, logH);
   const video = (compact: boolean) =>
     replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} />;
   return (
-    <div className="absolute inset-0" data-fly-view>
+    <div ref={root} className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
       <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
         {videoMain ? video(false) : <FlyMap />}
@@ -140,8 +143,8 @@ function HudPopOut() {
 const PANEL_W = 380;
 const PANEL_MIN_W = 260;
 
-/** Default spot of each floating panel: the main one top left, the HUD panel under it. */
-const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10 + 250 + 8, w: PANEL_W } };
+/** Default spot of each floating panel: top left. The HUD panel wants it too, so it lands under the main one. */
+const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10, w: PANEL_W } };
 
 /**
  * A floating Fly-view panel: drag handle on top, resize grip at the bottom right.
@@ -163,9 +166,12 @@ function MainPanel({
   const setSettings = useApp((s) => s.setSettings);
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
-  const g = live ?? saved ?? PANEL_HOME[which];
+  const g = saved ?? PANEL_HOME[which];
+  const w = Math.max(PANEL_MIN_W, g.w);
+  // The layout manager keeps it inside the view and clear of everything else.
+  const spot = useFloating(which, box, { at: g, size: { w }, order: ORDER[which], bias: VERTICAL });
 
-  // Keep it inside the Fly view, also after the window shrinks.
+  // While dragging, only keep it inside the view.
   const clamp = (x: number, y: number, w: number) => {
     const parent = box.current?.offsetParent as HTMLElement | null;
     if (!parent) return { x, y, w };
@@ -177,7 +183,7 @@ function MainPanel({
       w,
     };
   };
-  const p = clamp(g.x, g.y, g.w);
+  const p = live ?? (spot ? { x: spot.x, y: spot.y, w } : { x: g.x, y: g.y, w });
 
   const track = (e: React.PointerEvent, next: (dx: number, dy: number) => { x: number; y: number; w: number }) => {
     if (e.button !== 0) return;
@@ -193,7 +199,10 @@ function MainPanel({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setLive(null);
-      setSettings({ [which]: last });
+      // Dropped on something else: slide to the nearest free spot, and keep that.
+      const h = ((box.current?.offsetHeight ?? 0) * last.w) / Math.max(1, p.w);
+      const r = settle(which, { ...last, h }, VERTICAL);
+      setSettings({ [which]: { x: Math.round(r.x), y: Math.round(r.y), w: last.w } });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -202,7 +211,7 @@ function MainPanel({
   return (
     <div
       ref={box}
-      className="group absolute flex flex-col gap-2 z-[600]"
+      className={`group absolute flex flex-col gap-2 z-[600] ${live ? "" : "transition-[left,top] duration-150"}`}
       style={{ left: p.x, top: p.y, width: p.w, maxHeight: `calc(100% - ${bottom + 20}px)` }}
     >
       <div
@@ -213,7 +222,8 @@ function MainPanel({
       >
         <GripHorizontal size={12} />
       </div>
-      {children}
+      {/* The small map or HUD inside the panel is not part of the view's layout. */}
+      <PlacementScope.Provider value={false}>{children}</PlacementScope.Provider>
       <div
         className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-[720] opacity-0 group-hover:opacity-100 touch-none"
         title={t("video.resize")}
@@ -234,13 +244,11 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const card = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; field: string } | null>(null);
-  // Tell the on-screen joystick where the strip is, so it can sit clear of it.
-  useObstacle("teleStrip", card);
-  // Default spot: bottom left, clear of the "new version" notice when it shows.
-  const homeBottom = useClearance("teleStrip", card, 10, bottom, ["updateNotice"]);
+  // Default spot: bottom left. The layout manager keeps it clear of the panels and the update card.
+  const spot = useFloating("teleStrip", card, { at: pos, anchor: { left: 10, bottom: 10 }, order: ORDER.teleStrip, bias: VERTICAL, off: !tel });
   if (!tel) return null;
 
-  // Keep the card inside the Fly view, also after the window shrinks.
+  // While dragging, only keep the card inside the view.
   const clamp = (x: number, y: number) => {
     const el = card.current;
     const parent = el?.offsetParent as HTMLElement | null;
@@ -267,14 +275,15 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setDrag(null);
-      setSettings({ teleCard: last });
+      const p = settle("teleStrip", { ...last, w: el.offsetWidth, h: el.offsetHeight }, VERTICAL);
+      setSettings({ teleCard: { x: Math.round(p.x), y: Math.round(p.y) } });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const at = drag ?? pos;
-  const placed = at ? clamp(at.x, at.y) : null;
-  const style: React.CSSProperties = placed ? { left: placed.x, top: placed.y } : { left: 10, bottom: homeBottom };
+  const at = drag ?? spot ?? pos;
+  const style: React.CSSProperties = at ? { left: at.x, top: at.y } : { left: 10, bottom };
+  const moving = drag || !spot?.h ? "" : " transition-[left,top] duration-150";
 
   const cells: [string, string, string | undefined, string][] = [
     [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
@@ -289,7 +298,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   if (min) {
     // Collapsed: one chip with the two key values; one click restores the full strip.
     return (
-      <div ref={card} className="absolute z-[600] panel flex items-stretch h-7 select-none" style={style}>
+      <div ref={card} className={`absolute z-[600] panel flex items-stretch h-7 select-none${moving}`} style={style}>
         <div
           className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-r border-line/60 touch-none"
           title={t("tele.drag")}
@@ -316,7 +325,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
     );
   }
   return (
-    <div ref={card} className="absolute z-[600] panel flex items-stretch select-none" style={style}>
+    <div ref={card} className={`absolute z-[600] panel flex items-stretch select-none${moving}`} style={style}>
       <div
         className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-r border-line/60 touch-none"
         title={t("tele.drag")}

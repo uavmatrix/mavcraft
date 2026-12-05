@@ -10,6 +10,7 @@ import { LogoMark } from "./Logo";
 import { useDiag } from "../lib/diag";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
+import { useBlocker } from "../lib/placement";
 import { useApp, type DrawerId, type DrawerSide } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
@@ -160,6 +161,8 @@ export function Drawer({ side }: { side: DrawerSide }) {
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const drag = useRef<{ x: number; w: number; last: number } | null>(null);
   const asideRef = useRef<HTMLElement>(null);
+  // Cards on the Fly view move out from under an open drawer.
+  useBlocker(`drawer:${side}`, asideRef);
   const width = liveWidth ?? savedWidth;
   // Dragging towards the map widens the drawer.
   const grow = left ? 1 : -1;

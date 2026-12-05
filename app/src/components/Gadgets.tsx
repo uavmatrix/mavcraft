@@ -12,6 +12,7 @@ import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { useUnits } from "../lib/units";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
+import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
@@ -43,8 +44,12 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN) {
   const minX = BOARD ? 0 : 400;
   const gap = 10;
   const hits = (x: number, y: number) => list.some((o) => x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y);
+  const id = `${Date.now().toString(36)}${list.length}`;
   let spot = { x: W - w - 12, y: 48 };
-  search: for (let x = W - w - 12; x >= minX; x -= 20) {
+  // On the Fly view the layout manager knows about every card, drawer and button.
+  if (!BOARD && placementBounds()) spot = settle(`gadget:${id}`, { ...spot, w, h }, VERTICAL);
+  else
+    search: for (let x = W - w - 12; x >= minX; x -= 20) {
     for (let y = 48; y + h <= H; y += 12) {
       if (!hits(x, y)) {
         spot = { x, y };
@@ -52,7 +57,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN) {
       }
     }
   }
-  const g: GadgetCfg = { id: `${Date.now().toString(36)}${list.length}`, kind, field: fieldKey, ...spot, w, h, board: BOARD, ...rawRange(kind, fieldKey, sample) };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...rawRange(kind, fieldKey, sample) };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
@@ -144,7 +149,9 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [picking, setPicking] = useState(false);
-  const r = live2 ?? g;
+  // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
+  const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
+  const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
 
   const view = () => {
     const p = box.current?.offsetParent as HTMLElement | null;
@@ -185,7 +192,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     const parent = box.current!.offsetParent as HTMLElement;
     const x0 = e.clientX;
     const y0 = e.clientY;
-    const s0 = { x: g.x, y: g.y, w: g.w, h: g.h };
+    const s0 = { x: r.x, y: r.y, w: g.w, h: g.h };
     let cur = s0;
     const square = g.kind === "dial";
     const move = (ev: PointerEvent) => {
@@ -208,7 +215,9 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setLive2(null);
-      updateGadget(g.id, cur);
+      // Dropped on something else: slide to the nearest free spot.
+      const p = BOARD ? cur : settle(`gadget:${g.id}`, cur);
+      updateGadget(g.id, { ...cur, x: Math.round(p.x), y: Math.round(p.y) });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -848,6 +857,7 @@ export function AddGadgetButton() {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
   const ref = useRef<HTMLDivElement>(null);
+  useBlocker("addGadget", ref);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);

@@ -20,6 +20,7 @@ import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
 import { HeadingLegend } from "./HeadingLegend";
+import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 
@@ -66,6 +67,8 @@ export function FlyMap({ editable = false }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [zoom, setZoom] = useState(16);
   const readout = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+  useBlocker("mapButtons", buttons);
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
   const adsbShow = useApp((s) => s.settings.adsbShow);
@@ -452,20 +455,23 @@ export function FlyMap({ editable = false }: Props) {
         <b className="text-fg font-semibold" />
       </div>
       <HeadingLegend />
-      <button
-        className={`btn absolute right-2.5 bottom-[28px] z-[500] w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
-        title={t("map.follow")}
-        onClick={() => {
-          setFollow(true);
-          useFleet.getState().set({ follow: null, fitAll: false });
-          const tel = live.t;
-          if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
-        }}
-      >
-        <Crosshair size={15} />
-      </button>
-      {!editable && <VirtualSticksToggle />}
-      {!editable && <FitFleetButton />}
+      {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
+      <div ref={buttons} className="absolute right-2.5 bottom-[28px] z-[500] flex flex-col-reverse gap-1.5">
+        <button
+          className={`btn w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
+          title={t("map.follow")}
+          onClick={() => {
+            setFollow(true);
+            useFleet.getState().set({ follow: null, fitAll: false });
+            const tel = live.t;
+            if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
+          }}
+        >
+          <Crosshair size={15} />
+        </button>
+        {!editable && <VirtualSticksToggle />}
+        {!editable && <FitFleetButton />}
+      </div>
     </div>
   );
 }
@@ -478,7 +484,7 @@ function FitFleetButton() {
   if (!shown) return null;
   return (
     <button
-      className={`btn absolute right-2.5 bottom-[100px] z-[500] w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
+      className={`btn w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
       title={t("fleet.fitAll")}
       onClick={fitFleet}
     >
@@ -494,7 +500,7 @@ function VirtualSticksToggle() {
   const setSettings = useApp((s) => s.setSettings);
   return (
     <button
-      className={`btn absolute right-2.5 bottom-[64px] z-[500] w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
+      className={`btn w-[30px] h-[30px] p-0 ${on ? "text-primary" : ""}`}
       title={t(on ? "vjoy.hide" : "vjoy.show")}
       onClick={() => setSettings({ virtualSticks: !on })}
     >

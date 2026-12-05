@@ -6,9 +6,12 @@ import { CircleDot, ExternalLink, Maximize2, Square, X } from "lucide-react";
 import { useApp, type VideoTile } from "../lib/store";
 import { canRecord, detachVideo, makeMain, removeVideoTile, toggleRecording } from "../lib/video";
 import { VideoView } from "./VideoView";
+import { ORDER, settle, useFloating } from "../lib/placement";
 
 const BAR_H = 24;
 const MIN_W = 200;
+/** Height of a tile `w` wide: a 16:9 picture under the title bar. */
+export const tileH = (w: number) => (w * 9) / 16 + BAR_H;
 
 export function VideoTiles({ bottom }: { bottom: number }) {
   // Tiles open in their own window are hidden until that window closes.
@@ -16,14 +19,14 @@ export function VideoTiles({ bottom }: { bottom: number }) {
   const tiles = useApp((s) => s.settings.videoTiles).filter((v) => !detached.includes(v.url));
   return (
     <>
-      {tiles.map((v) => (
-        <Tile key={v.url} tile={v} bottom={bottom} />
+      {tiles.map((v, i) => (
+        <Tile key={v.url} tile={v} order={ORDER.videoTile + i} bottom={bottom} />
       ))}
     </>
   );
 }
 
-function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
+function Tile({ tile, order, bottom }: { tile: VideoTile; order: number; bottom: number }) {
   const { t } = useTranslation();
   const setSettings = useApp((s) => s.setSettings);
   const recording = useApp((s) => !!s.recording[tile.url]);
@@ -31,23 +34,27 @@ function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
   const box = useRef<HTMLDivElement>(null);
   // Live geometry while dragging or resizing; saved on release.
   const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
-  const g = live ?? tile;
+  // The layout manager keeps it inside the view and clear of the HUD, drawers and other cards.
+  const w0 = Math.max(MIN_W, tile.w);
+  const spot = useFloating(`tile:${tile.url}`, box, { at: tile, size: { w: w0, h: tileH(w0) }, order });
 
-  // Keep the tile inside the Fly view, also after the window shrinks.
+  // While dragging, only keep the tile inside the Fly view.
   const clamp = (x: number, y: number, w: number) => {
     const parent = box.current?.offsetParent as HTMLElement | null;
     if (!parent) return { x, y, w };
     const pw = parent.clientWidth;
     const ph = parent.clientHeight - bottom;
     w = Math.max(MIN_W, Math.min(w, pw - 8));
-    const h = (w * 9) / 16 + BAR_H;
+    const h = tileH(w);
     return { x: Math.max(0, Math.min(x, pw - w)), y: Math.max(0, Math.min(y, ph - h)), w };
   };
-  const placed = clamp(g.x, g.y, g.w);
+  const placed = live ?? (spot ? { x: spot.x, y: spot.y, w: w0 } : clamp(tile.x, tile.y, w0));
 
+  // Dropped on something else: slide to the nearest free spot, and keep that.
   const save = (p: { x: number; y: number; w: number }) => {
+    const r = settle(`tile:${tile.url}`, { ...p, h: tileH(p.w) });
     const all = useApp.getState().settings.videoTiles;
-    setSettings({ videoTiles: all.map((v) => (v.url === tile.url ? { ...v, ...p } : v)) });
+    setSettings({ videoTiles: all.map((v) => (v.url === tile.url ? { ...v, x: Math.round(r.x), y: Math.round(r.y), w: p.w } : v)) });
   };
 
   const track = (e: React.PointerEvent, next: (dx: number, dy: number) => { x: number; y: number; w: number }) => {
@@ -80,7 +87,7 @@ function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
   return (
     <div
       ref={box}
-      className="absolute z-[650] panel overflow-hidden flex flex-col shadow-[0_10px_28px_rgba(0,0,0,.45)]"
+      className={`absolute z-[650] panel overflow-hidden flex flex-col shadow-[0_10px_28px_rgba(0,0,0,.45)] ${live ? "" : "transition-[left,top] duration-150"}`}
       style={{ left: placed.x, top: placed.y, width: placed.w }}
     >
       <div

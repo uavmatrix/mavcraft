@@ -2,7 +2,7 @@
 // Clicking a legend entry turns that line on or off.
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useClearance, useObstacle } from "../lib/obstacles";
+import { ORDER as PLACE, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 import { useApp, useVehicle, type Settings } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { LINES } from "./headingLines";
@@ -26,12 +26,14 @@ export function HeadingLegend() {
   const placed = useVehicle((v) => v.has_position, false);
   const any = LINES.some((l) => s[l.setting]);
   const box = useRef<HTMLDivElement>(null);
-  useObstacle("headingLegend", box);
-  // The telemetry strip shares this corner by default: stack above it.
-  const bottom = useClearance("headingLegend", box, 10, 28, ["teleStrip", "updateNotice"]);
-  if (!s.hlLegend || !placed || !any) return null;
+  const shown = s.hlLegend && placed && any;
+  // Bottom left; the layout manager stacks it above the telemetry strip when they meet.
+  // Inside the small map in the HUD panel it just sits in its corner.
+  const anchor = { left: 10, bottom: 28 };
+  const spot = useFloating("headingLegend", box, { anchor, order: PLACE.headingLegend, bias: VERTICAL, off: !shown });
+  if (!shown) return null;
   return (
-    <div ref={box} style={{ bottom }} className="absolute left-2.5 z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
+    <div ref={box} style={spot ? { left: spot.x, top: spot.y } : anchorCss(anchor)} className="absolute z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
       {ORDER.map((l) => (
         <button
           key={l.k}
