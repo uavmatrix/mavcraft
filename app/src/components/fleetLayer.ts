@@ -8,6 +8,7 @@ import { fleetLive, makeActive, select, useFleet, vehicleColor, vehicleName } fr
 import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
+import { unwrapDeg } from "../lib/angles";
 
 function arrow(color: string) {
   return `<svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 4 L30 32 L20 25.5 L10 32 Z" fill="${color}" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></svg>`;
@@ -135,7 +136,16 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       e.marker.setLatLng([v.lat, v.lon]);
       const el = e.marker.getElement();
       const arrowEl = el?.querySelector(".mvx-arrow") as HTMLElement | null;
-      if (arrowEl) arrowEl.style.transform = `rotate(${v.heading}deg)`;
+      if (arrowEl) {
+        // The arrow has a CSS transition: keep the angle continuous so it turns
+        // the short way through north instead of spinning a full circle.
+        const prev = Number(arrowEl.dataset.rot);
+        const rot = Number.isFinite(prev) ? unwrapDeg(prev, v.heading) : v.heading;
+        if (rot !== prev) {
+          arrowEl.dataset.rot = String(rot);
+          arrowEl.style.transform = `rotate(${rot}deg)`;
+        }
+      }
       // Direction lines: on every vehicle, only the selected ones, or none.
       const lines = cfg.hlFleet === "all" || (cfg.hlFleet === "selected" && selected);
       updateLines(el, lines && v.health !== "lost" ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));

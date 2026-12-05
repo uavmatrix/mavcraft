@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { live } from "../lib/store";
+import { approachDeg360, wrapPi } from "../lib/angles";
 
 const CELL = 50; // m
 const RADIUS = 800; // m drawn around the camera
@@ -62,11 +63,8 @@ export function DemoCamera({ compact = false, label = true }: { compact?: boolea
         cam.n += (n - cam.n) * k;
         cam.e += (e - cam.e) * k;
         cam.h += (Math.max(1.5, tel.alt_rel + 1.2) - cam.h) * k;
-        let dy = tel.heading - cam.yaw;
-        if (dy > 180) dy -= 360;
-        if (dy < -180) dy += 360;
-        cam.yaw = (cam.yaw + dy * k + 360) % 360;
-        cam.roll += (tel.roll * 0.12 - cam.roll) * k; // the gimbal takes out most of it
+        cam.yaw = approachDeg360(cam.yaw, tel.heading, k);
+        cam.roll += (wrapPi(tel.roll) * 0.12 - cam.roll) * k; // the gimbal takes out most of it
       }
       draw(ctx, w, h, cam, origin != null);
     };
