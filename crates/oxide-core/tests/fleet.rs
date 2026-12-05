@@ -11,6 +11,7 @@ use oxide_core::{CoreEvent, Error, Gcs, LinkConfig};
 use oxide_sim::{fleet_home, Sim, SimOptions};
 
 type Events = Arc<Mutex<Vec<CoreEvent>>>;
+type TimedSteps = Arc<Mutex<Vec<(Instant, u64, u8, FleetStep)>>>;
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     let t = Instant::now();
@@ -398,4 +399,188 @@ fn map_commands_fly_to_point_camera_and_home() {
         let v = gcs.fleet().into_iter().find(|v| v.sysid == 3).unwrap();
         dist_m((v.home_lat, v.home_lon), new_home) < 0.5
     });
+}
+
+/// Four copters at different heights, each with its own mission. "Mission"
+/// and "Hold to stop all" reach every vehicle at the same moment, and every
+/// vehicle starts moving at once: none waits for another's acknowledgement,
+/// and a vehicle already flying doesn't stop to climb or sink to the mission's
+/// takeoff height first.
+#[test]
+fn mission_and_stop_start_all_vehicles_at_once() {
+    use oxide_core::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL};
+
+    let ids = [1u8, 2, 3, 4];
+    let base = 14870;
+    let timed: TimedSteps = Arc::new(Mutex::new(Vec::new()));
+    let t = timed.clone();
+    let events: Events = Arc::new(Mutex::new(Vec::new()));
+    let ev = events.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if let CoreEvent::FleetJob(j) = &e {
+            t.lock()
+                .unwrap()
+                .push((Instant::now(), j.job, j.sysid, j.step.clone()));
+        }
+        ev.lock().unwrap().push(e);
+    }));
+    gcs.pair_trusted(&ids);
+    let mut sims = Vec::new();
+    for (i, id) in ids.iter().enumerate() {
+        let port = base + i as u16;
+        if i == 0 {
+            gcs.connect(&udp(port)).unwrap();
+        } else {
+            gcs.add_link(&udp(port)).unwrap();
+        }
+        sims.push(sim(port, *id, i));
+    }
+    wait_until("four vehicles", Duration::from_secs(5), || {
+        gcs.fleet().iter().filter(|v| v.has_home).count() == 4
+    });
+
+    // A mission for each: take off to 15 m, then two legs 150 m out.
+    for v in gcs.fleet() {
+        gcs.set_active(v.sysid).unwrap();
+        let (lat, lon) = (v.home_lat, v.home_lon);
+        let mut items = vec![
+            MissionItem {
+                frame: FRAME_GLOBAL,
+                ..MissionItem::waypoint(0, lat, lon, 0.0)
+            },
+            MissionItem {
+                command: cmd::NAV_TAKEOFF,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 15.0)
+            },
+            MissionItem::waypoint(0, lat + 0.0014, lon, 30.0),
+            MissionItem::waypoint(0, lat + 0.0014, lon + 0.002, 30.0),
+            MissionItem {
+                command: cmd::NAV_RETURN_TO_LAUNCH,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+            },
+        ];
+        renumber(&mut items);
+        gcs.mission_upload(&items).unwrap();
+    }
+
+    // Up to four different heights, like a swarm mid-flight.
+    let alts: Vec<(u8, f32)> = ids.iter().map(|s| (*s, 18.0 + 8.0 * *s as f32)).collect();
+    let job = gcs
+        .fleet_run(
+            FleetAction::Takeoff {
+                alt: 20.0,
+                alts: alts.clone(),
+            },
+            ids.to_vec(),
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 4, Duration::from_secs(20));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    wait_until("all at their heights", Duration::from_secs(30), || {
+        gcs.fleet().iter().all(|v| {
+            let want = alts.iter().find(|a| a.0 == v.sysid).unwrap().1;
+            (v.alt_rel - want).abs() < 1.0 && v.groundspeed < 0.3
+        })
+    });
+
+    // Send one command to all four; check it went out to every vehicle at
+    // once and that every vehicle starts moving within moments.
+    let all_move_together = |action: FleetAction, label: &str| {
+        let still: BTreeMap<u8, (f64, f64)> = gcs
+            .fleet()
+            .iter()
+            .map(|v| (v.sysid, (v.lat, v.lon)))
+            .collect();
+        let sent = Instant::now();
+        let job = gcs.fleet_run(action, ids.to_vec()).unwrap();
+        let r = wait_job(&events, job, 4, Duration::from_secs(10));
+        assert!(r.values().all(|s| s == "done"), "{label}: {r:?}");
+        let first_send: BTreeMap<u8, Instant> = timed
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| e.1 == job && matches!(e.3, FleetStep::Sending { .. }))
+            .fold(BTreeMap::new(), |mut m, e| {
+                m.entry(e.2).or_insert(e.0);
+                m
+            });
+        assert_eq!(
+            first_send.len(),
+            4,
+            "{label}: every vehicle got the command"
+        );
+        let spread = first_send
+            .values()
+            .max()
+            .unwrap()
+            .duration_since(*first_send.values().min().unwrap());
+        assert!(
+            spread < Duration::from_millis(250),
+            "{label}: sends spread over {spread:?}"
+        );
+
+        let mut moved: BTreeMap<u8, Duration> = BTreeMap::new();
+        wait_until("every vehicle moving", Duration::from_secs(10), || {
+            for v in gcs.fleet() {
+                if dist_m(still[&v.sysid], (v.lat, v.lon)) > 3.0 {
+                    moved.entry(v.sysid).or_insert(sent.elapsed());
+                }
+            }
+            moved.len() == 4
+        });
+        let first = *moved.values().min().unwrap();
+        let last = *moved.values().max().unwrap();
+        assert!(
+            last - first < Duration::from_millis(1500),
+            "{label}: vehicles started {moved:?} after the command"
+        );
+    };
+
+    // From four heights, all four leave for their first waypoint together.
+    all_move_together(FleetAction::StartMission, "mission");
+
+    // Hold to stop all reaches every vehicle at once.
+    sleep(Duration::from_secs(4));
+    let job = gcs.fleet_run(FleetAction::Hold, ids.to_vec()).unwrap();
+    let r = wait_job(&events, job, 4, Duration::from_secs(5));
+    assert!(r.values().all(|s| s == "done"), "hold: {r:?}");
+    let ends: Vec<Instant> = timed
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| e.1 == job && matches!(e.3, FleetStep::Done))
+        .map(|e| e.0)
+        .collect();
+    let spread = ends
+        .iter()
+        .max()
+        .unwrap()
+        .duration_since(*ends.iter().min().unwrap());
+    assert!(
+        spread < Duration::from_millis(500),
+        "hold confirmed over {spread:?}"
+    );
+    wait_until("all stopped", Duration::from_secs(10), || {
+        gcs.fleet()
+            .iter()
+            .all(|v| v.mode == "BRAKE" && v.groundspeed < 0.3)
+    });
+
+    // Mission again resumes every vehicle where it stopped, all at once.
+    let before: BTreeMap<u8, u16> = gcs
+        .fleet()
+        .iter()
+        .map(|v| (v.sysid, v.wp_current))
+        .collect();
+    all_move_together(FleetAction::StartMission, "resume");
+    for v in gcs.fleet() {
+        assert!(
+            v.wp_current >= before[&v.sysid],
+            "#{} went back to {}",
+            v.sysid,
+            v.wp_current
+        );
+        assert!(v.wp_current >= 2, "#{} restarted its mission", v.sysid);
+    }
+    drop(sims);
 }

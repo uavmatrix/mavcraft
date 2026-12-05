@@ -421,7 +421,15 @@ impl Vehicle {
         self.target_alt = None;
         self.guided = None;
         if mode == AUTO {
-            self.wp = first as u16;
+            // Like ArduPilot with MIS_RESTART = 0 (and PX4): an airborne
+            // vehicle resumes its mission at the current item. It starts over
+            // only on the ground, or when the mission is finished.
+            let done = self.wp < first as u16
+                || self.wp as usize >= self.mission.len()
+                || self.mission[self.wp as usize].command == MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH;
+            if done || self.on_ground() {
+                self.wp = first as u16;
+            }
         }
         if mode == RTL || mode == SMART_RTL {
             self.rtl_phase = 0;
@@ -553,6 +561,9 @@ impl Vehicle {
             return;
         };
         let advance = match it.command {
+            // Already flying above the takeoff altitude: nothing to climb, so
+            // the item completes at once (ArduCopter does the same).
+            MavCmd::MAV_CMD_NAV_TAKEOFF if !self.on_ground() && self.alt >= it.z - 0.5 => true,
             MavCmd::MAV_CMD_NAV_TAKEOFF => {
                 self.climb_to(it.z, 2.5, dt);
                 self.vn *= 0.9;
@@ -1388,6 +1399,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_MISSION_START if v.px4 => {
+            v.wp = 0;
             if v.set_px4_mode(px4::MISSION) {
                 MAV_RESULT_ACCEPTED
             } else {
@@ -1395,6 +1407,8 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             }
         }
         MavCmd::MAV_CMD_MISSION_START => {
+            // MISSION_START always begins at the first item.
+            v.wp = 0;
             if v.set_mode(AUTO) {
                 MAV_RESULT_ACCEPTED
             } else {
