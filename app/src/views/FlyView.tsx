@@ -54,7 +54,7 @@ export function FlyView() {
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
-      <MainPanel bottom={logH}>
+      <MainPanel bottom={logH} hudGone={s.hudDetached && !videoOn}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
@@ -109,7 +109,7 @@ export function FlyView() {
       </MainPanel>
       {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
       {videoOn && hudMode === "off" && (
-        <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380}>
+        <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380} hudGone={s.hudDetached}>
           <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
             <div className="absolute inset-x-0 bottom-0 top-7">
               <Hud mode="full" />
@@ -199,11 +199,14 @@ function MainPanel({
   children,
   which = "mainPanel",
   aspect = 250 / PANEL_W,
+  hudGone = false,
 }: {
   bottom: number;
   children: React.ReactNode;
   which?: "mainPanel" | "hudPanel";
   aspect?: number;
+  /** The HUD is in its own window and nothing else is in this panel: the panel steps out of the layout. */
+  hudGone?: boolean;
 }) {
   const { t } = useTranslation();
   const saved = useApp((s) => s.settings[which]);
@@ -214,7 +217,7 @@ function MainPanel({
   const g = saved ?? PANEL_HOME[which];
   const w = Math.max(PANEL_MIN_W, g.w);
   // The layout manager keeps it inside the view and clear of everything else.
-  const spot = useFloating(which, box, { at: g, size: { w }, order: ORDER[which], bias: VERTICAL, off: hidden });
+  const spot = useFloating(which, box, { at: g, size: { w }, order: ORDER[which], bias: VERTICAL, off: hidden || hudGone });
 
   // While dragging, only keep it inside the view.
   const clamp = (x: number, y: number, w: number) => {
@@ -253,7 +256,7 @@ function MainPanel({
     window.addEventListener("pointerup", up);
   };
 
-  if (hidden) return null;
+  if (hidden || hudGone) return null;
   return (
     <div
       ref={box}

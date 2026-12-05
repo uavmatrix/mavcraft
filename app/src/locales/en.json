@@ -1292,7 +1292,6 @@
     "fullscreen": "Full screen",
     "detach": "Open in a window",
     "detachHud": "Open HUD in a window",
-    "hudInWindow": "The HUD is open in its own window",
     "minimize": "Minimize",
     "restore": "Restore",
     "chipHud": "HUD",
