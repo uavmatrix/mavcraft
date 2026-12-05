@@ -92,12 +92,13 @@ All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the
 - CI runs on pushes to `main` and on pull requests (`.github/workflows/ci.yml`): Rust core tests, clippy, UI typecheck and tests, and the branding check.
 - `sitl.yml` runs `crates/oxide-core/tests/ardupilot_sitl.rs` against real ArduCopter SITL by hand only (workflow_dispatch), never on PRs, pushes or a schedule, to save Actions minutes. Start it by hand before merging a risky core change. The SITL binary is built once per ArduPilot tag and cached. Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`; without them the test skips. `ardupilot_sitl_vehicles.rs` does the same for Plane, QuadPlane and Rover (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER`, `ARDUPILOT_DEFAULTS`).
 - macOS and Windows runners are expensive. Keep path filters on jobs, and do not add new jobs casually.
-- Installer builds (`build.yml`) are manual. Releases (`release.yml`) are built from a published GitHub Release and currently build Windows only. Linux and macOS entries are commented out in the matrix.
+- Installer builds (`build.yml`) are manual. Releases (`release.yml`) are built from a published GitHub Release, for Windows (NSIS), macOS (universal `.app` and `.dmg`) and Linux (AppImage and `.deb`).
+- The repository is public. Workflows that use secrets (`release.yml`) must never run on `pull_request`, and no workflow may use `pull_request_target` with a checkout of PR code. Give every workflow a read-only `permissions` default and widen it per job only where needed.
 - Keep CI artifact storage low: installers only, with short retention.
 
 ## Releases
 
-1. Release Drafter keeps a draft GitHub Release up to date as PRs merge into `main`. Label a PR `minor` or `major` for a bigger version bump.
+1. Release Drafter keeps a draft GitHub Release up to date as PRs merge into `main`, sorted into sections by label (it labels PRs from their conventional-commit title). Label a PR `minor` or `major` for a bigger version bump.
 2. Publish the draft under Releases. Use a tag like `v0.3.0-beta.1` or mark it as a pre-release for the beta channel.
 3. `release.yml` sets the version from the tag, builds signed installers, attaches them to the release, and uploads the update files to the UAVmatrix Store.
 

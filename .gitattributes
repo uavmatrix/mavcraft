@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.bmp binary
+
+# The Windows installer shows this file as is.
+app/src-tauri/installer/license.txt -text
+
+# Generated or vendored: keep out of diffs and language stats.
+Cargo.lock linguist-generated=true -diff
+app/package-lock.json linguist-generated=true -diff
+app/src/branding.json linguist-generated=true

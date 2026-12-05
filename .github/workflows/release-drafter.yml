@@ -1,21 +1,46 @@
 name: Release Drafter
 
-# Adds each merged PR to the draft release notes and works out the next version.
+# Keeps the draft GitHub Release up to date and works out the next version.
+#   - On pushes to main (a merged PR lands there) it adds the PR to the draft.
+#   - On pull requests from branches of this repository it labels the PR from
+#     its title (feat:, fix:, docs:, chore: ...), which sorts the release notes.
+# Pull requests from forks are skipped: they get a read-only token, and this
+# workflow never uses pull_request_target or checks out PR code.
 on:
+  push:
+    branches: [main]
   pull_request:
-    types: [closed]
+    types: [opened, reopened, synchronize, edited]
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   update_release_draft:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: github.repository == 'uavmatrix/oxide' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Update release draft
         uses: release-drafter/release-drafter@09c613e259eb8d4e7c81c2cb00618eb5fc4575a7 # v5.25.0
+        with:
+          disable-autolabeler: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  label_pr:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Label the PR from its title
+        uses: release-drafter/release-drafter@09c613e259eb8d4e7c81c2cb00618eb5fc4575a7 # v5.25.0
+        with:
+          disable-releaser: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,58 +1,140 @@
 <div align="center">
 
-<img src="app/branding/logo-mark.svg" width="120" alt="Oxide GCS logo" />
+<img src="app/branding/logo-mark.svg" width="112" alt="Oxide GCS logo" />
 
 # Oxide GCS
 
-**Oxide GCS, a fast, modern ground control station for ArduPilot and PX4.**
+**A fast, modern ground control station for ArduPilot and PX4.**
 
-[Documentation](https://uavmatrix.com) · [Download](https://github.com/uavmatrix/oxide/releases) · [Bug Report](https://github.com/uavmatrix/oxide/issues/new?labels=bug) · [Feature Request](https://github.com/uavmatrix/oxide/issues/new?labels=enhancement)
+Rust core, Tauri shell, React interface. Windows, macOS and Linux.
+
+[![CI](https://github.com/uavmatrix/oxide/actions/workflows/ci.yml/badge.svg)](https://github.com/uavmatrix/oxide/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/uavmatrix/oxide?include_prereleases&sort=semver&label=release&color=ff7a00)](https://github.com/uavmatrix/oxide/releases)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555)
+![Autopilots](https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-555)
+
+[Download](https://github.com/uavmatrix/oxide/releases/latest) ·
+[Documentation](https://docs.uavmatrix.com) ·
+[Report a bug](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml) ·
+[Request a feature](https://github.com/uavmatrix/oxide/issues/new?template=feature_request.yml) ·
+[Contributing](CONTRIBUTING.md)
+
+<img src="docs/screenshots/fleet.jpg" alt="Four simulated copters flying a mission, with HUD, fleet panel and ADS-B traffic warning" width="100%" />
 
 </div>
 
 > [!WARNING]
-> **Beta release, use at your own risk.**
+> **Beta software. Use at your own risk.** Oxide GCS is good for trying out and for bench and simulator work. It is not yet ready for flying real aircraft.
 
-> **Early MVP.** Good for trying the app out. Not yet for flying real aircraft.
+## Try it without a drone
 
-**Try it without a drone:** click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
+Click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera feed and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
 
 ## Features
 
-- **Flight view:** HUD, map, video and telemetry gadgets, with up to three video streams at once
-- **Missions:** plan, upload, download and save `.waypoints` files
-- **Parameters:** searchable tree with descriptions, editing and save to file
-- **Setup:** frame, radio, sensor and ESC calibration, failsafes, for ArduPilot and PX4
-- **Logs:** automatic `.tlog` logging, replay with synced video, CSV, KML and GPX export
-- **Maps:** several providers, dark map, elevation, and offline tile sets
-- **Traffic:** ADS-B from the vehicle or an SBS server, with proximity warnings
-- **Joystick:** gamepads and joysticks mapped like a transmitter, plus on-screen sticks
-- **Preflight:** a checklist per vehicle type, with automatic checks that go green or red live
-- **Fleet:** several vehicles at once, with group commands and a preview before sending
-- **Fast:** a Rust core with a React interface, and every setting within three clicks
+| | |
+| --- | --- |
+| **Fly** | HUD, map, telemetry gadgets and up to three video streams at once, over RTSP or RTP/UDP |
+| **Plan** | Plan, upload, download and save `.waypoints` missions, with a map right-click menu, measuring and fly-to |
+| **Setup** | Frame, radio, accelerometer, compass and ESC calibration, flight modes, failsafes and firmware install, for ArduPilot and PX4 |
+| **Parameters** | Searchable tree with descriptions, editing, and save to file |
+| **Logs** | Automatic `.tlog` logging, replay with synced video, and CSV, KML and GPX export |
+| **Maps** | Several providers, a dark map, elevation, and offline tile sets |
+| **Traffic** | ADS-B from the vehicle or an SBS server, with proximity warnings |
+| **Joystick** | Gamepads and joysticks mapped like a transmitter, plus on-screen sticks |
+| **Preflight** | A checklist per vehicle type, with automatic checks that turn green or red live |
+| **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
+| **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
+| **Fast** | A Rust core with a lean React UI, and every setting within three clicks |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/adsb.jpg" alt="ADS-B traffic around the vehicle on the map" /></td>
+    <td width="50%"><img src="docs/screenshots/preflight.jpg" alt="Preflight checklist drawer with automatic checks" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/setup-radio.jpg" alt="Radio calibration in Setup" /></td>
+    <td width="50%"><img src="docs/screenshots/map-menu.jpg" alt="Map right-click menu" /></td>
+  </tr>
+</table>
 
 ## Install
 
-- **UAVmatrix Store:** installs and updates automatically
-- **GitHub Releases:** [download the installer](https://github.com/uavmatrix/oxide/releases) for Windows, macOS or Linux
+| Platform | Download |
+| --- | --- |
+| Windows 10 and 11 (x64) | `.exe` installer from [Releases](https://github.com/uavmatrix/oxide/releases/latest) |
+| macOS (Apple silicon and Intel, one universal app) | `.dmg` from [Releases](https://github.com/uavmatrix/oxide/releases/latest) |
+| Linux (x64) | `.AppImage` or `.deb` from [Releases](https://github.com/uavmatrix/oxide/releases/latest) |
+
+Installed apps update themselves from the [UAVmatrix Store](https://uavmatrix.com/products). Update notices are quiet, and an update never installs while a vehicle is armed.
+
+Pre-releases (tags like `v0.3.0-beta.1`) go to the beta channel.
 
 ## Build from source
 
-Requires Node.js and a Rust toolchain.
+You need Rust stable (1.85 or newer) and Node.js 22. On Linux, install the GTK and WebKit development packages first:
+
+```sh
+sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev pkg-config
+```
+
+Then:
 
 ```sh
 cd app && npm ci
-npm run tauri dev          # run the app with hot reload
-npm run tauri dev -- -- --demo   # start with a simulated vehicle
+npm run tauri dev                  # run the app with hot reload
+npm run tauri dev -- -- --demo     # start with a simulated vehicle
 ```
 
-Run the tests:
+Run the tests and checks:
 
 ```sh
+cargo fmt --all --check
 cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
-npm run typecheck && npm test
+cd app && npm run typecheck && npm test
 ```
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| [`crates/oxide-core`](crates/oxide-core) | MAVLink link, vehicle state, parameters, missions, logging and replay |
+| [`crates/oxide-sim`](crates/oxide-sim) | Simulated ArduCopter and PX4 vehicles for demos and tests |
+| [`crates/oxide-video`](crates/oxide-video) | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs |
+| [`crates/oxide-firmware`](crates/oxide-firmware) | Firmware manifests and flashing over USB bootloaders |
+| [`crates/oxide-joystick`](crates/oxide-joystick) | Joystick and gamepad input, profiles, RC override |
+| [`crates/oxide-tiles`](crates/oxide-tiles) | Map tile cache, offline sets and elevation data |
+| [`app/src-tauri`](app/src-tauri) | Tauri shell and commands |
+| [`app/src`](app/src) | React and TypeScript UI |
+
+[AGENTS.md](AGENTS.md) has the full developer guide: architecture rules, branding, i18n, safety rules and CI.
+
+## Built with AI, flown with care
+
+Oxide GCS is built in close partnership with AI. Much of the code is written through AI pair programming, which lets a small team move at the pace of a much larger one, toward full Mission Planner parity on a modern stack.
+
+AI writes, people decide. Every change is directed, reviewed and merged by a human maintainer, and the parts that matter most get the most scrutiny:
+
+- **Safety rules live in one place.** Commands are chosen per vehicle type in the Rust core, with confirmations while armed, and the UI can't send its own.
+- **Tested against real autopilots.** Integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane and Rover), alongside the built-in simulator and unit tests that run on every pull request.
+- **Strict CI.** Formatting, Clippy with no warnings, type checks and licence checks gate every merge.
+
+If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+- **Bugs:** [open a bug report](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml). Paste **Help → Copy diagnostics** into it, and attach a support bundle if you can.
+- **Ideas:** [request a feature](https://github.com/uavmatrix/oxide/issues/new?template=feature_request.yml).
+- **Hardware:** tell us what works or doesn't with a [compatibility report](https://github.com/uavmatrix/oxide/issues/new?template=hardware_report.yml).
+- **Security issues:** don't open an issue. See [SECURITY.md](SECURITY.md).
+
+Translations are welcome too. UI strings live in [`app/src/locales`](app/src/locales).
 
 ## License
 
-Oxide GCS is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+Oxide GCS is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE). Third-party licences are listed in `THIRD_PARTY_NOTICES.txt`, which ships with every installer.
+
+Made by [UAVmatrix](https://uavmatrix.com).

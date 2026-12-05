@@ -1,0 +1,58 @@
+name: Hardware compatibility report
+description: Tell us how Oxide works with a board, radio, camera or controller.
+title: "[Hardware]: "
+labels: ["hardware", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Reports of hardware that **works** are just as useful as reports of hardware that doesn't.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Hardware type
+      options:
+        - Flight controller
+        - Telemetry radio / modem
+        - Video source / camera
+        - Joystick / gamepad / transmitter
+        - ADS-B receiver
+        - Companion computer
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Make and model
+      placeholder: Holybro Pixhawk 6C, SiK radio V3, Siyi A8 mini ...
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Does it work?
+      options:
+        - Works fully
+        - Works with problems
+        - Doesn't work
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Autopilot and firmware version
+      placeholder: ArduCopter 4.6.2, PX4 1.15.4 ...
+  - type: input
+    id: version
+    attributes:
+      label: App version and OS
+      placeholder: v0.2.0 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: How is it connected (USB, serial, UDP, RTSP URL format ...)? What works, and what doesn't?
+    validations:
+      required: true
