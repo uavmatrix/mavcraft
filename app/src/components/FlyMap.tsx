@@ -12,6 +12,7 @@ import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
 import { live, useApp } from "../lib/store";
 import { addTrafficLayer } from "./trafficLayer";
+import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
@@ -73,6 +74,7 @@ export function FlyMap({ editable = false }: Props) {
   const selected = useApp((s) => s.selectedWp);
   const adsbShow = useApp((s) => s.settings.adsbShow);
   const adsbLabels = useApp((s) => s.settings.adsbLabels);
+  const adsbSource = useApp((s) => s.settings.adsbSource);
 
   // Create the map once.
   useEffect(() => {
@@ -213,6 +215,15 @@ export function FlyMap({ editable = false }: Props) {
   }, []);
 
   useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels, selectable: !editable }), [adsbShow, adsbLabels, editable]);
+
+  // Credit the internet traffic source while it is on (adsb.fi and ODbL data require it).
+  useEffect(() => {
+    if (!isNetSource(adsbSource)) return;
+    const ctl = mapRef.current?.attributionControl;
+    const text = NET_PROVIDERS[adsbSource].attribution;
+    ctl?.addAttribution(text);
+    return () => void ctl?.removeAttribution(text);
+  }, [adsbSource]);
 
   // Base layer, from the map settings.
   useEffect(() => {

@@ -3,7 +3,7 @@ import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
-import type { FlightMode, MissionItem, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
+import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
@@ -155,10 +155,13 @@ export interface Settings {
   adsbShow: boolean;
   /** Callsign and altitude next to each aircraft. */
   adsbLabels: boolean;
-  /** Connect to an SBS-1 (BaseStation) server such as dump1090. */
-  adsbSbs: boolean;
+  /** Where traffic comes from, besides the vehicle's own ADSB_VEHICLE: an SBS-1
+   * (BaseStation) server such as dump1090, or a free internet aggregator. */
+  adsbSource: AdsbSource;
   adsbHost: string;
   adsbPort: number;
+  /** Internet source: radius around the vehicle (or the map centre), km. */
+  adsbRadiusKm: number;
   /** Proximity warning volume, m (horizontal and vertical). */
   adsbWarnDist: number;
   adsbWarnAlt: number;
@@ -269,9 +272,10 @@ const DEFAULT_SETTINGS: Settings = {
   updateChannel: "stable",
   adsbShow: true,
   adsbLabels: true,
-  adsbSbs: false,
+  adsbSource: "off",
   adsbHost: "127.0.0.1",
   adsbPort: 30003,
+  adsbRadiusKm: 50,
   adsbWarnDist: 1000,
   adsbWarnAlt: 150,
   adsbAdvDist: 3000,
@@ -307,9 +311,11 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings saved by older versions: the single tile URL became a provider. */
-export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string }): Settings {
-  const { tileUrl, tileAttribution, ...r } = s;
+export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string; adsbSbs?: boolean }): Settings {
+  const { tileUrl, tileAttribution, adsbSbs, ...r } = s;
   const rest = { ...r, mapTokens: { ...DEFAULT_SETTINGS.mapTokens, ...r.mapTokens } };
+  // The SBS on/off switch became a source picker.
+  if (adsbSbs && rest.adsbSource === "off") rest.adsbSource = "sbs";
   if (!tileUrl) return rest;
   if (tileUrl.includes("opentopomap")) return { ...rest, mapProvider: "opentopomap", mapType: "terrain" };
   if (tileUrl.includes("tile.openstreetmap.org")) return rest;
@@ -451,6 +457,8 @@ interface AppStore {
   settings: Settings;
   /** ADS-B: the SBS client, how many aircraft, and the most urgent threat. */
   sbs: SbsStatus | null;
+  /** The internet traffic source. */
+  net: NetStatus | null;
   trafficCount: number;
   trafficThreat: TrafficTarget | null;
   /** The aircraft picked on the map (ICAO) and its latest data, for the details panel. */
@@ -517,6 +525,7 @@ export const useApp = create<AppStore>((set, get) => ({
   toasts: [],
   settings: loadSettings(),
   sbs: null,
+  net: null,
   trafficCount: 0,
   trafficThreat: null,
   trafficSel: null,

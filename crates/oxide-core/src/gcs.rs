@@ -229,6 +229,12 @@ pub(crate) struct Inner {
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
     demo: Mutex<Option<crate::adsb::DemoFeed>>,
+    /// The internet traffic source, where it polls, and its state.
+    net: Mutex<Option<crate::adsb_net::NetFeed>>,
+    net_centre: crate::adsb_net::Centre,
+    /// The map centre, used when the vehicle has no position.
+    net_fallback: Mutex<Option<(f64, f64)>>,
+    net_status: Arc<Mutex<crate::adsb_net::NetStatus>>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -269,6 +275,10 @@ impl Gcs {
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
                 demo: Mutex::new(None),
+                net: Mutex::new(None),
+                net_centre: Default::default(),
+                net_fallback: Mutex::new(None),
+                net_status: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -1127,6 +1137,54 @@ impl Gcs {
         self.inner.sbs_status.lock().unwrap().clone()
     }
 
+    /// Poll an internet aggregator for traffic around the vehicle (or the
+    /// point from [`adsb_net_centre`](Self::adsb_net_centre) without a vehicle
+    /// position); `None` stops it and removes its aircraft. Replaces any
+    /// running source. `user_agent` identifies the app to the provider.
+    pub fn adsb_net(&self, cfg: Option<crate::adsb_net::NetConfig>, user_agent: &str) {
+        let mut slot = self.inner.net.lock().unwrap();
+        // Stop the old feed first (joins its thread) so it can't overwrite the status.
+        slot.take();
+        *self.inner.net_status.lock().unwrap() = Default::default();
+        self.inner
+            .traffic
+            .lock()
+            .unwrap()
+            .clear_source(crate::adsb::Source::Internet);
+        if let Some(cfg) = cfg {
+            self.update_net_centre();
+            *slot = Some(crate::adsb_net::NetFeed::start(
+                cfg,
+                user_agent.to_string(),
+                self.inner.net_centre.clone(),
+                self.inner.traffic.clone(),
+                self.inner.net_status.clone(),
+            ));
+        }
+    }
+
+    /// Where the internet source polls while the vehicle has no position
+    /// (the app sends the map centre).
+    pub fn adsb_net_centre(&self, lat: f64, lon: f64) {
+        if lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0 {
+            *self.inner.net_fallback.lock().unwrap() = Some((lat, lon));
+            self.update_net_centre();
+        }
+    }
+
+    fn update_net_centre(&self) {
+        let pos = {
+            let t = &self.inner.state.lock().unwrap().telemetry;
+            t.has_position.then_some((t.lat, t.lon))
+        };
+        let c = pos.or(*self.inner.net_fallback.lock().unwrap());
+        *self.inner.net_centre.lock().unwrap() = c;
+    }
+
+    pub fn adsb_net_status(&self) -> crate::adsb_net::NetStatus {
+        self.inner.net_status.lock().unwrap().clone()
+    }
+
     pub fn set_proximity(&self, p: crate::adsb::Proximity) {
         self.inner.traffic.lock().unwrap().proximity = p;
     }
@@ -1155,6 +1213,9 @@ impl Gcs {
                 }
             })
         };
+        if self.inner.net.lock().unwrap().is_some() {
+            self.update_net_centre();
+        }
         let (targets, alerts) = {
             let mut tr = self.inner.traffic.lock().unwrap();
             if tr.is_empty() {

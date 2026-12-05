@@ -93,4 +93,10 @@ describe("migrateSettings", () => {
     expect("tileUrl" in m).toBe(false);
     expect(migrateSettings({ ...base, tileUrl: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png" } as never).mapProvider).toBe("opentopomap");
   });
+  it("turns the old SBS switch into the traffic source", () => {
+    const m = migrateSettings({ ...base, adsbSource: "off", adsbSbs: true } as never);
+    expect(m.adsbSource).toBe("sbs");
+    expect("adsbSbs" in m).toBe(false);
+    expect(migrateSettings({ ...base, adsbSource: "off", adsbSbs: false } as never).adsbSource).toBe("off");
+  });
 });

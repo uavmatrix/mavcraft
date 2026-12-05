@@ -1989,8 +1989,14 @@
     "count_one": "{{count}} 架航空器",
     "count_other": "{{count}} 架航空器",
     "labels": "呼號與高度",
-    "sbsConnect": "連線至 ADS-B SBS 伺服器",
-    "sbsHelp": "dump1090、readsb、PiAware 或 Virtual Radar Server 的 BaseStation 輸出，通常為埠 30003。無論如何，來自載具（ADSB_VEHICLE）的空中交通都會顯示。",
+    "sourceLabel": "空中交通資料來源",
+    "sourceHelp": "載具回報的空中交通（ADSB_VEHICLE）在任何來源下都會顯示。",
+    "sources": {
+      "off": "僅載具",
+      "sbs": "本地接收器（SBS）",
+      "internet": "網際網路"
+    },
+    "sbsHelp": "dump1090、readsb、PiAware 或 Virtual Radar Server 的 BaseStation 輸出，通常為 30003 連接埠。",
     "host": "主機位址",
     "port": "伺服器埠",
     "sbs": {
@@ -1998,6 +2004,22 @@
       "connecting": "正在連線至 {{endpoint}}…",
       "connected": "已連線至 {{endpoint}} · {{messages}} 則訊息",
       "error": "{{error}} · {{s}} 秒後重試"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "網際網路資料有延遲。",
+      "notice": "資料落後數秒，且在沒有接收器涵蓋的區域會有缺漏。僅供狀況警覺，絕不可用於避撞。",
+      "radius": "半徑",
+      "radiusHelp": "以載具為中心；載具沒有位置時以地圖中心為準。最大 460 km。",
+      "waiting": "正在等待載具或地圖位置…",
+      "ok_other": "{{count}} 架航空器 · 每 {{s}} 秒",
+      "error": "{{error}} · {{s}} 秒後重試",
+      "limited": "已達請求上限 · {{s}} 秒後重試",
+      "dataFrom": "資料來源",
+      "terms": {
+        "personal": "僅限個人非商業用途免費使用",
+        "odbl": "ODbL 1.0 · 每天 500 次請求，因此每分鐘更新一次"
+      }
     },
     "proximity": "接近警告",
     "warnWithin": "警告距離",
@@ -2015,7 +2037,8 @@
     "source": {
       "sbs": "SBS 伺服器",
       "vehicle": "載具",
-      "demo": "示範空中交通（非真實）"
+      "demo": "示範空中交通（非真實）",
+      "internet": "網際網路 · {{name}}（有延遲）"
     },
     "tip": {
       "icao": "ICAO",
@@ -2051,9 +2074,8 @@
       "12": "超輕型",
       "14": "無人機",
       "15": "太空載具",
-      "16": "緊急車輛",
-      "17": "服務車輛",
-      "18": "障礙物",
+      "17": "緊急車輛",
+      "18": "服務車輛",
       "19": "障礙物"
     },
     "demo": {

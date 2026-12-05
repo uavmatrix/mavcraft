@@ -69,6 +69,8 @@ type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Traff
 struct TrafficFrame {
     targets: Vec<oxide_core::adsb::TargetView>,
     sbs: oxide_core::adsb::SbsStatus,
+    /// The internet traffic source.
+    net: oxide_core::adsb_net::NetStatus,
     /// Demo traffic is running.
     demo: bool,
 }
@@ -474,6 +476,32 @@ async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> 
         g.adsb_demo(on.then_some((lat, lon, 0.0)))
     })
     .await
+}
+
+/// Poll an internet ADS-B aggregator (`cfg`), or stop it (`null`).
+#[tauri::command]
+async fn adsb_net(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    cfg: Option<oxide_core::adsb_net::NetConfig>,
+) -> CmdResult<()> {
+    let c = app.config();
+    let ua = format!(
+        "{}/{} (+https://uavmatrix.com)",
+        c.product_name.as_deref().unwrap_or("app").replace(' ', ""),
+        c.version.as_deref().unwrap_or("0")
+    );
+    let g = state.gcs.clone();
+    // Stopping a feed joins its thread: not on the UI's thread.
+    tauri::async_runtime::spawn_blocking(move || g.adsb_net(cfg, &ua))
+        .await
+        .map_err(io_err)
+}
+
+/// Where the internet source looks while the vehicle has no position.
+#[tauri::command]
+fn adsb_net_centre(state: State<'_, AppState>, lat: f64, lon: f64) {
+    state.gcs.adsb_net_centre(lat, lon);
 }
 
 #[tauri::command]
@@ -1194,17 +1222,24 @@ pub fn run() {
                             std::thread::sleep(Duration::from_millis(500));
                             let targets = gcs.traffic();
                             let sbs = gcs.adsb_status();
+                            let net = gcs.adsb_net_status();
                             let demo = gcs.adsb_demo_active();
                             let empty = targets.is_empty()
                                 && !demo
-                                && sbs.state == oxide_core::adsb::SbsState::Off;
+                                && sbs.state == oxide_core::adsb::SbsState::Off
+                                && net.state == oxide_core::adsb_net::NetState::Off;
                             idle += 1;
                             if empty && was_empty && idle < 4 {
                                 continue;
                             }
                             idle = 0;
                             was_empty = empty;
-                            let frame = TrafficFrame { targets, sbs, demo };
+                            let frame = TrafficFrame {
+                                targets,
+                                sbs,
+                                net,
+                                demo,
+                            };
                             for c in ch.lock().unwrap().values() {
                                 let _ = c.send(frame.clone());
                             }
@@ -1336,6 +1371,8 @@ pub fn run() {
             subscribe_traffic,
             adsb_sbs,
             adsb_demo,
+            adsb_net,
+            adsb_net_centre,
             adsb_proximity,
             auto_connect,
             app_version,

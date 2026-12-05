@@ -2,7 +2,7 @@
 // the store, applying the SBS and proximity settings, and small helpers the
 // map layer and the warning banner share.
 import i18n from "../i18n";
-import { core, subscribeTraffic, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
+import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
 import { fmtDistance } from "./geo";
 import { live, useApp, type Settings } from "./store";
 
@@ -87,7 +87,7 @@ export function altColor(alt: number | null): string {
 
 /** Emitter category in words (`adsb.emitter.<n>`), or null when unknown. */
 export function emitterKey(e: number): string | null {
-  return e > 0 && e <= 19 && e !== 8 && e !== 13 ? `adsb.emitter.${e}` : null;
+  return e > 0 && e <= 19 && e !== 8 && e !== 13 && e !== 16 ? `adsb.emitter.${e}` : null;
 }
 
 /** Callsign, or the ICAO address when the callsign isn't known yet. */
@@ -122,7 +122,7 @@ export function worstThreat(targets: TrafficTarget[]): TrafficTarget | null {
 
 /** Toast for a target whose threat went up. */
 export function alertText(a: TrafficAlert): string {
-  const prefix = a.demo ? `${i18n.t("adsb.demo.badge")}: ` : "";
+  const prefix = a.demo ? `${i18n.t("adsb.demo.badge")}: ` : a.internet ? `${i18n.t("adsb.net.badge")}: ` : "";
   return prefix + i18n.t(a.threat === "warning" ? "adsb.alertWarning" : "adsb.alertAdvisory", {
     name: a.callsign || a.icao,
     dist: a.dist === null ? "—" : fmtDistance(a.dist),
@@ -149,11 +149,85 @@ export async function toggleDemo() {
   }
 }
 
-const sbsKey = (s: Settings) => `${s.adsbSbs}|${s.adsbHost}|${s.adsbPort}`;
+// ---------------------------------------------------------------- internet source
+
+export interface NetProviderInfo {
+  name: string;
+  /** Home page, linked from the attribution. */
+  url: string;
+  /** Credit shown on the map while the source is on (HTML for Leaflet). */
+  attribution: string;
+  /** Terms in a few words (`adsb.net.terms.<key>`). */
+  terms: string;
+  /** Seconds between requests: inside each provider's published limit. */
+  interval: number;
+}
+
+/**
+ * Free aggregators with a radius endpoint. Limits and terms as published in
+ * Dec 2026: airplanes.live and adsb.fi allow 1 request/s for personal,
+ * non-commercial use (adsb.fi must be credited with a link); adsb.lol data is
+ * ODbL 1.0 and limited to 500 requests a day per IP without a key.
+ */
+export const NET_PROVIDERS: Record<NetProvider, NetProviderInfo> = {
+  airplanesLive: {
+    name: "airplanes.live",
+    url: "https://airplanes.live",
+    attribution: 'Traffic © <a href="https://airplanes.live">airplanes.live</a>',
+    terms: "personal",
+    interval: 5,
+  },
+  adsbFi: {
+    name: "adsb.fi",
+    url: "https://adsb.fi",
+    attribution: 'Traffic © <a href="https://adsb.fi">adsb.fi</a>',
+    terms: "personal",
+    interval: 5,
+  },
+  adsbLol: {
+    name: "adsb.lol",
+    url: "https://adsb.lol",
+    attribution: 'Traffic © <a href="https://adsb.lol">adsb.lol</a> contributors (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>)',
+    terms: "odbl",
+    interval: 60,
+  },
+};
+
+export const isNetSource = (s: AdsbSource): s is NetProvider => s in NET_PROVIDERS;
+
+/** Settings → the core's internet source config, or null when it is off. */
+export function netConfig(s: Pick<Settings, "adsbSource" | "adsbRadiusKm">): NetConfig | null {
+  if (!isNetSource(s.adsbSource)) return null;
+  const nm = Math.min(250, Math.max(1, Math.round(s.adsbRadiusKm / 1.852)));
+  return { provider: s.adsbSource, radius_nm: nm, interval_s: NET_PROVIDERS[s.adsbSource].interval };
+}
+
+const sbsKey = (s: Settings) => `${s.adsbSource === "sbs"}|${s.adsbHost}|${s.adsbPort}`;
+const netKey = (s: Settings) => JSON.stringify(netConfig(s));
 const proxKey = (s: Settings) => `${s.adsbWarnDist}|${s.adsbWarnAlt}|${s.adsbAdvDist}|${s.adsbAdvAlt}`;
 
 function applySbs(s: Settings) {
-  core.adsbSbs(s.adsbSbs, s.adsbHost, s.adsbPort).catch((e) => console.warn("adsb_sbs", e));
+  core.adsbSbs(s.adsbSource === "sbs", s.adsbHost, s.adsbPort).catch((e) => console.warn("adsb_sbs", e));
+}
+
+/** The map centre last sent to the core, for the internet source without a vehicle position. */
+let sentCentre = "";
+function pushCentre() {
+  const c = live.mapCenter;
+  if (!c) return;
+  const k = `${c[0].toFixed(3)},${c[1].toFixed(3)}`;
+  if (k === sentCentre) return;
+  sentCentre = k;
+  core.adsbNetCentre(c[0], c[1]).catch((e) => console.warn("adsb_net_centre", e));
+}
+
+function applyNet(s: Settings) {
+  const cfg = netConfig(s);
+  if (cfg) {
+    sentCentre = "";
+    pushCentre();
+  }
+  core.adsbNet(cfg).catch((e) => console.warn("adsb_net", e));
 }
 
 function applyProximity(s: Settings) {
@@ -183,25 +257,28 @@ export async function startTrafficBridge(secondary: boolean) {
     const sameThreat =
       prev === threat ||
       (prev && threat && prev.icao === threat.icao && prev.threat === threat.threat && Math.round(prev.dist ?? 0) === Math.round(threat.dist ?? 0) && Math.round(prev.dalt ?? 0) === Math.round(threat.dalt ?? 0));
-    const sameSbs = JSON.stringify(s.sbs) === JSON.stringify(f.sbs);
+    const sameSbs = JSON.stringify(s.sbs) === JSON.stringify(f.sbs) && JSON.stringify(s.net) === JSON.stringify(f.net);
+    if (!secondary && f.net.state !== "off") pushCentre();
     if (s.trafficDemo !== f.demo) {
       // The core stops the demo when the vehicle arms.
       if (s.trafficDemo && !f.demo && live.t?.armed) s.toast("info", i18n.t("adsb.demo.stoppedArmed"));
       s.set({ trafficDemo: f.demo });
     }
     if (!sameThreat || !sameSbs || s.trafficCount !== f.targets.length) {
-      s.set({ trafficThreat: threat, sbs: f.sbs, trafficCount: f.targets.length });
+      s.set({ trafficThreat: threat, sbs: f.sbs, net: f.net, trafficCount: f.targets.length });
     }
   });
   if (secondary) return;
   let st = useApp.getState().settings;
   applySbs(st);
+  applyNet(st);
   applyProximity(st);
   useApp.subscribe((s) => {
     const prev = st;
     st = s.settings;
     if (prev === st) return;
     if (sbsKey(prev) !== sbsKey(st)) applySbs(st);
+    if (netKey(prev) !== netKey(st)) applyNet(st);
     if (proxKey(prev) !== proxKey(st)) applyProximity(st);
   });
 }

@@ -180,7 +180,8 @@ export interface TrafficTarget {
   /** ADSB_EMITTER_TYPE (7 = rotorcraft). */
   emitter: number;
   /** "demo" is made-up traffic from Show demo, never real. */
-  source: "sbs" | "vehicle" | "demo";
+  /** "internet" is delayed aggregator data, for awareness only. */
+  source: "sbs" | "vehicle" | "demo" | "internet";
   age_ms: number;
   /** From our vehicle (null without a position). */
   dist: number | null;
@@ -198,9 +199,29 @@ export type SbsStatus = (
   | { state: "error"; endpoint: string; error: string; retry_s: number }
 ) & { messages: number };
 
+/** Internet traffic providers (the core's `adsb_net::Provider`). */
+export type NetProvider = "airplanesLive" | "adsbFi" | "adsbLol";
+/** Where traffic comes from, besides the vehicle. */
+export type AdsbSource = "off" | "sbs" | NetProvider;
+
+export interface NetConfig {
+  provider: NetProvider;
+  radius_nm: number;
+  interval_s: number;
+}
+
+export type NetStatus = (
+  | { state: "off" }
+  | { state: "noCentre"; provider: NetProvider }
+  | { state: "ok"; provider: NetProvider; aircraft: number }
+  | { state: "error"; provider: NetProvider; error: string; retry_s: number }
+  | { state: "limited"; provider: NetProvider; retry_s: number }
+) & { requests: number };
+
 export interface TrafficFrame {
   targets: TrafficTarget[];
   sbs: SbsStatus;
+  net: NetStatus;
   /** Demo traffic is running. */
   demo: boolean;
 }
@@ -212,6 +233,8 @@ export interface TrafficAlert {
   dist: number | null;
   dalt: number | null;
   demo: boolean;
+  /** From an internet source: delayed, for awareness only. */
+  internet: boolean;
 }
 
 export interface Proximity {
@@ -531,6 +554,10 @@ export const core = {
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),
   /** Demo traffic around the vehicle, or around lat/lon when it has no position. Refused while armed. */
   adsbDemo: (on: boolean, lat = 0, lon = 0) => invoke<void>("adsb_demo", { on, lat, lon }),
+  /** Poll an internet aggregator around the vehicle (or the map centre), or stop it (null). */
+  adsbNet: (cfg: NetConfig | null) => invoke<void>("adsb_net", { cfg }),
+  /** Where the internet source looks while the vehicle has no position. */
+  adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
 };
 

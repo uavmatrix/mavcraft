@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {}, subscribeTraffic: vi.fn() }));
 vi.mock("../i18n", () => ({ default: { t: (k: string) => k } }));
-import { ageAlpha, fmtRelAlt, targetDetail, worstThreat } from "./traffic";
+import { ageAlpha, emitterKey, fmtRelAlt, netConfig, targetDetail, worstThreat } from "./traffic";
 import type { TrafficTarget } from "./core";
 
 const tgt = (p: Partial<TrafficTarget>): TrafficTarget => ({
@@ -53,5 +53,24 @@ describe("traffic helpers", () => {
     const c = tgt({ icao: "C", threat: "warning", dist: 700 });
     expect(worstThreat([a, b, c])?.icao).toBe("C");
     expect(worstThreat([tgt({})])).toBeNull();
+  });
+});
+
+describe("internet traffic source", () => {
+  it("is off for the vehicle-only and SBS sources", () => {
+    expect(netConfig({ adsbSource: "off", adsbRadiusKm: 50 })).toBeNull();
+    expect(netConfig({ adsbSource: "sbs", adsbRadiusKm: 50 })).toBeNull();
+  });
+  it("converts the radius to nautical miles within the providers' 250 NM", () => {
+    expect(netConfig({ adsbSource: "airplanesLive", adsbRadiusKm: 50 })).toEqual({ provider: "airplanesLive", radius_nm: 27, interval_s: 5 });
+    expect(netConfig({ adsbSource: "adsbFi", adsbRadiusKm: 2000 })?.radius_nm).toBe(250);
+    expect(netConfig({ adsbSource: "adsbFi", adsbRadiusKm: 0 })?.radius_nm).toBe(1);
+  });
+  it("polls adsb.lol once a minute (500 requests a day without a key)", () => {
+    expect(netConfig({ adsbSource: "adsbLol", adsbRadiusKm: 50 })?.interval_s).toBe(60);
+  });
+  it("names MAVLink emitter types, skipping unassigned ones", () => {
+    expect(emitterKey(16)).toBeNull();
+    expect(emitterKey(17)).toBe("adsb.emitter.17");
   });
 });

@@ -28,6 +28,11 @@ export function TrafficBanner() {
         >
           <TriangleAlert size={14} strokeWidth={2.2} />
           {th.source === "demo" && <span className="px-1.5 rounded-sm bg-black/25 text-[10px] tracking-wider">{t("adsb.demo.badge")}</span>}
+          {th.source === "internet" && (
+            <span className="px-1.5 rounded-sm bg-black/25 text-[10px] tracking-wider" title={t("adsb.net.notice")}>
+              {t("adsb.net.badge")}
+            </span>
+          )}
           <span className="uppercase tracking-wider text-[11px]">{t(warning ? "adsb.banner.warning" : "adsb.banner.advisory")}</span>
           <span>{targetName(th)}</span>
           <span className="num font-medium">{th.dist === null ? "—" : fmtDistance(th.dist)}</span>
