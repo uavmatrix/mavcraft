@@ -1061,7 +1061,10 @@
       "airspeed": "Velocidade aerodinâmica",
       "rangefinder": "Telêmetro",
       "flow": "Fluxo óptico",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "tuning": "Ajuste básico",
+      "tuningExt": "Ajuste avançado",
+      "tuningGraph": "Gráfico de ajuste"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1238,7 +1241,8 @@
       "radio": "Rádio",
       "motors": "Motores",
       "safety": "Segurança",
-      "hardware": "Hardware opcional"
+      "hardware": "Hardware opcional",
+      "tuning": "Ajuste"
     },
     "disarmFirst": "Desarme o veículo primeiro",
     "working": "Trabalhando…",

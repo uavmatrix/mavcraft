@@ -22,16 +22,18 @@ import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
 import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
+import { BasicTuningPage, ExtendedTuningPage, TUNING_PAGES, TuningGraphPage } from "./setup/tuning/TuningPages";
 import { BatteryPage } from "./setup/hardware/BatteryPage";
 import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
 import { GimbalPage } from "./setup/hardware/GimbalPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES] as const;
+export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
+const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
 
 /** Pages every vehicle has; the rest are optional hardware, listed when the vehicle has it. */
 export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p));
@@ -43,6 +45,7 @@ const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "motors", pages: ["motors", "esc"] },
   { id: "safety", pages: ["failsafe", "arming"] },
   { id: "hardware", pages: [...HARDWARE_PAGES] },
+  { id: "tuning", pages: [...TUNING_PAGES] },
 ];
 
 /** Open Setup on a page (for the palette and drawers). */
@@ -105,12 +108,18 @@ export function SetupView() {
         ))}
       </nav>
       <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuning" ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
+          ) : isTuning(page) ? (
+            <>
+              {page === "tuning" && <BasicTuningPage />}
+              {page === "tuningExt" && <ExtendedTuningPage />}
+              {page === "tuningGraph" && <TuningGraphPage />}
+            </>
           ) : isHardware(page) ? (
             !applies(page) ? (
               <p className="p-4 text-sm text-dim">{t("hardware.notOnVehicle")}</p>
