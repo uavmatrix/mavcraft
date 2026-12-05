@@ -3192,6 +3192,11 @@
       "title": "Uruchomić skrypty ponownie na uzbrojonym pojeździe?",
       "body": "Każdy skrypt Lua zatrzyma się i uruchomi ponownie. Skrypty sterujące lotem lub monitorujące pojazd przez chwilę nie będą działać.",
       "ok": "Uruchom ponownie"
+    },
+    "follow": {
+      "title": "Czy {{name}} ma lecieć za tobą?",
+      "body": "{{name}} przełączy się na {{mode}}, poleci do ustawionej pozycji i utrzyma ją, gdy się poruszasz.",
+      "ok": "Leć za mną"
     }
   },
   "licences": {

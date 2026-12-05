@@ -1,0 +1,96 @@
+//! Ground station position, follow-me and antenna trackers. Thin wrappers
+//! over oxide-core.
+
+use oxide_core::follow::{self, Settings};
+use oxide_core::ground::{self, DevicePosition, Source};
+use oxide_core::tracker::TrackerView;
+use serde::Serialize;
+use tauri::State;
+
+use crate::{blocking, AppState, CmdResult};
+
+/// Everything the follow and tracker UI shows, in one call.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    ground: ground::Status,
+    follow: follow::Status,
+    trackers: Vec<TrackerView>,
+}
+
+#[tauri::command]
+pub fn follow_overview(state: State<'_, AppState>) -> Overview {
+    Overview {
+        ground: state.gcs.ground_status(),
+        follow: state.gcs.follow_status(),
+        trackers: state.gcs.trackers(),
+    }
+}
+
+/// Start reading the ground station's position, or stop with `null`.
+#[tauri::command]
+pub async fn ground_source(state: State<'_, AppState>, source: Option<Source>) -> CmdResult<()> {
+    // Stopping joins the reader thread: not on the UI's thread.
+    blocking(&state.gcs, move |g| {
+        g.ground_source(source);
+        Ok(())
+    })
+    .await
+}
+
+/// A position from the computer's location service.
+#[tauri::command]
+pub fn ground_push(state: State<'_, AppState>, position: DevicePosition) {
+    state.gcs.ground_push(position);
+}
+
+#[tauri::command]
+pub async fn follow_start(
+    state: State<'_, AppState>,
+    sysid: u8,
+    settings: Settings,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.follow_start(sysid, settings)).await
+}
+
+#[tauri::command]
+pub async fn follow_stop(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| {
+        g.follow_stop();
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn follow_settings(state: State<'_, AppState>, settings: Settings) {
+    state.gcs.follow_settings(settings);
+}
+
+#[tauri::command]
+pub fn tracker_set_target(
+    state: State<'_, AppState>,
+    sysid: u8,
+    target: Option<u8>,
+) -> CmdResult<()> {
+    Ok(state.gcs.tracker_set_target(sysid, target)?)
+}
+
+#[tauri::command]
+pub async fn tracker_mode(state: State<'_, AppState>, sysid: u8, mode: String) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.tracker_mode(sysid, &mode)).await
+}
+
+#[tauri::command]
+pub async fn tracker_set_position(
+    state: State<'_, AppState>,
+    sysid: u8,
+    lat: f64,
+    lon: f64,
+    alt: f32,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.tracker_set_position(sysid, lat, lon, alt)
+    })
+    .await
+}

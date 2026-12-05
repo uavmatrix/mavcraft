@@ -12,7 +12,7 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
   eager: true,
 }) as Record<string, string>;
 
-const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart)\(|\bscripting\.restart\(/;
+const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart|followStart)\(|\bscripting\.restart\(/;
 
 /**
  * Calls checked another way, each with how. The count must match, so a new
@@ -23,6 +23,8 @@ const REVIEWED: Record<string, { calls: number; why: string }> = {
   "../components/VehicleActions.tsx": { calls: 1, why: "SlideToConfirm" },
   // sendButton() wraps every action in guarded(); buttonSend.test.ts checks it.
   "./buttonSend.ts": { calls: 6, why: "guarded() in sendButton" },
+  // startFollowing() sends through guarded() with the follow vehicle's armed state.
+  "./follow.ts": { calls: 1, why: "guarded() in startFollowing" },
 };
 
 function unguarded(): Record<string, string[]> {

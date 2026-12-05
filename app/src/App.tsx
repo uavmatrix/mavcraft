@@ -9,6 +9,7 @@ import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
+import { startFollowBridge } from "./lib/follow";
 import { startSigning } from "./lib/signing";
 import { startStreamRates } from "./lib/streamRates";
 import { useApp } from "./lib/store";
@@ -48,6 +49,8 @@ export function App() {
   useEffect(() => {
     if (inTauri) void startFleetBridge();
   }, []);
+  // Your position, follow-me and trackers: the map and the fleet list show them.
+  useEffect(() => startFollowBridge(true), []);
   useEffect(() => startAlerts(), []);
 
   return (

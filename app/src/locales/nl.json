@@ -3178,6 +3178,11 @@
       "title": "Scripts herstarten op een gewapend voertuig?",
       "body": "Elk Lua-script stopt en start opnieuw. Scripts die het voertuig besturen of bewaken, werken even niet meer.",
       "ok": "Herstarten"
+    },
+    "follow": {
+      "title": "Laat {{name}} je volgen?",
+      "body": "{{name}} schakelt naar {{mode}}, vliegt naar de ingestelde positie en houdt die vast terwijl je beweegt.",
+      "ok": "Volg mij"
     }
   },
   "licences": {

@@ -1,6 +1,7 @@
 // The fleet in the UI: every paired vehicle, the selection and groups, fleet
 // commands with their per-vehicle progress, and the Pair window.
 import { create } from "zustand";
+import { useFollow } from "./follow";
 import i18n from "../i18n";
 import {
   core,
@@ -132,7 +133,11 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
 
 /** True when the fleet UI is worth showing: two vehicles, or pairing going on. */
 export function useFleetShown() {
-  return useFleet((f) => f.vehicles.length >= 2 || f.pairOpen || f.pairing.open || f.pairing.candidates.length > 0);
+  const fleet = useFleet((f) => f.vehicles.length >= 2 || f.pairOpen || f.pairing.open || f.pairing.candidates.length > 0);
+  // One vehicle and your position or a tracker: the list shows them together.
+  const one = useFleet((f) => f.vehicles.length >= 1);
+  const ground = useFollow((s) => s.o.ground.state !== "off" || s.o.trackers.length > 0);
+  return fleet || (one && ground);
 }
 
 // ------------------------------------------------------------------ selection and groups

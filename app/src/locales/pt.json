@@ -3178,6 +3178,11 @@
       "title": "Reiniciar scripts em um veículo armado?",
       "body": "Todos os scripts Lua param e começam de novo. Scripts que pilotam ou monitoram o veículo deixam de funcionar por um momento.",
       "ok": "Reiniciar"
+    },
+    "follow": {
+      "title": "Ser seguido por {{name}}?",
+      "body": "{{name}} muda para {{mode}}, voa para a posição definida e mantém-na enquanto se move.",
+      "ok": "Siga-me"
     }
   },
   "licences": {

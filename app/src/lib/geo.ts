@@ -24,3 +24,13 @@ export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number
 export function fmtDistance(m: number): string {
   return fmtDist(m);
 }
+
+/** The point `m` metres from (lat, lon) towards `bearing` degrees. */
+export function destination(lat: number, lon: number, bearing: number, m: number): { lat: number; lon: number } {
+  const d = m / R;
+  const b = toRad(bearing);
+  const p1 = toRad(lat);
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = toRad(lon) + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: (p2 * 180) / Math.PI, lon: ((((l2 * 180) / Math.PI + 540) % 360) - 180) };
+}

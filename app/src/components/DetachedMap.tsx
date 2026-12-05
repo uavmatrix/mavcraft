@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { inTauri } from "../lib/core";
 import { startFleetBridge } from "../lib/fleet";
+import { startFollowBridge } from "../lib/follow";
 import { joinMainWindow } from "../lib/mapWindow";
 import { usePlacementRoot } from "../lib/placement";
 import { FlyMap } from "./FlyMap";
@@ -23,7 +24,10 @@ export function DetachedMap() {
     if (!inTauri) return;
     void joinMainWindow()
       .catch(() => {})
-      .then(() => startFleetBridge(true))
+      .then(() => {
+        startFollowBridge(false);
+        return startFleetBridge(true);
+      })
       .finally(() => setReady(true));
   }, []);
 

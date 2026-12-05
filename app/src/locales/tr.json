@@ -3178,6 +3178,11 @@
       "title": "Silahlı araçta betikler yeniden başlatılsın mı?",
       "body": "Her Lua betiği durur ve yeniden başlar. Aracı uçuran veya izleyen betikler bir süreliğine çalışmaz.",
       "ok": "Yeniden başlat"
+    },
+    "follow": {
+      "title": "{{name}} sizi takip etsin mi?",
+      "body": "{{name}} {{mode}} moduna geçer, ayarladığınız konuma uçar ve siz hareket ettikçe onu korur.",
+      "ok": "Beni takip et"
     }
   },
   "licences": {

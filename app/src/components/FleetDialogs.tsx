@@ -24,6 +24,7 @@ import {
   Unlink,
   UserMinus,
   X,
+  LocateFixed,
 } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -52,6 +53,8 @@ import {
 import { planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
+import { FollowOverlays } from "./FollowPanel";
+import { followingSysid, useFollow } from "../lib/follow";
 import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
@@ -85,6 +88,7 @@ export function FleetOverlays() {
   return (
     <>
       {menu && <VehicleMenu key={`${menu.sysid}-${menu.x}-${menu.y}`} x={menu.x} y={menu.y} sysid={menu.sysid} />}
+      <FollowOverlays />
       {pairOpen && <PairDialog />}
       {pairOpen && <SwarmAlphaNotice />}
       {dialog?.kind === "preview" && <PreviewDialog key={`${dialog.action}-${dialog.targets.join()}`} action={dialog.action} targets={dialog.targets} opts={dialog.opts} />}
@@ -138,6 +142,27 @@ function Item({ icon, label, hint, onClick, disabled, danger, chevron, open }: {
       </span>
       {chevron && <ChevronRight size={13} className={`mt-[3px] text-dim transition-transform ${open ? "rotate-90" : ""}`} />}
     </button>
+  );
+}
+
+/** "Follow me": opens the follow-me popover for this vehicle (or shows it following). */
+function FollowItem({ sysid, x, y, onDone }: { sysid: number; x: number; y: number; onDone: () => void }) {
+  const { t } = useTranslation();
+  const v = useFleet((f) => f.vehicles.find((x) => x.sysid === sysid));
+  const following = useFollow((s) => followingSysid(s.o.follow) === sysid);
+  if (!v) return null;
+  const can = !!v.commands.follow;
+  return (
+    <Item
+      icon={<LocateFixed size={13} />}
+      label={following ? t("follow.menuFollowing") : t("follow.menu")}
+      hint={can ? (following ? t("follow.menuFollowingHint") : t("follow.menuHint")) : t("follow.why.notForVehicle")}
+      disabled={!can}
+      onClick={() => {
+        onDone();
+        useFollow.getState().set({ pop: { sysid, x, y } });
+      }}
+    />
   );
 }
 
@@ -222,6 +247,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             void makeActive(sysid);
           }}
         />
+        <FollowItem sysid={sysid} x={x} y={y} onDone={closeMenu} />
         <Sep />
         <Item icon={<Settings2 size={13} />} label={t("fleet.menu.setup")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => set({ view: "setup" }))} />
         <Item icon={<SlidersHorizontal size={13} />} label={t("fleet.menu.params")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => void goView("params"))} />

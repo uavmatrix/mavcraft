@@ -3178,6 +3178,11 @@
       "title": "Riavviare gli script su un veicolo armato?",
       "body": "Ogni script Lua si ferma e riparte. Gli script che pilotano o controllano il veicolo smettono di funzionare per un momento.",
       "ok": "Riavvia"
+    },
+    "follow": {
+      "title": "Farti seguire da {{name}}?",
+      "body": "{{name}} passa a {{mode}}, vola alla posizione impostata e la mantiene mentre ti muovi.",
+      "ok": "Seguimi"
     }
   },
   "licences": {

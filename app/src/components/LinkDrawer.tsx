@@ -15,6 +15,7 @@ import { Row, SectionTitle } from "./ParamControls";
 import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { RtkSection, useRtkSummary } from "./RtkSection";
+import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 
 type LinkKind = "udp" | "tcp" | "serial";
 
@@ -432,6 +433,8 @@ export function LinkDrawer() {
   const demo = useFold(!connected);
   const rtk = useFold(false);
   const rtkSummary = useRtkSummary();
+  const you = useFold(false);
+  const youSummary = useYourPositionSummary();
   const adv = useFold(false);
   const connect = (
     <>
@@ -457,6 +460,9 @@ export function LinkDrawer() {
       )}
       <Fold title={t("rtk.title")} summary={rtkSummary} {...rtk}>
         <RtkSection />
+      </Fold>
+      <Fold title={t("follow.sectionTitle")} summary={youSummary} {...you}>
+        <YourPositionSection />
       </Fold>
       <Fold title={t("link.demoTitle")} summary={t("link.demoSummary")} {...demo}>
         <Demo />

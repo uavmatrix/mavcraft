@@ -19,6 +19,7 @@ import { activeMenu, fleetLayer } from "./fleetLayer";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
+import { groundLayer } from "./groundLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
 import { useSurvey } from "../lib/surveyState";
@@ -108,6 +109,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
+    const ground = editable ? null : groundLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
@@ -215,6 +217,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       geofence();
+      ground?.();
       fleet?.remove();
       tools?.remove();
       survey?.();

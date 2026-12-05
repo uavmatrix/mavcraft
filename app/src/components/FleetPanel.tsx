@@ -19,6 +19,8 @@ import {
   vehicleName,
 } from "../lib/fleet";
 import type { ActionKind } from "../lib/fleetPlan";
+import { useFollow } from "../lib/follow";
+import { FollowBadge, GroundRows, followLine } from "./FollowPanel";
 
 export function fmtCountdown(s: number) {
   const m = Math.floor(s / 60);
@@ -141,6 +143,7 @@ export function FleetPanel() {
           <VehicleRow key={v.sysid} v={v} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
         ))}
       </div>
+      <GroundRows />
 
       {unpaired > 0 && !pairing.open && (
         <button
@@ -162,6 +165,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
   const { t } = useTranslation();
   const color = vehicleColor(v.sysid);
   const lost = v.health === "lost";
+  const fromYou = useFollow((s) => followLine(s.o.follow, v.sysid, t));
   return (
     <div
       role="button"
@@ -189,12 +193,13 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
               <Crown size={9} /> {t("fleet.active")}
             </span>
           )}
+          <FollowBadge sysid={v.sysid} />
           {switching && <span className="text-[10px] text-dim animate-pulse">{t("fleet.switching")}</span>}
         </div>
         <div className="text-[10.5px] text-dim num truncate">
           {t(`mode.${v.mode}`, { defaultValue: v.mode })}
           {v.airborne && ` · ${v.alt_rel.toFixed(0)} m`}
-          {v.has_home && v.dist_to_home > 5 && ` · ${fmtShort(v.dist_to_home)}`}
+          {fromYou ? ` · ${fromYou}` : v.has_home && v.dist_to_home > 5 && ` · ${fmtShort(v.dist_to_home)}`}
           {lost && ` · ${t("fleet.lostFor", { s: Math.round(v.age_ms / 1000) })}`}
           {!lost && v.warning && <span className="text-warn"> · {v.warning}</span>}
         </div>
