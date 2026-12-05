@@ -76,6 +76,11 @@ const TELE_GROUP: Record<string, StatusGroup> = {
   cpu_load: "system",
 };
 
+/** The Status area a telemetry value belongs to, if it is listed there. */
+export function statusGroupOf(key: string): StatusGroup | undefined {
+  return TELE_GROUP[key] ?? (key.startsWith("rc_in") ? "rcin" : key.startsWith("servo") ? "rcout" : undefined);
+}
+
 /** Telemetry values that only make sense on some vehicles. */
 function teleShown(key: string, t: Telemetry): boolean {
   if (key.startsWith("rc_in")) return +key.slice(5) <= Math.max(t.rc_count, t.rc.filter((v) => v > 0).length);

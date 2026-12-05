@@ -468,3 +468,10 @@ input, select, textarea { user-select: text; }
 .status-row:hover .status-pin, .status-pin:focus-visible { opacity: 1; }
 .status-pin:hover { color: var(--fg); background: color-mix(in oklch, var(--fg), transparent 92%); }
 .status-pin-on, .status-row:hover .status-pin-on { opacity: 1; color: var(--primary); }
+
+/* A setting the command palette jumped to (lib/settingsIndex.ts). */
+@keyframes setting-flash {
+  0%, 30% { background: var(--primary-soft); box-shadow: inset 2px 0 0 var(--primary); }
+  100% { background: transparent; box-shadow: inset 2px 0 0 transparent; }
+}
+[data-flash] { animation: setting-flash 1.8s ease-out; }
