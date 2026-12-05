@@ -38,8 +38,8 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -66,7 +66,7 @@ jobs:
           node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
           npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"resources":{"THIRD_PARTY_NOTICES.txt":"THIRD_PARTY_NOTICES.txt","../../LICENSE":"LICENSE.txt"}}}'
       - name: Upload installers
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: oxide-${{ matrix.name }}-${{ github.sha }}
           if-no-files-found: error
