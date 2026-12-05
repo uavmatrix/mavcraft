@@ -180,6 +180,9 @@ export function notePrearmMessages(messages: StatusText[], now = performance.now
   seenMessages = messages.length;
 }
 
+/** The newest pre-arm failure message, while it is still fresh. */
+export const freshPrearm = (now = performance.now()): string | null => (lastPrearm && now - lastPrearm.at < PREARM_FRESH_MS ? lastPrearm.text : null);
+
 export function resetPrearm() {
   lastPrearm = null;
   seenMessages = 0;
