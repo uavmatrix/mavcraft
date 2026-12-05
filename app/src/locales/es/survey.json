@@ -1,7 +1,11 @@
 {
   "button": "Levantamiento",
   "menuTitle": "Añadir un patrón de levantamiento: cuadrícula, corredor o escaneo de estructura",
-  "kind": { "grid": "Cuadrícula", "corridor": "Corredor", "structure": "Estructura" },
+  "kind": {
+    "grid": "Cuadrícula",
+    "corridor": "Corredor",
+    "structure": "Estructura"
+  },
   "kindHelp": {
     "grid": "Pasadas de ida y vuelta sobre un área",
     "corridor": "Pasadas a lo largo de una carretera, río o línea eléctrica",
@@ -93,5 +97,6 @@
     "center": "Centro de la estructura",
     "radius": "Borde de la estructura"
   },
-  "useAsArea": "Usar como área de levantamiento"
+  "useAsArea": "Usar como área de levantamiento",
+  "useAsCorridor": "Usar como levantamiento de corredor"
 }

@@ -1,7 +1,11 @@
 {
   "button": "Levantamento",
   "menuTitle": "Adicionar padrão de levantamento: grade, corredor ou varredura de estrutura",
-  "kind": { "grid": "Grade", "corridor": "Corredor", "structure": "Estrutura" },
+  "kind": {
+    "grid": "Grade",
+    "corridor": "Corredor",
+    "structure": "Estrutura"
+  },
   "kindHelp": {
     "grid": "Faixas de ida e volta sobre uma área",
     "corridor": "Faixas ao longo de uma estrada, rio ou linha de transmissão",
@@ -93,5 +97,6 @@
     "center": "Centro da estrutura",
     "radius": "Borda da estrutura"
   },
-  "useAsArea": "Usar como área de levantamento"
+  "useAsArea": "Usar como área de levantamento",
+  "useAsCorridor": "Usar como levantamento de corredor"
 }

@@ -1,7 +1,11 @@
 {
   "button": "測繪",
   "menuTitle": "新增測繪模式：網格、走廊或結構掃描",
-  "kind": { "grid": "網格", "corridor": "走廊", "structure": "結構" },
+  "kind": {
+    "grid": "網格",
+    "corridor": "走廊",
+    "structure": "結構"
+  },
   "kindHelp": {
     "grid": "在區域內往返飛行的航線",
     "corridor": "沿道路、河流或電力線飛行的航線",
@@ -93,5 +97,6 @@
     "center": "結構中心",
     "radius": "結構邊緣"
   },
-  "useAsArea": "用作測繪區域"
+  "useAsArea": "用作測繪區域",
+  "useAsCorridor": "用作走廊測繪"
 }

@@ -1,7 +1,11 @@
 {
   "button": "Pomiar",
   "menuTitle": "Dodaj wzorzec pomiaru: siatka, korytarz lub skan konstrukcji",
-  "kind": { "grid": "Siatka", "corridor": "Korytarz", "structure": "Konstrukcja" },
+  "kind": {
+    "grid": "Siatka",
+    "corridor": "Korytarz",
+    "structure": "Konstrukcja"
+  },
   "kindHelp": {
     "grid": "Przeloty tam i z powrotem nad obszarem",
     "corridor": "Przeloty wzdłuż drogi, rzeki lub linii energetycznej",
@@ -93,5 +97,6 @@
     "center": "Środek konstrukcji",
     "radius": "Krawędź konstrukcji"
   },
-  "useAsArea": "Użyj jako obszaru pomiaru"
+  "useAsArea": "Użyj jako obszaru pomiaru",
+  "useAsCorridor": "Użyj jako nalot korytarzowy"
 }

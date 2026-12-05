@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, Camera, CircleDot, Gauge, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
@@ -213,33 +213,38 @@ function MinButton({ id }: { id: string }) {
   );
 }
 
-/** Minimized views, docked under the left rail. A click restores one to its place. */
+/**
+ * Minimized views, docked to the left rail as tabs: the same rail look as the drawer tabs
+ * on the right. A click restores a view to its place.
+ */
 function MinimizedChips() {
   const { t } = useTranslation();
   const minimized = useApp((s) => s.settings.minimized);
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
-  const chips: { id: string; label: string }[] = [];
-  if (minimized.includes("mainPanel")) chips.push({ id: "mainPanel", label: videoOn ? t("video.chipVideo") : t("video.chipHud") });
-  if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud") });
-  for (const v of tiles) if (minimized.includes(v.url)) chips.push({ id: v.url, label: v.url });
-  // They keep their dock by the left rail; the panels and cards make room for them.
-  const box = useRef<HTMLDivElement>(null);
-  const anchor = { left: 60, top: 12 };
-  const spot = useFloating("minimizedChips", box, { anchor, order: ORDER.minimizedChips, off: !chips.length });
+  // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
+  const chips: { id: string; label: string; Icon: typeof Gauge }[] = [];
+  if (minimized.includes("mainPanel")) chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
+  if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud"), Icon: Gauge });
+  tiles.forEach((v, i) => {
+    if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera });
+  });
   if (!chips.length) return null;
   return (
-    <div ref={box} className="absolute z-650 flex flex-col items-start gap-1.5" style={spot ? { left: spot.x, top: spot.y } : anchor}>
-      {chips.map((c) => (
-        <button
-          key={c.id}
-          className="h-7 max-w-[220px] px-2.5 rounded-md border border-warn/60 bg-black/75 text-warn text-[11.5px] font-semibold num truncate hover:bg-black/90"
-          title={t("video.restore")}
-          onClick={() => setMinimized(c.id, false)}
-        >
-          {c.label}
-        </button>
-      ))}
+    <div data-side="left" className="drawer-rail-track pointer-events-none absolute top-[38px] left-[52px] py-2.5 pr-[18px] z-40">
+      <div className="drawer-rail pointer-events-auto my-auto shrink-0">
+        {chips.map((c) => (
+          <button
+            key={c.id}
+            className="drawer-chip w-[56px] py-1.5 flex flex-col items-center gap-0.5 text-[9.5px] font-semibold text-warn hover:bg-fg/5"
+            title={t("video.restore")}
+            onClick={() => setMinimized(c.id, false)}
+          >
+            <c.Icon size={15} strokeWidth={1.8} />
+            <span className="truncate max-w-full">{c.label}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,11 @@
 {
   "button": "Tarama",
   "menuTitle": "Tarama deseni ekle: ızgara, koridor veya yapı taraması",
-  "kind": { "grid": "Izgara", "corridor": "Koridor", "structure": "Yapı" },
+  "kind": {
+    "grid": "Izgara",
+    "corridor": "Koridor",
+    "structure": "Yapı"
+  },
   "kindHelp": {
     "grid": "Bir alan üzerinde ileri geri uçuş hatları",
     "corridor": "Bir yol, nehir veya enerji hattı boyunca hatlar",
@@ -93,5 +97,6 @@
     "center": "Yapı merkezi",
     "radius": "Yapı kenarı"
   },
-  "useAsArea": "Tarama alanı olarak kullan"
+  "useAsArea": "Tarama alanı olarak kullan",
+  "useAsCorridor": "Koridor taraması olarak kullan"
 }

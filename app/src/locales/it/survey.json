@@ -1,7 +1,11 @@
 {
   "button": "Rilievo",
   "menuTitle": "Aggiungi uno schema di rilievo: griglia, corridoio o scansione di struttura",
-  "kind": { "grid": "Griglia", "corridor": "Corridoio", "structure": "Struttura" },
+  "kind": {
+    "grid": "Griglia",
+    "corridor": "Corridoio",
+    "structure": "Struttura"
+  },
   "kindHelp": {
     "grid": "Strisce avanti e indietro su un'area",
     "corridor": "Strisce lungo una strada, un fiume o una linea elettrica",
@@ -93,5 +97,6 @@
     "center": "Centro della struttura",
     "radius": "Bordo della struttura"
   },
-  "useAsArea": "Usa come area di rilievo"
+  "useAsArea": "Usa come area di rilievo",
+  "useAsCorridor": "Usa come rilievo a corridoio"
 }

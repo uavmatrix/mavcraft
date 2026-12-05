@@ -17,6 +17,7 @@ import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { mapToolsLayer } from "./mapToolsLayer";
+import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
@@ -105,6 +106,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
+    const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
     const survey = editable ? surveyLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
@@ -216,6 +218,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       fleet?.remove();
       tools?.remove();
       survey?.();
+      overlays.remove();
       ro.disconnect();
       traffic.current?.remove();
       traffic.current = null;

@@ -1,7 +1,11 @@
 {
   "button": "Survey",
   "menuTitle": "Surveypatroon toevoegen: raster, corridor of structuurscan",
-  "kind": { "grid": "Raster", "corridor": "Corridor", "structure": "Structuur" },
+  "kind": {
+    "grid": "Raster",
+    "corridor": "Corridor",
+    "structure": "Structuur"
+  },
   "kindHelp": {
     "grid": "Banen heen en weer over een gebied",
     "corridor": "Banen langs een weg, rivier of hoogspanningslijn",
@@ -93,5 +97,6 @@
     "center": "Middelpunt structuur",
     "radius": "Rand structuur"
   },
-  "useAsArea": "Gebruiken als surveygebied"
+  "useAsArea": "Gebruiken als surveygebied",
+  "useAsCorridor": "Gebruiken als corridorsurvey"
 }

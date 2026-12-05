@@ -1,7 +1,11 @@
 {
   "button": "测绘",
   "menuTitle": "添加测绘模式：网格、走廊或结构扫描",
-  "kind": { "grid": "网格", "corridor": "走廊", "structure": "结构" },
+  "kind": {
+    "grid": "网格",
+    "corridor": "走廊",
+    "structure": "结构"
+  },
   "kindHelp": {
     "grid": "在区域内往返飞行的航线",
     "corridor": "沿道路、河流或电力线飞行的航线",
@@ -93,5 +97,6 @@
     "center": "结构中心",
     "radius": "结构边缘"
   },
-  "useAsArea": "用作测绘区域"
+  "useAsArea": "用作测绘区域",
+  "useAsCorridor": "用作走廊测绘"
 }

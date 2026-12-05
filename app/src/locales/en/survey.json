@@ -1,7 +1,11 @@
 {
   "button": "Survey",
   "menuTitle": "Add a survey pattern: grid, corridor or structure scan",
-  "kind": { "grid": "Grid", "corridor": "Corridor", "structure": "Structure" },
+  "kind": {
+    "grid": "Grid",
+    "corridor": "Corridor",
+    "structure": "Structure"
+  },
   "kindHelp": {
     "grid": "Lanes back and forth over an area",
     "corridor": "Lanes along a road, river or power line",
@@ -93,5 +97,6 @@
     "center": "Structure centre",
     "radius": "Structure edge"
   },
-  "useAsArea": "Use as survey area"
+  "useAsArea": "Use as survey area",
+  "useAsCorridor": "Use as corridor survey"
 }
