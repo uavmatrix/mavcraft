@@ -101,13 +101,16 @@ export function TopBar() {
       ) : (
         <>
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
-          <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-            {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : s.linkUrl) : t("link.offline")}
-            {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
-          </Chip>
+          {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
+          <span data-drawer-tabs className="contents">
+            <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+              {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : s.linkUrl) : t("link.offline")}
+              {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
+            </Chip>
+          </span>
         </>
       )}
-      <button className="btn btn-ghost h-[24px] px-1.5" title={t("link.title")} onClick={() => s.openDrawer("link")}>
+      <button data-drawer-tabs className="btn btn-ghost h-[24px] px-1.5" title={t("link.title")} onClick={() => s.openDrawer("link")}>
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
       <button className="btn h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>

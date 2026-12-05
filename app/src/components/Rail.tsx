@@ -44,7 +44,7 @@ export function Rail() {
 }
 
 /**
- * The app drawers (Connections, Logs, App, Help) at the foot of the navigation.
+ * The app drawers (Logs, App, Help) at the foot of the navigation.
  * Each opens its drawer flush against the nav, from any view; the open one
  * takes the drawer's surface and runs into it. A tab with a problem turns amber
  * or red and carries a badge, like the flight tabs on the right.
@@ -62,8 +62,6 @@ function AppTabs() {
         const st = states[id];
         const level = st && st.level !== "ok" ? st.level : undefined;
         const label = t(key);
-        // "Connections" is too long for the nav; it shows a short name and keeps the full one as its title.
-        const short = id === "link" ? t("nav.link") : label;
         const tone = level === "error" ? "text-bad" : level === "warn" ? "text-warn" : on ? "text-primary" : "text-dim hover:text-fg";
         return (
           <button
@@ -80,7 +78,7 @@ function AppTabs() {
             {level && <i className="drawer-chip-badge" data-level={level}>!</i>}
             <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
               <Icon size={17} strokeWidth={1.8} />
-              <span className="truncate max-w-full">{short}</span>
+              <span className="truncate max-w-full">{label}</span>
             </span>
           </button>
         );

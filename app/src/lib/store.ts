@@ -31,7 +31,9 @@ export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
 /** App drawers open from the left rail; flight drawers from the right one. */
 export type DrawerSide = "left" | "right";
-export const APP_DRAWERS: DrawerId[] = ["link", "logs", "app", "help"];
+// Connections opens on the right like the flight drawers, but has no rail tab:
+// the connection chip and plug button in the header open it.
+export const APP_DRAWERS: DrawerId[] = ["logs", "app", "help"];
 export const drawerSide = (d: DrawerId): DrawerSide => (APP_DRAWERS.includes(d) ? "left" : "right");
 export type HudMode = "full" | "minimal" | "off";
 
