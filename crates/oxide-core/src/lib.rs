@@ -9,6 +9,7 @@ pub mod autopilot;
 pub mod aux_functions;
 pub mod calibration;
 pub mod detect;
+pub mod dronecan;
 pub mod fleet;
 pub mod follow;
 pub mod ftp;

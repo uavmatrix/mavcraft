@@ -21,6 +21,7 @@ use tauri_plugin_window_state::StateFlags;
 
 mod demo;
 mod diag;
+mod dronecan;
 mod fleet;
 mod follow;
 mod joystick;
@@ -1808,6 +1809,18 @@ pub fn run() {
             follow::tracker_set_target,
             follow::tracker_mode,
             follow::tracker_set_position,
+            dronecan::can_open,
+            dronecan::can_close,
+            dronecan::can_state,
+            dronecan::can_capture,
+            dronecan::can_focus,
+            dronecan::can_params,
+            dronecan::can_set_param,
+            dronecan::can_save_params,
+            dronecan::can_restart,
+            dronecan::can_firmware_pick,
+            dronecan::can_firmware,
+            dronecan::can_firmware_cancel,
             sik::sik_open,
             sik::sik_read,
             sik::sik_report,

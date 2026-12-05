@@ -12,6 +12,8 @@ name: ArduPilot SITL
 #             simulated Sagetech MX.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
+#   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
+#             the CAN bus: node list and info, node parameters, node restart.
 #   follow-tracker: a copter follows a walking NMEA position, and an
 #             AntennaTracker on another link points at it.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
@@ -138,6 +140,67 @@ jobs:
           cargo test -p oxide-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
+
+  # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS
+  # node on the simulated CAN bus. Its own job, so the run doesn't get longer.
+  dronecan:
+    name: DroneCAN SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Cached AP_Periph binary
+        id: periph
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/periph
+          key: ardupilot-periph-gps-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL and AP_Periph (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true' || steps.periph.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          if [ ! -x ~/sitl/arducopter ]; then
+            ./waf configure --board sitl
+            ./waf copter
+            mkdir -p ~/sitl
+            cp build/sitl/bin/arducopter ~/sitl/
+            cp Tools/autotest/default_params/copter.parm ~/sitl/
+          fi
+          ./waf configure --board sitl_periph_gps
+          ./waf AP_Periph
+          mkdir -p ~/periph
+          cp build/sitl_periph_gps/bin/AP_Periph ~/periph/
+
+      - name: Save the AP_Periph binary
+        if: steps.periph.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/periph
+          key: ${{ steps.periph.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" ARDUPILOT_PERIPH="$HOME/periph/AP_Periph"
+          cargo test -p oxide-core --test ardupilot_sitl_dronecan -- --nocapture
 
   # Follow-me and the antenna tracker: a copter follows a walking NMEA
   # position, and an AntennaTracker SITL on another link is fed its position

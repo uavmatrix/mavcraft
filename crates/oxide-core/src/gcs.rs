@@ -21,10 +21,13 @@ use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
+mod dronecan;
 mod follow;
 mod logs;
 mod rtk;
 mod tracker;
+
+pub use dronecan::{CanBusView, CanState};
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -280,6 +283,8 @@ pub(crate) struct Inner {
     follow: follow::FollowShared,
     /// Antenna trackers heard on the links.
     pub(crate) trackers: Mutex<crate::tracker::Store>,
+    /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
+    can: Mutex<Option<dronecan::CanRunner>>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -334,6 +339,7 @@ impl Gcs {
                 follow_run: Mutex::new(None),
                 follow: Default::default(),
                 trackers: Default::default(),
+                can: Mutex::new(None),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.

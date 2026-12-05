@@ -1066,6 +1066,7 @@
       "tuningExt": "Gelişmiş ayar",
       "tuningGraph": "Ayar grafiği",
       "transponder": "ADS-B transponder",
+      "can": "DroneCAN",
       "osd": "OSD"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
@@ -1271,6 +1272,7 @@
       "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
       "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps düğüm düğümler yazılım güncelleme veri yolu",
       "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456"
     },
     "px4": {
@@ -3101,6 +3103,16 @@
       "title": "{{mode}} moduna geçilsin mi?",
       "body": "{{mode}} aracın motorlarını veya uçuşunu hemen durdurur ve aracı düşürebilir.",
       "ok": "{{mode}} moduna geç"
+    },
+    "canErase": {
+      "title": "{{node}} düğümü fabrika ayarlarına döndürülsün mü?",
+      "body": "Düğümdeki her parametre, düğüm ID'si ve CAN ayarları dahil, bir sonraki yeniden başlatmadan sonra varsayılanına döner.",
+      "ok": "Düğümü sıfırla"
+    },
+    "canFirmware": {
+      "title": "{{node}} düğümü {{file}} ile güncellensin mi?",
+      "body": "Güncelleme bitene kadar düğüm çalışmaz. Dosyanın bu düğümün donanımı için derlendiğinden emin olun.",
+      "ok": "Yazılımı güncelle"
     },
     "disconnectArmed": {
       "title": "Kilidi açık bir aracın bağlantısı kesilsin mi?",

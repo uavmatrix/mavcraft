@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import type { CanParam, CanState, CanTrafficRow } from "./core";
+import { applyState, canPorts, dronecanBuses, filterTraffic, fmtUptime, fwProgress, healthTone, modeKey, parseValue, sameValue, shortName, showValue, typeLabel } from "./dronecan";
+import { hardwarePageApplies } from "./hardware";
+
+const p = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+
+describe("CAN ports", () => {
+  it("lists ports with their driver's protocol", () => {
+    const params = p({ CAN_P1_DRIVER: 1, CAN_P1_BITRATE: 1000000, CAN_P2_DRIVER: 0, CAN_D1_PROTOCOL: 1 });
+    expect(canPorts(params)).toEqual([
+      { bus: 0, driver: 1, bitrate: 1000000, protocol: 1 },
+      { bus: 1, driver: 0, bitrate: undefined, protocol: undefined },
+    ]);
+    expect(dronecanBuses(params)).toEqual([0]);
+  });
+
+  it("watches only ports whose driver speaks DroneCAN", () => {
+    expect(dronecanBuses(p({ CAN_P1_DRIVER: 1, CAN_D1_PROTOCOL: 4, CAN_P2_DRIVER: 2, CAN_D2_PROTOCOL: 1 }))).toEqual([1]);
+    // Both ports on one driver: both buses.
+    expect(dronecanBuses(p({ CAN_P1_DRIVER: 1, CAN_P2_DRIVER: 1, CAN_D1_PROTOCOL: 1 }))).toEqual([0, 1]);
+  });
+
+  it("shows the page on ArduPilot boards with a CAN port only", () => {
+    expect(hardwarePageApplies("can", "ardupilot", "copter", p({ CAN_P1_DRIVER: 0 }))).toBe(true);
+    expect(hardwarePageApplies("can", "ardupilot", "copter", p({}))).toBe(false);
+    expect(hardwarePageApplies("can", "px4", "copter", p({ CAN_P1_DRIVER: 1 }))).toBe(false);
+  });
+});
+
+const intParam: CanParam = { name: "GPS_TYPE", value: { type: "int", value: 1 }, default: { type: "int", value: 1 }, min: { type: "int", value: 0 }, max: { type: "int", value: 30 } };
+const realParam: CanParam = { name: "X", value: { type: "real", value: 0.5 }, default: { type: "empty" }, min: { type: "empty" }, max: { type: "empty" } };
+
+describe("node parameter values", () => {
+  it("parses into the parameter's own type, inside its range", () => {
+    expect(parseValue(intParam, "17")).toEqual({ ok: true, value: { type: "int", value: 17 } });
+    expect(parseValue(intParam, "1.5")).toEqual({ ok: false, why: "whole" });
+    expect(parseValue(intParam, "31")).toEqual({ ok: false, why: "range" });
+    expect(parseValue(intParam, "abc")).toEqual({ ok: false, why: "number" });
+    expect(parseValue(realParam, "0,25")).toEqual({ ok: true, value: { type: "real", value: 0.25 } });
+    const b: CanParam = { ...realParam, value: { type: "bool", value: false } };
+    expect(parseValue(b, "1")).toEqual({ ok: true, value: { type: "bool", value: true } });
+  });
+
+  it("shows floats without float noise", () => {
+    expect(showValue({ type: "real", value: 0.10000000149011612 })).toBe("0.1");
+    expect(showValue({ type: "empty" })).toBe("");
+    expect(sameValue({ type: "int", value: 3 }, { type: "int", value: 3 })).toBe(true);
+    expect(sameValue({ type: "int", value: 3 }, { type: "real", value: 3 })).toBe(false);
+  });
+});
+
+describe("node display", () => {
+  it("formats health, mode, uptime and names", () => {
+    expect(healthTone({ online: true, status: { health: 0 } as never })).toBe("ok");
+    expect(healthTone({ online: true, status: { health: 2 } as never })).toBe("bad");
+    expect(healthTone({ online: false, status: { health: 0 } as never })).toBe("off");
+    expect(modeKey(3)).toBe("softwareUpdate");
+    expect(modeKey(7)).toBe("offline");
+    expect(fmtUptime(3725)).toBe("01:02:05");
+    expect(fmtUptime(90061)).toBe("1d 01:01");
+    expect(shortName("com.cubepilot.here4")).toBe("here4");
+    expect(shortName("org.ardupilot:0")).toBe("0");
+    expect(typeLabel("uavcan.equipment.gnss.Fix2", 1063)).toBe("gnss.Fix2");
+    expect(typeLabel(null, 20007)).toBe("#20007");
+    expect(fwProgress(150, 300)).toBe(0.5);
+    expect(fwProgress(1, 0)).toBe(0);
+  });
+});
+
+const row = (seq: number, source: number, name: string | null, dest: number | null = null): CanTrafficRow => ({
+  seq,
+  t_ms: seq,
+  bus: 0,
+  source,
+  dest,
+  kind: dest === null ? "msg" : "req",
+  type_id: 341,
+  name,
+  frames: 1,
+  data: "",
+});
+
+describe("traffic", () => {
+  it("filters by node or type name", () => {
+    const rows = [row(1, 124, "uavcan.protocol.NodeStatus"), row(2, 10, "uavcan.equipment.esc.RawCommand"), row(3, 127, "uavcan.protocol.param.GetSet", 124)];
+    expect(filterTraffic(rows, "#124").map((r) => r.seq)).toEqual([1, 3]);
+    expect(filterTraffic(rows, "esc").map((r) => r.seq)).toEqual([2]);
+    expect(filterTraffic(rows, " ")).toHaveLength(3);
+  });
+
+  it("appends rows and rate history, and keeps rows while paused", () => {
+    const s = { buses: [{ bus: 0, rate: 100 }], traffic: [row(5, 1, null)] } as CanState;
+    const a = applyState({ rates: {}, traffic: [], paused: false }, s);
+    expect(a.rates[0]).toEqual([100]);
+    expect(a.traffic.map((r) => r.seq)).toEqual([5]);
+    const b = applyState({ ...a, paused: true }, { ...s, traffic: [row(6, 1, null)] });
+    expect(b.traffic.map((r) => r.seq)).toEqual([5]);
+    expect(b.rates[0]).toEqual([100, 100]);
+  });
+});
