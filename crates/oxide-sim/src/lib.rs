@@ -25,6 +25,7 @@ mod payload;
 mod px4;
 mod renames;
 pub mod rtk;
+pub mod scripting;
 pub mod shell;
 mod tour;
 mod transponder;
@@ -800,6 +801,16 @@ impl Sim {
                 .spawn(move || tx_loop(conn, stop, v, sysid))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
+        {
+            // Scripts run at boot, like ArduPilot with SCR_ENABLE set.
+            let mut v = v.lock().unwrap();
+            if !v.px4 && v.param("SCR_ENABLE") > 0.5 {
+                let scripts = files.lock().unwrap().scripts();
+                for (sev, text) in scripting::run_all(&scripts) {
+                    v.say(sev, text);
+                }
+            }
+        }
         let corrections = Arc::new(Mutex::new(rtk::Corrections::default()));
         let shell = Arc::new(Mutex::new(shell::Shell::default()));
         {
@@ -1315,6 +1326,16 @@ fn rx_loop(
                                 v.say(MavSeverity::MAV_SEVERITY_INFO, text);
                             }
                             r
+                        }
+                        None if c.command == MavCmd::MAV_CMD_SCRIPTING && !v.px4 => {
+                            // SCRIPTING_CMD_STOP_AND_RESTART; the engine only runs with SCR_ENABLE.
+                            if c.param1 as i32 == 3 && v.param("SCR_ENABLE") > 0.5 {
+                                let scripts = files.lock().unwrap().scripts();
+                                for (sev, text) in scripting::start(&scripts) {
+                                    v.say(sev, text);
+                                }
+                            }
+                            MavResult::MAV_RESULT_ACCEPTED
                         }
                         None => handle_command(&mut v, &c),
                     };

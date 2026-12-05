@@ -669,7 +669,15 @@ fn burst_read(
         if gap_end - start <= (2 * DATA_MAX) as u64 && eof_at.is_some() {
             let mut at = start;
             while at < gap_end {
-                let r = s.request(Packet::new(Op::ReadFile, session, at as u32, &[]));
+                // ReadFile reads `size` bytes: ArduPilot takes it from the
+                // request, so ask for a full packet (zeros, which MAVLink 2 trims).
+                let want = (gap_end - at).min(DATA_MAX as u64) as usize;
+                let r = s.request(Packet::new(
+                    Op::ReadFile,
+                    session,
+                    at as u32,
+                    &vec![0u8; want],
+                ));
                 match r {
                     Ok(p) => {
                         store(buf, &mut cov, &p, &mut eof_at);

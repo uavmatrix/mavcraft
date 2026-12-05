@@ -1845,7 +1845,8 @@
       "firmware": "Firmware",
       "inspector": "Inspector",
       "shell": "Shell",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
@@ -1854,7 +1855,8 @@
       "firmware": "firmware flash install update bootloader apj px4 ardupilot",
       "inspector": "mavlink inspector messages rates hz",
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
-      "vehicle": "reboot safety switch bootloader gyro baro board"
+      "vehicle": "reboot safety switch bootloader gyro baro board",
+      "scripts": "lua scripts scripting applets editor scr_enable restart"
     },
     "palette": {
       "newestLog": "Download newest log",
@@ -3206,6 +3208,11 @@
       "title": "Turn on ADS-B transmit?",
       "body": "The transponder will broadcast this aircraft on aviation frequencies whenever it runs, on the ground too. Only with the ICAO address assigned to this aircraft and an approved installation.",
       "ok": "Turn on transmit"
+    },
+    "scriptsArmed": {
+      "title": "Restart scripts on an armed vehicle?",
+      "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
+      "ok": "Restart"
     }
   },
   "licences": {

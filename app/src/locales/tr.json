@@ -1822,7 +1822,8 @@
       "firmware": "Yazılım",
       "inspector": "Denetleyici",
       "shell": "Kabuk",
-      "vehicle": "Araç"
+      "vehicle": "Araç",
+      "scripts": "Betikler"
     },
     "kw": {
       "files": "mavftp ftp dosyalar sd kart betikler lua gözat yükle",
@@ -1831,7 +1832,8 @@
       "firmware": "yazılım firmware yükle kur güncelle önyükleyici apj px4 ardupilot",
       "inspector": "mavlink denetleyici mesajlar hızlar hz",
       "shell": "mavlink kabuk shell nsh konsol terminal seri port aktarım passthrough serial_control gps telem komut satırı",
-      "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart"
+      "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart",
+      "scripts": "lua scripts scripting applets editor scr_enable restart betik uygulama düzenleyici yeniden başlat"
     },
     "palette": {
       "newestLog": "En yeni günlüğü indir",
@@ -3155,6 +3157,11 @@
       "title": "ADS-B yayını açılsın mı?",
       "body": "Transponder, çalıştığı sürece, yerdeyken bile bu aracı havacılık frekanslarında yayınlar. Yalnızca bu hava aracına atanmış ICAO adresi ve onaylı bir kurulumla.",
       "ok": "Yayını aç"
+    },
+    "scriptsArmed": {
+      "title": "Silahlı araçta betikler yeniden başlatılsın mı?",
+      "body": "Her Lua betiği durur ve yeniden başlar. Aracı uçuran veya izleyen betikler bir süreliğine çalışmaz.",
+      "ok": "Yeniden başlat"
     }
   },
   "licences": {

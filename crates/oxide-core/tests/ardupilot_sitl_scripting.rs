@@ -1,0 +1,193 @@
+//! Lua scripting against real ArduCopter SITL: find the scripts folder, write
+//! scripts over MAVFTP, restart the engine with MAV_CMD_SCRIPTING and read
+//! each script's output and errors back, as the script manager does.
+//!
+//! Runs only when `ARDUPILOT_SITL` points at an `arducopter` SITL binary
+//! (`ARDUPILOT_PARAMS` at copter.parm); otherwise it skips.
+
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use oxide_core::scripting::{self, parse_error, LuaError};
+use oxide_core::{Gcs, LinkConfig};
+
+const PORT: u16 = 5760;
+static NO: AtomicBool = AtomicBool::new(false);
+
+struct Sitl(Child);
+
+impl Drop for Sitl {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    panic!("timed out after {timeout:?} waiting for {what}");
+}
+
+/// The first error the engine reported for `script` since message `from`.
+fn error_for(gcs: &Gcs, from: usize, script: &str) -> Option<LuaError> {
+    gcs.status_messages()
+        .iter()
+        .skip(from)
+        .find_map(|m| parse_error(&m.text).filter(|e| e.script.as_deref() == Some(script)))
+}
+
+fn said(gcs: &Gcs, from: usize, text: &str) -> bool {
+    gcs.status_messages()
+        .iter()
+        .skip(from)
+        .any(|m| m.text == text)
+}
+
+#[test]
+fn ardupilot_lua_scripting_sitl() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
+        eprintln!("ARDUPILOT_SITL not set: skipping the scripting SITL test");
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("oxide-sitl-scr-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // Scripting on from the first boot, as on a board where the user enabled it.
+    let extra = dir.join("scripting.parm");
+    std::fs::write(&extra, "SCR_ENABLE 1\n").unwrap();
+    let defaults = match std::env::var("ARDUPILOT_PARAMS") {
+        Ok(p) => format!("{p},{}", extra.display()),
+        Err(_) => extra.display().to_string(),
+    };
+    let _sitl = Sitl(
+        Command::new(PathBuf::from(bin))
+            .current_dir(&dir)
+            .args(["--model", "+", "--speedup", "1", "-I0", "-w"])
+            .args(["--home", "-35.363261,149.165230,584,353"])
+            .args(["--defaults", &defaults])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("start arducopter SITL"),
+    );
+
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    let tcp = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port: PORT,
+    };
+    wait_until("TCP connect", Duration::from_secs(30), || {
+        gcs.connect(&tcp).is_ok()
+    });
+    wait_until("vehicle", Duration::from_secs(20), || gcs.target().0 == 1);
+    wait_until("SCR_ENABLE", Duration::from_secs(60), || {
+        gcs.param("SCR_ENABLE").is_some()
+    });
+    assert_eq!(gcs.param("SCR_ENABLE"), Some(1.0));
+
+    // The banner names the release, which picks the applets' tag.
+    wait_until("banner", Duration::from_secs(10), || {
+        gcs.applet_refs().len() == 2
+    });
+    let refs = gcs.applet_refs();
+    println!("applet refs: {refs:?}");
+    assert!(refs[0].starts_with("Copter-4."), "{refs:?}");
+
+    // SITL runs scripts from ./scripts, which MAVFTP shows as /scripts.
+    let mut list = gcs.scripts_list().unwrap();
+    if !list.exists {
+        // Older releases make the folder only when scripting starts; give it a moment.
+        sleep(Duration::from_secs(2));
+        list = gcs.scripts_list().unwrap();
+    }
+    println!("scripts folder: {} (exists {})", list.dir, list.exists);
+    assert_eq!(list.dir, "/scripts");
+
+    let good = "local n = 0\nlocal function update()\n  n = n + 1\n  if n == 2 then gcs:send_text(6, \"Oxide SITL: tick\") end\n  return update, 200\nend\ngcs:send_text(6, \"Oxide SITL: loaded\")\nreturn update, 200\n";
+    let bad = "local a = 1\nlocal b = nil\nlocal c = b.field\nreturn\n";
+    let p = gcs
+        .script_write(&list.dir, "oxide_good.lua", good.as_bytes(), &NO)
+        .unwrap();
+    // Small files come back whole (ReadFile has to ask for a size).
+    assert_eq!(gcs.script_read(&p, &NO).unwrap(), good);
+    gcs.script_write(&list.dir, "oxide_bad.lua", bad.as_bytes(), &NO)
+        .unwrap();
+    let names: Vec<String> = gcs
+        .scripts_list()
+        .unwrap()
+        .scripts
+        .into_iter()
+        .map(|e| e.name)
+        .collect();
+    assert!(
+        names.contains(&"oxide_good.lua".to_string())
+            && names.contains(&"oxide_bad.lua".to_string()),
+        "{names:?}"
+    );
+
+    // Restart: the good script loads and runs its loop, the bad one fails on line 3.
+    let from = gcs.status_messages().len();
+    gcs.scripting_restart().unwrap();
+    wait_until("Oxide SITL: tick", Duration::from_secs(15), || {
+        said(&gcs, from, "Oxide SITL: tick")
+    });
+    assert!(said(&gcs, from, "Oxide SITL: loaded"));
+    wait_until("the bad script's error", Duration::from_secs(15), || {
+        error_for(&gcs, from, "oxide_bad.lua").is_some()
+    });
+    let e = error_for(&gcs, from, "oxide_bad.lua").unwrap();
+    println!("error: {e:?}");
+    assert_eq!(e.line, Some(3));
+    assert!(error_for(&gcs, from, "oxide_good.lua").is_none());
+
+    // Fix the bad script and restart again: no more errors from it.
+    gcs.script_write(
+        &list.dir,
+        "oxide_bad.lua",
+        b"gcs:send_text(6, \"Oxide SITL: fixed\")\n",
+        &NO,
+    )
+    .unwrap();
+    let from = gcs.status_messages().len();
+    gcs.scripting_restart().unwrap();
+    wait_until("Oxide SITL: fixed", Duration::from_secs(15), || {
+        said(&gcs, from, "Oxide SITL: fixed")
+    });
+    sleep(Duration::from_secs(1));
+    assert!(error_for(&gcs, from, "oxide_bad.lua").is_none());
+
+    // An applet from ArduPilot's repository for this release installs and loads
+    // without errors. Needs the network; skipped when GitHub can't be reached.
+    match scripting::fetch_applet(&refs[0], "copter_terrain_brake.lua", &scripting::fetch_url) {
+        Ok(data) => {
+            gcs.script_write(&list.dir, "copter_terrain_brake.lua", &data, &NO)
+                .unwrap();
+            let from = gcs.status_messages().len();
+            gcs.scripting_restart().unwrap();
+            wait_until("TERR_BRK_ params", Duration::from_secs(20), || {
+                let _ = gcs.fetch_params();
+                gcs.param("TERR_BRK_ENABLE").is_some()
+            });
+            assert!(error_for(&gcs, from, "copter_terrain_brake.lua").is_none());
+            println!("applet copter_terrain_brake.lua installed and running");
+        }
+        Err(e) => println!("applet download skipped: {e}"),
+    }
+
+    for f in [
+        "oxide_good.lua",
+        "oxide_bad.lua",
+        "copter_terrain_brake.lua",
+    ] {
+        let _ = gcs.ftp_remove(&format!("{}/{f}", list.dir));
+    }
+}

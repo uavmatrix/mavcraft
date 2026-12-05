@@ -212,3 +212,54 @@ fn live_fields_by_name() {
     assert!(v[0].is_some_and(|t| t > 0.0));
     assert_eq!(&v[1..], &[None, None, None]);
 }
+
+#[test]
+fn lua_scripts_manage_and_restart() {
+    use oxide_core::scripting::parse_error;
+    let (_sim, gcs) = setup(14676);
+    let l = gcs.scripts_list().unwrap();
+    assert_eq!(l.dir, "/APM/scripts");
+    assert!(l.exists);
+    let names: Vec<_> = l.scripts.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, vec!["battery_check.lua", "hello.lua"]);
+
+    // Edit round trip: write, read back, bad names refused.
+    let good = b"gcs:send_text(6, \"Oxide test: ok\")\nreturn\n";
+    let p = gcs
+        .script_write(&l.dir, "oxide_test.lua", good, &NO)
+        .unwrap();
+    assert_eq!(p, "/APM/scripts/oxide_test.lua");
+    assert_eq!(gcs.script_read(&p, &NO).unwrap().as_bytes(), good);
+    assert!(gcs.script_write(&l.dir, "../evil.lua", good, &NO).is_err());
+    let bad = b"local a = 1\nerror('broken on purpose')\n";
+    gcs.script_write(&l.dir, "oxide_bad.lua", bad, &NO).unwrap();
+
+    // Restart: the engine says so, the good script talks, the bad one fails with its line.
+    gcs.scripting_restart().unwrap();
+    let t = Instant::now();
+    let found = loop {
+        let msgs = gcs.status_messages();
+        let ok = msgs.iter().any(|m| m.text == "Oxide test: ok");
+        let err = msgs.iter().find_map(|m| {
+            parse_error(&m.text).filter(|e| e.script.as_deref() == Some("oxide_bad.lua"))
+        });
+        if let (true, Some(e)) = (ok, err) {
+            break e;
+        }
+        assert!(
+            t.elapsed() < Duration::from_secs(5),
+            "script output: {msgs:?}"
+        );
+        sleep(Duration::from_millis(50));
+    };
+    assert_eq!(found.line, Some(2));
+    // Cut at 50 characters, like ArduPilot.
+    assert!(found.message.starts_with("broken on"), "{found:?}");
+    assert!(gcs
+        .status_messages()
+        .iter()
+        .any(|m| m.text == "Scripting: restarted"));
+
+    gcs.ftp_remove("/APM/scripts/oxide_bad.lua").unwrap();
+    assert_eq!(gcs.scripts_list().unwrap().scripts.len(), 3);
+}

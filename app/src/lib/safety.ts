@@ -49,7 +49,9 @@ export type Action =
   /** ADS-B transponder: to standby (stops ADS-B out), or an emergency squawk/status. */
   | { kind: "transponder"; what: "standby" | "emergency"; code?: string }
   /** Many parameters written at once (from a file). */
-  | { kind: "params"; count: number };
+  | { kind: "params"; count: number }
+  /** Restart Lua scripting: every script stops and starts again, mid-flight if armed. */
+  | { kind: "scripts" };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -104,6 +106,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return armed ? { key: "xpdrStandbyArmed", danger: false } : null;
     case "params":
       return armed ? { key: "paramsArmed", vars: { count: action.count }, danger: true } : null;
+    case "scripts":
+      return armed ? { key: "scriptsArmed", danger: true } : null;
   }
 }
 

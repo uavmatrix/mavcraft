@@ -1822,7 +1822,8 @@
       "firmware": "Firmware",
       "inspector": "Inspector",
       "shell": "Consola",
-      "vehicle": "Vehículo"
+      "vehicle": "Vehículo",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp archivos tarjeta sd scripts lua explorar subir",
@@ -1831,7 +1832,8 @@
       "firmware": "firmware flash instalar actualizar bootloader apj px4 ardupilot",
       "inspector": "mavlink inspector mensajes tasas hz",
       "shell": "mavlink consola nsh terminal shell serie paso directo serial_control gps telem línea de comandos",
-      "vehicle": "reinicio interruptor de seguridad bootloader giroscopio baro placa"
+      "vehicle": "reinicio interruptor de seguridad bootloader giroscopio baro placa",
+      "scripts": "lua scripts scripting applets editor scr_enable restart guiones aplicaciones reiniciar"
     },
     "palette": {
       "newestLog": "Descargar el registro más reciente",
@@ -3155,6 +3157,11 @@
       "title": "¿Activar la transmisión ADS-B?",
       "body": "El transpondedor difundirá esta aeronave por frecuencias aeronáuticas siempre que funcione, también en tierra. Solo con la dirección ICAO asignada a esta aeronave y una instalación aprobada.",
       "ok": "Activar transmisión"
+    },
+    "scriptsArmed": {
+      "title": "¿Reiniciar los scripts en un vehículo armado?",
+      "body": "Todos los scripts de Lua se detienen y vuelven a iniciarse. Los scripts que vuelan o vigilan el vehículo dejan de funcionar un momento.",
+      "ok": "Reiniciar"
     }
   },
   "licences": {

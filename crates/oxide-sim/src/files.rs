@@ -50,6 +50,10 @@ impl Files {
             "/APM/scripts/hello.lua".into(),
             b"-- simulator example script\nfunction update() gcs:send_text(6, 'hello') return update, 5000 end\nreturn update()\n".to_vec(),
         );
+        f.files.insert(
+            "/APM/scripts/battery_check.lua".into(),
+            include_bytes!("scripts/battery_check.lua").to_vec(),
+        );
         f.files
             .insert("@PARAM/param.pck?withdefaults=1".into(), packed_params());
         f.files.insert(
@@ -207,7 +211,8 @@ impl Files {
             },
             5 => match self.open_data() {
                 Some(d) if offset < d.len() => {
-                    let end = (offset + DATA_MAX).min(d.len());
+                    // Like ArduPilot: read as many bytes as the request's size asks.
+                    let end = (offset + size).min(d.len());
                     vec![ack(&d[offset..end], offset)]
                 }
                 Some(_) => vec![nak(6)],
@@ -373,6 +378,18 @@ impl Files {
     }
 
     /// Contents of a file (for tests).
+    /// The `.lua` files in the scripts folder, for the simulated scripting engine.
+    pub fn scripts(&self) -> Vec<(String, Vec<u8>)> {
+        self.files
+            .iter()
+            .filter_map(|(k, v)| {
+                let name = k.strip_prefix("/APM/scripts/")?;
+                (name.ends_with(".lua") && !name.contains('/'))
+                    .then(|| (name.to_string(), v.clone()))
+            })
+            .collect()
+    }
+
     pub fn get(&self, path: &str) -> Option<&[u8]> {
         self.files.get(path).map(|v| v.as_slice())
     }

@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, newScriptTemplate, parseLuaError, scriptName, scriptStatus, type Applet, type ConsoleLine } from "./scripts";
+
+let id = 0;
+const line = (text: string, severity = 6): ConsoleLine => ({ id: id++, at: 0, severity, text, error: parseLuaError(text) });
+
+describe("Lua errors", () => {
+  it("reads the script and line from runtime errors", () => {
+    expect(parseLuaError("Lua: /APM/scripts/mount-poi.lua:42: attempt to index a nil")).toEqual({ script: "mount-poi.lua", line: 42, message: "attempt to index a nil" });
+    expect(parseLuaError("Lua: ./scripts/bad.lua:3: syntax error")).toMatchObject({ script: "bad.lua", line: 3 });
+    expect(parseLuaError("Lua: Error: /APM/scripts/x.lua:7: boom")).toMatchObject({ script: "x.lua", line: 7, message: "boom" });
+  });
+
+  it("handles errors that name the script mid-sentence", () => {
+    expect(parseLuaError("Lua: /APM/scripts/slow.lua exceeded time limit")).toEqual({ script: "slow.lua", line: null, message: "exceeded time limit" });
+    expect(parseLuaError("Lua: Insufficent memory loading big.lua")).toEqual({ script: "big.lua", line: null, message: "Insufficent memory loading" });
+    expect(parseLuaError("Lua: Unable to allocate a heap")).toEqual({ script: null, line: null, message: "Unable to allocate a heap" });
+  });
+
+  it("ignores engine info and script output", () => {
+    expect(parseLuaError("Lua: State memory usage: 4824")).toBeNull();
+    expect(parseLuaError("Lua: Running ./scripts/a.lua")).toBeNull();
+    expect(parseLuaError("Terrain brake: loaded")).toBeNull();
+    expect(isEngineInfo("Scripting: restarted")).toBe(true);
+    expect(isEngineInfo("Lua: State memory usage: 4824")).toBe(true);
+    expect(isEngineInfo("Lua: /APM/scripts/a.lua:1: x")).toBe(false);
+    expect(isEngineInfo("Scripting: Unable to allocate memory")).toBe(false);
+  });
+});
+
+describe("script status", () => {
+  const lines = [line("Lua: /APM/scripts/a.lua:1: old", 2), line("Scripting: restarted", 2), line("Lua: /APM/scripts/b.lua:9: new", 2), line("a: hello")];
+  it("errors count only since the last restart", () => {
+    expect(scriptStatus("a.lua", lines, new Set(), true)).toBe("ok");
+    expect(scriptStatus("b.lua", lines, new Set(), true)).toBe("error");
+    expect(lastError("b.lua", lines)?.error?.line).toBe(9);
+    expect(lastError("a.lua", lines)).toBeNull();
+  });
+  it("changed and disabled win", () => {
+    expect(scriptStatus("b.lua", lines, new Set(["b.lua"]), true)).toBe("pending");
+    expect(scriptStatus("b.lua", lines, new Set(), false)).toBe("off");
+  });
+  it("finds a script's own lines", () => {
+    const l = [line("Terrain brake: 2 m"), line("terrain_brake ready"), line("other"), line("Lua: /APM/scripts/terrain_brake.lua:3: x", 2)];
+    expect(linesForScript("terrain_brake.lua", l).map((x) => x.text)).toEqual(["Terrain brake: 2 m", "terrain_brake ready", "Lua: /APM/scripts/terrain_brake.lua:3: x"]);
+  });
+});
+
+describe("names and templates", () => {
+  it("makes safe file names", () => {
+    expect(scriptName("my script")).toBe("my_script.lua");
+    expect(scriptName("x.LUA")).toBe("x.LUA");
+    expect(scriptName("")).toBeNull();
+    expect(scriptName("../x")).toBeNull();
+    expect(scriptName(".hidden")).toBeNull();
+  });
+  it("the template is a runnable loop", () => {
+    const s = newScriptTemplate("hello.lua");
+    expect(s).toContain("return update, 1000");
+    expect(s).toContain('"hello: started"');
+  });
+});
+
+describe("applets", () => {
+  const a = (file: string, vehicles: string[], summary = ""): Applet => ({ file, size: 1, title: file, summary, vehicles, doc: null });
+  const list = [a("copter_x.lua", ["Copter"]), a("plane_y.lua", ["Plane"]), a("any.lua", [], "battery helper")];
+  it("filters by vehicle, keeping applets for any vehicle", () => {
+    expect(filterApplets(list, "", "Copter").map((x) => x.file)).toEqual(["copter_x.lua", "any.lua"]);
+    expect(filterApplets(list, "", null)).toHaveLength(3);
+    expect(filterApplets(list, "BATTERY", null).map((x) => x.file)).toEqual(["any.lua"]);
+  });
+  it("maps vehicle classes", () => {
+    expect(appletVehicle("boat")).toBe("Rover");
+    expect(appletVehicle("sub")).toBeNull();
+  });
+});
