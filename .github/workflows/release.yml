@@ -3,11 +3,13 @@ name: Release
 # Runs when a GitHub Release is published (usually the draft that Release
 # Drafter keeps up to date as PRs merge). It:
 #   1. sets the app version from the release tag (v0.2.0 -> 0.2.0),
-#   2. builds signed installers (Windows only for now; see the matrix) and attaches them
+#   2. builds signed installers for Windows, macOS and Linux, attaches them
 #      to the release, and uploads the update files to the UAVmatrix Store,
 #   3. publishes the Store update with the release's notes.
 # A pre-release, or a tag like v0.2.0-beta.1, goes to the beta channel.
-# Pushes and PRs never build installers. Nothing is kept as a workflow artifact.
+# Pushes and PRs never build installers, and pull requests (forks included)
+# can't start this workflow or read its secrets. Nothing is kept as a
+# workflow artifact.
 #
 # Needs these repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
@@ -77,23 +79,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Windows only for now, to save Actions minutes. To build Linux and
-          # macOS again, uncomment their entries below.
-          # - os: ubuntu-22.04
-          #   name: linux-x64
-          #   bundles: deb,appimage
-          #   args: ""
-          #   bundle: target/release/bundle
+          - os: ubuntu-22.04
+            name: linux-x64
+            bundles: deb,appimage
+            args: ""
+            bundle: target/release/bundle
           - os: windows-latest
             name: windows-x64
             bundles: nsis
             args: ""
             bundle: target/release/bundle
-          # - os: macos-latest
-          #   name: macos-universal
-          #   bundles: app,dmg
-          #   args: "--target universal-apple-darwin"
-          #   bundle: target/universal-apple-darwin/release/bundle
+          # One universal app for Apple silicon and Intel Macs. The Store
+          # serves it to both architectures (darwin-universal).
+          - os: macos-latest
+            name: macos-universal
+            bundles: app,dmg
+            args: "--target universal-apple-darwin"
+            bundle: target/universal-apple-darwin/release/bundle
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     env:
@@ -111,7 +113,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.name }}

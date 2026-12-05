@@ -4,6 +4,28 @@
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 change-template: '- $TITLE (#$NUMBER)'
+categories:
+  - title: '🚀 Features'
+    labels: ['feature', 'enhancement']
+  - title: '🐛 Fixes'
+    labels: ['bug', 'fix']
+  - title: '🛡️ Safety'
+    labels: ['safety']
+  - title: '🌍 Translations'
+    labels: ['i18n']
+  - title: '📖 Documentation'
+    labels: ['documentation']
+  - title: '🧰 Maintenance'
+    labels: ['chore', 'ci', 'dependencies']
+autolabeler:
+  - label: 'feature'
+    title: ['/^feat/i']
+  - label: 'fix'
+    title: ['/^fix/i']
+  - label: 'documentation'
+    title: ['/^docs/i']
+  - label: 'chore'
+    title: ['/^(chore|refactor|build|ci|test|perf|style)/i']
 change-title-escapes: '\<*_&'
 exclude-contributors:
   - sinamics
@@ -16,9 +38,16 @@ version-resolver:
       - 'minor'
   default: patch
 template: |
-  ## Release Notes
+  ## What's changed
 
   $CHANGES
+
+  ### Install
+
+  Download the installer for your platform below, or update from inside the app.
+  Windows: `.exe` · macOS: `.dmg` (Apple silicon and Intel) · Linux: `.AppImage` or `.deb`
+
+  > Beta software. Not yet for flying real aircraft.
 
   **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
 sort-direction: 'ascending'

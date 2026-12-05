@@ -1,0 +1,104 @@
+name: Bug report
+description: Something doesn't work as it should.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search [existing issues](https://github.com/uavmatrix/oxide/issues) first.
+
+        **Safety:** if this bug could make a vehicle do something unexpected (arm, change mode, fly somewhere), say so in the first line.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Does it also happen in Demo mode? That helps a lot.
+      placeholder: |
+        1. Connect to ...
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Bottom-left corner of the app, or Help.
+      placeholder: v0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version
+      placeholder: Windows 11 23H2, macOS 15.2, Ubuntu 24.04 ...
+  - type: dropdown
+    id: autopilot
+    attributes:
+      label: Autopilot
+      options:
+        - ArduPilot
+        - PX4
+        - Demo / built-in simulator
+        - SITL
+        - Not connected
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version and board
+      placeholder: ArduCopter 4.6.2 on Pixhawk 6C
+  - type: dropdown
+    id: vehicle
+    attributes:
+      label: Vehicle type
+      options:
+        - Multicopter
+        - Plane
+        - VTOL / QuadPlane
+        - Rover / Boat
+        - Helicopter
+        - Other / not relevant
+  - type: dropdown
+    id: link
+    attributes:
+      label: Connection
+      multiple: true
+      options:
+        - USB
+        - Serial telemetry radio
+        - UDP
+        - TCP
+        - Not relevant
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Paste **Help → Copy diagnostics** here. For crashes or hard-to-reproduce problems, also attach a support bundle (**Help → Save support bundle**) and, if you have one, the `.tlog`. Drag files into this box.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: Drag images or videos here.
