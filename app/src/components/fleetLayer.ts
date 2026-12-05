@@ -4,7 +4,7 @@
 import L from "leaflet";
 import i18n from "../i18n";
 import type { FleetVehicle } from "../lib/core";
-import { fleetLive, makeActive, select, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { activeVehicleColor, fleetLive, hasVehicleName, makeActive, select, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
@@ -33,6 +33,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
   let rev = -1;
   let selKey = "";
   let cfgKey = "";
+  let meta: unknown = null;
   let follow: number | null = null;
   let fitted = false;
   let lastFit = 0;
@@ -79,7 +80,9 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     }
     const cfg = useApp.getState().settings;
     const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${cfg.vehicleIconStyle}|${map.getZoom()}`;
-    if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey) return;
+    // A new name or colour from the vehicle menu applies at once.
+    if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey && cfg.vehicleMeta === meta) return;
+    meta = cfg.vehicleMeta;
     rev = fleetLive.rev;
     selKey = sel;
     cfgKey = cfgNow;
@@ -98,9 +101,10 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (!v.has_position) continue;
       const selected = f.selection.includes(v.sysid);
       if (v.active) {
-        // The map's own marker draws the active vehicle; add its label and ring.
-        if (fleet) {
-          const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}"><div class="mvx-label mvx-label-active"><i style="background:${vehicleColor(v.sysid)}"></i><span>${escape(label(v))}</span></div></div>`;
+        // The map's own marker draws the active vehicle; add its label and ring
+        // (with one vehicle too, once it has been given a name).
+        if (fleet || hasVehicleName(v.sysid)) {
+          const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}"><div class="mvx-label mvx-label-active"><i style="background:${fleet ? vehicleColor(v.sysid) : activeVehicleColor(v.sysid)}"></i><span>${escape(label(v))}</span></div></div>`;
           activeLabel.setIcon(L.divIcon({ className: "", html, iconSize: [40, 40], iconAnchor: [20, 20] }));
           if (!group.hasLayer(activeLabel)) activeLabel.setLatLng([v.lat, v.lon]);
           if (!group.hasLayer(activeLabel)) group.addLayer(activeLabel);
@@ -159,7 +163,8 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       }
       if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([v.lat, v.lon])) map.panTo([v.lat, v.lon], { animate: true, duration: 0.4 });
     }
-    if (!fleet && group.hasLayer(activeLabel)) group.removeLayer(activeLabel);
+    const named = list.some((v) => v.active && v.has_position && hasVehicleName(v.sysid));
+    if (!fleet && !named && group.hasLayer(activeLabel)) group.removeLayer(activeLabel);
     for (const [sysid, e] of entries) {
       if (seen.has(sysid)) continue;
       group.removeLayer(e.marker);

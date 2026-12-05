@@ -16,6 +16,8 @@ import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
+import { wrap180 } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
@@ -35,11 +37,18 @@ import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 
-const ACTIVE_COLOR = "#f97316";
+/** Time constant of the marker's easing towards each fix and heading, ms. */
+const SMOOTH_MS = 120;
+/** A jump bigger than this (degrees of lat + lon, ~100 m) snaps: a replay seek or a new vehicle. */
+const SNAP_DEG = 0.001;
+/** How far to move towards the target this frame, frame-rate independent. */
+function smoothK(dtMs: number) {
+  return 1 - Math.exp(-Math.max(0, Math.min(dtMs, 500)) / SMOOTH_MS);
+}
 
 /** The active vehicle's marker icon: direction lines plus the frame's icon, rotated by heading. */
-function activeIcon(frame: FrameIcon, style: VehicleIconStyle) {
-  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, ACTIVE_COLOR, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_COLOR) {
+  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, color, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
 }
 
 function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
@@ -155,7 +164,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastLat = NaN;
     let lastLon = NaN;
     let lastHdg = NaN;
-    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}`;
+    let sLat = NaN;
+    let sLon = NaN;
+    let sHdg = NaN;
+    let lastFrame = performance.now();
+    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}`;
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
@@ -188,15 +201,31 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         home.remove();
         shown = false;
         centered = false;
-        lastLat = lastLon = lastHdg = NaN;
+        lastLat = lastLon = lastHdg = sLat = sLon = sHdg = NaN;
       }
       const tel = live.t;
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
+      // Ease the marker towards each fix (and its heading below) so GPS and
+      // compass noise between telemetry updates don't make it shiver.
+      const now = performance.now();
+      const k = smoothK(now - lastFrame);
+      lastFrame = now;
+      if (!Number.isFinite(sLat) || Math.abs(tel.lat - sLat) + Math.abs(tel.lon - sLon) > SNAP_DEG) {
+        sLat = tel.lat;
+        sLon = tel.lon;
+      } else {
+        sLat += (tel.lat - sLat) * k;
+        sLon += (tel.lon - sLon) * k;
+        if (Math.abs(tel.lat - sLat) + Math.abs(tel.lon - sLon) < 1e-9) {
+          sLat = tel.lat;
+          sLon = tel.lon;
+        }
+      }
+      if (sLat !== vehicle.getLatLng().lat || sLon !== vehicle.getLatLng().lng || !shown) vehicle.setLatLng([sLat, sLon]);
       if (tel.lat !== lastLat || tel.lon !== lastLon) {
         lastLat = tel.lat;
         lastLon = tel.lon;
-        vehicle.setLatLng(pos);
         if (!shown) {
           vehicle.addTo(map);
           shown = true;
@@ -219,16 +248,23 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const app = useApp.getState();
       const icon = frameIcon(tel.class, tel.mav_type, app.profile?.kind.vtol);
       const style = app.settings.vehicleIconStyle;
-      if (`${icon}|${style}` !== lastIcon) {
+      // The colour picked in the vehicle's "Name and colour" dialog.
+      const color = activeVehicleColor(tel.sysid);
+      if (`${icon}|${style}|${color}` !== lastIcon) {
         // A new element: the heading is set again below.
-        lastIcon = `${icon}|${style}`;
-        vehicle.setIcon(activeIcon(icon, style));
+        lastIcon = `${icon}|${style}|${color}`;
+        vehicle.setIcon(activeIcon(icon, style, color));
+        trail.setStyle({ color });
         lastHdg = NaN;
       }
       const cfg = app.settings;
-      updateLines(vehicle.getElement(), tel, cfg, pxPerMetre(map.getZoom(), tel.lat));
+      // Smoothed heading, turning the short way through north; a big jump snaps.
+      const d = wrap180(tel.heading - sHdg);
+      sHdg = !Number.isFinite(sHdg) || Math.abs(d) > 90 ? tel.heading : Math.abs(d) < 0.05 ? tel.heading : sHdg + d * k;
+      sHdg = ((sHdg % 360) + 360) % 360;
+      updateLines(vehicle.getElement(), { ...tel, heading: sHdg }, cfg, pxPerMetre(map.getZoom(), tel.lat));
       if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
-      const hdg = fixedUpright(icon) ? 0 : tel.heading;
+      const hdg = fixedUpright(icon) ? 0 : Math.round(sHdg * 10) / 10;
       if (hdg !== lastHdg) {
         lastHdg = hdg;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;

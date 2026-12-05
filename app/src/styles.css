@@ -241,7 +241,11 @@ input, select, textarea { user-select: text; }
 .mvx-hl i {
   position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--hl-len, 110px);
   transform-origin: 50% 100%; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  /* Own layer, so the far end of a long line moves by subpixels. */
+  will-change: transform;
 }
+/* Fleet markers ease their lines between updates; the active vehicle's are smoothed in FlyMap. */
+.mvx-fleet .mvx-hl i { transition: transform 200ms linear; }
 .mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
 .mvx-veh { position: relative; }
 .mvx-fleet .mvx-arrow { position: relative; }

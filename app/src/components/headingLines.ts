@@ -6,6 +6,7 @@
 // The turn radius (cyan) is an arc of the circle the vehicle would fly at its
 // current speed and bank, so it is scaled to the map and redrawn on zoom.
 import type { Settings } from "../lib/store";
+import { unwrapDeg } from "../lib/angles";
 
 export type LineKey = "turn" | "heading" | "nav" | "target" | "cog";
 
@@ -102,6 +103,10 @@ export function turnArc(v: LineSource | null | undefined, cfg: LineCfg, pxPerM: 
   return `M0 0A${f(r)} ${f(r)} 0 ${theta > Math.PI ? 1 : 0} ${side > 0 ? 1 : 0} ${f(ex)} ${f(ey)}`;
 }
 
+function tenth(d: number) {
+  return Math.round(d * 10) / 10;
+}
+
 function norm(d: number) {
   return Number.isFinite(d) ? ((d % 360) + 360) % 360 : 0;
 }
@@ -126,8 +131,9 @@ export function updateLines(marker: HTMLElement | null | undefined, v: LineSourc
   if (!box) return;
   const angles = lineAngles(v, cfg);
   const arc = turnArc(v, cfg, pxPerM);
-  // Whole degrees are plenty on screen and keep the cache hit rate high.
-  const key = `${cfg.hlLength}|${angles.map((a) => (a === null ? "-" : Math.round(a))).join(",")}|${arc ?? "-"}`;
+  // A tenth of a degree: whole degrees made the far end of a long line jump a
+  // couple of pixels back and forth when the heading sat on a boundary.
+  const key = `${cfg.hlLength}|${angles.map((a) => (a === null ? "-" : tenth(a))).join(",")}|${arc ?? "-"}`;
   if (last.get(box) === key) return;
   last.set(box, key);
   box.style.setProperty("--hl-len", `${cfg.hlLength}px`);
@@ -144,7 +150,14 @@ export function updateLines(marker: HTMLElement | null | undefined, v: LineSourc
       el.style.display = "none";
     } else {
       el.style.display = "";
-      el.style.transform = `rotate(${Math.round(a)}deg)`;
+      // The lines ease between updates (CSS transition), so keep the angle
+      // continuous: through north it must turn the short way, not spin.
+      const prev = Number(el.dataset.rot);
+      const rot = tenth(Number.isFinite(prev) ? unwrapDeg(prev, a) : a);
+      if (rot !== prev) {
+        el.dataset.rot = String(rot);
+        el.style.transform = `rotate(${rot}deg)`;
+      }
     }
   });
 }
