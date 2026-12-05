@@ -1,0 +1,5 @@
+{
+  "scale": "Tamanho da interface",
+  "scaleHelp": "Vale para todas as janelas, mapas e o HUD. Ctrl + e Ctrl − alteram, Ctrl 0 redefine.",
+  "custom": "Personalizado"
+}

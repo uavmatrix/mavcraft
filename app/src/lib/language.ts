@@ -3,6 +3,13 @@
 
 export const LANGUAGES = [
   { code: "en", name: "English" },
+  { code: "es", name: "Español" },
+  { code: "it", name: "Italiano" },
+  { code: "nl", name: "Nederlands" },
+  { code: "pl", name: "Polski" },
+  { code: "pt", name: "Português" },
+  { code: "ru", name: "Русский" },
+  { code: "tr", name: "Türkçe" },
   { code: "zh-Hans", name: "简体中文" },
   { code: "zh-Hant", name: "繁體中文" },
 ] as const;
@@ -16,20 +23,22 @@ export function isLangCode(v: unknown): v is LangCode {
 }
 
 /**
- * Map one BCP 47 tag (for example "zh-TW" or "fr-FR") to a supported UI
- * language, or null when none fits. Traditional Chinese is used for Taiwan,
- * Hong Kong and Macau, and for explicit Hant tags. Other Chinese (mainland,
- * Singapore, Malaysia and bare "zh") gets Simplified.
+ * Map one BCP 47 tag (for example "zh-TW", "pt-BR" or "fr-FR") to a supported
+ * UI language, or null when none fits. Chinese: Taiwan, Hong Kong and Macau,
+ * and Hant tags, give Traditional. Other Chinese (mainland, Singapore,
+ * Malaysia and bare "zh") gives Simplified. Other languages match on their
+ * primary subtag.
  */
 export function matchLanguage(tag: string | null | undefined): LangCode | null {
   if (!tag) return null;
   const t = tag.toLowerCase().replace(/_/g, "-");
-  if (t === "en" || t.startsWith("en-")) return "en";
-  if (t === "zh" || t.startsWith("zh-")) {
+  const base = t.split("-")[0];
+  if (base === "zh") {
     if (t.startsWith("zh-hant") || /^zh-(tw|hk|mo)(-|$)/.test(t)) return "zh-Hant";
     return "zh-Hans";
   }
-  return null;
+  const hit = LANGUAGES.find((l) => l.code === base);
+  return hit ? hit.code : null;
 }
 
 /**

@@ -1,0 +1,27 @@
+{
+  "title": "Frequenze di telemetria",
+  "mode": "Frequenze",
+  "modes": {
+    "auto": "Automatico",
+    "custom": "Personalizzato",
+    "vehicle": "Veicolo"
+  },
+  "modeHelp": {
+    "auto": "Assetto veloce per un HUD fluido, il resto secondo necessità. Richiesto di nuovo se il veicolo le interrompe.",
+    "custom": "Le tue frequenze per gruppo, in Hz. 0 disattiva un gruppo.",
+    "vehicle": "Non richiede nulla: decidono le impostazioni SRx_ (ArduPilot) o MAV_x (PX4) del veicolo. Per i collegamenti condivisi con un'altra stazione di terra."
+  },
+  "groups": {
+    "attitude": "Assetto",
+    "hud": "Velocità e quota",
+    "position": "Posizione",
+    "status": "Stato, GPS e batteria",
+    "rc": "RC in e servo out",
+    "sensors": "Sensori grezzi",
+    "extra": "Vibrazioni, EKF e altro"
+  },
+  "lowBandwidth": "Banda bassa",
+  "fromAuto": "Parti da Automatico",
+  "estimate": "Circa {{kb}} kB/s dal veicolo (a 57600 baud una radio trasporta circa 5 kB/s).",
+  "fleetNote": "Gli altri veicoli di una flotta ricevono sempre frequenze basse."
+}

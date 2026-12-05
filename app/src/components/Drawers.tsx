@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
-import { LANGUAGES } from "../lib/language";
+import { LANGUAGES, type LangCode } from "../lib/language";
 import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
@@ -58,9 +58,7 @@ export function DrawerTabs() {
   const preflight = usePreflightDot();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
-    <div data-drawer-tabs data-side="right" className="drawer-rail-track pointer-events-none absolute right-0 top-[38px] bottom-0 w-[44px] pl-[18px] py-2.5 z-40">
-      {/* Centred when it fits; scrolls instead of clipping on short windows. */}
-      <div className="drawer-rail pointer-events-auto my-auto shrink-0">
+    <div data-drawer-tabs className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
@@ -71,13 +69,15 @@ export function DrawerTabs() {
             key={id}
             onClick={() => open(id)}
             title={t(key)}
-            data-active={on || undefined}
-            data-filled={(!on && id === "vehicle") || undefined}
-            className={`drawer-chip w-full flex flex-col items-center gap-1 py-2 text-[10.5px] font-medium tracking-wide ${
-              on ? "" : id === "vehicle" ? "bg-primary text-primary-fg hover:brightness-110" : "text-muted hover:text-fg hover:bg-fg/5"
+            className={`relative flex flex-col items-center gap-1.5 py-2.5 border border-r-0 rounded-l-[9px] text-[10.5px] font-medium tracking-wide shadow-[-4px_4px_14px_rgba(0,0,0,.35)] ${
+              on
+                ? "w-[26px] bg-panel text-primary border-line"
+                : id === "vehicle"
+                  ? "w-[24px] ml-[2px] bg-primary text-primary-fg border-primary hover:brightness-110"
+                  : "w-[24px] ml-[2px] bg-raised/95 text-muted border-line hover:text-fg"
             }`}
           >
-            {on && <span className="drawer-chip-accent" />}
+            {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
             {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
             {pfDot && <i className={`absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full ring-2 ring-bg ${pfDot}`} title={t("drawer.preflight")} />}
             <Icon size={13} strokeWidth={1.8} />
@@ -87,7 +87,6 @@ export function DrawerTabs() {
           </button>
         );
       })}
-      </div>
     </div>
   );
 }
@@ -147,7 +146,7 @@ export function Drawer() {
   };
   if (!drawer) return null;
   return (
-    <aside ref={asideRef} data-side="right" style={{ bottom: replayBarH, width }} className="drawer-panel absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside ref={asideRef} style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
       {/* Drag the left edge to resize. Double-click resets; arrow keys step it. */}
       <div
         role="separator"
@@ -196,7 +195,7 @@ export function Drawer() {
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
-          <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
+          <b className="text-[14px]">{t(`drawer.${drawer}`)}</b>
         </div>
         <button className="btn btn-ghost h-6 w-6 p-0" title={t(pinned ? "drawer.unpin" : "drawer.pin")} onClick={() => set({ drawerPinned: !pinned })}>
           {pinned ? <PinOff size={13} /> : <Pin size={13} />}
@@ -205,7 +204,7 @@ export function Drawer() {
           <X size={14} />
         </button>
       </div>
-      <div key={drawer} className="drawer-body flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto">
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
         {drawer === "outputs" && <OutputsDrawer />}
@@ -854,13 +853,13 @@ function AppDrawer() {
       </Row>
       <ScaleRow />
       <Row label={t("app.language")}>
-        <div className="seg">
+        <select className="input h-7 text-xs" value={i18n.language} onChange={(e) => setLanguage(e.target.value as LangCode)}>
           {LANGUAGES.map((l) => (
-            <button key={l.code} data-on={i18n.language === l.code} onClick={() => setLanguage(l.code)}>
+            <option key={l.code} value={l.code}>
               {l.name}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
       </Row>
       <UnitsSection />
       <UpdatesSection />

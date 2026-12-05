@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Opstijghoogte",
+  "frame": "Hoogtereferentie",
+  "speed": "Kruissnelheid (voor tijden)",
+  "spline": "Routepunttype",
+  "types": {
+    "straight": "Recht",
+    "spline": "Spline"
+  },
+  "splineHelp": "Splineroutepunten buigen soepel door elk punt heen (ArduCopter en Rover).",
+  "holdS": "Vasthouden bij routepunt",
+  "acceptRadius": "Acceptatiestraal",
+  "acceptHelp": "0 gebruikt de eigen instelling van het voertuig (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Hoogte controleren",
+  "verifyHelp": "Nieuwe routepunten boven start houden dezelfde hoogte boven de grond: het hoogteverschil van het terrein ten opzichte van start wordt opgeteld. Gebruikt de hoogtebron hierboven.",
+  "appliesNew": "Deze gelden voor routepunten die je vanaf nu toevoegt."
+}

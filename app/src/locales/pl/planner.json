@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Wysokość startu",
+  "frame": "Układ wysokości",
+  "speed": "Prędkość przelotowa (do czasów)",
+  "spline": "Typ punktu trasy",
+  "types": {
+    "straight": "Prosty",
+    "spline": "Spline"
+  },
+  "splineHelp": "Punkty spline płynnie przechodzą przez każdy punkt (ArduCopter i Rover).",
+  "holdS": "Utrzymanie w punkcie trasy",
+  "acceptRadius": "Promień akceptacji",
+  "acceptHelp": "0 używa własnego ustawienia pojazdu (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Sprawdź wysokość",
+  "verifyHelp": "Nowe punkty trasy nad startem zachowują tę samą wysokość nad ziemią: dodawana jest różnica terenu względem startu. Używa źródła wysokości powyżej.",
+  "appliesNew": "Dotyczy punktów trasy dodawanych od teraz."
+}
