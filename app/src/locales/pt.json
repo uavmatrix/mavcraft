@@ -1360,7 +1360,12 @@
     "maxStorage": "Uso máximo de armazenamento",
     "menuVideo": "Vídeo",
     "aspectCustomMenu": "Personalizado…",
-    "stalled": "Sem imagem há alguns segundos"
+    "stalled": "Sem imagem há alguns segundos",
+    "senders": {
+      "notice": "{{count}} fontes de vídeo na porta {{port}}",
+      "pick": "Escolher qual emissor mostrar",
+      "help": "Cada emissor é uma câmera enviando vídeo para esta porta. Mostrando {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "O autopiloto não tem cartão SD, ou não conseguiu lê-lo. Insira um cartão FAT32 e reinicie o autopiloto. Pastas internas como @SYS continuam funcionando.",

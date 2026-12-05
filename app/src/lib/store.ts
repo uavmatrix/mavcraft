@@ -118,6 +118,8 @@ export interface Settings {
   videoLowLatency: boolean;
   /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
   videoAspect: Record<string, number>;
+  /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
+  videoSource: Record<string, string>;
   /** Container for new recordings. */
   recordFormat: "mp4" | "mov" | "mkv";
   /** Delete the oldest recordings when they use more than `recordMaxGB`. */
@@ -251,6 +253,7 @@ const DEFAULT_SETTINGS: Settings = {
   videoDecoder: "auto",
   videoLowLatency: true,
   videoAspect: {},
+  videoSource: {},
   recordFormat: "mp4",
   recordAutoDelete: false,
   recordMaxGB: 20,

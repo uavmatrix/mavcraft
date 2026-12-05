@@ -1377,7 +1377,12 @@
     "maxStorage": "Max storage usage",
     "menuVideo": "Video",
     "aspectCustomMenu": "Custom…",
-    "stalled": "No picture for a few seconds"
+    "stalled": "No picture for a few seconds",
+    "senders": {
+      "notice": "{{count}} video sources on port {{port}}",
+      "pick": "Show which sender",
+      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",

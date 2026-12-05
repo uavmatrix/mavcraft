@@ -15,6 +15,31 @@ export interface VideoSink {
   takeFrameCount(): number;
 }
 
+/** Statuses that are news beside the picture, not a change of its state. */
+const passesThrough = (code: unknown) => String(code).startsWith("video.record") || code === SOURCES;
+
+/** Several senders push RTP to a UDP stream's port; the detail lists them (see `parseSources`). */
+export const SOURCES = "video.sources";
+
+export interface VideoSources {
+  port: number;
+  /** The sender shown. */
+  shown: string;
+  /** Every sender heard lately, the shown one included. */
+  sources: string[];
+}
+
+/** The senders of a `video.sources` status, or null when only one is sending. */
+export function parseSources(detail?: string | null): VideoSources | null {
+  try {
+    const v = JSON.parse(detail ?? "");
+    if (!Array.isArray(v?.sources) || v.sources.length < 2) return null;
+    return { port: Number(v.port), shown: String(v.shown ?? ""), sources: v.sources.map(String) };
+  } catch {
+    return null;
+  }
+}
+
 export const hasWebCodecs = typeof window !== "undefined" && "VideoDecoder" in window;
 
 export type DecoderPref = "auto" | "software" | "hardware";
@@ -175,8 +200,8 @@ export function createVideoSink(
         decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: ts, data: b.subarray(10) }));
       } else {
         const st = JSON.parse(td.decode(b.subarray(1)));
-        // Recording problems don't affect playback.
-        if (String(st.code).startsWith("video.record")) onStatus({ code: st.code, detail: st.detail });
+        // Recording problems and the list of senders don't affect playback.
+        if (passesThrough(st.code)) onStatus({ code: st.code, detail: st.detail });
         else if (st.code !== "video.playing") {
           playing = false;
           onStatus({ code: st.code, detail: st.detail });
@@ -209,7 +234,7 @@ export function statusOnlySink(onStatus: (s: VideoStatus) => void): VideoSink {
       const b = new Uint8Array(buf);
       if (b[0] !== 2) return;
       const st = JSON.parse(td.decode(b.subarray(1)));
-      if (String(st.code).startsWith("video.record")) onStatus(st);
+      if (passesThrough(st.code)) onStatus(st);
     },
     reconfigure() {},
     close() {},

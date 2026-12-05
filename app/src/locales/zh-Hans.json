@@ -1359,7 +1359,12 @@
     "maxStorage": "最大存储占用",
     "menuVideo": "视频",
     "aspectCustomMenu": "自定义…",
-    "stalled": "数秒内无画面"
+    "stalled": "数秒内无画面",
+    "senders": {
+      "notice": "端口 {{port}} 上有 {{count}} 个视频源",
+      "pick": "选择显示哪个来源",
+      "help": "每个来源都是向此端口发送视频的摄像头。当前显示 {{shown}}。"
+    }
   },
   "ftpErrors": {
     "nocard": "飞控没有 SD 卡,或无法读取。请插入 FAT32 格式的卡并重启飞控。@SYS 等内置文件夹仍可使用。",

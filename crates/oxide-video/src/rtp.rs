@@ -2,8 +2,11 @@
 //! (RFC 7798: single NAL, AP, FU). There is no SDP, so the codec is told
 //! from the NAL headers of the first packets.
 
+use std::net::SocketAddr;
+use std::time::{Duration, Instant};
+
 use tokio::net::UdpSocket;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 use crate::h264::{self, NAL_AUD, NAL_IDR, NAL_PPS, NAL_SPS};
 use crate::h265;
@@ -296,7 +299,127 @@ fn parse_rtp(p: &[u8]) -> Option<(usize, bool, u16, u32)> {
     (p.len() >= len).then_some((len, marker, seq, ts))
 }
 
-pub async fn run_udp(url: &url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(), VideoError> {
+/// After this long without packets the sender shown counts as gone, and the
+/// next sender on the port takes over.
+const SILENT: Duration = Duration::from_millis(1500);
+/// A sender quiet for this long is no longer listed as sending.
+const GONE: Duration = Duration::from_secs(5);
+
+/// Which sender a UDP stream shows. Several companions can push RTP to the
+/// same port (two vehicles that both default to the ground station's 5600);
+/// mixing their packets makes the picture flip between cameras at every
+/// keyframe. One sender is shown, the rest are dropped and reported.
+#[derive(Default)]
+pub(crate) struct Senders {
+    current: Option<SocketAddr>,
+    ssrc: Option<u32>,
+    seen: Vec<(SocketAddr, Instant)>,
+    reported: Option<(String, Vec<String>)>,
+    next_report: Option<Instant>,
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) enum Verdict {
+    /// From the sender shown.
+    Take,
+    /// From a new sender shown from now on (or the same one restarted):
+    /// start the picture over.
+    Switched,
+    /// From another sender.
+    Drop,
+}
+
+/// True if `want` (an address or `ip:port`) names `from`.
+fn names(want: &str, from: SocketAddr) -> bool {
+    want == from.ip().to_string() || want == from.to_string()
+}
+
+impl Senders {
+    /// Decide what to do with a packet from `from` with RTP SSRC `ssrc`.
+    /// `want` is the sender the user picked, if any.
+    pub(crate) fn accept(
+        &mut self,
+        from: SocketAddr,
+        ssrc: u32,
+        want: Option<&str>,
+        now: Instant,
+    ) -> Verdict {
+        let last_current = self
+            .current
+            .and_then(|c| self.seen.iter().find(|s| s.0 == c).map(|s| s.1));
+        match self.seen.iter_mut().find(|s| s.0 == from) {
+            Some(s) => s.1 = now,
+            None => self.seen.push((from, now)),
+        }
+        if self.current == Some(from) {
+            if self.ssrc != Some(ssrc) {
+                // The sender restarted its stream.
+                self.ssrc = Some(ssrc);
+                return Verdict::Switched;
+            }
+            return Verdict::Take;
+        }
+        let stale = last_current.is_none_or(|t| now.duration_since(t) > SILENT);
+        let wanted = want.is_some_and(|w| names(w, from));
+        let current_wanted = match (want, self.current) {
+            (Some(w), Some(c)) => names(w, c),
+            _ => false,
+        };
+        if stale || (wanted && !current_wanted) {
+            self.current = Some(from);
+            self.ssrc = Some(ssrc);
+            self.next_report = None;
+            return Verdict::Switched;
+        }
+        Verdict::Drop
+    }
+
+    /// The senders to tell the UI about, when that changed: JSON with the
+    /// sender shown and every sender heard lately. Checked twice a second.
+    pub(crate) fn report(&mut self, port: u16, now: Instant) -> Option<String> {
+        if self.next_report.is_some_and(|t| now < t) {
+            return None;
+        }
+        self.next_report = Some(now + Duration::from_millis(500));
+        self.seen.retain(|s| now.duration_since(s.1) <= GONE);
+        let label = |a: SocketAddr, seen: &[(SocketAddr, Instant)]| {
+            // The address alone, unless one host sends more than one stream.
+            if seen.iter().filter(|s| s.0.ip() == a.ip()).count() > 1 {
+                a.to_string()
+            } else {
+                a.ip().to_string()
+            }
+        };
+        let mut all: Vec<String> = self.seen.iter().map(|s| label(s.0, &self.seen)).collect();
+        all.sort();
+        let shown = self
+            .current
+            .map(|c| label(c, &self.seen))
+            .unwrap_or_default();
+        let now_state = (shown, all);
+        let several = now_state.1.len() > 1;
+        let was_several = self.reported.as_ref().is_some_and(|r| r.1.len() > 1);
+        if self.reported.as_ref() == Some(&now_state) || (!several && !was_several) {
+            return None;
+        }
+        let detail = serde_json::json!({
+            "port": port,
+            "shown": now_state.0,
+            "sources": now_state.1,
+        })
+        .to_string();
+        self.reported = Some(now_state);
+        Some(detail)
+    }
+}
+
+/// Receive raw RTP on the URL's port. `pick` names the sender to show when
+/// several send there (an address, or `ip:port`); `None` keeps the first.
+pub async fn run_udp(
+    url: &url::Url,
+    tx: mpsc::Sender<VideoEvent>,
+    mut pick: watch::Receiver<Option<String>>,
+) -> Result<(), VideoError> {
     let port = url.port().unwrap_or(5600);
     let host = match url.host_str() {
         Some(h) if !h.is_empty() => h.to_string(),
@@ -312,14 +435,40 @@ pub async fn run_udp(url: &url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
         })
         .await;
     let mut d = H264Depacketizer::new();
+    let mut senders = Senders::default();
+    let mut want = pick.borrow_and_update().clone();
     let mut buf = vec![0u8; 65536];
     let mut playing = false;
     loop {
-        let n = sock
-            .recv(&mut buf)
+        let (n, from) = sock
+            .recv_from(&mut buf)
             .await
             .map_err(|e| VideoError::Source(e.to_string()))?;
-        for ev in d.push(&buf[..n]) {
+        let pkt = &buf[..n];
+        if pkt.len() < 12 || pkt[0] >> 6 != 2 {
+            continue;
+        }
+        if pick.has_changed().unwrap_or(false) {
+            want = pick.borrow_and_update().clone();
+        }
+        let ssrc = u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]);
+        let now = Instant::now();
+        let verdict = senders.accept(from, ssrc, want.as_deref(), now);
+        if let Some(detail) = senders.report(port, now) {
+            let ev = VideoEvent::Status {
+                code: "video.sources",
+                detail: Some(detail),
+            };
+            if tx.send(ev).await.is_err() {
+                return Ok(());
+            }
+        }
+        match verdict {
+            Verdict::Drop => continue,
+            Verdict::Switched => d = H264Depacketizer::new(),
+            Verdict::Take => {}
+        }
+        for ev in d.push(pkt) {
             if !playing && matches!(ev, VideoEvent::Frame { .. }) {
                 playing = true;
                 let _ = tx
@@ -426,5 +575,165 @@ mod tests {
             }
             _ => panic!(),
         }
+    }
+    /// One camera pushing RTP H.264 to `port`: SPS/PPS + IDR, then P frames.
+    async fn camera(port: u16, sps: &'static [u8], ms: u64) {
+        let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let pps = [0x68u8, 0xce, 0x3c, 0x80];
+        let (mut seq, mut ts) = (0u16, 0u32);
+        for i in 0..200u32 {
+            let mut pkts = Vec::new();
+            if i % 10 == 0 {
+                let mut stap = vec![24u8];
+                for n in [sps, &pps[..]] {
+                    stap.extend_from_slice(&(n.len() as u16).to_be_bytes());
+                    stap.extend_from_slice(n);
+                }
+                pkts.push((false, stap));
+                pkts.push((true, vec![0x65, 1, 2, 3]));
+            } else {
+                pkts.push((true, vec![0x41, 4, 5, 6]));
+            }
+            for (m, pl) in pkts {
+                seq = seq.wrapping_add(1);
+                let _ = s.send_to(&rtp(seq, ts, m, &pl), ("127.0.0.1", port)).await;
+            }
+            ts = ts.wrapping_add(3000);
+            tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+        }
+    }
+
+    /// Codecs of the configs a UDP stream on `port` delivers while two
+    /// cameras send to it, how many frames came through, and the last
+    /// `video.sources` report. `pick` is set to `pick_later` after 400 ms.
+    async fn two_cameras(
+        port: u16,
+        pick_later: Option<&str>,
+    ) -> (Vec<String>, usize, Option<String>) {
+        let (tx, mut rx) = mpsc::channel(64);
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (pick_tx, pick) = watch::channel(None);
+        let run = tokio::spawn(async move { run_udp(&url, tx, pick).await });
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let a = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+        let b = tokio::spawn(camera(port, &[0x67, 0x64, 0x00, 0x28, 0xac], 5));
+        let (mut codecs, mut frames, mut sources) = (Vec::new(), 0, None);
+        let start = tokio::time::Instant::now();
+        let end = start + std::time::Duration::from_millis(900);
+        let mut picked = pick_later.is_none();
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            if !picked && start.elapsed() > std::time::Duration::from_millis(400) {
+                picked = true;
+                pick_tx.send_replace(pick_later.map(String::from));
+            }
+            match ev {
+                VideoEvent::Config { codec, .. } => codecs.push(codec),
+                VideoEvent::Frame { .. } => frames += 1,
+                VideoEvent::Status {
+                    code: "video.sources",
+                    detail,
+                } => sources = detail,
+                _ => {}
+            }
+        }
+        a.abort();
+        b.abort();
+        run.abort();
+        (codecs, frames, sources)
+    }
+
+    /// Two cameras sending to the same port must not take turns on screen.
+    #[tokio::test]
+    async fn two_senders_one_port_show_one_camera() {
+        let (codecs, frames, sources) = two_cameras(45_611, None).await;
+        assert_eq!(codecs, ["avc1.42c01f"], "{codecs:?}");
+        // Every frame of the first camera, not just its keyframes.
+        assert!(frames > 80, "frames {frames}");
+        let s: serde_json::Value =
+            serde_json::from_str(&sources.expect("sources reported")).unwrap();
+        assert_eq!(s["port"], 45_611);
+        assert_eq!(s["sources"].as_array().unwrap().len(), 2, "{s}");
+    }
+
+    /// Picking the other sender switches to it and stays there.
+    #[tokio::test]
+    async fn pick_the_other_sender() {
+        // Both cameras send from 127.0.0.1, so they are told apart by port.
+        let port = 45_613;
+        let (tx, mut rx) = mpsc::channel(64);
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (pick_tx, pick) = watch::channel(None);
+        let run = tokio::spawn(async move { run_udp(&url, tx, pick).await });
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let a = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+        let b = tokio::spawn(camera(port, &[0x67, 0x64, 0x00, 0x28, 0xac], 5));
+        let mut codecs = Vec::new();
+        let mut other = None;
+        let end = tokio::time::Instant::now() + std::time::Duration::from_millis(1200);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            match ev {
+                VideoEvent::Config { codec, .. } => codecs.push(codec),
+                VideoEvent::Status {
+                    code: "video.sources",
+                    detail: Some(d),
+                } if other.is_none() => {
+                    let s: serde_json::Value = serde_json::from_str(&d).unwrap();
+                    let shown = s["shown"].as_str().unwrap().to_string();
+                    let o = s["sources"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap().to_string())
+                        .find(|v| *v != shown)
+                        .unwrap();
+                    pick_tx.send_replace(Some(o.clone()));
+                    other = Some(o);
+                }
+                _ => {}
+            }
+        }
+        a.abort();
+        b.abort();
+        run.abort();
+        assert!(other.is_some(), "no sources report");
+        assert_eq!(codecs, ["avc1.42c01f", "avc1.640028"], "{codecs:?}");
+    }
+
+    fn addr(s: &str) -> SocketAddr {
+        s.parse().unwrap()
+    }
+
+    #[test]
+    fn senders_keep_one_and_fail_over() {
+        let (a, b) = (addr("10.0.0.1:4000"), addr("10.0.0.2:4000"));
+        let t = Instant::now();
+        let ms = |n| t + Duration::from_millis(n);
+        let mut s = Senders::default();
+        assert_eq!(s.accept(a, 1, None, t), Verdict::Switched);
+        assert_eq!(s.accept(b, 2, None, ms(10)), Verdict::Drop);
+        assert_eq!(s.accept(a, 1, None, ms(20)), Verdict::Take);
+        let r: serde_json::Value = serde_json::from_str(&s.report(5600, ms(20)).unwrap()).unwrap();
+        assert_eq!(r["shown"], "10.0.0.1");
+        assert_eq!(r["sources"], serde_json::json!(["10.0.0.1", "10.0.0.2"]));
+        // Unchanged: not reported again.
+        assert_eq!(s.report(5600, ms(600)), None);
+        // The same sender restarting its stream starts the picture over.
+        assert_eq!(s.accept(a, 9, None, ms(700)), Verdict::Switched);
+        // A picked sender takes over at once, and keeps the picture.
+        assert_eq!(s.accept(b, 2, Some("10.0.0.2"), ms(800)), Verdict::Switched);
+        assert_eq!(s.accept(a, 9, Some("10.0.0.2"), ms(810)), Verdict::Drop);
+        // The one shown goes quiet: the other takes over.
+        assert_eq!(
+            s.accept(a, 9, Some("10.0.0.2"), ms(2400)),
+            Verdict::Switched
+        );
+        // Only one left sending: the notice clears, once.
+        let r: serde_json::Value =
+            serde_json::from_str(&s.report(5600, ms(6000)).unwrap()).unwrap();
+        assert_eq!(r["sources"], serde_json::json!(["10.0.0.1"]));
+        assert_eq!(s.accept(a, 9, None, ms(6100)), Verdict::Take);
+        assert_eq!(s.report(5600, ms(6600)), None);
     }
 }

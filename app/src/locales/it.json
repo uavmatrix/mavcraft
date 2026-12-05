@@ -1360,7 +1360,12 @@
     "maxStorage": "Spazio massimo utilizzato",
     "menuVideo": "Video",
     "aspectCustomMenu": "Personalizzato…",
-    "stalled": "Nessuna immagine da alcuni secondi"
+    "stalled": "Nessuna immagine da alcuni secondi",
+    "senders": {
+      "notice": "{{count}} sorgenti video sulla porta {{port}}",
+      "pick": "Scegli quale mittente mostrare",
+      "help": "Ogni mittente è una telecamera che invia video a questa porta. Mostrato: {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "L'autopilota non ha una scheda SD, o non riesce a leggerla. Inserisci una scheda FAT32 e riavvia l'autopilota. Le cartelle integrate come @SYS funzionano comunque.",
