@@ -13,6 +13,8 @@ import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units
 import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
+import { useGeo } from "../lib/geofence";
+import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -23,6 +25,7 @@ export function PlanView() {
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const items = s.mission;
   const open = s.settings.planOpen;
+  const layer = useGeo((g) => g.layer);
   const height = s.settings.planH;
   const [sel, setSel] = useState<number[]>([]);
   const anchor = useRef<number | null>(null);
@@ -146,7 +149,11 @@ export function PlanView() {
           <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
             {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
           </button>
-          <b className="text-sm mr-1">{t("plan.title")}</b>
+          <LayerSwitch />
+          {layer !== "mission" ? (
+            <GeoToolbar layer={layer} />
+          ) : (
+            <>
           {s.missionDirty && <span className="text-warn mr-2">{t("plan.unsaved")}</span>}
           <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
             <Download size={13} /> {t("plan.read")}
@@ -209,9 +216,12 @@ export function PlanView() {
           <button className="btn btn-ghost h-6 w-6 p-0 text-bad ml-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
             <Trash2 size={13} />
           </button>
+            </>
+          )}
         </div>
 
-        {open && (
+        {open && layer !== "mission" && <GeoList layer={layer} />}
+        {open && layer === "mission" && (
           <>
             {sel.length > 1 && <BulkBar items={items} sel={sel} onApply={(next) => update(next)} onDelete={removeSel} />}
             <div className="flex-1 overflow-auto min-h-0">
@@ -269,7 +279,7 @@ export function PlanView() {
   );
 }
 
-function Sep() {
+export function Sep() {
   return <span className="w-px h-4 bg-line mx-1" />;
 }
 
@@ -297,7 +307,7 @@ function ResizeHandle({ height, onChange }: { height: number; onChange: (h: numb
 }
 
 /** A number field that commits on Enter or blur, so typing doesn't thrash the map. */
-function NumInput({
+export function NumInput({
   value: si,
   onCommit: commitSi,
   className = "",
