@@ -202,6 +202,57 @@ export type SbsStatus = (
   | { state: "error"; endpoint: string; error: string; retry_s: number }
 ) & { messages: number };
 
+/** Where RTK corrections come from (the core's `rtk::Source`). The NTRIP password is never here: the app keeps it in the OS keychain. */
+export type RtkBase =
+  | { mode: "keep" }
+  | { mode: "surveyIn"; minDurationS: number; accuracyM: number }
+  | { mode: "fixed"; lat: number; lon: number; heightM: number; accuracyM: number };
+export type RtkSource =
+  | { kind: "ntrip"; host: string; port: number; mountpoint: string; username: string; version: "1" | "2"; sendPosition: boolean }
+  | { kind: "serial"; port: string; baud: number; base: RtkBase };
+export type RtkErrorCode = "connect" | "unauthorized" | "mountpoint" | "caster" | "closed" | "noData" | "serial" | "internal";
+export type Constellation = "gps" | "glonass" | "galileo" | "sbas" | "qzss" | "beidou" | "navic";
+export interface RtkStatus {
+  state: "off" | "connecting" | "waiting" | "streaming" | "error";
+  attempt?: number;
+  code?: RtkErrorCode;
+  detail?: string;
+  retryS?: number;
+  source: string | null;
+  bytes: number;
+  rateBps: number;
+  ageMs: number | null;
+  frames: number;
+  crcErrors: number;
+  tooLong: number;
+  messages: { msgType: number; count: number; rateHz: number; ageMs: number }[];
+  satellites: { constellation: Constellation; count: number }[];
+  station: { stationId: number; lat: number; lon: number; height: number } | null;
+  surveyIn: { active: boolean; valid: boolean; durationS: number; accuracyM: number; observations: number } | null;
+  baseConfigured: boolean | null;
+  ggaSent: number;
+  links: number;
+}
+/** One mountpoint from a caster's sourcetable. */
+export interface Mountpoint {
+  name: string;
+  identifier: string;
+  format: string;
+  details: string;
+  navSystem: string;
+  network: string;
+  country: string;
+  lat: number;
+  lon: number;
+  /** Wants the rover's position (GGA). */
+  nmea: boolean;
+  /** A network (VRS) solution. */
+  networkSolution: boolean;
+  auth: string;
+  fee: boolean;
+  bitrate: number;
+}
+
 /** Internet traffic providers (the core's `adsb_net::Provider`). */
 export type NetProvider = "airplanesLive" | "adsbFi" | "adsbLol";
 /** Where traffic comes from, besides the vehicle. */
@@ -565,6 +616,16 @@ export const core = {
   /** Where the internet source looks while the vehicle has no position. */
   adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
+  // RTK corrections
+  /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
+  rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),
+  rtkStatus: () => invoke<RtkStatus>("rtk_status"),
+  /** Store the caster password in the OS keychain (empty deletes it). */
+  rtkSetPassword: (host: string, port: number, username: string, password: string) =>
+    invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),
+  rtkHasPassword: (host: string, port: number, username: string) => invoke<boolean>("rtk_has_password", { host, port, username }),
+  rtkSourcetable: (host: string, port: number, username: string, version: "1" | "2") =>
+    invoke<Mountpoint[]>("rtk_sourcetable", { host, port, username, version }),
 };
 
 /** ADS-B traffic, about twice a second. */

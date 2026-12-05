@@ -23,6 +23,7 @@ mod fleet;
 mod joystick;
 mod logs;
 mod maps;
+mod rtk;
 mod tools;
 mod updates;
 
@@ -1486,6 +1487,11 @@ pub fn run() {
             set_servo,
             set_relay,
             aux_function,
+            rtk::rtk_start,
+            rtk::rtk_status,
+            rtk::rtk_set_password,
+            rtk::rtk_has_password,
+            rtk::rtk_sourcetable,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,

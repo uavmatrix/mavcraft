@@ -22,6 +22,7 @@ pub mod param_names;
 pub mod params;
 pub mod px4;
 pub mod rates;
+pub mod rtk;
 pub mod servo;
 pub mod signing;
 pub mod state;
