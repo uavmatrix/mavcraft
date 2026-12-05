@@ -1,6 +1,7 @@
 // App updates from the UAVmatrix Store. Quiet by design: people open the app
-// to fly, so a found update only shows as a small label under the version in
-// the left rail. Nothing downloads or installs unless the user asks, and the
+// to fly, so a found update only shows as a small dismissable notice at the
+// bottom left (once per version, hidden while armed) and a label under the
+// version in the left rail. Nothing downloads or installs unless the user asks, and the
 // core refuses to install while the vehicle is armed.
 import { create } from "zustand";
 import { core, inTauri, type UpdateInfo } from "./core";
@@ -18,6 +19,8 @@ interface UpdateState {
   error: string | null;
   /** Time of the last successful check, ms. */
   checkedAt: number | null;
+  /** Version whose "new version available" notice the user closed. */
+  noticeDismissed: string | null;
 }
 
 export const useUpdates = create<UpdateState>(() => ({
@@ -27,15 +30,37 @@ export const useUpdates = create<UpdateState>(() => ({
   progress: null,
   error: null,
   checkedAt: null,
+  noticeDismissed: readDismissed(),
 }));
+
+const DISMISSED_KEY = "oxide.updateNoticeDismissed";
+
+function readDismissed(): string | null {
+  try {
+    return localStorage.getItem(DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Close the "new version available" notice for this version; a newer one shows it again. */
+export function dismissUpdateNotice(): void {
+  const v = useUpdates.getState().info?.version ?? null;
+  useUpdates.setState({ noticeDismissed: v });
+  try {
+    if (v) localStorage.setItem(DISMISSED_KEY, v);
+  } catch {
+    /* private mode: forget on restart */
+  }
+}
 
 const set = useUpdates.setState;
 
 /** Bumped on a channel change, so results from the old channel are dropped. */
 let generation = 0;
 
-/** First background check a minute after start, then every six hours. */
-export const FIRST_CHECK_MS = 60_000;
+/** First check shortly after start (once the UI is up), then every six hours. */
+export const FIRST_CHECK_MS = 5_000;
 export const CHECK_EVERY_MS = 6 * 3600_000;
 
 /** True when an update may be offered now: background checks never interrupt one in progress. */

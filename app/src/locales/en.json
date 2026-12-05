@@ -1759,7 +1759,7 @@
   "updates": {
     "title": "Updates",
     "auto": "Check for updates",
-    "autoHelp": "Checks quietly in the background. Nothing is downloaded or installed until you choose to.",
+    "autoHelp": "Checks when the app starts and every few hours. Nothing is downloaded or installed until you choose to.",
     "channel": "Channel",
     "channels": {
       "stable": "Stable",
@@ -1778,7 +1778,9 @@
     "unsupported": "This build does not update itself.",
     "railAvailable": "Update",
     "railReady": "Ready",
-    "railTitle": "Version {{version}} is available. Open the App drawer to update."
+    "railTitle": "Version {{version}} is available. Open the App drawer to update.",
+    "notice": "New version {{version}} available",
+    "noticeOpen": "Details"
   },
   "adsb": {
     "title": "ADS-B traffic",
