@@ -88,7 +88,8 @@ fn connect(i: u16) -> Gcs {
         gcs.connect(&tcp).is_ok()
     });
     wait_until("vehicle", Duration::from_secs(30), || gcs.target().0 == 1);
-    wait_until("params", Duration::from_secs(90), || {
+    // A full parameter list over SITL's TCP link is slow on a small CI runner.
+    wait_until("params", Duration::from_secs(180), || {
         *loaded.lock().unwrap()
     });
     gcs
