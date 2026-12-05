@@ -1426,7 +1426,8 @@
     "waitingVehicle": "Aguardando veículo",
     "changeMode": "Trocar modo de voo",
     "moreActions": "Armar, decolar, RTL e pousar",
-    "vehicleActions": "Armar, decolar, RTL e pousar"
+    "vehicleActions": "Armar, decolar, RTL e pousar",
+    "alphaBadge": "Alfa"
   },
   "vehicleClass": {
     "copter": "Copter",

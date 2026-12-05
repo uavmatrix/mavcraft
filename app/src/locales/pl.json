@@ -1438,7 +1438,8 @@
     "waitingVehicle": "Oczekiwanie na pojazd",
     "changeMode": "Zmień tryb lotu",
     "moreActions": "Uzbrojenie, start, powrót i lądowanie",
-    "vehicleActions": "Uzbrojenie, start, powrót i lądowanie"
+    "vehicleActions": "Uzbrojenie, start, powrót i lądowanie",
+    "alphaBadge": "Alfa"
   },
   "vehicleClass": {
     "copter": "Multicopter",

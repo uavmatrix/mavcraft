@@ -1438,7 +1438,8 @@
     "waitingVehicle": "Ожидание аппарата",
     "changeMode": "Сменить режим полёта",
     "moreActions": "Армирование, взлёт, RTL и посадка",
-    "vehicleActions": "Армирование, взлёт, RTL и посадка"
+    "vehicleActions": "Армирование, взлёт, RTL и посадка",
+    "alphaBadge": "Альфа"
   },
   "vehicleClass": {
     "copter": "Коптер",

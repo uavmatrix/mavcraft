@@ -15,6 +15,7 @@
   .icon img{width:100%;height:100%;display:block}
   h1{margin:0;font-size:104px;font-weight:600;letter-spacing:-2px;line-height:1}
   h1 span{font-weight:300;color:#bdbdbd}
+  h1 b{font-weight:inherit;color:#ff7a1a}
   .tag{margin-top:26px;font-size:36px;color:#a3a3a3;font-weight:400}
   .co{margin-top:30px;font-size:22px;font-weight:700;letter-spacing:4px;color:#ff7a1a}
 </style></head><body>
@@ -27,10 +28,15 @@
 <script>
   const q = new URLSearchParams(location.search);
   const name = q.get("name") || "";
-  const [first, ...rest] = name.split(" ");
+  // Wordmark: short name with its accent (end) in orange, then the rest of the name light.
+  const short = q.get("short") || name.split(" ")[0];
+  const accent = q.get("accent") || "";
   const h = document.getElementById("name");
-  h.textContent = first;
-  if (rest.length) { const s = document.createElement("span"); s.textContent = " " + rest.join(" "); h.append(s); }
+  const lead = accent && short.endsWith(accent) ? short.slice(0, -accent.length) : short;
+  h.textContent = lead;
+  if (lead !== short) { const b = document.createElement("b"); b.textContent = accent; h.append(b); }
+  const rest = name.startsWith(short) ? name.slice(short.length) : "";
+  if (rest) { const s = document.createElement("span"); s.textContent = rest; h.append(s); }
   document.getElementById("tag").textContent = q.get("tagline") || "";
   document.getElementById("co").textContent = (q.get("company") || "").toUpperCase();
 </script>

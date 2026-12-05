@@ -1426,7 +1426,8 @@
     "waitingVehicle": "Araç bekleniyor",
     "changeMode": "Uçuş modunu değiştir",
     "moreActions": "Kilidi aç, kalkış, RTL ve iniş",
-    "vehicleActions": "Kilidi aç, kalkış, RTL ve iniş"
+    "vehicleActions": "Kilidi aç, kalkış, RTL ve iniş",
+    "alphaBadge": "Alfa"
   },
   "vehicleClass": {
     "copter": "Helikopter",

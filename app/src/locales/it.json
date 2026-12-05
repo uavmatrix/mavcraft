@@ -1426,7 +1426,8 @@
     "waitingVehicle": "In attesa del veicolo",
     "changeMode": "Cambia modalità di volo",
     "moreActions": "Armamento, decollo, RTL e atterraggio",
-    "vehicleActions": "Armamento, decollo, RTL e atterraggio"
+    "vehicleActions": "Armamento, decollo, RTL e atterraggio",
+    "alphaBadge": "Alpha"
   },
   "vehicleClass": {
     "copter": "Multirotore",

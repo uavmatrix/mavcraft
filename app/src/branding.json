@@ -1,6 +1,7 @@
 {
   "name": "MavCraft GCS",
   "shortName": "MavCraft",
+  "wordmarkAccent": "Craft",
   "tagline": "Ground control station",
   "company": "UAVmatrix",
   "website": "https://uavmatrix.com",

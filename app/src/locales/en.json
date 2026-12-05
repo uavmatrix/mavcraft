@@ -1462,7 +1462,9 @@
     "waitingVehicle": "Waiting for vehicle",
     "changeMode": "Change flight mode",
     "moreActions": "Arm, takeoff, RTL and land",
-    "vehicleActions": "Arm, takeoff, RTL and land"
+    "vehicleActions": "Arm, takeoff, RTL and land",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alpha software: expect bugs, and keep a way to take manual control."
   },
   "vehicleClass": {
     "copter": "Copter",

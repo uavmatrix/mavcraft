@@ -1426,7 +1426,8 @@
     "waitingVehicle": "Wachten op voertuig",
     "changeMode": "Vluchtmodus wijzigen",
     "moreActions": "Scherpzetten, opstijgen, terugkeren en landen",
-    "vehicleActions": "Scherpzetten, opstijgen, terugkeren en landen"
+    "vehicleActions": "Scherpzetten, opstijgen, terugkeren en landen",
+    "alphaBadge": "Alpha"
   },
   "vehicleClass": {
     "copter": "Multicopter",

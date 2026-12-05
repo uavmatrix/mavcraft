@@ -1424,7 +1424,8 @@
     "waitingVehicle": "等待飞行器",
     "changeMode": "切换飞行模式",
     "moreActions": "解锁、起飞、返航和降落",
-    "vehicleActions": "解锁、起飞、返航和降落"
+    "vehicleActions": "解锁、起飞、返航和降落",
+    "alphaBadge": "测试版"
   },
   "vehicleClass": {
     "copter": "多旋翼",

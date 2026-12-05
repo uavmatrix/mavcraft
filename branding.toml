@@ -7,6 +7,8 @@
 [product]
 name = "MavCraft GCS"
 short_name = "MavCraft"
+# The end of short_name drawn in UAVmatrix orange in the wordmark (MavCraft).
+wordmark_accent = "Craft"
 tagline = "Ground control station"
 company = "UAVmatrix"
 website = "https://uavmatrix.com"

@@ -28,6 +28,8 @@ const b = parseToml(readFileSync(join(root, "branding.toml"), "utf8"));
 const branding = {
   name: b.product.name,
   shortName: b.product.short_name ?? b.product.name,
+  // Wordmark: the end of shortName drawn in the primary colour.
+  wordmarkAccent: b.product.wordmark_accent ?? "",
   tagline: b.product.tagline ?? "",
   company: b.product.company ?? "",
   website: b.product.website ?? "",
