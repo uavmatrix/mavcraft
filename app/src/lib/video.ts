@@ -3,6 +3,7 @@
 import i18n from "../i18n";
 import { core, type VideoSource } from "./core";
 import { useApp } from "./store";
+import { VERTICAL, placementBounds, settle } from "./placement";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -81,12 +82,14 @@ export function addVideoTile(url: string) {
   if (!shown.length) return showVideo(url);
   if (shown.length >= MAX_STREAMS) return s.toast("warn", i18n.t("video.maxStreams", { n: MAX_STREAMS }));
   const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
-  // Stack new tiles down the left side of the Fly view.
+  // Stack new tiles down the left side of the Fly view: the first free spot
+  // under the HUD panel, or beside it once that column is full.
   const n = s.settings.videoTiles.length;
   const w = 360;
-  const x = 12;
-  const y = 12 + n * (Math.round((w * 9) / 16) + 40);
-  s.setSettings({ videoTiles: [...s.settings.videoTiles, { url, x, y, w }], recentVideo: recent });
+  const spot = placementBounds()
+    ? settle(`tile:${url}`, { x: 10, y: 10, w, h: (w * 9) / 16 + 24 }, VERTICAL)
+    : { x: 12, y: 12 + n * (Math.round((w * 9) / 16) + 40) };
+  s.setSettings({ videoTiles: [...s.settings.videoTiles, { url, x: Math.round(spot.x), y: Math.round(spot.y), w }], recentVideo: recent });
 }
 
 export function removeVideoTile(url: string) {

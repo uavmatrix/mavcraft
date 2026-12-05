@@ -5,7 +5,7 @@
 // chooses to download.
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useObstacle } from "../lib/obstacles";
+import { useBlocker } from "../lib/placement";
 import { Sparkles, X } from "lucide-react";
 import { useApp, useVehicle } from "../lib/store";
 import { dismissUpdateNotice, useUpdates } from "../lib/updates";
@@ -17,9 +17,9 @@ export function UpdateNotice() {
   const phase = useUpdates((s) => s.phase);
   const version = useUpdates((s) => s.info?.version);
   const dismissed = useUpdates((s) => s.noticeDismissed);
-  // The telemetry strip and legend share this corner and step above it.
+  // Cards on the Fly view (telemetry strip, legend, joystick) keep clear of it.
   const box = useRef<HTMLDivElement>(null);
-  useObstacle("updateNotice", box);
+  useBlocker("updateNotice", box);
   if (phase !== "available" || !version || dismissed === version || armed) return null;
   return (
     <div ref={box} className="fixed left-[60px] bottom-3 z-[1400] flex items-center gap-2 panel pl-2.5 pr-1 py-1 text-[12px] shadow-xl">

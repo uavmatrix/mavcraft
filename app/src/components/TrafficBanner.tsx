@@ -3,17 +3,22 @@
 import { useTranslation } from "react-i18next";
 import { FlaskConical, TriangleAlert, X } from "lucide-react";
 import { fmtDistance } from "../lib/geo";
+import { useRef } from "react";
 import { useApp } from "../lib/store";
+import { useBlocker } from "../lib/placement";
 import { fmtRelAlt, targetName, toggleDemo } from "../lib/traffic";
 
 export function TrafficBanner() {
   const { t } = useTranslation();
   const th = useApp((s) => s.trafficThreat);
   const demo = useApp((s) => s.trafficDemo);
+  // Only the joystick steps around it; cards don't move for a warning that comes and goes.
+  const box = useRef<HTMLDivElement>(null);
+  useBlocker("trafficBanner", box, { transient: true });
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div className="absolute left-1/2 -translate-x-1/2 top-2 z-[650] flex flex-col items-center gap-1.5 pointer-events-none">
+    <div ref={box} className="absolute left-1/2 -translate-x-1/2 top-2 z-[650] flex flex-col items-center gap-1.5 pointer-events-none">
       {th && (
         <div
           role="alert"

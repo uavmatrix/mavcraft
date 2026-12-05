@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { VERTICAL, anchorRect, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
+
+// A 1200 x 700 Fly view (log strip already taken off).
+const view = { w: 1200, h: 700 };
+const hud: Rect = { x: 10, y: 10, w: 380, h: 278 };
+const tile = (x: number, y: number): Rect => ({ x, y, w: 360, h: 226.5 });
+
+describe("hits", () => {
+  it("sees overlap and too-close neighbours, but not ones exactly a gap apart", () => {
+    expect(hits(hud, tile(10, 10))).toBe(true);
+    expect(hits(hud, tile(10, 290), 8)).toBe(true); // 2 px apart
+    expect(hits(hud, tile(10, 296), 8)).toBe(false); // exactly 8 px apart
+    expect(hits(hud, tile(600, 10), 8)).toBe(false);
+  });
+});
+
+describe("nearestFree", () => {
+  it("keeps a spot that is already free", () => {
+    expect(nearestFree(tile(600, 40), [hud], view)).toEqual(tile(600, 40));
+  });
+  it("puts a new video tile under the HUD instead of on top of it (the reported bug)", () => {
+    const r = nearestFree(tile(10, 10), [hud], view, 8, VERTICAL);
+    expect(r).toEqual(tile(10, 296));
+    expect(hits(r, hud, 8)).toBe(false);
+  });
+  it("stacks a second tile under the first, then beside the HUD once the column is full", () => {
+    const first = nearestFree(tile(10, 10), [hud], view, 8, VERTICAL);
+    const second = nearestFree(tile(10, 10), [hud, first], view, 8, VERTICAL);
+    // 296 + 226.5 + 8 + 226.5 > 700: no room below, so it goes beside.
+    expect(second.y + second.h).toBeLessThanOrEqual(view.h);
+    for (const o of [hud, first]) expect(hits(second, o, 8)).toBe(false);
+    expect(second.x).toBe(hud.x + hud.w + 8);
+  });
+  it("keeps items inside the view", () => {
+    const r = nearestFree(tile(1100, 650), [], view);
+    expect(r.x + r.w).toBeLessThanOrEqual(view.w);
+    expect(r.y + r.h).toBeLessThanOrEqual(view.h);
+  });
+  it("moves a card out from under an open drawer", () => {
+    const drawer: Rect = { x: 860, y: 0, w: 340, h: 700 };
+    const gadget: Rect = { x: 1000, y: 48, w: 150, h: 90 };
+    const r = nearestFree(gadget, [drawer], view);
+    expect(r).toEqual({ ...gadget, x: 860 - 8 - 150 });
+  });
+  it("lifts a bottom item over a neighbour rather than sliding it sideways", () => {
+    const strip: Rect = { x: 10, y: 656, w: 520, h: 34 };
+    const legend: Rect = { x: 10, y: 648, w: 300, h: 24 };
+    const r = nearestFree(legend, [strip], view, 6, VERTICAL);
+    expect(r).toEqual({ ...legend, y: 656 - 6 - 24 });
+  });
+  it("stays at its own spot when nothing is free", () => {
+    const big: Rect = { x: 0, y: 0, w: 1200, h: 650 };
+    expect(freeSpot({ x: 40, y: 40, w: 300, h: 100 }, [big], view)).toBeNull();
+    expect(nearestFree({ x: 40, y: 40, w: 300, h: 100 }, [big], view)).toEqual({ x: 40, y: 40, w: 300, h: 100 });
+  });
+});
+
+describe("solve", () => {
+  it("lets earlier items keep their spot and moves later ones", () => {
+    const out = solve(
+      [
+        { key: "tile", want: tile(10, 10), order: 30, bias: VERTICAL },
+        { key: "hud", want: hud, order: 10 },
+      ],
+      [],
+      view,
+    );
+    expect(out.hud).toEqual(hud);
+    expect(hits(out.tile, out.hud, 8)).toBe(false);
+  });
+  it("returns items to their saved spot once the blocker is gone", () => {
+    const items = [{ key: "hud", want: hud, order: 10 }];
+    const leftDrawer = { key: "drawer:left", rect: { x: 0, y: 0, w: 340, h: 700 } };
+    expect(solve(items, [leftDrawer], view).hud.x).toBe(348);
+    expect(solve(items, [], view).hud).toEqual(hud);
+  });
+  it("moves only the items that opt in for transient blockers such as toasts", () => {
+    const toast = { key: "toasts", rect: { x: 450, y: 650, w: 300, h: 40 }, transient: true };
+    const bar = { key: "bar", want: { x: 500, y: 660, w: 200, h: 30 }, order: 90, bias: VERTICAL, dodgeTransient: true };
+    const card = { key: "card", want: { x: 500, y: 600, w: 200, h: 60 }, order: 70 };
+    const out = solve([bar, card], [toast], view);
+    expect(out.card).toEqual(card.want);
+    expect(hits(out.bar, toast.rect, 8)).toBe(false);
+    expect(hits(out.bar, out.card, 8)).toBe(false);
+  });
+  it("keeps a card that finds no room out from under a drawer", () => {
+    const drawer = { key: "drawer:left", rect: { x: 0, y: 0, w: 340, h: 400 } };
+    const small = { w: 800, h: 400 };
+    const out = solve(
+      [
+        { key: "hud", want: { ...hud, h: 380 }, order: 10 },
+        { key: "tile", want: tile(10, 10), order: 30 },
+      ],
+      [drawer],
+      small,
+    );
+    expect(out.hud.x).toBe(348);
+    expect(hits(out.tile, drawer.rect)).toBe(false);
+  });
+  it("never overlaps anything after the window shrinks", () => {
+    const items = [
+      { key: "hud", want: hud, order: 10 },
+      { key: "t1", want: tile(10, 296), order: 30 },
+      { key: "t2", want: tile(398, 10), order: 31 },
+      { key: "strip", want: { x: 10, y: 656, w: 520, h: 34 }, order: 50, bias: VERTICAL },
+    ];
+    const small = { w: 900, h: 600 };
+    const out = solve(items, [{ key: "mapButtons", rect: { x: 860, y: 470, w: 30, h: 102 } }], small);
+    const rects = Object.values(out);
+    for (const r of rects) {
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.y).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.w).toBeLessThanOrEqual(small.w);
+      expect(r.y + r.h).toBeLessThanOrEqual(small.h);
+    }
+    // Everything still fits, so nothing overlaps.
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(hits(rects[i], rects[j])).toBe(false);
+  });
+});
+
+describe("anchors", () => {
+  it("turns edge distances into a spot", () => {
+    expect(anchorRect({ left: 10, bottom: 10 }, 500, 34, view)).toEqual({ x: 10, y: 656, w: 500, h: 34 });
+    expect(anchorRect({ right: 64, bottom: 24 }, 148, 148, view)).toEqual({ x: 988, y: 528, w: 148, h: 148 });
+    expect(anchorRect({ cx: true, bottom: 20 }, 200, 30, view).x).toBe(500);
+  });
+  it("clamps into the view", () => {
+    expect(clampInto({ x: -5, y: 900, w: 100, h: 50 }, view)).toEqual({ x: 0, y: 650, w: 100, h: 50 });
+  });
+});
