@@ -100,7 +100,8 @@ jobs:
           ./waf plane rover
           mkdir -p ~/sitl-vehicles/params
           cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
-          cp Tools/autotest/default_params/{plane.parm,quadplane.parm,rover.parm} ~/sitl-vehicles/params/
+          # plane.parm lives under models/, the others under default_params/.
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/quadplane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
 
       - name: Save the SITL binaries
         if: steps.cache.outputs.cache-hit != 'true'
