@@ -30,6 +30,7 @@
     "keys": {
       "hud": "Przełącz HUD",
       "swap": "Zamień mapę i wideo",
+      "fullscreen": "Włącz lub wyłącz pełny ekran",
       "palette": "Paleta poleceń",
       "views": "Przełączaj widoki",
       "close": "Zamknij panel",

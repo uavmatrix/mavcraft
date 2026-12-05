@@ -19,6 +19,7 @@
         "minWidth": 1024,
         "minHeight": 640,
         "center": true,
+        "maximized": true,
         "backgroundColor": "#0a0a0a"
       }
     ],

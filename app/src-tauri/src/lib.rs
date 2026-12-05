@@ -1143,6 +1143,13 @@ pub fn run() {
         .setup(|app| {
             // First: the app log and crash reports, so nothing after this is lost.
             diag::init(app.handle());
+            // Open maximized, on the monitor the window-state plugin put it on.
+            // A window closed in true full screen (F11) stays that way.
+            if let Some(main) = app.get_webview_window("main") {
+                if !main.is_fullscreen().unwrap_or(false) {
+                    let _ = main.maximize();
+                }
+            }
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
             let gcs = Gcs::new(Arc::new(move |e| {

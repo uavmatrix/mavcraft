@@ -17,6 +17,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: "H", label: "app.keys.hud" },
   { keys: "V", label: "app.keys.swap" },
   { keys: "1–5", label: "app.keys.views" },
+  { keys: "F11", label: "app.keys.fullscreen" },
   { keys: "B", label: "app.keys.bookmark" },
   { keys: "Space", label: "app.keys.replayPlay" },
   { keys: "← →", label: "app.keys.replaySeek" },

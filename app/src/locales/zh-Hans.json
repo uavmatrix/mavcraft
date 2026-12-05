@@ -30,6 +30,7 @@
     "keys": {
       "hud": "切换 HUD",
       "swap": "交换地图与视频",
+      "fullscreen": "切换全屏",
       "palette": "命令面板",
       "views": "切换视图",
       "close": "关闭抽屉",

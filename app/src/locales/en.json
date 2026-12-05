@@ -31,6 +31,7 @@
     "keys": {
       "hud": "Toggle HUD",
       "swap": "Swap map and video",
+      "fullscreen": "Full screen on or off",
       "palette": "Command palette",
       "views": "Switch views",
       "close": "Close drawer",
