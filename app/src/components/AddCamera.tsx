@@ -2,9 +2,9 @@
 // the "camera found" offer shown when a second camera turns up.
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, Loader2, Plus, Radar, X } from "lucide-react";
+import { Camera, CirclePlus, Loader2, Plus, Radar } from "lucide-react";
 import { useApp } from "../lib/store";
-import { addVideoTile, availableCameras, detectVideo, dismissCamera, MAX_STREAMS, offeredCamera, shownStreams } from "../lib/video";
+import { addVideoTile, availableCameras, detectVideo, MAX_STREAMS, offeredCameras, openAddCamera, shownStreams } from "../lib/video";
 
 export function AddCameraMenu() {
   const { t } = useTranslation();
@@ -117,29 +117,30 @@ export function AddCameraMenu() {
   );
 }
 
-/** "Camera found" offer, when another camera shows up while one already plays. */
-export function CameraOffer() {
+/**
+ * The Add camera button in the video strip. A badge shows how many found cameras are not on
+ * screen yet; the menu lists them first.
+ */
+export function AddCameraButton({ videoOn }: { videoOn: boolean }) {
   const { t } = useTranslation();
-  // Re-render when sources, tiles or dismissals change.
   useApp((s) => s.videoSources);
   useApp((s) => s.settings.videoTiles);
   useApp((s) => s.videoDismissed);
+  useApp((s) => s.settings.videoAutoStart);
   useApp((s) => s.settings.videoUrl);
-  const url = offeredCamera();
-  if (!url) return null;
+  const found = offeredCameras().length;
   return (
-    <div className="panel flex items-center gap-2 pl-2.5 pr-1 py-1 text-[12px] border-primary/60">
-      <Camera size={13} className="text-primary shrink-0" />
-      <span className="min-w-0">
-        <b className="font-semibold">{t("video.cameraFound")}</b>
-        <span className="block num text-[10.5px] text-dim truncate">{url}</span>
-      </span>
-      <button className="btn btn-primary h-6 ml-auto shrink-0" onClick={() => addVideoTile(url)}>
-        {t("video.showCamera")}
-      </button>
-      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" title={t("common.close")} onClick={() => dismissCamera(url)}>
-        <X size={12} />
-      </button>
-    </div>
+    <button
+      className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white relative"
+      title={found ? t("video.foundCount", { n: found }) : t(videoOn ? "video.addCamera" : "video.show")}
+      onClick={(e) => openAddCamera(e.currentTarget)}
+    >
+      <CirclePlus size={12} />
+      {found > 0 && (
+        <span className="absolute -right-1 -top-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-primary text-primary-fg text-[9px] font-bold num grid place-items-center">
+          {found}
+        </span>
+      )}
+    </button>
   );
 }
