@@ -1825,7 +1825,8 @@
       "radio": "Telemetrieradio",
       "inspector": "Inspecteur",
       "shell": "Shell",
-      "vehicle": "Voertuig"
+      "vehicle": "Voertuig",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp bestanden sd-kaart scripts lua bladeren uploaden",
@@ -1835,7 +1836,8 @@
       "radio": "radio telemetrie rssi ruis frequentie snelheid lucht tx vermogen modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspecteur berichten frequenties hz messages rates",
       "shell": "mavlink shell nsh console terminal serieel doorgeven passthrough serial_control gps telem opdrachtregel",
-      "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch"
+      "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch",
+      "scripts": "lua scripts scripting applets editor scr_enable restart script applets bewerken herstarten"
     },
     "palette": {
       "newestLog": "Nieuwste logboek downloaden",
@@ -3159,6 +3161,11 @@
       "title": "ADS-B-zending inschakelen?",
       "body": "De transponder zendt dit toestel uit op luchtvaartfrequenties zodra hij draait, ook op de grond. Alleen met het ICAO-adres dat aan dit toestel is toegekend en een goedgekeurde installatie.",
       "ok": "Zenden inschakelen"
+    },
+    "scriptsArmed": {
+      "title": "Scripts herstarten op een gewapend voertuig?",
+      "body": "Elk Lua-script stopt en start opnieuw. Scripts die het voertuig besturen of bewaken, werken even niet meer.",
+      "ok": "Herstarten"
     }
   },
   "licences": {

@@ -1823,7 +1823,8 @@
       "radio": "遥测电台",
       "inspector": "检视器",
       "shell": "命令行",
-      "vehicle": "飞行器"
+      "vehicle": "飞行器",
+      "scripts": "脚本"
     },
     "kw": {
       "files": "mavftp ftp 文件 files sd 卡 scripts lua 浏览 browse 上传 upload",
@@ -1833,7 +1834,8 @@
       "radio": "电台 遥测 rssi 噪声 频率 速率 空中 tx 功率 调制解调器 sik rfd900 holybro 3dr netid",
       "inspector": "mavlink 检视器 inspector 消息 messages 速率 rates hz",
       "shell": "mavlink shell nsh 控制台 终端 串口 透传 passthrough serial_control gps telem 命令行",
-      "vehicle": "重启 reboot 安全开关 safety switch bootloader 陀螺仪 gyro 气压计 baro 飞控 board"
+      "vehicle": "重启 reboot 安全开关 safety switch bootloader 陀螺仪 gyro 气压计 baro 飞控 board",
+      "scripts": "lua scripts scripting applets editor scr_enable restart 脚本 应用 编辑器 重启"
     },
     "palette": {
       "newestLog": "下载最新日志",
@@ -3156,6 +3158,11 @@
       "title": "开启 ADS-B 发射？",
       "body": "应答机只要运行，就会在航空频段上广播本机，包括在地面上。仅在使用分配给本机的 ICAO 地址且安装已获批准时开启。",
       "ok": "开启发射"
+    },
+    "scriptsArmed": {
+      "title": "在已解锁的飞行器上重启脚本？",
+      "body": "所有 Lua 脚本将停止并重新启动。负责飞行或监控飞行器的脚本会暂时失效。",
+      "ok": "重启"
     }
   },
   "licences": {

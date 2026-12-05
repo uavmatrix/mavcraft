@@ -1825,7 +1825,8 @@
       "radio": "Rádio de telemetria",
       "inspector": "Inspetor",
       "shell": "Shell",
-      "vehicle": "Veículo"
+      "vehicle": "Veículo",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp arquivos cartão sd scripts lua navegar enviar",
@@ -1835,7 +1836,8 @@
       "radio": "rádio telemetria rssi ruído frequência velocidade ar tx potência modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspetor mensagens taxas hz",
       "shell": "mavlink shell nsh consola terminal série passthrough serial_control gps telem linha de comandos",
-      "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa"
+      "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa",
+      "scripts": "lua scripts scripting applets editor scr_enable restart script aplicativos editor reiniciar"
     },
     "palette": {
       "newestLog": "Baixar o log mais recente",
@@ -3159,6 +3161,11 @@
       "title": "Ligar a transmissão ADS-B?",
       "body": "O transponder vai transmitir esta aeronave em frequências aeronáuticas sempre que estiver em funcionamento, inclusive no solo. Somente com o endereço ICAO atribuído a esta aeronave e instalação aprovada.",
       "ok": "Ligar transmissão"
+    },
+    "scriptsArmed": {
+      "title": "Reiniciar scripts em um veículo armado?",
+      "body": "Todos os scripts Lua param e começam de novo. Scripts que pilotam ou monitoram o veículo deixam de funcionar por um momento.",
+      "ok": "Reiniciar"
     }
   },
   "licences": {

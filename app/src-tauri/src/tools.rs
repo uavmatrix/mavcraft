@@ -11,6 +11,7 @@ use oxide_core::autopilot::Firmware;
 use oxide_core::ftp::Listing;
 use oxide_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
 use oxide_core::logs::{LandingWatch, LogEntry};
+use oxide_core::scripting::{self, AppletIndex, ScriptsListing};
 use oxide_core::{Gcs, LinkConfig};
 use oxide_firmware::bootloader::Bootloader;
 use oxide_firmware::image::ImageInfo;
@@ -397,6 +398,122 @@ pub async fn ftp_rename(state: State<'_, ToolsState>, from: String, to: String) 
 #[tauri::command]
 pub fn ftp_cancel(state: State<'_, ToolsState>) {
     state.cancel_ftp.store(true, Ordering::SeqCst);
+}
+
+// ------------------------------------------------------------------ Lua scripts
+
+#[tauri::command]
+pub async fn scripts_list(state: State<'_, ToolsState>) -> CmdResult<ScriptsListing> {
+    let g = state.gcs.clone();
+    blocking(move || g.scripts_list().map_err(CmdError::from)).await
+}
+
+#[tauri::command]
+pub async fn script_read(state: State<'_, ToolsState>, path: String) -> CmdResult<String> {
+    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    cancel.store(false, Ordering::SeqCst);
+    blocking(move || g.script_read(&path, &cancel).map_err(CmdError::from)).await
+}
+
+/// Save a script's text into `dir`. Returns its path.
+#[tauri::command]
+pub async fn script_save(
+    state: State<'_, ToolsState>,
+    dir: String,
+    name: String,
+    text: String,
+) -> CmdResult<String> {
+    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    cancel.store(false, Ordering::SeqCst);
+    blocking(move || {
+        g.script_write(&dir, &name, text.as_bytes(), &cancel)
+            .map_err(CmdError::from)
+    })
+    .await
+}
+
+/// Upload .lua files picked on this computer into `dir`. Returns their names
+/// (empty when the user cancelled).
+#[tauri::command]
+pub async fn script_upload(state: State<'_, ToolsState>, dir: String) -> CmdResult<Vec<String>> {
+    let Some(files) = rfd::AsyncFileDialog::new()
+        .add_filter("Lua", &["lua"])
+        .pick_files()
+        .await
+    else {
+        return Ok(Vec::new());
+    };
+    let mut picked = Vec::new();
+    for f in files {
+        picked.push((f.file_name(), f.read().await));
+    }
+    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    cancel.store(false, Ordering::SeqCst);
+    blocking(move || {
+        let mut done = Vec::new();
+        for (name, data) in picked {
+            g.script_write(&dir, &name, &data, &cancel)
+                .map_err(CmdError::from)?;
+            done.push(name);
+        }
+        Ok(done)
+    })
+    .await
+}
+
+/// Stop every script and start them again (MAV_CMD_SCRIPTING).
+#[tauri::command]
+pub async fn scripting_restart(state: State<'_, ToolsState>) -> CmdResult<()> {
+    let g = state.gcs.clone();
+    blocking(move || g.scripting_restart().map_err(CmdError::from)).await
+}
+
+fn applets_dir(app: &AppHandle) -> PathBuf {
+    app.path()
+        .app_cache_dir()
+        .unwrap_or_else(|_| std::env::temp_dir())
+        .join("applets")
+}
+
+/// ArduPilot's applets for the active vehicle's release (cached a week).
+#[tauri::command]
+pub async fn applets_list(state: State<'_, ToolsState>) -> CmdResult<AppletIndex> {
+    let (g, dir) = (state.gcs.clone(), applets_dir(&state.app));
+    blocking(move || {
+        let refs = g.applet_refs();
+        scripting::load_applets(&dir, &refs, &scripting::fetch_url).map_err(CmdError::from)
+    })
+    .await
+}
+
+/// Download an applet from ArduPilot's repository into the vehicle's scripts folder.
+#[tauri::command]
+pub async fn applet_install(
+    state: State<'_, ToolsState>,
+    git_ref: String,
+    file: String,
+    dir: String,
+) -> CmdResult<String> {
+    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    cancel.store(false, Ordering::SeqCst);
+    blocking(move || {
+        let data = scripting::fetch_applet(&git_ref, &file, &scripting::fetch_url)
+            .map_err(CmdError::from)?;
+        g.script_write(&dir, &file, &data, &cancel)
+            .map_err(CmdError::from)
+    })
+    .await
+}
+
+/// An applet's script text, to read before installing.
+#[tauri::command]
+pub async fn applet_source(git_ref: String, file: String) -> CmdResult<String> {
+    blocking(move || {
+        scripting::fetch_applet(&git_ref, &file, &scripting::fetch_url)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .map_err(CmdError::from)
+    })
+    .await
 }
 
 // ------------------------------------------------------------------ onboard logs

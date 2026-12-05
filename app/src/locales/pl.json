@@ -1837,7 +1837,8 @@
       "radio": "Radio telemetryczne",
       "inspector": "Inspektor",
       "shell": "Konsola",
-      "vehicle": "Pojazd"
+      "vehicle": "Pojazd",
+      "scripts": "Skrypty"
     },
     "kw": {
       "files": "mavftp ftp pliki karta sd skrypty lua przeglądaj wyślij",
@@ -1847,7 +1848,8 @@
       "radio": "radio telemetria rssi szum częstotliwość prędkość powietrze tx moc modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspektor wiadomości częstotliwości hz",
       "shell": "mavlink konsola shell nsh terminal port szeregowy przekazywanie passthrough serial_control gps telem wiersz poleceń",
-      "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka"
+      "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka",
+      "scripts": "lua scripts scripting applets editor scr_enable restart skrypty aplety edytor restart"
     },
     "palette": {
       "newestLog": "Pobierz najnowszy log",
@@ -3173,6 +3175,11 @@
       "title": "Włączyć nadawanie ADS-B?",
       "body": "Transponder będzie nadawał ten statek na częstotliwościach lotniczych, kiedy tylko działa, także na ziemi. Tylko z adresem ICAO przypisanym temu statkowi i zatwierdzoną instalacją.",
       "ok": "Włącz nadawanie"
+    },
+    "scriptsArmed": {
+      "title": "Uruchomić skrypty ponownie na uzbrojonym pojeździe?",
+      "body": "Każdy skrypt Lua zatrzyma się i uruchomi ponownie. Skrypty sterujące lotem lub monitorujące pojazd przez chwilę nie będą działać.",
+      "ok": "Uruchom ponownie"
     }
   },
   "licences": {
