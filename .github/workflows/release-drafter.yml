@@ -30,7 +30,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   label_pr:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot PRs get a read-only token, so they are skipped like forks.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,5 +42,10 @@ jobs:
     steps:
       - name: Label the PR from its title
         uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          # Read the config from main, not the PR's merge ref: that ref is gone
+          # once a PR is merged (PRs here are often merged within seconds), and
+          # a PR can't change its own labelling rules.
+          config-name: release-drafter.yml@main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
