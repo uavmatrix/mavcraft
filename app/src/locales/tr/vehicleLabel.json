@@ -1,0 +1,50 @@
+{
+  "title": "Araç etiketleri",
+  "show": "Göster",
+  "modes": {
+    "off": "Kapalı",
+    "fleet": "Filo",
+    "always": "Her zaman"
+  },
+  "showHelp": {
+    "off": "Araçların üstünde etiket yok. Ayrıntılar için aracın üzerine gelin.",
+    "fleet": "Birden fazla araç varsa veya araca ad verilmişse her aracın üstünde etiket.",
+    "always": "Her aracın üstünde etiket, tek araç olsa bile."
+  },
+  "fields": "Etiket gösterir",
+  "fieldsHelp": "Filodaki etiketler birbirini kapatmak yerine kenara kayar ya da yalnızca ada küçülür.",
+  "field": {
+    "name": "Ad",
+    "mode": "Mod",
+    "armed": "Kilidi açık",
+    "alt": "İrtifa",
+    "speed": "Hız",
+    "climb": "Tırmanma",
+    "battery": "Pil %",
+    "voltage": "Gerilim",
+    "gps": "GPS",
+    "home": "Eve",
+    "wp": "RN",
+    "link": "Bağlantı"
+  },
+  "fieldHelp": {
+    "name": "Aracın adı; menüsündeki Ad ve renkten",
+    "mode": "Uçuş modu",
+    "armed": "Kilidi açık veya güvenli",
+    "alt": "Ev üzerindeki irtifa",
+    "speed": "Yer hızı",
+    "climb": "Tırmanma veya alçalma hızı",
+    "battery": "Kalan pil; %30'da sarı, %15'te kırmızı",
+    "voltage": "Pil gerilimi",
+    "gps": "Uydu sayısı veya konum yok",
+    "home": "Eve uzaklık",
+    "wp": "Görevdeki geçerli rota noktası ve uzaklığı",
+    "link": "Bağlantı kalitesi (alınan paketler)"
+  },
+  "armedShort": "KİLİDİ AÇIK",
+  "disarmedShort": "KİLİTLİ",
+  "noFix": "Konum yok",
+  "sats": "{{n}} uydu",
+  "stale": "Bağlantı eski",
+  "link": "Bağlantı"
+}

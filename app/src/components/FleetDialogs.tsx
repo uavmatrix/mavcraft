@@ -26,6 +26,7 @@ import {
   UserMinus,
   X,
   LocateFixed,
+  Tag,
 } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -57,6 +58,7 @@ import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
 import { FollowOverlays } from "./FollowPanel";
 import { followingSysid, useFollow } from "../lib/follow";
 import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
+import { VehicleLabelMenu } from "./VehicleLabelSettings";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
 export function useMsg() {
@@ -182,8 +184,9 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   const groups = useApp((s) => s.settings.groups);
   const set = useApp((s) => s.set);
   const openDrawer = useApp((s) => s.openDrawer);
-  const [sub, setSub] = useState<"mode" | "group" | "icon" | null>(null);
+  const [sub, setSub] = useState<"mode" | "group" | "icon" | "label" | null>(null);
   const iconStyle = useApp((x) => x.settings.vehicleIconStyle);
+  const labelShow = useApp((x) => x.settings.vehicleLabel);
   const [newGroup, setNewGroup] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
@@ -297,6 +300,15 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             ))}
           </div>
         )}
+        <Item
+          icon={<Tag size={13} />}
+          label={t("vehicleLabel.title")}
+          hint={t(`vehicleLabel.modes.${labelShow}`)}
+          chevron
+          open={sub === "label"}
+          onClick={() => setSub(sub === "label" ? null : "label")}
+        />
+        {sub === "label" && <VehicleLabelMenu />}
         <Item icon={<Radio size={13} />} label={t("fleet.menu.group")} hint={groupHint(groups, sysid, t)} chevron open={sub === "group"} onClick={() => setSub(sub === "group" ? null : "group")} />
         {sub === "group" && (
           <div className="pl-8 pr-2 pb-1">

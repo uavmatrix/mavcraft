@@ -16,6 +16,7 @@ import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { vehicleLabelLayer } from "./vehicleLabelLayer";
 import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
 import { wrap180 } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
@@ -150,6 +151,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     });
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
+    const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
@@ -171,8 +173,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}`;
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
+    const step = () => {
       if (live.panTo) {
         // "Centre on map" from the traffic panel.
         map.panTo(live.panTo);
@@ -287,6 +288,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         lastTrailLen = n;
       }
     };
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      step();
+      // After the marker moved, so the active vehicle's label moves with it.
+      labels?.frame();
+    };
     raf = requestAnimationFrame(frame);
     map.on("dragstart", () => {
       setFollow(false);
@@ -310,6 +317,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       ground?.();
       flight?.();
       fleet?.remove();
+      labels?.remove();
       tools?.remove();
       survey?.();
       landing?.();

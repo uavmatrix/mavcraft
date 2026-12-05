@@ -1,0 +1,50 @@
+{
+  "title": "Voertuiglabels",
+  "show": "Toon",
+  "modes": {
+    "off": "Uit",
+    "fleet": "Vloot",
+    "always": "Altijd"
+  },
+  "showHelp": {
+    "off": "Geen label boven de voertuigen. Beweeg de muis over een voertuig voor details.",
+    "fleet": "Een label boven elk voertuig als er meer dan één is, of als je het een naam hebt gegeven.",
+    "always": "Een label boven elk voertuig, ook als het het enige is."
+  },
+  "fields": "Label toont",
+  "fieldsHelp": "Labels in een vloot schuiven opzij, of worden tot de naam verkleind, in plaats van elkaar te bedekken.",
+  "field": {
+    "name": "Naam",
+    "mode": "Modus",
+    "armed": "Gescherpt",
+    "alt": "Hoogte",
+    "speed": "Snelheid",
+    "climb": "Klimsnelheid",
+    "battery": "Accu %",
+    "voltage": "Spanning",
+    "gps": "GPS",
+    "home": "Naar start",
+    "wp": "WP",
+    "link": "Verbinding"
+  },
+  "fieldHelp": {
+    "name": "Naam van het voertuig, uit Naam en kleur in het menu",
+    "mode": "Vluchtmodus",
+    "armed": "Gescherpt of veilig",
+    "alt": "Hoogte boven start",
+    "speed": "Grondsnelheid",
+    "climb": "Klim- of daalsnelheid",
+    "battery": "Resterende accu: oranje bij 30%, rood bij 15%",
+    "voltage": "Accuspanning",
+    "gps": "Satellieten, of geen fix",
+    "home": "Afstand tot start",
+    "wp": "Huidig routepunt en afstand ertoe, in een missie",
+    "link": "Verbindingskwaliteit (ontvangen pakketten)"
+  },
+  "armedShort": "GESCHERPT",
+  "disarmedShort": "ONTWAPEND",
+  "noFix": "Geen fix",
+  "sats": "{{n}} sats",
+  "stale": "Verbinding verouderd",
+  "link": "Verbinding"
+}

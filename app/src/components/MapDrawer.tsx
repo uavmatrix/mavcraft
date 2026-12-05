@@ -11,6 +11,7 @@ import { clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, us
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { HeadingLinesSection } from "./HeadingLegend";
+import { VehicleLabelSection } from "./VehicleLabelSettings";
 import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
 
@@ -171,6 +172,7 @@ export function MapDrawer() {
       </Row>
 
       <HeadingLinesSection />
+      <VehicleLabelSection />
       <AdsbSettings />
       <PlannerSection />
       <CursorInfoSettings />
