@@ -46,6 +46,8 @@ export type Action =
   | { kind: "output"; what: string; critical: boolean }
   /** An RC aux function; `danger` when it can stop motors, arm or cut sensors. */
   | { kind: "aux"; name: string; danger: boolean }
+  /** ADS-B transponder: to standby (stops ADS-B out), or an emergency squawk/status. */
+  | { kind: "transponder"; what: "standby" | "emergency"; code?: string }
   /** Many parameters written at once (from a file). */
   | { kind: "params"; count: number }
   /** Follow-me: switches the vehicle to its follow mode and flies it after you. */
@@ -98,6 +100,10 @@ export function askFor(action: Action, armed: boolean): Ask | null {
     case "aux":
       if (action.danger) return { key: "auxDanger", vars: { name: action.name }, danger: true };
       return armed ? { key: "auxArmed", vars: { name: action.name }, danger: false } : null;
+    case "transponder":
+      // Air traffic control and nearby traffic see an emergency at once.
+      if (action.what === "emergency") return { key: "xpdrEmergency", vars: { code: action.code ?? "" }, danger: true };
+      return armed ? { key: "xpdrStandbyArmed", danger: false } : null;
     case "params":
       return armed ? { key: "paramsArmed", vars: { count: action.count }, danger: true } : null;
     case "follow":

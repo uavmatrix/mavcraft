@@ -25,7 +25,9 @@ mod payload;
 mod px4;
 mod renames;
 pub mod rtk;
+pub mod shell;
 mod tour;
+mod transponder;
 
 pub use tour::TourRole;
 mod traffic;
@@ -159,6 +161,8 @@ struct Vehicle {
     tour: Option<tour::Tour>,
     /// The gimbal and camera on board.
     payload: payload::Payload,
+    /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
+    pub(crate) transponder: transponder::Transponder,
 }
 
 impl Vehicle {
@@ -215,6 +219,7 @@ impl Vehicle {
             hold_until: None,
             tour: None,
             payload: Default::default(),
+            transponder: Default::default(),
         };
         if opts.px4 {
             v.px4 = true;
@@ -411,6 +416,11 @@ impl Vehicle {
         } else {
             Some(name.into())
         }
+    }
+
+    /// ArduPilot runs a transponder driver that takes GCS control.
+    fn transponder_on(&self) -> bool {
+        !self.px4 && matches!(self.param("ADSB_TYPE") as i32, 3 | 4)
     }
 
     fn param(&self, name: &str) -> f32 {
@@ -731,6 +741,8 @@ pub struct Sim {
     pub files: Arc<Mutex<files::Files>>,
     /// RTK corrections received.
     pub corrections: Arc<Mutex<rtk::Corrections>>,
+    /// The MAVLink shell (PX4) or GPS1 passthrough (ArduPilot).
+    pub shell: Arc<Mutex<shell::Shell>>,
 }
 
 impl Drop for Sim {
@@ -789,13 +801,15 @@ impl Sim {
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
         let corrections = Arc::new(Mutex::new(rtk::Corrections::default()));
+        let shell = Arc::new(Mutex::new(shell::Shell::default()));
         {
             let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
             let rtk = corrections.clone();
+            let sh = shell.clone();
             let sysid = opts.sysid;
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v, f, rtk, sysid))?;
+                .spawn(move || rx_loop(conn, stop, v, f, rtk, sh, sysid))?;
         }
         Ok(Sim {
             stop,
@@ -803,6 +817,7 @@ impl Sim {
             sysid: opts.sysid,
             files,
             corrections,
+            shell,
         })
     }
 }
@@ -866,8 +881,53 @@ fn target_system(msg: &MavMessage) -> Option<u8> {
         MavMessage::LOG_REQUEST_LIST(m) => m.target_system,
         MavMessage::LOG_REQUEST_DATA(m) => m.target_system,
         MavMessage::LOG_ERASE(m) => m.target_system,
+        MavMessage::SERIAL_CONTROL(m) => m.target_system,
         _ => return None,
     })
+}
+
+fn wrap_pi(a: f32) -> f32 {
+    let tau = std::f32::consts::TAU;
+    (a + std::f32::consts::PI).rem_euclid(tau) - std::f32::consts::PI
+}
+
+/// PID_TUNING for the axes in GCS_PID_MASK (bit 0 roll, 1 pitch, 2 yaw), as
+/// ArduPilot sends it: desired and achieved rate in deg/s and the terms. The
+/// target leads the measured rate a little, so the graph looks like a
+/// controller following it.
+fn pid_tuning(
+    mask: u32,
+    rate: [f32; 3],
+    prev: [f32; 3],
+    gains: [f32; 3],
+    t: f32,
+) -> Vec<MavMessage> {
+    let axes = [
+        PidTuningAxis::PID_TUNING_ROLL,
+        PidTuningAxis::PID_TUNING_PITCH,
+        PidTuningAxis::PID_TUNING_YAW,
+    ];
+    (0..3)
+        .filter(|i| mask & (1 << i) != 0)
+        .map(|i| {
+            let achieved = rate[i].to_degrees();
+            let lead = (rate[i] - prev[i]).to_degrees() * 2.0;
+            let wiggle = (t * (5.0 + i as f32 * 1.7)).sin() * 1.5;
+            let desired = achieved + lead + wiggle;
+            let err = desired - achieved;
+            MavMessage::PID_TUNING(PID_TUNING_DATA {
+                axis: axes[i],
+                desired,
+                achieved,
+                FF: 0.0,
+                P: gains[i] * err * 0.01,
+                I: (t * 0.3 + i as f32).sin() * 0.02,
+                D: -lead * gains[i] * 0.0005,
+                SRate: 0.0,
+                PDmod: 1.0,
+            })
+        })
+        .collect()
 }
 
 fn tx_loop(
@@ -879,6 +939,8 @@ fn tx_loop(
     let dt = 0.04; // 25 Hz
     let mut tick: u64 = 0;
     let start = Instant::now();
+    let mut prev_att: Option<[f32; 3]> = None;
+    let mut prev_rate = [0.0f32; 3];
     while !stop.load(Ordering::SeqCst) {
         let msgs = {
             let mut v = v.lock().unwrap();
@@ -888,15 +950,37 @@ fn tx_loop(
             let (heading, clock) = (v.yaw.to_degrees(), v.clock);
             out.extend(v.payload.tick(dt, heading, clock));
             let boot_ms = start.elapsed().as_millis() as u32;
+            let att = [v.roll, v.pitch, v.yaw];
+            let rate = prev_att.map_or([0.0; 3], |p| {
+                let d = |i: usize| wrap_pi(att[i] - p[i]) / dt;
+                [d(0), d(1), d(2)]
+            });
+            prev_att = Some(att);
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
                 time_boot_ms: boot_ms,
                 roll: v.roll,
                 pitch: v.pitch,
                 yaw: v.yaw,
-                rollspeed: 0.0,
-                pitchspeed: 0.0,
-                yawspeed: 0.0,
+                rollspeed: rate[0],
+                pitchspeed: rate[1],
+                yawspeed: rate[2],
             }));
+            if !v.px4 {
+                let mask = v.param("GCS_PID_MASK") as u32;
+                let gains = [
+                    v.param("ATC_RAT_RLL_P"),
+                    v.param("ATC_RAT_PIT_P"),
+                    v.param("ATC_RAT_YAW_P"),
+                ];
+                out.extend(pid_tuning(
+                    mask,
+                    rate,
+                    prev_rate,
+                    gains,
+                    start.elapsed().as_secs_f32(),
+                ));
+            }
+            prev_rate = rate;
             if tick % 5 == 0 {
                 let gs = (v.vn * v.vn + v.ve * v.ve).sqrt();
                 let hdg = (v.yaw.to_degrees() + 360.0) % 360.0;
@@ -942,6 +1026,10 @@ fn tx_loop(
                         ));
                     }
                 }
+            }
+            if tick % 25 == 6 && v.transponder_on() {
+                let on_ground = !v.armed || v.alt < 0.5;
+                out.push(v.transponder.status(v.clock, on_ground));
             }
             // Demo wingmen leave the traffic to the lead, so each aircraft has one source.
             if tick % 25 == 12 && v.tour.as_ref().is_none_or(|t| t.lead()) {
@@ -1177,6 +1265,7 @@ fn rx_loop(
     v: Arc<Mutex<Vehicle>>,
     files: Arc<Mutex<files::Files>>,
     rtk: Arc<Mutex<rtk::Corrections>>,
+    shell: Arc<Mutex<shell::Shell>>,
     _sysid: u8,
 ) {
     let mut upload: Option<(MavMissionType, u16, Vec<Item>)> = None;
@@ -1199,6 +1288,10 @@ fn rx_loop(
             }
         }
         let mut replies: Vec<MavMessage> = Vec::new();
+        if let MavMessage::SERIAL_CONTROL(d) = &msg {
+            let px4 = v.lock().unwrap().px4;
+            replies.extend(shell.lock().unwrap().handle(px4, d, _h.system_id as u8));
+        }
         {
             let mut v = v.lock().unwrap();
             if takes_control(&msg) {
@@ -1239,6 +1332,23 @@ fn rx_loop(
                         result,
                         ..Default::default()
                     }));
+                }
+                MavMessage::UAVIONIX_ADSB_OUT_CFG(c) if v.param("ADSB_TYPE") > 0.0 => {
+                    let id: [u8; 9] = c.callsign.into();
+                    let end = id.iter().position(|&b| b == 0).unwrap_or(8).min(8);
+                    let mut fid = [0u8; 8];
+                    fid[..end].copy_from_slice(&id[..end]);
+                    v.transponder.flight_id = fid;
+                    let text = format!(
+                        "ADSB: Using ICAO_id {} and Callsign {}",
+                        c.ICAO,
+                        String::from_utf8_lossy(&id[..end])
+                    );
+                    v.say(MavSeverity::MAV_SEVERITY_INFO, text);
+                }
+                MavMessage::UAVIONIX_ADSB_OUT_CONTROL(c) if v.transponder_on() => {
+                    let clock = v.clock;
+                    v.transponder.control(&c, clock);
                 }
                 MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
                     let heading = v.yaw.to_degrees();
@@ -1902,6 +2012,27 @@ mod tests {
 
     /// Two simulators with different system ids, each on its own port: the
     /// heartbeats from each port carry that simulator's system id.
+    #[test]
+    fn pid_tuning_only_for_masked_axes() {
+        let m = pid_tuning(0b101, [0.1, 0.2, 0.3], [0.0; 3], [0.1; 3], 1.0);
+        let axes: Vec<_> = m
+            .iter()
+            .map(|m| match m {
+                MavMessage::PID_TUNING(p) => p.axis,
+                _ => unreachable!(),
+            })
+            .collect();
+        assert_eq!(
+            axes,
+            vec![
+                PidTuningAxis::PID_TUNING_ROLL,
+                PidTuningAxis::PID_TUNING_YAW
+            ]
+        );
+        assert!(pid_tuning(0, [0.1; 3], [0.0; 3], [0.1; 3], 1.0).is_empty());
+        assert!((wrap_pi(7.0) - (7.0 - std::f32::consts::TAU)).abs() < 1e-5);
+    }
+
     #[test]
     fn two_sims_have_their_own_sysid() {
         let ports = [(14791u16, 1u8), (14792, 2)];

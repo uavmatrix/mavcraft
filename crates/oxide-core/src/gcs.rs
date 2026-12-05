@@ -247,6 +247,8 @@ pub(crate) struct Inner {
     traffic: Arc<Mutex<crate::adsb::Traffic>>,
     /// Gimbals and cameras found on the active vehicle (see `payload.rs`).
     pub(crate) payload: Mutex<crate::payload::Store>,
+    /// The active vehicle's ADS-B transponder (see `transponder.rs`).
+    pub(crate) transponder: Mutex<crate::transponder::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
     demo: Mutex<Option<crate::adsb::DemoFeed>>,
@@ -305,6 +307,7 @@ impl Gcs {
                 logs: Default::default(),
                 traffic: Default::default(),
                 payload: Default::default(),
+                transponder: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
                 demo: Mutex::new(None),
@@ -574,6 +577,7 @@ impl Gcs {
                 Ok(raw) => {
                     errors = 0;
                     self.forward_rx(&raw);
+                    self.transponder_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }
@@ -967,6 +971,48 @@ impl Gcs {
         let (sys, comp) = self.target();
         let Ok(conn) = self.conn() else { return };
         self.request_streams_on(&conn, sys, comp, true);
+    }
+
+    /// Attitude and PID_TUNING at `hz` while the tuning graph is open, so the
+    /// trace is smooth; `None` puts the normal rates back. ArduPilot only
+    /// sends PID_TUNING for the axes in GCS_PID_MASK.
+    pub fn scope_rates(&self, hz: Option<f32>) {
+        if self.is_replaying() {
+            return;
+        }
+        let (sys, comp) = self.target();
+        let Ok(conn) = self.conn() else { return };
+        if sys == 0 {
+            return;
+        }
+        let interval = |id: u32, us: f32| {
+            MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: id as f32,
+                param2: us,
+                param3: 0.0,
+                param4: 0.0,
+                param5: 0.0,
+                param6: 0.0,
+                param7: 0.0,
+                command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+                target_system: sys,
+                target_component: comp,
+                confirmation: 0,
+            })
+        };
+        // ATTITUDE (30) and PID_TUNING (194).
+        match hz.filter(|h| *h > 0.0) {
+            Some(hz) => {
+                for id in [30, 194] {
+                    let _ = self.tx(&conn, &interval(id, 1_000_000.0 / hz.min(200.0)));
+                }
+            }
+            None => {
+                // 0 is the vehicle's own default rate.
+                let _ = self.tx(&conn, &interval(194, 0.0));
+                self.request_streams_on(&conn, sys, comp, true);
+            }
+        }
     }
 
     /// Full rates for the active vehicle; low rates (position a few times a

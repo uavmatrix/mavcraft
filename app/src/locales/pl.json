@@ -1073,7 +1073,11 @@
       "airspeed": "Prędkość powietrzna",
       "rangefinder": "Dalmierz",
       "flow": "Przepływ optyczny",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "tuning": "Strojenie podstawowe",
+      "tuningExt": "Strojenie rozszerzone",
+      "tuningGraph": "Wykres strojenia",
+      "transponder": "Transponder ADS-B"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1250,7 +1254,8 @@
       "radio": "Radio",
       "motors": "Silniki",
       "safety": "Bezpieczeństwo",
-      "hardware": "Opcjonalny sprzęt"
+      "hardware": "Opcjonalny sprzęt",
+      "tuning": "Strojenie"
     },
     "disarmFirst": "Najpierw rozbrój pojazd",
     "working": "Trwa…",
@@ -1275,7 +1280,8 @@
       "airspeed": "prędkość powietrzna pitot czujnik kalibruj współczynnik airspeed sensor calibrate ratio",
       "rangefinder": "dalmierz lidar sonar odległość wysokość rangefinder distance height altitude",
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
-      "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan"
+      "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy"
     },
     "px4": {
       "unassigned": "Nieprzypisane",
@@ -1827,6 +1833,7 @@
       "review": "Analiza logów",
       "firmware": "Oprogramowanie",
       "inspector": "Inspektor",
+      "shell": "Konsola",
       "vehicle": "Pojazd"
     },
     "kw": {
@@ -1835,6 +1842,7 @@
       "review": "analiza logów wykres dataflash bin ulog kml gpx geotagowanie zdjęcia log review graph geotag",
       "firmware": "oprogramowanie firmware flash instalacja aktualizacja bootloader apj px4 ardupilot",
       "inspector": "mavlink inspektor wiadomości częstotliwości hz",
+      "shell": "mavlink konsola shell nsh terminal port szeregowy przekazywanie passthrough serial_control gps telem wiersz poleceń",
       "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka"
     },
     "palette": {
@@ -2021,6 +2029,56 @@
       "usb": "ID USB",
       "uid": "UID",
       "confirm": "Kliknij ponownie, aby potwierdzić"
+    },
+    "shell": {
+      "nsh": "Konsola NSH",
+      "port": "Port",
+      "serialPort": "SERIALn",
+      "baud": "Prędkość",
+      "baudKeep": "Bez zmiany prędkości",
+      "open": "Otwórz",
+      "close": "Zamknij",
+      "clear": "Wyczyść",
+      "copyAll": "Kopiuj wszystko",
+      "reconnect": "Połącz ponownie",
+      "command": "Polecenie",
+      "placeholder": "Wpisz polecenie",
+      "notOpen": "Brak połączenia",
+      "none": "Ten pojazd nie udostępnia konsoli ani przekazywania portu przez MAVLink.",
+      "armedShell": "Pojazd jest uzbrojony. Polecenia działają na prawdziwym pojeździe.",
+      "armedPort": "Przekazywanie jest niedostępne po uzbrojeniu: zabiera port autopilotowi.",
+      "hintNsh": "NSH na kontrolerze lotu. Spróbuj help albo wybierz sprawdzenie poniżej.",
+      "hintPort": "Otwórz, aby przekazywać bajty do {{port}}. Autopilot odzyska port po zamknięciu lub uzbrojeniu.",
+      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu.",
+      "fromHistory": "historia",
+      "interrupt": "Przerwij bieżące polecenie",
+      "keys": "↑↓ historia · Tab uzupełnij · Ctrl+L wyczyść",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Przekazywanie zamknięte: pojazd został uzbrojony.",
+        "vehicle": "Zamknięto: zmienił się aktywny pojazd.",
+        "link": "Zamknięto: utracono łącze z pojazdem."
+      },
+      "cmd": {
+        "commander": "uzbrajanie, tryby, kalibracja",
+        "dmesg": "komunikaty startu i sterowników",
+        "ekf2": "stan estymatora",
+        "free": "użycie pamięci",
+        "gps": "stan GPS",
+        "help": "lista poleceń",
+        "listener": "pokaż temat uORB",
+        "logger": "stan logowania",
+        "ls": "lista plików",
+        "mavlink": "instancje MAVLink",
+        "param": "pokaż i ustaw parametry",
+        "perf": "liczniki wydajności",
+        "reboot": "uruchom płytę ponownie",
+        "sensors": "stan czujników",
+        "top": "obciążenie CPU na zadanie",
+        "uorb": "tematy uORB i częstotliwości",
+        "ver": "firmware i płyta",
+        "work_queue": "stan kolejek zadań"
+      }
     }
   },
   "logs": {
@@ -3096,6 +3154,21 @@
       "title": "Zapisać {{count}} parametrów w uzbrojonym pojeździe?",
       "body": "Pojazd jest uzbrojony. Nowe wartości działają od razu, a niektóre zmieniają sposób lotu.",
       "ok": "Zapisz"
+    },
+    "xpdrEmergency": {
+      "title": "Ogłosić awarię (kod {{code}})?",
+      "body": "Kontrola ruchu lotniczego i pobliskie statki od razu widzą ten statek w awarii. Używaj tylko w prawdziwej awarii albo na polecenie ATC.",
+      "ok": "Ogłoś awarię"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Przełączyć transponder w czuwanie?",
+      "body": "Pojazd jest uzbrojony. W trybie czuwania transponder przestaje nadawać ADS-B out i odpowiadać na radar, więc kontrola ruchu lotniczego i inne statki nie mogą go już zobaczyć.",
+      "ok": "Czuwanie"
+    },
+    "xpdrTx": {
+      "title": "Włączyć nadawanie ADS-B?",
+      "body": "Transponder będzie nadawał ten statek na częstotliwościach lotniczych, kiedy tylko działa, także na ziemi. Tylko z adresem ICAO przypisanym temu statkowi i zatwierdzoną instalacją.",
+      "ok": "Włącz nadawanie"
     },
     "follow": {
       "title": "Czy {{name}} ma lecieć za tobą?",
