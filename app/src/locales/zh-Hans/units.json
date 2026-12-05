@@ -1,0 +1,27 @@
+{
+  "title": "单位",
+  "preset": "系统",
+  "presets": {
+    "metric": "公制",
+    "imperial": "英制",
+    "aviation": "航空"
+  },
+  "presetHelp": "航空:高度使用英尺,速度使用节和英尺每分钟,距离使用米。",
+  "custom": "自定义",
+  "dist": "距离",
+  "alt": "高度",
+  "speed": "速度",
+  "vspeed": "爬升率",
+  "temp": "温度",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

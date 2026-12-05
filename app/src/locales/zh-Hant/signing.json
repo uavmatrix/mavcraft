@@ -1,0 +1,23 @@
+{
+  "title": "訊息簽章",
+  "help": "MAVLink 2 簽章：只有使用相同金鑰的地面站才能控制載具。請先在載具上設定金鑰，然後在此開啟簽章。",
+  "passphrase": "密語",
+  "passphrasePlaceholder": "輸入密語",
+  "fromPassphrase": "產生金鑰",
+  "random": "隨機金鑰",
+  "key": "金鑰",
+  "show": "顯示",
+  "hide": "隱藏",
+  "keyHelp": "64 個十六進位數字。相同的密語會產生與 Mission Planner 相同的金鑰。僅保存於此電腦。",
+  "sendKey": "將金鑰傳送至載具",
+  "removeKey": "從載具移除金鑰",
+  "sent": "金鑰已傳送。請開啟簽章並重新連線。",
+  "removed": "已從載具移除金鑰。",
+  "sign": "為我的連線加上簽章",
+  "allowUnsigned": "接受未簽章的訊息",
+  "allowUnsignedHelp": "當部分載具或電台沒有金鑰時，請保持開啟。",
+  "applies": "會套用於從現在起開啟的連線。",
+  "reconnect": "立即重新連線",
+  "noVehicle": "請連線載具以傳送金鑰。",
+  "badKey": "尚不是有效的金鑰。"
+}

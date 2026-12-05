@@ -1,0 +1,27 @@
+{
+  "title": "遙測速率",
+  "mode": "速率",
+  "modes": {
+    "auto": "自動",
+    "custom": "自訂",
+    "vehicle": "載具"
+  },
+  "modeHelp": {
+    "auto": "快速姿態以確保 HUD 順暢，其餘按需求。若載具停止傳送，會重新要求。",
+    "custom": "各群組的速率，單位為 Hz。0 = 關閉該群組。",
+    "vehicle": "不要求任何項目：由載具的 SRx_（ArduPilot）或 MAV_x（PX4）設定決定。適用於與其他地面站共用的連線。"
+  },
+  "groups": {
+    "attitude": "姿態",
+    "hud": "速度與高度",
+    "position": "位置",
+    "status": "狀態、GPS 與電池",
+    "rc": "RC 輸入與伺服輸出",
+    "sensors": "原始感測器",
+    "extra": "振動、EKF 等"
+  },
+  "lowBandwidth": "低頻寬",
+  "fromAuto": "從自動開始",
+  "estimate": "來自載具約 {{kb}} kB/s（在 57600 鮑率下，無線電約可傳輸 5 kB/s）。",
+  "fleetNote": "機群中的其他載具一律使用低速率。"
+}

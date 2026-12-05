@@ -2,6 +2,8 @@
 // one tab, one section and one control: at most three clicks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { setLanguage } from "../i18n";
+import { LANGUAGES } from "../lib/language";
 import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
@@ -835,7 +837,7 @@ export function AdsbSettings() {
 // ---------------------------------------------------------------- app
 
 function AppDrawer() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const s = useApp();
   return (
     <div>
@@ -851,7 +853,13 @@ function AppDrawer() {
       </Row>
       <ScaleRow />
       <Row label={t("app.language")}>
-        <span className="text-xs text-muted">English</span>
+        <div className="seg">
+          {LANGUAGES.map((l) => (
+            <button key={l.code} data-on={i18n.language === l.code} onClick={() => setLanguage(l.code)}>
+              {l.name}
+            </button>
+          ))}
+        </div>
       </Row>
       <UnitsSection />
       <UpdatesSection />

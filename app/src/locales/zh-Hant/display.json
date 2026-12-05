@@ -1,0 +1,5 @@
+{
+  "scale": "介面大小",
+  "scaleHelp": "包含每個視窗、地圖與 HUD。Ctrl + 與 Ctrl − 可調整大小，Ctrl 0 重設。",
+  "custom": "自訂"
+}
