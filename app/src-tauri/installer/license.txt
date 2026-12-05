@@ -2,7 +2,7 @@ Oxide GCS
 Ground control station
 Copyright (C) 2026 UAVmatrix
 
-BETA SOFTWARE, USE AT YOUR OWN RISK
+ALPHA SOFTWARE, USE AT YOUR OWN RISK
 This is an early release, meant for trying the app out. Do not rely on it to
 fly real aircraft yet. Always keep a way to take manual control, follow the
 rules for flying where you are, and check every mission before you fly it.

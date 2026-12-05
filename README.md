@@ -25,7 +25,7 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 </div>
 
 > [!WARNING]
-> **Beta software. Use at your own risk.** Oxide GCS is good for trying out and for bench and simulator work. It is not yet ready for flying real aircraft.
+> **Alpha software. Use at your own risk.** Oxide GCS is good for trying out and for bench and simulator work. It is not yet ready for flying real aircraft.
 
 ## Try it without a drone
 

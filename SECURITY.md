@@ -4,7 +4,7 @@ Oxide GCS talks to aircraft, so we take security reports seriously.
 
 ## Supported versions
 
-Only the latest stable release and the current beta get security fixes. Please update before reporting.
+Only the latest stable release and the current pre-release get security fixes. Please update before reporting.
 
 ## Reporting a vulnerability
 

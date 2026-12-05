@@ -1,6 +1,6 @@
 {
-  "title": "Oprogramowanie beta",
-  "body": "{{appName}} jest w wersji beta. Testuj je ostrożnie i nie polegaj wyłącznie na nim podczas sterowania prawdziwym pojazdem.",
+  "title": "Oprogramowanie alfa",
+  "body": "{{appName}} jest w wersji alfa. Spodziewaj się błędów, testuj je ostrożnie i nie polegaj wyłącznie na nim podczas sterowania prawdziwym pojazdem.",
   "report": "Zgłaszaj problemy na adres",
   "dontShow": "Nie pokazuj ponownie",
   "ok": "Rozumiem"

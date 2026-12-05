@@ -1,6 +1,6 @@
 {
-  "title": "Software beta",
-  "body": "O {{appName}} está em beta. Teste-o com cuidado e não dependa apenas dele ao pilotar um veículo real.",
+  "title": "Software alfa",
+  "body": "O {{appName}} está em fase alfa. Espere erros, teste-o com cuidado e não dependa apenas dele ao pilotar um veículo real.",
   "report": "Relate qualquer problema para",
   "dontShow": "Não mostrar novamente",
   "ok": "Entendi"

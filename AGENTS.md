@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guide for contributors and coding agents working on Oxide GCS: a ground control station for ArduPilot and PX4, with a Rust core, a Tauri 2 shell and a React UI. GPLv3 or later. Beta: not yet for flying real aircraft.
+Guide for contributors and coding agents working on Oxide GCS: a ground control station for ArduPilot and PX4, with a Rust core, a Tauri 2 shell and a React UI. GPLv3 or later. Alpha: not yet for flying real aircraft.
 
 Write clean-room code. Don't copy code from Mission Planner, QGroundControl or other ground control stations.
 

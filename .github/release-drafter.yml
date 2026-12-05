@@ -48,7 +48,7 @@ template: |
   Download the installer for your platform below, or update from inside the app.
   Windows: `.exe` · macOS: `.dmg` (Apple silicon and Intel) · Linux: `.AppImage` or `.deb`
 
-  > Beta software. Not yet for flying real aircraft.
+  > Alpha software. Not yet for flying real aircraft.
 
   **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
 sort-direction: 'ascending'
