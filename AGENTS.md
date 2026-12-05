@@ -1,104 +1,88 @@
 # AGENTS.md
 
-Guide for contributors and coding agents working on Oxide GCS.
+Guide for contributors and coding agents working on Oxide GCS: a ground control station for ArduPilot and PX4, with a Rust core, a Tauri 2 shell and a React UI. GPLv3 or later. Beta: not yet for flying real aircraft.
 
-## What Oxide is
+Write clean-room code. Don't copy code from Mission Planner, QGroundControl or other ground control stations.
 
-Oxide GCS is a ground control station for ArduPilot and PX4 vehicles, written in Rust with a Tauri 2 shell and a React UI. It is licensed under GPLv3 and is in early beta: fine for trying out, not yet for flying real aircraft.
-
-The code is written clean-room. Do not copy code from Mission Planner, QGroundControl or other GCS projects. Reusing the UAVmatrix colour palette is fine.
-
-## Workspace layout
+## Layout
 
 | Path | What it is |
 | --- | --- |
-| `crates/oxide-core` | MAVLink link, vehicle state, parameters, missions, logging and replay. No UI code. |
-| `crates/oxide-sim` | Simulated ArduCopter and PX4 vehicle for demos and tests. Not a flight dynamics model. |
-| `crates/oxide-video` | Video sources (RTSP, RTP/UDP), delivered as encoded frames for WebCodecs. |
-| `crates/oxide-firmware` | Firmware images (.apj, .px4), official manifests, and flashing over USB bootloaders. |
-| `crates/oxide-joystick` | Joystick and gamepad input (gilrs), profiles, and RC override or MANUAL_CONTROL output. |
-| `crates/oxide-tiles` | Map tile store: cache, offline tile sets and elevation data (SQLite). |
-| `app/src-tauri` | Tauri shell and Tauri commands (crate `oxide`, lib `oxide_lib`). |
-| `app/` | React + TypeScript UI (Vite, Tailwind, zustand, i18next). |
-| `scripts/` | Branding, OG image and update publishing helpers. |
-| `branding.toml` | The only place the product's display name lives. |
+| `crates/oxide-core` | MAVLink link, vehicle state, autopilot profiles, parameters, missions, calibration, logging and replay. No UI code. |
+| `crates/oxide-sim` | Simulated ArduCopter and PX4 vehicles for Demo mode and tests. Not a flight dynamics model. |
+| `crates/oxide-video` | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs. |
+| `crates/oxide-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders. |
+| `crates/oxide-joystick` | Joystick input (gilrs), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
+| `crates/oxide-tiles` | Map tile cache, offline sets and elevation (SQLite). |
+| `app/src-tauri` | Tauri shell and commands. Crate `oxide`, lib `oxide_lib`. |
+| `app/src` | UI: `views/` (Fly, Plan, Setup, Params, Tools), `components/` (drawers, HUD, map layers), `lib/` (state and logic, with tests). |
+| `scripts/` | Branding, licence check and third-party notices, OG image, Store update upload. |
+| `branding.toml` | The only place the display name lives. |
 
-Rules that follow from this split: MAVLink and vehicle logic belong in `oxide-core`, not in the UI or the Tauri layer. Keep the Tauri commands thin.
+MAVLink and vehicle logic belong in `oxide-core`. Keep Tauri commands thin and UI components free of protocol logic.
 
-## Build, run, test
+## Build and check
 
-Prerequisites: Rust stable (1.85 or newer), Node 22, and on Linux the GTK and WebKit dev packages needed by Tauri:
+Needs Rust 1.85+, Node 22, and on Linux:
 
 ```sh
 sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev pkg-config
 ```
 
-The Tauri crate needs GTK on Linux. The crates under `crates/` do not (oxide-joystick needs libudev-dev), so `cargo test -p oxide-core` works without it.
-
 ```sh
 cd app && npm ci
-npm run tauri dev                  # app with hot reload
-npm run tauri dev -- -- --demo     # app with the simulated ArduCopter started
+npm run tauri dev                  # hot reload
+npm run tauri dev -- -- --demo     # with a simulated ArduCopter
 ```
 
-Tests and checks:
+Before pushing, run what CI runs (`.github/workflows/ci.yml`):
 
 ```sh
 cargo fmt --all --check
-cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
 cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick --all-targets -- -D warnings
-cd app && npm run typecheck && npm test
+cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
+mkdir -p app/dist && cargo clippy -p oxide -- -D warnings
+node scripts/third-party-notices.mjs --check
+cd app && npm run branding && npm run typecheck && npm test
 node scripts/check-branding.mjs
 ```
 
-CI enforces `cargo fmt --all --check` and `tsc --noEmit` (through `npm run typecheck`). Run them before you push. Run `cargo fmt --all` to fix formatting.
+## Safety
 
-## Demo vehicle and simulator
+- Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Take every command from `autopilot::Kind` in `oxide-core` (firmware, class from the HEARTBEAT, VTOL from `Q_ENABLE`). Unknown vehicles get disarm only. The UI shows and previews the core's `Commands`/`Profile`, never its own copy. `crates/oxide-core/tests/vehicle_types.rs` checks the numbers for every vehicle type.
+- UI code sends vehicle commands through `guard()` in `app/src/lib/safety.ts`, which asks for confirmation while armed. Leaving a link uses `guardLinkChange()`.
+- Long-lived threads the UI depends on run under `diag::supervised` (`app/src-tauri/src/diag.rs`), which restarts them after a panic.
 
-- **Start demo** in the Connections drawer, or `--demo` on the command line, starts a simulated ArduCopter over UDP.
-- **PX4 demo** (⌘K, "PX4 demo") starts a simulated PX4 quadcopter with PX4 modes, parameters and calibration flows.
-- `oxide-sim` is used by the app and by tests in `oxide-core`. Prefer it over real hardware for anything that can be tested in CI.
+## UI conventions
+
+- **Strings:** every user-visible string goes through i18next. Base strings are in `app/src/locales/en.json`; settings areas have their own file, `locales/<lang>/<area>.json`, reached as `t("<area>.<key>")`. Ten languages ship (list in `app/src/lib/language.ts`); missing keys fall back to English.
+- **Settings:** a new settings area gets its own persisted store with `definePrefs(key, defaults)` from `app/src/lib/prefs.ts` (localStorage key `oxide.<key>`).
+- **Drawers:** settings open in edge drawers, within three clicks. App drawers (`link`, `logs`, `app`, `help`) sit on the left rail, vehicle drawers on the right (`APP_DRAWERS` in `app/src/lib/store.ts`).
+- **Layout restore:** the view, open drawers and popped-out windows are restored on start by `app/src/lib/layout.ts`. Add a new view or drawer there too.
+- **Look:** data-dense, UAVmatrix orange on neutral greys. Avoid per-frame allocations and needless re-renders in the HUD, map and telemetry paths.
 
 ## Branding
 
-The display name, short name, tagline and company live in `branding.toml`. Do not hard-code the product name anywhere else. `scripts/check-branding.mjs` (run in CI) fails if the display name appears in other tracked files. Markdown files are allowed.
+The display name, short name, tagline, company and help links live in `branding.toml`. `npm run branding` writes them into `tauri.conf.json` and `app/src/branding.json` (`npm run dev` and `npm run build` do it for you). `scripts/check-branding.mjs` fails if the display name appears in any other tracked file except Markdown.
 
-Run `npm run branding` (in `app/`) to write the branding into `tauri.conf.json` and the UI. `npm run dev` and `npm run build` do this automatically.
+Crate and package names (`oxide`, `oxide-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. Don't change the identifier: it breaks updates for installed apps.
 
-The package names, crate names and app identifier (`oxide`, `oxide-*`, `com.uavmatrix.oxide`) are separate from the display name. Changing the app identifier breaks updates for existing installs, so leave it alone.
+## Tests
 
-## Internationalisation
+- Add a test for behaviour you change in `oxide-core`, and for logic in `app/src/lib` (Vitest, `*.test.ts` next to the file).
+- Prefer `oxide-sim` over real hardware for anything CI can cover.
+- `sitl.yml` flies the core against real ArduPilot SITL (Copter, Plane, QuadPlane, Rover). It is slow, so it runs by hand from Actions; run it before merging a risky core change. Locally: set `ARDUPILOT_SITL` (optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`; for `ardupilot_sitl_vehicles` set `ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER` and `ARDUPILOT_DEFAULTS`. Without them the tests skip.
 
-All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the base locale. Simplified Chinese (`zh-Hans.json`) and Traditional Chinese (`zh-Hant.json`, Taiwan terms) are also shipped, each with settings-area files under `locales/<lang>/`. Add a new language by adding its file set and an entry in `app/src/lib/language.ts`. No string should be hard-coded in a component. Use the i18next keys.
+## Pull requests
 
-## Design principles
+- Small and focused. Titles are conventional commits in the imperative (`feat: ...`, `fix: ...`, `chore: ...`); they become the release notes and set the release-note section.
+- No AI attribution lines, `Co-Authored-By` trailers or "generated with" links in commits, PRs, comments or docs.
+- No personal data (names, emails, local paths) or credentials in code, docs or fixtures.
+- New Rust and npm dependencies must have a GPLv3-compatible licence (`scripts/third-party-notices.mjs --check`).
 
-- Elegant and data-dense, in UAVmatrix colours (orange primary on neutral greys).
-- Settings reachable within three clicks, through right-edge drawers.
-- Performance first. Avoid per-frame allocations and unnecessary re-renders in the HUD, map and telemetry paths.
-- Aim for full Mission Planner and QGroundControl parity over time.
-- Safety first for anything that sends commands. Never send an arm or a mode change while armed without confirmation. Handle link loss with a failsafe.
-- Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Pick every command from `autopilot::Kind` (firmware, class from the autopilot's own HEARTBEAT, and VTOL from `Q_ENABLE`), per vehicle. Unknown or unsupported vehicles get nothing but disarm. The UI shows and previews from the core's `Commands`/`Profile`, never its own copy. `tests/vehicle_types.rs` checks the numbers sent for every vehicle type.
+## Workflows and releases
 
-## Contribution rules
-
-- Keep PRs small and focused. Use conventional commit style for titles (for example `feat: add ...`, `fix: ...`, `chore: ...`). PR titles become release notes, so write them as imperatives.
-- Do not add AI attribution lines, `Co-Authored-By` trailers, or "generated with" links to commits, PRs, comments or docs.
-- Do not add personal data (names, emails, local paths, credentials) to code, docs or fixtures.
-- Add a test for behaviour you change in `oxide-core`, and for UI logic in `app/src/lib`.
-
-## CI and testing
-
-- `ci.yml` runs on pushes to `main` and on every pull request: formatting, Rust tests, Clippy with no warnings, the licence check, UI typecheck and tests, and the branding check.
-- `sitl.yml` flies the core against real ArduPilot SITL (Copter, Plane, QuadPlane and Rover). It is slow, so it runs by hand (Actions → ArduPilot SITL → Run workflow). Start it before merging a risky core change. SITL binaries are built once per ArduPilot tag and cached.
-- Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`. `ardupilot_sitl_vehicles.rs` does the same for Plane, QuadPlane and Rover (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER`, `ARDUPILOT_DEFAULTS`). Without them the tests skip.
-- `build.yml` builds unsigned installers for all three platforms by hand, kept for 3 days.
-- Workflows that use secrets (`release.yml`) must never run on `pull_request`, and no workflow may use `pull_request_target` with a checkout of PR code. Every workflow has a read-only `permissions` default, widened per job only where needed.
-
-## Releases
-
-1. Release Drafter keeps a draft GitHub Release up to date as PRs merge into `main`, sorted into sections by label (it labels PRs from their conventional-commit title). Label a PR `minor` or `major` for a bigger version bump.
-2. Publish the draft under Releases. Use a tag like `v0.3.0-beta.1` or mark it as a pre-release for the beta channel.
-3. `release.yml` sets the version from the tag, builds signed installers, attaches them to the release, and uploads the update files to the UAVmatrix Store.
-
-The update signing key and secrets are described in `README.md`. Never commit private keys.
+- Workflows default to a read-only token and widen it per job. Workflows with secrets (`release.yml`) never run on `pull_request`, and nothing uses `pull_request_target` with a checkout of PR code.
+- `build.yml`: unsigned installers for Windows, macOS and Linux, run by hand, kept 3 days.
+- Releases: Release Drafter keeps a draft release up to date from merged PRs (label `minor` or `major` for a bigger bump). Publishing it runs `release.yml`, which sets the version from the tag, builds signed installers for all three platforms, attaches them to the release and uploads updates to the UAVmatrix Store. Tags like `v0.3.0-beta.1`, or a pre-release, go to the beta channel.
+- Never commit private keys. Secrets are listed at the top of `release.yml`.
