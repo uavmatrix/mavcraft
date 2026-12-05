@@ -2594,7 +2594,7 @@
     "button": "Demo",
     "buttonHelp": "Simüle edilmiş dronlarla uygulamayı deneyin: biri açılıp uçuş mesajları ve uyarılarla kendi başına bir görev uçar, üç tanesi arkasından uçar ve bir helikopter ADS-B trafiği olarak görünür. İstediğiniz zaman kontrolü alın.",
     "start": "Demo modunu başlat",
-    "help": "Uçuş mesajları, uyarılar, demo kamerası ve ADS-B trafiğiyle kendi başına bir görev uçan dört simüle edilmiş dron. Devralmak için modu değiştirin, kilidi açın veya görev yükleyin.",
+    "help": "Uçuş mesajları, uyarılar, iki demo kamerası ve ADS-B trafiğiyle kendi başına bir görev uçan dört simüle edilmiş dron. Devralmak için modu değiştirin, kilidi açın veya görev yükleyin.",
     "started": "Demo başladı. Gördüğünüz her şey simüledir.",
     "badge": "DEMO",
     "badgeHelp": "Simüle edilmiş dronlar ve trafik, gerçek bir bağlantı değil. Gerçek bir aracı bağlamak demoyu sonlandırır.",
@@ -2603,7 +2603,10 @@
     "stopped": "Demo durduruldu",
     "endedByVehicle": "{{url}} üzerinden bir araç veri gönderiyor. Demo durdu ve uygulama ona bağlandı.",
     "hudTag": "DEMO",
-    "camera": "Demo kamerası · simüle"
+    "camera": "Demo kamerası · dron görüntüsü",
+    "cameraSimulated": "Demo kamerası · simüle",
+    "camera2": "Gimbal kamerası · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo çıkışları",

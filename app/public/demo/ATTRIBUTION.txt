@@ -1,0 +1,15 @@
+Demo camera footage (camera-1.mp4, camera-2.mp4)
+
+Rendered from a real drone survey: "Nakipari-Bogreshi_Svaneti_Georgia",
+an orthomosaic flown with a DJI Phantom 4 on 23 July 2016 by the
+Transcaucasian Trail Association, published on OpenAerialMap
+(https://openaerialmap.org).
+
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/
+Imagery © Transcaucasian Trail Association, via OpenAerialMap.
+
+Changes: the imagery was cropped, reprojected into two simulated camera
+views (an orbiting camera pitched 45 degrees down and a downward-looking
+gimbal), given light haze and vignetting, and encoded as two 30-second
+H.264 loops.

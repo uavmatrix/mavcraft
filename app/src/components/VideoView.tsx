@@ -7,7 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, isDemoCamera, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, DEMO_CAMERA_2, isDemoCamera, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseSources, SOURCES, statusOnlySink, type VideoSources } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
@@ -48,11 +48,15 @@ export function VideoView(props: Props) {
   );
 }
 
-/** The demo's synthetic camera, with the HUD over it like a real stream. */
+/** A demo camera, with the HUD over it like a real stream. */
 function DemoStream({ url, hud, compact = false }: Props) {
+  // The second demo camera is a fixed part of the demo: no stream menu for it.
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
-      <DemoCamera compact={compact} label={hud === "off"} />
+    <div
+      className="absolute inset-0 bg-black overflow-hidden"
+      onContextMenu={(e) => (url === DEMO_CAMERA_2 ? e.preventDefault() : openVideoMenu(e, url))}
+    >
+      <DemoCamera compact={compact} label={hud === "off"} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
       {hud !== "off" && (
         <div className="absolute inset-0 pointer-events-none">
           <Hud mode={hud} transparent />

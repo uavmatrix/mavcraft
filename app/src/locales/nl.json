@@ -2594,7 +2594,7 @@
     "button": "Demo",
     "buttonHelp": "Probeer de app met gesimuleerde drones: één start op en vliegt zelfstandig een missie met vluchtberichten en waarschuwingen, drie andere vliegen erachteraan, en een helikopter verschijnt als ADS-B-verkeer. Neem op elk moment de besturing over.",
     "start": "Demomodus starten",
-    "help": "Vier gesimuleerde drones die zelfstandig een missie vliegen, met vluchtberichten, waarschuwingen, een democamera en ADS-B-verkeer. Wijzig de modus, scherp of upload een missie om de besturing over te nemen.",
+    "help": "Vier gesimuleerde drones die zelfstandig een missie vliegen, met vluchtberichten, waarschuwingen, twee democamera's en ADS-B-verkeer. Wijzig de modus, scherp of upload een missie om de besturing over te nemen.",
     "started": "Demo gestart. Alles wat je ziet is gesimuleerd.",
     "badge": "DEMO",
     "badgeHelp": "Gesimuleerde drones en verkeer, geen echte verbinding. Het verbinden van een echt voertuig beëindigt de demo.",
@@ -2603,7 +2603,10 @@
     "stopped": "Demo gestopt",
     "endedByVehicle": "Een voertuig zendt op {{url}}. De demo is gestopt en de app heeft er verbinding mee gemaakt.",
     "hudTag": "DEMO",
-    "camera": "Democamera · gesimuleerd"
+    "camera": "Democamera · dronebeelden",
+    "cameraSimulated": "Democamera · gesimuleerd",
+    "camera2": "Gimbalcamera · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo-uitgangen",

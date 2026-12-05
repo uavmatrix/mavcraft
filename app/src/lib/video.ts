@@ -119,8 +119,10 @@ const streamIds = new Map<string, number>();
 const resume = new Map<string, number>();
 
 export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url);
-/** The demo's synthetic camera, shown while the demo runs and no other video is on. */
+/** The demo's main camera, shown while the demo runs and no other video is on. */
 export const DEMO_CAMERA = "demo:camera";
+/** The demo's second camera, a tile beside the main one, to show that several streams can run at once. */
+export const DEMO_CAMERA_2 = "demo:camera-2";
 export const isDemoCamera = (url: string) => url.startsWith("demo:");
 export const streamId = (url: string) => streamIds.get(url);
 

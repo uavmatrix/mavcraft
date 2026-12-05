@@ -1,10 +1,11 @@
 // Extra video streams as floating tiles over the Fly view: drag by the title
 // bar, resize from the corner (16:9), record, open in a window, or close.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleDot, ExternalLink, Maximize2, Minus, Square, X } from "lucide-react";
+import { create } from "zustand";
 import { useApp, type VideoTile } from "../lib/store";
-import { canRecord, detachVideo, makeMain, removeVideoTile, setMinimized, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA_2, detachVideo, makeMain, removeVideoTile, setMinimized, toggleRecording } from "../lib/video";
 import { VideoView } from "./VideoView";
 import { ORDER, settle, useFloating } from "../lib/placement";
 
@@ -13,20 +14,55 @@ const MIN_W = 200;
 /** Height of a tile `w` wide: a 16:9 picture under the title bar. */
 export const tileH = (w: number) => (w * 9) / 16 + BAR_H;
 
+/**
+ * The demo's second camera: a tile beside the main panel, so the demo shows
+ * that several streams can run at once. Kept for this run only, not saved.
+ */
+const useDemoTile = create<{ tile: VideoTile; closed: boolean }>(() => ({
+  tile: { url: DEMO_CAMERA_2, x: 10 + 380 + 8, y: 10, w: 340 },
+  closed: false,
+}));
+
 export function VideoTiles({ bottom }: { bottom: number }) {
   // Tiles open in their own window are hidden until that window closes.
   const detached = useApp((s) => s.detached);
   const tiles = useApp((s) => s.settings.videoTiles).filter((v) => !detached.includes(v.url));
+  const demo = useApp((s) => s.demo);
+  const demoTile = useDemoTile();
+  // Each demo run starts with both cameras on screen.
+  useEffect(() => {
+    if (demo) useDemoTile.setState({ closed: false });
+  }, [demo]);
   return (
     <>
       {tiles.map((v, i) => (
         <Tile key={v.url} tile={v} order={ORDER.videoTile + i} bottom={bottom} />
       ))}
+      {demo && !demoTile.closed && (
+        <Tile
+          key={DEMO_CAMERA_2}
+          tile={demoTile.tile}
+          order={ORDER.videoTile + tiles.length}
+          bottom={bottom}
+          demo={{ onSave: (tile) => useDemoTile.setState({ tile }), onClose: () => useDemoTile.setState({ closed: true }) }}
+        />
+      )}
     </>
   );
 }
 
-function Tile({ tile, order, bottom }: { tile: VideoTile; order: number; bottom: number }) {
+/** `demo`: the demo's own camera tile, which keeps its place in memory and has no stream actions. */
+function Tile({
+  tile,
+  order,
+  bottom,
+  demo,
+}: {
+  tile: VideoTile;
+  order: number;
+  bottom: number;
+  demo?: { onSave: (tile: VideoTile) => void; onClose: () => void };
+}) {
   const { t } = useTranslation();
   const setSettings = useApp((s) => s.setSettings);
   const recording = useApp((s) => !!s.recording[tile.url]);
@@ -54,6 +90,7 @@ function Tile({ tile, order, bottom }: { tile: VideoTile; order: number; bottom:
   // Dropped on something else: slide to the nearest free spot, and keep that.
   const save = (p: { x: number; y: number; w: number }) => {
     const r = settle(`tile:${tile.url}`, { ...p, h: tileH(p.w) });
+    if (demo) return demo.onSave({ ...tile, x: Math.round(r.x), y: Math.round(r.y), w: p.w });
     const all = useApp.getState().settings.videoTiles;
     setSettings({ videoTiles: all.map((v) => (v.url === tile.url ? { ...v, x: Math.round(r.x), y: Math.round(r.y), w: p.w } : v)) });
   };
@@ -96,30 +133,38 @@ function Tile({ tile, order, bottom }: { tile: VideoTile; order: number; bottom:
         className="flex items-center gap-1 pl-2 pr-1 border-b border-line/60 cursor-grab active:cursor-grabbing select-none touch-none"
         style={{ height: BAR_H }}
         onPointerDown={onDrag}
-        onDoubleClick={() => makeMain(tile.url)}
-        title={t("video.tileHint")}
+        onDoubleClick={() => !demo && makeMain(tile.url)}
+        title={demo ? undefined : t("video.tileHint")}
       >
-        <span className="num text-[10.5px] text-muted truncate flex-1">{tile.url}</span>
-        <BarBtn
-          title={recording ? t("video.stopRecord") : t("video.record")}
-          disabled={!canRecord(tile.url) || detached}
-          onClick={() => void toggleRecording(tile.url)}
-          danger={recording}
-        >
-          {recording ? <Square size={11} /> : <CircleDot size={12} />}
-        </BarBtn>
-        <BarBtn title={t("video.makeMain")} onClick={() => makeMain(tile.url)}>
-          <Maximize2 size={11} />
-        </BarBtn>
-        <BarBtn title={t("video.detach")} onClick={() => void detachVideo(tile.url)}>
-          <ExternalLink size={11} />
-        </BarBtn>
-        <BarBtn title={t("video.minimize")} onClick={() => setMinimized(tile.url, true)}>
-          <Minus size={11} />
-        </BarBtn>
-        <BarBtn title={t("video.closeTile")} onClick={() => removeVideoTile(tile.url)}>
-          <X size={12} />
-        </BarBtn>
+        <span className="num text-[10.5px] text-muted truncate flex-1">{demo ? t("demo.camera2") : tile.url}</span>
+        {demo ? (
+          <BarBtn title={t("video.closeTile")} onClick={demo.onClose}>
+            <X size={12} />
+          </BarBtn>
+        ) : (
+          <>
+          <BarBtn
+            title={recording ? t("video.stopRecord") : t("video.record")}
+            disabled={!canRecord(tile.url) || detached}
+            onClick={() => void toggleRecording(tile.url)}
+            danger={recording}
+          >
+            {recording ? <Square size={11} /> : <CircleDot size={12} />}
+          </BarBtn>
+          <BarBtn title={t("video.makeMain")} onClick={() => makeMain(tile.url)}>
+            <Maximize2 size={11} />
+          </BarBtn>
+          <BarBtn title={t("video.detach")} onClick={() => void detachVideo(tile.url)}>
+            <ExternalLink size={11} />
+          </BarBtn>
+          <BarBtn title={t("video.minimize")} onClick={() => setMinimized(tile.url, true)}>
+            <Minus size={11} />
+          </BarBtn>
+          <BarBtn title={t("video.closeTile")} onClick={() => removeVideoTile(tile.url)}>
+            <X size={12} />
+          </BarBtn>
+          </>
+        )}
       </div>
       <div className="relative" style={{ height: (placed.w * 9) / 16 }}>
         <VideoView url={tile.url} hud="off" compact primary={false} />
