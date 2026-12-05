@@ -1062,7 +1062,10 @@
       "rangefinder": "Telémetro",
       "flow": "Flujo óptico",
       "gimbal": "Estabilizador",
-      "osd": "OSD"
+      "osd": "OSD",
+      "tuning": "Ajuste básico",
+      "tuningExt": "Ajuste avanzado",
+      "tuningGraph": "Gráfica de ajuste"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1239,7 +1242,8 @@
       "radio": "Radiocontrol",
       "motors": "Motores",
       "safety": "Seguridad",
-      "hardware": "Hardware opcional"
+      "hardware": "Hardware opcional",
+      "tuning": "Ajuste"
     },
     "disarmFirst": "Desarma primero el vehículo",
     "working": "Trabajando…",

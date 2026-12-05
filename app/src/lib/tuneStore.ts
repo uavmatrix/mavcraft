@@ -1,0 +1,149 @@
+// Edits on the tuning pages wait here until the operator reviews and writes
+// them, all at once. The last write can be taken back the same way.
+import { create } from "zustand";
+import { core } from "./core";
+import { errorText } from "./actions";
+import { guard } from "./safety";
+import { useApp } from "./store";
+import i18n from "../i18n";
+import {
+  blocked,
+  defFor,
+  planWrites,
+  sameValue,
+  valueOf,
+  type Change,
+} from "./tuning";
+
+interface TuneState {
+  /** Edited values by parameter name, in that name's stored unit. */
+  pending: Record<string, number>;
+  /** Edits that also write their linked values (made on the basic page). */
+  linked: Record<string, true>;
+  /** The changes on review, while the dialog is open. */
+  review: Change[] | null;
+  writing: boolean;
+  /** What the last write replaced, to take it back. */
+  last: Record<string, number>;
+}
+
+export const useTune = create<TuneState>(() => ({
+  pending: {},
+  linked: {},
+  review: null,
+  writing: false,
+  last: {},
+}));
+
+const params = () => useApp.getState().params;
+const fw = () => useApp.getState().t?.firmware;
+
+/**
+ * Edit a value; going back to the vehicle's value drops the edit. `withLinks`
+ * also writes the values the row says it sets (basic page).
+ */
+export function edit(name: string, value: number, withLinks = false) {
+  const cur = valueOf(params(), name, fw());
+  const { pending: p, linked: l } = useTune.getState();
+  const pending = { ...p };
+  const linked = { ...l };
+  if (cur !== undefined && sameValue(cur, value) && !withLinks) {
+    delete pending[name];
+    delete linked[name];
+  } else {
+    pending[name] = value;
+    if (withLinks) linked[name] = true;
+    else delete linked[name];
+  }
+  useTune.setState({ pending, linked });
+}
+
+export function discard(name?: string) {
+  if (!name) return useTune.setState({ pending: {}, linked: {} });
+  const pending = { ...useTune.getState().pending };
+  const linked = { ...useTune.getState().linked };
+  delete pending[name];
+  delete linked[name];
+  useTune.setState({ pending, linked });
+}
+
+/** The changes the pending edits make, linked values included. */
+export function changes(): Change[] {
+  const { pending, linked } = useTune.getState();
+  return planWrites(pending, (n) => defFor(n, !!linked[n]), params(), fw());
+}
+
+export function openReview() {
+  const c = changes();
+  if (c.length) useTune.setState({ review: c });
+}
+
+export const closeReview = () => useTune.setState({ review: null });
+
+/** Put the values from before the last write up for review. */
+export function reviewUndo() {
+  const last = useTune.getState().last;
+  if (!Object.keys(last).length) return;
+  useTune.setState({ pending: { ...last }, linked: {} });
+  openReview();
+}
+
+/** Write the changes on review, one by one. Stops at nothing: each failure is reported. */
+export async function writeReviewed() {
+  const list = useTune.getState().review;
+  if (!list?.length || blocked(list) || useTune.getState().writing) return;
+  useTune.setState({ writing: true });
+  const before: Record<string, number> = {};
+  const failed: string[] = [];
+  // The review dialog already showed the armed warning; don't ask twice.
+  await guard(
+    { kind: "params", count: list.length },
+    async () => {
+      for (const c of list) {
+        try {
+          await core.setParam(c.name, c.to);
+          before[c.name] = c.from;
+        } catch (e) {
+          failed.push(`${c.name}: ${errorText(e)}`);
+        }
+      }
+    },
+    true,
+  );
+  const pending = { ...useTune.getState().pending };
+  const linked = { ...useTune.getState().linked };
+  for (const c of list) {
+    if (!(c.name in before)) continue;
+    delete pending[c.name];
+    delete linked[c.name];
+  }
+  // Linked edits whose own value didn't change still came from an edit.
+  for (const n of Object.keys(pending))
+    if (list.some((c) => c.linkedTo === n && c.name in before))
+      delete pending[n];
+  useTune.setState({
+    writing: false,
+    review: null,
+    pending,
+    linked,
+    last: Object.keys(before).length ? before : useTune.getState().last,
+  });
+  const app = useApp.getState();
+  if (failed.length)
+    app.toast(
+      "error",
+      i18n.t("tuning.review.failed", { list: failed.join(", ") }),
+    );
+  else app.toast("ok", i18n.t("tuning.review.written", { count: list.length }));
+}
+
+/** Forget everything (another vehicle became active). */
+export function resetTune() {
+  useTune.setState({
+    pending: {},
+    linked: {},
+    review: null,
+    writing: false,
+    last: {},
+  });
+}

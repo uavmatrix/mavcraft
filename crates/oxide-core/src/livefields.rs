@@ -33,12 +33,17 @@ struct Latest {
 #[derive(Default, Clone)]
 pub struct LatestMessages {
     by_name: HashMap<&'static str, Latest>,
+    /// High-rate capture for the tuning graph, while it is open.
+    pub(crate) scope: Option<Scope>,
 }
 
 impl LatestMessages {
     pub(crate) fn insert(&mut self, msg: &MavMessage) {
         let now = Instant::now();
         let name = key_name(msg);
+        if let Some(s) = &mut self.scope {
+            s.capture(name, msg, now);
+        }
         match self.by_name.get_mut(name) {
             Some(e) => {
                 let dt = now.duration_since(e.at).as_secs_f32();
@@ -78,16 +83,117 @@ const BATTERY_NAMES: [&str; 9] = [
     "BATTERY_STATUS#9",
 ];
 
+/// PID_TUNING per controller axis (`axis` 1 roll, 2 pitch, 3 yaw, 4 vertical
+/// acceleration, 5 steering, 6 landing...): each axis keeps its own copy.
+const PID_NAMES: [&str; 14] = [
+    "PID_TUNING",
+    "PID_TUNING#1",
+    "PID_TUNING#2",
+    "PID_TUNING#3",
+    "PID_TUNING#4",
+    "PID_TUNING#5",
+    "PID_TUNING#6",
+    "PID_TUNING#7",
+    "PID_TUNING#8",
+    "PID_TUNING#9",
+    "PID_TUNING#10",
+    "PID_TUNING#11",
+    "PID_TUNING#12",
+    "PID_TUNING#13",
+];
+
 /// The name a message is kept under. Every battery keeps its own BATTERY_STATUS
 /// (the first one under the plain name), so cells and temperatures of battery 2
-/// don't overwrite battery 1's.
+/// don't overwrite battery 1's. PID_TUNING is kept per axis the same way.
 fn key_name(msg: &MavMessage) -> &'static str {
     match msg {
         MavMessage::BATTERY_STATUS(b) => BATTERY_NAMES
             .get(b.id as usize)
             .copied()
             .unwrap_or("BATTERY_STATUS"),
+        MavMessage::PID_TUNING(p) => PID_NAMES
+            .get(p.axis as usize)
+            .copied()
+            .unwrap_or("PID_TUNING"),
         _ => msg.message_name(),
+    }
+}
+
+/// Samples kept per series between two drains (about 40 s at 100 Hz).
+const SCOPE_CAP: usize = 4000;
+
+/// Every value of a few fields as the messages arrive, for the tuning graph.
+/// The UI drains it a few dozen times a second; nothing is captured unless a
+/// graph is open.
+#[derive(Clone, Default)]
+pub struct Scope {
+    t0: Option<Instant>,
+    /// Message key name to (field, series index).
+    watch: HashMap<String, Vec<(String, usize)>>,
+    /// Per series: time (s since `t0`) and value, interleaved.
+    bufs: Vec<Vec<f64>>,
+}
+
+/// New samples since the last drain, one flat `[t, v, t, v, ...]` list per
+/// series in the order the keys were given; `now` is the capture clock.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ScopeData {
+    pub now: f64,
+    pub series: Vec<Vec<f64>>,
+}
+
+impl Scope {
+    /// Watch `keys` (`MESSAGE.field`); keys without a dot are ignored.
+    pub fn new(keys: &[String]) -> Self {
+        let mut watch: HashMap<String, Vec<(String, usize)>> = HashMap::new();
+        for (i, k) in keys.iter().enumerate() {
+            if let Some((m, f)) = k.split_once('.') {
+                watch
+                    .entry(m.to_string())
+                    .or_default()
+                    .push((f.to_string(), i));
+            }
+        }
+        Self {
+            t0: Some(Instant::now()),
+            watch,
+            bufs: vec![Vec::new(); keys.len()],
+        }
+    }
+
+    fn secs(&self, at: Instant) -> f64 {
+        self.t0
+            .map(|t| at.saturating_duration_since(t).as_secs_f64())
+            .unwrap_or(0.0)
+    }
+
+    fn capture(&mut self, name: &str, msg: &MavMessage, at: Instant) {
+        let Some(fields) = self.watch.get(name) else {
+            return;
+        };
+        let Ok(v) = serde_json::to_value(msg) else {
+            return;
+        };
+        let t = self.secs(at);
+        for (f, i) in fields {
+            let Some(x) = pick(&v, f).filter(|x| x.is_finite()) else {
+                continue;
+            };
+            let b = &mut self.bufs[*i];
+            if b.len() >= SCOPE_CAP * 2 {
+                b.drain(..SCOPE_CAP);
+            }
+            b.push(t);
+            b.push(x);
+        }
+    }
+
+    /// Take everything captured since the last drain.
+    pub fn drain(&mut self) -> ScopeData {
+        ScopeData {
+            now: self.secs(Instant::now()),
+            series: self.bufs.iter_mut().map(std::mem::take).collect(),
+        }
     }
 }
 
@@ -154,6 +260,25 @@ pub fn pick(v: &Value, field: &str) -> Option<f64> {
 }
 
 impl Gcs {
+    /// Capture every value of `keys` (`MESSAGE.field`) for the tuning graph,
+    /// replacing what was watched before. An empty list stops capturing.
+    pub fn scope_watch(&self, keys: &[String]) {
+        let scope = (!keys.is_empty()).then(|| Scope::new(keys));
+        self.inner.state.lock().unwrap().latest.scope = scope;
+    }
+
+    /// Samples captured since the last call (empty while nothing is watched).
+    pub fn scope_drain(&self) -> ScopeData {
+        let mut st = self.inner.state.lock().unwrap();
+        match &mut st.latest.scope {
+            Some(s) => s.drain(),
+            None => ScopeData {
+                now: 0.0,
+                series: Vec::new(),
+            },
+        }
+    }
+
     fn latest_max_age(&self) -> Option<Duration> {
         (!self.is_replaying()).then_some(STALE)
     }
@@ -282,6 +407,64 @@ mod tests {
         let v = |n: &str| serde_json::to_value(&l.by_name[n].msg).unwrap();
         assert_eq!(pick(&v("BATTERY_STATUS"), "voltages[0]"), Some(3000.0));
         assert_eq!(pick(&v("BATTERY_STATUS#2"), "voltages[0]"), Some(3900.0));
+    }
+
+    fn pid(axis: PidTuningAxis, desired: f32) -> MavMessage {
+        MavMessage::PID_TUNING(PID_TUNING_DATA {
+            axis,
+            desired,
+            achieved: desired * 0.9,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn pid_tuning_kept_per_axis() {
+        let mut l = LatestMessages::default();
+        l.insert(&pid(PidTuningAxis::PID_TUNING_ROLL, 10.0));
+        l.insert(&pid(PidTuningAxis::PID_TUNING_PITCH, -5.0));
+        let v = |n: &str| serde_json::to_value(&l.by_name[n].msg).unwrap();
+        assert_eq!(pick(&v("PID_TUNING#1"), "desired"), Some(10.0));
+        assert_eq!(pick(&v("PID_TUNING#2"), "desired"), Some(-5.0));
+    }
+
+    #[test]
+    fn scope_captures_every_sample_until_drained() {
+        let mut l = LatestMessages::default();
+        l.insert(&pid(PidTuningAxis::PID_TUNING_ROLL, 1.0));
+        l.scope = Some(Scope::new(&[
+            "PID_TUNING#1.desired".into(),
+            "PID_TUNING#1.achieved".into(),
+            "PID_TUNING#2.desired".into(),
+            "nodot".into(),
+        ]));
+        for i in 0..5 {
+            l.insert(&pid(PidTuningAxis::PID_TUNING_ROLL, i as f32));
+        }
+        l.insert(&servo());
+        let d = l.scope.as_mut().unwrap().drain();
+        assert_eq!(d.series.len(), 4);
+        let vals: Vec<f64> = d.series[0].chunks(2).map(|c| c[1]).collect();
+        assert_eq!(vals, vec![0.0, 1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(d.series[1].len(), 10);
+        assert!(d.series[2].is_empty() && d.series[3].is_empty());
+        let times: Vec<f64> = d.series[0].chunks(2).map(|c| c[0]).collect();
+        assert!(times.windows(2).all(|w| w[1] >= w[0]));
+        assert!(d.now >= times[4]);
+        // A second drain only has what came after the first.
+        l.insert(&pid(PidTuningAxis::PID_TUNING_ROLL, 9.0));
+        let d = l.scope.as_mut().unwrap().drain();
+        assert_eq!(d.series[0].len(), 2);
+        assert_eq!(d.series[0][1], 9.0);
+    }
+
+    #[test]
+    fn scope_buffer_is_bounded() {
+        let mut s = Scope::new(&["SERVO_OUTPUT_RAW.servo1_raw".into()]);
+        for _ in 0..(SCOPE_CAP * 3) {
+            s.capture("SERVO_OUTPUT_RAW", &servo(), Instant::now());
+        }
+        assert!(s.drain().series[0].len() <= SCOPE_CAP * 2);
     }
 
     #[test]

@@ -2,11 +2,12 @@
 //! the vehicle the way the button says. Checked on what the vehicle reports
 //! back (HEARTBEAT, SERVO_OUTPUT_RAW, RELAY_STATUS), not on what was sent.
 //!
-//! Covers the payload panel (a servo gimbal and a servo-triggered camera,
-//! found and driven over gimbal and camera protocol v2), disarm, servo
-//! output, relay, aux functions (and their per-vehicle check), the OSD
-//! layout write, the motor test, compass-motor calibration, and stopping
-//! accelerometer and compass calibration. Mode buttons, takeoff, mission, Return and Land
+//! Covers the tuning pages' writes and the live tuning graph's capture, the
+//! payload panel (a servo gimbal and a servo-triggered camera, found and
+//! driven over gimbal and camera protocol v2), disarm, servo output, relay,
+//! aux functions (and their per-vehicle check), the OSD layout write, the
+//! motor test, compass-motor calibration, and stopping accelerometer and
+//! compass calibration. Mode buttons, takeoff, mission, Return and Land
 //! are in `ardupilot_sitl.rs`; Plane, QuadPlane and Rover in
 //! `ardupilot_sitl_vehicles.rs`.
 //!
@@ -181,6 +182,7 @@ fn ardupilot_copter_controls_sitl() {
     });
 
     payload(&gcs);
+    tuning(&gcs);
     osd(&gcs);
 
     // Servo output: SERVO9 has no function, so the vehicle drives it to
@@ -380,9 +382,47 @@ fn ardupilot_copter_controls_sitl() {
     gcs.disconnect();
 }
 
-/// The payload panel: the servo gimbal answers as a gimbal manager (v2) and
-/// moves where it is told, as GIMBAL_DEVICE_ATTITUDE_STATUS and its servo
-/// outputs report; the camera takes a picture.
+/// The tuning pages and graph: a gain written the way the review writes it
+/// reads back, and switching on PID_TUNING for roll makes the vehicle send it,
+/// captured sample by sample at the graph's rate.
+fn tuning(gcs: &Gcs) {
+    let was = gcs.param("ATC_RAT_RLL_P").expect("ATC_RAT_RLL_P loaded");
+    let want = ((was * 1.1) * 1000.0).round() / 1000.0;
+    gcs.set_param("ATC_RAT_RLL_P", want).unwrap();
+    wait_until("ATC_RAT_RLL_P written", Duration::from_secs(5), || {
+        gcs.param("ATC_RAT_RLL_P")
+            .is_some_and(|v| (v - want).abs() < 1e-4)
+    });
+    gcs.set_param("ATC_RAT_RLL_P", was).unwrap();
+
+    gcs.set_param("GCS_PID_MASK", 1.0).unwrap();
+    gcs.scope_watch(&[
+        "PID_TUNING#1.desired".into(),
+        "PID_TUNING#1.achieved".into(),
+        "ATTITUDE.roll".into(),
+    ]);
+    gcs.scope_rates(Some(25.0));
+    let mut counts = [0usize; 3];
+    wait_until(
+        "PID_TUNING roll and ATTITUDE captured",
+        Duration::from_secs(10),
+        || {
+            let d = gcs.scope_drain();
+            for (c, s) in counts.iter_mut().zip(&d.series) {
+                *c += s.len() / 2;
+            }
+            counts.iter().all(|&c| c >= 20)
+        },
+    );
+    // Nothing but roll: pitch PID_TUNING was not switched on.
+    gcs.scope_watch(&["PID_TUNING#2.desired".into()]);
+    sleep(Duration::from_secs(1));
+    assert!(gcs.scope_drain().series[0].is_empty());
+    gcs.scope_watch(&[]);
+    gcs.scope_rates(None);
+    gcs.set_param("GCS_PID_MASK", 0.0).unwrap();
+}
+
 /// The OSD editor's Write: one batch of OSDn_* parameters, which the vehicle
 /// must store as sent (it echoes each one back). OSD_TYPE 5 (MSP DisplayPort)
 /// comes from EXTRA_PARAMS, so the screens' items exist from boot.
@@ -428,6 +468,9 @@ fn osd(gcs: &Gcs) {
     gcs.set_params(&undo).unwrap();
 }
 
+/// The payload panel: the servo gimbal answers as a gimbal manager (v2) and
+/// moves where it is told, as GIMBAL_DEVICE_ATTITUDE_STATUS and its servo
+/// outputs report; the camera takes a picture.
 fn payload(gcs: &Gcs) {
     use oxide_core::payload::{PartRef, Protocol, Search};
     wait_until("payload search", Duration::from_secs(20), || {

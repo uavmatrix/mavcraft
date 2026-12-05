@@ -1060,7 +1060,10 @@
       "rangefinder": "测距仪",
       "flow": "光流",
       "gimbal": "云台",
-      "osd": "OSD"
+      "osd": "OSD",
+      "tuning": "基础调参",
+      "tuningExt": "高级调参",
+      "tuningGraph": "调参曲线"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -1237,7 +1240,8 @@
       "radio": "遥控器",
       "motors": "电机",
       "safety": "安全",
-      "hardware": "可选硬件"
+      "hardware": "可选硬件",
+      "tuning": "调参"
     },
     "disarmFirst": "请先上锁飞行器",
     "working": "处理中…",

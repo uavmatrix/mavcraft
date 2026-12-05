@@ -1074,7 +1074,10 @@
       "rangefinder": "Dalmierz",
       "flow": "Przepływ optyczny",
       "gimbal": "Gimbal",
-      "osd": "OSD"
+      "osd": "OSD",
+      "tuning": "Strojenie podstawowe",
+      "tuningExt": "Strojenie rozszerzone",
+      "tuningGraph": "Wykres strojenia"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1251,7 +1254,8 @@
       "radio": "Radio",
       "motors": "Silniki",
       "safety": "Bezpieczeństwo",
-      "hardware": "Opcjonalny sprzęt"
+      "hardware": "Opcjonalny sprzęt",
+      "tuning": "Strojenie"
     },
     "disarmFirst": "Najpierw rozbrój pojazd",
     "working": "Trwa…",

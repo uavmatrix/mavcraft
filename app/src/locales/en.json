@@ -1064,7 +1064,10 @@
       "rangefinder": "Rangefinder",
       "flow": "Optical flow",
       "gimbal": "Gimbal",
-      "osd": "OSD"
+      "osd": "OSD",
+      "tuning": "Basic tuning",
+      "tuningExt": "Extended tuning",
+      "tuningGraph": "Tuning graph"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1245,7 +1248,8 @@
       "radio": "Radio",
       "motors": "Motors",
       "safety": "Safety",
-      "hardware": "Optional hardware"
+      "hardware": "Optional hardware",
+      "tuning": "Tuning"
     },
     "disarmFirst": "Disarm the vehicle first",
     "working": "Working…",

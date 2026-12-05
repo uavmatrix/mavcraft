@@ -1060,7 +1060,10 @@
       "rangefinder": "測距儀",
       "flow": "光流",
       "gimbal": "雲台",
-      "osd": "OSD"
+      "osd": "OSD",
+      "tuning": "基礎調參",
+      "tuningExt": "進階調參",
+      "tuningGraph": "調參曲線"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1237,7 +1240,8 @@
       "radio": "遙控器",
       "motors": "馬達",
       "safety": "安全",
-      "hardware": "選用硬體"
+      "hardware": "選用硬體",
+      "tuning": "調參"
     },
     "disarmFirst": "請先上鎖載具",
     "working": "處理中…",

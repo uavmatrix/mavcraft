@@ -1062,7 +1062,10 @@
       "rangefinder": "Mesafe sensörü",
       "flow": "Optik akış",
       "gimbal": "Gimbal",
-      "osd": "OSD"
+      "osd": "OSD",
+      "tuning": "Temel ayar",
+      "tuningExt": "Gelişmiş ayar",
+      "tuningGraph": "Ayar grafiği"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1239,7 +1242,8 @@
       "radio": "Radyo",
       "motors": "Motorlar",
       "safety": "Güvenlik",
-      "hardware": "İsteğe bağlı donanım"
+      "hardware": "İsteğe bağlı donanım",
+      "tuning": "Ayar"
     },
     "disarmFirst": "Önce aracın kilidini açın",
     "working": "Çalışıyor…",
