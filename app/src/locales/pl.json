@@ -74,7 +74,18 @@
     "app": "Aplikacja",
     "logs": "Logi",
     "preflight": "Przed lotem",
-    "help": "Pomoc"
+    "help": "Pomoc",
+    "state": {
+      "notConnected": "Brak połączenia",
+      "linkLost": "Utracono pojazd",
+      "linkLossy": "Duża utrata pakietów",
+      "preflightTodo": "Lista kontrolna niekompletna",
+      "preflightDone": "Lista kontrolna kompletna",
+      "sensorFault": "Błąd czujnika",
+      "battLow": "Niski poziom baterii",
+      "battCrit": "Krytyczny poziom baterii",
+      "crash": "Aplikacja ostatnio uległa awarii"
+    }
   },
   "failsafe": {
     "battAction": {

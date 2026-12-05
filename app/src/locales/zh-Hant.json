@@ -74,7 +74,18 @@
     "app": "應用程式",
     "logs": "紀錄",
     "preflight": "起飛前檢查",
-    "help": "說明"
+    "help": "說明",
+    "state": {
+      "notConnected": "未連線",
+      "linkLost": "飛行器失聯",
+      "linkLossy": "封包遺失嚴重",
+      "preflightTodo": "檢查表未完成",
+      "preflightDone": "檢查表已完成",
+      "sensorFault": "感測器故障",
+      "battLow": "電池電量低",
+      "battCrit": "電池電量嚴重不足",
+      "crash": "應用程式上次當掉了"
+    }
   },
   "failsafe": {
     "battAction": {

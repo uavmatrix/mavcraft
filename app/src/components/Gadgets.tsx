@@ -742,8 +742,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
 
 // ---------------------------------------------------------------- settings
 
-/** Right edge reserved for the drawer tabs, so popovers never slide under them. */
-const RIGHT_TABS_W = 26;
+/** Right edge reserved for the drawer tab rail (--rail-w), so popovers never slide under it. */
+const railWidth = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail-w")) || 34;
 
 function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const { t } = useTranslation();
@@ -758,7 +758,7 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
       if (!a || !p) return;
       const w = p.offsetWidth;
       const h = p.offsetHeight;
-      const maxX = window.innerWidth - RIGHT_TABS_W - w - 8;
+      const maxX = window.innerWidth - railWidth() - w - 8;
       let x = Math.max(8, Math.min(a.left, maxX));
       let y = a.bottom + 6;
       if (y + h > window.innerHeight - 8) y = a.top - h - 6;

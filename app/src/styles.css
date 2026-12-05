@@ -5,6 +5,8 @@
 
 /* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */
 :root {
+  /* Width of the drawer tab rails at the screen edges. */
+  --rail-w: 34px;
   --bg: oklch(0.985 0 0);
   --panel: oklch(1 0 0);
   --raised: oklch(0.96 0 0);
@@ -88,8 +90,8 @@ input, select, textarea { user-select: text; }
 .mvx-area-handle.ne, .mvx-area-handle.sw { cursor: nesw-resize; }
 .mvx-area-handle.mid { border-radius: 50%; cursor: move; }
 /* Keep Leaflet's controls clear of the edge rails that float over the map. */
-.fly-map .leaflet-right { right: 26px; }
-.fly-map .leaflet-left { left: 26px; }
+.fly-map .leaflet-right { right: var(--rail-w); }
+.fly-map .leaflet-left { left: var(--rail-w); }
 .leaflet-control-attribution { font-size: 9px; background: oklch(0 0 0 / 45%) !important; color: #bbb !important; }
 .leaflet-control-attribution a { color: #ddd !important; }
 /* ADS-B target details on hover (drawn by components/trafficLayer.ts) */
@@ -218,6 +220,32 @@ input, select, textarea { user-select: text; }
 }
 [data-side="right"] .drawer-chip-accent { right: 2px; }
 [data-side="left"] .drawer-chip-accent { left: 2px; }
+/* Icon-only chips. The name shows in a tooltip (.drawer-tip) on hover or focus. */
+.drawer-chip { display: grid; place-items: center; width: 100%; padding: 9px 0; }
+/* Tab state: amber on a warning, red on an error, with a small "!" badge. Shown in
+   the state colour even on the active tab, so a problem never hides behind orange. */
+.drawer-chip[data-level="warn"] { color: var(--warn); }
+.drawer-chip[data-level="error"] { color: var(--bad); }
+.drawer-chip-badge {
+  position: absolute; top: 4px; right: 4px; width: 11px; height: 11px; border-radius: 50%;
+  display: grid; place-items: center; font: 800 8px/1 Inter, system-ui, sans-serif;
+  box-shadow: 0 0 0 1.5px var(--raised); pointer-events: none;
+}
+.drawer-chip[data-active] .drawer-chip-badge { box-shadow: 0 0 0 1.5px var(--panel); }
+.drawer-chip-badge[data-level="warn"] { background: var(--warn); color: oklch(0.2 0.05 80); }
+.drawer-chip-badge[data-level="error"] { background: var(--bad); color: #fff; }
+.drawer-chip-badge[data-level="ok"] { top: 6px; right: 6px; width: 6px; height: 6px; background: var(--ok); }
+.drawer-tip {
+  position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--fg);
+  font-size: 11px; font-weight: 500; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  animation: drawer-fade 120ms ease-out;
+}
+.drawer-tip small { font-size: 10.5px; font-weight: 500; }
+.drawer-tip small[data-level="warn"] { color: var(--warn); }
+.drawer-tip small[data-level="error"] { color: var(--bad); }
+.drawer-tip small[data-level="ok"] { color: var(--ok); }
 /* The drawer slides out of its chip when it opens; switching drawers cross-fades the body. */
 .drawer-panel { animation: drawer-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .drawer-panel[data-side="left"] { --drawer-from: -14px; }
@@ -227,5 +255,5 @@ input, select, textarea { user-select: text; }
 @keyframes drawer-chip-accent { from { transform: scaleY(0.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .drawer-chip { transition: none; }
-  .drawer-chip-accent, .drawer-panel, .drawer-body { animation: none; }
+  .drawer-chip-accent, .drawer-panel, .drawer-body, .drawer-tip { animation: none; }
 }

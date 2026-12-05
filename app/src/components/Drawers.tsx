@@ -1,6 +1,6 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
 import { LANGUAGES, type LangCode } from "../lib/language";
@@ -29,6 +29,8 @@ import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { useChecklist } from "../lib/preflight";
+import { useAlerts } from "../lib/alerts";
+import { packStates, tabStates, unpackStates, type TabStates } from "../lib/tabState";
 import { UpdatesSection } from "./UpdatesSection";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
@@ -62,10 +64,16 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
   const left = side === "left";
   const drawer = useApp((s) => (left ? s.appDrawer : s.drawer));
   const open = useApp((s) => s.openDrawer);
-  const needsLink = useApp((s) => !s.connected);
-  const preflight = usePreflightDot();
-  const crashed = useDiag((d) => !!d.status?.unseen_crash);
+  const states = useTabStates();
   const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
+  // Name (and state) of the hovered or focused tab, shown beside the rail.
+  const [tip, setTip] = useState<{ id: DrawerId; label: string; y: number; x: number } | null>(null);
+  const showTip = (e: { currentTarget: HTMLElement }, id: DrawerId, label: string) => {
+    const chip = e.currentTarget.getBoundingClientRect();
+    const rail = e.currentTarget.parentElement!.getBoundingClientRect();
+    setTip({ id, label, y: chip.top + chip.height / 2, x: left ? rail.right + 8 : window.innerWidth - rail.left + 8 });
+  };
+  const tipState = tip ? states[tip.id] : undefined;
   // The track is wider than the rail so the rail's shadow is not clipped; the extra
   // room sits on the inner side (towards the map) and ignores the pointer.
   return (
@@ -73,49 +81,67 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
       data-drawer-tabs
       data-side={side}
       style={{ bottom: replayBarH }}
-      className={`drawer-rail-track pointer-events-none absolute top-[38px] w-[44px] py-2.5 z-40 ${left ? "left-[52px] pr-[18px]" : "right-0 pl-[18px]"}`}
+      className={`drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 ${left ? "left-[52px] pr-[18px]" : "right-0 pl-[18px]"}`}
     >
       {/* Centred when it fits; scrolls instead of clipping on short windows. */}
       <div className="drawer-rail pointer-events-auto my-auto shrink-0">
         {(left ? APP_TABS : FLIGHT_TABS).map(({ id, icon: Icon, key }) => {
           const on = drawer === id;
-          // A tab with a notification dot also colours its label in the dot's colour.
-          const dot = (id === "link" && needsLink) || (id === "help" && crashed);
-          const pfDot = id === "preflight" ? preflight : null;
-          // Dots sit on the rail's inner corner.
-          const dotAt = left ? "-right-1 -top-1" : "-left-1 -top-1";
+          const st = states[id];
+          const label = t(key);
           return (
             <button
               key={id}
               onClick={() => open(id)}
-              title={t(key)}
+              aria-label={st ? `${label}: ${t(`drawer.state.${st.reason}`)}` : label}
+              onPointerEnter={(e) => showTip(e, id, label)}
+              onPointerLeave={() => setTip(null)}
+              onFocus={(e) => showTip(e, id, label)}
+              onBlur={() => setTip(null)}
               data-active={on || undefined}
               data-filled={(!on && id === "vehicle") || undefined}
-              className={`drawer-chip w-full flex flex-col items-center gap-1 py-2 text-[10.5px] font-medium tracking-wide ${
-                on ? "" : id === "vehicle" ? "bg-primary text-primary-fg hover:brightness-110" : "text-muted hover:text-fg hover:bg-fg/5"
-              }`}
+              data-level={st && st.level !== "ok" ? st.level : undefined}
+              className={`drawer-chip ${on || st?.level === "warn" || st?.level === "error" ? "" : id === "vehicle" ? "bg-primary text-primary-fg hover:brightness-110" : "text-muted hover:text-fg hover:bg-fg/5"}`}
             >
               {on && <span className="drawer-chip-accent" />}
-              {dot && <i className={`absolute ${dotAt} w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg`} />}
-              {pfDot && <i className={`absolute ${dotAt} w-[9px] h-[9px] rounded-full ring-2 ring-bg ${pfDot}`} title={t("drawer.preflight")} />}
-              <Icon size={13} strokeWidth={1.8} />
-              <span style={{ writingMode: "vertical-rl", transform: left ? "rotate(180deg)" : undefined }} className={dot ? "text-warn font-semibold" : undefined}>
-                {t(key)}
-              </span>
+              {st && (
+                <i className="drawer-chip-badge" data-level={st.level}>
+                  {st.level !== "ok" && "!"}
+                </i>
+              )}
+              <Icon size={16} strokeWidth={1.8} />
             </button>
           );
         })}
       </div>
+      {tip && (
+        <div className="drawer-tip" style={{ top: tip.y, ...(left ? { left: tip.x } : { right: tip.x }) }}>
+          {tip.label}
+          {tipState && <small data-level={tipState.level}>{t(`drawer.state.${tipState.reason}`)}</small>}
+        </div>
+      )}
     </div>
   );
 }
 
-/** Preflight tab dot while a vehicle is on the ground: green when every item passed, red otherwise. */
-function usePreflightDot(): string | null {
+/** Warning and error state for every tab (see lib/tabState). Re-renders only when a state changes. */
+function useTabStates(): TabStates {
   const c = useChecklist();
-  const tel = useApp((s) => s.t);
-  if (!tel || tel.armed) return null;
-  return c.complete ? "bg-ok" : "bg-bad";
+  const crashed = useDiag((d) => !!d.status?.unseen_crash);
+  const alertPrefs = useAlerts();
+  const packed = useApp((s) =>
+    packStates(
+      tabStates({
+        connected: s.connected,
+        vehicleLost: s.vehicleLost,
+        t: s.t,
+        preflightDone: s.t && !s.t.armed ? c.complete : null,
+        crashed,
+        alertPrefs,
+      }),
+    ),
+  );
+  return useMemo(() => unpackStates(packed), [packed]);
 }
 
 export const DRAWER_MIN = 280;
@@ -174,7 +200,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       data-side={side}
       style={{ bottom: replayBarH, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
-        left ? "left-[78px] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-[26px] border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
+        left ? "left-[calc(52px+var(--rail-w))] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-[var(--rail-w)] border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}
     >
       {/* Drag the inner edge to resize. Double-click resets; arrow keys step it. */}

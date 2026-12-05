@@ -75,7 +75,18 @@
     "app": "App",
     "logs": "Logs",
     "preflight": "Preflight",
-    "help": "Help"
+    "help": "Help",
+    "state": {
+      "notConnected": "Not connected",
+      "linkLost": "Vehicle lost",
+      "linkLossy": "High packet loss",
+      "preflightTodo": "Checklist not complete",
+      "preflightDone": "Checklist complete",
+      "sensorFault": "Sensor fault",
+      "battLow": "Battery low",
+      "battCrit": "Battery critical",
+      "crash": "The app crashed last time"
+    }
   },
   "failsafe": {
     "battAction": {

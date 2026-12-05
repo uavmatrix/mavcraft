@@ -74,7 +74,18 @@
     "app": "应用",
     "logs": "日志",
     "preflight": "起飞前检查",
-    "help": "帮助"
+    "help": "帮助",
+    "state": {
+      "notConnected": "未连接",
+      "linkLost": "飞行器失联",
+      "linkLossy": "丢包严重",
+      "preflightTodo": "检查单未完成",
+      "preflightDone": "检查单已完成",
+      "sensorFault": "传感器故障",
+      "battLow": "电池电量低",
+      "battCrit": "电池电量严重不足",
+      "crash": "应用上次崩溃了"
+    }
   },
   "failsafe": {
     "battAction": {

@@ -74,7 +74,18 @@
     "app": "Uygulama",
     "logs": "Günlükler",
     "preflight": "Uçuş öncesi",
-    "help": "Yardım"
+    "help": "Yardım",
+    "state": {
+      "notConnected": "Bağlı değil",
+      "linkLost": "Araç kaybedildi",
+      "linkLossy": "Yüksek paket kaybı",
+      "preflightTodo": "Kontrol listesi tamamlanmadı",
+      "preflightDone": "Kontrol listesi tamamlandı",
+      "sensorFault": "Sensör arızası",
+      "battLow": "Batarya düşük",
+      "battCrit": "Batarya kritik",
+      "crash": "Uygulama geçen sefer çöktü"
+    }
   },
   "failsafe": {
     "battAction": {
