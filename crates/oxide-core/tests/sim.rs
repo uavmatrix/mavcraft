@@ -46,7 +46,12 @@ fn setup(port: u16, tcp: bool) -> (Sim, Gcs, Arc<Mutex<Vec<CoreEvent>>>) {
         .unwrap();
         Sim::start(&format!("udpout:127.0.0.1:{port}")).unwrap()
     };
-    wait_until("vehicle", Duration::from_secs(5), || gcs.target().0 == 1);
+    // The target is set as the first heartbeat arrives, a moment before that
+    // heartbeat's firmware and type are stored: wait for both, or a command
+    // sent right away is refused as an unknown vehicle.
+    wait_until("vehicle", Duration::from_secs(5), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
     (sim, gcs, events)
 }
 
