@@ -202,7 +202,7 @@ jobs:
           pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
           git clone --depth 1 --branch "$ARDUPILOT_47_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
           cd /tmp/ardupilot
-          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN modules/littlefs
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN modules/littlefs modules/lwip
           ./waf configure --board sitl
           ./waf copter
           mkdir -p ~/sitl
