@@ -113,10 +113,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     };
   }, [mode, transparent, detached]);
 
-  // Open in its own window: nothing is drawn here (over video, nothing; alone, a note).
-  if (detached) {
-    return transparent ? null : <div className="relative w-full h-full grid place-items-center text-dim text-xs">{t("video.hudInWindow")}</div>;
-  }
+  // Open in its own window: the HUD is not drawn here at all.
+  if (detached) return null;
 
   return (
     <div className="relative w-full h-full">
