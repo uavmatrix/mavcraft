@@ -3255,6 +3255,11 @@
       "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
       "ok": "Restart"
     },
+    "formatStorage": {
+      "title": "Erase {{name}}?",
+      "body": "Every picture and video on it is deleted. This can't be undone.",
+      "ok": "Erase"
+    },
     "follow": {
       "title": "Follow you with {{name}}?",
       "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
@@ -3512,6 +3517,30 @@
     "focusNear": "Focus nearer (hold)",
     "focusFar": "Focus further (hold)",
     "autoFocus": "Auto",
-    "autoFocusHint": "Auto focus"
+    "autoFocusHint": "Auto focus",
+    "settings": "Settings",
+    "settingsHint": "Camera settings: exposure, white balance, formats",
+    "settingsLoading": "Loading the camera's settings…",
+    "settingsFailed": "Couldn't load the camera's settings",
+    "settingsNone": "This camera has no settings file",
+    "settingsWaiting": "Reading {{count}} values…",
+    "settingsReset": "Reset to defaults",
+    "settingsResetHint": "Put every setting back to the camera's defaults",
+    "on": "On",
+    "off": "Off",
+    "storage": "Storage",
+    "storageFree": "{{free}} free of {{total}}",
+    "storageEmpty": "No card",
+    "storageUnformatted": "Not formatted",
+    "storageUnsupported": "Storage not reported",
+    "format": "Format",
+    "formatHint": "Erase everything on {{name}}",
+    "storageKind": {
+      "sd": "SD card",
+      "microsd": "microSD card",
+      "usb": "USB storage",
+      "hd": "Disk",
+      "other": "Storage"
+    }
   }
 }

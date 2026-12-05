@@ -877,7 +877,10 @@ impl Gcs {
                 MavMessage::STATUSTEXT(_) => {}
                 // Camera components announce their streams, and answer the
                 // commands sent to them; pass these to waiters only.
-                MavMessage::VIDEO_STREAM_INFORMATION(_) | MavMessage::COMMAND_ACK(_) => {
+                // Their file servers answer too (camera definition files).
+                MavMessage::VIDEO_STREAM_INFORMATION(_)
+                | MavMessage::COMMAND_ACK(_)
+                | MavMessage::FILE_TRANSFER_PROTOCOL(_) => {
                     let mut subs = self.inner.subs.lock().unwrap();
                     if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
                         subs.retain(|s| s.send(msg.clone()).is_ok());
