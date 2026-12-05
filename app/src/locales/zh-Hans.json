@@ -1063,7 +1063,8 @@
       "tuning": "基础调参",
       "tuningExt": "高级调参",
       "tuningGraph": "调参曲线",
-      "transponder": "ADS-B 应答机"
+      "transponder": "ADS-B 应答机",
+      "osd": "OSD"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -1267,7 +1268,8 @@
       "rangefinder": "测距仪 激光雷达 声纳 距离 高度 rangefinder lidar sonar distance height altitude",
       "flow": "光流 无GPS 校准 optical flow optflow gps-denied calibrate",
       "gimbal": "云台 支架 相机 俯仰 平移 gimbal mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 应答机 应答码 识别 ICAO 地址 呼号"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 应答机 应答码 识别 ICAO 地址 呼号",
+      "osd": "屏幕显示 布局 眼镜 叠加 osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "未分配",

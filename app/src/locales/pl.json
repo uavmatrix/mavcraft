@@ -1077,7 +1077,8 @@
       "tuning": "Strojenie podstawowe",
       "tuningExt": "Strojenie rozszerzone",
       "tuningGraph": "Wykres strojenia",
-      "transponder": "Transponder ADS-B"
+      "transponder": "Transponder ADS-B",
+      "osd": "OSD"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1281,7 +1282,8 @@
       "rangefinder": "dalmierz lidar sonar odległość wysokość rangefinder distance height altitude",
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
       "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy",
+      "osd": "ekran nakładka układ gogle osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Nieprzypisane",

@@ -482,3 +482,33 @@ input, select, textarea { user-select: text; }
 .mvx-survey-center { background: #0a0a0a; border: 2px solid #f97316; border-radius: 3px; }
 .mvx-survey-radius { background: #22d3ee; border: 2px solid #0a0a0a; }
 .mvx-survey-h:hover { transform: scale(1.25); }
+
+/* OSD editor (views/setup/hardware/OsdCanvas.tsx): a sample camera frame with
+   the screen's character grid. Sizes come from the frame (container units). */
+.osd-frame { position: relative; width: 100%; overflow: hidden; border-radius: 6px; container-type: size; outline: none; user-select: none; touch-action: none; background: #2c3420; }
+.osd-frame:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+.osd-scene { position: absolute; inset: 0; background:
+  linear-gradient(180deg, #5d87b5 0%, #a9c3d9 46%, #d9d4c4 56%, #6f7a52 57%, #4a5634 72%, #2c3420 100%); }
+.osd-scene::after { content: ""; position: absolute; inset: 57% 0 0 0; background:
+  radial-gradient(ellipse at 30% 10%, rgb(160 150 100 / 45%), transparent 40%),
+  radial-gradient(ellipse at 75% 35%, rgb(90 100 60 / 55%), transparent 35%),
+  repeating-linear-gradient(100deg, transparent 0 7%, rgb(0 0 0 / 7%) 7% 14%); }
+.osd-grid { position: absolute; inset: 0; pointer-events: none; background-image:
+  linear-gradient(to right, rgb(255 255 255 / 9%) 1px, transparent 1px),
+  linear-gradient(to bottom, rgb(255 255 255 / 9%) 1px, transparent 1px); }
+.osd-it { position: absolute; display: flex; align-items: center; white-space: nowrap; overflow: visible;
+  font-family: var(--font-mono); font-weight: 700; font-size: min(calc(100cqh / var(--osd-rows) * 0.92), calc(100cqw / var(--osd-cols) * 1.55)); line-height: 1;
+
+  color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000; border-radius: 2px; cursor: grab; }
+.osd-ch { flex: none; width: calc(100cqw / var(--osd-cols)); text-align: center; }
+.osd-thumb .osd-it { cursor: default; }
+.osd-frame:not(.osd-thumb) .osd-it:hover { outline: 1px dashed rgb(255 255 255 / 55%); }
+.osd-it.osd-clash { outline: 1px solid var(--warn); }
+.osd-it.osd-sel { outline: 1.5px solid var(--primary); background: color-mix(in oklch, var(--primary), transparent 78%); }
+.osd-widget { justify-content: center; }
+.osd-horizon { display: block; width: 100%; height: 2px; background: #fff; box-shadow: 0 0 0 1px #000; position: relative; }
+.osd-horizon::before, .osd-horizon::after { content: ""; position: absolute; top: -4px; width: 2px; height: 10px; background: #fff; box-shadow: 0 0 0 1px #000; left: 40%; }
+.osd-horizon::after { left: 60%; }
+.osd-tag { position: absolute; display: flex; align-items: center; gap: 4px; margin-left: 5px; pointer-events: none; }
+.osd-tag > * { font-size: 10px; line-height: 14px; padding: 0 4px; border-radius: 3px; background: var(--primary); color: var(--primary-fg); }
+.osd-tag > .num { background: rgb(0 0 0 / 70%); color: #fff; font-family: var(--font-mono); }

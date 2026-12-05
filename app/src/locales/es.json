@@ -1065,7 +1065,8 @@
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avanzado",
       "tuningGraph": "Gráfica de ajuste",
-      "transponder": "Transpondedor ADS-B"
+      "transponder": "Transpondedor ADS-B",
+      "osd": "OSD"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1269,7 +1270,8 @@
       "rangefinder": "telémetro lidar sonar distancia altura altitud rangefinder distance height altitude",
       "flow": "flujo óptico optflow sin gps calibrar optical flow gps-denied calibrate",
       "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transpondedor código identificación dirección ICAO indicativo"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transpondedor código identificación dirección ICAO indicativo",
+      "osd": "pantalla en pantalla diseño gafas superposición osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Sin asignar",

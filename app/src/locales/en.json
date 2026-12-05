@@ -1067,7 +1067,8 @@
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
-      "transponder": "ADS-B transponder"
+      "transponder": "ADS-B transponder",
+      "osd": "OSD"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1275,7 +1276,8 @@
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
     },
     "px4": {
       "unassigned": "Unassigned",
