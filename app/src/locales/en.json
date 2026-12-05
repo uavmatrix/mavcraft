@@ -2001,8 +2001,14 @@
     "count_one": "{{count}} aircraft",
     "count_other": "{{count}} aircraft",
     "labels": "Callsign and altitude",
-    "sbsConnect": "Connect to ADS-B SBS server",
-    "sbsHelp": "BaseStation output of dump1090, readsb, PiAware or Virtual Radar Server, usually port 30003. Traffic from the vehicle (ADSB_VEHICLE) shows either way.",
+    "sourceLabel": "Traffic source",
+    "sourceHelp": "Traffic the vehicle reports (ADSB_VEHICLE) shows with any source.",
+    "sources": {
+      "off": "Vehicle only",
+      "sbs": "Local receiver (SBS)",
+      "internet": "Internet"
+    },
+    "sbsHelp": "BaseStation output of dump1090, readsb, PiAware or Virtual Radar Server, usually port 30003.",
     "host": "Host address",
     "port": "Server port",
     "sbs": {
@@ -2010,6 +2016,23 @@
       "connecting": "Connecting to {{endpoint}}…",
       "connected": "Connected to {{endpoint}} · {{messages}} messages",
       "error": "{{error}} · retrying in {{s}} s"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "Delayed internet data.",
+      "notice": "Seconds old, with gaps where no receiver covers the area. For awareness only, never for collision avoidance.",
+      "radius": "Radius",
+      "radiusHelp": "Around the vehicle, or the map centre when the vehicle has no position. Up to 460 km.",
+      "waiting": "Waiting for the vehicle or map position…",
+      "ok_one": "{{count}} aircraft · every {{s}} s",
+      "ok_other": "{{count}} aircraft · every {{s}} s",
+      "error": "{{error}} · retrying in {{s}} s",
+      "limited": "Request limit reached · retrying in {{s}} s",
+      "dataFrom": "Data from",
+      "terms": {
+        "personal": "free for personal, non-commercial use",
+        "odbl": "ODbL 1.0 · 500 requests a day, so it updates once a minute"
+      }
     },
     "proximity": "Proximity warning",
     "warnWithin": "Warning within",
@@ -2027,7 +2050,8 @@
     "source": {
       "sbs": "SBS server",
       "vehicle": "Vehicle",
-      "demo": "Demo traffic (not real)"
+      "demo": "Demo traffic (not real)",
+      "internet": "Internet · {{name}} (delayed)"
     },
     "tip": {
       "icao": "ICAO",
@@ -2063,9 +2087,8 @@
       "12": "Ultralight",
       "14": "Drone",
       "15": "Space vehicle",
-      "16": "Emergency vehicle",
-      "17": "Service vehicle",
-      "18": "Obstacle",
+      "17": "Emergency vehicle",
+      "18": "Service vehicle",
       "19": "Obstacle"
     },
     "demo": {

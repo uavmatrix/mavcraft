@@ -1992,8 +1992,14 @@
     "count_one": "{{count}} statek powietrzny",
     "count_other": "Statki powietrzne: {{count}}",
     "labels": "Znak wywoławczy i wysokość",
-    "sbsConnect": "Połącz z serwerem ADS-B SBS",
-    "sbsHelp": "Wyjście BaseStation z dump1090, readsb, PiAware lub Virtual Radar Server, zwykle port 30003. Ruch z pojazdu (ADSB_VEHICLE) pokazuje się w obu przypadkach.",
+    "sourceLabel": "Źródło ruchu",
+    "sourceHelp": "Ruch zgłaszany przez pojazd (ADSB_VEHICLE) jest widoczny przy każdym źródle.",
+    "sources": {
+      "off": "Tylko pojazd",
+      "sbs": "Odbiornik lokalny (SBS)",
+      "internet": "Internet"
+    },
+    "sbsHelp": "Wyjście BaseStation z dump1090, readsb, PiAware lub Virtual Radar Server, zwykle port 30003.",
     "host": "Adres hosta",
     "port": "Port serwera",
     "sbs": {
@@ -2001,6 +2007,25 @@
       "connecting": "Łączenie z {{endpoint}}…",
       "connected": "Połączono z {{endpoint}} · {{messages}} wiadomości",
       "error": "{{error}} · ponawianie za {{s}} s"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "Opóźnione dane z internetu.",
+      "notice": "Mają kilka sekund i luki tam, gdzie żaden odbiornik nie pokrywa obszaru. Tylko orientacyjnie, nigdy do unikania kolizji.",
+      "radius": "Promień",
+      "radiusHelp": "Wokół pojazdu lub środka mapy, gdy pojazd nie ma pozycji. Do 460 km.",
+      "waiting": "Oczekiwanie na pozycję pojazdu lub mapy…",
+      "ok_one": "{{count}} statek powietrzny · co {{s}} s",
+      "ok_few": "{{count}} statki powietrzne · co {{s}} s",
+      "ok_many": "{{count}} statków powietrznych · co {{s}} s",
+      "ok_other": "{{count}} statków powietrznych · co {{s}} s",
+      "error": "{{error}} · ponowna próba za {{s}} s",
+      "limited": "Osiągnięto limit zapytań · ponowna próba za {{s}} s",
+      "dataFrom": "Dane z",
+      "terms": {
+        "personal": "bezpłatne do użytku osobistego, niekomercyjnego",
+        "odbl": "ODbL 1.0 · 500 zapytań dziennie, więc aktualizacja raz na minutę"
+      }
     },
     "proximity": "Ostrzeżenie o bliskości",
     "warnWithin": "Ostrzeżenie w odległości",
@@ -2018,7 +2043,8 @@
     "source": {
       "sbs": "Serwer SBS",
       "vehicle": "Pojazd",
-      "demo": "Ruch demo (nieprawdziwy)"
+      "demo": "Ruch demo (nieprawdziwy)",
+      "internet": "Internet · {{name}} (z opóźnieniem)"
     },
     "tip": {
       "icao": "ICAO",
@@ -2054,9 +2080,8 @@
       "12": "Ultralekki",
       "14": "Dron",
       "15": "Pojazd kosmiczny",
-      "16": "Pojazd ratunkowy",
-      "17": "Pojazd serwisowy",
-      "18": "Przeszkoda",
+      "17": "Pojazd ratunkowy",
+      "18": "Pojazd serwisowy",
       "19": "Przeszkoda"
     },
     "demo": {

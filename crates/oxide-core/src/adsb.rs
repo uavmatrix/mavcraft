@@ -34,6 +34,8 @@ pub enum Source {
     Vehicle,
     /// Made-up traffic from "Show demo" ([`DemoFeed`]); never real.
     Demo,
+    /// An internet aggregator ([`crate::adsb_net`]): delayed, for awareness only.
+    Internet,
 }
 
 /// Threat level, lowest first.
@@ -181,6 +183,8 @@ pub struct TrafficAlert {
     pub dalt: Option<f32>,
     /// A demo aircraft, not real traffic.
     pub demo: bool,
+    /// From an internet source: delayed, for awareness only.
+    pub internet: bool,
 }
 
 /// The merged traffic table.
@@ -221,6 +225,39 @@ impl Traffic {
             .or_insert_with(|| Target::new(icao, source, now));
         t.seen = now;
         t
+    }
+
+    /// Remove every target from one source.
+    pub fn clear_source(&mut self, source: Source) {
+        self.targets.retain(|_, t| t.source != source);
+        let targets = &self.targets;
+        self.alerted.retain(|k, _| targets.contains_key(k));
+    }
+
+    /// A target exists and was heard at or after `at`.
+    pub(crate) fn heard_since(&self, icao: u32, at: Instant) -> bool {
+        self.targets.get(&icao).is_some_and(|t| t.seen >= at)
+    }
+
+    /// Merge one aircraft from an internet source, heard at `heard`.
+    pub(crate) fn merge_net(&mut self, a: &crate::adsb_net::NetAc, heard: Instant) {
+        let t = self.entry(a.icao, Source::Internet, heard);
+        t.source = Source::Internet;
+        t.lat = a.lat;
+        t.lon = a.lon;
+        t.has_pos = true;
+        if !a.callsign.is_empty() {
+            t.callsign = a.callsign.clone();
+        }
+        t.alt = a.alt.or(t.alt);
+        t.track = a.track.or(t.track);
+        t.speed = a.speed.or(t.speed);
+        t.climb = a.climb.or(t.climb);
+        t.squawk = a.squawk.or(t.squawk);
+        t.on_ground = a.on_ground;
+        if a.emitter != 0 {
+            t.emitter = a.emitter;
+        }
     }
 
     /// Merge one `ADSB_VEHICLE` from the vehicle.
@@ -348,7 +385,11 @@ impl Traffic {
             }
             let age = now.saturating_duration_since(t.seen);
             let mut v = TargetView {
-                icao: format!("{:06X}", t.icao),
+                icao: if t.icao & crate::adsb_net::NON_ICAO_BIT != 0 {
+                    format!("~{:06X}", t.icao & 0xFF_FFFF)
+                } else {
+                    format!("{:06X}", t.icao)
+                },
                 callsign: t.callsign.clone(),
                 lat: t.lat,
                 lon: t.lon,
@@ -393,6 +434,7 @@ impl Traffic {
                     dist: v.dist,
                     dalt: v.dalt,
                     demo: t.source == Source::Demo,
+                    internet: t.source == Source::Internet,
                 });
             }
             // Remember the level, so only a rise alerts again.

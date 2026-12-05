@@ -4,6 +4,7 @@
 //! built-in simulator.
 
 pub mod adsb;
+pub mod adsb_net;
 pub mod autopilot;
 pub mod aux_functions;
 pub mod calibration;

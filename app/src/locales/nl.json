@@ -1990,8 +1990,14 @@
     "count_one": "{{count}} luchtvaartuig",
     "count_other": "{{count}} luchtvaartuigen",
     "labels": "Roepnaam en hoogte",
-    "sbsConnect": "Verbinden met ADS-B SBS-server",
-    "sbsHelp": "BaseStation-uitvoer van dump1090, readsb, PiAware of Virtual Radar Server, meestal poort 30003. Verkeer van het voertuig (ADSB_VEHICLE) wordt in beide gevallen getoond.",
+    "sourceLabel": "Verkeersbron",
+    "sourceHelp": "Verkeer dat het voertuig meldt (ADSB_VEHICLE) verschijnt bij elke bron.",
+    "sources": {
+      "off": "Alleen voertuig",
+      "sbs": "Lokale ontvanger (SBS)",
+      "internet": "Internet"
+    },
+    "sbsHelp": "BaseStation-uitvoer van dump1090, readsb, PiAware of Virtual Radar Server, meestal poort 30003.",
     "host": "Hostadres",
     "port": "Serverpoort",
     "sbs": {
@@ -1999,6 +2005,23 @@
       "connecting": "Verbinden met {{endpoint}}…",
       "connected": "Verbonden met {{endpoint}} · {{messages}} berichten",
       "error": "{{error}} · opnieuw proberen over {{s}} s"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "Vertraagde internetdata.",
+      "notice": "Enkele seconden oud, met gaten waar geen ontvanger het gebied dekt. Alleen ter informatie, nooit om botsingen te vermijden.",
+      "radius": "Straal",
+      "radiusHelp": "Rond het voertuig, of het midden van de kaart als het voertuig geen positie heeft. Tot 460 km.",
+      "waiting": "Wachten op de positie van voertuig of kaart…",
+      "ok_one": "{{count}} vliegtuig · elke {{s}} s",
+      "ok_other": "{{count}} vliegtuigen · elke {{s}} s",
+      "error": "{{error}} · opnieuw over {{s}} s",
+      "limited": "Verzoeklimiet bereikt · opnieuw over {{s}} s",
+      "dataFrom": "Data van",
+      "terms": {
+        "personal": "gratis voor persoonlijk, niet-commercieel gebruik",
+        "odbl": "ODbL 1.0 · 500 verzoeken per dag, dus één update per minuut"
+      }
     },
     "proximity": "Nabijheidswaarschuwing",
     "warnWithin": "Waarschuwing binnen",
@@ -2016,7 +2039,8 @@
     "source": {
       "sbs": "SBS-server",
       "vehicle": "Voertuig",
-      "demo": "Demoverkeer (niet echt)"
+      "demo": "Demoverkeer (niet echt)",
+      "internet": "Internet · {{name}} (vertraagd)"
     },
     "tip": {
       "icao": "ICAO",
@@ -2052,9 +2076,8 @@
       "12": "Ultralicht",
       "14": "Drone",
       "15": "Ruimtevaartuig",
-      "16": "Noodvoertuig",
-      "17": "Dienstvoertuig",
-      "18": "Obstakel",
+      "17": "Noodvoertuig",
+      "18": "Dienstvoertuig",
       "19": "Obstakel"
     },
     "demo": {

@@ -1989,8 +1989,14 @@
     "count_one": "{{count}} 架航空器",
     "count_other": "{{count}} 架航空器",
     "labels": "呼号和高度",
-    "sbsConnect": "连接 ADS-B SBS 服务器",
-    "sbsHelp": "dump1090、readsb、PiAware 或 Virtual Radar Server 的 BaseStation 输出,通常为 30003 端口。无论哪种方式,来自飞行器(ADSB_VEHICLE)的空中交通都会显示。",
+    "sourceLabel": "交通数据源",
+    "sourceHelp": "飞行器上报的交通(ADSB_VEHICLE)在任何数据源下都会显示。",
+    "sources": {
+      "off": "仅飞行器",
+      "sbs": "本地接收机(SBS)",
+      "internet": "互联网"
+    },
+    "sbsHelp": "dump1090、readsb、PiAware 或 Virtual Radar Server 的 BaseStation 输出，通常为 30003 端口。",
     "host": "主机地址",
     "port": "服务器端口",
     "sbs": {
@@ -1998,6 +2004,22 @@
       "connecting": "正在连接 {{endpoint}}…",
       "connected": "已连接 {{endpoint}} · {{messages}} 条消息",
       "error": "{{error}} · {{s}} s 后重试"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "互联网数据有延迟。",
+      "notice": "数据滞后数秒，且在无接收机覆盖的区域存在空缺。仅供态势感知，绝不可用于避撞。",
+      "radius": "半径",
+      "radiusHelp": "以飞行器为中心；飞行器无位置时以地图中心为准。最大 460 km。",
+      "waiting": "正在等待飞行器或地图位置…",
+      "ok_other": "{{count}} 架航空器 · 每 {{s}} 秒",
+      "error": "{{error}} · {{s}} 秒后重试",
+      "limited": "已达请求上限 · {{s}} 秒后重试",
+      "dataFrom": "数据来源",
+      "terms": {
+        "personal": "仅限个人非商业用途免费使用",
+        "odbl": "ODbL 1.0 · 每天 500 次请求，因此每分钟更新一次"
+      }
     },
     "proximity": "接近警告",
     "warnWithin": "警告距离",
@@ -2015,7 +2037,8 @@
     "source": {
       "sbs": "SBS 服务器",
       "vehicle": "飞行器",
-      "demo": "演示空中交通(非真实)"
+      "demo": "演示空中交通(非真实)",
+      "internet": "互联网 · {{name}}(有延迟)"
     },
     "tip": {
       "icao": "ICAO",
@@ -2051,9 +2074,8 @@
       "12": "超轻型",
       "14": "无人机",
       "15": "航天器",
-      "16": "应急车辆",
-      "17": "服务车辆",
-      "18": "障碍物",
+      "17": "应急车辆",
+      "18": "服务车辆",
       "19": "障碍物"
     },
     "demo": {

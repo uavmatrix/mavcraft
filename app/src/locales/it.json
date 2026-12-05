@@ -1990,8 +1990,14 @@
     "count_one": "{{count}} aeromobile",
     "count_other": "{{count}} aeromobili",
     "labels": "Nominativo e quota",
-    "sbsConnect": "Collegati al server ADS-B SBS",
-    "sbsHelp": "Output BaseStation di dump1090, readsb, PiAware o Virtual Radar Server, di solito porta 30003. Il traffico dal veicolo (ADSB_VEHICLE) appare in ogni caso.",
+    "sourceLabel": "Sorgente traffico",
+    "sourceHelp": "Il traffico segnalato dal veicolo (ADSB_VEHICLE) appare con qualsiasi sorgente.",
+    "sources": {
+      "off": "Solo veicolo",
+      "sbs": "Ricevitore locale (SBS)",
+      "internet": "Internet"
+    },
+    "sbsHelp": "Uscita BaseStation di dump1090, readsb, PiAware o Virtual Radar Server, di solito porta 30003.",
     "host": "Indirizzo host",
     "port": "Porta del server",
     "sbs": {
@@ -1999,6 +2005,23 @@
       "connecting": "Connessione a {{endpoint}}…",
       "connected": "Connesso a {{endpoint}} · {{messages}} messaggi",
       "error": "{{error}} · nuovo tentativo tra {{s}} s"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "Dati internet in ritardo.",
+      "notice": "Vecchi di alcuni secondi, con lacune dove nessun ricevitore copre la zona. Solo per consapevolezza, mai per evitare collisioni.",
+      "radius": "Raggio",
+      "radiusHelp": "Attorno al veicolo, o al centro della mappa se il veicolo non ha posizione. Fino a 460 km.",
+      "waiting": "In attesa della posizione del veicolo o della mappa…",
+      "ok_one": "{{count}} aeromobile · ogni {{s}} s",
+      "ok_other": "{{count}} aeromobili · ogni {{s}} s",
+      "error": "{{error}} · nuovo tentativo tra {{s}} s",
+      "limited": "Limite di richieste raggiunto · nuovo tentativo tra {{s}} s",
+      "dataFrom": "Dati da",
+      "terms": {
+        "personal": "gratuito per uso personale e non commerciale",
+        "odbl": "ODbL 1.0 · 500 richieste al giorno, quindi si aggiorna una volta al minuto"
+      }
     },
     "proximity": "Avviso di prossimità",
     "warnWithin": "Avviso entro",
@@ -2016,7 +2039,8 @@
     "source": {
       "sbs": "Server SBS",
       "vehicle": "Veicolo",
-      "demo": "Traffico demo (non reale)"
+      "demo": "Traffico demo (non reale)",
+      "internet": "Internet · {{name}} (in ritardo)"
     },
     "tip": {
       "icao": "ICAO",
@@ -2052,9 +2076,8 @@
       "12": "Ultraleggero",
       "14": "Drone",
       "15": "Veicolo spaziale",
-      "16": "Veicolo di emergenza",
-      "17": "Veicolo di servizio",
-      "18": "Ostacolo",
+      "17": "Veicolo di emergenza",
+      "18": "Veicolo di servizio",
       "19": "Ostacolo"
     },
     "demo": {

@@ -19,7 +19,9 @@ import { OutputsDrawer } from "./OutputsDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
-import { toggleDemo } from "../lib/traffic";
+import { NET_PROVIDERS, isNetSource, toggleDemo } from "../lib/traffic";
+import { openExternal } from "../lib/help";
+import type { AdsbSource, NetProvider } from "../lib/core";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
@@ -568,20 +570,33 @@ export function AdsbSettings() {
   const st = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
   const sbs = useApp((s) => s.sbs);
+  const net = useApp((s) => s.net);
   const count = useApp((s) => s.trafficCount);
   const demo = useApp((s) => s.trafficDemo);
   const num = (v: string, min: number, max: number, fallback: number) => {
     const n = Math.round(Number(v));
     return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
   };
-  const state = st.adsbSbs ? (sbs?.state ?? "connecting") : "off";
-  const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
-  let status = t("adsb.sbs.off");
-  if (sbs && st.adsbSbs) {
-    if (sbs.state === "connecting") status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
-    else if (sbs.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString() });
-    else if (sbs.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
+  const src = st.adsbSource;
+  const provider = isNetSource(src) ? NET_PROVIDERS[src] : null;
+  // One status line for whichever source is picked.
+  let state = "off";
+  let status = "";
+  if (src === "sbs") {
+    state = sbs?.state ?? "connecting";
+    status = t("adsb.sbs.off");
+    if (sbs?.state === "connecting") status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
+    else if (sbs?.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString() });
+    else if (sbs?.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
+  } else if (provider) {
+    const n = net && net.state !== "off" ? net : null;
+    state = !n || n.state === "noCentre" ? "connecting" : n.state === "ok" ? "connected" : "error";
+    status = t("adsb.net.waiting");
+    if (n?.state === "ok") status = t("adsb.net.ok", { count: n.aircraft, s: provider.interval });
+    else if (n?.state === "error") status = t("adsb.net.error", { error: n.error, s: n.retry_s });
+    else if (n?.state === "limited") status = t("adsb.net.limited", { s: n.retry_s });
   }
+  const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
   return (
     <>
       <SectionTitle>{t("adsb.title")}</SectionTitle>
@@ -597,21 +612,59 @@ export function AdsbSettings() {
       <Row label={t("adsb.labels")}>
         <OnOff on={st.adsbLabels} set={(v) => setSettings({ adsbLabels: v })} />
       </Row>
-      <Row label={t("adsb.sbsConnect")} help={t("adsb.sbsHelp")}>
-        <OnOff on={st.adsbSbs} set={(v) => setSettings({ adsbSbs: v })} />
+      <Row label={t("adsb.sourceLabel")} help={t("adsb.sourceHelp")}>
+        <select className="input h-7 w-44" value={src} onChange={(e) => setSettings({ adsbSource: e.target.value as AdsbSource })}>
+          <option value="off">{t("adsb.sources.off")}</option>
+          <option value="sbs">{t("adsb.sources.sbs")}</option>
+          {(Object.keys(NET_PROVIDERS) as NetProvider[]).map((k) => (
+            <option key={k} value={k}>
+              {t("adsb.sources.internet")} · {NET_PROVIDERS[k].name}
+            </option>
+          ))}
+        </select>
       </Row>
-      <Row label={t("adsb.host")}>
-        <CommitInput className="input w-36 num" value={st.adsbHost} onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })} />
-      </Row>
-      <Row label={t("adsb.port")}>
-        <CommitInput className="input w-20 num text-right" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
-      </Row>
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-xs text-muted">
-        <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-        <span className="truncate" title={status}>
-          {status}
-        </span>
-      </div>
+      {src === "sbs" && (
+        <>
+          <Row label={t("adsb.host")} help={t("adsb.sbsHelp")}>
+            <CommitInput className="input w-36 num" value={st.adsbHost} onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })} />
+          </Row>
+          <Row label={t("adsb.port")}>
+            <CommitInput className="input w-20 num text-right" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
+          </Row>
+        </>
+      )}
+      {provider && (
+        <>
+          <div className="mx-3 my-2 flex gap-2 rounded-md border border-warn/40 bg-warn/10 px-2.5 py-2 text-[11px] leading-snug">
+            <TriangleAlert size={14} className="shrink-0 mt-px text-warn" />
+            <span>
+              <b className="font-semibold">{t("adsb.net.noticeTitle")}</b> {t("adsb.net.notice")}
+            </span>
+          </div>
+          <Row label={t("adsb.net.radius")} help={t("adsb.net.radiusHelp")}>
+            <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbRadiusKm)} onCommit={(v) => setSettings({ adsbRadiusKm: num(v, 2, 460, st.adsbRadiusKm) })} />
+            <span className="text-xs text-dim">km</span>
+          </Row>
+        </>
+      )}
+      {src !== "off" && (
+        <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-xs text-muted">
+          <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
+          <span className="truncate" title={status}>
+            {status}
+          </span>
+        </div>
+      )}
+      {provider && (
+        <p className="px-3 py-1.5 border-b border-line/60 text-[10.5px] text-dim">
+          {t("adsb.net.dataFrom")}{" "}
+          <button className="underline decoration-dotted hover:text-fg" onClick={() => void openExternal(provider.url)}>
+            {provider.name}
+          </button>
+          {" · "}
+          {t(`adsb.net.terms.${provider.terms}`)}
+        </p>
+      )}
       <SectionTitle>{t("adsb.proximity")}</SectionTitle>
       <Row label={t("adsb.warnWithin")}>
         <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />

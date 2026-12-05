@@ -6,7 +6,7 @@ import { fmtDistance } from "../lib/geo";
 import { useRef } from "react";
 import { live, useApp } from "../lib/store";
 import { useBlocker } from "../lib/placement";
-import { DROP_MS, THREAT_COLOR, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
+import { DROP_MS, NET_PROVIDERS, THREAT_COLOR, isNetSource, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
 
 const KT = 0.514444;
 const FT = 0.3048;
@@ -54,6 +54,13 @@ function Profile({ icao }: { icao: string }) {
       </svg>
     </div>
   );
+}
+
+/** "Internet · airplanes.live (delayed)". */
+function InternetSource() {
+  const { t } = useTranslation();
+  const src = useApp((s) => s.settings.adsbSource);
+  return <>{t("adsb.source.internet", { name: isNetSource(src) ? NET_PROVIDERS[src].name : "" })}</>;
 }
 
 export function TrafficPanel() {
@@ -110,7 +117,7 @@ export function TrafficPanel() {
         <Profile icao={a.icao} />
       </div>
       <div className="flex justify-between px-2.5 py-1.5 border-t border-line/60 text-[10.5px] text-dim">
-        <span>{t(`adsb.source.${a.source}`)}</span>
+        <span>{a.source === "internet" ? <InternetSource /> : t(`adsb.source.${a.source}`)}</span>
         <span className="num">{lost ? "—" : t("adsb.panel.age", { s: (a.age_ms / 1000).toFixed(a.age_ms < 10_000 ? 1 : 0) })}</span>
       </div>
     </div>

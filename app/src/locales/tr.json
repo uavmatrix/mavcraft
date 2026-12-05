@@ -1990,8 +1990,14 @@
     "count_one": "{{count}} hava aracı",
     "count_other": "{{count}} hava aracı",
     "labels": "Çağrı işareti ve irtifa",
-    "sbsConnect": "ADS-B SBS sunucusuna bağlan",
-    "sbsHelp": "dump1090, readsb, PiAware veya Virtual Radar Server'ın BaseStation çıktısı, genellikle 30003 portu. Araçtan gelen trafik (ADSB_VEHICLE) her durumda gösterilir.",
+    "sourceLabel": "Trafik kaynağı",
+    "sourceHelp": "Aracın bildirdiği trafik (ADSB_VEHICLE) her kaynakta görünür.",
+    "sources": {
+      "off": "Yalnızca araç",
+      "sbs": "Yerel alıcı (SBS)",
+      "internet": "İnternet"
+    },
+    "sbsHelp": "dump1090, readsb, PiAware veya Virtual Radar Server BaseStation çıkışı, genellikle 30003 portu.",
     "host": "Sunucu adresi",
     "port": "Sunucu portu",
     "sbs": {
@@ -1999,6 +2005,23 @@
       "connecting": "{{endpoint}} adresine bağlanılıyor…",
       "connected": "{{endpoint}} adresine bağlanıldı · {{messages}} mesaj",
       "error": "{{error}} · {{s}} sn içinde yeniden denenecek"
+    },
+    "net": {
+      "badge": "NET",
+      "noticeTitle": "Gecikmeli internet verisi.",
+      "notice": "Birkaç saniye eski ve hiçbir alıcının kapsamadığı yerlerde boşluklu. Yalnızca farkındalık içindir, asla çarpışma önleme için değil.",
+      "radius": "Yarıçap",
+      "radiusHelp": "Aracın çevresinde, araç konumu yoksa harita merkezinin çevresinde. En fazla 460 km.",
+      "waiting": "Araç veya harita konumu bekleniyor…",
+      "ok_one": "{{count}} hava aracı · her {{s}} sn",
+      "ok_other": "{{count}} hava aracı · her {{s}} sn",
+      "error": "{{error}} · {{s}} sn sonra yeniden denenecek",
+      "limited": "İstek sınırına ulaşıldı · {{s}} sn sonra yeniden denenecek",
+      "dataFrom": "Veri kaynağı",
+      "terms": {
+        "personal": "kişisel, ticari olmayan kullanım için ücretsiz",
+        "odbl": "ODbL 1.0 · günde 500 istek, bu yüzden dakikada bir güncellenir"
+      }
     },
     "proximity": "Yakınlık uyarısı",
     "warnWithin": "Şu mesafede uyar",
@@ -2016,7 +2039,8 @@
     "source": {
       "sbs": "SBS sunucusu",
       "vehicle": "Araç",
-      "demo": "Demo trafiği (gerçek değil)"
+      "demo": "Demo trafiği (gerçek değil)",
+      "internet": "İnternet · {{name}} (gecikmeli)"
     },
     "tip": {
       "icao": "ICAO",
@@ -2052,9 +2076,8 @@
       "12": "Ultrahafif",
       "14": "Drone",
       "15": "Uzay aracı",
-      "16": "Acil durum aracı",
-      "17": "Servis aracı",
-      "18": "Engel",
+      "17": "Acil durum aracı",
+      "18": "Servis aracı",
       "19": "Engel"
     },
     "demo": {
