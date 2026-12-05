@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use oxide_core::autopilot::FlightMode;
 use oxide_core::calibration::{AccelCal, RcChannelCal};
+use oxide_core::camera_def::Value as CameraValue;
+use oxide_core::camera_settings::CameraSettingsView;
 use oxide_core::link::{list_serial_ports, SerialPortInfo};
 use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
@@ -32,6 +34,7 @@ mod review;
 mod rtk;
 mod shell;
 mod sik;
+mod terrain;
 mod tools;
 mod updates;
 
@@ -359,6 +362,8 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    // A MAVLink camera with settings (definition file), next to the autopilot's.
+    sim.add_camera(None);
     *state.sim.lock().unwrap() = Some(sim);
     state.gcs.set_param_defaults(sim_defaults());
     Ok(())
@@ -1113,6 +1118,34 @@ async fn camera_focus(state: State<'_, AppState>, part: PartRef, focus: Focus) -
 }
 
 #[tauri::command]
+async fn camera_settings(
+    state: State<'_, AppState>,
+    part: PartRef,
+) -> CmdResult<CameraSettingsView> {
+    blocking(&state.gcs, move |g| g.camera_settings(part)).await
+}
+
+#[tauri::command]
+async fn camera_set(
+    state: State<'_, AppState>,
+    part: PartRef,
+    name: String,
+    value: CameraValue,
+) -> CmdResult<CameraValue> {
+    blocking(&state.gcs, move |g| g.camera_set(part, &name, value)).await
+}
+
+#[tauri::command]
+async fn camera_reset_settings(state: State<'_, AppState>, part: PartRef) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_reset_settings(part)).await
+}
+
+#[tauri::command]
+async fn camera_format(state: State<'_, AppState>, part: PartRef, storage: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_format(part, storage)).await
+}
+
+#[tauri::command]
 async fn camera_mode(
     state: State<'_, AppState>,
     part: PartRef,
@@ -1592,6 +1625,9 @@ pub fn run() {
                     .is_ok()
                 {
                     sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    if let Some(s) = &sim {
+                        s.add_camera(None);
+                    }
                     gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {
@@ -1608,6 +1644,7 @@ pub fn run() {
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
             }
+            terrain::setup(app.handle(), &gcs);
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
@@ -1805,6 +1842,10 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            camera_settings,
+            camera_set,
+            camera_reset_settings,
+            camera_format,
             follow::follow_overview,
             follow::ground_source,
             follow::ground_push,
@@ -1891,6 +1932,8 @@ pub fn run() {
             maps::tiles_export,
             maps::tiles_import,
             maps::elevation_kartverket,
+            terrain::terrain_serve,
+            terrain::terrain_status,
             updates::update_supported,
             updates::update_check,
             updates::update_download,

@@ -32,18 +32,22 @@ import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } from "../lib/heli";
+import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
+export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HELI_PAGES, ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
 const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
+const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
-/** Pages every vehicle has; the rest are optional hardware, listed when the vehicle has it. */
-export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p));
+/** Pages every vehicle has; the rest are optional hardware or heli pages, listed when the vehicle has them. */
+export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p));
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
+  { id: "heli", pages: [...HELI_PAGES] },
   { id: "sensors", pages: ["accel", "compass", "compassmot"] },
   { id: "radio", pages: ["radio", "joystick"] },
   { id: "motors", pages: ["motors", "esc"] },
@@ -69,14 +73,22 @@ export function SetupView() {
   const magBusy = useCal((s) => s.mag.running);
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
+  const heli = heliFrame(fw, params);
+  // Heli firmware has no motor test or ESC calibration ("Disabled on heli").
   // Notch setup reads ArduPilot logs; PX4 has its own filter tools.
   const applies = (p: SetupPage) =>
-    p === "tuningNotch" ? fw !== "px4" : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
+    p === "tuningNotch"
+      ? fw !== "px4"
+      : isHeli(p)
+        ? heliPageApplies(p, fw, params)
+        : heli && (p === "motors" || p === "esc")
+          ? false
+          : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
 
-  const done = (fw === "px4" ? px4Status(params) : ardupilotStatus(params)) as Partial<Record<SetupPage, boolean | undefined>>;
+  const done = { ...(fw === "px4" ? px4Status(params) : ardupilotStatus(params)), ...heliStatus(fw, params) } as Partial<Record<SetupPage, boolean | undefined>>;
   const px4Busy = px4CalBusy(px4Cal);
   const busy: Partial<Record<SetupPage, boolean>> =
     fw === "px4"
@@ -120,7 +132,7 @@ export function SetupView() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
@@ -129,6 +141,16 @@ export function SetupView() {
             <NotchPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
+          ) : isHeli(page) ? (
+            !applies(page) ? (
+              <p className="p-4 text-sm text-dim">{t("heli.notHeli")}</p>
+            ) : (
+              <>
+                {page === "heliSwash" && <HeliSwashPage />}
+                {page === "heliRotor" && <HeliRotorPage />}
+                {page === "heliTail" && <HeliTailPage />}
+              </>
+            )
           ) : isTuning(page) ? (
             <>
               {page === "tuning" && <BasicTuningPage />}
@@ -192,6 +214,25 @@ function FramePage() {
   const layout = frameLayout(fc, ft);
   // 0 only on a board that was never set up; once picked it stays on the board.
   const unset = useApp((s) => s.params.FRAME_CLASS?.value === 0);
+  // Heli firmware flies only heli frames; FRAME_TYPE means nothing to it.
+  const heli = useApp((s) => heliFrame(s.t?.firmware, s.params) !== null);
+  if (heli) {
+    return (
+      <div>
+        <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
+        <ParamSelect name="FRAME_CLASS" label={t("setup.frameClassLabel")} help={t("setup.rebootNeeded")} options={[6, 11, 13].map((v) => ({ v, label: t(`setup.frameClass.${v}`) }))} />
+        <ParamSelect
+          name="AHRS_ORIENTATION"
+          label={t("setup.orientation")}
+          options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
+        />
+        <Lead>{t("heli.frameLead")}</Lead>
+        <button className="btn ml-3" onClick={() => useApp.getState().set({ setupPage: "heliSwash" })}>
+          {t("heli.openSetup")}
+        </button>
+      </div>
+    );
+  }
   return (
     <div>
       <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
