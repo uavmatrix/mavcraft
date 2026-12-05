@@ -58,7 +58,7 @@ export function DrawerTabs() {
   const preflight = usePreflightDot();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
-    <div data-drawer-tabs className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
+    <div data-drawer-tabs data-side="right" className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
@@ -69,15 +69,22 @@ export function DrawerTabs() {
             key={id}
             onClick={() => open(id)}
             title={t(key)}
-            className={`relative flex flex-col items-center gap-1.5 py-2.5 border border-r-0 rounded-l-[9px] text-[10.5px] font-medium tracking-wide shadow-[-4px_4px_14px_rgba(0,0,0,.35)] ${
+            data-active={on || undefined}
+            className={`drawer-chip flex flex-col items-center gap-1.5 py-2.5 text-[10.5px] font-medium tracking-wide ${
               on
-                ? "w-[26px] bg-panel text-primary border-line"
+                ? "w-[26px]"
                 : id === "vehicle"
-                  ? "w-[24px] ml-[2px] bg-primary text-primary-fg border-primary hover:brightness-110"
-                  : "w-[24px] ml-[2px] bg-raised/95 text-muted border-line hover:text-fg"
+                  ? "w-[24px] ml-[2px] bg-primary text-primary-fg !border-primary shadow-[-4px_4px_14px_rgba(0,0,0,.35)] hover:brightness-110"
+                  : "w-[24px] ml-[2px] bg-raised/95 text-muted shadow-[-4px_4px_14px_rgba(0,0,0,.35)] hover:text-fg"
             }`}
           >
-            {on && <span className="absolute -left-px top-2 bottom-2 w-0.5 rounded bg-primary" />}
+            {on && (
+              <>
+                <ChipFillet className="top" />
+                <ChipFillet className="bottom" />
+                <span className="drawer-chip-accent" />
+              </>
+            )}
             {dot && <i className="absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full bg-warn ring-2 ring-bg" />}
             {pfDot && <i className={`absolute -left-1 -top-1 w-[9px] h-[9px] rounded-full ring-2 ring-bg ${pfDot}`} title={t("drawer.preflight")} />}
             <Icon size={13} strokeWidth={1.8} />
@@ -88,6 +95,16 @@ export function DrawerTabs() {
         );
       })}
     </div>
+  );
+}
+
+/** Concave corner that blends the active chip's edge into the drawer edge (see .drawer-chip-fillet). */
+function ChipFillet({ className }: { className: string }) {
+  return (
+    <svg className={`drawer-chip-fillet ${className}`} viewBox="0 0 6 7" aria-hidden>
+      <path d="M0 0V0.5A6 6 0 0 0 6 6.5V7H0Z" stroke="none" />
+      <path d="M0 0.5A6 6 0 0 0 6 6.5" fill="none" />
+    </svg>
   );
 }
 
@@ -146,7 +163,7 @@ export function Drawer() {
   };
   if (!drawer) return null;
   return (
-    <aside ref={asideRef} style={{ bottom: replayBarH, width }} className="absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
+    <aside ref={asideRef} data-side="right" style={{ bottom: replayBarH, width }} className="drawer-panel absolute right-[26px] top-[38px] bg-panel border-l border-line shadow-[-24px_0_48px_rgba(0,0,0,.45)] z-30 flex flex-col">
       {/* Drag the left edge to resize. Double-click resets; arrow keys step it. */}
       <div
         role="separator"
@@ -195,7 +212,7 @@ export function Drawer() {
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
-          <b className="text-[14px]">{t(`drawer.${drawer}`)}</b>
+          <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
         </div>
         <button className="btn btn-ghost h-6 w-6 p-0" title={t(pinned ? "drawer.unpin" : "drawer.pin")} onClick={() => set({ drawerPinned: !pinned })}>
           {pinned ? <PinOff size={13} /> : <Pin size={13} />}
@@ -204,7 +221,7 @@ export function Drawer() {
           <X size={14} />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div key={drawer} className="drawer-body flex-1 overflow-y-auto">
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
         {drawer === "outputs" && <OutputsDrawer />}
