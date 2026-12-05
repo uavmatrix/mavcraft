@@ -601,7 +601,12 @@ export const core = {
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),
   setParam: (name: string, value: number) => invoke<number>("set_param", { name, value }),
-  saveParams: () => invoke<boolean>("save_params"),
+  /** Save the vehicle's parameters (only `names`, when given) to a .param file. */
+  saveParams: (names?: string[]) => invoke<boolean>("save_params", { names: names ?? null }),
+  /** Pick a parameter file: [file name, text], or null when cancelled. */
+  paramFileOpen: () => invoke<[string, string] | null>("param_file_open"),
+  /** ArduPilot parameter docs for the active vehicle; null on PX4 or an unknown vehicle. */
+  paramDocs: () => invoke<{ key: string; source: "online" | "cache" | "bundled"; params: string } | null>("param_docs"),
   jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
   jsonOpen: () => invoke<string | null>("json_open"),
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),

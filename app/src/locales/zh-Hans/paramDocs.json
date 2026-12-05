@@ -1,0 +1,53 @@
+{
+  "loadFile": "比较文件",
+  "compareHint": "加载参数文件并与飞行器比较",
+  "saveSelected_other": "将 {{count}} 个保存到文件",
+  "docsHint": "该飞行器固件的说明、单位、范围、取值名称和位。点击一行查看详情",
+  "loadingDocs": "正在加载参数文档",
+  "source": {
+    "online": "ArduPilot {{release}} 文档",
+    "cache": "ArduPilot {{release}} 文档（已保存副本）",
+    "bundled": "ArduPilot {{release}} 文档（离线副本）"
+  },
+  "close": "关闭",
+  "reboot": "需要重启",
+  "rebootAfter": "重启飞行器后此更改才会生效",
+  "readOnly": "只读",
+  "calibration": "校准",
+  "advanced": "高级",
+  "noDoc": "{{docs}} 中没有此参数的说明",
+  "noDocs": "没有此飞行器的参数文档",
+  "range": "范围",
+  "step": "步长",
+  "otherName": "另一名称",
+  "via": "按其在另一 ArduPilot 版本中的名称 {{name}} 说明，并换算为此名称的单位",
+  "values": "取值",
+  "bits": "位",
+  "writeValue": "写入 {{value}}",
+  "undo": "撤销",
+  "fileEmpty": "{{name}} 中没有找到参数",
+  "status": {
+    "changed": "不同",
+    "same": "相同",
+    "fileOnly": "仅在文件中",
+    "vehicleOnly": "仅在飞行器上"
+  },
+  "includeHeld": "包括校准值和计数器",
+  "includeHeldHint": "校准结果、计数器和地面气压属于单台飞行器，除非你选择包括，否则默认不勾选",
+  "badLines_other": "{{count}} 行无法读取（第 {{lines}} 行）",
+  "writing": "正在写入 {{done}}/{{total}}",
+  "stop": "停止",
+  "writePicked_other": "写入 {{count}} 个到飞行器",
+  "writePartial": "已写入 {{ok}} 个，{{failed}} 个失败：{{names}}",
+  "noDifferences": "飞行器已包含此文件中的所有值",
+  "nothingShown": "这些筛选条件下没有内容",
+  "onVehicle": "飞行器上",
+  "inFile": "文件中",
+  "renamedHint": "文件中为 {{name}} = {{value}}，已换算为此名称的单位",
+  "notOnVehicle": "此飞行器上没有",
+  "hold": {
+    "readOnly": "只读",
+    "calibration": "校准",
+    "volatile": "计数器"
+  }
+}

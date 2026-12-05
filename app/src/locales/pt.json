@@ -3059,6 +3059,11 @@
       "title": "Iniciar calibração de bússola/motores?",
       "body": "Os motores vão girar com o stick do acelerador, sem estabilização. O veículo deve estar preso e as hélices livres de todos.",
       "ok": "Iniciar"
+    },
+    "paramsArmed": {
+      "title": "Gravar {{count}} parâmetros num veículo armado?",
+      "body": "O veículo está armado. Os novos valores têm efeito imediato e alguns mudam como ele voa.",
+      "ok": "Gravar"
     }
   },
   "licences": {

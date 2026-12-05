@@ -578,9 +578,13 @@ async fn set_param(state: State<'_, AppState>, name: String, value: f64) -> CmdR
 
 /// Save all parameters as a Mission Planner style `.param` file.
 #[tauri::command]
-async fn save_params(state: State<'_, AppState>) -> CmdResult<bool> {
+async fn save_params(state: State<'_, AppState>, names: Option<Vec<String>>) -> CmdResult<bool> {
+    let only: Option<std::collections::HashSet<String>> = names.map(|n| n.into_iter().collect());
     let mut text = String::new();
     for p in state.gcs.params() {
+        if only.as_ref().is_some_and(|o| !o.contains(&p.name)) {
+            continue;
+        }
         text.push_str(&format!("{},{}\n", p.name, fmt_num(p.value)));
     }
     save_text("vehicle.param", "Parameters", "param", text).await
@@ -592,6 +596,40 @@ fn fmt_num(v: f64) -> String {
     } else {
         format!("{v}")
     }
+}
+
+/// Pick a parameter file (.param, .parm, .txt) and return its name and text, or None when cancelled.
+#[tauri::command]
+async fn param_file_open() -> CmdResult<Option<(String, String)>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter("Parameters", &["param", "parm", "params", "txt"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let text = String::from_utf8_lossy(&file.read().await).into_owned();
+    Ok(Some((file.file_name(), text)))
+}
+
+/// ArduPilot parameter docs for the active vehicle's type and release
+/// (downloaded and cached, or the bundled copy offline). None on PX4.
+#[tauri::command]
+async fn param_docs(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Option<oxide_core::param_docs::ParamDocs>> {
+    use tauri::Manager;
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .unwrap_or_else(|_| std::env::temp_dir())
+        .join("param-docs");
+    blocking(&state.gcs, move |g| {
+        Ok(g.param_docs_for()
+            .and_then(|want| oxide_core::param_docs::load(&dir, &want)))
+    })
+    .await
 }
 
 // ------------------------------------------------------------------ missions
@@ -1537,6 +1575,8 @@ pub fn run() {
             refresh_params,
             set_param,
             save_params,
+            param_file_open,
+            param_docs,
             mission_download,
             mission_upload,
             mission_clear,

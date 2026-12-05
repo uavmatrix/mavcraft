@@ -3059,6 +3059,11 @@
       "title": "Kompas-/motorkalibratie starten?",
       "body": "De motoren draaien met je gasstick, zonder stabilisatie. Het voertuig moet vastgezet zijn, en de propellers vrij van iedereen.",
       "ok": "Start"
+    },
+    "paramsArmed": {
+      "title": "{{count}} parameters naar een gearmd voertuig schrijven?",
+      "body": "Het voertuig is gearmd. Nieuwe waarden gaan meteen in en sommige veranderen hoe het vliegt.",
+      "ok": "Schrijven"
     }
   },
   "licences": {

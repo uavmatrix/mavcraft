@@ -3059,6 +3059,11 @@
       "title": "¿Iniciar calibración de brújula/motor?",
       "body": "Los motores girarán con la palanca de gas, sin estabilización. El vehículo debe estar asegurado y las hélices despejadas para todos.",
       "ok": "Iniciar"
+    },
+    "paramsArmed": {
+      "title": "¿Escribir {{count}} parámetros en un vehículo armado?",
+      "body": "El vehículo está armado. Los nuevos valores se aplican de inmediato y algunos cambian cómo vuela.",
+      "ok": "Escribir"
     }
   },
   "licences": {

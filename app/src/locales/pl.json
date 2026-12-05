@@ -3073,6 +3073,11 @@
       "title": "Rozpocząć kalibrację kompasu/silników?",
       "body": "Silniki będą się obracać z drążkiem przepustnicy, bez stabilizacji. Pojazd musi być zabezpieczony, a śmigła z dala od wszystkich.",
       "ok": "Start"
+    },
+    "paramsArmed": {
+      "title": "Zapisać {{count}} parametrów w uzbrojonym pojeździe?",
+      "body": "Pojazd jest uzbrojony. Nowe wartości działają od razu, a niektóre zmieniają sposób lotu.",
+      "ok": "Zapisz"
     }
   },
   "licences": {

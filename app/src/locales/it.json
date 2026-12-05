@@ -3059,6 +3059,11 @@
       "title": "Avviare la calibrazione bussola/motori?",
       "body": "I motori gireranno con la leva del gas, senza stabilizzazione. Il veicolo deve essere fissato e le eliche libere da persone.",
       "ok": "Avvia"
+    },
+    "paramsArmed": {
+      "title": "Scrivere {{count}} parametri su un veicolo armato?",
+      "body": "Il veicolo è armato. I nuovi valori hanno effetto subito e alcuni cambiano il modo in cui vola.",
+      "ok": "Scrivi"
     }
   },
   "licences": {

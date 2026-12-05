@@ -3059,6 +3059,11 @@
       "title": "Pusula/motor kalibrasyonu başlatılsın mı?",
       "body": "Motorlar gaz kolunuzla, stabilizasyon olmadan dönecek. Araç sabitlenmiş olmalı, pervaneler herkesten uzakta olmalı.",
       "ok": "Başlat"
+    },
+    "paramsArmed": {
+      "title": "Kurulu bir araca {{count}} parametre yazılsın mı?",
+      "body": "Araç kurulu. Yeni değerler hemen etkili olur ve bazıları aracın uçuşunu değiştirir.",
+      "ok": "Yaz"
     }
   },
   "licences": {

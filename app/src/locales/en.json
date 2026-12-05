@@ -3110,6 +3110,11 @@
       "title": "Start compass/motor calibration?",
       "body": "The motors will spin with your throttle stick, with no stabilisation. The vehicle must be secured, props clear of everyone.",
       "ok": "Start"
+    },
+    "paramsArmed": {
+      "title": "Write {{count}} parameters to an armed vehicle?",
+      "body": "The vehicle is armed. New values take effect at once, and some change how it flies.",
+      "ok": "Write"
     }
   },
   "licences": {
