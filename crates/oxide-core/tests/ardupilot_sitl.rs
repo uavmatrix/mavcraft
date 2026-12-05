@@ -275,7 +275,136 @@ fn ardupilot_copter_sitl() {
 
     gcs.disconnect();
     drop(sitl);
+    review_flight_log(&dir);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The DataFlash log SITL wrote for this flight opens in Log review and reads
+/// like the flight we flew. With `OXIDE_PYMAVLINK` set, every message count and
+/// a set of fields must also match pymavlink's reading of the same log
+/// (scripts/review-crosscheck.py), so the parser is checked against an
+/// independent reader on a real ArduPilot log on every PR.
+fn review_flight_log(dir: &std::path::Path) {
+    use oxide_core::review::analysis::{analyze, Status};
+    use oxide_core::review::ReviewLog;
+
+    let mut logs: Vec<PathBuf> = std::fs::read_dir(dir.join("logs"))
+        .expect("SITL wrote a logs folder")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("bin")))
+        .collect();
+    // The flight is the biggest log (the restart for link recovery writes a short one).
+    logs.sort_by_key(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0));
+    let path = logs.pop().expect("SITL wrote a .BIN log");
+    let log = ReviewLog::open(&path).expect("Log review opens the SITL log");
+    let info = log.info();
+    eprintln!(
+        "review: {} {:?} {:.0}s, {} messages, modes {:?}",
+        info.firmware,
+        info.vehicle,
+        info.duration_s,
+        info.messages.len(),
+        info.modes
+            .iter()
+            .map(|m| m.name.as_str())
+            .collect::<Vec<_>>()
+    );
+    assert!(info.firmware.starts_with("ArduCopter"), "{}", info.firmware);
+    assert_eq!(info.vehicle, VehicleClass::Copter);
+    assert!(!info.armed.is_empty(), "armed in the log");
+    for m in ["GUIDED", "AUTO", "RTL", "LAND"] {
+        assert!(
+            info.modes.iter().any(|x| x.name == m),
+            "mode {m} in the log"
+        );
+    }
+    assert!(info.start_utc_us.is_some(), "GPS time");
+    let tr = log.track();
+    assert!(tr.len() > 50);
+    // Home is -35.363261, 149.165230; the flight stays within a few hundred metres.
+    for i in 0..tr.len() {
+        assert!((tr.lat[i] + 35.363261).abs() < 0.01 && (tr.lon[i] - 149.16523).abs() < 0.01);
+    }
+    assert!(info.stats.max_alt_m > 5.0, "{:?}", info.stats);
+    let att = log.col("ATT", "Roll").expect("ATT.Roll");
+    assert!(att.t.len() > 100);
+    let s = log
+        .series("ATT", "Roll", 0.0, info.duration_s, 500)
+        .unwrap();
+    assert!(s.t.len() <= 502 && s.raw == att.t.len());
+    let report = analyze(&log);
+    for c in &report.checks {
+        eprintln!("  {:>10} {:?} {} {:?}", c.id, c.status, c.reason, c.values);
+    }
+    // A simulated copter has no vibration, compass or GPS trouble.
+    for id in [
+        "vibration",
+        "gps",
+        "ekf",
+        "compass",
+        "battery",
+        "motors",
+        "errors",
+    ] {
+        let c = report.checks.iter().find(|c| c.id == id).unwrap();
+        assert!(matches!(c.status, Status::Pass), "{id}: {c:?}");
+    }
+
+    if std::env::var("OXIDE_PYMAVLINK").is_err() {
+        eprintln!("OXIDE_PYMAVLINK not set: skipping the pymavlink cross-check");
+        return;
+    }
+    let script =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../scripts/review-crosscheck.py");
+    let out = Command::new("python3")
+        .arg(script)
+        .arg(&path)
+        .output()
+        .expect("run python3");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let py: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let mut compared = 0;
+    for (name, n) in py["counts"].as_object().unwrap() {
+        let ours: usize = info
+            .messages
+            .iter()
+            .filter(|m| &m.name == name)
+            .map(|m| m.count)
+            .sum();
+        // Only messages Log review lists (with a time and a number to graph).
+        if ours == 0 {
+            continue;
+        }
+        assert_eq!(ours as u64, n.as_u64().unwrap(), "{name} count");
+        compared += 1;
+    }
+    assert!(compared > 20, "compared {compared} message types");
+    for (k, v) in py["fields"].as_object().unwrap() {
+        let (name, field) = k.split_once('.').unwrap();
+        let c = log.col(name, field).unwrap_or_else(|| panic!("{k}"));
+        let n = v["n"].as_u64().unwrap() as usize;
+        assert_eq!(c.v.len(), n, "{k} samples");
+        let sum: f64 = c.v.iter().sum();
+        let want = v["sum"].as_f64().unwrap();
+        assert!(
+            (sum - want).abs() <= 1e-6 * want.abs().max(1.0),
+            "{k} sum {sum} vs {want}"
+        );
+        let close = |a: f64, b: f64| (a - b).abs() <= 1e-6 * b.abs().max(1.0);
+        assert!(close(c.v[0], v["first"].as_f64().unwrap()), "{k} first");
+        assert!(
+            close(*c.v.last().unwrap(), v["last"].as_f64().unwrap()),
+            "{k} last"
+        );
+    }
+    eprintln!(
+        "review: matches pymavlink on {compared} message types and {} fields",
+        py["fields"].as_object().unwrap().len()
+    );
 }
 
 /// A keep-in circle round home, a keep-out square 150 m north, and one rally point.

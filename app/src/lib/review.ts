@@ -1,0 +1,514 @@
+// Log review: open an onboard log (.bin or .ulg), graph its fields with the
+// map and timeline in step, the automatic report, KML/GPX export and photo
+// geotagging. The parsing and analysis are in the core (oxide_core::review);
+// this module holds the open log, what is graphed and the shared cursor.
+import { invoke } from "@tauri-apps/api/core";
+import { create } from "zustand";
+import i18n from "../i18n";
+import { isCoreError } from "./core";
+import { definePrefs } from "./prefs";
+import { useApp } from "./store";
+
+export interface FieldInfo {
+  name: string;
+  unit?: string;
+}
+
+export interface MsgInfo {
+  key: string;
+  name: string;
+  instance?: number;
+  fields: FieldInfo[];
+  count: number;
+  rate_hz: number;
+}
+
+export type LogEvent =
+  | { kind: "armed"; t: number }
+  | { kind: "disarmed"; t: number }
+  | { kind: "error"; t: number; subsys: number; code: number }
+  | { kind: "event"; t: number; id: number }
+  | { kind: "text"; t: number; level: number; text: string };
+
+export interface ModeSpan {
+  t0: number;
+  t1: number;
+  name: string;
+}
+
+export interface LogInfo {
+  path: string;
+  name: string;
+  format: "dataflash" | "ulog";
+  size: number;
+  firmware: string;
+  vehicle: string;
+  duration_s: number;
+  start_utc_us: number | null;
+  messages: MsgInfo[];
+  modes: ModeSpan[];
+  events: LogEvent[];
+  armed: [number, number][];
+  params: number;
+  stats: { flight_time_s: number; distance_m: number; max_alt_m: number; max_speed_ms: number };
+}
+
+export interface Series {
+  t: number[];
+  v: number[];
+  raw: number;
+}
+
+export interface Track {
+  t: number[];
+  lat: number[];
+  lon: number[];
+  alt: number[];
+}
+
+export type Status = "na" | "pass" | "warn" | "fail";
+
+export interface Check {
+  id: string;
+  status: Status;
+  reason: string;
+  values: Record<string, string | number>;
+  t?: number;
+  fields: [string, string][];
+}
+
+export interface Report {
+  overall: Status;
+  checks: Check[];
+}
+
+export interface Photo {
+  path: string;
+  name: string;
+  taken_us: number | null;
+  utc_offset_s: number | null;
+  has_gps: boolean;
+}
+
+export type GeotagMode = { kind: "triggers"; skip: number } | { kind: "time"; offsetS: number };
+export type MatchStatus = "ok" | "noTime" | "outside" | "noTrigger" | "noLogTime";
+
+export interface Matched {
+  path: string;
+  name: string;
+  status: MatchStatus;
+  t: number | null;
+  lat: number;
+  lon: number;
+  alt: number;
+  yaw: number | null;
+  trigger: number | null;
+  utc_us: number | null;
+}
+
+export interface Preview {
+  photos: Matched[];
+  triggers: number;
+  matched: number;
+  suggested_offset_s: number | null;
+  log_has_utc: boolean;
+}
+
+export interface Written {
+  written: number;
+  folder: string;
+  failed: [string, string][];
+}
+
+export const api = {
+  pick: (dir?: string) => invoke<string | null>("review_pick", { dir: dir ?? null }),
+  open: (path: string) => invoke<LogInfo>("review_open", { path }),
+  close: () => invoke<void>("review_close"),
+  series: (series: { key: string; field: string }[], t0: number, t1: number, points: number) =>
+    invoke<(Series | null)[]>("review_series", { series, t0, t1, points }),
+  track: (max = 8000) => invoke<Track>("review_track", { max }),
+  report: () => invoke<Report>("review_report"),
+  params: () => invoke<[string, number][]>("review_params"),
+  exportPath: (format: "kml" | "gpx") => invoke<boolean>("review_export", { format }),
+  pickPhotos: () => invoke<string | null>("geotag_pick_dir"),
+  scan: (dir: string) => invoke<Photo[]>("geotag_scan", { dir }),
+  preview: (mode: GeotagMode) =>
+    invoke<Preview>("geotag_preview", { mode: mode.kind === "time" ? { kind: "time", offset_s: mode.offsetS } : mode }),
+  write: (inPlace: boolean) => invoke<Written>("geotag_write", { inPlace }),
+  thumb: (path: string) => invoke<string | null>("geotag_thumb", { path }),
+};
+
+/** A graphed field. */
+export interface Plotted {
+  key: string;
+  field: string;
+  axis: "left" | "right";
+  color: string;
+}
+
+export const TABS = ["graph", "report", "photos", "params"] as const;
+export type Tab = (typeof TABS)[number];
+
+interface ReviewStore {
+  info: LogInfo | null;
+  loading: string | null;
+  tab: Tab;
+  /** Visible time range, seconds from the log start. */
+  view: [number, number];
+  /** The shared cursor (graph, map, timeline), or null. */
+  cursor: number | null;
+  plotted: Plotted[];
+  track: Track | null;
+  report: Report | null;
+  set: (p: Partial<ReviewStore>) => void;
+}
+
+export const useReview = create<ReviewStore>((set) => ({
+  info: null,
+  loading: null,
+  tab: "graph",
+  view: [0, 1],
+  cursor: null,
+  plotted: [],
+  track: null,
+  report: null,
+  set: (p) => set(p),
+}));
+
+/** Remembered between runs: recently opened logs. */
+export const useReviewPrefs = definePrefs("review", { recent: [] as string[] });
+
+// Line colours: UAVmatrix orange first, then hues that stay apart on dark and light.
+export const COLORS = ["#f97316", "#38bdf8", "#a3e635", "#e879f9", "#facc15", "#2dd4bf", "#f87171", "#818cf8", "#fb923c", "#94a3b8"];
+
+export function nextColor(used: string[]): string {
+  return COLORS.find((c) => !used.includes(c)) ?? COLORS[used.length % COLORS.length];
+}
+
+/** Ready-made graphs, by the first message name that exists in the log. */
+export const PRESETS: { id: string; fields: [string[], string[], "left" | "right"][] }[] = [
+  {
+    id: "attitude",
+    fields: [
+      [["ATT"], ["Roll", "DesRoll", "Pitch", "DesPitch"], "left"],
+      [["vehicle_attitude"], [], "left"],
+    ],
+  },
+  {
+    id: "vibration",
+    fields: [
+      [["VIBE"], ["VibeX", "VibeY", "VibeZ"], "left"],
+      [["vehicle_imu_status"], ["accel_vibration_metric"], "left"],
+    ],
+  },
+  {
+    id: "battery",
+    fields: [
+      [["BAT", "CURR"], ["Volt"], "left"],
+      [["BAT", "CURR"], ["Curr"], "right"],
+      [["battery_status"], ["voltage_v"], "left"],
+      [["battery_status"], ["current_a"], "right"],
+    ],
+  },
+  {
+    id: "gps",
+    fields: [
+      [["GPS"], ["NSats"], "left"],
+      [["GPS"], ["HDop"], "right"],
+      [["vehicle_gps_position", "sensor_gps"], ["satellites_used"], "left"],
+      [["vehicle_gps_position", "sensor_gps"], ["eph"], "right"],
+    ],
+  },
+  {
+    id: "altitude",
+    fields: [
+      [["CTUN"], ["Alt", "DAlt", "BAlt"], "left"],
+      [["vehicle_local_position"], ["z"], "left"],
+    ],
+  },
+  {
+    id: "motors",
+    fields: [
+      [["RCOU"], ["C1", "C2", "C3", "C4"], "left"],
+      [["actuator_motors"], ["control[0]", "control[1]", "control[2]", "control[3]"], "left"],
+      [["actuator_outputs"], ["output[0]", "output[1]", "output[2]", "output[3]"], "left"],
+    ],
+  },
+  {
+    id: "ekf",
+    fields: [
+      [["XKF4", "NKF4"], ["SV", "SP", "SH", "SM"], "left"],
+      [["estimator_status"], ["vel_test_ratio", "pos_test_ratio", "hgt_test_ratio", "mag_test_ratio"], "left"],
+    ],
+  },
+  {
+    id: "compass",
+    fields: [
+      [["MAG"], ["MagX", "MagY", "MagZ"], "left"],
+      [["vehicle_magnetometer"], ["magnetometer_ga[0]", "magnetometer_ga[1]", "magnetometer_ga[2]"], "left"],
+    ],
+  },
+];
+
+/** The fields a preset graphs in this log (first instance of each message). */
+export function presetFields(info: Pick<LogInfo, "messages">, id: string): Omit<Plotted, "color">[] {
+  const p = PRESETS.find((x) => x.id === id);
+  if (!p) return [];
+  const out: Omit<Plotted, "color">[] = [];
+  for (const [names, fields, axis] of p.fields) {
+    const msg = names.map((n) => info.messages.filter((m) => m.name === n).sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0))[0]).find(Boolean);
+    if (!msg) continue;
+    const want = fields.length ? fields : msg.fields.slice(0, 4).map((f) => f.name);
+    for (const f of want) {
+      if (msg.fields.some((x) => x.name === f)) out.push({ key: msg.key, field: f, axis });
+    }
+  }
+  return out;
+}
+
+/** Presets this log can show. */
+export function availablePresets(info: Pick<LogInfo, "messages">): string[] {
+  return PRESETS.filter((p) => presetFields(info, p.id).length > 0).map((p) => p.id);
+}
+
+/** "1:05:03" or "4:07.5" (log time). */
+export function fmtLogTime(s: number, precise = false): string {
+  const neg = s < 0;
+  s = Math.abs(s);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const ss = precise ? sec.toFixed(1).padStart(4, "0") : String(Math.floor(sec)).padStart(2, "0");
+  return `${neg ? "-" : ""}${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${ss}`;
+}
+
+/** Round axis steps: 1, 2, 5 × 10^n, aiming for about `count` ticks. */
+export function niceTicks(lo: number, hi: number, count = 5): number[] {
+  if (!isFinite(lo) || !isFinite(hi)) return [];
+  if (hi <= lo) return [lo];
+  const raw = (hi - lo) / Math.max(1, count);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((k) => k * mag).find((s) => s >= raw) ?? raw;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return out;
+}
+
+/** Time-axis ticks in seconds, on round minutes/seconds. */
+export function timeTicks(lo: number, hi: number, count = 8): number[] {
+  const span = hi - lo;
+  if (!(span > 0)) return [];
+  const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+  const step = steps.find((s) => span / s <= count) ?? 7200;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(Math.round(v * 10) / 10);
+  return out;
+}
+
+/** Min and max of the values inside [t0, t1], padded a little; null if none. */
+export function rangeOf(series: (Series | null | undefined)[], t0: number, t1: number): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const s of series) {
+    if (!s) continue;
+    for (let i = 0; i < s.t.length; i++) {
+      if (s.t[i] < t0 || s.t[i] > t1) continue;
+      const v = s.v[i];
+      if (!isFinite(v)) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+  }
+  if (lo === Infinity) return null;
+  if (hi === lo) return [lo - 1, hi + 1];
+  const pad = (hi - lo) * 0.06;
+  return [lo - pad, hi + pad];
+}
+
+/** The value of a series at time t (the sample at or just before it). */
+export function valueAt(s: Series | null | undefined, t: number): number | null {
+  if (!s || !s.t.length) return null;
+  let lo = 0;
+  let hi = s.t.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (s.t[mid] <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo === 0 ? null : s.v[lo - 1];
+}
+
+/** Zoom [t0, t1] by `factor` around `at`, kept inside [0, max] and no tighter than 50 ms. */
+export function zoomView([t0, t1]: [number, number], at: number, factor: number, max: number): [number, number] {
+  const span = Math.min(Math.max((t1 - t0) * factor, 0.05), max);
+  const f = (at - t0) / (t1 - t0 || 1);
+  let a = at - span * f;
+  let b = a + span;
+  if (a < 0) [a, b] = [0, span];
+  if (b > max) [a, b] = [max - span, max];
+  return [Math.max(0, a), b];
+}
+
+/** Pan [t0, t1] by `dt`, kept inside [0, max]. */
+export function panView([t0, t1]: [number, number], dt: number, max: number): [number, number] {
+  const span = t1 - t0;
+  const a = Math.min(Math.max(0, t0 + dt), Math.max(0, max - span));
+  return [a, a + span];
+}
+
+/** The nearest point of the track to (lat, lon), as its time. */
+export function nearestOnTrack(tr: Track, lat: number, lon: number): number | null {
+  let best = -1;
+  let bd = Infinity;
+  const k = Math.cos((lat * Math.PI) / 180);
+  for (let i = 0; i < tr.t.length; i++) {
+    const dy = tr.lat[i] - lat;
+    const dx = (tr.lon[i] - lon) * k;
+    const d = dx * dx + dy * dy;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best < 0 ? null : tr.t[best];
+}
+
+/** Position on the track at time t (interpolated), or null outside it. */
+export function trackAt(tr: Track, t: number): [number, number] | null {
+  const n = tr.t.length;
+  if (!n || t < tr.t[0] || t > tr.t[n - 1]) return null;
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (tr.t[mid] <= t) lo = mid;
+    else hi = mid;
+  }
+  const f = tr.t[hi] > tr.t[lo] ? (t - tr.t[lo]) / (tr.t[hi] - tr.t[lo]) : 0;
+  return [tr.lat[lo] + (tr.lat[hi] - tr.lat[lo]) * f, tr.lon[lo] + (tr.lon[hi] - tr.lon[lo]) * f];
+}
+
+/** Severity of an event for the timeline: 0 info, 1 warning, 2 error. */
+export function eventSeverity(e: LogEvent): 0 | 1 | 2 {
+  switch (e.kind) {
+    case "error":
+      return e.code === 0 ? 0 : 2;
+    case "text":
+      return e.level <= 3 ? 2 : e.level === 4 ? 1 : 0;
+    default:
+      return 0;
+  }
+}
+
+/** Plain words for an event. */
+export function eventText(e: LogEvent): string {
+  const t = i18n.t.bind(i18n);
+  switch (e.kind) {
+    case "armed":
+      return t("review.ev.armed");
+    case "disarmed":
+      return t("review.ev.disarmed");
+    case "error": {
+      const sub = i18n.exists(`review.subsys.${e.subsys}`) ? t(`review.subsys.${e.subsys}`) : t("review.subsys.other", { n: e.subsys });
+      return e.code === 0 ? t("review.ev.errorCleared", { sub }) : t("review.ev.error", { sub, code: e.code });
+    }
+    case "event":
+      return i18n.exists(`review.evId.${e.id}`) ? t(`review.evId.${e.id}`) : t("review.ev.event", { id: e.id });
+    case "text":
+      return e.text;
+  }
+}
+
+/** Plain words for a failed review call. */
+export function reviewError(e: unknown): string {
+  if (isCoreError(e)) {
+    const key = `review.errors.${e.code.replace(/^review_/, "")}`;
+    if (i18n.exists(key)) return i18n.t(key);
+    return e.detail ? `${e.code}: ${String(e.detail)}` : e.code;
+  }
+  return String(e);
+}
+
+async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
+  try {
+    return await p;
+  } catch (e) {
+    useApp.getState().toast("error", reviewError(e));
+    return undefined;
+  }
+}
+
+/** Open a log (from a path, or a file dialog when none is given). */
+export async function openLog(path?: string) {
+  const st = useReview.getState();
+  const p = path ?? (await guarded(api.pick(dirOf(useReviewPrefs.getState().recent[0]))));
+  if (!p) return;
+  st.set({ loading: p.split(/[\\/]/).pop() ?? p });
+  const info = await guarded(api.open(p));
+  if (!info) {
+    st.set({ loading: null });
+    return;
+  }
+  const recent = [p, ...useReviewPrefs.getState().recent.filter((r) => r !== p)].slice(0, 8);
+  useReviewPrefs.getState().set({ recent });
+  const presets = availablePresets(info);
+  const first = presets.includes("attitude") ? "attitude" : presets[0];
+  const plotted = first ? withColors(presetFields(info, first)) : [];
+  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], cursor: null, plotted, track: null, report: null });
+  const [track, report] = await Promise.all([guarded(api.track()), guarded(api.report())]);
+  if (useReview.getState().info?.path === info.path) st.set({ track: track ?? null, report: report ?? null });
+}
+
+export async function closeLog() {
+  await guarded(api.close());
+  useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
+}
+
+export function withColors(fields: Omit<Plotted, "color">[], existing: Plotted[] = []): Plotted[] {
+  const out = [...existing];
+  for (const f of fields) {
+    if (out.some((p) => p.key === f.key && p.field === f.field)) continue;
+    out.push({ ...f, color: nextColor(out.map((p) => p.color)) });
+  }
+  return out;
+}
+
+/** Add or remove a field on the graph. */
+export function toggleField(key: string, field: string) {
+  const st = useReview.getState();
+  const has = st.plotted.some((p) => p.key === key && p.field === field);
+  st.set({
+    plotted: has ? st.plotted.filter((p) => !(p.key === key && p.field === field)) : withColors([{ key, field, axis: "left" }], st.plotted),
+  });
+}
+
+/** Graph the fields a check points at, around the moment it found. */
+export function showCheck(c: Check) {
+  const st = useReview.getState();
+  const max = st.info?.duration_s ?? 1;
+  const view: [number, number] = c.t !== undefined ? zoomView([0, max], c.t, Math.min(1, 60 / max), max) : [0, max];
+  st.set({
+    tab: "graph",
+    plotted: withColors(c.fields.map(([key, field]) => ({ key, field, axis: "left" }))),
+    view,
+    cursor: c.t ?? null,
+  });
+}
+
+function dirOf(p?: string): string | undefined {
+  if (!p) return undefined;
+  const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+  return i > 0 ? p.slice(0, i) : undefined;
+}
+
+/** "2026-12-05 14:03:22" for a UTC time in µs, in local time. */
+export function fmtUtc(us: number): string {
+  const d = new Date(us / 1000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** EXIF camera time (µs, as if UTC) as it reads on the camera. */
+export function fmtCamera(us: number): string {
+  return new Date(us / 1000).toISOString().replace("T", " ").slice(0, 19);
+}

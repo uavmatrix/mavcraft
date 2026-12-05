@@ -202,7 +202,7 @@ export const tools = {
   vehicleFirmware: () => invoke<"ardupilot" | "px4" | "generic" | null>("vehicle_firmware"),
 };
 
-export const TOOLS_PAGES = ["files", "logs", "firmware", "inspector", "vehicle"] as const;
+export const TOOLS_PAGES = ["files", "logs", "review", "firmware", "inspector", "vehicle"] as const;
 export type ToolsPage = (typeof TOOLS_PAGES)[number];
 
 interface Progress {

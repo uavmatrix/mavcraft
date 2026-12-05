@@ -1,0 +1,247 @@
+//! Log review: open a DataFlash or ULog log, graph its fields, the automatic
+//! report, KML/GPX export and photo geotagging. The work is in
+//! `oxide_core::review`; these commands hold the open log and run the heavy
+//! parts off the async runtime.
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use oxide_core::review::analysis::{self, Report};
+use oxide_core::review::geotag::{self, Mode, Photo, Preview, Written};
+use oxide_core::review::{export, Decimated, LogInfo, ReviewError, ReviewLog, Track};
+use serde::Deserialize;
+use tauri::State;
+
+use crate::{io_err, CmdError, CmdResult};
+
+#[derive(Default)]
+pub(crate) struct ReviewState {
+    log: Mutex<Option<Arc<ReviewLog>>>,
+    photos: Mutex<Vec<Photo>>,
+    preview: Mutex<Option<Preview>>,
+}
+
+impl From<ReviewError> for CmdError {
+    fn from(e: ReviewError) -> Self {
+        let v = serde_json::to_value(&e).unwrap_or_default();
+        CmdError {
+            code: format!(
+                "review_{}",
+                v.get("code").and_then(|c| c.as_str()).unwrap_or("io")
+            ),
+            detail: v.get("detail").and_then(|d| d.as_str()).map(str::to_string),
+        }
+    }
+}
+
+fn current(state: &ReviewState) -> CmdResult<Arc<ReviewLog>> {
+    state
+        .log
+        .lock()
+        .map_err(io_err)?
+        .clone()
+        .ok_or_else(|| CmdError {
+            code: "review_none".into(),
+            detail: None,
+        })
+}
+
+async fn off_thread<T: Send + 'static>(
+    f: impl FnOnce() -> CmdResult<T> + Send + 'static,
+) -> CmdResult<T> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(io_err)?
+}
+
+/// Pick a log file; None if the dialog was cancelled.
+#[tauri::command]
+pub async fn review_pick(dir: Option<String>) -> Option<String> {
+    let mut d =
+        rfd::AsyncFileDialog::new().add_filter("Flight logs", &["bin", "BIN", "ulg", "ULG"]);
+    if let Some(dir) = dir.filter(|d| !d.is_empty()) {
+        d = d.set_directory(dir);
+    }
+    d.pick_file()
+        .await
+        .map(|f| f.path().to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub async fn review_open(state: State<'_, ReviewState>, path: String) -> CmdResult<LogInfo> {
+    let log = off_thread(move || Ok(ReviewLog::open(&PathBuf::from(path))?)).await?;
+    let info = log.info().clone();
+    *state.log.lock().map_err(io_err)? = Some(Arc::new(log));
+    *state.preview.lock().map_err(io_err)? = None;
+    Ok(info)
+}
+
+#[tauri::command]
+pub fn review_close(state: State<'_, ReviewState>) -> CmdResult<()> {
+    *state.log.lock().map_err(io_err)? = None;
+    *state.preview.lock().map_err(io_err)? = None;
+    Ok(())
+}
+
+#[derive(Deserialize)]
+pub struct SeriesReq {
+    key: String,
+    field: String,
+}
+
+/// Graph data for several fields over `[t0, t1]`, each at most `points` samples.
+#[tauri::command]
+pub async fn review_series(
+    state: State<'_, ReviewState>,
+    series: Vec<SeriesReq>,
+    t0: f64,
+    t1: f64,
+    points: usize,
+) -> CmdResult<Vec<Option<Decimated>>> {
+    let log = current(&state)?;
+    off_thread(move || {
+        Ok(series
+            .iter()
+            .map(|s| log.series(&s.key, &s.field, t0, t1, points))
+            .collect())
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn review_track(state: State<'_, ReviewState>, max: usize) -> CmdResult<Track> {
+    Ok(current(&state)?.track().thin(max.clamp(100, 50_000)))
+}
+
+#[tauri::command]
+pub async fn review_report(state: State<'_, ReviewState>) -> CmdResult<Report> {
+    let log = current(&state)?;
+    off_thread(move || Ok(analysis::analyze(&log))).await
+}
+
+#[tauri::command]
+pub fn review_params(state: State<'_, ReviewState>) -> CmdResult<Vec<(String, f64)>> {
+    let mut p = current(&state)?.params();
+    // The last value of each, sorted by name.
+    p.reverse();
+    let mut seen = std::collections::HashSet::new();
+    p.retain(|(n, _)| seen.insert(n.clone()));
+    p.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(p)
+}
+
+/// Save the flight path as `kml` or `gpx`. False if the dialog was cancelled.
+#[tauri::command]
+pub async fn review_export(state: State<'_, ReviewState>, format: String) -> CmdResult<bool> {
+    let log = current(&state)?;
+    let ext = if format == "gpx" { "gpx" } else { "kml" };
+    let stem = PathBuf::from(&log.info().name)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "flight".into());
+    let dir = PathBuf::from(&log.info().path)
+        .parent()
+        .map(|p| p.to_path_buf());
+    let mut dlg = rfd::AsyncFileDialog::new()
+        .set_file_name(format!("{stem}.{ext}"))
+        .add_filter(ext.to_uppercase(), &[ext]);
+    if let Some(d) = dir {
+        dlg = dlg.set_directory(d);
+    }
+    let Some(file) = dlg.save_file().await else {
+        return Ok(false);
+    };
+    let out = file.path().to_path_buf();
+    off_thread(move || {
+        let f = std::fs::File::create(&out).map_err(io_err)?;
+        let mut w = std::io::BufWriter::new(f);
+        if ext == "gpx" {
+            export::gpx(&log, &mut w).map_err(io_err)?;
+        } else {
+            export::kml(&log, &mut w).map_err(io_err)?;
+        }
+        std::io::Write::flush(&mut w).map_err(io_err)
+    })
+    .await?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn geotag_pick_dir() -> Option<String> {
+    rfd::AsyncFileDialog::new()
+        .pick_folder()
+        .await
+        .map(|f| f.path().to_string_lossy().to_string())
+}
+
+/// Read the photos in `dir` (their EXIF times).
+#[tauri::command]
+pub async fn geotag_scan(state: State<'_, ReviewState>, dir: String) -> CmdResult<Vec<Photo>> {
+    let photos = off_thread(move || geotag::scan(&PathBuf::from(dir)).map_err(io_err)).await?;
+    *state.photos.lock().map_err(io_err)? = photos.clone();
+    *state.preview.lock().map_err(io_err)? = None;
+    Ok(photos)
+}
+
+/// Match the scanned photos to the open log.
+#[tauri::command]
+pub fn geotag_preview(state: State<'_, ReviewState>, mode: Mode) -> CmdResult<Preview> {
+    let log = current(&state)?;
+    let photos = state.photos.lock().map_err(io_err)?.clone();
+    let p = geotag::preview(&log, &photos, mode);
+    *state.preview.lock().map_err(io_err)? = Some(p.clone());
+    Ok(p)
+}
+
+/// Write the last preview's positions: into copies, or the photos themselves.
+#[tauri::command]
+pub async fn geotag_write(state: State<'_, ReviewState>, in_place: bool) -> CmdResult<Written> {
+    let p = state
+        .preview
+        .lock()
+        .map_err(io_err)?
+        .clone()
+        .ok_or_else(|| CmdError {
+            code: "review_none".into(),
+            detail: None,
+        })?;
+    off_thread(move || Ok(geotag::write(&p.photos, in_place))).await
+}
+
+/// A photo's embedded thumbnail as a data URL.
+#[tauri::command]
+pub async fn geotag_thumb(path: String) -> CmdResult<Option<String>> {
+    off_thread(move || {
+        Ok(geotag::thumbnail(&PathBuf::from(path))
+            .map(|b| format!("data:image/jpeg;base64,{}", base64(&b))))
+    })
+    .await
+}
+
+fn base64(b: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::with_capacity(b.len().div_ceil(3) * 4);
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
+        for k in 0..4 {
+            if k <= c.len() {
+                s.push(A[(n >> (18 - 6 * k) & 63) as usize] as char);
+            } else {
+                s.push('=');
+            }
+        }
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn base64() {
+        assert_eq!(super::base64(b"Man"), "TWFu");
+        assert_eq!(super::base64(b"Ma"), "TWE=");
+        assert_eq!(super::base64(b"M"), "TQ==");
+    }
+}

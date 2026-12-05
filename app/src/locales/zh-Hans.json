@@ -1810,6 +1810,7 @@
     "pages": {
       "files": "文件",
       "logs": "日志",
+      "review": "日志分析",
       "firmware": "固件",
       "inspector": "检视器",
       "vehicle": "飞行器"
@@ -1817,6 +1818,7 @@
     "kw": {
       "files": "mavftp ftp 文件 files sd 卡 scripts lua 浏览 browse 上传 upload",
       "logs": "日志 logs dataflash bin ulog 下载 download 机载 onboard",
+      "review": "日志 分析 图表 dataflash bin ulog kml gpx 地理标记 照片 log review graph geotag",
       "firmware": "固件 firmware 烧录 flash 安装 install 更新 update bootloader apj px4 ardupilot",
       "inspector": "mavlink 检视器 inspector 消息 messages 速率 rates hz",
       "vehicle": "重启 reboot 安全开关 safety switch bootloader 陀螺仪 gyro 气压计 baro 飞控 board"

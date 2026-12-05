@@ -1,0 +1,265 @@
+{
+  "title": "Przegląd logu",
+  "open": "Otwórz log",
+  "close": "Zamknij log",
+  "loading": "Otwieranie: {{name}}…",
+  "exported": "Zapisano {{format}}",
+  "exportTip": "Zapisz trasę lotu do Google Earth (KML) lub narzędzi mapowych (GPX)",
+  "tabs": {
+    "graph": "Wykres",
+    "report": "Raport",
+    "photos": "Geotagowanie",
+    "params": "Parametry"
+  },
+  "empty": {
+    "title": "Przejrzyj log lotu",
+    "body": "Otwórz log DataFlash (.bin) z ArduPilot albo ULog (.ulg) z PX4 lub upuść go na okno. Narysuj dowolną wartość, przeczytaj automatyczny raport, wyeksportuj trasę do KML lub GPX i oznacz zdjęcia współrzędnymi.",
+    "recent": "Ostatnie logi"
+  },
+  "graph": {
+    "empty": "Wybierz wykres lub pole po lewej. Przewijanie powiększa, przeciąganie przesuwa, Shift i przeciąganie powiększa do zakresu, podwójne kliknięcie pokazuje cały lot.",
+    "axisFlip": "Przenieś na drugą oś",
+    "remove": "Usuń",
+    "clear": "Wyczyść",
+    "search": "Szukaj komunikatów i pól",
+    "msgTip": "{{count}} próbek, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Postawa",
+    "vibration": "Wibracje",
+    "battery": "Bateria",
+    "gps": "GPS",
+    "altitude": "Wysokość",
+    "motors": "Silniki",
+    "ekf": "EKF",
+    "compass": "Kompas"
+  },
+  "timeline": {
+    "armed": "Uzbrojony"
+  },
+  "ev": {
+    "armed": "Uzbrojony",
+    "disarmed": "Rozbrojony",
+    "error": "Błąd: {{sub}} (kod {{code}})",
+    "errorCleared": "Wyczyszczono: {{sub}}",
+    "event": "Zdarzenie {{id}}"
+  },
+  "evId": {
+    "15": "Samoczynnie uzbrojony",
+    "17": "Możliwe lądowanie",
+    "18": "Wylądował",
+    "19": "Utracono GPS",
+    "21": "Rozpoczęto przewrót",
+    "22": "Zakończono przewrót",
+    "25": "Ustawiono punkt domowy",
+    "28": "Start",
+    "33": "Autostrojenie udane",
+    "34": "Autostrojenie nieudane",
+    "37": "Zapisano nastawy autostrojenia",
+    "41": "Geofencing włączony",
+    "42": "Geofencing wyłączony",
+    "51": "Spadochron wyrzucony",
+    "54": "Awaryjne zatrzymanie silników",
+    "55": "Zniesiono awaryjne zatrzymanie silników",
+    "56": "Blokada silników wyłączona",
+    "57": "Blokada silników włączona",
+    "60": "Reset wysokości EKF",
+    "61": "Lądowanie anulowane przez pilota",
+    "62": "Reset odchylenia EKF",
+    "67": "Zmieniono główny GPS"
+  },
+  "subsys": {
+    "other": "Podsystem {{n}}",
+    "1": "Główny",
+    "2": "Radio",
+    "3": "Kompas",
+    "4": "Przepływ optyczny",
+    "5": "Failsafe radia",
+    "6": "Failsafe baterii",
+    "7": "Failsafe GPS",
+    "8": "Failsafe stacji naziemnej",
+    "9": "Failsafe geofencingu",
+    "10": "Tryb lotu",
+    "11": "GPS",
+    "12": "Sprawdzenie upadku",
+    "13": "Przewrót",
+    "14": "Autostrojenie",
+    "15": "Spadochron",
+    "16": "Sprawdzenie EKF",
+    "17": "Failsafe EKF",
+    "18": "Barometr",
+    "19": "Procesor",
+    "20": "Failsafe ADS-B",
+    "21": "Teren",
+    "22": "Nawigacja",
+    "23": "Failsafe terenu",
+    "24": "Główny EKF",
+    "25": "Utrata ciągu",
+    "26": "Failsafe czujników",
+    "27": "Failsafe wycieku",
+    "28": "Sterowanie pilota",
+    "29": "Failsafe wibracji",
+    "30": "Błąd wewnętrzny",
+    "31": "Failsafe nawigacji zliczeniowej"
+  },
+  "errors": {
+    "unknown_format": "To nie jest log DataFlash (.bin) ani ULog (.ulg).",
+    "empty": "Log nie zawiera czytelnych komunikatów.",
+    "io": "Nie udało się odczytać logu.",
+    "none": "Najpierw otwórz log."
+  },
+  "status": {
+    "pass": "PASS",
+    "warn": "WARN",
+    "fail": "FAIL",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Nic nietypowego w tym locie.",
+    "warn": "Warto to sprawdzić przed kolejnym lotem.",
+    "fail": "Coś poszło nie tak. Napraw to przed kolejnym lotem.",
+    "na": "Log nie zawiera wystarczających danych do sprawdzenia."
+  },
+  "report": {
+    "running": "Sprawdzanie logu…",
+    "show": "Pokaż na wykresie",
+    "showAt": "Pokaż przy {{time}}",
+    "note": "Sprawdzany jest tylko czas, w którym pojazd był uzbrojony. Kontrole opierają się na poradnikach ArduPilot i PX4 dotyczących czytania logów; wskazują prawdopodobne problemy, ale nie zastąpią spojrzenia na wykresy."
+  },
+  "stats": {
+    "flightTime": "Czas uzbrojenia",
+    "distance": "Dystans",
+    "maxAlt": "Maks. wysokość",
+    "maxSpeed": "Maks. prędkość",
+    "duration": "Długość logu"
+  },
+  "events": {
+    "title_one": "{{count}} zdarzenie",
+    "title_few": "{{count}} zdarzenia",
+    "title_many": "{{count}} zdarzeń",
+    "title_other": "{{count}} zdarzenia",
+    "none": "Brak zdarzeń w tym logu."
+  },
+  "check": {
+    "vibration": {
+      "title": "Wibracje",
+      "noData": "Log nie zawiera danych o wibracjach.",
+      "ok": "Wibracje były niskie, najwyżej {{peak}} m/s² ({{axis}}), bez przesterowań.",
+      "high": "Wibracje osiągnęły {{peak}} m/s² na osi {{axis}} (w normie poniżej 30, problem powyżej 60). Akcelerometry przesterowały {{clips}} razy. Sprawdź wyważenie śmigieł i montaż kontrolera lotu.",
+      "clipping": "Akcelerometry przesterowały {{clips}} razy: mocne uderzenia wyszły poza zakres, mimo że średnie wibracje ({{peak}} m/s²) wyglądają dobrze.",
+      "okPx4": "Wibracje były niskie (wskaźnik {{peak}}), bez przesterowań.",
+      "highPx4": "Wskaźnik wibracji osiągnął {{peak}} (PX4 uznaje wartość powyżej 4,9 za wysoką). Akcelerometry przesterowały {{clips}} razy. Sprawdź wyważenie śmigieł i montaż kontrolera lotu."
+    },
+    "compass": {
+      "title": "Zakłócenia kompasu",
+      "noData": "Log nie zawiera danych z kompasu.",
+      "ok": "Pole kompasu prawie nie zmienia się wraz z przepustnicą ({{pct}}%).",
+      "interference": "Pole kompasu zmienia się o {{pct}}% wraz z przepustnicą (w normie poniżej 30%). Przewody zasilające lub silniki zakłócają kompas: odsuń go albo wykonaj kalibrację kompasu z pracującymi silnikami.",
+      "okNoThrottle": "Natężenie pola kompasu wygląda normalnie ({{field}}).",
+      "strength": "Natężenie pola kompasu ({{field}}) wykracza poza to, co powinno wskazywać pole Ziemi. Poszukaj metalu lub magnesów w pobliżu kompasu i skalibruj go ponownie."
+    },
+    "power": {
+      "title": "Zasilanie płyty",
+      "noData": "Log nie zawiera napięcia płyty.",
+      "ok": "Napięcie płyty stabilne, między {{min}} V a {{max}} V.",
+      "edge": "Napięcie płyty zmieniało się od {{min}} V do {{max}} V, blisko granic (bezpiecznie 4,8–5,4 V). Sprawdź moduł zasilania lub BEC.",
+      "unsteady": "Napięcie płyty wahało się od {{min}} V do {{max}} V. Stabilniejsze zasilanie poprawi niezawodność czujników.",
+      "out": "Napięcie płyty wynosiło od {{min}} V do {{max}} V, poza zakresem, który wytrzyma kontroler lotu. Napraw zasilanie przed kolejnym lotem."
+    },
+    "battery": {
+      "title": "Bateria",
+      "noData": "Log nie zawiera napięcia baterii.",
+      "ok": "Najniższe napięcie baterii w locie: {{min}} V ({{perCell}} V na ogniwo, {{cells}} ogniw).",
+      "low": "Bateria spadła w locie do {{min}} V ({{perCell}} V na ogniwo, {{cells}} ogniw). Ląduj wcześniej albo użyj większego lub nowszego pakietu."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Log nie zawiera danych GPS.",
+      "ok": "Ustalenie 3D przez cały lot, HDOP do {{hdop}}, co najmniej {{sats}} satelitów.",
+      "okPx4": "Ustalenie 3D przez cały lot, dokładność {{eph}} m lub lepsza, co najmniej {{sats}} satelitów.",
+      "weak": "Ustalenie się utrzymało, ale HDOP sięgnął {{hdop}} albo liczba satelitów spadła do {{sats}}. Utrzymywanie pozycji może dryfować.",
+      "weakPx4": "Ustalenie się utrzymało, ale dokładność sięgnęła {{eph}} m albo liczba satelitów spadła do {{sats}}. Utrzymywanie pozycji może dryfować.",
+      "glitch": "Zarejestrowano zakłócenia GPS ({{count}}): pozycja przeskoczyła dalej, niż pojazd mógłby przelecieć.",
+      "lost": "GPS stracił ustalenie 3D podczas uzbrojenia."
+    },
+    "ekf": {
+      "title": "Estymacja pozycji (EKF)",
+      "noData": "Log nie zawiera danych EKF.",
+      "ok": "EKF ufał czujnikom przez cały lot (wskaźniki testów do {{ratio}}).",
+      "high": "Wskaźnik testu EKF {{which}} osiągnął {{ratio}} (w normie poniżej 0,5). Jeden z czujników nie zgadza się z pozostałymi.",
+      "rejected": "Wskaźnik testu EKF {{which}} osiągnął {{ratio}}: EKF odrzucał dane z czujników. Sprawdź GPS, kompas i wibracje.",
+      "failsafe": "Failsafe EKF lub sprawdzenie EKF zadziałało {{count}} razy."
+    },
+    "motors": {
+      "title": "Silniki",
+      "notMulti": "Sprawdzane tylko w multikopterach.",
+      "noData": "Log nie zawiera wyjść silników.",
+      "ok": "Silniki miały zapas mocy i pracowały równomiernie.",
+      "saturated": "Silnik pracował na pełnej mocy przez {{pct}}% lotu (najciężej pracował silnik {{motor}}). Pojazd może być za ciężki albo silnik lub śmigło słabe.",
+      "imbalance": "Silnik {{motor}} pracuje o {{spread}}% ciężej niż średnia. Sprawdź, czy ramię nie jest wygięte, silnik nie jest przekręcony i czy środek ciężkości jest prawidłowy."
+    },
+    "errors": {
+      "title": "Błędy i failsafe",
+      "ok": "Brak błędów i failsafe.",
+      "found": "Liczba błędów: {{count}}, pierwszy od: {{sub}}. Zobacz zdarzenia poniżej.",
+      "foundPx4": "Liczba komunikatów o błędach: {{count}}, pierwszy: {{text}}"
+    },
+    "logging": {
+      "title": "Zapis logu",
+      "noData": "Nie ma nic do sprawdzenia.",
+      "ok": "Brak przerw w logu.",
+      "dropped": "Utracono komunikaty logu: {{count}}. Użyj szybszej karty SD albo zapisuj mniej.",
+      "dropouts": "Log ma przerwy: {{count}} (łącznie {{ms}} ms). Użyj szybszej karty SD albo zapisuj mniej."
+    }
+  },
+  "params": {
+    "search": "Szukaj parametrów",
+    "count_one": "{{count}} parametr",
+    "count_few": "{{count}} parametry",
+    "count_many": "{{count}} parametrów",
+    "count_other": "{{count}} parametra"
+  },
+  "geo": {
+    "intro": "Przypisz zdjęciom pozycję, w której pojazd się znajdował w chwili ich wykonania. Wybierz folder ze zdjęciami z tego lotu.",
+    "pick": "Wybierz folder ze zdjęciami",
+    "change": "Inny folder",
+    "found_one": "{{count}} zdjęcie, {{withTime}} z czasem",
+    "found_few": "{{count}} zdjęcia, {{withTime}} z czasem",
+    "found_many": "{{count}} zdjęć, {{withTime}} z czasem",
+    "found_other": "{{count}} zdjęcia, {{withTime}} z czasem",
+    "match": "Dopasuj według",
+    "byTrigger": "Zdjęcia z kamery ({{count}})",
+    "byTime": "Czasu zdjęcia",
+    "skip": "Wyrównaj",
+    "skipHelp": "Przesuń, gdy kamera pominęła zdjęcie lub zrobiła dodatkowe",
+    "offset": "Przesunięcie",
+    "suggest": "Użyj {{s}} s",
+    "offsetHelp": "Sekundy dodawane do zegara kamery, aby uzyskać UTC. Uwzględnij strefę czasową (kamera na UTC+1 potrzebuje −3600).",
+    "noLogTime": "Ten log nie ma czasu GPS, więc zdjęcia można dopasować tylko do zdjęć wyzwolonych przez kamerę.",
+    "matched": "Umieszczono {{matched}} z {{count}} zdjęć",
+    "countDiffers": "{{shots}} zdjęć z kamery, {{photos}} zdjęć",
+    "write_one": "Zapisz pozycję w {{count}} zdjęciu",
+    "write_few": "Zapisz pozycje w {{count}} zdjęciach",
+    "write_many": "Zapisz pozycje w {{count}} zdjęciach",
+    "write_other": "Zapisz pozycje w {{count}} zdjęciach",
+    "inPlace": "Nadpisz oryginalne zdjęcia",
+    "inPlaceHelp": "Oryginały otrzymają pozycje. Zachowaj kopię, jeśli nie jesteś pewien.",
+    "copyHelp": "Oznaczone kopie trafią do folderu \"geotagged\"; oryginały pozostaną nietknięte.",
+    "done_one": "Oznaczono {{count}} zdjęcie. Pokaż folder",
+    "done_few": "Oznaczono {{count}} zdjęcia. Pokaż folder",
+    "done_many": "Oznaczono {{count}} zdjęć. Pokaż folder",
+    "done_other": "Oznaczono {{count}} zdjęcia. Pokaż folder",
+    "someFailed_one": "Nie udało się zapisać {{count}} zdjęcie ({{first}})",
+    "someFailed_few": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
+    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})",
+    "someFailed_other": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
+    "alt": "{{alt}} m n.p.m.",
+    "status": {
+      "ok": "Umieszczono",
+      "noTime": "Brak czasu w zdjęciu",
+      "outside": "Poza lotem",
+      "noTrigger": "Brak zdjęcia z kamery",
+      "noLogTime": "Log nie ma czasu GPS"
+    }
+  }
+}
