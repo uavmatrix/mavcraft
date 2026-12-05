@@ -16,6 +16,9 @@ name: ArduPilot SITL
 #             the CAN bus: node list and info, node parameters, node restart.
 #   follow-tracker: a copter follows a walking NMEA position, and an
 #             AntennaTracker on another link points at it.
+#   heli:     traditional helicopter setup on ArduCopter heli SITL: the
+#             swashplate servo test, collective range and direction, and the
+#             rotor speed controller's output with the motor interlock.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...).
 # Runs on every PR and push to main (required to merge), and nightly, which
@@ -250,6 +253,54 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl-tracker/arducopter" ARDUPILOT_SITL_TRACKER="$HOME/sitl-tracker/antennatracker" ARDUPILOT_PARAMS="$HOME/sitl-tracker/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl_follow -- --nocapture
+
+  # Traditional helicopter setup (tests/ardupilot_sitl_heli.rs) on the heli
+  # build of ArduCopter, a separate binary (./waf heli), cached on its own.
+  heli:
+    name: ArduCopter heli SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-heli
+          key: ardupilot-sitl-heli-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter heli SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf heli
+          mkdir -p ~/sitl-heli
+          cp build/sitl/bin/arducopter-heli ~/sitl-heli/
+          cp Tools/autotest/default_params/copter-heli.parm ~/sitl-heli/
+
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-heli
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_HELI="$HOME/sitl-heli/arducopter-heli" ARDUPILOT_HELI_PARAMS="$HOME/sitl-heli/copter-heli.parm"
+          cargo test -p oxide-core --test ardupilot_sitl_heli -- --nocapture
 
   # The same buttons on other vehicles: each must get its own mode numbers,
   # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).

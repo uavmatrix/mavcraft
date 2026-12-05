@@ -486,7 +486,10 @@
       "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS.",
       "iconStyle": "Vehicle icon",
       "iconStyleHelp": "Outline on dark glass, or a filled silhouette in the vehicle colour.",
-      "iconStyles": { "outline": "Outline", "solid": "Solid" }
+      "iconStyles": {
+        "outline": "Outline",
+        "solid": "Solid"
+      }
     },
     "tip": {
       "armed": "Armed",
@@ -1015,9 +1018,12 @@
       "3": "Octa",
       "4": "OctaQuad",
       "5": "Y6",
+      "6": "Heli",
       "7": "Tri",
       "10": "Single",
+      "11": "Heli dual",
       "12": "DodecaHexa",
+      "13": "HeliQuad",
       "14": "Deca"
     },
     "frameClassLabel": "Frame class",
@@ -1072,7 +1078,10 @@
       "tuningGraph": "Tuning graph",
       "transponder": "ADS-B transponder",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "heliSwash": "Swashplate",
+      "heliRotor": "Rotor speed",
+      "heliTail": "Tail rotor"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1249,6 +1258,7 @@
     },
     "groups": {
       "vehicle": "Vehicle",
+      "heli": "Helicopter",
       "sensors": "Sensors",
       "radio": "Radio",
       "motors": "Motors",
