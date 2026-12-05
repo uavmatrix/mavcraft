@@ -14,7 +14,9 @@ name: Release
 # Needs these repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
-#   MAVCRAFT_STORE_UPLOAD_TOKEN            same value as the uav-apps secret of that name
+#   MAVCRAFT_STORE_UPLOAD_TOKEN         same value as the uav-apps secret of that name
+#                                       (falls back to OXIDE_STORE_UPLOAD_TOKEN, its name before
+#                                       the rename, until it is set; drop the fallback then)
 # and the matching public key in branding.toml ([updates] pubkey).
 # Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
@@ -47,7 +49,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-          HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' }}
+          HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' || secrets.OXIDE_STORE_UPLOAD_TOKEN != '' }}
         run: |
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
@@ -101,7 +103,7 @@ jobs:
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
+      MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN || secrets.OXIDE_STORE_UPLOAD_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
       CHANNEL: ${{ needs.prepare.outputs.channel }}
     steps:
@@ -179,7 +181,7 @@ jobs:
     steps:
       - name: Publish the Store update
         env:
-          MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
+          MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN || secrets.OXIDE_STORE_UPLOAD_TOKEN }}
           VERSION: ${{ needs.prepare.outputs.version }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
           NOTES: ${{ github.event.release.body }}
