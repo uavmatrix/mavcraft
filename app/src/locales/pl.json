@@ -1083,6 +1083,7 @@
       "tuning": "Strojenie podstawowe",
       "tuningExt": "Strojenie rozszerzone",
       "tuningGraph": "Wykres strojenia",
+      "tuningNotch": "Filtr wycinający",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

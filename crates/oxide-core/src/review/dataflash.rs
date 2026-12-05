@@ -110,6 +110,22 @@ struct Group {
     offsets: Vec<u32>,
 }
 
+/// One IMU batch (ISBH + its ISBD blocks), samples in the sensor's units
+/// (rad/s for a gyro, m/s² for an accelerometer).
+#[derive(Debug, Clone)]
+pub(crate) struct ImuBatch {
+    /// Log time of the first sample, s.
+    pub t: f64,
+    pub gyro: bool,
+    /// As logged: post-filter batches can be offset by the number of IMUs.
+    pub instance: u8,
+    pub rate_hz: f64,
+    pub mul: f64,
+    pub x: Vec<f64>,
+    pub y: Vec<f64>,
+    pub z: Vec<f64>,
+}
+
 pub struct DataFlash {
     fmts: Vec<Option<Fmt>>,
     /// Payload offsets of every message, by type.
@@ -226,6 +242,106 @@ impl DataFlash {
         let (ti, ms) = f.time?;
         let t = num(&p[f.offsets[ti]..], f.format[ti]) * if ms { 1000.0 } else { 1.0 };
         Some((t - self.start_us as f64) / 1e6)
+    }
+
+    /// IMU batch samples (ISBH headers, then ISBD data in blocks of 32), as
+    /// whole batches. A batch missing a block (a log that dropped messages)
+    /// is left out.
+    pub(crate) fn imu_batches(&self, data: &[u8]) -> Vec<ImuBatch> {
+        let (Some(th), Some(td)) = (self.type_named("ISBH"), self.type_named("ISBD")) else {
+            return Vec::new();
+        };
+        let (Some(fh), Some(fd)) = (
+            self.fmts[th as usize].as_ref(),
+            self.fmts[td as usize].as_ref(),
+        ) else {
+            return Vec::new();
+        };
+        let col = |f: &Fmt, name: &str| f.columns.iter().position(|c| c == name);
+        let (Some(dx), Some(dy), Some(dz)) = (col(fd, "x"), col(fd, "y"), col(fd, "z")) else {
+            return Vec::new();
+        };
+        if [dx, dy, dz].iter().any(|&i| fd.format[i] != b'a') {
+            return Vec::new();
+        }
+        // Headers and data interleave in the file: walk both in file order.
+        let mut ev: Vec<(u32, bool)> = self.by_type[th as usize]
+            .iter()
+            .map(|&o| (o, true))
+            .chain(self.by_type[td as usize].iter().map(|&o| (o, false)))
+            .collect();
+        ev.sort_unstable_by_key(|e| e.0);
+        let mut out: Vec<ImuBatch> = Vec::new();
+        let mut open: HashMap<u16, usize> = HashMap::new();
+        let mut filled: Vec<Vec<bool>> = Vec::new();
+        for (o, header) in ev {
+            let p = &data[o as usize..];
+            if header {
+                let g = |c: &str| Self::get(fh, p, c);
+                let (Some(n), Some(typ), Some(inst), Some(mul), Some(cnt), Some(rate)) = (
+                    g("N"),
+                    g("type"),
+                    g("instance"),
+                    g("mul"),
+                    g("smp_cnt"),
+                    g("smp_rate"),
+                ) else {
+                    continue;
+                };
+                let cnt = cnt as usize;
+                if cnt == 0 || cnt > 65_536 || mul <= 0.0 || rate <= 0.0 {
+                    continue;
+                }
+                let t0 = g("SampleUS")
+                    .filter(|&us| us > 0.0)
+                    .or_else(|| g("TimeUS"))
+                    .unwrap_or(0.0);
+                out.push(ImuBatch {
+                    t: (t0 - self.start_us as f64) / 1e6,
+                    gyro: typ as u8 == 1,
+                    instance: inst as u8,
+                    rate_hz: rate,
+                    x: vec![0.0; cnt],
+                    y: vec![0.0; cnt],
+                    z: vec![0.0; cnt],
+                    mul,
+                });
+                filled.push(vec![false; cnt.div_ceil(32)]);
+                open.insert(n as u16, out.len() - 1);
+            } else {
+                let Some(n) = Self::get(fd, p, "N") else {
+                    continue;
+                };
+                let Some(seq) = Self::get(fd, p, "seqno") else {
+                    continue;
+                };
+                let Some(&bi) = open.get(&(n as u16)) else {
+                    continue;
+                };
+                let seen = &mut filled[bi];
+                let b = &mut out[bi];
+                let k = seq as usize;
+                if k >= seen.len() {
+                    continue;
+                }
+                seen[k] = true;
+                for (dst, ci) in [(&mut b.x, dx), (&mut b.y, dy), (&mut b.z, dz)] {
+                    let a = &p[fd.offsets[ci]..fd.offsets[ci] + 64];
+                    for j in 0..32 {
+                        let i = k * 32 + j;
+                        if i < dst.len() {
+                            dst[i] = i16::from_le_bytes([a[2 * j], a[2 * j + 1]]) as f64 / b.mul;
+                        }
+                    }
+                }
+            }
+        }
+        // Keep only batches whose every block arrived.
+        out.into_iter()
+            .zip(filled)
+            .filter(|(_, f)| f.iter().all(|&x| x))
+            .map(|(b, _)| b)
+            .collect()
     }
 
     /// FMTU marks units and the instance field; UNIT names the unit ids.
@@ -712,6 +828,8 @@ pub mod writer {
         U(u64),
         F(f64),
         S(&'a str),
+        /// An int16[32] array (format `a`).
+        A(&'a [i16]),
     }
 
     impl Writer {
@@ -757,7 +875,7 @@ pub mod writer {
                     V::I(i) => *i as f64,
                     V::U(u) => *u as f64,
                     V::F(f) => *f,
-                    V::S(_) => 0.0,
+                    V::S(_) | V::A(_) => 0.0,
                 };
                 let b = &mut self.buf;
                 match c {
@@ -788,6 +906,15 @@ pub mod writer {
                         }
                         .to_le_bytes(),
                     ),
+                    b'a' => {
+                        let a: &[i16] = match v {
+                            V::A(a) => a,
+                            _ => &[],
+                        };
+                        for j in 0..32 {
+                            b.extend(a.get(j).copied().unwrap_or(0).to_le_bytes());
+                        }
+                    }
                     b'n' | b'N' | b'Z' => {
                         let s = match v {
                             V::S(s) => s.as_bytes(),

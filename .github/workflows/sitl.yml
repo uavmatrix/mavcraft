@@ -4,7 +4,10 @@ name: ArduPilot SITL
 # the vehicle the way the button says, checked on what the vehicle reports.
 #   copter:   connect, parameters, mode buttons, arm, takeoff, mission upload
 #             and run, Return, Land, mission clear, link recovery, and Log review
-#             of the flight's .BIN log (cross-checked with pymavlink).
+#             of the flight's .BIN log (cross-checked with pymavlink); then
+#             notch setup: hover with simulated motor noise, suggest a
+#             harmonic notch from the log, write it, hover again and check
+#             ArduPilot's notch takes the noise down as estimated.
 #   controls: arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
 #             grid from the Plan view flown with the camera trigger, and the
@@ -102,6 +105,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" OXIDE_PYMAVLINK=1
           cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_notch -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached

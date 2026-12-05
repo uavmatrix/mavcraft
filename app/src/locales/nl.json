@@ -1071,6 +1071,7 @@
       "tuning": "Basisafstemming",
       "tuningExt": "Uitgebreide afstemming",
       "tuningGraph": "Afstemgrafiek",
+      "tuningNotch": "Notchfilter",
       "transponder": "ADS-B-transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

@@ -1069,6 +1069,7 @@
       "tuning": "基础调参",
       "tuningExt": "高级调参",
       "tuningGraph": "调参曲线",
+      "tuningNotch": "陷波滤波器",
       "transponder": "ADS-B 应答机",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

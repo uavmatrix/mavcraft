@@ -30,6 +30,7 @@ mod follow;
 mod joystick;
 mod logs;
 mod maps;
+mod notch;
 mod review;
 mod rtk;
 mod shell;
@@ -1530,6 +1531,7 @@ pub fn run() {
         )
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
+        .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
@@ -1803,6 +1805,9 @@ pub fn run() {
             logs::replay_video_stop,
             logs::replay_video_offset,
             review::review_pick,
+            notch::notch_open,
+            notch::notch_estimate,
+            notch::notch_close,
             review::review_open,
             review::review_close,
             review::review_series,

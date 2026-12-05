@@ -1071,6 +1071,7 @@
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avançado",
       "tuningGraph": "Gráfico de ajuste",
+      "tuningNotch": "Filtro notch",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

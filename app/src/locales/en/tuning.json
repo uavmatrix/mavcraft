@@ -105,7 +105,9 @@
     "notchBw": "Bandwidth",
     "notchAtt": "Attenuation",
     "notchRef": "Reference",
-    "notchHarmonics": "Harmonics"
+    "notchHarmonics": "Harmonics",
+    "logBatMask": "Batch logging IMUs",
+    "logBatOpt": "Batch logging options"
   },
   "h": {
     "rcFeel": "How quickly the vehicle follows your sticks. Lower is sharper.",
@@ -129,7 +131,9 @@
   "bit": {
     "autotuneAxes": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
     "autotuneAxesQ": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
-    "notchHarmonics": { "0": "1st", "1": "2nd", "2": "3rd", "3": "4th", "4": "5th", "5": "6th", "6": "7th", "7": "8th" }
+    "notchHarmonics": { "0": "1st", "1": "2nd", "2": "3rd", "3": "4th", "4": "5th", "5": "6th", "6": "7th", "7": "8th" },
+    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
+    "logBatOpt": { "0": "Sensor rate", "1": "After filters", "2": "Before and after filters" }
   },
   "table": {
     "rate": "Rate controllers",

@@ -3,7 +3,7 @@
 // after a review, so a half-typed gain never reaches the vehicle.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { LineChart } from "lucide-react";
+import { AudioWaveform, LineChart } from "lucide-react";
 import { SectionTitle } from "../../../components/ParamControls";
 import { TuneGraph } from "../../../components/TuneGraph";
 import { definePrefs } from "../../../lib/prefs";
@@ -23,7 +23,7 @@ import {
 import { Lead } from "../common";
 import { PendingBar, ReviewDialog, TuneCell, TuneRow } from "./TuneControls";
 
-export const TUNING_PAGES = ["tuning", "tuningExt", "tuningGraph"] as const;
+export const TUNING_PAGES = ["tuning", "tuningExt", "tuningGraph", "tuningNotch"] as const;
 export type TuningPage = (typeof TUNING_PAGES)[number];
 
 const usePagePrefs = definePrefs("tuningPages", {
@@ -199,7 +199,19 @@ export function ExtendedTuningPage() {
       })}
       {extra.map((s) => (
         <section key={s.id}>
-          <SectionTitle>{t(`tuning.section.${s.id}`)}</SectionTitle>
+          <div className="flex items-center gap-2 pr-3">
+            <div className="flex-1">
+              <SectionTitle>{t(`tuning.section.${s.id}`)}</SectionTitle>
+            </div>
+            {s.id === "notch" && (
+              <button
+                className="btn h-6 px-2 text-[12px] mt-2"
+                onClick={() => useApp.getState().set({ setupPage: "tuningNotch" })}
+              >
+                <AudioWaveform size={12} aria-hidden /> {t("notch.fromLog")}
+              </button>
+            )}
+          </div>
           {s.defs.map((d) => (
             <TuneRow key={d.name} def={d} />
           ))}
