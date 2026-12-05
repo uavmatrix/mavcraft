@@ -114,7 +114,7 @@ export function VideoMenu() {
   return (
     <div
       ref={box}
-      className="fixed z-[2100] w-[280px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      className="fixed z-2100 w-[280px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{
         left: pos?.x ?? at.x,
         top: pos?.y ?? at.y,
@@ -299,7 +299,7 @@ function AddBtn({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
     <span
       role="button"
       title={t("video.addStream")}
-      className="w-5 h-5 shrink-0 grid place-items-center rounded text-muted hover:text-fg hover:bg-line"
+      className="w-5 h-5 shrink-0 grid place-items-center rounded-sm text-muted hover:text-fg hover:bg-line"
       onClick={(e) => {
         e.stopPropagation();
         onClick();
@@ -362,7 +362,7 @@ function ColorItem({ label, value, fallback, set }: { label: string; value: stri
     <label className="w-full flex items-center gap-2 px-3 h-7 hover:bg-raised cursor-pointer">
       <input
         type="color"
-        className="h-4 w-5 shrink-0 cursor-pointer rounded border border-line bg-transparent p-0"
+        className="h-4 w-5 shrink-0 cursor-pointer rounded-sm border border-line bg-transparent p-0"
         value={value ?? fallback}
         onChange={(e) => set(e.target.value)}
       />
@@ -371,7 +371,7 @@ function ColorItem({ label, value, fallback, set }: { label: string; value: stri
         <span
           role="button"
           title={t("hudMenu.resetColor")}
-          className="ml-auto w-5 h-5 grid place-items-center rounded text-muted hover:text-fg hover:bg-line"
+          className="ml-auto w-5 h-5 grid place-items-center rounded-sm text-muted hover:text-fg hover:bg-line"
           onClick={(e) => {
             e.preventDefault();
             set(null);

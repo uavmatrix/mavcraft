@@ -160,7 +160,7 @@ export function MenuBox({
       ref={box}
       role="menu"
       aria-label={label}
-      className="fixed z-[2100] w-[232px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      className="fixed z-2100 w-[232px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
       onKeyDown={onKey}
       onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}
@@ -183,7 +183,7 @@ export function Item({ icon: Icon, children, onClick, disabled, danger }: { icon
       tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised focus:bg-raised outline-none disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "hover:text-bad focus:text-bad" : ""}`}
+      className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised focus:bg-raised outline-hidden disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "hover:text-bad focus:text-bad" : ""}`}
     >
       <Icon size={13} className={`shrink-0 ${danger ? "" : "text-muted"}`} />
       {children}

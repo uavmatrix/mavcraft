@@ -67,7 +67,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   }, []);
 
   return (
-    <div className="absolute inset-x-0 top-0 z-[650] pointer-events-none" style={{ bottom }}>
+    <div className="absolute inset-x-0 top-0 z-650 pointer-events-none" style={{ bottom }}>
       <Stick
         side="left"
         boxRef={leftRef}
@@ -95,7 +95,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         style={barAt ? { left: barAt.x, top: barAt.y } : anchorCss(barA)}
       >
         {confirm && !sending && (
-          <div className="w-[250px] rounded-lg bg-black/55 backdrop-blur-sm p-1.5">
+          <div className="w-[250px] rounded-lg bg-black/55 backdrop-blur-xs p-1.5">
             <p className="text-[10.5px] text-warn px-1 pb-1">{t("vjoy.armedWarn")}</p>
             <SlideToConfirm
               label={t("joystick.slideTakeControl")}
@@ -105,7 +105,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             />
           </div>
         )}
-        <div className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-sm border border-white/15 p-0.5 pl-2.5">
+        <div className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/15 p-0.5 pl-2.5">
           <span className={`text-[11px] font-semibold ${sending ? "text-primary" : "text-white/75"}`}>
             {sending ? t("vjoy.inControl") : otherSending ? t("vjoy.otherInUse") : t("vjoy.title")}
           </span>

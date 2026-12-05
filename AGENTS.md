@@ -84,5 +84,5 @@ Crate and package names (`oxide`, `oxide-*`) and the app identifier `com.uavmatr
 
 - Workflows default to a read-only token and widen it per job. Workflows with secrets (`release.yml`) never run on `pull_request`, and nothing uses `pull_request_target` with a checkout of PR code.
 - `build.yml`: unsigned installers for Windows, macOS and Linux, run by hand, kept 3 days.
-- Releases: Release Drafter keeps a draft release up to date from merged PRs (label `minor` or `major` for a bigger bump). Publishing it runs `release.yml`, which sets the version from the tag, builds signed installers for all three platforms, attaches them to the release and uploads updates to the UAVmatrix Store. Tags like `v0.3.0-beta.1`, or a pre-release, go to the beta channel.
+- Releases: Release Drafter keeps a draft release up to date from merged PRs (label `bump:minor` or `bump:major` for a bigger bump). Publishing it runs `release.yml`, which sets the version from the tag, builds signed installers for all three platforms, attaches them to the release and uploads updates to the UAVmatrix Store. Tags like `v0.3.0-beta.1`, or a pre-release, go to the beta channel.
 - Never commit private keys. Secrets are listed at the top of `release.yml`.

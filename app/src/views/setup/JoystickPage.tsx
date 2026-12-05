@@ -323,7 +323,7 @@ function Inputs({ api, profile, update, label }: { api: LiveApi; profile: Profil
         {axes.map((a) => (
           <div key={a.id} className="grid grid-cols-[124px_1fr_36px] items-center gap-2 px-2.5 h-[20px]" title={a.id}>
             <span className="text-[11px] truncate">{label(a.id)}</span>
-            <div className="relative h-2 rounded-sm bg-raised">
+            <div className="relative h-2 rounded-xs bg-raised">
               <div
                 ref={(el) => {
                   marks.current[a.id] = el;
@@ -335,7 +335,7 @@ function Inputs({ api, profile, update, label }: { api: LiveApi; profile: Profil
                 ref={(el) => {
                   bars.current[a.id] = el;
                 }}
-                className="absolute top-0 bottom-0 rounded-sm bg-primary"
+                className="absolute top-0 bottom-0 rounded-xs bg-primary"
               />
             </div>
             <span
@@ -357,7 +357,7 @@ function Inputs({ api, profile, update, label }: { api: LiveApi; profile: Profil
               dots.current[b.id] = el;
             }}
             title={label(b.id)}
-            className="w-6 h-5 rounded text-[10px] num grid place-items-center bg-raised text-muted data-[on=true]:bg-primary data-[on=true]:text-primary-fg"
+            className="w-6 h-5 rounded-sm text-[10px] num grid place-items-center bg-raised text-muted data-[on=true]:bg-primary data-[on=true]:text-primary-fg"
           >
             {profile.button_ids.indexOf(b.id) + 1 || i + 1}
           </span>
@@ -496,13 +496,13 @@ function Channels({ api, profile, update, label }: { api: LiveApi; profile: Prof
               </span>
             ) : (
               <>
-                <div className="relative h-2 rounded-sm bg-raised">
+                <div className="relative h-2 rounded-xs bg-raised">
                   <div className="absolute top-0 bottom-0 left-1/2 w-px bg-line" />
                   <div
                     ref={(el) => {
                       bars.current[i] = el;
                     }}
-                    className="absolute top-0 bottom-0 rounded-sm bg-primary"
+                    className="absolute top-0 bottom-0 rounded-xs bg-primary"
                   />
                 </div>
                 <span

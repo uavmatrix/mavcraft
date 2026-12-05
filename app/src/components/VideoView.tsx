@@ -188,7 +188,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       )}
       <RecBadge url={url} />
       {playing && !compact && !isMjpeg && (
-        <div className="absolute left-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded px-1.5 py-0.5">{fps} fps</div>
+        <div className="absolute left-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
       )}
     </div>
   );
@@ -215,7 +215,7 @@ function RecBadge({ url }: { url: string }) {
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 bottom-2 flex items-center gap-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      className="absolute left-1/2 -translate-x-1/2 bottom-2 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
       title={rec.path}
     >
       <span className="h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />

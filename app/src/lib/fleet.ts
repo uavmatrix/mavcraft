@@ -16,7 +16,7 @@ import { errorText, loadProfile, run } from "./actions";
 import { live, useApp } from "./store";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
-const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
 /** Distinct, readable on the dark map; the active vehicle keeps the app orange. */
 export const PALETTE = ["#ff8a3d", "#5ab0ff", "#b98cff", "#4fcf86", "#e5e070", "#ff6b9a", "#4dd4d4", "#d9a066", "#9fb4ff", "#c0c0c0"];

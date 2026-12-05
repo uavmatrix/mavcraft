@@ -2,6 +2,7 @@
 // commands, the Pair window, and the rename / disconnect / unpair dialogs.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   Check,
   ChevronRight,
@@ -96,7 +97,7 @@ export function FleetOverlays() {
 
 function Modal({ title, sub, onClose, children, width = 520, icon }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; width?: number; icon?: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-[2000] bg-black/45 grid place-items-center p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={onClose}>
       <div role="dialog" className="panel bg-panel shadow-2xl flex flex-col max-h-[86vh] w-full" style={{ maxWidth: width }} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-2.5 px-4 pt-3.5 pb-2.5 border-b border-line/70">
           {icon && <span className="mt-0.5 text-primary">{icon}</span>}
@@ -172,7 +173,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[2100]" onMouseDown={closeMenu} onContextMenu={(e) => (e.preventDefault(), closeMenu())}>
+    <div className="fixed inset-0 z-2100" onMouseDown={closeMenu} onContextMenu={(e) => (e.preventDefault(), closeMenu())}>
       <div ref={ref} className="absolute panel bg-panel py-1 w-[264px] shadow-2xl max-h-[92vh] overflow-y-auto" style={pos} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
         <div className="flex items-center gap-2 px-3 pt-1.5 pb-2 border-b border-line/70 mb-1">
           <span className="w-3 h-3 rounded-full shrink-0" style={{ background: vehicleColor(sysid) }} />
@@ -236,13 +237,13 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
         {sub === "group" && (
           <div className="pl-8 pr-2 pb-1">
             {groups.map((g) => (
-              <button key={g.id} className="w-full flex items-center gap-2 h-6 px-1.5 rounded text-[12px] hover:bg-raised" onClick={() => toggleInGroup(g.id, sysid)}>
+              <button key={g.id} className="w-full flex items-center gap-2 h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised" onClick={() => toggleInGroup(g.id, sysid)}>
                 <span className="w-3">{g.members.includes(sysid) && <Check size={12} className="text-primary" />}</span>
                 {g.name}
               </button>
             ))}
             {newGroup === null ? (
-              <button className="w-full text-left h-6 px-1.5 rounded text-[12px] text-dim hover:text-fg hover:bg-raised" onClick={() => setNewGroup("")}>
+              <button className="w-full text-left h-6 px-1.5 rounded-sm text-[12px] text-dim hover:text-fg hover:bg-raised" onClick={() => setNewGroup("")}>
                 + {t("fleet.newGroup")}
               </button>
             ) : (
@@ -266,7 +267,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             {modes.map((m) => (
               <button
                 key={m}
-                className={`w-full text-left h-6 px-1.5 rounded text-[12px] hover:bg-raised flex items-center gap-2 ${m === v.mode ? "text-primary" : ""}`}
+                className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === v.mode ? "text-primary" : ""}`}
                 disabled={m === v.mode}
                 onClick={() => act("mode", { mode: m })}
               >
@@ -532,7 +533,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   );
 }
 
-function rowState(v: { armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: (k: string, o?: Record<string, unknown>) => string) {
+function rowState(v: { armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: TFunction) {
   if (!v) return "";
   const m = t(`mode.${v.mode}`, { defaultValue: v.mode });
   if (v.airborne) return `${m} · ${v.alt_rel.toFixed(0)} m`;

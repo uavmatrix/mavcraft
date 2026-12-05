@@ -147,7 +147,7 @@ export const VIRTUAL_KEY = "virtual";
 
 export const useJoy = create<JoyStore>(() => ({ status: null, confirmArmed: false }));
 
-const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
 let bridged = false;
 

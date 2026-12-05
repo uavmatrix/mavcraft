@@ -50,7 +50,7 @@ export function Px4ModesPage() {
             ref={(el) => {
               slots.current[n - 1] = el;
             }}
-            className="relative data-[on=true]:bg-primary-soft data-[on=true]:[&>div]:border-l-primary"
+            className="relative data-[on=true]:bg-primary-soft [&>div]:data-[on=true]:border-l-primary"
           >
             <div className="border-l-2 border-l-transparent">
               <ParamSelect name={`COM_FLTMODE${n}`} label={t("setup.px4.modes.slot", { n })} options={opts} />

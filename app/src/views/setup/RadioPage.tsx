@@ -110,7 +110,7 @@ export function RadioPage() {
             <div key={ch} className="grid grid-cols-[34px_70px_1fr_40px] items-center gap-2 px-3 h-[22px]">
               <span className="text-[11px] text-dim num">CH{ch}</span>
               <span className="text-[11px] truncate">{roles[ch] ?? ""}</span>
-              <div className="relative h-2.5 rounded-sm bg-raised">
+              <div className="relative h-2.5 rounded-xs bg-raised">
                 <div className="absolute top-0 bottom-0 w-px bg-line" style={{ left: pct(1500) }} />
                 {r && r.min > 0 && (
                   <div
@@ -125,7 +125,7 @@ export function RadioPage() {
                   ref={(el) => {
                     rows.current[i] = el;
                   }}
-                  className="absolute top-0.5 bottom-0.5 rounded-sm bg-primary"
+                  className="absolute top-0.5 bottom-0.5 rounded-xs bg-primary"
                 />
               </div>
               <span

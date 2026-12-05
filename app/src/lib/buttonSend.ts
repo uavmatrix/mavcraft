@@ -12,7 +12,7 @@ import { availability, confirmAtLeast, effectiveConfirm, relayTarget, safetyActi
 export function whyText(av: Avail): string {
   if (av.ok) return "";
   const vars = av.why === "otherVehicle" ? { was: kindName(String(av.vars?.was)), now: kindName(String(av.vars?.now)) } : av.vars;
-  return i18n.t(`gadget.btn.why.${av.why}`, vars);
+  return i18n.t(`gadget.btn.why.${av.why}`, vars ?? {});
 }
 
 /** "ArduPilot Plane (QuadPlane)" for a kindKey. */

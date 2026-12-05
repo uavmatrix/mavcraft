@@ -33,7 +33,7 @@ export function UpdateNotice() {
   };
 
   return (
-    <div className="fixed inset-0 z-[2900] bg-black/45 grid place-items-center p-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
+    <div className="fixed inset-0 z-2900 bg-black/45 grid place-items-center p-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
       <div
         role="dialog"
         aria-modal="true"

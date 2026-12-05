@@ -400,5 +400,5 @@ export function gridOf(n: number, cols?: number): { cols: number; rows: number }
 /** A panel's size that fits its buttons comfortably. */
 export function panelSize(n: number, cols?: number, title = false): { w: number; h: number } {
   const g = gridOf(n, cols);
-  return { w: 16 + g.cols * 104 + (g.cols - 1) * 6, h: 16 + (title ? 18 : 0) + g.rows * 46 + (g.rows - 1) * 6 };
+  return { w: 16 + g.cols * 112 + (g.cols - 1) * 6, h: 16 + (title ? 18 : 0) + g.rows * 46 + (g.rows - 1) * 6 };
 }

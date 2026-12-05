@@ -72,7 +72,7 @@ export function AddCameraMenu() {
   return (
     <div
       ref={box}
-      className="fixed z-[2150] w-[300px] panel py-1.5 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      className="fixed z-2150 w-[300px] panel py-1.5 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
     >
       <div

@@ -42,7 +42,7 @@ export function ConfirmDialog() {
   if (!q) return null;
   const vars = { ...q.vars, mode: q.vars?.mode ? t(`mode.${q.vars.mode}`, { defaultValue: String(q.vars.mode) }) : undefined };
   return (
-    <div className="fixed inset-0 z-[3000] bg-black/45 grid place-items-center p-4" onMouseDown={() => answer(false)}>
+    <div className="fixed inset-0 z-3000 bg-black/45 grid place-items-center p-4" onMouseDown={() => answer(false)}>
       <div
         role="alertdialog"
         aria-modal="true"
