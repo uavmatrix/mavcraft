@@ -15,6 +15,7 @@ use oxide_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_window_state::StateFlags;
 
 mod demo;
 mod diag;
@@ -1120,6 +1121,21 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // Every window (main, stream and HUD pop-outs) opens where it was
+        // closed, on the same monitor, at the same size. A window whose monitor
+        // is gone comes up on a connected one. The gadget board sizes itself
+        // to its cockpit, so it only keeps its position (gadgetBoard.ts).
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    StateFlags::SIZE
+                        | StateFlags::POSITION
+                        | StateFlags::MAXIMIZED
+                        | StateFlags::FULLSCREEN,
+                )
+                .with_denylist(&["gadgets-1"])
+                .build(),
+        )
         .manage(updates::Updates::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)

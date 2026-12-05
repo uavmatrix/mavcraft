@@ -15,6 +15,7 @@ import { inTauri } from "./lib/core";
 import { startUpdateChecks } from "./lib/updates";
 import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
+import { restoreWindows, startLayout } from "./lib/layout";
 
 startUiScale();
 
@@ -33,12 +34,15 @@ function safeDecode(s: string): string {
 }
 
 document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
+// The main window opens on the view and drawer it was closed with.
+if (!videoUrl && !HUD && !BOARD) startLayout();
 if (inTauri) {
   catchUiErrors();
   void startBridge(!!videoUrl || HUD || !!BOARD);
   // Only the main window watches the board and checks for updates.
   if (!videoUrl && !HUD && !BOARD) {
     void watchBoard();
+    void restoreWindows();
     void startUpdateChecks();
     void refreshDiag();
   }
