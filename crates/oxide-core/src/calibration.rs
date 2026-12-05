@@ -58,6 +58,19 @@ pub struct MagReport {
     pub autosaved: bool,
 }
 
+/// Compass-motor calibration status (COMPASSMOT_STATUS), for the first compass.
+#[derive(Debug, Clone, Serialize)]
+pub struct CompassMotStatus {
+    /// Pilot throttle, 0..100 %.
+    pub throttle_pct: f32,
+    /// Battery current, amps (0 without a current sensor).
+    pub current: f32,
+    /// Motor interference as a percentage of the Earth's field.
+    pub interference_pct: f32,
+    /// Compensation per amp (or per full throttle), milligauss.
+    pub compensation: [f32; 3],
+}
+
 /// The result of a radio calibration for one channel.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct RcChannelCal {
@@ -131,6 +144,12 @@ impl Gcs {
                 diag: [r.diag_x, r.diag_y, r.diag_z],
                 offdiag: [r.offdiag_x, r.offdiag_y, r.offdiag_z],
                 autosaved: r.autosaved != 0,
+            }),
+            MavMessage::COMPASSMOT_STATUS(m) => CoreEvent::CompassMot(CompassMotStatus {
+                throttle_pct: m.throttle as f32 / 10.0,
+                current: m.current,
+                interference_pct: m.interference as f32,
+                compensation: [m.CompensationX, m.CompensationY, m.CompensationZ],
             }),
             _ => return,
         };
@@ -292,6 +311,61 @@ impl Gcs {
             [yaw_deg, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             Duration::from_secs(5),
         )
+    }
+
+    /// Start compass-motor calibration (ArduCopter "compassmot").
+    ///
+    /// The vehicle arms its motors itself and passes the pilot's RC throttle
+    /// straight through to them, without any stabilisation, while it measures
+    /// how much the motor current bends the compass field. So this is only for
+    /// a disarmed copter, on the ground, tied down, with the props on, and the
+    /// UI asks before calling it. Progress arrives as `CompassMot` events.
+    /// The vehicle refuses (with a status text) unless the throttle is at zero,
+    /// the radio is calibrated and every compass is healthy.
+    pub fn compassmot_start(&self) -> Result<(), Error> {
+        self.require_disarmed()?;
+        let kind = self.require_kind()?;
+        if !crate::autopilot::compassmot_supported(kind) {
+            return Err(Error::NotForVehicle("compass-motor calibration".into()));
+        }
+        // ArduCopter answers ACCEPTED as soon as it starts, then again when it
+        // ends; refusals come back at once. Never resent: a second start is
+        // refused while one runs.
+        self.command_once(
+            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+            [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+            Duration::from_secs(3),
+        )
+    }
+
+    /// Finish compass-motor calibration. ArduCopter stops when the GCS sends
+    /// it any COMMAND_ACK; it then stops the motors and stores the
+    /// compensation if it measured any (status text "Calibration successful",
+    /// otherwise "Failed"). Waits for its final ACK, sending again once.
+    pub fn compassmot_stop(&self) -> Result<(), Error> {
+        let (sys, comp) = self.require_vehicle()?;
+        for _ in 0..2 {
+            let sub = self.subscribe();
+            self.send(&MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
+                command: MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+                result: MavResult::MAV_RESULT_ACCEPTED,
+                target_system: sys,
+                target_component: comp,
+                ..Default::default()
+            }))?;
+            let done = wait_for(&sub, Duration::from_secs(2), |m| match m {
+                MavMessage::COMMAND_ACK(a)
+                    if a.command == MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION =>
+                {
+                    Some(())
+                }
+                _ => None,
+            });
+            if done.is_some() {
+                return Ok(());
+            }
+        }
+        Err(Error::Timeout("compass-motor calibration stop"))
     }
 
     /// Spin motor `motor` (1-based, in test order A, B, C...) at `pct` percent

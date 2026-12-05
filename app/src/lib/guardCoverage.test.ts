@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-// Every UI path that arms, disarms, changes mode, takes off or starts a
-// mission must ask first: through guard() (lib/safety.ts) or a confirm
+// Every UI path that arms, disarms, changes mode, takes off, starts a
+// mission or starts compass-motor calibration must ask first: through guard() (lib/safety.ts) or a confirm
 // control (ConfirmButton's onConfirm, SlideToConfirm). This sweep fails when
 // a new call to one of those commands appears without one, so a button added
 // later can't skip the confirmation by accident.
@@ -12,7 +12,7 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
   eager: true,
 }) as Record<string, string>;
 
-const RISKY = /\bcore\.(arm|setMode|takeoff|startMission)\(/;
+const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart)\(/;
 
 /**
  * Calls checked another way, each with how. The count must match, so a new

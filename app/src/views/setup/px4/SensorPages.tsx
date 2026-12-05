@@ -167,7 +167,7 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
 }
 
 /** A one-button calibration with progress, for gyro, level, baro and airspeed. */
-function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: string; help: string }) {
+export function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: string; help: string }) {
   const { t } = useTranslation();
   const cal = usePx4Cal((s) => s.cal);
   const start = useStartPx4Cal();

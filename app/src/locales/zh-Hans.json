@@ -1052,7 +1052,14 @@
       "radio": "遥控器",
       "motors": "电机测试",
       "esc": "电调",
-      "joystick": "摇杆"
+      "joystick": "摇杆",
+      "compassmot": "罗盘/电机",
+      "battery": "电池监测",
+      "servos": "舵机输出",
+      "airspeed": "空速",
+      "rangefinder": "测距仪",
+      "flow": "光流",
+      "gimbal": "云台"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -1228,7 +1235,8 @@
       "sensors": "传感器",
       "radio": "遥控器",
       "motors": "电机",
-      "safety": "安全"
+      "safety": "安全",
+      "hardware": "可选硬件"
     },
     "disarmFirst": "请先上锁飞行器",
     "working": "处理中…",
@@ -1246,7 +1254,14 @@
       "esc": "电调 esc 速度控制器 speed controller dshot pwm oneshot 校准 calibrate",
       "failsafe": "失控保护 failsafe 安全 safety 链路 link 电池 battery",
       "arming": "解锁 arming 检查 checks 解锁前 prearm 安全 safety",
-      "joystick": "摇杆 joystick 手柄 gamepad 控制器 controller stick xbox playstation 遥控 rc 覆盖 override 手动控制 manual control 按键 buttons"
+      "joystick": "摇杆 joystick 手柄 gamepad 控制器 controller stick xbox playstation 遥控 rc 覆盖 override 手动控制 manual control 按键 buttons",
+      "compassmot": "罗盘 电机 干扰 校准 电流 compassmot compass motor interference calibration current",
+      "battery": "电池 监测 电源模块 电压 电流 校准 容量 毫安时 battery monitor power module voltage current calibrate capacity mah",
+      "servos": "舵机 输出 pwm 功能 微调 反向 最小 最大 通道 servo outputs function trim reverse min max channels",
+      "airspeed": "空速 皮托管 传感器 校准 比率 airspeed pitot sensor calibrate ratio",
+      "rangefinder": "测距仪 激光雷达 声纳 距离 高度 rangefinder lidar sonar distance height altitude",
+      "flow": "光流 无GPS 校准 optical flow optflow gps-denied calibrate",
+      "gimbal": "云台 支架 相机 俯仰 平移 gimbal mount camera tilt pan"
     },
     "px4": {
       "unassigned": "未分配",
@@ -3036,6 +3051,11 @@
       "title": "解锁状态下运行{{name}}？",
       "body": "飞行器已解锁，此操作会改变其行为。",
       "ok": "运行"
+    },
+    "compassMot": {
+      "title": "开始罗盘/电机校准？",
+      "body": "电机将随油门摇杆转动，且没有稳定控制。飞行器必须固定，螺旋桨周围不得有人。",
+      "ok": "开始"
     }
   },
   "licences": {
