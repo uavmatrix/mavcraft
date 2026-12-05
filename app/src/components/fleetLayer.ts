@@ -57,7 +57,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     const ring = selected ? `<div class="mvx-sel" style="border-color:${color}"></div>` : "";
     return L.divIcon({
       className: "mvx-fleet",
-      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
+      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34, useApp.getState().settings.vehicleIconStyle)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -78,7 +78,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeLabel.setLatLng([tel.lat, tel.lon]);
     }
     const cfg = useApp.getState().settings;
-    const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${map.getZoom()}`;
+    const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${cfg.vehicleIconStyle}|${map.getZoom()}`;
     if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey) return;
     rev = fleetLive.rev;
     selKey = sel;
@@ -108,7 +108,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         continue;
       }
       seen.add(v.sysid);
-      const key = `${vehicleColor(v.sysid)}|${selected}|${v.health === "lost"}|${frameIcon(v.class, v.mav_type, v.vtol)}`;
+      const key = `${vehicleColor(v.sysid)}|${selected}|${v.health === "lost"}|${frameIcon(v.class, v.mav_type, v.vtol)}|${cfg.vehicleIconStyle}`;
       let e = entries.get(v.sysid);
       if (!e) {
         const marker = L.marker([v.lat, v.lon], { icon: build(v, selected), zIndexOffset: 800, keyboard: false });

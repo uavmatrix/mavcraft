@@ -38,3 +38,13 @@ describe("vehicleIconSvg", () => {
     expect((svg.match(/<circle/g) ?? []).length).toBe(6);
   });
 });
+
+describe("vehicleIconSvg solid style", () => {
+  it("fills the body in the vehicle colour", () => {
+    const outline = vehicleIconSvg("plane", "#ff8a3d", 40);
+    const solid = vehicleIconSvg("plane", "#ff8a3d", 40, "solid");
+    expect(outline).toContain('stroke="#ff8a3d"');
+    expect(outline).not.toContain('fill="#ff8a3d"');
+    expect(solid).toContain('fill="#ff8a3d"');
+  });
+});

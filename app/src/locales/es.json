@@ -481,7 +481,10 @@
       "turn": "Giro",
       "turnHelp": "Cian: el arco que describe a su velocidad y alabeo actuales (radio de giro). Se muestra por encima de 3 m/s y 3° de alabeo.",
       "tooltip": "Detalles al pasar el cursor",
-      "tooltipHelp": "Pasa el cursor sobre un vehículo para ver modo, altitud, velocidad, batería y GPS."
+      "tooltipHelp": "Pasa el cursor sobre un vehículo para ver modo, altitud, velocidad, batería y GPS.",
+      "iconStyle": "Icono del vehículo",
+      "iconStyleHelp": "Contorno sobre cristal oscuro o silueta rellena con el color del vehículo.",
+      "iconStyles": { "outline": "Contorno", "solid": "Sólido" }
     },
     "tip": {
       "armed": "Armado",

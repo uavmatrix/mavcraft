@@ -10,7 +10,7 @@ import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
 import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
-import { live, useApp } from "../lib/store";
+import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
@@ -35,8 +35,8 @@ import { frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 const ACTIVE_COLOR = "#f97316";
 
 /** The active vehicle's marker icon: direction lines plus the frame's icon, rotated by heading. */
-function activeIcon(frame: FrameIcon) {
-  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, ACTIVE_COLOR, 40)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+function activeIcon(frame: FrameIcon, style: VehicleIconStyle) {
+  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, ACTIVE_COLOR, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
 }
 
 function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
@@ -104,7 +104,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastGhost: [number, number][] = [];
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
-      icon: activeIcon("arrow"),
+      icon: activeIcon("arrow", useApp.getState().settings.vehicleIconStyle),
       interactive: !editable,
       keyboard: false,
       zIndexOffset: 1000,
@@ -123,7 +123,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastLat = NaN;
     let lastLon = NaN;
     let lastHdg = NaN;
-    let lastFrame: FrameIcon = "arrow";
+    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}`;
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
@@ -180,10 +180,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       }
       const app = useApp.getState();
       const icon = frameIcon(tel.class, tel.mav_type, app.profile?.kind.vtol);
-      if (icon !== lastFrame) {
+      const style = app.settings.vehicleIconStyle;
+      if (`${icon}|${style}` !== lastIcon) {
         // A new element: the heading is set again below.
-        lastFrame = icon;
-        vehicle.setIcon(activeIcon(icon));
+        lastIcon = `${icon}|${style}`;
+        vehicle.setIcon(activeIcon(icon, style));
         lastHdg = NaN;
       }
       const cfg = app.settings;

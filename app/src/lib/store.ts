@@ -7,6 +7,9 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 
+/** Vehicle icons on the map: outline on dark glass (default) or filled silhouette. */
+export type VehicleIconStyle = "outline" | "solid";
+
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
  *  which is refreshed at 5 Hz. */
@@ -198,6 +201,8 @@ export interface Settings {
   hlTurn: boolean;
   /** Hover a vehicle on the map for mode, altitude, speed, battery and GPS. */
   hlTooltip: boolean;
+  /** Vehicle icons on the map: coloured outline on dark glass, or filled silhouette. */
+  vehicleIconStyle: VehicleIconStyle;
   hlHeading: boolean;
   hlNav: boolean;
   hlTarget: boolean;
@@ -298,6 +303,7 @@ const DEFAULT_SETTINGS: Settings = {
   takeoffStep: 3,
   hlTurn: true,
   hlTooltip: true,
+  vehicleIconStyle: "outline",
   hlHeading: true,
   hlNav: true,
   hlTarget: true,

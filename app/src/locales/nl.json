@@ -481,7 +481,10 @@
       "turn": "Bocht",
       "turnHelp": "Cyaan: de boog die het vliegt bij de huidige snelheid en helling (draaistraal). Wordt getoond boven 3 m/s en 3° helling.",
       "tooltip": "Details bij aanwijzen",
-      "tooltipHelp": "Wijs een voertuig aan voor modus, hoogte, snelheid, batterij en GPS."
+      "tooltipHelp": "Wijs een voertuig aan voor modus, hoogte, snelheid, batterij en GPS.",
+      "iconStyle": "Voertuigpictogram",
+      "iconStyleHelp": "Omtrek op donker glas, of een gevuld silhouet in de kleur van het voertuig.",
+      "iconStyles": { "outline": "Omtrek", "solid": "Gevuld" }
     },
     "tip": {
       "armed": "Gescherpt",

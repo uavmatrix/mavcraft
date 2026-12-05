@@ -1,7 +1,8 @@
-// Map icons for vehicles, one per frame: a coloured outline on dark glass,
-// drawn top-down in a 40x40 box with the nose up. Markers rotate the whole
-// icon to the heading.
+// Map icons for vehicles, one per frame, drawn top-down in a 40x40 box with
+// the nose up: a coloured outline on dark glass, or a filled silhouette with a
+// dark outline (Map drawer setting). Markers rotate the whole icon to the heading.
 import type { VehicleClass, Vtol } from "../lib/core";
+import type { VehicleIconStyle } from "../lib/store";
 
 export type FrameIcon = "quad" | "tri" | "hexa" | "octo" | "heli" | "plane" | "vtol" | "rover" | "boat" | "sub" | "arrow";
 
@@ -129,7 +130,27 @@ function el(s: Shape, attrs: Record<string, string | number>): string {
   }
 }
 
-function draw(s: Shape, c: string): string {
+const DARK = "#0a0a0a";
+
+function drawSolid(s: Shape, c: string): string {
+  const front = "front" in s && s.front;
+  switch (s.role) {
+    case "arm":
+      return el(s, { stroke: DARK, "stroke-width": 4.5 }) + el(s, { stroke: c, "stroke-width": 2 });
+    case "rotor":
+      return el(s, { fill: c, "fill-opacity": front ? 0.6 : 0.35, stroke: DARK, "stroke-width": 3.2 }) + el(s, { fill: "none", stroke: c, "stroke-width": 1.4 });
+    case "blade":
+      return el(s, { stroke: DARK, "stroke-width": 3.2 }) + el(s, { stroke: c, "stroke-width": 1.4 });
+    case "wheel":
+      return el(s, { fill: "#2a2a2a", stroke: DARK, "stroke-width": 1.5 });
+    case "detail":
+      return el(s, { fill: DARK, "fill-opacity": 0.45 });
+    default:
+      return el(s, { fill: c, stroke: DARK, "stroke-width": 2 });
+  }
+}
+
+function drawOutline(s: Shape, c: string): string {
   switch (s.role) {
     case "arm":
       return el(s, { stroke: "rgba(10,10,10,0.7)", "stroke-width": 4 }) + el(s, { stroke: c, "stroke-width": 1.5 });
@@ -149,10 +170,11 @@ function draw(s: Shape, c: string): string {
 const cache = new Map<string, string>();
 
 /** The icon's SVG markup, nose up, `size` px square. */
-export function vehicleIconSvg(frame: FrameIcon, color: string, size: number): string {
-  const key = `${frame}|${color}|${size}`;
+export function vehicleIconSvg(frame: FrameIcon, color: string, size: number, style: VehicleIconStyle = "outline"): string {
+  const key = `${frame}|${color}|${size}|${style}`;
   let svg = cache.get(key);
   if (!svg) {
+    const draw = style === "solid" ? drawSolid : drawOutline;
     const body = FRAMES[frame].map((s) => draw(s, color)).join("");
     svg = `<svg viewBox="0 0 40 40" width="${size}" height="${size}" style="overflow:visible" data-frame="${frame}">${body}</svg>`;
     cache.set(key, svg);

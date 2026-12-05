@@ -481,7 +481,10 @@
       "turn": "Curva",
       "turnHelp": "Ciano: o arco que ele faz na velocidade e inclinação atuais (raio de curva). Mostrado acima de 3 m/s e 3° de inclinação.",
       "tooltip": "Detalhes ao passar o mouse",
-      "tooltipHelp": "Passe o mouse sobre um veículo para ver modo, altitude, velocidade, bateria e GPS."
+      "tooltipHelp": "Passe o mouse sobre um veículo para ver modo, altitude, velocidade, bateria e GPS.",
+      "iconStyle": "Ícone do veículo",
+      "iconStyleHelp": "Contorno sobre vidro escuro ou silhueta preenchida na cor do veículo.",
+      "iconStyles": { "outline": "Contorno", "solid": "Sólido" }
     },
     "tip": {
       "armed": "Armado",
