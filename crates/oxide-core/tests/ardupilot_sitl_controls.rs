@@ -322,16 +322,17 @@ fn payload(gcs: &Gcs) {
     };
     gcs.gimbal_point(gr, 0.0, 0.0, false, true).unwrap();
     wait_until("gimbal level", Duration::from_secs(5), || at(0.0, 0.0));
+    // SERVO_OUTPUT_RAW streams slower than the gimbal attitude, so let the
+    // outputs catch up before reading them.
+    sleep(Duration::from_secs(1));
     let tilt0 = gcs.telemetry().servo[9];
     gcs.gimbal_point(gr, -45.0, 30.0, false, true).unwrap();
     wait_until("gimbal at -45, 30", Duration::from_secs(5), || {
         at(-45.0, 30.0)
     });
-    let tilt1 = gcs.telemetry().servo[9];
-    assert!(
-        tilt1.abs_diff(tilt0) > 50,
-        "tilt servo moved: {tilt0} then {tilt1}"
-    );
+    wait_until("tilt servo follows", Duration::from_secs(5), || {
+        gcs.telemetry().servo[9].abs_diff(tilt0) > 50
+    });
     // Rates: up for a second, then stopped.
     let t = Instant::now();
     while t.elapsed() < Duration::from_secs(1) {
