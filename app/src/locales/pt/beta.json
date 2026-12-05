@@ -1,6 +1,6 @@
 {
   "title": "Software beta",
-  "body": "O Oxide GCS está em beta. Teste-o com cuidado e não dependa apenas dele ao pilotar um veículo real.",
+  "body": "O {{appName}} está em beta. Teste-o com cuidado e não dependa apenas dele ao pilotar um veículo real.",
   "report": "Relate qualquer problema para",
   "dontShow": "Não mostrar novamente",
   "ok": "Entendi"
