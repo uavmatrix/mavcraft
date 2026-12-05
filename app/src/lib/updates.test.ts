@@ -10,13 +10,13 @@ vi.mock("./core", () => ({ core, inTauri: false }));
 vi.mock("./actions", () => ({ errorText: (e: unknown) => String((e as { code?: string }).code ?? e) }));
 
 import { useApp } from "./store";
-import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, shouldCheck, useUpdates } from "./updates";
+import { checkForUpdate, dismissUpdateNotice, downloadUpdate, installUpdateNow, setUpdateChannel, shouldCheck, useUpdates } from "./updates";
 
 const info = { version: "0.2.0", current: "0.1.0", notes: "Faster HUD", date: null };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  useUpdates.setState({ supported: true, phase: "idle", info: null, progress: null, error: null, checkedAt: null });
+  useUpdates.setState({ supported: true, phase: "idle", info: null, progress: null, error: null, checkedAt: null, noticeDismissed: null });
 });
 
 describe("updates", () => {
@@ -89,5 +89,15 @@ describe("updates", () => {
     finish();
     await dl;
     expect(useUpdates.getState().phase).toBe("idle");
+  });
+
+  it("remembers a closed notice for that version only", async () => {
+    core.updateCheck.mockResolvedValue(info);
+    await checkForUpdate();
+    dismissUpdateNotice();
+    expect(useUpdates.getState().noticeDismissed).toBe("0.2.0");
+    core.updateCheck.mockResolvedValue({ ...info, version: "0.3.0" });
+    await checkForUpdate();
+    expect(useUpdates.getState().info?.version).not.toBe(useUpdates.getState().noticeDismissed);
   });
 });
