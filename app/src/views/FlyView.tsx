@@ -4,6 +4,7 @@ import { ArrowLeftRight, Camera, CircleDot, Gauge, ExternalLink, Eye, EyeOff, Gr
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
+import { FlightCard } from "../components/FlightCard";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
@@ -55,6 +56,7 @@ export function FlyView() {
         {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
         <TrafficBanner />
         <TrafficPanel />
+        <FlightCard />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}

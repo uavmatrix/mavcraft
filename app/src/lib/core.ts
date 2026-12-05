@@ -467,6 +467,66 @@ export interface TrafficFrame {
   demo: boolean;
 }
 
+export type FlightKind = "balloon" | "rocket" | "other";
+export type FlightPhase = "ground" | "ascent" | "float" | "descent" | "landed";
+export type FlightEventKind = "launch" | "burst" | "apogee" | "float" | "landing";
+/** A point of a flight: `t` is seconds since launch (vehicle time), `alt` m MSL. */
+export interface FlightPoint {
+  lat: number;
+  lon: number;
+  alt: number;
+  t: number;
+}
+export interface FlightEvent {
+  kind: FlightEventKind;
+  at: FlightPoint;
+}
+export interface FlightSettings {
+  /** Expected burst altitude, m MSL. */
+  burst_alt: number;
+  /** Descent rate under the parachute at sea level, m/s. */
+  descent_rate: number;
+  /** Ground altitude at the landing area, m MSL; null = the launch site's. */
+  ground_alt: number | null;
+}
+export interface FlightPrediction {
+  lat: number;
+  lon: number;
+  alt: number;
+  time_to_land: number;
+  radius: number;
+  path: [number, number, number][];
+  from_burst: boolean;
+  burst_alt: number | null;
+  if_cut_now: boolean;
+  descent_rate: number;
+  wind_bands: number;
+}
+export interface FlightView {
+  sysid: number;
+  kind: FlightKind;
+  phase: FlightPhase;
+  events: FlightEvent[];
+  launch: FlightPoint | null;
+  last: FlightPoint | null;
+  last_age: number | null;
+  flight_time: number | null;
+  climb: number;
+  speed: number;
+  mach: number;
+  g: number | null;
+  max_alt: number | null;
+  max_climb: number;
+  max_sink: number;
+  max_speed: number;
+  max_mach: number;
+  max_g: number | null;
+  ascent_rate: number | null;
+  downrange: number | null;
+  prediction: FlightPrediction | null;
+  settings: FlightSettings;
+}
+
 export interface TrafficAlert {
   icao: string;
   callsign: string;
@@ -620,7 +680,8 @@ export type CoreEvent =
   | ({ type: "magCalReport" } & MagReport)
   | ({ type: "compassMot" } & CompassMotStatus)
   | ({ type: "px4Cal" } & Px4CalStep)
-  | ({ type: "trafficAlert" } & TrafficAlert);
+  | ({ type: "trafficAlert" } & TrafficAlert)
+  | { type: "flightEvent"; sysid: number; event: FlightEvent };
 
 /** Compass-motor calibration status (ArduCopter COMPASSMOT_STATUS). */
 export interface CompassMotStatus {
@@ -857,6 +918,12 @@ export const core = {
   startDemoMode: (listen?: string) => invoke<void>("start_demo_mode", { listen }),
   // fleet
   startDemoFleet: (count: number) => invoke<void>("start_demo_fleet", { count }),
+  // balloon and rocket flights
+  flightStatus: () => invoke<FlightView>("flight_status"),
+  flightSettings: (settings: FlightSettings) => invoke<void>("flight_settings", { settings }),
+  flightReset: () => invoke<void>("flight_reset"),
+  /** A simulated balloon or rocket flight, `speed` flight seconds per second. */
+  startDemoFlight: (kind: FlightKind, speed: number) => invoke<void>("start_demo_flight", { kind, speed }),
   addLink: (url: string) => invoke<void>("add_link", { url }),
   removeLink: (url: string) => invoke<void>("remove_link", { url }),
   fleetList: () => invoke<FleetVehicle[]>("fleet_list"),

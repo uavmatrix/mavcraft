@@ -352,7 +352,11 @@
     "simFleet": "Fleet",
     "advanced": "Advanced",
     "advancedSummary": "Extra links, system ID, rates, signing",
-    "extraLinks": "Extra vehicle links"
+    "extraLinks": "Extra vehicle links",
+    "simBalloon": "Balloon",
+    "simBalloonHelp": "A simulated weather balloon to 30 km, 30 times real time",
+    "simRocket": "Rocket",
+    "simRocketHelp": "A simulated model rocket flight to about 1.7 km, in real time"
   },
   "terrain": {
     "chip": "Terrain",
@@ -3565,6 +3569,87 @@
       "hd": "Disk",
       "other": "Storage"
     }
+  },
+  "flight": {
+    "title": {
+      "balloon": "Balloon flight",
+      "rocket": "Rocket flight",
+      "other": "Flight"
+    },
+    "phase": {
+      "ground": "On the pad",
+      "ascent": "Ascent",
+      "float": "Float",
+      "descent": "Descent",
+      "landed": "Landed"
+    },
+    "event": {
+      "launch": "Launch",
+      "burst": "Burst",
+      "apogee": "Apogee",
+      "float": "Float",
+      "landing": "Landing"
+    },
+    "lastFlight": "last flight",
+    "lastHeard": "Last heard {{time}} ago",
+    "settings": "Prediction settings",
+    "expand": "Show the flight",
+    "collapse": "Hide the flight",
+    "alt": "Alt",
+    "maxAlt": "Max",
+    "climb": "V/S",
+    "ascentRate": "Ascent",
+    "ascentRateHelp": "Mean climb rate from launch to the highest point",
+    "maxSink": "Max fall",
+    "downrange": "Range",
+    "maxSpeed": "Max speed",
+    "mach": "Mach",
+    "machHelp": "Now / highest, from the speed of sound at the altitude",
+    "maxG": "Max G",
+    "burstSummary": "Burst at {{alt}}, climbing {{rate}} on average",
+    "target": {
+      "predicted": "Predicted landing",
+      "landed": "Landed",
+      "last": "Last known position"
+    },
+    "in": "in {{time}}",
+    "fromYou": "{{dist}} at {{bearing}}° ({{dir}}) from you",
+    "noYou": "Set your position (Connections drawer) to see distance and bearing",
+    "copy": "Copy coordinates",
+    "openMap": "Open in a map app",
+    "forget": "Forget this flight",
+    "reset": "New flight",
+    "resetConfirm": "Click again to start over",
+    "pred": {
+      "ifCut": "If cut down now",
+      "fromBurst": "Assumes burst at {{alt}}; winds above the balloon are a guess",
+      "descent": "From the descent rate and the winds measured on the way"
+    },
+    "map": {
+      "predicted": "Predicted landing in {{time}}",
+      "landed": "Landed here",
+      "last": "Last known position"
+    },
+    "set": {
+      "burstAlt": "Burst altitude",
+      "descentRate": "Descent rate at sea level",
+      "descentRateHelp": "Used until the descent is seen; then the measured rate is used",
+      "groundAlt": "Landing ground altitude",
+      "groundAltAuto": "launch",
+      "showPrediction": "Show the prediction on the map",
+      "card": "Flight card",
+      "card_auto": "Balloons, rockets",
+      "card_on": "Always",
+      "card_off": "Off"
+    },
+    "toast": {
+      "launch": "Launch detected",
+      "burst": "Burst at {{alt}}",
+      "apogee": "Apogee {{alt}}",
+      "float": "Floating at {{alt}}",
+      "landing": "Landed at {{alt}}"
+    },
+    "fit": "Show the whole flight on the map"
   },
   "wizard": {
     "title": "Setup wizard",
