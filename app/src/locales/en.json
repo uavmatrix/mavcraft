@@ -1063,7 +1063,8 @@
       "airspeed": "Airspeed",
       "rangefinder": "Rangefinder",
       "flow": "Optical flow",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "can": "DroneCAN"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1269,7 +1270,8 @@
       "airspeed": "airspeed pitot sensor calibrate ratio",
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
-      "gimbal": "gimbal mount camera tilt pan"
+      "gimbal": "gimbal mount camera tilt pan",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -3067,6 +3069,16 @@
       "title": "Switch to {{mode}} while armed?",
       "body": "The vehicle is armed. {{mode}} may need the pilot's sticks or behave differently from the current mode.",
       "ok": "Switch to {{mode}}"
+    },
+    "canErase": {
+      "title": "Reset node {{node}} to factory settings?",
+      "body": "Every parameter on the node goes back to its default after its next restart, including its node ID and CAN settings.",
+      "ok": "Reset node"
+    },
+    "canFirmware": {
+      "title": "Update node {{node}} with {{file}}?",
+      "body": "The node stops working until the update ends. Make sure the file was built for this node's hardware.",
+      "ok": "Update firmware"
     },
     "modeDanger": {
       "title": "Switch to {{mode}}?",

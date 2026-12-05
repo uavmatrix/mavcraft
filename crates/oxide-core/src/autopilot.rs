@@ -503,6 +503,8 @@ pub fn safe_without_kind(cmd: MavCmd, param1: f32) -> bool {
         | MavCmd::MAV_CMD_DO_SEND_BANNER
         | MavCmd::MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES
         | MavCmd::MAV_CMD_REQUEST_PROTOCOL_VERSION
+        // Only starts or stops CAN frame forwarding to the GCS.
+        | MavCmd::MAV_CMD_CAN_FORWARD
         // Reboot: callers already require the vehicle to be disarmed.
         | MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN => true,
         MavCmd::MAV_CMD_COMPONENT_ARM_DISARM => param1 == 0.0,

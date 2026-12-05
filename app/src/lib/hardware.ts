@@ -1,5 +1,5 @@
 // Optional hardware setup: battery monitor, servo outputs, airspeed,
-// rangefinder, optical flow, gimbal and compass-motor calibration. Pure
+// rangefinder, optical flow, gimbal, DroneCAN and compass-motor calibration. Pure
 // helpers here (tested); the pages are in views/setup/hardware/.
 //
 // Sensor type names are ArduPilot's own parameter values (from the parameter
@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal"] as const;
+export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "can"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -32,6 +32,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
         return has("EKF2_OF_CTRL");
       case "gimbal":
         return has("MNT_MODE_IN");
+      // PX4 doesn't forward CAN frames over MAVLink.
+      case "can":
+        return false;
       // PX4 maps outputs on its Actuators page; it has no compassmot.
       case "servos":
       case "compassmot":
@@ -53,6 +56,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return has("FLOW_TYPE");
     case "gimbal":
       return has("MNT1_TYPE");
+    case "can":
+      // Boards with a CAN port; the page itself turns a port on.
+      return has("CAN_P1_DRIVER");
     case "compassmot":
       // ArduCopter only (not Plane, Rover or a QuadPlane's lift motors).
       return cls === "copter" && has("COMPASS_MOTCT");

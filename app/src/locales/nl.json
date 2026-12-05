@@ -1061,7 +1061,8 @@
       "airspeed": "Luchtsnelheid",
       "rangefinder": "Afstandsmeter",
       "flow": "Optische flow",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "can": "DroneCAN"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1263,7 +1264,8 @@
       "airspeed": "luchtsnelheid pitot sensor kalibreren verhouding airspeed calibrate ratio",
       "rangefinder": "afstandsmeter lidar sonar afstand hoogte altitude rangefinder distance height",
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
-      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan"
+      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps knooppunt firmware-update"
     },
     "px4": {
       "unassigned": "Niet toegewezen",
@@ -3037,6 +3039,16 @@
       "title": "Wisselen naar {{mode}}?",
       "body": "{{mode}} stopt de motoren of de vlucht van het voertuig direct en kan het naar beneden halen.",
       "ok": "Wisselen naar {{mode}}"
+    },
+    "canErase": {
+      "title": "Node {{node}} terugzetten naar de fabrieksinstellingen?",
+      "body": "Elke parameter op de node gaat na de volgende herstart terug naar de standaard, inclusief het node-ID en de CAN-instellingen.",
+      "ok": "Node resetten"
+    },
+    "canFirmware": {
+      "title": "Node {{node}} bijwerken met {{file}}?",
+      "body": "De node werkt niet meer tot de update klaar is. Zorg dat het bestand is gebouwd voor de hardware van deze node.",
+      "ok": "Firmware bijwerken"
     },
     "disconnectArmed": {
       "title": "Verbreken van een gescherpt voertuig?",

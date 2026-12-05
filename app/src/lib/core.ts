@@ -259,6 +259,89 @@ export type SbsStatus = (
   | { state: "error"; endpoint: string; error: string; retry_s: number }
 ) & { messages: number };
 
+// ---------------------------------------------------------------- DroneCAN
+
+/** A node parameter value (the core's `dronecan::codec::Value`). */
+export type CanValue =
+  | { type: "empty" }
+  | { type: "int"; value: number }
+  | { type: "real"; value: number }
+  | { type: "bool"; value: boolean }
+  | { type: "text"; value: string };
+export interface CanParam {
+  name: string;
+  value: CanValue;
+  default: CanValue;
+  max: CanValue;
+  min: CanValue;
+}
+export type CanRole =
+  | "autopilot" | "gnss" | "compass" | "baro" | "airspeed" | "esc" | "servo" | "battery" | "rangefinder"
+  | "flow" | "imu" | "led" | "safety" | "buzzer" | "adsb" | "rc" | "efi" | "gimbal";
+export interface CanNodeStatus {
+  uptime_sec: number;
+  /** 0 OK, 1 warning, 2 error, 3 critical. */
+  health: number;
+  /** 0 operational, 1 initialisation, 2 maintenance, 3 software update, 7 offline. */
+  mode: number;
+  sub_mode: number;
+  vendor_status: number;
+}
+export interface CanNodeInfo {
+  status: CanNodeStatus;
+  sw_major: number;
+  sw_minor: number;
+  vcs_commit: number | null;
+  image_crc: number | null;
+  hw_major: number;
+  hw_minor: number;
+  unique_id: string;
+  name: string;
+}
+export interface CanNode {
+  /** 0-based CAN interface. */
+  bus: number;
+  id: number;
+  status: CanNodeStatus;
+  info: CanNodeInfo | null;
+  online: boolean;
+  age_ms: number;
+  roles: CanRole[];
+  rate: number;
+}
+export interface CanTrafficRow {
+  seq: number;
+  t_ms: number;
+  bus: number;
+  source: number;
+  dest: number | null;
+  kind: "msg" | "req" | "resp";
+  type_id: number;
+  name: string | null;
+  frames: number;
+  data: string;
+}
+export type CanFwState = "idle" | "starting" | "waiting" | "sending" | "finishing" | "done" | "failed";
+export interface CanFwStatus {
+  state: CanFwState;
+  bus: number;
+  node: number;
+  sent: number;
+  size: number;
+  error: string | null;
+}
+export interface CanState {
+  open: boolean;
+  our_node: number;
+  watching: number | null;
+  buses: { bus: number; rate: number }[];
+  nodes: CanNode[];
+  traffic: CanTrafficRow[];
+  firmware: CanFwStatus;
+  /** "rejected" or "no_answer" when the autopilot didn't start forwarding. */
+  error: string | null;
+}
+
 /** Where RTK corrections come from (the core's `rtk::Source`). The NTRIP password is never here: the app keeps it in the OS keychain. */
 export type RtkBase =
   | { mode: "keep" }
@@ -745,6 +828,19 @@ export const core = {
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
   // RTK corrections
   /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
+  canOpen: (buses: number[]) => invoke<void>("can_open", { buses }),
+  canClose: () => invoke<void>("can_close"),
+  canState: (since: number) => invoke<CanState>("can_state", { since }),
+  canCapture: (on: boolean) => invoke<void>("can_capture", { on }),
+  canFocus: (bus: number | null) => invoke<void>("can_focus", { bus }),
+  canParams: (bus: number, node: number) => invoke<CanParam[]>("can_params", { bus, node }),
+  canSetParam: (bus: number, node: number, name: string, value: CanValue) => invoke<CanParam>("can_set_param", { bus, node, name, value }),
+  canSaveParams: (bus: number, node: number, erase: boolean) => invoke<void>("can_save_params", { bus, node, erase }),
+  canRestart: (bus: number, node: number) => invoke<void>("can_restart", { bus, node }),
+  /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
+  canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
+  canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),
+  canFirmwareCancel: () => invoke<void>("can_firmware_cancel"),
   rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),
   rtkStatus: () => invoke<RtkStatus>("rtk_status"),
   /** Store the caster password in the OS keychain (empty deletes it). */

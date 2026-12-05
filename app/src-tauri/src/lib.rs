@@ -20,6 +20,7 @@ use tauri_plugin_window_state::StateFlags;
 
 mod demo;
 mod diag;
+mod dronecan;
 mod fleet;
 mod joystick;
 mod logs;
@@ -1743,6 +1744,18 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            dronecan::can_open,
+            dronecan::can_close,
+            dronecan::can_state,
+            dronecan::can_capture,
+            dronecan::can_focus,
+            dronecan::can_params,
+            dronecan::can_set_param,
+            dronecan::can_save_params,
+            dronecan::can_restart,
+            dronecan::can_firmware_pick,
+            dronecan::can_firmware,
+            dronecan::can_firmware_cancel,
             rtk::rtk_start,
             rtk::rtk_status,
             rtk::rtk_set_password,

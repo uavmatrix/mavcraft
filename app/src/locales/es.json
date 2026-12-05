@@ -1061,7 +1061,8 @@
       "airspeed": "Velocidad aerodinámica",
       "rangefinder": "Telémetro",
       "flow": "Flujo óptico",
-      "gimbal": "Estabilizador"
+      "gimbal": "Estabilizador",
+      "can": "DroneCAN"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1263,7 +1264,8 @@
       "airspeed": "velocidad aerodinámica pitot sensor calibrar ratio airspeed calibrate",
       "rangefinder": "telémetro lidar sonar distancia altura altitud rangefinder distance height altitude",
       "flow": "flujo óptico optflow sin gps calibrar optical flow gps-denied calibrate",
-      "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan"
+      "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodos actualización de firmware"
     },
     "px4": {
       "unassigned": "Sin asignar",
@@ -3037,6 +3039,16 @@
       "title": "¿Cambiar a {{mode}}?",
       "body": "{{mode}} detiene de inmediato los motores o el vuelo del vehículo y puede hacerlo caer.",
       "ok": "Cambiar a {{mode}}"
+    },
+    "canErase": {
+      "title": "¿Restablecer el nodo {{node}} a los ajustes de fábrica?",
+      "body": "Cada parámetro del nodo volverá a su valor predeterminado tras el próximo reinicio, incluidos su ID de nodo y los ajustes de CAN.",
+      "ok": "Restablecer nodo"
+    },
+    "canFirmware": {
+      "title": "¿Actualizar el nodo {{node}} con {{file}}?",
+      "body": "El nodo dejará de funcionar hasta que termine la actualización. Asegúrate de que el archivo se compiló para el hardware de este nodo.",
+      "ok": "Actualizar firmware"
     },
     "disconnectArmed": {
       "title": "¿Desconectar de un vehículo armado?",

@@ -1073,7 +1073,8 @@
       "airspeed": "Воздушная скорость",
       "rangefinder": "Дальномер",
       "flow": "Оптический поток",
-      "gimbal": "Подвес"
+      "gimbal": "Подвес",
+      "can": "DroneCAN"
     },
     "px4Later": "Настройка PX4 появится позже",
     "rebootNeeded": "Перезагрузите, чтобы применить",
@@ -1275,7 +1276,8 @@
       "airspeed": "воздушная скорость трубка пито датчик калибровка коэффициент airspeed pitot sensor calibrate ratio",
       "rangefinder": "дальномер лидар сонар расстояние высота rangefinder lidar sonar distance height altitude",
       "flow": "оптический поток optflow без gps калибровка optical flow gps-denied calibrate",
-      "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan"
+      "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps узел узлы обновление прошивки шина"
     },
     "px4": {
       "unassigned": "Не назначено",
@@ -3051,6 +3053,16 @@
       "title": "Переключиться на {{mode}}?",
       "body": "{{mode}} сразу останавливает моторы или полёт аппарата и может привести к падению.",
       "ok": "Переключить на {{mode}}"
+    },
+    "canErase": {
+      "title": "Сбросить узел {{node}} к заводским настройкам?",
+      "body": "Все параметры узла вернутся к значениям по умолчанию после его следующего перезапуска, включая ID узла и настройки CAN.",
+      "ok": "Сбросить узел"
+    },
+    "canFirmware": {
+      "title": "Обновить узел {{node}} файлом {{file}}?",
+      "body": "Узел не будет работать до окончания обновления. Убедитесь, что файл собран для оборудования этого узла.",
+      "ok": "Обновить прошивку"
     },
     "disconnectArmed": {
       "title": "Отключиться от армированного аппарата?",

@@ -1059,7 +1059,8 @@
       "airspeed": "空速",
       "rangefinder": "測距儀",
       "flow": "光流",
-      "gimbal": "雲台"
+      "gimbal": "雲台",
+      "can": "DroneCAN"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1261,7 +1262,8 @@
       "airspeed": "空速 皮托管 感測器 校正 比率 airspeed pitot sensor calibrate ratio",
       "rangefinder": "測距儀 光達 聲納 距離 高度 rangefinder lidar sonar distance height altitude",
       "flow": "光流 optflow 無GPS 校正 optical flow gps-denied calibrate",
-      "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan"
+      "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 節點 韌體更新 匯流排"
     },
     "px4": {
       "unassigned": "未指派",
@@ -3034,6 +3036,16 @@
       "title": "要切換為 {{mode}} 嗎？",
       "body": "{{mode}} 會立即停止載具的馬達或飛行，可能導致墜落。",
       "ok": "切換為 {{mode}}"
+    },
+    "canErase": {
+      "title": "將節點 {{node}} 恢復原廠設定?",
+      "body": "節點的所有參數將在下次重新啟動後恢復為預設值,包括節點 ID 和 CAN 設定。",
+      "ok": "重設節點"
+    },
+    "canFirmware": {
+      "title": "以 {{file}} 更新節點 {{node}}?",
+      "body": "在更新完成前,該節點將停止運作。請確認此檔案是為此節點的硬體編譯的。",
+      "ok": "更新韌體"
     },
     "disconnectArmed": {
       "title": "要中斷已解鎖載具的連線嗎？",
