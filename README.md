@@ -20,7 +20,7 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 [Request a feature](https://github.com/uavmatrix/oxide/issues/new?template=feature_request.yml) ·
 [Contributing](CONTRIBUTING.md)
 
-<img src="docs/screenshots/fly.jpg" alt="Fly view: four copters flying a mission over Oslo, with HUD, fleet panel and ADS-B traffic" width="100%" />
+<img src="docs/screenshots/fly.jpg" alt="Fly view: four copters flying a mission over Oslo, with HUD, fleet panel, two camera streams and ADS-B traffic" width="100%" />
 
 </div>
 
@@ -53,7 +53,7 @@ Click **Demo** in the top bar. Four simulated copters connect and fly a mission 
     <td width="50%"><img src="docs/screenshots/adsb.jpg" alt="ADS-B traffic around the fleet" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/camera.jpg" alt="Full-screen HUD with the map in the corner" /></td>
+    <td width="50%"><img src="docs/screenshots/camera.jpg" alt="Full-screen camera with the HUD, the map in the corner and a second camera" /></td>
     <td width="50%"><img src="docs/screenshots/setup.jpg" alt="Radio calibration in Setup" /></td>
   </tr>
 </table>
