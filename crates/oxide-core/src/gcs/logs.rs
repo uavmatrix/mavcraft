@@ -252,6 +252,9 @@ impl Gcs {
     /// Upload the flight plan, the geofence or the rally points.
     pub fn mission_upload_of(&self, items: &[MissionItem], kind: MissionType) -> Result<(), Error> {
         let r = self.mission_upload_inner(items, kind);
+        if r.is_ok() && kind == MissionType::Mission {
+            self.terrain_preload(items);
+        }
         self.op(OpKind::Mission {
             op: op_name(kind, "upload"),
             count: items.len(),

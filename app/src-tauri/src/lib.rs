@@ -6,10 +6,13 @@ use std::time::Duration;
 
 use oxide_core::autopilot::FlightMode;
 use oxide_core::calibration::{AccelCal, RcChannelCal};
+use oxide_core::camera_def::Value as CameraValue;
+use oxide_core::camera_settings::CameraSettingsView;
 use oxide_core::link::{list_serial_ports, SerialPortInfo};
 use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
+use oxide_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
 use oxide_core::state::{StatusText, Telemetry};
 use oxide_core::transponder::{Control as TransponderControl, TransponderView};
 use oxide_core::{Gcs, LinkConfig};
@@ -27,10 +30,12 @@ mod follow;
 mod joystick;
 mod logs;
 mod maps;
+mod notch;
 mod review;
 mod rtk;
 mod shell;
 mod sik;
+mod terrain;
 mod tools;
 mod updates;
 
@@ -358,6 +363,8 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    // A MAVLink camera with settings (definition file), next to the autopilot's.
+    sim.add_camera(None);
     *state.sim.lock().unwrap() = Some(sim);
     state.gcs.set_param_defaults(sim_defaults());
     Ok(())
@@ -1040,6 +1047,23 @@ async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> C
     blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
 }
 
+// ------------------------------------------------------------------ Remote ID
+
+/// Remote ID on the active vehicle: transmitter, operator location and ids.
+#[tauri::command]
+async fn remote_id_state(state: State<'_, AppState>) -> CmdResult<RemoteIdView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.remote_id())
+        .await
+        .unwrap_or_default())
+}
+
+/// The operator's Remote ID setup (sent once a second to vehicles with Remote ID).
+#[tauri::command]
+fn remote_id_configure(state: State<'_, AppState>, settings: RemoteIdSettings) {
+    state.gcs.remote_id_configure(settings);
+}
+
 // ------------------------------------------------------------------ gimbal and camera
 
 /// The active vehicle's gimbals and cameras (the first call starts looking).
@@ -1109,6 +1133,34 @@ async fn camera_zoom(state: State<'_, AppState>, part: PartRef, zoom: Zoom) -> C
 #[tauri::command]
 async fn camera_focus(state: State<'_, AppState>, part: PartRef, focus: Focus) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.camera_focus(part, focus)).await
+}
+
+#[tauri::command]
+async fn camera_settings(
+    state: State<'_, AppState>,
+    part: PartRef,
+) -> CmdResult<CameraSettingsView> {
+    blocking(&state.gcs, move |g| g.camera_settings(part)).await
+}
+
+#[tauri::command]
+async fn camera_set(
+    state: State<'_, AppState>,
+    part: PartRef,
+    name: String,
+    value: CameraValue,
+) -> CmdResult<CameraValue> {
+    blocking(&state.gcs, move |g| g.camera_set(part, &name, value)).await
+}
+
+#[tauri::command]
+async fn camera_reset_settings(state: State<'_, AppState>, part: PartRef) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_reset_settings(part)).await
+}
+
+#[tauri::command]
+async fn camera_format(state: State<'_, AppState>, part: PartRef, storage: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_format(part, storage)).await
 }
 
 #[tauri::command]
@@ -1479,6 +1531,7 @@ pub fn run() {
         )
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
+        .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
@@ -1590,6 +1643,9 @@ pub fn run() {
                     .is_ok()
                 {
                     sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    if let Some(s) = &sim {
+                        s.add_camera(None);
+                    }
                     gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {
@@ -1606,6 +1662,7 @@ pub fn run() {
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
             }
+            terrain::setup(app.handle(), &gcs);
             app.manage(AppState {
                 gcs,
                 telemetry_channel,
@@ -1748,6 +1805,9 @@ pub fn run() {
             logs::replay_video_stop,
             logs::replay_video_offset,
             review::review_pick,
+            notch::notch_open,
+            notch::notch_estimate,
+            notch::notch_close,
             review::review_open,
             review::review_close,
             review::review_series,
@@ -1791,6 +1851,8 @@ pub fn run() {
             transponder_state,
             transponder_control,
             transponder_callsign,
+            remote_id_state,
+            remote_id_configure,
             gimbal_point,
             gimbal_rate,
             gimbal_mode,
@@ -1800,6 +1862,10 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            camera_settings,
+            camera_set,
+            camera_reset_settings,
+            camera_format,
             follow::follow_overview,
             follow::ground_source,
             follow::ground_push,
@@ -1886,6 +1952,8 @@ pub fn run() {
             maps::tiles_export,
             maps::tiles_import,
             maps::elevation_kartverket,
+            terrain::terrain_serve,
+            terrain::terrain_status,
             updates::update_supported,
             updates::update_check,
             updates::update_download,

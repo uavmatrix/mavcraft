@@ -9,10 +9,11 @@
 import { create } from "zustand";
 import type { Firmware, VehicleClass } from "./core";
 import { hardwarePageApplies } from "./hardware";
+import { heliFrame, heliPageApplies, heliStatus } from "./heli";
 import { definePrefs } from "./prefs";
 import { ardupilotStatus, px4Status } from "./setupStatus";
 
-export const WIZARD_STEPS = ["frame", "accel", "compass", "radio", "modes", "battery", "failsafe", "motors", "arming"] as const;
+export const WIZARD_STEPS = ["frame", "accel", "compass", "radio", "modes", "battery", "failsafe", "heliSwash", "heliRotor", "heliTail", "motors", "arming"] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 type Params = Record<string, { value: number } | undefined>;
@@ -36,9 +37,14 @@ export function wizardSteps(v: Vehicle, p: Params): WizardStep[] {
         return fw === "px4" || (v.class !== "sub" && v.class !== "other" && !!v.class);
       case "battery":
         return hardwarePageApplies("battery", fw, v.class, p);
+      case "heliSwash":
+      case "heliRotor":
+      case "heliTail":
+        // Traditional helicopters set up swashplate, rotor and tail instead of a motor test.
+        return heliPageApplies(s, fw, p);
       case "motors":
-        // Motor test spins lift motors: multirotors, helicopters and QuadPlanes.
-        return v.class === "copter" || (v.class === "plane" && v.vtol === "yes");
+        // Motor test spins lift motors: multirotors and QuadPlanes. Heli firmware has none.
+        return (v.class === "copter" && !heliFrame(fw, p)) || (v.class === "plane" && v.vtol === "yes");
       default:
         return true;
     }
@@ -52,6 +58,7 @@ export function stepCheck(step: WizardStep, fw: Firmware | null | undefined, p: 
     if (step === "battery") return p.BAT1_SOURCE ? p.BAT1_SOURCE.value >= 0 : undefined;
     return step in s ? s[step as keyof typeof s] : undefined;
   }
+  if (step === "heliSwash" || step === "heliRotor" || step === "heliTail") return heliStatus(fw, p)[step];
   const s = ardupilotStatus(p);
   switch (step) {
     case "frame":
@@ -72,7 +79,7 @@ export function stepCheck(step: WizardStep, fw: Firmware | null | undefined, p: 
 /** Steps the parameters can judge; the rest are done once looked over. */
 export function isCheckStep(step: WizardStep, fw: Firmware | null | undefined): boolean {
   if (fw === "px4") return step === "frame" || step === "accel" || step === "compass" || step === "radio" || step === "modes";
-  return step === "frame" || step === "accel" || step === "compass" || step === "radio" || step === "arming";
+  return step === "frame" || step === "accel" || step === "compass" || step === "radio" || step === "arming" || step.startsWith("heli");
 }
 
 /** A failsafe worth a second look: no RC loss action and no low-battery action. */

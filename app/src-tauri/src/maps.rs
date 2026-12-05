@@ -20,6 +20,8 @@ use crate::{io_err, CmdResult};
 
 pub struct Maps {
     store: Arc<TileStore>,
+    /// Ground heights from the same store, for terrain sent to the vehicle.
+    pub elevation: Arc<oxide_tiles::elevation::Elevation>,
     downloads: Mutex<HashMap<i64, Arc<AtomicBool>>>,
 }
 
@@ -34,9 +36,10 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             .replace(' ', ""),
         cfg.version.as_deref().unwrap_or("0")
     );
-    let store = TileStore::open(&dir.join("maps").join("tiles.db"), &ua)?;
+    let store = Arc::new(TileStore::open(&dir.join("maps").join("tiles.db"), &ua)?);
     app.manage(Maps {
-        store: Arc::new(store),
+        elevation: Arc::new(oxide_tiles::elevation::Elevation::new(store.clone())),
+        store,
         downloads: Default::default(),
     });
     Ok(())

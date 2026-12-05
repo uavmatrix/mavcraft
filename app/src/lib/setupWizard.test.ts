@@ -149,3 +149,22 @@ describe("failsafe warning", () => {
     expect(failsafeWarning("px4", ps({ FS_THR_ENABLE: 0 }))).toBe(false);
   });
 });
+
+describe("traditional helicopter", () => {
+  // Heli firmware: swashplate, rotor and tail pages instead of a motor test.
+  const heli = ps({
+    ...Object.fromEntries(Object.entries(freshCopter).map(([k, v]) => [k, v!.value])),
+    FRAME_CLASS: 6, H_RSC_MODE: 2, H_RSC_SETPOINT: 66, H_SW_TYPE: 3, H_COL_MIN: 1460, H_COL_MAX: 1740, H_TAIL_TYPE: 0,
+  });
+
+  it("swaps the motor test for swashplate, rotor and tail", () => {
+    const steps = wizardSteps(copter, heli);
+    expect(steps).toEqual(["frame", "accel", "compass", "radio", "modes", "battery", "failsafe", "heliSwash", "heliRotor", "heliTail", "arming"]);
+  });
+
+  it("reads the heli steps from the vehicle's own heli checks", () => {
+    for (const s of ["heliSwash", "heliRotor", "heliTail"] as const) {
+      expect(["done", "needed"]).toContain(stepState(s, "ardupilot", heli, none));
+    }
+  });
+});

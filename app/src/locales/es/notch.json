@@ -1,0 +1,93 @@
+{
+  "fromLog": "Configurar desde un registro",
+  "lead": "Encuentra el ruido de los motores en un registro de vuelo y configura el notch armónico para eliminarlo. Las propias muestras del giroscopio del registro muestran el efecto de cada ajuste antes de escribir nada.",
+  "open": "Abrir registro…",
+  "reading": "Leyendo…",
+  "useReview": "Usar {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Muestras por lotes",
+    "raw": "IMU sin procesar"
+  },
+  "rate": "{{rate}} Hz · {{n}} muestras",
+  "windows_one": "{{count}} de {{total}} espectro en vuelo",
+  "windows_other": "{{count}} de {{total}} espectros en vuelo",
+  "postLogged": "Muestras registradas tras los filtros",
+  "step1": "Registra el giroscopio a máxima frecuencia",
+  "step1Body": "Registro por lotes de la IMU 1, antes y después de los filtros (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Se aplica tras un reinicio.",
+  "setupLogging": "Configurar el registro",
+  "step2": "Haz un vuelo estacionario corto",
+  "step2Body": "Uno o dos minutos de vuelo estacionario en un modo estable, con algunos ascensos y descensos suaves para que los motores giren a distintas velocidades.",
+  "step3": "Descarga el registro y ábrelo aquí",
+  "step3Body": "Descarga el registro .bin del vuelo desde el cajón de Registros y luego ábrelo con Abrir registro, arriba.",
+  "spectrum": "Ruido del giroscopio",
+  "axis": "Eje",
+  "ax": {
+    "rp": "Alabeo+cabeceo",
+    "x": "Alabeo",
+    "y": "Cabeceo",
+    "z": "Guiñada"
+  },
+  "logX": "Hz del registro",
+  "line": {
+    "pre": "Antes de los filtros",
+    "post": "Después de los filtros (registrado)",
+    "logged": "Filtros del registro (estimación)",
+    "draft": "Con estos ajustes (estimación)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Frecuencia de ruido frente al gas",
+  "trackEsc": "Frecuencia de ruido frente a la frecuencia del motor (Hz)",
+  "trackPeak": "Pico de ruido",
+  "trackNotch": "Notch",
+  "found": "Ruido de motores",
+  "peakAt": "Hz · {{db}} dB sobre el nivel de fondo",
+  "rms": {
+    "pre": "deg/s antes de los filtros",
+    "logged": "deg/s con los filtros del registro",
+    "draft": "deg/s con estos ajustes"
+  },
+  "f": {
+    "peak": "Pico de ruido a {{hz}} Hz, {{db}} dB sobre el nivel de fondo.",
+    "noPeak": "No hay un pico de ruido claro ({{rms}} deg/s en la banda). Un notch aportaría poco; basta con el filtro paso bajo.",
+    "harmonic": "Armónico {{n}} a {{hz}} Hz.",
+    "otherPeak": "Otro pico a {{hz}} Hz ({{db}} dB) que no es armónico de los motores: ¿una resonancia del chasis? Un segundo notch fijo en esa frecuencia podría ayudar.",
+    "fixed": "El ruido se mantiene en {{hz}} Hz al cambiar el gas, así que conviene un notch fijo.",
+    "esc": "El ruido sigue la velocidad del motor que informan los ESC (×{{ratio}}), así que el notch puede seguir a los ESC.",
+    "noThrottle": "El registro no tiene gas, así que el notch no puede configurarse para seguirlo.",
+    "short_one": "Solo {{count}} espectro en vuelo. Vuela más tiempo en estacionario para una respuesta más fiable.",
+    "short_other": "Solo {{count}} espectros en vuelo. Vuela más tiempo en estacionario para una respuesta más fiable.",
+    "notFlying": "El vehículo no estaba volando en este registro, así que se usó todo el registro. El ruido de los motores se ve mejor en vuelo.",
+    "postOnly": "El registro solo tiene muestras de después de los filtros, así que no se ve el ruido que eliminan. Registra antes y después (INS_LOG_BAT_OPT 4).",
+    "atPeak": "En el pico de ruido: {{logged}} dB con los filtros del registro, {{suggested}} dB con la sugerencia."
+  },
+  "suggested": "Notch sugerido",
+  "settings": "Notch",
+  "reset": "Volver a la sugerencia",
+  "why": {
+    "throttle": "Sigue al gas: centrado en el ruido en estacionario y sube con el gas.",
+    "esc": "Sigue la velocidad del motor según la telemetría de los ESC. La frecuencia central es la mínima que alcanza.",
+    "fixed": "Fijo en la frecuencia del ruido."
+  },
+  "vehicle": "Vehículo",
+  "new": "Nuevo",
+  "connectToWrite": "Conéctate al vehículo para escribir estos ajustes.",
+  "noNotch": "Este vehículo no tiene notch armónico.",
+  "enableFirst": "El notch está desactivado. Actívalo y reinicia; después se podrán escribir sus ajustes.",
+  "turnOn": "Activar el notch",
+  "reboot": "Reiniciar para terminar de activarlo",
+  "rebootConfirm": "¿Reiniciar el autopiloto ahora?",
+  "rebooting": "Reiniciando…",
+  "write_one": "Revisar y escribir {{count}} cambio",
+  "write_other": "Revisar y escribir {{count}} cambios",
+  "onVehicle": "El vehículo tiene estos ajustes.",
+  "after": "Vuela de nuevo y abre el nuevo registro para comprobar el resultado.",
+  "err": {
+    "notch_not_ardu_pilot": "La configuración del notch lee registros .bin de ArduPilot.",
+    "notch_no_gyro_data": "Este registro no tiene muestras de giroscopio de alta frecuencia. Activa el registro por lotes (pasos de abajo), vuela y abre el nuevo registro.",
+    "review_unknown_format": "No es un registro .bin ni .ulg.",
+    "review_empty": "El registro no tiene mensajes legibles.",
+    "other": "No se pudo leer el registro ({{code}})."
+  }
+}

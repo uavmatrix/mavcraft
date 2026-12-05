@@ -105,7 +105,9 @@
     "notchBw": "Bandbreedte",
     "notchAtt": "Demping",
     "notchRef": "Referentie",
-    "notchHarmonics": "Harmonischen"
+    "notchHarmonics": "Harmonischen",
+    "logBatMask": "Batchlogging IMU's",
+    "logBatOpt": "Batchloggingopties"
   },
   "h": {
     "rcFeel": "Hoe snel het voertuig je stick volgt. Lager is scherper.",
@@ -129,7 +131,9 @@
   "bit": {
     "autotuneAxes": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
     "autotuneAxesQ": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
-    "notchHarmonics": { "0": "1e", "1": "2e", "2": "3e", "3": "4e", "4": "5e", "5": "6e", "6": "7e", "7": "8e" }
+    "notchHarmonics": { "0": "1e", "1": "2e", "2": "3e", "3": "4e", "4": "5e", "5": "6e", "6": "7e", "7": "8e" },
+    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
+    "logBatOpt": { "0": "Sensorsnelheid", "1": "Na de filters", "2": "Voor en na de filters" }
   },
   "table": {
     "rate": "Ratebesturing",

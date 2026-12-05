@@ -25,6 +25,7 @@ mod dronecan;
 mod follow;
 mod logs;
 mod rtk;
+mod terrain;
 mod tracker;
 
 pub use dronecan::{CanBusView, CanState};
@@ -263,6 +264,8 @@ pub(crate) struct Inner {
     pub(crate) payload: Mutex<crate::payload::Store>,
     /// The active vehicle's ADS-B transponder (see `transponder.rs`).
     pub(crate) transponder: Mutex<crate::transponder::Store>,
+    /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
+    pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
     demo: Mutex<Option<crate::adsb::DemoFeed>>,
@@ -277,7 +280,7 @@ pub(crate) struct Inner {
     rtk_live: crate::rtk::Shared,
     /// The ground station's own position source and its latest fix.
     ground: Mutex<Option<crate::ground::Runner>>,
-    ground_live: crate::ground::Shared,
+    pub(crate) ground_live: crate::ground::Shared,
     /// Follow-me: the running loop, its status and live settings.
     follow_run: Mutex<Option<follow::FollowRun>>,
     follow: follow::FollowShared,
@@ -285,6 +288,8 @@ pub(crate) struct Inner {
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
+    /// Answers the vehicles' terrain requests (see `terrain.rs`).
+    pub(crate) terrain: crate::terrain::Server,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -325,6 +330,7 @@ impl Gcs {
                 radio: Default::default(),
                 payload: Default::default(),
                 transponder: Default::default(),
+                remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
                 demo: Mutex::new(None),
@@ -340,6 +346,7 @@ impl Gcs {
                 follow: Default::default(),
                 trackers: Default::default(),
                 can: Mutex::new(None),
+                terrain: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -612,6 +619,7 @@ impl Gcs {
                     errors = 0;
                     self.forward_rx(&raw);
                     self.transponder_on_raw(&raw);
+                    self.remote_id_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }
@@ -813,6 +821,7 @@ impl Gcs {
             _ => {}
         }
         if let Some(src) = src {
+            self.terrain_on_message(&hdr, &msg, src);
             self.fleet_on_message(&hdr, &msg, src);
             self.tracker_on_message(&hdr, &msg, src);
         }
@@ -872,7 +881,10 @@ impl Gcs {
                 MavMessage::STATUSTEXT(_) => {}
                 // Camera components announce their streams, and answer the
                 // commands sent to them; pass these to waiters only.
-                MavMessage::VIDEO_STREAM_INFORMATION(_) | MavMessage::COMMAND_ACK(_) => {
+                // Their file servers answer too (camera definition files).
+                MavMessage::VIDEO_STREAM_INFORMATION(_)
+                | MavMessage::COMMAND_ACK(_)
+                | MavMessage::FILE_TRANSFER_PROTOCOL(_) => {
                     let mut subs = self.inner.subs.lock().unwrap();
                     if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
                         subs.retain(|s| s.send(msg.clone()).is_ok());
@@ -2029,6 +2041,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 10 == 5 {
             g.tracker_tick();
+        }
+        if tick % 10 == 8 {
+            g.remote_id_tick();
         }
         tick = tick.wrapping_add(1);
     }

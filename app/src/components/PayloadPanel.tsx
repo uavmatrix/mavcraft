@@ -1,6 +1,6 @@
 // Payload control gadget: aim the gimbal (pad, sliders, presets, follow or
 // lock, point at a map location) and run the camera (photo, video, mode,
-// zoom, focus). Lives in a gadget frame, so it is placed by the layout
+// zoom, focus, and the settings and storage its definition file describes). Lives in a gadget frame, so it is placed by the layout
 // manager, can be locked and popped out to the gadget board. Only what the
 // core found on the vehicle is shown, each part driven by the protocol it
 // speaks; commands go through lib/payload.ts and guard().
@@ -33,6 +33,7 @@ import { mapCommand, useMapTools } from "../lib/mapTools";
 import { BOARD } from "../lib/gadgetBoard";
 import { live, type GadgetCfg } from "../lib/store";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { CameraSettings } from "./CameraSettings";
 
 export type PayloadMenuAt = { x: number; y: number };
 
@@ -502,6 +503,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
           )}
         </div>
       )}
+      <CameraSettings c={c} />
     </div>
   );
 }

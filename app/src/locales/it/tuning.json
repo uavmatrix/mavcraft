@@ -105,7 +105,9 @@
     "notchBw": "Larghezza di banda",
     "notchAtt": "Attenuazione",
     "notchRef": "Riferimento",
-    "notchHarmonics": "Armoniche"
+    "notchHarmonics": "Armoniche",
+    "logBatMask": "Registrazione batch IMU",
+    "logBatOpt": "Opzioni registrazione batch"
   },
   "h": {
     "rcFeel": "Quanto rapidamente il veicolo segue le tue levette. Più basso significa più preciso.",
@@ -129,7 +131,9 @@
   "bit": {
     "autotuneAxes": { "0": "Rollio", "1": "Beccheggio", "2": "Imbardata", "3": "Imbardata D" },
     "autotuneAxesQ": { "0": "Rollio", "1": "Beccheggio", "2": "Imbardata", "3": "Imbardata D" },
-    "notchHarmonics": { "0": "1ª", "1": "2ª", "2": "3ª", "3": "4ª", "4": "5ª", "5": "6ª", "6": "7ª", "7": "8ª" }
+    "notchHarmonics": { "0": "1ª", "1": "2ª", "2": "3ª", "3": "4ª", "4": "5ª", "5": "6ª", "6": "7ª", "7": "8ª" },
+    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
+    "logBatOpt": { "0": "Frequenza sensore", "1": "Dopo i filtri", "2": "Prima e dopo i filtri" }
   },
   "table": {
     "rate": "Controllori di velocità",

@@ -1069,7 +1069,9 @@
       "tuning": "基础调参",
       "tuningExt": "高级调参",
       "tuningGraph": "调参曲线",
+      "tuningNotch": "陷波滤波器",
       "transponder": "ADS-B 应答机",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1276,6 +1278,7 @@
       "flow": "光流 无GPS 校准 optical flow optflow gps-denied calibrate",
       "gimbal": "云台 支架 相机 俯仰 平移 gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 应答机 应答码 识别 ICAO 地址 呼号",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable 远程识别 广播 运营人 ID 序列号",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 节点 固件更新 总线",
       "osd": "屏幕显示 布局 眼镜 叠加 osd fpv displayport max7456"
     },
@@ -1607,7 +1610,8 @@
     "fw_bad_image": "该文件不是有效的固件({{detail}})。",
     "fw_armed": "飞行器已解锁。安装固件前请先上锁。",
     "armed": "飞行器已解锁时不可执行。请先上锁。",
-    "bad_key": "签名密钥必须为 64 位十六进制数字,且不能全为零。"
+    "bad_key": "签名密钥必须为 64 位十六进制数字,且不能全为零。",
+    "mavlink_port": "该端口承载 MAVLink，打开会切断经过它的链路。"
   },
   "field": {
     "airspeed": "空速",
@@ -2049,7 +2053,7 @@
       "armedPort": "解锁时无法透传：透传会占用飞控的端口。",
       "hintNsh": "飞控上的 NSH。可以试试 help，或选择下方的检查。",
       "hintPort": "打开后将字节透传到 {{port}}。关闭或解锁时飞控会收回该端口。",
-      "portNote": "打开期间飞控无法使用此端口。飞行器解锁时自动关闭。",
+      "portNote": "打开期间飞控无法使用此端口。飞行器解锁时自动关闭。承载 MAVLink 的端口显示为灰色。",
       "fromHistory": "历史",
       "interrupt": "中断正在运行的命令",
       "keys": "↑↓ 历史 · Tab 补全 · Ctrl+L 清空",
@@ -2057,7 +2061,8 @@
       "ended": {
         "armed": "透传已关闭：飞行器已解锁。",
         "vehicle": "已关闭：当前飞行器已切换。",
-        "link": "已关闭：与飞行器的链路中断。"
+        "link": "已关闭：与飞行器的链路中断。",
+        "silent": "端口打开后飞行器停止响应。已通过所有链路发送释放。若仍无响应，请给飞控重新上电。"
       },
       "cmd": {
         "commander": "解锁、模式、校准",
@@ -2078,6 +2083,14 @@
         "uorb": "uORB 主题和频率",
         "ver": "固件和飞控板",
         "work_queue": "工作队列状态"
+      },
+      "blocked": {
+        "mavlink": "此端口承载 MAVLink。打开会切断经过它的链路，可能就是当前链路（包括经机载电脑或数传转发的情况）。",
+        "params": "正在等待参数以确定此端口的用途。"
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "未知"
       }
     }
   },
@@ -3172,6 +3185,11 @@
       "body": "飞行器已解锁。待机时，应答机会停止发送 ADS-B out 并不再回复雷达，空中交通管制和其他航空器将无法再看到它。",
       "ok": "待机"
     },
+    "remoteIdOffArmed": {
+      "title": "停止发送 Remote ID？",
+      "body": "飞行器已解锁。停止后将不再广播您所在的位置，而规则可能要求整个飞行期间都保持广播。",
+      "ok": "停止发送"
+    },
     "xpdrTx": {
       "title": "开启 ADS-B 发射？",
       "body": "应答机只要运行，就会在航空频段上广播本机，包括在地面上。仅在使用分配给本机的 ICAO 地址且安装已获批准时开启。",
@@ -3287,7 +3305,10 @@
       "failsafe": "选择遥控信号丢失、低电量和地面站连接丢失时载具的动作。",
       "motors": "卸下螺旋桨。逐个转动电机，检查其顺序和方向。",
       "arming": "除非你明确知道为什么要关闭，否则请保持解锁检查开启。",
-      "failsafeOff": "未设置遥控信号丢失或低电量时的动作。请确认这是你想要的。"
+      "failsafeOff": "未设置遥控信号丢失或低电量时的动作。请确认这是你想要的。",
+      "heliSwash": "设置斜盘类型、舵机和总距范围。",
+      "heliRotor": "设置旋翼转速控制器和主旋翼转速。",
+      "heliTail": "设置尾部类型并检查尾舵机或尾电机。"
     },
     "needed": {
       "frame": "机架尚未设置。请选择后重启载具。",

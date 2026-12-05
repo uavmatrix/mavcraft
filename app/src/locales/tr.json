@@ -1071,7 +1071,9 @@
       "tuning": "Temel ayar",
       "tuningExt": "Gelişmiş ayar",
       "tuningGraph": "Ayar grafiği",
+      "tuningNotch": "Çentik filtresi",
       "transponder": "ADS-B transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1278,6 +1280,7 @@
       "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
       "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable uzaktan kimlik yayın operatör ID seri numarası",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps düğüm düğümler yazılım güncelleme veri yolu",
       "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456"
     },
@@ -1609,7 +1612,8 @@
     "fw_bad_image": "Bu dosya geçerli bir yazılım değil ({{detail}}).",
     "fw_armed": "Araç kilidi açık. Yazılım yüklemeden önce kilitleyin.",
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
-    "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı."
+    "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı.",
+    "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser."
   },
   "field": {
     "airspeed": "Hava hızı",
@@ -2051,7 +2055,7 @@
       "armedPort": "Arm edilmişken aktarım kullanılamaz: portu otopilottan alır.",
       "hintNsh": "Uçuş kontrolcüsünde NSH. help deneyin veya aşağıdan bir kontrol seçin.",
       "hintPort": "{{port}} portuna bayt aktarmak için açın. Kapatınca veya arm edince otopilot portu geri alır.",
-      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır.",
+      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır. MAVLink taşıyan portlar gri görünür.",
       "fromHistory": "geçmiş",
       "interrupt": "Çalışan komutu durdur",
       "keys": "↑↓ geçmiş · Tab tamamla · Ctrl+L temizle",
@@ -2059,7 +2063,8 @@
       "ended": {
         "armed": "Aktarım kapandı: araç arm edildi.",
         "vehicle": "Kapandı: etkin araç değişti.",
-        "link": "Kapandı: araçla bağlantı koptu."
+        "link": "Kapandı: araçla bağlantı koptu.",
+        "silent": "Port açıkken araç yanıt vermeyi bıraktı. Serbest bırakma her bağlantıdan gönderildi. Sessiz kalırsa uçuş kontrolcüsünün gücünü kapatıp açın."
       },
       "cmd": {
         "commander": "arm, modlar, kalibrasyon",
@@ -2080,6 +2085,14 @@
         "uorb": "uORB konuları ve hızları",
         "ver": "yazılım ve kart",
         "work_queue": "iş kuyruğu durumu"
+      },
+      "blocked": {
+        "mavlink": "MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser; bu bağlantı da olabilir, yardımcı bilgisayar veya telsiz üzerinden olsa bile.",
+        "params": "Bu portun ne için kullanıldığını öğrenmek için parametreler bekleniyor."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "bilinmiyor"
       }
     }
   },
@@ -3175,6 +3188,11 @@
       "body": "Araç silahlı. Bekleme modunda ADS-B out yayını ve radar yanıtları durur; hava trafik kontrolü ve diğer hava araçları artık onu göremez.",
       "ok": "Bekleme"
     },
+    "remoteIdOffArmed": {
+      "title": "Remote ID gönderimi durdurulsun mu?",
+      "body": "Araç kilitli. Bulunduğunuz yeri yayınlamayı durdurur; kurallar bunu tüm uçuş boyunca gerektirebilir.",
+      "ok": "Göndermeyi durdur"
+    },
     "xpdrTx": {
       "title": "ADS-B yayını açılsın mı?",
       "body": "Transponder, çalıştığı sürece, yerdeyken bile bu aracı havacılık frekanslarında yayınlar. Yalnızca bu hava aracına atanmış ICAO adresi ve onaylı bir kurulumla.",
@@ -3290,7 +3308,10 @@
       "failsafe": "RC kaybında, düşük bataryada ve GCS kaybında aracın ne yapacağını seç.",
       "motors": "Pervaneler çıkarılmış olmalı. Her motoru döndür ve sırasını ile yönünü kontrol et.",
       "arming": "Neden kapatılması gerektiğini bilmiyorsan arming kontrollerini açık tut.",
-      "failsafeOff": "RC kaybı veya düşük batarya için bir işlem ayarlanmamış. Bunun istediğin şey olduğundan emin ol."
+      "failsafeOff": "RC kaybı veya düşük batarya için bir işlem ayarlanmamış. Bunun istediğin şey olduğundan emin ol.",
+      "heliSwash": "Swashplate tipini, servoları ve kolektif aralığını ayarlayın.",
+      "heliRotor": "Rotor hız kontrolcüsünü ve rotor devrini ayarlayın.",
+      "heliTail": "Kuyruk tipini ayarlayın ve kuyruk servosunu veya motorunu kontrol edin."
     },
     "needed": {
       "frame": "Çerçeve henüz seçilmedi. Birini seç, sonra aracı yeniden başlat.",

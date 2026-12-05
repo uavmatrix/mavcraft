@@ -83,6 +83,54 @@ pub fn devices(fw: Firmware) -> Vec<Device> {
     }
 }
 
+/// ArduPilot's `SERIALn_PROTOCOL` values that are MAVLink (1, 2, and 43
+/// high latency). A passthrough on such a port locks its MAVLink channel.
+pub fn is_mavlink_protocol(p: f64) -> bool {
+    matches!(p as i32, 1 | 2 | 43)
+}
+
+/// The `SERIALn` behind a device, where there is a fixed one (GPS1 is
+/// SERIAL3, GPS2 SERIAL4). TELEM1/2 are MAVLink channels 1 and 2, whatever
+/// port those are.
+pub fn serial_index(d: Device) -> Option<u8> {
+    match d {
+        Device::Serial(n) => Some(n),
+        Device::Gps1 => Some(3),
+        Device::Gps2 => Some(4),
+        _ => None,
+    }
+}
+
+/// Why a device can't be opened, or None. `protocol(n)` is `SERIALn_PROTOCOL`
+/// when known. Passthrough on a MAVLink port makes ArduPilot stop MAVLink on
+/// it; if that is the ground station's own link, the release can't get
+/// through and the autopilot stays silent until it restarts. So: TELEM1/2
+/// (always MAVLink channels), SERIAL0 (USB, whatever its protocol says) and
+/// any port set to MAVLink are refused, and so is a port whose protocol
+/// isn't known yet ("params": the parameters haven't arrived).
+pub fn blocked(d: Device, protocol: impl Fn(u8) -> Option<f64>) -> Option<&'static str> {
+    match d {
+        Device::Shell => None,
+        Device::Telem1 | Device::Telem2 | Device::Serial(0) => Some("mavlink"),
+        _ => match serial_index(d).and_then(&protocol) {
+            None => Some("params"),
+            Some(p) if is_mavlink_protocol(p) => Some("mavlink"),
+            Some(_) => None,
+        },
+    }
+}
+
+/// A device the vehicle offers, and why it can't be opened, if it can't.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DeviceInfo {
+    pub device: Device,
+    /// `SERIALn_PROTOCOL` of the port behind it, when known.
+    pub protocol: Option<i32>,
+    /// "mavlink" when the port carries MAVLink, "params" while its protocol
+    /// isn't known.
+    pub blocked: Option<&'static str>,
+}
+
 /// What a session reports.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -90,7 +138,8 @@ pub enum ShellEvent {
     /// Bytes from the device.
     Data { data: Vec<u8> },
     /// The session ended: `reason` is a code the UI translates
-    /// ("closed", "armed", "vehicle", "link").
+    /// ("closed", "armed", "vehicle", "link", "silent": the vehicle stopped
+    /// answering while a port was open).
     Closed { reason: &'static str },
 }
 
@@ -157,6 +206,10 @@ pub fn poll_interval(idle_for: Duration) -> Duration {
     }
 }
 
+/// How long the vehicle may be silent with a port open before the session
+/// gives up (its heartbeat comes once a second).
+const SILENT: Duration = Duration::from_millis(3500);
+
 static SESSION_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// An open shell or passthrough. Closes (and releases the device) on drop.
@@ -195,12 +248,44 @@ impl Gcs {
         self.inner.state.lock().unwrap().telemetry.armed
     }
 
+    fn heartbeat_age(&self) -> Duration {
+        Duration::from_millis(self.inner.state.lock().unwrap().snapshot().heartbeat_age_ms)
+    }
+
+    fn serial_protocol(&self, n: u8) -> Option<f64> {
+        self.param(&format!("SERIAL{n}_PROTOCOL"))
+    }
+
+    /// The devices the active vehicle offers, each with why it can't be
+    /// opened (a port that carries MAVLink).
+    pub fn shell_devices(&self) -> Vec<DeviceInfo> {
+        devices(self.firmware())
+            .into_iter()
+            .map(|d| DeviceInfo {
+                device: d,
+                protocol: serial_index(d)
+                    .and_then(|n| self.serial_protocol(n))
+                    .map(|p| p as i32),
+                blocked: blocked(d, |n| self.serial_protocol(n)),
+            })
+            .collect()
+    }
+
     /// Open the shell or a passthrough on the active vehicle. `baud` 0 keeps
     /// the port's rate. Output and the end of the session go to `sink`.
     pub fn shell_open(&self, device: Device, baud: u32, sink: ShellSink) -> Result<Session, Error> {
         let target = self.require_vehicle()?;
         if device.is_port() && self.is_armed() {
             return Err(Error::Armed);
+        }
+        match blocked(device, |n| self.serial_protocol(n)) {
+            Some("mavlink") => return Err(Error::MavlinkPort),
+            Some(_) => {
+                return Err(Error::UnknownParam(format!(
+                    "SERIALn_PROTOCOL ({device:?})"
+                )))
+            }
+            None => {}
         }
         let id = SESSION_SEQ.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = channel();
@@ -250,6 +335,11 @@ impl Gcs {
             }
             if dev.is_port() && self.is_armed() {
                 break "armed";
+            }
+            // The vehicle went quiet with a port open: most likely that port
+            // carried this link after all.
+            if dev.is_port() && self.heartbeat_age() > SILENT {
+                break "silent";
             }
             // Typed input goes out in 70-byte packets.
             let mut sent = false;
@@ -303,9 +393,17 @@ impl Gcs {
             sink(id, ShellEvent::Data { data: out });
         }
         // Release the device: without RESPOND, PX4 closes NSH and ArduPilot
-        // gives the port back to its driver.
+        // gives the port back to its driver. A port goes out on every link,
+        // so another link can free the one this passthrough may have locked.
         if reason != "vehicle" {
-            let _ = self.send(&packet(dev, target, SerialControlFlag::empty(), 0, &[]));
+            let release = packet(dev, target, SerialControlFlag::empty(), 0, &[]);
+            if dev.is_port() {
+                for _ in 0..3 {
+                    self.rtk_send(std::slice::from_ref(&release));
+                }
+            } else {
+                let _ = self.send(&release);
+            }
         }
         sink(id, ShellEvent::Closed { reason });
     }
@@ -414,6 +512,34 @@ mod tests {
         assert!(!ap.contains(&Device::Shell));
         assert_eq!(ap.len(), 14);
         assert!(devices(Firmware::Generic).is_empty());
+    }
+
+    #[test]
+    fn mavlink_ports_are_blocked() {
+        let proto = |n: u8| match n {
+            0..=2 => Some(2.0),
+            3 => Some(5.0),  // GPS
+            5 => Some(1.0),  // MAVLink1
+            6 => Some(43.0), // MAVLink high latency
+            7 => Some(-1.0), // none
+            _ => None,
+        };
+        let b = |d| blocked(d, proto);
+        assert_eq!(b(Device::Shell), None);
+        assert_eq!(b(Device::Serial(0)), Some("mavlink"));
+        assert_eq!(b(Device::Telem1), Some("mavlink"));
+        assert_eq!(b(Device::Telem2), Some("mavlink"));
+        assert_eq!(b(Device::Serial(2)), Some("mavlink"));
+        assert_eq!(b(Device::Serial(5)), Some("mavlink"));
+        assert_eq!(b(Device::Serial(6)), Some("mavlink"));
+        assert_eq!(b(Device::Serial(3)), None);
+        assert_eq!(b(Device::Gps1), None);
+        assert_eq!(b(Device::Serial(7)), None);
+        assert_eq!(b(Device::Serial(9)), Some("params"));
+        // SERIAL0 is the USB port even when its protocol isn't MAVLink.
+        assert_eq!(blocked(Device::Serial(0), |_| Some(5.0)), Some("mavlink"));
+        // A GPS port set to MAVLink is blocked too.
+        assert_eq!(blocked(Device::Gps1, |_| Some(2.0)), Some("mavlink"));
     }
 
     #[test]

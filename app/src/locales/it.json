@@ -1071,7 +1071,9 @@
       "tuning": "Taratura base",
       "tuningExt": "Taratura avanzata",
       "tuningGraph": "Grafico di taratura",
+      "tuningNotch": "Filtro notch",
       "transponder": "Transponder ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1278,6 +1280,7 @@
       "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
       "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificazione remota trasmissione ID operatore numero di serie",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodi aggiornamento firmware",
       "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456"
     },
@@ -1609,7 +1612,8 @@
     "fw_bad_image": "Questo file non è un firmware valido ({{detail}}).",
     "fw_armed": "Il veicolo è armato. Disarmalo prima di installare il firmware.",
     "armed": "Non mentre il veicolo è armato. Disarmalo prima.",
-    "bad_key": "La chiave di firma deve essere di 64 cifre esadecimali, non tutte zero."
+    "bad_key": "La chiave di firma deve essere di 64 cifre esadecimali, non tutte zero.",
+    "mavlink_port": "Quella porta trasporta MAVLink. Aprirla interromperebbe il collegamento che vi passa."
   },
   "field": {
     "airspeed": "Velocità aria",
@@ -2051,7 +2055,7 @@
       "armedPort": "Il passthrough non è disponibile da armato: toglie la porta all'autopilota.",
       "hintNsh": "NSH sul controllore di volo. Prova help o scegli un controllo qui sotto.",
       "hintPort": "Apri per passare i byte a {{port}}. L'autopilota riprende la porta quando chiudi o armi.",
-      "portNote": "Mentre è aperta, l'autopilota non può usare questa porta. Si chiude quando il veicolo arma.",
+      "portNote": "Mentre è aperta, l'autopilota non può usare questa porta. Si chiude quando il veicolo arma. Le porte con MAVLink sono in grigio.",
       "fromHistory": "cronologia",
       "interrupt": "Interrompi il comando in corso",
       "keys": "↑↓ cronologia · Tab completa · Ctrl+L pulisci",
@@ -2059,7 +2063,8 @@
       "ended": {
         "armed": "Passthrough chiuso: il veicolo si è armato.",
         "vehicle": "Chiuso: il veicolo attivo è cambiato.",
-        "link": "Chiuso: collegamento con il veicolo perso."
+        "link": "Chiuso: collegamento con il veicolo perso.",
+        "silent": "Il veicolo ha smesso di rispondere con la porta aperta. Il rilascio è stato inviato su ogni collegamento. Se resta muto, spegni e riaccendi il controllore di volo."
       },
       "cmd": {
         "commander": "armo, modi, calibrazione",
@@ -2080,6 +2085,14 @@
         "uorb": "topic uORB e frequenze",
         "ver": "firmware e scheda",
         "work_queue": "stato delle work queue"
+      },
+      "blocked": {
+        "mavlink": "Trasporta MAVLink. Aprirla interromperebbe il collegamento che vi passa, che può essere questo, anche tramite un companion computer o una radio.",
+        "params": "In attesa dei parametri per sapere a cosa serve questa porta."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "sconosciuta"
       }
     }
   },
@@ -3175,6 +3188,11 @@
       "body": "Il veicolo è armato. In standby smette di inviare ADS-B out e di rispondere al radar, quindi il controllo del traffico aereo e gli altri aeromobili non possono più vederlo.",
       "ok": "Standby"
     },
+    "remoteIdOffArmed": {
+      "title": "Interrompere l'invio di Remote ID?",
+      "body": "Il veicolo è armato. Smette di trasmettere dove ti trovi, cosa che le norme possono richiedere per tutto il volo.",
+      "ok": "Interrompi invio"
+    },
     "xpdrTx": {
       "title": "Attivare la trasmissione ADS-B?",
       "body": "Il transponder trasmetterà questo aeromobile su frequenze aeronautiche ogni volta che è in funzione, anche a terra. Solo con l'indirizzo ICAO assegnato a questo aeromobile e un'installazione approvata.",
@@ -3290,7 +3308,10 @@
       "failsafe": "Scegli cosa fa il veicolo in caso di perdita RC, batteria scarica e perdita GCS.",
       "motors": "Eliche rimosse. Fai girare ogni motore e controlla ordine e senso di rotazione.",
       "arming": "Tieni attivi i controlli di armamento, a meno che tu non sappia perché uno debba essere disattivato.",
-      "failsafeOff": "Nessuna azione è impostata per perdita RC o batteria scarica. Verifica che sia quello che vuoi."
+      "failsafeOff": "Nessuna azione è impostata per perdita RC o batteria scarica. Verifica che sia quello che vuoi.",
+      "heliSwash": "Imposta il tipo di piatto oscillante, i servo e l'escursione del collettivo.",
+      "heliRotor": "Configura il controllo velocità del rotore e i giri della testa.",
+      "heliTail": "Imposta il tipo di coda e controlla il servo o il motore di coda."
     },
     "needed": {
       "frame": "Il telaio non è ancora impostato. Scegline uno, poi riavvia il veicolo.",

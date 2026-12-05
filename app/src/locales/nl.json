@@ -1071,7 +1071,9 @@
       "tuning": "Basisafstemming",
       "tuningExt": "Uitgebreide afstemming",
       "tuningGraph": "Afstemgrafiek",
+      "tuningNotch": "Notchfilter",
       "transponder": "ADS-B-transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1278,6 +1280,7 @@
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
       "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable externe identificatie uitzending operator-id serienummer",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps knooppunt firmware-update",
       "osd": "schermweergave indeling bril overlay osd fpv displayport max7456"
     },
@@ -1609,7 +1612,8 @@
     "fw_bad_image": "Dat bestand is geen geldige firmware ({{detail}}).",
     "fw_armed": "Het voertuig is gescherpt. Ontwapen het voordat je firmware installeert.",
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
-    "bad_key": "De ondertekeningssleutel moet 64 hexadecimale cijfers zijn, niet allemaal nul."
+    "bad_key": "De ondertekeningssleutel moet 64 hexadecimale cijfers zijn, niet allemaal nul.",
+    "mavlink_port": "Die poort voert MAVLink. Openen verbreekt de verbinding die erover loopt."
   },
   "field": {
     "airspeed": "Luchtsnelheid",
@@ -2051,7 +2055,7 @@
       "armedPort": "Doorgifte kan niet terwijl gearmd: de autopilot verliest dan deze poort.",
       "hintNsh": "NSH op de vluchtcontroller. Probeer help of kies hieronder een controle.",
       "hintPort": "Open om bytes door te geven aan {{port}}. De autopilot krijgt de poort terug bij sluiten of armen.",
-      "portNote": "Zolang open kan de autopilot deze poort niet gebruiken. Sluit wanneer het voertuig armt.",
+      "portNote": "Zolang open kan de autopilot deze poort niet gebruiken. Sluit wanneer het voertuig armt. Poorten met MAVLink zijn grijs.",
       "fromHistory": "geschiedenis",
       "interrupt": "Lopende opdracht onderbreken",
       "keys": "↑↓ geschiedenis · Tab aanvullen · Ctrl+L wissen",
@@ -2059,7 +2063,8 @@
       "ended": {
         "armed": "Doorgifte gesloten: het voertuig is gearmd.",
         "vehicle": "Gesloten: het actieve voertuig is gewisseld.",
-        "link": "Gesloten: de verbinding met het voertuig is verbroken."
+        "link": "Gesloten: de verbinding met het voertuig is verbroken.",
+        "silent": "Het voertuig reageert niet meer sinds de poort open is. Het vrijgeven is over elke verbinding verstuurd. Blijft het stil, herstart dan de vluchtcontroller."
       },
       "cmd": {
         "commander": "armen, modi, kalibratie",
@@ -2080,6 +2085,14 @@
         "uorb": "uORB-topics en frequenties",
         "ver": "firmware en bord",
         "work_queue": "status van werkwachtrijen"
+      },
+      "blocked": {
+        "mavlink": "Voert MAVLink. Openen verbreekt de verbinding die erover loopt, mogelijk deze, ook via een companion computer of radio.",
+        "params": "Wacht op de parameters om te weten waarvoor deze poort dient."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "onbekend"
       }
     }
   },
@@ -3175,6 +3188,11 @@
       "body": "Het voertuig is scherp. In stand-by stopt de ADS-B out en de radarantwoord, zodat luchtverkeersleiding en andere toestellen het niet meer kunnen zien.",
       "ok": "Stand-by"
     },
+    "remoteIdOffArmed": {
+      "title": "Remote ID-verzending stoppen?",
+      "body": "Het voertuig is geaarmeerd. Het stopt met uitzenden waar je bent, wat de regels voor de hele vlucht kunnen vereisen.",
+      "ok": "Verzenden stoppen"
+    },
     "xpdrTx": {
       "title": "ADS-B-zending inschakelen?",
       "body": "De transponder zendt dit toestel uit op luchtvaartfrequenties zodra hij draait, ook op de grond. Alleen met het ICAO-adres dat aan dit toestel is toegekend en een goedgekeurde installatie.",
@@ -3290,7 +3308,10 @@
       "failsafe": "Kies wat het voertuig doet bij RC-verlies, lage batterij en GCS-verlies.",
       "motors": "Propellers eraf. Laat elke motor draaien en controleer volgorde en draairichting.",
       "arming": "Houd de arm-controles aan, tenzij je weet waarom er één uit moet.",
-      "failsafeOff": "Er is geen actie ingesteld voor RC-verlies of lage batterij. Controleer of dit is wat je wilt."
+      "failsafeOff": "Er is geen actie ingesteld voor RC-verlies of lage batterij. Controleer of dit is wat je wilt.",
+      "heliSwash": "Stel het type tuimelschijf, de servo's en het collectiefbereik in.",
+      "heliRotor": "Stel de rotortoerentalregeling en de koptoeren in.",
+      "heliTail": "Stel het staarttype in en controleer de staartservo of -motor."
     },
     "needed": {
       "frame": "Het frame is nog niet ingesteld. Kies er een en herstart het voertuig.",

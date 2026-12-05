@@ -1071,7 +1071,9 @@
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avançado",
       "tuningGraph": "Gráfico de ajuste",
+      "tuningNotch": "Filtro notch",
       "transponder": "Transponder ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1278,6 +1280,7 @@
       "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
       "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificação remota transmissão ID do operador número de série",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nó nós atualização de firmware barramento",
       "osd": "tela sobreposição layout óculos osd fpv displayport max7456"
     },
@@ -1609,7 +1612,8 @@
     "fw_bad_image": "Este arquivo não é um firmware válido ({{detail}}).",
     "fw_armed": "O veículo está armado. Desarme-o antes de instalar o firmware.",
     "armed": "Não com o veículo armado. Desarme-o primeiro.",
-    "bad_key": "A chave de assinatura deve ter 64 dígitos hexadecimais, não zero."
+    "bad_key": "A chave de assinatura deve ter 64 dígitos hexadecimais, não zero.",
+    "mavlink_port": "Essa porta transporta MAVLink. Abri-la cortaria a ligação que passa por ela."
   },
   "field": {
     "airspeed": "Velocidade do ar",
@@ -2051,7 +2055,7 @@
       "armedPort": "O passthrough não está disponível com o veículo armado: tira a porta ao piloto automático.",
       "hintNsh": "NSH na controladora de voo. Experimente help ou escolha uma verificação abaixo.",
       "hintPort": "Abra para passar bytes para {{port}}. O piloto automático recupera a porta ao fechar ou armar.",
-      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma.",
+      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma. As portas com MAVLink aparecem a cinzento.",
       "fromHistory": "histórico",
       "interrupt": "Interromper o comando em curso",
       "keys": "↑↓ histórico · Tab completar · Ctrl+L limpar",
@@ -2059,7 +2063,8 @@
       "ended": {
         "armed": "Passthrough fechado: o veículo armou.",
         "vehicle": "Fechado: o veículo ativo mudou.",
-        "link": "Fechado: a ligação ao veículo perdeu-se."
+        "link": "Fechado: a ligação ao veículo perdeu-se.",
+        "silent": "O veículo deixou de responder com a porta aberta. A libertação foi enviada por todas as ligações. Se continuar sem responder, reinicie a controladora de voo."
       },
       "cmd": {
         "commander": "armar, modos, calibração",
@@ -2080,6 +2085,14 @@
         "uorb": "tópicos uORB e frequências",
         "ver": "firmware e placa",
         "work_queue": "estado das filas de trabalho"
+      },
+      "blocked": {
+        "mavlink": "Transporta MAVLink. Abri-la cortaria a ligação que passa por ela, que pode ser esta, também através de um computador de bordo ou rádio.",
+        "params": "À espera dos parâmetros para saber para que serve esta porta."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "desconhecida"
       }
     }
   },
@@ -3175,6 +3188,11 @@
       "body": "O veículo está armado. Em espera, ele para de enviar ADS-B out e de responder ao radar, então o controle de tráfego aéreo e outras aeronaves deixam de vê-lo.",
       "ok": "Espera"
     },
+    "remoteIdOffArmed": {
+      "title": "Parar de enviar Remote ID?",
+      "body": "O veículo está armado. Ele para de transmitir onde você está, o que as regras podem exigir durante todo o voo.",
+      "ok": "Parar envio"
+    },
     "xpdrTx": {
       "title": "Ligar a transmissão ADS-B?",
       "body": "O transponder vai transmitir esta aeronave em frequências aeronáuticas sempre que estiver em funcionamento, inclusive no solo. Somente com o endereço ICAO atribuído a esta aeronave e instalação aprovada.",
@@ -3290,7 +3308,10 @@
       "failsafe": "Escolha o que o veículo faz em perda de RC, bateria baixa e perda de GCS.",
       "motors": "Hélices removidas. Faça girar cada motor e verifique a ordem e o sentido.",
       "arming": "Mantenha as verificações de armamento ativas, a menos que saiba porque é que uma deve estar desligada.",
-      "failsafeOff": "Não há ação definida para perda de RC ou bateria baixa. Confirme que é isso que pretende."
+      "failsafeOff": "Não há ação definida para perda de RC ou bateria baixa. Confirme que é isso que pretende.",
+      "heliSwash": "Defina o tipo de prato cíclico, os servos e a faixa do coletivo.",
+      "heliRotor": "Configure o controle de velocidade do rotor e a rotação da cabeça.",
+      "heliTail": "Defina o tipo de cauda e verifique o servo ou motor da cauda."
     },
     "needed": {
       "frame": "O chassi ainda não está definido. Escolha um e reinicie o veículo.",

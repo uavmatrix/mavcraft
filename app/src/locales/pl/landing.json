@@ -1,0 +1,65 @@
+{
+  "button": "Lądowanie",
+  "buttonTitle": "Dodaj wzorzec lądowania dla samolotu lub VTOL: okrąż w dół, ustaw w osi, wyląduj",
+  "planesOnly": "Wzorce lądowania są dla samolotów i VTOL",
+  "kind": {
+    "fixedwing": "Stałopłat",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Zniż się po prostej podejścia i wyląduj na pasie",
+    "vtol": "Leć po prostej podejścia, przejdź do zawisu nad punktem i ląduj pionowo"
+  },
+  "vtolUnknown": "Czekanie na parametry samolotu, by ustalić, czy to VTOL; na razie oferowane jest tylko lądowanie stałopłata.",
+  "needsVtol": "Wymaga samolotu VTOL",
+  "close": "Zamknij wzorzec lądowania",
+  "vehicle": "Pojazd",
+  "approachAlt": "Wys. podejścia",
+  "landAlt": "Wys. dotknięcia",
+  "final": "Długość prostej",
+  "finalVtol": "Długość podejścia",
+  "slope": "Kąt ślizgu",
+  "heading": "Kurs prostej",
+  "reverse": "Ląduj w drugą stronę",
+  "radius": "Promień krążenia",
+  "loiter": "Krąż w dół do wysokości podejścia",
+  "loiterHelp": "Okrąż w dół w punkcie krążenia i wyjdź w osi z prostą. Wył.: leć prosto do początku prostej.",
+  "cw": "Zgodnie z ruchem wskazówek",
+  "ccw": "Przeciwnie do ruchu wskazówek",
+  "stopCamera": "Zatrzymaj kamerę przed lądowaniem",
+  "stopCameraHelp": "Dodaje zatrzymanie przed każdym poleceniem kamery, które uruchamia misja (wyzwalanie co odległość, zdjęcia, wideo).",
+  "stats": {
+    "slope": "Ślizg",
+    "descent": "Zniżanie",
+    "vertical": "pionowo",
+    "course": "Kurs",
+    "final": "Prosta",
+    "loiterDist": "Do krążenia"
+  },
+  "warn": {
+    "steep": "Stromiej niż 8°: większość samolotów nie utrzyma tego bez nabierania prędkości. Wydłuż prostą lub obniż podejście.",
+    "shallow": "Płycej niż 2°: długa, niska prosta nad terenem przed pasem.",
+    "shortVtol": "Krótkie podejście: samolot może minąć punkt, zanim wyhamuje do zawisu.",
+    "lowLoiter": "Wysokość podejścia jest za niska do krążenia."
+  },
+  "px4Slope": "PX4 leci własnym kątem ślizgu do punktu dotknięcia (FW_LND_ANG); prosta określa kierunek nadlotu.",
+  "rtlOff": "ArduPlane nie uzbroi się z tym lądowaniem, dopóki RTL_AUTOLAND wynosi 0. Ustawić 2, aby Return wykonał to lądowanie?",
+  "rtlOffPx4": "Powrót leci do domu (RTL_TYPE wynosi 0). Użyć lądowania z misji dla Powrotu?",
+  "rtlUse": "Ustaw",
+  "rtlSet": "Powrót będzie teraz wykonywał lądowanie z misji",
+  "insert": "Wstaw lądowanie",
+  "update": "Aktualizuj lądowanie",
+  "done": "Gotowe",
+  "inserted": "Dodano wzorzec lądowania ({{count}} elementów)",
+  "insertedReplacing": "Dodano wzorzec lądowania w miejsce końcowego Powrotu ({{count}} elementów)",
+  "updated": "Zaktualizowano wzorzec lądowania ({{count}} elementów)",
+  "mapHelp": "Przeciągnij romb, aby przesunąć punkt dotknięcia, a okrąg, aby obrócić podejście wokół niego.",
+  "map": {
+    "touchdown": "Dotknięcie: przeciągnij, aby przesunąć lądowanie",
+    "loiter": "Krążenie: przeciągnij, aby zmienić podejście",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane uzbraja się z sekwencją lądowania tylko, gdy RTL_AUTOLAND jest ustawiony (1 lub 2).",
+  "cwShort": "W prawo",
+  "ccwShort": "W lewo"
+}

@@ -122,6 +122,16 @@ export function MapDrawer() {
         </select>
       </Row>
 
+      <Row label={t("map.terrainServe")} help={t("map.terrainServeHelp")}>
+        <div className="seg">
+          {[false, true].map((on) => (
+            <button key={String(on)} data-on={s.terrainServe === on} onClick={() => setSettings({ terrainServe: on })}>
+              {t(on ? "common.on" : "common.off")}
+            </button>
+          ))}
+        </div>
+      </Row>
+
       <OfflineSection />
 
       <SectionTitle>{t("map.tokens")}</SectionTitle>
