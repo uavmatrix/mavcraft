@@ -30,6 +30,7 @@
     "keys": {
       "hud": "HUD aan- of uitzetten",
       "swap": "Kaart en video wisselen",
+      "fullscreen": "Volledig scherm aan of uit",
       "palette": "Opdrachtenpalet",
       "views": "Weergaven wisselen",
       "close": "Lade sluiten",

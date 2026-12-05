@@ -67,6 +67,12 @@ export function App() {
         s.set({ paletteOpen: !s.paletteOpen });
         return;
       }
+      if (e.key === "F11") {
+        // True full screen (no title bar or taskbar); the app opens maximized.
+        e.preventDefault();
+        if (inTauri) void toggleFullscreen();
+        return;
+      }
       const target = e.target as HTMLElement;
       if (s.paletteOpen || target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "h" || e.key === "H") toggleHud();
@@ -106,4 +112,10 @@ export function App() {
       <BetaNotice />
     </div>
   );
+}
+
+async function toggleFullscreen() {
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const w = getCurrentWindow();
+  await w.setFullscreen(!(await w.isFullscreen())).catch(() => {});
 }

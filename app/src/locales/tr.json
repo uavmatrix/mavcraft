@@ -30,6 +30,7 @@
     "keys": {
       "hud": "HUD'u aç/kapat",
       "swap": "Harita ve videoyu değiştir",
+      "fullscreen": "Tam ekranı aç veya kapat",
       "palette": "Komut paleti",
       "views": "Görünümler arasında geçiş",
       "close": "Çekmeceyi kapat",

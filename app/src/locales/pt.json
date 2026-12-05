@@ -30,6 +30,7 @@
     "keys": {
       "hud": "Alternar HUD",
       "swap": "Trocar mapa e vídeo",
+      "fullscreen": "Ativar ou desativar tela cheia",
       "palette": "Paleta de comandos",
       "views": "Trocar visualizações",
       "close": "Fechar painel",

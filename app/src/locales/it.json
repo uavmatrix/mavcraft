@@ -30,6 +30,7 @@
     "keys": {
       "hud": "Mostra/nascondi HUD",
       "swap": "Scambia mappa e video",
+      "fullscreen": "Attiva o disattiva schermo intero",
       "palette": "Palette dei comandi",
       "views": "Cambia vista",
       "close": "Chiudi pannello",
