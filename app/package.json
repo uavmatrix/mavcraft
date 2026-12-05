@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "~2.13.0",
-    "i18next": "^25.5.0",
+    "i18next": "^27.2.10",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.540.0",
     "react": "^19.1.0",
