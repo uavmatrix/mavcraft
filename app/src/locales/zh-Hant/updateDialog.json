@@ -1,0 +1,8 @@
+{
+  "title": "有新版本可用",
+  "body": "{{appName}} {{version}} 已發布。目前版本為 {{current}}。",
+  "hint": "可在應用程式設定中更新 {{appName}}。",
+  "dontShow": "不再顯示",
+  "open": "開啟應用程式設定",
+  "close": "關閉"
+}

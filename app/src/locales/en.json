@@ -1869,9 +1869,7 @@
     "unsupported": "This build does not update itself.",
     "railAvailable": "Update",
     "railReady": "Ready",
-    "railTitle": "Version {{version}} is available. Open the App drawer to update.",
-    "notice": "New version {{version}} available",
-    "noticeOpen": "Details"
+    "railTitle": "Version {{version}} is available. Open the App drawer to update."
   },
   "adsb": {
     "title": "ADS-B traffic",
