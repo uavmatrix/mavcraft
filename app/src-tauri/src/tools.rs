@@ -623,18 +623,47 @@ fn find_board(
         .as_deref()
         .is_some_and(|u| matches!(LinkConfig::parse(u), Ok(LinkConfig::Serial { .. })));
     if serial {
-        if g.target().0 != 0 {
-            // Never restart a flying vehicle.
-            if g.telemetry().armed {
-                return Err(oxide_firmware::Error::Armed);
-            }
-            phase(app, "reboot");
-            let _ = g.reboot_to_bootloader();
+        let reboot = g.target().0 != 0;
+        // Never restart a flying vehicle.
+        if reboot && g.telemetry().armed {
+            return Err(oxide_firmware::Error::Armed);
         }
-        g.disconnect();
+        if reboot {
+            phase(app, "reboot");
+        }
         *closed_link.lock().unwrap() = url;
-        // Let the port close and the board drop off USB before looking.
-        std::thread::sleep(Duration::from_millis(800));
+        // On Windows a write to, or the reader on, a USB port whose board
+        // just reset can block for a long time. Do the restart and close on
+        // a worker and never wait on it for more than a few seconds: the
+        // bootloader comes up as a new USB device anyway.
+        let (tx, rx) = std::sync::mpsc::channel();
+        let g2 = g.clone();
+        std::thread::spawn(move || {
+            if reboot {
+                let _ = g2.reboot_to_bootloader();
+            }
+            g2.disconnect();
+            let _ = tx.send(());
+        });
+        let started = std::time::Instant::now();
+        loop {
+            if cancel.load(Ordering::SeqCst) {
+                return Err(oxide_firmware::Error::Cancelled);
+            }
+            let closed = rx.try_recv().is_ok();
+            let waited = started.elapsed();
+            // Let the board drop off USB before looking.
+            if (closed && waited >= Duration::from_millis(800)) || waited >= Duration::from_secs(4)
+            {
+                if !closed {
+                    log::warn!(
+                        "the serial link is slow to close; looking for the bootloader anyway"
+                    );
+                }
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
     emit(app, ToolsEvent::FwSearching);
     let bl = oxide_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
@@ -823,12 +852,22 @@ pub async fn fw_flash(
                 // Stopped before anything was erased: back to the firmware.
                 Some(mut bl) if matches!(e, oxide_firmware::Error::Cancelled) => {
                     bl.reboot();
-                    drop(bl);
-                    reconnect(&g, &app, &closed);
                 }
                 // Wrong file for the board: keep it ready for another one.
-                Some(bl) => hold(&held, bl),
+                Some(bl) => {
+                    hold(&held, bl);
+                    return Err(fw_err(e));
+                }
                 None => {}
+            }
+            // Cancelled or gave up: reopen the USB link in the background so
+            // the answer reaches the UI at once.
+            if !matches!(
+                e,
+                oxide_firmware::Error::WrongBoard { .. } | oxide_firmware::Error::TooBig { .. }
+            ) {
+                let (g, app, closed) = (g.clone(), app.clone(), closed.clone());
+                std::thread::spawn(move || reconnect(&g, &app, &closed));
             }
             return Err(fw_err(e));
         }
