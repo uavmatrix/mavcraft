@@ -1062,6 +1062,10 @@
       "rangefinder": "Mesafe sensörü",
       "flow": "Optik akış",
       "gimbal": "Gimbal",
+      "tuning": "Temel ayar",
+      "tuningExt": "Gelişmiş ayar",
+      "tuningGraph": "Ayar grafiği",
+      "transponder": "ADS-B transponder",
       "can": "DroneCAN"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
@@ -1239,7 +1243,8 @@
       "radio": "Radyo",
       "motors": "Motorlar",
       "safety": "Güvenlik",
-      "hardware": "İsteğe bağlı donanım"
+      "hardware": "İsteğe bağlı donanım",
+      "tuning": "Ayar"
     },
     "disarmFirst": "Önce aracın kilidini açın",
     "working": "Çalışıyor…",
@@ -1265,6 +1270,7 @@
       "rangefinder": "mesafe sensörü lidar sonar mesafe yükseklik irtifa rangefinder distance height altitude",
       "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
       "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps düğüm düğümler yazılım güncelleme veri yolu"
     },
     "px4": {
@@ -1817,6 +1823,7 @@
       "review": "Log inceleme",
       "firmware": "Yazılım",
       "inspector": "Denetleyici",
+      "shell": "Kabuk",
       "vehicle": "Araç"
     },
     "kw": {
@@ -1825,6 +1832,7 @@
       "review": "log inceleme grafik analiz dataflash bin ulog kml gpx coğrafi etiket fotoğraf log review graph geotag",
       "firmware": "yazılım firmware yükle kur güncelle önyükleyici apj px4 ardupilot",
       "inspector": "mavlink denetleyici mesajlar hızlar hz",
+      "shell": "mavlink kabuk shell nsh konsol terminal seri port aktarım passthrough serial_control gps telem komut satırı",
       "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart"
     },
     "palette": {
@@ -2011,6 +2019,56 @@
       "usb": "USB kimliği",
       "uid": "UID",
       "confirm": "Onaylamak için tekrar tıklayın"
+    },
+    "shell": {
+      "nsh": "NSH kabuğu",
+      "port": "Port",
+      "serialPort": "SERIALn",
+      "baud": "Baud hızı",
+      "baudKeep": "Baud değişmesin",
+      "open": "Aç",
+      "close": "Kapat",
+      "clear": "Temizle",
+      "copyAll": "Tümünü kopyala",
+      "reconnect": "Yeniden bağlan",
+      "command": "Komut",
+      "placeholder": "Bir komut yazın",
+      "notOpen": "Bağlı değil",
+      "none": "Bu araç MAVLink üzerinden kabuk veya seri aktarım sunmuyor.",
+      "armedShell": "Araç arm edilmiş. Komutlar gerçek araçta çalışır.",
+      "armedPort": "Arm edilmişken aktarım kullanılamaz: portu otopilottan alır.",
+      "hintNsh": "Uçuş kontrolcüsünde NSH. help deneyin veya aşağıdan bir kontrol seçin.",
+      "hintPort": "{{port}} portuna bayt aktarmak için açın. Kapatınca veya arm edince otopilot portu geri alır.",
+      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır.",
+      "fromHistory": "geçmiş",
+      "interrupt": "Çalışan komutu durdur",
+      "keys": "↑↓ geçmiş · Tab tamamla · Ctrl+L temizle",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Aktarım kapandı: araç arm edildi.",
+        "vehicle": "Kapandı: etkin araç değişti.",
+        "link": "Kapandı: araçla bağlantı koptu."
+      },
+      "cmd": {
+        "commander": "arm, modlar, kalibrasyon",
+        "dmesg": "açılış ve sürücü mesajları",
+        "ekf2": "kestirici durumu",
+        "free": "bellek kullanımı",
+        "gps": "GPS durumu",
+        "help": "komutları listele",
+        "listener": "bir uORB konusunu yazdır",
+        "logger": "kayıt durumu",
+        "ls": "dosyaları listele",
+        "mavlink": "MAVLink örnekleri",
+        "param": "parametreleri göster ve ayarla",
+        "perf": "performans sayaçları",
+        "reboot": "kartı yeniden başlat",
+        "sensors": "sensör durumu",
+        "top": "görev başına CPU yükü",
+        "uorb": "uORB konuları ve hızları",
+        "ver": "yazılım ve kart",
+        "work_queue": "iş kuyruğu durumu"
+      }
     }
   },
   "logs": {
@@ -3094,6 +3152,21 @@
       "title": "Kurulu bir araca {{count}} parametre yazılsın mı?",
       "body": "Araç kurulu. Yeni değerler hemen etkili olur ve bazıları aracın uçuşunu değiştirir.",
       "ok": "Yaz"
+    },
+    "xpdrEmergency": {
+      "title": "Acil durum ilan edilsin mi ({{code}})?",
+      "body": "Hava trafik kontrolü ve yakındaki hava araçları bu aracı hemen acil durumda görür. Yalnızca gerçek bir acil durumda veya ATC söylediğinde kullanın.",
+      "ok": "Acil durum ilan et"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Transponder bekleme moduna alınsın mı?",
+      "body": "Araç silahlı. Bekleme modunda ADS-B out yayını ve radar yanıtları durur; hava trafik kontrolü ve diğer hava araçları artık onu göremez.",
+      "ok": "Bekleme"
+    },
+    "xpdrTx": {
+      "title": "ADS-B yayını açılsın mı?",
+      "body": "Transponder, çalıştığı sürece, yerdeyken bile bu aracı havacılık frekanslarında yayınlar. Yalnızca bu hava aracına atanmış ICAO adresi ve onaylı bir kurulumla.",
+      "ok": "Yayını aç"
     }
   },
   "licences": {

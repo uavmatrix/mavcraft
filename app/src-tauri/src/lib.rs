@@ -11,6 +11,7 @@ use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
 use oxide_core::state::{StatusText, Telemetry};
+use oxide_core::transponder::{Control as TransponderControl, TransponderView};
 use oxide_core::{Gcs, LinkConfig};
 use oxide_video::VideoEvent;
 use serde::Serialize;
@@ -27,6 +28,7 @@ mod logs;
 mod maps;
 mod review;
 mod rtk;
+mod shell;
 mod tools;
 mod updates;
 
@@ -421,6 +423,23 @@ fn subscribe_telemetry(
 #[tauri::command]
 fn mav_fields(state: State<'_, AppState>) -> Vec<oxide_core::livefields::MsgFields> {
     state.gcs.field_catalog()
+}
+
+/// Capture every value of these `MESSAGE.field` keys for the tuning graph
+/// (empty stops), and ask the vehicle for attitude and PID_TUNING at `hz`
+/// while it runs.
+#[tauri::command]
+fn scope_watch(state: State<'_, AppState>, keys: Vec<String>, hz: Option<f32>) {
+    state.gcs.scope_watch(&keys);
+    state
+        .gcs
+        .scope_rates(if keys.is_empty() { None } else { hz });
+}
+
+/// Samples captured since the last call.
+#[tauri::command]
+fn scope_drain(state: State<'_, AppState>) -> oxide_core::livefields::ScopeData {
+    state.gcs.scope_drain()
 }
 
 /// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
@@ -991,6 +1010,34 @@ async fn aux_function(state: State<'_, AppState>, function: u16, position: u8) -
     blocking(&state.gcs, move |g| g.aux_function(function, position)).await
 }
 
+// ------------------------------------------------------------------ ADS-B transponder
+
+/// The active vehicle's ADS-B transponder: driver, status and what we last sent.
+#[tauri::command]
+async fn transponder_state(state: State<'_, AppState>) -> CmdResult<TransponderView> {
+    let g = state.gcs.clone();
+    Ok(
+        tauri::async_runtime::spawn_blocking(move || g.transponder())
+            .await
+            .unwrap_or_default(),
+    )
+}
+
+/// Squawk, mode and emergency (the whole state), and IDENT when asked.
+#[tauri::command]
+async fn transponder_control(
+    state: State<'_, AppState>,
+    control: TransponderControl,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.transponder_control(control)).await
+}
+
+/// Send the callsign with the transponder's setup; returns it as sent.
+#[tauri::command]
+async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> CmdResult<String> {
+    blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
+}
+
 // ------------------------------------------------------------------ gimbal and camera
 
 /// The active vehicle's gimbals and cameras (the first call starts looking).
@@ -1551,6 +1598,7 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            app.manage(std::sync::Arc::new(oxide_core::shell::ShellSlot::default()));
             joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
@@ -1646,6 +1694,8 @@ pub fn run() {
             param_defaults,
             mav_fields,
             mav_values,
+            scope_watch,
+            scope_drain,
             arm,
             flight_modes,
             vehicle_profile,
@@ -1735,6 +1785,9 @@ pub fn run() {
             aux_function,
             payload_state,
             payload_search,
+            transponder_state,
+            transponder_control,
+            transponder_callsign,
             gimbal_point,
             gimbal_rate,
             gimbal_mode,
@@ -1757,6 +1810,10 @@ pub fn run() {
             dronecan::can_firmware,
             dronecan::can_firmware_cancel,
             rtk::rtk_start,
+            shell::shell_devices,
+            shell::shell_open,
+            shell::shell_write,
+            shell::shell_close,
             rtk::rtk_status,
             rtk::rtk_set_password,
             rtk::rtk_has_password,

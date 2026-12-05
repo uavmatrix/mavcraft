@@ -30,8 +30,10 @@ pub mod rates;
 pub mod review;
 pub mod rtk;
 pub mod servo;
+pub mod shell;
 pub mod signing;
 pub mod state;
+pub mod transponder;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};
 pub use link::LinkConfig;

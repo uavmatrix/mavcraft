@@ -11,6 +11,7 @@ import { startDemoMode, stopDemoMode } from "../lib/demo";
 import { useJoy } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
 import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
+import { TransponderChip } from "./TransponderChip";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -46,6 +47,8 @@ export function TopBar() {
   const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
   const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
+  // A transponder driver is set up (ADSB_TYPE > 0): the squawk chip shows.
+  const hasXpdr = useApp((st) => (st.params.ADSB_TYPE?.value ?? 0) > 0);
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
   const linkTone = !s.connected ? "off" : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
@@ -84,6 +87,7 @@ export function TopBar() {
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
+      {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
       <JoyChip />
       <RecChip />
       {s.paramProgress && (

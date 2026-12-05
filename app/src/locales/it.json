@@ -1062,6 +1062,10 @@
       "rangefinder": "Telemetro",
       "flow": "Flusso ottico",
       "gimbal": "Gimbal",
+      "tuning": "Taratura base",
+      "tuningExt": "Taratura avanzata",
+      "tuningGraph": "Grafico di taratura",
+      "transponder": "Transponder ADS-B",
       "can": "DroneCAN"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
@@ -1239,7 +1243,8 @@
       "radio": "Radiocomando",
       "motors": "Motori",
       "safety": "Sicurezza",
-      "hardware": "Hardware opzionale"
+      "hardware": "Hardware opzionale",
+      "tuning": "Taratura"
     },
     "disarmFirst": "Disarma prima il veicolo",
     "working": "Elaborazione…",
@@ -1265,6 +1270,7 @@
       "rangefinder": "telemetro lidar sonar distanza altezza quota rangefinder distance height altitude",
       "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
       "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodi aggiornamento firmware"
     },
     "px4": {
@@ -1817,6 +1823,7 @@
       "review": "Analisi log",
       "firmware": "Firmware",
       "inspector": "Ispettore",
+      "shell": "Shell",
       "vehicle": "Veicolo"
     },
     "kw": {
@@ -1825,6 +1832,7 @@
       "review": "analisi log grafico revisione dataflash bin ulog kml gpx geotag foto log review graph",
       "firmware": "firmware flash installa install aggiorna update bootloader apj px4 ardupilot",
       "inspector": "mavlink ispettore inspector messaggi messages frequenze rates hz",
+      "shell": "mavlink shell nsh console terminale seriale passthrough serial_control gps telem riga di comando",
       "vehicle": "riavvio reboot interruttore sicurezza switch bootloader giroscopio gyro baro scheda board"
     },
     "palette": {
@@ -2011,6 +2019,56 @@
       "usb": "ID USB",
       "uid": "UID",
       "confirm": "Clicca di nuovo per confermare"
+    },
+    "shell": {
+      "nsh": "Shell NSH",
+      "port": "Porta",
+      "serialPort": "SERIALn",
+      "baud": "Baud rate",
+      "baudKeep": "Mantieni baud",
+      "open": "Apri",
+      "close": "Chiudi",
+      "clear": "Pulisci",
+      "copyAll": "Copia tutto",
+      "reconnect": "Riconnetti",
+      "command": "Comando",
+      "placeholder": "Scrivi un comando",
+      "notOpen": "Non connesso",
+      "none": "Questo veicolo non offre shell né passthrough seriale via MAVLink.",
+      "armedShell": "Il veicolo è armato. I comandi agiscono sul veicolo reale.",
+      "armedPort": "Il passthrough non è disponibile da armato: toglie la porta all'autopilota.",
+      "hintNsh": "NSH sul controllore di volo. Prova help o scegli un controllo qui sotto.",
+      "hintPort": "Apri per passare i byte a {{port}}. L'autopilota riprende la porta quando chiudi o armi.",
+      "portNote": "Mentre è aperta, l'autopilota non può usare questa porta. Si chiude quando il veicolo arma.",
+      "fromHistory": "cronologia",
+      "interrupt": "Interrompi il comando in corso",
+      "keys": "↑↓ cronologia · Tab completa · Ctrl+L pulisci",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Passthrough chiuso: il veicolo si è armato.",
+        "vehicle": "Chiuso: il veicolo attivo è cambiato.",
+        "link": "Chiuso: collegamento con il veicolo perso."
+      },
+      "cmd": {
+        "commander": "armo, modi, calibrazione",
+        "dmesg": "messaggi di avvio e driver",
+        "ekf2": "stato dello stimatore",
+        "free": "uso della memoria",
+        "gps": "stato GPS",
+        "help": "elenca i comandi",
+        "listener": "mostra un topic uORB",
+        "logger": "stato del logging",
+        "ls": "elenca i file",
+        "mavlink": "istanze MAVLink",
+        "param": "mostra e imposta parametri",
+        "perf": "contatori di prestazioni",
+        "reboot": "riavvia la scheda",
+        "sensors": "stato dei sensori",
+        "top": "carico CPU per task",
+        "uorb": "topic uORB e frequenze",
+        "ver": "firmware e scheda",
+        "work_queue": "stato delle work queue"
+      }
     }
   },
   "logs": {
@@ -3094,6 +3152,21 @@
       "title": "Scrivere {{count}} parametri su un veicolo armato?",
       "body": "Il veicolo è armato. I nuovi valori hanno effetto subito e alcuni cambiano il modo in cui vola.",
       "ok": "Scrivi"
+    },
+    "xpdrEmergency": {
+      "title": "Dichiarare emergenza ({{code}})?",
+      "body": "Il controllo del traffico aereo e gli aeromobili vicini vedono subito questo aeromobile in emergenza. Usalo solo in una vera emergenza o quando l'ATC lo chiede.",
+      "ok": "Dichiara emergenza"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Mettere il transponder in standby?",
+      "body": "Il veicolo è armato. In standby smette di inviare ADS-B out e di rispondere al radar, quindi il controllo del traffico aereo e gli altri aeromobili non possono più vederlo.",
+      "ok": "Standby"
+    },
+    "xpdrTx": {
+      "title": "Attivare la trasmissione ADS-B?",
+      "body": "Il transponder trasmetterà questo aeromobile su frequenze aeronautiche ogni volta che è in funzione, anche a terra. Solo con l'indirizzo ICAO assegnato a questo aeromobile e un'installazione approvata.",
+      "ok": "Attiva trasmissione"
     }
   },
   "licences": {
