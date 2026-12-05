@@ -586,9 +586,95 @@
     "tools": "Araçlar"
   },
   "palette": {
-    "actions": "Eylemler",
-    "failsafe": "Failsafe",
-    "go": "Git",
+    "placeholder": "Görünüm, ayar, komut, canlı değer, parametre ara",
+    "typeToSearch": "Aramak için yazın",
+    "clear": "Temizle",
+    "clearRecent": "Temizle",
+    "recentSearches": "Son aramalar",
+    "more_one": "{{count}} daha",
+    "more_other": "{{count}} daha",
+    "drawer": "Çekmece",
+    "hold": "Konumu koru",
+    "jumpTo": "{{n}} numaralı rota noktasına git · {{what}}",
+    "makeActive": "Etkinleştir",
+    "vehicleTag": "Araç",
+    "scope": {
+      "all": "Tümü",
+      "views": "Görünümler",
+      "settings": "Ayarlar",
+      "commands": "Komutlar",
+      "params": "Parametreler",
+      "live": "Canlı değerler",
+      "setup": "Kurulum"
+    },
+    "group": {
+      "suggested": "Şimdi önerilen",
+      "recent": "Son kullanılan",
+      "vehicle": "Araç komutları",
+      "modes": "Uçuş modları",
+      "live": "Canlı değerler",
+      "views": "Görünümler",
+      "settings": "Ayarlar",
+      "setup": "Kurulum",
+      "params": "Parametreler",
+      "mission": "Görev",
+      "fleet": "Filo",
+      "tools": "Araçlar",
+      "display": "Ekran",
+      "link": "Bağlantı",
+      "logs": "Günlükler"
+    },
+    "state": {
+      "offline": "Bağlı değil",
+      "armed": "Kilidi açık",
+      "disarmed": "Kilitli"
+    },
+    "foot": {
+      "move": "taşı",
+      "open": "aç",
+      "scope": "sonraki kapsam",
+      "actions": "eylemleri önizle",
+      "pin": "Hızlı değerlere sabitle",
+      "close": "kapat"
+    },
+    "tips": {
+      "title": "Bir komut yazın"
+    },
+    "cmd": {
+      "takeoff": "{{alt}} {{unit}} yüksekliğe kalk",
+      "alt": "Yüksekliği {{alt}} {{unit}} olarak değiştir",
+      "altFrom": "Şu an {{from}} {{unit}}. Araç konumunu korur ve yükselir ya da alçalır.",
+      "noPosition": "Araçtan henüz konum yok",
+      "wp": "{{n}} numaralı rota noktasına git",
+      "param": "{{name}} değerini {{value}} yap",
+      "paramFrom": "Şimdi {{value}}.",
+      "pin": "{{what}} öğesini Hızlı değerlere sabitle"
+    },
+    "preview": {
+      "live": "Canlı",
+      "parameter": "Parametre",
+      "vehicleCommand": "Araç komutu",
+      "now": "şimdi",
+      "minmax": "min {{min}} · maks {{max}}",
+      "perMin": "{{v}} / dk",
+      "pin": "Hızlı değerlere sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "addGadget": "Gadget olarak ekle",
+      "openStatus": "Durumda aç",
+      "openParams": "Parametrelerde aç",
+      "set": "Ayarla",
+      "current": "mevcut",
+      "paramSet": "{{name}} {{value}} olarak ayarlandı",
+      "send": "Gönder",
+      "open": "Aç",
+      "shortcut": "Kısayol",
+      "asks": "Gönderilmeden önce onay ister.",
+      "asksDanger": "Onay ister: bu araç düşmesine yol açabilir.",
+      "sendsNow": "Hemen gönderilir: yalnızca aracı daha güvenli hale getirir.",
+      "previewFirst": "Hiçbir şey gönderilmeden önce her aracın ne yapacağını gösterir.",
+      "opensAt": "{{drawer}} panelini bu ayarda açar.",
+      "default": "Varsayılan {{value}}"
+    },
     "kw": {
       "vehicle": "araç kilidi aç kilitle kalkış mod sağlık sensörler yeniden başlat",
       "safety": "failsafe batarya sınır rtl coğrafi sınır kilit",
@@ -601,21 +687,15 @@
       "preflight": "uçuş öncesi kontrol listesi kontroller gps batarya pervane kilit kilit açma öncesi uçuştan önce",
       "help": "yardım belgeler dokümantasyon forum sorunlar hata raporu sorun tanılama kısayollar tuşlar mağaza destek hakkında sürüm güncelleme"
     },
-    "link": "Bağlantı",
-    "modeTo": "{{mode}} moduna geç",
-    "modes": "Uçuş modları",
-    "nothing": "Eşleşme yok",
-    "params": "Parametreler",
-    "placeholder": "Görünümleri, ayarları, eylemleri, parametreleri ara",
-    "settings": "Ayarlar",
-    "theme": "Temayı değiştir",
-    "title": "Komut paleti",
-    "view": "Görünüm",
-    "logs": "Günlükler",
     "joyOn": "Joystick: göndermeye başla",
     "joyOff": "Joystick: göndermeyi durdur",
     "vjoyShow": "Ekran joystick'ini göster",
-    "vjoyHide": "Ekran joystick'ini gizle"
+    "vjoyHide": "Ekran joystick'ini gizle",
+    "modeTo": "{{mode}} moduna geç",
+    "failsafe": "Failsafe",
+    "theme": "Temayı değiştir",
+    "title": "Komut paleti",
+    "nothing": "Eşleşme yok"
   },
   "params": {
     "all": "Tümü",
@@ -665,6 +745,71 @@
     "clearSelection": "Temizle",
     "selectShown": "Gösterilenlerin tümünü seç",
     "changedHint": "Bağlandıktan sonra değiştirildi"
+  },
+  "planImport": {
+    "openHint": "Bir görev (.plan, .waypoints) veya şekil (KML, KMZ, shapefile) açın",
+    "opened": "{{name}} açıldı",
+    "openedSkipped": "{{name}} açıldı. İçe aktarılmadı: {{what}}",
+    "fence": "coğrafi çit",
+    "rally": "toplanma noktaları",
+    "complex_one": "Rota noktası olmayan {{count}} desen",
+    "complex_other": "Rota noktası olmayan {{count}} desen",
+    "title": "{{name}} içe aktar",
+    "shape": {
+      "point": "Noktalar",
+      "line": "Çizgiler",
+      "polygon": "Çokgenler"
+    },
+    "all": "Tümü",
+    "none": "Yok",
+    "useAs": "Şu şekilde kullan",
+    "asWaypoints": "Rota noktaları",
+    "asOverlay": "Harita katmanı",
+    "asFenceIn": "Coğrafi sınır: izinli alan",
+    "asFenceOut": "Coğrafi sınır: yasak alan",
+    "fileAlt": "Dosyadaki irtifaları kullan",
+    "simplify": "Basitleştir",
+    "simplifyHint": "Bu mesafeden daha yakın olan köşeleri, çizilen çizgiler yüzlerce rota noktasına dönüşmesin diye kaldırır. 0 tüm köşeleri korur.",
+    "wpCount_one": "→ {{count}} rota noktası",
+    "wpCount_other": "→ {{count}} rota noktası",
+    "replace": "Mevcut görevin yerine koy",
+    "need": {
+      "polygon": "Bunun için bir çokgen seçin.",
+      "line": "Bunun için bir çizgi seçin."
+    },
+    "firstOnly": "İlkini kullanır: {{name}}",
+    "import": "İçe aktar",
+    "addedWaypoints_one": "{{count}} rota noktası eklendi",
+    "addedWaypoints_other": "{{count}} rota noktası eklendi",
+    "addedOverlay": "{{name}} harita katmanı olarak eklendi",
+    "overlays": "Harita katmanları",
+    "show": "Göster",
+    "hide": "Gizle"
+  },
+  "profile": {
+    "toggle": "Arazi profili",
+    "title": "Arazi profili",
+    "frame": {
+      "rel": "Gör.",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Yükseklikler Ev noktasındaki zemine göre",
+      "amsl": "Deniz seviyesine göre yükseklikler",
+      "agl": "Rotanın altındaki zemine göre yükseklik"
+    },
+    "minClearance": "Asgari açıklık",
+    "minClearanceHint": "Rotanın bu değerden daha yakın geçtiği yerlerde uyarır (Ev'den tırmanış ve iniş öncesi alçalma hariç tutulur)",
+    "warn_one": "{{count}} segment açıklığın altında (en düşük {{clearance}} {{unit}})",
+    "warn_other": "{{count}} segment açıklığın altında (en düşük {{clearance}} {{unit}})",
+    "warnHint": "Çok alçakta olan ilk segmenti seçin",
+    "clear": "Arazinin üstünde",
+    "ground": "Zemin",
+    "clearance": "Açıklık",
+    "loading": "Arazi okunuyor…",
+    "empty": "Rotanın altındaki araziyi görmek için iki veya daha fazla rota noktası ekleyin.",
+    "noElevation": "Arazi kapalı. Profili görmek için harita ayarlarında bir yükseklik kaynağı seçin."
   },
   "plan": {
     "addRtl": "RTL ekle",
@@ -1364,7 +1509,12 @@
     "senders": {
       "notice": "{{port}} portunda {{count}} video kaynağı",
       "pick": "Gösterilecek göndericiyi seç",
-      "help": "Her gönderici bu porta video gönderen bir kameradır. Gösterilen: {{shown}}."
+      "help": "Her gönderici bu porta video gönderen bir kameradır. Gösterilen: {{shown}}.",
+      "title": "{{port}} portunda {{count}} video akışı",
+      "body": "Birden fazla kamera {{port}} portuna video gönderiyor, bu yüzden bu görünüm yalnızca birini gösterebilir. Aşağıdan birini seçin. Hepsini görmek için her araca ayrı bir port verin (örneğin {{port}} ve {{next}}) ve diğerini ayrı bir akış olarak ekleyin.",
+      "dontShow": "Bir daha gösterme",
+      "ok": "Tamam",
+      "menu": "Video göndericisi (port {{port}})"
     }
   },
   "ftpErrors": {
@@ -2610,7 +2760,7 @@
     "button": "Demo",
     "buttonHelp": "Simüle edilmiş dronlarla uygulamayı deneyin: biri açılıp uçuş mesajları ve uyarılarla kendi başına bir görev uçar, üç tanesi arkasından uçar ve bir helikopter ADS-B trafiği olarak görünür. İstediğiniz zaman kontrolü alın.",
     "start": "Demo modunu başlat",
-    "help": "Uçuş mesajları, uyarılar, demo kamerası ve ADS-B trafiğiyle kendi başına bir görev uçan dört simüle edilmiş dron. Devralmak için modu değiştirin, kilidi açın veya görev yükleyin.",
+    "help": "Uçuş mesajları, uyarılar, iki demo kamerası ve ADS-B trafiğiyle kendi başına bir görev uçan dört simüle edilmiş dron. Devralmak için modu değiştirin, kilidi açın veya görev yükleyin.",
     "started": "Demo başladı. Gördüğünüz her şey simüledir.",
     "badge": "DEMO",
     "badgeHelp": "Simüle edilmiş dronlar ve trafik, gerçek bir bağlantı değil. Gerçek bir aracı bağlamak demoyu sonlandırır.",
@@ -2619,7 +2769,10 @@
     "stopped": "Demo durduruldu",
     "endedByVehicle": "{{url}} üzerinden bir araç veri gönderiyor. Demo durdu ve uygulama ona bağlandı.",
     "hudTag": "DEMO",
-    "camera": "Demo kamerası · simüle"
+    "camera": "Demo kamerası · dron görüntüsü",
+    "cameraSimulated": "Demo kamerası · simüle",
+    "camera2": "Gimbal kamerası · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo çıkışları",

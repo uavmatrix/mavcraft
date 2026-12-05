@@ -586,9 +586,95 @@
     "tools": "Gereedschap"
   },
   "palette": {
-    "actions": "Acties",
-    "failsafe": "Failsafe",
-    "go": "Ga naar",
+    "placeholder": "Zoek views, instellingen, commando's, live-waarden, parameters",
+    "typeToSearch": "Typ om te zoeken",
+    "clear": "Wissen",
+    "clearRecent": "Wissen",
+    "recentSearches": "Recente zoekopdrachten",
+    "more_one": "{{count}} meer",
+    "more_other": "{{count}} meer",
+    "drawer": "Lade",
+    "hold": "Positie vasthouden",
+    "jumpTo": "Ga naar waypoint {{n}} · {{what}}",
+    "makeActive": "Activeren",
+    "vehicleTag": "Voertuig",
+    "scope": {
+      "all": "Alles",
+      "views": "Views",
+      "settings": "Instellingen",
+      "commands": "Commando's",
+      "params": "Parameters",
+      "live": "Live-waarden",
+      "setup": "Setup"
+    },
+    "group": {
+      "suggested": "Nu voorgesteld",
+      "recent": "Recent",
+      "vehicle": "Voertuigcommando's",
+      "modes": "Vluchtmodi",
+      "live": "Live-waarden",
+      "views": "Views",
+      "settings": "Instellingen",
+      "setup": "Setup",
+      "params": "Parameters",
+      "mission": "Missie",
+      "fleet": "Vloot",
+      "tools": "Gereedschap",
+      "display": "Weergave",
+      "link": "Verbinding",
+      "logs": "Logboeken"
+    },
+    "state": {
+      "offline": "Niet verbonden",
+      "armed": "Gescherpt",
+      "disarmed": "Ontwapend"
+    },
+    "foot": {
+      "move": "verplaatsen",
+      "open": "openen",
+      "scope": "volgende scope",
+      "actions": "acties bekijken",
+      "pin": "vastzetten in Snelwaarden",
+      "close": "sluiten"
+    },
+    "tips": {
+      "title": "Typ een commando"
+    },
+    "cmd": {
+      "takeoff": "Opstijgen naar {{alt}} {{unit}}",
+      "alt": "Hoogte wijzigen naar {{alt}} {{unit}}",
+      "altFrom": "Nu op {{from}} {{unit}}. Het voertuig houdt zijn positie en stijgt of daalt.",
+      "noPosition": "Nog geen positie van het voertuig",
+      "wp": "Ga naar waypoint {{n}}",
+      "param": "Zet {{name}} op {{value}}",
+      "paramFrom": "Nu {{value}}.",
+      "pin": "Zet {{what}} vast in Snelwaarden"
+    },
+    "preview": {
+      "live": "Live",
+      "parameter": "Parameter",
+      "vehicleCommand": "Voertuigcommando",
+      "now": "nu",
+      "minmax": "min {{min}} · max {{max}}",
+      "perMin": "{{v}} / min",
+      "pin": "Vastzetten in Snelwaarden",
+      "unpin": "Losmaken",
+      "addGadget": "Toevoegen als gadget",
+      "openStatus": "Openen in Status",
+      "openParams": "Openen in Parameters",
+      "set": "Zetten",
+      "current": "huidig",
+      "paramSet": "{{name}} ingesteld op {{value}}",
+      "send": "Verzenden",
+      "open": "Openen",
+      "shortcut": "Sneltoets",
+      "asks": "Vraagt om bevestiging voordat het wordt verzonden.",
+      "asksDanger": "Vraagt om bevestiging: dit kan het voertuig doen neerstorten.",
+      "sendsNow": "Direct verzonden: dit maakt het voertuig alleen veiliger.",
+      "previewFirst": "Toont wat elk voertuig doet voordat er iets wordt verzonden.",
+      "opensAt": "Opent het paneel {{drawer}} bij deze instelling.",
+      "default": "Standaard {{value}}"
+    },
     "kw": {
       "vehicle": "voertuig scherpzetten ontwapenen opstijgen modus gezondheid sensoren herstarten vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "veiligheid failsafe batterij fence rtl geofence scherpzetten safety arming",
@@ -601,21 +687,15 @@
       "preflight": "preflight checklist controles gps batterij props scherpzetten prearm vóór de vlucht preflight checklist checks gps battery props arming prearm before flight",
       "help": "help documentatie forum problemen bug melding probleem diagnose sneltoetsen toetsen winkel ondersteuning over versie update help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
-    "link": "Verbinding",
-    "modeTo": "Wissel naar {{mode}}",
-    "modes": "Vluchtmodi",
-    "nothing": "Geen resultaten",
-    "params": "Parameters",
-    "placeholder": "Zoek weergaven, instellingen, acties, parameters",
-    "settings": "Instellingen",
-    "theme": "Thema wisselen",
-    "title": "Opdrachtenpalet",
-    "view": "Weergave",
-    "logs": "Logboeken",
     "joyOn": "Joystick: begin met verzenden",
     "joyOff": "Joystick: stop met verzenden",
     "vjoyShow": "Schermjoystick tonen",
-    "vjoyHide": "Schermjoystick verbergen"
+    "vjoyHide": "Schermjoystick verbergen",
+    "modeTo": "Wissel naar {{mode}}",
+    "failsafe": "Failsafe",
+    "theme": "Thema wisselen",
+    "title": "Opdrachtenpalet",
+    "nothing": "Geen resultaten"
   },
   "params": {
     "all": "Alles",
@@ -665,6 +745,71 @@
     "clearSelection": "Wissen",
     "selectShown": "Alle getoonde selecteren",
     "changedHint": "Gewijzigd sinds verbinden"
+  },
+  "planImport": {
+    "openHint": "Open een missie (.plan, .waypoints) of vormen (KML, KMZ, shapefile)",
+    "opened": "{{name}} geopend",
+    "openedSkipped": "{{name}} geopend. Niet geïmporteerd: {{what}}",
+    "fence": "geofence",
+    "rally": "verzamelpunten",
+    "complex_one": "{{count}} patroon zonder routepunten",
+    "complex_other": "{{count}} patronen zonder routepunten",
+    "title": "{{name}} importeren",
+    "shape": {
+      "point": "Punten",
+      "line": "Lijnen",
+      "polygon": "Polygonen"
+    },
+    "all": "Alles",
+    "none": "Geen",
+    "useAs": "Gebruiken als",
+    "asWaypoints": "Routepunten",
+    "asOverlay": "Kaartlaag",
+    "asFenceIn": "Geofence: toegestaan gebied",
+    "asFenceOut": "Geofence: verboden gebied",
+    "fileAlt": "Hoogtes uit het bestand gebruiken",
+    "simplify": "Vereenvoudigen",
+    "simplifyHint": "Verwijdert hoekpunten die dichter bij een rechte lijn liggen dan deze afstand, zodat getekende lijnen niet uitgroeien tot honderden routepunten. 0 behoudt alle hoekpunten.",
+    "wpCount_one": "→ {{count}} routepunt",
+    "wpCount_other": "→ {{count}} routepunten",
+    "replace": "De huidige missie vervangen",
+    "need": {
+      "polygon": "Selecteer hiervoor een polygoon.",
+      "line": "Selecteer hiervoor een lijn."
+    },
+    "firstOnly": "Gebruikt de eerste: {{name}}",
+    "import": "Importeren",
+    "addedWaypoints_one": "{{count}} routepunt toegevoegd",
+    "addedWaypoints_other": "{{count}} routepunten toegevoegd",
+    "addedOverlay": "{{name}} toegevoegd als kaartlaag",
+    "overlays": "Kaartlagen",
+    "show": "Tonen",
+    "hide": "Verbergen"
+  },
+  "profile": {
+    "toggle": "Terreinprofiel",
+    "title": "Terreinprofiel",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Hoogtes ten opzichte van de grond bij Start",
+      "amsl": "Hoogtes boven het gemiddelde zeeniveau",
+      "agl": "Hoogte boven de grond onder de route"
+    },
+    "minClearance": "Min. vrije hoogte",
+    "minClearanceHint": "Waarschuwt waar de route dichter bij de grond komt dan dit (de klim vanaf Start en de daling naar de landing tellen niet mee)",
+    "warn_one": "{{count}} segment onder de vrije hoogte (laagste {{clearance}} {{unit}})",
+    "warn_other": "{{count}} segmenten onder de vrije hoogte (laagste {{clearance}} {{unit}})",
+    "warnHint": "Selecteer het eerste segment dat te laag is",
+    "clear": "Vrij van terrein",
+    "ground": "Grond",
+    "clearance": "Vrije hoogte",
+    "loading": "Terrein wordt gelezen…",
+    "empty": "Voeg twee of meer routepunten toe om het terrein onder de route te zien.",
+    "noElevation": "Terrein staat uit. Kies een hoogtebron in de kaartinstellingen om het profiel te zien."
   },
   "plan": {
     "addRtl": "Terugkeren toevoegen",
@@ -1364,7 +1509,12 @@
     "senders": {
       "notice": "{{count}} videobronnen op poort {{port}}",
       "pick": "Kies welke zender",
-      "help": "Elke zender is een camera die video naar deze poort stuurt. Getoond: {{shown}}."
+      "help": "Elke zender is een camera die video naar deze poort stuurt. Getoond: {{shown}}.",
+      "title": "{{count}} videostreams op poort {{port}}",
+      "body": "Meer dan één camera stuurt video naar poort {{port}}, dus deze weergave kan er maar één tonen. Kies hieronder welke. Om ze allemaal te zien, geef je elk voertuig een eigen poort (bijvoorbeeld {{port}} en {{next}}) en voeg je de andere als aparte stream toe.",
+      "dontShow": "Niet meer tonen",
+      "ok": "OK",
+      "menu": "Videozender (poort {{port}})"
     }
   },
   "ftpErrors": {
@@ -2610,7 +2760,7 @@
     "button": "Demo",
     "buttonHelp": "Probeer de app met gesimuleerde drones: één start op en vliegt zelfstandig een missie met vluchtberichten en waarschuwingen, drie andere vliegen erachteraan, en een helikopter verschijnt als ADS-B-verkeer. Neem op elk moment de besturing over.",
     "start": "Demomodus starten",
-    "help": "Vier gesimuleerde drones die zelfstandig een missie vliegen, met vluchtberichten, waarschuwingen, een democamera en ADS-B-verkeer. Wijzig de modus, scherp of upload een missie om de besturing over te nemen.",
+    "help": "Vier gesimuleerde drones die zelfstandig een missie vliegen, met vluchtberichten, waarschuwingen, twee democamera's en ADS-B-verkeer. Wijzig de modus, scherp of upload een missie om de besturing over te nemen.",
     "started": "Demo gestart. Alles wat je ziet is gesimuleerd.",
     "badge": "DEMO",
     "badgeHelp": "Gesimuleerde drones en verkeer, geen echte verbinding. Het verbinden van een echt voertuig beëindigt de demo.",
@@ -2619,7 +2769,10 @@
     "stopped": "Demo gestopt",
     "endedByVehicle": "Een voertuig zendt op {{url}}. De demo is gestopt en de app heeft er verbinding mee gemaakt.",
     "hudTag": "DEMO",
-    "camera": "Democamera · gesimuleerd"
+    "camera": "Democamera · dronebeelden",
+    "cameraSimulated": "Democamera · gesimuleerd",
+    "camera2": "Gimbalcamera · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo-uitgangen",

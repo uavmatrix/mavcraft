@@ -24,6 +24,7 @@ pub mod params;
 mod payload;
 mod px4;
 mod renames;
+pub mod rtk;
 mod tour;
 
 pub use tour::TourRole;
@@ -109,6 +110,9 @@ struct Vehicle {
     target_alt: Option<f32>,
     battery: f32, // 0..1
     mission: Vec<Item>,
+    /// Geofence and rally items (MAV_MISSION_TYPE_FENCE / _RALLY), stored as sent.
+    fence: Vec<Item>,
+    rally: Vec<Item>,
     wp: u16,
     rtl_phase: u8,
     params: Vec<(String, f32, MavParamType)>,
@@ -174,6 +178,8 @@ impl Vehicle {
             target_alt: None,
             battery: 1.0,
             mission: Vec::new(),
+            fence: Vec::new(),
+            rally: Vec::new(),
             wp: 0,
             rtl_phase: 0,
             params: params::defaults(),
@@ -413,6 +419,25 @@ impl Vehicle {
             .find(|p| p.0 == name)
             .map(|p| p.1)
             .unwrap_or(0.0)
+    }
+
+    /// Keep an uploaded (or cleared) list. ArduPilot keeps its own home in
+    /// slot 0 of the flight plan.
+    fn store_list(&mut self, mt: MavMissionType, mut items: Vec<Item>) {
+        match mt {
+            MavMissionType::MAV_MISSION_TYPE_FENCE => self.fence = items,
+            MavMissionType::MAV_MISSION_TYPE_RALLY => self.rally = items,
+            _ => {
+                let received = !items.is_empty();
+                if received && !self.px4 {
+                    items[0] = home_item(self.home);
+                }
+                self.mission = items;
+                if received {
+                    self.say(MavSeverity::MAV_SEVERITY_INFO, "Mission received");
+                }
+            }
+        }
     }
 
     fn say(&mut self, sev: MavSeverity, s: impl Into<String>) {
@@ -704,6 +729,8 @@ pub struct Sim {
     pub sysid: u8,
     /// The vehicle's file system (MAVFTP and onboard logs).
     pub files: Arc<Mutex<files::Files>>,
+    /// RTK corrections received.
+    pub corrections: Arc<Mutex<rtk::Corrections>>,
 }
 
 impl Drop for Sim {
@@ -761,18 +788,21 @@ impl Sim {
                 .spawn(move || tx_loop(conn, stop, v, sysid))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
+        let corrections = Arc::new(Mutex::new(rtk::Corrections::default()));
         {
             let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
+            let rtk = corrections.clone();
             let sysid = opts.sysid;
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v, f, sysid))?;
+                .spawn(move || rx_loop(conn, stop, v, f, rtk, sysid))?;
         }
         Ok(Sim {
             stop,
             address: address.to_string(),
             sysid: opts.sysid,
             files,
+            corrections,
         })
     }
 }
@@ -1146,14 +1176,20 @@ fn rx_loop(
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
     files: Arc<Mutex<files::Files>>,
+    rtk: Arc<Mutex<rtk::Corrections>>,
     _sysid: u8,
 ) {
-    let mut upload: Option<(u16, Vec<Item>)> = None;
+    let mut upload: Option<(MavMissionType, u16, Vec<Item>)> = None;
     while !stop.load(Ordering::SeqCst) {
         let Ok((_h, msg)) = conn.recv() else {
             thread::sleep(Duration::from_millis(5));
             continue;
         };
+        if let MavMessage::GPS_RTCM_DATA(d) = &msg {
+            let len = (d.len as usize).min(d.data.len());
+            rtk.lock().unwrap().push(d.flags, &d.data[..len]);
+            continue;
+        }
         // Messages addressed to another vehicle (or to a system id that is not ours)
         // are not ours to act on. 0 means broadcast.
         let sysid = v.lock().unwrap().sysid;
@@ -1305,46 +1341,64 @@ fn rx_loop(
                         replies.push(v.param_value(&name, val, t, i as u16, n));
                     }
                 }
-                MavMessage::MISSION_REQUEST_LIST(_) => {
+                MavMessage::MISSION_REQUEST_LIST(r) => {
+                    let mt = r.mission_type;
+                    let count = match mt {
+                        MavMissionType::MAV_MISSION_TYPE_FENCE => v.fence.len(),
+                        MavMissionType::MAV_MISSION_TYPE_RALLY => v.rally.len(),
+                        _ if v.px4 => v.mission.len(),
+                        _ => v.mission.len().max(1),
+                    };
                     replies.push(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
-                        count: if v.px4 {
-                            v.mission.len() as u16
-                        } else {
-                            v.mission.len().max(1) as u16
-                        },
+                        count: count as u16,
                         target_system: 255,
                         target_component: 190,
+                        mission_type: mt,
                         ..Default::default()
                     }));
                 }
                 MavMessage::MISSION_REQUEST_INT(r) => {
-                    let it = if r.seq == 0 && v.mission.is_empty() && !v.px4 {
-                        Some(home_item(v.home))
-                    } else {
-                        v.mission.get(r.seq as usize).cloned()
+                    let mt = r.mission_type;
+                    let it = match mt {
+                        MavMissionType::MAV_MISSION_TYPE_FENCE => {
+                            v.fence.get(r.seq as usize).cloned()
+                        }
+                        MavMissionType::MAV_MISSION_TYPE_RALLY => {
+                            v.rally.get(r.seq as usize).cloned()
+                        }
+                        _ if r.seq == 0 && v.mission.is_empty() && !v.px4 => {
+                            Some(home_item(v.home))
+                        }
+                        _ => v.mission.get(r.seq as usize).cloned(),
                     };
                     if let Some(it) = it {
-                        replies.push(item_int(r.seq, &it));
+                        let mut out = item_int(r.seq, &it);
+                        if let MavMessage::MISSION_ITEM_INT(d) = &mut out {
+                            d.mission_type = mt;
+                        }
+                        replies.push(out);
                     }
                 }
                 MavMessage::MISSION_COUNT(c) => {
-                    upload = Some((c.count, Vec::with_capacity(c.count as usize)));
+                    let mt = c.mission_type;
                     if c.count == 0 {
-                        v.mission.clear();
+                        v.store_list(mt, Vec::new());
                         upload = None;
-                        replies.push(mission_ack());
+                        replies.push(mission_ack(mt));
                     } else {
+                        upload = Some((mt, c.count, Vec::with_capacity(c.count as usize)));
                         replies.push(MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
                             seq: 0,
                             target_system: 255,
                             target_component: 190,
-                            ..Default::default()
+                            mission_type: mt,
                         }));
                     }
                 }
                 MavMessage::MISSION_ITEM_INT(it) => {
-                    if let Some((count, items)) = upload.as_mut() {
-                        if it.seq as usize == items.len() {
+                    if let Some((mt, count, items)) = upload.as_mut() {
+                        let mt = *mt;
+                        if it.mission_type == mt && it.seq as usize == items.len() {
                             items.push(Item {
                                 command: it.command,
                                 frame: it.frame,
@@ -1355,29 +1409,25 @@ fn rx_loop(
                             });
                         }
                         if items.len() as u16 >= *count {
-                            let mut items = std::mem::take(items);
-                            if !v.px4 {
-                                items[0] = home_item(v.home); // ArduPilot keeps its own home in slot 0
-                            }
-                            v.mission = items;
+                            let items = std::mem::take(items);
+                            v.store_list(mt, items);
                             upload = None;
-                            v.say(MavSeverity::MAV_SEVERITY_INFO, "Mission received");
-                            replies.push(mission_ack());
+                            replies.push(mission_ack(mt));
                         } else {
                             replies.push(MavMessage::MISSION_REQUEST_INT(
                                 MISSION_REQUEST_INT_DATA {
                                     seq: items.len() as u16,
                                     target_system: 255,
                                     target_component: 190,
-                                    ..Default::default()
+                                    mission_type: mt,
                                 },
                             ));
                         }
                     }
                 }
-                MavMessage::MISSION_CLEAR_ALL(_) => {
-                    v.mission.clear();
-                    replies.push(mission_ack());
+                MavMessage::MISSION_CLEAR_ALL(c) => {
+                    v.store_list(c.mission_type, Vec::new());
+                    replies.push(mission_ack(c.mission_type));
                 }
                 MavMessage::MISSION_SET_CURRENT(s) => v.wp = s.seq,
                 _ => {}
@@ -1829,11 +1879,12 @@ fn item_int(seq: u16, it: &Item) -> MavMessage {
     })
 }
 
-fn mission_ack() -> MavMessage {
+fn mission_ack(mission_type: MavMissionType) -> MavMessage {
     MavMessage::MISSION_ACK(MISSION_ACK_DATA {
         target_system: 255,
         target_component: 190,
         mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+        mission_type,
         ..Default::default()
     })
 }

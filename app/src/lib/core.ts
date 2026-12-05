@@ -191,6 +191,9 @@ export interface Param {
   index: number;
 }
 
+/** Which list a mission transfer is about: the flight plan, the geofence or the rally points. */
+export type MissionKind = "mission" | "fence" | "rally";
+
 export interface MissionItem {
   seq: number;
   frame: number;
@@ -255,6 +258,57 @@ export type SbsStatus = (
   | { state: "connected"; endpoint: string }
   | { state: "error"; endpoint: string; error: string; retry_s: number }
 ) & { messages: number };
+
+/** Where RTK corrections come from (the core's `rtk::Source`). The NTRIP password is never here: the app keeps it in the OS keychain. */
+export type RtkBase =
+  | { mode: "keep" }
+  | { mode: "surveyIn"; minDurationS: number; accuracyM: number }
+  | { mode: "fixed"; lat: number; lon: number; heightM: number; accuracyM: number };
+export type RtkSource =
+  | { kind: "ntrip"; host: string; port: number; mountpoint: string; username: string; version: "1" | "2"; sendPosition: boolean }
+  | { kind: "serial"; port: string; baud: number; base: RtkBase };
+export type RtkErrorCode = "connect" | "unauthorized" | "mountpoint" | "caster" | "closed" | "noData" | "serial" | "internal";
+export type Constellation = "gps" | "glonass" | "galileo" | "sbas" | "qzss" | "beidou" | "navic";
+export interface RtkStatus {
+  state: "off" | "connecting" | "waiting" | "streaming" | "error";
+  attempt?: number;
+  code?: RtkErrorCode;
+  detail?: string;
+  retryS?: number;
+  source: string | null;
+  bytes: number;
+  rateBps: number;
+  ageMs: number | null;
+  frames: number;
+  crcErrors: number;
+  tooLong: number;
+  messages: { msgType: number; count: number; rateHz: number; ageMs: number }[];
+  satellites: { constellation: Constellation; count: number }[];
+  station: { stationId: number; lat: number; lon: number; height: number } | null;
+  surveyIn: { active: boolean; valid: boolean; durationS: number; accuracyM: number; observations: number } | null;
+  baseConfigured: boolean | null;
+  ggaSent: number;
+  links: number;
+}
+/** One mountpoint from a caster's sourcetable. */
+export interface Mountpoint {
+  name: string;
+  identifier: string;
+  format: string;
+  details: string;
+  navSystem: string;
+  network: string;
+  country: string;
+  lat: number;
+  lon: number;
+  /** Wants the rover's position (GGA). */
+  nmea: boolean;
+  /** A network (VRS) solution. */
+  networkSolution: boolean;
+  auth: string;
+  fee: boolean;
+  bitrate: number;
+}
 
 /** Internet traffic providers (the core's `adsb_net::Provider`). */
 export type NetProvider = "airplanesLive" | "adsbFi" | "adsbLol";
@@ -428,7 +482,7 @@ export type CoreEvent =
   | { type: "paramsLoaded"; count: number }
   | { type: "paramDefaults" }
   | { type: "paramChanged"; name: string; value: number }
-  | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number }
+  | { type: "missionProgress"; kind?: MissionKind; op: "upload" | "download"; done: number; total: number }
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
@@ -505,6 +559,35 @@ export function isCoreError(e: unknown): e is CoreError {
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+/** A geofence as a QGC .plan stores it. */
+export interface PlanFence {
+  polygons: { inclusion: boolean; points: LatLon[] }[];
+  circles: { inclusion: boolean; lat: number; lon: number; radius: number }[];
+}
+export interface RallyPoint {
+  lat: number;
+  lon: number;
+  /** metres above home */
+  alt: number;
+}
+export interface PlanFile {
+  mission: MissionItem[];
+  fence: PlanFence;
+  rally: RallyPoint[];
+  /** Complex items without stored waypoints that were left out. */
+  skipped: number;
+}
+export interface GeoFeature {
+  name: string;
+  shape: "point" | "line" | "polygon";
+  points: { lat: number; lon: number; alt: number | null }[];
+}
+export type Opened = { kind: "mission"; name: string; file: PlanFile } | { kind: "shapes"; name: string; features: GeoFeature[] };
+
 export const core = {
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   connect: (url: string) => invoke<void>("connect", { url }),
@@ -565,11 +648,16 @@ export const core = {
   saveParams: () => invoke<boolean>("save_params"),
   jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
   jsonOpen: () => invoke<string | null>("json_open"),
-  missionDownload: () => invoke<MissionItem[]>("mission_download"),
-  missionUpload: (items: MissionItem[]) => invoke<void>("mission_upload", { items }),
-  missionClear: () => invoke<void>("mission_clear"),
-  missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
+  missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
+  missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<void>("mission_upload", { items, kind }),
+  missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
+  missionSave: (items: MissionItem[], kind: MissionKind = "mission") => invoke<boolean>("mission_save", { items, kind }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
+  /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */
+  planOpen: () => invoke<Opened | null>("plan_open"),
+  /** Save as QGC .plan (with fence and rally) or .waypoints, by the extension picked. */
+  planSave: (items: MissionItem[], fence?: PlanFence, rally?: RallyPoint[], vehicle?: { autopilot: number; mav_type: number }) =>
+    invoke<boolean>("plan_save", { items, fence, rally, vehicle }),
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Show another sender on a UDP stream's port (from its sources notice); null for the first. */
@@ -634,6 +722,16 @@ export const core = {
   /** Where the internet source looks while the vehicle has no position. */
   adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
+  // RTK corrections
+  /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
+  rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),
+  rtkStatus: () => invoke<RtkStatus>("rtk_status"),
+  /** Store the caster password in the OS keychain (empty deletes it). */
+  rtkSetPassword: (host: string, port: number, username: string, password: string) =>
+    invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),
+  rtkHasPassword: (host: string, port: number, username: string) => invoke<boolean>("rtk_has_password", { host, port, username }),
+  rtkSourcetable: (host: string, port: number, username: string, version: "1" | "2") =>
+    invoke<Mountpoint[]>("rtk_sourcetable", { host, port, username, version }),
 };
 
 /** ADS-B traffic, about twice a second. */

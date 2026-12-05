@@ -588,9 +588,27 @@
     "tools": "Tools"
   },
   "palette": {
-    "actions": "Actions",
+    "title": "Command palette",
+    "placeholder": "Search views, settings, commands, live values, parameters",
+    "nothing": "No matches",
+    "typeToSearch": "Type to search",
+    "clear": "Clear",
+    "clearRecent": "Clear",
+    "recentSearches": "Recent searches",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "drawer": "Drawer",
     "failsafe": "Failsafe",
-    "go": "Go to",
+    "theme": "Toggle theme",
+    "hold": "Hold position",
+    "modeTo": "Switch to {{mode}}",
+    "jumpTo": "Go to waypoint {{n}} · {{what}}",
+    "makeActive": "Make active",
+    "vehicleTag": "Vehicle",
+    "joyOn": "Joystick: start sending",
+    "joyOff": "Joystick: stop sending",
+    "vjoyShow": "Show on-screen joystick",
+    "vjoyHide": "Hide on-screen joystick",
     "kw": {
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",
@@ -603,21 +621,83 @@
       "preflight": "preflight checklist checks gps battery props arming prearm before flight",
       "help": "help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
-    "link": "Link",
-    "modeTo": "Switch to {{mode}}",
-    "modes": "Flight modes",
-    "nothing": "No matches",
-    "params": "Parameters",
-    "placeholder": "Search views, settings, actions, params",
-    "settings": "Settings",
-    "theme": "Toggle theme",
-    "title": "Command palette",
-    "view": "View",
-    "logs": "Logs",
-    "joyOn": "Joystick: start sending",
-    "joyOff": "Joystick: stop sending",
-    "vjoyShow": "Show on-screen joystick",
-    "vjoyHide": "Hide on-screen joystick"
+    "scope": {
+      "all": "All",
+      "views": "Views",
+      "settings": "Settings",
+      "commands": "Commands",
+      "params": "Params",
+      "live": "Live values",
+      "setup": "Setup"
+    },
+    "group": {
+      "suggested": "Suggested now",
+      "recent": "Recent",
+      "vehicle": "Vehicle commands",
+      "modes": "Flight modes",
+      "live": "Live values",
+      "views": "Views",
+      "settings": "Settings",
+      "setup": "Setup",
+      "params": "Parameters",
+      "mission": "Mission",
+      "fleet": "Fleet",
+      "tools": "Tools",
+      "display": "Display",
+      "link": "Connection",
+      "logs": "Logs"
+    },
+    "state": {
+      "offline": "Not connected",
+      "armed": "Armed",
+      "disarmed": "Disarmed"
+    },
+    "foot": {
+      "move": "move",
+      "open": "open",
+      "scope": "next scope",
+      "actions": "preview actions",
+      "pin": "pin to Quick values",
+      "close": "close"
+    },
+    "tips": {
+      "title": "Type a command"
+    },
+    "cmd": {
+      "takeoff": "Take off to {{alt}} {{unit}}",
+      "alt": "Change altitude to {{alt}} {{unit}}",
+      "altFrom": "Now at {{from}} {{unit}}. The vehicle holds its position and climbs or descends.",
+      "noPosition": "No position from the vehicle yet",
+      "wp": "Go to waypoint {{n}}",
+      "param": "Set {{name}} to {{value}}",
+      "paramFrom": "Now {{value}}.",
+      "pin": "Pin {{what}} to Quick values"
+    },
+    "preview": {
+      "live": "Live",
+      "parameter": "Parameter",
+      "vehicleCommand": "Vehicle command",
+      "now": "now",
+      "minmax": "min {{min}} · max {{max}}",
+      "perMin": "{{v}} / min",
+      "pin": "Pin to Quick values",
+      "unpin": "Unpin",
+      "addGadget": "Add as gadget",
+      "openStatus": "Open in Status",
+      "openParams": "Open in Params",
+      "set": "Set",
+      "current": "current",
+      "paramSet": "{{name}} set to {{value}}",
+      "send": "Send",
+      "open": "Open",
+      "shortcut": "Shortcut",
+      "asks": "Asks you to confirm before it is sent.",
+      "asksDanger": "Asks you to confirm: this can bring the vehicle down.",
+      "sendsNow": "Sent right away: it only makes the vehicle safer.",
+      "previewFirst": "Shows what each vehicle will do before anything is sent.",
+      "opensAt": "Opens the {{drawer}} drawer at this setting.",
+      "default": "Default {{value}}"
+    }
   },
   "params": {
     "all": "All",
@@ -667,6 +747,71 @@
     "clearSelection": "Clear",
     "selectShown": "Select all shown",
     "changedHint": "Changed since connecting"
+  },
+  "planImport": {
+    "openHint": "Open a mission (.plan, .waypoints) or shapes (KML, KMZ, shapefile)",
+    "opened": "Opened {{name}}",
+    "openedSkipped": "Opened {{name}}. Not imported: {{what}}",
+    "fence": "geofence",
+    "rally": "rally points",
+    "complex_one": "{{count}} pattern without waypoints",
+    "complex_other": "{{count}} patterns without waypoints",
+    "title": "Import {{name}}",
+    "shape": {
+      "point": "Points",
+      "line": "Lines",
+      "polygon": "Polygons"
+    },
+    "all": "All",
+    "none": "None",
+    "useAs": "Use as",
+    "asWaypoints": "Waypoints",
+    "asOverlay": "Map overlay",
+    "asFenceIn": "Fence keep-in",
+    "asFenceOut": "Fence keep-out",
+    "fileAlt": "Use altitudes from the file",
+    "simplify": "Simplify",
+    "simplifyHint": "Drop vertices closer than this to a straight line, so traced lines don't turn into hundreds of waypoints. 0 keeps every vertex.",
+    "wpCount_one": "→ {{count}} waypoint",
+    "wpCount_other": "→ {{count}} waypoints",
+    "replace": "Replace the current mission",
+    "need": {
+      "polygon": "Select a polygon for this.",
+      "line": "Select a line for this."
+    },
+    "firstOnly": "Uses the first one: {{name}}",
+    "import": "Import",
+    "addedWaypoints_one": "Added {{count}} waypoint",
+    "addedWaypoints_other": "Added {{count}} waypoints",
+    "addedOverlay": "Added {{name}} as a map overlay",
+    "overlays": "Map overlays",
+    "show": "Show",
+    "hide": "Hide"
+  },
+  "profile": {
+    "toggle": "Terrain profile",
+    "title": "Terrain profile",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Heights relative to the ground at home",
+      "amsl": "Heights above mean sea level",
+      "agl": "Height above the ground under the route"
+    },
+    "minClearance": "Min clearance",
+    "minClearanceHint": "Warn where the route comes closer than this to the ground (the climb out of home and the descent into a landing are left out)",
+    "warn_one": "{{count}} leg below clearance (lowest {{clearance}} {{unit}})",
+    "warn_other": "{{count}} legs below clearance (lowest {{clearance}} {{unit}})",
+    "warnHint": "Select the first leg that is too low",
+    "clear": "Clear of terrain",
+    "ground": "Ground",
+    "clearance": "Clearance",
+    "loading": "Reading terrain…",
+    "empty": "Add two or more waypoints to see the terrain under the route.",
+    "noElevation": "Terrain is off. Pick an elevation source in the Map settings to see the profile."
   },
   "plan": {
     "addRtl": "Add RTL",
@@ -1312,7 +1457,7 @@
     "minimize": "Minimize",
     "restore": "Restore",
     "chipHud": "HUD",
-    "chipVideo": "Video",
+    "chipCamera": "Camera {{n}}",
     "hudWindow": "HUD",
     "record": "Record",
     "autoStart": "Start video automatically",
@@ -1382,7 +1527,12 @@
     "senders": {
       "notice": "{{count}} video sources on port {{port}}",
       "pick": "Show which sender",
-      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}."
+      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}.",
+      "title": "{{count}} video streams on port {{port}}",
+      "body": "More than one camera is sending video to port {{port}}, so only one can be shown in this view. Pick which one below. To see them all, give each vehicle its own port (for example {{port}} and {{next}}) and add the other as its own stream.",
+      "dontShow": "Do not show again",
+      "ok": "OK",
+      "menu": "Video sender (port {{port}})"
     }
   },
   "ftpErrors": {
@@ -2643,7 +2793,7 @@
     "button": "Demo",
     "buttonHelp": "Try the app with simulated drones: one boots and flies a mission on its own with flight messages and warnings, three more fly behind it, and a helicopter shows up as ADS-B traffic. Take control any time.",
     "start": "Start demo mode",
-    "help": "Four simulated drones that fly a mission on their own, with flight messages, warnings, a demo camera and ADS-B traffic. Change mode, arm or upload a mission to take over.",
+    "help": "Four simulated drones that fly a mission on their own, with flight messages, warnings, two demo cameras and ADS-B traffic. Change mode, arm or upload a mission to take over.",
     "started": "Demo started. Everything you see is simulated.",
     "badge": "DEMO",
     "badgeHelp": "Simulated drones and traffic, not a real link. Connecting a real vehicle ends the demo.",
@@ -2652,7 +2802,10 @@
     "stopped": "Demo stopped",
     "endedByVehicle": "A vehicle is sending on {{url}}. The demo stopped and the app connected to it.",
     "hudTag": "DEMO",
-    "camera": "Demo camera · simulated"
+    "camera": "Demo camera · drone footage",
+    "cameraSimulated": "Demo camera · simulated",
+    "camera2": "Gimbal camera · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo outputs",

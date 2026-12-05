@@ -586,9 +586,95 @@
     "tools": "Herramientas"
   },
   "palette": {
-    "actions": "Acciones",
-    "failsafe": "Failsafe",
-    "go": "Ir a",
+    "placeholder": "Busca vistas, ajustes, comandos, valores en vivo, parámetros",
+    "typeToSearch": "Escribe para buscar",
+    "clear": "Borrar",
+    "clearRecent": "Borrar",
+    "recentSearches": "Búsquedas recientes",
+    "more_one": "{{count}} más",
+    "more_other": "{{count}} más",
+    "drawer": "Panel",
+    "hold": "Mantener posición",
+    "jumpTo": "Ir al waypoint {{n}} · {{what}}",
+    "makeActive": "Activar",
+    "vehicleTag": "Vehículo",
+    "scope": {
+      "all": "Todo",
+      "views": "Vistas",
+      "settings": "Ajustes",
+      "commands": "Comandos",
+      "params": "Parámetros",
+      "live": "En vivo",
+      "setup": "Configurar"
+    },
+    "group": {
+      "suggested": "Sugeridos ahora",
+      "recent": "Recientes",
+      "vehicle": "Comandos del vehículo",
+      "modes": "Modos de vuelo",
+      "live": "Valores en vivo",
+      "views": "Vistas",
+      "settings": "Ajustes",
+      "setup": "Configuración",
+      "params": "Parámetros",
+      "mission": "Misión",
+      "fleet": "Flota",
+      "tools": "Herramientas",
+      "display": "Pantalla",
+      "link": "Conexión",
+      "logs": "Registros"
+    },
+    "state": {
+      "offline": "Sin conexión",
+      "armed": "Armado",
+      "disarmed": "Desarmado"
+    },
+    "foot": {
+      "move": "mover",
+      "open": "abrir",
+      "scope": "siguiente ámbito",
+      "actions": "ver acciones",
+      "pin": "fijar en Valores rápidos",
+      "close": "cerrar"
+    },
+    "tips": {
+      "title": "Escribe un comando"
+    },
+    "cmd": {
+      "takeoff": "Despegar a {{alt}} {{unit}}",
+      "alt": "Cambiar altitud a {{alt}} {{unit}}",
+      "altFrom": "Ahora a {{from}} {{unit}}. El vehículo mantiene su posición y sube o baja.",
+      "noPosition": "Aún no hay posición del vehículo",
+      "wp": "Ir al waypoint {{n}}",
+      "param": "Establecer {{name}} en {{value}}",
+      "paramFrom": "Ahora {{value}}.",
+      "pin": "Fijar {{what}} en Valores rápidos"
+    },
+    "preview": {
+      "live": "En vivo",
+      "parameter": "Parámetro",
+      "vehicleCommand": "Comando del vehículo",
+      "now": "ahora",
+      "minmax": "mín {{min}} · máx {{max}}",
+      "perMin": "{{v}} / min",
+      "pin": "Fijar en Valores rápidos",
+      "unpin": "Desfijar",
+      "addGadget": "Añadir como gadget",
+      "openStatus": "Abrir en Estado",
+      "openParams": "Abrir en Parámetros",
+      "set": "Establecer",
+      "current": "actual",
+      "paramSet": "{{name}} establecido en {{value}}",
+      "send": "Enviar",
+      "open": "Abrir",
+      "shortcut": "Atajo",
+      "asks": "Pide confirmación antes de enviarlo.",
+      "asksDanger": "Pide confirmación: puede hacer caer el vehículo.",
+      "sendsNow": "Se envía al instante: solo hace el vehículo más seguro.",
+      "previewFirst": "Muestra lo que hará cada vehículo antes de enviar nada.",
+      "opensAt": "Abre el panel {{drawer}} en este ajuste.",
+      "default": "Predeterminado {{value}}"
+    },
     "kw": {
       "vehicle": "vehículo armar desarmar despegue modo estado sensores reiniciar vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe batería geovalla rtl geofence armado",
@@ -601,21 +687,15 @@
       "preflight": "preflight lista de comprobación comprobaciones gps batería hélices armado prearmado antes del vuelo checklist checks props arming prearm before flight",
       "help": "ayuda documentación foro incidencias error informe problema diagnóstico atajos teclas tienda soporte acerca de versión actualizar help docs forum issues bug report problem diagnostics shortcuts keys store support update"
     },
-    "link": "Enlace",
-    "modeTo": "Cambiar a {{mode}}",
-    "modes": "Modos de vuelo",
-    "nothing": "Sin resultados",
-    "params": "Parámetros",
-    "placeholder": "Buscar vistas, ajustes, acciones, parámetros",
-    "settings": "Ajustes",
-    "theme": "Cambiar tema",
-    "title": "Paleta de comandos",
-    "view": "Vista",
-    "logs": "Registros",
     "joyOn": "Joystick: empezar a enviar",
     "joyOff": "Joystick: dejar de enviar",
     "vjoyShow": "Mostrar joystick en pantalla",
-    "vjoyHide": "Ocultar joystick en pantalla"
+    "vjoyHide": "Ocultar joystick en pantalla",
+    "modeTo": "Cambiar a {{mode}}",
+    "failsafe": "Failsafe",
+    "theme": "Cambiar tema",
+    "title": "Paleta de comandos",
+    "nothing": "Sin resultados"
   },
   "params": {
     "all": "Todos",
@@ -665,6 +745,71 @@
     "clearSelection": "Borrar",
     "selectShown": "Seleccionar todos los mostrados",
     "changedHint": "Modificado desde la conexión"
+  },
+  "planImport": {
+    "openHint": "Abre una misión (.plan, .waypoints) o formas (KML, KMZ, shapefile)",
+    "opened": "Abierto {{name}}",
+    "openedSkipped": "Abierto {{name}}. No importado: {{what}}",
+    "fence": "geovalla",
+    "rally": "puntos de reagrupación",
+    "complex_one": "{{count}} patrón sin puntos de ruta",
+    "complex_other": "{{count}} patrones sin puntos de ruta",
+    "title": "Importar {{name}}",
+    "shape": {
+      "point": "Puntos",
+      "line": "Líneas",
+      "polygon": "Polígonos"
+    },
+    "all": "Todos",
+    "none": "Ninguno",
+    "useAs": "Usar como",
+    "asWaypoints": "Puntos de ruta",
+    "asOverlay": "Capa del mapa",
+    "asFenceIn": "Geocerca: zona permitida",
+    "asFenceOut": "Geocerca: zona prohibida",
+    "fileAlt": "Usar las altitudes del archivo",
+    "simplify": "Simplificar",
+    "simplifyHint": "Quita los vértices más cerca de esta distancia de una línea recta, para que las líneas trazadas no se conviertan en cientos de puntos de ruta. 0 conserva todos los vértices.",
+    "wpCount_one": "→ {{count}} punto de ruta",
+    "wpCount_other": "→ {{count}} puntos de ruta",
+    "replace": "Reemplazar la misión actual",
+    "need": {
+      "polygon": "Selecciona un polígono para esto.",
+      "line": "Selecciona una línea para esto."
+    },
+    "firstOnly": "Usa el primero: {{name}}",
+    "import": "Importar",
+    "addedWaypoints_one": "Añadido {{count}} punto de ruta",
+    "addedWaypoints_other": "Añadidos {{count}} puntos de ruta",
+    "addedOverlay": "Añadido {{name}} como capa del mapa",
+    "overlays": "Capas del mapa",
+    "show": "Mostrar",
+    "hide": "Ocultar"
+  },
+  "profile": {
+    "toggle": "Perfil del terreno",
+    "title": "Perfil del terreno",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Alturas relativas al suelo en Casa",
+      "amsl": "Alturas sobre el nivel medio del mar",
+      "agl": "Altura sobre el suelo bajo la ruta"
+    },
+    "minClearance": "Separación mínima",
+    "minClearanceHint": "Avisa donde la ruta pasa más cerca del suelo que esto (se excluyen la subida desde Casa y el descenso al aterrizaje)",
+    "warn_one": "{{count}} tramo por debajo de la separación (más bajo {{clearance}} {{unit}})",
+    "warn_other": "{{count}} tramos por debajo de la separación (más bajo {{clearance}} {{unit}})",
+    "warnHint": "Selecciona el primer tramo demasiado bajo",
+    "clear": "Libre de terreno",
+    "ground": "Suelo",
+    "clearance": "Separación",
+    "loading": "Leyendo el terreno…",
+    "empty": "Añade dos o más puntos de ruta para ver el terreno bajo la ruta.",
+    "noElevation": "El terreno está desactivado. Elige una fuente de elevación en los ajustes del mapa para ver el perfil."
   },
   "plan": {
     "addRtl": "Añadir regreso al despegue",
@@ -1364,7 +1509,12 @@
     "senders": {
       "notice": "{{count}} fuentes de vídeo en el puerto {{port}}",
       "pick": "Elegir qué emisor mostrar",
-      "help": "Cada emisor es una cámara que envía vídeo a este puerto. Se muestra {{shown}}."
+      "help": "Cada emisor es una cámara que envía vídeo a este puerto. Se muestra {{shown}}.",
+      "title": "{{count}} flujos de vídeo en el puerto {{port}}",
+      "body": "Más de una cámara envía vídeo al puerto {{port}}, así que esta vista solo puede mostrar una. Elige cuál abajo. Para verlas todas, asigna a cada vehículo su propio puerto (por ejemplo {{port}} y {{next}}) y añade la otra como flujo aparte.",
+      "dontShow": "No volver a mostrar",
+      "ok": "Aceptar",
+      "menu": "Emisor de vídeo (puerto {{port}})"
     }
   },
   "ftpErrors": {
@@ -2610,7 +2760,7 @@
     "button": "Demo",
     "buttonHelp": "Prueba la app con drones simulados: uno arranca y vuela una misión por sí solo con mensajes de vuelo y avisos, otros tres vuelan detrás, y un helicóptero aparece como tráfico ADS-B. Puedes tomar el control en cualquier momento.",
     "start": "Iniciar modo demo",
-    "help": "Cuatro drones simulados que vuelan una misión por sí solos, con mensajes de vuelo, avisos, una cámara de demo y tráfico ADS-B. Cambia de modo, arma o sube una misión para tomar el control.",
+    "help": "Cuatro drones simulados que vuelan una misión por sí solos, con mensajes de vuelo, avisos, dos cámaras de demo y tráfico ADS-B. Cambia de modo, arma o sube una misión para tomar el control.",
     "started": "Demo iniciada. Todo lo que ves es simulado.",
     "badge": "DEMO",
     "badgeHelp": "Drones y tráfico simulados, no es un enlace real. Conectar un vehículo real termina la demo.",
@@ -2619,7 +2769,10 @@
     "stopped": "Demo detenida",
     "endedByVehicle": "Un vehículo está enviando por {{url}}. La demo se detuvo y la app se conectó a él.",
     "hudTag": "DEMO",
-    "camera": "Cámara de demo · simulada"
+    "camera": "Cámara de demo · imágenes de dron",
+    "cameraSimulated": "Cámara de demo · simulada",
+    "camera2": "Cámara gimbal · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Salidas de servo",

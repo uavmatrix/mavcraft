@@ -14,6 +14,7 @@ import {
 } from "./core";
 import { errorText, loadProfile, run } from "./actions";
 import { live, useApp } from "./store";
+import { resetGeoForVehicle } from "./geofence";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -458,6 +459,7 @@ async function onEvent(e: CoreEvent) {
         paramProgress: null,
         ...(keepMission ? {} : { mission: [], selectedWp: null }),
       });
+      resetGeoForVehicle();
       const turn = ++activeTurn;
       s.toast("ok", t("fleet.nowActive", { name: vehicleName(e.sysid) }));
       // Drops the previous vehicle's modes at once, then loads this one's.

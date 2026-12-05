@@ -1,3 +1,4 @@
+import type { VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
@@ -401,6 +402,8 @@ interface AppStore {
   videoDetecting: boolean;
   /** Right-click menu for the HUD / video, at screen coordinates. */
   videoMenu: { x: number; y: number; url?: string } | null;
+  /** Streams that more than one sender pushes to (UDP), by URL: who sends, who is shown. */
+  videoSenders: Record<string, VideoSources>;
   /** Streams being recorded, by URL: when it started and the file. */
   recording: Record<string, { since: number; path: string }>;
   /** Streams showing in their own window. */
@@ -493,6 +496,7 @@ export const useApp = create<AppStore>((set, get) => ({
   videoSources: [],
   videoDetecting: false,
   videoMenu: null,
+  videoSenders: {},
   recording: {},
   detached: [],
   addCamera: null,

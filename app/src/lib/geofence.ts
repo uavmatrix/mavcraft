@@ -1,0 +1,339 @@
+// Geofence zones and rally points: the editor copy in the Plan view, the
+// conversion to and from MAVLink mission items (MAV_MISSION_TYPE_FENCE and
+// _RALLY), and the checks that run before an upload. Pure apart from the
+// small store at the bottom.
+import { create } from "zustand";
+import type { MissionItem } from "./core";
+import { distanceM } from "./geo";
+
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+
+/** A keep-in (inclusion) or keep-out (exclusion) zone. */
+export interface FenceZone {
+  kind: "polygon" | "circle";
+  inclusion: boolean;
+  /** Polygon: its vertices in order. Circle: points[0] is the centre. */
+  points: LatLon[];
+  /** Circle radius in metres (0 for a polygon). */
+  radius: number;
+}
+
+/** A rally point: a safe place to return to. Altitude is relative to home, in metres. */
+export interface RallyPoint {
+  lat: number;
+  lon: number;
+  alt: number;
+}
+
+export const FENCE_CMD = {
+  RETURN_POINT: 5000,
+  POLYGON_INCLUSION: 5001,
+  POLYGON_EXCLUSION: 5002,
+  CIRCLE_INCLUSION: 5003,
+  CIRCLE_EXCLUSION: 5004,
+} as const;
+export const RALLY_CMD = 5100;
+const FRAME_GLOBAL = 0;
+const FRAME_RELATIVE = 3;
+
+function item(seq: number, command: number, frame: number, p1: number, lat: number, lon: number, alt = 0): MissionItem {
+  return {
+    seq,
+    frame,
+    command,
+    current: false,
+    autocontinue: true,
+    param1: p1,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: lat,
+    y: lon,
+    z: alt,
+  };
+}
+
+/** Zones (and the optional plane return point) as fence mission items. */
+export function fenceToItems(zones: FenceZone[], ret: LatLon | null = null): MissionItem[] {
+  const out: MissionItem[] = [];
+  if (ret) out.push(item(out.length, FENCE_CMD.RETURN_POINT, FRAME_GLOBAL, 0, ret.lat, ret.lon));
+  for (const z of zones) {
+    if (z.kind === "circle") {
+      const c = z.points[0];
+      if (!c) continue;
+      out.push(item(out.length, z.inclusion ? FENCE_CMD.CIRCLE_INCLUSION : FENCE_CMD.CIRCLE_EXCLUSION, FRAME_GLOBAL, z.radius, c.lat, c.lon));
+    } else {
+      const cmd = z.inclusion ? FENCE_CMD.POLYGON_INCLUSION : FENCE_CMD.POLYGON_EXCLUSION;
+      for (const p of z.points) out.push(item(out.length, cmd, FRAME_GLOBAL, z.points.length, p.lat, p.lon));
+    }
+  }
+  return out;
+}
+
+/** Fence mission items back to zones. Unknown items are skipped and counted. */
+export function itemsToFence(items: MissionItem[]): {
+  zones: FenceZone[];
+  ret: LatLon | null;
+  skipped: number;
+} {
+  const zones: FenceZone[] = [];
+  let ret: LatLon | null = null;
+  let skipped = 0;
+  for (let i = 0; i < items.length; ) {
+    const it = items[i];
+    const c = it.command;
+    if (c === FENCE_CMD.RETURN_POINT) {
+      ret = { lat: it.x, lon: it.y };
+      i++;
+    } else if (c === FENCE_CMD.CIRCLE_INCLUSION || c === FENCE_CMD.CIRCLE_EXCLUSION) {
+      zones.push({
+        kind: "circle",
+        inclusion: c === FENCE_CMD.CIRCLE_INCLUSION,
+        points: [{ lat: it.x, lon: it.y }],
+        radius: it.param1,
+      });
+      i++;
+    } else if (c === FENCE_CMD.POLYGON_INCLUSION || c === FENCE_CMD.POLYGON_EXCLUSION) {
+      // param1 holds the vertex count; the vertices follow one another.
+      const n = Math.max(1, Math.round(it.param1) || 1);
+      const pts: LatLon[] = [];
+      while (i < items.length && pts.length < n && items[i].command === c) {
+        pts.push({ lat: items[i].x, lon: items[i].y });
+        i++;
+      }
+      zones.push({
+        kind: "polygon",
+        inclusion: c === FENCE_CMD.POLYGON_INCLUSION,
+        points: pts,
+        radius: 0,
+      });
+    } else {
+      skipped++;
+      i++;
+    }
+  }
+  return { zones, ret, skipped };
+}
+
+export function rallyToItems(points: RallyPoint[]): MissionItem[] {
+  return points.map((p, i) => item(i, RALLY_CMD, FRAME_RELATIVE, 0, p.lat, p.lon, p.alt));
+}
+
+export function itemsToRally(items: MissionItem[]): RallyPoint[] {
+  return items.filter((it) => it.command === RALLY_CMD).map((it) => ({ lat: it.x, lon: it.y, alt: it.z }));
+}
+
+/** Which list a loaded file holds, from its commands. */
+export function fileKind(items: MissionItem[]): "mission" | "fence" | "rally" {
+  const body = items.filter((it) => it.command !== 16 || it.seq !== 0);
+  if (body.length && body.every((it) => it.command >= 5000 && it.command <= 5004)) return "fence";
+  if (body.length && body.every((it) => it.command === RALLY_CMD)) return "rally";
+  return "mission";
+}
+
+// ------------------------------------------------------------- geometry
+
+/** Metres east/north of `o`, on a local flat projection (fine for fences). */
+function local(o: LatLon, p: LatLon): [number, number] {
+  const k = 111_320;
+  return [(p.lon - o.lon) * k * Math.cos((o.lat * Math.PI) / 180), (p.lat - o.lat) * k];
+}
+function fromLocal(o: LatLon, e: number, n: number): LatLon {
+  const k = 111_320;
+  return {
+    lat: o.lat + n / k,
+    lon: o.lon + e / (k * Math.cos((o.lat * Math.PI) / 180)),
+  };
+}
+
+function cross(a: [number, number], b: [number, number], c: [number, number]) {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+function segmentsCross(a: [number, number], b: [number, number], c: [number, number], d: [number, number]) {
+  const d1 = cross(c, d, a);
+  const d2 = cross(c, d, b);
+  const d3 = cross(a, b, c);
+  const d4 = cross(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+/** True when two edges of the polygon cross (the autopilot rejects or misreads those). */
+export function selfIntersects(points: LatLon[]): boolean {
+  const n = points.length;
+  if (n < 4) return false;
+  const o = points[0];
+  const q = points.map((p) => local(o, p));
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      // Neighbouring edges share a corner; skip them.
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+      if (segmentsCross(q[i], q[(i + 1) % n], q[j], q[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+
+/** Area in square metres (shoelace on the local projection). */
+export function polygonArea(points: LatLon[]): number {
+  if (points.length < 3) return 0;
+  const o = points[0];
+  const q = points.map((p) => local(o, p));
+  let s = 0;
+  for (let i = 0; i < q.length; i++) {
+    const [x1, y1] = q[i];
+    const [x2, y2] = q[(i + 1) % q.length];
+    s += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(s) / 2;
+}
+
+export function pointInPolygon(p: LatLon, points: LatLon[]): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const a = points[i];
+    const b = points[j];
+    if (a.lat > p.lat !== b.lat > p.lat && p.lon < ((b.lon - a.lon) * (p.lat - a.lat)) / (b.lat - a.lat) + a.lon) inside = !inside;
+  }
+  return inside;
+}
+
+export function inZone(p: LatLon, z: FenceZone): boolean {
+  if (z.kind === "circle") return !!z.points[0] && distanceM(p.lat, p.lon, z.points[0].lat, z.points[0].lon) <= z.radius;
+  return z.points.length >= 3 && pointInPolygon(p, z.points);
+}
+
+/** Where a new vertex clicked at `p` belongs: the index to insert at (after the nearest edge). */
+export function insertIndex(points: LatLon[], p: LatLon): number {
+  if (points.length < 2) return points.length;
+  const o = p;
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const a = local(o, points[i]);
+    const b = local(o, points[(i + 1) % points.length]);
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / len)) : 0;
+    const d = Math.hypot(a[0] + t * dx, a[1] + t * dy);
+    if (d < bestD) {
+      bestD = d;
+      best = i + 1;
+    }
+  }
+  return best;
+}
+
+/** A new zone centred on `c`, sized to `span` metres (a quarter of the view works well). */
+export function newZone(kind: FenceZone["kind"], inclusion: boolean, c: LatLon, span: number): FenceZone {
+  const r = Math.max(10, Math.round(span / 2));
+  if (kind === "circle") return { kind, inclusion, points: [c], radius: r };
+  const pts = [
+    [-r, r],
+    [r, r],
+    [r, -r],
+    [-r, -r],
+  ].map(([e, n]) => fromLocal(c, e, n));
+  return { kind, inclusion, points: pts, radius: 0 };
+}
+
+export type FenceProblem = {
+  zone: number;
+  key: "fewPoints" | "crossing" | "noRadius";
+};
+
+/** What would make the autopilot reject the fence, per zone. */
+export function fenceProblems(zones: FenceZone[]): FenceProblem[] {
+  const out: FenceProblem[] = [];
+  zones.forEach((z, i) => {
+    if (z.kind === "circle") {
+      if (!(z.radius > 0)) out.push({ zone: i, key: "noRadius" });
+    } else if (z.points.length < 3) out.push({ zone: i, key: "fewPoints" });
+    else if (selfIntersects(z.points)) out.push({ zone: i, key: "crossing" });
+  });
+  return out;
+}
+
+/** True when `home` is outside every keep-in zone or inside a keep-out zone. */
+export function homeBreaches(zones: FenceZone[], home: LatLon | null): boolean {
+  if (!home || (!home.lat && !home.lon)) return false;
+  const keepIn = zones.filter((z) => z.inclusion);
+  if (keepIn.length && !keepIn.some((z) => inZone(home, z))) return true;
+  return zones.some((z) => !z.inclusion && inZone(home, z));
+}
+
+// ------------------------------------------------------------- store
+
+export type PlanLayer = "mission" | "fence" | "rally";
+export type GeoSel = { kind: "zone"; i: number } | { kind: "rally"; i: number } | null;
+
+interface GeoState {
+  /** What the Plan view edits: the flight plan, the fence or the rally points. */
+  layer: PlanLayer;
+  zones: FenceZone[];
+  /** Plane fence return point, kept as read so a round trip doesn't lose it. */
+  ret: LatLon | null;
+  rally: RallyPoint[];
+  fenceDirty: boolean;
+  rallyDirty: boolean;
+  sel: GeoSel;
+  set: (p: Partial<GeoState>) => void;
+}
+
+export const useGeo = create<GeoState>((set) => ({
+  layer: "mission",
+  zones: [],
+  ret: null,
+  rally: [],
+  fenceDirty: false,
+  rallyDirty: false,
+  sel: null,
+  set: (p) => set(p),
+}));
+
+/** Replace the fence zones (marked unsaved), e.g. from an import. */
+export function loadFence(zones: FenceZone[]) {
+  useGeo.getState().set({ zones, fenceDirty: true, sel: null });
+}
+
+/** Replace the rally points (marked unsaved), e.g. from an import. */
+export function loadRally(points: RallyPoint[]) {
+  useGeo.getState().set({ rally: points, rallyDirty: true, sel: null });
+}
+
+export function updateZone(i: number, next: FenceZone | null) {
+  const s = useGeo.getState();
+  const zones = next ? s.zones.map((z, j) => (j === i ? next : z)) : s.zones.filter((_, j) => j !== i);
+  s.set({ zones, fenceDirty: true, ...(next ? {} : { sel: null }) });
+}
+
+export function updateRally(i: number, next: RallyPoint | null) {
+  const s = useGeo.getState();
+  const rally = next ? s.rally.map((r, j) => (j === i ? next : r)) : s.rally.filter((_, j) => j !== i);
+  s.set({ rally, rallyDirty: true, ...(next ? {} : { sel: null }) });
+}
+
+/** A new vehicle: drop what was read from the last one, unless it has unsaved edits. */
+export function resetGeoForVehicle() {
+  const s = useGeo.getState();
+  s.set({
+    ...(s.fenceDirty ? {} : { zones: [], ret: null }),
+    ...(s.rallyDirty ? {} : { rally: [] }),
+    sel: null,
+  });
+}
+
+/** Where the Plan map is looking, for placing new zones. Set by the map layer. */
+let viewOf: () => { center: LatLon; span: number } = () => ({
+  center: { lat: 0, lon: 0 },
+  span: 200,
+});
+export function setPlanView(fn: typeof viewOf) {
+  viewOf = fn;
+}
+export function planView() {
+  return viewOf();
+}

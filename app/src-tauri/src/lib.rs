@@ -7,7 +7,7 @@ use std::time::Duration;
 use oxide_core::autopilot::FlightMode;
 use oxide_core::calibration::{AccelCal, RcChannelCal};
 use oxide_core::link::{list_serial_ports, SerialPortInfo};
-use oxide_core::mission::{self, MissionItem};
+use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
 use oxide_core::state::{StatusText, Telemetry};
@@ -24,6 +24,7 @@ mod fleet;
 mod joystick;
 mod logs;
 mod maps;
+mod rtk;
 mod tools;
 mod updates;
 
@@ -597,28 +598,43 @@ fn fmt_num(v: f64) -> String {
 // ------------------------------------------------------------------ missions
 
 #[tauri::command]
-async fn mission_download(state: State<'_, AppState>) -> CmdResult<Vec<MissionItem>> {
-    blocking(&state.gcs, |g| g.mission_download()).await
+async fn mission_download(
+    state: State<'_, AppState>,
+    kind: Option<MissionType>,
+) -> CmdResult<Vec<MissionItem>> {
+    let kind = kind.unwrap_or_default();
+    blocking(&state.gcs, move |g| g.mission_download_of(kind)).await
 }
 
 #[tauri::command]
-async fn mission_upload(state: State<'_, AppState>, items: Vec<MissionItem>) -> CmdResult<()> {
+async fn mission_upload(
+    state: State<'_, AppState>,
+    items: Vec<MissionItem>,
+    kind: Option<MissionType>,
+) -> CmdResult<()> {
     let mut items = items;
     mission::renumber(&mut items);
-    blocking(&state.gcs, move |g| g.mission_upload(&items)).await
+    let kind = kind.unwrap_or_default();
+    blocking(&state.gcs, move |g| g.mission_upload_of(&items, kind)).await
 }
 
 #[tauri::command]
-async fn mission_clear(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.mission_clear()).await
+async fn mission_clear(state: State<'_, AppState>, kind: Option<MissionType>) -> CmdResult<()> {
+    let kind = kind.unwrap_or_default();
+    blocking(&state.gcs, move |g| g.mission_clear_of(kind)).await
 }
 
 #[tauri::command]
-async fn mission_save(items: Vec<MissionItem>) -> CmdResult<bool> {
+async fn mission_save(items: Vec<MissionItem>, kind: Option<MissionType>) -> CmdResult<bool> {
     let mut items = items;
     mission::renumber(&mut items);
+    let name = match kind.unwrap_or_default() {
+        MissionType::Mission => "mission.waypoints",
+        MissionType::Fence => "fence.waypoints",
+        MissionType::Rally => "rally.waypoints",
+    };
     save_text(
-        "mission.waypoints",
+        name,
         "Waypoints",
         "waypoints",
         mission::to_waypoints_file(&items),
@@ -637,6 +653,101 @@ async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
     };
     let text = String::from_utf8_lossy(&file.read().await).into_owned();
     Ok(Some(mission::from_waypoints_file(&text)?))
+}
+
+/// What the planner's Open button found in a file.
+#[derive(serde::Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum Opened {
+    /// A mission (`.plan` or `.waypoints`), with any fence and rally points.
+    Mission {
+        name: String,
+        file: oxide_core::plan_file::PlanFile,
+    },
+    /// Shapes from a GIS file (KML, KMZ, shapefile) for the user to place.
+    Shapes {
+        name: String,
+        features: Vec<oxide_core::geofile::Feature>,
+    },
+}
+
+/// Pick a mission or GIS file and read it.
+#[tauri::command]
+async fn plan_open() -> CmdResult<Option<Opened>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter(
+            "Missions and shapes",
+            &["plan", "waypoints", "txt", "kml", "kmz", "shp", "zip"],
+        )
+        .add_filter("Missions", &["plan", "waypoints", "txt"])
+        .add_filter("KML, KMZ, shapefile", &["kml", "kmz", "shp", "zip"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let name = file.file_name();
+    let bytes = file.read().await;
+    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    Ok(Some(match ext.as_str() {
+        "plan" => Opened::Mission {
+            name,
+            file: oxide_core::plan_file::from_plan_file(&String::from_utf8_lossy(&bytes))?,
+        },
+        "waypoints" | "txt" => Opened::Mission {
+            name,
+            file: oxide_core::plan_file::PlanFile {
+                mission: mission::from_waypoints_file(&String::from_utf8_lossy(&bytes))?,
+                ..Default::default()
+            },
+        },
+        _ => {
+            let path = file.path().to_path_buf();
+            let features = oxide_core::geofile::read(&name, &bytes, |ext| {
+                std::fs::read(path.with_extension(ext)).ok()
+            })?;
+            Opened::Shapes { name, features }
+        }
+    }))
+}
+
+/// Save the mission as a QGC `.plan` (with fence and rally points) or a Mission Planner `.waypoints`, by the chosen extension.
+#[tauri::command]
+async fn plan_save(
+    items: Vec<MissionItem>,
+    fence: Option<oxide_core::plan_file::PlanFence>,
+    rally: Option<Vec<oxide_core::plan_file::RallyPoint>>,
+    vehicle: Option<oxide_core::plan_file::PlanVehicle>,
+) -> CmdResult<bool> {
+    let mut items = items;
+    mission::renumber(&mut items);
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .set_file_name("mission.plan")
+        .add_filter("QGroundControl plan", &["plan"])
+        .add_filter("Mission Planner waypoints", &["waypoints"])
+        .save_file()
+        .await
+    else {
+        return Ok(false);
+    };
+    let waypoints = file
+        .file_name()
+        .to_ascii_lowercase()
+        .rsplit('.')
+        .next()
+        .is_some_and(|e| e == "waypoints" || e == "txt");
+    let text = if waypoints {
+        mission::to_waypoints_file(&items)
+    } else {
+        oxide_core::plan_file::to_plan_file(
+            &items,
+            &fence.unwrap_or_default(),
+            &rally.unwrap_or_default(),
+            vehicle.unwrap_or_default(),
+        )
+    };
+    file.write(text.as_bytes()).await.map_err(io_err)?;
+    Ok(true)
 }
 
 async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdResult<bool> {
@@ -1502,6 +1613,8 @@ pub fn run() {
             mission_clear,
             mission_save,
             mission_load,
+            plan_save,
+            plan_open,
             json_save,
             json_open,
             video_start,
@@ -1563,6 +1676,11 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            rtk::rtk_start,
+            rtk::rtk_status,
+            rtk::rtk_set_password,
+            rtk::rtk_has_password,
+            rtk::rtk_sourcetable,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,

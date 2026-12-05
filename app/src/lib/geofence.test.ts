@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import {
+  FENCE_CMD,
+  RALLY_CMD,
+  fenceProblems,
+  fenceToItems,
+  fileKind,
+  homeBreaches,
+  insertIndex,
+  itemsToFence,
+  itemsToRally,
+  newZone,
+  polygonArea,
+  rallyToItems,
+  selfIntersects,
+  type FenceZone,
+} from "./geofence";
+
+const home = { lat: 59.9, lon: 10.7 };
+
+describe("fence items", () => {
+  it("round-trips polygons, circles and the return point", () => {
+    const zones: FenceZone[] = [
+      newZone("polygon", true, home, 400),
+      newZone("circle", false, { lat: 59.901, lon: 10.701 }, 100),
+      {
+        kind: "polygon",
+        inclusion: false,
+        points: newZone("polygon", true, home, 50).points.slice(0, 3),
+        radius: 0,
+      },
+    ];
+    const items = fenceToItems(zones, { lat: 59.89, lon: 10.69 });
+    expect(items).toHaveLength(1 + 4 + 1 + 3);
+    expect(items.map((i) => i.seq)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(items[0].command).toBe(FENCE_CMD.RETURN_POINT);
+    expect(items[1].command).toBe(FENCE_CMD.POLYGON_INCLUSION);
+    expect(items[1].param1).toBe(4);
+    expect(items[5].command).toBe(FENCE_CMD.CIRCLE_EXCLUSION);
+    expect(items[5].param1).toBe(50);
+    expect(items[6].param1).toBe(3);
+    const back = itemsToFence(items);
+    expect(back.skipped).toBe(0);
+    expect(back.ret).toEqual({ lat: 59.89, lon: 10.69 });
+    expect(back.zones).toEqual(zones);
+  });
+
+  it("splits two neighbouring polygons of the same kind by their vertex count", () => {
+    const a = newZone("polygon", true, home, 100);
+    const b = newZone("polygon", true, { lat: 59.91, lon: 10.71 }, 100);
+    const back = itemsToFence(fenceToItems([a, b])).zones;
+    expect(back).toHaveLength(2);
+    expect(back[1].points[0]).toEqual(b.points[0]);
+  });
+
+  it("skips items that are not fence items", () => {
+    const items = fenceToItems([newZone("circle", true, home, 100)]);
+    items.push({ ...items[0], command: 16 });
+    expect(itemsToFence(items).skipped).toBe(1);
+  });
+});
+
+describe("rally items", () => {
+  it("round-trips with relative altitude", () => {
+    const pts = [
+      { lat: 59.9, lon: 10.7, alt: 30 },
+      { lat: 59.91, lon: 10.71, alt: 45 },
+    ];
+    const items = rallyToItems(pts);
+    expect(items[1]).toMatchObject({
+      seq: 1,
+      command: RALLY_CMD,
+      frame: 3,
+      z: 45,
+    });
+    expect(itemsToRally(items)).toEqual(pts);
+  });
+});
+
+describe("file kind", () => {
+  it("tells fence, rally and mission files apart", () => {
+    expect(fileKind(fenceToItems([newZone("circle", true, home, 100)]))).toBe("fence");
+    expect(fileKind(rallyToItems([{ ...home, alt: 20 }]))).toBe("rally");
+    expect(
+      fileKind([
+        {
+          seq: 0,
+          frame: 0,
+          command: 16,
+          param1: 0,
+          param2: 0,
+          param3: 0,
+          param4: 0,
+          x: 1,
+          y: 2,
+          z: 0,
+        },
+      ]),
+    ).toBe("mission");
+  });
+});
+
+describe("geometry", () => {
+  it("finds crossing edges", () => {
+    const sq = newZone("polygon", true, home, 200).points;
+    expect(selfIntersects(sq)).toBe(false);
+    const bow = [sq[0], sq[2], sq[1], sq[3]];
+    expect(selfIntersects(bow)).toBe(true);
+    expect(fenceProblems([{ kind: "polygon", inclusion: true, points: bow, radius: 0 }])).toEqual([{ zone: 0, key: "crossing" }]);
+  });
+
+  it("measures a 200 m square", () => {
+    expect(polygonArea(newZone("polygon", true, home, 200).points)).toBeCloseTo(40_000, -2);
+  });
+
+  it("flags too few points and a zero radius", () => {
+    expect(
+      fenceProblems([
+        { kind: "polygon", inclusion: true, points: [home, home], radius: 0 },
+        { kind: "circle", inclusion: true, points: [home], radius: 0 },
+      ]).map((p) => p.key),
+    ).toEqual(["fewPoints", "noRadius"]);
+  });
+
+  it("inserts a clicked vertex on the nearest edge", () => {
+    const sq = newZone("polygon", true, home, 200).points; // NW, NE, SE, SW
+    const eastEdge = { lat: home.lat, lon: sq[1].lon + 0.0001 };
+    expect(insertIndex(sq, eastEdge)).toBe(2);
+    const westEdge = { lat: home.lat, lon: sq[0].lon - 0.0001 };
+    expect(insertIndex(sq, westEdge)).toBe(4);
+  });
+
+  it("warns when home is outside the keep-in zone or inside a keep-out zone", () => {
+    const keepIn = newZone("circle", true, home, 200);
+    expect(homeBreaches([keepIn], home)).toBe(false);
+    expect(homeBreaches([keepIn], { lat: 59.91, lon: 10.7 })).toBe(true);
+    expect(homeBreaches([keepIn, newZone("polygon", false, home, 50)], home)).toBe(true);
+    expect(homeBreaches([keepIn], null)).toBe(false);
+  });
+});

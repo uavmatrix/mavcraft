@@ -4,7 +4,7 @@
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, FolderOpen, GripVertical, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, Eye, EyeOff, FolderOpen, GripVertical, Layers, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { core, type MissionItem } from "../lib/core";
 import { run } from "../lib/actions";
@@ -13,6 +13,13 @@ import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units
 import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
+import { ImportPanel } from "../components/ImportPanel";
+import { TerrainProfile } from "../components/TerrainProfile";
+import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
+import { useProfilePrefs } from "../lib/terrainProfile";
+import "../lib/geofenceImport";
+import { useGeo } from "../lib/geofence";
+import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -23,6 +30,7 @@ export function PlanView() {
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const items = s.mission;
   const open = s.settings.planOpen;
+  const layer = useGeo((g) => g.layer);
   const height = s.settings.planH;
   const [sel, setSel] = useState<number[]>([]);
   const anchor = useRef<number | null>(null);
@@ -108,11 +116,28 @@ export function PlanView() {
     if (ok !== undefined) s.set({ missionDirty: false });
   };
   const load = async () => {
-    const m = await run(core.missionLoad());
-    if (m) {
-      s.set({ mission: m, missionDirty: true, selectedWp: null });
-      setSel([]);
+    const r = await run(core.planOpen());
+    if (!r) return;
+    if (r.kind === "shapes") return usePendingImport.setState({ pending: { name: r.name, features: r.features } });
+    const f = r.file;
+    s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
+    setSel([]);
+    const left: string[] = [];
+    if (f.fence.polygons.length || f.fence.circles.length) {
+      if (planSinks.fence) planSinks.fence.load(f.fence);
+      else left.push(t("planImport.fence"));
     }
+    if (f.rally.length) {
+      if (planSinks.rally) planSinks.rally.load(f.rally);
+      else left.push(t("planImport.rally"));
+    }
+    if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
+    s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
+  };
+  const save = () => {
+    const tel = live.t;
+    const vehicle = tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
+    void run(core.planSave(ensureHome(items), planSinks.fence?.save(), planSinks.rally?.save(), vehicle), "plan.saved");
   };
   const addTakeoff = () => {
     const b = base();
@@ -133,11 +158,13 @@ export function PlanView() {
   const primary = sel.length ? items[sel[sel.length - 1]] : undefined;
   const pdef = primary ? commandDef(primary.command) : undefined;
   const h = open ? height : HEADER_H;
+  const showProfile = useProfilePrefs((p) => p.show);
 
   return (
     <div className="absolute inset-0">
       <div className="absolute left-0 right-0 top-0" style={{ bottom: h }}>
         <FlyMap editable />
+        <ImportPanel />
       </div>
       <section className="absolute left-0 right-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
         {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
@@ -146,7 +173,11 @@ export function PlanView() {
           <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
             {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
           </button>
-          <b className="text-sm mr-1">{t("plan.title")}</b>
+          <LayerSwitch />
+          {layer !== "mission" ? (
+            <GeoToolbar layer={layer} />
+          ) : (
+            <>
           {s.missionDirty && <span className="text-warn mr-2">{t("plan.unsaved")}</span>}
           <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
             <Download size={13} /> {t("plan.read")}
@@ -155,12 +186,16 @@ export function PlanView() {
             <Upload size={13} /> {t("plan.write")}
           </button>
           <Sep />
-          <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("plan.load")}>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("planImport.openHint")}>
             <FolderOpen size={13} />
           </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => run(core.missionSave(items), "plan.saved")} disabled={!items.length} title={t("plan.save")}>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={save} disabled={!items.length} title={t("plan.save")}>
             <Save size={13} />
           </button>
+          <button className={`btn btn-ghost h-6 px-1.5 ${showProfile ? "text-primary" : ""}`} onClick={() => useProfilePrefs.getState().set({ show: !showProfile })} title={t("profile.toggle")}>
+            <Mountain size={13} />
+          </button>
+          <OverlaysButton />
           <Sep />
           <button className="btn btn-ghost h-6 px-1.5" onClick={addTakeoff}>
             +{t("plan.cmd.takeoff")}
@@ -209,10 +244,22 @@ export function PlanView() {
           <button className="btn btn-ghost h-6 w-6 p-0 text-bad ml-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
             <Trash2 size={13} />
           </button>
+            </>
+          )}
         </div>
 
-        {open && (
+        {open && layer !== "mission" && <GeoList layer={layer} />}
+        {open && layer === "mission" && (
           <>
+            {showProfile && (
+              <TerrainProfile
+                items={items}
+                onSelect={(i) => {
+                  setSel([i]);
+                  s.set({ selectedWp: i });
+                }}
+              />
+            )}
             {sel.length > 1 && <BulkBar items={items} sel={sel} onApply={(next) => update(next)} onDelete={removeSel} />}
             <div className="flex-1 overflow-auto min-h-0">
               <div className="min-w-[1100px]">
@@ -269,7 +316,41 @@ export function PlanView() {
   );
 }
 
-function Sep() {
+/** Imported map overlays: show, hide or remove each. */
+function OverlaysButton() {
+  const { t } = useTranslation();
+  const overlays = useOverlays((o) => o.overlays);
+  const [open, setOpen] = useState(false);
+  if (!overlays.length) return null;
+  return (
+    <span className="relative">
+      <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} onClick={() => setOpen(!open)} title={t("planImport.overlays")}>
+        <Layers size={13} />
+        <span className="num">{overlays.length}</span>
+      </button>
+      {open && (
+        <div className="absolute left-0 bottom-7 z-800 w-[240px] panel bg-panel shadow-xl py-1" onMouseLeave={() => setOpen(false)}>
+          <div className="px-2 pb-1 text-dim">{t("planImport.overlays")}</div>
+          {overlays.map((o) => (
+            <div key={o.id} className="flex items-center gap-1.5 px-2 py-0.5 hover:bg-raised/50">
+              <button className="text-dim hover:text-fg" onClick={() => useOverlays.getState().toggle(o.id)} title={t(o.visible ? "planImport.hide" : "planImport.show")}>
+                {o.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+              </button>
+              <span className={`truncate flex-1 ${o.visible ? "" : "text-dim"}`} title={o.name}>
+                {o.name}
+              </span>
+              <button className="text-dim hover:text-bad" onClick={() => useOverlays.getState().remove(o.id)} title={t("common.delete")}>
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
+
+export function Sep() {
   return <span className="w-px h-4 bg-line mx-1" />;
 }
 
@@ -297,7 +378,7 @@ function ResizeHandle({ height, onChange }: { height: number; onChange: (h: numb
 }
 
 /** A number field that commits on Enter or blur, so typing doesn't thrash the map. */
-function NumInput({
+export function NumInput({
   value: si,
   onCommit: commitSi,
   className = "",

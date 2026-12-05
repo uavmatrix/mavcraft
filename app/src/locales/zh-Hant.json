@@ -585,9 +585,94 @@
     "tools": "工具"
   },
   "palette": {
-    "actions": "操作",
-    "failsafe": "失效保護",
-    "go": "前往",
+    "placeholder": "搜尋檢視、設定、指令、即時數值、參數",
+    "typeToSearch": "輸入以搜尋",
+    "clear": "清除",
+    "clearRecent": "清除",
+    "recentSearches": "最近搜尋",
+    "more_other": "還有 {{count}} 項",
+    "drawer": "抽屜",
+    "hold": "保持位置",
+    "jumpTo": "前往航點 {{n}} · {{what}}",
+    "makeActive": "設為使用中",
+    "vehicleTag": "載具",
+    "scope": {
+      "all": "全部",
+      "views": "檢視",
+      "settings": "設定",
+      "commands": "指令",
+      "params": "參數",
+      "live": "即時數值",
+      "setup": "設定"
+    },
+    "group": {
+      "suggested": "目前建議",
+      "recent": "最近使用",
+      "vehicle": "載具指令",
+      "modes": "飛行模式",
+      "live": "即時數值",
+      "views": "檢視",
+      "settings": "設定",
+      "setup": "設定",
+      "params": "參數",
+      "mission": "任務",
+      "fleet": "機群",
+      "tools": "工具",
+      "display": "顯示",
+      "link": "連線",
+      "logs": "紀錄"
+    },
+    "state": {
+      "offline": "未連線",
+      "armed": "已解鎖",
+      "disarmed": "已上鎖"
+    },
+    "foot": {
+      "move": "移動",
+      "open": "開啟",
+      "scope": "下一個範圍",
+      "actions": "預覽動作",
+      "pin": "固定到快捷數值",
+      "close": "關閉"
+    },
+    "tips": {
+      "title": "輸入指令"
+    },
+    "cmd": {
+      "takeoff": "起飛至 {{alt}} {{unit}}",
+      "alt": "將高度改為 {{alt}} {{unit}}",
+      "altFrom": "目前 {{from}} {{unit}}。載具會保持位置，並上升或下降。",
+      "noPosition": "載具尚未提供位置",
+      "wp": "前往航點 {{n}}",
+      "param": "將 {{name}} 設為 {{value}}",
+      "paramFrom": "目前為 {{value}}。",
+      "pin": "將 {{what}} 固定到快捷數值"
+    },
+    "preview": {
+      "live": "即時",
+      "parameter": "參數",
+      "vehicleCommand": "載具指令",
+      "now": "目前",
+      "minmax": "最小 {{min}} · 最大 {{max}}",
+      "perMin": "{{v}} / 分鐘",
+      "pin": "固定到快捷數值",
+      "unpin": "取消固定",
+      "addGadget": "加入為小工具",
+      "openStatus": "在狀態中開啟",
+      "openParams": "在參數中開啟",
+      "set": "設定",
+      "current": "目前值",
+      "paramSet": "{{name}} 已設為 {{value}}",
+      "send": "傳送",
+      "open": "開啟",
+      "shortcut": "快捷鍵",
+      "asks": "傳送前會要求確認。",
+      "asksDanger": "需要確認：這可能導致載具墜落。",
+      "sendsNow": "立即傳送：只會讓載具更安全。",
+      "previewFirst": "傳送前顯示每台載具會執行的動作。",
+      "opensAt": "在此設定處開啟「{{drawer}}」面板。",
+      "default": "預設值 {{value}}"
+    },
     "kw": {
       "vehicle": "載具 解鎖 上鎖 起飛 模式 健康狀態 感測器 重新啟動 vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "失效保護 電池 圍欄 返航 電子圍欄 解鎖 failsafe battery fence rtl geofence arming",
@@ -600,21 +685,15 @@
       "preflight": "起飛前檢查 清單 檢查 GPS 電池 螺旋槳 解鎖 preflight checklist checks gps battery props arming prearm before flight",
       "help": "說明 文件 論壇 問題 錯誤 回報 診斷 快速鍵 商店 支援 版本 更新 help docs documentation forum issues bug report problem diagnostics shortcuts keys store support about version update"
     },
-    "link": "連線",
-    "modeTo": "切換為 {{mode}}",
-    "modes": "飛行模式",
-    "nothing": "沒有符合的項目",
-    "params": "參數",
-    "placeholder": "搜尋檢視、設定、操作、參數",
-    "settings": "設定",
-    "theme": "切換主題",
-    "title": "命令面板",
-    "view": "檢視",
-    "logs": "紀錄",
     "joyOn": "搖桿：開始傳送",
     "joyOff": "搖桿：停止傳送",
     "vjoyShow": "顯示螢幕搖桿",
-    "vjoyHide": "隱藏螢幕搖桿"
+    "vjoyHide": "隱藏螢幕搖桿",
+    "modeTo": "切換為 {{mode}}",
+    "failsafe": "失效保護",
+    "theme": "切換主題",
+    "title": "命令面板",
+    "nothing": "沒有符合的項目"
   },
   "params": {
     "all": "全部",
@@ -664,6 +743,71 @@
     "clearSelection": "清除",
     "selectShown": "全選目前顯示的項目",
     "changedHint": "自連線後已變更"
+  },
+  "planImport": {
+    "openHint": "開啟任務（.plan、.waypoints）或圖形（KML、KMZ、shapefile）",
+    "opened": "已開啟 {{name}}",
+    "openedSkipped": "已開啟 {{name}}。未匯入：{{what}}",
+    "fence": "電子圍欄",
+    "rally": "集結點",
+    "complex_one": "{{count}} 個沒有航點的模式",
+    "complex_other": "{{count}} 個沒有航點的模式",
+    "title": "匯入 {{name}}",
+    "shape": {
+      "point": "點",
+      "line": "線",
+      "polygon": "多邊形"
+    },
+    "all": "全部",
+    "none": "無",
+    "useAs": "用作",
+    "asWaypoints": "航點",
+    "asOverlay": "地圖疊加層",
+    "asFenceIn": "圍欄：允許區",
+    "asFenceOut": "圍欄：禁飛區",
+    "fileAlt": "使用檔案中的高度",
+    "simplify": "簡化",
+    "simplifyHint": "刪除與直線距離小於此值的頂點，避免繪製的線變成數百個航點。0 保留所有頂點。",
+    "wpCount_one": "→ {{count}} 個航點",
+    "wpCount_other": "→ {{count}} 個航點",
+    "replace": "取代目前的任務",
+    "need": {
+      "polygon": "請為此選取一個多邊形。",
+      "line": "請為此選取一條線。"
+    },
+    "firstOnly": "使用第一個：{{name}}",
+    "import": "匯入",
+    "addedWaypoints_one": "已新增 {{count}} 個航點",
+    "addedWaypoints_other": "已新增 {{count}} 個航點",
+    "addedOverlay": "已將 {{name}} 新增為地圖疊加層",
+    "overlays": "地圖疊加層",
+    "show": "顯示",
+    "hide": "隱藏"
+  },
+  "profile": {
+    "toggle": "地形剖面",
+    "title": "地形剖面",
+    "frame": {
+      "rel": "相對高度",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "高度相對於起飛點處的地面",
+      "amsl": "高度相對於平均海平面",
+      "agl": "高度相對於航線下方的地面"
+    },
+    "minClearance": "最小離地高度",
+    "minClearanceHint": "航線距地面小於此值時發出警告（不包括起飛爬升與降落下降段）",
+    "warn_one": "{{count}} 段低於最小離地高度（最低 {{clearance}} {{unit}}）",
+    "warn_other": "{{count}} 段低於最小離地高度（最低 {{clearance}} {{unit}}）",
+    "warnHint": "選取第一段過低的航段",
+    "clear": "高於地形",
+    "ground": "地面",
+    "clearance": "離地高度",
+    "loading": "正在讀取地形…",
+    "empty": "新增兩個以上的航點，即可查看航線下方的地形。",
+    "noElevation": "地形已關閉。請在地圖設定中選擇高程來源以查看剖面。"
   },
   "plan": {
     "addRtl": "新增返航",
@@ -1363,7 +1507,12 @@
     "senders": {
       "notice": "連接埠 {{port}} 上有 {{count}} 個影片來源",
       "pick": "選擇要顯示的來源",
-      "help": "每個來源都是向此連接埠傳送影片的攝影機。目前顯示 {{shown}}。"
+      "help": "每個來源都是向此連接埠傳送影片的攝影機。目前顯示 {{shown}}。",
+      "title": "連接埠 {{port}} 上有 {{count}} 路影片串流",
+      "body": "有多個攝影機正向連接埠 {{port}} 傳送影片，此畫面只能顯示其中一路。請在下方選擇。若要全部觀看，請為每架載具設定不同的連接埠（例如 {{port}} 和 {{next}}），並將另一路新增為獨立串流。",
+      "dontShow": "不再顯示",
+      "ok": "確定",
+      "menu": "影片來源（連接埠 {{port}}）"
     }
   },
   "ftpErrors": {
@@ -2608,7 +2757,7 @@
     "button": "示範",
     "buttonHelp": "以模擬無人機體驗本應用程式：一台會自行啟動並飛行任務，並顯示飛行訊息與警告；另外三台會跟隨飛行；一架直升機會以 ADS-B 空中交通形式出現。隨時都可以接管控制。",
     "start": "開始示範模式",
-    "help": "四台模擬無人機會自行飛行任務，並提供飛行訊息、警告、示範相機與 ADS-B 空中交通。變更模式、解鎖或上傳任務即可接管。",
+    "help": "四台模擬無人機會自行飛行任務，並提供飛行訊息、警告、兩個示範相機與 ADS-B 空中交通。變更模式、解鎖或上傳任務即可接管。",
     "started": "示範已開始。您看到的一切皆為模擬。",
     "badge": "DEMO",
     "badgeHelp": "模擬的無人機與空中交通，並非真實連線。連接真實載具即會結束示範。",
@@ -2617,7 +2766,10 @@
     "stopped": "示範已停止",
     "endedByVehicle": "載具正在 {{url}} 上傳送資料。示範已停止，應用程式已連接至該載具。",
     "hudTag": "DEMO",
-    "camera": "示範相機 · 模擬"
+    "camera": "示範相機 · 無人機畫面",
+    "cameraSimulated": "示範相機 · 模擬",
+    "camera2": "雲台相機 · 示範",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "伺服輸出",

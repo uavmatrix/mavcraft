@@ -588,9 +588,97 @@
     "tools": "Narzędzia"
   },
   "palette": {
-    "actions": "Akcje",
-    "failsafe": "Failsafe",
-    "go": "Przejdź do",
+    "placeholder": "Szukaj widoków, ustawień, poleceń, wartości na żywo, parametrów",
+    "typeToSearch": "Wpisz, aby szukać",
+    "clear": "Wyczyść",
+    "clearRecent": "Wyczyść",
+    "recentSearches": "Ostatnie wyszukiwania",
+    "more_one": "{{count}} więcej",
+    "more_few": "{{count}} więcej",
+    "more_many": "{{count}} więcej",
+    "more_other": "{{count}} więcej",
+    "drawer": "Panel",
+    "hold": "Utrzymaj pozycję",
+    "jumpTo": "Przejdź do punktu {{n}} · {{what}}",
+    "makeActive": "Ustaw jako aktywny",
+    "vehicleTag": "Pojazd",
+    "scope": {
+      "all": "Wszystko",
+      "views": "Widoki",
+      "settings": "Ustawienia",
+      "commands": "Polecenia",
+      "params": "Parametry",
+      "live": "Na żywo",
+      "setup": "Konfiguracja"
+    },
+    "group": {
+      "suggested": "Sugerowane teraz",
+      "recent": "Ostatnie",
+      "vehicle": "Polecenia pojazdu",
+      "modes": "Tryby lotu",
+      "live": "Wartości na żywo",
+      "views": "Widoki",
+      "settings": "Ustawienia",
+      "setup": "Konfiguracja",
+      "params": "Parametry",
+      "mission": "Misja",
+      "fleet": "Flota",
+      "tools": "Narzędzia",
+      "display": "Wyświetlanie",
+      "link": "Połączenie",
+      "logs": "Logi"
+    },
+    "state": {
+      "offline": "Brak połączenia",
+      "armed": "Uzbrojony",
+      "disarmed": "Rozbrojony"
+    },
+    "foot": {
+      "move": "przesuń",
+      "open": "otwórz",
+      "scope": "następny zakres",
+      "actions": "podgląd akcji",
+      "pin": "przypnij do Szybkich wartości",
+      "close": "zamknij"
+    },
+    "tips": {
+      "title": "Wpisz polecenie"
+    },
+    "cmd": {
+      "takeoff": "Start na {{alt}} {{unit}}",
+      "alt": "Zmień wysokość na {{alt}} {{unit}}",
+      "altFrom": "Teraz na {{from}} {{unit}}. Pojazd utrzymuje pozycję i wznosi się lub opada.",
+      "noPosition": "Brak jeszcze pozycji z pojazdu",
+      "wp": "Przejdź do punktu {{n}}",
+      "param": "Ustaw {{name}} na {{value}}",
+      "paramFrom": "Teraz {{value}}.",
+      "pin": "Przypnij {{what}} do Szybkich wartości"
+    },
+    "preview": {
+      "live": "Na żywo",
+      "parameter": "Parametr",
+      "vehicleCommand": "Polecenie pojazdu",
+      "now": "teraz",
+      "minmax": "min {{min}} · max {{max}}",
+      "perMin": "{{v}} / min",
+      "pin": "Przypnij do Szybkich wartości",
+      "unpin": "Odepnij",
+      "addGadget": "Dodaj jako gadżet",
+      "openStatus": "Otwórz w Statusie",
+      "openParams": "Otwórz w Parametrach",
+      "set": "Ustaw",
+      "current": "aktualnie",
+      "paramSet": "{{name}} ustawiony na {{value}}",
+      "send": "Wyślij",
+      "open": "Otwórz",
+      "shortcut": "Skrót",
+      "asks": "Prosi o potwierdzenie przed wysłaniem.",
+      "asksDanger": "Prosi o potwierdzenie: może to spowodować upadek pojazdu.",
+      "sendsNow": "Wysłane od razu: tylko zwiększa bezpieczeństwo pojazdu.",
+      "previewFirst": "Pokazuje, co zrobi każdy pojazd, zanim cokolwiek zostanie wysłane.",
+      "opensAt": "Otwiera panel {{drawer}} na tym ustawieniu.",
+      "default": "Domyślnie {{value}}"
+    },
     "kw": {
       "vehicle": "pojazd uzbrojenie rozbrojenie start tryb stan restart czujniki",
       "safety": "failsafe bateria geofencing rtl ogrodzenie uzbrojenie",
@@ -603,21 +691,15 @@
       "preflight": "przed lotem lista kontrolna sprawdzenie gps bateria śmigła uzbrojenie przed startem",
       "help": "pomoc dokumentacja forum problemy błąd zgłoszenie diagnostyka skróty klawisze sklep wsparcie o programie wersja aktualizacja"
     },
-    "link": "Łącze",
-    "modeTo": "Przełącz na {{mode}}",
-    "modes": "Tryby lotu",
-    "nothing": "Brak wyników",
-    "params": "Parametry",
-    "placeholder": "Szukaj widoków, ustawień, akcji, parametrów",
-    "settings": "Ustawienia",
-    "theme": "Przełącz motyw",
-    "title": "Paleta poleceń",
-    "view": "Widok",
-    "logs": "Logi",
     "joyOn": "Joystick: rozpocznij wysyłanie",
     "joyOff": "Joystick: zatrzymaj wysyłanie",
     "vjoyShow": "Pokaż joystick na ekranie",
-    "vjoyHide": "Ukryj joystick na ekranie"
+    "vjoyHide": "Ukryj joystick na ekranie",
+    "modeTo": "Przełącz na {{mode}}",
+    "failsafe": "Failsafe",
+    "theme": "Przełącz motyw",
+    "title": "Paleta poleceń",
+    "nothing": "Brak wyników"
   },
   "params": {
     "all": "Wszystkie",
@@ -667,6 +749,79 @@
     "clearSelection": "Wyczyść",
     "selectShown": "Zaznacz wszystkie widoczne",
     "changedHint": "Zmienione od połączenia"
+  },
+  "planImport": {
+    "openHint": "Otwórz misję (.plan, .waypoints) lub kształty (KML, KMZ, shapefile)",
+    "opened": "Otwarto {{name}}",
+    "openedSkipped": "Otwarto {{name}}. Nie zaimportowano: {{what}}",
+    "fence": "geoogrodzenie",
+    "rally": "punkty zbiórki",
+    "complex_one": "{{count}} wzór bez punktów trasy",
+    "complex_few": "{{count}} wzory bez punktów trasy",
+    "complex_many": "{{count}} wzorów bez punktów trasy",
+    "complex_other": "{{count}} wzorów bez punktów trasy",
+    "title": "Import: {{name}}",
+    "shape": {
+      "point": "Punkty",
+      "line": "Linie",
+      "polygon": "Wielokąty"
+    },
+    "all": "Wszystkie",
+    "none": "Brak",
+    "useAs": "Użyj jako",
+    "asWaypoints": "Punkty trasy",
+    "asOverlay": "Warstwa mapy",
+    "asFenceIn": "Geofence: strefa dozwolona",
+    "asFenceOut": "Geofence: strefa zakazana",
+    "fileAlt": "Użyj wysokości z pliku",
+    "simplify": "Uprość",
+    "simplifyHint": "Usuwa wierzchołki bliżej prostej linii niż ta odległość, aby narysowane linie nie zamieniały się w setki punktów trasy. 0 zachowuje wszystkie wierzchołki.",
+    "wpCount_one": "→ {{count}} punkt trasy",
+    "wpCount_few": "→ {{count}} punkty trasy",
+    "wpCount_many": "→ {{count}} punktów trasy",
+    "wpCount_other": "→ {{count}} punktów trasy",
+    "replace": "Zastąp bieżącą misję",
+    "need": {
+      "polygon": "Wybierz wielokąt.",
+      "line": "Wybierz linię."
+    },
+    "firstOnly": "Używa pierwszego: {{name}}",
+    "import": "Importuj",
+    "addedWaypoints_one": "Dodano {{count}} punkt trasy",
+    "addedWaypoints_few": "Dodano {{count}} punkty trasy",
+    "addedWaypoints_many": "Dodano {{count}} punktów trasy",
+    "addedWaypoints_other": "Dodano {{count}} punktów trasy",
+    "addedOverlay": "Dodano {{name}} jako warstwę mapy",
+    "overlays": "Warstwy mapy",
+    "show": "Pokaż",
+    "hide": "Ukryj"
+  },
+  "profile": {
+    "toggle": "Profil terenu",
+    "title": "Profil terenu",
+    "frame": {
+      "rel": "Wzgl.",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Wysokości względem terenu w punkcie Start",
+      "amsl": "Wysokości nad poziomem morza",
+      "agl": "Wysokość nad terenem pod trasą"
+    },
+    "minClearance": "Min. prześwit",
+    "minClearanceHint": "Ostrzega, gdy trasa zbliża się do ziemi bardziej niż to (pomijane są wznoszenie ze Startu i zniżanie do lądowania)",
+    "warn_one": "{{count}} odcinek poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warn_few": "{{count}} odcinki poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warn_many": "{{count}} odcinków poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warn_other": "{{count}} odcinka poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warnHint": "Zaznacz pierwszy odcinek, który jest za nisko",
+    "clear": "Nad terenem",
+    "ground": "Grunt",
+    "clearance": "Prześwit",
+    "loading": "Odczyt terenu…",
+    "empty": "Dodaj co najmniej dwa punkty trasy, aby zobaczyć teren pod trasą.",
+    "noElevation": "Teren jest wyłączony. Wybierz źródło wysokości w ustawieniach mapy, aby zobaczyć profil."
   },
   "plan": {
     "addRtl": "Dodaj powrót do startu",
@@ -1366,7 +1521,12 @@
     "senders": {
       "notice": "{{count}} źródła wideo na porcie {{port}}",
       "pick": "Wybierz nadawcę",
-      "help": "Każdy nadawca to kamera wysyłająca wideo na ten port. Pokazano: {{shown}}."
+      "help": "Każdy nadawca to kamera wysyłająca wideo na ten port. Pokazano: {{shown}}.",
+      "title": "Strumienie wideo na porcie {{port}}: {{count}}",
+      "body": "Więcej niż jedna kamera wysyła wideo na port {{port}}, więc ten widok może pokazać tylko jedną. Wybierz poniżej. Aby widzieć wszystkie, nadaj każdemu pojazdowi osobny port (na przykład {{port}} i {{next}}) i dodaj drugą kamerę jako osobny strumień.",
+      "dontShow": "Nie pokazuj ponownie",
+      "ok": "OK",
+      "menu": "Nadawca wideo (port {{port}})"
     }
   },
   "ftpErrors": {
@@ -2614,7 +2774,7 @@
     "button": "Demo",
     "buttonHelp": "Wypróbuj aplikację z symulowanymi dronami: jeden uruchamia się i leci misję sam, z komunikatami lotu i ostrzeżeniami, trzy kolejne lecą za nim, a helikopter pojawia się jako ruch ADS-B. Przejmij sterowanie w każdej chwili.",
     "start": "Uruchom tryb demo",
-    "help": "Cztery symulowane drony, które same lecą misję, z komunikatami lotu, ostrzeżeniami, demonstracyjną kamerą i ruchem ADS-B. Zmień tryb, uzbrój lub wyślij misję, aby przejąć sterowanie.",
+    "help": "Cztery symulowane drony, które same lecą misję, z komunikatami lotu, ostrzeżeniami, dwiema demonstracyjnymi kamerami i ruchem ADS-B. Zmień tryb, uzbrój lub wyślij misję, aby przejąć sterowanie.",
     "started": "Demo uruchomione. Wszystko, co widzisz, jest symulowane.",
     "badge": "DEMO",
     "badgeHelp": "Symulowane drony i ruch, nie prawdziwe łącze. Podłączenie prawdziwego pojazdu kończy demo.",
@@ -2623,7 +2783,10 @@
     "stopped": "Demo zatrzymane",
     "endedByVehicle": "Pojazd wysyła na {{url}}. Demo zatrzymało się, a aplikacja połączyła się z nim.",
     "hudTag": "DEMO",
-    "camera": "Kamera demo · symulowana"
+    "camera": "Kamera demo · nagranie z drona",
+    "cameraSimulated": "Kamera demo · symulowana",
+    "camera2": "Kamera na gimbalu · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Wyjścia serw",
