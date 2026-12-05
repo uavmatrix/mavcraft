@@ -2,25 +2,66 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import branding from "./branding.json";
 import en from "./locales/en.json";
+import zhHans from "./locales/zh-Hans.json";
+import zhHant from "./locales/zh-Hant.json";
+import { LANGUAGE_KEY, initialLanguage, isLangCode, type LangCode } from "./lib/language";
 
-// Settings areas keep their strings in their own file, locales/en/<area>.json,
+// Settings areas keep their strings in their own file, locales/<lang>/<area>.json,
 // reached as t("<area>.<key>"). That keeps one big file from collecting every
 // change.
-const areas = import.meta.glob<{ default: Record<string, unknown> }>("./locales/en/*.json", { eager: true });
-const enAll: Record<string, unknown> = { ...en };
-for (const [path, mod] of Object.entries(areas)) {
-  const name = path.slice(path.lastIndexOf("/") + 1, -".json".length);
-  enAll[name] = mod.default;
+const areas = import.meta.glob<{ default: Record<string, unknown> }>("./locales/*/*.json", { eager: true });
+
+const roots: Record<LangCode, Record<string, unknown>> = { en, "zh-Hans": zhHans, "zh-Hant": zhHant };
+
+function translationFor(code: LangCode): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...roots[code] };
+  for (const [path, mod] of Object.entries(areas)) {
+    const parts = path.split("/");
+    if (parts[parts.length - 2] !== code) continue;
+    out[parts[parts.length - 1].slice(0, -".json".length)] = mod.default;
+  }
+  return out;
 }
 
-// English only for now; every UI string still goes through t() so adding a
-// language is a new file in ./locales.
+function savedLanguage(): string | null {
+  try {
+    return globalThis.localStorage?.getItem(LANGUAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// First run: the system language if it has a locale, else English. Once the
+// user picks one in Settings, that choice is kept.
+const startLang = initialLanguage(savedLanguage(), globalThis.navigator?.languages);
+
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: enAll } },
-  lng: "en",
+  resources: {
+    en: { translation: translationFor("en") },
+    "zh-Hans": { translation: translationFor("zh-Hans") },
+    "zh-Hant": { translation: translationFor("zh-Hant") },
+  },
+  lng: startLang,
   fallbackLng: "en",
   interpolation: { escapeValue: false, defaultVariables: { appName: branding.name } },
   returnNull: false,
 });
+setHtmlLang(startLang);
+
+function setHtmlLang(code: LangCode) {
+  if (typeof document !== "undefined") document.documentElement.lang = code;
+}
+
+/** Switch the UI language and remember the choice for next time. */
+export function setLanguage(code: LangCode) {
+  if (!isLangCode(code)) return;
+  try {
+    globalThis.localStorage?.setItem(LANGUAGE_KEY, code);
+  } catch {
+    /* storage unavailable */
+  }
+  void i18n.changeLanguage(code);
+  setHtmlLang(code);
+}
 
 export default i18n;

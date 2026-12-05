@@ -1,0 +1,23 @@
+{
+  "title": "消息签名",
+  "help": "MAVLink 2 签名:只有使用相同密钥的地面站才能控制飞行器。请先在飞行器上设置密钥,然后在此开启签名。",
+  "passphrase": "口令",
+  "passphrasePlaceholder": "输入口令",
+  "fromPassphrase": "生成密钥",
+  "random": "随机密钥",
+  "key": "密钥",
+  "show": "显示",
+  "hide": "隐藏",
+  "keyHelp": "64 位十六进制数字。相同的口令会生成与 Mission Planner 中相同的密钥。仅保存在本计算机上。",
+  "sendKey": "将密钥发送到飞行器",
+  "removeKey": "从飞行器移除密钥",
+  "sent": "密钥已发送。请开启签名并重新连接。",
+  "removed": "已从飞行器移除密钥。",
+  "sign": "为我的链路签名",
+  "allowUnsigned": "接受未签名的消息",
+  "allowUnsignedHelp": "当部分飞行器或电台没有密钥时,请保持此项开启。",
+  "applies": "从现在起打开的链路将应用此设置。",
+  "reconnect": "立即重新连接",
+  "noVehicle": "请连接飞行器以向其发送密钥。",
+  "badKey": "尚不是有效的密钥。"
+}

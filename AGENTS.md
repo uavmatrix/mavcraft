@@ -69,7 +69,7 @@ The package names, crate names and app identifier (`oxide`, `oxide-*`, `com.uavm
 
 ## Internationalisation
 
-All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the only locale for v1, but no string should be hard-coded in a component. Use the i18next keys.
+All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the base locale. Simplified Chinese (`zh-Hans.json`) and Traditional Chinese (`zh-Hant.json`, Taiwan terms) are also shipped, each with settings-area files under `locales/<lang>/`. Add a new language by adding its file set and an entry in `app/src/lib/language.ts`. No string should be hard-coded in a component. Use the i18next keys.
 
 ## Design principles
 
