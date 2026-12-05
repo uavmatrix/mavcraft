@@ -27,8 +27,8 @@ export function HeadingLegend() {
   const any = LINES.some((l) => s[l.setting]);
   const box = useRef<HTMLDivElement>(null);
   useObstacle("headingLegend", box);
-  // In a narrow window the telemetry strip reaches this corner: sit above it.
-  const bottom = useClearance("headingLegend", box, 10, 28);
+  // The telemetry strip shares this corner by default: stack above it.
+  const bottom = useClearance("headingLegend", box, 10, 28, ["teleStrip", "updateNotice"]);
   if (!s.hlLegend || !placed || !any) return null;
   return (
     <div ref={box} style={{ bottom }} className="absolute left-2.5 z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
