@@ -2,7 +2,8 @@
 //   path:     the predicted path from the vehicle to the ground, dashed cyan;
 //   landing:  a target where it should land, with a ring for how sure that is;
 //   events:   small markers at the launch, burst or apogee, float and landing;
-//   recovery: a dotted line from you to where to go.
+//   recovery: a dotted line from you to where to go;
+//   forecast: the flight from forecast winds, dotted violet, with its landing.
 // After the link drops, or after a restart, the last known flight is shown
 // from what the app remembered. Driven by the flight store (once a second).
 import L from "leaflet";
@@ -11,6 +12,15 @@ import { flightDrawing, useFlight, useFlightPrefs, useLastFlight } from "../lib/
 import { useFollow } from "../lib/follow";
 
 const CYAN = "#22d3ee";
+const VIOLET = "#a78bfa";
+
+const forecastIcon = () =>
+  L.divIcon({
+    className: "",
+    html: `<div data-flight-forecast-landing style="width:16px;height:16px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 16 16" fill="rgba(10,10,10,.55)" stroke="${VIOLET}" stroke-width="2"><path d="M8 2l6 6-6 6-6-6z"/></svg></div>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
 
 const targetIcon = (what: string) =>
   L.divIcon({
@@ -40,11 +50,20 @@ export function flightLayer(map: L.Map): () => void {
   const target = L.marker([0, 0], { icon: targetIcon("predicted"), keyboard: false, zIndexOffset: 850 });
   const leash = L.polyline([], { color: "#3d8bff", weight: 1.5, opacity: 0.85, dashArray: "2 6", interactive: false }).addTo(group);
   const events = new Map<string, L.Marker>();
+  const fcPath = L.polyline([], { color: VIOLET, weight: 2, opacity: 0.85, dashArray: "1 6", lineCap: "round", interactive: false }).addTo(group);
+  const fcLanding = L.marker([0, 0], { icon: forecastIcon(), keyboard: false, zIndexOffset: 800 });
   let what = "";
 
   const draw = () => {
     const d = flightDrawing(useFlight.getState().view, useLastFlight.getState().flight, useFlightPrefs.getState().showPrediction);
     path.setLatLngs(d.path);
+    fcPath.setLatLngs(d.forecast?.path ?? []);
+    if (d.forecast) {
+      fcLanding.setLatLng([d.forecast.landing.lat, d.forecast.landing.lon]);
+      fcLanding.options.title = d.forecast.landing.title;
+      fcLanding.getElement()?.setAttribute("title", d.forecast.landing.title);
+      if (!group.hasLayer(fcLanding)) group.addLayer(fcLanding);
+    } else group.removeLayer(fcLanding);
     if (d.target) {
       target.setLatLng([d.target.lat, d.target.lon]);
       if (what !== d.target.what) {

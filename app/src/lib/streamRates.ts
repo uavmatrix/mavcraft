@@ -27,6 +27,12 @@ export const RATES_AUTO: StreamRates = { mode: "auto", attitude: 30, hud: 20, po
 /** For slow radios (SiK at 57600 shared with other traffic). */
 export const RATES_LOW: Omit<StreamRates, "mode"> = { attitude: 8, hud: 4, position: 3, status: 1, rc: 0, sensors: 0, extra: 1 };
 
+/**
+ * For LoRa trackers and other links of a few hundred bytes a second (a
+ * balloon or rocket): position and HUD once a second, status every two.
+ */
+export const RATES_LORA: Omit<StreamRates, "mode"> = { attitude: 1, hud: 1, position: 1, status: 0.5, rc: 0, sensors: 0, extra: 0 };
+
 export const useStreamRates = definePrefs<StreamRates>("rates", RATES_AUTO);
 
 /** Rough MAVLink 2 payload per second for these rates, bytes (to compare choices). */

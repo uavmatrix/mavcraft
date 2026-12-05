@@ -1441,9 +1441,21 @@ impl Gcs {
         cmd: MavCmd,
         p: [f32; 7],
     ) -> Result<(), Error> {
+        self.command_long_maybe_unknown(to, cmd, p, false)
+    }
+
+    /// `command_long_inner`, but with `any_kind` it goes to vehicles of no
+    /// commandable kind too (a balloon's cutdown on a generic tracker).
+    pub(crate) fn command_long_maybe_unknown(
+        &self,
+        to: Option<u8>,
+        cmd: MavCmd,
+        p: [f32; 7],
+        any_kind: bool,
+    ) -> Result<(), Error> {
         let (sys, autopilot) = self.require_vehicle()?;
         let comp = to.unwrap_or(autopilot);
-        if !autopilot::safe_without_kind(cmd, p[0]) {
+        if !any_kind && !autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
         }
         let sub = self.subscribe();

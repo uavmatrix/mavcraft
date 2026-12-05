@@ -3659,7 +3659,19 @@
       "card": "Flight card",
       "card_auto": "Balloons, rockets",
       "card_on": "Always",
-      "card_off": "Off"
+      "card_off": "Off",
+      "ascentRate": "Ascent rate",
+      "release": "Cutdown by",
+      "release_parachute": "Parachute",
+      "release_servo": "Servo",
+      "release_relay": "Relay",
+      "servoChannel": "Servo output",
+      "servoPwm": "Release PWM",
+      "relay": "Relay",
+      "releaseInvalid": "Servo 1-16 at 500-2500 µs, relay 1-16",
+      "releaseHelp_parachute": "Sends a parachute release (ArduPilot CHUTE_ENABLED, or a tracker that takes MAV_CMD_DO_PARACHUTE).",
+      "releaseHelp_servo": "Moves a servo output to this PWM (a cutter or release servo).",
+      "releaseHelp_relay": "Switches a relay on (a hot-wire cutter)."
     },
     "toast": {
       "launch": "Launch detected",
@@ -3668,6 +3680,44 @@
       "float": "Floating at {{alt}}",
       "landing": "Landed at {{alt}}"
     },
-    "fit": "Show the whole flight on the map"
+    "fit": "Show the whole flight on the map",
+    "gps": {
+      "notAirborne": "GPS isn't in an airborne model (GPS_NAVFILTER {{value}}): a u-blox stops giving a position above 12 km or 100 m/s. Set 6 for a balloon, 8 for a rocket.",
+      "rocketG": "GPS_NAVFILTER is {{value}}: a rocket needs 8 (airborne <4 g), or the GPS may drop out during the boost."
+    },
+    "forecast": {
+      "title": "Forecast flight",
+      "plan": "Plan",
+      "again": "New",
+      "hide": "Close",
+      "clear": "Remove the forecast",
+      "site": "Launch from",
+      "site_vehicle": "Balloon",
+      "site_you": "You",
+      "time": "Launch time",
+      "uses": "Burst {{burst}}, descent {{descent}} (from the settings)",
+      "ask": "Get forecast",
+      "asking": "Asking…",
+      "badTime": "Pick a launch time",
+      "noYou": "Your position isn't known (Follow me drawer)",
+      "noVehicle": "No position from the balloon yet",
+      "result": "Lands {{dist}} {{dir}} after {{time}}",
+      "burstAt": "Burst at {{alt}} · winds {{dataset}}",
+      "source": "Forecast winds from SondeHub (Tawhiri). Until it measures its own, the live prediction uses these winds.",
+      "mapLanding": "Forecast landing · {{time}} after launch"
+    },
+    "cut": {
+      "title": "Cut down",
+      "titleRocket": "Release parachute",
+      "show": "Arm",
+      "hide": "Close",
+      "slide": "Slide to cut down",
+      "release": "Release to send",
+      "sent": "Sent, and the vehicle accepted it",
+      "onGround": "On the pad: this fires the release now (for a ground test).",
+      "parachuteShort": "parachute",
+      "servoShort": "servo {{channel}} → {{pwm}}",
+      "relayShort": "relay {{n}}"
+    }
   }
 }
