@@ -1,0 +1,50 @@
+{
+  "title": "Etiquetas de veículos",
+  "show": "Mostrar",
+  "modes": {
+    "off": "Desligado",
+    "fleet": "Frota",
+    "always": "Sempre"
+  },
+  "showHelp": {
+    "off": "Sem etiqueta acima dos veículos. Passe o cursor sobre um veículo para ver os detalhes.",
+    "fleet": "Uma etiqueta acima de cada veículo quando há mais de um, ou quando lhe deu um nome.",
+    "always": "Uma etiqueta acima de cada veículo, mesmo que seja o único."
+  },
+  "fields": "A etiqueta mostra",
+  "fieldsHelp": "As etiquetas numa frota afastam-se para o lado ou reduzem-se ao nome, em vez de se taparem umas às outras.",
+  "field": {
+    "name": "Nome",
+    "mode": "Modo",
+    "armed": "Armado",
+    "alt": "Altitude",
+    "speed": "Velocidade",
+    "climb": "Subida",
+    "battery": "Bateria %",
+    "voltage": "Tensão",
+    "gps": "GPS",
+    "home": "Para casa",
+    "wp": "PP",
+    "link": "Ligação"
+  },
+  "fieldHelp": {
+    "name": "Nome do veículo, definido em Nome e cor no seu menu",
+    "mode": "Modo de voo",
+    "armed": "Armado ou seguro",
+    "alt": "Altitude acima da casa",
+    "speed": "Velocidade no solo",
+    "climb": "Velocidade de subida ou descida",
+    "battery": "Bateria restante, âmbar a 30%, vermelho a 15%",
+    "voltage": "Tensão da bateria",
+    "gps": "Satélites, ou sem fixação",
+    "home": "Distância a casa",
+    "wp": "Ponto de passagem atual e distância até ele, numa missão",
+    "link": "Qualidade da ligação (pacotes recebidos)"
+  },
+  "armedShort": "ARMADO",
+  "disarmedShort": "DESARMADO",
+  "noFix": "Sem fixação",
+  "sats": "{{n}} sat",
+  "stale": "Ligação inativa",
+  "link": "Ligação"
+}

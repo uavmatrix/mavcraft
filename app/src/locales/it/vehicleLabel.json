@@ -1,0 +1,50 @@
+{
+  "title": "Etichette veicoli",
+  "show": "Mostra",
+  "modes": {
+    "off": "Disattivate",
+    "fleet": "Flotta",
+    "always": "Sempre"
+  },
+  "showHelp": {
+    "off": "Nessuna etichetta sopra i veicoli. Passa il mouse su un veicolo per i dettagli.",
+    "fleet": "Un'etichetta sopra ogni veicolo quando ce n'è più di uno, o quando gli hai dato un nome.",
+    "always": "Un'etichetta sopra ogni veicolo, anche se è l'unico."
+  },
+  "fields": "L'etichetta mostra",
+  "fieldsHelp": "Nella flotta le etichette si spostano di lato o si riducono al nome, invece di coprirsi a vicenda.",
+  "field": {
+    "name": "Nome",
+    "mode": "Modo",
+    "armed": "Armato",
+    "alt": "Altitudine",
+    "speed": "Velocità",
+    "climb": "Salita",
+    "battery": "Batteria %",
+    "voltage": "Tensione",
+    "gps": "GPS",
+    "home": "Base",
+    "wp": "WP",
+    "link": "Link"
+  },
+  "fieldHelp": {
+    "name": "Nome del veicolo, da Nome e colore nel suo menu",
+    "mode": "Modo di volo",
+    "armed": "Armato o in sicurezza",
+    "alt": "Altitudine sopra la base",
+    "speed": "Velocità al suolo",
+    "climb": "Velocità di salita o discesa",
+    "battery": "Batteria residua: ambra al 30%, rossa al 15%",
+    "voltage": "Tensione della batteria",
+    "gps": "Satelliti, o nessun fix",
+    "home": "Distanza dalla base",
+    "wp": "Waypoint attuale e distanza da esso, in una missione",
+    "link": "Qualità del link (pacchetti ricevuti)"
+  },
+  "armedShort": "ARMATO",
+  "disarmedShort": "DISARMATO",
+  "noFix": "Nessun fix",
+  "sats": "{{n}} sat",
+  "stale": "Link non aggiornato",
+  "link": "Link"
+}

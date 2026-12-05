@@ -1,0 +1,50 @@
+{
+  "title": "Etykiety pojazdów",
+  "show": "Pokaż",
+  "modes": {
+    "off": "Wył.",
+    "fleet": "Flota",
+    "always": "Zawsze"
+  },
+  "showHelp": {
+    "off": "Brak etykiety nad pojazdami. Najedź na pojazd, aby zobaczyć szczegóły.",
+    "fleet": "Etykieta nad każdym pojazdem, gdy jest ich więcej niż jeden lub gdy pojazdowi nadano nazwę.",
+    "always": "Etykieta nad każdym pojazdem, także gdy jest tylko jeden."
+  },
+  "fields": "Etykieta pokazuje",
+  "fieldsHelp": "Etykiety we flocie odsuwają się na bok lub skracają do nazwy, zamiast zasłaniać się nawzajem.",
+  "field": {
+    "name": "Nazwa",
+    "mode": "Tryb",
+    "armed": "Uzbrojony",
+    "alt": "Wysokość",
+    "speed": "Prędkość",
+    "climb": "Wznoszenie",
+    "battery": "Bateria %",
+    "voltage": "Napięcie",
+    "gps": "GPS",
+    "home": "Do startu",
+    "wp": "WP",
+    "link": "Łącze"
+  },
+  "fieldHelp": {
+    "name": "Nazwa pojazdu, z pola Nazwa i kolor w jego menu",
+    "mode": "Tryb lotu",
+    "armed": "Uzbrojony lub zabezpieczony",
+    "alt": "Wysokość nad startem",
+    "speed": "Prędkość względem ziemi",
+    "climb": "Prędkość wznoszenia lub opadania",
+    "battery": "Pozostała bateria: bursztynowa poniżej 30%, czerwona poniżej 15%",
+    "voltage": "Napięcie baterii",
+    "gps": "Satelity lub brak fiksacji",
+    "home": "Odległość do startu",
+    "wp": "Bieżący punkt trasy i odległość do niego, w misji",
+    "link": "Jakość łącza (odebrane pakiety)"
+  },
+  "armedShort": "UZBROJONY",
+  "disarmedShort": "ROZBROJONY",
+  "noFix": "Brak fiksacji",
+  "sats": "{{n}} sat.",
+  "stale": "Łącze nieaktualne",
+  "link": "Łącze"
+}

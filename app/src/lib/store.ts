@@ -6,6 +6,7 @@ import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
+import { DEFAULT_LABEL_FIELDS, type LabelField, type LabelShow } from "./vehicleLabel";
 
 /** Vehicle icons on the map: outline on dark glass (default) or filled silhouette. */
 export type VehicleIconStyle = "outline" | "solid";
@@ -207,6 +208,10 @@ export interface Settings {
   hlTooltip: boolean;
   /** Vehicle icons on the map: coloured outline on dark glass, or filled silhouette. */
   vehicleIconStyle: VehicleIconStyle;
+  /** Label above each vehicle on the map: never, with a fleet (or a named vehicle), or always. */
+  vehicleLabel: LabelShow;
+  /** What the label shows, in LABEL_FIELDS order. */
+  vehicleLabelFields: LabelField[];
   hlHeading: boolean;
   hlNav: boolean;
   hlTarget: boolean;
@@ -309,6 +314,8 @@ const DEFAULT_SETTINGS: Settings = {
   hlTurn: true,
   hlTooltip: true,
   vehicleIconStyle: "outline",
+  vehicleLabel: "fleet",
+  vehicleLabelFields: DEFAULT_LABEL_FIELDS,
   hlHeading: true,
   hlNav: true,
   hlTarget: true,
