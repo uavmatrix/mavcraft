@@ -268,5 +268,5 @@ export function toggleHud() {
 export function swapView() {
   const s = useApp.getState();
   if (!s.settings.videoAutoStart) return s.toast("info", i18n.t("video.noSource"));
-  s.set({ mainView: s.mainView === "map" ? "video" : "map" });
+  s.setSettings({ mainView: s.settings.mainView === "map" ? "video" : "map" });
 }

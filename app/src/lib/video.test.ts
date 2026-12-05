@@ -45,3 +45,17 @@ describe("new cameras while a stream plays", () => {
     expect(useApp.getState().settings.videoTiles.map((t) => t.url)).toEqual(["rtsp://t1", "rtsp://t2"]);
   });
 });
+
+describe("settings saved from another window", () => {
+  it("a stale window does not bring back a closed tile", () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
+    const tile = { url: "rtsp://second", x: 12, y: 12, w: 360 };
+    // This window still has the tile in memory; the other window has closed it and saved.
+    useApp.setState({ settings: { ...useApp.getState().settings, videoTiles: [tile] } } as never);
+    mem.set("oxide.settings", JSON.stringify({ ...useApp.getState().settings, videoTiles: [] }));
+    useApp.getState().setSettings({ mainView: "video" } as never);
+    expect(useApp.getState().settings.videoTiles).toEqual([]);
+    expect(JSON.parse(mem.get("oxide.settings")!).mainView).toBe("video");
+  });
+});

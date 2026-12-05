@@ -1,6 +1,6 @@
 // "Add camera view": pick a found camera, look for more, or type a URL. Also
 // the "camera found" offer shown when a second camera turns up.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, Loader2, Plus, Radar, X } from "lucide-react";
 import { useApp } from "../lib/store";
@@ -37,6 +37,31 @@ export function AddCameraMenu() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
 
+  // Drag by the title row. The position is kept while the menu is open.
+  const dragHead = (e: ReactPointerEvent) => {
+    if (e.button !== 0 || !at) return;
+    e.preventDefault();
+    const start = { x: e.clientX, y: e.clientY };
+    const origin = { x: pos?.x ?? at.x, y: pos?.y ?? at.y };
+    const move = (ev: PointerEvent) => {
+      const r = box.current?.getBoundingClientRect();
+      const w = r?.width ?? 300;
+      const h = r?.height ?? 200;
+      set({
+        addCamera: {
+          x: Math.max(6, Math.min(origin.x + ev.clientX - start.x, window.innerWidth - w - 6)),
+          y: Math.max(6, Math.min(origin.y + ev.clientY - start.y, window.innerHeight - h - 6)),
+        },
+      });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
   if (!at) return null;
   const cams = availableCameras();
   const full = shownStreams().length >= MAX_STREAMS;
@@ -50,7 +75,11 @@ export function AddCameraMenu() {
       className="fixed z-[2150] w-[300px] panel py-1.5 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{ left: pos?.x ?? at.x, top: pos?.y ?? at.y, visibility: pos ? "visible" : "hidden" }}
     >
-      <div className="px-3 pb-1 flex items-center gap-1.5 font-semibold">
+      <div
+        className="px-3 pb-1 flex items-center gap-1.5 font-semibold cursor-grab active:cursor-grabbing touch-none select-none"
+        title={t("video.panelDrag")}
+        onPointerDown={dragHead}
+      >
         <Camera size={13} className="text-primary" /> {t("video.addCamera")}
       </div>
       {full ? (

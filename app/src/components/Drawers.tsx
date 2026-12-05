@@ -632,7 +632,7 @@ function VideoDrawer() {
       <Row label={t("video.mainView")}>
         <div className="seg">
           {(["map", "video"] as const).map((m) => (
-            <button key={m} data-on={s.mainView === m} onClick={() => s.set({ mainView: m })}>
+            <button key={m} data-on={s.settings.mainView === m} onClick={() => s.setSettings({ mainView: m })}>
               {t(`video.main.${m}`)}
             </button>
           ))}
