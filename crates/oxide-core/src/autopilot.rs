@@ -27,6 +27,8 @@ impl Firmware {
 /// ground station or a component on board (gimbal, camera, companion
 /// computer, ADS-B receiver...). Only an autopilot's heartbeat may decide the
 /// vehicle's type: a gimbal's must never turn a plane into "something else".
+/// An antenna tracker is not a vehicle either: it is kept apart (`tracker.rs`)
+/// so it never joins the fleet or becomes the active vehicle.
 pub fn is_vehicle_heartbeat(autopilot: MavAutopilot, t: MavType) -> bool {
     use MavType::*;
     autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
@@ -51,6 +53,7 @@ pub fn is_vehicle_heartbeat(autopilot: MavAutopilot, t: MavType) -> bool {
                 | MAV_TYPE_ILLUMINATOR
                 | MAV_TYPE_GRIPPER
                 | MAV_TYPE_RADIO
+                | MAV_TYPE_ANTENNA_TRACKER
         )
 }
 
@@ -466,6 +469,7 @@ impl Kind {
             mission: auto_mode(self.firmware, self.class),
             takeoff: takeoff_method(*self),
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
+            follow: follow_method(*self),
         }
     }
 }
@@ -564,6 +568,56 @@ pub struct Commands {
     pub takeoff: Option<Takeoff>,
     /// RC aux functions (MAV_CMD_DO_AUX_FUNCTION) exist (ArduPilot only).
     pub aux_functions: bool,
+    /// How follow-me steers this vehicle, or `None` when it can't follow.
+    pub follow: Option<Follow>,
+}
+
+/// How follow-me sends the ground station's position to a vehicle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Follow {
+    pub method: FollowMethod,
+    /// The vehicle circles the point instead of stopping on it (fixed-wing):
+    /// follow-me then always flies over the ground station.
+    pub circles: bool,
+    /// The mode the vehicle is in while it follows. Any other mode means the
+    /// pilot (or a failsafe) took over, and follow-me stops.
+    pub mode: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FollowMethod {
+    /// ArduCopter and Rover: switch to GUIDED, then stream
+    /// SET_POSITION_TARGET_GLOBAL_INT.
+    PositionTarget,
+    /// MAV_CMD_DO_REPOSITION for each new point: ArduPlane (in GUIDED, it
+    /// circles the point) and PX4 (which goes to Hold by itself).
+    Reposition,
+}
+
+/// How this vehicle can follow the ground station, if at all. Submarines
+/// (no GPS) and unknown vehicles can't.
+pub fn follow_method(k: Kind) -> Option<Follow> {
+    if !k.supported() {
+        return None;
+    }
+    let circles = k.class == VehicleClass::Plane;
+    let (method, mode) = match (k.firmware, k.class) {
+        (Firmware::ArduPilot, VehicleClass::Sub) => return None,
+        (Firmware::ArduPilot, VehicleClass::Plane) => (FollowMethod::Reposition, "GUIDED"),
+        (Firmware::ArduPilot, _) => (FollowMethod::PositionTarget, "GUIDED"),
+        (Firmware::Px4, VehicleClass::Copter | VehicleClass::Plane) => {
+            (FollowMethod::Reposition, hold_mode(k.firmware, k.class)?)
+        }
+        _ => return None,
+    };
+    // The mode must be in this vehicle's own table: never a guess.
+    k.mode(mode)?;
+    Some(Follow {
+        method,
+        circles,
+        mode,
+    })
 }
 
 /// Name of the mode used for "return home".

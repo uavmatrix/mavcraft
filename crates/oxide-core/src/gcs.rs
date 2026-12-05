@@ -21,8 +21,10 @@ use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
+mod follow;
 mod logs;
 mod rtk;
+mod tracker;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -117,6 +119,18 @@ pub enum CoreEvent {
     },
     /// Progress of one vehicle in a fleet command.
     FleetJob(FleetJobEvent),
+    /// Follow-me stopped by itself (mode change, lost position...); read `follow_status`.
+    FollowStopped {
+        sysid: u8,
+    },
+    /// An antenna tracker was heard for the first time.
+    TrackerFound {
+        sysid: u8,
+    },
+    /// An antenna tracker's link closed, or it went quiet for a minute.
+    TrackerLost {
+        sysid: u8,
+    },
     VehicleFound {
         sysid: u8,
         compid: u8,
@@ -245,6 +259,14 @@ pub(crate) struct Inner {
     /// The RTK correction source and its counters.
     rtk: Mutex<Option<crate::rtk::Runner>>,
     rtk_live: crate::rtk::Shared,
+    /// The ground station's own position source and its latest fix.
+    ground: Mutex<Option<crate::ground::Runner>>,
+    ground_live: crate::ground::Shared,
+    /// Follow-me: the running loop, its status and live settings.
+    follow_run: Mutex<Option<follow::FollowRun>>,
+    follow: follow::FollowShared,
+    /// Antenna trackers heard on the links.
+    pub(crate) trackers: Mutex<crate::tracker::Store>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -292,6 +314,11 @@ impl Gcs {
                 net_status: Default::default(),
                 rtk: Mutex::new(None),
                 rtk_live: Default::default(),
+                ground: Mutex::new(None),
+                ground_live: Default::default(),
+                follow_run: Mutex::new(None),
+                follow: Default::default(),
+                trackers: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -716,6 +743,7 @@ impl Gcs {
         }
         if let Some(src) = src {
             self.fleet_on_message(&hdr, &msg, src);
+            self.tracker_on_message(&hdr, &msg, src);
         }
         let target = self.inner.target_sys.load(Ordering::SeqCst);
         if target == 0 {
@@ -1885,6 +1913,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         g.stream_watchdog(tick, &mut retries);
         if tick % 2 == 0 {
             g.fleet_watchdog();
+        }
+        if tick % 10 == 5 {
+            g.tracker_tick();
         }
         tick = tick.wrapping_add(1);
     }

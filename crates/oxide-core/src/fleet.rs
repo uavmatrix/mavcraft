@@ -83,7 +83,7 @@ pub(crate) struct Fleet {
     /// Vehicles the user disconnected on a shared link; ignored until reconnecting.
     ignored: BTreeSet<u8>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
-    current_job: BTreeMap<u8, u64>,
+    pub(crate) current_job: BTreeMap<u8, u64>,
 }
 
 impl Fleet {
@@ -370,19 +370,19 @@ pub struct PairCandidate {
 
 /// The vehicle-side facts a fleet command needs.
 #[derive(Clone)]
-struct Target {
-    sys: u8,
-    comp: u8,
-    link_id: u32,
-    fw: Firmware,
-    class: VehicleClass,
-    kind: Kind,
+pub(crate) struct Target {
+    pub(crate) sys: u8,
+    pub(crate) comp: u8,
+    pub(crate) link_id: u32,
+    pub(crate) fw: Firmware,
+    pub(crate) class: VehicleClass,
+    pub(crate) kind: Kind,
     /// Weak, so a running command never keeps a closed link's socket open.
     conn: Weak<Connection>,
 }
 
 impl Target {
-    fn conn(&self) -> Result<Arc<Connection>, Error> {
+    pub(crate) fn conn(&self) -> Result<Arc<Connection>, Error> {
         self.conn.upgrade().ok_or(Error::NotConnected)
     }
 }
@@ -1345,7 +1345,7 @@ impl Gcs {
         self.inner.fleet.lock().unwrap().current_job.get(&sys) == Some(&job)
     }
 
-    fn fleet_target(&self, sys: u8) -> Result<Target, Error> {
+    pub(crate) fn fleet_target(&self, sys: u8) -> Result<Target, Error> {
         let f = self.inner.fleet.lock().unwrap();
         let e = f.vehicles.get(&sys).ok_or(Error::UnknownVehicle(sys))?;
         let kind = entry_kind(e, e.state.telemetry.mav_type);
@@ -1360,7 +1360,7 @@ impl Gcs {
         })
     }
 
-    fn fleet_tel(&self, sys: u8) -> Option<Telemetry> {
+    pub(crate) fn fleet_tel(&self, sys: u8) -> Option<Telemetry> {
         self.inner
             .fleet
             .lock()
@@ -1929,7 +1929,12 @@ impl Gcs {
         Err(Error::Timeout("command"))
     }
 
-    fn wait_tel(&self, sys: u8, timeout: Duration, ok: impl Fn(&Telemetry) -> bool) -> bool {
+    pub(crate) fn wait_tel(
+        &self,
+        sys: u8,
+        timeout: Duration,
+        ok: impl Fn(&Telemetry) -> bool,
+    ) -> bool {
         let end = Instant::now() + timeout;
         while Instant::now() < end {
             match self.fleet_tel(sys) {

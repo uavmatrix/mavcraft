@@ -3,6 +3,11 @@
     "class": "copter",
     "commands": {
       "aux_functions": true,
+      "follow": {
+        "circles": false,
+        "method": "position_target",
+        "mode": "GUIDED"
+      },
       "hold": "BRAKE",
       "land": {
         "mode": "LAND",
@@ -47,6 +52,11 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "GUIDED"
+      },
       "hold": "LOITER",
       "land": {
         "mode": "QLAND",
@@ -90,6 +100,11 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "GUIDED"
+      },
       "hold": "LOITER",
       "land": {
         "type": "land_start"
@@ -124,6 +139,11 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "GUIDED"
+      },
       "hold": "LOITER",
       "land": null,
       "mission": "AUTO",
@@ -164,6 +184,11 @@
     "class": "rover",
     "commands": {
       "aux_functions": true,
+      "follow": {
+        "circles": false,
+        "method": "position_target",
+        "mode": "GUIDED"
+      },
       "hold": "HOLD",
       "land": {
         "mode": "HOLD",
@@ -196,6 +221,11 @@
     "class": "boat",
     "commands": {
       "aux_functions": true,
+      "follow": {
+        "circles": false,
+        "method": "position_target",
+        "mode": "GUIDED"
+      },
       "hold": "HOLD",
       "land": {
         "mode": "HOLD",
@@ -228,6 +258,7 @@
     "class": "sub",
     "commands": {
       "aux_functions": true,
+      "follow": null,
       "hold": "POSHOLD",
       "land": {
         "mode": "SURFACE",
@@ -256,6 +287,7 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -271,6 +303,11 @@
     "class": "copter",
     "commands": {
       "aux_functions": false,
+      "follow": {
+        "circles": false,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -307,6 +344,11 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -343,6 +385,11 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -379,6 +426,11 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -415,6 +467,7 @@
     "class": "rover",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
@@ -448,6 +501,7 @@
     "class": "boat",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
@@ -481,6 +535,7 @@
     "class": "sub",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -496,6 +551,7 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -511,6 +567,7 @@
     "class": "copter",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -526,6 +583,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -541,6 +599,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -556,6 +615,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -571,6 +631,7 @@
     "class": "rover",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -586,6 +647,7 @@
     "class": "boat",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -601,6 +663,7 @@
     "class": "sub",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
@@ -616,6 +679,7 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "follow": null,
       "hold": null,
       "land": null,
       "mission": null,

@@ -10,15 +10,19 @@ pub mod aux_functions;
 pub mod calibration;
 pub mod detect;
 pub mod fleet;
+pub mod follow;
 pub mod ftp;
 pub mod gcs;
+pub mod geo;
 pub mod geofile;
+pub mod ground;
 pub mod inspector;
 pub mod link;
 pub mod livefields;
 pub mod logging;
 pub mod logs;
 pub mod mission;
+pub mod nmea;
 pub mod param_docs;
 pub mod param_names;
 pub mod params;
@@ -31,6 +35,7 @@ pub mod rtk;
 pub mod servo;
 pub mod signing;
 pub mod state;
+pub mod tracker;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};
 pub use link::LinkConfig;
@@ -85,4 +90,15 @@ pub enum Error {
     Armed,
     #[error("the signing key must be 64 hex digits and not all zero")]
     BadKey,
+    /// Follow-me needs the vehicle armed and flying (ground vehicles: armed).
+    #[error("the vehicle is not flying")]
+    NotFlying,
+    #[error("the vehicle has no position")]
+    NoPosition,
+    /// No fresh ground station position (follow-me).
+    #[error("no position for the ground station")]
+    NoGroundPosition,
+    /// The vehicle is this many metres from where follow-me would send it.
+    #[error("the vehicle is {0} m away")]
+    TooFar(u32),
 }

@@ -1,0 +1,257 @@
+//! Antenna trackers: an ArduPilot AntennaTracker heard on any link. It is
+//! not a fleet vehicle (it can't fly, and must never become the active
+//! vehicle); the GCS feeds it the tracked vehicle's position and shows where
+//! it points. The sending side lives in `gcs/tracker.rs`.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::{
+    MavAutopilot, MavMessage, MavMissionResult, MavModeFlag, MavType,
+};
+use serde::Serialize;
+
+use crate::autopilot::FlightMode;
+use crate::link::Connection;
+
+/// AntennaTracker's modes (`AntennaTracker/mode.h`). Only these numbers are
+/// ever sent to a tracker, and only to one that says it is a tracker.
+pub const MODES: &[FlightMode] = &[
+    FlightMode {
+        custom_mode: 0,
+        name: "MANUAL",
+    },
+    FlightMode {
+        custom_mode: 1,
+        name: "STOP",
+    },
+    FlightMode {
+        custom_mode: 2,
+        name: "SCAN",
+    },
+    FlightMode {
+        custom_mode: 3,
+        name: "SERVOTEST",
+    },
+    FlightMode {
+        custom_mode: 4,
+        name: "GUIDED",
+    },
+    FlightMode {
+        custom_mode: 10,
+        name: "AUTO",
+    },
+    FlightMode {
+        custom_mode: 16,
+        name: "INITIALISING",
+    },
+];
+
+pub fn mode_name(custom_mode: u32) -> &'static str {
+    MODES
+        .iter()
+        .find(|m| m.custom_mode == custom_mode)
+        .map(|m| m.name)
+        .unwrap_or("UNKNOWN")
+}
+
+pub fn mode(name: &str) -> Option<&'static FlightMode> {
+    MODES.iter().find(|m| m.name.eq_ignore_ascii_case(name))
+}
+
+/// Whether a HEARTBEAT is an ArduPilot antenna tracker's.
+pub fn is_tracker(autopilot: MavAutopilot, t: MavType) -> bool {
+    t == MavType::MAV_TYPE_ANTENNA_TRACKER && autopilot == MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA
+}
+
+/// After this long without a message the tracker is shown as lost.
+pub const LOST_AFTER: Duration = Duration::from_secs(5);
+
+pub(crate) struct Entry {
+    pub(crate) compid: u8,
+    pub(crate) link_id: u32,
+    pub(crate) link_url: String,
+    pub(crate) conn: Arc<Connection>,
+    pub(crate) last_seen: Instant,
+    custom_mode: u32,
+    armed: bool,
+    /// Where it points (ATTITUDE), degrees.
+    yaw: Option<f32>,
+    pitch: Option<f32>,
+    /// Where it wants to point and how far the vehicle is (NAV_CONTROLLER_OUTPUT).
+    want_bearing: Option<f32>,
+    want_pitch: Option<f32>,
+    distance: Option<f32>,
+    /// Its own position (GLOBAL_POSITION_INT); 0,0 is "none".
+    lat: f64,
+    lon: f64,
+    pub(crate) streams_asked: Option<Instant>,
+    /// The vehicle it is fed (system id), chosen by the user; `None`: the active vehicle.
+    pub(crate) target: Option<u8>,
+    /// SYSID_TARGET was set to this id (so the tracker listens to it).
+    pub(crate) target_set: Option<u8>,
+    /// Positions forwarded to it, and when the last went.
+    pub(crate) forwarded: u64,
+    pub(crate) last_forward: Option<Instant>,
+    /// The last MISSION_ACK (setting its position) and when it came.
+    pub(crate) mission_ack: Option<(Instant, MavMissionResult)>,
+}
+
+impl Entry {
+    pub(crate) fn new(compid: u8, link_id: u32, link_url: String, conn: Arc<Connection>) -> Self {
+        Entry {
+            compid,
+            link_id,
+            link_url,
+            conn,
+            last_seen: Instant::now(),
+            custom_mode: 0,
+            armed: false,
+            yaw: None,
+            pitch: None,
+            want_bearing: None,
+            want_pitch: None,
+            distance: None,
+            lat: 0.0,
+            lon: 0.0,
+            streams_asked: None,
+            target: None,
+            target_set: None,
+            forwarded: 0,
+            last_forward: None,
+            mission_ack: None,
+        }
+    }
+
+    /// One message from the tracker's autopilot.
+    pub(crate) fn apply(&mut self, msg: &MavMessage) {
+        self.last_seen = Instant::now();
+        match msg {
+            MavMessage::HEARTBEAT(h) => {
+                self.custom_mode = h.custom_mode;
+                self.armed = h
+                    .base_mode
+                    .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+            }
+            MavMessage::ATTITUDE(a) => {
+                self.yaw = Some((a.yaw.to_degrees() + 360.0) % 360.0);
+                self.pitch = Some(a.pitch.to_degrees());
+            }
+            MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
+                self.want_bearing = Some((n.nav_bearing as f32 + 360.0) % 360.0);
+                self.want_pitch = Some(n.nav_pitch);
+                self.distance = Some(n.wp_dist as f32);
+            }
+            MavMessage::GLOBAL_POSITION_INT(p) => {
+                self.lat = p.lat as f64 / 1e7;
+                self.lon = p.lon as f64 / 1e7;
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn view(&self, sysid: u8, active: u8) -> TrackerView {
+        let age = self.last_seen.elapsed();
+        let target = self.target.or((active != 0).then_some(active));
+        let err = |a: Option<f32>, b: Option<f32>, wrap: bool| match (a, b) {
+            (Some(a), Some(b)) => Some(if wrap {
+                crate::geo::angle_diff(b as f64, a as f64).abs() as f32
+            } else {
+                (b - a).abs()
+            }),
+            _ => None,
+        };
+        TrackerView {
+            sysid,
+            compid: self.compid,
+            link: self.link_url.clone(),
+            age_ms: age.as_millis() as u64,
+            lost: age > LOST_AFTER,
+            mode: mode_name(self.custom_mode).to_string(),
+            armed: self.armed,
+            yaw: self.yaw,
+            pitch: self.pitch,
+            want_bearing: self.want_bearing,
+            want_pitch: self.want_pitch,
+            distance: self.distance,
+            yaw_error: err(self.yaw, self.want_bearing, true),
+            pitch_error: err(self.pitch, self.want_pitch, false),
+            has_position: self.lat != 0.0 || self.lon != 0.0,
+            lat: self.lat,
+            lon: self.lon,
+            target,
+            target_chosen: self.target.is_some(),
+            forwarded: self.forwarded,
+            forward_age_ms: self.last_forward.map(|t| t.elapsed().as_millis() as u64),
+        }
+    }
+}
+
+/// One tracker as the UI shows it.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackerView {
+    pub sysid: u8,
+    pub compid: u8,
+    pub link: String,
+    pub age_ms: u64,
+    pub lost: bool,
+    pub mode: String,
+    pub armed: bool,
+    /// Where it points now, degrees (yaw 0..360 true, pitch up positive).
+    pub yaw: Option<f32>,
+    pub pitch: Option<f32>,
+    /// Where it wants to point.
+    pub want_bearing: Option<f32>,
+    pub want_pitch: Option<f32>,
+    /// Metres to the tracked vehicle, as the tracker sees it.
+    pub distance: Option<f32>,
+    pub yaw_error: Option<f32>,
+    pub pitch_error: Option<f32>,
+    pub has_position: bool,
+    pub lat: f64,
+    pub lon: f64,
+    /// The vehicle it is fed.
+    pub target: Option<u8>,
+    /// The user picked the target (else it follows the active vehicle).
+    pub target_chosen: bool,
+    /// Positions the GCS passed on to it (0 when it hears the vehicle itself).
+    pub forwarded: u64,
+    pub forward_age_ms: Option<u64>,
+}
+
+#[derive(Default)]
+pub(crate) struct Store {
+    pub(crate) trackers: BTreeMap<u8, Entry>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mode_numbers() {
+        assert_eq!(mode("auto").unwrap().custom_mode, 10);
+        assert_eq!(mode("STOP").unwrap().custom_mode, 1);
+        assert_eq!(mode_name(16), "INITIALISING");
+        assert_eq!(mode_name(7), "UNKNOWN");
+        assert!(mode("RTL").is_none());
+    }
+
+    #[test]
+    fn only_ardupilot_trackers() {
+        assert!(is_tracker(
+            MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            MavType::MAV_TYPE_ANTENNA_TRACKER
+        ));
+        assert!(!is_tracker(
+            MavAutopilot::MAV_AUTOPILOT_PX4,
+            MavType::MAV_TYPE_ANTENNA_TRACKER
+        ));
+        assert!(!is_tracker(
+            MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            MavType::MAV_TYPE_QUADROTOR
+        ));
+    }
+}
