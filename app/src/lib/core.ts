@@ -978,6 +978,10 @@ export const core = {
   transponderControl: (control: import("./transponder").XpdrControl) => invoke<void>("transponder_control", { control }),
   /** Send the callsign with the transponder's setup (kept until the autopilot reboots). */
   transponderCallsign: (callsign: string) => invoke<string>("transponder_callsign", { callsign }),
+  // Remote ID
+  remoteId: () => invoke<import("./remoteId").RemoteIdView>("remote_id_state"),
+  /** The operator's Remote ID setup; the core sends it to vehicles with Remote ID once a second. */
+  remoteIdConfigure: (settings: import("./remoteId").RidSettings) => invoke<void>("remote_id_configure", { settings }),
   // ADS-B
   /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),

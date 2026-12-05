@@ -1,0 +1,65 @@
+{
+  "button": "Landing",
+  "buttonTitle": "Add a landing pattern for a plane or VTOL: loiter down, line up, land",
+  "planesOnly": "Landing patterns are for planes and VTOLs",
+  "kind": {
+    "fixedwing": "Fixed-wing",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Glide down the final and land on the runway",
+    "vtol": "Fly the final, switch to hover over the point and land vertically"
+  },
+  "vtolUnknown": "Waiting for the plane's parameters to tell if it is a VTOL, so only a fixed-wing landing is offered.",
+  "needsVtol": "Needs a VTOL plane",
+  "close": "Close the landing pattern",
+  "vehicle": "Vehicle",
+  "approachAlt": "Approach alt.",
+  "landAlt": "Touchdown alt.",
+  "final": "Final length",
+  "finalVtol": "Approach length",
+  "slope": "Glide slope",
+  "heading": "Final course",
+  "reverse": "Land the other way",
+  "radius": "Loiter radius",
+  "loiter": "Loiter down to the approach altitude",
+  "loiterHelp": "Circle down at the loiter point and leave it lined up with the final. Off: fly straight to the start of the final.",
+  "cw": "Clockwise",
+  "ccw": "Counter-clockwise",
+  "stopCamera": "Stop the camera before landing",
+  "stopCameraHelp": "Adds a stop for each camera command the mission starts (distance trigger, photos, video).",
+  "stats": {
+    "slope": "Glide",
+    "descent": "Descent",
+    "vertical": "vertical",
+    "course": "Course",
+    "final": "Final",
+    "loiterDist": "To loiter"
+  },
+  "warn": {
+    "steep": "Steeper than 8°: most planes can't hold this without gaining speed. Make the final longer or the approach lower.",
+    "shallow": "Shallower than 2°: a long, low final over whatever is before the runway.",
+    "shortVtol": "A short approach: the plane may pass the point before it has slowed down to hover.",
+    "lowLoiter": "The approach altitude is low for circling."
+  },
+  "px4Slope": "PX4 flies its own glide slope to the touchdown point (FW_LND_ANG); the final sets the direction it comes in from.",
+  "rtlOff": "ArduPlane won't arm with this landing while RTL_AUTOLAND is 0. Set it to 2, so Return flies this landing?",
+  "rtlOffPx4": "Return goes home (RTL_TYPE is 0). Use the mission's landing for Return instead?",
+  "rtlUse": "Set it",
+  "rtlSet": "Return will now fly the mission's landing",
+  "insert": "Insert landing",
+  "update": "Update landing",
+  "done": "Done",
+  "inserted": "Landing pattern added ({{count}} items)",
+  "insertedReplacing": "Landing pattern added in place of the closing Return ({{count}} items)",
+  "updated": "Landing pattern updated ({{count}} items)",
+  "mapHelp": "Drag the diamond to move the touchdown point, and the circle to swing the approach around it.",
+  "map": {
+    "touchdown": "Touchdown: drag to move the landing",
+    "loiter": "Loiter: drag to change the approach",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane only arms with a landing sequence when RTL_AUTOLAND is set (1 or 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

@@ -1088,7 +1088,9 @@
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
+      "tuningNotch": "Notch filter",
       "transponder": "ADS-B transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
       "serial": "Serial ports",
@@ -1304,6 +1306,7 @@
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap"
@@ -1652,7 +1655,8 @@
     "bad_key": "The signing key must be 64 hex digits, not all zero.",
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
     "not_for_vehicle": "Doesn't apply to this vehicle",
-    "vehicle_changed": "The vehicle changed type, so the command was stopped"
+    "vehicle_changed": "The vehicle changed type, so the command was stopped",
+    "mavlink_port": "That port carries MAVLink. Opening it would cut the link that runs over it."
   },
   "field": {
     "airspeed": "Airspeed",
@@ -2095,7 +2099,7 @@
       "armedPort": "Passthrough is not available while armed: it takes the port from the autopilot.",
       "hintNsh": "NSH on the flight controller. Try help, or pick a check below.",
       "hintPort": "Open to pass bytes through to {{port}}. The autopilot gives the port back when you close or arm.",
-      "portNote": "While open, the autopilot cannot use this port. It closes when the vehicle arms.",
+      "portNote": "While open, the autopilot cannot use this port. It closes when the vehicle arms. Ports that carry MAVLink are greyed out.",
       "fromHistory": "history",
       "interrupt": "Interrupt the running command",
       "keys": "↑↓ history · Tab complete · Ctrl+L clear",
@@ -2103,7 +2107,8 @@
       "ended": {
         "armed": "Passthrough closed: the vehicle armed.",
         "vehicle": "Closed: the active vehicle changed.",
-        "link": "Closed: the link to the vehicle was lost."
+        "link": "Closed: the link to the vehicle was lost.",
+        "silent": "The vehicle stopped answering while the port was open. The release went out on every link. If it stays silent, power-cycle the flight controller."
       },
       "cmd": {
         "commander": "arm, modes, calibration",
@@ -2124,6 +2129,14 @@
         "uorb": "uORB topics and rates",
         "ver": "firmware and board",
         "work_queue": "work queue status"
+      },
+      "blocked": {
+        "mavlink": "Carries MAVLink. Opening it would cut the link that runs over it, which may be this one, also through a companion computer or radio.",
+        "params": "Waiting for the parameters to tell what this port is used for."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "unknown"
       }
     }
   },
@@ -3246,6 +3259,16 @@
       "title": "Put the transponder in standby?",
       "body": "The vehicle is armed. In standby it stops ADS-B out and radar replies, so air traffic control and other aircraft can no longer see it.",
       "ok": "Standby"
+    },
+    "remoteIdLock": {
+      "title": "Lock the aircraft ID for good?",
+      "body": "The flight controller stores the first serial number it receives and can never change it afterwards, not even with a parameter reset. Only for a final, registered aircraft.",
+      "ok": "Lock the ID"
+    },
+    "remoteIdOffArmed": {
+      "title": "Stop sending Remote ID?",
+      "body": "The vehicle is armed. It stops broadcasting where you are, which the rules may require for the whole flight.",
+      "ok": "Stop sending"
     },
     "xpdrTx": {
       "title": "Turn on ADS-B transmit?",

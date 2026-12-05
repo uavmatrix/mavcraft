@@ -1,0 +1,65 @@
+{
+  "button": "Pouso",
+  "buttonTitle": "Adicionar um padrão de pouso para avião ou VTOL: descer em círculo, alinhar, pousar",
+  "planesOnly": "Padrões de pouso são para aviões e VTOLs",
+  "kind": {
+    "fixedwing": "Asa fixa",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Planar na final e pousar na pista",
+    "vtol": "Voar a final, passar a pairar sobre o ponto e pousar na vertical"
+  },
+  "vtolUnknown": "Aguardando os parâmetros do avião para saber se é VTOL; por enquanto só é oferecido pouso de asa fixa.",
+  "needsVtol": "Requer avião VTOL",
+  "close": "Fechar o padrão de pouso",
+  "vehicle": "Veículo",
+  "approachAlt": "Alt. de aproximação",
+  "landAlt": "Alt. de toque",
+  "final": "Comprimento da final",
+  "finalVtol": "Comprimento da aproximação",
+  "slope": "Rampa de planeio",
+  "heading": "Rumo final",
+  "reverse": "Pousar no sentido contrário",
+  "radius": "Raio de espera",
+  "loiter": "Descer em espera até a altitude de aproximação",
+  "loiterHelp": "Girar descendo no ponto de espera e sair alinhado com a final. Desligado: voar reto até o início da final.",
+  "cw": "Horário",
+  "ccw": "Anti-horário",
+  "stopCamera": "Parar a câmera antes do pouso",
+  "stopCameraHelp": "Adiciona uma parada antes de cada comando de câmera que a missão inicia (disparo por distância, fotos, vídeo).",
+  "stats": {
+    "slope": "Planeio",
+    "descent": "Descida",
+    "vertical": "vertical",
+    "course": "Rumo",
+    "final": "Final",
+    "loiterDist": "Até o loiter"
+  },
+  "warn": {
+    "steep": "Mais de 8°: a maioria dos aviões não consegue manter isso sem ganhar velocidade. Aumente a final ou baixe a aproximação.",
+    "shallow": "Menos de 2°: uma final longa e baixa sobre o que está antes da pista.",
+    "shortVtol": "Aproximação curta: o avião pode passar do ponto antes de desacelerar para pairar.",
+    "lowLoiter": "A altitude de aproximação é baixa para girar em espera."
+  },
+  "px4Slope": "O PX4 segue a própria rampa até o ponto de toque (FW_LND_ANG); a final define a direção de chegada.",
+  "rtlOff": "O ArduPlane não arma com este pouso enquanto RTL_AUTOLAND for 0. Definir como 2, para que o Return voe este pouso?",
+  "rtlOffPx4": "O retorno vai para casa (RTL_TYPE é 0). Usar o pouso da missão para o Retorno?",
+  "rtlUse": "Definir",
+  "rtlSet": "O retorno agora fará o pouso da missão",
+  "insert": "Inserir pouso",
+  "update": "Atualizar pouso",
+  "done": "Concluído",
+  "inserted": "Padrão de pouso adicionado ({{count}} itens)",
+  "insertedReplacing": "Padrão de pouso adicionado no lugar do Retorno final ({{count}} itens)",
+  "updated": "Padrão de pouso atualizado ({{count}} itens)",
+  "mapHelp": "Arraste o losango para mover o ponto de toque e o círculo para girar a aproximação em torno dele.",
+  "map": {
+    "touchdown": "Toque: arraste para mover o pouso",
+    "loiter": "Espera: arraste para mudar a aproximação",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "O ArduPlane só arma com uma sequência de pouso quando RTL_AUTOLAND está definido (1 ou 2).",
+  "cwShort": "Horário",
+  "ccwShort": "Anti-horário"
+}

@@ -33,6 +33,7 @@ pub mod payload;
 pub mod plan_file;
 pub mod px4;
 pub mod rates;
+pub mod remote_id;
 pub mod review;
 pub mod rtk;
 pub mod scripting;
@@ -97,6 +98,10 @@ pub enum Error {
     SysidClash(u8),
     #[error("not while the vehicle is armed")]
     Armed,
+    /// A serial passthrough on a port that carries MAVLink: the autopilot
+    /// would stop MAVLink there, cutting the link that runs over it.
+    #[error("the port carries MAVLink")]
+    MavlinkPort,
     #[error("the signing key must be 64 hex digits and not all zero")]
     BadKey,
     /// Follow-me needs the vehicle armed and flying (ground vehicles: armed).

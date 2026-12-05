@@ -2,7 +2,8 @@
 //! MAVLink, so the page passes bytes through to a serial port. GPS1 is the
 //! simulated u-blox, so opening it must bring u-blox frames (0xB5 0x62) to the
 //! ground station, closing it must give the port back to the GPS driver (the
-//! fix returns), and the passthrough is refused while armed.
+//! fix returns), and the passthrough is refused while armed. Ports that carry
+//! MAVLink (SERIAL0, the link this test runs over) are refused outright.
 //!
 //! Runs only when `ARDUPILOT_SITL` points at an `arducopter` SITL binary
 //! (and `ARDUPILOT_PARAMS` at copter.parm); otherwise it skips.

@@ -486,7 +486,10 @@
       "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS.",
       "iconStyle": "Ikona pojazdu",
       "iconStyleHelp": "Kontur na ciemnym szkle lub wypełniona sylwetka w kolorze pojazdu.",
-      "iconStyles": { "outline": "Kontur", "solid": "Wypełniona" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Wypełniona"
+      }
     },
     "tip": {
       "armed": "Uzbrojony",
@@ -1080,7 +1083,9 @@
       "tuning": "Strojenie podstawowe",
       "tuningExt": "Strojenie rozszerzone",
       "tuningGraph": "Wykres strojenia",
+      "tuningNotch": "Filtr wycinający",
       "transponder": "Transponder ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
       "serial": "Porty szeregowe"
@@ -1288,6 +1293,7 @@
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
       "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable zdalna identyfikacja nadawanie ID operatora numer seryjny",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps węzeł węzły aktualizacja firmware magistrala",
       "osd": "ekran nakładka układ gogle osd fpv displayport max7456",
       "serial": "porty szeregowe uart telem telemetria gps baud protokół mavlink serialn opcje odwrócenie zamiana"
@@ -1620,7 +1626,8 @@
     "fw_bad_image": "To nie jest poprawne oprogramowanie ({{detail}}).",
     "fw_armed": "Pojazd jest uzbrojony. Przed instalacją oprogramowania rozbrój go.",
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
-    "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer."
+    "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer.",
+    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie."
   },
   "field": {
     "airspeed": "Prędkość powietrzna",
@@ -2062,7 +2069,7 @@
       "armedPort": "Przekazywanie jest niedostępne po uzbrojeniu: zabiera port autopilotowi.",
       "hintNsh": "NSH na kontrolerze lotu. Spróbuj help albo wybierz sprawdzenie poniżej.",
       "hintPort": "Otwórz, aby przekazywać bajty do {{port}}. Autopilot odzyska port po zamknięciu lub uzbrojeniu.",
-      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu.",
+      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu. Porty z MAVLink są wyszarzone.",
       "fromHistory": "historia",
       "interrupt": "Przerwij bieżące polecenie",
       "keys": "↑↓ historia · Tab uzupełnij · Ctrl+L wyczyść",
@@ -2070,7 +2077,8 @@
       "ended": {
         "armed": "Przekazywanie zamknięte: pojazd został uzbrojony.",
         "vehicle": "Zamknięto: zmienił się aktywny pojazd.",
-        "link": "Zamknięto: utracono łącze z pojazdem."
+        "link": "Zamknięto: utracono łącze z pojazdem.",
+        "silent": "Pojazd przestał odpowiadać po otwarciu portu. Zwolnienie wysłano każdym łączem. Jeśli nadal milczy, wyłącz i włącz kontroler lotu."
       },
       "cmd": {
         "commander": "uzbrajanie, tryby, kalibracja",
@@ -2091,6 +2099,14 @@
         "uorb": "tematy uORB i częstotliwości",
         "ver": "firmware i płyta",
         "work_queue": "stan kolejek zadań"
+      },
+      "blocked": {
+        "mavlink": "Przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie, być może to, również przez komputer pokładowy lub radio.",
+        "params": "Czekam na parametry, aby ustalić, do czego służy ten port."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "nieznany"
       }
     }
   },
@@ -3187,6 +3203,11 @@
       "title": "Przełączyć transponder w czuwanie?",
       "body": "Pojazd jest uzbrojony. W trybie czuwania transponder przestaje nadawać ADS-B out i odpowiadać na radar, więc kontrola ruchu lotniczego i inne statki nie mogą go już zobaczyć.",
       "ok": "Czuwanie"
+    },
+    "remoteIdOffArmed": {
+      "title": "Przestać wysyłać Remote ID?",
+      "body": "Pojazd jest uzbrojony. Przestaje nadawać, gdzie jesteś, co przepisy mogą wymagać przez cały lot.",
+      "ok": "Przestań wysyłać"
     },
     "xpdrTx": {
       "title": "Włączyć nadawanie ADS-B?",

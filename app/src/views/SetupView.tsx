@@ -23,12 +23,14 @@ import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
 import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
 import { BasicTuningPage, ExtendedTuningPage, TUNING_PAGES, TuningGraphPage } from "./setup/tuning/TuningPages";
+import { NotchPage } from "./setup/tuning/NotchPage";
 import { BatteryPage } from "./setup/hardware/BatteryPage";
 import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
 import { GimbalPage } from "./setup/hardware/GimbalPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 import { TransponderPage } from "./setup/hardware/TransponderPage";
+import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
 import { SerialPage } from "./setup/hardware/SerialPage";
@@ -75,8 +77,15 @@ export function SetupView() {
   const cls = useApp((s) => s.t?.class);
   const heli = heliFrame(fw, params);
   // Heli firmware has no motor test or ESC calibration ("Disabled on heli").
+  // Notch setup reads ArduPilot logs; PX4 has its own filter tools.
   const applies = (p: SetupPage) =>
-    isHeli(p) ? heliPageApplies(p, fw, params) : heli && (p === "motors" || p === "esc") ? false : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
+    p === "tuningNotch"
+      ? fw !== "px4"
+      : isHeli(p)
+        ? heliPageApplies(p, fw, params)
+        : heli && (p === "motors" || p === "esc")
+          ? false
+          : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
@@ -125,10 +134,13 @@ export function SetupView() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
+          ) : page === "tuningNotch" ? (
+            // Works without a vehicle too: read a log, write when connected.
+            <NotchPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
           ) : isHeli(page) ? (
@@ -160,6 +172,7 @@ export function SetupView() {
                 {page === "flow" && <FlowPage />}
                 {page === "gimbal" && <GimbalPage />}
                 {page === "transponder" && <TransponderPage />}
+                {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
               </>

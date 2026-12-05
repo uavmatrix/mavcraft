@@ -1,0 +1,65 @@
+{
+  "button": "降落",
+  "buttonTitle": "為飛機或 VTOL 新增降落航線：盤旋下降、對正、降落",
+  "planesOnly": "降落航線僅適用於飛機和 VTOL",
+  "kind": {
+    "fixedwing": "固定翼",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "沿進場航段滑降並降落於跑道",
+    "vtol": "沿進場航段飛行，在目標點上方切換為懸停後垂直降落"
+  },
+  "vtolUnknown": "正在等待飛機參數以判斷是否為 VTOL，因此目前僅提供固定翼降落。",
+  "needsVtol": "需要 VTOL 飛機",
+  "close": "關閉降落航線",
+  "vehicle": "載具",
+  "approachAlt": "進場高度",
+  "landAlt": "接地高度",
+  "final": "進場段長度",
+  "finalVtol": "進場長度",
+  "slope": "下滑坡度",
+  "heading": "進場航向",
+  "reverse": "反向降落",
+  "radius": "盤旋半徑",
+  "loiter": "盤旋下降至進場高度",
+  "loiterHelp": "在盤旋點繞圈下降，並與進場段對正後離開。關閉：直接飛往進場段起點。",
+  "cw": "順時針",
+  "ccw": "逆時針",
+  "stopCamera": "降落前停止相機",
+  "stopCameraHelp": "在任務啟動的每個相機指令前新增停止點（距離觸發、拍照、錄影）。",
+  "stats": {
+    "slope": "下滑",
+    "descent": "下降",
+    "vertical": "垂直",
+    "course": "航向",
+    "final": "進場",
+    "loiterDist": "至盤旋點"
+  },
+  "warn": {
+    "steep": "陡於 8°：大多數飛機無法在不增速的情況下維持。請加長進場段或降低進場高度。",
+    "shallow": "緩於 2°：進場段很長且很低，會飛越跑道前的所有障礙物。",
+    "shortVtol": "進場距離較短：飛機可能在減速至懸停前就已飛過目標點。",
+    "lowLoiter": "進場高度過低，不適合盤旋。"
+  },
+  "px4Slope": "PX4 會自行沿下滑道飛向接地點（FW_LND_ANG）；進場段決定進入方向。",
+  "rtlOff": "RTL_AUTOLAND 為 0 時，ArduPlane 無法在此降落航線下解鎖。設為 2，讓返航執行此降落？",
+  "rtlOffPx4": "返航將飛回家（RTL_TYPE 為 0）。是否改用任務中的降落作為返航？",
+  "rtlUse": "設定",
+  "rtlSet": "返航現在將執行任務中的降落",
+  "insert": "插入降落",
+  "update": "更新降落",
+  "done": "完成",
+  "inserted": "已新增降落航線（{{count}} 項）",
+  "insertedReplacing": "已新增降落航線，取代結尾的返航（{{count}} 項）",
+  "updated": "已更新降落航線（{{count}} 項）",
+  "mapHelp": "拖曳菱形以移動接地點，拖曳圓圈可繞接地點旋轉進場方向。",
+  "map": {
+    "touchdown": "接地點：拖曳以移動降落位置",
+    "loiter": "盤旋點：拖曳以變更進場",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "僅當設定了 RTL_AUTOLAND（1 或 2）時，ArduPlane 才能在含降落序列時解鎖。",
+  "cwShort": "順時針",
+  "ccwShort": "逆時針"
+}
