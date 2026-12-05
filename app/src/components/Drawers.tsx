@@ -58,7 +58,7 @@ export function DrawerTabs() {
   const preflight = usePreflightDot();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   return (
-    <div data-drawer-tabs data-side="right" className="absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
+    <div data-drawer-tabs data-side="right" className="pointer-events-none absolute right-0 top-[38px] bottom-0 w-[26px] flex flex-col justify-center gap-1.5 z-40">
       {TABS.map(({ id, icon: Icon, key }) => {
         const on = drawer === id;
         // A tab with a notification dot also colours its label in the dot's colour.
@@ -70,7 +70,7 @@ export function DrawerTabs() {
             onClick={() => open(id)}
             title={t(key)}
             data-active={on || undefined}
-            className={`drawer-chip flex flex-col items-center gap-1.5 py-2.5 text-[10.5px] font-medium tracking-wide ${
+            className={`drawer-chip pointer-events-auto flex flex-col items-center gap-1.5 py-2.5 text-[10.5px] font-medium tracking-wide ${
               on
                 ? "w-[26px]"
                 : id === "vehicle"
