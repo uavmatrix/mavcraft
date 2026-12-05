@@ -117,7 +117,9 @@ jobs:
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
 
+      # One SITL at a time: three at once on a two-core runner starved the
+      # Rover's parameter download (timed out after 90 s).
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
-          cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 3
+          cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
