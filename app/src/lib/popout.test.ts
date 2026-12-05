@@ -50,7 +50,8 @@ describe("main-only commands", () => {
     vi.doMock("./core", () => ({ core: {}, inTauri: false }));
     await import("./video");
     await import("./mapWindow");
-    expect(mainOnlyNames()).toEqual(expect.arrayContaining(["detachHud", "detachVideo", "detachMap", "setRecording"]));
+    await import("./settingsIndex");
+    expect(mainOnlyNames()).toEqual(expect.arrayContaining(["detachHud", "detachVideo", "detachMap", "setRecording", "revealSetting"]));
   });
 });
 

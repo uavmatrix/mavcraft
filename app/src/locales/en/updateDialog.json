@@ -4,5 +4,10 @@
   "hint": "You can update {{appName}} from App settings.",
   "dontShow": "Do not show again",
   "open": "Open App settings",
-  "close": "Close"
+  "close": "Close",
+  "updateNow": "Update now",
+  "downloading": "Downloading…",
+  "downloadingPct": "Downloading… {{pct}}%",
+  "installing": "Installing, {{appName}} restarts…",
+  "armed": "Not while the vehicle is armed. Disarm it first, or update after landing."
 }

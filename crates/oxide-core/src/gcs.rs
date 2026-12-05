@@ -16,7 +16,7 @@ use serde::Serialize;
 use crate::autopilot::{self, same_vehicle, Firmware, Kind, Land, Takeoff, VehicleClass};
 use crate::fleet::{Fleet, FleetJobEvent, LinkHealth};
 use crate::link::{Connection, LinkConfig};
-use crate::mission::MissionItem;
+use crate::mission::{MissionItem, MissionType};
 use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
@@ -140,6 +140,8 @@ pub enum CoreEvent {
         value: f64,
     },
     MissionProgress {
+        /// "mission", "fence" or "rally".
+        kind: &'static str,
         op: &'static str,
         done: usize,
         total: usize,
@@ -1654,6 +1656,12 @@ impl Gcs {
     // ---------------------------------------------------------------- missions
 
     pub fn mission_download(&self) -> Result<Vec<MissionItem>, Error> {
+        self.mission_download_of(MissionType::Mission)
+    }
+
+    /// Download the flight plan, the geofence or the rally points.
+    pub fn mission_download_of(&self, kind: MissionType) -> Result<Vec<MissionItem>, Error> {
+        let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
@@ -1663,11 +1671,11 @@ impl Gcs {
                 MISSION_REQUEST_LIST_DATA {
                     target_system: sys,
                     target_component: comp,
-                    ..Default::default()
+                    mission_type: mt,
                 },
             ))?;
             count = wait_for(&sub, Duration::from_millis(1500), |m| match m {
-                MavMessage::MISSION_COUNT(c) => Some(c.count),
+                MavMessage::MISSION_COUNT(c) if c.mission_type == mt => Some(c.count),
                 _ => None,
             });
             if count.is_some() {
@@ -1683,10 +1691,12 @@ impl Gcs {
                     seq,
                     target_system: sys,
                     target_component: comp,
-                    ..Default::default()
+                    mission_type: mt,
                 }))?;
                 got = wait_for(&sub, Duration::from_millis(1000), |m| match m {
-                    MavMessage::MISSION_ITEM_INT(it) if it.seq == seq => Some(from_item_int(it)),
+                    MavMessage::MISSION_ITEM_INT(it) if it.seq == seq && it.mission_type == mt => {
+                        Some(from_item_int(it))
+                    }
                     _ => None,
                 });
                 if got.is_some() {
@@ -1695,6 +1705,7 @@ impl Gcs {
             }
             items.push(got.ok_or(Error::Timeout("mission item"))?);
             self.emit(CoreEvent::MissionProgress {
+                kind: kind.as_str(),
                 op: "download",
                 done: seq as usize + 1,
                 total: count,
@@ -1704,9 +1715,10 @@ impl Gcs {
             target_system: sys,
             target_component: comp,
             mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+            mission_type: mt,
             ..Default::default()
         }))?;
-        if self.firmware() == Firmware::Px4 {
+        if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
             let t = self.telemetry();
             return Ok(crate::mission::px4_incoming(
                 items,
@@ -1717,9 +1729,14 @@ impl Gcs {
     }
 
     /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
-    fn mission_upload_inner(&self, items: &[MissionItem]) -> Result<(), Error> {
+    pub(crate) fn mission_upload_inner(
+        &self,
+        items: &[MissionItem],
+        kind: MissionType,
+    ) -> Result<(), Error> {
+        let mt = mav_mission_type(kind);
         let px4_items;
-        let items = if self.firmware() == Firmware::Px4 {
+        let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
             px4_items = crate::mission::px4_outgoing(items);
             &px4_items[..]
         } else {
@@ -1734,6 +1751,7 @@ impl Gcs {
                 count: total as u16,
                 target_system: sys,
                 target_component: comp,
+                mission_type: mt,
                 ..Default::default()
             }))
         };
@@ -1762,12 +1780,13 @@ impl Gcs {
                 }
             };
             let seq = match &msg {
-                MavMessage::MISSION_REQUEST_INT(r) => Some(r.seq),
-                MavMessage::MISSION_REQUEST(r) => Some(r.seq),
-                MavMessage::MISSION_ACK(a) => {
+                MavMessage::MISSION_REQUEST_INT(r) if r.mission_type == mt => Some(r.seq),
+                MavMessage::MISSION_REQUEST(r) if r.mission_type == mt => Some(r.seq),
+                MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
                     return match a.mavtype {
                         MavMissionResult::MAV_MISSION_ACCEPTED => {
                             self.emit(CoreEvent::MissionProgress {
+                                kind: kind.as_str(),
                                 op: "upload",
                                 done: total,
                                 total,
@@ -1784,10 +1803,13 @@ impl Gcs {
                 let it = items
                     .get(seq as usize)
                     .ok_or_else(|| Error::Rejected(format!("vehicle asked for item {seq}")))?;
-                self.send(&MavMessage::MISSION_ITEM_INT(to_item_int(it, sys, comp)?))?;
+                let mut out = to_item_int(it, sys, comp)?;
+                out.mission_type = mt;
+                self.send(&MavMessage::MISSION_ITEM_INT(out))?;
                 if seq as usize + 1 > highest {
                     highest = seq as usize + 1;
                     self.emit(CoreEvent::MissionProgress {
+                        kind: kind.as_str(),
                         op: "upload",
                         done: highest,
                         total,
@@ -1797,17 +1819,18 @@ impl Gcs {
         }
     }
 
-    fn mission_clear_inner(&self) -> Result<(), Error> {
+    pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
+        let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
         let sub = self.subscribe();
         for _ in 0..3 {
             self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
                 target_system: sys,
                 target_component: comp,
-                ..Default::default()
+                mission_type: mt,
             }))?;
             if let Some(r) = wait_for(&sub, Duration::from_millis(1500), |m| match m {
-                MavMessage::MISSION_ACK(a) => Some(a.mavtype),
+                MavMessage::MISSION_ACK(a) if a.mission_type == mt => Some(a.mavtype),
                 _ => None,
             }) {
                 return if r == MavMissionResult::MAV_MISSION_ACCEPTED {
@@ -1870,6 +1893,14 @@ pub(crate) fn wait_for<T>(
             }
             Err(_) => return None,
         }
+    }
+}
+
+fn mav_mission_type(kind: MissionType) -> MavMissionType {
+    match kind {
+        MissionType::Mission => MavMissionType::MAV_MISSION_TYPE_MISSION,
+        MissionType::Fence => MavMissionType::MAV_MISSION_TYPE_FENCE,
+        MissionType::Rally => MavMissionType::MAV_MISSION_TYPE_RALLY,
     }
 }
 

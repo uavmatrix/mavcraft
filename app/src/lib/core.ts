@@ -134,6 +134,9 @@ export interface Param {
   index: number;
 }
 
+/** Which list a mission transfer is about: the flight plan, the geofence or the rally points. */
+export type MissionKind = "mission" | "fence" | "rally";
+
 export interface MissionItem {
   seq: number;
   frame: number;
@@ -371,7 +374,7 @@ export type CoreEvent =
   | { type: "paramsLoaded"; count: number }
   | { type: "paramDefaults" }
   | { type: "paramChanged"; name: string; value: number }
-  | { type: "missionProgress"; op: "upload" | "download"; done: number; total: number }
+  | { type: "missionProgress"; kind?: MissionKind; op: "upload" | "download"; done: number; total: number }
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
@@ -508,10 +511,10 @@ export const core = {
   saveParams: () => invoke<boolean>("save_params"),
   jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
   jsonOpen: () => invoke<string | null>("json_open"),
-  missionDownload: () => invoke<MissionItem[]>("mission_download"),
-  missionUpload: (items: MissionItem[]) => invoke<void>("mission_upload", { items }),
-  missionClear: () => invoke<void>("mission_clear"),
-  missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
+  missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
+  missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<void>("mission_upload", { items, kind }),
+  missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
+  missionSave: (items: MissionItem[], kind: MissionKind = "mission") => invoke<boolean>("mission_save", { items, kind }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),

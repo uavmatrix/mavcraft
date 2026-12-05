@@ -12,7 +12,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use oxide_core::autopilot::VehicleClass;
-use oxide_core::mission::{cmd, MissionItem, FRAME_GLOBAL};
+use oxide_core::mission::{cmd, MissionItem, MissionType, FRAME_GLOBAL};
 use oxide_core::{CoreEvent, Error, Gcs, LinkConfig};
 
 const PORT: u16 = 5760;
@@ -155,6 +155,35 @@ fn ardupilot_copter_sitl() {
     assert_eq!(back[1].command, cmd::NAV_TAKEOFF);
     assert!((back[3].y - items[3].y).abs() < 1e-6);
 
+    // Geofence and rally points travel on their own lists and leave the
+    // flight plan alone.
+    let (fence, rally) = geo_lists(t.home_lat, t.home_lon);
+    gcs.mission_upload_of(&fence, MissionType::Fence).unwrap();
+    gcs.mission_upload_of(&rally, MissionType::Rally).unwrap();
+    let f = gcs.mission_download_of(MissionType::Fence).unwrap();
+    assert_eq!(f.len(), fence.len(), "{f:?}");
+    assert_eq!(f[0].command, cmd::NAV_FENCE_CIRCLE_INCLUSION);
+    assert!((f[0].param1 - 300.0).abs() < 0.5);
+    assert_eq!(f[1].command, cmd::NAV_FENCE_POLYGON_VERTEX_EXCLUSION);
+    assert_eq!(f[1].param1, 4.0);
+    assert!((f[3].x - fence[3].x).abs() < 1e-6);
+    let r = gcs.mission_download_of(MissionType::Rally).unwrap();
+    assert_eq!(r.len(), 1);
+    assert_eq!(r[0].command, cmd::NAV_RALLY_POINT);
+    assert!((r[0].z - 25.0).abs() < 0.5);
+    assert_eq!(gcs.mission_download().unwrap().len(), items.len());
+    // Cleared again before flying, so RTL goes home as the test expects.
+    gcs.mission_clear_of(MissionType::Fence).unwrap();
+    gcs.mission_clear_of(MissionType::Rally).unwrap();
+    assert!(gcs
+        .mission_download_of(MissionType::Fence)
+        .unwrap()
+        .is_empty());
+    assert!(gcs
+        .mission_download_of(MissionType::Rally)
+        .unwrap()
+        .is_empty());
+
     // What each generic button does on a copter, from the core's own table.
     let k = gcs.vehicle_kind();
     assert_eq!(k.class, VehicleClass::Copter);
@@ -247,4 +276,43 @@ fn ardupilot_copter_sitl() {
     gcs.disconnect();
     drop(sitl);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A keep-in circle round home, a keep-out square 150 m north, and one rally point.
+fn geo_lists(lat: f64, lon: f64) -> (Vec<MissionItem>, Vec<MissionItem>) {
+    let item = |command: u16, frame: u8, p1: f32, x: f64, y: f64, z: f32| MissionItem {
+        command,
+        frame,
+        param1: p1,
+        param4: 0.0,
+        ..MissionItem::waypoint(0, x, y, z)
+    };
+    let d = 0.0005;
+    let n = lat + 0.00135;
+    let mut fence = vec![item(
+        cmd::NAV_FENCE_CIRCLE_INCLUSION,
+        FRAME_GLOBAL,
+        300.0,
+        lat,
+        lon,
+        0.0,
+    )];
+    for (a, b) in [
+        (n, lon - d),
+        (n, lon + d),
+        (n + d, lon + d),
+        (n + d, lon - d),
+    ] {
+        fence.push(item(
+            cmd::NAV_FENCE_POLYGON_VERTEX_EXCLUSION,
+            FRAME_GLOBAL,
+            4.0,
+            a,
+            b,
+            0.0,
+        ));
+    }
+    oxide_core::mission::renumber(&mut fence);
+    let rally = vec![item(cmd::NAV_RALLY_POINT, 3, 0.0, lat - 0.0005, lon, 25.0)];
+    (fence, rally)
 }

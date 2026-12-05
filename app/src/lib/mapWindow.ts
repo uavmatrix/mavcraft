@@ -4,11 +4,12 @@
 //
 // The pop-out runs its own telemetry, fleet and traffic bridges like the other
 // pop-outs. What only the main window knows is sent over: the mission on the
-// map (it lives in the main window's Plan view) and the trails flown before
-// the pop-out opened.
+// map, the geofence and rally points (they live in the main window's Plan
+// view) and the trails flown before the pop-out opened.
 import i18n from "../i18n";
 import type { MissionItem } from "./core";
 import { fleetLive } from "./fleet";
+import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
 import { mainOnly } from "./popout";
 import { live, useApp } from "./store";
 
@@ -20,7 +21,10 @@ const HELLO = "oxide://map-hello";
 const STATE = "oxide://map-state";
 
 export interface MapState {
-  mission: MissionItem[];
+  mission?: MissionItem[];
+  /** Geofence zones and rally points, drawn on the map too. */
+  zones?: FenceZone[];
+  rally?: RallyPoint[];
   /** Sent once, when the pop-out says hello: what was flown before it opened. */
   trail?: [number, number][];
   trails?: Record<number, [number, number][]>;
@@ -70,12 +74,17 @@ export async function serveMapWindow() {
   await listen(HELLO, () =>
     send({
       mission: useApp.getState().mission,
+      zones: useGeo.getState().zones,
+      rally: useGeo.getState().rally,
       trail: live.trail,
       trails: fleetLive.trails,
     }),
   );
   useApp.subscribe((s, p) => {
     if (s.mission !== p.mission && s.mapDetached) send({ mission: s.mission });
+  });
+  useGeo.subscribe((s, p) => {
+    if ((s.zones !== p.zones || s.rally !== p.rally) && useApp.getState().mapDetached) send({ zones: s.zones, rally: s.rally });
   });
   // Reopened by the layout on start: its close must still bring the map back.
   useApp.subscribe((s, p) => {
@@ -93,6 +102,8 @@ async function watchClose() {
 /** Apply what the main window sent. The first message also carries the trails. */
 export function applyMapState(p: MapState) {
   if (Array.isArray(p.mission)) useApp.getState().set({ mission: p.mission });
+  if (Array.isArray(p.zones)) useGeo.getState().set({ zones: p.zones });
+  if (Array.isArray(p.rally)) useGeo.getState().set({ rally: p.rally });
   if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {
     live.trail = [...p.trail];
     live.trailRev++;
