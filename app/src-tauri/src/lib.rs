@@ -23,6 +23,7 @@ mod fleet;
 mod joystick;
 mod logs;
 mod maps;
+mod review;
 mod rtk;
 mod tools;
 mod updates;
@@ -1346,6 +1347,7 @@ pub fn run() {
                 .build(),
         )
         .manage(updates::Updates::default())
+        .manage(review::ReviewState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -1610,6 +1612,19 @@ pub fn run() {
             logs::replay_video_start,
             logs::replay_video_stop,
             logs::replay_video_offset,
+            review::review_pick,
+            review::review_open,
+            review::review_close,
+            review::review_series,
+            review::review_track,
+            review::review_report,
+            review::review_params,
+            review::review_export,
+            review::geotag_pick_dir,
+            review::geotag_scan,
+            review::geotag_preview,
+            review::geotag_write,
+            review::geotag_thumb,
             accel_cal_start,
             accel_cal_next,
             accel_cal_cancel,

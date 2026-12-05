@@ -1,0 +1,253 @@
+{
+  "title": "Log review",
+  "open": "Open log",
+  "close": "Close log",
+  "loading": "Opening {{name}}…",
+  "exported": "{{format}} saved",
+  "exportTip": "Save the flight path for Google Earth (KML) or mapping tools (GPX)",
+  "tabs": {
+    "graph": "Graph",
+    "report": "Report",
+    "photos": "Geotag",
+    "params": "Parameters"
+  },
+  "empty": {
+    "title": "Review a flight log",
+    "body": "Open a DataFlash log (.bin) from ArduPilot or a ULog (.ulg) from PX4, or drop one on the window. Graph any value, read the automatic report, export the path to KML or GPX and geotag your photos.",
+    "recent": "Recent logs"
+  },
+  "graph": {
+    "empty": "Pick a graph or a field on the left. Scroll to zoom, drag to pan, Shift-drag to zoom to a range, double-click for the whole flight.",
+    "axisFlip": "Move to the other axis",
+    "remove": "Remove",
+    "clear": "Clear",
+    "search": "Search messages and fields",
+    "msgTip": "{{count}} samples, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Attitude",
+    "vibration": "Vibration",
+    "battery": "Battery",
+    "gps": "GPS",
+    "altitude": "Altitude",
+    "motors": "Motors",
+    "ekf": "EKF",
+    "compass": "Compass"
+  },
+  "timeline": {
+    "armed": "Armed"
+  },
+  "ev": {
+    "armed": "Armed",
+    "disarmed": "Disarmed",
+    "error": "{{sub}} error (code {{code}})",
+    "errorCleared": "{{sub}} cleared",
+    "event": "Event {{id}}"
+  },
+  "evId": {
+    "15": "Auto-armed",
+    "17": "Maybe landed",
+    "18": "Landed",
+    "19": "GPS lost",
+    "21": "Flip started",
+    "22": "Flip finished",
+    "25": "Home set",
+    "28": "Took off",
+    "33": "Autotune succeeded",
+    "34": "Autotune failed",
+    "37": "Autotune gains saved",
+    "41": "Fence enabled",
+    "42": "Fence disabled",
+    "51": "Parachute released",
+    "54": "Motors emergency stopped",
+    "55": "Motors emergency stop cleared",
+    "56": "Motor interlock off",
+    "57": "Motor interlock on",
+    "60": "EKF altitude reset",
+    "61": "Landing cancelled by the pilot",
+    "62": "EKF yaw reset",
+    "67": "Primary GPS changed"
+  },
+  "subsys": {
+    "other": "Subsystem {{n}}",
+    "1": "Main",
+    "2": "Radio",
+    "3": "Compass",
+    "4": "Optical flow",
+    "5": "Radio failsafe",
+    "6": "Battery failsafe",
+    "7": "GPS failsafe",
+    "8": "Ground station failsafe",
+    "9": "Fence failsafe",
+    "10": "Flight mode",
+    "11": "GPS",
+    "12": "Crash check",
+    "13": "Flip",
+    "14": "Autotune",
+    "15": "Parachute",
+    "16": "EKF check",
+    "17": "EKF failsafe",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "ADS-B failsafe",
+    "21": "Terrain",
+    "22": "Navigation",
+    "23": "Terrain failsafe",
+    "24": "EKF primary",
+    "25": "Thrust loss",
+    "26": "Sensor failsafe",
+    "27": "Leak failsafe",
+    "28": "Pilot input",
+    "29": "Vibration failsafe",
+    "30": "Internal error",
+    "31": "Dead reckoning failsafe"
+  },
+  "errors": {
+    "unknown_format": "This is not a DataFlash (.bin) or ULog (.ulg) log.",
+    "empty": "The log has no readable messages.",
+    "io": "Could not read the log.",
+    "none": "Open a log first."
+  },
+  "status": {
+    "pass": "PASS",
+    "warn": "WARN",
+    "fail": "FAIL",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Nothing out of the ordinary in this flight.",
+    "warn": "Worth a look before the next flight.",
+    "fail": "Something went wrong. Fix it before flying again.",
+    "na": "The log doesn't have enough data to check."
+  },
+  "report": {
+    "running": "Checking the log…",
+    "show": "Show in graph",
+    "showAt": "Show at {{time}}",
+    "note": "Only the time the vehicle was armed is checked. The checks follow the ArduPilot and PX4 guides to reading logs; they point to likely problems but can't replace a look at the graphs."
+  },
+  "stats": {
+    "flightTime": "Armed time",
+    "distance": "Distance",
+    "maxAlt": "Max height",
+    "maxSpeed": "Max speed",
+    "duration": "Log length"
+  },
+  "events": {
+    "title_one": "{{count}} event",
+    "title_other": "{{count}} events",
+    "none": "No events in this log."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibration",
+      "noData": "The log has no vibration data.",
+      "ok": "Vibration stayed low, at most {{peak}} m/s² ({{axis}}), with no clipping.",
+      "high": "Vibration reached {{peak}} m/s² on {{axis}} (fine below 30, a problem above 60). {{clips}} accelerometer clips. Check prop balance and the flight controller's mounting.",
+      "clipping": "The accelerometers clipped {{clips}} times: hard knocks went past their range, even though average vibration ({{peak}} m/s²) looks fine.",
+      "okPx4": "Vibration stayed low (metric {{peak}}), with no clipping.",
+      "highPx4": "The vibration metric reached {{peak}} (PX4 calls over 4.9 high). {{clips}} accelerometer clips. Check prop balance and the flight controller's mounting."
+    },
+    "compass": {
+      "title": "Compass interference",
+      "noData": "The log has no compass data.",
+      "ok": "The compass field barely changes with throttle ({{pct}}%).",
+      "interference": "The compass field changes {{pct}}% with throttle (fine below 30%). Power wires or motors are disturbing the compass: move it away or run a compass-motor calibration.",
+      "okNoThrottle": "The compass field strength looks normal ({{field}}).",
+      "strength": "The compass field strength ({{field}}) is outside what Earth's field should read. Look for metal or magnets near the compass and calibrate again."
+    },
+    "power": {
+      "title": "Board power",
+      "noData": "The log has no board voltage.",
+      "ok": "Board voltage steady between {{min}} V and {{max}} V.",
+      "edge": "Board voltage went from {{min}} V to {{max}} V, close to the limits (4.8–5.4 V is safe). Check the power module or BEC.",
+      "unsteady": "Board voltage swung from {{min}} V to {{max}} V. A steadier supply makes the sensors more reliable.",
+      "out": "Board voltage went from {{min}} V to {{max}} V, outside what the flight controller can take. Fix the power supply before flying again."
+    },
+    "battery": {
+      "title": "Battery",
+      "noData": "The log has no battery voltage.",
+      "ok": "Lowest battery voltage in flight {{min}} V ({{perCell}} V per cell, {{cells}} cells).",
+      "low": "The battery dropped to {{min}} V in flight ({{perCell}} V per cell, {{cells}} cells). Land sooner or use a bigger or fresher pack."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "The log has no GPS data.",
+      "ok": "3D fix all flight, HDOP up to {{hdop}}, at least {{sats}} satellites.",
+      "okPx4": "3D fix all flight, accuracy {{eph}} m or better, at least {{sats}} satellites.",
+      "weak": "The fix held, but HDOP reached {{hdop}} or satellites dropped to {{sats}}. Position hold may wander.",
+      "weakPx4": "The fix held, but the accuracy reached {{eph}} m or satellites dropped to {{sats}}. Position hold may wander.",
+      "glitch": "{{count}} GPS glitches: the position jumped further than the vehicle could fly.",
+      "lost": "The GPS lost its 3D fix while armed."
+    },
+    "ekf": {
+      "title": "Position estimate (EKF)",
+      "noData": "The log has no EKF data.",
+      "ok": "The EKF trusted its sensors all flight (test ratios up to {{ratio}}).",
+      "high": "The EKF's {{which}} test ratio reached {{ratio}} (fine below 0.5). A sensor is disagreeing with the others.",
+      "rejected": "The EKF's {{which}} test ratio reached {{ratio}}: it rejected sensor data. Look at the GPS, compass and vibration.",
+      "failsafe": "The EKF failsafe or EKF check fired {{count}} times."
+    },
+    "motors": {
+      "title": "Motors",
+      "notMulti": "Only checked on multicopters.",
+      "noData": "The log has no motor outputs.",
+      "ok": "The motors had headroom to spare and stayed balanced.",
+      "saturated": "A motor was at full output {{pct}}% of the flight (motor {{motor}} worked hardest). The vehicle may be too heavy, or a motor or prop weak.",
+      "imbalance": "Motor {{motor}} works {{spread}}% harder than the average. Check for a bent arm, a twisted motor, or the centre of gravity."
+    },
+    "errors": {
+      "title": "Errors and failsafes",
+      "ok": "No errors or failsafes.",
+      "found": "{{count}} error(s), the first from {{sub}}. See the events below.",
+      "foundPx4": "{{count}} error message(s), the first: {{text}}"
+    },
+    "logging": {
+      "title": "Logging",
+      "noData": "Nothing to check.",
+      "ok": "No gaps in the log.",
+      "dropped": "{{count}} log messages were dropped. Use a faster SD card or log less.",
+      "dropouts": "The log has {{count}} gaps ({{ms}} ms in all). Use a faster SD card or log less."
+    }
+  },
+  "params": {
+    "search": "Search parameters",
+    "count_one": "{{count}} parameter",
+    "count_other": "{{count}} parameters"
+  },
+  "geo": {
+    "intro": "Give your photos the position the vehicle was at when each was taken. Pick the folder with the photos from this flight.",
+    "pick": "Choose photo folder",
+    "change": "Other folder",
+    "found_one": "{{count}} photo, {{withTime}} with a time",
+    "found_other": "{{count}} photos, {{withTime}} with a time",
+    "match": "Match by",
+    "byTrigger": "Camera shots ({{count}})",
+    "byTime": "Photo time",
+    "skip": "Line up",
+    "skipHelp": "Shift when the camera missed a shot or took an extra one",
+    "offset": "Offset",
+    "suggest": "Use {{s}} s",
+    "offsetHelp": "Seconds to add to the camera's clock to get UTC. Include the time zone (a camera on UTC+1 needs −3600).",
+    "noLogTime": "This log has no GPS time, so photos can only be matched to camera shots.",
+    "matched": "{{matched}} of {{count}} photos placed",
+    "countDiffers": "{{shots}} shots, {{photos}} photos",
+    "write_one": "Write position to {{count}} photo",
+    "write_other": "Write positions to {{count}} photos",
+    "inPlace": "Overwrite the original photos",
+    "inPlaceHelp": "The originals get the positions. Keep a copy if you aren't sure.",
+    "copyHelp": "Tagged copies go to a \"geotagged\" folder; the originals are untouched.",
+    "done_one": "{{count}} photo tagged. Show folder",
+    "done_other": "{{count}} photos tagged. Show folder",
+    "someFailed_one": "{{count}} photo could not be written ({{first}})",
+    "someFailed_other": "{{count}} photos could not be written ({{first}})",
+    "alt": "{{alt}} m above sea level",
+    "status": {
+      "ok": "Placed",
+      "noTime": "No time in photo",
+      "outside": "Outside the flight",
+      "noTrigger": "No camera shot",
+      "noLogTime": "Log has no GPS time"
+    }
+  }
+}

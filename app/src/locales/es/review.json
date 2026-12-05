@@ -1,0 +1,253 @@
+{
+  "title": "Revisión de registros",
+  "open": "Abrir registro",
+  "close": "Cerrar registro",
+  "loading": "Abriendo {{name}}…",
+  "exported": "{{format}} guardado",
+  "exportTip": "Guarda la trayectoria del vuelo para Google Earth (KML) o herramientas de mapas (GPX)",
+  "tabs": {
+    "graph": "Gráfica",
+    "report": "Informe",
+    "photos": "Geoetiquetar",
+    "params": "Parámetros"
+  },
+  "empty": {
+    "title": "Revisar un registro de vuelo",
+    "body": "Abre un registro DataFlash (.bin) de ArduPilot o un ULog (.ulg) de PX4, o arrástralo a la ventana. Dibuja cualquier valor en una gráfica, lee el informe automático, exporta la trayectoria a KML o GPX y geoetiqueta tus fotos.",
+    "recent": "Registros recientes"
+  },
+  "graph": {
+    "empty": "Elige una gráfica o un campo a la izquierda. Desplázate para hacer zoom, arrastra para mover, Mayús + arrastrar para hacer zoom a un rango, doble clic para ver el vuelo completo.",
+    "axisFlip": "Mover al otro eje",
+    "remove": "Quitar",
+    "clear": "Borrar",
+    "search": "Buscar mensajes y campos",
+    "msgTip": "{{count}} muestras, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Actitud",
+    "vibration": "Vibración",
+    "battery": "Batería",
+    "gps": "GPS",
+    "altitude": "Altitud",
+    "motors": "Motores",
+    "ekf": "EKF",
+    "compass": "Brújula"
+  },
+  "timeline": {
+    "armed": "Armado"
+  },
+  "ev": {
+    "armed": "Armado",
+    "disarmed": "Desarmado",
+    "error": "Error de {{sub}} (código {{code}})",
+    "errorCleared": "{{sub}} despejado",
+    "event": "Evento {{id}}"
+  },
+  "evId": {
+    "15": "Armado automático",
+    "17": "Posible aterrizaje",
+    "18": "Aterrizó",
+    "19": "GPS perdido",
+    "21": "Flip iniciado",
+    "22": "Flip terminado",
+    "25": "Inicio establecido",
+    "28": "Despegó",
+    "33": "Autoajuste correcto",
+    "34": "Autoajuste fallido",
+    "37": "Ganancias de autoajuste guardadas",
+    "41": "Geovalla activada",
+    "42": "Geovalla desactivada",
+    "51": "Paracaídas liberado",
+    "54": "Motores parados de emergencia",
+    "55": "Parada de emergencia de motores despejada",
+    "56": "Bloqueo de motores desactivado",
+    "57": "Bloqueo de motores activado",
+    "60": "Reinicio de altitud del EKF",
+    "61": "Aterrizaje cancelado por el piloto",
+    "62": "Reinicio de guiñada del EKF",
+    "67": "GPS principal cambiado"
+  },
+  "subsys": {
+    "other": "Subsistema {{n}}",
+    "1": "Principal",
+    "2": "Radio",
+    "3": "Brújula",
+    "4": "Flujo óptico",
+    "5": "Failsafe de radio",
+    "6": "Failsafe de batería",
+    "7": "Failsafe de GPS",
+    "8": "Failsafe de estación terrena",
+    "9": "Failsafe de geovalla",
+    "10": "Modo de vuelo",
+    "11": "GPS",
+    "12": "Comprobación de caída",
+    "13": "Flip",
+    "14": "Autoajuste",
+    "15": "Paracaídas",
+    "16": "Comprobación del EKF",
+    "17": "Failsafe del EKF",
+    "18": "Barómetro",
+    "19": "CPU",
+    "20": "Failsafe ADS-B",
+    "21": "Terreno",
+    "22": "Navegación",
+    "23": "Failsafe de terreno",
+    "24": "EKF principal",
+    "25": "Pérdida de empuje",
+    "26": "Failsafe de sensor",
+    "27": "Failsafe de fugas",
+    "28": "Entrada del piloto",
+    "29": "Failsafe de vibración",
+    "30": "Error interno",
+    "31": "Failsafe de navegación por estima"
+  },
+  "errors": {
+    "unknown_format": "Este no es un registro DataFlash (.bin) ni ULog (.ulg).",
+    "empty": "El registro no tiene mensajes legibles.",
+    "io": "No se pudo leer el registro.",
+    "none": "Abre primero un registro."
+  },
+  "status": {
+    "pass": "PASS",
+    "warn": "WARN",
+    "fail": "FAIL",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Nada fuera de lo normal en este vuelo.",
+    "warn": "Conviene revisarlo antes del próximo vuelo.",
+    "fail": "Algo salió mal. Corrígelo antes de volar otra vez.",
+    "na": "El registro no tiene datos suficientes para comprobarlo."
+  },
+  "report": {
+    "running": "Revisando el registro…",
+    "show": "Mostrar en la gráfica",
+    "showAt": "Mostrar en {{time}}",
+    "note": "Solo se comprueba el tiempo en que el vehículo estuvo armado. Las comprobaciones siguen las guías de ArduPilot y PX4 para leer registros; señalan posibles problemas, pero no sustituyen a mirar las gráficas."
+  },
+  "stats": {
+    "flightTime": "Tiempo armado",
+    "distance": "Distancia",
+    "maxAlt": "Altura máxima",
+    "maxSpeed": "Velocidad máxima",
+    "duration": "Duración del registro"
+  },
+  "events": {
+    "title_one": "{{count}} evento",
+    "title_other": "{{count}} eventos",
+    "none": "No hay eventos en este registro."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibración",
+      "noData": "El registro no tiene datos de vibración.",
+      "ok": "La vibración se mantuvo baja, como máximo {{peak}} m/s² ({{axis}}), sin saturación.",
+      "high": "La vibración llegó a {{peak}} m/s² en {{axis}} (bien por debajo de 30, problema por encima de 60). {{clips}} saturaciones del acelerómetro. Revisa el equilibrio de las hélices y el montaje de la controladora de vuelo.",
+      "clipping": "Los acelerómetros saturaron {{clips}} veces: los golpes fuertes superaron su rango, aunque la vibración media ({{peak}} m/s²) parece correcta.",
+      "okPx4": "La vibración se mantuvo baja (métrica {{peak}}), sin saturación.",
+      "highPx4": "La métrica de vibración llegó a {{peak}} (PX4 considera alto por encima de 4.9). {{clips}} saturaciones del acelerómetro. Revisa el equilibrio de las hélices y el montaje de la controladora de vuelo."
+    },
+    "compass": {
+      "title": "Interferencia de la brújula",
+      "noData": "El registro no tiene datos de la brújula.",
+      "ok": "El campo de la brújula apenas cambia con el acelerador ({{pct}}%).",
+      "interference": "El campo de la brújula cambia un {{pct}}% con el acelerador (bien por debajo de 30%). Los cables de potencia o los motores perturban la brújula: aléjala o haz una calibración brújula-motores.",
+      "okNoThrottle": "La intensidad del campo de la brújula parece normal ({{field}}).",
+      "strength": "La intensidad del campo de la brújula ({{field}}) está fuera de lo que debería medir el campo terrestre. Busca metal o imanes cerca de la brújula y vuelve a calibrarla."
+    },
+    "power": {
+      "title": "Alimentación de la placa",
+      "noData": "El registro no tiene voltaje de la placa.",
+      "ok": "Voltaje de la placa estable entre {{min}} V y {{max}} V.",
+      "edge": "El voltaje de la placa fue de {{min}} V a {{max}} V, cerca de los límites (4.8–5.4 V es seguro). Revisa el módulo de potencia o el BEC.",
+      "unsteady": "El voltaje de la placa osciló de {{min}} V a {{max}} V. Una alimentación más estable hace que los sensores sean más fiables.",
+      "out": "El voltaje de la placa fue de {{min}} V a {{max}} V, fuera de lo que admite la controladora de vuelo. Corrige la alimentación antes de volar otra vez."
+    },
+    "battery": {
+      "title": "Batería",
+      "noData": "El registro no tiene voltaje de batería.",
+      "ok": "Voltaje mínimo de batería en vuelo {{min}} V ({{perCell}} V por celda, {{cells}} celdas).",
+      "low": "La batería bajó a {{min}} V en vuelo ({{perCell}} V por celda, {{cells}} celdas). Aterriza antes o usa un pack más grande o más nuevo."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "El registro no tiene datos de GPS.",
+      "ok": "Fijación 3D durante todo el vuelo, HDOP de hasta {{hdop}}, al menos {{sats}} satélites.",
+      "okPx4": "Fijación 3D durante todo el vuelo, precisión de {{eph}} m o mejor, al menos {{sats}} satélites.",
+      "weak": "La fijación se mantuvo, pero el HDOP llegó a {{hdop}} o los satélites bajaron a {{sats}}. El mantenimiento de posición puede desviarse.",
+      "weakPx4": "La fijación se mantuvo, pero la precisión llegó a {{eph}} m o los satélites bajaron a {{sats}}. El mantenimiento de posición puede desviarse.",
+      "glitch": "{{count}} fallos de GPS: la posición saltó más de lo que el vehículo podía volar.",
+      "lost": "El GPS perdió la fijación 3D estando armado."
+    },
+    "ekf": {
+      "title": "Estimación de posición (EKF)",
+      "noData": "El registro no tiene datos del EKF.",
+      "ok": "El EKF confió en sus sensores durante todo el vuelo (ratios de prueba de hasta {{ratio}}).",
+      "high": "El ratio de prueba {{which}} del EKF llegó a {{ratio}} (bien por debajo de 0.5). Un sensor no concuerda con los demás.",
+      "rejected": "El ratio de prueba {{which}} del EKF llegó a {{ratio}}: rechazó datos de sensores. Revisa el GPS, la brújula y la vibración.",
+      "failsafe": "El failsafe o la comprobación del EKF se activó {{count}} veces."
+    },
+    "motors": {
+      "title": "Motores",
+      "notMulti": "Solo se comprueba en multirrotores.",
+      "noData": "El registro no tiene salidas de motor.",
+      "ok": "Los motores tuvieron margen de sobra y se mantuvieron equilibrados.",
+      "saturated": "Un motor estuvo a plena potencia el {{pct}}% del vuelo (el motor {{motor}} trabajó más). Puede que el vehículo sea demasiado pesado, o que un motor o una hélice sean débiles.",
+      "imbalance": "El motor {{motor}} trabaja un {{spread}}% más que la media. Revisa si hay un brazo doblado, un motor torcido o el centro de gravedad."
+    },
+    "errors": {
+      "title": "Errores y failsafes",
+      "ok": "Sin errores ni failsafes.",
+      "found": "{{count}} error(es), el primero de {{sub}}. Mira los eventos de abajo.",
+      "foundPx4": "{{count}} mensaje(s) de error, el primero: {{text}}"
+    },
+    "logging": {
+      "title": "Registro",
+      "noData": "Nada que comprobar.",
+      "ok": "No hay huecos en el registro.",
+      "dropped": "Se perdieron {{count}} mensajes del registro. Usa una tarjeta SD más rápida o registra menos.",
+      "dropouts": "El registro tiene {{count}} huecos ({{ms}} ms en total). Usa una tarjeta SD más rápida o registra menos."
+    }
+  },
+  "params": {
+    "search": "Buscar parámetros",
+    "count_one": "{{count}} parámetro",
+    "count_other": "{{count}} parámetros"
+  },
+  "geo": {
+    "intro": "Asigna a tus fotos la posición en la que estaba el vehículo cuando se tomaron. Elige la carpeta con las fotos de este vuelo.",
+    "pick": "Elegir carpeta de fotos",
+    "change": "Otra carpeta",
+    "found_one": "{{count}} foto, {{withTime}} con hora",
+    "found_other": "{{count}} fotos, {{withTime}} con hora",
+    "match": "Emparejar por",
+    "byTrigger": "Disparos de la cámara ({{count}})",
+    "byTime": "Hora de la foto",
+    "skip": "Alinear",
+    "skipHelp": "Ajusta cuando la cámara se perdió un disparo o hizo uno de más",
+    "offset": "Desfase",
+    "suggest": "Usar {{s}} s",
+    "offsetHelp": "Segundos que hay que sumar al reloj de la cámara para obtener UTC. Incluye la zona horaria (una cámara en UTC+1 necesita −3600).",
+    "noLogTime": "Este registro no tiene hora GPS, así que las fotos solo se pueden emparejar con los disparos de la cámara.",
+    "matched": "{{matched}} de {{count}} fotos colocadas",
+    "countDiffers": "{{shots}} disparos, {{photos}} fotos",
+    "write_one": "Escribir posición en {{count}} foto",
+    "write_other": "Escribir posiciones en {{count}} fotos",
+    "inPlace": "Sobrescribir las fotos originales",
+    "inPlaceHelp": "Los originales recibirán las posiciones. Guarda una copia si no estás seguro.",
+    "copyHelp": "Las copias etiquetadas se guardan en una carpeta \"geoetiquetadas\"; los originales no se tocan.",
+    "done_one": "{{count}} foto etiquetada. Mostrar carpeta",
+    "done_other": "{{count}} fotos etiquetadas. Mostrar carpeta",
+    "someFailed_one": "No se pudo escribir {{count}} foto ({{first}})",
+    "someFailed_other": "No se pudieron escribir {{count}} fotos ({{first}})",
+    "alt": "{{alt}} m sobre el nivel del mar",
+    "status": {
+      "ok": "Colocada",
+      "noTime": "Sin hora en la foto",
+      "outside": "Fuera del vuelo",
+      "noTrigger": "Sin disparo de cámara",
+      "noLogTime": "El registro no tiene hora GPS"
+    }
+  }
+}

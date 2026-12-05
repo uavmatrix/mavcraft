@@ -1,0 +1,253 @@
+{
+  "title": "Kayıt incelemesi",
+  "open": "Kaydı aç",
+  "close": "Kaydı kapat",
+  "loading": "{{name}} açılıyor…",
+  "exported": "{{format}} kaydedildi",
+  "exportTip": "Uçuş yolunu Google Earth (KML) veya harita araçları (GPX) için kaydet",
+  "tabs": {
+    "graph": "Grafik",
+    "report": "Rapor",
+    "photos": "Coğrafi etiket",
+    "params": "Parametreler"
+  },
+  "empty": {
+    "title": "Bir uçuş kaydını incele",
+    "body": "ArduPilot'tan bir DataFlash kaydı (.bin) ya da PX4'ten bir ULog (.ulg) aç veya pencerenin üzerine sürükle. Herhangi bir değeri grafikle, otomatik raporu oku, yolu KML veya GPX olarak dışa aktar ve fotoğraflarını coğrafi etiketle.",
+    "recent": "Son kayıtlar"
+  },
+  "graph": {
+    "empty": "Soldan bir grafik ya da alan seç. Yakınlaştırmak için kaydır, kaydırmak için sürükle, bir aralığa yakınlaştırmak için Shift tuşuna basılıyken sürükle, tüm uçuş için çift tıkla.",
+    "axisFlip": "Diğer eksene taşı",
+    "remove": "Kaldır",
+    "clear": "Temizle",
+    "search": "Mesaj ve alanlarda ara",
+    "msgTip": "{{count}} örnek, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Duruş",
+    "vibration": "Titreşim",
+    "battery": "Batarya",
+    "gps": "GPS",
+    "altitude": "İrtifa",
+    "motors": "Motorlar",
+    "ekf": "EKF",
+    "compass": "Pusula"
+  },
+  "timeline": {
+    "armed": "Kilit açık"
+  },
+  "ev": {
+    "armed": "Kilit açık",
+    "disarmed": "Kilitli",
+    "error": "{{sub}} hatası (kod {{code}})",
+    "errorCleared": "{{sub}} temizlendi",
+    "event": "Olay {{id}}"
+  },
+  "evId": {
+    "15": "Otomatik kilit açıldı",
+    "17": "Muhtemelen indi",
+    "18": "İndi",
+    "19": "GPS kayboldu",
+    "21": "Takla başladı",
+    "22": "Takla bitti",
+    "25": "Eve dönüş noktası ayarlandı",
+    "28": "Kalktı",
+    "33": "Otomatik ayarlama başarılı",
+    "34": "Otomatik ayarlama başarısız",
+    "37": "Otomatik ayarlama kazanımları kaydedildi",
+    "41": "Çit etkin",
+    "42": "Çit devre dışı",
+    "51": "Paraşüt açıldı",
+    "54": "Motorlar acil durduruldu",
+    "55": "Motor acil durdurma temizlendi",
+    "56": "Motor kilidi kapalı",
+    "57": "Motor kilidi açık",
+    "60": "EKF irtifası sıfırlandı",
+    "61": "İniş pilot tarafından iptal edildi",
+    "62": "EKF yönelimi (yaw) sıfırlandı",
+    "67": "Birincil GPS değişti"
+  },
+  "subsys": {
+    "other": "Alt sistem {{n}}",
+    "1": "Ana",
+    "2": "Radyo",
+    "3": "Pusula",
+    "4": "Optik akış",
+    "5": "Radyo güvenlik devresi",
+    "6": "Batarya güvenlik devresi",
+    "7": "GPS güvenlik devresi",
+    "8": "Yer istasyonu güvenlik devresi",
+    "9": "Çit güvenlik devresi",
+    "10": "Uçuş modu",
+    "11": "GPS",
+    "12": "Çarpma kontrolü",
+    "13": "Takla",
+    "14": "Otomatik ayarlama",
+    "15": "Paraşüt",
+    "16": "EKF kontrolü",
+    "17": "EKF güvenlik devresi",
+    "18": "Barometre",
+    "19": "İşlemci",
+    "20": "ADS-B güvenlik devresi",
+    "21": "Arazi",
+    "22": "Navigasyon",
+    "23": "Arazi güvenlik devresi",
+    "24": "Birincil EKF",
+    "25": "İtki kaybı",
+    "26": "Sensör güvenlik devresi",
+    "27": "Sızıntı güvenlik devresi",
+    "28": "Pilot girişi",
+    "29": "Titreşim güvenlik devresi",
+    "30": "İç hata",
+    "31": "Ölü hesaplama güvenlik devresi"
+  },
+  "errors": {
+    "unknown_format": "Bu bir DataFlash (.bin) ya da ULog (.ulg) kaydı değil.",
+    "empty": "Kayıtta okunabilir mesaj yok.",
+    "io": "Kayıt okunamadı.",
+    "none": "Önce bir kayıt aç."
+  },
+  "status": {
+    "pass": "PASS",
+    "warn": "WARN",
+    "fail": "FAIL",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Bu uçuşta olağandışı bir şey yok.",
+    "warn": "Bir sonraki uçuştan önce bakmakta fayda var.",
+    "fail": "Bir şeyler ters gitti. Tekrar uçmadan önce düzelt.",
+    "na": "Kayıtta kontrol için yeterli veri yok."
+  },
+  "report": {
+    "running": "Kayıt kontrol ediliyor…",
+    "show": "Grafikte göster",
+    "showAt": "{{time}} anında göster",
+    "note": "Yalnızca aracın kilitli olduğu süre kontrol edilir. Kontroller ArduPilot ve PX4 kayıt okuma kılavuzlarını izler; olası sorunlara işaret eder ama grafiklere bakmanın yerini tutamaz."
+  },
+  "stats": {
+    "flightTime": "Kilitli süre",
+    "distance": "Mesafe",
+    "maxAlt": "En yüksek irtifa",
+    "maxSpeed": "En yüksek hız",
+    "duration": "Kayıt uzunluğu"
+  },
+  "events": {
+    "title_one": "{{count}} olay",
+    "title_other": "{{count}} olay",
+    "none": "Bu kayıtta olay yok."
+  },
+  "check": {
+    "vibration": {
+      "title": "Titreşim",
+      "noData": "Kayıtta titreşim verisi yok.",
+      "ok": "Titreşim düşük kaldı, en fazla {{peak}} m/s² ({{axis}}), kırpılma yok.",
+      "high": "Titreşim {{axis}} ekseninde {{peak}} m/s²'ye ulaştı (30'un altı uygun, 60'ın üstü sorun). İvmeölçer {{clips}} kez kırpıldı. Pervane dengesini ve uçuş kontrolcüsünün montajını kontrol et.",
+      "clipping": "İvmeölçerler {{clips}} kez kırpıldı: sert darbeler ölçüm aralığını aştı, ortalama titreşim ({{peak}} m/s²) iyi görünse de.",
+      "okPx4": "Titreşim düşük kaldı (ölçüt {{peak}}), kırpılma yok.",
+      "highPx4": "Titreşim ölçütü {{peak}} değerine ulaştı (PX4 4,9'un üstünü yüksek sayar). İvmeölçer {{clips}} kez kırpıldı. Pervane dengesini ve uçuş kontrolcüsünün montajını kontrol et."
+    },
+    "compass": {
+      "title": "Pusula girişimi",
+      "noData": "Kayıtta pusula verisi yok.",
+      "ok": "Pusula alanı gazla neredeyse hiç değişmiyor ({{pct}}%).",
+      "interference": "Pusula alanı gazla %{{pct}} değişiyor (30'un altı uygun). Güç kabloları ya da motorlar pusulayı bozuyor: pusulayı uzaklaştır veya motor-pusula kalibrasyonu yap.",
+      "okNoThrottle": "Pusula alan şiddeti normal görünüyor ({{field}}).",
+      "strength": "Pusula alan şiddeti ({{field}}) Dünya'nın alanının göstermesi gereken değerin dışında. Pusulanın yakınındaki metal ya da mıknatısları kontrol et ve yeniden kalibre et."
+    },
+    "power": {
+      "title": "Kart gücü",
+      "noData": "Kayıtta kart voltajı yok.",
+      "ok": "Kart voltajı {{min}} V ile {{max}} V arasında sabit.",
+      "edge": "Kart voltajı {{min}} V ile {{max}} V arasında değişti, sınırlara yakın (4,8–5,4 V güvenli). Güç modülünü ya da BEC'i kontrol et.",
+      "unsteady": "Kart voltajı {{min}} V ile {{max}} V arasında dalgalandı. Daha sabit bir besleme sensörleri daha güvenilir yapar.",
+      "out": "Kart voltajı {{min}} V ile {{max}} V arasında değişti, uçuş kontrolcüsünün kaldırabileceği aralığın dışında. Tekrar uçmadan önce güç kaynağını düzelt."
+    },
+    "battery": {
+      "title": "Batarya",
+      "noData": "Kayıtta batarya voltajı yok.",
+      "ok": "Uçuşta en düşük batarya voltajı {{min}} V ({{perCell}} V hücre başına, {{cells}} hücre).",
+      "low": "Batarya uçuşta {{min}} V'a düştü ({{perCell}} V hücre başına, {{cells}} hücre). Daha erken in ya da daha büyük veya taze bir batarya kullan."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Kayıtta GPS verisi yok.",
+      "ok": "Uçuş boyunca 3B konum, HDOP en fazla {{hdop}}, en az {{sats}} uydu.",
+      "okPx4": "Uçuş boyunca 3B konum, doğruluk {{eph}} m veya daha iyi, en az {{sats}} uydu.",
+      "weak": "Konum korundu, ama HDOP {{hdop}} değerine ulaştı ya da uydu sayısı {{sats}} değerine düştü. Konum tutma kayabilir.",
+      "weakPx4": "Konum korundu, ama doğruluk {{eph}} m değerine ulaştı ya da uydu sayısı {{sats}} değerine düştü. Konum tutma kayabilir.",
+      "glitch": "{{count}} GPS sıçraması: konum, aracın uçabileceğinden daha uzağa zıpladı.",
+      "lost": "Kilitliyken GPS 3B konumunu kaybetti."
+    },
+    "ekf": {
+      "title": "Konum tahmini (EKF)",
+      "noData": "Kayıtta EKF verisi yok.",
+      "ok": "EKF uçuş boyunca sensörlerine güvendi (test oranları en fazla {{ratio}}).",
+      "high": "EKF'nin {{which}} test oranı {{ratio}} değerine ulaştı (0,5'in altı uygun). Bir sensör diğerleriyle uyuşmuyor.",
+      "rejected": "EKF'nin {{which}} test oranı {{ratio}} değerine ulaştı: sensör verisini reddetti. GPS, pusula ve titreşime bak.",
+      "failsafe": "EKF güvenlik devresi ya da EKF kontrolü {{count}} kez tetiklendi."
+    },
+    "motors": {
+      "title": "Motorlar",
+      "notMulti": "Yalnızca çoklu rotorlarda kontrol edilir.",
+      "noData": "Kayıtta motor çıkışı yok.",
+      "ok": "Motorların rezervi vardı ve dengeli kaldı.",
+      "saturated": "Bir motor uçuşun %{{pct}}'inde tam güçteydi (motor {{motor}} en çok çalıştı). Araç çok ağır olabilir ya da bir motor veya pervane zayıf olabilir.",
+      "imbalance": "Motor {{motor}} ortalamadan %{{spread}} daha fazla çalışıyor. Eğilmiş kol, bükülmüş motor ya da ağırlık merkezini kontrol et."
+    },
+    "errors": {
+      "title": "Hatalar ve güvenlik devreleri",
+      "ok": "Hata ya da güvenlik devresi yok.",
+      "found": "{{count}} hata, ilki {{sub}} kaynaklı. Aşağıdaki olaylara bak.",
+      "foundPx4": "{{count}} hata mesajı, ilki: {{text}}"
+    },
+    "logging": {
+      "title": "Kayıt",
+      "noData": "Kontrol edilecek bir şey yok.",
+      "ok": "Kayıtta boşluk yok.",
+      "dropped": "{{count}} kayıt mesajı düşürüldü. Daha hızlı bir SD kart kullan ya da daha az kayıt al.",
+      "dropouts": "Kayıtta {{count}} boşluk var (toplam {{ms}} ms). Daha hızlı bir SD kart kullan ya da daha az kayıt al."
+    }
+  },
+  "params": {
+    "search": "Parametrelerde ara",
+    "count_one": "{{count}} parametre",
+    "count_other": "{{count}} parametre"
+  },
+  "geo": {
+    "intro": "Fotoğraflarına, her biri çekildiğinde aracın bulunduğu konumu ver. Bu uçuşa ait fotoğrafların olduğu klasörü seç.",
+    "pick": "Fotoğraf klasörü seç",
+    "change": "Başka klasör",
+    "found_one": "{{count}} fotoğraf, bunlardan {{withTime}} tanesinin saati var",
+    "found_other": "{{count}} fotoğraf, bunlardan {{withTime}} tanesinin saati var",
+    "match": "Eşleştirme",
+    "byTrigger": "Kamera çekimleri ({{count}})",
+    "byTime": "Fotoğraf saati",
+    "skip": "Hizala",
+    "skipHelp": "Kamera bir çekimi kaçırdığında ya da fazladan çektiğinde kaydır",
+    "offset": "Sapma",
+    "suggest": "{{s}} sn kullan",
+    "offsetHelp": "UTC'yi bulmak için kameranın saatine eklenecek saniye. Saat dilimini de ekle (UTC+1 olan bir kamera için −3600).",
+    "noLogTime": "Bu kayıtta GPS saati yok, bu yüzden fotoğraflar yalnızca kamera çekimleriyle eşleştirilebilir.",
+    "matched": "{{count}} fotoğrafın {{matched}} tanesi yerleştirildi",
+    "countDiffers": "{{shots}} çekim, {{photos}} fotoğraf",
+    "write_one": "{{count}} fotoğrafa konum yaz",
+    "write_other": "{{count}} fotoğrafa konum yaz",
+    "inPlace": "Özgün fotoğrafların üzerine yaz",
+    "inPlaceHelp": "Özgün fotoğraflara konum yazılır. Emin değilsen bir kopya tut.",
+    "copyHelp": "Etiketli kopyalar \"geotagged\" klasörüne gider; özgün fotoğraflara dokunulmaz.",
+    "done_one": "{{count}} fotoğraf etiketlendi. Klasörü göster",
+    "done_other": "{{count}} fotoğraf etiketlendi. Klasörü göster",
+    "someFailed_one": "{{count}} fotoğrafa yazılamadı ({{first}})",
+    "someFailed_other": "{{count}} fotoğrafa yazılamadı ({{first}})",
+    "alt": "Deniz seviyesinin {{alt}} m üzerinde",
+    "status": {
+      "ok": "Yerleştirildi",
+      "noTime": "Fotoğrafta saat yok",
+      "outside": "Uçuş dışında",
+      "noTrigger": "Kamera çekimi yok",
+      "noLogTime": "Kayıtta GPS saati yok"
+    }
+  }
+}

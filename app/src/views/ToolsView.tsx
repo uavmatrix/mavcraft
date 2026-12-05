@@ -3,17 +3,19 @@
 // a hidden menu; here each one is a page, one click from the rail.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderTree, Cpu, Activity, Wrench } from "lucide-react";
+import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { InspectorPage } from "./tools/InspectorPage";
 import { LogsPage } from "./tools/LogsPage";
+import { ReviewPage } from "./tools/ReviewPage";
 import { VehicleToolsPage } from "./tools/VehicleToolsPage";
 
 const ICONS: Record<ToolsPage, typeof Cpu> = {
   files: FolderTree,
   logs: FileText,
+  review: LineChart,
   firmware: Cpu,
   inspector: Activity,
   vehicle: Wrench,
@@ -51,9 +53,10 @@ export function ToolsView() {
           );
         })}
       </nav>
-      <div className="flex-1 min-w-0 overflow-y-auto">
+      <div className="flex-1 min-w-0 overflow-y-auto relative">
         {page === "files" && <FilesPage />}
         {page === "logs" && <LogsPage />}
+        {page === "review" && <ReviewPage />}
         {page === "firmware" && <FirmwarePage />}
         {page === "inspector" && <InspectorPage />}
         {page === "vehicle" && <VehicleToolsPage />}

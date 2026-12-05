@@ -1,0 +1,141 @@
+// The flight path on the map, in step with the graph: the visible time range
+// is bright, the rest faint, and a dot follows the cursor. Click near the path
+// to put the cursor (and the graph) there. Geotagging adds the photos as dots.
+import L from "leaflet";
+import { useEffect, useRef } from "react";
+import { inTauri } from "../../../lib/core";
+import { resolveMap, type ResolvedLayer } from "../../../lib/maps";
+import { importedSets, tileBase, useOffline } from "../../../lib/offline";
+import { nearestOnTrack, trackAt, useReview, type Matched } from "../../../lib/review";
+import { useApp } from "../../../lib/store";
+
+function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
+  const url = inTauri ? `${tileBase}${l.key}/{z}/{x}/{y}` : l.url.replace("{zoom}", "{z}");
+  const big = l.tileSize === 512;
+  return L.tileLayer(url, {
+    maxZoom: 20,
+    tileSize: l.tileSize,
+    zoomOffset: big ? -1 : 0,
+    maxNativeZoom: l.maxNativeZoom,
+    minNativeZoom: Math.max(l.minNativeZoom, big ? 1 : 0),
+    crossOrigin: true,
+    ...opts,
+  });
+}
+
+export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; selected?: string | null; onPhoto?: (p: Matched) => void }) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const layers = useRef<{ all: L.Polyline; vis: L.Polyline; dot: L.CircleMarker; photos: L.LayerGroup } | null>(null);
+  const track = useReview((s) => s.track);
+  const view = useReview((s) => s.view);
+  const cursor = useReview((s) => s.cursor);
+  const mapKey = useApp((s) => {
+    const m = s.settings;
+    return JSON.stringify([m.mapProvider, m.mapType, m.mapDark, m.mapTokens, m.mapboxAccount, m.mapboxStyle, m.customTileUrl, m.customTileAttribution]);
+  });
+  const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
+
+  useEffect(() => {
+    const m = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView([59.91, 10.75], 3);
+    map.current = m;
+    const all = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.3, interactive: false }).addTo(m);
+    const vis = L.polyline([], { color: "#f97316", weight: 3, opacity: 0.95, interactive: false }).addTo(m);
+    const dot = L.circleMarker([0, 0], { radius: 6, color: "#fff", weight: 2, fillColor: "#f97316", fillOpacity: 1, interactive: false });
+    const ph = L.layerGroup().addTo(m);
+    layers.current = { all, vis, dot, photos: ph };
+    m.on("click", (e: L.LeafletMouseEvent) => {
+      const tr = useReview.getState().track;
+      if (!tr) return;
+      const t = nearestOnTrack(tr, e.latlng.lat, e.latlng.lng);
+      if (t === null) return;
+      const st = useReview.getState();
+      const [a, b] = st.view;
+      const span = b - a;
+      const dur = st.info?.duration_s ?? b;
+      const view: [number, number] = t < a || t > b ? [Math.max(0, Math.min(dur - span, t - span / 2)), 0] : [a, b];
+      if (view[1] === 0) view[1] = view[0] + span;
+      st.set({ cursor: t, view });
+    });
+    const ro = new ResizeObserver(() => m.invalidateSize());
+    ro.observe(el.current!);
+    return () => {
+      ro.disconnect();
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const m = map.current!;
+    const r = resolveMap(useApp.getState().settings, JSON.parse(importedKey));
+    m.getContainer().classList.toggle("mvx-map-dark", useApp.getState().settings.mapDark);
+    if (!r.base || r.problem) return;
+    const layer = tileLayer(r.base, { attribution: r.attribution, zIndex: 1, className: r.filterDark ? "mvx-dark-tiles" : "", keepBuffer: 4 });
+    const overlay = r.overlay ? tileLayer(r.overlay, { zIndex: 2 }) : null;
+    layer.addTo(m);
+    overlay?.addTo(m);
+    return () => {
+      layer.remove();
+      overlay?.remove();
+    };
+  }, [mapKey, importedKey]);
+
+  // The whole path; fit the map to it when a log opens.
+  useEffect(() => {
+    const l = layers.current!;
+    const pts: L.LatLngExpression[] = track ? track.t.map((_, i) => [track.lat[i], track.lon[i]]) : [];
+    l.all.setLatLngs(pts);
+    if (pts.length > 1) map.current!.fitBounds(l.all.getBounds(), { padding: [24, 24], animate: false });
+  }, [track]);
+
+  // The visible part, brighter.
+  useEffect(() => {
+    const l = layers.current!;
+    if (!track) {
+      l.vis.setLatLngs([]);
+      return;
+    }
+    const pts: L.LatLngExpression[] = [];
+    for (let i = 0; i < track.t.length; i++) if (track.t[i] >= view[0] && track.t[i] <= view[1]) pts.push([track.lat[i], track.lon[i]]);
+    l.vis.setLatLngs(pts);
+  }, [track, view]);
+
+  useEffect(() => {
+    const l = layers.current!;
+    const p = track && cursor !== null ? trackAt(track, cursor) : null;
+    if (!p) {
+      l.dot.remove();
+      return;
+    }
+    l.dot.setLatLng(p);
+    if (!map.current!.hasLayer(l.dot)) l.dot.addTo(map.current!);
+  }, [track, cursor]);
+
+  useEffect(() => {
+    const l = layers.current!;
+    l.photos.clearLayers();
+    for (const p of photos ?? []) {
+      if (p.status !== "ok") continue;
+      const sel = p.path === selected;
+      const mk = L.circleMarker([p.lat, p.lon], {
+        radius: sel ? 7 : 4.5,
+        color: sel ? "#fff" : "#0b0b0b",
+        weight: sel ? 2 : 1,
+        fillColor: "#38bdf8",
+        fillOpacity: 0.95,
+      }).bindTooltip(p.name, { direction: "top", offset: [0, -4] });
+      if (onPhoto) mk.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        onPhoto(p);
+      });
+      mk.addTo(l.photos);
+    }
+    if (!track?.t.length && photos?.some((p) => p.status === "ok")) {
+      const b = L.latLngBounds(photos.filter((p) => p.status === "ok").map((p) => [p.lat, p.lon] as [number, number]));
+      map.current!.fitBounds(b, { padding: [24, 24], animate: false });
+    }
+  }, [photos, selected, onPhoto, track]);
+
+  return <div ref={el} className="absolute inset-0 bg-raised" />;
+}

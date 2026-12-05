@@ -1812,6 +1812,7 @@
     "pages": {
       "files": "Archivos",
       "logs": "Registros",
+      "review": "Revisión de logs",
       "firmware": "Firmware",
       "inspector": "Inspector",
       "vehicle": "Vehículo"
@@ -1819,6 +1820,7 @@
     "kw": {
       "files": "mavftp ftp archivos tarjeta sd scripts lua explorar subir",
       "logs": "registros dataflash bin ulog descargar a bordo",
+      "review": "revisar log gráfico análisis dataflash bin ulog kml gpx geoetiquetar fotos log review graph geotag",
       "firmware": "firmware flash instalar actualizar bootloader apj px4 ardupilot",
       "inspector": "mavlink inspector mensajes tasas hz",
       "vehicle": "reinicio interruptor de seguridad bootloader giroscopio baro placa"

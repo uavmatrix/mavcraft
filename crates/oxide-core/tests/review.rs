@@ -673,3 +673,35 @@ fn write_logs_if_asked() {
     .unwrap();
     std::fs::write(dir.join("px4.ulg"), px4_ulg(1.5)).unwrap();
 }
+
+/// `OXIDE_REVIEW_JSON=/out.json` with `OXIDE_REVIEW_LOG` dumps what the UI
+/// gets (info, track, report and a few columns), to drive the UI without the app.
+#[test]
+fn dump_json_if_asked() {
+    let (Ok(path), Ok(out)) = (
+        std::env::var("OXIDE_REVIEW_LOG"),
+        std::env::var("OXIDE_REVIEW_JSON"),
+    ) else {
+        return;
+    };
+    let log = ReviewLog::open(std::path::Path::new(&path)).unwrap();
+    let mut cols = serde_json::Map::new();
+    for m in &log.info().messages {
+        for f in &m.fields {
+            if let Some(c) = log.column(&m.key, &f.name) {
+                cols.insert(
+                    format!("{}|{}", m.key, f.name),
+                    serde_json::to_value(&*c).unwrap(),
+                );
+            }
+        }
+    }
+    let v = serde_json::json!({
+        "info": log.info(),
+        "track": log.track().thin(8000),
+        "report": analyze(&log),
+        "params": log.params(),
+        "columns": cols,
+    });
+    std::fs::write(out, serde_json::to_string(&v).unwrap()).unwrap();
+}

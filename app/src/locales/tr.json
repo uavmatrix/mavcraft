@@ -1812,6 +1812,7 @@
     "pages": {
       "files": "Dosyalar",
       "logs": "Günlükler",
+      "review": "Log inceleme",
       "firmware": "Yazılım",
       "inspector": "Denetleyici",
       "vehicle": "Araç"
@@ -1819,6 +1820,7 @@
     "kw": {
       "files": "mavftp ftp dosyalar sd kart betikler lua gözat yükle",
       "logs": "günlükler dataflash bin ulog indir araç üzeri",
+      "review": "log inceleme grafik analiz dataflash bin ulog kml gpx coğrafi etiket fotoğraf log review graph geotag",
       "firmware": "yazılım firmware yükle kur güncelle önyükleyici apj px4 ardupilot",
       "inspector": "mavlink denetleyici mesajlar hızlar hz",
       "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart"

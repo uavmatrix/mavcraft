@@ -1824,6 +1824,7 @@
     "pages": {
       "files": "Файлы",
       "logs": "Журналы",
+      "review": "Анализ логов",
       "firmware": "Прошивка",
       "inspector": "Инспектор",
       "vehicle": "Аппарат"
@@ -1831,6 +1832,7 @@
     "kw": {
       "files": "mavftp ftp файлы sd карта скрипты lua обзор загрузка",
       "logs": "журналы dataflash bin ulog скачать бортовой",
+      "review": "анализ логов график dataflash bin ulog kml gpx геотеги фото log review graph geotag",
       "firmware": "прошивка установка обновление загрузчик apj px4 ardupilot",
       "inspector": "mavlink инспектор сообщения частоты гц",
       "vehicle": "перезагрузка безопасность загрузчик гиро барометр плата"
