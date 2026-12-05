@@ -56,7 +56,8 @@ function DemoStream({ url, hud, compact = false }: Props) {
       className="absolute inset-0 bg-black overflow-hidden"
       onContextMenu={(e) => (url === DEMO_CAMERA_2 ? e.preventDefault() : openVideoMenu(e, url))}
     >
-      <DemoCamera compact={compact} label={hud === "off"} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
+      {/* The second camera's tile names it in its title bar. */}
+      <DemoCamera compact={compact} label={hud === "off" && url !== DEMO_CAMERA_2} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
       {hud !== "off" && (
         <div className="absolute inset-0 pointer-events-none">
           <Hud mode={hud} transparent />

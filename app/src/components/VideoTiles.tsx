@@ -19,7 +19,8 @@ export const tileH = (w: number) => (w * 9) / 16 + BAR_H;
  * that several streams can run at once. Kept for this run only, not saved.
  */
 const useDemoTile = create<{ tile: VideoTile; closed: boolean }>(() => ({
-  tile: { url: DEMO_CAMERA_2, x: 10 + 380 + 8, y: 10, w: 340 },
+  // Bottom right, clear of the top banners; the layout manager steps it around the map buttons.
+  tile: { url: DEMO_CAMERA_2, x: 100_000, y: 100_000, w: 340 },
   closed: false,
 }));
 
