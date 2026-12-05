@@ -494,3 +494,19 @@ fn disconnect_stops_a_reconnect() {
     sleep(Duration::from_secs(4));
     assert!(!gcs.is_connected());
 }
+
+#[test]
+fn telemetry_radio_status_from_the_radio_ids() {
+    // The simulator sends RADIO_STATUS from system 51, as a SiK radio does.
+    let (_sim, gcs, _events) = setup(14665, false);
+    wait_until("radio status", Duration::from_secs(5), || {
+        gcs.radio_status()
+            .iter()
+            .any(|r| r.report.rssi >= 184 && r.report.noise >= 41 && r.report.txbuf == Some(96))
+    });
+    wait_until("rssi in telemetry", Duration::from_secs(5), || {
+        gcs.telemetry().rssi >= 184
+    });
+    gcs.disconnect();
+    assert!(gcs.radio_status().is_empty());
+}

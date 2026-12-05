@@ -1,15 +1,16 @@
 // Tools: the vehicle's files over MAVFTP, onboard logs, firmware install,
-// Lua scripts, the MAVLink inspector, the MAVLink shell and vehicle utilities.
-// Mission Planner keeps these in a hidden menu; here each one is a page, one
-// click from the rail.
+// Lua scripts, telemetry radio setup, the MAVLink inspector, the MAVLink shell
+// and vehicle utilities. Mission Planner keeps these in a hidden menu; here each
+// one is a page, one click from the rail.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, SquareTerminal, FileCode2 } from "lucide-react";
+import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2 } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { InspectorPage } from "./tools/InspectorPage";
 import { LogsPage } from "./tools/LogsPage";
+import { RadioPage } from "./tools/RadioPage";
 import { ShellPage } from "./tools/ShellPage";
 import { ReviewPage } from "./tools/ReviewPage";
 import { ScriptsPage } from "./tools/ScriptsPage";
@@ -21,6 +22,7 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   review: LineChart,
   scripts: FileCode2,
   firmware: Cpu,
+  radio: RadioTower,
   inspector: Activity,
   shell: SquareTerminal,
   vehicle: Wrench,
@@ -64,6 +66,7 @@ export function ToolsView() {
         {page === "review" && <ReviewPage />}
         {page === "scripts" && <ScriptsPage />}
         {page === "firmware" && <FirmwarePage />}
+        {page === "radio" && <RadioPage />}
         {page === "inspector" && <InspectorPage />}
         {page === "shell" && <ShellPage />}
         {page === "vehicle" && <VehicleToolsPage />}

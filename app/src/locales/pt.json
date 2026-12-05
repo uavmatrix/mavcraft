@@ -1065,7 +1065,8 @@
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avançado",
       "tuningGraph": "Gráfico de ajuste",
-      "transponder": "Transponder ADS-B"
+      "transponder": "Transponder ADS-B",
+      "osd": "OSD"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1269,7 +1270,8 @@
       "rangefinder": "telêmetro lidar sonar distância altura altitude rangefinder distance height",
       "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
       "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo",
+      "osd": "tela sobreposição layout óculos osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Não atribuído",
@@ -1820,6 +1822,7 @@
       "logs": "Logs",
       "review": "Análise de logs",
       "firmware": "Firmware",
+      "radio": "Rádio de telemetria",
       "inspector": "Inspetor",
       "shell": "Shell",
       "vehicle": "Veículo",
@@ -1830,6 +1833,7 @@
       "logs": "logs dataflash bin ulog baixar onboard",
       "review": "análise log gráfico dataflash bin ulog kml gpx geotag fotos log review graph",
       "firmware": "firmware flash instalar atualizar bootloader apj px4 ardupilot",
+      "radio": "rádio telemetria rssi ruído frequência velocidade ar tx potência modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspetor mensagens taxas hz",
       "shell": "mavlink shell nsh consola terminal série passthrough serial_control gps telem linha de comandos",
       "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa",
