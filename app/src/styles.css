@@ -194,14 +194,12 @@ input, select, textarea { user-select: text; }
 [data-side="right"] .drawer-chip:last-child { border-bottom-left-radius: 9px; }
 [data-side="left"] .drawer-chip:first-child { border-top-right-radius: 9px; }
 [data-side="left"] .drawer-chip:last-child { border-bottom-right-radius: 9px; }
-/* Angled divider between neighbours, hidden next to the active chip. */
+/* Thin divider between neighbours, hidden next to the active chip. */
 .drawer-chip + .drawer-chip::before {
-  content: ""; position: absolute; top: 0; left: 7px; right: 7px; height: 1px;
-  background: color-mix(in oklch, var(--fg) 22%, transparent);
-  transform: translateY(-0.5px) rotate(-28deg);
+  content: ""; position: absolute; top: 0; left: 5px; right: 5px; height: 1px;
+  background: color-mix(in oklch, var(--fg) 14%, transparent);
   pointer-events: none;
 }
-[data-side="left"] .drawer-chip + .drawer-chip::before { transform: translateY(-0.5px) rotate(28deg); }
 /* No divider next to the active chip or a filled one (Vehicle). */
 .drawer-chip[data-active]::before, .drawer-chip[data-active] + .drawer-chip::before,
 .drawer-chip[data-filled]::before, .drawer-chip[data-filled] + .drawer-chip::before { opacity: 0; }
