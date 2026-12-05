@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LINES, lineAngles, pxPerMetre, turnArc, turnRadius, type LineCfg, type LineSource } from "./headingLines";
+import { LINES, lineAngles, pxPerMetre, turnArc, turnRadius, updateLines, type LineCfg, type LineSource } from "./headingLines";
 
 const cfg: LineCfg = { hlTurn: true, hlHeading: true, hlNav: true, hlTarget: true, hlCog: true, hlLength: 100 };
 const v: LineSource = {
@@ -81,5 +81,30 @@ describe("turn radius arc", () => {
   it("scales with zoom", () => {
     expect(pxPerMetre(17, 0) / pxPerMetre(16, 0)).toBeCloseTo(2);
     expect(pxPerMetre(16, 60)).toBeCloseTo(pxPerMetre(16, 0) * 2, 5);
+  });
+});
+
+describe("direction line updates", () => {
+  // A stand-in for the marker element: no DOM in this test environment.
+  const fakeMarker = () => {
+    const kids = LINES.map(() => ({ style: { display: "", transform: "" } as Record<string, string>, dataset: {} as Record<string, string>, firstElementChild: { setAttribute() {} } }));
+    const box = { children: kids, style: { setProperty() {} } };
+    return { marker: { querySelector: () => box } as unknown as HTMLElement, line: (k: string) => kids[LINES.findIndex((l) => l.k === k)] };
+  };
+  const still = { ...v, roll: 0 };
+
+  it("keeps a tenth of a degree so a long line's far end doesn't jump", () => {
+    const { marker, line } = fakeMarker();
+    updateLines(marker, { ...still, heading: 90.44 }, cfg);
+    expect(line("heading").style.transform).toBe("rotate(90.4deg)");
+    updateLines(marker, { ...still, heading: 90.56 }, cfg);
+    expect(line("heading").style.transform).toBe("rotate(90.6deg)");
+  });
+
+  it("turns the short way through north", () => {
+    const { marker, line } = fakeMarker();
+    updateLines(marker, { ...still, heading: 359 }, cfg);
+    updateLines(marker, { ...still, heading: 1 }, cfg);
+    expect(line("heading").style.transform).toBe("rotate(361deg)");
   });
 });

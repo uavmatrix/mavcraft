@@ -10,7 +10,7 @@ import { setRecording } from "../lib/video";
 import { startDemoMode, stopDemoMode } from "../lib/demo";
 import { useJoy } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
-import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
+import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { RemoteIdChip } from "./RemoteIdChip";
@@ -49,6 +49,8 @@ export function TopBar() {
   const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
   const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
+  // A name or colour from the vehicle's "Name and colour" dialog shows with one vehicle too.
+  const meta = useApp((st) => (tel ? st.settings.vehicleMeta[tel.sysid] : undefined));
   // A transponder driver is set up (ADSB_TYPE > 0): the squawk chip shows.
   const hasXpdr = useApp((st) => (st.params.ADSB_TYPE?.value ?? 0) > 0);
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
@@ -61,8 +63,8 @@ export function TopBar() {
       {vehicle ? (
         <>
           <span className="font-semibold text-sm inline-flex items-center gap-1.5">
-            {fleetShown && <i className="w-2.5 h-2.5 rounded-full" style={{ background: vehicleColor(tel.sysid) }} />}
-            {fleetShown ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
+            {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
+            {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
             <small className="text-muted font-normal ml-1.5">
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>

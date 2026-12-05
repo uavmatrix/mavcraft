@@ -117,6 +117,17 @@ export function vehicleColor(sysid: number) {
   return PALETTE[(sysid - 1 + PALETTE.length) % PALETTE.length];
 }
 
+/** The active vehicle's map colour: the one picked in "Name and colour", else the app's orange. */
+export const ACTIVE_COLOR = "#f97316";
+export function activeVehicleColor(sysid: number) {
+  return useApp.getState().settings.vehicleMeta[sysid]?.color ?? ACTIVE_COLOR;
+}
+
+/** True when the vehicle was given a name in "Name and colour". */
+export function hasVehicleName(sysid: number) {
+  return !!useApp.getState().settings.vehicleMeta[sysid]?.name;
+}
+
 export function vehicleName(sysid: number) {
   const meta = useApp.getState().settings.vehicleMeta[sysid];
   if (meta?.name) return meta.name;

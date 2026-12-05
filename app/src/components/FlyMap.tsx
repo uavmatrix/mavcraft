@@ -16,6 +16,8 @@ import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
+import { unwrapDeg } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
@@ -35,11 +37,9 @@ import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 
-const ACTIVE_COLOR = "#f97316";
-
 /** The active vehicle's marker icon: direction lines plus the frame's icon, rotated by heading. */
-function activeIcon(frame: FrameIcon, style: VehicleIconStyle) {
-  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, ACTIVE_COLOR, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_COLOR) {
+  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, color, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
 }
 
 function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
@@ -155,7 +155,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastLat = NaN;
     let lastLon = NaN;
     let lastHdg = NaN;
-    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}`;
+    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}`;
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
@@ -219,10 +219,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const app = useApp.getState();
       const icon = frameIcon(tel.class, tel.mav_type, app.profile?.kind.vtol);
       const style = app.settings.vehicleIconStyle;
-      if (`${icon}|${style}` !== lastIcon) {
+      // The colour picked in the vehicle's "Name and colour" dialog.
+      const color = activeVehicleColor(tel.sysid);
+      if (`${icon}|${style}|${color}` !== lastIcon) {
         // A new element: the heading is set again below.
-        lastIcon = `${icon}|${style}`;
-        vehicle.setIcon(activeIcon(icon, style));
+        lastIcon = `${icon}|${style}|${color}`;
+        vehicle.setIcon(activeIcon(icon, style, color));
+        trail.setStyle({ color });
         lastHdg = NaN;
       }
       const cfg = app.settings;
@@ -232,7 +235,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (hdg !== lastHdg) {
         lastHdg = hdg;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
-        if (inner) inner.style.transform = `rotate(${hdg}deg)`;
+        if (inner) {
+          // Eases like the heading lines; keep the angle continuous through north.
+          const prev = Number(inner.dataset.rot);
+          const rot = Number.isFinite(prev) ? unwrapDeg(prev, hdg) : hdg;
+          inner.dataset.rot = String(rot);
+          inner.style.transform = `rotate(${rot}deg)`;
+        }
       }
       if (tel.has_home) {
         const hl = home.getLatLng();

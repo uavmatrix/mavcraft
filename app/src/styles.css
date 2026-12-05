@@ -241,9 +241,11 @@ input, select, textarea { user-select: text; }
 .mvx-hl i {
   position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--hl-len, 110px);
   transform-origin: 50% 100%; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  /* Ease between telemetry updates; own layer so the far end moves by subpixels. */
+  transition: transform 150ms linear; will-change: transform;
 }
 .mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
-.mvx-veh { position: relative; }
+.mvx-veh { position: relative; transition: transform 150ms linear; }
 .mvx-fleet .mvx-arrow { position: relative; }
 .mvx-hl svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
 /* Vehicle hover tooltip */
