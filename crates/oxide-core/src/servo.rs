@@ -7,6 +7,18 @@ use mavlink::dialects::ardupilotmega::*;
 use crate::gcs::Gcs;
 use crate::Error;
 
+/// How a balloon or rocket payload is cut down or its parachute released.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Release {
+    /// MAV_CMD_DO_PARACHUTE release (ArduPilot CHUTE_*, or a tracker that takes it).
+    Parachute,
+    /// A servo output to a PWM (a cutter or release servo).
+    Servo { channel: u8, pwm: u16 },
+    /// A relay switched on (a hot-wire cutter).
+    Relay { instance: u8 },
+}
+
 /// Highest servo output a vehicle reports (SERVO_OUTPUT_RAW carries 16).
 pub const SERVO_COUNT: u8 = 16;
 /// Relays a vehicle can have (RELAY_STATUS is a 16-bit mask).
@@ -34,6 +46,48 @@ impl Gcs {
             MavCmd::MAV_CMD_DO_SET_RELAY,
             [instance as f32, on as u8 as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
         )
+    }
+
+    /// Cut down or release the payload, the way the user set it up. The UI
+    /// asks for a slide to confirm first: there is no undo.
+    pub fn release(&self, r: Release) -> Result<(), Error> {
+        // Balloons and rockets often fly a generic tracker that
+        // takes no other command, but their cutdown must still go out.
+        let high_alt = crate::flight::FlightKind::from_mav_type(self.telemetry().mav_type)
+            != crate::flight::FlightKind::Other;
+        let (cmd, p) = match r {
+            Release::Parachute => (
+                MavCmd::MAV_CMD_DO_PARACHUTE,
+                [
+                    ParachuteAction::PARACHUTE_RELEASE as u32 as f32,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                ],
+            ),
+            Release::Servo { channel, pwm } => {
+                if channel == 0 || channel > SERVO_COUNT || !(500..=2500).contains(&pwm) {
+                    return Err(Error::Rejected("out of range".into()));
+                }
+                (
+                    MavCmd::MAV_CMD_DO_SET_SERVO,
+                    [channel as f32, pwm as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
+                )
+            }
+            Release::Relay { instance } => {
+                if instance >= RELAY_COUNT {
+                    return Err(Error::Rejected("out of range".into()));
+                }
+                (
+                    MavCmd::MAV_CMD_DO_SET_RELAY,
+                    [instance as f32, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                )
+            }
+        };
+        self.command_long_logged(None, cmd, p, high_alt)
     }
 
     /// Run RC aux function `function` (an RCn_OPTION value) as if its switch

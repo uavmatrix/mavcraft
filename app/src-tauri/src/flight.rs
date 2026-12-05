@@ -4,9 +4,11 @@
 use std::sync::Mutex;
 
 use oxide_core::flight::{FlightView, Settings};
+use oxide_core::forecast::{Forecast, Request, SONDEHUB_TAWHIRI};
+use oxide_core::servo::Release;
 use oxide_core::{Gcs, LinkConfig};
 use oxide_sim::highalt::{HighAltKind, HighAltOptions, HighAltSim};
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::{blocking, demo, AppState, CmdResult};
 
@@ -28,6 +30,41 @@ pub fn flight_settings(state: State<'_, AppState>, settings: Settings) {
 #[tauri::command]
 pub fn flight_reset(state: State<'_, AppState>) {
     state.gcs.flight_reset();
+}
+
+/// Ask SondeHub's Tawhiri for a flight from forecast winds. The tracker
+/// then predicts with those winds where it hasn't measured its own.
+#[tauri::command]
+pub async fn flight_forecast(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    request: Request,
+) -> CmdResult<Forecast> {
+    let ua = user_agent(&app);
+    blocking(&state.gcs, move |g| {
+        g.flight_forecast(SONDEHUB_TAWHIRI, &request, &ua)
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn flight_clear_forecast(state: State<'_, AppState>) {
+    state.gcs.flight_clear_forecast();
+}
+
+/// Cut down the payload or release its parachute, the way it is set up.
+#[tauri::command]
+pub async fn flight_release(state: State<'_, AppState>, release: Release) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.release(release)).await
+}
+
+fn user_agent(app: &AppHandle) -> String {
+    let c = app.config();
+    format!(
+        "{}/{}",
+        c.product_name.as_deref().unwrap_or("app").replace(' ', ""),
+        c.version.as_deref().unwrap_or("0")
+    )
 }
 
 pub(crate) fn stop_sim() {

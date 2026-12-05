@@ -31,6 +31,7 @@ import { copyText } from "../lib/mapTools";
 import { live as mapLive } from "../lib/store";
 import { ORDER, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 import { fmtDist, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { CutdownSection, ForecastSection, GpsModelWarning, NumberRow, ReleaseSettings } from "./FlightTools";
 
 const PHASE_COLOR: Record<FlightView["phase"], string> = {
   ground: "text-dim",
@@ -110,6 +111,7 @@ export function FlightCard() {
       {!collapsed && (
         <div className="p-2 flex flex-col gap-2">
           {stale && v?.last_age != null && <div className="text-warn">{t("flight.lastHeard", { time: fmtDuration(v.last_age) })}</div>}
+          {v && <GpsModelWarning v={v} />}
           {v && v.last && (
             <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
               <Cell k={t("flight.alt")} v={fmtAltitude(v.last.alt)} />
@@ -177,6 +179,9 @@ export function FlightCard() {
             </div>
           )}
 
+          {v && v.kind === "balloon" && (v.phase === "ground" || v.forecast) && <ForecastSection v={v} />}
+          {v && <CutdownSection v={v} />}
+
           {gear && (
             <div className="border-t border-line/50 pt-1.5 flex flex-col gap-1.5" data-flight-settings>
               <NumberRow label={t("flight.set.burstAlt")} unit={unitOf("alt")} value={toDisplay("alt", prefs.burst_alt)} onChange={(x) => x !== null && prefs.set({ burst_alt: fromDisplay("alt", x) })} />
@@ -188,6 +193,7 @@ export function FlightCard() {
                 placeholder={t("flight.set.groundAltAuto")}
                 onChange={(x) => prefs.set({ ground_alt: x === null ? null : fromDisplay("alt", x) })}
               />
+              <ReleaseSettings />
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={prefs.showPrediction} onChange={(e) => prefs.set({ showPrediction: e.target.checked })} />
                 {t("flight.set.showPrediction")}
@@ -221,44 +227,5 @@ export function FlightCard() {
         </div>
       )}
     </div>
-  );
-}
-
-function NumberRow({
-  label,
-  unit,
-  value,
-  onChange,
-  placeholder,
-  help,
-}: {
-  label: string;
-  unit: string;
-  value: number | null;
-  onChange: (v: number | null) => void;
-  placeholder?: string;
-  help?: string;
-}) {
-  const [text, setText] = useState<string | null>(null);
-  const shownText = text ?? (value === null ? "" : String(Math.round(value * 10) / 10));
-  const commit = () => {
-    if (text === null) return;
-    const n = text.trim() === "" ? null : Number(text);
-    if (n === null || Number.isFinite(n)) onChange(n);
-    setText(null);
-  };
-  return (
-    <label className="flex items-center gap-2" title={help}>
-      <span className="text-muted flex-1">{label}</span>
-      <input
-        className="input h-6 w-20 text-right num"
-        value={shownText}
-        placeholder={placeholder}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
-      />
-      <span className="text-dim w-9">{unit}</span>
-    </label>
   );
 }

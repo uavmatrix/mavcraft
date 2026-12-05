@@ -16,7 +16,20 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use oxide_core::autopilot::{VehicleClass, Vtol};
+use oxide_core::servo::Release;
 use oxide_core::{CoreEvent, Error, Gcs, LinkConfig};
+
+/// A parachute released by a servo on output 9 (and nothing on output 10,
+/// for a plain release servo).
+const PARACHUTE: &str = "\
+CHUTE_ENABLED 1
+CHUTE_TYPE 10
+CHUTE_ALT_MIN 0
+CHUTE_SERVO_ON 1300
+CHUTE_SERVO_OFF 1100
+SERVO9_FUNCTION 27
+SERVO10_FUNCTION 0
+";
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     let t = Instant::now();
@@ -37,6 +50,12 @@ struct Sitl {
 impl Sitl {
     /// Start SITL instance `i` (TCP port 5760 + 10 i) with a model and its default parameter files.
     fn start(bin: &Path, model: &str, defaults: &[&str], i: u16) -> Sitl {
+        Self::start_with(bin, model, defaults, "", i)
+    }
+
+    /// `start`, with `extra` parameters (".parm" lines) on top of the
+    /// defaults, set at boot (output functions only take effect then).
+    fn start_with(bin: &Path, model: &str, defaults: &[&str], extra: &str, i: u16) -> Sitl {
         let dir = std::env::temp_dir().join(format!("oxide-sitl-{model}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut c = Command::new(bin);
@@ -46,15 +65,21 @@ impl Sitl {
             .args(["--home", "-35.363261,149.165230,584,353"])
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        if let Ok(d) = std::env::var("ARDUPILOT_DEFAULTS") {
-            let files: Vec<String> = defaults
+        let mut files: Vec<String> = match std::env::var("ARDUPILOT_DEFAULTS") {
+            Ok(d) => defaults
                 .iter()
                 .map(|f| format!("{d}/{f}"))
                 .filter(|p| Path::new(p).exists())
-                .collect();
-            if !files.is_empty() {
-                c.args(["--defaults", &files.join(",")]);
-            }
+                .collect(),
+            Err(_) => vec![],
+        };
+        if !extra.is_empty() {
+            let p = dir.join("extra.parm");
+            std::fs::write(&p, extra).unwrap();
+            files.push(p.display().to_string());
+        }
+        if !files.is_empty() {
+            c.args(["--defaults", &files.join(",")]);
         }
         Sitl {
             child: c.spawn().expect("start SITL"),
@@ -135,7 +160,9 @@ fn ardupilot_plane_sitl() {
         eprintln!("ARDUPILOT_SITL_PLANE not set: skipping");
         return;
     };
-    let _sitl = Sitl::start(Path::new(&bin), "plane", &["plane.parm"], 1);
+    // A servo-released parachute on output 9, as a balloon or rocket
+    // payload would have it.
+    let _sitl = Sitl::start_with(Path::new(&bin), "plane", &["plane.parm"], PARACHUTE, 1);
     let gcs = connect(1);
     let k = gcs.vehicle_kind();
     assert_eq!(k.class, VehicleClass::Plane);
@@ -177,6 +204,34 @@ fn ardupilot_plane_sitl() {
     // refuses it, and its mode doesn't change.
     assert!(matches!(gcs.land(), Err(Error::Rejected(_))));
     assert_eq!(gcs.telemetry().mode, "RTL");
+
+    // The flight card's release button: the plane says so, and output 9
+    // moves to CHUTE_SERVO_ON, then back after the release time.
+    assert_eq!(gcs.param("SERVO9_FUNCTION"), Some(27.0));
+    wait_until("chute servo off", Duration::from_secs(5), || {
+        gcs.telemetry().servo[8] == 1100
+    });
+    gcs.release(Release::Parachute).unwrap();
+    wait_until("parachute released", Duration::from_secs(5), || {
+        gcs.status_messages()
+            .iter()
+            .any(|s| s.text.starts_with("Parachute: Released"))
+    });
+    wait_until("chute servo on", Duration::from_secs(5), || {
+        gcs.telemetry().servo[8] == 1300
+    });
+    wait_until("chute servo back off", Duration::from_secs(10), || {
+        gcs.telemetry().servo[8] == 1100
+    });
+    // A release servo from the card's settings goes out as set.
+    gcs.release(Release::Servo {
+        channel: 10,
+        pwm: 1800,
+    })
+    .unwrap();
+    wait_until("servo 10 at 1800", Duration::from_secs(5), || {
+        gcs.telemetry().servo[9] == 1800
+    });
     gcs.disconnect();
 }
 

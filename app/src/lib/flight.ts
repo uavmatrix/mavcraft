@@ -4,7 +4,7 @@
 // so the payload can still be found after the link or the app is gone.
 import { create } from "zustand";
 import i18n from "../i18n";
-import { core, inTauri, type FlightEvent, type FlightKind, type FlightPoint, type FlightPrediction, type FlightSettings, type FlightView } from "./core";
+import { core, inTauri, type FlightEvent, type FlightForecast, type FlightKind, type FlightPoint, type FlightPrediction, type FlightSettings, type FlightView, type ForecastRequest, type Release } from "./core";
 import { bearingDeg, distanceM } from "./geo";
 import { setFieldProfile } from "./fields";
 import { definePrefs } from "./prefs";
@@ -27,6 +27,10 @@ export interface FlightPrefs extends FlightSettings {
   card: "auto" | "on" | "off";
   /** Draw the predicted path and landing area on the map. */
   showPrediction: boolean;
+  /** Expected ascent rate, m/s (for the forecast). */
+  ascent_rate: number;
+  /** How the cutdown button releases the payload. */
+  release: Release;
 }
 
 export const useFlightPrefs = definePrefs<FlightPrefs>("flight", {
@@ -35,6 +39,8 @@ export const useFlightPrefs = definePrefs<FlightPrefs>("flight", {
   ground_alt: null,
   card: "auto",
   showPrediction: true,
+  ascent_rate: 5,
+  release: { kind: "parachute" },
 });
 
 /** What the app remembers about the last balloon or rocket flight. */
@@ -201,13 +207,17 @@ export function climbRange(climb: number): number {
 /** What the layer draws, worked out apart from Leaflet (tested). */
 export interface FlightDrawing {
   path: [number, number][];
+  /** The forecast flight (before launch, and for comparison after). */
+  forecast: { path: [number, number][]; landing: { lat: number; lon: number; title: string } } | null;
   target: { lat: number; lon: number; what: "landed" | "predicted" | "last"; radius: number; title: string } | null;
   events: { kind: FlightEvent["kind"]; lat: number; lon: number; title: string }[];
 }
 
 export function flightDrawing(v: FlightView | null, last: LastFlight | null, showPrediction: boolean): FlightDrawing {
   const live = v && v.kind !== "other" && v.last && v.phase !== "ground" ? v : null;
-  const out: FlightDrawing = { path: [], target: null, events: [] };
+  const out: FlightDrawing = { path: [], forecast: null, target: null, events: [] };
+  const f = v?.forecast ?? null;
+  if (showPrediction && f) out.forecast = forecastDrawing(f);
   if (!live && !last) return out;
   const p = live?.prediction ?? null;
   if (showPrediction && p) out.path = p.path.map(([lat, lon]) => [lat, lon]);
@@ -229,8 +239,92 @@ export function flightDrawing(v: FlightView | null, last: LastFlight | null, sho
 
 /** Points that frame the whole flight: the track so far, the prediction and you. */
 export function flightExtent(trail: [number, number][], d: FlightDrawing, you: { lat: number; lon: number } | null): [number, number][] {
-  const pts: [number, number][] = [...trail, ...d.path, ...d.events.map((e): [number, number] => [e.lat, e.lon])];
+  const pts: [number, number][] = [...trail, ...d.path, ...(d.forecast?.path ?? []), ...d.events.map((e): [number, number] => [e.lat, e.lon])];
   if (d.target) pts.push([d.target.lat, d.target.lon]);
   if (you) pts.push([you.lat, you.lon]);
   return pts;
+}
+
+function forecastDrawing(f: FlightForecast): NonNullable<FlightDrawing["forecast"]> {
+  const [lat, lon] = f.landing;
+  return {
+    path: f.path.map(([la, lo]) => [la, lo]),
+    landing: { lat, lon, title: i18n.t("flight.forecast.mapLanding", { time: fmtDuration(f.flight_time) }) },
+  };
+}
+
+// ----- forecast ------------------------------------------------------------------
+
+/** Where the forecast flight starts. */
+export type LaunchSite = "vehicle" | "you";
+
+/**
+ * The forecast request for a launch at `site` (the vehicle on the pad, or
+ * your position) at `launchTime` (Unix s), with the card's numbers. Null
+ * without a position there.
+ */
+export function forecastRequest(
+  site: LaunchSite,
+  v: FlightView | null,
+  you: { lat: number; lon: number; altMsl?: number | null } | null,
+  launchTime: number,
+  p: Pick<FlightPrefs, "ascent_rate" | "burst_alt" | "descent_rate">,
+): ForecastRequest | null {
+  const at = site === "vehicle" ? (v?.last ? { ...v.last, altMsl: v.last.alt } : null) : you;
+  if (!at) return null;
+  return {
+    lat: at.lat,
+    lon: at.lon,
+    alt: at.altMsl ?? 0,
+    launch_time: Math.round(launchTime),
+    ascent_rate: p.ascent_rate,
+    burst_alt: p.burst_alt,
+    descent_rate: p.descent_rate,
+  };
+}
+
+/** A datetime-local input's value ("2026-12-05T14:30") as Unix seconds, or null. */
+export function parseLaunchTime(local: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local)) return null;
+  const ms = new Date(local).getTime();
+  return Number.isFinite(ms) ? ms / 1000 : null;
+}
+
+/** Unix seconds as a datetime-local input's value, in local time. */
+export function launchTimeInput(unix: number): string {
+  const d = new Date(unix * 1000);
+  const z = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+
+// ----- cutdown -------------------------------------------------------------------
+
+/** Whether the card offers the cutdown: a live flight on its way up or floating (or on the pad, to test). */
+export function canCutDown(v: FlightView | null): boolean {
+  return !!v && v.kind !== "other" && v.phase !== "descent" && v.phase !== "landed";
+}
+
+/** A release setting that is sure to be sent (the core refuses the rest). */
+export function validRelease(r: Release): boolean {
+  if (r.kind === "servo") return Number.isInteger(r.channel) && r.channel >= 1 && r.channel <= 16 && r.pwm >= 500 && r.pwm <= 2500;
+  if (r.kind === "relay") return Number.isInteger(r.instance) && r.instance >= 0 && r.instance < 16;
+  return true;
+}
+
+// ----- GPS model -----------------------------------------------------------------
+
+/** u-blox dynamic models ArduPilot can set (GPS_NAVFILTER) that work in the air: <1 g, <2 g, <4 g. */
+export const AIRBORNE_NAVFILTER = [6, 7, 8];
+
+/**
+ * Why the GPS may give up high or fast: u-blox receivers stop reporting a
+ * position above 12 km or 100 m/s unless set to an airborne model. Null when
+ * fine or unknown (not ArduPilot, or parameters not loaded).
+ */
+export function gpsModelWarning(kind: FlightKind, firmware: string | null | undefined, navfilter: number | undefined): "notAirborne" | "rocketG" | null {
+  if (kind === "other" || firmware !== "ardupilot" || navfilter === undefined) return null;
+  const m = Math.round(navfilter);
+  if (!AIRBORNE_NAVFILTER.includes(m)) return "notAirborne";
+  if (kind === "rocket" && m !== 8) return "rocketG";
+  return null;
 }
