@@ -89,6 +89,8 @@ export interface Settings {
   /** Dark map: the provider's dark style, or darkened street maps. Independent of the app theme. */
   mapDark: boolean;
   elevationProvider: ElevationProvider;
+  /** Answer ArduPilot's terrain requests with ground heights from the elevation tiles. */
+  terrainServe: boolean;
   mapTokens: Record<TokenId, string>;
   mapboxAccount: string;
   mapboxStyle: string;
@@ -238,6 +240,7 @@ const DEFAULT_SETTINGS: Settings = {
   mapType: "street",
   mapDark: false,
   elevationProvider: "terrain-tiles",
+  terrainServe: true,
   mapTokens: { mapbox: "", esri: "", maptiler: "", vworld: "" },
   mapboxAccount: "",
   mapboxStyle: "",

@@ -16,9 +16,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader};
+use mavlink::{MavConnection, MavHeader, Message as _};
 use num_traits::FromPrimitive;
 
+mod camera;
 pub mod files;
 pub mod params;
 mod payload;
@@ -162,6 +163,8 @@ struct Vehicle {
     tour: Option<tour::Tour>,
     /// The gimbal and camera on board.
     payload: payload::Payload,
+    /// A MAVLink camera on its own component, with a definition file.
+    cam: Option<camera::SimCamera>,
     /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
     pub(crate) transponder: transponder::Transponder,
 }
@@ -220,6 +223,7 @@ impl Vehicle {
             hold_until: None,
             tour: None,
             payload: Default::default(),
+            cam: None,
             transponder: Default::default(),
         };
         if opts.px4 {
@@ -744,6 +748,7 @@ pub struct Sim {
     pub corrections: Arc<Mutex<rtk::Corrections>>,
     /// The MAVLink shell (PX4) or GPS1 passthrough (ArduPilot).
     pub shell: Arc<Mutex<shell::Shell>>,
+    v: Arc<Mutex<Vehicle>>,
 }
 
 impl Drop for Sim {
@@ -753,6 +758,30 @@ impl Drop for Sim {
 }
 
 impl Sim {
+    /// Put a MAVLink camera on component 100, with settings described by a
+    /// definition file. It serves the file from its own MAVFTP server unless
+    /// `uri` names another place (an HTTP server, say).
+    pub fn add_camera(&self, uri: Option<String>) {
+        self.v.lock().unwrap().cam = Some(camera::SimCamera::new(uri));
+    }
+
+    /// The camera's definition file.
+    pub fn camera_definition() -> &'static str {
+        camera::DEFINITION
+    }
+
+    /// A setting of the camera on component 100, as the camera has it.
+    pub fn camera_setting(&self, name: &str) -> Option<f64> {
+        self.v.lock().unwrap().cam.as_ref()?.value(name)
+    }
+
+    /// Pictures taken and MiB used on its card.
+    pub fn camera_card(&self) -> Option<(i32, f32)> {
+        let v = self.v.lock().unwrap();
+        let c = v.cam.as_ref()?;
+        Some((c.images, c.used))
+    }
+
     /// Start a simulator on a MAVLink address, e.g. `udpout:127.0.0.1:14550`
     /// (the GCS listens on udpin 14550) or `tcpin:127.0.0.1:5760`.
     pub fn start(address: &str) -> std::io::Result<Sim> {
@@ -829,6 +858,7 @@ impl Sim {
             files,
             corrections,
             shell,
+            v,
         })
     }
 }
@@ -1281,6 +1311,10 @@ fn tx_loop(
                 break;
             }
         }
+        let cam = v.lock().unwrap().cam.as_mut().map(|c| c.tick(dt));
+        for m in cam.unwrap_or_default() {
+            let _ = conn.send(&camera::hdr(sysid), &m);
+        }
         tick += 1;
         thread::sleep(Duration::from_secs_f32(dt));
     }
@@ -1312,6 +1346,21 @@ fn rx_loop(
         if let Some(t) = target_system(&msg) {
             if t != 0 && t != sysid {
                 continue;
+            }
+        }
+        // The camera component: what is addressed to it, and broadcast requests.
+        {
+            let to_cam = msg.target_component_id() == Some(camera::COMPID);
+            let broadcast = matches!(&msg, MavMessage::COMMAND_LONG(c)
+                if c.target_component == 0 && c.command == MavCmd::MAV_CMD_REQUEST_MESSAGE);
+            if to_cam || broadcast {
+                let out = v.lock().unwrap().cam.as_mut().map(|c| c.handle(&msg));
+                for r in out.unwrap_or_default() {
+                    let _ = conn.send(&camera::hdr(sysid), &r);
+                }
+                if to_cam {
+                    continue;
+                }
             }
         }
         let mut replies: Vec<MavMessage> = Vec::new();
