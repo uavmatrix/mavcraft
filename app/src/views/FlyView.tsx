@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, Camera, CircleDot, Gauge, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
@@ -125,7 +125,6 @@ export function FlyView() {
       )}
 
       {!replaying && <VideoTiles bottom={logH} />}
-      <MinimizedChips />
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <MapWindowButton />
@@ -205,52 +204,13 @@ function MapWindowButton() {
   );
 }
 
-/** Folds a view into a chip by the left rail. */
+/** Folds a view into a chip in the left navigation (components/Rail.tsx). */
 function MinButton({ id }: { id: string }) {
   const { t } = useTranslation();
   return (
     <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.minimize")} onClick={() => setMinimized(id, true)}>
       <Minus size={12} />
     </button>
-  );
-}
-
-/**
- * Minimized views, docked to the left rail as tabs: the same rail look as the drawer tabs
- * on the right. A click restores a view to its place.
- */
-function MinimizedChips() {
-  const { t } = useTranslation();
-  const strip = useRef<HTMLDivElement>(null);
-  const minimized = useApp((s) => s.settings.minimized);
-  const tiles = useApp((s) => s.settings.videoTiles);
-  const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
-  // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
-  const chips: { id: string; label: string; Icon: typeof Gauge }[] = [];
-  if (minimized.includes("mainPanel")) chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
-  if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud"), Icon: Gauge });
-  tiles.forEach((v, i) => {
-    if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera });
-  });
-  // The tab strip is a blocker: floating panels clear it instead of sitting under it.
-  useBlocker("minimizedRail", strip);
-  if (!chips.length) return null;
-  return (
-    <div ref={strip} data-side="left" className="drawer-rail-track pointer-events-none absolute top-[38px] left-[52px] py-2.5 pr-[18px] z-40">
-      <div className="drawer-rail pointer-events-auto my-auto shrink-0">
-        {chips.map((c) => (
-          <button
-            key={c.id}
-            className="drawer-chip w-[56px] py-1.5 flex flex-col items-center gap-0.5 text-[9.5px] font-semibold text-warn hover:bg-fg/5"
-            title={t("video.restore")}
-            onClick={() => setMinimized(c.id, false)}
-          >
-            <c.Icon size={15} strokeWidth={1.8} />
-            <span className="truncate max-w-full">{c.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 

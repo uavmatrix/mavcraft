@@ -47,7 +47,8 @@ export function Messages() {
   }, [rows, open]);
   const last = rows[rows.length - 1];
   return (
-    <div className="absolute left-0 right-0 bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col" style={{ height }}>
+    // Runs under the drawer tab rail to the window edge, like the map above it, so that corner is never left empty.
+    <div className="absolute left-0 -right-(--rail-w) pr-(--rail-w) bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col" style={{ height }}>
       {open && <ResizeHandle />}
       <button className="flex items-center gap-2 text-[10.5px] text-dim px-3 h-[25px] shrink-0 border-b border-line/60" onClick={() => setSettings({ logOpen: !open })}>
         <span className="font-semibold uppercase tracking-wider">{t("messages.title", { count: messages.length })}</span>
