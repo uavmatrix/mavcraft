@@ -500,7 +500,15 @@
       },
       "sats": "{{n}} 颗卫星"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "地图",
+      "open": "在窗口中打开地图",
+      "fullscreen": "全屏 (F)",
+      "exitFullscreen": "退出全屏 (Esc)",
+      "bringBack": "收回地图",
+      "allOut": "地图和 HUD 已在各自的窗口中"
+    }
   },
   "messages": {
     "none": "暂无消息",

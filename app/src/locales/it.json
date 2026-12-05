@@ -501,7 +501,15 @@
       },
       "sats": "{{n}} satelliti"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "Mappa",
+      "open": "Apri la mappa in una finestra",
+      "fullscreen": "Schermo intero (F)",
+      "exitFullscreen": "Esci da schermo intero (Esc)",
+      "bringBack": "Riporta qui la mappa",
+      "allOut": "La mappa e l'HUD sono in finestre separate"
+    }
   },
   "messages": {
     "none": "Nessun messaggio",

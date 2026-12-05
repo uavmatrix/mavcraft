@@ -385,10 +385,11 @@ function forgetModes(sysid?: number) {
   useFleet.getState().set({ modes });
 }
 
-export async function startFleetBridge() {
+/** `secondary`: a pop-out window, which only watches; the main window owns pairing. */
+export async function startFleetBridge(secondary = false) {
   if (started) return;
   started = true;
-  await core.setPaired(useApp.getState().settings.paired).catch(() => {});
+  if (!secondary) await core.setPaired(useApp.getState().settings.paired).catch(() => {});
   await subscribeFleet(onFleet);
   await onCoreEvent(onEvent);
   onFleet(await core.fleetList().catch(() => []));

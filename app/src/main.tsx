@@ -5,6 +5,7 @@ import "./i18n";
 import "./styles.css";
 import { App } from "./App";
 import { DetachedHud } from "./components/DetachedHud";
+import { DetachedMap } from "./components/DetachedMap";
 import { DetachedVideo } from "./components/DetachedVideo";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GadgetBoard } from "./components/GadgetBoard";
@@ -17,6 +18,7 @@ import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
+import { MAP_HASH, serveMapWindow } from "./lib/mapWindow";
 
 startUiScale();
 
@@ -25,6 +27,10 @@ const detached = /^#video=(.+)$/.exec(location.hash);
 const videoUrl = detached ? safeDecode(detached[1]) : null;
 // The HUD window loads `index.html#hud`.
 const HUD = location.hash === "#hud";
+// The Fly map window loads `index.html#map`.
+const MAP = location.hash === MAP_HASH;
+// Any pop-out window, as opposed to the main one.
+const POPOUT = !!videoUrl || HUD || MAP || !!BOARD;
 
 function safeDecode(s: string): string {
   try {
@@ -34,18 +40,19 @@ function safeDecode(s: string): string {
   }
 }
 
-document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
+document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 // The main window opens on the view and drawer it was closed with.
-if (!videoUrl && !HUD && !BOARD) {
+if (!POPOUT) {
   startLayout();
   // Every control panel is kept as a template, so a closed one can be added again.
   startTemplateSync();
 }
 if (inTauri) {
   catchUiErrors();
-  void startBridge(!!videoUrl || HUD || !!BOARD);
+  void startBridge(POPOUT);
   // Only the main window watches the board and checks for updates.
-  if (!videoUrl && !HUD && !BOARD) {
+  if (!POPOUT) {
+    void serveMapWindow();
     void watchBoard();
     void restoreWindows();
     void startUpdateChecks();
@@ -70,7 +77,7 @@ createRoot(document.getElementById("root")!).render(
         </div>
       )}
     >
-      {videoUrl ? <DetachedVideo url={videoUrl} /> : HUD ? <DetachedHud /> : BOARD ? <GadgetBoard /> : <App />}
+      {videoUrl ? <DetachedVideo url={videoUrl} /> : HUD ? <DetachedHud /> : MAP ? <DetachedMap /> : BOARD ? <GadgetBoard /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 );

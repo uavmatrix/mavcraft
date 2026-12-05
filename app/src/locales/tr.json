@@ -501,7 +501,15 @@
       },
       "sats": "{{n}} uydu"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "Harita",
+      "open": "Haritayı pencerede aç",
+      "fullscreen": "Tam ekran (F)",
+      "exitFullscreen": "Tam ekrandan çık (Esc)",
+      "bringBack": "Haritayı geri getir",
+      "allOut": "Harita ve HUD kendi pencerelerinde"
+    }
   },
   "messages": {
     "none": "Mesaj yok",

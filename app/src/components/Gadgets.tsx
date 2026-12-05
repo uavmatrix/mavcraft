@@ -878,7 +878,8 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
 
 // ---------------------------------------------------------------- add menu
 
-export function AddGadgetButton() {
+/** `beside`: another button holds the top-right corner, so this one sits left of it. */
+export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
@@ -891,7 +892,7 @@ export function AddGadgetButton() {
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
   return (
-    <div ref={ref} className="absolute right-2.5 top-2.5 z-640">
+    <div ref={ref} className={`absolute top-2.5 z-640 ${beside ? "right-[48px]" : "right-2.5"}`}>
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ml-1" />
         {t("gadget.add")}

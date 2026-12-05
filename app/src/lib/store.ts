@@ -404,6 +404,8 @@ interface AppStore {
   addCamera: { x: number; y: number } | null;
   /** The HUD is open in its own window, so the HUD in this window steps aside. */
   hudDetached: boolean;
+  /** The Fly map is open in its own window, so the Fly view shows video or the HUD in its place. */
+  mapDetached: boolean;
   /** Found cameras the user waved away this session (not offered again). */
   videoDismissed: string[];
   /** e.g. "0.1.0" and the build's short git hash. */
@@ -490,6 +492,7 @@ export const useApp = create<AppStore>((set, get) => ({
   detached: [],
   addCamera: null,
   hudDetached: false,
+  mapDetached: false,
   videoDismissed: [],
   version: null,
   searching: false,

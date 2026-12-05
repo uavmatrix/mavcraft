@@ -1,0 +1,121 @@
+// The Fly map in its own window, so an operator can give the map (and the
+// fleet on it) a monitor of its own. The window is `map-1`; the window-state
+// plugin keeps its monitor, size and full screen, and layout.ts reopens it.
+//
+// The pop-out runs its own telemetry, fleet and traffic bridges like the other
+// pop-outs. What only the main window knows is sent over: the mission on the
+// map (it lives in the main window's Plan view) and the trails flown before
+// the pop-out opened.
+import i18n from "../i18n";
+import type { MissionItem } from "./core";
+import { fleetLive } from "./fleet";
+import { live, useApp } from "./store";
+
+export const MAP_LABEL = "map-1";
+/** `index.html#map` loads the map window. */
+export const MAP_HASH = "#map";
+
+const HELLO = "oxide://map-hello";
+const STATE = "oxide://map-state";
+
+export interface MapState {
+  mission: MissionItem[];
+  /** Sent once, when the pop-out says hello: what was flown before it opened. */
+  trail?: [number, number][];
+  trails?: Record<number, [number, number][]>;
+}
+
+/** Show the map in its own window (or focus it if it is already open). */
+export async function detachMap() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const open = await WebviewWindow.getByLabel(MAP_LABEL);
+  if (open) {
+    useApp.getState().set({ mapDetached: true });
+    return void (await open.setFocus());
+  }
+  const w = new WebviewWindow(MAP_LABEL, {
+    url: `index.html${MAP_HASH}`,
+    title: i18n.t("map.window.title"),
+    width: 1280,
+    height: 800,
+    minWidth: 480,
+    minHeight: 320,
+  });
+  // The map leaves the Fly view while its own window is open, and comes back when that closes.
+  useApp.getState().set({ mapDetached: true });
+  const back = () => useApp.getState().set({ mapDetached: false });
+  void w.once("tauri://destroyed", back);
+  void w.once("tauri://error", (e) => {
+    back();
+    useApp.getState().toast("error", String(e.payload));
+  });
+}
+
+/** Close the map window: the map goes back into the Fly view. */
+export async function attachMap() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const open = await WebviewWindow.getByLabel(MAP_LABEL);
+  if (open) await open.close().catch(() => {});
+  useApp.getState().set({ mapDetached: false });
+}
+
+/** Main window: answer the map window's hello and send it each new mission. */
+export async function serveMapWindow() {
+  const { emitTo, listen } = await import("@tauri-apps/api/event");
+  const send = (p: MapState) => void emitTo(MAP_LABEL, STATE, p).catch(() => {});
+  await listen(HELLO, () =>
+    send({
+      mission: useApp.getState().mission,
+      trail: live.trail,
+      trails: fleetLive.trails,
+    }),
+  );
+  useApp.subscribe((s, p) => {
+    if (s.mission !== p.mission && s.mapDetached) send({ mission: s.mission });
+  });
+  // Reopened by the layout on start: its close must still bring the map back.
+  useApp.subscribe((s, p) => {
+    if (s.mapDetached && !p.mapDetached) void watchClose();
+  });
+}
+
+async function watchClose() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(MAP_LABEL);
+  if (!w) return useApp.getState().set({ mapDetached: false });
+  void w.once("tauri://destroyed", () => useApp.getState().set({ mapDetached: false }));
+}
+
+/** Apply what the main window sent. The first message also carries the trails. */
+export function applyMapState(p: MapState) {
+  if (Array.isArray(p.mission)) useApp.getState().set({ mission: p.mission });
+  if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {
+    live.trail = [...p.trail];
+    live.trailRev++;
+  }
+  if (p.trails && typeof p.trails === "object") {
+    for (const [k, tr] of Object.entries(p.trails)) {
+      const sysid = Number(k);
+      if (!Array.isArray(tr)) continue;
+      // Points this window already has came after the snapshot.
+      fleetLive.trails[sysid] = [...tr, ...(fleetLive.trails[sysid] ?? [])];
+    }
+  }
+}
+
+/**
+ * Map window: ask the main window for the mission and trails, and keep taking
+ * mission updates. Resolves once the first answer is in (or after `waitMs`),
+ * so the map draws the trails flown so far on its first frame.
+ */
+export async function joinMainWindow(waitMs = 800): Promise<void> {
+  const { emitTo, listen } = await import("@tauri-apps/api/event");
+  let first: () => void = () => {};
+  const ready = new Promise<void>((r) => (first = r));
+  await listen<MapState>(STATE, (e) => {
+    applyMapState(e.payload);
+    first();
+  });
+  await emitTo("main", HELLO).catch(() => first());
+  await Promise.race([ready, new Promise<void>((r) => setTimeout(r, waitMs))]);
+}

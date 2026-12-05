@@ -500,7 +500,15 @@
       },
       "sats": "{{n}} 顆衛星"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "地圖",
+      "open": "在視窗中開啟地圖",
+      "fullscreen": "全螢幕 (F)",
+      "exitFullscreen": "退出全螢幕 (Esc)",
+      "bringBack": "收回地圖",
+      "allOut": "地圖和 HUD 已在各自的視窗中"
+    }
   },
   "messages": {
     "none": "沒有訊息",
