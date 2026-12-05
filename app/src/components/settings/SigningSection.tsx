@@ -6,7 +6,7 @@ import { Row, SectionTitle } from "../ParamControls";
 import { run } from "../../lib/actions";
 import { isKey, keyFromPassphrase, randomKey, sendKeyToVehicle, useSigning } from "../../lib/signing";
 import { useApp } from "../../lib/store";
-import { connectTo } from "../Drawers";
+import { connectTo } from "../../lib/connectTo";
 
 function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   const { t } = useTranslation();
