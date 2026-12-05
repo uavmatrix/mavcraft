@@ -1062,10 +1062,11 @@
       "rangefinder": "Afstandsmeter",
       "flow": "Optische flow",
       "gimbal": "Gimbal",
-      "osd": "OSD",
       "tuning": "Basisafstemming",
       "tuningExt": "Uitgebreide afstemming",
-      "tuningGraph": "Afstemgrafiek"
+      "tuningGraph": "Afstemgrafiek",
+      "transponder": "ADS-B-transponder",
+      "osd": "OSD"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1269,6 +1270,7 @@
       "rangefinder": "afstandsmeter lidar sonar afstand hoogte altitude rangefinder distance height",
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
       "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam",
       "osd": "schermweergave indeling bril overlay osd fpv displayport max7456"
     },
     "px4": {
@@ -1821,6 +1823,7 @@
       "review": "Logboek analyseren",
       "firmware": "Firmware",
       "inspector": "Inspecteur",
+      "shell": "Shell",
       "vehicle": "Voertuig"
     },
     "kw": {
@@ -1829,6 +1832,7 @@
       "review": "logboek analyse grafiek dataflash bin ulog kml gpx geotaggen foto's log review graph geotag",
       "firmware": "firmware flashen installeren update bootloader apj px4 ardupilot",
       "inspector": "mavlink inspecteur berichten frequenties hz messages rates",
+      "shell": "mavlink shell nsh console terminal serieel doorgeven passthrough serial_control gps telem opdrachtregel",
       "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch"
     },
     "palette": {
@@ -2015,6 +2019,56 @@
       "usb": "USB-ID",
       "uid": "UID",
       "confirm": "Klik nogmaals om te bevestigen"
+    },
+    "shell": {
+      "nsh": "NSH-shell",
+      "port": "Poort",
+      "serialPort": "SERIALn",
+      "baud": "Baudrate",
+      "baudKeep": "Baudrate behouden",
+      "open": "Openen",
+      "close": "Sluiten",
+      "clear": "Wissen",
+      "copyAll": "Alles kopiëren",
+      "reconnect": "Opnieuw verbinden",
+      "command": "Opdracht",
+      "placeholder": "Typ een opdracht",
+      "notOpen": "Niet verbonden",
+      "none": "Dit voertuig biedt geen shell of seriële doorgifte via MAVLink.",
+      "armedShell": "Het voertuig is gearmd. Opdrachten draaien op het echte voertuig.",
+      "armedPort": "Doorgifte kan niet terwijl gearmd: de autopilot verliest dan deze poort.",
+      "hintNsh": "NSH op de vluchtcontroller. Probeer help of kies hieronder een controle.",
+      "hintPort": "Open om bytes door te geven aan {{port}}. De autopilot krijgt de poort terug bij sluiten of armen.",
+      "portNote": "Zolang open kan de autopilot deze poort niet gebruiken. Sluit wanneer het voertuig armt.",
+      "fromHistory": "geschiedenis",
+      "interrupt": "Lopende opdracht onderbreken",
+      "keys": "↑↓ geschiedenis · Tab aanvullen · Ctrl+L wissen",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Doorgifte gesloten: het voertuig is gearmd.",
+        "vehicle": "Gesloten: het actieve voertuig is gewisseld.",
+        "link": "Gesloten: de verbinding met het voertuig is verbroken."
+      },
+      "cmd": {
+        "commander": "armen, modi, kalibratie",
+        "dmesg": "opstart- en drivermeldingen",
+        "ekf2": "status van de schatter",
+        "free": "geheugengebruik",
+        "gps": "GPS-status",
+        "help": "opdrachten tonen",
+        "listener": "een uORB-topic tonen",
+        "logger": "logstatus",
+        "ls": "bestanden tonen",
+        "mavlink": "MAVLink-instanties",
+        "param": "parameters tonen en instellen",
+        "perf": "prestatietellers",
+        "reboot": "bord herstarten",
+        "sensors": "sensorstatus",
+        "top": "CPU-belasting per taak",
+        "uorb": "uORB-topics en frequenties",
+        "ver": "firmware en bord",
+        "work_queue": "status van werkwachtrijen"
+      }
     }
   },
   "logs": {
@@ -3088,6 +3142,21 @@
       "title": "{{count}} parameters naar een gearmd voertuig schrijven?",
       "body": "Het voertuig is gearmd. Nieuwe waarden gaan meteen in en sommige veranderen hoe het vliegt.",
       "ok": "Schrijven"
+    },
+    "xpdrEmergency": {
+      "title": "Noodgeval melden ({{code}})?",
+      "body": "Luchtverkeersleiding en toestellen in de buurt zien dit toestel direct als noodgeval. Gebruik dit alleen bij een echt noodgeval of wanneer ATC daarom vraagt.",
+      "ok": "Noodgeval melden"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Transponder op stand-by zetten?",
+      "body": "Het voertuig is scherp. In stand-by stopt de ADS-B out en de radarantwoord, zodat luchtverkeersleiding en andere toestellen het niet meer kunnen zien.",
+      "ok": "Stand-by"
+    },
+    "xpdrTx": {
+      "title": "ADS-B-zending inschakelen?",
+      "body": "De transponder zendt dit toestel uit op luchtvaartfrequenties zodra hij draait, ook op de grond. Alleen met het ICAO-adres dat aan dit toestel is toegekend en een goedgekeurde installatie.",
+      "ok": "Zenden inschakelen"
     }
   },
   "licences": {

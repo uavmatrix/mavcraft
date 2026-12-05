@@ -233,6 +233,8 @@ pub(crate) struct Inner {
     traffic: Arc<Mutex<crate::adsb::Traffic>>,
     /// Gimbals and cameras found on the active vehicle (see `payload.rs`).
     pub(crate) payload: Mutex<crate::payload::Store>,
+    /// The active vehicle's ADS-B transponder (see `transponder.rs`).
+    pub(crate) transponder: Mutex<crate::transponder::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
     demo: Mutex<Option<crate::adsb::DemoFeed>>,
@@ -283,6 +285,7 @@ impl Gcs {
                 logs: Default::default(),
                 traffic: Default::default(),
                 payload: Default::default(),
+                transponder: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
                 demo: Mutex::new(None),
@@ -547,6 +550,7 @@ impl Gcs {
                 Ok(raw) => {
                     errors = 0;
                     self.forward_rx(&raw);
+                    self.transponder_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }

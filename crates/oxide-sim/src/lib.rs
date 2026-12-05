@@ -25,7 +25,9 @@ mod payload;
 mod px4;
 mod renames;
 pub mod rtk;
+pub mod shell;
 mod tour;
+mod transponder;
 
 pub use tour::TourRole;
 mod traffic;
@@ -159,6 +161,8 @@ struct Vehicle {
     tour: Option<tour::Tour>,
     /// The gimbal and camera on board.
     payload: payload::Payload,
+    /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
+    pub(crate) transponder: transponder::Transponder,
 }
 
 impl Vehicle {
@@ -215,6 +219,7 @@ impl Vehicle {
             hold_until: None,
             tour: None,
             payload: Default::default(),
+            transponder: Default::default(),
         };
         if opts.px4 {
             v.px4 = true;
@@ -411,6 +416,11 @@ impl Vehicle {
         } else {
             Some(name.into())
         }
+    }
+
+    /// ArduPilot runs a transponder driver that takes GCS control.
+    fn transponder_on(&self) -> bool {
+        !self.px4 && matches!(self.param("ADSB_TYPE") as i32, 3 | 4)
     }
 
     fn param(&self, name: &str) -> f32 {
@@ -731,6 +741,8 @@ pub struct Sim {
     pub files: Arc<Mutex<files::Files>>,
     /// RTK corrections received.
     pub corrections: Arc<Mutex<rtk::Corrections>>,
+    /// The MAVLink shell (PX4) or GPS1 passthrough (ArduPilot).
+    pub shell: Arc<Mutex<shell::Shell>>,
 }
 
 impl Drop for Sim {
@@ -789,13 +801,15 @@ impl Sim {
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
         let corrections = Arc::new(Mutex::new(rtk::Corrections::default()));
+        let shell = Arc::new(Mutex::new(shell::Shell::default()));
         {
             let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
             let rtk = corrections.clone();
+            let sh = shell.clone();
             let sysid = opts.sysid;
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v, f, rtk, sysid))?;
+                .spawn(move || rx_loop(conn, stop, v, f, rtk, sh, sysid))?;
         }
         Ok(Sim {
             stop,
@@ -803,6 +817,7 @@ impl Sim {
             sysid: opts.sysid,
             files,
             corrections,
+            shell,
         })
     }
 }
@@ -866,6 +881,7 @@ fn target_system(msg: &MavMessage) -> Option<u8> {
         MavMessage::LOG_REQUEST_LIST(m) => m.target_system,
         MavMessage::LOG_REQUEST_DATA(m) => m.target_system,
         MavMessage::LOG_ERASE(m) => m.target_system,
+        MavMessage::SERIAL_CONTROL(m) => m.target_system,
         _ => return None,
     })
 }
@@ -1010,6 +1026,10 @@ fn tx_loop(
                         ));
                     }
                 }
+            }
+            if tick % 25 == 6 && v.transponder_on() {
+                let on_ground = !v.armed || v.alt < 0.5;
+                out.push(v.transponder.status(v.clock, on_ground));
             }
             // Demo wingmen leave the traffic to the lead, so each aircraft has one source.
             if tick % 25 == 12 && v.tour.as_ref().is_none_or(|t| t.lead()) {
@@ -1245,6 +1265,7 @@ fn rx_loop(
     v: Arc<Mutex<Vehicle>>,
     files: Arc<Mutex<files::Files>>,
     rtk: Arc<Mutex<rtk::Corrections>>,
+    shell: Arc<Mutex<shell::Shell>>,
     _sysid: u8,
 ) {
     let mut upload: Option<(MavMissionType, u16, Vec<Item>)> = None;
@@ -1267,6 +1288,10 @@ fn rx_loop(
             }
         }
         let mut replies: Vec<MavMessage> = Vec::new();
+        if let MavMessage::SERIAL_CONTROL(d) = &msg {
+            let px4 = v.lock().unwrap().px4;
+            replies.extend(shell.lock().unwrap().handle(px4, d, _h.system_id as u8));
+        }
         {
             let mut v = v.lock().unwrap();
             if takes_control(&msg) {
@@ -1307,6 +1332,23 @@ fn rx_loop(
                         result,
                         ..Default::default()
                     }));
+                }
+                MavMessage::UAVIONIX_ADSB_OUT_CFG(c) if v.param("ADSB_TYPE") > 0.0 => {
+                    let id: [u8; 9] = c.callsign.into();
+                    let end = id.iter().position(|&b| b == 0).unwrap_or(8).min(8);
+                    let mut fid = [0u8; 8];
+                    fid[..end].copy_from_slice(&id[..end]);
+                    v.transponder.flight_id = fid;
+                    let text = format!(
+                        "ADSB: Using ICAO_id {} and Callsign {}",
+                        c.ICAO,
+                        String::from_utf8_lossy(&id[..end])
+                    );
+                    v.say(MavSeverity::MAV_SEVERITY_INFO, text);
+                }
+                MavMessage::UAVIONIX_ADSB_OUT_CONTROL(c) if v.transponder_on() => {
+                    let clock = v.clock;
+                    v.transponder.control(&c, clock);
                 }
                 MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
                     let heading = v.yaw.to_degrees();

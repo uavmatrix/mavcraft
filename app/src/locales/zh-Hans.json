@@ -1060,10 +1060,11 @@
       "rangefinder": "测距仪",
       "flow": "光流",
       "gimbal": "云台",
-      "osd": "OSD",
       "tuning": "基础调参",
       "tuningExt": "高级调参",
-      "tuningGraph": "调参曲线"
+      "tuningGraph": "调参曲线",
+      "transponder": "ADS-B 应答机",
+      "osd": "OSD"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -1267,6 +1268,7 @@
       "rangefinder": "测距仪 激光雷达 声纳 距离 高度 rangefinder lidar sonar distance height altitude",
       "flow": "光流 无GPS 校准 optical flow optflow gps-denied calibrate",
       "gimbal": "云台 支架 相机 俯仰 平移 gimbal mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 应答机 应答码 识别 ICAO 地址 呼号",
       "osd": "屏幕显示 布局 眼镜 叠加 osd fpv displayport max7456"
     },
     "px4": {
@@ -1819,6 +1821,7 @@
       "review": "日志分析",
       "firmware": "固件",
       "inspector": "检视器",
+      "shell": "命令行",
       "vehicle": "飞行器"
     },
     "kw": {
@@ -1827,6 +1830,7 @@
       "review": "日志 分析 图表 dataflash bin ulog kml gpx 地理标记 照片 log review graph geotag",
       "firmware": "固件 firmware 烧录 flash 安装 install 更新 update bootloader apj px4 ardupilot",
       "inspector": "mavlink 检视器 inspector 消息 messages 速率 rates hz",
+      "shell": "mavlink shell nsh 控制台 终端 串口 透传 passthrough serial_control gps telem 命令行",
       "vehicle": "重启 reboot 安全开关 safety switch bootloader 陀螺仪 gyro 气压计 baro 飞控 board"
     },
     "palette": {
@@ -2013,6 +2017,56 @@
       "usb": "USB ID",
       "uid": "UID",
       "confirm": "再次点击以确认"
+    },
+    "shell": {
+      "nsh": "NSH 命令行",
+      "port": "端口",
+      "serialPort": "SERIALn",
+      "baud": "波特率",
+      "baudKeep": "保持波特率",
+      "open": "打开",
+      "close": "关闭",
+      "clear": "清空",
+      "copyAll": "全部复制",
+      "reconnect": "重新连接",
+      "command": "命令",
+      "placeholder": "输入命令",
+      "notOpen": "未连接",
+      "none": "该飞行器不支持通过 MAVLink 的命令行或串口透传。",
+      "armedShell": "飞行器已解锁。命令将在实际飞行器上执行。",
+      "armedPort": "解锁时无法透传：透传会占用飞控的端口。",
+      "hintNsh": "飞控上的 NSH。可以试试 help，或选择下方的检查。",
+      "hintPort": "打开后将字节透传到 {{port}}。关闭或解锁时飞控会收回该端口。",
+      "portNote": "打开期间飞控无法使用此端口。飞行器解锁时自动关闭。",
+      "fromHistory": "历史",
+      "interrupt": "中断正在运行的命令",
+      "keys": "↑↓ 历史 · Tab 补全 · Ctrl+L 清空",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "透传已关闭：飞行器已解锁。",
+        "vehicle": "已关闭：当前飞行器已切换。",
+        "link": "已关闭：与飞行器的链路中断。"
+      },
+      "cmd": {
+        "commander": "解锁、模式、校准",
+        "dmesg": "启动和驱动消息",
+        "ekf2": "估计器状态",
+        "free": "内存使用",
+        "gps": "GPS 状态",
+        "help": "列出命令",
+        "listener": "打印 uORB 主题",
+        "logger": "日志状态",
+        "ls": "列出文件",
+        "mavlink": "MAVLink 实例",
+        "param": "查看和设置参数",
+        "perf": "性能计数器",
+        "reboot": "重启飞控板",
+        "sensors": "传感器状态",
+        "top": "各任务 CPU 负载",
+        "uorb": "uORB 主题和频率",
+        "ver": "固件和飞控板",
+        "work_queue": "工作队列状态"
+      }
     }
   },
   "logs": {
@@ -3085,6 +3139,21 @@
       "title": "向已解锁的飞行器写入 {{count}} 个参数？",
       "body": "飞行器已解锁。新值会立即生效，其中一些会改变其飞行方式。",
       "ok": "写入"
+    },
+    "xpdrEmergency": {
+      "title": "宣布紧急情况（{{code}}）？",
+      "body": "空中交通管制和附近的航空器会立即看到本机处于紧急状态。仅在真正的紧急情况下或空管要求时使用。",
+      "ok": "宣布紧急情况"
+    },
+    "xpdrStandbyArmed": {
+      "title": "将应答机切换到待机？",
+      "body": "飞行器已解锁。待机时，应答机会停止发送 ADS-B out 并不再回复雷达，空中交通管制和其他航空器将无法再看到它。",
+      "ok": "待机"
+    },
+    "xpdrTx": {
+      "title": "开启 ADS-B 发射？",
+      "body": "应答机只要运行，就会在航空频段上广播本机，包括在地面上。仅在使用分配给本机的 ICAO 地址且安装已获批准时开启。",
+      "ok": "开启发射"
     }
   },
   "licences": {

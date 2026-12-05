@@ -1064,10 +1064,11 @@
       "rangefinder": "Rangefinder",
       "flow": "Optical flow",
       "gimbal": "Gimbal",
-      "osd": "OSD",
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
-      "tuningGraph": "Tuning graph"
+      "tuningGraph": "Tuning graph",
+      "transponder": "ADS-B transponder",
+      "osd": "OSD"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1275,6 +1276,7 @@
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
     },
     "px4": {
@@ -1844,6 +1846,7 @@
       "review": "Log review",
       "firmware": "Firmware",
       "inspector": "Inspector",
+      "shell": "Shell",
       "vehicle": "Vehicle"
     },
     "kw": {
@@ -1852,6 +1855,7 @@
       "review": "log review graph plot analysis analyze dataflash bin ulog kml gpx geotag photos",
       "firmware": "firmware flash install update bootloader apj px4 ardupilot",
       "inspector": "mavlink inspector messages rates hz",
+      "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board"
     },
     "palette": {
@@ -2038,6 +2042,56 @@
       "usb": "USB ID",
       "uid": "UID",
       "confirm": "Click again to confirm"
+    },
+    "shell": {
+      "nsh": "NSH shell",
+      "port": "Port",
+      "serialPort": "SERIALn",
+      "baud": "Baud rate",
+      "baudKeep": "Keep baud",
+      "open": "Open",
+      "close": "Close",
+      "clear": "Clear",
+      "copyAll": "Copy all",
+      "reconnect": "Reconnect",
+      "command": "Command",
+      "placeholder": "Type a command",
+      "notOpen": "Not connected",
+      "none": "This vehicle offers no shell or serial passthrough over MAVLink.",
+      "armedShell": "The vehicle is armed. Commands run on the live vehicle.",
+      "armedPort": "Passthrough is not available while armed: it takes the port from the autopilot.",
+      "hintNsh": "NSH on the flight controller. Try help, or pick a check below.",
+      "hintPort": "Open to pass bytes through to {{port}}. The autopilot gives the port back when you close or arm.",
+      "portNote": "While open, the autopilot cannot use this port. It closes when the vehicle arms.",
+      "fromHistory": "history",
+      "interrupt": "Interrupt the running command",
+      "keys": "↑↓ history · Tab complete · Ctrl+L clear",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Passthrough closed: the vehicle armed.",
+        "vehicle": "Closed: the active vehicle changed.",
+        "link": "Closed: the link to the vehicle was lost."
+      },
+      "cmd": {
+        "commander": "arm, modes, calibration",
+        "dmesg": "boot and driver messages",
+        "ekf2": "estimator status",
+        "free": "memory use",
+        "gps": "GPS status",
+        "help": "list commands",
+        "listener": "print a uORB topic",
+        "logger": "logging status",
+        "ls": "list files",
+        "mavlink": "MAVLink instances",
+        "param": "show and set parameters",
+        "perf": "performance counters",
+        "reboot": "restart the board",
+        "sensors": "sensor status",
+        "top": "CPU load per task",
+        "uorb": "uORB topics and rates",
+        "ver": "firmware and board",
+        "work_queue": "work queue status"
+      }
     }
   },
   "logs": {
@@ -3139,6 +3193,21 @@
       "title": "Write {{count}} parameters to an armed vehicle?",
       "body": "The vehicle is armed. New values take effect at once, and some change how it flies.",
       "ok": "Write"
+    },
+    "xpdrEmergency": {
+      "title": "Declare an emergency ({{code}})?",
+      "body": "Air traffic control and nearby aircraft see this aircraft as an emergency at once. Use it only for a real emergency, or when ATC tells you to.",
+      "ok": "Declare emergency"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Put the transponder in standby?",
+      "body": "The vehicle is armed. In standby it stops ADS-B out and radar replies, so air traffic control and other aircraft can no longer see it.",
+      "ok": "Standby"
+    },
+    "xpdrTx": {
+      "title": "Turn on ADS-B transmit?",
+      "body": "The transponder will broadcast this aircraft on aviation frequencies whenever it runs, on the ground too. Only with the ICAO address assigned to this aircraft and an approved installation.",
+      "ok": "Turn on transmit"
     }
   },
   "licences": {
