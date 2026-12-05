@@ -532,7 +532,8 @@
     "plan": "Plannen",
     "setup": "Setup",
     "params": "Parameters",
-    "tools": "Gereedschap"
+    "tools": "Gereedschap",
+    "link": "Link"
   },
   "palette": {
     "actions": "Acties",

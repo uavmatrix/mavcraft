@@ -88,7 +88,7 @@ export function App() {
       <Rail />
       <TopBar />
       {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
-      <main className="absolute left-[calc(52px+var(--rail-w))] right-[var(--rail-w)] top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
+      <main className="absolute left-[52px] right-[var(--rail-w)] top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
         {view === "fly" && <FlyView />}
         {view === "plan" && <PlanView />}
         {view === "setup" && <SetupView />}
@@ -96,10 +96,9 @@ export function App() {
         {view === "tools" && <ToolsView />}
       </main>
       <ReplayBar />
-      {/* App drawers on the left, flight drawers on the right. */}
-      <DrawerTabs side="left" />
+      {/* App drawers open from the left navigation, flight drawers from the right rail. */}
       <Drawer side="left" />
-      <DrawerTabs side="right" />
+      <DrawerTabs />
       <Drawer side="right" />
       <VideoMenu />
       <AddCameraMenu />

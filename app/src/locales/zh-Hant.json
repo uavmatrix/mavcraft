@@ -531,7 +531,8 @@
     "plan": "規劃",
     "setup": "設定",
     "params": "參數",
-    "tools": "工具"
+    "tools": "工具",
+    "link": "連線"
   },
   "palette": {
     "actions": "操作",
