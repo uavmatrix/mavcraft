@@ -27,6 +27,7 @@ import { startAlerts } from "./lib/alertsBridge";
 import { FleetOverlays } from "./components/FleetDialogs";
 import { MapOverlays } from "./components/MapMenu";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { BetaNotice } from "./components/BetaNotice";
 
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
@@ -99,6 +100,7 @@ export function App() {
       <ConfirmDialog />
       <Toasts />
       <UpdateNotice />
+      <BetaNotice />
     </div>
   );
 }
