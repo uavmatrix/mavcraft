@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use mavlink::dialects::ardupilotmega::{MavAutopilot, MavMessage, MavModeFlag, MavType};
+use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag};
 use serde::Serialize;
 
 use super::oplog::{self, OpEntry};
@@ -196,10 +196,7 @@ pub fn find_vehicle(log: &Tlog) -> Option<(u8, u8)> {
         .filter(|f| f.msgid == 0)
         .find_map(|f| match log.decode(f)? {
             (h, MavMessage::HEARTBEAT(hb))
-                if hb.autopilot != MavAutopilot::MAV_AUTOPILOT_INVALID
-                    && hb.mavtype != MavType::MAV_TYPE_GCS
-                    && hb.mavtype != MavType::MAV_TYPE_GIMBAL
-                    && hb.mavtype != MavType::MAV_TYPE_CAMERA =>
+                if autopilot::is_vehicle_heartbeat(hb.autopilot, hb.mavtype) =>
             {
                 Some((h.system_id as u8, h.component_id))
             }

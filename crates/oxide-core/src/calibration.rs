@@ -142,6 +142,9 @@ impl Gcs {
     /// command restarts it.
     pub fn command_once(&self, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
+        if !crate::autopilot::safe_without_kind(cmd, p[0]) {
+            self.require_kind()?;
+        }
         let sub = self.subscribe();
         self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
             param1: p[0],
@@ -281,6 +284,13 @@ impl Gcs {
     /// one after the other. Only when disarmed; the vehicle refuses otherwise.
     pub fn motor_test(&self, motor: u8, pct: f32, seconds: f32, count: u8) -> Result<(), Error> {
         self.require_disarmed()?;
+        // The motor numbers are the multicopter layout's: on a rover motor 1
+        // is the throttle and 2 the steering, and plain ArduPlane has no motor
+        // test. Only copters and QuadPlanes (their lift motors) get this page.
+        let kind = self.require_kind()?;
+        if !crate::autopilot::multirotor_motor_test(kind) {
+            return Err(Error::NotForVehicle("motor test".into()));
+        }
         if !(0.0..=100.0).contains(&pct) || !(0.0..=30.0).contains(&seconds) {
             return Err(Error::Rejected("out of range".into()));
         }

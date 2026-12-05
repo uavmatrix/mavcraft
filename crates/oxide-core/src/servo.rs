@@ -42,6 +42,11 @@ impl Gcs {
         if position > 2 {
             return Err(Error::Rejected("out of range".into()));
         }
+        // Aux functions are ArduPilot's, and each exists only on some vehicles.
+        let kind = self.require_kind()?;
+        if !crate::aux_functions::aux_allowed(kind.firmware, kind.class, function) {
+            return Err(Error::NotForVehicle(format!("aux function {function}")));
+        }
         self.command_long(
             MavCmd::MAV_CMD_DO_AUX_FUNCTION,
             [function as f32, position as f32, 0.0, 0.0, 0.0, 0.0, 0.0],

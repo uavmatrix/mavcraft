@@ -76,6 +76,30 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
   }
 }
 
+let profileTurn = 0;
+let profileKey = "";
+
+/**
+ * Load the active vehicle's kind, modes and command meanings. Mode numbers
+ * mean different things per vehicle type, so the old list is dropped first:
+ * nothing (the Modes setup page, mode buttons) can use the previous
+ * vehicle's table while the new one loads.
+ */
+export async function loadProfile() {
+  const turn = ++profileTurn;
+  useApp.getState().set({ modes: [], profile: null });
+  const p = await core.vehicleProfile().catch(() => null);
+  if (turn !== profileTurn) return;
+  useApp.getState().set({ profile: p, modes: p?.kind && p.commands.supported ? p.modes : [] });
+}
+
+/** Forget the active vehicle's profile (link closed). */
+function clearProfile() {
+  profileTurn++;
+  profileKey = "";
+  useApp.getState().set({ modes: [], profile: null });
+}
+
 let started = false;
 let isSecondary = false;
 let lastUi = 0;
@@ -95,6 +119,13 @@ export async function startBridge(secondary = false) {
     const now = performance.now();
     live.t = tel;
     live.at = now;
+    // The vehicle on the link became another kind (or its type just became
+    // known): reload its modes and command meanings at once.
+    const key = `${tel.firmware}/${tel.class}/${tel.mav_type}`;
+    if (key !== profileKey) {
+      profileKey = key;
+      void loadProfile();
+    }
     if (tel.has_position) {
       const last = live.trail[live.trail.length - 1];
       if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > 2e-6) {
@@ -124,7 +155,8 @@ export async function startBridge(secondary = false) {
   // RTP pushed to this computer can be found without a vehicle link.
   if (!secondary) scheduleVideoDetect();
   if (info.connected) {
-    app().set({ messages: await core.statusMessages(), modes: await core.flightModes() });
+    app().set({ messages: await core.statusMessages() });
+    void loadProfile();
     const ps = await core.params();
     app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
     void loadParamDefaults();
@@ -152,13 +184,15 @@ async function handleEvent(e: CoreEvent) {
       break;
     case "linkClosed": {
       const info = await core.linkInfo();
-      s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null, modes: [] });
+      s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null });
+      clearProfile();
       live.t = null;
       if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
       break;
     }
     case "vehicleFound":
-      s.set({ vehicleSeen: true, vehicleLost: false, modes: await core.flightModes() });
+      s.set({ vehicleSeen: true, vehicleLost: false });
+      void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
       s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
       if (!isSecondary) scheduleVideoDetect();
@@ -178,6 +212,8 @@ async function handleEvent(e: CoreEvent) {
       const ps = await core.params();
       s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])) });
       void loadParamDefaults();
+      // Q_ENABLE decides whether a plane is a QuadPlane (its Land, Takeoff and Q modes).
+      void loadProfile();
       break;
     }
     case "paramDefaults":
@@ -189,6 +225,7 @@ async function handleEvent(e: CoreEvent) {
         const changed = p.value !== e.value ? { ...s.paramsChanged, [e.name]: true as const } : s.paramsChanged;
         s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } }, paramsChanged: changed });
       }
+      if (e.name === "Q_ENABLE") void loadProfile();
       break;
     }
     case "missionProgress":

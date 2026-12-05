@@ -12,7 +12,7 @@ import {
   type FleetVehicle,
   type PairingState,
 } from "./core";
-import { errorText, run } from "./actions";
+import { errorText, loadProfile, run } from "./actions";
 import { live, useApp } from "./store";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
@@ -459,9 +459,11 @@ async function onEvent(e: CoreEvent) {
       });
       const turn = ++activeTurn;
       s.toast("ok", t("fleet.nowActive", { name: vehicleName(e.sysid) }));
-      const [modes, messages] = await Promise.all([core.flightModes(), core.statusMessages()]);
+      // Drops the previous vehicle's modes at once, then loads this one's.
+      void loadProfile();
+      const messages = await core.statusMessages();
       // A later switch has already loaded its own.
-      if (turn === activeTurn) useApp.getState().set({ modes, messages });
+      if (turn === activeTurn) useApp.getState().set({ messages });
       break;
     }
     case "fleetJoined":

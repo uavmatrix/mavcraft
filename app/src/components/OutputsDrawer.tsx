@@ -11,6 +11,8 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import {
   acceptsSetServo,
+  auxAllowed,
+  auxName,
   auxOptions,
   AUX_ROWS_MAX,
   isFlightCritical,
@@ -302,7 +304,8 @@ function AuxFunctions() {
   const { t } = useTranslation();
   const [cfg, update] = useOutputsCfg();
   const cls = useApp((s) => s.t?.class ?? null);
-  const options = auxOptions(cls);
+  const fw = useApp((s) => s.t?.firmware ?? null);
+  const options = auxOptions(fw, cls);
   const setRow = (i: number, fn: number | null) =>
     update((c) => ({ ...c, aux: fn === null ? c.aux.filter((_, j) => j !== i) : c.aux.map((v, j) => (j === i ? fn : v)) }));
   return (
@@ -321,20 +324,21 @@ function AuxFunctions() {
         </button>
       </div>
       {cfg.aux.map((fn, i) => (
-        <AuxRow key={i} fn={fn} options={options} onChange={(v) => setRow(i, v)} onRemove={() => setRow(i, null)} />
+        <AuxRow key={i} fn={fn} usable={auxAllowed(fw, cls, fn)} options={options} onChange={(v) => setRow(i, v)} onRemove={() => setRow(i, null)} />
       ))}
       <p className="px-3 pt-1.5 text-[10.5px] text-dim">{t("outputs.auxHelp")}</p>
     </>
   );
 }
 
-function AuxRow({ fn, options, onChange, onRemove }: { fn: number; options: { v: number; name: string }[]; onChange: (v: number) => void; onRemove: () => void }) {
+function AuxRow({ fn, usable, options, onChange, onRemove }: { fn: number; usable: boolean; options: { v: number; name: string }[]; onChange: (v: number) => void; onRemove: () => void }) {
   const { t } = useTranslation();
   const seen = useApp((s) => s.vehicleSeen);
   const [sent, setSent] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   // A function saved for another vehicle type stays listed, so it isn't lost.
-  const list = options.some((o) => o.v === fn) ? options : [...options, { v: fn, name: `#${fn}` }];
+  // It can't be sent: the buttons are off and the name says why.
+  const list = options.some((o) => o.v === fn) ? options : [...options, { v: fn, name: t("outputs.auxNotHere", { name: auxName(fn) }) }];
   const send = async (pos: 0 | 1 | 2) => {
     setBusy(true);
     const ok = await run(core.auxFunction(fn, pos));
@@ -360,7 +364,7 @@ function AuxRow({ fn, options, onChange, onRemove }: { fn: number; options: { v:
       </select>
       <span className="seg">
         {POSITIONS.map((k, pos) => (
-          <button key={k} data-on={sent === pos} disabled={!seen || busy || fn === 0} onClick={() => void send(pos as 0 | 1 | 2)}>
+          <button key={k} data-on={sent === pos} disabled={!seen || busy || fn === 0 || !usable} onClick={() => void send(pos as 0 | 1 | 2)}>
             {t(k)}
           </button>
         ))}

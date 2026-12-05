@@ -22,7 +22,8 @@
     "slideArm": "Slide to arm",
     "slideDisarm": "Slide to disarm",
     "releaseArm": "Release to arm",
-    "releaseDisarm": "Release to disarm"
+    "releaseDisarm": "Release to disarm",
+    "unsupported": "Vehicle type not recognised: commands are blocked so nothing is sent with the wrong meaning. Disarm still works."
   },
   "app": {
     "about": "About",
@@ -937,7 +938,8 @@
       "output": "Output {{n}}",
       "out": "out {{n}}",
       "sequence": "Test all in order",
-      "stop": "Stop all"
+      "stop": "Stop all",
+      "notMultirotor": "Motor test here uses the multicopter motor layout, so it is only for copters and QuadPlanes. On other vehicles motor numbers mean other things (on a rover, motor 1 is the throttle)."
     },
     "esc": {
       "protocol": "ESC protocol",
@@ -986,7 +988,9 @@
     },
     "modes": {
       "switchPwm": "Channel {{n}}:",
-      "current": "Current mode:"
+      "current": "Current mode:",
+      "waitType": "Waiting for the vehicle's type and mode list. The slots can't be set before, because mode numbers differ per vehicle type.",
+      "noSwitch": "This vehicle has no flight mode switch (ArduSub picks modes with joystick buttons)."
     },
     "groups": {
       "vehicle": "Vehicle",
@@ -1330,7 +1334,10 @@
     "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
     "armed": "Not while the vehicle is armed. Disarm it first.",
-    "bad_key": "The signing key must be 64 hex digits, not all zero."
+    "bad_key": "The signing key must be 64 hex digits, not all zero.",
+    "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
+    "not_for_vehicle": "Doesn't apply to this vehicle",
+    "vehicle_changed": "The vehicle changed type, so the command was stopped"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -1885,7 +1892,8 @@
       "device_lost": "Joystick unplugged: control returned to the RC transmitter",
       "link_lost": "Link changed: joystick stopped",
       "replay": "Replay started: joystick stopped",
-      "shutdown": "app closed"
+      "shutdown": "app closed",
+      "vehicle_changed": "The vehicle changed type: joystick stopped"
     },
     "axes": "Axes",
     "buttonsLive": "Buttons",
@@ -2137,7 +2145,11 @@
       "missionCurrent": "Continues the mission from item {{n}}",
       "missionCurrentNow": "Flies to item {{n}} now and continues the mission",
       "jumpTag": "Continues the mission from tag {{tag}}",
-      "jumpTagNow": "Jumps to tag {{tag}} now and continues the mission"
+      "jumpTagNow": "Jumps to tag {{tag}} now and continues the mission",
+      "landStart": "Flies the mission's landing sequence",
+      "landPlaneCheck": "Checks whether it is a QuadPlane, then lands vertically or flies the landing sequence",
+      "takeoffPlaneCheck": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)",
+      "takeoffPlaneCheckArmed": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)"
     },
     "skip": {
       "alreadyArmed": "Already armed",
@@ -2149,7 +2161,10 @@
       "notFlying": "Not flying",
       "disarmed": "Disarmed",
       "noPosition": "No position",
-      "atItem": "Already at that item"
+      "atItem": "Already at that item",
+      "unsupported": "Vehicle type not known yet: only disarm is allowed",
+      "notForVehicle": "Doesn't apply to this vehicle",
+      "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -2247,7 +2262,10 @@
       "superseded": "Replaced by a newer command",
       "unknownMode": "Unknown mode{{detail}}",
       "gone": "Left the fleet",
-      "error": "Error{{detail}}"
+      "error": "Error{{detail}}",
+      "unsupported": "Vehicle type not known: blocked",
+      "notForVehicle": "Doesn't apply to this vehicle{{detail}}",
+      "vehicleChanged": "The vehicle changed type: stopped"
     },
     "note": {
       "rtlAlt": "Return altitude {{from}} → {{to}} m",
@@ -2391,7 +2409,8 @@
     "auxAdd": "Add a row",
     "auxRemove": "Remove this row",
     "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
-    "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs."
+    "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs.",
+    "auxNotHere": "{{name}} (not on this vehicle)"
   },
   "preflight": {
     "profile": {
