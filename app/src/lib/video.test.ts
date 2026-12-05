@@ -4,7 +4,7 @@ const detect = vi.fn();
 vi.mock("./core", () => ({ core: { videoDetect: (...a: unknown[]) => detect(...a) } }));
 
 import { useApp } from "./store";
-import { detectVideo, removeVideoTile, offeredCamera } from "./video";
+import { detectVideo, offeredCamera, removeVideoTile } from "./video";
 
 const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
 
@@ -57,5 +57,16 @@ describe("settings saved from another window", () => {
     useApp.getState().setSettings({ mainView: "video" } as never);
     expect(useApp.getState().settings.videoTiles).toEqual([]);
     expect(JSON.parse(mem.get("oxide.settings")!).mainView).toBe("video");
+  });
+});
+
+describe("found cameras survive Stop", () => {
+  it("still offers a found camera after the main stream is stopped", async () => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({ videoAuto: true, videoAutoStart: false, videoUrl: "rtsp://a", videoTiles: [], videoDismissed: [] } as never);
+    useApp.setState({ videoSources: [] } as never);
+    detect.mockResolvedValue([cam("rtsp://a"), cam("rtsp://b")]);
+    await detectVideo(false);
+    expect(offeredCamera()).toBe("rtsp://a");
   });
 });

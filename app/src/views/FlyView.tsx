@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
@@ -8,8 +8,8 @@ import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, DEMO_CAMERA, detachHud, detachVideo, openAddCamera, setMinimized, toggleRecording } from "../lib/video";
-import { CameraOffer } from "../components/AddCamera";
+import { canRecord, DEMO_CAMERA, detachHud, detachVideo, setMinimized, toggleRecording } from "../lib/video";
+import { AddCameraButton } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
@@ -65,13 +65,7 @@ export function FlyView() {
           <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             <MinButton id="mainPanel" />
-            <button
-              className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
-              title={t(videoOn ? "video.addCamera" : "video.show")}
-              onClick={(e) => openAddCamera(e.currentTarget)}
-            >
-              <CirclePlus size={12} />
-            </button>
+            <AddCameraButton videoOn={videoOn} />
             {videoOn && !replaying && canRecord(mainUrl) && !s.detached.includes(mainUrl) && (
               <button
                 className={`btn h-6 w-6 p-0 bg-black/50 border-white/15 ${s.recording[s.settings.videoUrl] ? "text-[#ef4444]" : "text-white"}`}
@@ -104,7 +98,6 @@ export function FlyView() {
             )}
           </div>
         </div>
-        <CameraOffer />
         {/* The fleet rides under the HUD, so it moves with the panel. */}
         {fleetShown && (
           <div className="mt-2">
@@ -351,7 +344,7 @@ function MainPanel({
       {/* The small map or HUD inside the panel is not part of the view's layout. */}
       <PlacementScope.Provider value={false}>{children}</PlacementScope.Provider>
       <div
-        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-0 group-hover:opacity-100 touch-none"
+        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
         title={t("video.resize")}
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect)))}

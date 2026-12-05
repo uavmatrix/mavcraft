@@ -314,11 +314,18 @@ function showNewCameras(found: VideoSource[]) {
 
 /** A camera that was found but isn't showing yet, to offer once a stream already plays. */
 export function offeredCamera(): string | null {
+  return offeredCameras()[0] ?? null;
+}
+
+/**
+ * Every found camera that is not on screen. Stopping the main stream does not hide them:
+ * Show then starts one as the main stream.
+ */
+export function offeredCameras(): string[] {
   const s = useApp.getState();
-  if (!(s.settings.videoAutoStart && s.settings.videoUrl)) return null;
-  if (shownStreams().length >= MAX_STREAMS) return null;
+  if (shownStreams().length >= MAX_STREAMS) return [];
   const shown = new Set(shownStreams());
-  return s.videoSources.find((v) => !shown.has(v.url) && !s.videoDismissed.includes(v.url))?.url ?? null;
+  return s.videoSources.filter((v) => !shown.has(v.url) && !s.videoDismissed.includes(v.url)).map((v) => v.url);
 }
 
 export function dismissCamera(url: string) {
