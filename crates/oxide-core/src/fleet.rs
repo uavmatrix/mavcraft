@@ -138,6 +138,8 @@ pub struct FleetVehicle {
     pub class: VehicleClass,
     /// Whether a plane hovers (QuadPlane): decides Land and Takeoff.
     pub vtol: Vtol,
+    /// HEARTBEAT type (MAV_TYPE): tells a hexa from a quad or a heli on the map.
+    pub mav_type: u32,
     /// What Return, Land, Hold, Mission and Takeoff do on this vehicle, as
     /// the core will send them. The UI previews from this, never its own guess.
     pub commands: Commands,
@@ -722,6 +724,7 @@ impl Gcs {
                     firmware: e.firmware,
                     class: e.class,
                     vtol: kind.vtol,
+                    mav_type: t.mav_type,
                     commands: kind.commands(),
                     active: *sys == active,
                     link: e.link_url.clone(),

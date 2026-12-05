@@ -9,10 +9,8 @@ import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { unwrapDeg } from "../lib/angles";
+import { frameIcon, vehicleIconSvg } from "./vehicleIcon";
 
-function arrow(color: string) {
-  return `<svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 4 L30 32 L20 25.5 L10 32 Z" fill="${color}" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></svg>`;
-}
 
 interface Entry {
   marker: L.Marker;
@@ -59,7 +57,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     const ring = selected ? `<div class="mvx-sel" style="border-color:${color}"></div>` : "";
     return L.divIcon({
       className: "mvx-fleet",
-      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${arrow(color)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
+      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -110,7 +108,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         continue;
       }
       seen.add(v.sysid);
-      const key = `${vehicleColor(v.sysid)}|${selected}|${v.health === "lost"}`;
+      const key = `${vehicleColor(v.sysid)}|${selected}|${v.health === "lost"}|${frameIcon(v.class, v.mav_type, v.vtol)}`;
       let e = entries.get(v.sysid);
       if (!e) {
         const marker = L.marker([v.lat, v.lon], { icon: build(v, selected), zIndexOffset: 800, keyboard: false });

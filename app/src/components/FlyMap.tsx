@@ -30,9 +30,14 @@ import { HeadingLegend } from "./HeadingLegend";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
+import { frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 
-const vehicleSvg = `<svg viewBox="0 0 40 40" width="40" height="40"><g>
-<path d="M20 3 L31 33 L20 26 L9 33 Z" fill="#f97316" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
+const ACTIVE_COLOR = "#f97316";
+
+/** The active vehicle's marker icon: direction lines plus the frame's icon, rotated by heading. */
+function activeIcon(frame: FrameIcon) {
+  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, ACTIVE_COLOR, 40)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+}
 
 function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
   const bg = kind === "takeoff" ? "#16a34a" : kind === "land" ? "#f97316" : "#e040fb";
@@ -99,7 +104,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastGhost: [number, number][] = [];
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
-      icon: L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleSvg}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
+      icon: activeIcon("arrow"),
       interactive: !editable,
       keyboard: false,
       zIndexOffset: 1000,
@@ -118,6 +123,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastLat = NaN;
     let lastLon = NaN;
     let lastHdg = NaN;
+    let lastFrame: FrameIcon = "arrow";
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
     const frame = () => {
@@ -172,7 +178,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
           if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
         }
       }
-      const cfg = useApp.getState().settings;
+      const app = useApp.getState();
+      const icon = frameIcon(tel.class, tel.mav_type, app.profile?.kind.vtol);
+      if (icon !== lastFrame) {
+        // A new element: the heading is set again below.
+        lastFrame = icon;
+        vehicle.setIcon(activeIcon(icon));
+        lastHdg = NaN;
+      }
+      const cfg = app.settings;
       updateLines(vehicle.getElement(), tel, cfg, pxPerMetre(map.getZoom(), tel.lat));
       if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
       if (tel.heading !== lastHdg) {

@@ -459,6 +459,8 @@ export interface FleetVehicle {
   firmware: Firmware;
   class: VehicleClass;
   vtol: Vtol;
+  /** HEARTBEAT type (MAV_TYPE): picks the frame's map icon. */
+  mav_type: number;
   commands: VehicleCommands;
   active: boolean;
   link: string;
