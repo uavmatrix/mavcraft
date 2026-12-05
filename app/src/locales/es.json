@@ -501,7 +501,15 @@
       },
       "sats": "{{n}} sat"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "Mapa",
+      "open": "Abrir mapa en una ventana",
+      "fullscreen": "Pantalla completa (F)",
+      "exitFullscreen": "Salir de pantalla completa (Esc)",
+      "bringBack": "Recuperar el mapa",
+      "allOut": "El mapa y el HUD están en sus propias ventanas"
+    }
   },
   "messages": {
     "none": "No hay mensajes",

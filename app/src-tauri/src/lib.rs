@@ -1154,7 +1154,7 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // Every window (main, stream and HUD pop-outs) opens where it was
+        // Every window (main, stream, HUD and map pop-outs) opens where it was
         // closed, on the same monitor, at the same size. A window whose monitor
         // is gone comes up on a connected one. The gadget board sizes itself
         // to its cockpit, so it only keeps its position (gadgetBoard.ts).

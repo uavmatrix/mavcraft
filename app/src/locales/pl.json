@@ -503,7 +503,15 @@
       },
       "sats": "{{n}} sat."
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "Mapa",
+      "open": "Otwórz mapę w oknie",
+      "fullscreen": "Pełny ekran (F)",
+      "exitFullscreen": "Zamknij pełny ekran (Esc)",
+      "bringBack": "Przywróć mapę",
+      "allOut": "Mapa i HUD są w osobnych oknach"
+    }
   },
   "messages": {
     "none": "Brak wiadomości",

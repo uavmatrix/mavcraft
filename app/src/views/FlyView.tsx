@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
@@ -20,7 +20,8 @@ import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
-import { ORDER, PlacementScope, VERTICAL, settle, useFloating, usePlacementRoot } from "../lib/placement";
+import { attachMap, detachMap } from "../lib/mapWindow";
+import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePlacementRoot } from "../lib/placement";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -35,7 +36,10 @@ export function FlyView() {
   const demoCam = s.demo && !replaying && !realVideo;
   const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
   const videoOn = replaying ? !!rec : realVideo || demoCam;
-  const videoMain = videoOn && s.settings.mainView === "video";
+  // The map open in its own window: video (or the HUD) takes the whole view,
+  // and the map comes back where it was when that window closes.
+  const mapOut = s.mapDetached;
+  const videoMain = videoOn && (mapOut || s.settings.mainView === "video");
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
@@ -48,13 +52,14 @@ export function FlyView() {
     <div ref={root} className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
       <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
-        {videoMain ? video(false) : <FlyMap />}
+        {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
         <TrafficBanner />
         <TrafficPanel />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
-      <MainPanel bottom={logH} hudGone={s.hudDetached && !videoOn}>
+      {/* With the map in its own window this panel would only repeat the main view, so it steps aside. */}
+      <MainPanel bottom={logH} hudGone={mapOut || (s.hudDetached && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
@@ -108,6 +113,8 @@ export function FlyView() {
         )}
       </MainPanel>
       {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
+      {/* Fleet list: rides under the main panel, or on its own while that panel is away for the map window. */}
+      {mapOut && fleetShown && <FleetCard bottom={logH} />}
       {videoOn && hudMode === "off" && (
         <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380} hudGone={s.hudDetached}>
           <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
@@ -126,10 +133,80 @@ export function FlyView() {
       <MinimizedChips />
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
-      <AddGadgetButton />
-      <TelemetryStrip bottom={logH + 10} />
+      <MapWindowButton />
+      <AddGadgetButton beside />
+      {/* The HUD filling the view already shows all of it. */}
+      {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
       <Messages />
     </div>
+  );
+}
+
+/** The HUD filling the view while the map is in its own window and there is no video. */
+function HudInPlace({ inset }: { inset: number }) {
+  const { t } = useTranslation();
+  const hudOut = useApp((s) => s.hudDetached);
+  if (hudOut)
+    return (
+      <div className="absolute inset-0 grid place-items-center bg-bg text-muted text-sm">
+        <div className="flex flex-col items-center gap-3">
+          <span>{t("map.window.allOut")}</span>
+          <button className="btn" onClick={() => void attachMap()}>
+            {t("map.window.bringBack")}
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="absolute inset-0 bg-black">
+      {/* Clear of the fleet list on the left and the corner buttons on top, so nothing covers a tape or readout. */}
+      <div className="absolute top-12 bottom-0 right-0" style={{ left: inset }}>
+        <Hud mode="full" />
+      </div>
+    </div>
+  );
+}
+
+/** The fleet list on its own, top left, while the main panel is away. */
+function FleetCard({ bottom }: { bottom: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const anchor = { left: 10, top: 10 };
+  const spot = useFloating("fleetCard", box, { anchor, order: ORDER.mainPanel, bias: VERTICAL });
+  return (
+    <div
+      ref={box}
+      className="absolute z-600 overflow-auto"
+      style={{ ...(spot ? { left: spot.x, top: spot.y } : anchor), width: FLEET_W, maxHeight: `calc(100% - ${bottom + 20}px)` }}
+    >
+      <PlacementScope.Provider value={false}>
+        <FleetPanel />
+      </PlacementScope.Provider>
+    </div>
+  );
+}
+
+const FLEET_W = 380;
+
+/**
+ * Top right of the Fly view (the map's corner): open the map in its own
+ * window, for a monitor of its own. While it is out, the same corner brings it back.
+ */
+function MapWindowButton() {
+  const { t } = useTranslation();
+  const out = useApp((s) => s.mapDetached);
+  const box = useRef<HTMLButtonElement>(null);
+  useBlocker("mapWindow", box);
+  const title = t(out ? "map.window.bringBack" : "map.window.open");
+  return (
+    <button
+      ref={box}
+      className={`btn absolute right-2.5 top-2.5 z-640 w-7 h-7 p-0 shadow-[0_4px_14px_rgba(0,0,0,.35)] ${out ? "text-primary" : ""}`}
+      title={title}
+      aria-label={title}
+      onClick={() => void (out ? attachMap() : detachMap())}
+    >
+      {out ? <MapIcon size={14} /> : <ExternalLink size={14} />}
+    </button>
   );
 }
 

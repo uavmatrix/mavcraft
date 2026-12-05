@@ -502,7 +502,15 @@
       },
       "sats": "{{n}} sats"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "Map",
+      "open": "Open map in a window",
+      "fullscreen": "Full screen (F)",
+      "exitFullscreen": "Exit full screen (Esc)",
+      "bringBack": "Bring the map back",
+      "allOut": "The map and the HUD are in their own windows"
+    }
   },
   "messages": {
     "none": "No messages",

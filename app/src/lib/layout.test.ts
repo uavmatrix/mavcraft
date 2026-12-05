@@ -15,6 +15,7 @@ describe("saved layout", () => {
       toolsPage: "logs",
       videoWindows: ["rtsp://10.0.0.2/cam", "rtsp://10.0.0.2/cam", 5, ""],
       hudWindow: true,
+      mapWindow: true,
     });
     expect(parseLayout(raw)).toEqual({
       view: "plan",
@@ -24,7 +25,13 @@ describe("saved layout", () => {
       toolsPage: "logs",
       videoWindows: ["rtsp://10.0.0.2/cam"],
       hudWindow: true,
+      mapWindow: true,
     });
+  });
+
+  it("drops a map window flag that isn't true or false", () => {
+    expect(parseLayout(JSON.stringify({ mapWindow: "yes" }))).toEqual({});
+    expect(parseLayout(JSON.stringify({ mapWindow: false }))).toEqual({ mapWindow: false });
   });
 
   it("ignores unknown views, drawers and pages", () => {

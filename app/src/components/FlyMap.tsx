@@ -5,7 +5,7 @@ import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair, Gamepad2, KeyRound, Maximize2 } from "lucide-react";
+import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lucide-react";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
@@ -49,9 +49,11 @@ const homeIcon = L.divIcon({
 interface Props {
   /** Plan mode: click to add waypoints, drag to move them. */
   editable?: boolean;
+  /** This is the map's own window: no pop-out button, a full screen one instead. */
+  windowed?: boolean;
 }
 
-export function FlyMap({ editable = false }: Props) {
+export function FlyMap({ editable = false, windowed = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
@@ -452,7 +454,7 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
-      <div ref={el} className="fly-map absolute left-0 top-0 bottom-0 -right-(--rail-w)" />
+      <div ref={el} className={`fly-map absolute left-0 top-0 bottom-0 ${windowed ? "right-0" : "-right-(--rail-w)"}`} />
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
@@ -466,6 +468,7 @@ export function FlyMap({ editable = false }: Props) {
         <b className="text-fg font-semibold" />
       </div>
       <HeadingLegend />
+      {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       <div ref={buttons} className="absolute right-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5">
         <button
@@ -480,11 +483,49 @@ export function FlyMap({ editable = false }: Props) {
         >
           <Crosshair size={15} />
         </button>
-        {!editable && <VirtualSticksToggle />}
+        {!editable && !windowed && <VirtualSticksToggle />}
         {!editable && <FitFleetButton />}
       </div>
     </div>
   );
+}
+
+/** Top right of the map window: full screen on or off (F and Esc do the same). */
+function FullscreenButton() {
+  const { t } = useTranslation();
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!inTauri) return;
+    let stop = () => {};
+    let gone = false;
+    void (async () => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const w = getCurrentWindow();
+      const check = async () => setFull(await w.isFullscreen().catch(() => false));
+      void check();
+      const un = await w.onResized(() => void check());
+      if (gone) un();
+      else stop = un;
+    })();
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, []);
+  const title = t(full ? "map.window.exitFullscreen" : "map.window.fullscreen");
+  return (
+    <button className="btn absolute right-2.5 top-2.5 z-500 w-[30px] h-[30px] p-0" title={title} aria-label={title} onClick={() => void toggleWindowFullscreen()}>
+      {full ? <Minimize size={14} /> : <Maximize size={14} />}
+    </button>
+  );
+}
+
+/** Full screen on or off for this window. */
+export async function toggleWindowFullscreen(on?: boolean) {
+  if (!inTauri) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const w = getCurrentWindow();
+  await w.setFullscreen(on ?? !(await w.isFullscreen())).catch(() => {});
 }
 
 /** With a fleet: show every vehicle, and keep them in view as they move. */

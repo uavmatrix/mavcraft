@@ -501,7 +501,15 @@
       },
       "sats": "{{n}} sats"
     },
-    "presets": {}
+    "presets": {},
+    "window": {
+      "title": "Kaart",
+      "open": "Kaart in een venster openen",
+      "fullscreen": "Volledig scherm (F)",
+      "exitFullscreen": "Volledig scherm sluiten (Esc)",
+      "bringBack": "Kaart terughalen",
+      "allOut": "De kaart en de HUD staan in hun eigen vensters"
+    }
   },
   "messages": {
     "none": "Geen berichten",
