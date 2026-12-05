@@ -55,6 +55,16 @@ export function parseLayout(raw: string | null): Partial<Layout> {
     out.drawerPinned = false;
   }
   if (typeof d.appDrawerPinned === "boolean") out.appDrawerPinned = d.appDrawerPinned;
+  // Connections used to open on the left. A layout saved then reopens it on the
+  // right, unless a flight drawer was open there.
+  if (d.appDrawer === "link") {
+    out.appDrawer = null;
+    out.appDrawerPinned = false;
+    if (!out.drawer) {
+      out.drawer = "link";
+      if (typeof d.appDrawerPinned === "boolean") out.drawerPinned = d.appDrawerPinned;
+    }
+  }
   if (typeof d.setupPage === "string" && d.setupPage) out.setupPage = d.setupPage;
   if (TOOLS_PAGES.includes(d.toolsPage as ToolsPage)) out.toolsPage = d.toolsPage as ToolsPage;
   if (Array.isArray(d.videoWindows)) out.videoWindows = [...new Set(d.videoWindows.filter((u): u is string => typeof u === "string" && !!u))];
