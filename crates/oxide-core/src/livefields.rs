@@ -38,7 +38,7 @@ pub struct LatestMessages {
 impl LatestMessages {
     pub(crate) fn insert(&mut self, msg: &MavMessage) {
         let now = Instant::now();
-        let name = msg.message_name();
+        let name = key_name(msg);
         match self.by_name.get_mut(name) {
             Some(e) => {
                 let dt = now.duration_since(e.at).as_secs_f32();
@@ -62,6 +62,32 @@ impl LatestMessages {
                 );
             }
         }
+    }
+}
+
+/// Names of the second to ninth battery: `BATTERY_STATUS#2` and so on.
+const BATTERY_NAMES: [&str; 9] = [
+    "BATTERY_STATUS",
+    "BATTERY_STATUS#2",
+    "BATTERY_STATUS#3",
+    "BATTERY_STATUS#4",
+    "BATTERY_STATUS#5",
+    "BATTERY_STATUS#6",
+    "BATTERY_STATUS#7",
+    "BATTERY_STATUS#8",
+    "BATTERY_STATUS#9",
+];
+
+/// The name a message is kept under. Every battery keeps its own BATTERY_STATUS
+/// (the first one under the plain name), so cells and temperatures of battery 2
+/// don't overwrite battery 1's.
+fn key_name(msg: &MavMessage) -> &'static str {
+    match msg {
+        MavMessage::BATTERY_STATUS(b) => BATTERY_NAMES
+            .get(b.id as usize)
+            .copied()
+            .unwrap_or("BATTERY_STATUS"),
+        _ => msg.message_name(),
     }
 }
 
@@ -237,6 +263,25 @@ mod tests {
         assert_eq!(pick(&v, "rpm[3]"), Some(400.0));
         assert_eq!(pick(&v, "rpm[9]"), None);
         assert_eq!(pick(&v, "rpm[x]"), None);
+    }
+
+    #[test]
+    fn each_battery_keeps_its_own_status() {
+        let bat = |id: u8, mv: u16| {
+            MavMessage::BATTERY_STATUS(BATTERY_STATUS_DATA {
+                id,
+                voltages: [mv; 10],
+                ..Default::default()
+            })
+        };
+        let mut l = LatestMessages::default();
+        l.insert(&bat(0, 4100));
+        l.insert(&bat(1, 3900));
+        l.insert(&bat(42, 3000));
+        assert_eq!(l.by_name.len(), 2);
+        let v = |n: &str| serde_json::to_value(&l.by_name[n].msg).unwrap();
+        assert_eq!(pick(&v("BATTERY_STATUS"), "voltages[0]"), Some(3000.0));
+        assert_eq!(pick(&v("BATTERY_STATUS#2"), "voltages[0]"), Some(3900.0));
     }
 
     #[test]

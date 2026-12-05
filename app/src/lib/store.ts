@@ -28,7 +28,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, mapCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
+export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "status" | "logs" | "app" | "help";
 /** App drawers open from the left rail; flight drawers from the right one. */
 export type DrawerSide = "left" | "right";
 // Connections opens on the right like the flight drawers, but has no rail tab:
@@ -342,7 +342,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick";
 
 export interface GadgetCfg {
   id: string;
@@ -372,6 +372,8 @@ export interface GadgetCfg {
   title?: string;
   /** Control panel: the template it was opened from or saved as. */
   template?: string;
+  /** Quick values ("quick"): the values shown, in order (gadget field keys). */
+  fields?: string[];
 }
 
 export interface Cockpit {

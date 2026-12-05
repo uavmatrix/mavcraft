@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
 import { LANGUAGES, type LangCode } from "../lib/language";
-import { Bell, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
+import { Bell, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { useDiag } from "../lib/diag";
@@ -34,6 +34,7 @@ import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
 import { ScaleRow } from "./settings/ScaleRow";
 import { HelpDrawer } from "./HelpDrawer";
+import { StatusDrawer } from "./StatusDrawer";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
 
@@ -46,6 +47,7 @@ const FLIGHT_TABS: Tab[] = [
   { id: "alerts", icon: Bell, key: "drawer.alerts" },
   { id: "video", icon: Video, key: "drawer.video" },
   { id: "map", icon: MapIcon, key: "drawer.map" },
+  { id: "status", icon: TableProperties, key: "drawer.status" },
 ];
 
 /** App drawers, in the left navigation under the views (see APP_DRAWERS in the store). */
@@ -264,7 +266,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       </div>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
-          <small className="block text-[10px] text-dim">{t("drawer.settings")}</small>
+          <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : "drawer.settings")}</small>
           <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
         </div>
         <button
@@ -278,7 +280,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           <X size={14} />
         </button>
       </div>
-      <div key={drawer} className="drawer-body flex-1 overflow-y-auto">
+      <div key={drawer} className={`drawer-body flex-1 min-h-0 ${drawer === "status" ? "overflow-hidden" : "overflow-y-auto"}`}>
         <DrawerIssues id={drawer} />
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
@@ -288,6 +290,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         {drawer === "alerts" && <AlertsDrawer />}
         {drawer === "video" && <VideoDrawer />}
         {drawer === "map" && <MapDrawer />}
+        {drawer === "status" && <StatusDrawer />}
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
         {drawer === "help" && <HelpDrawer />}

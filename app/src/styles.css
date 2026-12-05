@@ -396,3 +396,75 @@ input, select, textarea { user-select: text; }
   white-space: nowrap;
 }
 .drawer-issue-act:hover { text-decoration: underline; }
+
+/* Status drawer: virtualised rows and group headers (components/StatusDrawer.tsx). */
+.status-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel);
+}
+.status-head:hover { color: var(--fg); }
+.status-head-stuck {
+  top: 0;
+  z-index: 2;
+  height: 26px;
+  padding-top: 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 40%);
+  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
+}
+.status-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 30px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.status-row:hover { background: color-mix(in oklch, var(--fg), transparent 95%); color: var(--fg); }
+.status-value {
+  color: var(--fg);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-value[data-level="warn"] { color: var(--warn); }
+.status-value[data-level="crit"] { color: var(--bad); }
+.status-value.status-text { font-family: inherit; }
+.status-unit {
+  width: 34px;
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.status-pin {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--dim);
+  opacity: 0;
+}
+.status-row:hover .status-pin, .status-pin:focus-visible { opacity: 1; }
+.status-pin:hover { color: var(--fg); background: color-mix(in oklch, var(--fg), transparent 92%); }
+.status-pin-on, .status-row:hover .status-pin-on { opacity: 1; color: var(--primary); }
