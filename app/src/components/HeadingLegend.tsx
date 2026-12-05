@@ -1,6 +1,8 @@
 // The direction lines' legend on the map, and their settings in the Map drawer.
 // Clicking a legend entry turns that line on or off.
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useObstacle } from "../lib/obstacles";
 import { useApp, useVehicle, type Settings } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { LINES } from "./headingLines";
@@ -23,9 +25,11 @@ export function HeadingLegend() {
   const setSettings = useApp((x) => x.setSettings);
   const placed = useVehicle((v) => v.has_position, false);
   const any = LINES.some((l) => s[l.setting]);
+  const box = useRef<HTMLDivElement>(null);
+  useObstacle("headingLegend", box);
   if (!s.hlLegend || !placed || !any) return null;
   return (
-    <div className="absolute left-2.5 bottom-[28px] z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
+    <div ref={box} className="absolute left-2.5 bottom-[28px] z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
       {ORDER.map((l) => (
         <button
           key={l.k}
