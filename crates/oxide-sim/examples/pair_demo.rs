@@ -15,6 +15,7 @@ fn main() {
             sysid,
             home: fleet_home(10 + i),
             px4: false,
+            ..Default::default()
         };
         sims.push(Sim::start_with(&format!("udpout:127.0.0.1:{port}"), opts).expect("sim"));
         println!("vehicle {sysid} sending to udp {port}");

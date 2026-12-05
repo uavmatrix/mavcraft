@@ -1538,19 +1538,29 @@ impl Gcs {
         self.emit(CoreEvent::ParamDefaults);
     }
 
+    /// A parameter's value in the unit of `name`. Either ArduPilot release's
+    /// name works (`RTL_ALT` in cm or `RTL_ALT_M` in m), whichever the vehicle
+    /// uses; see [`crate::param_names`].
     pub fn param(&self, name: &str) -> Option<f64> {
-        self.inner.params.lock().unwrap().get(name).map(|p| p.value)
+        self.inner.params.lock().unwrap().value(name)
     }
 
-    /// Write a parameter and wait for the vehicle to echo it back. Returns the stored value.
-    fn set_param_inner(&self, name: &str, value: f64) -> Result<f64, Error> {
+    /// Write a parameter and wait for the vehicle to echo it back. Returns the
+    /// stored value, in the unit of `name` (which may be the other ArduPilot
+    /// release's name for the one the vehicle has, like [`Gcs::param`]).
+    fn set_param_inner(&self, asked: &str, value: f64) -> Result<f64, Error> {
         let (sys, comp) = self.require_vehicle()?;
-        let (ptype, fw) = {
+        let (name, ptype, fw, alias) = {
             let s = self.inner.params.lock().unwrap();
-            let p = s
-                .get(name)
-                .ok_or_else(|| Error::UnknownParam(name.into()))?;
-            (p.ptype, s.firmware)
+            let (p, alias) = s
+                .resolve(asked)
+                .ok_or_else(|| Error::UnknownParam(asked.into()))?;
+            (p.name.clone(), p.ptype, s.firmware, alias)
+        };
+        let name = name.as_str();
+        let value = match alias {
+            Some(a) => crate::fleet::round_for(ptype, a.to_partner.apply(value)),
+            None => value,
         };
         let ptype_enum =
             MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
@@ -1574,7 +1584,7 @@ impl Gcs {
                     name: name.into(),
                     value: v,
                 });
-                return Ok(v);
+                return Ok(alias.map_or(v, |a| a.from_partner.apply(v)));
             }
         }
         Err(Error::Timeout("parameter write"))

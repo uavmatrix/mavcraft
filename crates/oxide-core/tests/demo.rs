@@ -48,6 +48,7 @@ fn demo_swarm_boots_and_flies_itself() {
             sysid: i as u8 + 1,
             home: fleet_home(i as usize),
             px4: false,
+            ..Default::default()
         };
         sims.push(Sim::start_tour(&format!("udpout:127.0.0.1:{}", base + i), opts, role).unwrap());
     }

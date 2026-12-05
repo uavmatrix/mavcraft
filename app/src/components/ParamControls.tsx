@@ -4,9 +4,15 @@ import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { paramValue } from "../lib/paramNames";
 
+/**
+ * A parameter's value in the unit of `name`, under either ArduPilot release's
+ * name (RTL_ALT in cm also reads RTL_ALT_M from 4.7). Writes through
+ * core.setParam() convert back the same way.
+ */
 export function useParam(name: string): number | undefined {
-  return useApp((s) => s.params[name]?.value);
+  return useApp((s) => paramValue(s.params, name, s.t?.firmware));
 }
 
 async function write(name: string, value: number) {

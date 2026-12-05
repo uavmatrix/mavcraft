@@ -37,6 +37,7 @@ fn sim(port: u16, sysid: u8, index: usize) -> Sim {
             sysid,
             home: fleet_home(index),
             px4: false,
+            ..Default::default()
         },
     )
     .unwrap()

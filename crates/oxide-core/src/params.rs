@@ -11,6 +11,7 @@ use mavlink::types::CharArray;
 use serde::Serialize;
 
 use crate::autopilot::Firmware;
+use crate::param_names::{self, Alias};
 
 // MAV_PARAM_TYPE
 pub const UINT8: u8 = 1;
@@ -141,8 +142,33 @@ impl ParamStore {
         Some((name, value))
     }
 
+    /// The parameter stored under exactly this name.
     pub fn get(&self, name: &str) -> Option<&Param> {
         self.by_name.get(name)
+    }
+
+    /// The parameter to read or write for `name`: itself, or on ArduPilot its
+    /// partner from another release (`RTL_ALT` ↔ `RTL_ALT_M`) with the
+    /// conversion between the two. See [`crate::param_names`].
+    pub fn resolve(&self, name: &str) -> Option<(&Param, Option<Alias>)> {
+        if let Some(p) = self.by_name.get(name) {
+            return Some((p, None));
+        }
+        if self.firmware == Firmware::Px4 {
+            return None;
+        }
+        let a = param_names::alias(name)?;
+        self.by_name.get(a.name).map(|p| (p, Some(a)))
+    }
+
+    /// The value of `name` in that name's units, read from its partner when
+    /// the vehicle uses the other release's name.
+    pub fn value(&self, name: &str) -> Option<f64> {
+        let (p, a) = self.resolve(name)?;
+        Some(match a {
+            Some(a) => a.from_partner.apply(p.value),
+            None => p.value,
+        })
     }
 
     pub fn list(&self) -> Vec<Param> {

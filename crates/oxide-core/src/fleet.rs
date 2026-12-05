@@ -23,6 +23,7 @@ use crate::autopilot::{
 use crate::gcs::{CoreEvent, Gcs, LinkRef, GCS_SYSID};
 use crate::link::Connection;
 use crate::logging::OpKind;
+use crate::param_names::{self, Convert};
 use crate::params::{self, ParamStore};
 use crate::state::{Telemetry, VehicleState};
 use crate::Error;
@@ -395,6 +396,37 @@ enum Outcome {
 
 /// Mode used to stop and hold position (`None`: no such mode on this vehicle).
 pub use autopilot::hold_mode;
+
+/// A parameter as a fleet member holds it, found by [`Gcs::find_param_on`].
+struct FoundParam {
+    /// The name the vehicle uses.
+    name: String,
+    ptype: u8,
+    /// In the unit of the name asked for.
+    value: f64,
+    to: Convert,
+    from: Convert,
+}
+
+impl FoundParam {
+    /// A value in the asked name's unit, as the vehicle stores it.
+    fn to_vehicle(&self, v: f64) -> f64 {
+        round_for(self.ptype, self.to.apply(v))
+    }
+    /// A value the vehicle reported, in the asked name's unit.
+    fn in_asked_unit(&self, v: f64) -> f64 {
+        self.from.apply(v)
+    }
+}
+
+/// Integer parameters take the nearest whole number, not a truncated one.
+pub(crate) fn round_for(ptype: u8, v: f64) -> f64 {
+    if ptype != params::REAL32 && ptype != 10 {
+        v.round()
+    } else {
+        v
+    }
+}
 
 /// Return-altitude parameters to try, with the factor from metres to the parameter's unit.
 fn rtl_alt_params(fw: Firmware, class: VehicleClass) -> &'static [(&'static str, f64)] {
@@ -1151,7 +1183,7 @@ impl Gcs {
         new_sysid: u8,
         link_id: u32,
     ) -> Result<(), Error> {
-        let name = if v.fw == Firmware::Px4 {
+        let asked = if v.fw == Firmware::Px4 {
             "MAV_SYS_ID"
         } else {
             "SYSID_THISMAV"
@@ -1164,9 +1196,11 @@ impl Gcs {
                 attempt: 1,
             },
         );
-        let (ptype, current) = self
-            .read_param_from(v, name)
+        // SYSID_THISMAV is MAV_SYSID from ArduPilot 4.7: write whichever the vehicle has.
+        let found = self
+            .find_param_on(v, asked)
             .ok_or(Error::Timeout("parameter read"))?;
+        let (name, ptype, current) = (found.name.as_str(), found.ptype, found.value);
         let sub = self.fleet_subscribe();
         let ptype_enum = MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_INT16);
         let mut ok = false;
@@ -1972,6 +2006,62 @@ impl Gcs {
         self.read_param_from(&v, "Q_ENABLE").map(|(_, q)| q)
     }
 
+    /// Read `name` from a fleet member, or its partner from another ArduPilot
+    /// release (`RTL_ALT` / `RTL_ALT_M`), asking for both at once. The value is
+    /// in the unit of `name`; see [`crate::param_names`].
+    fn find_param_on(&self, v: &Target, name: &str) -> Option<FoundParam> {
+        let alias = if v.fw == Firmware::Px4 {
+            None
+        } else {
+            param_names::alias(name)
+        };
+        let names: Vec<&str> = std::iter::once(name).chain(alias.map(|a| a.name)).collect();
+        let sub = self.fleet_subscribe();
+        for _ in 0..2 {
+            for n in &names {
+                let _ = self.tx(
+                    &*v.conn().ok()?,
+                    &MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                        param_index: -1,
+                        target_system: v.sys,
+                        target_component: v.comp,
+                        param_id: (*n).into(),
+                    }),
+                );
+            }
+            let got = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1200),
+                |m| match m {
+                    MavMessage::PARAM_VALUE(p) => {
+                        let id = params::id_str(&p.param_id);
+                        let raw = params::decode(v.fw, p.param_type as u8, p.param_value);
+                        let (to, from) = if id == name {
+                            (Convert::Scale(1.0), Convert::Scale(1.0))
+                        } else {
+                            let a = alias.filter(|a| a.name == id)?;
+                            (a.to_partner, a.from_partner)
+                        };
+                        Some(FoundParam {
+                            ptype: p.param_type as u8,
+                            value: from.apply(raw),
+                            name: id,
+                            to,
+                            from,
+                        })
+                    }
+                    _ => None,
+                },
+            );
+            if got.is_some() {
+                return got;
+            }
+        }
+        None
+    }
+
     /// Read a parameter by name from a fleet member: (type, raw value decoded).
     fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
         let sub = self.fleet_subscribe();
@@ -2017,9 +2107,13 @@ impl Gcs {
                     attempt: 1,
                 },
             );
-            let Some((ptype, current)) = self.read_param_from(v, name) else {
+            // `current` and `want` are in the unit of `name` (RTL_ALT: cm); the
+            // vehicle may hold it under its 4.7 name (RTL_ALT_M, metres).
+            let Some(found) = self.find_param_on(v, name) else {
                 continue;
             };
+            let (ptype, current) = (found.ptype, found.value);
+            let name = found.name.as_str();
             let want = (alt_m as f64 * scale).round();
             if (current - want).abs() < 0.5 {
                 self.step(
@@ -2053,7 +2147,7 @@ impl Gcs {
                 self.tx(
                     &*v.conn()?,
                     &MavMessage::PARAM_SET(PARAM_SET_DATA {
-                        param_value: params::encode(v.fw, ptype, want),
+                        param_value: params::encode(v.fw, ptype, found.to_vehicle(want)),
                         target_system: v.sys,
                         target_component: v.comp,
                         param_id: name.into(),
@@ -2068,7 +2162,11 @@ impl Gcs {
                     Duration::from_millis(1500),
                     |m| match m {
                         MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
-                            Some(params::decode(v.fw, p.param_type as u8, p.param_value))
+                            Some(found.in_asked_unit(params::decode(
+                                v.fw,
+                                p.param_type as u8,
+                                p.param_value,
+                            )))
                         }
                         _ => None,
                     },

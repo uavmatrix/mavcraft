@@ -8,9 +8,12 @@ name: ArduPilot SITL
 #             joystick flying the copter through RC override.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
+#   copter-47: the copter and controls tests again on Copter 4.7, which
+#             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...).
 # Runs on every PR and push to main (required to merge), and nightly, which
 # also keeps the SITL build cache from expiring. The SITL binaries are built
-# once per ArduPilot version and cached, so a run takes about 3-4 minutes.
+# once per ArduPilot version and cached, so a run takes about 3-4 minutes
+# (the 4.7 job runs its three tests in a row and takes a few minutes more).
 
 on:
   pull_request:
@@ -29,6 +32,7 @@ concurrency:
 
 env:
   ARDUPILOT_TAG: Copter-4.6.2
+  ARDUPILOT_47_TAG: Copter-4.7.3
 
 jobs:
   copter:
@@ -174,3 +178,54 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
+
+  # Copter 4.7 renamed many parameters and moved them to SI units. The same
+  # flight, controls and joystick tests run on it, one after the other, from
+  # its own cached binary.
+  copter-47:
+    name: ArduCopter 4.7 SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_47_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter 4.7 SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_47_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
+          cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture

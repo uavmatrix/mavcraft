@@ -375,8 +375,13 @@ impl Joystick {
         let profile = sh.store.profiles.get(&key).cloned().unwrap_or_default();
         let output = resolve_output(profile.output, kind.firmware, kind.class);
         if output == OutputMode::RcOverride && gcs.firmware() == Firmware::ArduPilot {
+            // SYSID_MYGCS (MAV_GCS_SYSID from 4.7, which can also accept a
+            // range up to MAV_GCS_SYSID_HI).
             if let Some(id) = gcs.param("SYSID_MYGCS") {
-                if id.round() as u32 != oxide_core::gcs::GCS_SYSID as u32 {
+                let ours = oxide_core::gcs::GCS_SYSID as f64;
+                let hi = gcs.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
+                let accepted = id.round() == ours || (hi >= id && (id..=hi).contains(&ours));
+                if !accepted {
                     return Err(JoyError::MyGcs(id.round() as u32));
                 }
             }

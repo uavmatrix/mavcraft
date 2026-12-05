@@ -163,6 +163,7 @@ pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<oxide_sim::S
             sysid: *id,
             home: oxide_sim::fleet_home(i),
             px4: false,
+            ..Default::default()
         };
         let sim = if tour {
             let role = match i {

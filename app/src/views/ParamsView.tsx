@@ -7,6 +7,7 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { bitsSet, checkValue, loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
+import { paramAlias } from "../lib/paramNames";
 
 /** Equal within float32 rounding (values travel as f32). */
 export const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -71,7 +72,7 @@ export function ParamsView() {
   const rows = all.filter(
     (p) =>
       (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) &&
-      (!query || p.name.includes(query) || (words.length > 2 && !!meta?.[p.name]?.s?.toLowerCase().includes(words))),
+      (!query || p.name.includes(query) || !!paramAlias(p.name)?.name.includes(query) || (words.length > 2 && !!meta?.[p.name]?.s?.toLowerCase().includes(words))),
   );
   /** Write one value after checking it against the metadata. */
   const write = async (name: string, v: number) => {
