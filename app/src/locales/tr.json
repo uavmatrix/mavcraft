@@ -1064,7 +1064,8 @@
       "gimbal": "Gimbal",
       "tuning": "Temel ayar",
       "tuningExt": "Gelişmiş ayar",
-      "tuningGraph": "Ayar grafiği"
+      "tuningGraph": "Ayar grafiği",
+      "transponder": "ADS-B transponder"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1267,7 +1268,8 @@
       "airspeed": "hava hızı pitot sensör kalibre oran airspeed sensor calibrate ratio",
       "rangefinder": "mesafe sensörü lidar sonar mesafe yükseklik irtifa rangefinder distance height altitude",
       "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
-      "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt"
+      "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti"
     },
     "px4": {
       "unassigned": "Atanmamış",
@@ -3086,6 +3088,21 @@
       "title": "Kurulu bir araca {{count}} parametre yazılsın mı?",
       "body": "Araç kurulu. Yeni değerler hemen etkili olur ve bazıları aracın uçuşunu değiştirir.",
       "ok": "Yaz"
+    },
+    "xpdrEmergency": {
+      "title": "Acil durum ilan edilsin mi ({{code}})?",
+      "body": "Hava trafik kontrolü ve yakındaki hava araçları bu aracı hemen acil durumda görür. Yalnızca gerçek bir acil durumda veya ATC söylediğinde kullanın.",
+      "ok": "Acil durum ilan et"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Transponder bekleme moduna alınsın mı?",
+      "body": "Araç silahlı. Bekleme modunda ADS-B out yayını ve radar yanıtları durur; hava trafik kontrolü ve diğer hava araçları artık onu göremez.",
+      "ok": "Bekleme"
+    },
+    "xpdrTx": {
+      "title": "ADS-B yayını açılsın mı?",
+      "body": "Transponder, çalıştığı sürece, yerdeyken bile bu aracı havacılık frekanslarında yayınlar. Yalnızca bu hava aracına atanmış ICAO adresi ve onaylı bir kurulumla.",
+      "ok": "Yayını aç"
     }
   },
   "licences": {

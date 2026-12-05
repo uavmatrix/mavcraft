@@ -733,6 +733,12 @@ export const core = {
   cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
   cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
+  // ADS-B transponder (ADS-B out)
+  transponder: () => invoke<import("./transponder").TransponderView>("transponder_state"),
+  /** The whole state each time: squawk, mode and emergency; `ident` presses IDENT. */
+  transponderControl: (control: import("./transponder").XpdrControl) => invoke<void>("transponder_control", { control }),
+  /** Send the callsign with the transponder's setup (kept until the autopilot reboots). */
+  transponderCallsign: (callsign: string) => invoke<string>("transponder_callsign", { callsign }),
   // ADS-B
   /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),

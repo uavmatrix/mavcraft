@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal"] as const;
+export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -32,6 +32,8 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
         return has("EKF2_OF_CTRL");
       case "gimbal":
         return has("MNT_MODE_IN");
+      case "transponder":
+        return has("ADSB_ICAO_ID");
       // PX4 maps outputs on its Actuators page; it has no compassmot.
       case "servos":
       case "compassmot":
@@ -53,6 +55,8 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return has("FLOW_TYPE");
     case "gimbal":
       return has("MNT1_TYPE");
+    case "transponder":
+      return has("ADSB_TYPE");
     case "compassmot":
       // ArduCopter only (not Plane, Rover or a QuadPlane's lift motors).
       return cls === "copter" && has("COMPASS_MOTCT");
@@ -358,3 +362,49 @@ export function compassMotOutcome(text: string): CompassMotResult {
   if (/^Failed$/i.test(text.trim())) return "failed";
   return null;
 }
+
+// ------------------------------------------------------------ transponder
+
+/** ArduPilot ADSB_TYPE: the ADS-B driver. */
+export const ADSB_TYPES: [number, string][] = [
+  [0, "Disabled"],
+  [1, "uAvionix-MAVLink (ping)"],
+  [2, "Sagetech"],
+  [3, "uAvionix-UCP"],
+  [4, "Sagetech MX Series"],
+];
+
+/** ADSB_EMIT_TYPE values (ADSB_EMITTER_TYPE); names are translated by value. */
+export const EMITTER_TYPES: [number][] = [[0], [1], [2], [3], [4], [5], [6], [7], [9], [10], [11], [12], [14], [15], [17], [18], [19]];
+
+/** ADSB_LEN_WIDTH: aircraft length and width class, metres (DO-282B table 2-35). */
+export const LEN_WIDTHS: [number, string][] = [
+  [0, ""],
+  [1, "L ≤ 15 m, W ≤ 23 m"],
+  [2, "L ≤ 25 m, W ≤ 28.5 m"],
+  [3, "L ≤ 25 m, W ≤ 34 m"],
+  [4, "L ≤ 35 m, W ≤ 33 m"],
+  [5, "L ≤ 35 m, W ≤ 38 m"],
+  [6, "L ≤ 45 m, W ≤ 39.5 m"],
+  [7, "L ≤ 45 m, W ≤ 45 m"],
+  [8, "L ≤ 55 m, W ≤ 45 m"],
+  [9, "L ≤ 55 m, W ≤ 52 m"],
+  [10, "L ≤ 65 m, W ≤ 59.5 m"],
+  [11, "L ≤ 65 m, W ≤ 67 m"],
+  [12, "L ≤ 75 m, W ≤ 72.5 m"],
+  [13, "L ≤ 75 m, W ≤ 80 m"],
+  [14, "L ≤ 85 m, W ≤ 80 m"],
+  [15, "L ≤ 85 m, W ≤ 90 m"],
+];
+
+/** ADSB_OFFSET_LAT: GPS antenna offset from the centre line, metres (1-3 left, 4 centre, 5-7 right). */
+export const OFFSET_LATS: [number, number][] = [
+  [0, 0],
+  [1, 2],
+  [2, 4],
+  [3, 6],
+  [4, 0],
+  [5, 2],
+  [6, 4],
+  [7, 6],
+];

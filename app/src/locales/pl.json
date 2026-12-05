@@ -1076,7 +1076,8 @@
       "gimbal": "Gimbal",
       "tuning": "Strojenie podstawowe",
       "tuningExt": "Strojenie rozszerzone",
-      "tuningGraph": "Wykres strojenia"
+      "tuningGraph": "Wykres strojenia",
+      "transponder": "Transponder ADS-B"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1279,7 +1280,8 @@
       "airspeed": "prędkość powietrzna pitot czujnik kalibruj współczynnik airspeed sensor calibrate ratio",
       "rangefinder": "dalmierz lidar sonar odległość wysokość rangefinder distance height altitude",
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
-      "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan"
+      "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy"
     },
     "px4": {
       "unassigned": "Nieprzypisane",
@@ -3100,6 +3102,21 @@
       "title": "Zapisać {{count}} parametrów w uzbrojonym pojeździe?",
       "body": "Pojazd jest uzbrojony. Nowe wartości działają od razu, a niektóre zmieniają sposób lotu.",
       "ok": "Zapisz"
+    },
+    "xpdrEmergency": {
+      "title": "Ogłosić awarię (kod {{code}})?",
+      "body": "Kontrola ruchu lotniczego i pobliskie statki od razu widzą ten statek w awarii. Używaj tylko w prawdziwej awarii albo na polecenie ATC.",
+      "ok": "Ogłoś awarię"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Przełączyć transponder w czuwanie?",
+      "body": "Pojazd jest uzbrojony. W trybie czuwania transponder przestaje nadawać ADS-B out i odpowiadać na radar, więc kontrola ruchu lotniczego i inne statki nie mogą go już zobaczyć.",
+      "ok": "Czuwanie"
+    },
+    "xpdrTx": {
+      "title": "Włączyć nadawanie ADS-B?",
+      "body": "Transponder będzie nadawał ten statek na częstotliwościach lotniczych, kiedy tylko działa, także na ziemi. Tylko z adresem ICAO przypisanym temu statkowi i zatwierdzoną instalacją.",
+      "ok": "Włącz nadawanie"
     }
   },
   "licences": {

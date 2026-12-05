@@ -1066,7 +1066,8 @@
       "gimbal": "Gimbal",
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
-      "tuningGraph": "Tuning graph"
+      "tuningGraph": "Tuning graph",
+      "transponder": "ADS-B transponder"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1273,7 +1274,8 @@
       "airspeed": "airspeed pitot sensor calibrate ratio",
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
-      "gimbal": "gimbal mount camera tilt pan"
+      "gimbal": "gimbal mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -3137,6 +3139,21 @@
       "title": "Write {{count}} parameters to an armed vehicle?",
       "body": "The vehicle is armed. New values take effect at once, and some change how it flies.",
       "ok": "Write"
+    },
+    "xpdrEmergency": {
+      "title": "Declare an emergency ({{code}})?",
+      "body": "Air traffic control and nearby aircraft see this aircraft as an emergency at once. Use it only for a real emergency, or when ATC tells you to.",
+      "ok": "Declare emergency"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Put the transponder in standby?",
+      "body": "The vehicle is armed. In standby it stops ADS-B out and radar replies, so air traffic control and other aircraft can no longer see it.",
+      "ok": "Standby"
+    },
+    "xpdrTx": {
+      "title": "Turn on ADS-B transmit?",
+      "body": "The transponder will broadcast this aircraft on aviation frequencies whenever it runs, on the ground too. Only with the ICAO address assigned to this aircraft and an approved installation.",
+      "ok": "Turn on transmit"
     }
   },
   "licences": {

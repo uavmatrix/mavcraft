@@ -26,6 +26,7 @@ mod px4;
 mod renames;
 pub mod rtk;
 mod tour;
+mod transponder;
 
 pub use tour::TourRole;
 mod traffic;
@@ -159,6 +160,8 @@ struct Vehicle {
     tour: Option<tour::Tour>,
     /// The gimbal and camera on board.
     payload: payload::Payload,
+    /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
+    pub(crate) transponder: transponder::Transponder,
 }
 
 impl Vehicle {
@@ -215,6 +218,7 @@ impl Vehicle {
             hold_until: None,
             tour: None,
             payload: Default::default(),
+            transponder: Default::default(),
         };
         if opts.px4 {
             v.px4 = true;
@@ -411,6 +415,11 @@ impl Vehicle {
         } else {
             Some(name.into())
         }
+    }
+
+    /// ArduPilot runs a transponder driver that takes GCS control.
+    fn transponder_on(&self) -> bool {
+        !self.px4 && matches!(self.param("ADSB_TYPE") as i32, 3 | 4)
     }
 
     fn param(&self, name: &str) -> f32 {
@@ -1011,6 +1020,10 @@ fn tx_loop(
                     }
                 }
             }
+            if tick % 25 == 6 && v.transponder_on() {
+                let on_ground = !v.armed || v.alt < 0.5;
+                out.push(v.transponder.status(v.clock, on_ground));
+            }
             // Demo wingmen leave the traffic to the lead, so each aircraft has one source.
             if tick % 25 == 12 && v.tour.as_ref().is_none_or(|t| t.lead()) {
                 // ADS-B traffic at 1 Hz, as from a vehicle with a receiver.
@@ -1307,6 +1320,23 @@ fn rx_loop(
                         result,
                         ..Default::default()
                     }));
+                }
+                MavMessage::UAVIONIX_ADSB_OUT_CFG(c) if v.param("ADSB_TYPE") > 0.0 => {
+                    let id: [u8; 9] = c.callsign.into();
+                    let end = id.iter().position(|&b| b == 0).unwrap_or(8).min(8);
+                    let mut fid = [0u8; 8];
+                    fid[..end].copy_from_slice(&id[..end]);
+                    v.transponder.flight_id = fid;
+                    let text = format!(
+                        "ADSB: Using ICAO_id {} and Callsign {}",
+                        c.ICAO,
+                        String::from_utf8_lossy(&id[..end])
+                    );
+                    v.say(MavSeverity::MAV_SEVERITY_INFO, text);
+                }
+                MavMessage::UAVIONIX_ADSB_OUT_CONTROL(c) if v.transponder_on() => {
+                    let clock = v.clock;
+                    v.transponder.control(&c, clock);
                 }
                 MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
                     let heading = v.yaw.to_degrees();

@@ -1062,7 +1062,8 @@
       "gimbal": "雲台",
       "tuning": "基礎調參",
       "tuningExt": "進階調參",
-      "tuningGraph": "調參曲線"
+      "tuningGraph": "調參曲線",
+      "transponder": "ADS-B 應答機"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1265,7 +1266,8 @@
       "airspeed": "空速 皮托管 感測器 校正 比率 airspeed pitot sensor calibrate ratio",
       "rangefinder": "測距儀 光達 聲納 距離 高度 rangefinder lidar sonar distance height altitude",
       "flow": "光流 optflow 無GPS 校正 optical flow gps-denied calibrate",
-      "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan"
+      "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 應答機 應答碼 識別 ICAO 位址 呼號"
     },
     "px4": {
       "unassigned": "未指派",
@@ -3083,6 +3085,21 @@
       "title": "向已解鎖的飛行器寫入 {{count}} 個參數？",
       "body": "飛行器已解鎖。新數值會立即生效，其中部分會改變其飛行方式。",
       "ok": "寫入"
+    },
+    "xpdrEmergency": {
+      "title": "宣告緊急情況（{{code}}）？",
+      "body": "空中交通管制和附近的航空器會立即看到本機處於緊急狀態。僅在真正的緊急情況下或管制單位要求時使用。",
+      "ok": "宣告緊急情況"
+    },
+    "xpdrStandbyArmed": {
+      "title": "將應答機切換到待機？",
+      "body": "飛行器已解鎖。待機時，應答機會停止發送 ADS-B out 並不再回應雷達，空中交通管制和其他航空器將無法再看到它。",
+      "ok": "待機"
+    },
+    "xpdrTx": {
+      "title": "開啟 ADS-B 發射？",
+      "body": "應答機只要運作，就會在航空頻段上廣播本機，包括在地面上。僅在使用指派給本機的 ICAO 位址且安裝已獲核准時開啟。",
+      "ok": "開啟發射"
     }
   },
   "licences": {

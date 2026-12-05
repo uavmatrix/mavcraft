@@ -1064,7 +1064,8 @@
       "gimbal": "Gimbal",
       "tuning": "Basisafstemming",
       "tuningExt": "Uitgebreide afstemming",
-      "tuningGraph": "Afstemgrafiek"
+      "tuningGraph": "Afstemgrafiek",
+      "transponder": "ADS-B-transponder"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1267,7 +1268,8 @@
       "airspeed": "luchtsnelheid pitot sensor kalibreren verhouding airspeed calibrate ratio",
       "rangefinder": "afstandsmeter lidar sonar afstand hoogte altitude rangefinder distance height",
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
-      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan"
+      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam"
     },
     "px4": {
       "unassigned": "Niet toegewezen",
@@ -3086,6 +3088,21 @@
       "title": "{{count}} parameters naar een gearmd voertuig schrijven?",
       "body": "Het voertuig is gearmd. Nieuwe waarden gaan meteen in en sommige veranderen hoe het vliegt.",
       "ok": "Schrijven"
+    },
+    "xpdrEmergency": {
+      "title": "Noodgeval melden ({{code}})?",
+      "body": "Luchtverkeersleiding en toestellen in de buurt zien dit toestel direct als noodgeval. Gebruik dit alleen bij een echt noodgeval of wanneer ATC daarom vraagt.",
+      "ok": "Noodgeval melden"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Transponder op stand-by zetten?",
+      "body": "Het voertuig is scherp. In stand-by stopt de ADS-B out en de radarantwoord, zodat luchtverkeersleiding en andere toestellen het niet meer kunnen zien.",
+      "ok": "Stand-by"
+    },
+    "xpdrTx": {
+      "title": "ADS-B-zending inschakelen?",
+      "body": "De transponder zendt dit toestel uit op luchtvaartfrequenties zodra hij draait, ook op de grond. Alleen met het ICAO-adres dat aan dit toestel is toegekend en een goedgekeurde installatie.",
+      "ok": "Zenden inschakelen"
     }
   },
   "licences": {
