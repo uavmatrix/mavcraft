@@ -49,6 +49,7 @@ import {
 } from "../lib/fleet";
 import { planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
 import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
@@ -83,6 +84,7 @@ export function FleetOverlays() {
     <>
       {menu && <VehicleMenu key={`${menu.sysid}-${menu.x}-${menu.y}`} x={menu.x} y={menu.y} sysid={menu.sysid} />}
       {pairOpen && <PairDialog />}
+      {pairOpen && <SwarmAlphaNotice />}
       {dialog?.kind === "preview" && <PreviewDialog key={`${dialog.action}-${dialog.targets.join()}`} action={dialog.action} targets={dialog.targets} opts={dialog.opts} />}
       {dialog?.kind === "job" && <JobDialog id={dialog.id} />}
       {dialog?.kind === "rename" && <RenameDialog sysid={dialog.sysid} />}

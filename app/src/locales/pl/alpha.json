@@ -1,0 +1,6 @@
+{
+  "title": "Tryb roju jest w fazie testów alfa",
+  "body": "Tryb roju w {{appName}} jest w wersji alfa. Spodziewaj się błędów i testuj bez śmigieł lub w bezpiecznym miejscu. Zawsze miej pilota gotowego do przejęcia ręcznego sterowania każdym pojazdem. Failsafe każdego pojazdu nadal obowiązują.",
+  "dontShow": "Nie pokazuj ponownie",
+  "ok": "Rozumiem"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "La modalità swarm è in test alpha",
+  "body": "La modalità swarm di {{appName}} è in fase alpha. Aspettati dei bug e prova senza eliche o in un'area sicura. Tieni sempre un pilota pronto a prendere il controllo manuale di ogni veicolo. Le failsafe di ogni veicolo restano attive.",
+  "dontShow": "Non mostrare più",
+  "ok": "Ho capito"
+}

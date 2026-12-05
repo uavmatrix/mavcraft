@@ -1,0 +1,6 @@
+{
+  "title": "Swarm mode is alpha testing",
+  "body": "{{appName}} swarm mode is in alpha. Expect bugs, and test without props on or in a safe area. Keep a pilot ready to take manual control of every vehicle. Each vehicle's failsafes still apply.",
+  "dontShow": "Do not show again",
+  "ok": "Got it"
+}
