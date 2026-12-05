@@ -685,6 +685,8 @@
     "useAs": "Usar como",
     "asWaypoints": "Pontos de passagem",
     "asOverlay": "Camada do mapa",
+    "asFenceIn": "Geocerca: zona permitida",
+    "asFenceOut": "Geocerca: zona proibida",
     "fileAlt": "Usar as altitudes do arquivo",
     "simplify": "Simplificar",
     "simplifyHint": "Remove vértices mais próximos desta distância de uma linha reta, para que linhas traçadas não virem centenas de pontos de passagem. 0 mantém todos os vértices.",
@@ -1427,7 +1429,12 @@
     "senders": {
       "notice": "{{count}} fontes de vídeo na porta {{port}}",
       "pick": "Escolher qual emissor mostrar",
-      "help": "Cada emissor é uma câmera enviando vídeo para esta porta. Mostrando {{shown}}."
+      "help": "Cada emissor é uma câmera enviando vídeo para esta porta. Mostrando {{shown}}.",
+      "title": "{{count}} fluxos de vídeo na porta {{port}}",
+      "body": "Mais de uma câmera está enviando vídeo para a porta {{port}}, então esta visualização só pode mostrar uma. Escolha qual abaixo. Para ver todas, dê a cada veículo sua própria porta (por exemplo {{port}} e {{next}}) e adicione a outra como um fluxo separado.",
+      "dontShow": "Não mostrar novamente",
+      "ok": "OK",
+      "menu": "Emissor de vídeo (porta {{port}})"
     }
   },
   "ftpErrors": {
@@ -2657,7 +2664,7 @@
     "button": "Demo",
     "buttonHelp": "Experimente o app com drones simulados: um inicia e voa uma missão sozinho, com mensagens de voo e avisos; três outros voam atrás dele, e um helicóptero aparece como tráfego ADS-B. Assuma o controle a qualquer momento.",
     "start": "Iniciar modo demo",
-    "help": "Quatro drones simulados que voam uma missão sozinhos, com mensagens de voo, avisos, uma câmera de demonstração e tráfego ADS-B. Troque de modo, arme ou envie uma missão para assumir.",
+    "help": "Quatro drones simulados que voam uma missão sozinhos, com mensagens de voo, avisos, duas câmeras de demonstração e tráfego ADS-B. Troque de modo, arme ou envie uma missão para assumir.",
     "started": "Demo iniciada. Tudo o que você vê é simulado.",
     "badge": "DEMO",
     "badgeHelp": "Drones e tráfego simulados, não um link real. Conectar um veículo real encerra a demo.",
@@ -2666,7 +2673,10 @@
     "stopped": "Demo parada",
     "endedByVehicle": "Um veículo está enviando em {{url}}. A demo parou e o app se conectou a ele.",
     "hudTag": "DEMO",
-    "camera": "Câmera de demonstração · simulada"
+    "camera": "Câmera de demonstração · imagens de drone",
+    "cameraSimulated": "Câmera de demonstração · simulada",
+    "camera2": "Câmera gimbal · demonstração",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Saídas de servo",

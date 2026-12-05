@@ -689,6 +689,8 @@
     "useAs": "Użyj jako",
     "asWaypoints": "Punkty trasy",
     "asOverlay": "Warstwa mapy",
+    "asFenceIn": "Geofence: strefa dozwolona",
+    "asFenceOut": "Geofence: strefa zakazana",
     "fileAlt": "Użyj wysokości z pliku",
     "simplify": "Uprość",
     "simplifyHint": "Usuwa wierzchołki bliżej prostej linii niż ta odległość, aby narysowane linie nie zamieniały się w setki punktów trasy. 0 zachowuje wszystkie wierzchołki.",
@@ -1437,7 +1439,12 @@
     "senders": {
       "notice": "{{count}} źródła wideo na porcie {{port}}",
       "pick": "Wybierz nadawcę",
-      "help": "Każdy nadawca to kamera wysyłająca wideo na ten port. Pokazano: {{shown}}."
+      "help": "Każdy nadawca to kamera wysyłająca wideo na ten port. Pokazano: {{shown}}.",
+      "title": "Strumienie wideo na porcie {{port}}: {{count}}",
+      "body": "Więcej niż jedna kamera wysyła wideo na port {{port}}, więc ten widok może pokazać tylko jedną. Wybierz poniżej. Aby widzieć wszystkie, nadaj każdemu pojazdowi osobny port (na przykład {{port}} i {{next}}) i dodaj drugą kamerę jako osobny strumień.",
+      "dontShow": "Nie pokazuj ponownie",
+      "ok": "OK",
+      "menu": "Nadawca wideo (port {{port}})"
     }
   },
   "ftpErrors": {
@@ -2669,7 +2676,7 @@
     "button": "Demo",
     "buttonHelp": "Wypróbuj aplikację z symulowanymi dronami: jeden uruchamia się i leci misję sam, z komunikatami lotu i ostrzeżeniami, trzy kolejne lecą za nim, a helikopter pojawia się jako ruch ADS-B. Przejmij sterowanie w każdej chwili.",
     "start": "Uruchom tryb demo",
-    "help": "Cztery symulowane drony, które same lecą misję, z komunikatami lotu, ostrzeżeniami, demonstracyjną kamerą i ruchem ADS-B. Zmień tryb, uzbrój lub wyślij misję, aby przejąć sterowanie.",
+    "help": "Cztery symulowane drony, które same lecą misję, z komunikatami lotu, ostrzeżeniami, dwiema demonstracyjnymi kamerami i ruchem ADS-B. Zmień tryb, uzbrój lub wyślij misję, aby przejąć sterowanie.",
     "started": "Demo uruchomione. Wszystko, co widzisz, jest symulowane.",
     "badge": "DEMO",
     "badgeHelp": "Symulowane drony i ruch, nie prawdziwe łącze. Podłączenie prawdziwego pojazdu kończy demo.",
@@ -2678,7 +2685,10 @@
     "stopped": "Demo zatrzymane",
     "endedByVehicle": "Pojazd wysyła na {{url}}. Demo zatrzymało się, a aplikacja połączyła się z nim.",
     "hudTag": "DEMO",
-    "camera": "Kamera demo · symulowana"
+    "camera": "Kamera demo · nagranie z drona",
+    "cameraSimulated": "Kamera demo · symulowana",
+    "camera2": "Kamera na gimbalu · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Wyjścia serw",

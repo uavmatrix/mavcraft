@@ -687,6 +687,8 @@
     "useAs": "Use as",
     "asWaypoints": "Waypoints",
     "asOverlay": "Map overlay",
+    "asFenceIn": "Fence keep-in",
+    "asFenceOut": "Fence keep-out",
     "fileAlt": "Use altitudes from the file",
     "simplify": "Simplify",
     "simplifyHint": "Drop vertices closer than this to a straight line, so traced lines don't turn into hundreds of waypoints. 0 keeps every vertex.",
@@ -1445,7 +1447,12 @@
     "senders": {
       "notice": "{{count}} video sources on port {{port}}",
       "pick": "Show which sender",
-      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}."
+      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}.",
+      "title": "{{count}} video streams on port {{port}}",
+      "body": "More than one camera is sending video to port {{port}}, so only one can be shown in this view. Pick which one below. To see them all, give each vehicle its own port (for example {{port}} and {{next}}) and add the other as its own stream.",
+      "dontShow": "Do not show again",
+      "ok": "OK",
+      "menu": "Video sender (port {{port}})"
     }
   },
   "ftpErrors": {
@@ -2690,7 +2697,7 @@
     "button": "Demo",
     "buttonHelp": "Try the app with simulated drones: one boots and flies a mission on its own with flight messages and warnings, three more fly behind it, and a helicopter shows up as ADS-B traffic. Take control any time.",
     "start": "Start demo mode",
-    "help": "Four simulated drones that fly a mission on their own, with flight messages, warnings, a demo camera and ADS-B traffic. Change mode, arm or upload a mission to take over.",
+    "help": "Four simulated drones that fly a mission on their own, with flight messages, warnings, two demo cameras and ADS-B traffic. Change mode, arm or upload a mission to take over.",
     "started": "Demo started. Everything you see is simulated.",
     "badge": "DEMO",
     "badgeHelp": "Simulated drones and traffic, not a real link. Connecting a real vehicle ends the demo.",
@@ -2699,7 +2706,10 @@
     "stopped": "Demo stopped",
     "endedByVehicle": "A vehicle is sending on {{url}}. The demo stopped and the app connected to it.",
     "hudTag": "DEMO",
-    "camera": "Demo camera · simulated"
+    "camera": "Demo camera · drone footage",
+    "cameraSimulated": "Demo camera · simulated",
+    "camera2": "Gimbal camera · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo outputs",

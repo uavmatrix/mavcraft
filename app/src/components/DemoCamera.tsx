@@ -1,7 +1,8 @@
-// The demo's camera: a simple synthetic view from a gimballed camera on the
-// simulated vehicle, drawn from live telemetry (fields, roads, the fjord and
-// the home pad), so video features have something to show without a stream.
-import { useEffect, useRef } from "react";
+// The demo's cameras: looping drone footage, rendered from a real drone survey
+// (see public/demo/ATTRIBUTION.txt), so video features have something to show
+// without a stream. Where the footage can't play (a webview without H.264),
+// a synthetic view drawn from live telemetry stands in.
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { live } from "../lib/store";
 import { approachDeg360, wrapPi } from "../lib/angles";
@@ -24,10 +25,42 @@ const WATER = "#2f5d78";
 /** The fjord lies south of home, with a wavy shore. */
 const isWater = (n: number, e: number) => n < -420 + 90 * Math.sin(e / 260);
 
-/** `label`: name the view as simulated (when no HUD over it does). */
-export function DemoCamera({ compact = false, label = true }: { compact?: boolean; label?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+/** Footage for each demo camera: 1 orbits the village, 2 looks straight down from a gimbal. */
+export const DEMO_CLIPS = { 1: "demo/camera-1.mp4", 2: "demo/camera-2.mp4" } as const;
+
+/** `label`: name the view as a demo camera (when no HUD over it does). */
+export function DemoCamera({ compact = false, label = true, clip = 1 }: { compact?: boolean; label?: boolean; clip?: 1 | 2 }) {
   const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      {failed ? (
+        <SyntheticCamera />
+      ) : (
+        <video
+          className="absolute inset-0 w-full h-full object-cover"
+          src={import.meta.env.BASE_URL + DEMO_CLIPS[clip]}
+          autoPlay
+          loop
+          muted
+          playsInline
+          disablePictureInPicture
+          onError={() => setFailed(true)}
+        />
+      )}
+      {label && (
+        <div className={`absolute left-2 bottom-2 rounded-sm bg-black/50 px-1.5 py-0.5 num text-white/85 pointer-events-none ${compact ? "text-[9px]" : "text-[10.5px]"}`}>
+          {t(failed ? "demo.cameraSimulated" : "demo.camera")}
+        </div>
+      )}
+      {!failed && !compact && <div className="absolute right-1.5 bottom-1 text-[9px] text-white/45 pointer-events-none">{t("demo.footageCredit")}</div>}
+    </>
+  );
+}
+
+/** A simple view from a gimballed camera on the simulated vehicle, drawn from live telemetry. */
+function SyntheticCamera() {
+  const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -75,16 +108,7 @@ export function DemoCamera({ compact = false, label = true }: { compact?: boolea
     };
   }, []);
 
-  return (
-    <>
-      <canvas ref={ref} className="absolute inset-0 w-full h-full" />
-      {label && (
-        <div className={`absolute left-2 bottom-2 rounded-sm bg-black/50 px-1.5 py-0.5 num text-white/85 pointer-events-none ${compact ? "text-[9px]" : "text-[10.5px]"}`}>
-          {t("demo.camera")}
-        </div>
-      )}
-    </>
-  );
+  return <canvas ref={ref} className="absolute inset-0 w-full h-full" />;
 }
 
 function draw(ctx: CanvasRenderingContext2D, w: number, h: number, cam: { n: number; e: number; h: number; yaw: number; roll: number }, ready: boolean) {

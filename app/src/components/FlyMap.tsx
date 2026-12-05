@@ -18,6 +18,8 @@ import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
+import { geofenceLayer } from "./geofenceLayer";
+import { useGeo } from "../lib/geofence";
 import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
@@ -103,6 +105,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
+    const geofence = geofenceLayer(map, editable);
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -208,6 +211,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     ro.observe(el.current!);
     return () => {
       cancelAnimationFrame(raf);
+      geofence();
       fleet?.remove();
       tools?.remove();
       overlays.remove();
@@ -412,6 +416,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const map = mapRef.current!;
     if (!editable) return;
     const onClick = (e: L.LeafletMouseEvent) => {
+      // Fence and rally editing take the map's clicks (geofenceLayer).
+      if (useGeo.getState().layer !== "mission") return;
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
       items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));

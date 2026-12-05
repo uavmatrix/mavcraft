@@ -685,6 +685,8 @@
     "useAs": "Şu şekilde kullan",
     "asWaypoints": "Rota noktaları",
     "asOverlay": "Harita katmanı",
+    "asFenceIn": "Coğrafi sınır: izinli alan",
+    "asFenceOut": "Coğrafi sınır: yasak alan",
     "fileAlt": "Dosyadaki irtifaları kullan",
     "simplify": "Basitleştir",
     "simplifyHint": "Bu mesafeden daha yakın olan köşeleri, çizilen çizgiler yüzlerce rota noktasına dönüşmesin diye kaldırır. 0 tüm köşeleri korur.",
@@ -1427,7 +1429,12 @@
     "senders": {
       "notice": "{{port}} portunda {{count}} video kaynağı",
       "pick": "Gösterilecek göndericiyi seç",
-      "help": "Her gönderici bu porta video gönderen bir kameradır. Gösterilen: {{shown}}."
+      "help": "Her gönderici bu porta video gönderen bir kameradır. Gösterilen: {{shown}}.",
+      "title": "{{port}} portunda {{count}} video akışı",
+      "body": "Birden fazla kamera {{port}} portuna video gönderiyor, bu yüzden bu görünüm yalnızca birini gösterebilir. Aşağıdan birini seçin. Hepsini görmek için her araca ayrı bir port verin (örneğin {{port}} ve {{next}}) ve diğerini ayrı bir akış olarak ekleyin.",
+      "dontShow": "Bir daha gösterme",
+      "ok": "Tamam",
+      "menu": "Video göndericisi (port {{port}})"
     }
   },
   "ftpErrors": {
@@ -2657,7 +2664,7 @@
     "button": "Demo",
     "buttonHelp": "Simüle edilmiş dronlarla uygulamayı deneyin: biri açılıp uçuş mesajları ve uyarılarla kendi başına bir görev uçar, üç tanesi arkasından uçar ve bir helikopter ADS-B trafiği olarak görünür. İstediğiniz zaman kontrolü alın.",
     "start": "Demo modunu başlat",
-    "help": "Uçuş mesajları, uyarılar, demo kamerası ve ADS-B trafiğiyle kendi başına bir görev uçan dört simüle edilmiş dron. Devralmak için modu değiştirin, kilidi açın veya görev yükleyin.",
+    "help": "Uçuş mesajları, uyarılar, iki demo kamerası ve ADS-B trafiğiyle kendi başına bir görev uçan dört simüle edilmiş dron. Devralmak için modu değiştirin, kilidi açın veya görev yükleyin.",
     "started": "Demo başladı. Gördüğünüz her şey simüledir.",
     "badge": "DEMO",
     "badgeHelp": "Simüle edilmiş dronlar ve trafik, gerçek bir bağlantı değil. Gerçek bir aracı bağlamak demoyu sonlandırır.",
@@ -2666,7 +2673,10 @@
     "stopped": "Demo durduruldu",
     "endedByVehicle": "{{url}} üzerinden bir araç veri gönderiyor. Demo durdu ve uygulama ona bağlandı.",
     "hudTag": "DEMO",
-    "camera": "Demo kamerası · simüle"
+    "camera": "Demo kamerası · dron görüntüsü",
+    "cameraSimulated": "Demo kamerası · simüle",
+    "camera2": "Gimbal kamerası · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Servo çıkışları",

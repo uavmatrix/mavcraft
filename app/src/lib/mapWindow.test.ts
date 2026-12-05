@@ -5,6 +5,7 @@ vi.mock("./core", () => ({ core: {}, inTauri: false }));
 import { applyMapState } from "./mapWindow";
 import { fleetLive } from "./fleet";
 import { live, useApp } from "./store";
+import { useGeo } from "./geofence";
 import type { MissionItem } from "./core";
 
 const wp = (seq: number): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 59.9 + seq / 1000, y: 10.7, z: 30 });
@@ -20,6 +21,15 @@ describe("map window state from the main window", () => {
   it("takes the mission", () => {
     applyMapState({ mission: [wp(0), wp(1)] });
     expect(useApp.getState().mission).toHaveLength(2);
+  });
+
+  it("takes the geofence and rally points, and leaves the mission alone when only they change", () => {
+    applyMapState({ mission: [wp(0)] });
+    const zone = { kind: "circle" as const, inclusion: true, points: [{ lat: 59.9, lon: 10.7 }], radius: 100 };
+    applyMapState({ zones: [zone], rally: [{ lat: 59.9, lon: 10.71, alt: 30 }] });
+    expect(useGeo.getState().zones).toEqual([zone]);
+    expect(useGeo.getState().rally).toHaveLength(1);
+    expect(useApp.getState().mission).toHaveLength(1);
   });
 
   it("takes the trail flown before the window opened, and redraws it", () => {

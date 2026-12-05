@@ -7,7 +7,7 @@ use std::time::Duration;
 use oxide_core::autopilot::FlightMode;
 use oxide_core::calibration::{AccelCal, RcChannelCal};
 use oxide_core::link::{list_serial_ports, SerialPortInfo};
-use oxide_core::mission::{self, MissionItem};
+use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::state::{StatusText, Telemetry};
 use oxide_core::{Gcs, LinkConfig};
@@ -596,20 +596,61 @@ fn fmt_num(v: f64) -> String {
 // ------------------------------------------------------------------ missions
 
 #[tauri::command]
-async fn mission_download(state: State<'_, AppState>) -> CmdResult<Vec<MissionItem>> {
-    blocking(&state.gcs, |g| g.mission_download()).await
+async fn mission_download(
+    state: State<'_, AppState>,
+    kind: Option<MissionType>,
+) -> CmdResult<Vec<MissionItem>> {
+    let kind = kind.unwrap_or_default();
+    blocking(&state.gcs, move |g| g.mission_download_of(kind)).await
 }
 
 #[tauri::command]
-async fn mission_upload(state: State<'_, AppState>, items: Vec<MissionItem>) -> CmdResult<()> {
+async fn mission_upload(
+    state: State<'_, AppState>,
+    items: Vec<MissionItem>,
+    kind: Option<MissionType>,
+) -> CmdResult<()> {
     let mut items = items;
     mission::renumber(&mut items);
-    blocking(&state.gcs, move |g| g.mission_upload(&items)).await
+    let kind = kind.unwrap_or_default();
+    blocking(&state.gcs, move |g| g.mission_upload_of(&items, kind)).await
 }
 
 #[tauri::command]
-async fn mission_clear(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.mission_clear()).await
+async fn mission_clear(state: State<'_, AppState>, kind: Option<MissionType>) -> CmdResult<()> {
+    let kind = kind.unwrap_or_default();
+    blocking(&state.gcs, move |g| g.mission_clear_of(kind)).await
+}
+
+#[tauri::command]
+async fn mission_save(items: Vec<MissionItem>, kind: Option<MissionType>) -> CmdResult<bool> {
+    let mut items = items;
+    mission::renumber(&mut items);
+    let name = match kind.unwrap_or_default() {
+        MissionType::Mission => "mission.waypoints",
+        MissionType::Fence => "fence.waypoints",
+        MissionType::Rally => "rally.waypoints",
+    };
+    save_text(
+        name,
+        "Waypoints",
+        "waypoints",
+        mission::to_waypoints_file(&items),
+    )
+    .await
+}
+
+#[tauri::command]
+async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter("Waypoints", &["waypoints", "txt"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let text = String::from_utf8_lossy(&file.read().await).into_owned();
+    Ok(Some(mission::from_waypoints_file(&text)?))
 }
 
 /// What the planner's Open button found in a file.
@@ -1488,6 +1529,8 @@ pub fn run() {
             mission_download,
             mission_upload,
             mission_clear,
+            mission_save,
+            mission_load,
             plan_save,
             plan_open,
             json_save,

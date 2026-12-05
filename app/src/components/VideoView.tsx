@@ -7,7 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, isDemoCamera, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, DEMO_CAMERA_2, isDemoCamera, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseSources, SOURCES, statusOnlySink, type VideoSources } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
@@ -48,11 +48,16 @@ export function VideoView(props: Props) {
   );
 }
 
-/** The demo's synthetic camera, with the HUD over it like a real stream. */
+/** A demo camera, with the HUD over it like a real stream. */
 function DemoStream({ url, hud, compact = false }: Props) {
+  // The second demo camera is a fixed part of the demo: no stream menu for it.
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
-      <DemoCamera compact={compact} label={hud === "off"} />
+    <div
+      className="absolute inset-0 bg-black overflow-hidden"
+      onContextMenu={(e) => (url === DEMO_CAMERA_2 ? e.preventDefault() : openVideoMenu(e, url))}
+    >
+      {/* The second camera's tile names it in its title bar. */}
+      <DemoCamera compact={compact} label={hud === "off" && url !== DEMO_CAMERA_2} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
       {hud !== "off" && (
         <div className="absolute inset-0 pointer-events-none">
           <Hud mode={hud} transparent />
@@ -78,14 +83,17 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
   const lowLatency = useApp((s) => s.settings.videoLowLatency);
   const sinkRef = useRef<ReturnType<typeof createVideoSink> | null>(null);
   // Several senders on a UDP port: one is shown, the user can pick another.
-  const [senders, setSenders] = useState<VideoSources | null>(null);
+  const senders = useApp((s) => s.videoSenders[url] ?? null);
   const picked = useApp((s) => s.settings.videoSource[url] ?? null);
   const idRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
     let alive = true;
-    setSenders(null);
+    const setSenders = (v: VideoSources | null) => {
+      const { [url]: _, ...rest } = useApp.getState().videoSenders;
+      useApp.getState().set({ videoSenders: v ? { ...rest, [url]: v } : rest });
+    };
     const onStatus = (st: { code: string; detail?: string | null }) => {
       if (!alive) return;
       if (st.code === SOURCES) return setSenders(parseSources(st.detail));
@@ -130,6 +138,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     return () => {
       alive = false;
       idRef.current = undefined;
+      setSenders(null);
       clearInterval(fpsTimer);
       streamEnding(url, streamId);
       // Stop only this stream: a newer one may already have started.
