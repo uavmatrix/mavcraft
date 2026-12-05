@@ -82,7 +82,7 @@ export function App() {
       <Rail />
       <TopBar />
       {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
-      <main className="absolute left-[78px] right-[26px] top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
+      <main className="absolute left-[calc(52px+var(--rail-w))] right-[var(--rail-w)] top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
         {view === "fly" && <FlyView />}
         {view === "plan" && <PlanView />}
         {view === "setup" && <SetupView />}

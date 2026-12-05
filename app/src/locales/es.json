@@ -74,7 +74,18 @@
     "app": "App",
     "logs": "Registros",
     "preflight": "Prevuelo",
-    "help": "Ayuda"
+    "help": "Ayuda",
+    "state": {
+      "notConnected": "Sin conexión",
+      "linkLost": "Vehículo perdido",
+      "linkLossy": "Alta pérdida de paquetes",
+      "preflightTodo": "Lista de verificación incompleta",
+      "preflightDone": "Lista de verificación completa",
+      "sensorFault": "Fallo de sensor",
+      "battLow": "Batería baja",
+      "battCrit": "Batería crítica",
+      "crash": "La aplicación se cerró inesperadamente la última vez"
+    }
   },
   "failsafe": {
     "battAction": {

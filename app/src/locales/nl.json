@@ -74,7 +74,18 @@
     "app": "App",
     "logs": "Logboeken",
     "preflight": "Preflight",
-    "help": "Help"
+    "help": "Help",
+    "state": {
+      "notConnected": "Niet verbonden",
+      "linkLost": "Voertuig verloren",
+      "linkLossy": "Hoog pakketverlies",
+      "preflightTodo": "Checklist niet voltooid",
+      "preflightDone": "Checklist voltooid",
+      "sensorFault": "Sensorfout",
+      "battLow": "Batterij laag",
+      "battCrit": "Batterij kritiek",
+      "crash": "De app is de vorige keer gecrasht"
+    }
   },
   "failsafe": {
     "battAction": {

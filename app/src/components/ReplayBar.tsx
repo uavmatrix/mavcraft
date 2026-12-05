@@ -119,7 +119,7 @@ function Bar() {
 
   return (
     <div
-      className="absolute left-[52px] right-[26px] bottom-0 bg-panel border-t border-line z-30 flex flex-col select-none"
+      className="absolute left-[52px] right-[var(--rail-w)] bottom-0 bg-panel border-t border-line z-30 flex flex-col select-none"
       style={{ height: REPLAY_BAR_H }}
     >
       <div className="flex items-center gap-1.5 px-2 h-[30px]">

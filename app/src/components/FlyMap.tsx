@@ -438,7 +438,7 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       {/* The map runs on under both edge rails, so the tabs float over it instead of a dark strip. */}
-      <div ref={el} className="fly-map absolute -left-[26px] top-0 bottom-0 -right-[26px]" />
+      <div ref={el} className="fly-map absolute left-[calc(-1*var(--rail-w))] top-0 bottom-0 right-[calc(-1*var(--rail-w))]" />
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-[500] shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
