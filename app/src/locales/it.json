@@ -1064,7 +1064,8 @@
       "gimbal": "Gimbal",
       "tuning": "Taratura base",
       "tuningExt": "Taratura avanzata",
-      "tuningGraph": "Grafico di taratura"
+      "tuningGraph": "Grafico di taratura",
+      "transponder": "Transponder ADS-B"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1267,7 +1268,8 @@
       "airspeed": "velocità aria pitot sensore calibra rapporto airspeed sensor calibrate ratio",
       "rangefinder": "telemetro lidar sonar distanza altezza quota rangefinder distance height altitude",
       "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
-      "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan"
+      "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign"
     },
     "px4": {
       "unassigned": "Non assegnato",
@@ -3138,6 +3140,21 @@
       "title": "Scrivere {{count}} parametri su un veicolo armato?",
       "body": "Il veicolo è armato. I nuovi valori hanno effetto subito e alcuni cambiano il modo in cui vola.",
       "ok": "Scrivi"
+    },
+    "xpdrEmergency": {
+      "title": "Dichiarare emergenza ({{code}})?",
+      "body": "Il controllo del traffico aereo e gli aeromobili vicini vedono subito questo aeromobile in emergenza. Usalo solo in una vera emergenza o quando l'ATC lo chiede.",
+      "ok": "Dichiara emergenza"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Mettere il transponder in standby?",
+      "body": "Il veicolo è armato. In standby smette di inviare ADS-B out e di rispondere al radar, quindi il controllo del traffico aereo e gli altri aeromobili non possono più vederlo.",
+      "ok": "Standby"
+    },
+    "xpdrTx": {
+      "title": "Attivare la trasmissione ADS-B?",
+      "body": "Il transponder trasmetterà questo aeromobile su frequenze aeronautiche ogni volta che è in funzione, anche a terra. Solo con l'indirizzo ICAO assegnato a questo aeromobile e un'installazione approvata.",
+      "ok": "Attiva trasmissione"
     }
   },
   "licences": {

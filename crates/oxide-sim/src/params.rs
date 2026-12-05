@@ -223,6 +223,23 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
         ("ACRO_RP_RATE", 360.0, f),
         ("ACRO_Y_RATE", 202.5, f),
         ("SIM_SPEEDUP", 1.0, f),
+        // A uAvionix UCP transponder (ADS-B out), set up the way ArduPilot
+        // defaults it apart from the type.
+        ("ADSB_TYPE", 3.0, i8t),
+        ("ADSB_LIST_MAX", 25.0, i16t),
+        ("ADSB_LIST_RADIUS", 10000.0, i32t),
+        ("ADSB_ICAO_ID", 0.0, i32t),
+        ("ADSB_EMIT_TYPE", 14.0, i8t),
+        ("ADSB_LEN_WIDTH", 1.0, i8t),
+        ("ADSB_OFFSET_LAT", 4.0, i8t),
+        ("ADSB_OFFSET_LON", 1.0, i8t),
+        ("ADSB_RF_SELECT", 1.0, i8t),
+        ("ADSB_SQUAWK", 1200.0, i16t),
+        ("ADSB_RF_CAPABLE", 0.0, i8t),
+        ("ADSB_LIST_ALT", 0.0, i16t),
+        ("ADSB_ICAO_SPECL", 0.0, i32t),
+        ("ADSB_LOG", 1.0, i8t),
+        ("ADSB_OPTIONS", 0.0, i32t),
     ];
     let mut out: Vec<(String, f32, MavParamType)> = fixed
         .iter()

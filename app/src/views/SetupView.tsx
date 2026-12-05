@@ -28,6 +28,7 @@ import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
 import { GimbalPage } from "./setup/hardware/GimbalPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
+import { TransponderPage } from "./setup/hardware/TransponderPage";
 
 export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
@@ -131,6 +132,7 @@ export function SetupView() {
                 {page === "rangefinder" && <RangefinderPage />}
                 {page === "flow" && <FlowPage />}
                 {page === "gimbal" && <GimbalPage />}
+                {page === "transponder" && <TransponderPage />}
                 {page === "compassmot" && <CompassMotPage />}
               </>
             )

@@ -1064,7 +1064,8 @@
       "gimbal": "Gimbal",
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avançado",
-      "tuningGraph": "Gráfico de ajuste"
+      "tuningGraph": "Gráfico de ajuste",
+      "transponder": "Transponder ADS-B"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1267,7 +1268,8 @@
       "airspeed": "velocidade aerodinâmica pitot sensor calibrar razão airspeed calibrate ratio",
       "rangefinder": "telêmetro lidar sonar distância altura altitude rangefinder distance height",
       "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
-      "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan"
+      "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo"
     },
     "px4": {
       "unassigned": "Não atribuído",
@@ -3138,6 +3140,21 @@
       "title": "Gravar {{count}} parâmetros num veículo armado?",
       "body": "O veículo está armado. Os novos valores têm efeito imediato e alguns mudam como ele voa.",
       "ok": "Gravar"
+    },
+    "xpdrEmergency": {
+      "title": "Declarar emergência ({{code}})?",
+      "body": "O controle de tráfego aéreo e as aeronaves próximas veem esta aeronave em emergência imediatamente. Use somente em emergência real ou quando o ATC mandar.",
+      "ok": "Declarar emergência"
+    },
+    "xpdrStandbyArmed": {
+      "title": "Colocar o transponder em espera?",
+      "body": "O veículo está armado. Em espera, ele para de enviar ADS-B out e de responder ao radar, então o controle de tráfego aéreo e outras aeronaves deixam de vê-lo.",
+      "ok": "Espera"
+    },
+    "xpdrTx": {
+      "title": "Ligar a transmissão ADS-B?",
+      "body": "O transponder vai transmitir esta aeronave em frequências aeronáuticas sempre que estiver em funcionamento, inclusive no solo. Somente com o endereço ICAO atribuído a esta aeronave e instalação aprovada.",
+      "ok": "Ligar transmissão"
     }
   },
   "licences": {

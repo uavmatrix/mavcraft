@@ -1064,7 +1064,8 @@
       "gimbal": "Estabilizador",
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avanzado",
-      "tuningGraph": "Gráfica de ajuste"
+      "tuningGraph": "Gráfica de ajuste",
+      "transponder": "Transpondedor ADS-B"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1267,7 +1268,8 @@
       "airspeed": "velocidad aerodinámica pitot sensor calibrar ratio airspeed calibrate",
       "rangefinder": "telémetro lidar sonar distancia altura altitud rangefinder distance height altitude",
       "flow": "flujo óptico optflow sin gps calibrar optical flow gps-denied calibrate",
-      "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan"
+      "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan",
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transpondedor código identificación dirección ICAO indicativo"
     },
     "px4": {
       "unassigned": "Sin asignar",
@@ -3138,6 +3140,21 @@
       "title": "¿Escribir {{count}} parámetros en un vehículo armado?",
       "body": "El vehículo está armado. Los nuevos valores se aplican de inmediato y algunos cambian cómo vuela.",
       "ok": "Escribir"
+    },
+    "xpdrEmergency": {
+      "title": "¿Declarar emergencia ({{code}})?",
+      "body": "El control de tránsito aéreo y las aeronaves cercanas ven de inmediato esta aeronave en emergencia. Úsalo solo ante una emergencia real o cuando ATC lo indique.",
+      "ok": "Declarar emergencia"
+    },
+    "xpdrStandbyArmed": {
+      "title": "¿Poner el transpondedor en espera?",
+      "body": "El vehículo está armado. En espera deja de emitir ADS-B out y de responder al radar, así que el control de tránsito aéreo y otras aeronaves ya no pueden verlo.",
+      "ok": "En espera"
+    },
+    "xpdrTx": {
+      "title": "¿Activar la transmisión ADS-B?",
+      "body": "El transpondedor difundirá esta aeronave por frecuencias aeronáuticas siempre que funcione, también en tierra. Solo con la dirección ICAO asignada a esta aeronave y una instalación aprobada.",
+      "ok": "Activar transmisión"
     }
   },
   "licences": {
