@@ -1,3 +1,4 @@
+import { SendersWarning } from "./components/SendersWarning";
 import { useEffect } from "react";
 import { CommandPalette, swapView, toggleHud } from "./components/CommandPalette";
 import { Drawer, DrawerTabs } from "./components/Drawers";
@@ -101,6 +102,7 @@ export function App() {
       <DrawerTabs />
       <Drawer side="right" />
       <VideoMenu />
+      <SendersWarning />
       <AddCameraMenu />
       <FleetOverlays />
       <MapOverlays />

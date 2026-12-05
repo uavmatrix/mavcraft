@@ -6,6 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { CircleDot, Eye, EyeOff, Maximize, Square } from "lucide-react";
 import { useApp } from "../lib/store";
 import { canRecord, toggleRecording } from "../lib/video";
+import { SendersWarning } from "./SendersWarning";
 import { Toasts } from "./Toasts";
 import { VideoView } from "./VideoView";
 
@@ -38,6 +39,7 @@ export function DetachedVideo({ url }: { url: string }) {
       <div className="absolute inset-x-0 bottom-0 top-8">
         <VideoView url={url} hud={hudOn ? (hud === "off" ? "full" : hud) : "off"} standalone />
       </div>
+      <SendersWarning />
       <div className="absolute inset-x-0 top-0 h-8 flex items-center justify-end gap-1 px-2 bg-black/80 z-10" onDoubleClick={(e) => e.stopPropagation()}>
         {canRecord(url) && (
           <button className={`${btn} ${recording ? "text-[#ef4444]!" : ""}`} title={t(recording ? "video.stopRecord" : "video.record")} onClick={() => void toggleRecording(url)}>

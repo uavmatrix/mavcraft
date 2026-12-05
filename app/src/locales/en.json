@@ -1382,7 +1382,12 @@
     "senders": {
       "notice": "{{count}} video sources on port {{port}}",
       "pick": "Show which sender",
-      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}."
+      "help": "Each sender is a camera pushing video to this port. Showing {{shown}}.",
+      "title": "{{count}} video streams on port {{port}}",
+      "body": "More than one camera is sending video to port {{port}}, so only one can be shown in this view. Pick which one below. To see them all, give each vehicle its own port (for example {{port}} and {{next}}) and add the other as its own stream.",
+      "dontShow": "Do not show again",
+      "ok": "OK",
+      "menu": "Video sender (port {{port}})"
     }
   },
   "ftpErrors": {
