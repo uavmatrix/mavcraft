@@ -3,6 +3,7 @@ import { Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
+import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
 
@@ -17,7 +18,6 @@ const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
 export function Rail() {
   const { t } = useTranslation();
   const view = useApp((s) => s.view);
-  const set = useApp((s) => s.set);
   return (
     <nav className="absolute left-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-r border-line flex flex-col items-center gap-1.5 z-30">
       <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
@@ -26,7 +26,7 @@ export function Rail() {
       {ITEMS.map(({ id, icon: Icon, key }) => (
         <button
           key={id}
-          onClick={() => set({ view: id })}
+          onClick={() => void goView(id)}
           className={`w-10 h-10 rounded-lg grid place-items-center text-[10px] leading-tight ${view === id ? "bg-raised text-primary" : "text-dim hover:text-fg"}`}
           title={t(key)}
         >

@@ -1219,6 +1219,13 @@
         "maxSpeed": "Max horizontal speed",
         "descentSpeed": "Descent speed"
       }
+    },
+    "cal": {
+      "stopping": "Stopping. The vehicle is restarting to drop the unfinished calibration…",
+      "stoppedTitle": "Calibration stopped",
+      "nothingSaved": "Nothing was saved. The previous calibration is still in use.",
+      "stopped": "Calibration stopped. Nothing was saved.",
+      "stoppedReboot": "Calibration stopped. The vehicle is restarting; nothing was saved."
     }
   },
   "tele": {
@@ -2873,6 +2880,22 @@
       "title": "Run {{name}} while armed?",
       "body": "The vehicle is armed, and this changes how it behaves.",
       "ok": "Run"
+    },
+    "calKeep": "Keep calibrating",
+    "calStopReboot": {
+      "title": "Stop the calibration?",
+      "body": "Nothing has been saved yet. ArduPilot can only drop an unfinished accelerometer calibration by restarting, so the vehicle will reboot. It stays disarmed.",
+      "ok": "Stop and reboot"
+    },
+    "calLeaveReboot": {
+      "title": "Leave Setup mid-calibration?",
+      "body": "The accelerometer calibration isn't finished. Leaving stops it, and ArduPilot needs a reboot to drop it. Nothing has been saved.",
+      "ok": "Stop, reboot and leave"
+    },
+    "calLeave": {
+      "title": "Leave Setup mid-calibration?",
+      "body": "A calibration is running. Leaving stops it on the vehicle. Nothing is saved and the previous calibration stays in use.",
+      "ok": "Stop and leave"
     }
   },
   "licences": {

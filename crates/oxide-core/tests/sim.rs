@@ -198,6 +198,46 @@ fn accel_six_position_calibration() {
 }
 
 #[test]
+fn accel_calibration_cancel_reboots_and_starts_over() {
+    use oxide_core::calibration::AccelCal;
+    let (_sim, gcs, events) = setup(14664, false);
+    let positions = |ev: &Arc<Mutex<Vec<CoreEvent>>>| {
+        ev.lock()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match e {
+                CoreEvent::AccelCalPos { pos } => Some(*pos),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    gcs.accel_cal_start(AccelCal::Full).unwrap();
+    wait_until("position 1", Duration::from_secs(5), || {
+        positions(&events).last() == Some(&1)
+    });
+    gcs.accel_cal_next(1).unwrap();
+    wait_until("position 2", Duration::from_secs(5), || {
+        positions(&events).last() == Some(&2)
+    });
+    // Cancel restarts the (disarmed) vehicle: the old run is gone, so
+    // confirming its position no longer moves it on to position 3.
+    gcs.accel_cal_cancel().unwrap();
+    let before = positions(&events).len();
+    gcs.accel_cal_next(2).unwrap();
+    sleep(Duration::from_secs(1));
+    assert_eq!(
+        positions(&events).len(),
+        before,
+        "old calibration still running"
+    );
+    // A new calibration starts from position 1.
+    gcs.accel_cal_start(AccelCal::Full).unwrap();
+    wait_until("fresh position 1", Duration::from_secs(5), || {
+        positions(&events)[before..].first() == Some(&1)
+    });
+}
+
+#[test]
 fn compass_calibration_reports() {
     let (_sim, gcs, events) = setup(14662, false);
     gcs.mag_cal_start(0, true).unwrap();

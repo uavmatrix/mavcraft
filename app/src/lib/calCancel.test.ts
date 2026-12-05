@@ -1,0 +1,157 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const invoke = vi.fn(async (..._args: unknown[]) => undefined as unknown);
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a), Channel: class {} }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+
+import type { Telemetry } from "./core";
+import { cancelCalibration, cancelQuestion, goView, runningCal } from "./calCancel";
+import { accelOnPos, ACCEL_FAILED, ACCEL_SUCCESS, useCal } from "./calibration";
+import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
+import { answer, useConfirm } from "./safety";
+import { useApp } from "./store";
+
+const sent = () => invoke.mock.calls.map((c) => c[0]).filter((c) => typeof c === "string" && /cal|reboot/.test(c));
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function vehicle(firmware: "ardupilot" | "px4") {
+  useApp.setState({ view: "setup", t: { sysid: 1, armed: false, firmware } as Telemetry, toasts: [] } as never);
+}
+
+beforeEach(() => {
+  invoke.mockReset();
+  invoke.mockImplementation(async () => undefined);
+  useConfirm.setState({ pending: null });
+  useCal.setState({ accel: { status: "idle", pos: 0, confirmed: 0 }, mag: { running: false, progress: {}, reports: {}, autosave: true } });
+  usePx4Cal.setState({ cal: PX4_CAL_IDLE });
+});
+
+describe("runningCal", () => {
+  it("finds the ArduPilot accelerometer and compass calibrations", () => {
+    expect(runningCal("ardupilot", "running", false, PX4_CAL_IDLE)).toEqual({ kind: "apAccel" });
+    expect(runningCal("ardupilot", "starting", false, PX4_CAL_IDLE)).toEqual({ kind: "apAccel" });
+    expect(runningCal("ardupilot", "idle", true, PX4_CAL_IDLE)).toEqual({ kind: "apMag" });
+    expect(runningCal("ardupilot", "cancelled", false, PX4_CAL_IDLE)).toBeNull();
+    expect(runningCal("ardupilot", "done", false, PX4_CAL_IDLE)).toBeNull();
+  });
+  it("uses the PX4 state on PX4", () => {
+    expect(runningCal("px4", "running", false, PX4_CAL_IDLE)).toBeNull();
+    expect(runningCal("px4", "idle", false, { ...PX4_CAL_IDLE, status: "running", sensor: "gyro" })).toEqual({ kind: "px4", sensor: "gyro" });
+  });
+});
+
+describe("cancelQuestion", () => {
+  it("always asks before the reboot an ArduPilot accelerometer stop needs", () => {
+    expect(cancelQuestion({ kind: "apAccel" }, false)?.key).toBe("calStopReboot");
+    expect(cancelQuestion({ kind: "apAccel" }, true)?.key).toBe("calLeaveReboot");
+  });
+  it("stops the others at once on Cancel, and asks when leaving", () => {
+    expect(cancelQuestion({ kind: "apMag" }, false)).toBeNull();
+    expect(cancelQuestion({ kind: "px4", sensor: "accel" }, false)).toBeNull();
+    expect(cancelQuestion({ kind: "apMag" }, true)?.key).toBe("calLeave");
+  });
+});
+
+describe("accelOnPos", () => {
+  const run = { status: "running" as const, pos: 2, confirmed: 2 };
+  it("follows the vehicle's position requests", () => {
+    expect(accelOnPos(run, 3).pos).toBe(3);
+    expect(accelOnPos(run, ACCEL_SUCCESS).status).toBe("done");
+    expect(accelOnPos(run, ACCEL_FAILED).status).toBe("failed");
+    expect(accelOnPos({ status: "starting", pos: 0, confirmed: 0 }, 1)).toEqual({ status: "running", pos: 1, confirmed: 0 });
+  });
+  it("ignores the requests a stopped calibration still sends until the reboot", () => {
+    const c = { status: "cancelled" as const, pos: 0, confirmed: 0 };
+    expect(accelOnPos(c, 3)).toBe(c);
+    const s = { ...run, status: "cancelling" as const };
+    expect(accelOnPos(s, 3)).toBe(s);
+  });
+});
+
+describe("cancelCalibration", () => {
+  it("reboots an ArduPilot accelerometer calibration only after the operator agrees", async () => {
+    vehicle("ardupilot");
+    useCal.getState().set({ accel: { status: "running", pos: 3, confirmed: 2 } });
+    const p = cancelCalibration();
+    await tick();
+    expect(useConfirm.getState().pending?.key).toBe("calStopReboot");
+    expect(sent()).toEqual([]);
+    answer(true);
+    expect(await p).toBe(true);
+    expect(sent()).toEqual(["accel_cal_cancel"]);
+    expect(useCal.getState().accel.status).toBe("cancelled");
+  });
+
+  it("keeps calibrating when the operator says so", async () => {
+    vehicle("ardupilot");
+    useCal.getState().set({ accel: { status: "running", pos: 3, confirmed: 2 } });
+    const p = cancelCalibration();
+    await tick();
+    answer(false);
+    expect(await p).toBe(false);
+    expect(sent()).toEqual([]);
+    expect(useCal.getState().accel).toEqual({ status: "running", pos: 3, confirmed: 2 });
+  });
+
+  it("goes back to running when the vehicle refuses the reboot", async () => {
+    vehicle("ardupilot");
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd === "accel_cal_cancel") throw { kind: "armed", message: "armed" };
+      return undefined;
+    });
+    useCal.getState().set({ accel: { status: "running", pos: 4, confirmed: 3 } });
+    const p = cancelCalibration();
+    await tick();
+    answer(true);
+    expect(await p).toBe(false);
+    expect(useCal.getState().accel.status).toBe("running");
+  });
+
+  it("cancels an ArduPilot compass calibration straight away", async () => {
+    vehicle("ardupilot");
+    useCal.getState().set({ mag: { running: true, progress: {}, reports: {}, autosave: true } });
+    expect(await cancelCalibration()).toBe(true);
+    expect(useConfirm.getState().pending).toBeNull();
+    expect(sent()).toEqual(["mag_cal_cancel"]);
+    expect(useCal.getState().mag.running).toBe(false);
+  });
+
+  it("cancels any PX4 calibration on the vehicle", async () => {
+    vehicle("px4");
+    usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "running", sensor: "gyro" });
+    expect(await cancelCalibration()).toBe(true);
+    expect(sent()).toEqual(["px4_cal_cancel"]);
+    expect(usePx4Cal.getState().cal.status).toBe("cancelled");
+  });
+});
+
+describe("goView", () => {
+  it("leaves Setup freely when nothing runs", async () => {
+    vehicle("ardupilot");
+    expect(await goView("fly")).toBe(true);
+    expect(useApp.getState().view).toBe("fly");
+  });
+
+  it("asks before leaving Setup mid-calibration, and stays when told", async () => {
+    vehicle("ardupilot");
+    useCal.getState().set({ mag: { running: true, progress: {}, reports: {}, autosave: true } });
+    const p = goView("fly");
+    await tick();
+    expect(useConfirm.getState().pending?.key).toBe("calLeave");
+    answer(false);
+    expect(await p).toBe(false);
+    expect(useApp.getState().view).toBe("setup");
+    expect(useCal.getState().mag.running).toBe(true);
+  });
+
+  it("stops the calibration on the vehicle, then leaves", async () => {
+    vehicle("px4");
+    usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "running", sensor: "mag" });
+    const p = goView("plan");
+    await tick();
+    answer(true);
+    expect(await p).toBe(true);
+    expect(sent()).toEqual(["px4_cal_cancel"]);
+    expect(useApp.getState().view).toBe("plan");
+  });
+});

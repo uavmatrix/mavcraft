@@ -16,6 +16,7 @@ import { addBookmark, openReplay } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
 import { useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
+import { goView } from "../lib/calCancel";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
 import { joyEnable, joy, useJoy } from "../lib/joystick";
 
@@ -63,7 +64,7 @@ export function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     if (!s.paletteOpen) return [];
     const out: Item[] = [];
-    const go = (view: View) => () => s.set({ view });
+    const go = (view: View) => () => void goView(view);
     const drawer = (d: DrawerId) => () => s.showDrawer(d);
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),

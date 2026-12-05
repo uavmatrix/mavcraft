@@ -12,6 +12,7 @@ import { PropsOff } from "../MotorsPage";
 import { Lead, Step, useLiveFrame } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
+import { cancelCalibration } from "../../../lib/calCancel";
 
 /** PX4 output function numbers (PWM_MAIN_FUNCn): motors are 101..112. */
 const MOTOR1 = 101;
@@ -248,7 +249,7 @@ export function Px4EscPage() {
         </ol>
         <div className="flex items-center gap-2 mt-2">
           {running ? (
-            <button className="btn btn-ghost" onClick={() => run(core.px4CalCancel())}>
+            <button className="btn btn-ghost" onClick={() => void cancelCalibration()}>
               {t("common.cancel")}
             </button>
           ) : (

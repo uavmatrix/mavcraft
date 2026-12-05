@@ -8,6 +8,7 @@ import { fitnessGrade, magFailed, maskBits, MAG_SUCCESS, useCal } from "../../li
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamSeg, ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
+import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 
 const COMPASSES = [
   { id: 0, use: "COMPASS_USE", ofs: "COMPASS_OFS", orient: "COMPASS_ORIENT", ext: "COMPASS_EXTERNAL" },
@@ -34,10 +35,7 @@ export function CompassPage() {
     const ok = await run(core.magCalStart(0, mag.autosave));
     if (ok === undefined) setCal({ mag: { ...useCal.getState().mag, running: false } });
   };
-  const cancel = async () => {
-    await run(core.magCalCancel(0));
-    setCal({ mag: { ...useCal.getState().mag, running: false, progress: {}, reports: {} } });
-  };
+  useCalEscape(mag.running);
   const fixedYaw = async () => {
     const v = Number(yaw);
     if (!isFinite(v) || v < 0 || v >= 360 || yaw.trim() === "") return useApp.getState().toast("warn", t("setup.compass.yawRange"));
@@ -57,9 +55,12 @@ export function CompassPage() {
               {reports.length ? t("setup.compass.again") : t("setup.compass.start")}
             </button>
           ) : (
-            <button className="btn btn-danger" onClick={cancel}>
-              {t("common.cancel")}
-            </button>
+            <>
+              <button className="btn" onClick={() => void cancelCalibration()}>
+                {t("common.cancel")}
+              </button>
+              <span className="kbd">Esc</span>
+            </>
           )}
           <label className="flex items-center gap-1.5 text-[11.5px] text-muted ml-1">
             <input

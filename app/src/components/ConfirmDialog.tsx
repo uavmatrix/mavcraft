@@ -64,7 +64,7 @@ export function ConfirmDialog() {
         </div>
         <div className="flex justify-end gap-2 px-4 pb-3.5">
           <button ref={no} className="btn" onClick={() => answer(false)}>
-            {t("safety.cancel")}
+            {t(`safety.${q.no ?? "cancel"}`)}
           </button>
           <button ref={yes} className={`btn ${q.danger ? "btn-danger" : "btn-primary"}`} onClick={confirm}>
             {t(`safety.${q.key}.ok`, vars)}

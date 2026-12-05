@@ -41,10 +41,28 @@ export function poseMatches(pose: AccelPose, roll: number, pitch: number): boole
   return true;
 }
 
-export type AccelStatus = "idle" | "starting" | "running" | "done" | "failed";
+/** `cancelling`: the operator stopped it and the vehicle is restarting;
+ *  `cancelled`: stopped, nothing saved. */
+export type AccelStatus = "idle" | "starting" | "running" | "done" | "failed" | "cancelling" | "cancelled";
+export interface AccelState {
+  status: AccelStatus;
+  pos: number;
+  confirmed: number;
+}
+
+/** The accelerometer state after the vehicle asks for position `pos`. Pure.
+ *  Once stopped, the vehicle's last requests (sent until it restarts) are
+ *  ignored, so a cancelled calibration can't come back by itself. */
+export function accelOnPos(a: AccelState, pos: number): AccelState {
+  if (a.status === "cancelling" || a.status === "cancelled") return a;
+  if (pos === ACCEL_SUCCESS) return { ...a, status: "done", pos: 0 };
+  if (pos === ACCEL_FAILED) return { ...a, status: "failed", pos: 0 };
+  if (pos >= 1 && pos <= 6) return { ...a, status: "running", pos };
+  return a;
+}
 
 interface CalStore {
-  accel: { status: AccelStatus; pos: number; confirmed: number };
+  accel: AccelState;
   mag: { running: boolean; progress: Record<number, MagProgress>; reports: Record<number, MagReport>; autosave: boolean };
   set: (p: Partial<Omit<CalStore, "set">>) => void;
 }
@@ -65,9 +83,8 @@ export function startCalBridge() {
     const s = useCal.getState();
     switch (e.type) {
       case "accelCalPos": {
-        if (e.pos === ACCEL_SUCCESS) s.set({ accel: { ...s.accel, status: "done", pos: 0 } });
-        else if (e.pos === ACCEL_FAILED) s.set({ accel: { ...s.accel, status: "failed", pos: 0 } });
-        else if (e.pos >= 1 && e.pos <= 6) s.set({ accel: { ...s.accel, status: "running", pos: e.pos } });
+        const next = accelOnPos(s.accel, e.pos);
+        if (next !== s.accel) s.set({ accel: next });
         break;
       }
       case "magCalProgress": {
@@ -88,7 +105,12 @@ export function startCalBridge() {
       }
       case "linkClosed":
       case "vehicleLost":
-        s.set({ accel: { status: "idle", pos: 0, confirmed: 0 }, mag: { ...s.mag, running: false } });
+        // A stop in progress ends with the reboot dropping the vehicle: keep
+        // saying it was stopped rather than going blank.
+        s.set({
+          accel: { status: s.accel.status === "cancelling" || s.accel.status === "cancelled" ? "cancelled" : "idle", pos: 0, confirmed: 0 },
+          mag: { ...s.mag, running: false },
+        });
         break;
     }
   });

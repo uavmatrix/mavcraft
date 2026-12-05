@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { goView } from "../lib/calCancel";
 import { useApp } from "../lib/store";
 import {
   PALETTE,
@@ -208,7 +209,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
           onClick={() => {
             closeMenu();
             useFleet.getState().set({ follow: sysid });
-            set({ view: "fly" });
+            void goView("fly");
           }}
         />
         <Item
@@ -223,14 +224,14 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
         />
         <Sep />
         <Item icon={<Settings2 size={13} />} label={t("fleet.menu.setup")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => set({ view: "setup" }))} />
-        <Item icon={<SlidersHorizontal size={13} />} label={t("fleet.menu.params")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => set({ view: "params" }))} />
+        <Item icon={<SlidersHorizontal size={13} />} label={t("fleet.menu.params")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => void goView("params"))} />
         <Item
           icon={<Film size={13} />}
           label={t("fleet.menu.video")}
           hint={v.active ? undefined : t("fleet.menu.becomesActive")}
           onClick={() =>
-            goto(() => {
-              set({ view: "fly" });
+            goto(async () => {
+              if (!(await goView("fly"))) return;
               if (useApp.getState().drawer !== "video") openDrawer("video");
             })
           }
