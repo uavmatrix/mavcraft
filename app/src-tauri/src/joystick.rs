@@ -1,4 +1,4 @@
-//! Joystick: exposes oxide-joystick to the UI. Status changes and button
+//! Joystick: exposes mavcraft-joystick to the UI. Status changes and button
 //! results go out as `joystick` events; the Joystick page subscribes to live
 //! values (about 30 times a second) over a channel. No protocol logic here.
 
@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oxide_core::Gcs;
-use oxide_joystick::{JoyError, Joystick, Live, Profile, Status};
+use mavcraft_core::Gcs;
+use mavcraft_joystick::{JoyError, Joystick, Live, Profile, Status};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -165,5 +165,5 @@ pub fn joy_virtual(state: State<'_, JoyState>, sticks: Option<[f32; 4]>) {
 pub fn joy_virtual_enable(state: State<'_, JoyState>, armed_ok: bool) -> CmdResult<()> {
     Ok(state
         .joy
-        .enable_device(oxide_joystick::VIRTUAL_KEY, armed_ok)?)
+        .enable_device(mavcraft_joystick::VIRTUAL_KEY, armed_ok)?)
 }

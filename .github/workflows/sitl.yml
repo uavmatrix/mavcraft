@@ -108,9 +108,9 @@ jobs:
 
       - name: Test against SITL
         run: |
-          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" OXIDE_PYMAVLINK=1
-          cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_notch -- --nocapture
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" MAVCRAFT_PYMAVLINK=1
+          cargo test -p mavcraft-core --test ardupilot_sitl -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_notch -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached
@@ -159,18 +159,18 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
-          cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
-          OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p oxide-core --test ardupilot_sitl_wizard -- --nocapture
-          (cd app && OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
-          cargo test -p oxide-core --test ardupilot_sitl_transponder -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_proximity -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_remote_id -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_shell -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_serial -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_terrain -- --nocapture
-          cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
+          (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
+          cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
 
   # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS
   # node on the simulated CAN bus. Its own job, so the run doesn't get longer.
@@ -231,7 +231,7 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" ARDUPILOT_PERIPH="$HOME/periph/AP_Periph"
-          cargo test -p oxide-core --test ardupilot_sitl_dronecan -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_dronecan -- --nocapture
 
   # Follow-me and the antenna tracker: a copter follows a walking NMEA
   # position, and an AntennaTracker SITL on another link is fed its position
@@ -280,7 +280,7 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl-tracker/arducopter" ARDUPILOT_SITL_TRACKER="$HOME/sitl-tracker/antennatracker" ARDUPILOT_PARAMS="$HOME/sitl-tracker/copter.parm"
-          cargo test -p oxide-core --test ardupilot_sitl_follow -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_follow -- --nocapture
 
   # Traditional helicopter setup (tests/ardupilot_sitl_heli.rs) on the heli
   # build of ArduCopter, a separate binary (./waf heli), cached on its own.
@@ -328,7 +328,7 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL_HELI="$HOME/sitl-heli/arducopter-heli" ARDUPILOT_HELI_PARAMS="$HOME/sitl-heli/copter-heli.parm"
-          cargo test -p oxide-core --test ardupilot_sitl_heli -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_heli -- --nocapture
 
   # The same buttons on other vehicles: each must get its own mode numbers,
   # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).
@@ -382,8 +382,8 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
-          cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
-          cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
 
   # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
   # next to plane-rover (same cached binaries), so the run doesn't get longer.
@@ -427,7 +427,7 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
-          cargo test -p oxide-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
 
   # Copter 4.7 renamed many parameters and moved them to SI units. The same
   # flight, controls and joystick tests run on it, one after the other, from
@@ -483,11 +483,11 @@ jobs:
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
-          cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_remote_id -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
-          cargo test -p oxide-core --test ardupilot_sitl_serial -- --nocapture
-          cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
-          OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p oxide-core --test ardupilot_sitl_wizard -- --nocapture
-          (cd app && OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
+          cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
+          MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
+          (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)

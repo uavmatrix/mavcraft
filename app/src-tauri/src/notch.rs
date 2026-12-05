@@ -1,12 +1,12 @@
 //! Harmonic notch setup from a log (Setup > Tuning > Notch filter). The
-//! spectra and the suggestion come from `oxide_core::review::notch`; this
+//! spectra and the suggestion come from `mavcraft_core::review::notch`; this
 //! keeps the read log so estimates for edited settings are quick.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use oxide_core::review::notch::{Analysis, FilterSet, NotchError, NotchLog, Spectrum};
-use oxide_core::review::ReviewLog;
+use mavcraft_core::review::notch::{Analysis, FilterSet, NotchError, NotchLog, Spectrum};
+use mavcraft_core::review::ReviewLog;
 use serde::Serialize;
 use tauri::State;
 

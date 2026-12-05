@@ -350,7 +350,7 @@ export function migrateSettings(s: Settings & { tileUrl?: string; tileAttributio
 /** The settings saved right now, as any window last wrote them. */
 function savedSettings(): Partial<Settings> {
   try {
-    const raw = localStorage.getItem("oxide.settings");
+    const raw = localStorage.getItem("mavcraft.settings");
     return raw ? (JSON.parse(raw) as Partial<Settings>) : {};
   } catch {
     return {};
@@ -359,7 +359,7 @@ function savedSettings(): Partial<Settings> {
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem("oxide.settings");
+    const raw = localStorage.getItem("mavcraft.settings");
     if (raw) return migrateSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
   } catch {
     /* storage unavailable */
@@ -576,7 +576,7 @@ export const useApp = create<AppStore>((set, get) => ({
     // then only writes the keys it changes, and cannot bring back what was closed.
     const settings = { ...get().settings, ...savedSettings(), ...p };
     try {
-      localStorage.setItem("oxide.settings", JSON.stringify(settings));
+      localStorage.setItem("mavcraft.settings", JSON.stringify(settings));
     } catch {
       /* ignore */
     }
@@ -606,7 +606,7 @@ export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
 // pick up what another window saved, so no window overwrites it with a stale copy.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== "oxide.settings" || !e.newValue) return;
+    if (e.key !== "mavcraft.settings" || !e.newValue) return;
     try {
       useApp.setState({ settings: { ...useApp.getState().settings, ...JSON.parse(e.newValue) } });
     } catch {

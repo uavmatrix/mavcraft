@@ -78,7 +78,7 @@ export interface PreflightSettings {
   warnOnArm: boolean;
 }
 
-const KEY = "oxide.preflight";
+const KEY = "mavcraft.preflight";
 
 function load(): PreflightSettings {
   try {

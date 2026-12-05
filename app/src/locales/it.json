@@ -1426,7 +1426,8 @@
     "waitingVehicle": "In attesa del veicolo",
     "changeMode": "Cambia modalità di volo",
     "moreActions": "Armamento, decollo, RTL e atterraggio",
-    "vehicleActions": "Armamento, decollo, RTL e atterraggio"
+    "vehicleActions": "Armamento, decollo, RTL e atterraggio",
+    "alphaBadge": "Alpha"
   },
   "vehicleClass": {
     "copter": "Multirotore",
@@ -3208,12 +3209,12 @@
     "serial": {
       "cutsLink": {
         "title": "Cambiare la porta su cui passa questo collegamento?",
-        "body": "Oxide è collegato tramite {{port}}. Dopo il prossimo riavvio questo collegamento potrebbe non tornare: dovresti riconnetterti in un altro modo o con le nuove impostazioni.",
+        "body": "MavCraft è collegato tramite {{port}}. Dopo il prossimo riavvio questo collegamento potrebbe non tornare: dovresti riconnetterti in un altro modo o con le nuove impostazioni.",
         "ok": "Cambia"
       },
       "maybeCutsLink": {
         "title": "Cambiare una porta che potrebbe trasportare questo collegamento?",
-        "body": "Oxide non è riuscito a stabilire a quale porta è collegato, e {{port}} parla MAVLink. Se è questo collegamento, potrebbe non tornare dopo il prossimo riavvio.",
+        "body": "MavCraft non è riuscito a stabilire a quale porta è collegato, e {{port}} parla MAVLink. Se è questo collegamento, potrebbe non tornare dopo il prossimo riavvio.",
         "ok": "Cambia"
       },
       "lastMavlink": {

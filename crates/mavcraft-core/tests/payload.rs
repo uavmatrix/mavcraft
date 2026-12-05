@@ -1,0 +1,165 @@
+//! Gimbal and camera control against the simulator, which answers like
+//! ArduPilot 4.5+: a gimbal manager (protocol v2) and a camera (protocol v2)
+//! on the autopilot component.
+
+use std::sync::Arc;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use mavcraft_core::payload::{CameraModeName, GimbalMode, PartRef, Protocol, Search, Zoom};
+use mavcraft_core::{Error, Gcs, LinkConfig};
+use mavcraft_sim::Sim;
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(50));
+    }
+    panic!("timed out waiting for {what}");
+}
+
+fn setup(port: u16) -> (Sim, Gcs) {
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    })
+    .unwrap();
+    let sim = Sim::start(&format!("udpout:127.0.0.1:{port}")).unwrap();
+    wait_until("vehicle", Duration::from_secs(5), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
+    (sim, gcs)
+}
+
+fn found(gcs: &Gcs) -> (PartRef, PartRef) {
+    wait_until("search done", Duration::from_secs(8), || {
+        gcs.payload().search == Search::Done
+    });
+    let p = gcs.payload();
+    assert_eq!(p.gimbals.len(), 1, "{p:?}");
+    assert_eq!(p.cameras.len(), 1, "{p:?}");
+    let g = &p.gimbals[0];
+    let c = &p.cameras[0];
+    assert_eq!(g.protocol, Protocol::V2);
+    assert_eq!(c.protocol, Protocol::V2);
+    (
+        PartRef {
+            comp: g.comp,
+            device: g.device,
+        },
+        PartRef {
+            comp: c.comp,
+            device: c.device,
+        },
+    )
+}
+
+fn gimbal_at(gcs: &Gcs, pitch: f32, yaw: f32) -> bool {
+    let g = &gcs.payload().gimbals[0];
+    g.pitch.is_some_and(|p| (p - pitch).abs() < 1.0) && g.yaw.is_some_and(|y| (y - yaw).abs() < 1.0)
+}
+
+#[test]
+fn finds_and_aims_the_gimbal() {
+    let (_sim, gcs) = setup(14691);
+    let (g, _) = found(&gcs);
+    let v = &gcs.payload().gimbals[0];
+    assert!(v.can_lock && v.can_retract && v.can_neutral && v.has_yaw);
+    assert_eq!((v.pitch_min, v.pitch_max), (-90.0, 30.0));
+
+    // A button: confirmed by the vehicle, then reported back.
+    gcs.gimbal_point(g, -90.0, 0.0, false, true).unwrap();
+    wait_until("nadir", Duration::from_secs(4), || {
+        gimbal_at(&gcs, -90.0, 0.0)
+    });
+    // Out of range is clamped to the gimbal's limits.
+    gcs.gimbal_point(g, -45.0, 400.0, false, true).unwrap();
+    wait_until("clamped yaw", Duration::from_secs(4), || {
+        gimbal_at(&gcs, -45.0, 160.0)
+    });
+    // Rates move it until stopped.
+    gcs.gimbal_point(g, 0.0, 0.0, false, true).unwrap();
+    wait_until("centre", Duration::from_secs(4), || {
+        gimbal_at(&gcs, 0.0, 0.0)
+    });
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_millis(800) {
+        gcs.gimbal_rate(g, -30.0, 0.0).unwrap();
+        sleep(Duration::from_millis(50));
+    }
+    gcs.gimbal_rate(g, 0.0, 0.0).unwrap();
+    sleep(Duration::from_millis(400));
+    let p1 = gcs.payload().gimbals[0].pitch.unwrap();
+    assert!(p1 < -15.0, "moved down: {p1}");
+    sleep(Duration::from_millis(500));
+    let p2 = gcs.payload().gimbals[0].pitch.unwrap();
+    assert!((p1 - p2).abs() < 1.0, "stopped: {p1} then {p2}");
+
+    // Yaw lock is reported back.
+    gcs.gimbal_point(g, -30.0, 20.0, true, true).unwrap();
+    wait_until("locked", Duration::from_secs(4), || {
+        gcs.payload().gimbals[0].locked
+    });
+    // Retract.
+    gcs.gimbal_mode(g, GimbalMode::Retract).unwrap();
+    wait_until("retracted", Duration::from_secs(4), || {
+        gcs.payload().gimbals[0].retracted
+    });
+
+    // A gimbal that was not found is refused, never guessed.
+    let other = PartRef {
+        comp: 154,
+        device: 9,
+    };
+    assert!(matches!(
+        gcs.gimbal_point(other, 0.0, 0.0, false, true),
+        Err(Error::NotForVehicle(_))
+    ));
+}
+
+#[test]
+fn drives_the_camera() {
+    let (_sim, gcs) = setup(14692);
+    let (_, c) = found(&gcs);
+    let v = &gcs.payload().cameras[0];
+    assert!(v.can_photo && v.can_video && v.can_zoom && v.can_focus && v.has_modes);
+    assert_eq!(v.name, "MavCraft Sim EO-30");
+    wait_until("settings", Duration::from_secs(3), || {
+        gcs.payload().cameras[0].mode == Some("image")
+    });
+
+    gcs.camera_photo(c).unwrap();
+    wait_until("one picture", Duration::from_secs(3), || {
+        gcs.payload().cameras[0].images == 1
+    });
+
+    gcs.camera_mode(c, CameraModeName::Video).unwrap();
+    wait_until("video mode", Duration::from_secs(3), || {
+        gcs.payload().cameras[0].mode == Some("video")
+    });
+    gcs.camera_video(c, true).unwrap();
+    wait_until("recording", Duration::from_secs(3), || {
+        gcs.payload().cameras[0].recording
+    });
+    sleep(Duration::from_millis(600));
+    assert!(gcs.payload().cameras[0].recording_ms >= 500);
+    gcs.camera_video(c, false).unwrap();
+    wait_until("stopped", Duration::from_secs(3), || {
+        !gcs.payload().cameras[0].recording
+    });
+
+    gcs.camera_zoom(c, Zoom::Level(60.0)).unwrap();
+    wait_until("zoom 60", Duration::from_secs(3), || {
+        gcs.payload().cameras[0].zoom == Some(60.0)
+    });
+    gcs.camera_zoom(c, Zoom::Step(1)).unwrap();
+    sleep(Duration::from_millis(400));
+    gcs.camera_zoom(c, Zoom::Step(0)).unwrap();
+    wait_until("zoomed in", Duration::from_secs(3), || {
+        gcs.payload().cameras[0].zoom.is_some_and(|z| z > 60.0)
+    });
+}

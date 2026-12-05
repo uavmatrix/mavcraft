@@ -1,12 +1,14 @@
 # The only place the product's display name lives.
 # Run `node scripts/apply-branding.mjs` (done automatically by `npm run dev/build`)
 # to write these values into tauri.conf.json and the UI.
-# Package and crate names are lowercase `oxide` (`oxide`, `oxide-core`, ...),
-# the app identifier is `com.uavmatrix.oxide` and the Store app key is `oxide`.
+# Package and crate names are lowercase `mavcraft` (`mavcraft`, `mavcraft-core`, ...),
+# the app identifier is `com.uavmatrix.oxide` and the Store app key is `mavcraft`.
 
 [product]
-name = "Oxide GCS"
-short_name = "Oxide"
+name = "MavCraft GCS"
+short_name = "MavCraft"
+# The end of short_name drawn in UAVmatrix orange in the wordmark (MavCraft).
+wordmark_accent = "Craft"
 tagline = "Ground control station"
 company = "UAVmatrix"
 website = "https://uavmatrix.com"
@@ -18,7 +20,7 @@ title = "{name}"
 [updates]
 # Updates come from the UAVmatrix Store. The app adds ?channel=stable|beta.
 # {{target}}, {{arch}}, {{current_version}} and {{bundle_type}} are filled in by the updater.
-feed = "https://uavmatrix.com/api/updates/oxide/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
+feed = "https://uavmatrix.com/api/updates/mavcraft/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
 # Public half of the update signing key (`npx tauri signer generate`). The
 # private half is the TAURI_SIGNING_PRIVATE_KEY secret in GitHub Actions.
 # Empty: this build never checks for updates.
@@ -28,10 +30,10 @@ pubkey = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDMTY2RUI4MjUzNj
 # Links on the Help page. An empty value hides that row.
 # Support email is the address published on uavmatrix.com (Store privacy policy and JSON-LD).
 support_email = "support@uavmatrix.com"
-# General UAVmatrix docs site (docs.uavmatrix.com). Point this at an Oxide guide when one exists.
+# General UAVmatrix docs site (docs.uavmatrix.com). Point this at a MavCraft guide when one exists.
 docs = "https://docs.uavmatrix.com"
 # TODO(placeholder): the UAVmatrix forum URL is not in this repo or the sibling repos. Fill in, or leave empty to hide the row.
 forum = ""
-issues = "https://github.com/uavmatrix/oxide/issues"
+issues = "https://github.com/uavmatrix/mavcraft/issues"
 # UAVmatrix Store product page.
 store = "https://uavmatrix.com/products"

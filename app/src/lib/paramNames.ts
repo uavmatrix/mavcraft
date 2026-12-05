@@ -4,7 +4,7 @@
 // shared with the core, which does the same for reads and writes there:
 // core.setParam() accepts either name and converts, so the UI only has to
 // read through paramValue()/resolveParam().
-import table from "../../../crates/oxide-core/src/ardupilot_renames.json";
+import table from "../../../crates/mavcraft-core/src/ardupilot_renames.json";
 
 export type Convert = (v: number) => number;
 

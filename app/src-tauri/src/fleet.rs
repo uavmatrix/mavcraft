@@ -1,11 +1,11 @@
 //! Fleet commands: links, the vehicle list, the active vehicle, pairing and
-//! commands for several vehicles at once. Thin wrappers over oxide-core.
+//! commands for several vehicles at once. Thin wrappers over mavcraft-core.
 
 use std::time::Duration;
 
-use oxide_core::autopilot::FlightMode;
-use oxide_core::fleet::{FleetAction, FleetVehicle, ForgetOutcome, PairingState};
-use oxide_core::{Gcs, LinkConfig};
+use mavcraft_core::autopilot::FlightMode;
+use mavcraft_core::fleet::{FleetAction, FleetVehicle, ForgetOutcome, PairingState};
+use mavcraft_core::{Gcs, LinkConfig};
 use tauri::ipc::Channel;
 use tauri::State;
 
@@ -134,13 +134,13 @@ pub const DEMO_FLEET_PORT: u16 = 14600;
 
 /// Start `count` simulated copters, each on its own link (like drones that
 /// each send to their own port), 12 m apart. They are paired for this session.
-pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<oxide_sim::Sim>, String> {
+pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavcraft_sim::Sim>, String> {
     launch_fleet(gcs, count, false)
 }
 
 /// Like [`start_fleet`], with `tour` set each vehicle flies the demo script
 /// (vehicle 1 leads, the others follow as wingmen).
-pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<oxide_sim::Sim>, String> {
+pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<mavcraft_sim::Sim>, String> {
     let count = count.clamp(1, 20);
     gcs.disconnect();
     let ids: Vec<u8> = (1..=count).collect();
@@ -159,20 +159,20 @@ pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<oxide_sim::S
         };
         r.map_err(|e| e.to_string())?;
         let address = format!("udpout:127.0.0.1:{port}");
-        let opts = oxide_sim::SimOptions {
+        let opts = mavcraft_sim::SimOptions {
             sysid: *id,
-            home: oxide_sim::fleet_home(i),
+            home: mavcraft_sim::fleet_home(i),
             px4: false,
             ..Default::default()
         };
         let sim = if tour {
             let role = match i {
-                0 => oxide_sim::TourRole::Lead,
-                n => oxide_sim::TourRole::Wingman(n as u8),
+                0 => mavcraft_sim::TourRole::Lead,
+                n => mavcraft_sim::TourRole::Wingman(n as u8),
             };
-            oxide_sim::Sim::start_tour(&address, opts, role)
+            mavcraft_sim::Sim::start_tour(&address, opts, role)
         } else {
-            oxide_sim::Sim::start_with(&address, opts)
+            mavcraft_sim::Sim::start_with(&address, opts)
         }
         .map_err(|e| e.to_string())?;
         sims.push(sim);

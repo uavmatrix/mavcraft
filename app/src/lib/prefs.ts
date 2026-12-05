@@ -4,7 +4,7 @@
 // to the defaults (a newer build adds fields; an older one ignores them).
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
-const PREFIX = "oxide.";
+const PREFIX = "mavcraft.";
 
 export type PrefsStore<T extends object> = UseBoundStore<StoreApi<T & { set: (p: Partial<T>) => void; reset: () => void }>> & {
   defaults: T;
@@ -36,7 +36,7 @@ function save<T extends object>(key: string, v: T) {
   }
 }
 
-/** A zustand store for one settings area, saved under `oxide.<key>`. */
+/** A zustand store for one settings area, saved under `mavcraft.<key>`. */
 export function definePrefs<T extends object>(key: string, defaults: T): PrefsStore<T> {
   const pick = (s: T): T => {
     const out = {} as T;

@@ -33,7 +33,7 @@ export const useUpdates = create<UpdateState>(() => ({
   noticeDismissed: readDismissed(),
 }));
 
-const DISMISSED_KEY = "oxide.updateNoticeDismissed";
+const DISMISSED_KEY = "mavcraft.updateNoticeDismissed";
 
 function readDismissed(): string | null {
   try {

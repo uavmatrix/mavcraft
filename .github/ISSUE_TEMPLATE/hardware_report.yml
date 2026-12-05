@@ -1,5 +1,5 @@
 name: Hardware compatibility report
-description: Tell us how Oxide works with a board, radio, camera or controller.
+description: Tell us how MavCraft works with a board, radio, camera or controller.
 title: "[Hardware]: "
 labels: ["hardware", "triage"]
 body:

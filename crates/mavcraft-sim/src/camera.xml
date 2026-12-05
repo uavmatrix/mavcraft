@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Camera definition of the simulator's MAVLink camera (component 100). -->
+<mavlinkcamera>
+  <definition version="1">
+    <model>SimCam 4K</model>
+    <vendor>MavCraft</vendor>
+  </definition>
+  <parameters>
+    <parameter name="CAM_MODE" type="uint32" default="0" control="0">
+      <description>Camera mode</description>
+      <options>
+        <option name="Photo" value="0">
+          <exclusions>
+            <exclude>CAM_VIDRES</exclude>
+            <exclude>CAM_VIDFMT</exclude>
+          </exclusions>
+        </option>
+        <option name="Video" value="1">
+          <exclusions>
+            <exclude>CAM_PHOTOFMT</exclude>
+            <exclude>CAM_PHOTORATIO</exclude>
+          </exclusions>
+        </option>
+      </options>
+    </parameter>
+    <parameter name="CAM_EXPMODE" type="uint32" default="0">
+      <description>Exposure mode</description>
+      <options>
+        <option name="Auto" value="0">
+          <exclusions>
+            <exclude>CAM_ISO</exclude>
+            <exclude>CAM_SHUTTERSPD</exclude>
+          </exclusions>
+        </option>
+        <option name="Manual" value="1">
+          <exclusions>
+            <exclude>CAM_EV</exclude>
+          </exclusions>
+        </option>
+      </options>
+      <updates>
+        <update>CAM_ISO</update>
+        <update>CAM_SHUTTERSPD</update>
+      </updates>
+    </parameter>
+    <parameter name="CAM_ISO" type="uint32" default="400">
+      <description>ISO</description>
+      <options>
+        <option name="100" value="100" />
+        <option name="200" value="200" />
+        <option name="400" value="400" />
+        <option name="800" value="800" />
+        <option name="1600" value="1600" />
+        <option name="3200" value="3200" />
+        <option name="6400" value="6400" />
+      </options>
+    </parameter>
+    <parameter name="CAM_SHUTTERSPD" type="float" default="0.004">
+      <description>Shutter speed</description>
+      <options>
+        <option name="1/30" value="0.0333333" />
+        <option name="1/60" value="0.0166667" />
+        <option name="1/125" value="0.008" />
+        <option name="1/250" value="0.004" />
+        <option name="1/500" value="0.002" />
+        <option name="1/1000" value="0.001" />
+        <option name="1/2000" value="0.0005" />
+        <option name="1/4000" value="0.00025" />
+      </options>
+    </parameter>
+    <parameter name="CAM_EV" type="float" default="0" min="-3" max="3" step="0.5" decimalPlaces="1">
+      <description>Exposure compensation</description>
+    </parameter>
+    <parameter name="CAM_WBMODE" type="uint32" default="0">
+      <description>White balance</description>
+      <options>
+        <option name="Auto" value="0">
+          <exclusions><exclude>CAM_CUSTOMWB</exclude></exclusions>
+        </option>
+        <option name="Sunny" value="1">
+          <exclusions><exclude>CAM_CUSTOMWB</exclude></exclusions>
+        </option>
+        <option name="Cloudy" value="2">
+          <exclusions><exclude>CAM_CUSTOMWB</exclude></exclusions>
+        </option>
+        <option name="Fluorescent" value="3">
+          <exclusions><exclude>CAM_CUSTOMWB</exclude></exclusions>
+        </option>
+        <option name="Incandescent" value="4">
+          <exclusions><exclude>CAM_CUSTOMWB</exclude></exclusions>
+        </option>
+        <option name="Manual" value="5" />
+      </options>
+    </parameter>
+    <parameter name="CAM_CUSTOMWB" type="uint16" default="5500" min="2500" max="9000" step="100">
+      <description>Colour temperature (K)</description>
+    </parameter>
+    <parameter name="CAM_METERING" type="uint32" default="0">
+      <description>Metering</description>
+      <options>
+        <option name="Average" value="0" />
+        <option name="Center" value="1" />
+        <option name="Spot" value="2" />
+      </options>
+    </parameter>
+    <parameter name="CAM_COLORMODE" type="uint32" default="0">
+      <description>Colour profile</description>
+      <options>
+        <option name="Natural" value="0" />
+        <option name="Vivid" value="1" />
+        <option name="Log" value="2" />
+      </options>
+    </parameter>
+    <parameter name="CAM_PHOTOFMT" type="uint32" default="0">
+      <description>Image format</description>
+      <options>
+        <option name="JPEG" value="0" />
+        <option name="RAW" value="1">
+          <parameterranges>
+            <parameterrange parameter="CAM_PHOTORATIO" condition="CAM_MODE=0">
+              <roption name="4:3" value="1" />
+            </parameterrange>
+          </parameterranges>
+        </option>
+        <option name="JPEG + RAW" value="2">
+          <parameterranges>
+            <parameterrange parameter="CAM_PHOTORATIO" condition="CAM_MODE=0">
+              <roption name="4:3" value="1" />
+            </parameterrange>
+          </parameterranges>
+        </option>
+      </options>
+    </parameter>
+    <parameter name="CAM_PHOTORATIO" type="uint32" default="1">
+      <description>Aspect ratio</description>
+      <options>
+        <option name="16:9" value="0" />
+        <option name="4:3" value="1" />
+      </options>
+    </parameter>
+    <parameter name="CAM_VIDRES" type="uint32" default="1">
+      <description>Video resolution</description>
+      <options>
+        <option name="3840×2160 30" value="0" />
+        <option name="1920×1080 60" value="1" />
+        <option name="1920×1080 30" value="2" />
+      </options>
+    </parameter>
+    <parameter name="CAM_VIDFMT" type="uint32" default="0">
+      <description>Video format</description>
+      <options>
+        <option name="H.264" value="0" />
+        <option name="H.265" value="1" />
+      </options>
+    </parameter>
+    <parameter name="CAM_STAMP" type="bool" default="false">
+      <description>Date stamp on pictures</description>
+    </parameter>
+  </parameters>
+</mavlinkcamera>

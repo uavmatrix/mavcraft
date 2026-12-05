@@ -62,7 +62,7 @@ export function isEngineMessage(text: string): boolean {
 /**
  * A scripting error from its STATUSTEXT ("Lua: /APM/scripts/x.lua:42: attempt to
  * index a nil value"), or null for anything else. ArduPilot cuts STATUSTEXT at 50
- * characters, so the message may end early. Mirrors oxide_core::scripting::parse_error.
+ * characters, so the message may end early. Mirrors mavcraft_core::scripting::parse_error.
  */
 export function parseLuaError(text: string): LuaError | null {
   if (!text.startsWith("Lua: ")) return null;

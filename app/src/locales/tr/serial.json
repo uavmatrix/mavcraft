@@ -11,7 +11,7 @@
     "unknown": "anlaşılamadı"
   },
   "checkAgain": "Yeniden denetle",
-  "unknownHelp": "Oxide, bu bağlantının hangi port üzerinden geçtiğini belirleyemedi (bir port akış hızı isteklerini yok sayabilir). Her MAVLink portu bunu taşıyor olabilirmiş gibi ele alınır: birini değiştirmeden önce denetleyin.",
+  "unknownHelp": "MavCraft, bu bağlantının hangi port üzerinden geçtiğini belirleyemedi (bir port akış hızı isteklerini yok sayabilir). Her MAVLink portu bunu taşıyor olabilirmiş gibi ele alınır: birini değiştirmeden önce denetleyin.",
   "note": {
     "rcinTwice": "Birden fazla port RCIN olarak ayarlı. ArduPilot RC alıcısını yalnızca bir porttan okur.",
     "usbNotMavlink": "SERIAL0 (genellikle USB) MAVLink olarak ayarlı değil, bu yüzden yer istasyonu USB üzerinden bağlanamaz.",
@@ -30,9 +30,9 @@
   "channelHelp": "MAVLink kanalı: akış hızları SRn (4.7: MAVn+1) parametreleridir",
   "autoBaud": "Bu protokol baud hızını kendisi algılar; bu ayar kullanılmaz.",
   "thisLinkChip": "Bu bağlantı",
-  "lockedHelp": "Oxide bu port üzerinden bağlı. Değiştirmek için kilidi açın.",
+  "lockedHelp": "MavCraft bu port üzerinden bağlı. Değiştirmek için kilidi açın.",
   "unlockedHelp": "Kilit açık: bir değişiklik yeniden başlatmadan sonra bu bağlantıyı koparabilir. Yeniden kilitlemek için tıklayın.",
   "maybeChip": "Bu bağlantı olabilir",
-  "maybeHelp": "Oxide bağlı olduğu portu belirleyemedi ve bu port MAVLink kullanıyor.",
+  "maybeHelp": "MavCraft bağlı olduğu portu belirleyemedi ve bu port MAVLink kullanıyor.",
   "footer": "Konnektör adları ArduPilot'un bu kart tanımından gelir. Başka üreticilerin kartları kasa üzerinde farklı adlar basmış olabilir."
 }

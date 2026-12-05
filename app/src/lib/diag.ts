@@ -42,12 +42,12 @@ export function catchUiErrors() {
   });
 }
 
-/** Local-storage keys that hold the user's settings (all `oxide.*` entries). */
+/** Local-storage keys that hold the user's settings (all `mavcraft.*` entries). */
 export function collectSettings(): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (!k || !k.startsWith("oxide.")) continue;
+    if (!k || !k.startsWith("mavcraft.")) continue;
     const raw = localStorage.getItem(k) ?? "";
     try {
       out[k] = JSON.parse(raw);

@@ -245,7 +245,7 @@ describe("placing in the mission", () => {
   });
 });
 
-// The SITL test (crates/oxide-core/tests/ardupilot_sitl_survey.rs) uploads and
+// The SITL test (crates/mavcraft-core/tests/ardupilot_sitl_survey.rs) uploads and
 // flies these. Regenerate with UPDATE_SURVEY_FIXTURE=1 npx vitest run survey.
 describe("SITL fixture", () => {
   it("matches the generator", async () => {

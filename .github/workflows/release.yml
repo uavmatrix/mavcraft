@@ -14,9 +14,9 @@ name: Release
 # Needs these repository secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
-#   OXIDE_STORE_UPLOAD_TOKEN            same value as the uav-apps secret of that name
+#   MAVCRAFT_STORE_UPLOAD_TOKEN            same value as the uav-apps secret of that name
 # and the matching public key in branding.toml ([updates] pubkey).
-# Without OXIDE_STORE_UPLOAD_TOKEN the installers are still built and attached
+# Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
 on:
   release:
@@ -47,7 +47,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-          HAS_STORE_TOKEN: ${{ secrets.OXIDE_STORE_UPLOAD_TOKEN != '' }}
+          HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' }}
         run: |
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
@@ -65,7 +65,7 @@ jobs:
           fi
           if [ "$HAS_STORE_TOKEN" = true ]; then store=true; else
             store=false
-            echo "::warning::Repository secret OXIDE_STORE_UPLOAD_TOKEN is not set: installers go on the GitHub Release only, not to the UAVmatrix Store"
+            echo "::warning::Repository secret MAVCRAFT_STORE_UPLOAD_TOKEN is not set: installers go on the GitHub Release only, not to the UAVmatrix Store"
           fi
           echo "store=$store" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -101,7 +101,7 @@ jobs:
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      OXIDE_STORE_UPLOAD_TOKEN: ${{ secrets.OXIDE_STORE_UPLOAD_TOKEN }}
+      MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
       CHANNEL: ${{ needs.prepare.outputs.channel }}
     steps:
@@ -179,7 +179,7 @@ jobs:
     steps:
       - name: Publish the Store update
         env:
-          OXIDE_STORE_UPLOAD_TOKEN: ${{ secrets.OXIDE_STORE_UPLOAD_TOKEN }}
+          MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
           VERSION: ${{ needs.prepare.outputs.version }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
           NOTES: ${{ github.event.release.body }}
@@ -188,8 +188,8 @@ jobs:
           jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$NOTES" \
             '{version: $v, channel: $c, notes: $n}' > body.json
           curl --fail-with-body -sS -X POST \
-            -H "Authorization: Bearer $OXIDE_STORE_UPLOAD_TOKEN" \
+            -H "Authorization: Bearer $MAVCRAFT_STORE_UPLOAD_TOKEN" \
             -H "Content-Type: application/json" \
             --data @body.json \
-            "$STORE_URL/api/updates/oxide/publish"
+            "$STORE_URL/api/updates/mavcraft/publish"
           echo

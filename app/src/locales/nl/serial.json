@@ -11,7 +11,7 @@
     "unknown": "kon het niet bepalen"
   },
   "checkAgain": "Opnieuw controleren",
-  "unknownHelp": "Oxide kon niet bepalen via welke poort deze verbinding loopt (een poort kan verzoeken om streamsnelheid negeren). Elke MAVLink-poort wordt behandeld alsof die hem kan dragen: controleer dit voordat je er een wijzigt.",
+  "unknownHelp": "MavCraft kon niet bepalen via welke poort deze verbinding loopt (een poort kan verzoeken om streamsnelheid negeren). Elke MAVLink-poort wordt behandeld alsof die hem kan dragen: controleer dit voordat je er een wijzigt.",
   "note": {
     "rcinTwice": "Meer dan één poort staat op RCIN. ArduPilot leest de RC-ontvanger maar van één poort.",
     "usbNotMavlink": "SERIAL0 (meestal USB) staat niet op MAVLink, dus een grondstation kan niet via USB verbinden.",
@@ -30,9 +30,9 @@
   "channelHelp": "MAVLink-kanaal: de streamsnelheden zijn de SRn-parameters (4.7: MAVn+1)",
   "autoBaud": "Dit protocol detecteert de baudrate zelf; de instelling wordt niet gebruikt.",
   "thisLinkChip": "Deze verbinding",
-  "lockedHelp": "Oxide is via deze poort verbonden. Ontgrendel om te wijzigen.",
+  "lockedHelp": "MavCraft is via deze poort verbonden. Ontgrendel om te wijzigen.",
   "unlockedHelp": "Ontgrendeld: een wijziging kan deze verbinding na de herstart verbreken. Klik om weer te vergrendelen.",
   "maybeChip": "Mogelijk deze verbinding",
-  "maybeHelp": "Oxide kon niet bepalen via welke poort het is verbonden, en deze poort spreekt MAVLink.",
+  "maybeHelp": "MavCraft kon niet bepalen via welke poort het is verbonden, en deze poort spreekt MAVLink.",
   "footer": "Connectornamen komen uit de boarddefinitie van ArduPilot voor dit board. Boards van andere makers kunnen andere namen op de behuizing afdrukken."
 }

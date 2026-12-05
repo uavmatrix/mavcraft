@@ -183,7 +183,7 @@ describe("placing and reading back", () => {
   });
 });
 
-// The SITL test (crates/oxide-core/tests/ardupilot_sitl_landing.rs) uploads
+// The SITL test (crates/mavcraft-core/tests/ardupilot_sitl_landing.rs) uploads
 // and flies these. Regenerate with UPDATE_LANDING_FIXTURE=1 npx vitest run landing.
 describe("SITL fixture", () => {
   it("matches the generator", async () => {

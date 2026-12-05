@@ -15,6 +15,7 @@ import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
 import { RemoteIdChip } from "./RemoteIdChip";
+import { Wordmark } from "./Wordmark";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -61,6 +62,14 @@ export function TopBar() {
       className={`h-[38px] flex items-center gap-2 px-2.5 pl-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
       {s.demo && <i className="absolute left-0 right-0 top-0 h-[2px] bg-warn pointer-events-none" />}
+      <Wordmark className="text-[15px] shrink-0" />
+      <span
+        className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
+        title={t("top.alphaBadgeTitle")}
+      >
+        {t("top.alphaBadge")}
+      </span>
+      <i className="shrink-0 w-px h-4 bg-line mx-1" />
       {vehicle ? (
         <>
           <span className="font-semibold text-sm inline-flex items-center gap-1.5">

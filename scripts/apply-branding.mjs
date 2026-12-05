@@ -28,6 +28,8 @@ const b = parseToml(readFileSync(join(root, "branding.toml"), "utf8"));
 const branding = {
   name: b.product.name,
   shortName: b.product.short_name ?? b.product.name,
+  // Wordmark: the end of shortName drawn in the primary colour.
+  wordmarkAccent: b.product.wordmark_accent ?? "",
   tagline: b.product.tagline ?? "",
   company: b.product.company ?? "",
   website: b.product.website ?? "",
@@ -83,7 +85,7 @@ details.
 You should have received a copy of the GNU General Public License along with
 ${branding.name}. If not, see https://www.gnu.org/licenses/gpl-3.0.html.
 
-Source code: https://github.com/uavmatrix/oxide
+Source code: https://github.com/uavmatrix/mavcraft
 ${branding.company}: ${branding.website}
 `;
 writeFileSync(join(root, "app/src-tauri/installer/license.txt"), license.replace(/\n/g, "\r\n"));

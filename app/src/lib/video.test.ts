@@ -53,10 +53,10 @@ describe("settings saved from another window", () => {
     const tile = { url: "rtsp://second", x: 12, y: 12, w: 360 };
     // This window still has the tile in memory; the other window has closed it and saved.
     useApp.setState({ settings: { ...useApp.getState().settings, videoTiles: [tile] } } as never);
-    mem.set("oxide.settings", JSON.stringify({ ...useApp.getState().settings, videoTiles: [] }));
+    mem.set("mavcraft.settings", JSON.stringify({ ...useApp.getState().settings, videoTiles: [] }));
     useApp.getState().setSettings({ mainView: "video" } as never);
     expect(useApp.getState().settings.videoTiles).toEqual([]);
-    expect(JSON.parse(mem.get("oxide.settings")!).mainView).toBe("video");
+    expect(JSON.parse(mem.get("mavcraft.settings")!).mainView).toBe("video");
   });
 });
 

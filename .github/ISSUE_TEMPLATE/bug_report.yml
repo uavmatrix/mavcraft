@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug. Please search [existing issues](https://github.com/uavmatrix/oxide/issues) first.
+        Thanks for taking the time to report a bug. Please search [existing issues](https://github.com/uavmatrix/mavcraft/issues) first.
 
         **Safety:** if this bug could make a vehicle do something unexpected (arm, change mode, fly somewhere), say so in the first line.
   - type: textarea

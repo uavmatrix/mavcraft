@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use oxide_core::terrain::{ElevationSource, Status};
-use oxide_tiles::elevation::Elevation;
+use mavcraft_core::terrain::{ElevationSource, Status};
+use mavcraft_tiles::elevation::Elevation;
 use tauri::{AppHandle, Manager, State};
 
 use crate::maps::Maps;
@@ -19,7 +19,7 @@ impl ElevationSource for Tiles {
 }
 
 /// Serve terrain from the start; the UI turns it off if the user did.
-pub fn setup(app: &AppHandle, gcs: &oxide_core::Gcs) {
+pub fn setup(app: &AppHandle, gcs: &mavcraft_core::Gcs) {
     if let Some(maps) = app.try_state::<Maps>() {
         gcs.set_terrain_source(Some(Arc::new(Tiles(maps.elevation.clone()))));
     }
@@ -28,7 +28,7 @@ pub fn setup(app: &AppHandle, gcs: &oxide_core::Gcs) {
 /// Answer the vehicles' terrain requests, or stop.
 #[tauri::command]
 pub fn terrain_serve(state: State<'_, AppState>, maps: State<'_, Maps>, on: bool) {
-    let src: Option<oxide_core::terrain::Source> =
+    let src: Option<mavcraft_core::terrain::Source> =
         on.then(|| Arc::new(Tiles(maps.elevation.clone())) as _);
     state.gcs.set_terrain_source(src);
 }

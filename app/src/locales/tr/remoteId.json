@@ -64,7 +64,7 @@
   },
   "euCategory": { "0": "Belirtilmedi", "1": "Açık", "2": "Özel", "3": "Sertifikalı" },
   "setup": {
-    "lead": "Remote ID, bu hava aracının kim olduğunu ve nerede olduğunu, ayrıca operatörünün nerede durduğunu yayınlar. Verici, hava aracının konumunu otopilottan alır. Oxide geri kalan her şeyi gönderir: konumunuzu saniyede bir, operatör ID'nizi, kısa bir açıklamayı ve hava aracı ID'sini.",
+    "lead": "Remote ID, bu hava aracının kim olduğunu ve nerede olduğunu, ayrıca operatörünün nerede durduğunu yayınlar. Verici, hava aracının konumunu otopilottan alır. MavCraft geri kalan her şeyi gönderir: konumunuzu saniyede bir, operatör ID'nizi, kısa bir açıklamayı ve hava aracı ID'sini.",
     "legal": "Kurallar ülkeden ülkeye değişir. Kayıt olurken size verilen operatör ve hava aracı numaralarını kullanın ve uçtuğunuz bölge için onaylı bir verici kullanın.",
     "notFitted": "Bu araçta henüz Remote ID yok. Aşağıdan açın ve bir Remote ID vericisini (örneğin ArduRemoteID) seri porta ya da CAN veriyoluna bağlayın.",
     "vehicle": "Araç",

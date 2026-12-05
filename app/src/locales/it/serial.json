@@ -11,7 +11,7 @@
     "unknown": "impossibile stabilirlo"
   },
   "checkAgain": "Verifica di nuovo",
-  "unknownHelp": "Oxide non è riuscito a stabilire da quale porta passa questo collegamento (una porta può ignorare le richieste di frequenza dei flussi). Ogni porta MAVLink è trattata come se potesse trasportarlo: verificala prima di modificarne una.",
+  "unknownHelp": "MavCraft non è riuscito a stabilire da quale porta passa questo collegamento (una porta può ignorare le richieste di frequenza dei flussi). Ogni porta MAVLink è trattata come se potesse trasportarlo: verificala prima di modificarne una.",
   "note": {
     "rcinTwice": "Più di una porta è impostata su RCIN. ArduPilot legge il ricevitore RC da una sola porta.",
     "usbNotMavlink": "SERIAL0 (di solito USB) non è impostata su MAVLink, quindi una stazione di terra non può connettersi via USB.",
@@ -30,9 +30,9 @@
   "channelHelp": "Canale MAVLink: le sue frequenze dei flussi sono i parametri SRn (4.7: MAVn+1)",
   "autoBaud": "Questo protocollo rileva il baud rate da solo; l'impostazione non viene usata.",
   "thisLinkChip": "Questo collegamento",
-  "lockedHelp": "Oxide è collegato tramite questa porta. Sblocca per modificarla.",
+  "lockedHelp": "MavCraft è collegato tramite questa porta. Sblocca per modificarla.",
   "unlockedHelp": "Sbloccata: una modifica può interrompere questo collegamento dopo il riavvio. Clicca per bloccare di nuovo.",
   "maybeChip": "Potrebbe essere questo collegamento",
-  "maybeHelp": "Oxide non è riuscito a stabilire da quale porta è collegato, e questa porta parla MAVLink.",
+  "maybeHelp": "MavCraft non è riuscito a stabilire da quale porta è collegato, e questa porta parla MAVLink.",
   "footer": "I nomi dei connettori provengono dalla definizione di scheda di ArduPilot. Le schede di altri produttori possono riportare nomi diversi sul case."
 }

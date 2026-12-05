@@ -2575,6 +2575,119 @@ dependencies = [
 ]
 
 [[package]]
+name = "mavcraft"
+version = "0.1.0"
+dependencies = [
+ "keyring",
+ "log",
+ "mavcraft-core",
+ "mavcraft-firmware",
+ "mavcraft-joystick",
+ "mavcraft-sim",
+ "mavcraft-tiles",
+ "mavcraft-video",
+ "rfd",
+ "serde",
+ "serde_json",
+ "serialport",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "tokio",
+ "ureq",
+ "url",
+ "zip",
+]
+
+[[package]]
+name = "mavcraft-core"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "flate2",
+ "fs4",
+ "log",
+ "lzma-rs",
+ "mavcraft-sim",
+ "mavlink",
+ "num-traits",
+ "quick-xml 0.42.0",
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.21",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "mavcraft-firmware"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "flate2",
+ "log",
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
+name = "mavcraft-joystick"
+version = "0.1.0"
+dependencies = [
+ "gilrs",
+ "log",
+ "mavcraft-core",
+ "mavcraft-sim",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "mavcraft-sim"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mavlink",
+ "num-traits",
+ "serde_json",
+]
+
+[[package]]
+name = "mavcraft-tiles"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "png",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
+name = "mavcraft-video"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "futures",
+ "log",
+ "mp4",
+ "retina",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "mavlink"
 version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3216,119 +3329,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "oxide"
-version = "0.1.0"
-dependencies = [
- "keyring",
- "log",
- "oxide-core",
- "oxide-firmware",
- "oxide-joystick",
- "oxide-sim",
- "oxide-tiles",
- "oxide-video",
- "rfd",
- "serde",
- "serde_json",
- "serialport",
- "tauri",
- "tauri-build",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "tokio",
- "ureq",
- "url",
- "zip",
-]
-
-[[package]]
-name = "oxide-core"
-version = "0.1.0"
-dependencies = [
- "env_logger",
- "flate2",
- "fs4",
- "log",
- "lzma-rs",
- "mavlink",
- "num-traits",
- "oxide-sim",
- "quick-xml 0.42.0",
- "serde",
- "serde_json",
- "serialport",
- "thiserror 2.0.21",
- "ureq",
- "zip",
-]
-
-[[package]]
-name = "oxide-firmware"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "flate2",
- "log",
- "serde",
- "serde_json",
- "serialport",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "oxide-joystick"
-version = "0.1.0"
-dependencies = [
- "gilrs",
- "log",
- "oxide-core",
- "oxide-sim",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "oxide-sim"
-version = "0.1.0"
-dependencies = [
- "log",
- "mavlink",
- "num-traits",
- "serde_json",
-]
-
-[[package]]
-name = "oxide-tiles"
-version = "0.1.0"
-dependencies = [
- "log",
- "png",
- "rusqlite",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "oxide-video"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "futures",
- "log",
- "mp4",
- "retina",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "url",
 ]
 
 [[package]]

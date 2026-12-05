@@ -24,9 +24,9 @@ import { useTools, type ToolsStore } from "./tools";
 export const APP_UI_KEYS = ["view", "drawer", "appDrawer", "setupPage", "paramFilter"] as const satisfies readonly (keyof AppStore)[];
 export const TOOLS_UI_KEYS = ["page"] as const satisfies readonly (keyof ToolsStore)[];
 
-const TOAST = "oxide://alert-toast";
-const RECORDING = "oxide://recording";
-const RECORDING_HELLO = "oxide://recording-hello";
+const TOAST = "mavcraft://alert-toast";
+const RECORDING = "mavcraft://recording";
+const RECORDING_HELLO = "mavcraft://recording-hello";
 
 interface Forwarded<T> {
   name: string;

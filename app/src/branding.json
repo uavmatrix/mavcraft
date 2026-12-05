@@ -1,15 +1,16 @@
 {
-  "name": "Oxide GCS",
-  "shortName": "Oxide",
+  "name": "MavCraft GCS",
+  "shortName": "MavCraft",
+  "wordmarkAccent": "Craft",
   "tagline": "Ground control station",
   "company": "UAVmatrix",
   "website": "https://uavmatrix.com",
-  "windowTitle": "Oxide GCS",
+  "windowTitle": "MavCraft GCS",
   "links": {
     "supportEmail": "support@uavmatrix.com",
     "docs": "https://docs.uavmatrix.com",
     "forum": "",
-    "issues": "https://github.com/uavmatrix/oxide/issues",
+    "issues": "https://github.com/uavmatrix/mavcraft/issues",
     "store": "https://uavmatrix.com/products"
   }
 }

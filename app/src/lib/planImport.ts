@@ -143,7 +143,7 @@ export interface Overlay {
   features: GeoFeature[];
 }
 
-const OVERLAY_KEY = "oxide.overlays";
+const OVERLAY_KEY = "mavcraft.overlays";
 /** Overlays bigger than this stay for the session only (localStorage is small). */
 const PERSIST_MAX = 1_000_000;
 

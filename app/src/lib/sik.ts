@@ -1,7 +1,7 @@
 // SiK telemetry radios (3DR, Holybro, RFD900): the bridge to the core's
 // command-mode session, the page's store, and the pure helpers that turn the
 // page's edits into a write and its review list. The safety checks (ranges,
-// both radios matching, write order and rollback) are in oxide-core's
+// both radios matching, write order and rollback) are in mavcraft-core's
 // `sik` module; this file only prepares what the user sees.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";

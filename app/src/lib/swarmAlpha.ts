@@ -1,5 +1,5 @@
 // The swarm alpha notice: whether the user chose "Do not show again".
-// Saved under `oxide.swarmAlpha` like the other settings areas.
+// Saved under `mavcraft.swarmAlpha` like the other settings areas.
 import { definePrefs } from "./prefs";
 
 export interface SwarmAlphaPrefs {

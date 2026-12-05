@@ -1,20 +1,22 @@
 //! SiK telemetry radio setup: open a command-mode session on a serial port
 //! (pausing the MAVLink link on that port while it is open), read and write
 //! both radios, live link reports and firmware update. The radio logic is
-//! in `oxide_core::sik`; these commands hold the session and the port.
+//! in `mavcraft_core::sik`; these commands hold the session and the port.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use oxide_core::gcs::RadioStatus;
-use oxide_core::sik::at::Session;
-use oxide_core::sik::flash::{self, FlashProgress, Image};
-use oxide_core::sik::serial::SerialIo;
-use oxide_core::sik::sim::SimPair;
-use oxide_core::sik::write::{Changes, Step};
-use oxide_core::sik::{band_limits_khz, spec, LinkReport, Port, RadioInfo, Side, SikError, Spec};
-use oxide_core::{Gcs, LinkConfig};
+use mavcraft_core::gcs::RadioStatus;
+use mavcraft_core::sik::at::Session;
+use mavcraft_core::sik::flash::{self, FlashProgress, Image};
+use mavcraft_core::sik::serial::SerialIo;
+use mavcraft_core::sik::sim::SimPair;
+use mavcraft_core::sik::write::{Changes, Step};
+use mavcraft_core::sik::{
+    band_limits_khz, spec, LinkReport, Port, RadioInfo, Side, SikError, Spec,
+};
+use mavcraft_core::{Gcs, LinkConfig};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -266,7 +268,7 @@ pub async fn sik_report(state: State<'_, SikState>) -> CmdResult<Option<LinkRepo
     .map_err(io_err)?
 }
 
-/// Write to both radios safely (see `oxide_core::sik::write`).
+/// Write to both radios safely (see `mavcraft_core::sik::write`).
 #[tauri::command]
 pub async fn sik_write(
     app: AppHandle,

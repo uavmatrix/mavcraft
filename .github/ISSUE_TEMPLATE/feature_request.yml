@@ -5,7 +5,7 @@ labels: ["enhancement", "triage"]
 body:
   - type: markdown
     attributes:
-      value: Thanks for the idea. Please check [existing issues](https://github.com/uavmatrix/oxide/issues?q=is%3Aissue+label%3Aenhancement) first, and add a 👍 there if it's already asked.
+      value: Thanks for the idea. Please check [existing issues](https://github.com/uavmatrix/mavcraft/issues?q=is%3Aissue+label%3Aenhancement) first, and add a 👍 there if it's already asked.
   - type: textarea
     id: problem
     attributes:

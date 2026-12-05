@@ -1462,7 +1462,9 @@
     "waitingVehicle": "Waiting for vehicle",
     "changeMode": "Change flight mode",
     "moreActions": "Arm, takeoff, RTL and land",
-    "vehicleActions": "Arm, takeoff, RTL and land"
+    "vehicleActions": "Arm, takeoff, RTL and land",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alpha software: expect bugs, and keep a way to take manual control."
   },
   "vehicleClass": {
     "copter": "Copter",
@@ -3287,12 +3289,12 @@
     "serial": {
       "cutsLink": {
         "title": "Change the port this link runs through?",
-        "body": "Oxide is connected through {{port}}. After the next reboot this link may not come back: you would have to reconnect another way, or with the new settings.",
+        "body": "MavCraft is connected through {{port}}. After the next reboot this link may not come back: you would have to reconnect another way, or with the new settings.",
         "ok": "Change it"
       },
       "maybeCutsLink": {
         "title": "Change a port that may carry this link?",
-        "body": "Oxide could not tell which port it is connected through, and {{port}} speaks MAVLink. If it is this link, the link may not come back after the next reboot.",
+        "body": "MavCraft could not tell which port it is connected through, and {{port}} speaks MAVLink. If it is this link, the link may not come back after the next reboot.",
         "ok": "Change it"
       },
       "lastMavlink": {

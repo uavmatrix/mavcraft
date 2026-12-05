@@ -1,5 +1,5 @@
 //! Tauri commands for the telemetry log, operator log, replay, replayed
-//! video and export. The logic is in `oxide_core::logging`; this is glue.
+//! video and export. The logic is in `mavcraft_core::logging`; this is glue.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -7,14 +7,14 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oxide_core::logging::export::{self, Format};
-use oxide_core::logging::media::{find_recordings, Recording};
-use oxide_core::logging::{
+use mavcraft_core::logging::export::{self, Format};
+use mavcraft_core::logging::media::{find_recordings, Recording};
+use mavcraft_core::logging::{
     list_logs, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo, ReplayState, Tlog,
 };
-use oxide_core::Gcs;
-use oxide_video::playback::Mp4Source;
-use oxide_video::VideoEvent;
+use mavcraft_core::Gcs;
+use mavcraft_video::playback::Mp4Source;
+use mavcraft_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
@@ -199,7 +199,7 @@ pub async fn replay_open(
     let a = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         g.open_replay(&path)?;
-        Ok::<_, oxide_core::Error>(opened(&a, &g))
+        Ok::<_, mavcraft_core::Error>(opened(&a, &g))
     })
     .await
     .map_err(io_err)?
@@ -229,7 +229,7 @@ pub fn replay_control(
         g.replay_play(p)?;
     }
     g.replay_state()
-        .ok_or_else(|| oxide_core::Error::NotConnected.into())
+        .ok_or_else(|| mavcraft_core::Error::NotConnected.into())
 }
 
 // ------------------------------------------------------------------ export
@@ -321,7 +321,7 @@ fn feed(
     mut src: Mp4Source,
     start_us: u64,
     gcs: Gcs,
-    replay: Arc<oxide_core::gcs::Replay>,
+    replay: Arc<mavcraft_core::gcs::Replay>,
     channel: Channel<InvokeResponseBody>,
     stop: Arc<AtomicBool>,
     offset: Arc<AtomicI64>,

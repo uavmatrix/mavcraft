@@ -7,6 +7,7 @@ import { LANGUAGES, type LangCode } from "../lib/language";
 import { Bell, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
+import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
@@ -717,7 +718,7 @@ function AppDrawer() {
       <SectionTitle>{t("app.about")}</SectionTitle>
       <div className="px-3 pb-1.5 flex items-center gap-2">
         <LogoMark size={22} />
-        <span className="text-sm font-semibold tracking-tight">{branding.name}</span>
+        <Wordmark full className="text-sm" />
       </div>
       <p className="px-3 text-xs text-muted leading-relaxed">
         {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}

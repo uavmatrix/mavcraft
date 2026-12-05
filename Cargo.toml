@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/oxide-core", "crates/oxide-joystick", "crates/oxide-sim", "crates/oxide-video", "crates/oxide-firmware", "crates/oxide-tiles", "app/src-tauri"]
+members = ["crates/mavcraft-core", "crates/mavcraft-joystick", "crates/mavcraft-sim", "crates/mavcraft-video", "crates/mavcraft-firmware", "crates/mavcraft-tiles", "app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/uavmatrix/oxide"
+repository = "https://github.com/uavmatrix/mavcraft"
 authors = ["UAVmatrix"]
 rust-version = "1.85"
 

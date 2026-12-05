@@ -11,7 +11,7 @@
     "unknown": "無法判斷"
   },
   "checkAgain": "重新檢查",
-  "unknownHelp": "Oxide 無法判斷此連線經過哪個埠（某些埠可能忽略資料流速率要求）。所有 MAVLink 埠都視為可能承載此連線：變更前請先確認。",
+  "unknownHelp": "MavCraft 無法判斷此連線經過哪個埠（某些埠可能忽略資料流速率要求）。所有 MAVLink 埠都視為可能承載此連線：變更前請先確認。",
   "note": {
     "rcinTwice": "有多個埠設為 RCIN。ArduPilot 只會從一個埠讀取 RC 接收機。",
     "usbNotMavlink": "SERIAL0（通常為 USB）未設為 MAVLink，因此地面站無法透過 USB 連線。",
@@ -30,9 +30,9 @@
   "channelHelp": "MAVLink 通道：其資料流速率由 SRn（4.7：MAVn+1）參數設定",
   "autoBaud": "此協定會自行偵測鮑率；此設定不會使用。",
   "thisLinkChip": "此連線",
-  "lockedHelp": "Oxide 透過此埠連線。解鎖後才能變更。",
+  "lockedHelp": "MavCraft 透過此埠連線。解鎖後才能變更。",
   "unlockedHelp": "已解鎖：變更可能會在重新啟動後中斷此連線。點擊可重新鎖定。",
   "maybeChip": "可能是此連線",
-  "maybeHelp": "Oxide 無法判斷其連線的埠，而此埠使用 MAVLink。",
+  "maybeHelp": "MavCraft 無法判斷其連線的埠，而此埠使用 MAVLink。",
   "footer": "接頭名稱來自 ArduPilot 對此主機板的定義。其他廠商的主機板外殼上可能印有不同名稱。"
 }

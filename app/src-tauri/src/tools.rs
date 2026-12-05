@@ -7,16 +7,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oxide_core::autopilot::Firmware;
-use oxide_core::ftp::Listing;
-use oxide_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
-use oxide_core::logs::{LandingWatch, LogEntry};
-use oxide_core::scripting::{self, AppletIndex, ScriptsListing};
-use oxide_core::{Gcs, LinkConfig};
-use oxide_firmware::bootloader::Bootloader;
-use oxide_firmware::image::ImageInfo;
-use oxide_firmware::manifest::{self, FirmwareChoice};
-use oxide_firmware::{FirmwareImage, Stage};
+use mavcraft_core::autopilot::Firmware;
+use mavcraft_core::ftp::Listing;
+use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
+use mavcraft_core::logs::{LandingWatch, LogEntry};
+use mavcraft_core::scripting::{self, AppletIndex, ScriptsListing};
+use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_firmware::bootloader::Bootloader;
+use mavcraft_firmware::image::ImageInfo;
+use mavcraft_firmware::manifest::{self, FirmwareChoice};
+use mavcraft_firmware::{FirmwareImage, Stage};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -100,7 +100,7 @@ fn emit(app: &AppHandle, e: ToolsEvent) {
     let _ = app.emit("tools", e);
 }
 
-fn fw_err(e: oxide_firmware::Error) -> CmdError {
+fn fw_err(e: mavcraft_firmware::Error) -> CmdError {
     let v = serde_json::to_value(&e).unwrap_or_default();
     CmdError {
         code: format!(
@@ -693,7 +693,7 @@ pub async fn fw_list(
 #[derive(Serialize)]
 pub struct DetectedBoard {
     #[serde(flatten)]
-    board: oxide_firmware::BoardInfo,
+    board: mavcraft_firmware::BoardInfo,
 }
 
 fn phase(app: &AppHandle, phase: &'static str) {
@@ -734,7 +734,7 @@ fn find_board(
     cancel: &AtomicBool,
     wait: Duration,
     closed_link: &Mutex<Option<String>>,
-) -> Result<SerialBl, oxide_firmware::Error> {
+) -> Result<SerialBl, mavcraft_firmware::Error> {
     let url = g.link_url();
     let serial = url
         .as_deref()
@@ -743,7 +743,7 @@ fn find_board(
         let reboot = g.target().0 != 0;
         // Never restart a flying vehicle.
         if reboot && g.telemetry().armed {
-            return Err(oxide_firmware::Error::Armed);
+            return Err(mavcraft_firmware::Error::Armed);
         }
         if reboot {
             phase(app, "reboot");
@@ -765,7 +765,7 @@ fn find_board(
         let started = std::time::Instant::now();
         loop {
             if cancel.load(Ordering::SeqCst) {
-                return Err(oxide_firmware::Error::Cancelled);
+                return Err(mavcraft_firmware::Error::Cancelled);
             }
             let closed = rx.try_recv().is_ok();
             let waited = started.elapsed();
@@ -783,7 +783,7 @@ fn find_board(
         }
     }
     emit(app, ToolsEvent::FwSearching);
-    let bl = oxide_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
+    let bl = mavcraft_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
         emit(
             app,
             ToolsEvent::FwPhase {
@@ -916,7 +916,7 @@ pub async fn fw_flash(
                             log::warn!("firmware download attempt {attempt}: {e}");
                             last = Some(e);
                             if cancel.load(Ordering::SeqCst) {
-                                return Err(fw_err(oxide_firmware::Error::Cancelled));
+                                return Err(fw_err(mavcraft_firmware::Error::Cancelled));
                             }
                             std::thread::sleep(Duration::from_secs(attempt));
                         }
@@ -932,11 +932,11 @@ pub async fn fw_flash(
         };
         let img = FirmwareImage::parse(&bytes).map_err(fw_err)?;
         if cancel.load(Ordering::SeqCst) {
-            return Err(fw_err(oxide_firmware::Error::Cancelled));
+            return Err(fw_err(mavcraft_firmware::Error::Cancelled));
         }
 
         let first = held.lock().unwrap().take();
-        let res = oxide_firmware::bootloader::install(
+        let res = mavcraft_firmware::bootloader::install(
             &img,
             first,
             3,
@@ -967,7 +967,7 @@ pub async fn fw_flash(
         if let Err((e, bl)) = res {
             match bl {
                 // Stopped before anything was erased: back to the firmware.
-                Some(mut bl) if matches!(e, oxide_firmware::Error::Cancelled) => {
+                Some(mut bl) if matches!(e, mavcraft_firmware::Error::Cancelled) => {
                     bl.reboot();
                 }
                 // Wrong file for the board: keep it ready for another one.
@@ -981,7 +981,8 @@ pub async fn fw_flash(
             // the answer reaches the UI at once.
             if !matches!(
                 e,
-                oxide_firmware::Error::WrongBoard { .. } | oxide_firmware::Error::TooBig { .. }
+                mavcraft_firmware::Error::WrongBoard { .. }
+                    | mavcraft_firmware::Error::TooBig { .. }
             ) {
                 let (g, app, closed) = (g.clone(), app.clone(), closed.clone());
                 std::thread::spawn(move || reconnect(&g, &app, &closed));

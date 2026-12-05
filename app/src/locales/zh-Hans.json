@@ -1424,7 +1424,8 @@
     "waitingVehicle": "等待飞行器",
     "changeMode": "切换飞行模式",
     "moreActions": "解锁、起飞、返航和降落",
-    "vehicleActions": "解锁、起飞、返航和降落"
+    "vehicleActions": "解锁、起飞、返航和降落",
+    "alphaBadge": "测试版"
   },
   "vehicleClass": {
     "copter": "多旋翼",
@@ -3205,12 +3206,12 @@
     "serial": {
       "cutsLink": {
         "title": "更改此链接所经过的端口？",
-        "body": "Oxide 通过 {{port}} 连接。下次重启后，此链接可能无法恢复：您需要通过其他方式或使用新设置重新连接。",
+        "body": "MavCraft 通过 {{port}} 连接。下次重启后，此链接可能无法恢复：您需要通过其他方式或使用新设置重新连接。",
         "ok": "更改"
       },
       "maybeCutsLink": {
         "title": "更改可能承载此链接的端口？",
-        "body": "Oxide 无法判断其连接的端口，而 {{port}} 使用 MAVLink。如果它就是此链接，下次重启后链接可能无法恢复。",
+        "body": "MavCraft 无法判断其连接的端口，而 {{port}} 使用 MAVLink。如果它就是此链接，下次重启后链接可能无法恢复。",
         "ok": "更改"
       },
       "lastMavlink": {

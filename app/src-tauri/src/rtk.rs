@@ -6,12 +6,14 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use oxide_core::rtk::ntrip::{self, Mountpoint, Version};
-use oxide_core::rtk::{Source, Status};
+use mavcraft_core::rtk::ntrip::{self, Mountpoint, Version};
+use mavcraft_core::rtk::{Source, Status};
 use tauri::{AppHandle, State};
 
 use crate::{io_err, AppState, CmdError, CmdResult};
 
+// Kept from the app's old name (Oxide): it is the app identifier, and a
+// new name would lose the NTRIP passwords already saved in the keychain.
 const SERVICE: &str = "com.uavmatrix.oxide.ntrip";
 
 /// Passwords kept for this session only, when the OS has no keychain

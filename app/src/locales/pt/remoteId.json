@@ -64,7 +64,7 @@
   },
   "euCategory": { "0": "Não declarado", "1": "Aberta", "2": "Específica", "3": "Certificada" },
   "setup": {
-    "lead": "O Remote ID transmite quem e onde está esta aeronave, e onde está o seu operador. O transmissor obtém a posição da aeronave pelo piloto automático. O Oxide envia todo o resto: sua localização uma vez por segundo, seu ID de operador, uma breve descrição e o ID da aeronave.",
+    "lead": "O Remote ID transmite quem e onde está esta aeronave, e onde está o seu operador. O transmissor obtém a posição da aeronave pelo piloto automático. O MavCraft envia todo o resto: sua localização uma vez por segundo, seu ID de operador, uma breve descrição e o ID da aeronave.",
     "legal": "As regras variam conforme o país. Use o número de operador e de aeronave que você recebeu ao se registrar, e um transmissor aprovado para a região onde voa.",
     "notFitted": "Este veículo ainda não tem Remote ID. Ative abaixo e conecte um transmissor de Remote ID (por exemplo, ArduRemoteID) a uma porta serial ou ao barramento CAN.",
     "vehicle": "Veículo",

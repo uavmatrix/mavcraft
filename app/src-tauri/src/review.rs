@@ -1,14 +1,14 @@
 //! Log review: open a DataFlash or ULog log, graph its fields, the automatic
 //! report, KML/GPX export and photo geotagging. The work is in
-//! `oxide_core::review`; these commands hold the open log and run the heavy
+//! `mavcraft_core::review`; these commands hold the open log and run the heavy
 //! parts off the async runtime.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use oxide_core::review::analysis::{self, Report};
-use oxide_core::review::geotag::{self, Mode, Photo, Preview, Written};
-use oxide_core::review::{export, Decimated, LogInfo, ReviewError, ReviewLog, Track};
+use mavcraft_core::review::analysis::{self, Report};
+use mavcraft_core::review::geotag::{self, Mode, Photo, Preview, Written};
+use mavcraft_core::review::{export, Decimated, LogInfo, ReviewError, ReviewLog, Track};
 use serde::Deserialize;
 use tauri::State;
 

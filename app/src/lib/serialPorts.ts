@@ -1,7 +1,7 @@
 // ArduPilot serial ports (SERIALn_PROTOCOL, _BAUD, _OPTIONS): the rows of the
 // Setup > Serial ports page, board connector names, and the checks that keep
-// the operator from cutting off the link Oxide is talking through. The core
-// finds that link's port (crates/oxide-core/src/serial_ports.rs).
+// the operator from cutting off the link MavCraft is talking through. The core
+// finds that link's port (crates/mavcraft-core/src/serial_ports.rs).
 //
 // Protocol, baud and option names come from ArduPilot's parameter docs when
 // loaded; the lists here are the fallback (ArduPilot 4.6/4.7 values).
@@ -214,7 +214,7 @@ function byId(id: number): [string, (number | string)[]] | null {
 export type LinkRole = "this" | "maybe" | null;
 
 /**
- * `this`: the port carries Oxide's link (found for sure). `maybe`: the core
+ * `this`: the port carries MavCraft's link (found for sure). `maybe`: the core
  * couldn't tell, and this port speaks MAVLink, so it may.
  */
 export function linkRole(n: number, protocol: number, gcs: GcsPorts | null): LinkRole {
