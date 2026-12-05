@@ -1,7 +1,7 @@
 // Readouts along the bottom of the Fly view (the telemetry strip, the
 // heading-line legend) register their boxes here, so the on-screen joystick
 // can step around them instead of covering them.
-import { useEffect, useLayoutEffect, useReducer, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useReducer, useState, type RefObject } from "react";
 import { create } from "zustand";
 
 /** A box in window (client) coordinates. */
@@ -57,4 +57,27 @@ export function clearOf(boxes: Box[], floor: number, x0: number, x1: number, bot
     if (!moved) break;
   }
   return b;
+}
+
+/**
+ * For a readout that itself sits at the bottom of the view: how far up
+ * (`bottom` px above its offset parent's lower edge) it must sit to clear the
+ * other registered boxes. `x` is its left offset in that parent.
+ */
+export function useClearance(self: string, ref: RefObject<HTMLElement | null>, x: number, bottom: number): number {
+  const boxes = useObstacles((s) => s.boxes);
+  const [frame, setFrame] = useState({ left: 0, floor: 0, w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent) return;
+    const r = parent.getBoundingClientRect();
+    const next = { left: r.left, floor: r.bottom, w: el.offsetWidth, h: el.offsetHeight };
+    if ((Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs(next[k] - frame[k]) > 0.5)) setFrame(next);
+  });
+  if (!frame.w) return bottom;
+  const others = Object.entries(boxes)
+    .filter(([k]) => k !== self)
+    .map(([, b]) => b);
+  return clearOf(others, frame.floor, frame.left + x, frame.left + x + frame.w, bottom, frame.h, 6);
 }
