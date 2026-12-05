@@ -79,6 +79,7 @@ function SyntheticCamera() {
     ro.observe(canvas);
     let origin: [number, number] | null = null;
     const cam = { n: 0, e: 0, h: 1.5, yaw: 0, roll: 0 };
+    let seeded = false;
     let raf = 0;
     let last = 0;
     const frame = (now: number) => {
@@ -91,8 +92,10 @@ function SyntheticCamera() {
         if (!origin) origin = tel.has_home ? [tel.home_lat, tel.home_lon] : [tel.lat, tel.lon];
         const n = (tel.lat - origin[0]) * M_PER_DEG;
         const e = (tel.lon - origin[1]) * M_PER_DEG * Math.cos((origin[0] * Math.PI) / 180);
-        // Smooth between telemetry samples.
-        const k = 1 - Math.exp(-dt * 8);
+        // Smooth between telemetry samples. The first sample is taken as is, so
+        // the view does not swing in from north when the video (re)starts.
+        const k = seeded ? 1 - Math.exp(-dt * 8) : 1;
+        seeded = true;
         cam.n += (n - cam.n) * k;
         cam.e += (e - cam.e) * k;
         cam.h += (Math.max(1.5, tel.alt_rel + 1.2) - cam.h) * k;
