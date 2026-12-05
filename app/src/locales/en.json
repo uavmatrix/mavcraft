@@ -354,6 +354,16 @@
     "advancedSummary": "Extra links, system ID, rates, signing",
     "extraLinks": "Extra vehicle links"
   },
+  "terrain": {
+    "chip": "Terrain",
+    "chipAria": "Vehicle is loading terrain: {{pending}} blocks to go",
+    "blocks": "{{pending}} blocks to go, {{loaded}} loaded",
+    "why": {
+      "loading": "The vehicle is loading terrain data from the ground station.",
+      "noData": "No ground height for this area: connect to the internet, or download an offline area with elevation.",
+      "off": "The vehicle is waiting for terrain data, but sending terrain is off (Map drawer)."
+    }
+  },
   "map": {
     "base": "Map",
     "provider": "Provider",
@@ -394,6 +404,8 @@
       "kartverket": "Norway's 1 m terrain model. Needs internet; elsewhere falls back to Terrain Tiles.",
       "off": "No ground height under the cursor."
     },
+    "terrainServe": "Terrain for vehicle",
+    "terrainServeHelp": "Answer the vehicle's terrain requests (ArduPilot TERRAIN_ENABLE) with ground heights from Terrain Tiles, so terrain-relative waypoints and terrain following work without terrain files on its SD card. Uses the tile cache and offline areas downloaded with elevation.",
     "offline": {
       "title": "Offline maps",
       "help": "Download areas to fly without internet. Downloaded tiles are never removed by the cache limit.",

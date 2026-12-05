@@ -3281,6 +3281,7 @@ name = "oxide-tiles"
 version = "0.1.0"
 dependencies = [
  "log",
+ "png",
  "rusqlite",
  "serde",
  "serde_json",
