@@ -3,7 +3,7 @@ import { Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
-import { APP_TABS, useTabStates } from "./Drawers";
+import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
@@ -69,7 +69,7 @@ function AppTabs() {
           <button
             key={id}
             onClick={() => openDrawer(id)}
-            title={st ? `${label}: ${t(`drawer.state.${st.reason}`)}` : label}
+            title={st ? `${label}: ${stateText(t, st)}` : label}
             aria-pressed={on}
             className={`relative h-10 grid place-items-center text-[9.5px] leading-tight ${tone} ${
               // The open tab joins its drawer: drawer surface, square on the drawer side, over the nav border.
