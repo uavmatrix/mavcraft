@@ -198,7 +198,7 @@ export interface CheckContext {
 }
 
 export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: number | undefined, ctx: CheckContext): CheckResult {
-  const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+  const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
   const lim = threshold ?? THRESHOLDS[check]?.def ?? 0;
   if (!t) return { level: "unknown", value: "—", rule: "" };
   switch (check) {

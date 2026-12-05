@@ -302,7 +302,7 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false)
   }
   if (plan.sends === 0) {
     const r = plan.rows.find((x) => x.skip);
-    s.toast("info", r?.skip ? t(r.skip.key, r.skip.vars) : t("fleet.preview.nothing"));
+    s.toast("info", r?.skip ? t(r.skip.key, { ...r.skip.vars }) : t("fleet.preview.nothing"));
     return;
   }
   void runPlan(plan, true);

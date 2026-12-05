@@ -2,6 +2,7 @@
 // commands, the Pair window, and the rename / disconnect / unpair dialogs.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   Check,
   ChevronRight,
@@ -532,7 +533,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   );
 }
 
-function rowState(v: { armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: (k: string, o?: Record<string, unknown>) => string) {
+function rowState(v: { armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: TFunction) {
   if (!v) return "";
   const m = t(`mode.${v.mode}`, { defaultValue: v.mode });
   if (v.airborne) return `${m} · ${v.alt_rel.toFixed(0)} m`;
