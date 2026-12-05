@@ -35,6 +35,18 @@ describe("saved layout", () => {
     expect(parseLayout(JSON.stringify({ drawer: null }))).toEqual({ drawer: null });
   });
 
+  it("keeps an open drawer on each side", () => {
+    expect(parseLayout(JSON.stringify({ drawer: "map", appDrawer: "logs", appDrawerPinned: true }))).toEqual({ drawer: "map", appDrawer: "logs", appDrawerPinned: true });
+  });
+
+  it("only takes each side's own drawers", () => {
+    expect(parseLayout(JSON.stringify({ drawer: "app", appDrawer: "vehicle" }))).toEqual({});
+  });
+
+  it("moves an app drawer saved on the right to the left rail", () => {
+    expect(parseLayout(JSON.stringify({ drawer: "link", drawerPinned: true }))).toEqual({ drawer: null, drawerPinned: false, appDrawer: "link", appDrawerPinned: true });
+  });
+
   it("survives a missing or broken save", () => {
     expect(parseLayout(null)).toEqual({});
     expect(parseLayout("{not json")).toEqual({});

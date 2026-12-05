@@ -27,6 +27,10 @@ export const live: {
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "logs" | "app" | "help";
+/** App drawers open from the left rail; flight drawers from the right one. */
+export type DrawerSide = "left" | "right";
+export const APP_DRAWERS: DrawerId[] = ["link", "logs", "app", "help"];
+export const drawerSide = (d: DrawerId): DrawerSide => (APP_DRAWERS.includes(d) ? "left" : "right");
 export type HudMode = "full" | "minimal" | "off";
 
 /** An extra stream tile: position and width in the Fly view (height follows 16:9). */
@@ -189,8 +193,10 @@ export interface Settings {
   hlLegend: boolean;
   /** Which other fleet vehicles get the lines too. */
   hlFleet: "off" | "selected" | "all";
-  /** Width of the right-side settings drawer, px (shared by every drawer). */
+  /** Width of the right-side (flight) drawers, px (shared by every one of them). */
   drawerWidth: number;
+  /** Width of the left-side (app) drawers, px. */
+  appDrawerWidth: number;
   /** Servo/relay names and PWM limits per vehicle, by system id. */
   outputs: Record<string, OutputsCfg>;
   /** Servo/Relay drawer: list motor and control-surface outputs too. */
@@ -282,6 +288,7 @@ const DEFAULT_SETTINGS: Settings = {
   hlLegend: true,
   hlFleet: "selected",
   drawerWidth: 340,
+  appDrawerWidth: 340,
   outputs: {},
   outputsShowAll: false,
   cursorInfo: true,
@@ -409,8 +416,12 @@ interface AppStore {
   setupPage: string;
   // UI
   view: View;
+  /** The open flight drawer (right rail). */
   drawer: DrawerId | null;
   drawerPinned: boolean;
+  /** The open app drawer (left rail): Connections, Logs, App or Help. */
+  appDrawer: DrawerId | null;
+  appDrawerPinned: boolean;
   paletteOpen: boolean;
   videoState: string;
   videoDetail: string | null;
@@ -430,7 +441,12 @@ interface AppStore {
   setSettings: (p: Partial<Settings>) => void;
   toast: (kind: Toast["kind"], text: string) => void;
   dismissToast: (id: number) => void;
-  openDrawer: (d: DrawerId | null) => void;
+  /** Open a drawer on its own side, or close it if it is already open. */
+  openDrawer: (d: DrawerId) => void;
+  /** Open a drawer on its own side (no toggle). */
+  showDrawer: (d: DrawerId) => void;
+  /** Close the unpinned drawers on both sides (when leaving for another view). */
+  closeUnpinnedDrawers: () => void;
 }
 
 let toastId = 0;
@@ -469,6 +485,8 @@ export const useApp = create<AppStore>((set, get) => ({
   view: "fly",
   drawer: null,
   drawerPinned: false,
+  appDrawer: null,
+  appDrawerPinned: false,
   paletteOpen: false,
   videoState: "video.off",
   videoDetail: null,
@@ -499,7 +517,15 @@ export const useApp = create<AppStore>((set, get) => ({
     setTimeout(() => get().dismissToast(id), kind === "error" ? 7000 : 3500);
   },
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
-  openDrawer: (d) => set({ drawer: get().drawer === d ? null : d }),
+  openDrawer: (d) => {
+    if (drawerSide(d) === "left") set({ appDrawer: get().appDrawer === d ? null : d });
+    else set({ drawer: get().drawer === d ? null : d });
+  },
+  showDrawer: (d) => set(drawerSide(d) === "left" ? { appDrawer: d } : { drawer: d }),
+  closeUnpinnedDrawers: () => {
+    const s = get();
+    set({ drawer: s.drawerPinned ? s.drawer : null, appDrawer: s.appDrawerPinned ? s.appDrawer : null });
+  },
 }));
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>

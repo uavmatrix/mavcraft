@@ -265,7 +265,8 @@ export const useTools = create<ToolsStore>((set) => ({
 export function openTools(page: ToolsPage) {
   useTools.getState().set({ page });
   const s = useApp.getState();
-  s.set({ view: "tools", drawer: s.drawerPinned ? s.drawer : null });
+  s.set({ view: "tools" });
+  s.closeUnpinnedDrawers();
 }
 
 /** Turn download-after-landing on or off (remembered across restarts). */

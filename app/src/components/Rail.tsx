@@ -44,7 +44,7 @@ export function Rail() {
 function VersionTag() {
   const { t } = useTranslation();
   const v = useApp((s) => s.version);
-  const set = useApp((s) => s.set);
+  const showDrawer = useApp((s) => s.showDrawer);
   const phase = useUpdates((s) => s.phase);
   const next = useUpdates((s) => s.info?.version);
   if (!v) return null;
@@ -63,7 +63,7 @@ function VersionTag() {
           ? t("updates.railTitle", { version: next })
           : t("app.versionTitle", { version: v.version, git: v.git || "—" })
       }
-      onClick={() => set({ drawer: "app" })}
+      onClick={() => showDrawer("app")}
     >
       v{v.version}
       {label && (

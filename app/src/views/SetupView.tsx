@@ -34,7 +34,8 @@ const GROUPS: { id: string; pages: SetupPage[] }[] = [
 
 /** Open Setup on a page (for the palette and drawers). */
 export function openSetup(page: SetupPage) {
-  useApp.getState().set({ view: "setup", setupPage: page, drawer: useApp.getState().drawerPinned ? useApp.getState().drawer : null });
+  useApp.getState().set({ view: "setup", setupPage: page });
+  useApp.getState().closeUnpinnedDrawers();
 }
 
 const isDefault = (p: Record<string, { value: number }>, names: string[], dflt: number) =>
