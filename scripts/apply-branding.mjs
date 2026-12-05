@@ -58,13 +58,13 @@ writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
 console.log(`branding: ${branding.name}`);
 
 // Agreement shown by the Windows installers (NSIS and MSI): licence summary
-// plus the beta notice from the README. The full GPLv3 text is in LICENSE.
+// plus the alpha notice from the README. The full GPLv3 text is in LICENSE.
 const year = new Date().getUTCFullYear();
 const license = `${branding.name}
 ${branding.tagline}
 Copyright (C) ${year} ${branding.company}
 
-BETA SOFTWARE, USE AT YOUR OWN RISK
+ALPHA SOFTWARE, USE AT YOUR OWN RISK
 This is an early release, meant for trying the app out. Do not rely on it to
 fly real aircraft yet. Always keep a way to take manual control, follow the
 rules for flying where you are, and check every mission before you fly it.

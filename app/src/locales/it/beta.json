@@ -1,6 +1,6 @@
 {
-  "title": "Software beta",
-  "body": "{{appName}} è in beta. Provalo con attenzione e non affidarti solo a lui quando piloti un veicolo reale.",
+  "title": "Software alpha",
+  "body": "{{appName}} è in fase alpha. Aspettati dei bug, provalo con attenzione e non affidarti solo a lui quando piloti un veicolo reale.",
   "report": "Segnala eventuali problemi a",
   "dontShow": "Non mostrare più",
   "ok": "Ho capito"

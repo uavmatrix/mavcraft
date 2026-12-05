@@ -1,4 +1,4 @@
-// Startup notice that the app is beta software, with the support address.
+// Startup notice that the app is alpha software, with the support address.
 // A small centred dialog shown once per launch, never while a vehicle is
 // armed (it waits until the vehicle is disarmed). "Do not show again" is
 // saved in lib/betaNotice.ts.
