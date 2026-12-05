@@ -20,7 +20,7 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 [Request a feature](https://github.com/uavmatrix/oxide/issues/new?template=feature_request.yml) ·
 [Contributing](CONTRIBUTING.md)
 
-<img src="docs/screenshots/fleet.jpg" alt="Four simulated copters flying a mission, with HUD, fleet panel and ADS-B traffic warning" width="100%" />
+<img src="docs/screenshots/fly.jpg" alt="Fly view: four copters flying a mission over Oslo, with HUD, fleet panel and ADS-B traffic" width="100%" />
 
 </div>
 
@@ -50,12 +50,12 @@ Click **Demo** in the top bar. Four simulated copters connect and fly a mission 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/adsb.jpg" alt="ADS-B traffic around the vehicle on the map" /></td>
-    <td width="50%"><img src="docs/screenshots/preflight.jpg" alt="Preflight checklist drawer with automatic checks" /></td>
+    <td width="50%"><img src="docs/screenshots/plan.jpg" alt="Plan view with mission table" /></td>
+    <td width="50%"><img src="docs/screenshots/adsb.jpg" alt="ADS-B traffic around the fleet" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/setup-radio.jpg" alt="Radio calibration in Setup" /></td>
-    <td width="50%"><img src="docs/screenshots/map-menu.jpg" alt="Map right-click menu" /></td>
+    <td width="50%"><img src="docs/screenshots/camera.jpg" alt="Full-screen HUD with the map in the corner" /></td>
+    <td width="50%"><img src="docs/screenshots/setup.jpg" alt="Radio calibration in Setup" /></td>
   </tr>
 </table>
 
