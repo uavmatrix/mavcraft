@@ -2944,6 +2944,11 @@
       "title": "Leave Setup mid-calibration?",
       "body": "A calibration is running. Leaving stops it on the vehicle. Nothing is saved and the previous calibration stays in use.",
       "ok": "Stop and leave"
+    },
+    "paramsArmed": {
+      "title": "Write {{count}} parameters to an armed vehicle?",
+      "body": "The vehicle is armed. New values take effect at once, and some change how it flies.",
+      "ok": "Write"
     }
   },
   "licences": {

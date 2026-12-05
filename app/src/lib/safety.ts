@@ -43,7 +43,9 @@ export type Action =
   /** A servo or relay set by hand; `critical` when it drives motors or control surfaces. */
   | { kind: "output"; what: string; critical: boolean }
   /** An RC aux function; `danger` when it can stop motors, arm or cut sensors. */
-  | { kind: "aux"; name: string; danger: boolean };
+  | { kind: "aux"; name: string; danger: boolean }
+  /** Many parameters written at once (from a file). */
+  | { kind: "params"; count: number };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -90,6 +92,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
     case "aux":
       if (action.danger) return { key: "auxDanger", vars: { name: action.name }, danger: true };
       return armed ? { key: "auxArmed", vars: { name: action.name }, danger: false } : null;
+    case "params":
+      return armed ? { key: "paramsArmed", vars: { count: action.count }, danger: true } : null;
   }
 }
 

@@ -31,6 +31,11 @@ describe("askFor", () => {
     expect(askFor({ kind: "disconnect" }, true)?.danger).toBe(true);
     expect(askFor({ kind: "switchLink" }, true)?.danger).toBe(true);
   });
+
+  it("asks before writing a parameter file to an armed vehicle", () => {
+    expect(askFor({ kind: "params", count: 5 }, false)).toBeNull();
+    expect(askFor({ kind: "params", count: 5 }, true)).toMatchObject({ key: "paramsArmed", danger: true });
+  });
 });
 
 describe("guarded", () => {

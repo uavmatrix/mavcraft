@@ -2898,6 +2898,11 @@
       "title": "Uruchomić {{name}} po uzbrojeniu?",
       "body": "Pojazd jest uzbrojony, a to zmienia jego zachowanie.",
       "ok": "Uruchom"
+    },
+    "paramsArmed": {
+      "title": "Zapisać {{count}} parametrów w uzbrojonym pojeździe?",
+      "body": "Pojazd jest uzbrojony. Nowe wartości działają od razu, a niektóre zmieniają sposób lotu.",
+      "ok": "Zapisz"
     }
   },
   "licences": {

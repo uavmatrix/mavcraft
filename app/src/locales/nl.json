@@ -2894,6 +2894,11 @@
       "title": "{{name}} uitvoeren terwijl gearmd?",
       "body": "Het voertuig is gearmd en dit verandert het gedrag.",
       "ok": "Uitvoeren"
+    },
+    "paramsArmed": {
+      "title": "{{count}} parameters naar een gearmd voertuig schrijven?",
+      "body": "Het voertuig is gearmd. Nieuwe waarden gaan meteen in en sommige veranderen hoe het vliegt.",
+      "ok": "Schrijven"
     }
   },
   "licences": {

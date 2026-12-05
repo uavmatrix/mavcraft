@@ -2894,6 +2894,11 @@
       "title": "¿Ejecutar {{name}} con el vehículo armado?",
       "body": "El vehículo está armado y esto cambia su comportamiento.",
       "ok": "Ejecutar"
+    },
+    "paramsArmed": {
+      "title": "¿Escribir {{count}} parámetros en un vehículo armado?",
+      "body": "El vehículo está armado. Los nuevos valores se aplican de inmediato y algunos cambian cómo vuela.",
+      "ok": "Escribir"
     }
   },
   "licences": {

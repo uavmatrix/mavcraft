@@ -2894,6 +2894,11 @@
       "title": "Silahlıyken {{name}} çalıştırılsın mı?",
       "body": "Araç silahlı ve bu, davranışını değiştirir.",
       "ok": "Çalıştır"
+    },
+    "paramsArmed": {
+      "title": "Kurulu bir araca {{count}} parametre yazılsın mı?",
+      "body": "Araç kurulu. Yeni değerler hemen etkili olur ve bazıları aracın uçuşunu değiştirir.",
+      "ok": "Yaz"
     }
   },
   "licences": {

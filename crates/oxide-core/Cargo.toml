@@ -18,6 +18,7 @@ serialport = { version = "4", default-features = false, features = ["usbportinfo
 num-traits = "0.2"
 ureq = "3"
 fs4 = { version = "1", default-features = false }
+flate2 = "1"
 
 [dev-dependencies]
 oxide-sim = { path = "../oxide-sim" }
