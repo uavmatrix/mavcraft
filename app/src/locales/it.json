@@ -1475,7 +1475,8 @@
       "dial": "Quadrante",
       "readout": "Numero",
       "bar": "Barra",
-      "spark": "Grafico"
+      "spark": "Grafico",
+      "buttons": "Pulsanti"
     },
     "paletteAdd": "Aggiungi gadget: {{what}} ({{kind}})",
     "popOut": "Apri in una finestra",
@@ -1501,7 +1502,120 @@
     "minMax": "Minimo e massimo nella vista",
     "auto": "auto",
     "span": "Intervallo di tempo",
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "btn": {
+      "panel": "Pannello di controllo",
+      "panelHint": "I tuoi pulsanti: rientro, atterraggio, modi, uscite",
+      "panelAria": "Pannello di controllo con {{n}} pulsanti. Fai clic destro su un pulsante per le opzioni",
+      "addButton": "Aggiungi pulsante",
+      "editButton": "Modifica pulsante…",
+      "duplicate": "Duplica pulsante",
+      "moveLeft": "Sposta a sinistra",
+      "moveRight": "Sposta a destra",
+      "removeButton": "Rimuovi pulsante",
+      "panelSettings": "Pannello…",
+      "removePanel": "Rimuovi pannello",
+      "empty": "Clic destro per aggiungere un pulsante",
+      "label": "Etichetta",
+      "action": "Azione",
+      "icon": "Icona",
+      "color": "Colore",
+      "customColor": "Colore personalizzato",
+      "confirm": "Conferma",
+      "confirmOpt": {
+        "none": "Immediata",
+        "click": "Doppio clic",
+        "slide": "Scorrimento"
+      },
+      "confirmFloor": "Questa azione richiede sempre almeno: {{min}}",
+      "armedRaises": "Da armato può chiedere ulteriori conferme",
+      "done": "Fatto",
+      "onVehicle": "Su questo veicolo",
+      "ready": "Pronto",
+      "title": "Titolo",
+      "titlePlaceholder": "Senza titolo",
+      "columns": "Colonne",
+      "auto": "Auto",
+      "fit": "Adatta dimensione ai pulsanti",
+      "mode": "Modo",
+      "alt": "Altitudine (m)",
+      "channel": "Uscita",
+      "pwm": "PWM (µs)",
+      "relay": "Relè",
+      "state": "Stato",
+      "on": "Acceso",
+      "off": "Spento",
+      "toggle": "Commuta",
+      "fn": "Funzione",
+      "position": "Posizione",
+      "low": "Bassa",
+      "mid": "Media",
+      "high": "Alta",
+      "confirmClick": "Confermare?",
+      "slide": "Scorri per {{what}}",
+      "release": "Rilascia per {{what}}",
+      "group": {
+        "flight": "Volo",
+        "arming": "Armamento",
+        "mode": "Modo di volo",
+        "outputs": "Uscite",
+        "payload": "Carico utile"
+      },
+      "act": {
+        "rtl": "Rientro",
+        "land": "Atterra",
+        "hold": "Mantieni",
+        "mission": "Avvia missione",
+        "takeoff": "Decolla",
+        "arm": "Arma",
+        "disarm": "Disarma",
+        "mode": "Modo di volo",
+        "servo": "Imposta servo",
+        "relay": "Relè",
+        "aux": "Funzione aux",
+        "camera": "Scatta foto"
+      },
+      "short": {
+        "servo": "Servo {{n}}",
+        "relay": "Relè {{n}}",
+        "takeoff": "Decolla {{alt}} m"
+      },
+      "desc": {
+        "rtl": "Passa a {{mode}}",
+        "land": "Fa atterrare il veicolo",
+        "hold": "Passa a {{mode}}",
+        "mission": "Avvia la missione presente sul veicolo",
+        "takeoff": "Decolla a {{alt}} m",
+        "arm": "Arma i motori",
+        "disarm": "Ferma i motori",
+        "mode": "Passa a {{mode}}",
+        "servo": "Imposta l'uscita {{n}} ({{fn}}) a {{pwm}} µs",
+        "relay": "Imposta il relè {{n}} su {{state}}",
+        "aux": "Esegue {{name}} in {{pos}}",
+        "camera": "Scatta una foto"
+      },
+      "why": {
+        "noVehicle": "Nessun veicolo collegato",
+        "notArmed": "Il veicolo non è armato",
+        "loading": "In attesa del tipo di veicolo",
+        "unsupported": "Questo tipo di veicolo non è supportato: funziona solo il disarmo",
+        "alreadyArmed": "Già armato",
+        "notOnVehicle": "Questo veicolo non ha questo comando",
+        "vtolUnknown": "In attesa dei parametri per capire se è un QuadPlane",
+        "badAlt": "Imposta una quota di decollo tra 1 e 1000 m",
+        "modeMissing": "Questo veicolo non ha il modo {{mode}}",
+        "apOnly": "Solo su veicoli ArduPilot",
+        "badOutput": "Scegli un'uscita valida",
+        "servoUnknown": "In attesa dei parametri: la funzione dell'uscita {{n}} non è ancora nota",
+        "servoInUse": "L'uscita {{n}} è gestita dal pilota automatico e non può essere impostata a mano",
+        "auxMissing": "{{name}} non è una funzione aux su questo veicolo",
+        "unbound": "Non ancora configurato per un veicolo",
+        "otherVehicle": "Configurato per {{was}}, non per questo {{now}}"
+      },
+      "remap": "Clicca per riassegnarlo",
+      "remapHint": "Configurato per {{was}}. Controlla le impostazioni, poi premi Fatto per usarlo su questo {{now}}.",
+      "kindVtol": "{{name}} (QuadPlane)"
+    }
   },
   "tools": {
     "title": "Strumenti",
@@ -2705,6 +2819,26 @@
       "title": "Disattivare l'interruttore di sicurezza?",
       "body": "Le uscite diventano attive: motori e servi possono muoversi quando il veicolo è armato.",
       "ok": "Disattiva"
+    },
+    "outputCritical": {
+      "title": "Spostare {{what}}?",
+      "body": "Questa uscita pilota motori o superfici di controllo. Impostarla può muovere il veicolo.",
+      "ok": "Invia"
+    },
+    "outputArmed": {
+      "title": "Impostare {{what}} da armato?",
+      "body": "Il veicolo è armato. Assicurati che nulla nelle vicinanze possa essere ferito da questa uscita.",
+      "ok": "Invia"
+    },
+    "auxDanger": {
+      "title": "Eseguire {{name}}?",
+      "body": "Questa funzione può fermare i motori, armare il veicolo o disattivare i sensori.",
+      "ok": "Esegui"
+    },
+    "auxArmed": {
+      "title": "Eseguire {{name}} da armato?",
+      "body": "Il veicolo è armato e questo cambia il suo comportamento.",
+      "ok": "Esegui"
     }
   },
   "licences": {

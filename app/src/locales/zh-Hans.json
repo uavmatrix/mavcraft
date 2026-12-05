@@ -1474,7 +1474,8 @@
       "dial": "仪表盘",
       "readout": "数字",
       "bar": "条形",
-      "spark": "曲线"
+      "spark": "曲线",
+      "buttons": "按钮"
     },
     "paletteAdd": "添加仪表:{{what}}({{kind}})",
     "popOut": "在独立窗口中打开",
@@ -1500,7 +1501,120 @@
     "minMax": "可视范围内的最低值和最高值",
     "auto": "自动",
     "span": "时间跨度",
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "btn": {
+      "panel": "控制面板",
+      "panelHint": "自定义按钮：返航、降落、模式、输出",
+      "panelAria": "控制面板，共 {{n}} 个按钮。右键单击按钮查看选项",
+      "addButton": "添加按钮",
+      "editButton": "编辑按钮…",
+      "duplicate": "复制按钮",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "removeButton": "删除按钮",
+      "panelSettings": "面板…",
+      "removePanel": "删除面板",
+      "empty": "右键单击以添加按钮",
+      "label": "标签",
+      "action": "动作",
+      "icon": "图标",
+      "color": "颜色",
+      "customColor": "自定义颜色",
+      "confirm": "确认方式",
+      "confirmOpt": {
+        "none": "立即执行",
+        "click": "点击两次",
+        "slide": "滑动"
+      },
+      "confirmFloor": "此动作至少需要：{{min}}",
+      "armedRaises": "解锁后可能会要求更多确认",
+      "done": "完成",
+      "onVehicle": "在此飞行器上",
+      "ready": "就绪",
+      "title": "标题",
+      "titlePlaceholder": "无标题",
+      "columns": "列数",
+      "auto": "自动",
+      "fit": "按按钮大小自适应",
+      "mode": "模式",
+      "alt": "高度 (m)",
+      "channel": "输出",
+      "pwm": "PWM (µs)",
+      "relay": "继电器",
+      "state": "状态",
+      "on": "开",
+      "off": "关",
+      "toggle": "切换",
+      "fn": "功能",
+      "position": "位置",
+      "low": "低",
+      "mid": "中",
+      "high": "高",
+      "confirmClick": "确认？",
+      "slide": "滑动以{{what}}",
+      "release": "松开以{{what}}",
+      "group": {
+        "flight": "飞行",
+        "arming": "解锁",
+        "mode": "飞行模式",
+        "outputs": "输出",
+        "payload": "载荷"
+      },
+      "act": {
+        "rtl": "返航",
+        "land": "降落",
+        "hold": "悬停",
+        "mission": "开始任务",
+        "takeoff": "起飞",
+        "arm": "解锁",
+        "disarm": "上锁",
+        "mode": "飞行模式",
+        "servo": "设置舵机",
+        "relay": "继电器",
+        "aux": "辅助功能",
+        "camera": "拍照"
+      },
+      "short": {
+        "servo": "舵机 {{n}}",
+        "relay": "继电器 {{n}}",
+        "takeoff": "起飞 {{alt}} m"
+      },
+      "desc": {
+        "rtl": "切换到{{mode}}",
+        "land": "使飞行器降落",
+        "hold": "切换到{{mode}}",
+        "mission": "启动飞行器上的任务",
+        "takeoff": "起飞至 {{alt}} m",
+        "arm": "解锁电机",
+        "disarm": "停止电机",
+        "mode": "切换到{{mode}}",
+        "servo": "将输出 {{n}}（{{fn}}）设为 {{pwm}} µs",
+        "relay": "将继电器 {{n}} 切换为{{state}}",
+        "aux": "在{{pos}}运行{{name}}",
+        "camera": "拍摄一张照片"
+      },
+      "why": {
+        "noVehicle": "未连接飞行器",
+        "notArmed": "飞行器未解锁",
+        "loading": "正在等待飞行器类型",
+        "unsupported": "不支持此飞行器类型：仅可执行上锁",
+        "alreadyArmed": "已解锁",
+        "notOnVehicle": "此飞行器没有该命令",
+        "vtolUnknown": "正在等待参数，以判断是否为 QuadPlane",
+        "badAlt": "请设置 1 到 1000 m 之间的起飞高度",
+        "modeMissing": "此飞行器没有{{mode}}模式",
+        "apOnly": "仅适用于 ArduPilot 飞行器",
+        "badOutput": "请选择有效的输出",
+        "servoUnknown": "正在等待参数：尚不知道输出 {{n}} 的功能",
+        "servoInUse": "输出 {{n}} 由自动驾驶仪控制，无法手动设置",
+        "auxMissing": "{{name}} 不是此飞行器的辅助功能",
+        "unbound": "尚未为飞行器设置",
+        "otherVehicle": "为 {{was}} 设置，而非当前的 {{now}}"
+      },
+      "remap": "点击重新映射",
+      "remapHint": "为 {{was}} 设置。请检查设置，然后按“完成”以在当前 {{now}} 上使用。",
+      "kindVtol": "{{name}}（QuadPlane）"
+    }
   },
   "tools": {
     "title": "工具",
@@ -2704,6 +2818,26 @@
       "title": "关闭安全开关?",
       "body": "输出将变为有效:飞行器解锁时,电机和舵机可能会动作。",
       "ok": "关闭"
+    },
+    "outputCritical": {
+      "title": "移动{{what}}？",
+      "body": "此输出驱动电机或舵面。设置它可能会使飞行器移动。",
+      "ok": "发送"
+    },
+    "outputArmed": {
+      "title": "解锁状态下设置{{what}}？",
+      "body": "飞行器已解锁。请确保其附近没有人或物会因此输出而受伤。",
+      "ok": "发送"
+    },
+    "auxDanger": {
+      "title": "运行{{name}}？",
+      "body": "此功能可能会停止电机、解锁飞行器或切断其传感器。",
+      "ok": "运行"
+    },
+    "auxArmed": {
+      "title": "解锁状态下运行{{name}}？",
+      "body": "飞行器已解锁，此操作会改变其行为。",
+      "ok": "运行"
     }
   },
   "licences": {

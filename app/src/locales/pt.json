@@ -1475,7 +1475,8 @@
       "dial": "Mostrador",
       "readout": "Número",
       "bar": "Barra",
-      "spark": "Gráfico"
+      "spark": "Gráfico",
+      "buttons": "Botões"
     },
     "paletteAdd": "Adicionar medidor: {{what}} ({{kind}})",
     "popOut": "Abrir em uma janela própria",
@@ -1501,7 +1502,120 @@
     "minMax": "Mínimo e máximo na tela",
     "auto": "auto",
     "span": "Intervalo de tempo",
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "btn": {
+      "panel": "Painel de controle",
+      "panelHint": "Seus botões: retorno, pouso, modos, saídas",
+      "panelAria": "Painel de controle com {{n}} botões. Clique com o botão direito em um botão para ver as opções",
+      "addButton": "Adicionar botão",
+      "editButton": "Editar botão…",
+      "duplicate": "Duplicar botão",
+      "moveLeft": "Mover para a esquerda",
+      "moveRight": "Mover para a direita",
+      "removeButton": "Remover botão",
+      "panelSettings": "Painel…",
+      "removePanel": "Remover painel",
+      "empty": "Clique com o botão direito para adicionar um botão",
+      "label": "Rótulo",
+      "action": "Ação",
+      "icon": "Ícone",
+      "color": "Cor",
+      "customColor": "Cor personalizada",
+      "confirm": "Confirmação",
+      "confirmOpt": {
+        "none": "Instantânea",
+        "click": "Clicar duas vezes",
+        "slide": "Deslizar"
+      },
+      "confirmFloor": "Esta ação sempre exige no mínimo: {{min}}",
+      "armedRaises": "Com o veículo armado, pode pedir mais confirmações",
+      "done": "Concluído",
+      "onVehicle": "Neste veículo",
+      "ready": "Pronto",
+      "title": "Título",
+      "titlePlaceholder": "Sem título",
+      "columns": "Colunas",
+      "auto": "Auto",
+      "fit": "Ajustar tamanho aos botões",
+      "mode": "Modo",
+      "alt": "Altitude (m)",
+      "channel": "Saída",
+      "pwm": "PWM (µs)",
+      "relay": "Relé",
+      "state": "Estado",
+      "on": "Ligado",
+      "off": "Desligado",
+      "toggle": "Alternar",
+      "fn": "Função",
+      "position": "Posição",
+      "low": "Baixa",
+      "mid": "Média",
+      "high": "Alta",
+      "confirmClick": "Confirmar?",
+      "slide": "Deslize para {{what}}",
+      "release": "Solte para {{what}}",
+      "group": {
+        "flight": "Voo",
+        "arming": "Armamento",
+        "mode": "Modo de voo",
+        "outputs": "Saídas",
+        "payload": "Carga útil"
+      },
+      "act": {
+        "rtl": "Retorno",
+        "land": "Pousar",
+        "hold": "Manter posição",
+        "mission": "Iniciar missão",
+        "takeoff": "Decolar",
+        "arm": "Armar",
+        "disarm": "Desarmar",
+        "mode": "Modo de voo",
+        "servo": "Definir servo",
+        "relay": "Relé",
+        "aux": "Função aux",
+        "camera": "Tirar foto"
+      },
+      "short": {
+        "servo": "Servo {{n}}",
+        "relay": "Relé {{n}}",
+        "takeoff": "Decolar {{alt}} m"
+      },
+      "desc": {
+        "rtl": "Muda para {{mode}}",
+        "land": "Pousa o veículo",
+        "hold": "Muda para {{mode}}",
+        "mission": "Inicia a missão que está no veículo",
+        "takeoff": "Decola para {{alt}} m",
+        "arm": "Arma os motores",
+        "disarm": "Para os motores",
+        "mode": "Muda para {{mode}}",
+        "servo": "Define a saída {{n}} ({{fn}}) para {{pwm}} µs",
+        "relay": "Muda o relé {{n}} para {{state}}",
+        "aux": "Executa {{name}} em {{pos}}",
+        "camera": "Tira uma foto"
+      },
+      "why": {
+        "noVehicle": "Nenhum veículo conectado",
+        "notArmed": "O veículo não está armado",
+        "loading": "Aguardando o tipo de veículo",
+        "unsupported": "Este tipo de veículo não é compatível: só o desarme funciona",
+        "alreadyArmed": "Já armado",
+        "notOnVehicle": "Este veículo não tem esse comando",
+        "vtolUnknown": "Aguardando parâmetros para saber se é um QuadPlane",
+        "badAlt": "Defina uma altitude de decolagem entre 1 e 1000 m",
+        "modeMissing": "Este veículo não tem o modo {{mode}}",
+        "apOnly": "Somente em veículos ArduPilot",
+        "badOutput": "Escolha uma saída válida",
+        "servoUnknown": "Aguardando parâmetros: a função da saída {{n}} ainda não é conhecida",
+        "servoInUse": "A saída {{n}} é controlada pelo piloto automático e não pode ser definida manualmente",
+        "auxMissing": "{{name}} não é uma função aux neste veículo",
+        "unbound": "Ainda não configurado para um veículo",
+        "otherVehicle": "Configurado para {{was}}, não para este {{now}}"
+      },
+      "remap": "Clique para reatribuir",
+      "remapHint": "Configurado para {{was}}. Verifique as configurações e pressione Concluído para usá-lo neste {{now}}.",
+      "kindVtol": "{{name}} (QuadPlane)"
+    }
   },
   "tools": {
     "title": "Ferramentas",
@@ -2705,6 +2819,26 @@
       "title": "Desligar a chave de segurança?",
       "body": "As saídas ficam ativas: motores e servos podem se mover com o veículo armado.",
       "ok": "Desligar"
+    },
+    "outputCritical": {
+      "title": "Mover {{what}}?",
+      "body": "Esta saída aciona motores ou superfícies de controle. Defini-la pode mover o veículo.",
+      "ok": "Enviar"
+    },
+    "outputArmed": {
+      "title": "Definir {{what}} com o veículo armado?",
+      "body": "O veículo está armado. Certifique-se de que nada por perto possa ser ferido por esta saída.",
+      "ok": "Enviar"
+    },
+    "auxDanger": {
+      "title": "Executar {{name}}?",
+      "body": "Esta função pode parar os motores, armar o veículo ou desligar seus sensores.",
+      "ok": "Executar"
+    },
+    "auxArmed": {
+      "title": "Executar {{name}} com o veículo armado?",
+      "body": "O veículo está armado e isto muda o seu comportamento.",
+      "ok": "Executar"
     }
   },
   "licences": {

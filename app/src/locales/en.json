@@ -1487,7 +1487,8 @@
       "dial": "Dial",
       "readout": "Number",
       "bar": "Bar",
-      "spark": "Graph"
+      "spark": "Graph",
+      "buttons": "Buttons"
     },
     "paletteAdd": "Add gadget: {{what}} ({{kind}})",
     "popOut": "Open in its own window",
@@ -1513,7 +1514,120 @@
     "minMax": "Lowest and highest in view",
     "auto": "auto",
     "span": "Time span",
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "btn": {
+      "panel": "Control panel",
+      "panelHint": "Your own buttons: return, land, modes, outputs",
+      "panelAria": "Control panel with {{n}} buttons. Right-click a button for options",
+      "addButton": "Add button",
+      "editButton": "Edit button…",
+      "duplicate": "Duplicate button",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "removeButton": "Remove button",
+      "panelSettings": "Panel…",
+      "removePanel": "Remove panel",
+      "empty": "Right-click to add a button",
+      "label": "Label",
+      "action": "Action",
+      "icon": "Icon",
+      "color": "Colour",
+      "customColor": "Custom colour",
+      "confirm": "Confirm",
+      "confirmOpt": {
+        "none": "Instant",
+        "click": "Click twice",
+        "slide": "Slide"
+      },
+      "confirmFloor": "This action always needs at least: {{min}}",
+      "armedRaises": "While armed it may ask for more",
+      "done": "Done",
+      "onVehicle": "On this vehicle",
+      "ready": "Ready",
+      "title": "Title",
+      "titlePlaceholder": "No title",
+      "columns": "Columns",
+      "auto": "Auto",
+      "fit": "Fit size to buttons",
+      "mode": "Mode",
+      "alt": "Altitude (m)",
+      "channel": "Output",
+      "pwm": "PWM (µs)",
+      "relay": "Relay",
+      "state": "State",
+      "on": "On",
+      "off": "Off",
+      "toggle": "Toggle",
+      "fn": "Function",
+      "position": "Position",
+      "low": "Low",
+      "mid": "Middle",
+      "high": "High",
+      "confirmClick": "Confirm?",
+      "slide": "Slide to {{what}}",
+      "release": "Release to {{what}}",
+      "group": {
+        "flight": "Flight",
+        "arming": "Arming",
+        "mode": "Flight mode",
+        "outputs": "Outputs",
+        "payload": "Payload"
+      },
+      "act": {
+        "rtl": "Return",
+        "land": "Land",
+        "hold": "Hold",
+        "mission": "Start mission",
+        "takeoff": "Take off",
+        "arm": "Arm",
+        "disarm": "Disarm",
+        "mode": "Flight mode",
+        "servo": "Set servo",
+        "relay": "Relay",
+        "aux": "Aux function",
+        "camera": "Take photo"
+      },
+      "short": {
+        "servo": "Servo {{n}}",
+        "relay": "Relay {{n}}",
+        "takeoff": "Take off {{alt}} m"
+      },
+      "desc": {
+        "rtl": "Switches to {{mode}}",
+        "land": "Lands the vehicle",
+        "hold": "Switches to {{mode}}",
+        "mission": "Starts the mission that is on the vehicle",
+        "takeoff": "Takes off to {{alt}} m",
+        "arm": "Arms the motors",
+        "disarm": "Stops the motors",
+        "mode": "Switches to {{mode}}",
+        "servo": "Sets output {{n}} ({{fn}}) to {{pwm}} µs",
+        "relay": "Switches relay {{n}} {{state}}",
+        "aux": "Runs {{name}} at {{pos}}",
+        "camera": "Takes one picture"
+      },
+      "why": {
+        "noVehicle": "No vehicle connected",
+        "notArmed": "The vehicle is not armed",
+        "loading": "Waiting for the vehicle type",
+        "unsupported": "This vehicle type is not supported: only disarm works",
+        "alreadyArmed": "Already armed",
+        "notOnVehicle": "This vehicle has no such command",
+        "vtolUnknown": "Waiting for parameters to tell whether this is a QuadPlane",
+        "badAlt": "Set a takeoff altitude between 1 and 1000 m",
+        "modeMissing": "This vehicle has no {{mode}} mode",
+        "apOnly": "Only on ArduPilot vehicles",
+        "badOutput": "Pick a valid output",
+        "servoUnknown": "Waiting for parameters: the function of output {{n}} is not known yet",
+        "servoInUse": "Output {{n}} is driven by the autopilot and can't be set by hand",
+        "auxMissing": "{{name}} is not an aux function on this vehicle",
+        "unbound": "Not set up for a vehicle yet",
+        "otherVehicle": "Set up for {{was}}, not this {{now}}"
+      },
+      "remap": "Click to remap it",
+      "remapHint": "Set up for {{was}}. Check the settings, then press Done to use it on this {{now}}.",
+      "kindVtol": "{{name}} (QuadPlane)"
+    }
   },
   "tools": {
     "title": "Tools",
@@ -2729,6 +2843,26 @@
       "title": "Turn the safety switch off?",
       "body": "The outputs go live: motors and servos can move when the vehicle is armed.",
       "ok": "Turn off"
+    },
+    "outputCritical": {
+      "title": "Move {{what}}?",
+      "body": "This output drives motors or control surfaces. Setting it can move the vehicle.",
+      "ok": "Send"
+    },
+    "outputArmed": {
+      "title": "Set {{what}} while armed?",
+      "body": "The vehicle is armed. Make sure nothing near it can be hurt by this output.",
+      "ok": "Send"
+    },
+    "auxDanger": {
+      "title": "Run {{name}}?",
+      "body": "This function can stop the motors, arm the vehicle or cut its sensors.",
+      "ok": "Run"
+    },
+    "auxArmed": {
+      "title": "Run {{name}} while armed?",
+      "body": "The vehicle is armed, and this changes how it behaves.",
+      "ok": "Run"
     }
   },
   "licences": {
