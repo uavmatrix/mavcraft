@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { ExternalLink, Gauge, GripHorizontal, LayoutGrid, Lock, Plus, Settings2, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { watchMavKeys } from "../lib/mavFields";
@@ -18,9 +19,11 @@ import { ButtonPanel, type PanelMenuAt } from "./ButtonPanel";
 import { PanelTemplateList } from "./PanelTemplates";
 import { panelFrom } from "../lib/panelTemplates";
 import { panelSize, starterButtons } from "../lib/actionButtons";
+import { QuickPanel, type QuickFrame, type QuickMenuAt } from "./QuickPanel";
+import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -62,7 +65,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(kind === "buttons" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(kind === "buttons" || kind === "quick" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
@@ -75,6 +78,26 @@ export function addButtonPanel() {
 /** Raw MAVLink fields have no known range: start dials and bars around the current value. */
 const rawRange = (kind: GadgetKind, key: string, sample: number) =>
   isMav(key) && kind !== "spark" ? guessRange(sample) : { min: undefined, max: undefined };
+
+/**
+ * Pin a value to the Quick values gadget (the first one, preferring the Fly
+ * view's). Makes one when there is none.
+ */
+export function pinValue(key: string) {
+  const all = useApp.getState().settings.gadgets.filter((g) => g.kind === "quick");
+  const q = all.find((g) => !g.board) ?? all[0];
+  if (!q) addGadget("quick", "", NaN, { fields: [key], ...quickSize(1, undefined) });
+  else updateGadget(q.id, addField(q, key));
+}
+
+/** Take a value off every Quick values gadget; one left empty goes away. */
+export function unpinValue(key: string) {
+  const s = useApp.getState();
+  const gadgets = s.settings.gadgets
+    .map((g) => (g.kind === "quick" && g.fields?.includes(key) ? { ...g, ...removeField(g, key) } : g))
+    .filter((g) => g.kind !== "quick" || (g.fields?.length ?? 0) > 0);
+  s.setSettings({ gadgets });
+}
 
 function updateGadget(id: string, p: Partial<GadgetCfg>) {
   const s = useApp.getState();
@@ -141,7 +164,7 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
 export function GadgetLayer() {
   const all = useApp((s) => s.settings.gadgets);
   const gadgets = all.filter((g) => g.board === BOARD);
-  const rawKeys = gadgets.filter((g) => isMav(g.field)).map((g) => g.field).sort().join("\n");
+  const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? [])]).filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
   return (
@@ -163,7 +186,11 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [panelMenu, setPanelMenu] = useState<PanelMenuAt | null>(null);
   const [picking, setPicking] = useState(false);
+  const [quickMenu, setQuickMenu] = useState<QuickMenuAt | null>(null);
+  // Quick values: which value the picker replaces (-1 adds one).
+  const [quickPick, setQuickPick] = useState<number | null>(null);
   const isPanel = g.kind === "buttons";
+  const isQuick = g.kind === "quick";
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
   const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
   const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
@@ -182,17 +209,29 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     toggleLock: () => updateGadget(g.id, { locked: !g.locked || undefined }),
     remove: () => removeGadget(g.id),
   };
+  const quick: QuickFrame = {
+    popOut: actions.popOut,
+    toggleLock: actions.toggleLock,
+    remove: actions.remove,
+    pick: (i) => setQuickPick(i ?? -1),
+    removeValue: (i) => {
+      const k = g.fields?.[i];
+      if (k !== undefined) updateGadget(g.id, removeField(g, k));
+    },
+    setCols: (c) => updateGadget(g.id, withFields(g, g.fields ?? [], c)),
+  };
+  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : setMenu(at));
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setEditing(false);
-    (isPanel ? setPanelMenu : setMenu)({ x: e.clientX, y: e.clientY });
+    menuAt({ x: e.clientX, y: e.clientY });
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.target !== box.current) return;
     if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       const a = box.current!.getBoundingClientRect();
-      (isPanel ? setPanelMenu : setMenu)({ x: a.left + 8, y: a.top + 8 });
+      menuAt({ x: a.left + 8, y: a.top + 8 });
     } else if (e.key === "Delete") removeGadget(g.id);
     else if (e.key === "Enter") setEditing(true);
     else return;
@@ -242,7 +281,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     <div
       ref={box}
       tabIndex={0}
-      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
       className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
@@ -254,6 +293,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         {g.kind === "readout" && <Readout g={g} f={f} />}
         {g.kind === "bar" && <Bar g={g} f={f} />}
         {g.kind === "spark" && <Spark g={g} f={f} />}
+        {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
         {isPanel && (
           <ButtonPanel
             g={g}
@@ -273,7 +313,12 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         title={g.locked ? t("gadget.locked") : t("gadget.drag")}
       >
         {g.locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
-        <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(!editing)} title={t("gadget.settings")}>
+        <button
+          className="hover:text-fg"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
+          title={t("gadget.settings")}
+        >
           <Settings2 size={11} />
         </button>
         {!BOARD && (
@@ -292,8 +337,20 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           onPointerDown={(e) => start(e, "size")}
         />
       )}
-      {editing && !isPanel && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
+      {editing && !isPanel && !isQuick && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
       {menu && <GadgetMenu g={g} at={menu} actions={actions} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()} />}
+      {quickPick !== null && (
+        <PickerPanel
+          anchor={box}
+          value={quickPick >= 0 ? (g.fields?.[quickPick] ?? "") : ""}
+          onClose={() => setQuickPick(null)}
+          onPick={(k) => {
+            updateGadget(g.id, quickPick >= 0 ? replaceField(g, quickPick, k) : addField(g, k));
+            setQuickPick(null);
+            box.current?.focus();
+          }}
+        />
+      )}
       {picking && (
         <PickerPanel
           anchor={box}
@@ -319,7 +376,7 @@ const range = (g: GadgetCfg, f: Field) => ({
 
 const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
 /** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
-const shortLabel = (t: (k: string) => string, k: string) => (isMav(k) ? k.slice(k.indexOf(".") + 1) : fieldLabel(t, k));
+const shortLabel = (t: TFunction, k: string) => (isMav(k) ? k.slice(k.indexOf(".") + 1) : fieldLabel(t, k));
 
 // ---------------------------------------------------------------- dial
 

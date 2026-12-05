@@ -68,7 +68,7 @@ export function CommandPalette() {
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );
-    (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "map", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
+    (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "map", "status", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
       out.push({ id: `drawer.${d}`, group: t("palette.settings"), label: t(`drawer.${d}`), keywords: t(`palette.kw.${d}`), run: drawer(d) }),
     );
     out.push(

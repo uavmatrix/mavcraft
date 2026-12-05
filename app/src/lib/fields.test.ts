@@ -1,5 +1,8 @@
+import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import { level } from "./fields";
+
+const tt = ((k: string) => `T:${k}`) as unknown as TFunction;
 
 describe("gadget thresholds", () => {
   it("high is bad", () => {
@@ -29,9 +32,23 @@ describe("raw MAVLink fields", () => {
     expect(f.get(null as never)).toBeNaN();
     mavValues.set(f.key, 1500);
     expect(f.get(null as never)).toBe(1500);
-    expect(fieldLabel((k) => `T:${k}`, f.key)).toBe("SERVO_OUTPUT_RAW.servo3_raw");
-    expect(fieldLabel((k) => `T:${k}`, "airspeed")).toBe("T:field.airspeed");
+    expect(fieldLabel(tt, f.key)).toBe("SERVO_OUTPUT_RAW.servo3_raw");
+    expect(fieldLabel(tt, "airspeed")).toBe("T:field.airspeed");
     expect(field("bogus").key).toBe("airspeed");
+  });
+  it("names, scales and converts raw fields it knows", async () => {
+    const { field, fieldLabel, mavValues, rawToDisplay, hasName } = await import("./fields");
+    const k = "mav:BATTERY_STATUS#2.voltages[3]";
+    const f = field(k);
+    expect(f.unit).toBe("V");
+    expect(fieldLabel(tt, k)).toBe("T:status.f.cell");
+    mavValues.set(k, 3912);
+    expect(f.get(null as never)).toBeCloseTo(3.912);
+    mavValues.set(k, 65535);
+    expect(f.get(null as never)).toBeNaN();
+    expect(rawToDisplay(k, 4100)).toBeCloseTo(4.1);
+    expect(hasName(k)).toBe(true);
+    expect(hasName("mav:FOO.bar")).toBe(false);
   });
   it("format by magnitude", async () => {
     const { fmtValue } = await import("./fields");

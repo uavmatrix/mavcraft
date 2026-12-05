@@ -1,7 +1,9 @@
 // Telemetry values a gadget can show. `bad` says which direction is dangerous:
 // "low" (battery), "high" (vibration), or "both" (attitude).
+import type { TFunction } from "i18next";
 import type { Telemetry } from "./core";
 import { prefs, toDisplay, unitOf, type Dim } from "./units";
+import { STATUS_FIELDS, knownMav } from "./status";
 
 export interface Field {
   key: string;
@@ -16,6 +18,12 @@ export interface Field {
   get: (t: Telemetry) => number;
   /** Set for values shown in the user's units; the list below is SI and `field()` converts. */
   dim?: Dim;
+  /** Translation key and values of its name, when it is not `field.<key>`. */
+  label?: [string, Record<string, unknown>?];
+  /** Raw MAVLink fields with a known meaning: factor to the unit above (mV to V). */
+  scale?: number;
+  /** Raw values that mean "not available" (UINT16_MAX for an unused cell). */
+  invalid?: number[];
 }
 
 export const FIELDS: Field[] = [
@@ -49,7 +57,7 @@ export const mavKey = (msg: string, f: string) => `${MAV}${msg}.${f}`;
 /** Latest value of each `mav:` key shown by a gadget on this window. */
 export const mavValues = new Map<string, number>();
 
-const BY_KEY = new Map(FIELDS.map((f) => [f.key, f]));
+const BY_KEY = new Map([...FIELDS, ...STATUS_FIELDS].map((f) => [f.key, f]));
 /** Fields with a unit, converted to the current display units; rebuilt when they change. */
 let shownSig = "";
 const SHOWN = new Map<string, Field>();
@@ -87,13 +95,40 @@ export function field(k: string): Field {
   const f = BY_KEY.get(k);
   if (f) return shown(f);
   if (!isMav(k)) return FIELDS[0];
-  const m: Field = { key: k, unit: "", decimals: -1, min: 0, max: 100, bad: "none", get: () => mavValues.get(k) ?? NaN };
+  // A raw field we know (a battery cell, an IMU axis) gets a name, a unit and a scale.
+  const known = knownMav(k.slice(MAV.length));
+  const m: Field = known
+    ? { min: 0, max: 100, bad: "none", ...known, key: k, get: () => scaleRaw(known, mavValues.get(k) ?? NaN) }
+    : { key: k, unit: "", decimals: -1, min: 0, max: 100, bad: "none", get: () => mavValues.get(k) ?? NaN };
   BY_KEY.set(k, m);
-  return m;
+  return shown(m);
 }
 
-/** Display name: translated for the common values, `MESSAGE.field` for raw ones. */
-export const fieldLabel = (t: (k: string) => string, k: string) => (isMav(k) ? k.slice(MAV.length) : t(`field.${k}`));
+/** A raw MAVLink value in the field's unit (SI for fields with a `dim`); NaN when it means "none". */
+export function scaleRaw(f: Pick<Field, "scale" | "invalid">, raw: number): number {
+  if (!isFinite(raw) || f.invalid?.includes(raw)) return NaN;
+  return f.scale === undefined ? raw : raw * f.scale;
+}
+
+/** A raw MAVLink value as `field(k)` shows it: scaled and in the user's units. */
+export function rawToDisplay(k: string, raw: number): number {
+  const f = field(k);
+  const base = BY_KEY.get(k) ?? f;
+  const v = scaleRaw(base, raw);
+  return base.dim ? toDisplay(base.dim, v) : v;
+}
+
+
+/** Display name: translated for the common and known values, `MESSAGE.field` for other raw ones. */
+export function fieldLabel(t: TFunction, k: string): string {
+  if (isMav(k)) field(k); // registers a known raw field
+  const f = BY_KEY.get(k);
+  if (f?.label) return t(f.label[0], { ...f.label[1] });
+  return isMav(k) ? k.slice(MAV.length) : t(`field.${k}`);
+}
+
+/** Whether a key has a proper name (a raw field we know, or not raw at all). */
+export const hasName = (k: string) => !isMav(k) || !!knownMav(k.slice(MAV.length));
 
 /** Format a value; raw fields show integers as integers and keep ~4 significant digits. */
 export function fmtValue(v: number, decimals: number) {
