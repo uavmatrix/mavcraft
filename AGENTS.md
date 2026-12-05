@@ -87,14 +87,13 @@ All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the
 - Do not add personal data (names, emails, local paths, credentials) to code, docs or fixtures.
 - Add a test for behaviour you change in `oxide-core`, and for UI logic in `app/src/lib`.
 
-## CI and cost
+## CI and testing
 
-- CI runs on pushes to `main` and on pull requests (`.github/workflows/ci.yml`): Rust core tests, clippy, UI typecheck and tests, and the branding check.
-- `sitl.yml` runs `crates/oxide-core/tests/ardupilot_sitl.rs` against real ArduCopter SITL by hand only (workflow_dispatch), never on PRs, pushes or a schedule, to save Actions minutes. Start it by hand before merging a risky core change. The SITL binary is built once per ArduPilot tag and cached. Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`; without them the test skips. `ardupilot_sitl_vehicles.rs` does the same for Plane, QuadPlane and Rover (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER`, `ARDUPILOT_DEFAULTS`).
-- macOS and Windows runners are expensive. Keep path filters on jobs, and do not add new jobs casually.
-- Installer builds (`build.yml`) are manual. Releases (`release.yml`) are built from a published GitHub Release, for Windows (NSIS), macOS (universal `.app` and `.dmg`) and Linux (AppImage and `.deb`).
-- The repository is public. Workflows that use secrets (`release.yml`) must never run on `pull_request`, and no workflow may use `pull_request_target` with a checkout of PR code. Give every workflow a read-only `permissions` default and widen it per job only where needed.
-- Keep CI artifact storage low: installers only, with short retention.
+- `ci.yml` runs on pushes to `main` and on every pull request: formatting, Rust tests, Clippy with no warnings, the licence check, UI typecheck and tests, and the branding check.
+- `sitl.yml` flies the core against real ArduPilot SITL (Copter, Plane, QuadPlane and Rover). It is slow, so it runs by hand (Actions → ArduPilot SITL → Run workflow). Start it before merging a risky core change. SITL binaries are built once per ArduPilot tag and cached.
+- Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`. `ardupilot_sitl_vehicles.rs` does the same for Plane, QuadPlane and Rover (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER`, `ARDUPILOT_DEFAULTS`). Without them the tests skip.
+- `build.yml` builds unsigned installers for all three platforms by hand, kept for 3 days.
+- Workflows that use secrets (`release.yml`) must never run on `pull_request`, and no workflow may use `pull_request_target` with a checkout of PR code. Every workflow has a read-only `permissions` default, widened per job only where needed.
 
 ## Releases
 

@@ -30,7 +30,21 @@ npm run tauri dev                  # app with hot reload
 npm run tauri dev -- -- --demo     # app with a simulated ArduCopter
 ```
 
-No drone needed: the built-in simulator (`crates/oxide-sim`) and **Demo** mode cover most work. For core changes that touch real autopilot behaviour, the ArduPilot SITL tests in `crates/oxide-core/tests/` run against real firmware. See [AGENTS.md](AGENTS.md) for how.
+No drone needed: the built-in simulator (`crates/oxide-sim`) and **Demo** mode cover most work.
+
+## CI and testing
+
+CI (`ci.yml`) runs on every pull request: formatting, Rust tests, Clippy, licence checks, UI typecheck and tests, and the branding check.
+
+For core changes that touch real autopilot behaviour, also run the ArduPilot SITL tests. A maintainer can start them in Actions (ArduPilot SITL), or you can run them locally against a SITL build:
+
+```sh
+ARDUPILOT_SITL=/path/to/arducopter cargo test -p oxide-core --test ardupilot_sitl
+ARDUPILOT_SITL_PLANE=/path/to/arduplane ARDUPILOT_SITL_ROVER=/path/to/ardurover \
+  ARDUPILOT_DEFAULTS=/path/to/params cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --test-threads 1
+```
+
+Without those variables the SITL tests skip.
 
 ## Checks to run before pushing
 
