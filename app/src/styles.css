@@ -246,6 +246,25 @@ input, select, textarea { user-select: text; }
 .drawer-tip small[data-level="warn"] { color: var(--warn); }
 .drawer-tip small[data-level="error"] { color: var(--bad); }
 .drawer-tip small[data-level="ok"] { color: var(--ok); }
+/* With its drawer open, the rail becomes a full-height spine on the drawer's outer edge:
+   one surface, no map between them. The icons stay where they were (centred), the
+   floating rail's border, shadow and corners drop away, and the active tab is a soft
+   orange tint with the accent on the edge that meets the drawer. */
+.drawer-rail-track[data-open] {
+  width: var(--rail-w); padding: 0; pointer-events: auto; background: var(--panel);
+  transition: background-color 160ms ease;
+}
+.drawer-rail-track[data-side="right"][data-open] { border-left: 1px solid color-mix(in oklch, var(--fg) 6%, transparent); }
+.drawer-rail-track[data-side="left"][data-open] { border-right: 1px solid color-mix(in oklch, var(--fg) 6%, transparent); }
+.drawer-rail-track[data-open] .drawer-rail { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.drawer-rail-track[data-open] .drawer-chip { border-radius: 0; margin: 0; padding-left: 0; padding-right: 0; }
+.drawer-rail-track[data-open] .drawer-chip::before { opacity: 0; }
+.drawer-rail-track[data-open] .drawer-chip[data-active] { background: color-mix(in oklch, var(--primary) 12%, var(--panel)); box-shadow: none; }
+.drawer-rail-track[data-open] .drawer-chip[data-filled] { background: transparent; color: var(--primary); }
+.drawer-rail-track[data-open] .drawer-chip-accent { top: 6px; bottom: 6px; }
+.drawer-rail-track[data-side="right"][data-open] .drawer-chip-accent { left: 0; right: auto; }
+.drawer-rail-track[data-side="left"][data-open] .drawer-chip-accent { right: 0; left: auto; }
+.drawer-rail-track[data-open] .drawer-chip-badge { box-shadow: 0 0 0 1.5px var(--panel); }
 /* The drawer slides out of its chip when it opens; switching drawers cross-fades the body. */
 .drawer-panel { animation: drawer-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .drawer-panel[data-side="left"] { --drawer-from: -14px; }
