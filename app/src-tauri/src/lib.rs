@@ -26,6 +26,7 @@ mod logs;
 mod maps;
 mod review;
 mod rtk;
+mod shell;
 mod sik;
 mod tools;
 mod updates;
@@ -421,6 +422,23 @@ fn subscribe_telemetry(
 #[tauri::command]
 fn mav_fields(state: State<'_, AppState>) -> Vec<oxide_core::livefields::MsgFields> {
     state.gcs.field_catalog()
+}
+
+/// Capture every value of these `MESSAGE.field` keys for the tuning graph
+/// (empty stops), and ask the vehicle for attitude and PID_TUNING at `hz`
+/// while it runs.
+#[tauri::command]
+fn scope_watch(state: State<'_, AppState>, keys: Vec<String>, hz: Option<f32>) {
+    state.gcs.scope_watch(&keys);
+    state
+        .gcs
+        .scope_rates(if keys.is_empty() { None } else { hz });
+}
+
+/// Samples captured since the last call.
+#[tauri::command]
+fn scope_drain(state: State<'_, AppState>) -> oxide_core::livefields::ScopeData {
+    state.gcs.scope_drain()
 }
 
 /// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
@@ -1552,6 +1570,7 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
+            app.manage(std::sync::Arc::new(oxide_core::shell::ShellSlot::default()));
             joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
@@ -1647,6 +1666,8 @@ pub fn run() {
             param_defaults,
             mav_fields,
             mav_values,
+            scope_watch,
+            scope_drain,
             arm,
             flight_modes,
             vehicle_profile,
@@ -1755,6 +1776,10 @@ pub fn run() {
             sik::sik_close,
             sik::radio_status,
             rtk::rtk_start,
+            shell::shell_devices,
+            shell::shell_open,
+            shell::shell_write,
+            shell::shell_close,
             rtk::rtk_status,
             rtk::rtk_set_password,
             rtk::rtk_has_password,

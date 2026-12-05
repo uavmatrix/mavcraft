@@ -1061,7 +1061,10 @@
       "airspeed": "Velocidad aerodinámica",
       "rangefinder": "Telémetro",
       "flow": "Flujo óptico",
-      "gimbal": "Estabilizador"
+      "gimbal": "Estabilizador",
+      "tuning": "Ajuste básico",
+      "tuningExt": "Ajuste avanzado",
+      "tuningGraph": "Gráfica de ajuste"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1238,7 +1241,8 @@
       "radio": "Radiocontrol",
       "motors": "Motores",
       "safety": "Seguridad",
-      "hardware": "Hardware opcional"
+      "hardware": "Hardware opcional",
+      "tuning": "Ajuste"
     },
     "disarmFirst": "Desarma primero el vehículo",
     "working": "Trabajando…",
@@ -1816,6 +1820,7 @@
       "firmware": "Firmware",
       "radio": "Radio de telemetría",
       "inspector": "Inspector",
+      "shell": "Consola",
       "vehicle": "Vehículo"
     },
     "kw": {
@@ -1825,6 +1830,7 @@
       "firmware": "firmware flash instalar actualizar bootloader apj px4 ardupilot",
       "radio": "radio telemetría rssi ruido frecuencia velocidad aire tx potencia módem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspector mensajes tasas hz",
+      "shell": "mavlink consola nsh terminal shell serie paso directo serial_control gps telem línea de comandos",
       "vehicle": "reinicio interruptor de seguridad bootloader giroscopio baro placa"
     },
     "palette": {
@@ -2011,6 +2017,56 @@
       "usb": "ID USB",
       "uid": "UID",
       "confirm": "Haz clic de nuevo para confirmar"
+    },
+    "shell": {
+      "nsh": "Consola NSH",
+      "port": "Puerto",
+      "serialPort": "SERIALn",
+      "baud": "Baudios",
+      "baudKeep": "Mantener baudios",
+      "open": "Abrir",
+      "close": "Cerrar",
+      "clear": "Limpiar",
+      "copyAll": "Copiar todo",
+      "reconnect": "Reconectar",
+      "command": "Comando",
+      "placeholder": "Escribe un comando",
+      "notOpen": "Sin conexión",
+      "none": "Este vehículo no ofrece consola ni paso directo serie por MAVLink.",
+      "armedShell": "El vehículo está armado. Los comandos se ejecutan en el vehículo real.",
+      "armedPort": "El paso directo no está disponible con el vehículo armado: quita el puerto al autopiloto.",
+      "hintNsh": "NSH en la controladora de vuelo. Prueba help o elige una comprobación abajo.",
+      "hintPort": "Abre para pasar bytes directamente a {{port}}. El autopiloto recupera el puerto al cerrar o armar.",
+      "portNote": "Mientras está abierto, el autopiloto no puede usar este puerto. Se cierra al armar el vehículo.",
+      "fromHistory": "historial",
+      "interrupt": "Interrumpir el comando en curso",
+      "keys": "↑↓ historial · Tab completar · Ctrl+L limpiar",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Paso directo cerrado: el vehículo se armó.",
+        "vehicle": "Cerrado: cambió el vehículo activo.",
+        "link": "Cerrado: se perdió el enlace con el vehículo."
+      },
+      "cmd": {
+        "commander": "armar, modos, calibración",
+        "dmesg": "mensajes de arranque y drivers",
+        "ekf2": "estado del estimador",
+        "free": "uso de memoria",
+        "gps": "estado del GPS",
+        "help": "listar comandos",
+        "listener": "mostrar un tópico uORB",
+        "logger": "estado del registro",
+        "ls": "listar archivos",
+        "mavlink": "instancias MAVLink",
+        "param": "ver y cambiar parámetros",
+        "perf": "contadores de rendimiento",
+        "reboot": "reiniciar la placa",
+        "sensors": "estado de sensores",
+        "top": "carga de CPU por tarea",
+        "uorb": "tópicos uORB y frecuencias",
+        "ver": "firmware y placa",
+        "work_queue": "estado de colas de trabajo"
+      }
     }
   },
   "logs": {

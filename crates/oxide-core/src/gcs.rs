@@ -1002,6 +1002,48 @@ impl Gcs {
         self.request_streams_on(&conn, sys, comp, true);
     }
 
+    /// Attitude and PID_TUNING at `hz` while the tuning graph is open, so the
+    /// trace is smooth; `None` puts the normal rates back. ArduPilot only
+    /// sends PID_TUNING for the axes in GCS_PID_MASK.
+    pub fn scope_rates(&self, hz: Option<f32>) {
+        if self.is_replaying() {
+            return;
+        }
+        let (sys, comp) = self.target();
+        let Ok(conn) = self.conn() else { return };
+        if sys == 0 {
+            return;
+        }
+        let interval = |id: u32, us: f32| {
+            MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: id as f32,
+                param2: us,
+                param3: 0.0,
+                param4: 0.0,
+                param5: 0.0,
+                param6: 0.0,
+                param7: 0.0,
+                command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+                target_system: sys,
+                target_component: comp,
+                confirmation: 0,
+            })
+        };
+        // ATTITUDE (30) and PID_TUNING (194).
+        match hz.filter(|h| *h > 0.0) {
+            Some(hz) => {
+                for id in [30, 194] {
+                    let _ = self.tx(&conn, &interval(id, 1_000_000.0 / hz.min(200.0)));
+                }
+            }
+            None => {
+                // 0 is the vehicle's own default rate.
+                let _ = self.tx(&conn, &interval(194, 0.0));
+                self.request_streams_on(&conn, sys, comp, true);
+            }
+        }
+    }
+
     /// Full rates for the active vehicle; low rates (position a few times a
     /// second, status once a second) for the rest of the fleet, which keeps
     /// 4G links and the UI light.

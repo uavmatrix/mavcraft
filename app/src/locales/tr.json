@@ -1061,7 +1061,10 @@
       "airspeed": "Hava hızı",
       "rangefinder": "Mesafe sensörü",
       "flow": "Optik akış",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "tuning": "Temel ayar",
+      "tuningExt": "Gelişmiş ayar",
+      "tuningGraph": "Ayar grafiği"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1238,7 +1241,8 @@
       "radio": "Radyo",
       "motors": "Motorlar",
       "safety": "Güvenlik",
-      "hardware": "İsteğe bağlı donanım"
+      "hardware": "İsteğe bağlı donanım",
+      "tuning": "Ayar"
     },
     "disarmFirst": "Önce aracın kilidini açın",
     "working": "Çalışıyor…",
@@ -1816,6 +1820,7 @@
       "firmware": "Yazılım",
       "radio": "Telemetri radyosu",
       "inspector": "Denetleyici",
+      "shell": "Kabuk",
       "vehicle": "Araç"
     },
     "kw": {
@@ -1825,6 +1830,7 @@
       "firmware": "yazılım firmware yükle kur güncelle önyükleyici apj px4 ardupilot",
       "radio": "radyo telemetri rssi gürültü frekans hız hava tx güç modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink denetleyici mesajlar hızlar hz",
+      "shell": "mavlink kabuk shell nsh konsol terminal seri port aktarım passthrough serial_control gps telem komut satırı",
       "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart"
     },
     "palette": {
@@ -2011,6 +2017,56 @@
       "usb": "USB kimliği",
       "uid": "UID",
       "confirm": "Onaylamak için tekrar tıklayın"
+    },
+    "shell": {
+      "nsh": "NSH kabuğu",
+      "port": "Port",
+      "serialPort": "SERIALn",
+      "baud": "Baud hızı",
+      "baudKeep": "Baud değişmesin",
+      "open": "Aç",
+      "close": "Kapat",
+      "clear": "Temizle",
+      "copyAll": "Tümünü kopyala",
+      "reconnect": "Yeniden bağlan",
+      "command": "Komut",
+      "placeholder": "Bir komut yazın",
+      "notOpen": "Bağlı değil",
+      "none": "Bu araç MAVLink üzerinden kabuk veya seri aktarım sunmuyor.",
+      "armedShell": "Araç arm edilmiş. Komutlar gerçek araçta çalışır.",
+      "armedPort": "Arm edilmişken aktarım kullanılamaz: portu otopilottan alır.",
+      "hintNsh": "Uçuş kontrolcüsünde NSH. help deneyin veya aşağıdan bir kontrol seçin.",
+      "hintPort": "{{port}} portuna bayt aktarmak için açın. Kapatınca veya arm edince otopilot portu geri alır.",
+      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır.",
+      "fromHistory": "geçmiş",
+      "interrupt": "Çalışan komutu durdur",
+      "keys": "↑↓ geçmiş · Tab tamamla · Ctrl+L temizle",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Aktarım kapandı: araç arm edildi.",
+        "vehicle": "Kapandı: etkin araç değişti.",
+        "link": "Kapandı: araçla bağlantı koptu."
+      },
+      "cmd": {
+        "commander": "arm, modlar, kalibrasyon",
+        "dmesg": "açılış ve sürücü mesajları",
+        "ekf2": "kestirici durumu",
+        "free": "bellek kullanımı",
+        "gps": "GPS durumu",
+        "help": "komutları listele",
+        "listener": "bir uORB konusunu yazdır",
+        "logger": "kayıt durumu",
+        "ls": "dosyaları listele",
+        "mavlink": "MAVLink örnekleri",
+        "param": "parametreleri göster ve ayarla",
+        "perf": "performans sayaçları",
+        "reboot": "kartı yeniden başlat",
+        "sensors": "sensör durumu",
+        "top": "görev başına CPU yükü",
+        "uorb": "uORB konuları ve hızları",
+        "ver": "yazılım ve kart",
+        "work_queue": "iş kuyruğu durumu"
+      }
     }
   },
   "logs": {

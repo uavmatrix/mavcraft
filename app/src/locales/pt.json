@@ -1061,7 +1061,10 @@
       "airspeed": "Velocidade aerodinâmica",
       "rangefinder": "Telêmetro",
       "flow": "Fluxo óptico",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "tuning": "Ajuste básico",
+      "tuningExt": "Ajuste avançado",
+      "tuningGraph": "Gráfico de ajuste"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1238,7 +1241,8 @@
       "radio": "Rádio",
       "motors": "Motores",
       "safety": "Segurança",
-      "hardware": "Hardware opcional"
+      "hardware": "Hardware opcional",
+      "tuning": "Ajuste"
     },
     "disarmFirst": "Desarme o veículo primeiro",
     "working": "Trabalhando…",
@@ -1816,6 +1820,7 @@
       "firmware": "Firmware",
       "radio": "Rádio de telemetria",
       "inspector": "Inspetor",
+      "shell": "Shell",
       "vehicle": "Veículo"
     },
     "kw": {
@@ -1825,6 +1830,7 @@
       "firmware": "firmware flash instalar atualizar bootloader apj px4 ardupilot",
       "radio": "rádio telemetria rssi ruído frequência velocidade ar tx potência modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspetor mensagens taxas hz",
+      "shell": "mavlink shell nsh consola terminal série passthrough serial_control gps telem linha de comandos",
       "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa"
     },
     "palette": {
@@ -2011,6 +2017,56 @@
       "usb": "ID USB",
       "uid": "UID",
       "confirm": "Clique de novo para confirmar"
+    },
+    "shell": {
+      "nsh": "Shell NSH",
+      "port": "Porta",
+      "serialPort": "SERIALn",
+      "baud": "Baud rate",
+      "baudKeep": "Manter baud",
+      "open": "Abrir",
+      "close": "Fechar",
+      "clear": "Limpar",
+      "copyAll": "Copiar tudo",
+      "reconnect": "Religar",
+      "command": "Comando",
+      "placeholder": "Escreva um comando",
+      "notOpen": "Sem ligação",
+      "none": "Este veículo não oferece shell nem passthrough série por MAVLink.",
+      "armedShell": "O veículo está armado. Os comandos correm no veículo real.",
+      "armedPort": "O passthrough não está disponível com o veículo armado: tira a porta ao piloto automático.",
+      "hintNsh": "NSH na controladora de voo. Experimente help ou escolha uma verificação abaixo.",
+      "hintPort": "Abra para passar bytes para {{port}}. O piloto automático recupera a porta ao fechar ou armar.",
+      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma.",
+      "fromHistory": "histórico",
+      "interrupt": "Interromper o comando em curso",
+      "keys": "↑↓ histórico · Tab completar · Ctrl+L limpar",
+      "traffic": "rx {{rx}} · tx {{tx}}",
+      "ended": {
+        "armed": "Passthrough fechado: o veículo armou.",
+        "vehicle": "Fechado: o veículo ativo mudou.",
+        "link": "Fechado: a ligação ao veículo perdeu-se."
+      },
+      "cmd": {
+        "commander": "armar, modos, calibração",
+        "dmesg": "mensagens de arranque e drivers",
+        "ekf2": "estado do estimador",
+        "free": "uso de memória",
+        "gps": "estado do GPS",
+        "help": "listar comandos",
+        "listener": "mostrar um tópico uORB",
+        "logger": "estado do registo",
+        "ls": "listar ficheiros",
+        "mavlink": "instâncias MAVLink",
+        "param": "ver e alterar parâmetros",
+        "perf": "contadores de desempenho",
+        "reboot": "reiniciar a placa",
+        "sensors": "estado dos sensores",
+        "top": "carga de CPU por tarefa",
+        "uorb": "tópicos uORB e frequências",
+        "ver": "firmware e placa",
+        "work_queue": "estado das filas de trabalho"
+      }
     }
   },
   "logs": {
