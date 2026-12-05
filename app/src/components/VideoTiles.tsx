@@ -2,9 +2,9 @@
 // bar, resize from the corner (16:9), record, open in a window, or close.
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleDot, ExternalLink, Maximize2, Square, X } from "lucide-react";
+import { CircleDot, ExternalLink, Maximize2, Minus, Square, X } from "lucide-react";
 import { useApp, type VideoTile } from "../lib/store";
-import { canRecord, detachVideo, makeMain, removeVideoTile, toggleRecording } from "../lib/video";
+import { canRecord, detachVideo, makeMain, removeVideoTile, setMinimized, toggleRecording } from "../lib/video";
 import { VideoView } from "./VideoView";
 
 const BAR_H = 24;
@@ -28,6 +28,7 @@ function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
   const setSettings = useApp((s) => s.setSettings);
   const recording = useApp((s) => !!s.recording[tile.url]);
   const detached = useApp((s) => s.detached.includes(tile.url));
+  const minimized = useApp((s) => s.settings.minimized.includes(tile.url));
   const box = useRef<HTMLDivElement>(null);
   // Live geometry while dragging or resizing; saved on release.
   const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
@@ -77,6 +78,7 @@ function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
     track(e, (dx, dy) => clamp(placed.x, placed.y, placed.w + Math.max(dx, (dy * 16) / 9)));
   };
 
+  if (minimized) return null;
   return (
     <div
       ref={box}
@@ -104,6 +106,9 @@ function Tile({ tile, bottom }: { tile: VideoTile; bottom: number }) {
         </BarBtn>
         <BarBtn title={t("video.detach")} onClick={() => void detachVideo(tile.url)}>
           <ExternalLink size={11} />
+        </BarBtn>
+        <BarBtn title={t("video.minimize")} onClick={() => setMinimized(tile.url, true)}>
+          <Minus size={11} />
         </BarBtn>
         <BarBtn title={t("video.closeTile")} onClick={() => removeVideoTile(tile.url)}>
           <X size={12} />

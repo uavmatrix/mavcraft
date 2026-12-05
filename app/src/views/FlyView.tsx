@@ -8,7 +8,7 @@ import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
-import { canRecord, DEMO_CAMERA, detachHud, detachVideo, openAddCamera, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA, detachHud, detachVideo, openAddCamera, setMinimized, toggleRecording } from "../lib/video";
 import { CameraOffer } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
@@ -56,6 +56,7 @@ export function FlyView() {
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-[700]">
+            <MinButton id="mainPanel" />
             <button
               className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
               title={t(videoOn ? "video.addCamera" : "video.show")}
@@ -110,7 +111,8 @@ export function FlyView() {
             <div className="absolute inset-x-0 bottom-0 top-7">
               <Hud mode="full" />
             </div>
-            <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end px-1.5 bg-black/85 z-[700]">
+            <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-[700]">
+              <MinButton id="hudPanel" />
               <HudPopOut />
             </div>
           </div>
@@ -118,11 +120,49 @@ export function FlyView() {
       )}
 
       {!replaying && <VideoTiles bottom={logH} />}
+      <MinimizedChips />
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <AddGadgetButton />
       <TelemetryStrip bottom={logH + 10} />
       <Messages />
+    </div>
+  );
+}
+
+/** Folds a view into a chip by the left rail. */
+function MinButton({ id }: { id: string }) {
+  const { t } = useTranslation();
+  return (
+    <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.minimize")} onClick={() => setMinimized(id, true)}>
+      <Minus size={12} />
+    </button>
+  );
+}
+
+/** Minimized views, docked under the left rail. A click restores one to its place. */
+function MinimizedChips() {
+  const { t } = useTranslation();
+  const minimized = useApp((s) => s.settings.minimized);
+  const tiles = useApp((s) => s.settings.videoTiles);
+  const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
+  const chips: { id: string; label: string }[] = [];
+  if (minimized.includes("mainPanel")) chips.push({ id: "mainPanel", label: videoOn ? t("video.chipVideo") : t("video.chipHud") });
+  if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud") });
+  for (const v of tiles) if (minimized.includes(v.url)) chips.push({ id: v.url, label: v.url });
+  if (!chips.length) return null;
+  return (
+    <div className="absolute left-[60px] top-3 z-[650] flex flex-col items-start gap-1.5">
+      {chips.map((c) => (
+        <button
+          key={c.id}
+          className="h-7 max-w-[220px] px-2.5 rounded-md border border-warn/60 bg-black/75 text-warn text-[11.5px] font-semibold num truncate hover:bg-black/90"
+          title={t("video.restore")}
+          onClick={() => setMinimized(c.id, false)}
+        >
+          {c.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -161,6 +201,7 @@ function MainPanel({
   const { t } = useTranslation();
   const saved = useApp((s) => s.settings[which]);
   const setSettings = useApp((s) => s.setSettings);
+  const hidden = useApp((s) => s.settings.minimized.includes(which));
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
   const g = live ?? saved ?? PANEL_HOME[which];
@@ -199,6 +240,7 @@ function MainPanel({
     window.addEventListener("pointerup", up);
   };
 
+  if (hidden) return null;
   return (
     <div
       ref={box}

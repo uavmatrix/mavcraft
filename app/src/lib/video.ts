@@ -91,7 +91,14 @@ export function addVideoTile(url: string) {
 
 export function removeVideoTile(url: string) {
   const s = useApp.getState();
-  s.setSettings({ videoTiles: s.settings.videoTiles.filter((v) => v.url !== url) });
+  s.setSettings({ videoTiles: s.settings.videoTiles.filter((v) => v.url !== url), minimized: s.settings.minimized.filter((m) => m !== url) });
+}
+
+/** Minimize a view to a chip by the left rail, or restore it. */
+export function setMinimized(id: string, on: boolean) {
+  const s = useApp.getState();
+  const rest = s.settings.minimized.filter((m) => m !== id);
+  s.setSettings({ minimized: on ? [...rest, id] : rest });
 }
 
 /** Stop a stream wherever it shows: a tile goes away, the main stream stops. */
