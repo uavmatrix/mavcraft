@@ -37,7 +37,7 @@ function Tile({ tile, order, bottom }: { tile: VideoTile; order: number; bottom:
   const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
   // The layout manager keeps it inside the view and clear of the HUD, drawers and other cards.
   const w0 = Math.max(MIN_W, tile.w);
-  const spot = useFloating(`tile:${tile.url}`, box, { at: tile, size: { w: w0, h: tileH(w0) }, order });
+  const spot = useFloating(`tile:${tile.url}`, box, { at: tile, size: { w: w0, h: tileH(w0) }, order, off: minimized });
 
   // While dragging, only keep the tile inside the Fly view.
   const clamp = (x: number, y: number, w: number) => {
