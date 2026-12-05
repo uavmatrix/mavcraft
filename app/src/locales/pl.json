@@ -1078,7 +1078,8 @@
       "tuningExt": "Strojenie rozszerzone",
       "tuningGraph": "Wykres strojenia",
       "transponder": "Transponder ADS-B",
-      "can": "DroneCAN"
+      "can": "DroneCAN",
+      "osd": "OSD"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1283,7 +1284,8 @@
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
       "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy",
-      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps węzeł węzły aktualizacja firmware magistrala"
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps węzeł węzły aktualizacja firmware magistrala",
+      "osd": "ekran nakładka układ gogle osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Nieprzypisane",
@@ -1834,6 +1836,7 @@
       "logs": "Logi",
       "review": "Analiza logów",
       "firmware": "Oprogramowanie",
+      "radio": "Radio telemetryczne",
       "inspector": "Inspektor",
       "shell": "Konsola",
       "vehicle": "Pojazd"
@@ -1843,6 +1846,7 @@
       "logs": "logi dataflash bin ulog pobierz pokładowe",
       "review": "analiza logów wykres dataflash bin ulog kml gpx geotagowanie zdjęcia log review graph geotag",
       "firmware": "oprogramowanie firmware flash instalacja aktualizacja bootloader apj px4 ardupilot",
+      "radio": "radio telemetria rssi szum częstotliwość prędkość powietrze tx moc modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspektor wiadomości częstotliwości hz",
       "shell": "mavlink konsola shell nsh terminal port szeregowy przekazywanie passthrough serial_control gps telem wiersz poleceń",
       "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka"

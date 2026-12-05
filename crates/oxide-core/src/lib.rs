@@ -32,6 +32,7 @@ pub mod rtk;
 pub mod servo;
 pub mod shell;
 pub mod signing;
+pub mod sik;
 pub mod state;
 pub mod transponder;
 

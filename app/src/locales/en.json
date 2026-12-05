@@ -1068,7 +1068,8 @@
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
       "transponder": "ADS-B transponder",
-      "can": "DroneCAN"
+      "can": "DroneCAN",
+      "osd": "OSD"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1277,7 +1278,8 @@
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
-      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps"
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -1845,6 +1847,7 @@
       "logs": "Logs",
       "review": "Log review",
       "firmware": "Firmware",
+      "radio": "Telemetry radio",
       "inspector": "Inspector",
       "shell": "Shell",
       "vehicle": "Vehicle"
@@ -1854,6 +1857,7 @@
       "logs": "logs dataflash bin ulog download onboard",
       "review": "log review graph plot analysis analyze dataflash bin ulog kml gpx geotag photos",
       "firmware": "firmware flash install update bootloader apj px4 ardupilot",
+      "radio": "sik radio telemetry rfd900 holybro 3dr rssi noise netid air speed tx power frequency modem at",
       "inspector": "mavlink inspector messages rates hz",
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board"

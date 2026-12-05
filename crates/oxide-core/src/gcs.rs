@@ -1,7 +1,7 @@
 //! The GCS handle: owns the link, the reader and heartbeat threads, the vehicle
 //! state, and runs the request/response protocols (commands, parameters, missions).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, Weak};
@@ -199,6 +199,14 @@ pub(crate) struct LinkRef {
     pub(crate) conn: Arc<Connection>,
 }
 
+/// A telemetry radio's report on one link.
+#[derive(Debug, Clone, Serialize)]
+pub struct RadioStatus {
+    pub url: String,
+    #[serde(flatten)]
+    pub report: crate::sik::LinkReport,
+}
+
 pub(crate) struct Inner {
     pub(crate) sink: EventSink,
     /// ArduPilot allows one MAVFTP session: keeps this GCS's own FTP
@@ -234,6 +242,9 @@ pub(crate) struct Inner {
     logs: logs::Logs,
     /// ADS-B traffic from the vehicle and the SBS server.
     traffic: Arc<Mutex<crate::adsb::Traffic>>,
+    /// Latest RADIO_STATUS per link, from any system (SiK radios send it
+    /// with their own system id).
+    radio: Mutex<HashMap<String, (Instant, crate::sik::LinkReport)>>,
     /// Gimbals and cameras found on the active vehicle (see `payload.rs`).
     pub(crate) payload: Mutex<crate::payload::Store>,
     /// The active vehicle's ADS-B transponder (see `transponder.rs`).
@@ -289,6 +300,7 @@ impl Gcs {
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
                 traffic: Default::default(),
+                radio: Default::default(),
                 payload: Default::default(),
                 transponder: Default::default(),
                 sbs: Mutex::new(None),
@@ -362,6 +374,22 @@ impl Gcs {
             .unwrap()
             .as_ref()
             .map(|l| l.url.clone())
+    }
+
+    /// The latest RADIO_STATUS heard on each open link in the last 5 s
+    /// (telemetry radios such as SiK report their RSSI with it).
+    pub fn radio_status(&self) -> Vec<RadioStatus> {
+        let open = self.link_urls();
+        let mut m = self.inner.radio.lock().unwrap();
+        m.retain(|url, (t, _)| {
+            t.elapsed() < Duration::from_secs(5) && (url.is_empty() || open.contains(url))
+        });
+        m.iter()
+            .map(|(url, (_, report))| RadioStatus {
+                url: url.clone(),
+                report: *report,
+            })
+            .collect()
     }
 
     /// Every open link: the first one, then the extra ones.
@@ -721,6 +749,39 @@ impl Gcs {
                     .lock()
                     .unwrap()
                     .apply_collision(c, Instant::now());
+            }
+            MavMessage::RADIO_STATUS(r) => {
+                let url = src.map(|s| s.url.clone()).unwrap_or_default();
+                let report = crate::sik::LinkReport {
+                    rssi: r.rssi,
+                    remrssi: r.remrssi,
+                    noise: r.noise,
+                    remnoise: r.remnoise,
+                    packets: 0,
+                    rxerrors: r.rxerrors as u32,
+                    fixed: r.fixed as u32,
+                    txbuf: Some(r.txbuf),
+                    temperature: None,
+                };
+                self.inner
+                    .radio
+                    .lock()
+                    .unwrap()
+                    .insert(url, (Instant::now(), report));
+                // The active vehicle's link: show it with its telemetry too.
+                let target = self.inner.target_sys.load(Ordering::SeqCst);
+                let on_active_link = match src {
+                    Some(src) => {
+                        let own = self.inner.fleet.lock().unwrap().link_of(target);
+                        target != 0 && own.is_none_or(|id| id == src.id)
+                    }
+                    None => target != 0,
+                };
+                if on_active_link {
+                    let mut st = self.inner.state.lock().unwrap();
+                    st.telemetry.rssi = r.rssi;
+                    st.telemetry.remrssi = r.remrssi;
+                }
             }
             _ => {}
         }

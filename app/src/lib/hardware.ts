@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "can"] as const;
+export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "osd", "can"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -37,8 +37,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       // PX4 doesn't forward CAN frames over MAVLink.
       case "can":
         return false;
-      // PX4 maps outputs on its Actuators page; it has no compassmot.
+      // PX4 maps outputs on its Actuators page; it has no compassmot or AP_OSD.
       case "servos":
+      case "osd":
       case "compassmot":
         return false;
     }
@@ -60,6 +61,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return has("MNT1_TYPE");
     case "transponder":
       return has("ADSB_TYPE");
+    case "osd":
+      // Also when OSD_TYPE is 0: the page offers to switch it on.
+      return has("OSD_TYPE");
     case "can":
       // Boards with a CAN port; the page itself turns a port on.
       return has("CAN_P1_DRIVER");

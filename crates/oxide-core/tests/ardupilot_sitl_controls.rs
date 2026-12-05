@@ -2,11 +2,12 @@
 //! the vehicle the way the button says. Checked on what the vehicle reports
 //! back (HEARTBEAT, SERVO_OUTPUT_RAW, RELAY_STATUS), not on what was sent.
 //!
-//! Covers the tuning pages' writes and the live tuning graph's capture, the payload panel (a servo gimbal and a servo-triggered camera,
-//! found and driven over gimbal and camera protocol v2), disarm, servo
-//! output, relay, aux functions (and their per-vehicle check), the motor
-//! test, compass-motor calibration, and stopping accelerometer and compass
-//! calibration. Mode buttons, takeoff, mission, Return and Land
+//! Covers the tuning pages' writes and the live tuning graph's capture, the
+//! payload panel (a servo gimbal and a servo-triggered camera, found and
+//! driven over gimbal and camera protocol v2), disarm, servo output, relay,
+//! aux functions (and their per-vehicle check), the OSD layout write, the
+//! motor test, compass-motor calibration, and stopping accelerometer and
+//! compass calibration. Mode buttons, takeoff, mission, Return and Land
 //! are in `ardupilot_sitl.rs`; Plane, QuadPlane and Rover in
 //! `ardupilot_sitl_vehicles.rs`.
 //!
@@ -38,6 +39,7 @@ SERVO10_FUNCTION 7
 SERVO11_FUNCTION 6
 CAM1_TYPE 1
 SERVO12_FUNCTION 10
+OSD_TYPE 5
 ";
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
@@ -181,6 +183,7 @@ fn ardupilot_copter_controls_sitl() {
 
     payload(&gcs);
     tuning(&gcs);
+    osd(&gcs);
 
     // Servo output: SERVO9 has no function, so the vehicle drives it to
     // exactly the PWM we asked for, and reports it back.
@@ -379,9 +382,6 @@ fn ardupilot_copter_controls_sitl() {
     gcs.disconnect();
 }
 
-/// The payload panel: the servo gimbal answers as a gimbal manager (v2) and
-/// moves where it is told, as GIMBAL_DEVICE_ATTITUDE_STATUS and its servo
-/// outputs report; the camera takes a picture.
 /// The tuning pages and graph: a gain written the way the review writes it
 /// reads back, and switching on PID_TUNING for roll makes the vehicle send it,
 /// captured sample by sample at the graph's rate.
@@ -423,6 +423,54 @@ fn tuning(gcs: &Gcs) {
     gcs.set_param("GCS_PID_MASK", 0.0).unwrap();
 }
 
+/// The OSD editor's Write: one batch of OSDn_* parameters, which the vehicle
+/// must store as sent (it echoes each one back). OSD_TYPE 5 (MSP DisplayPort)
+/// comes from EXTRA_PARAMS, so the screens' items exist from boot.
+fn osd(gcs: &Gcs) {
+    for name in [
+        "OSD1_ALTITUDE_X",
+        "OSD1_WIND_EN",
+        "OSD2_ENABLE",
+        "OSD1_TXT_RES",
+        "OSD_CHAN",
+    ] {
+        assert!(gcs.param(name).is_some(), "{name} missing with OSD_TYPE 5");
+    }
+    // Moves on SD, an item switched on, screen 2 on, and an HD position past
+    // column 29 (valid once screen 1 is 50x18).
+    let writes: Vec<(String, f64)> = [
+        ("OSD1_TXT_RES", 1.0),
+        ("OSD1_ALTITUDE_X", 44.0),
+        ("OSD1_ALTITUDE_Y", 17.0),
+        ("OSD1_WIND_EN", 1.0),
+        ("OSD1_WIND_X", 3.0),
+        ("OSD1_WIND_Y", 12.0),
+        ("OSD2_ENABLE", 1.0),
+        ("OSD_CHAN", 8.0),
+        ("OSD_SW_METHOD", 1.0),
+    ]
+    .iter()
+    .map(|(n, v)| (n.to_string(), *v))
+    .collect();
+    assert_eq!(gcs.set_params(&writes).unwrap(), writes.len());
+    for (name, v) in &writes {
+        assert_eq!(gcs.param(name), Some(*v), "{name} after the OSD write");
+    }
+    // Back to the defaults so the rest of the run sees a plain vehicle.
+    let undo: Vec<(String, f64)> = [
+        ("OSD2_ENABLE", 0.0),
+        ("OSD_CHAN", 0.0),
+        ("OSD_SW_METHOD", 0.0),
+    ]
+    .iter()
+    .map(|(n, v)| (n.to_string(), *v))
+    .collect();
+    gcs.set_params(&undo).unwrap();
+}
+
+/// The payload panel: the servo gimbal answers as a gimbal manager (v2) and
+/// moves where it is told, as GIMBAL_DEVICE_ATTITUDE_STATUS and its servo
+/// outputs report; the camera takes a picture.
 fn payload(gcs: &Gcs) {
     use oxide_core::payload::{PartRef, Protocol, Search};
     wait_until("payload search", Duration::from_secs(20), || {

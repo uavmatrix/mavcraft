@@ -1078,7 +1078,8 @@
       "tuningExt": "Расширенная настройка",
       "tuningGraph": "График настройки",
       "transponder": "Транспондер ADS-B",
-      "can": "DroneCAN"
+      "can": "DroneCAN",
+      "osd": "OSD"
     },
     "px4Later": "Настройка PX4 появится позже",
     "rebootNeeded": "Перезагрузите, чтобы применить",
@@ -1283,7 +1284,8 @@
       "flow": "оптический поток optflow без gps калибровка optical flow gps-denied calibrate",
       "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech транспондер код идентификация адрес ICAO позывной",
-      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps узел узлы обновление прошивки шина"
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps узел узлы обновление прошивки шина",
+      "osd": "экранный дисплей раскладка очки оверлей osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Не назначено",
@@ -1834,6 +1836,7 @@
       "logs": "Журналы",
       "review": "Анализ логов",
       "firmware": "Прошивка",
+      "radio": "Телеметрический модем",
       "inspector": "Инспектор",
       "shell": "Консоль",
       "vehicle": "Аппарат"
@@ -1843,6 +1846,7 @@
       "logs": "журналы dataflash bin ulog скачать бортовой",
       "review": "анализ логов график dataflash bin ulog kml gpx геотеги фото log review graph geotag",
       "firmware": "прошивка установка обновление загрузчик apj px4 ardupilot",
+      "radio": "модем радио телеметрия rssi шум частота скорость эфир tx мощность sik rfd900 holybro 3dr netid",
       "inspector": "mavlink инспектор сообщения частоты гц",
       "shell": "mavlink консоль shell nsh терминал последовательный порт проброс passthrough serial_control gps telem командная строка",
       "vehicle": "перезагрузка безопасность загрузчик гиро барометр плата"
