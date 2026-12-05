@@ -24,7 +24,7 @@ use retina::client::{
 };
 use retina::codec::{CodecItem, ParametersRef};
 use serde::Serialize;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 pub use h264::avcc_from_sps_pps;
 
@@ -95,10 +95,21 @@ pub enum VideoError {
 
 /// Run a source until the receiver is dropped or the task is aborted.
 pub async fn run(url: &str, tx: mpsc::Sender<VideoEvent>) -> Result<(), VideoError> {
+    run_with(url, tx, watch::channel(None).1).await
+}
+
+/// Like [`run`]; for `udp://`, `pick` names the sender to show when several
+/// send to the port (an address or `ip:port`, `None` for the first one).
+/// While more than one sends, a `video.sources` status lists them.
+pub async fn run_with(
+    url: &str,
+    tx: mpsc::Sender<VideoEvent>,
+    pick: watch::Receiver<Option<String>>,
+) -> Result<(), VideoError> {
     let parsed = url::Url::parse(url).map_err(|_| VideoError::Unsupported(url.into()))?;
     match parsed.scheme() {
         "rtsp" | "rtsps" => run_rtsp(parsed, tx).await,
-        "udp" | "rtp" => rtp::run_udp(&parsed, tx).await,
+        "udp" | "rtp" => rtp::run_udp(&parsed, tx, pick).await,
         _ => Err(VideoError::Unsupported(url.into())),
     }
 }

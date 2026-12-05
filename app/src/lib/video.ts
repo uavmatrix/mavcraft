@@ -196,6 +196,14 @@ export function setAspect(url: string, r: number | null) {
   s.setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
 }
 
+/** Show `source` on stream `url` when several senders push to its port,
+ *  remembered for next time; null shows whichever sends first. */
+export function setVideoSource(url: string, source: string | null) {
+  const s = useApp.getState();
+  const { [url]: _, ...rest } = s.settings.videoSource;
+  s.setSettings({ videoSource: source ? { ...rest, [url]: source } : rest });
+}
+
 export const toggleRecording = (url: string) => setRecording(url, !useApp.getState().recording[url]);
 
 // ------------------------------------------------------------ own window

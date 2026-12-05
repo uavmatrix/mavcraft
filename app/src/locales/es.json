@@ -1360,7 +1360,12 @@
     "maxStorage": "Uso máximo de almacenamiento",
     "menuVideo": "Vídeo",
     "aspectCustomMenu": "Personalizada…",
-    "stalled": "Sin imagen desde hace unos segundos"
+    "stalled": "Sin imagen desde hace unos segundos",
+    "senders": {
+      "notice": "{{count}} fuentes de vídeo en el puerto {{port}}",
+      "pick": "Elegir qué emisor mostrar",
+      "help": "Cada emisor es una cámara que envía vídeo a este puerto. Se muestra {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "El piloto automático no tiene tarjeta SD o no pudo leerla. Inserta una tarjeta FAT32 y reinicia el piloto automático. Las carpetas integradas, como @SYS, siguen funcionando.",

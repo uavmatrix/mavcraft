@@ -515,6 +515,8 @@ export const core = {
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
+  /** Show another sender on a UDP stream's port (from its sources notice); null for the first. */
+  videoSource: (id: number, source: string | null) => invoke<void>("video_source", { id, source }),
   /** Start or stop recording a stream to MP4; returns the file. */
   videoRecord: (id: number, on: boolean, format?: string, maxMb?: number | null) =>
     invoke<string | null>("video_record", { id, on, format, maxMb }),
@@ -596,10 +598,11 @@ export function onCoreEvent(cb: (e: CoreEvent) => void): Promise<UnlistenFn> {
   return listen<CoreEvent>("core", (e) => cb(e.payload));
 }
 
-/** Start a video source; raw binary messages arrive on `onMessage`. */
-export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void) {
+/** Start a video source; raw binary messages arrive on `onMessage`. `source`
+ *  picks the sender to show when several push to a UDP stream's port. */
+export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void, source?: string | null) {
   const ch = new Channel<ArrayBuffer | number[]>();
   // Raw bodies normally arrive as ArrayBuffer; older IPC paths send a number array.
   ch.onmessage = (m) => onMessage(m instanceof ArrayBuffer ? m : new Uint8Array(m).buffer);
-  return invoke<number>("video_start", { url, channel: ch });
+  return invoke<number>("video_start", { url, channel: ch, source: source ?? null });
 }

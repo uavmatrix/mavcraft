@@ -7,9 +7,9 @@ import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, isDemoCamera, recordingFailed, recordingSaved, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, isDemoCamera, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
-import { createVideoSink, hasWebCodecs, statusOnlySink } from "../lib/videoSink";
+import { createVideoSink, hasWebCodecs, parseSources, SOURCES, statusOnlySink, type VideoSources } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -77,12 +77,18 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
   const decoderPref = useApp((s) => s.settings.videoDecoder);
   const lowLatency = useApp((s) => s.settings.videoLowLatency);
   const sinkRef = useRef<ReturnType<typeof createVideoSink> | null>(null);
+  // Several senders on a UDP port: one is shown, the user can pick another.
+  const [senders, setSenders] = useState<VideoSources | null>(null);
+  const picked = useApp((s) => s.settings.videoSource[url] ?? null);
+  const idRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
     let alive = true;
+    setSenders(null);
     const onStatus = (st: { code: string; detail?: string | null }) => {
       if (!alive) return;
+      if (st.code === SOURCES) return setSenders(parseSources(st.detail));
       if (st.code.startsWith("video.record")) return recordingFailed(url, st.detail);
       setStatus(st);
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
@@ -109,15 +115,21 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       else if (n > 0 && st.videoState === "video.stalled") st.set({ videoState: "video.playing" });
     }, 1000);
     let streamId: number | undefined;
-    const started = videoStart(url, (buf) => alive && sink.push(buf));
+    const started = videoStart(url, (buf) => alive && sink.push(buf), useApp.getState().settings.videoSource[url]);
     started
       .then((id) => {
         streamId = id;
-        if (alive) streamStarted(url, id);
+        if (!alive) return;
+        idRef.current = id;
+        streamStarted(url, id);
+        // A pick made while the stream was starting.
+        const now = useApp.getState().settings.videoSource[url] ?? null;
+        if (now) void core.videoSource(id, now).catch(() => {});
       })
       .catch((e) => setStatus({ code: "video.error", detail: String(e?.detail ?? e) }));
     return () => {
       alive = false;
+      idRef.current = undefined;
       clearInterval(fpsTimer);
       streamEnding(url, streamId);
       // Stop only this stream: a newer one may already have started.
@@ -130,6 +142,11 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       if (primary) useApp.getState().set({ videoState: "video.off" });
     };
   }, [url, isMjpeg, away, primary]);
+
+  // A sender picked here or in another window switches the running stream.
+  useEffect(() => {
+    if (idRef.current !== undefined) void core.videoSource(idRef.current, picked).catch(() => {});
+  }, [picked]);
 
   // A new decoder choice applies to the running stream without restarting it.
   const firstPrefs = useRef(true);
@@ -187,6 +204,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
         </div>
       )}
       <RecBadge url={url} />
+      {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {playing && !compact && !isMjpeg && (
         <div className="absolute left-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
       )}
@@ -198,6 +216,50 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
 function aspectBox(r: number | undefined): CSSProperties | undefined {
   if (!r) return undefined;
   return { width: `min(100cqw, ${100 * r}cqh)`, height: `min(100cqh, ${100 / r}cqw)` };
+}
+
+/**
+ * More than one sender pushes video to this stream's UDP port (two vehicles
+ * on the same ground station port, say). Only one is shown; this says so,
+ * quietly, and lets the user pick which.
+ */
+function SendersNotice({ url, senders, compact }: { url: string; senders: VideoSources; compact: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const label = t("video.senders.notice", { count: senders.sources.length, port: senders.port });
+  return (
+    <div className="absolute right-2 bottom-2 flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]" onContextMenu={(e) => e.stopPropagation()}>
+      {open && (
+        <div className="rounded-sm bg-black/80 border border-white/10 py-1 min-w-[170px]" role="menu">
+          <div className="px-2 pb-1 text-white/60">{t("video.senders.pick")}</div>
+          {senders.sources.map((s) => (
+            <button
+              key={s}
+              role="menuitemradio"
+              aria-checked={s === senders.shown}
+              className="w-full flex items-center gap-1.5 px-2 py-0.5 text-left num text-white hover:bg-white/10"
+              onClick={() => {
+                setVideoSource(url, s);
+                setOpen(false);
+              }}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${s === senders.shown ? "bg-primary" : "bg-transparent border border-white/40"}`} />
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        className="flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-white/85 hover:text-white"
+        title={`${label}. ${t("video.senders.help", { shown: senders.shown })}`}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
+        {compact ? senders.sources.length : label}
+      </button>
+    </div>
+  );
 }
 
 /** Red REC dot and running time while this stream records. */

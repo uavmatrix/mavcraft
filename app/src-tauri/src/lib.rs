@@ -840,6 +840,8 @@ struct Stream {
     /// The window showing it; closing the window stops the stream.
     window: String,
     ctl: Arc<Mutex<StreamCtl>>,
+    /// The sender to show when several send to a UDP port (see `video_source`).
+    pick: tokio::sync::watch::Sender<Option<String>>,
 }
 
 #[derive(Default)]
@@ -901,6 +903,7 @@ fn video_start(
     state: State<'_, AppState>,
     url: String,
     channel: Channel<InvokeResponseBody>,
+    source: Option<String>,
 ) -> u64 {
     let id = state
         .video_seq
@@ -908,12 +911,16 @@ fn video_start(
         + 1;
     let ctl = Arc::new(Mutex::new(StreamCtl::default()));
     let task_ctl = ctl.clone();
+    let (pick, pick_rx) = tokio::sync::watch::channel(source);
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
             let u = url.clone();
+            let p = pick_rx.clone();
             // Abort the source with this task, so its socket is freed at once.
-            let mut src = AbortOnDrop(tokio::spawn(async move { oxide_video::run(&u, tx).await }));
+            let mut src = AbortOnDrop(tokio::spawn(async move {
+                oxide_video::run_with(&u, tx, p).await
+            }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
                 let bytes = ev.to_wire();
@@ -951,9 +958,19 @@ fn video_start(
             handle,
             window: window.label().to_string(),
             ctl,
+            pick,
         },
     );
     id
+}
+
+/// Show another sender on stream `id`'s UDP port (an address or `ip:port`
+/// from its `video.sources` status), or `None` for whichever sends first.
+#[tauri::command]
+fn video_source(state: State<'_, AppState>, id: u64, source: Option<String>) {
+    if let Some(s) = state.video.lock().unwrap().get(&id) {
+        s.pick.send_replace(source);
+    }
 }
 
 /// Feed one event to the stream's recording, if any. A new config while
@@ -1409,6 +1426,7 @@ pub fn run() {
             video_start,
             video_stop,
             video_record,
+            video_source,
             logs::logs_status,
             logs::logs_configure,
             gcs_set_identity,

@@ -1362,7 +1362,12 @@
     "maxStorage": "Maks. zajętość pamięci",
     "menuVideo": "Wideo",
     "aspectCustomMenu": "Własne…",
-    "stalled": "Brak obrazu od kilku sekund"
+    "stalled": "Brak obrazu od kilku sekund",
+    "senders": {
+      "notice": "{{count}} źródła wideo na porcie {{port}}",
+      "pick": "Wybierz nadawcę",
+      "help": "Każdy nadawca to kamera wysyłająca wideo na ten port. Pokazano: {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "Autopilot nie ma karty SD albo nie może jej odczytać. Włóż kartę FAT32 i zrestartuj autopilota. Wbudowane foldery, np. @SYS, nadal działają.",

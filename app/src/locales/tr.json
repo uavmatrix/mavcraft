@@ -1360,7 +1360,12 @@
     "maxStorage": "Maks. depolama kullanımı",
     "menuVideo": "Video",
     "aspectCustomMenu": "Özel…",
-    "stalled": "Birkaç saniyedir görüntü yok"
+    "stalled": "Birkaç saniyedir görüntü yok",
+    "senders": {
+      "notice": "{{port}} portunda {{count}} video kaynağı",
+      "pick": "Gösterilecek göndericiyi seç",
+      "help": "Her gönderici bu porta video gönderen bir kameradır. Gösterilen: {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "Otopilotta SD kart yok ya da okunamadı. FAT32 kart takın ve otopilotu yeniden başlatın. @SYS gibi yerleşik klasörler yine çalışır.",

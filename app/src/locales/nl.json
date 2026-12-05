@@ -1360,7 +1360,12 @@
     "maxStorage": "Max. opslaggebruik",
     "menuVideo": "Video",
     "aspectCustomMenu": "Aangepast…",
-    "stalled": "Al enkele seconden geen beeld"
+    "stalled": "Al enkele seconden geen beeld",
+    "senders": {
+      "notice": "{{count}} videobronnen op poort {{port}}",
+      "pick": "Kies welke zender",
+      "help": "Elke zender is een camera die video naar deze poort stuurt. Getoond: {{shown}}."
+    }
   },
   "ftpErrors": {
     "nocard": "De autopiloot heeft geen SD-kaart of kan deze niet lezen. Plaats een FAT32-kaart en herstart de autopiloot. Ingebouwde mappen zoals @SYS werken nog wel.",
