@@ -88,10 +88,16 @@ export function createVideoSink(
   let playing = false;
   // Config can arrive while an async support check is still running.
   let configId = 0;
+  // Once closed, frames the old decoder still delivers must not reach this canvas.
+  let closed = false;
 
   const makeDecoder = () =>
     new VideoDecoder({
       output: (frame) => {
+        if (closed) {
+          frame.close();
+          return;
+        }
         if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
           canvas.width = frame.displayWidth;
           canvas.height = frame.displayHeight;
@@ -182,6 +188,7 @@ export function createVideoSink(
       if (lastCfg) void configure(lastCfg);
     },
     close() {
+      closed = true;
       configId++;
       if (decoder && decoder.state !== "closed") decoder.close();
       decoder = null;
