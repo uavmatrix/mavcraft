@@ -119,6 +119,31 @@ const close = () => useFleet.getState().set({ dialog: null });
 
 // ---------------------------------------------------------------- vehicle menu
 
+// Menu rows live at module level. Declared inside VehicleMenu they were a new
+// component type on every render, so each fleet telemetry update remounted
+// every button and a click whose press and release straddled an update was
+// lost (the Mode row "needed many clicks").
+function Item({ icon, label, hint, onClick, disabled, danger, chevron, open }: { icon: React.ReactNode; label: string; hint?: string; onClick?: () => void; disabled?: boolean; danger?: boolean; chevron?: boolean; open?: boolean }) {
+  return (
+    <button
+      className={`w-full text-left flex items-start gap-2.5 px-3 py-[5px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="mt-[2px] w-[14px] shrink-0 text-muted">{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[12.5px]">{label}</span>
+        {hint && <span className="block text-[10.5px] text-dim leading-tight truncate">{hint}</span>}
+      </span>
+      {chevron && <ChevronRight size={13} className={`mt-[3px] text-dim transition-transform ${open ? "rotate-90" : ""}`} />}
+    </button>
+  );
+}
+
+function Sep() {
+  return <div className="my-1 border-t border-line/70" />;
+}
+
 function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   const { t } = useTranslation();
   const tm = useMsg();
@@ -152,21 +177,6 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
     void openFor(sysid, fn);
   };
 
-  const Item = ({ icon, label, hint, onClick, disabled, danger, chevron }: { icon: React.ReactNode; label: string; hint?: string; onClick?: () => void; disabled?: boolean; danger?: boolean; chevron?: boolean }) => (
-    <button
-      className={`w-full text-left flex items-start gap-2.5 px-3 py-[5px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <span className="mt-[2px] w-[14px] shrink-0 text-muted">{icon}</span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[12.5px]">{label}</span>
-        {hint && <span className="block text-[10.5px] text-dim leading-tight truncate">{hint}</span>}
-      </span>
-      {chevron && <ChevronRight size={13} className={`mt-[3px] text-dim transition-transform ${sub ? "rotate-90" : ""}`} />}
-    </button>
-  );
-  const Sep = () => <div className="my-1 border-t border-line/70" />;
   const actionItem = (kind: ActionKind, icon: React.ReactNode) => {
     const r = one(kind);
     return <Item icon={icon} label={t(`fleet.action.${kind}`)} hint={r.impact ? tm(r.impact) : r.skip ? tm(r.skip) : undefined} disabled={!r.impact} onClick={() => act(kind)} />;
@@ -233,7 +243,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             useFleet.getState().set({ dialog: { kind: "rename", sysid } });
           }}
         />
-        <Item icon={<Radio size={13} />} label={t("fleet.menu.group")} hint={groupHint(groups, sysid, t)} chevron onClick={() => setSub(sub === "group" ? null : "group")} />
+        <Item icon={<Radio size={13} />} label={t("fleet.menu.group")} hint={groupHint(groups, sysid, t)} chevron open={sub === "group"} onClick={() => setSub(sub === "group" ? null : "group")} />
         {sub === "group" && (
           <div className="pl-8 pr-2 pb-1">
             {groups.map((g) => (
@@ -260,7 +270,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
           </div>
         )}
         <Sep />
-        <Item icon={<Play size={13} />} label={t("fleet.menu.mode")} hint={t(`mode.${v.mode}`, { defaultValue: v.mode })} chevron onClick={() => setSub(sub === "mode" ? null : "mode")} />
+        <Item icon={<Play size={13} />} label={t("fleet.menu.mode")} hint={t(`mode.${v.mode}`, { defaultValue: v.mode })} chevron open={sub === "mode"} onClick={() => setSub(sub === "mode" ? null : "mode")} />
         {sub === "mode" && (
           <div className="pl-8 pr-2 pb-1 max-h-[200px] overflow-y-auto">
             {modes.length === 0 && <div className="text-[11px] text-dim px-1.5 py-1">{t("fleet.noModes")}</div>}
