@@ -12,7 +12,7 @@ import { dismissUpdateNotice, useUpdates } from "../lib/updates";
 
 export function UpdateNotice() {
   const { t } = useTranslation();
-  const set = useApp((s) => s.set);
+  const showDrawer = useApp((s) => s.showDrawer);
   const armed = useVehicle((v) => v.armed, false);
   const phase = useUpdates((s) => s.phase);
   const version = useUpdates((s) => s.info?.version);
@@ -22,14 +22,14 @@ export function UpdateNotice() {
   useObstacle("updateNotice", box);
   if (phase !== "available" || !version || dismissed === version || armed) return null;
   return (
-    <div ref={box} className="fixed left-[60px] bottom-3 z-[1400] flex items-center gap-2 panel pl-2.5 pr-1 py-1 text-[12px] shadow-xl">
+    <div ref={box} className="fixed left-[86px] bottom-3 z-[1400] flex items-center gap-2 panel pl-2.5 pr-1 py-1 text-[12px] shadow-xl">
       <Sparkles size={13} className="text-primary shrink-0" />
       <span>{t("updates.notice", { version })}</span>
       <button
         className="btn h-6 text-[11.5px]"
         onClick={() => {
           dismissUpdateNotice();
-          set({ drawer: "app" });
+          showDrawer("app");
         }}
       >
         {t("updates.noticeOpen")}

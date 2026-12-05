@@ -1,10 +1,10 @@
 // The layout the app was closed with, opened again on the next start: the
-// view, the open (or pinned) drawer, the Setup and Tools pages, and the
+// view, the open (or pinned) drawer on each side, the Setup and Tools pages, and the
 // windows popped out of the main one (streams and the HUD). The size and place
 // of every window, on whichever monitor, is kept by the window-state plugin on
 // the Rust side; panel positions, tiles and gadgets live in the settings.
 import { inTauri } from "./core";
-import { useApp, type DrawerId, type View } from "./store";
+import { drawerSide, useApp, type DrawerId, type View } from "./store";
 import { TOOLS_PAGES, useTools, type ToolsPage } from "./tools";
 import { detachHud, detachVideo, HUD_LABEL, videoWindowUrl } from "./video";
 
@@ -16,8 +16,12 @@ const WINDOW_POLL_MS = 2000;
 
 export interface Layout {
   view: View;
+  /** The open flight drawer (right rail). */
   drawer: DrawerId | null;
   drawerPinned: boolean;
+  /** The open app drawer (left rail). */
+  appDrawer: DrawerId | null;
+  appDrawerPinned: boolean;
   setupPage: string;
   toolsPage: ToolsPage;
   /** Streams showing in their own window. */
@@ -38,8 +42,19 @@ export function parseLayout(raw: string | null): Partial<Layout> {
   if (!d || typeof d !== "object") return {};
   const out: Partial<Layout> = {};
   if (VIEWS.includes(d.view as View)) out.view = d.view as View;
-  if (d.drawer === null || DRAWERS.includes(d.drawer as DrawerId)) out.drawer = d.drawer as DrawerId | null;
+  // Each side only takes its own drawers. A layout saved before the app drawers
+  // moved to the left rail may hold one of them as `drawer`: it opens on the left.
+  const side = (v: unknown, want: "left" | "right") => v === null || (DRAWERS.includes(v as DrawerId) && drawerSide(v as DrawerId) === want);
+  if (side(d.drawer, "right")) out.drawer = d.drawer as DrawerId | null;
   if (typeof d.drawerPinned === "boolean") out.drawerPinned = d.drawerPinned;
+  if (side(d.appDrawer, "left")) out.appDrawer = d.appDrawer as DrawerId | null;
+  else if (d.appDrawer === undefined && d.drawer !== null && side(d.drawer, "left")) {
+    out.appDrawer = d.drawer as DrawerId;
+    out.drawer = null;
+    if (typeof d.drawerPinned === "boolean") out.appDrawerPinned = d.drawerPinned;
+    out.drawerPinned = false;
+  }
+  if (typeof d.appDrawerPinned === "boolean") out.appDrawerPinned = d.appDrawerPinned;
   if (typeof d.setupPage === "string" && d.setupPage) out.setupPage = d.setupPage;
   if (TOOLS_PAGES.includes(d.toolsPage as ToolsPage)) out.toolsPage = d.toolsPage as ToolsPage;
   if (Array.isArray(d.videoWindows)) out.videoWindows = [...new Set(d.videoWindows.filter((u): u is string => typeof u === "string" && !!u))];
@@ -79,16 +94,34 @@ export function startLayout() {
   if (saved.view) app.view = saved.view;
   if (saved.drawer !== undefined) app.drawer = saved.drawer;
   if (saved.drawerPinned !== undefined) app.drawerPinned = saved.drawerPinned;
+  if (saved.appDrawer !== undefined) app.appDrawer = saved.appDrawer;
+  if (saved.appDrawerPinned !== undefined) app.appDrawerPinned = saved.appDrawerPinned;
   if (saved.setupPage) app.setupPage = saved.setupPage;
   useApp.setState(app);
   if (saved.toolsPage) useTools.setState({ page: saved.toolsPage });
 
   const note = () => {
     const s = useApp.getState();
-    write({ view: s.view, drawer: s.drawer, drawerPinned: s.drawerPinned, setupPage: s.setupPage, toolsPage: useTools.getState().page });
+    write({
+      view: s.view,
+      drawer: s.drawer,
+      drawerPinned: s.drawerPinned,
+      appDrawer: s.appDrawer,
+      appDrawerPinned: s.appDrawerPinned,
+      setupPage: s.setupPage,
+      toolsPage: useTools.getState().page,
+    });
   };
   useApp.subscribe((s, p) => {
-    if (s.view !== p.view || s.drawer !== p.drawer || s.drawerPinned !== p.drawerPinned || s.setupPage !== p.setupPage) note();
+    if (
+      s.view !== p.view ||
+      s.drawer !== p.drawer ||
+      s.drawerPinned !== p.drawerPinned ||
+      s.appDrawer !== p.appDrawer ||
+      s.appDrawerPinned !== p.appDrawerPinned ||
+      s.setupPage !== p.setupPage
+    )
+      note();
   });
   useTools.subscribe((s, p) => {
     if (s.page !== p.page) note();

@@ -64,7 +64,7 @@ export function CommandPalette() {
     if (!s.paletteOpen) return [];
     const out: Item[] = [];
     const go = (view: View) => () => s.set({ view });
-    const drawer = (d: DrawerId) => () => s.set({ drawer: d });
+    const drawer = (d: DrawerId) => () => s.showDrawer(d);
     (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) =>
       out.push({ id: `view.${v}`, group: t("palette.go"), label: t(`nav.${v}`), run: go(v) }),
     );

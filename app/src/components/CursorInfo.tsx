@@ -106,7 +106,10 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
         seq++;
         return;
       }
-      const ll = map.containerPointToLatLng([pt.x, pt.y]);
+      // The map runs on under the edge rails, so its origin is not the host's.
+      const mr = map.getContainer().getBoundingClientRect();
+      const hr = host.getBoundingClientRect();
+      const ll = map.containerPointToLatLng([pt.x + hr.left - mr.left, pt.y + hr.top - mr.top]);
       const lat = ll.lat;
       const lon = ll.lng;
       const prev = lastPoint();
