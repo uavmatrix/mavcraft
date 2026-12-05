@@ -84,7 +84,13 @@
       "sensorFault": "Sensorfout",
       "battLow": "Batterij laag",
       "battCrit": "Batterij kritiek",
-      "crash": "De app is de vorige keer gecrasht"
+      "crash": "De app is de vorige keer gecrasht",
+      "videoError": "Streamfout",
+      "recordFailed": "Opname mislukt",
+      "videoStalled": "Geen beeld",
+      "logError": "Loggen gestopt",
+      "diskFull": "Schijf bijna vol",
+      "diskLow": "Weinig schijfruimte"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "Verwijdert de oudste opnamen wanneer een nieuwe begint en de map over de limiet is",
     "maxStorage": "Max. opslaggebruik",
     "menuVideo": "Video",
-    "aspectCustomMenu": "Aangepast…"
+    "aspectCustomMenu": "Aangepast…",
+    "stalled": "Al enkele seconden geen beeld"
   },
   "ftpErrors": {
     "nocard": "De autopiloot heeft geen SD-kaart of kan deze niet lezen. Plaats een FAT32-kaart en herstart de autopiloot. Ingebouwde mappen zoals @SYS werken nog wel.",

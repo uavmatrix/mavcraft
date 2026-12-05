@@ -84,7 +84,13 @@
       "sensorFault": "Guasto sensore",
       "battLow": "Batteria scarica",
       "battCrit": "Batteria critica",
-      "crash": "L'app si è chiusa in modo anomalo l'ultima volta"
+      "crash": "L'app si è chiusa in modo anomalo l'ultima volta",
+      "videoError": "Errore dello stream",
+      "recordFailed": "Registrazione non riuscita",
+      "videoStalled": "Nessuna immagine",
+      "logError": "Registrazione log interrotta",
+      "diskFull": "Disco quasi pieno",
+      "diskLow": "Spazio su disco ridotto"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "Elimina le registrazioni più vecchie quando ne inizia una nuova e la cartella supera il limite",
     "maxStorage": "Spazio massimo utilizzato",
     "menuVideo": "Video",
-    "aspectCustomMenu": "Personalizzato…"
+    "aspectCustomMenu": "Personalizzato…",
+    "stalled": "Nessuna immagine da alcuni secondi"
   },
   "ftpErrors": {
     "nocard": "L'autopilota non ha una scheda SD, o non riesce a leggerla. Inserisci una scheda FAT32 e riavvia l'autopilota. Le cartelle integrate come @SYS funzionano comunque.",

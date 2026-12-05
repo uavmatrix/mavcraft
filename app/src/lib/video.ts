@@ -152,7 +152,7 @@ export async function setRecording(url: string, on: boolean) {
     const path = await core.videoRecord(id, on, recordFormat, maxMb);
     const st = useApp.getState();
     if (on && path) {
-      st.set({ recording: { ...st.recording, [url]: { since: Date.now(), path } } });
+      st.set({ recording: { ...st.recording, [url]: { since: Date.now(), path } }, recordFailed: false });
     } else {
       const { [url]: _, ...rest } = st.recording;
       st.set({ recording: rest });
@@ -168,7 +168,7 @@ export async function setRecording(url: string, on: boolean) {
 export function recordingFailed(url: string, detail?: string | null) {
   const s = useApp.getState();
   const { [url]: _, ...rest } = s.recording;
-  s.set({ recording: rest });
+  s.set({ recording: rest, recordFailed: true });
   s.toast("error", `${i18n.t("video.recordFailed")}${detail ? `: ${detail}` : ""}`);
 }
 

@@ -129,6 +129,8 @@ function useTabStates(): TabStates {
   const c = useChecklist();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   const alertPrefs = useAlerts();
+  const log = useLogs((l) => l.status);
+  const logs = log ? { enabled: log.enabled, error: log.error ?? null, freeBytes: log.free_bytes ?? null } : null;
   const packed = useApp((s) =>
     packStates(
       tabStates({
@@ -137,6 +139,8 @@ function useTabStates(): TabStates {
         t: s.t,
         preflightDone: s.t && !s.t.armed ? c.complete : null,
         crashed,
+        video: { state: s.videoState, recordFailed: s.recordFailed },
+        logs,
         alertPrefs,
       }),
     ),

@@ -424,6 +424,8 @@ interface AppStore {
   appDrawerPinned: boolean;
   paletteOpen: boolean;
   videoState: string;
+  /** The last recording stopped on an error; cleared when a recording starts. */
+  recordFailed: boolean;
   videoDetail: string | null;
   toasts: Toast[];
   settings: Settings;
@@ -489,6 +491,7 @@ export const useApp = create<AppStore>((set, get) => ({
   appDrawerPinned: false,
   paletteOpen: false,
   videoState: "video.off",
+  recordFailed: false,
   videoDetail: null,
   toasts: [],
   settings: loadSettings(),

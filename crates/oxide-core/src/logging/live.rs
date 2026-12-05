@@ -41,6 +41,11 @@ pub struct LogStatus {
     pub path: Option<String>,
     pub bytes: u64,
     pub start_us: u64,
+    /// Why the last log could not be started or written (disk full, folder gone).
+    /// Cleared when a log starts again.
+    pub error: Option<String>,
+    /// Space left for logs in the log folder, in bytes, when it can be read.
+    pub free_bytes: Option<u64>,
 }
 
 pub struct LiveLog {
@@ -52,6 +57,8 @@ pub struct LiveLog {
     pending: Vec<OpEntry>,
     /// Recent entries of the current log, for the UI.
     recent: Vec<OpEntry>,
+    /// Last start or write failure, for the UI.
+    error: Option<String>,
 }
 
 impl Default for LiveLog {
@@ -67,6 +74,7 @@ impl Default for LiveLog {
             session: None,
             pending: Vec::new(),
             recent: Vec::new(),
+            error: None,
         }
     }
 }
@@ -77,6 +85,10 @@ impl LiveLog {
     pub fn configure(&mut self, enabled: bool, dir: Option<PathBuf>, opts: LogOptions) {
         self.enabled = enabled;
         self.opts = opts;
+        // Turning logging on (again) is a fresh start.
+        if enabled {
+            self.error = None;
+        }
         if dir.is_some() {
             self.dir = dir;
         }
@@ -122,6 +134,7 @@ impl LiveLog {
                     armed: false,
                 });
                 self.recent.clear();
+                self.error = None;
                 for e in std::mem::take(&mut self.pending) {
                     self.op(e);
                 }
@@ -129,6 +142,7 @@ impl LiveLog {
             }
             Err(e) => {
                 log::warn!("telemetry log: {e}");
+                self.error = Some(e.to_string());
                 self.enabled = false;
                 None
             }
@@ -140,6 +154,7 @@ impl LiveLog {
             if let Err(e) = s.tlog.write(t, raw) {
                 // Disk full or unplugged: stop rather than fail every frame.
                 log::warn!("telemetry log {}: {e}", s.tlog.path().display());
+                self.error = Some(e.to_string());
                 self.session = None;
             }
         }
@@ -222,6 +237,11 @@ impl LiveLog {
                 .map(|s| s.tlog.path().display().to_string()),
             bytes: self.session.as_ref().map(|s| s.tlog.bytes()).unwrap_or(0),
             start_us: self.session.as_ref().map(|s| s.start_us).unwrap_or(0),
+            error: self.error.clone(),
+            free_bytes: self
+                .dir
+                .as_deref()
+                .and_then(|d| fs4::available_space(d).ok()),
         }
     }
 }
@@ -259,6 +279,32 @@ mod tests {
         assert!(path.exists());
         assert!(live.close().is_none());
         assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_log_that_cannot_start_reports_why() {
+        // A folder that cannot be created: its parent is a file.
+        let blocker = tmp("blocked").join("file");
+        std::fs::write(&blocker, b"x").unwrap();
+        let dir = blocker.join("logs");
+        let mut live = LiveLog::default();
+        live.configure(true, Some(dir.clone()), LogOptions::default());
+        assert!(live.on_rx(&[0xFE, 0x00, 0x00]).is_none());
+        let st = live.status();
+        assert!(!st.enabled);
+        assert!(st.error.is_some());
+        // Turning logging back on clears it.
+        live.configure(true, None, LogOptions::default());
+        assert!(live.status().error.is_none());
+    }
+
+    #[test]
+    fn status_reports_free_space() {
+        let dir = tmp("free");
+        let mut live = LiveLog::default();
+        live.configure(true, Some(dir.clone()), LogOptions::default());
+        assert!(live.status().free_bytes.is_some_and(|b| b > 0));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -84,7 +84,13 @@
       "sensorFault": "Sensör arızası",
       "battLow": "Batarya düşük",
       "battCrit": "Batarya kritik",
-      "crash": "Uygulama geçen sefer çöktü"
+      "crash": "Uygulama geçen sefer çöktü",
+      "videoError": "Yayın hatası",
+      "recordFailed": "Kayıt başarısız",
+      "videoStalled": "Görüntü yok",
+      "logError": "Kayıt durdu",
+      "diskFull": "Disk neredeyse dolu",
+      "diskLow": "Disk alanı az"
     }
   },
   "failsafe": {
@@ -1278,7 +1284,8 @@
     "autoDeleteHelp": "Yeni bir kayıt başladığında ve klasör sınırı aştığında en eski kayıtları siler",
     "maxStorage": "Maks. depolama kullanımı",
     "menuVideo": "Video",
-    "aspectCustomMenu": "Özel…"
+    "aspectCustomMenu": "Özel…",
+    "stalled": "Birkaç saniyedir görüntü yok"
   },
   "ftpErrors": {
     "nocard": "Otopilotta SD kart yok ya da okunamadı. FAT32 kart takın ve otopilotu yeniden başlatın. @SYS gibi yerleşik klasörler yine çalışır.",
