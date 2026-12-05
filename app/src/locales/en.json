@@ -1392,7 +1392,7 @@
     "minimize": "Minimize",
     "restore": "Restore",
     "chipHud": "HUD",
-    "chipVideo": "Video",
+    "chipCamera": "Camera {{n}}",
     "hudWindow": "HUD",
     "record": "Record",
     "autoStart": "Start video automatically",
