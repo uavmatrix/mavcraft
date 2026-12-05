@@ -219,6 +219,7 @@ function MinButton({ id }: { id: string }) {
  */
 function MinimizedChips() {
   const { t } = useTranslation();
+  const strip = useRef<HTMLDivElement>(null);
   const minimized = useApp((s) => s.settings.minimized);
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
@@ -229,9 +230,11 @@ function MinimizedChips() {
   tiles.forEach((v, i) => {
     if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera });
   });
+  // The tab strip is a blocker: floating panels clear it instead of sitting under it.
+  useBlocker("minimizedRail", strip);
   if (!chips.length) return null;
   return (
-    <div data-side="left" className="drawer-rail-track pointer-events-none absolute top-[38px] left-[52px] py-2.5 pr-[18px] z-40">
+    <div ref={strip} data-side="left" className="drawer-rail-track pointer-events-none absolute top-[38px] left-[52px] py-2.5 pr-[18px] z-40">
       <div className="drawer-rail pointer-events-auto my-auto shrink-0">
         {chips.map((c) => (
           <button
