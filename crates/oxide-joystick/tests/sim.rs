@@ -63,6 +63,11 @@ fn setup(port: u16, px4: bool) -> Rig {
         Sim::start(&addr).unwrap()
     };
     wait_until("vehicle", Duration::from_secs(5), || gcs.target().0 == 1);
+    // The joystick picks RC override or MANUAL_CONTROL from the vehicle's
+    // type, which is known once a full HEARTBEAT has been read.
+    wait_until("vehicle type", Duration::from_secs(5), || {
+        gcs.vehicle_kind().supported()
+    });
     let dev = FakeDevices::default();
     pad(&dev);
     let events = Arc::new(Mutex::new(Vec::new()));
