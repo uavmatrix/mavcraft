@@ -1,14 +1,15 @@
 // Tools: the vehicle's files over MAVFTP, onboard logs, firmware install,
-// the MAVLink inspector and vehicle utilities. Mission Planner keeps these in
+// telemetry radio setup, the MAVLink inspector and vehicle utilities. Mission Planner keeps these in
 // a hidden menu; here each one is a page, one click from the rail.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart } from "lucide-react";
+import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { InspectorPage } from "./tools/InspectorPage";
 import { LogsPage } from "./tools/LogsPage";
+import { RadioPage } from "./tools/RadioPage";
 import { ReviewPage } from "./tools/ReviewPage";
 import { VehicleToolsPage } from "./tools/VehicleToolsPage";
 
@@ -17,6 +18,7 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   logs: FileText,
   review: LineChart,
   firmware: Cpu,
+  radio: RadioTower,
   inspector: Activity,
   vehicle: Wrench,
 };
@@ -58,6 +60,7 @@ export function ToolsView() {
         {page === "logs" && <LogsPage />}
         {page === "review" && <ReviewPage />}
         {page === "firmware" && <FirmwarePage />}
+        {page === "radio" && <RadioPage />}
         {page === "inspector" && <InspectorPage />}
         {page === "vehicle" && <VehicleToolsPage />}
       </div>

@@ -26,6 +26,7 @@ mod logs;
 mod maps;
 mod review;
 mod rtk;
+mod sik;
 mod tools;
 mod updates;
 
@@ -1429,6 +1430,7 @@ pub fn run() {
         )
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
+        .manage(sik::SikState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -1743,6 +1745,15 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            sik::sik_open,
+            sik::sik_read,
+            sik::sik_report,
+            sik::sik_write,
+            sik::sik_flash,
+            sik::sik_pick_file,
+            sik::sik_cancel,
+            sik::sik_close,
+            sik::radio_status,
             rtk::rtk_start,
             rtk::rtk_status,
             rtk::rtk_set_password,

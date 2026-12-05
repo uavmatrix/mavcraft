@@ -1031,10 +1031,16 @@ fn tx_loop(
                     vibration_z: vib * 1.4,
                     ..Default::default()
                 }));
+                // Like a SiK ground radio: RSSI and noise wander a little.
+                let w = ((tick / 3) % 11) as u8;
                 out.push(MavMessage::RADIO_STATUS(RADIO_STATUS_DATA {
-                    rssi: 190,
-                    remrssi: 185,
-                    ..Default::default()
+                    rssi: 184 + w,
+                    remrssi: 190 - w,
+                    noise: 41 + w % 4,
+                    remnoise: 45 + w % 3,
+                    txbuf: 96,
+                    rxerrors: 0,
+                    fixed: (tick / 200) as u16,
                 }));
             }
             // Live RC input: sticks wander so radio calibration has something to show.
@@ -1162,7 +1168,17 @@ fn tx_loop(
         // The id can change at a reboot (SYSID_THISMAV / MAV_SYS_ID).
         let sysid = v.lock().unwrap().sysid;
         for m in msgs {
-            if conn.send(&hdr(sysid), &m).is_err() {
+            // A SiK radio reports with its own ids (51, 68), not the vehicle's.
+            let h = if matches!(m, MavMessage::RADIO_STATUS(_)) {
+                MavHeader {
+                    system_id: 51,
+                    component_id: 68,
+                    sequence: 0,
+                }
+            } else {
+                hdr(sysid)
+            };
+            if conn.send(&h, &m).is_err() {
                 break;
             }
         }

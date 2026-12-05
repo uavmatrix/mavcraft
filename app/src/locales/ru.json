@@ -1826,6 +1826,7 @@
       "logs": "Журналы",
       "review": "Анализ логов",
       "firmware": "Прошивка",
+      "radio": "Телеметрический модем",
       "inspector": "Инспектор",
       "vehicle": "Аппарат"
     },
@@ -1834,6 +1835,7 @@
       "logs": "журналы dataflash bin ulog скачать бортовой",
       "review": "анализ логов график dataflash bin ulog kml gpx геотеги фото log review graph geotag",
       "firmware": "прошивка установка обновление загрузчик apj px4 ardupilot",
+      "radio": "модем радио телеметрия rssi шум частота скорость эфир tx мощность sik rfd900 holybro 3dr netid",
       "inspector": "mavlink инспектор сообщения частоты гц",
       "vehicle": "перезагрузка безопасность загрузчик гиро барометр плата"
     },

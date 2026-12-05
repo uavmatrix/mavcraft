@@ -1814,6 +1814,7 @@
       "logs": "Günlükler",
       "review": "Log inceleme",
       "firmware": "Yazılım",
+      "radio": "Telemetri radyosu",
       "inspector": "Denetleyici",
       "vehicle": "Araç"
     },
@@ -1822,6 +1823,7 @@
       "logs": "günlükler dataflash bin ulog indir araç üzeri",
       "review": "log inceleme grafik analiz dataflash bin ulog kml gpx coğrafi etiket fotoğraf log review graph geotag",
       "firmware": "yazılım firmware yükle kur güncelle önyükleyici apj px4 ardupilot",
+      "radio": "radyo telemetri rssi gürültü frekans hız hava tx güç modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink denetleyici mesajlar hızlar hz",
       "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart"
     },
