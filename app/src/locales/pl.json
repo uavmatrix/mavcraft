@@ -3267,5 +3267,47 @@
     "focusFar": "Ostrość dalej (przytrzymaj)",
     "autoFocus": "Auto",
     "autoFocusHint": "Autofokus"
+  },
+  "proximity": {
+    "title": "Bliskość",
+    "addHint": "Przeszkody wokół pojazdu, stan omijania",
+    "paletteAdd": "Dodaj radar bliskości",
+    "alreadyOpen": "Radar bliskości jest już w tym widoku",
+    "remove": "Usuń radar",
+    "noVehicle": "Brak podłączonego pojazdu",
+    "noSensor": "Na tym pojeździe nie skonfigurowano czujnika bliskości",
+    "sensorSilent": "Czujnik bliskości nie wysyła danych",
+    "noData": "Brak danych o bliskości",
+    "clear": "Nic w zasięgu",
+    "up": "Góra",
+    "down": "Dół",
+    "northUp": "Północ u góry",
+    "noseUp": "Nos w górę",
+    "rangeAuto": "Zasięg: automatyczny",
+    "rangeFixed": "Zasięg: {{range}}",
+    "onMap": "Bliskość na mapie",
+    "onMapHelp": "Przeszkody wykryte przez czujniki bliskości, narysowane wokół pojazdu, z marginesem omijania",
+    "avoidHelp": {
+      "slide": "Omijanie włączone: ślizga się wzdłuż przeszkód, zachowuje {{margin}} odstępu",
+      "stop": "Omijanie włączone: zatrzymuje się {{margin}} od przeszkód"
+    },
+    "state": {
+      "unavailable": "Brak omijania",
+      "off": "Omijanie wył.",
+      "no_data": "Brak danych",
+      "clear": "Czysto",
+      "caution": "Zwalnia",
+      "holding": "Wstrzymany"
+    },
+    "dir": {
+      "ahead": "z przodu",
+      "frontRight": "z przodu po prawej",
+      "right": "po prawej",
+      "rearRight": "z tyłu po prawej",
+      "behind": "z tyłu",
+      "rearLeft": "z tyłu po lewej",
+      "left": "po lewej",
+      "frontLeft": "z przodu po lewej"
+    }
   }
 }

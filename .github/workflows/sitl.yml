@@ -9,7 +9,9 @@ name: ArduPilot SITL
 #             joystick flying the copter through RC override, a survey
 #             grid from the Plan view flown with the camera trigger, and the
 #             ADS-B transponder (squawk, mode, IDENT, callsign) on the
-#             simulated Sagetech MX.
+#             simulated Sagetech MX, and the proximity radar: a simulated
+#             obstacle sensor sees a wall, and the copter flown at it in
+#             LOITER must stop short (avoidance) with the radar showing it.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
 #   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
@@ -136,6 +138,7 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_transponder -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_proximity -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture

@@ -157,6 +157,8 @@ export interface Settings {
   /** Look for app updates in the background (never installs on its own). */
   updateCheck: boolean;
   updateChannel: "stable" | "beta";
+  /** Draw what the proximity sensors see around the vehicle on the Fly map. */
+  proximityMap: boolean;
   /** Draw ADS-B traffic on the map. */
   adsbShow: boolean;
   /** Callsign and altitude next to each aircraft. */
@@ -279,6 +281,7 @@ const DEFAULT_SETTINGS: Settings = {
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",
+  proximityMap: true,
   adsbShow: true,
   adsbLabels: true,
   adsbSource: "off",
@@ -352,7 +355,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity";
 
 export interface GadgetCfg {
   id: string;
@@ -384,6 +387,8 @@ export interface GadgetCfg {
   template?: string;
   /** Quick values ("quick"): the values shown, in order (gadget field keys). */
   fields?: string[];
+  /** Proximity radar: north up instead of nose up. Its fixed range is `max`. */
+  northUp?: boolean;
 }
 
 export interface Cockpit {

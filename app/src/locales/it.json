@@ -3253,5 +3253,47 @@
     "focusFar": "Fuoco più lontano (tieni premuto)",
     "autoFocus": "Auto",
     "autoFocusHint": "Messa a fuoco automatica"
+  },
+  "proximity": {
+    "title": "Prossimità",
+    "addHint": "Ostacoli intorno al veicolo, stato di evitamento",
+    "paletteAdd": "Aggiungi radar di prossimità",
+    "alreadyOpen": "Il radar di prossimità è già in questa vista",
+    "remove": "Rimuovi radar",
+    "noVehicle": "Nessun veicolo connesso",
+    "noSensor": "Nessun sensore di prossimità configurato su questo veicolo",
+    "sensorSilent": "Il sensore di prossimità non trasmette",
+    "noData": "Nessun dato di prossimità",
+    "clear": "Nessun ostacolo in raggio",
+    "up": "Sopra",
+    "down": "Sotto",
+    "northUp": "Nord in alto",
+    "noseUp": "Muso in alto",
+    "rangeAuto": "Portata: automatica",
+    "rangeFixed": "Portata: {{range}}",
+    "onMap": "Prossimità sulla mappa",
+    "onMapHelp": "Ostacoli rilevati dai sensori di prossimità, disegnati attorno al veicolo, con il margine di evitamento",
+    "avoidHelp": {
+      "slide": "Evitamento attivo: scorre lungo gli ostacoli, mantiene {{margin}} di distanza",
+      "stop": "Evitamento attivo: si ferma a {{margin}} dagli ostacoli"
+    },
+    "state": {
+      "unavailable": "Nessun evitamento",
+      "off": "Evitam. off",
+      "no_data": "Nessun dato",
+      "clear": "Libero",
+      "caution": "Rallenta",
+      "holding": "Trattenuto"
+    },
+    "dir": {
+      "ahead": "davanti",
+      "frontRight": "davanti a destra",
+      "right": "destra",
+      "rearRight": "dietro a destra",
+      "behind": "dietro",
+      "rearLeft": "dietro a sinistra",
+      "left": "sinistra",
+      "frontLeft": "davanti a sinistra"
+    }
   }
 }

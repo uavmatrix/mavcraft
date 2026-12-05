@@ -3491,5 +3491,47 @@
     "focusFar": "Focus further (hold)",
     "autoFocus": "Auto",
     "autoFocusHint": "Auto focus"
+  },
+  "proximity": {
+    "title": "Proximity",
+    "addHint": "Obstacles around the vehicle, avoidance state",
+    "paletteAdd": "Add proximity radar",
+    "alreadyOpen": "The proximity radar is already on this view",
+    "remove": "Remove radar",
+    "noVehicle": "No vehicle connected",
+    "noSensor": "No proximity sensor set up on this vehicle",
+    "sensorSilent": "Proximity sensor not sending",
+    "noData": "No proximity data",
+    "clear": "Nothing in range",
+    "up": "Above",
+    "down": "Below",
+    "northUp": "North up",
+    "noseUp": "Nose up",
+    "rangeAuto": "Range: automatic",
+    "rangeFixed": "Range: {{range}}",
+    "onMap": "Proximity on map",
+    "onMapHelp": "Obstacles the proximity sensors see, drawn around the vehicle, with the avoidance margin",
+    "avoidHelp": {
+      "slide": "Avoidance on: slides along obstacles, keeps {{margin}} away",
+      "stop": "Avoidance on: stops {{margin}} from obstacles"
+    },
+    "state": {
+      "unavailable": "No avoidance",
+      "off": "Avoid off",
+      "no_data": "No data",
+      "clear": "Clear",
+      "caution": "Slowing",
+      "holding": "Holding"
+    },
+    "dir": {
+      "ahead": "ahead",
+      "frontRight": "front right",
+      "right": "right",
+      "rearRight": "rear right",
+      "behind": "behind",
+      "rearLeft": "rear left",
+      "left": "left",
+      "frontLeft": "front left"
+    }
   }
 }

@@ -22,6 +22,7 @@ use num_traits::FromPrimitive;
 pub mod files;
 pub mod params;
 mod payload;
+mod proximity;
 mod px4;
 mod renames;
 pub mod rtk;
@@ -1072,6 +1073,11 @@ fn tx_loop(
                     },
                     mavlink_version: 3,
                 }));
+                if !v.px4 && v.param("PRX1_TYPE") != 0.0 {
+                    let (n, e) = ne_offset(v.home.0, v.home.1, v.lat, v.lon);
+                    let s = proximity::sectors(n, e, v.alt, v.yaw.to_degrees());
+                    out.extend(proximity::messages(boot_ms, &s));
+                }
                 let all = MavSysStatusSensor::all();
                 out.push(MavMessage::SYS_STATUS(SYS_STATUS_DATA {
                     onboard_control_sensors_present: all,

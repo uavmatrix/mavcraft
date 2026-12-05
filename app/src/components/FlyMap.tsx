@@ -20,6 +20,7 @@ import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
+import { proximityLayer } from "./proximityLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
 import { useSurvey } from "../lib/surveyState";
@@ -115,6 +116,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
+    const proximity = editable ? null : proximityLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
@@ -153,6 +155,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         lastLat = lastLon = lastHdg = NaN;
       }
       const tel = live.t;
+      proximity?.frame(tel);
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
       if (tel.lat !== lastLat || tel.lon !== lastLon) {
@@ -233,6 +236,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       cancelAnimationFrame(raf);
       geofence();
       ground?.();
+      proximity?.remove();
       fleet?.remove();
       tools?.remove();
       survey?.();

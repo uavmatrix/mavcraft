@@ -10,6 +10,7 @@ use oxide_core::link::{list_serial_ports, SerialPortInfo};
 use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
+use oxide_core::proximity::ProximityView;
 use oxide_core::state::{StatusText, Telemetry};
 use oxide_core::transponder::{Control as TransponderControl, TransponderView};
 use oxide_core::{Gcs, LinkConfig};
@@ -1040,6 +1041,18 @@ async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> C
     blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
 }
 
+// ------------------------------------------------------------------ proximity
+
+/// What the proximity sensors see around the active vehicle, and the
+/// avoidance state. Polled while a radar is open.
+#[tauri::command]
+async fn proximity_state(state: State<'_, AppState>) -> CmdResult<ProximityView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.proximity())
+        .await
+        .unwrap_or_default())
+}
+
 // ------------------------------------------------------------------ gimbal and camera
 
 /// The active vehicle's gimbals and cameras (the first call starts looking).
@@ -1787,6 +1800,7 @@ pub fn run() {
             set_relay,
             aux_function,
             payload_state,
+            proximity_state,
             payload_search,
             transponder_state,
             transponder_control,

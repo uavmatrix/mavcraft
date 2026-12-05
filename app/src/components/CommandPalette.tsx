@@ -47,7 +47,7 @@ import { askFor, guard, guardLinkChange, type Action } from "../lib/safety";
 import { startDemoMode, startSim, stopDemoMode } from "../lib/demo";
 import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
-import { PRESETS, addGadget, pinValue, unpinValue } from "./Gadgets";
+import { PRESETS, addGadget, addProximityRadar, pinValue, unpinValue } from "./Gadgets";
 import { addBookmark, openReplay } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
 import { live, useApp, type DrawerId, type View } from "../lib/store";
@@ -922,6 +922,7 @@ function buildItems(
       keywords: "gadget gauge dial widget overlay",
       run: () => addGadget(g.kind, g.field),
     })),
+    { id: "proximity-radar", group: "display" as const, label: t("proximity.paletteAdd"), keywords: "proximity radar obstacle avoidance distance sensor lidar collision", run: () => addProximityRadar() },
     ...settings.cockpits.map((c) => ({ id: `cockpit.${c.id}`, group: "display" as const, label: t("gadget.openCockpitNamed", { name: c.name }), keywords: "cockpit gadget board window template", run: () => void openCockpit(c.id) })),
   );
 

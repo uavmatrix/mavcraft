@@ -3250,5 +3250,47 @@
     "focusFar": "遠焦（按住）",
     "autoFocus": "自動",
     "autoFocusHint": "自動對焦"
+  },
+  "proximity": {
+    "title": "接近感知",
+    "addHint": "載具周圍的障礙物及避障狀態",
+    "paletteAdd": "新增接近雷達",
+    "alreadyOpen": "接近雷達已在此視圖中",
+    "remove": "移除雷達",
+    "noVehicle": "未連接載具",
+    "noSensor": "此載具未設定接近感測器",
+    "sensorSilent": "接近感測器未傳送資料",
+    "noData": "無接近資料",
+    "clear": "範圍內無障礙",
+    "up": "上方",
+    "down": "下方",
+    "northUp": "北向朝上",
+    "noseUp": "機頭朝上",
+    "rangeAuto": "量程：自動",
+    "rangeFixed": "量程：{{range}}",
+    "onMap": "地圖上的接近感知",
+    "onMapHelp": "接近感測器偵測到的障礙物，繪製於載具周圍，並標示避障邊距",
+    "avoidHelp": {
+      "slide": "避障已開啟：沿障礙物滑行，保持 {{margin}} 距離",
+      "stop": "避障已開啟：在距障礙物 {{margin}} 處停止"
+    },
+    "state": {
+      "unavailable": "無避障",
+      "off": "避障關",
+      "no_data": "無資料",
+      "clear": "暢通",
+      "caution": "減速中",
+      "holding": "暫停中"
+    },
+    "dir": {
+      "ahead": "前方",
+      "frontRight": "右前方",
+      "right": "右側",
+      "rearRight": "右後方",
+      "behind": "後方",
+      "rearLeft": "左後方",
+      "left": "左側",
+      "frontLeft": "左前方"
+    }
   }
 }

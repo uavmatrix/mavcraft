@@ -213,8 +213,11 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
         ("TERRAIN_ENABLE", 1.0, i8t),
         ("TERRAIN_SPACING", 100.0, i16t),
         ("RNGFND1_TYPE", 0.0, i8t),
-        ("PRX1_TYPE", 0.0, i8t),
+        // A MAVLink proximity sensor: the demo's simulated lidar (proximity.rs).
+        ("PRX1_TYPE", 2.0, i8t),
         ("AVOID_ENABLE", 7.0, i8t),
+        ("AVOID_MARGIN", 2.0, f),
+        ("AVOID_BEHAVE", 0.0, i8t),
         ("CAM1_TYPE", 0.0, i8t),
         ("MNT1_TYPE", 0.0, i8t),
         ("RELAY1_FUNCTION", 1.0, i8t),
