@@ -41,6 +41,8 @@
   *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: #e5e7eb; }
   input::placeholder, textarea::placeholder { color: #9ca3af; }
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  /* v4 sets `font: inherit` on form controls, which would pass the body's tabular digits on to them. */
+  button, input, select, optgroup, textarea, ::file-selector-button { font-variant-numeric: normal; }
 }
 
 /* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */
@@ -88,7 +90,10 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--fg);
-  font: 12px/1.35 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Longhands, not the font shorthand: the CSS minifier moves a shorthand after font-variant-numeric and resets it. */
+  font-size: 12px;
+  line-height: 1.35;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   user-select: none;
