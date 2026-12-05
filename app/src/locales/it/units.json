@@ -1,0 +1,27 @@
+{
+  "title": "Unità",
+  "preset": "Sistema",
+  "presets": {
+    "metric": "Metrico",
+    "imperial": "Imperiale",
+    "aviation": "Aviazione"
+  },
+  "presetHelp": "Aviazione: piedi per la quota, nodi e ft/min, metri per la distanza.",
+  "custom": "Personalizzato",
+  "dist": "Distanza",
+  "alt": "Quota",
+  "speed": "Velocità",
+  "vspeed": "Velocità di salita",
+  "temp": "Temperatura",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
-import { LANGUAGES } from "../lib/language";
+import { LANGUAGES, type LangCode } from "../lib/language";
 import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
@@ -853,13 +853,13 @@ function AppDrawer() {
       </Row>
       <ScaleRow />
       <Row label={t("app.language")}>
-        <div className="seg">
+        <select className="input h-7 text-xs" value={i18n.language} onChange={(e) => setLanguage(e.target.value as LangCode)}>
           {LANGUAGES.map((l) => (
-            <button key={l.code} data-on={i18n.language === l.code} onClick={() => setLanguage(l.code)}>
+            <option key={l.code} value={l.code}>
               {l.name}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
       </Row>
       <UnitsSection />
       <UpdatesSection />

@@ -1,0 +1,23 @@
+{
+  "title": "Mesaj imzalama",
+  "help": "MAVLink 2 imzalama: yalnızca aynı anahtara sahip yer istasyonları aracı yönetebilir. Önce anahtarı araçta ayarlayın, sonra burada imzalamayı açın.",
+  "passphrase": "Parola",
+  "passphrasePlaceholder": "Bir parola yazın",
+  "fromPassphrase": "Anahtar oluştur",
+  "random": "Rastgele anahtar",
+  "key": "Anahtar",
+  "show": "Göster",
+  "hide": "Gizle",
+  "keyHelp": "64 onaltılık basamak. Aynı parola, Mission Planner'daki ile aynı anahtarı verir. Yalnızca bu bilgisayarda tutulur.",
+  "sendKey": "Anahtarı araca gönder",
+  "removeKey": "Anahtarı aracından kaldır",
+  "sent": "Anahtar gönderildi. İmzalamayı açın ve yeniden bağlanın.",
+  "removed": "Anahtar araçtan kaldırıldı.",
+  "sign": "Bağlantılarımı imzala",
+  "allowUnsigned": "İmzasız mesajları kabul et",
+  "allowUnsignedHelp": "Bazı araçların veya radyoların anahtarı olmadığı sürece bunu açık tutun.",
+  "applies": "Bundan sonra açılan bağlantılar için geçerlidir.",
+  "reconnect": "Şimdi yeniden bağlan",
+  "noVehicle": "Anahtarı göndermek için araca bağlanın.",
+  "badKey": "Henüz geçerli bir anahtar değil."
+}

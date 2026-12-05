@@ -2,16 +2,34 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import branding from "./branding.json";
 import en from "./locales/en.json";
+import es from "./locales/es.json";
+import it from "./locales/it.json";
+import nl from "./locales/nl.json";
+import pl from "./locales/pl.json";
+import pt from "./locales/pt.json";
+import ru from "./locales/ru.json";
+import tr from "./locales/tr.json";
 import zhHans from "./locales/zh-Hans.json";
 import zhHant from "./locales/zh-Hant.json";
-import { LANGUAGE_KEY, initialLanguage, isLangCode, type LangCode } from "./lib/language";
+import { LANGUAGE_KEY, LANGUAGES, initialLanguage, isLangCode, type LangCode } from "./lib/language";
 
 // Settings areas keep their strings in their own file, locales/<lang>/<area>.json,
 // reached as t("<area>.<key>"). That keeps one big file from collecting every
 // change.
 const areas = import.meta.glob<{ default: Record<string, unknown> }>("./locales/*/*.json", { eager: true });
 
-const roots: Record<LangCode, Record<string, unknown>> = { en, "zh-Hans": zhHans, "zh-Hant": zhHant };
+const roots: Record<LangCode, Record<string, unknown>> = {
+  en,
+  es,
+  it,
+  nl,
+  pl,
+  pt,
+  ru,
+  tr,
+  "zh-Hans": zhHans,
+  "zh-Hant": zhHant,
+};
 
 function translationFor(code: LangCode): Record<string, unknown> {
   const out: Record<string, unknown> = { ...roots[code] };
@@ -36,11 +54,7 @@ function savedLanguage(): string | null {
 const startLang = initialLanguage(savedLanguage(), globalThis.navigator?.languages);
 
 void i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: translationFor("en") },
-    "zh-Hans": { translation: translationFor("zh-Hans") },
-    "zh-Hant": { translation: translationFor("zh-Hant") },
-  },
+  resources: Object.fromEntries(LANGUAGES.map((l) => [l.code, { translation: translationFor(l.code) }])),
   lng: startLang,
   fallbackLng: "en",
   interpolation: { escapeValue: false, defaultVariables: { appName: branding.name } },

@@ -1,0 +1,27 @@
+{
+  "title": "Telemetri hızları",
+  "mode": "Hızlar",
+  "modes": {
+    "auto": "Otomatik",
+    "custom": "Özel",
+    "vehicle": "Araç"
+  },
+  "modeHelp": {
+    "auto": "Akıcı bir HUD için hızlı tutum, geri kalanı gerektiği gibi. Araç bunları düşürürse yeniden istenir.",
+    "custom": "Grup başına Hz cinsinden hızlarınız. 0 bir grubu kapatır.",
+    "vehicle": "Hiçbir şey istemez: aracın SRx_ (ArduPilot) veya MAV_x (PX4) ayarları belirler. Başka bir yer istasyonuyla paylaşılan bağlantılar için."
+  },
+  "groups": {
+    "attitude": "Tutum",
+    "hud": "Hız ve irtifa",
+    "position": "Konum",
+    "status": "Durum, GPS ve batarya",
+    "rc": "RC girişi ve servo çıkışı",
+    "sensors": "Ham sensörler",
+    "extra": "Titreşim, EKF ve daha fazlası"
+  },
+  "lowBandwidth": "Düşük bant genişliği",
+  "fromAuto": "Otomatik'ten başla",
+  "estimate": "Araçtan yaklaşık {{kb}} kB/sn (57600 baud'da bir radyo yaklaşık 5 kB/sn taşır).",
+  "fleetNote": "Bir filonun diğer araçları her zaman düşük hızlar alır."
+}

@@ -1,0 +1,27 @@
+{
+  "title": "Telemetriefrequenties",
+  "mode": "Frequenties",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Aangepast",
+    "vehicle": "Voertuig"
+  },
+  "modeHelp": {
+    "auto": "Snelle houding voor een vloeiende HUD, de rest naar behoefte. Wordt opnieuw aangevraagd als het voertuig ze laat vallen.",
+    "custom": "Jouw frequenties per groep, in Hz. 0 schakelt een groep uit.",
+    "vehicle": "Vraag niets: de instellingen SRx_ (ArduPilot) of MAV_x (PX4) van het voertuig bepalen. Voor verbindingen die met een ander grondstation worden gedeeld."
+  },
+  "groups": {
+    "attitude": "Houding",
+    "hud": "Snelheid en hoogte",
+    "position": "Positie",
+    "status": "Status, GPS en batterij",
+    "rc": "RC-invoer en servo-uitvoer",
+    "sensors": "Ruwe sensoren",
+    "extra": "Trillingen, EKF en meer"
+  },
+  "lowBandwidth": "Lage bandbreedte",
+  "fromAuto": "Starten vanaf Auto",
+  "estimate": "Ongeveer {{kb}} kB/s van het voertuig (bij 57600 baud vervoert een radio ongeveer 5 kB/s).",
+  "fleetNote": "Andere voertuigen van een vloot krijgen altijd lage frequenties."
+}

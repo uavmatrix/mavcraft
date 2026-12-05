@@ -1,0 +1,5 @@
+{
+  "scale": "Tamaño de la interfaz",
+  "scaleHelp": "Afecta a todas las ventanas, el mapa y el HUD. Ctrl + y Ctrl − lo cambian, Ctrl 0 lo restablece.",
+  "custom": "Personalizado"
+}
