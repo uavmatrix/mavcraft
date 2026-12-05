@@ -3,14 +3,11 @@ name: ArduPilot SITL
 # End-to-end test of oxide-core against real ArduCopter SITL: connect,
 # parameters, mission round trip, arm, take off, land, and link recovery.
 # Plus ArduPlane, QuadPlane and Rover: per-vehicle command meanings.
-# Kept cheap (Actions minutes): never on PRs or on each push, since main
-# gets many merges a day. Runs nightly, and only if the core changed in the
-# last day, plus by hand (Actions > ArduPilot SITL > Run workflow). The SITL
-# binaries are built once per ArduPilot version and cached.
+# Kept cheap (Actions minutes): runs only by hand
+# (Actions > ArduPilot SITL > Run workflow), never on PRs, pushes or a
+# schedule. The SITL binaries are built once per ArduPilot version and cached.
 
 on:
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -21,30 +18,7 @@ env:
   ARDUPILOT_TAG: Copter-4.6.2
 
 jobs:
-  # Skip everything when nothing in the core changed since the last nightly run.
-  changed:
-    name: Core changed
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    outputs:
-      run: ${{ steps.check.outputs.run }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 200
-      - id: check
-        run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          elif [ -n "$(git log --since='25 hours ago' --format=%H -- crates/oxide-core .github/workflows/sitl.yml)" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
-
   copter:
-    needs: changed
-    if: needs.changed.outputs.run == 'true'
     name: ArduCopter SITL
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -95,8 +69,6 @@ jobs:
   # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).
   # One ArduPilot checkout builds both binaries; cached like Copter's.
   plane-rover:
-    needs: changed
-    if: needs.changed.outputs.run == 'true'
     name: ArduPlane, QuadPlane and Rover SITL
     runs-on: ubuntu-22.04
     timeout-minutes: 40
