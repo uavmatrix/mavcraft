@@ -29,6 +29,7 @@ import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/Sensor
 import { GimbalPage } from "./setup/hardware/GimbalPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 import { TransponderPage } from "./setup/hardware/TransponderPage";
+import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
 
 export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
@@ -109,7 +110,13 @@ export function SetupView() {
           </div>
         ))}
       </nav>
-      <div className="flex-1 overflow-y-auto">
+      {page === "can" && applies(page) && Object.keys(params).length > 0 ? (
+        // Full width: the bus map, traffic and a side panel of its own.
+        <div className="flex-1 min-w-0 relative">
+          <CanPage />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto">
         <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuning" ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
@@ -164,7 +171,8 @@ export function SetupView() {
             </>
           )}
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -21,8 +21,11 @@ use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
+mod dronecan;
 mod logs;
 mod rtk;
+
+pub use dronecan::{CanBusView, CanState};
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -258,6 +261,8 @@ pub(crate) struct Inner {
     /// The RTK correction source and its counters.
     rtk: Mutex<Option<crate::rtk::Runner>>,
     rtk_live: crate::rtk::Shared,
+    /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
+    can: Mutex<Option<dronecan::CanRunner>>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -307,6 +312,7 @@ impl Gcs {
                 net_status: Default::default(),
                 rtk: Mutex::new(None),
                 rtk_live: Default::default(),
+                can: Mutex::new(None),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.

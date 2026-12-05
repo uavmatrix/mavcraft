@@ -1078,6 +1078,7 @@
       "tuningExt": "Strojenie rozszerzone",
       "tuningGraph": "Wykres strojenia",
       "transponder": "Transponder ADS-B",
+      "can": "DroneCAN",
       "osd": "OSD"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
@@ -1283,6 +1284,7 @@
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
       "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps węzeł węzły aktualizacja firmware magistrala",
       "osd": "ekran nakładka układ gogle osd fpv displayport max7456"
     },
     "px4": {
@@ -3115,6 +3117,16 @@
       "title": "Przełączyć na {{mode}}?",
       "body": "{{mode}} od razu zatrzymuje silniki lub lot pojazdu i może spowodować upadek.",
       "ok": "Przełącz na {{mode}}"
+    },
+    "canErase": {
+      "title": "Zresetować węzeł {{node}} do ustawień fabrycznych?",
+      "body": "Każdy parametr węzła wróci do wartości domyślnej po jego następnym restarcie, w tym ID węzła i ustawienia CAN.",
+      "ok": "Resetuj węzeł"
+    },
+    "canFirmware": {
+      "title": "Zaktualizować węzeł {{node}} plikiem {{file}}?",
+      "body": "Węzeł przestanie działać do końca aktualizacji. Upewnij się, że plik został zbudowany dla sprzętu tego węzła.",
+      "ok": "Aktualizuj firmware"
     },
     "disconnectArmed": {
       "title": "Rozłączyć się z uzbrojonym pojazdem?",

@@ -1066,6 +1066,7 @@
       "tuningExt": "Ajuste avançado",
       "tuningGraph": "Gráfico de ajuste",
       "transponder": "Transponder ADS-B",
+      "can": "DroneCAN",
       "osd": "OSD"
     },
     "px4Later": "Configuração do PX4 virá depois",
@@ -1271,6 +1272,7 @@
       "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
       "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo",
+      "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nó nós atualização de firmware barramento",
       "osd": "tela sobreposição layout óculos osd fpv displayport max7456"
     },
     "px4": {
@@ -3101,6 +3103,16 @@
       "title": "Trocar para {{mode}}?",
       "body": "{{mode}} para os motores ou o voo do veículo na hora e pode derrubá-lo.",
       "ok": "Trocar para {{mode}}"
+    },
+    "canErase": {
+      "title": "Redefinir o nó {{node}} para as configurações de fábrica?",
+      "body": "Todos os parâmetros do nó voltam ao padrão após o próximo reinício, incluindo o ID do nó e as configurações de CAN.",
+      "ok": "Redefinir nó"
+    },
+    "canFirmware": {
+      "title": "Atualizar o nó {{node}} com {{file}}?",
+      "body": "O nó para de funcionar até a atualização terminar. Confirme que o arquivo foi gerado para o hardware deste nó.",
+      "ok": "Atualizar firmware"
     },
     "disconnectArmed": {
       "title": "Desconectar de um veículo armado?",
