@@ -1,6 +1,7 @@
 # Release Drafter keeps a draft GitHub Release up to date as PRs merge into
 # main. Publishing that draft cuts the release (see workflows/release.yml).
-# Label a PR `major` or `minor` to bump that part; everything else is a patch.
+# Label a PR `bump:major` or `bump:minor` to bump that part; everything else is a patch.
+# Not plain `major`/`minor`: Dependabot puts those semver labels on its PRs.
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 change-template: '- $TITLE (#$NUMBER)'
@@ -32,10 +33,10 @@ exclude-contributors:
 version-resolver:
   major:
     labels:
-      - 'major'
+      - 'bump:major'
   minor:
     labels:
-      - 'minor'
+      - 'bump:minor'
   default: patch
 template: |
   ## What's changed
