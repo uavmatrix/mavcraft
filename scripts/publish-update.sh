@@ -33,7 +33,10 @@ case "$base" in
 esac
 
 echo "Uploading $name for $platform ($channel $version)"
-curl --fail-with-body --retry 3 --retry-all-errors -sS -X PUT \
+# HTTP/1.1: large bodies through the Store's CDN broke HTTP/2 streams
+# ("PROTOCOL_ERROR", v0.2.9 AppImage). Retries are spaced out so a slow
+# origin (524) or a dropped stream gets a few real chances.
+curl --http1.1 --fail-with-body --retry 5 --retry-all-errors --retry-delay 15 -sS -X PUT \
   -H "Authorization: Bearer $OXIDE_STORE_UPLOAD_TOKEN" \
   -H "X-Update-Signature: $sig" \
   -H "Content-Type: application/octet-stream" \
