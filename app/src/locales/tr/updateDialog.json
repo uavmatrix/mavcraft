@@ -1,0 +1,8 @@
+{
+  "title": "Yeni sürüm mevcut",
+  "body": "{{appName}} {{version}} mevcut. Sizdeki sürüm {{current}}.",
+  "hint": "{{appName}} uygulamasını uygulama ayarlarından güncelleyebilirsiniz.",
+  "dontShow": "Bir daha gösterme",
+  "open": "Uygulama ayarlarını aç",
+  "close": "Kapat"
+}

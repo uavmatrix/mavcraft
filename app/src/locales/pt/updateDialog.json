@@ -1,0 +1,8 @@
+{
+  "title": "Nova versão disponível",
+  "body": "O {{appName}} {{version}} está disponível. Você tem a {{current}}.",
+  "hint": "Você pode atualizar o {{appName}} nas configurações do app.",
+  "dontShow": "Não mostrar novamente",
+  "open": "Abrir configurações do app",
+  "close": "Fechar"
+}

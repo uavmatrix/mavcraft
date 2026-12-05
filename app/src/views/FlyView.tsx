@@ -237,7 +237,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   // Tell the on-screen joystick where the strip is, so it can sit clear of it.
   useObstacle("teleStrip", card);
   // Default spot: bottom left, clear of the "new version" notice when it shows.
-  const homeBottom = useClearance("teleStrip", card, 10, bottom, ["updateNotice"]);
+  const homeBottom = useClearance("teleStrip", card, 10, bottom, []);
   if (!tel) return null;
 
   // Keep the card inside the Fly view, also after the window shrinks.

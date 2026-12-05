@@ -1,12 +1,12 @@
-// "New version available" notice: a small card at the bottom left, shown once
-// per version after a check finds an update (at start and every few hours).
-// Never a modal, hidden while the vehicle is armed, and dismissed for good
-// per version with the X. "Details" opens the App drawer, where the user
-// chooses to download.
-import { useRef } from "react";
+// "New version available": a small centred dialog shown once per launch when
+// a check finds an update. It waits for the beta notice to close, is never
+// shown while a vehicle is armed (it waits until disarmed), and "Do not show
+// again" hides it for that version only, so a newer version shows it again.
+// Updating itself happens in the App drawer (App settings).
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useObstacle } from "../lib/obstacles";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles } from "lucide-react";
+import { betaNoticePending, useBeta, useBetaClosed } from "../lib/betaNotice";
 import { useApp, useVehicle } from "../lib/store";
 import { dismissUpdateNotice, useUpdates } from "../lib/updates";
 
@@ -15,28 +15,59 @@ export function UpdateNotice() {
   const showDrawer = useApp((s) => s.showDrawer);
   const armed = useVehicle((v) => v.armed, false);
   const phase = useUpdates((s) => s.phase);
-  const version = useUpdates((s) => s.info?.version);
+  const info = useUpdates((s) => s.info);
   const dismissed = useUpdates((s) => s.noticeDismissed);
-  // The telemetry strip and legend share this corner and step above it.
-  const box = useRef<HTMLDivElement>(null);
-  useObstacle("updateNotice", box);
-  if (phase !== "available" || !version || dismissed === version || armed) return null;
+  const betaWaiting = betaNoticePending(
+    useBeta((s) => s.hide),
+    useBetaClosed((s) => s.closed),
+  );
+  const [closed, setClosed] = useState(false);
+  const [dontShow, setDontShow] = useState(false);
+
+  if (closed || armed || betaWaiting || phase !== "available" || !info || dismissed === info.version) return null;
+
+  const close = (openSettings: boolean) => {
+    if (dontShow) dismissUpdateNotice();
+    setClosed(true);
+    if (openSettings) showDrawer("app");
+  };
+
   return (
-    <div ref={box} className="fixed left-[60px] bottom-3 z-[1400] flex items-center gap-2 panel pl-2.5 pr-1 py-1 text-[12px] shadow-xl">
-      <Sparkles size={13} className="text-primary shrink-0" />
-      <span>{t("updates.notice", { version })}</span>
-      <button
-        className="btn h-6 text-[11.5px]"
-        onClick={() => {
-          dismissUpdateNotice();
-          showDrawer("app");
-        }}
+    <div className="fixed inset-0 z-[2900] bg-black/45 grid place-items-center p-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="update-title"
+        aria-describedby="update-body"
+        className="panel bg-panel shadow-2xl w-full max-w-[400px]"
       >
-        {t("updates.noticeOpen")}
-      </button>
-      <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={dismissUpdateNotice}>
-        <X size={12} />
-      </button>
+        <div className="flex items-start gap-2.5 px-4 pt-3.5 pb-3">
+          <Sparkles size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0">
+            <div id="update-title" className="text-[14px] font-semibold">
+              {t("updateDialog.title")}
+            </div>
+            <p id="update-body" className="text-[12px] text-muted mt-1">
+              {t("updateDialog.body", { version: info.version, current: info.current })}
+            </p>
+            <p className="text-[12px] text-dim mt-1.5">{t("updateDialog.hint")}</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 px-4 pb-3.5">
+          <label className="flex items-center gap-2 text-[12px] text-muted cursor-pointer select-none">
+            <input type="checkbox" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} />
+            {t("updateDialog.dontShow")}
+          </label>
+          <div className="flex gap-1.5">
+            <button className="btn" onClick={() => close(false)}>
+              {t("updateDialog.close")}
+            </button>
+            <button autoFocus className="btn btn-primary" onClick={() => close(true)}>
+              {t("updateDialog.open")}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

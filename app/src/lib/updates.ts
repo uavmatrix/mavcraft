@@ -1,7 +1,7 @@
 // App updates from the UAVmatrix Store. Quiet by design: people open the app
-// to fly, so a found update only shows as a small dismissable notice at the
-// bottom left (once per version, hidden while armed) and a label under the
-// version in the left rail. Nothing downloads or installs unless the user asks, and the
+// to fly. A found update shows a small dialog once per launch (never while
+// armed, "Do not show again" per version) and a label under the version in
+// the left rail. Nothing downloads or installs unless the user asks, and the
 // core refuses to install while the vehicle is armed.
 import { create } from "zustand";
 import { core, inTauri, type UpdateInfo } from "./core";

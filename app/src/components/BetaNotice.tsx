@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
 import branding from "../branding.json";
 import { openExternal } from "../lib/help";
-import { useBeta } from "../lib/betaNotice";
+import { useBeta, useBetaClosed } from "../lib/betaNotice";
 import { useVehicle } from "../lib/store";
 
 export function BetaNotice() {
@@ -15,14 +15,14 @@ export function BetaNotice() {
   const hidden = useBeta((s) => s.hide);
   const setBeta = useBeta((s) => s.set);
   const armed = useVehicle((v) => v.armed, false);
-  const [closed, setClosed] = useState(false);
+  const closed = useBetaClosed((s) => s.closed);
   const [dontShow, setDontShow] = useState(false);
 
   if (hidden || closed || armed) return null;
 
   const close = () => {
     if (dontShow) setBeta({ hide: true });
-    setClosed(true);
+    useBetaClosed.setState({ closed: true });
   };
   const email = branding.links.supportEmail;
 

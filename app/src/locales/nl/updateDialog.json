@@ -1,0 +1,8 @@
+{
+  "title": "Nieuwe versie beschikbaar",
+  "body": "{{appName}} {{version}} is beschikbaar. Je hebt {{current}}.",
+  "hint": "Je kunt {{appName}} bijwerken via de app-instellingen.",
+  "dontShow": "Niet meer tonen",
+  "open": "App-instellingen openen",
+  "close": "Sluiten"
+}
