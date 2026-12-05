@@ -11,6 +11,7 @@
 // SharedOverlays (windowShell.test.ts checks that pop-outs use the shell).
 import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { inTauri } from "../lib/core";
+import { startFlightBridge } from "../lib/flight";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { overlayOpen } from "../lib/windowBridge";
@@ -27,6 +28,8 @@ import { VideoMenu } from "./VideoMenu";
 
 /** Menus, dialogs and notices every window can open. */
 export function SharedOverlays() {
+  // Balloon and rocket flights: the HUD, gadgets and map of every window use them.
+  useEffect(() => startFlightBridge(), []);
   return (
     <>
       <VideoMenu />

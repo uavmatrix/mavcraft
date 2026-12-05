@@ -20,6 +20,7 @@ import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
+import { flightLayer } from "./flightLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
 import { useSurvey } from "../lib/surveyState";
@@ -30,7 +31,7 @@ import { HeadingLegend } from "./HeadingLegend";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
-import { frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
+import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 
 const ACTIVE_COLOR = "#f97316";
 
@@ -115,6 +116,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
+    const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
@@ -132,6 +134,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         // "Centre on map" from the traffic panel.
         map.panTo(live.panTo);
         live.panTo = null;
+        setFollow(false);
+      }
+      if (live.fitTo) {
+        // "Show the whole flight" from the flight card.
+        if (live.fitTo.length > 1) map.fitBounds(L.latLngBounds(live.fitTo), { paddingTopLeft: [70, 70], paddingBottomRight: [360, 70], maxZoom: 16 });
+        live.fitTo = null;
         setFollow(false);
       }
       fleet?.frame();
@@ -190,10 +198,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const cfg = app.settings;
       updateLines(vehicle.getElement(), tel, cfg, pxPerMetre(map.getZoom(), tel.lat));
       if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
-      if (tel.heading !== lastHdg) {
-        lastHdg = tel.heading;
+      const hdg = fixedUpright(icon) ? 0 : tel.heading;
+      if (hdg !== lastHdg) {
+        lastHdg = hdg;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
-        if (inner) inner.style.transform = `rotate(${tel.heading}deg)`;
+        if (inner) inner.style.transform = `rotate(${hdg}deg)`;
       }
       if (tel.has_home) {
         const hl = home.getLatLng();
@@ -233,6 +242,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       cancelAnimationFrame(raf);
       geofence();
       ground?.();
+      flight?.();
       fleet?.remove();
       tools?.remove();
       survey?.();

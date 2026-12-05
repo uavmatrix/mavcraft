@@ -11,6 +11,7 @@ import { isStale, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
+import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -364,22 +365,27 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   const spd = toDisplay("speed", sm.spd, u);
   const alt = toDisplay("alt", sm.alt, u);
   const altFt = u.alt === "ft";
+  // Balloons and rockets: ticks widen with the rate, so the tapes stay readable at 40 m/s or Mach 0.8.
+  const wide = isHighAlt(tel?.mav_type);
+  const [spdMinor, spdMajor] = wide ? tapeSteps(spd / 3, [2, 5]) : [2, 5];
+  const [altMinor, altMajor] = wide ? tapeSteps(toDisplay("alt", tel?.climb ?? 0, u), altFt ? [10, 20] : [5, 10]) : altFt ? [10, 20] : [5, 10];
   if (mode === "full") {
-    if (on("speed")) tape(c, 46 * s, cy, spd, 2, 5, s, "left", font, null, 0, P.speedSource === "air" ? `${unitOf("speed", u)} AS` : unitOf("speed", u));
+    if (on("speed")) tape(c, 46 * s, cy, spd, spdMinor, spdMajor, s, "left", font, null, 0, P.speedSource === "air" ? `${unitOf("speed", u)} AS` : unitOf("speed", u));
     if (on("alt"))
       tape(
         c,
         w - 46 * s,
         cy,
         alt,
-        altFt ? 10 : 5,
-        altFt ? 20 : 10,
+        altMinor,
+        altMajor,
         s,
         "right",
         font,
         tel && P.altRef === "home" ? toDisplay("alt", tel.alt_rel + tel.alt_error, u) : null,
         tel?.climb ?? 0,
         P.altRef === "msl" ? `${unitOf("alt", u)} MSL` : unitOf("alt", u),
+        wide ? climbRange(tel?.climb ?? 0) : 5,
       );
   } else {
     c.font = font(16, 600);
@@ -572,6 +578,7 @@ function tape(
   target: number | null = null,
   climb = 0,
   unit = "",
+  climbFull = 5,
 ) {
   const th = 190 * s;
   const tw = 46 * s;
@@ -612,10 +619,17 @@ function tape(
   c.restore();
   // climb bar on the altitude side
   if (side === "right") {
-    const cl = Math.max(-5, Math.min(5, climb));
+    const cl = Math.max(-climbFull, Math.min(climbFull, climb));
     c.fillStyle = cl >= 0 ? GREEN : YELLOW;
     const bx = left + tw + 3 * s;
-    c.fillRect(bx, cy, 3 * s, (-cl / 5) * (th / 2));
+    c.fillRect(bx, cy, 3 * s, (-cl / climbFull) * (th / 2));
+    if (climbFull !== 5) {
+      // The bar's full scale, in m/s, when it is wider than usual.
+      c.fillStyle = SOFT;
+      c.font = font(8);
+      c.textAlign = "left";
+      c.fillText(`±${climbFull}`, bx - 1 * s, cy - th / 2 - 6 * s);
+    }
   }
   // value box
   c.fillStyle = "rgba(10,10,10,0.85)";

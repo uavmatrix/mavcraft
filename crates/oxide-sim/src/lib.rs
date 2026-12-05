@@ -20,6 +20,7 @@ use mavlink::{MavConnection, MavHeader};
 use num_traits::FromPrimitive;
 
 pub mod files;
+pub mod highalt;
 pub mod params;
 mod payload;
 mod px4;

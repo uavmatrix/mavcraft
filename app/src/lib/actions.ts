@@ -7,6 +7,7 @@ import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
 import { alertText, startTrafficBridge } from "./traffic";
+import { fmtAltitude, isHighAlt } from "./flight";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -128,7 +129,9 @@ export async function startBridge(secondary = false) {
     }
     if (tel.has_position) {
       const last = live.trail[live.trail.length - 1];
-      if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > 2e-6) {
+      // Balloons drift for hours: a point every ~30 m keeps the whole flight.
+      const gap = isHighAlt(tel.mav_type) ? 3e-4 : 2e-6;
+      if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > gap) {
         live.trail.push([tel.lat, tel.lon]);
         if (live.trail.length > 5000) live.trail.splice(0, 1000); // trim in chunks so the map rebuilds rarely
       }
@@ -233,6 +236,9 @@ async function handleEvent(e: CoreEvent) {
       break;
     case "trafficAlert":
       if (!isSecondary) s.toast(e.threat === "warning" ? "error" : "warn", alertText(e));
+      break;
+    case "flightEvent":
+      if (!isSecondary) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
       break;
   }
 }

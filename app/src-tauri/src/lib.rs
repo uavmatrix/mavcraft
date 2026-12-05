@@ -23,6 +23,7 @@ mod demo;
 mod diag;
 mod dronecan;
 mod fleet;
+mod flight;
 mod follow;
 mod joystick;
 mod logs;
@@ -349,6 +350,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
     demo::end(&state);
+    flight::stop_sim();
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.pair_trusted(&[1]);
@@ -1579,6 +1581,17 @@ pub fn run() {
                     Ok(s) => fleet_sims = s,
                     Err(e) => log::warn!("--demo-fleet failed: {e}"),
                 }
+            } else if let Some(i) = args
+                .iter()
+                .position(|a| a == "--demo-balloon" || a == "--demo-rocket")
+            {
+                // `--demo-balloon [speed]`, `--demo-rocket [speed]`: a simulated
+                // flight, `speed` flight seconds per second (default 1).
+                let kind = args[i].trim_start_matches("--demo-");
+                let speed = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(1.0);
+                if let Err(e) = flight::start_sim(&gcs, flight::options(kind, speed)) {
+                    log::warn!("{} failed: {e}", args[i]);
+                }
             } else if args.iter().any(|a| a == "--demo") {
                 gcs.pair_trusted(&[1]);
                 let port = 14599;
@@ -1665,6 +1678,10 @@ pub fn run() {
             connect,
             start_demo,
             disconnect,
+            flight::flight_status,
+            flight::flight_settings,
+            flight::flight_reset,
+            flight::start_demo_flight,
             fleet::subscribe_fleet,
             fleet::fleet_list,
             fleet::add_link,

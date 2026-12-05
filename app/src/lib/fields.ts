@@ -58,13 +58,34 @@ export const mavKey = (msg: string, f: string) => `${MAV}${msg}.${f}`;
 export const mavValues = new Map<string, number>();
 
 const BY_KEY = new Map([...FIELDS, ...STATUS_FIELDS].map((f) => [f.key, f]));
+/**
+ * Ranges for balloons and rockets, which climb to 40 km, fall at 50 m/s and
+ * fly far: the usual drone limits would keep their read-outs red all flight.
+ */
+const HIGH_ALT: Record<string, Partial<Field>> = {
+  alt_rel: { max: 40_000, bad: "none" },
+  alt_msl: { max: 40_000 },
+  climb: { min: -50, max: 50, bad: "none" },
+  airspeed: { max: 400, bad: "none" },
+  groundspeed: { max: 400, bad: "none" },
+  dist_to_home: { max: 200_000, bad: "none" },
+};
+
+let profile: "default" | "highAlt" = "default";
+/** Use the balloon and rocket ranges (or the usual ones) for the built-in fields. */
+export function setFieldProfile(p: "default" | "highAlt") {
+  profile = p;
+}
+export const fieldProfile = () => profile;
+
 /** Fields with a unit, converted to the current display units; rebuilt when they change. */
 let shownSig = "";
 const SHOWN = new Map<string, Field>();
-function shown(f: Field): Field {
+function shown(base: Field): Field {
+  const f = profile === "highAlt" && HIGH_ALT[base.key] ? { ...base, ...HIGH_ALT[base.key] } : base;
   if (!f.dim) return f;
   const u = prefs();
-  const sig = `${u.dist}|${u.alt}|${u.speed}|${u.vspeed}|${u.temp}`;
+  const sig = `${u.dist}|${u.alt}|${u.speed}|${u.vspeed}|${u.temp}|${profile}`;
   if (sig !== shownSig) {
     shownSig = sig;
     SHOWN.clear();

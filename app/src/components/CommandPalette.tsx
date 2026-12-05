@@ -932,6 +932,8 @@ function buildItems(
       : { id: "demo-mode", group: "link", label: t("demo.start"), keywords: "demo sim simulator tour showcase swarm adsb", run: () => void guardLinkChange(() => startDemoMode()) },
     { id: "demo", group: "link", label: t("link.startDemo"), keywords: "sim simulator", run: () => void guardLinkChange(() => startSim(core.startDemo, "link.demoStarted")) },
     { id: "demo-px4", group: "link", label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => void guardLinkChange(() => startSim(core.startDemoPx4, "link.demoStarted")) },
+    { id: "demo-balloon", group: "link", label: t("link.simBalloon"), keywords: "sim simulator balloon high altitude hab weather", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("balloon", 30), "link.demoStarted")) },
+    { id: "demo-rocket", group: "link", label: t("link.simRocket"), keywords: "sim simulator rocket apogee", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("rocket", 1), "link.demoStarted")) },
     { id: "demo-fleet", group: "link", label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void guardLinkChange(() => startSim(() => core.startDemoFleet(5), "fleet.demoStarted")) },
     { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => run(core.disconnect())) },
     { id: "pair", group: "fleet", label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },

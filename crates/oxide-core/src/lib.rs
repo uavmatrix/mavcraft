@@ -11,6 +11,7 @@ pub mod calibration;
 pub mod detect;
 pub mod dronecan;
 pub mod fleet;
+pub mod flight;
 pub mod follow;
 pub mod ftp;
 pub mod gcs;

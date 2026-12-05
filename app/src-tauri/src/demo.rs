@@ -51,6 +51,7 @@ pub async fn start_demo_mode(
     end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
+    crate::flight::stop_sim();
     let g = state.gcs.clone();
     let sims =
         tauri::async_runtime::spawn_blocking(move || fleet::launch_fleet(&g, DEMO_SIZE, true))

@@ -9,7 +9,7 @@ import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { unwrapDeg } from "../lib/angles";
-import { frameIcon, vehicleIconSvg } from "./vehicleIcon";
+import { fixedUpright, frameIcon, vehicleIconSvg } from "./vehicleIcon";
 
 
 interface Entry {
@@ -138,7 +138,8 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         // The arrow has a CSS transition: keep the angle continuous so it turns
         // the short way through north instead of spinning a full circle.
         const prev = Number(arrowEl.dataset.rot);
-        const rot = Number.isFinite(prev) ? unwrapDeg(prev, v.heading) : v.heading;
+        const hdg = fixedUpright(frameIcon(v.class, v.mav_type, v.vtol)) ? 0 : v.heading;
+        const rot = Number.isFinite(prev) ? unwrapDeg(prev, hdg) : hdg;
         if (rot !== prev) {
           arrowEl.dataset.rot = String(rot);
           arrowEl.style.transform = `rotate(${rot}deg)`;
