@@ -5,6 +5,7 @@
 *.ico binary
 *.icns binary
 *.bmp binary
+*.mp4 binary
 
 # The Windows installer shows this file as is.
 app/src-tauri/installer/license.txt -text
