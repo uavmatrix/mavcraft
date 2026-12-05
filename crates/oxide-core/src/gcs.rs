@@ -272,6 +272,8 @@ pub(crate) struct Inner {
     pub(crate) payload: Mutex<crate::payload::Store>,
     /// The active vehicle's ADS-B transponder (see `transponder.rs`).
     pub(crate) transponder: Mutex<crate::transponder::Store>,
+    /// Proximity sensors around the active vehicle (see `proximity.rs`).
+    pub(crate) proximity: Mutex<crate::proximity::Store>,
     /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
     pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
@@ -340,6 +342,7 @@ impl Gcs {
                 radio: Default::default(),
                 payload: Default::default(),
                 transponder: Default::default(),
+                proximity: Default::default(),
                 remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
@@ -886,6 +889,8 @@ impl Gcs {
         }
         // Gimbals and cameras: from any component of the vehicle.
         self.payload_on_message(&hdr, &msg);
+        // Proximity: from the autopilot or a companion computer.
+        self.proximity_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {

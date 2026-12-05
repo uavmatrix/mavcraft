@@ -3340,5 +3340,47 @@
       "arming": "Las comprobaciones de armado están desactivadas.",
       "modes": "No hay canal de modo de vuelo configurado."
     }
+  },
+  "proximity": {
+    "title": "Proximidad",
+    "addHint": "Obstáculos alrededor del vehículo, estado de evasión",
+    "paletteAdd": "Añadir radar de proximidad",
+    "alreadyOpen": "El radar de proximidad ya está en esta vista",
+    "remove": "Quitar radar",
+    "noVehicle": "No hay vehículo conectado",
+    "noSensor": "No hay sensor de proximidad configurado en este vehículo",
+    "sensorSilent": "El sensor de proximidad no envía datos",
+    "noData": "No hay datos de proximidad",
+    "clear": "Nada en alcance",
+    "up": "Arriba",
+    "down": "Abajo",
+    "northUp": "Norte arriba",
+    "noseUp": "Morro arriba",
+    "rangeAuto": "Alcance: automático",
+    "rangeFixed": "Alcance: {{range}}",
+    "onMap": "Proximidad en el mapa",
+    "onMapHelp": "Obstáculos que detectan los sensores de proximidad, dibujados alrededor del vehículo, con el margen de evasión",
+    "avoidHelp": {
+      "slide": "Evasión activa: se desliza junto a los obstáculos, mantiene {{margin}} de distancia",
+      "stop": "Evasión activa: se detiene a {{margin}} de los obstáculos"
+    },
+    "state": {
+      "unavailable": "Sin evasión",
+      "off": "Evasión off",
+      "no_data": "Sin datos",
+      "clear": "Libre",
+      "caution": "Reduciendo",
+      "holding": "Retenido"
+    },
+    "dir": {
+      "ahead": "delante",
+      "frontRight": "delante derecha",
+      "right": "derecha",
+      "rearRight": "atrás derecha",
+      "behind": "detrás",
+      "rearLeft": "atrás izquierda",
+      "left": "izquierda",
+      "frontLeft": "delante izquierda"
+    }
   }
 }

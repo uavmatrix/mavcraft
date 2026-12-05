@@ -71,6 +71,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "map.lines.title",
       "map.lines.length",
       "map.lines.fleet",
+      "proximity.onMap",
       "vehicleLabel.title",
       "vehicleLabel.fields",
       "adsb.title",
@@ -91,7 +92,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "cursorInfo.title",
       "cursorInfo.format",
     ],
-    { "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "vehicleLabel.title": "vehicle label name tag callout above icon", "cursorInfo.format": "coordinates mgrs dms utm" },
+    { "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "proximity.onMap": "proximity radar obstacle avoidance lidar", "vehicleLabel.title": "vehicle label name tag callout above icon", "cursorInfo.format": "coordinates mgrs dms utm" },
   ),
   ...e("logs", ["logs.recording", "logs.telemetryLog", "logs.keepUnarmed", "logs.afterFlight", "logs.csv", "logs.folder", "logs.files"], { "logs.telemetryLog": "tlog record" }),
   ...e("app", ["app.appearance", "app.theme", "app.language", "display.scale", "units.title", "units.preset", "updates.title", "updates.channel", "updates.auto", "app.about"], {

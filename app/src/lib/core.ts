@@ -132,6 +132,41 @@ export interface PayloadView {
   cameras: CameraView[];
 }
 
+// ---------------------------------------------------------------- proximity
+
+export interface ProximitySector {
+  /** Centre, degrees clockwise from the nose. */
+  angle: number;
+  width: number;
+  /** Metres to the nearest obstacle; null: nothing in range (known) or no reading. */
+  distance: number | null;
+  known: boolean;
+}
+
+export type AvoidState = "unavailable" | "off" | "no_data" | "clear" | "caution" | "holding";
+
+export interface ProximityView {
+  sysid: number;
+  source: "distance_sensor" | "obstacle_distance" | null;
+  sectors: ProximitySector[];
+  up: number | null;
+  down: number | null;
+  min_distance: number;
+  max_distance: number;
+  closest: { angle: number; distance: number } | null;
+  age_ms: number | null;
+  heading: number;
+  avoidance: {
+    supported: boolean;
+    enabled: boolean;
+    margin: number | null;
+    behaviour: "slide" | "stop";
+    sensor_configured: boolean | null;
+    state: AvoidState;
+  };
+  sensor_healthy: boolean | null;
+}
+
 export type Zoom = { type: "step"; value: -1 | 0 | 1 } | { type: "level"; value: number };
 export type Focus = { type: "step"; value: -1 | 0 | 1 } | { type: "auto" };
 
@@ -1049,6 +1084,8 @@ export const core = {
   /** The active vehicle's gimbals and cameras; the first call starts looking for them. */
   payload: () => invoke<PayloadView>("payload_state"),
   payloadSearch: () => invoke<void>("payload_search"),
+  /** Proximity sectors and avoidance; while polled the vehicle sends them at 5 Hz. */
+  proximity: () => invoke<ProximityView>("proximity_state"),
   /** `wait`: confirmed by the vehicle (a button); else sent at once (a slider being dragged). */
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */

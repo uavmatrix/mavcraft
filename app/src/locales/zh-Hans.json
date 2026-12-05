@@ -3337,5 +3337,47 @@
       "arming": "解锁检查已关闭。",
       "modes": "尚未设置飞行模式通道。"
     }
+  },
+  "proximity": {
+    "title": "接近感知",
+    "addHint": "飞行器周围的障碍物及避障状态",
+    "paletteAdd": "添加接近雷达",
+    "alreadyOpen": "接近雷达已在此视图中",
+    "remove": "移除雷达",
+    "noVehicle": "未连接飞行器",
+    "noSensor": "此飞行器未设置接近传感器",
+    "sensorSilent": "接近传感器未发送数据",
+    "noData": "无接近数据",
+    "clear": "范围内无障碍",
+    "up": "上方",
+    "down": "下方",
+    "northUp": "北向朝上",
+    "noseUp": "机头朝上",
+    "rangeAuto": "量程：自动",
+    "rangeFixed": "量程：{{range}}",
+    "onMap": "地图上的接近感知",
+    "onMapHelp": "接近传感器检测到的障碍物，绘制在飞行器周围，并标示避障边距",
+    "avoidHelp": {
+      "slide": "避障已开启：沿障碍物滑行，保持 {{margin}} 距离",
+      "stop": "避障已开启：在距障碍物 {{margin}} 处停止"
+    },
+    "state": {
+      "unavailable": "无避障",
+      "off": "避障关",
+      "no_data": "无数据",
+      "clear": "畅通",
+      "caution": "减速中",
+      "holding": "暂停中"
+    },
+    "dir": {
+      "ahead": "前方",
+      "frontRight": "右前方",
+      "right": "右侧",
+      "rearRight": "右后方",
+      "behind": "后方",
+      "rearLeft": "左后方",
+      "left": "左侧",
+      "frontLeft": "左前方"
+    }
   }
 }

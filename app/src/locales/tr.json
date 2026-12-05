@@ -3340,5 +3340,47 @@
       "arming": "Arming kontrolleri kapalı.",
       "modes": "Uçuş modu kanalı ayarlanmamış."
     }
+  },
+  "proximity": {
+    "title": "Yakınlık",
+    "addHint": "Araç çevresindeki engeller, kaçınma durumu",
+    "paletteAdd": "Yakınlık radarı ekle",
+    "alreadyOpen": "Yakınlık radarı zaten bu görünümde",
+    "remove": "Radarı kaldır",
+    "noVehicle": "Bağlı araç yok",
+    "noSensor": "Bu araçta yakınlık sensörü kurulu değil",
+    "sensorSilent": "Yakınlık sensörü veri göndermiyor",
+    "noData": "Yakınlık verisi yok",
+    "clear": "Menzilde bir şey yok",
+    "up": "Yukarı",
+    "down": "Aşağı",
+    "northUp": "Kuzey yukarıda",
+    "noseUp": "Burun yukarıda",
+    "rangeAuto": "Menzil: otomatik",
+    "rangeFixed": "Menzil: {{range}}",
+    "onMap": "Haritada yakınlık",
+    "onMapHelp": "Yakınlık sensörlerinin gördüğü engeller, araç çevresinde kaçınma payıyla çizilir",
+    "avoidHelp": {
+      "slide": "Kaçınma açık: engeller boyunca kayar, {{margin}} mesafede tutar",
+      "stop": "Kaçınma açık: engellerden {{margin}} uzakta durur"
+    },
+    "state": {
+      "unavailable": "Kaçınma yok",
+      "off": "Kaçınma kapalı",
+      "no_data": "Veri yok",
+      "clear": "Temiz",
+      "caution": "Yavaşlıyor",
+      "holding": "Bekletiliyor"
+    },
+    "dir": {
+      "ahead": "önde",
+      "frontRight": "önde sağda",
+      "right": "sağda",
+      "rearRight": "arkada sağda",
+      "behind": "arkada",
+      "rearLeft": "arkada solda",
+      "left": "solda",
+      "frontLeft": "önde solda"
+    }
   }
 }

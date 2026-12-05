@@ -3340,5 +3340,47 @@
       "arming": "As verificações de armamento estão desligadas.",
       "modes": "Nenhum canal de modo de voo está definido."
     }
+  },
+  "proximity": {
+    "title": "Proximidade",
+    "addHint": "Obstáculos ao redor do veículo, estado de desvio",
+    "paletteAdd": "Adicionar radar de proximidade",
+    "alreadyOpen": "O radar de proximidade já está nesta visualização",
+    "remove": "Remover radar",
+    "noVehicle": "Nenhum veículo conectado",
+    "noSensor": "Nenhum sensor de proximidade configurado neste veículo",
+    "sensorSilent": "Sensor de proximidade não está enviando dados",
+    "noData": "Sem dados de proximidade",
+    "clear": "Nada no alcance",
+    "up": "Acima",
+    "down": "Abaixo",
+    "northUp": "Norte para cima",
+    "noseUp": "Nariz para cima",
+    "rangeAuto": "Alcance: automático",
+    "rangeFixed": "Alcance: {{range}}",
+    "onMap": "Proximidade no mapa",
+    "onMapHelp": "Obstáculos detectados pelos sensores de proximidade, desenhados ao redor do veículo, com a margem de desvio",
+    "avoidHelp": {
+      "slide": "Desvio ativo: desliza ao longo dos obstáculos, mantém {{margin}} de distância",
+      "stop": "Desvio ativo: para a {{margin}} dos obstáculos"
+    },
+    "state": {
+      "unavailable": "Sem desvio",
+      "off": "Desvio off",
+      "no_data": "Sem dados",
+      "clear": "Livre",
+      "caution": "Reduzindo",
+      "holding": "Retido"
+    },
+    "dir": {
+      "ahead": "à frente",
+      "frontRight": "à frente à direita",
+      "right": "à direita",
+      "rearRight": "atrás à direita",
+      "behind": "atrás",
+      "rearLeft": "atrás à esquerda",
+      "left": "à esquerda",
+      "frontLeft": "à frente à esquerda"
+    }
   }
 }

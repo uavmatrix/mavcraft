@@ -33,6 +33,7 @@ pub mod param_names;
 pub mod params;
 pub mod payload;
 pub mod plan_file;
+pub mod proximity;
 pub mod px4;
 pub mod rates;
 pub mod remote_id;

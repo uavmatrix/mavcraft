@@ -106,6 +106,9 @@ export function HeadingLinesSection() {
           ))}
         </div>
       </Row>
+      <Row label={t("proximity.onMap")} help={t("proximity.onMapHelp")}>
+        <OnOff on={s.proximityMap} set={(v) => setSettings({ proximityMap: v })} />
+      </Row>
       <Row label={t("map.lines.tooltip")} help={t("map.lines.tooltipHelp")}>
         <OnOff on={s.hlTooltip} set={(v) => setSettings({ hlTooltip: v })} />
       </Row>

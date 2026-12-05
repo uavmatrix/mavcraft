@@ -23,6 +23,7 @@ import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
+import { proximityLayer } from "./proximityLayer";
 import { flightLayer } from "./flightLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
@@ -156,6 +157,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
+    const proximity = editable ? null : proximityLayer(map);
     const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
@@ -205,6 +207,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         lastLat = lastLon = lastHdg = sLat = sLon = sHdg = NaN;
       }
       const tel = live.t;
+      proximity?.frame(tel);
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
       // Ease the marker towards each fix (and its heading below) so GPS and
@@ -315,6 +318,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       cancelAnimationFrame(raf);
       geofence();
       ground?.();
+      proximity?.remove();
       flight?.();
       fleet?.remove();
       labels?.remove();

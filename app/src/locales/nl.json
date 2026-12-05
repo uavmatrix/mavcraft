@@ -3340,5 +3340,47 @@
       "arming": "De arm-controles zijn uitgeschakeld.",
       "modes": "Er is geen kanaal voor vliegmodi ingesteld."
     }
+  },
+  "proximity": {
+    "title": "Nabijheid",
+    "addHint": "Obstakels rond het voertuig, status ontwijken",
+    "paletteAdd": "Nabijheidsradar toevoegen",
+    "alreadyOpen": "De nabijheidsradar staat al in deze weergave",
+    "remove": "Radar verwijderen",
+    "noVehicle": "Geen voertuig verbonden",
+    "noSensor": "Geen nabijheidssensor ingesteld op dit voertuig",
+    "sensorSilent": "Nabijheidssensor zendt niet uit",
+    "noData": "Geen nabijheidsgegevens",
+    "clear": "Niets binnen bereik",
+    "up": "Omhoog",
+    "down": "Omlaag",
+    "northUp": "Noord boven",
+    "noseUp": "Neus omhoog",
+    "rangeAuto": "Bereik: automatisch",
+    "rangeFixed": "Bereik: {{range}}",
+    "onMap": "Nabijheid op kaart",
+    "onMapHelp": "Obstakels die de nabijheidssensoren zien, rond het voertuig getekend, met de ontwijkmarge",
+    "avoidHelp": {
+      "slide": "Ontwijken aan: glijdt langs obstakels, houdt {{margin}} afstand",
+      "stop": "Ontwijken aan: stopt {{margin}} voor obstakels"
+    },
+    "state": {
+      "unavailable": "Geen ontwijken",
+      "off": "Ontwijken uit",
+      "no_data": "Geen data",
+      "clear": "Vrij",
+      "caution": "Vertraagt",
+      "holding": "Houdt in"
+    },
+    "dir": {
+      "ahead": "voor",
+      "frontRight": "voor rechts",
+      "right": "rechts",
+      "rearRight": "achter rechts",
+      "behind": "achter",
+      "rearLeft": "achter links",
+      "left": "links",
+      "frontLeft": "voor links"
+    }
   }
 }
