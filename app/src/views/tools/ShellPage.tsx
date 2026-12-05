@@ -18,9 +18,10 @@ import {
   suggest,
   useShell,
   type Device,
+  type DeviceInfo,
   type Line,
 } from "../../lib/shell";
-import { useVehicle } from "../../lib/store";
+import { useApp, useVehicle } from "../../lib/store";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
 
 const COLOUR_CLASS: Record<string, string> = {
@@ -80,7 +81,7 @@ export function ShellPage() {
   const field = useRef<HTMLInputElement>(null);
   const stuck = useRef(true);
 
-  const px4 = devices.some((d) => d.kind === "shell");
+  const px4 = devices.some((i) => i.device.kind === "shell");
   const port = device ? isPort(device) : false;
   const open = status === "open";
 
@@ -94,8 +95,12 @@ export function ShellPage() {
     }
   };
 
-  // Find what the vehicle offers; PX4's shell opens by itself, a port waits
-  // for Open because it takes the port from the autopilot.
+  // Which ports carry MAVLink comes from SERIALn_PROTOCOL: ask again when those change.
+  const protocols = useApp((st) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => st.params[`SERIAL${n}_PROTOCOL`]?.value ?? "").join());
+  const opened = useRef(0);
+
+  // Find what the vehicle offers; PX4's shell opens by itself (once per
+  // vehicle), a port waits for Open because it takes the port from the autopilot.
   useEffect(() => {
     if (!has || !sysid) return;
     let gone = false;
@@ -103,18 +108,30 @@ export function ShellPage() {
       .devices()
       .then((list) => {
         if (gone) return;
+        const usable = list.filter((i) => !i.blocked).map((i) => i.device);
         const cur = useShell.getState().device;
-        const keep = cur && list.some((d) => deviceKey(d) === deviceKey(cur));
-        const next = keep ? cur : (list[0] ?? null);
+        const keep = cur && usable.some((d) => deviceKey(d) === deviceKey(cur));
+        const next = keep ? cur : (usable[0] ?? null);
         set({ devices: list, device: next });
-        if (next && next.kind === "shell") void start(next, 0);
+        if (next && next.kind === "shell" && opened.current !== sysid && useShell.getState().status === "closed") {
+          opened.current = sysid;
+          void start(next, 0);
+        }
       })
       .catch((e) => setError(errorText(e)));
     return () => {
       gone = true;
-      void shell.close();
     };
-  }, [has, sysid, firmware]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [has, sysid, firmware, protocols]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Leaving the page or the vehicle closes the session and frees the port.
+  useEffect(
+    () => () => {
+      opened.current = 0;
+      void shell.close();
+    },
+    [has, sysid, firmware],
+  );
 
   // Follow new output unless the operator scrolled up to read.
   useLayoutEffect(() => {
@@ -194,8 +211,9 @@ export function ShellPage() {
     }
   };
 
-  const portDevices = devices.filter((d) => d.kind !== "serial");
-  const serials = devices.filter((d) => d.kind === "serial");
+  const portDevices = devices.filter((i) => i.device.kind !== "serial");
+  const serials = devices.filter((i) => i.device.kind === "serial");
+  const why = (i: DeviceInfo) => (i.blocked ? t(`tools.shell.blocked.${i.blocked}`) : undefined);
   const prompt = device ? (port ? `${deviceLabel(device)} ›` : `${PROMPT}`) : "›";
   const empty = screen.lines.length <= 1 && !screen.lines[0]?.chars.length;
   const endedText = ended ? t(`tools.shell.ended.${ended}`, { defaultValue: ended }) : null;
@@ -211,9 +229,16 @@ export function ShellPage() {
         ) : devices.length > 0 ? (
           <>
             <div className="seg" role="radiogroup" aria-label={t("tools.shell.port")}>
-              {portDevices.map((d) => (
-                <button key={deviceKey(d)} data-on={device && deviceKey(d) === deviceKey(device)} onClick={() => pick(d)}>
-                  {deviceLabel(d)}
+              {portDevices.map((i) => (
+                <button
+                  key={deviceKey(i.device)}
+                  data-on={device && deviceKey(i.device) === deviceKey(device)}
+                  disabled={!!i.blocked}
+                  title={why(i)}
+                  className="disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                  onClick={() => pick(i.device)}
+                >
+                  {deviceLabel(i.device)}
                 </button>
               ))}
             </div>
@@ -222,16 +247,17 @@ export function ShellPage() {
               value={device?.kind === "serial" ? deviceKey(device) : ""}
               aria-label={t("tools.shell.serialPort")}
               onChange={(e) => {
-                const d = serials.find((x) => deviceKey(x) === e.target.value);
-                if (d) pick(d);
+                const i = serials.find((x) => deviceKey(x.device) === e.target.value);
+                if (i && !i.blocked) pick(i.device);
               }}
             >
               <option value="" disabled>
                 {t("tools.shell.serialPort")}
               </option>
-              {serials.map((d) => (
-                <option key={deviceKey(d)} value={deviceKey(d)}>
-                  {deviceLabel(d)}
+              {serials.map((i) => (
+                <option key={deviceKey(i.device)} value={deviceKey(i.device)} disabled={!!i.blocked}>
+                  {deviceLabel(i.device)}
+                  {i.blocked ? ` · ${t(`tools.shell.blockedShort.${i.blocked}`)}` : ""}
                 </option>
               ))}
             </select>

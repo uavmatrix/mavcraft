@@ -486,7 +486,10 @@
       "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS.",
       "iconStyle": "Ikona pojazdu",
       "iconStyleHelp": "Kontur na ciemnym szkle lub wypełniona sylwetka w kolorze pojazdu.",
-      "iconStyles": { "outline": "Kontur", "solid": "Wypełniona" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Wypełniona"
+      }
     },
     "tip": {
       "armed": "Uzbrojony",
@@ -1618,7 +1621,8 @@
     "fw_bad_image": "To nie jest poprawne oprogramowanie ({{detail}}).",
     "fw_armed": "Pojazd jest uzbrojony. Przed instalacją oprogramowania rozbrój go.",
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
-    "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer."
+    "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer.",
+    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie."
   },
   "field": {
     "airspeed": "Prędkość powietrzna",
@@ -2060,7 +2064,7 @@
       "armedPort": "Przekazywanie jest niedostępne po uzbrojeniu: zabiera port autopilotowi.",
       "hintNsh": "NSH na kontrolerze lotu. Spróbuj help albo wybierz sprawdzenie poniżej.",
       "hintPort": "Otwórz, aby przekazywać bajty do {{port}}. Autopilot odzyska port po zamknięciu lub uzbrojeniu.",
-      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu.",
+      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu. Porty z MAVLink są wyszarzone.",
       "fromHistory": "historia",
       "interrupt": "Przerwij bieżące polecenie",
       "keys": "↑↓ historia · Tab uzupełnij · Ctrl+L wyczyść",
@@ -2068,7 +2072,8 @@
       "ended": {
         "armed": "Przekazywanie zamknięte: pojazd został uzbrojony.",
         "vehicle": "Zamknięto: zmienił się aktywny pojazd.",
-        "link": "Zamknięto: utracono łącze z pojazdem."
+        "link": "Zamknięto: utracono łącze z pojazdem.",
+        "silent": "Pojazd przestał odpowiadać po otwarciu portu. Zwolnienie wysłano każdym łączem. Jeśli nadal milczy, wyłącz i włącz kontroler lotu."
       },
       "cmd": {
         "commander": "uzbrajanie, tryby, kalibracja",
@@ -2089,6 +2094,14 @@
         "uorb": "tematy uORB i częstotliwości",
         "ver": "firmware i płyta",
         "work_queue": "stan kolejek zadań"
+      },
+      "blocked": {
+        "mavlink": "Przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie, być może to, również przez komputer pokładowy lub radio.",
+        "params": "Czekam na parametry, aby ustalić, do czego służy ten port."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "nieznany"
       }
     }
   },
