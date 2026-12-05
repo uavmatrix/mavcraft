@@ -33,4 +33,6 @@ ureq = "3"
 serialport = { version = "4", default-features = false }
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
+# The NTRIP caster password lives in the OS keychain.
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }

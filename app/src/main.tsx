@@ -18,27 +18,17 @@ import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
-import { MAP_HASH, serveMapWindow } from "./lib/mapWindow";
+import { serveMapWindow } from "./lib/mapWindow";
+import { POPOUT, WINDOW } from "./lib/popout";
+import { startWindowBridge } from "./lib/windowBridge";
 
 startUiScale();
 
-// A detached video window loads `index.html#video=<url>`.
-const detached = /^#video=(.+)$/.exec(location.hash);
-const videoUrl = detached ? safeDecode(detached[1]) : null;
-// The HUD window loads `index.html#hud`.
-const HUD = location.hash === "#hud";
-// The Fly map window loads `index.html#map`.
-const MAP = location.hash === MAP_HASH;
-// Any pop-out window, as opposed to the main one.
-const POPOUT = !!videoUrl || HUD || MAP || !!BOARD;
-
-function safeDecode(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-}
+// Which window this is comes from the URL hash it was opened with (lib/popout.ts):
+// `#video=<url>`, `#hud`, `#map`, `#gadgets=<id>`, or none for the main window.
+const videoUrl = WINDOW.kind === "video" ? (WINDOW.url ?? null) : null;
+const HUD = WINDOW.kind === "hud";
+const MAP = WINDOW.kind === "map";
 
 document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 // The main window opens on the view and drawer it was closed with.
@@ -50,6 +40,8 @@ if (!POPOUT) {
 if (inTauri) {
   catchUiErrors();
   void startBridge(POPOUT);
+  // Pop-outs open drawers and windows through the main window, and share alerts and recording state.
+  void startWindowBridge();
   // Only the main window watches the board and checks for updates.
   if (!POPOUT) {
     void serveMapWindow();

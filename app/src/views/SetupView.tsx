@@ -21,16 +21,28 @@ import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
 import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
+import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
+import { BatteryPage } from "./setup/hardware/BatteryPage";
+import { ServosPage } from "./setup/hardware/ServosPage";
+import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
+import { GimbalPage } from "./setup/hardware/GimbalPage";
+import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "radio", "joystick", "motors", "esc", "failsafe", "arming"] as const;
+export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
+
+const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
+
+/** Pages every vehicle has; the rest are optional hardware, listed when the vehicle has it. */
+export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p));
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
-  { id: "sensors", pages: ["accel", "compass"] },
+  { id: "sensors", pages: ["accel", "compass", "compassmot"] },
   { id: "radio", pages: ["radio", "joystick"] },
   { id: "motors", pages: ["motors", "esc"] },
   { id: "safety", pages: ["failsafe", "arming"] },
+  { id: "hardware", pages: [...HARDWARE_PAGES] },
 ];
 
 /** Open Setup on a page (for the palette and drawers). */
@@ -48,6 +60,9 @@ export function SetupView() {
   const fw = useApp((s) => s.t?.firmware);
   const accelBusy = useCal((s) => s.accel.status === "running" || s.accel.status === "starting");
   const magBusy = useCal((s) => s.mag.running);
+  const motBusy = useCal((s) => s.mot.running);
+  const cls = useApp((s) => s.t?.class);
+  const applies = (p: SetupPage) => !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
@@ -57,14 +72,14 @@ export function SetupView() {
   const busy: Partial<Record<SetupPage, boolean>> =
     fw === "px4"
       ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc", joystick: joyOn }
-      : { accel: accelBusy, compass: magBusy, joystick: joyOn };
+      : { accel: accelBusy, compass: magBusy, compassmot: motBusy, joystick: joyOn };
 
   return (
     <div className="absolute inset-0 flex bg-bg">
       <nav className="w-[200px] border-r border-line py-2 overflow-y-auto">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("setup.title")}</h5>
-        {GROUPS.map((g) => (
-          <div key={g.id} className="mb-1.5">
+        {GROUPS.map((g) => ({ ...g, pages: g.pages.filter(applies) })).map((g) => (
+          <div key={g.id} className="mb-1.5" hidden={g.pages.length === 0}>
             <div className="px-3 pt-1.5 pb-0.5 text-[10px] text-dim">{t(`setup.groups.${g.id}`)}</div>
             {g.pages.map((p) => (
               <button
@@ -90,12 +105,26 @@ export function SetupView() {
         ))}
       </nav>
       <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "joystick" ? "max-w-[1100px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
+          ) : isHardware(page) ? (
+            !applies(page) ? (
+              <p className="p-4 text-sm text-dim">{t("hardware.notOnVehicle")}</p>
+            ) : (
+              <>
+                {page === "battery" && <BatteryPage />}
+                {page === "servos" && <ServosPage />}
+                {page === "airspeed" && <AirspeedPage />}
+                {page === "rangefinder" && <RangefinderPage />}
+                {page === "flow" && <FlowPage />}
+                {page === "gimbal" && <GimbalPage />}
+                {page === "compassmot" && <CompassMotPage />}
+              </>
+            )
           ) : fw === "px4" ? (
             <>
               {page === "frame" && <Px4AirframePage />}

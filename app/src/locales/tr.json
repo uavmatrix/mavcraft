@@ -1054,7 +1054,14 @@
       "radio": "Radyo",
       "motors": "Motor testi",
       "esc": "ESC'ler",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Pusula/motor",
+      "battery": "Batarya monitörü",
+      "servos": "Servo çıkışları",
+      "airspeed": "Hava hızı",
+      "rangefinder": "Mesafe sensörü",
+      "flow": "Optik akış",
+      "gimbal": "Gimbal"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1230,7 +1237,8 @@
       "sensors": "Sensörler",
       "radio": "Radyo",
       "motors": "Motorlar",
-      "safety": "Güvenlik"
+      "safety": "Güvenlik",
+      "hardware": "İsteğe bağlı donanım"
     },
     "disarmFirst": "Önce aracın kilidini açın",
     "working": "Çalışıyor…",
@@ -1248,7 +1256,14 @@
       "esc": "esc hız kontrolcüsü dshot pwm oneshot kalibre",
       "failsafe": "failsafe güvenlik bağlantı batarya",
       "arming": "kilit açma kontroller kilit açma öncesi güvenlik",
-      "joystick": "joystick gamepad kontrolcü çubuk xbox playstation rc geçersiz kılma manuel kontrol düğmeler"
+      "joystick": "joystick gamepad kontrolcü çubuk xbox playstation rc geçersiz kılma manuel kontrol düğmeler",
+      "compassmot": "pusula motor girişim kalibrasyon akım compassmot compass interference calibration current",
+      "battery": "batarya monitör güç modülü gerilim akım kalibre kapasite mah battery monitor power module voltage current calibrate capacity",
+      "servos": "servo çıkışları pwm fonksiyon trim ters min max kanallar outputs function reverse channels",
+      "airspeed": "hava hızı pitot sensör kalibre oran airspeed sensor calibrate ratio",
+      "rangefinder": "mesafe sensörü lidar sonar mesafe yükseklik irtifa rangefinder distance height altitude",
+      "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
+      "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt"
     },
     "px4": {
       "unassigned": "Atanmamış",
@@ -3039,6 +3054,11 @@
       "title": "Silahlıyken {{name}} çalıştırılsın mı?",
       "body": "Araç silahlı ve bu, davranışını değiştirir.",
       "ok": "Çalıştır"
+    },
+    "compassMot": {
+      "title": "Pusula/motor kalibrasyonu başlatılsın mı?",
+      "body": "Motorlar gaz kolunuzla, stabilizasyon olmadan dönecek. Araç sabitlenmiş olmalı, pervaneler herkesten uzakta olmalı.",
+      "ok": "Başlat"
     },
     "paramsArmed": {
       "title": "Kurulu bir araca {{count}} parametre yazılsın mı?",

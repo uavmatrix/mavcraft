@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  MOT_IDLE,
+  motOnStatus,
+  motOnText,
   captureRc,
   fitnessGrade,
   frameLayout,
@@ -225,5 +228,27 @@ describe("motorCount", () => {
 describe("motorLetter", () => {
   it("maps test order 1 to A", () => {
     expect(motorLetter(1)).toBe("A");
+  });
+});
+
+describe("compass-motor calibration state", () => {
+  const st = (pct: number) => ({ throttle_pct: 40, current: 12, interference_pct: pct, compensation: [1, 2, 3] as [number, number, number] });
+
+  it("keeps the latest status and the peak interference while running", () => {
+    let m = { ...MOT_IDLE, running: true };
+    m = motOnStatus(m, st(20));
+    m = motOnStatus(m, st(35));
+    m = motOnStatus(m, st(10));
+    expect(m.status?.interference_pct).toBe(10);
+    expect(m.peak).toBe(35);
+    expect(motOnStatus(MOT_IDLE, st(50))).toBe(MOT_IDLE);
+  });
+
+  it("ends on the vehicle's last status text, also after Cancel", () => {
+    const running = motOnStatus({ ...MOT_IDLE, running: true }, st(20));
+    expect(motOnText(running, "Calibration successful")).toMatchObject({ running: false, result: "ok" });
+    expect(motOnText({ ...running, running: false }, "Failed")).toMatchObject({ result: "failed" });
+    expect(motOnText(running, "Current")).toBe(running);
+    expect(motOnText(MOT_IDLE, "Failed")).toBe(MOT_IDLE);
   });
 });

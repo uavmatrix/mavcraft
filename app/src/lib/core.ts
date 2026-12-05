@@ -202,6 +202,57 @@ export type SbsStatus = (
   | { state: "error"; endpoint: string; error: string; retry_s: number }
 ) & { messages: number };
 
+/** Where RTK corrections come from (the core's `rtk::Source`). The NTRIP password is never here: the app keeps it in the OS keychain. */
+export type RtkBase =
+  | { mode: "keep" }
+  | { mode: "surveyIn"; minDurationS: number; accuracyM: number }
+  | { mode: "fixed"; lat: number; lon: number; heightM: number; accuracyM: number };
+export type RtkSource =
+  | { kind: "ntrip"; host: string; port: number; mountpoint: string; username: string; version: "1" | "2"; sendPosition: boolean }
+  | { kind: "serial"; port: string; baud: number; base: RtkBase };
+export type RtkErrorCode = "connect" | "unauthorized" | "mountpoint" | "caster" | "closed" | "noData" | "serial" | "internal";
+export type Constellation = "gps" | "glonass" | "galileo" | "sbas" | "qzss" | "beidou" | "navic";
+export interface RtkStatus {
+  state: "off" | "connecting" | "waiting" | "streaming" | "error";
+  attempt?: number;
+  code?: RtkErrorCode;
+  detail?: string;
+  retryS?: number;
+  source: string | null;
+  bytes: number;
+  rateBps: number;
+  ageMs: number | null;
+  frames: number;
+  crcErrors: number;
+  tooLong: number;
+  messages: { msgType: number; count: number; rateHz: number; ageMs: number }[];
+  satellites: { constellation: Constellation; count: number }[];
+  station: { stationId: number; lat: number; lon: number; height: number } | null;
+  surveyIn: { active: boolean; valid: boolean; durationS: number; accuracyM: number; observations: number } | null;
+  baseConfigured: boolean | null;
+  ggaSent: number;
+  links: number;
+}
+/** One mountpoint from a caster's sourcetable. */
+export interface Mountpoint {
+  name: string;
+  identifier: string;
+  format: string;
+  details: string;
+  navSystem: string;
+  network: string;
+  country: string;
+  lat: number;
+  lon: number;
+  /** Wants the rover's position (GGA). */
+  nmea: boolean;
+  /** A network (VRS) solution. */
+  networkSolution: boolean;
+  auth: string;
+  fee: boolean;
+  bitrate: number;
+}
+
 /** Internet traffic providers (the core's `adsb_net::Provider`). */
 export type NetProvider = "airplanesLive" | "adsbFi" | "adsbLol";
 /** Where traffic comes from, besides the vehicle. */
@@ -378,8 +429,21 @@ export type CoreEvent =
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
+  | ({ type: "compassMot" } & CompassMotStatus)
   | ({ type: "px4Cal" } & Px4CalStep)
   | ({ type: "trafficAlert" } & TrafficAlert);
+
+/** Compass-motor calibration status (ArduCopter COMPASSMOT_STATUS). */
+export interface CompassMotStatus {
+  /** Pilot throttle, 0..100 %. */
+  throttle_pct: number;
+  /** Amps; 0 without a current sensor. */
+  current: number;
+  /** Interference, % of the Earth's field. */
+  interference_pct: number;
+  /** mG per amp (or per full throttle without a current sensor). */
+  compensation: [number, number, number];
+}
 
 export type AccelCalKind = "full" | "level" | "simple";
 
@@ -572,6 +636,9 @@ export const core = {
   magCalCancel: (mask = 0) => invoke<void>("mag_cal_cancel", { mask }),
   magCalAccept: (mask = 0) => invoke<void>("mag_cal_accept", { mask }),
   magCalFixedYaw: (yaw: number) => invoke<void>("mag_cal_fixed_yaw", { yaw }),
+  /** ArduCopter compassmot: the vehicle runs its motors from the pilot's throttle. Ask first (guard). */
+  compassMotStart: () => invoke<void>("compassmot_start"),
+  compassMotStop: () => invoke<void>("compassmot_stop"),
   motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
     invoke<void>("motor_test", { motor, pct, seconds, count }),
   motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),
@@ -604,6 +671,16 @@ export const core = {
   /** Where the internet source looks while the vehicle has no position. */
   adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
+  // RTK corrections
+  /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
+  rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),
+  rtkStatus: () => invoke<RtkStatus>("rtk_status"),
+  /** Store the caster password in the OS keychain (empty deletes it). */
+  rtkSetPassword: (host: string, port: number, username: string, password: string) =>
+    invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),
+  rtkHasPassword: (host: string, port: number, username: string) => invoke<boolean>("rtk_has_password", { host, port, username }),
+  rtkSourcetable: (host: string, port: number, username: string, version: "1" | "2") =>
+    invoke<Mountpoint[]>("rtk_sourcetable", { host, port, username, version }),
 };
 
 /** ADS-B traffic, about twice a second. */

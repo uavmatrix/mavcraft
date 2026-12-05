@@ -7,7 +7,7 @@ import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { SlideToConfirm } from "./SlideToConfirm";
-import { openSetup, SETUP_PAGES } from "../views/SetupView";
+import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 
@@ -144,7 +144,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           <Health />
           <SectionTitle>{t("setup.drawerTitle")}</SectionTitle>
           <div className="grid grid-cols-3 gap-1 px-3">
-            {SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
+            {CORE_SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
               <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
                 {t(`setup.pages.${p}`)}
               </button>

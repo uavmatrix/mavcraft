@@ -23,6 +23,7 @@ mod fleet;
 mod joystick;
 mod logs;
 mod maps;
+mod rtk;
 mod tools;
 mod updates;
 
@@ -857,6 +858,16 @@ async fn mag_cal_cancel(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
 }
 
 #[tauri::command]
+async fn compassmot_start(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.compassmot_start()).await
+}
+
+#[tauri::command]
+async fn compassmot_stop(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.compassmot_stop()).await
+}
+
+#[tauri::command]
 async fn mag_cal_accept(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.mag_cal_accept(mask)).await
 }
@@ -1607,6 +1618,8 @@ pub fn run() {
             mag_cal_start,
             mag_cal_cancel,
             mag_cal_accept,
+            compassmot_start,
+            compassmot_stop,
             mag_cal_fixed_yaw,
             motor_test,
             motor_test_stop,
@@ -1623,6 +1636,11 @@ pub fn run() {
             set_servo,
             set_relay,
             aux_function,
+            rtk::rtk_start,
+            rtk::rtk_status,
+            rtk::rtk_set_password,
+            rtk::rtk_has_password,
+            rtk::rtk_sourcetable,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,

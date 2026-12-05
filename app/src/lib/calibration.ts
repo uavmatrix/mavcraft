@@ -2,7 +2,8 @@
 // from the core land in `useCal`, so a running calibration survives switching
 // pages in Setup.
 import { create } from "zustand";
-import { onCoreEvent, type MagProgress, type MagReport, type RcChannelCal } from "./core";
+import { onCoreEvent, type CompassMotStatus, type MagProgress, type MagReport, type RcChannelCal } from "./core";
+import { compassMotOutcome, type CompassMotResult } from "./hardware";
 
 /** The 6 accelerometer positions in the order ArduPilot asks for them. */
 export const ACCEL_POSES = ["level", "left", "right", "noseDown", "noseUp", "back"] as const;
@@ -61,8 +62,31 @@ export function accelOnPos(a: AccelState, pos: number): AccelState {
   return a;
 }
 
+/** Compass-motor calibration. `peak`: highest interference seen, %. */
+export interface MotState {
+  running: boolean;
+  status: CompassMotStatus | null;
+  peak: number;
+  result: CompassMotResult;
+}
+export const MOT_IDLE: MotState = { running: false, status: null, peak: 0, result: null };
+
+/** The compassmot state after a status message. Pure. */
+export function motOnStatus(m: MotState, st: CompassMotStatus): MotState {
+  if (!m.running) return m;
+  return { ...m, status: st, peak: Math.max(m.peak, st.interference_pct) };
+}
+
+/** The compassmot state after a status text: the vehicle's last word ends it. Pure. */
+export function motOnText(m: MotState, text: string): MotState {
+  if (m.result !== null || (!m.running && !m.status)) return m;
+  const r = compassMotOutcome(text);
+  return r ? { ...m, running: false, result: r } : m;
+}
+
 interface CalStore {
   accel: AccelState;
+  mot: MotState;
   mag: { running: boolean; progress: Record<number, MagProgress>; reports: Record<number, MagReport>; autosave: boolean };
   set: (p: Partial<Omit<CalStore, "set">>) => void;
 }
@@ -70,6 +94,7 @@ interface CalStore {
 export const useCal = create<CalStore>((set) => ({
   accel: { status: "idle", pos: 0, confirmed: 0 },
   mag: { running: false, progress: {}, reports: {}, autosave: true },
+  mot: MOT_IDLE,
   set: (p) => set(p),
 }));
 
@@ -103,6 +128,17 @@ export function startCalBridge() {
         s.set({ mag: { ...s.mag, reports, running } });
         break;
       }
+      case "compassMot": {
+        const { type: _t, ...st } = e;
+        const next = motOnStatus(s.mot, st);
+        if (next !== s.mot) s.set({ mot: next });
+        break;
+      }
+      case "statusText": {
+        const next = motOnText(s.mot, e.text);
+        if (next !== s.mot) s.set({ mot: next });
+        break;
+      }
       case "linkClosed":
       case "vehicleLost":
         // A stop in progress ends with the reboot dropping the vehicle: keep
@@ -110,6 +146,7 @@ export function startCalBridge() {
         s.set({
           accel: { status: s.accel.status === "cancelling" || s.accel.status === "cancelled" ? "cancelled" : "idle", pos: 0, confirmed: 0 },
           mag: { ...s.mag, running: false },
+          mot: { ...s.mot, running: false },
         });
         break;
     }

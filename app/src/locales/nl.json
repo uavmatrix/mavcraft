@@ -1054,7 +1054,14 @@
       "radio": "Radio",
       "motors": "Motortest",
       "esc": "ESC's",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Kompas/motor",
+      "battery": "Accumonitor",
+      "servos": "Servo-uitgangen",
+      "airspeed": "Luchtsnelheid",
+      "rangefinder": "Afstandsmeter",
+      "flow": "Optische flow",
+      "gimbal": "Gimbal"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1230,7 +1237,8 @@
       "sensors": "Sensoren",
       "radio": "Radio",
       "motors": "Motoren",
-      "safety": "Veiligheid"
+      "safety": "Veiligheid",
+      "hardware": "Optionele hardware"
     },
     "disarmFirst": "Ontwapen het voertuig eerst",
     "working": "Bezig…",
@@ -1248,7 +1256,14 @@
       "esc": "esc snelheidsregelaar dshot pwm oneshot kalibreren speed controller calibrate",
       "failsafe": "failsafe veiligheid verbinding batterij safety link battery",
       "arming": "scherpzetten controles prearm veiligheid arming checks prearm safety",
-      "joystick": "joystick gamepad controller stick xbox playstation rc override handmatige besturing knoppen joystick gamepad controller stick xbox playstation rc override manual control buttons"
+      "joystick": "joystick gamepad controller stick xbox playstation rc override handmatige besturing knoppen joystick gamepad controller stick xbox playstation rc override manual control buttons",
+      "compassmot": "kompas motor interferentie kalibratie stroom compassmot compass interference calibration current",
+      "battery": "accu monitor voedingsmodule spanning stroom kalibreren capaciteit mah battery power module voltage current calibrate capacity",
+      "servos": "servo-uitgangen pwm functie trim omkeren min max kanalen servo outputs function reverse channels",
+      "airspeed": "luchtsnelheid pitot sensor kalibreren verhouding airspeed calibrate ratio",
+      "rangefinder": "afstandsmeter lidar sonar afstand hoogte altitude rangefinder distance height",
+      "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
+      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan"
     },
     "px4": {
       "unassigned": "Niet toegewezen",
@@ -3039,6 +3054,11 @@
       "title": "{{name}} uitvoeren terwijl gearmd?",
       "body": "Het voertuig is gearmd en dit verandert het gedrag.",
       "ok": "Uitvoeren"
+    },
+    "compassMot": {
+      "title": "Kompas-/motorkalibratie starten?",
+      "body": "De motoren draaien met je gasstick, zonder stabilisatie. Het voertuig moet vastgezet zijn, en de propellers vrij van iedereen.",
+      "ok": "Start"
     },
     "paramsArmed": {
       "title": "{{count}} parameters naar een gearmd voertuig schrijven?",

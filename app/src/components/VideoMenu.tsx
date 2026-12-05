@@ -11,6 +11,7 @@ import {
   Circle,
   CircleDot,
   ExternalLink,
+  LogIn,
   Eye,
   EyeOff,
   Gauge,
@@ -43,9 +44,10 @@ import {
   setVideoSource,
   shownStreams,
   showVideo,
-  toggleRecording,
+  toggleRecordingAnywhere,
   MAX_STREAMS,
 } from "../lib/video";
+import { POPOUT, WINDOW } from "../lib/popout";
 
 /** Open the menu from an onContextMenu handler, for stream `url` (default: the main one). */
 export function openVideoMenu(e: React.MouseEvent, url?: string) {
@@ -98,7 +100,9 @@ export function VideoMenu() {
   const target = at.url ?? current;
   const shown = shownStreams();
   const isTile = !!target && s.settings.videoTiles.some((v) => v.url === target);
-  const recording = !!target && !!s.recording[target];
+  const recording = !!target && !!(s.recording[target] || s.recordingElsewhere[target]);
+  // In a stream's own window the stream is already out: offer to close the window instead.
+  const ownWindow = WINDOW.kind === "video" && !!target && target === WINDOW.url;
   const full = shown.length >= MAX_STREAMS;
   // The stream showing now, then recent ones, then what detection found.
   const recent = [...(current ? [current] : []), ...s.settings.recentVideo.filter((u) => u !== current)].filter(
@@ -127,10 +131,17 @@ export function VideoMenu() {
     >
       <Item
         icon={target ? Square : Play}
-        onClick={() => (target ? closeStream(target) : s.settings.videoUrl ? showVideo(s.settings.videoUrl) : s.set({ drawer: "video" }), close())}
+        onClick={() => {
+          if (target) closeStream(target);
+          else if (s.settings.videoUrl) showVideo(s.settings.videoUrl);
+          else s.set({ drawer: "video" });
+          // A stream's own window has nothing left to show.
+          if (ownWindow) void closeThisWindow();
+          close();
+        }}
       >
         {target ? t(isTile ? "video.closeTile" : "video.stop") : t("video.show")}
-        {!isTile && (
+        {!isTile && !ownWindow && (
           <span className="ml-auto text-[10.5px] text-dim truncate max-w-[150px]" title={t(s.videoState, { codec: s.videoDetail })}>
             {t(s.videoState, { codec: s.videoDetail })}
           </span>
@@ -138,18 +149,30 @@ export function VideoMenu() {
       </Item>
       <Item
         icon={recording ? Square : CircleDot}
-        disabled={!target || !canRecord(target) || s.detached.includes(target)}
-        onClick={() => (target && void toggleRecording(target), close())}
+        disabled={!target || !canRecord(target) || (!POPOUT && s.detached.includes(target))}
+        onClick={() => (target && void toggleRecordingAnywhere(target), close())}
       >
         {recording ? t("video.stopRecord") : t("video.record")}
         {recording && <span className="ml-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
       </Item>
-      <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target), close())}>
-        {t("video.detach")}
-      </Item>
-      <Item icon={Gauge} onClick={() => (void detachHud(), close())}>
-        {t("video.detachHud")}
-      </Item>
+      {ownWindow ? (
+        <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>
+          {t("video.closeWindow")}
+        </Item>
+      ) : (
+        <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target), close())}>
+          {t("video.detach")}
+        </Item>
+      )}
+      {WINDOW.kind === "hud" ? (
+        <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>
+          {t("video.closeWindow")}
+        </Item>
+      ) : (
+        <Item icon={Gauge} onClick={() => (void detachHud(), close())}>
+          {t("video.detachHud")}
+        </Item>
+      )}
 
       <Sub icon={Video} label={t("video.menuVideo")}>
         <Item
@@ -289,9 +312,10 @@ export function VideoMenu() {
       </Item>
       <Item
         icon={Maximize}
-        disabled={!on}
+        disabled={!on && !POPOUT}
         onClick={async () => {
-          s.setSettings({ mainView: "video" });
+          // A pop-out goes full screen itself; the main window shows the video full screen.
+          if (!POPOUT) s.setSettings({ mainView: "video" });
           const w = getCurrentWindow();
           await w.setFullscreen(!(await w.isFullscreen())).catch(() => {});
           close();
@@ -301,6 +325,13 @@ export function VideoMenu() {
       </Item>
     </div>
   );
+}
+
+/** Close this pop-out: what it showed goes back into the main window. */
+async function closeThisWindow() {
+  await getCurrentWindow()
+    .close()
+    .catch(() => {});
 }
 
 /** "+" at the end of a source row: show it as another stream. */

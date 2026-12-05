@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
-import { approachDeg360, approachRad, wrap180 } from "../lib/angles";
+import { wrap180 } from "../lib/angles";
+import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
 import { field, fieldLabel, isMav } from "../lib/fields";
 import { isStale, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
@@ -69,7 +70,9 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     let raf = 0;
     let w = 0;
     let h = 0;
-    const sm = { roll: 0, pitch: 0, hdg: 0, alt: 0, spd: 0 };
+    // Starts at the vehicle's attitude on the first sample, so a HUD that
+    // mounts when the video changes does not swing in from level and north.
+    const sm = newHudSmooth();
     const ro = new ResizeObserver(() => {
       const r = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
@@ -90,17 +93,10 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       // Smooth towards the latest sample so 10-25 Hz telemetry draws at display rate.
       const k = 1 - Math.exp(-dt * 18);
       if (tel) {
-        // Roll and heading wrap at ±180°: step the short way, or the horizon
-        // spins a full turn when the vehicle goes inverted or crosses north.
-        sm.roll = approachRad(sm.roll, tel.roll, k);
-        sm.pitch = approachRad(sm.pitch, tel.pitch, k);
-        sm.hdg = approachDeg360(sm.hdg, tel.heading, k);
         const hp = hudPrefs(useApp.getState().settings);
         const alt = hp.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
         const spd = hp.speedSource === "air" ? tel.airspeed : tel.groundspeed;
-        // Switching between home and sea level jumps rather than glides.
-        sm.alt = Math.abs(alt - sm.alt) > 200 ? alt : sm.alt + (alt - sm.alt) * k;
-        sm.spd += (spd - sm.spd) * k;
+        stepHudSmooth(sm, { roll: tel.roll, pitch: tel.pitch, heading: tel.heading, alt, spd }, k);
       }
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
       // Old data is never drawn as live: grey it out and say how old it is.
