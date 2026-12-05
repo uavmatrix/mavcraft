@@ -22,6 +22,7 @@ use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
 mod logs;
+mod rtk;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -237,6 +238,9 @@ pub(crate) struct Inner {
     /// The map centre, used when the vehicle has no position.
     net_fallback: Mutex<Option<(f64, f64)>>,
     net_status: Arc<Mutex<crate::adsb_net::NetStatus>>,
+    /// The RTK correction source and its counters.
+    rtk: Mutex<Option<crate::rtk::Runner>>,
+    rtk_live: crate::rtk::Shared,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -281,6 +285,8 @@ impl Gcs {
                 net_centre: Default::default(),
                 net_fallback: Mutex::new(None),
                 net_status: Default::default(),
+                rtk: Mutex::new(None),
+                rtk_live: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.

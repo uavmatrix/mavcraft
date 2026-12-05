@@ -14,6 +14,7 @@ import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 import { Row, SectionTitle } from "./ParamControls";
 import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
+import { RtkSection, useRtkSummary } from "./RtkSection";
 
 type LinkKind = "udp" | "tcp" | "serial";
 
@@ -422,13 +423,15 @@ function Advanced() {
 
 // ---------------------------------------------------------------- drawer
 
-/** One column: the status card, then Connect (open while offline), Demo and Advanced, which fold away. */
+/** One column: the status card, then Connect (open while offline), RTK corrections, Demo and Advanced, which fold away. */
 export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
   const manual = useFold(false);
   const sw = useFold(false);
   const demo = useFold(!connected);
+  const rtk = useFold(false);
+  const rtkSummary = useRtkSummary();
   const adv = useFold(false);
   const connect = (
     <>
@@ -452,6 +455,9 @@ export function LinkDrawer() {
           {connect}
         </>
       )}
+      <Fold title={t("rtk.title")} summary={rtkSummary} {...rtk}>
+        <RtkSection />
+      </Fold>
       <Fold title={t("link.demoTitle")} summary={t("link.demoSummary")} {...demo}>
         <Demo />
       </Fold>

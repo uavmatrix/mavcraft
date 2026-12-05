@@ -24,6 +24,7 @@ pub mod params;
 pub mod plan_file;
 pub mod px4;
 pub mod rates;
+pub mod rtk;
 pub mod servo;
 pub mod signing;
 pub mod state;

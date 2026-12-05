@@ -23,6 +23,7 @@ pub mod files;
 pub mod params;
 mod px4;
 mod renames;
+pub mod rtk;
 mod tour;
 
 pub use tour::TourRole;
@@ -724,6 +725,8 @@ pub struct Sim {
     pub sysid: u8,
     /// The vehicle's file system (MAVFTP and onboard logs).
     pub files: Arc<Mutex<files::Files>>,
+    /// RTK corrections received.
+    pub corrections: Arc<Mutex<rtk::Corrections>>,
 }
 
 impl Drop for Sim {
@@ -781,18 +784,21 @@ impl Sim {
                 .spawn(move || tx_loop(conn, stop, v, sysid))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
+        let corrections = Arc::new(Mutex::new(rtk::Corrections::default()));
         {
             let (conn, stop, v, f) = (conn.clone(), stop.clone(), v.clone(), files.clone());
+            let rtk = corrections.clone();
             let sysid = opts.sysid;
             thread::Builder::new()
                 .name("sim-rx".into())
-                .spawn(move || rx_loop(conn, stop, v, f, sysid))?;
+                .spawn(move || rx_loop(conn, stop, v, f, rtk, sysid))?;
         }
         Ok(Sim {
             stop,
             address: address.to_string(),
             sysid: opts.sysid,
             files,
+            corrections,
         })
     }
 }
@@ -1164,6 +1170,7 @@ fn rx_loop(
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
     files: Arc<Mutex<files::Files>>,
+    rtk: Arc<Mutex<rtk::Corrections>>,
     _sysid: u8,
 ) {
     let mut upload: Option<(MavMissionType, u16, Vec<Item>)> = None;
@@ -1172,6 +1179,11 @@ fn rx_loop(
             thread::sleep(Duration::from_millis(5));
             continue;
         };
+        if let MavMessage::GPS_RTCM_DATA(d) = &msg {
+            let len = (d.len as usize).min(d.data.len());
+            rtk.lock().unwrap().push(d.flags, &d.data[..len]);
+            continue;
+        }
         // Messages addressed to another vehicle (or to a system id that is not ours)
         // are not ours to act on. 0 means broadcast.
         let sysid = v.lock().unwrap().sysid;
