@@ -666,6 +666,69 @@
     "selectShown": "Selecionar todos os exibidos",
     "changedHint": "Alterado desde a conexão"
   },
+  "planImport": {
+    "openHint": "Abra uma missão (.plan, .waypoints) ou formas (KML, KMZ, shapefile)",
+    "opened": "Aberto {{name}}",
+    "openedSkipped": "Aberto {{name}}. Não importado: {{what}}",
+    "fence": "cerca geográfica",
+    "rally": "pontos de reunião",
+    "complex_one": "{{count}} padrão sem pontos de passagem",
+    "complex_other": "{{count}} padrões sem pontos de passagem",
+    "title": "Importar {{name}}",
+    "shape": {
+      "point": "Pontos",
+      "line": "Linhas",
+      "polygon": "Polígonos"
+    },
+    "all": "Todos",
+    "none": "Nenhum",
+    "useAs": "Usar como",
+    "asWaypoints": "Pontos de passagem",
+    "asOverlay": "Camada do mapa",
+    "fileAlt": "Usar as altitudes do arquivo",
+    "simplify": "Simplificar",
+    "simplifyHint": "Remove vértices mais próximos desta distância de uma linha reta, para que linhas traçadas não virem centenas de pontos de passagem. 0 mantém todos os vértices.",
+    "wpCount_one": "→ {{count}} ponto de passagem",
+    "wpCount_other": "→ {{count}} pontos de passagem",
+    "replace": "Substituir a missão atual",
+    "need": {
+      "polygon": "Selecione um polígono para isso.",
+      "line": "Selecione uma linha para isso."
+    },
+    "firstOnly": "Usa o primeiro: {{name}}",
+    "import": "Importar",
+    "addedWaypoints_one": "{{count}} ponto de passagem adicionado",
+    "addedWaypoints_other": "{{count}} pontos de passagem adicionados",
+    "addedOverlay": "{{name}} adicionado como camada do mapa",
+    "overlays": "Camadas do mapa",
+    "show": "Mostrar",
+    "hide": "Ocultar"
+  },
+  "profile": {
+    "toggle": "Perfil do terreno",
+    "title": "Perfil do terreno",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Alturas em relação ao solo em Casa",
+      "amsl": "Alturas acima do nível médio do mar",
+      "agl": "Altura acima do solo sob a rota"
+    },
+    "minClearance": "Folga mínima",
+    "minClearanceHint": "Avisa onde a rota fica mais perto do solo que isso (a subida de Casa e a descida para o pouso não entram)",
+    "warn_one": "{{count}} trecho abaixo da folga (mais baixo {{clearance}} {{unit}})",
+    "warn_other": "{{count}} trechos abaixo da folga (mais baixo {{clearance}} {{unit}})",
+    "warnHint": "Seleciona o primeiro trecho baixo demais",
+    "clear": "Livre do terreno",
+    "ground": "Solo",
+    "clearance": "Folga",
+    "loading": "Lendo o terreno…",
+    "empty": "Adicione dois ou mais pontos de passagem para ver o terreno sob a rota.",
+    "noElevation": "Terreno desligado. Escolha uma fonte de elevação nas configurações do mapa para ver o perfil."
+  },
   "plan": {
     "addRtl": "Adicionar RTL",
     "addTakeoff": "Adicionar decolagem",

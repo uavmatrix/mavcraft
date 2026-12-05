@@ -668,6 +668,77 @@
     "selectShown": "Zaznacz wszystkie widoczne",
     "changedHint": "Zmienione od połączenia"
   },
+  "planImport": {
+    "openHint": "Otwórz misję (.plan, .waypoints) lub kształty (KML, KMZ, shapefile)",
+    "opened": "Otwarto {{name}}",
+    "openedSkipped": "Otwarto {{name}}. Nie zaimportowano: {{what}}",
+    "fence": "geoogrodzenie",
+    "rally": "punkty zbiórki",
+    "complex_one": "{{count}} wzór bez punktów trasy",
+    "complex_few": "{{count}} wzory bez punktów trasy",
+    "complex_many": "{{count}} wzorów bez punktów trasy",
+    "complex_other": "{{count}} wzorów bez punktów trasy",
+    "title": "Import: {{name}}",
+    "shape": {
+      "point": "Punkty",
+      "line": "Linie",
+      "polygon": "Wielokąty"
+    },
+    "all": "Wszystkie",
+    "none": "Brak",
+    "useAs": "Użyj jako",
+    "asWaypoints": "Punkty trasy",
+    "asOverlay": "Warstwa mapy",
+    "fileAlt": "Użyj wysokości z pliku",
+    "simplify": "Uprość",
+    "simplifyHint": "Usuwa wierzchołki bliżej prostej linii niż ta odległość, aby narysowane linie nie zamieniały się w setki punktów trasy. 0 zachowuje wszystkie wierzchołki.",
+    "wpCount_one": "→ {{count}} punkt trasy",
+    "wpCount_few": "→ {{count}} punkty trasy",
+    "wpCount_many": "→ {{count}} punktów trasy",
+    "wpCount_other": "→ {{count}} punktów trasy",
+    "replace": "Zastąp bieżącą misję",
+    "need": {
+      "polygon": "Wybierz wielokąt.",
+      "line": "Wybierz linię."
+    },
+    "firstOnly": "Używa pierwszego: {{name}}",
+    "import": "Importuj",
+    "addedWaypoints_one": "Dodano {{count}} punkt trasy",
+    "addedWaypoints_few": "Dodano {{count}} punkty trasy",
+    "addedWaypoints_many": "Dodano {{count}} punktów trasy",
+    "addedWaypoints_other": "Dodano {{count}} punktów trasy",
+    "addedOverlay": "Dodano {{name}} jako warstwę mapy",
+    "overlays": "Warstwy mapy",
+    "show": "Pokaż",
+    "hide": "Ukryj"
+  },
+  "profile": {
+    "toggle": "Profil terenu",
+    "title": "Profil terenu",
+    "frame": {
+      "rel": "Wzgl.",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Wysokości względem terenu w punkcie Start",
+      "amsl": "Wysokości nad poziomem morza",
+      "agl": "Wysokość nad terenem pod trasą"
+    },
+    "minClearance": "Min. prześwit",
+    "minClearanceHint": "Ostrzega, gdy trasa zbliża się do ziemi bardziej niż to (pomijane są wznoszenie ze Startu i zniżanie do lądowania)",
+    "warn_one": "{{count}} odcinek poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warn_few": "{{count}} odcinki poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warn_many": "{{count}} odcinków poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warn_other": "{{count}} odcinka poniżej prześwitu (najniżej {{clearance}} {{unit}})",
+    "warnHint": "Zaznacz pierwszy odcinek, który jest za nisko",
+    "clear": "Nad terenem",
+    "ground": "Grunt",
+    "clearance": "Prześwit",
+    "loading": "Odczyt terenu…",
+    "empty": "Dodaj co najmniej dwa punkty trasy, aby zobaczyć teren pod trasą.",
+    "noElevation": "Teren jest wyłączony. Wybierz źródło wysokości w ustawieniach mapy, aby zobaczyć profil."
+  },
   "plan": {
     "addRtl": "Dodaj powrót do startu",
     "addTakeoff": "Dodaj start",

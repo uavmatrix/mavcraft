@@ -666,6 +666,69 @@
     "selectShown": "Gösterilenlerin tümünü seç",
     "changedHint": "Bağlandıktan sonra değiştirildi"
   },
+  "planImport": {
+    "openHint": "Bir görev (.plan, .waypoints) veya şekil (KML, KMZ, shapefile) açın",
+    "opened": "{{name}} açıldı",
+    "openedSkipped": "{{name}} açıldı. İçe aktarılmadı: {{what}}",
+    "fence": "coğrafi çit",
+    "rally": "toplanma noktaları",
+    "complex_one": "Rota noktası olmayan {{count}} desen",
+    "complex_other": "Rota noktası olmayan {{count}} desen",
+    "title": "{{name}} içe aktar",
+    "shape": {
+      "point": "Noktalar",
+      "line": "Çizgiler",
+      "polygon": "Çokgenler"
+    },
+    "all": "Tümü",
+    "none": "Yok",
+    "useAs": "Şu şekilde kullan",
+    "asWaypoints": "Rota noktaları",
+    "asOverlay": "Harita katmanı",
+    "fileAlt": "Dosyadaki irtifaları kullan",
+    "simplify": "Basitleştir",
+    "simplifyHint": "Bu mesafeden daha yakın olan köşeleri, çizilen çizgiler yüzlerce rota noktasına dönüşmesin diye kaldırır. 0 tüm köşeleri korur.",
+    "wpCount_one": "→ {{count}} rota noktası",
+    "wpCount_other": "→ {{count}} rota noktası",
+    "replace": "Mevcut görevin yerine koy",
+    "need": {
+      "polygon": "Bunun için bir çokgen seçin.",
+      "line": "Bunun için bir çizgi seçin."
+    },
+    "firstOnly": "İlkini kullanır: {{name}}",
+    "import": "İçe aktar",
+    "addedWaypoints_one": "{{count}} rota noktası eklendi",
+    "addedWaypoints_other": "{{count}} rota noktası eklendi",
+    "addedOverlay": "{{name}} harita katmanı olarak eklendi",
+    "overlays": "Harita katmanları",
+    "show": "Göster",
+    "hide": "Gizle"
+  },
+  "profile": {
+    "toggle": "Arazi profili",
+    "title": "Arazi profili",
+    "frame": {
+      "rel": "Gör.",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Yükseklikler Ev noktasındaki zemine göre",
+      "amsl": "Deniz seviyesine göre yükseklikler",
+      "agl": "Rotanın altındaki zemine göre yükseklik"
+    },
+    "minClearance": "Asgari açıklık",
+    "minClearanceHint": "Rotanın bu değerden daha yakın geçtiği yerlerde uyarır (Ev'den tırmanış ve iniş öncesi alçalma hariç tutulur)",
+    "warn_one": "{{count}} segment açıklığın altında (en düşük {{clearance}} {{unit}})",
+    "warn_other": "{{count}} segment açıklığın altında (en düşük {{clearance}} {{unit}})",
+    "warnHint": "Çok alçakta olan ilk segmenti seçin",
+    "clear": "Arazinin üstünde",
+    "ground": "Zemin",
+    "clearance": "Açıklık",
+    "loading": "Arazi okunuyor…",
+    "empty": "Rotanın altındaki araziyi görmek için iki veya daha fazla rota noktası ekleyin.",
+    "noElevation": "Arazi kapalı. Profili görmek için harita ayarlarında bir yükseklik kaynağı seçin."
+  },
   "plan": {
     "addRtl": "RTL ekle",
     "addTakeoff": "Kalkış ekle",

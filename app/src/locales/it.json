@@ -666,6 +666,69 @@
     "selectShown": "Seleziona tutti i mostrati",
     "changedHint": "Modificato dalla connessione"
   },
+  "planImport": {
+    "openHint": "Apri una missione (.plan, .waypoints) o forme (KML, KMZ, shapefile)",
+    "opened": "Aperto {{name}}",
+    "openedSkipped": "Aperto {{name}}. Non importato: {{what}}",
+    "fence": "geofence",
+    "rally": "punti di raccolta",
+    "complex_one": "{{count}} pattern senza waypoint",
+    "complex_other": "{{count}} pattern senza waypoint",
+    "title": "Importa {{name}}",
+    "shape": {
+      "point": "Punti",
+      "line": "Linee",
+      "polygon": "Poligoni"
+    },
+    "all": "Tutti",
+    "none": "Nessuno",
+    "useAs": "Usa come",
+    "asWaypoints": "Waypoint",
+    "asOverlay": "Livello sulla mappa",
+    "fileAlt": "Usa le quote del file",
+    "simplify": "Semplifica",
+    "simplifyHint": "Elimina i vertici più vicini di questa distanza a una linea retta, così le linee tracciate non diventano centinaia di waypoint. 0 mantiene tutti i vertici.",
+    "wpCount_one": "→ {{count}} waypoint",
+    "wpCount_other": "→ {{count}} waypoint",
+    "replace": "Sostituisci la missione attuale",
+    "need": {
+      "polygon": "Seleziona un poligono per questo.",
+      "line": "Seleziona una linea per questo."
+    },
+    "firstOnly": "Usa il primo: {{name}}",
+    "import": "Importa",
+    "addedWaypoints_one": "Aggiunto {{count}} waypoint",
+    "addedWaypoints_other": "Aggiunti {{count}} waypoint",
+    "addedOverlay": "Aggiunto {{name}} come livello sulla mappa",
+    "overlays": "Livelli sulla mappa",
+    "show": "Mostra",
+    "hide": "Nascondi"
+  },
+  "profile": {
+    "toggle": "Profilo del terreno",
+    "title": "Profilo del terreno",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Altezze relative al suolo alla Base",
+      "amsl": "Altezze sopra il livello medio del mare",
+      "agl": "Altezza sopra il suolo lungo la rotta"
+    },
+    "minClearance": "Distanza minima",
+    "minClearanceHint": "Avvisa dove la rotta passa più vicina al suolo di questo valore (esclusi la salita dalla Base e la discesa all'atterraggio)",
+    "warn_one": "{{count}} tratto sotto la distanza minima (più basso {{clearance}} {{unit}})",
+    "warn_other": "{{count}} tratti sotto la distanza minima (più basso {{clearance}} {{unit}})",
+    "warnHint": "Seleziona il primo tratto troppo basso",
+    "clear": "Libero dal terreno",
+    "ground": "Suolo",
+    "clearance": "Distanza",
+    "loading": "Lettura del terreno…",
+    "empty": "Aggiungi due o più waypoint per vedere il terreno sotto la rotta.",
+    "noElevation": "Il terreno è disattivato. Scegli una fonte di elevazione nelle impostazioni della mappa per vedere il profilo."
+  },
   "plan": {
     "addRtl": "Aggiungi RTL",
     "addTakeoff": "Aggiungi decollo",

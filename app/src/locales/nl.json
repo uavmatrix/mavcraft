@@ -666,6 +666,69 @@
     "selectShown": "Alle getoonde selecteren",
     "changedHint": "Gewijzigd sinds verbinden"
   },
+  "planImport": {
+    "openHint": "Open een missie (.plan, .waypoints) of vormen (KML, KMZ, shapefile)",
+    "opened": "{{name}} geopend",
+    "openedSkipped": "{{name}} geopend. Niet geïmporteerd: {{what}}",
+    "fence": "geofence",
+    "rally": "verzamelpunten",
+    "complex_one": "{{count}} patroon zonder routepunten",
+    "complex_other": "{{count}} patronen zonder routepunten",
+    "title": "{{name}} importeren",
+    "shape": {
+      "point": "Punten",
+      "line": "Lijnen",
+      "polygon": "Polygonen"
+    },
+    "all": "Alles",
+    "none": "Geen",
+    "useAs": "Gebruiken als",
+    "asWaypoints": "Routepunten",
+    "asOverlay": "Kaartlaag",
+    "fileAlt": "Hoogtes uit het bestand gebruiken",
+    "simplify": "Vereenvoudigen",
+    "simplifyHint": "Verwijdert hoekpunten die dichter bij een rechte lijn liggen dan deze afstand, zodat getekende lijnen niet uitgroeien tot honderden routepunten. 0 behoudt alle hoekpunten.",
+    "wpCount_one": "→ {{count}} routepunt",
+    "wpCount_other": "→ {{count}} routepunten",
+    "replace": "De huidige missie vervangen",
+    "need": {
+      "polygon": "Selecteer hiervoor een polygoon.",
+      "line": "Selecteer hiervoor een lijn."
+    },
+    "firstOnly": "Gebruikt de eerste: {{name}}",
+    "import": "Importeren",
+    "addedWaypoints_one": "{{count}} routepunt toegevoegd",
+    "addedWaypoints_other": "{{count}} routepunten toegevoegd",
+    "addedOverlay": "{{name}} toegevoegd als kaartlaag",
+    "overlays": "Kaartlagen",
+    "show": "Tonen",
+    "hide": "Verbergen"
+  },
+  "profile": {
+    "toggle": "Terreinprofiel",
+    "title": "Terreinprofiel",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Hoogtes ten opzichte van de grond bij Start",
+      "amsl": "Hoogtes boven het gemiddelde zeeniveau",
+      "agl": "Hoogte boven de grond onder de route"
+    },
+    "minClearance": "Min. vrije hoogte",
+    "minClearanceHint": "Waarschuwt waar de route dichter bij de grond komt dan dit (de klim vanaf Start en de daling naar de landing tellen niet mee)",
+    "warn_one": "{{count}} segment onder de vrije hoogte (laagste {{clearance}} {{unit}})",
+    "warn_other": "{{count}} segmenten onder de vrije hoogte (laagste {{clearance}} {{unit}})",
+    "warnHint": "Selecteer het eerste segment dat te laag is",
+    "clear": "Vrij van terrein",
+    "ground": "Grond",
+    "clearance": "Vrije hoogte",
+    "loading": "Terrein wordt gelezen…",
+    "empty": "Voeg twee of meer routepunten toe om het terrein onder de route te zien.",
+    "noElevation": "Terrein staat uit. Kies een hoogtebron in de kaartinstellingen om het profiel te zien."
+  },
   "plan": {
     "addRtl": "Terugkeren toevoegen",
     "addTakeoff": "Opstijgen toevoegen",

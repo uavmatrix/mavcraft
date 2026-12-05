@@ -448,6 +448,35 @@ export function isCoreError(e: unknown): e is CoreError {
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+/** A geofence as a QGC .plan stores it. */
+export interface PlanFence {
+  polygons: { inclusion: boolean; points: LatLon[] }[];
+  circles: { inclusion: boolean; lat: number; lon: number; radius: number }[];
+}
+export interface RallyPoint {
+  lat: number;
+  lon: number;
+  /** metres above home */
+  alt: number;
+}
+export interface PlanFile {
+  mission: MissionItem[];
+  fence: PlanFence;
+  rally: RallyPoint[];
+  /** Complex items without stored waypoints that were left out. */
+  skipped: number;
+}
+export interface GeoFeature {
+  name: string;
+  shape: "point" | "line" | "polygon";
+  points: { lat: number; lon: number; alt: number | null }[];
+}
+export type Opened = { kind: "mission"; name: string; file: PlanFile } | { kind: "shapes"; name: string; features: GeoFeature[] };
+
 export const core = {
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   connect: (url: string) => invoke<void>("connect", { url }),
@@ -511,8 +540,11 @@ export const core = {
   missionDownload: () => invoke<MissionItem[]>("mission_download"),
   missionUpload: (items: MissionItem[]) => invoke<void>("mission_upload", { items }),
   missionClear: () => invoke<void>("mission_clear"),
-  missionSave: (items: MissionItem[]) => invoke<boolean>("mission_save", { items }),
-  missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
+  /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */
+  planOpen: () => invoke<Opened | null>("plan_open"),
+  /** Save as QGC .plan (with fence and rally) or .waypoints, by the extension picked. */
+  planSave: (items: MissionItem[], fence?: PlanFence, rally?: RallyPoint[], vehicle?: { autopilot: number; mav_type: number }) =>
+    invoke<boolean>("plan_save", { items, fence, rally, vehicle }),
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Show another sender on a UDP stream's port (from its sources notice); null for the first. */

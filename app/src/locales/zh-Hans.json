@@ -665,6 +665,69 @@
     "selectShown": "选择所有显示项",
     "changedHint": "连接后已更改"
   },
+  "planImport": {
+    "openHint": "打开任务（.plan、.waypoints）或图形（KML、KMZ、shapefile）",
+    "opened": "已打开 {{name}}",
+    "openedSkipped": "已打开 {{name}}。未导入：{{what}}",
+    "fence": "电子围栏",
+    "rally": "集结点",
+    "complex_one": "{{count}} 个无航点的模式",
+    "complex_other": "{{count}} 个无航点的模式",
+    "title": "导入 {{name}}",
+    "shape": {
+      "point": "点",
+      "line": "线",
+      "polygon": "多边形"
+    },
+    "all": "全部",
+    "none": "无",
+    "useAs": "用作",
+    "asWaypoints": "航点",
+    "asOverlay": "地图叠加层",
+    "fileAlt": "使用文件中的高度",
+    "simplify": "简化",
+    "simplifyHint": "删除与直线距离小于此值的顶点，避免绘制的线变成数百个航点。0 保留所有顶点。",
+    "wpCount_one": "→ {{count}} 个航点",
+    "wpCount_other": "→ {{count}} 个航点",
+    "replace": "替换当前任务",
+    "need": {
+      "polygon": "请为此选择一个多边形。",
+      "line": "请为此选择一条线。"
+    },
+    "firstOnly": "使用第一个：{{name}}",
+    "import": "导入",
+    "addedWaypoints_one": "已添加 {{count}} 个航点",
+    "addedWaypoints_other": "已添加 {{count}} 个航点",
+    "addedOverlay": "已将 {{name}} 添加为地图叠加层",
+    "overlays": "地图叠加层",
+    "show": "显示",
+    "hide": "隐藏"
+  },
+  "profile": {
+    "toggle": "地形剖面",
+    "title": "地形剖面",
+    "frame": {
+      "rel": "相对高度",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "高度相对于返航点处的地面",
+      "amsl": "高度相对于平均海平面",
+      "agl": "高度相对于航线下方的地面"
+    },
+    "minClearance": "最小离地高度",
+    "minClearanceHint": "航线距地面小于此值时发出警告（不包括起飞爬升和降落下降段）",
+    "warn_one": "{{count}} 段低于最小离地高度（最低 {{clearance}} {{unit}}）",
+    "warn_other": "{{count}} 段低于最小离地高度（最低 {{clearance}} {{unit}}）",
+    "warnHint": "选择第一段过低的航段",
+    "clear": "高于地形",
+    "ground": "地面",
+    "clearance": "离地高度",
+    "loading": "正在读取地形…",
+    "empty": "添加两个或更多航点以查看航线下方的地形。",
+    "noElevation": "地形已关闭。请在地图设置中选择高程源以查看剖面。"
+  },
   "plan": {
     "addRtl": "添加返航",
     "addTakeoff": "添加起飞",
