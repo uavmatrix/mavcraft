@@ -1073,7 +1073,8 @@
       "airspeed": "Воздушная скорость",
       "rangefinder": "Дальномер",
       "flow": "Оптический поток",
-      "gimbal": "Подвес"
+      "gimbal": "Подвес",
+      "osd": "OSD"
     },
     "px4Later": "Настройка PX4 появится позже",
     "rebootNeeded": "Перезагрузите, чтобы применить",
@@ -1275,7 +1276,8 @@
       "airspeed": "воздушная скорость трубка пито датчик калибровка коэффициент airspeed pitot sensor calibrate ratio",
       "rangefinder": "дальномер лидар сонар расстояние высота rangefinder lidar sonar distance height altitude",
       "flow": "оптический поток optflow без gps калибровка optical flow gps-denied calibrate",
-      "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan"
+      "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan",
+      "osd": "экранный дисплей раскладка очки оверлей osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Не назначено",

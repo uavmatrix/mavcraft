@@ -27,6 +27,7 @@ import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
 import { GimbalPage } from "./setup/hardware/GimbalPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
+import { OsdPage } from "./setup/hardware/OsdPage";
 
 export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HARDWARE_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
@@ -105,7 +106,7 @@ export function SetupView() {
         ))}
       </nav>
       <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
@@ -123,6 +124,7 @@ export function SetupView() {
                 {page === "flow" && <FlowPage />}
                 {page === "gimbal" && <GimbalPage />}
                 {page === "compassmot" && <CompassMotPage />}
+                {page === "osd" && <OsdPage />}
               </>
             )
           ) : fw === "px4" ? (

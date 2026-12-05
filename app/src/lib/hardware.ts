@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal"] as const;
+export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "osd"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -32,8 +32,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
         return has("EKF2_OF_CTRL");
       case "gimbal":
         return has("MNT_MODE_IN");
-      // PX4 maps outputs on its Actuators page; it has no compassmot.
+      // PX4 maps outputs on its Actuators page; it has no compassmot or AP_OSD.
       case "servos":
+      case "osd":
       case "compassmot":
         return false;
     }
@@ -53,6 +54,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return has("FLOW_TYPE");
     case "gimbal":
       return has("MNT1_TYPE");
+    case "osd":
+      // Also when OSD_TYPE is 0: the page offers to switch it on.
+      return has("OSD_TYPE");
     case "compassmot":
       // ArduCopter only (not Plane, Rover or a QuadPlane's lift motors).
       return cls === "copter" && has("COMPASS_MOTCT");

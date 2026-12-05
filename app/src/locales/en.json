@@ -1063,7 +1063,8 @@
       "airspeed": "Airspeed",
       "rangefinder": "Rangefinder",
       "flow": "Optical flow",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "osd": "OSD"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1269,7 +1270,8 @@
       "airspeed": "airspeed pitot sensor calibrate ratio",
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
-      "gimbal": "gimbal mount camera tilt pan"
+      "gimbal": "gimbal mount camera tilt pan",
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
     },
     "px4": {
       "unassigned": "Unassigned",

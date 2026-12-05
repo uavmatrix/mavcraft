@@ -1061,7 +1061,8 @@
       "airspeed": "Luchtsnelheid",
       "rangefinder": "Afstandsmeter",
       "flow": "Optische flow",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "osd": "OSD"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1263,7 +1264,8 @@
       "airspeed": "luchtsnelheid pitot sensor kalibreren verhouding airspeed calibrate ratio",
       "rangefinder": "afstandsmeter lidar sonar afstand hoogte altitude rangefinder distance height",
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
-      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan"
+      "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
+      "osd": "schermweergave indeling bril overlay osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Niet toegewezen",

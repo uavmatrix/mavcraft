@@ -1059,7 +1059,8 @@
       "airspeed": "空速",
       "rangefinder": "測距儀",
       "flow": "光流",
-      "gimbal": "雲台"
+      "gimbal": "雲台",
+      "osd": "OSD"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1261,7 +1262,8 @@
       "airspeed": "空速 皮托管 感測器 校正 比率 airspeed pitot sensor calibrate ratio",
       "rangefinder": "測距儀 光達 聲納 距離 高度 rangefinder lidar sonar distance height altitude",
       "flow": "光流 optflow 無GPS 校正 optical flow gps-denied calibrate",
-      "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan"
+      "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
+      "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "未指派",

@@ -1061,7 +1061,8 @@
       "airspeed": "Velocità aria",
       "rangefinder": "Telemetro",
       "flow": "Flusso ottico",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "osd": "OSD"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1263,7 +1264,8 @@
       "airspeed": "velocità aria pitot sensore calibra rapporto airspeed sensor calibrate ratio",
       "rangefinder": "telemetro lidar sonar distanza altezza quota rangefinder distance height altitude",
       "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
-      "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan"
+      "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan",
+      "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Non assegnato",
