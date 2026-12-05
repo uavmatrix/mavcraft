@@ -1613,7 +1613,19 @@
       },
       "remap": "点击重新映射",
       "remapHint": "为 {{was}} 设置。请检查设置，然后按“完成”以在当前 {{now}} 上使用。",
-      "kindVtol": "{{name}}（QuadPlane）"
+      "kindVtol": "{{name}}（QuadPlane）",
+      "tpl": {
+        "title": "已保存的面板",
+        "none": "你创建的控制面板会保存在这里，关闭后可再次添加",
+        "open": "添加到地图",
+        "isOpen": "已在地图上",
+        "closeFirst": "删除前请先关闭此面板",
+        "importHelp": "从 JSON 文件导入控制面板",
+        "imported": "已导入 {{name}}",
+        "notTemplate": "此文件不是控制面板",
+        "name": "保存名称",
+        "nameHelp": "在“仪表”菜单已保存面板中显示的名称"
+      }
     }
   },
   "tools": {

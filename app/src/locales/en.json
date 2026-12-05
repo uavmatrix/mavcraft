@@ -1626,7 +1626,19 @@
       },
       "remap": "Click to remap it",
       "remapHint": "Set up for {{was}}. Check the settings, then press Done to use it on this {{now}}.",
-      "kindVtol": "{{name}} (QuadPlane)"
+      "kindVtol": "{{name}} (QuadPlane)",
+      "tpl": {
+        "title": "Saved panels",
+        "none": "Control panels you make are kept here, to add again after you close them",
+        "open": "Add to the map",
+        "isOpen": "On the map now",
+        "closeFirst": "Close this panel before deleting it",
+        "importHelp": "Import a control panel from a JSON file",
+        "imported": "Imported {{name}}",
+        "notTemplate": "This file is not a control panel",
+        "name": "Saved as",
+        "nameHelp": "The name in the Gadget menu's saved panels"
+      }
     }
   },
   "tools": {

@@ -1,4 +1,5 @@
 import type { ActionButton } from "./actionButtons";
+import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
@@ -129,6 +130,8 @@ export interface Settings {
   cockpits: Cockpit[];
   /** The cockpit the open board was loaded from or saved as. */
   activeCockpit: string | null;
+  /** Saved control panels, to add again from the + Gadget menu. */
+  panelTemplates: PanelTemplate[];
   /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
   mainPanel: { x: number; y: number; w: number } | null;
   /** The standalone HUD panel (HUD overlay off): position and width (null = under the main panel). */
@@ -251,6 +254,7 @@ const DEFAULT_SETTINGS: Settings = {
   gadgetBoardPos: null,
   cockpits: [],
   activeCockpit: null,
+  panelTemplates: [],
   mainPanel: null,
   hudPanel: null,
   planOpen: true,
@@ -358,6 +362,8 @@ export interface GadgetCfg {
   cols?: number;
   /** Control panel: a small heading. */
   title?: string;
+  /** Control panel: the template it was opened from or saved as. */
+  template?: string;
 }
 
 export interface Cockpit {

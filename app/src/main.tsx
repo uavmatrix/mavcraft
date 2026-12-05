@@ -16,6 +16,7 @@ import { startUpdateChecks } from "./lib/updates";
 import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
 import { restoreWindows, startLayout } from "./lib/layout";
+import { startTemplateSync } from "./lib/panelTemplates";
 
 startUiScale();
 
@@ -35,7 +36,11 @@ function safeDecode(s: string): string {
 
 document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 // The main window opens on the view and drawer it was closed with.
-if (!videoUrl && !HUD && !BOARD) startLayout();
+if (!videoUrl && !HUD && !BOARD) {
+  startLayout();
+  // Every control panel is kept as a template, so a closed one can be added again.
+  startTemplateSync();
+}
 if (inTauri) {
   catchUiErrors();
   void startBridge(!!videoUrl || HUD || !!BOARD);

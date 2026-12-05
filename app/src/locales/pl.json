@@ -1616,7 +1616,19 @@
       },
       "remap": "Kliknij, aby przypisać ponownie",
       "remapHint": "Skonfigurowany dla {{was}}. Sprawdź ustawienia i naciśnij Gotowe, aby używać go na tym {{now}}.",
-      "kindVtol": "{{name}} (QuadPlane)"
+      "kindVtol": "{{name}} (QuadPlane)",
+      "tpl": {
+        "title": "Zapisane panele",
+        "none": "Tworzone panele sterowania są tu przechowywane, aby można je było dodać ponownie po zamknięciu",
+        "open": "Dodaj do mapy",
+        "isOpen": "Już na mapie",
+        "closeFirst": "Zamknij ten panel przed usunięciem",
+        "importHelp": "Importuj panel sterowania z pliku JSON",
+        "imported": "Zaimportowano {{name}}",
+        "notTemplate": "Ten plik nie jest panelem sterowania",
+        "name": "Zapisany jako",
+        "nameHelp": "Nazwa w zapisanych panelach menu Gadżet"
+      }
     }
   },
   "tools": {
