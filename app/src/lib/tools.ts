@@ -210,7 +210,7 @@ interface Progress {
   total: number;
 }
 
-interface ToolsStore {
+export interface ToolsStore {
   page: ToolsPage;
   /** Current MAVFTP transfer. */
   ftp: (Progress & { op: string; path: string }) | null;

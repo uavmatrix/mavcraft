@@ -60,3 +60,14 @@ export function definePrefs<T extends object>(key: string, defaults: T): PrefsSt
   });
   return Object.assign(store, { defaults });
 }
+
+/**
+ * Run `fn` when another window (a pop-out) saves localStorage `key`, so a
+ * store that saves by hand stays the same in every window. Returns a stop
+ * function.
+ */
+export function onSavedElsewhere(key: string, fn: () => void): () => void {
+  const h = (e: StorageEvent) => e.key === key && fn();
+  globalThis.addEventListener?.("storage", h);
+  return () => globalThis.removeEventListener?.("storage", h);
+}
