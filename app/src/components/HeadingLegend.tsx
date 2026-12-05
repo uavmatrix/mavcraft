@@ -2,7 +2,7 @@
 // Clicking a legend entry turns that line on or off.
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useObstacle } from "../lib/obstacles";
+import { useClearance, useObstacle } from "../lib/obstacles";
 import { useApp, useVehicle, type Settings } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { LINES } from "./headingLines";
@@ -27,9 +27,11 @@ export function HeadingLegend() {
   const any = LINES.some((l) => s[l.setting]);
   const box = useRef<HTMLDivElement>(null);
   useObstacle("headingLegend", box);
+  // In a narrow window the telemetry strip reaches this corner: sit above it.
+  const bottom = useClearance("headingLegend", box, 10, 28);
   if (!s.hlLegend || !placed || !any) return null;
   return (
-    <div ref={box} className="absolute left-2.5 bottom-[28px] z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
+    <div ref={box} style={{ bottom }} className="absolute left-2.5 z-[500] panel flex items-center gap-0.5 px-1 h-6 text-[10.5px] select-none">
       {ORDER.map((l) => (
         <button
           key={l.k}
