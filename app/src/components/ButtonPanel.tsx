@@ -82,6 +82,7 @@ import {
   type IconName,
 } from "../lib/actionButtons";
 import { buttonCtx, kindName, sendButton, whyText } from "../lib/buttonSend";
+import { renameTemplate } from "../lib/panelTemplates";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
 import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
@@ -711,6 +712,24 @@ function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionB
   );
 }
 
+/** The name this panel is kept under in the + Gadget menu; renaming it here renames the template. */
+function TemplateName({ id }: { id: string | undefined }) {
+  const { t } = useTranslation();
+  const name = useApp((s) => s.settings.panelTemplates.find((x) => x.id === id)?.name ?? "");
+  return (
+    <input
+      key={name}
+      className="input h-7"
+      defaultValue={name}
+      maxLength={60}
+      disabled={!id}
+      title={t("gadget.btn.tpl.nameHelp")}
+      onBlur={(e) => id && e.target.value.trim() && renameTemplate(id, e.target.value)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+    />
+  );
+}
+
 /** Vehicle-specific buttons take the kind of the vehicle on the link; the rest carry none. */
 function bindTo(b: ActionButton): ActionButton {
   if (!SPECIFIC.has(b.action.type)) {
@@ -875,14 +894,17 @@ function PanelSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: () => Ele
       <Field label={t("gadget.btn.title")}>
         <input className="input h-7" placeholder={t("gadget.btn.titlePlaceholder")} value={g.title ?? ""} maxLength={40} autoFocus onChange={(e) => patchGadget(g.id, { title: e.target.value || undefined })} />
       </Field>
+      <Field label={t("gadget.btn.tpl.name")}>
+        <TemplateName id={g.template} />
+      </Field>
       <Field label={t("gadget.btn.columns")}>
-        <span className="seg">
-          {[undefined, 1, 2, 3, 4, 5, 6].map((c) => (
-            <button key={c ?? 0} data-on={g.cols === c} onClick={() => patchGadget(g.id, { cols: c })}>
-              {c ?? t("gadget.btn.auto")}
-            </button>
+<select className="input h-7" value={g.cols ?? 0} onChange={(e) => patchGadget(g.id, { cols: Number(e.target.value) || undefined })}>
+          {[0, 1, 2, 3, 4, 5, 6].map((c) => (
+            <option key={c} value={c}>
+              {c || t("gadget.btn.auto")}
+            </option>
           ))}
-        </span>
+        </select>
       </Field>
       <button className="btn h-7" disabled={g.locked} onClick={() => patchGadget(g.id, panelSize(n, g.cols, !!g.title))}>
         {t("gadget.btn.fit")}

@@ -1614,7 +1614,19 @@
       },
       "remap": "Haz clic para reasignarlo",
       "remapHint": "Configurado para {{was}}. Revisa los ajustes y pulsa Listo para usarlo en este {{now}}.",
-      "kindVtol": "{{name}} (QuadPlane)"
+      "kindVtol": "{{name}} (QuadPlane)",
+      "tpl": {
+        "title": "Paneles guardados",
+        "none": "Los paneles de control que creas se guardan aquí para añadirlos de nuevo después de cerrarlos",
+        "open": "Añadir al mapa",
+        "isOpen": "Ya está en el mapa",
+        "closeFirst": "Cierra este panel antes de borrarlo",
+        "importHelp": "Importar un panel de control desde un archivo JSON",
+        "imported": "Importado {{name}}",
+        "notTemplate": "Este archivo no es un panel de control",
+        "name": "Guardado como",
+        "nameHelp": "El nombre en los paneles guardados del menú Gadget"
+      }
     }
   },
   "tools": {

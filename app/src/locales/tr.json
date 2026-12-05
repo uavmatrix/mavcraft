@@ -1614,7 +1614,19 @@
       },
       "remap": "Yeniden eşlemek için tıklayın",
       "remapHint": "{{was}} için ayarlandı. Ayarları kontrol edin, ardından bu {{now}} üzerinde kullanmak için Tamam'a basın.",
-      "kindVtol": "{{name}} (QuadPlane)"
+      "kindVtol": "{{name}} (QuadPlane)",
+      "tpl": {
+        "title": "Kayıtlı paneller",
+        "none": "Oluşturduğunuz kontrol panelleri burada saklanır, kapattıktan sonra yeniden ekleyebilirsiniz",
+        "open": "Haritaya ekle",
+        "isOpen": "Şu an haritada",
+        "closeFirst": "Silmeden önce bu paneli kapatın",
+        "importHelp": "Bir JSON dosyasından kontrol paneli içe aktar",
+        "imported": "{{name}} içe aktarıldı",
+        "notTemplate": "Bu dosya bir kontrol paneli değil",
+        "name": "Kayıt adı",
+        "nameHelp": "Gadget menüsündeki kayıtlı panellerde görünen ad"
+      }
     }
   },
   "tools": {

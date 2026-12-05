@@ -15,6 +15,8 @@ import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
 import { ButtonPanel, type PanelMenuAt } from "./ButtonPanel";
+import { PanelTemplateList } from "./PanelTemplates";
+import { panelFrom } from "../lib/panelTemplates";
 import { panelSize, starterButtons } from "../lib/actionButtons";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
@@ -109,6 +111,8 @@ function duplicateGadget(g: GadgetCfg, view: { w: number; h: number }) {
     y: Math.max(0, Math.min(view.h - g.h, g.y + 18)),
     locked: undefined,
     home: undefined,
+    // A copied control panel becomes its own template.
+    template: undefined,
   };
   s.setSettings({ gadgets: [...s.settings.gadgets, copy] });
 }
@@ -907,6 +911,12 @@ export function AddGadgetButton() {
               <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
             </span>
           </button>
+          <PanelTemplateList
+            onOpen={(tpl) => {
+              addGadget("buttons", "", NaN, panelFrom(tpl));
+              setOpen(false);
+            }}
+          />
           <div className="my-1 h-px bg-line" />
           <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.suggested")}</div>
           {PRESETS.map((p) => (

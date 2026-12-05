@@ -1614,7 +1614,19 @@
       },
       "remap": "Clique para reatribuir",
       "remapHint": "Configurado para {{was}}. Verifique as configurações e pressione Concluído para usá-lo neste {{now}}.",
-      "kindVtol": "{{name}} (QuadPlane)"
+      "kindVtol": "{{name}} (QuadPlane)",
+      "tpl": {
+        "title": "Painéis salvos",
+        "none": "Os painéis de controle que você cria ficam aqui, para adicioná-los de novo depois de fechá-los",
+        "open": "Adicionar ao mapa",
+        "isOpen": "Já está no mapa",
+        "closeFirst": "Feche este painel antes de excluí-lo",
+        "importHelp": "Importar um painel de controle de um arquivo JSON",
+        "imported": "{{name}} importado",
+        "notTemplate": "Este arquivo não é um painel de controle",
+        "name": "Salvo como",
+        "nameHelp": "O nome nos painéis salvos do menu Medidor"
+      }
     }
   },
   "tools": {

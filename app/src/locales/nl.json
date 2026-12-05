@@ -1614,7 +1614,19 @@
       },
       "remap": "Klik om opnieuw toe te wijzen",
       "remapHint": "Ingesteld voor {{was}}. Controleer de instellingen en druk op Klaar om hem op deze {{now}} te gebruiken.",
-      "kindVtol": "{{name}} (QuadPlane)"
+      "kindVtol": "{{name}} (QuadPlane)",
+      "tpl": {
+        "title": "Opgeslagen panelen",
+        "none": "Bedieningspanelen die je maakt worden hier bewaard, zodat je ze na het sluiten opnieuw kunt toevoegen",
+        "open": "Toevoegen aan de kaart",
+        "isOpen": "Staat al op de kaart",
+        "closeFirst": "Sluit dit paneel voordat je het verwijdert",
+        "importHelp": "Een bedieningspaneel importeren uit een JSON-bestand",
+        "imported": "{{name}} geïmporteerd",
+        "notTemplate": "Dit bestand is geen bedieningspaneel",
+        "name": "Opgeslagen als",
+        "nameHelp": "De naam bij de opgeslagen panelen in het Gadget-menu"
+      }
     }
   },
   "tools": {
