@@ -1068,7 +1068,8 @@
       "tuningGraph": "調參曲線",
       "transponder": "ADS-B 應答機",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "序列埠"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1274,7 +1275,8 @@
       "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 應答機 應答碼 識別 ICAO 位址 呼號",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 節點 韌體更新 匯流排",
-      "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456"
+      "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456",
+      "serial": "序列埠 uart telem 遙測 gps baud 協定 mavlink serialn 選項 反相 交換"
     },
     "px4": {
       "unassigned": "未指派",
@@ -3178,6 +3180,23 @@
       "title": "在已武裝的載具上重新啟動腳本？",
       "body": "所有 Lua 腳本將停止並重新啟動。負責飛行或監控載具的腳本會暫時失效。",
       "ok": "重新啟動"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "變更此連線經過的埠？",
+        "body": "Oxide 透過 {{port}} 連線。下次重新啟動後，此連線可能無法恢復：您需要以其他方式或使用新設定重新連線。",
+        "ok": "變更"
+      },
+      "maybeCutsLink": {
+        "title": "變更可能承載此連線的埠？",
+        "body": "Oxide 無法判斷其連線的埠，而 {{port}} 使用 MAVLink。如果它就是此連線，下次重新啟動後連線可能無法恢復。",
+        "ok": "變更"
+      },
+      "lastMavlink": {
+        "title": "關閉最後一個 MAVLink 埠？",
+        "body": "{{port}} 是唯一設為 MAVLink 的埠。下次重新啟動後，任何地面站都無法連線，包括 USB。恢復可能需要重新安裝韌體。",
+        "ok": "關閉"
+      }
     },
     "follow": {
       "title": "讓 {{name}} 跟隨你？",

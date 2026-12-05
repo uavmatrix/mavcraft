@@ -1070,7 +1070,8 @@
       "tuningGraph": "Gráfica de ajuste",
       "transponder": "Transpondedor ADS-B",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Puertos serie"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1276,7 +1277,8 @@
       "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transpondedor código identificación dirección ICAO indicativo",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodos actualización de firmware",
-      "osd": "pantalla en pantalla diseño gafas superposición osd fpv displayport max7456"
+      "osd": "pantalla en pantalla diseño gafas superposición osd fpv displayport max7456",
+      "serial": "puertos serie uart telem telemetría gps baud protocolo mavlink serialn opciones invertir intercambiar"
     },
     "px4": {
       "unassigned": "Sin asignar",
@@ -3181,6 +3183,23 @@
       "title": "¿Reiniciar los scripts en un vehículo armado?",
       "body": "Todos los scripts de Lua se detienen y vuelven a iniciarse. Los scripts que vuelan o vigilan el vehículo dejan de funcionar un momento.",
       "ok": "Reiniciar"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "¿Cambiar el puerto por el que pasa este enlace?",
+        "body": "Oxide está conectado por {{port}}. Tras el próximo reinicio este enlace puede no volver: tendría que reconectar de otra forma o con la nueva configuración.",
+        "ok": "Cambiar"
+      },
+      "maybeCutsLink": {
+        "title": "¿Cambiar un puerto que puede llevar este enlace?",
+        "body": "Oxide no pudo determinar por qué puerto está conectado, y {{port}} habla MAVLink. Si es este enlace, puede que no vuelva tras el próximo reinicio.",
+        "ok": "Cambiar"
+      },
+      "lastMavlink": {
+        "title": "¿Desactivar el último puerto MAVLink?",
+        "body": "{{port}} es el único puerto configurado como MAVLink. Tras el próximo reinicio ninguna estación de tierra podrá conectarse, tampoco por USB. Recuperarlo puede requerir reinstalar el firmware.",
+        "ok": "Desactivarlo"
+      }
     },
     "follow": {
       "title": "¿Seguirte con {{name}}?",

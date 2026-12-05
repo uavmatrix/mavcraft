@@ -1070,7 +1070,8 @@
       "tuningGraph": "Gráfico de ajuste",
       "transponder": "Transponder ADS-B",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Portas seriais"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1276,7 +1277,8 @@
       "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nó nós atualização de firmware barramento",
-      "osd": "tela sobreposição layout óculos osd fpv displayport max7456"
+      "osd": "tela sobreposição layout óculos osd fpv displayport max7456",
+      "serial": "portas seriais uart telem telemetria gps baud protocolo mavlink serialn opções inverter trocar"
     },
     "px4": {
       "unassigned": "Não atribuído",
@@ -3181,6 +3183,23 @@
       "title": "Reiniciar scripts em um veículo armado?",
       "body": "Todos os scripts Lua param e começam de novo. Scripts que pilotam ou monitoram o veículo deixam de funcionar por um momento.",
       "ok": "Reiniciar"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Alterar a porta por onde passa esta conexão?",
+        "body": "O Oxide está conectado por {{port}}. Após o próximo reinício, esta conexão pode não voltar: seria preciso reconectar de outra forma ou com as novas configurações.",
+        "ok": "Alterar"
+      },
+      "maybeCutsLink": {
+        "title": "Alterar uma porta que pode transportar esta conexão?",
+        "body": "O Oxide não conseguiu determinar por qual porta está conectado, e {{port}} fala MAVLink. Se for esta conexão, ela pode não voltar após o próximo reinício.",
+        "ok": "Alterar"
+      },
+      "lastMavlink": {
+        "title": "Desativar a última porta MAVLink?",
+        "body": "{{port}} é a única porta definida como MAVLink. Após o próximo reinício, nenhuma estação de controle poderá conectar, nem por USB. Recuperar pode exigir reinstalar o firmware.",
+        "ok": "Desativar"
+      }
     },
     "follow": {
       "title": "Ser seguido por {{name}}?",

@@ -25,6 +25,7 @@ mod dronecan;
 mod follow;
 mod logs;
 mod rtk;
+mod serial_ports;
 mod tracker;
 
 pub use dronecan::{CanBusView, CanState};

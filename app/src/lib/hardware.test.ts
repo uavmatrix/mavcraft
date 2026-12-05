@@ -43,6 +43,11 @@ describe("which hardware pages a vehicle gets", () => {
     expect(hardwarePageApplies("compassmot", "ardupilot", "rover", ap)).toBe(false);
     expect(hardwarePageApplies("compassmot", "px4", "copter", ap)).toBe(false);
   });
+  it("serial ports: ArduPilot with SERIALn parameters, never PX4", () => {
+    expect(hardwarePageApplies("serial", "ardupilot", "copter", P({ SERIAL0_PROTOCOL: 2 }))).toBe(true);
+    expect(hardwarePageApplies("serial", "ardupilot", "copter", ap)).toBe(false);
+    expect(hardwarePageApplies("serial", "px4", "copter", P({ SERIAL0_PROTOCOL: 2 }))).toBe(false);
+  });
   it("planes always get airspeed", () => {
     expect(hardwarePageApplies("airspeed", "ardupilot", "plane", ap)).toBe(true);
   });

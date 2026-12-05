@@ -1082,7 +1082,8 @@
       "tuningGraph": "Wykres strojenia",
       "transponder": "Transponder ADS-B",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Porty szeregowe"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1288,7 +1289,8 @@
       "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps węzeł węzły aktualizacja firmware magistrala",
-      "osd": "ekran nakładka układ gogle osd fpv displayport max7456"
+      "osd": "ekran nakładka układ gogle osd fpv displayport max7456",
+      "serial": "porty szeregowe uart telem telemetria gps baud protokół mavlink serialn opcje odwrócenie zamiana"
     },
     "px4": {
       "unassigned": "Nieprzypisane",
@@ -3195,6 +3197,23 @@
       "title": "Uruchomić skrypty ponownie na uzbrojonym pojeździe?",
       "body": "Każdy skrypt Lua zatrzyma się i uruchomi ponownie. Skrypty sterujące lotem lub monitorujące pojazd przez chwilę nie będą działać.",
       "ok": "Uruchom ponownie"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Zmienić port, przez który idzie to połączenie?",
+        "body": "Oxide jest połączony przez {{port}}. Po następnym restarcie to połączenie może nie wrócić: trzeba będzie połączyć się inaczej lub z nowymi ustawieniami.",
+        "ok": "Zmień"
+      },
+      "maybeCutsLink": {
+        "title": "Zmienić port, który może przenosić to połączenie?",
+        "body": "Oxide nie mógł ustalić, przez który port jest połączony, a {{port}} obsługuje MAVLink. Jeśli to ten port, połączenie może nie wrócić po następnym restarcie.",
+        "ok": "Zmień"
+      },
+      "lastMavlink": {
+        "title": "Wyłączyć ostatni port MAVLink?",
+        "body": "{{port}} to jedyny port ustawiony na MAVLink. Po następnym restarcie żadna stacja naziemna nie połączy się, także przez USB. Przywrócenie może wymagać ponownej instalacji firmware.",
+        "ok": "Wyłącz"
+      }
     },
     "follow": {
       "title": "Czy {{name}} ma lecieć za tobą?",

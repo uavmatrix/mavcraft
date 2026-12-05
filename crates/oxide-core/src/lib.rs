@@ -34,6 +34,7 @@ pub mod rates;
 pub mod review;
 pub mod rtk;
 pub mod scripting;
+pub mod serial_ports;
 pub mod servo;
 pub mod shell;
 pub mod signing;

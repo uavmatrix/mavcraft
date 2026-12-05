@@ -918,6 +918,8 @@ export const core = {
   cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
   cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
+  // Serial ports: which SERIALn carries this link (ArduPilot)
+  serialPortsGcs: () => invoke<import("./serialPorts").GcsPorts>("serial_ports_gcs"),
   // ADS-B transponder (ADS-B out)
   transponder: () => invoke<import("./transponder").TransponderView>("transponder_state"),
   /** The whole state each time: squawk, mode and emergency; `ident` presses IDENT. */

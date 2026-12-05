@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "osd", "can"] as const;
+export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "osd", "can"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -34,8 +34,10 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
         return has("MNT_MODE_IN");
       case "transponder":
         return has("ADSB_ICAO_ID");
-      // PX4 doesn't forward CAN frames over MAVLink.
+      // PX4 doesn't forward CAN frames over MAVLink; its ports are set per
+      // driver (SER_*, *_CONFIG), not with SERIALn parameters.
       case "can":
+      case "serial":
         return false;
       // PX4 maps outputs on its Actuators page; it has no compassmot or AP_OSD.
       case "servos":
@@ -46,6 +48,8 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
   }
   if (fw !== "ardupilot") return false;
   switch (page) {
+    case "serial":
+      return has("SERIAL0_PROTOCOL") || has("SERIAL1_PROTOCOL");
     case "battery":
       return has("BATT_MONITOR");
     case "servos":
