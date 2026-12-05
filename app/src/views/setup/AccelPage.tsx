@@ -6,6 +6,7 @@ import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { ACCEL_POSES, POSE_TRANSFORM, poseMatches, useCal, type AccelPose } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
+import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
 
@@ -118,6 +119,9 @@ export function AccelPage() {
     setBusy(null);
   };
 
+  // Esc stops it (asks first: ArduPilot needs a reboot to drop it).
+  useCalEscape(accel.status === "running" || accel.status === "starting");
+
   // Enter or Space confirms the position.
   useEffect(() => {
     if (accel.status !== "running") return;
@@ -131,7 +135,7 @@ export function AccelPage() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const running = accel.status === "running" || accel.status === "starting";
+  const running = accel.status === "running" || accel.status === "starting" || accel.status === "cancelling";
   return (
     <div>
       <SectionTitle>{t("setup.accel.title")}</SectionTitle>
@@ -150,12 +154,30 @@ export function AccelPage() {
                 <button className="btn btn-primary" disabled={waiting} onClick={next}>
                   {waiting ? t("setup.accel.sampling") : t("setup.accel.next")}
                 </button>
-                <span className="kbd">Enter</span>
+                <button className="btn btn-ghost" onClick={() => void cancelCalibration()}>
+                  {t("common.cancel")}
+                </button>
+                <span className="text-[10.5px] text-dim flex items-center gap-1">
+                  <span className="kbd">Enter</span>
+                  <span className="kbd">Esc</span>
+                </span>
                 {poseMatches(pose, roll, pitch) && <span className="text-[11px] text-ok">✓ {t("setup.accel.looksRight")}</span>}
               </div>
             </>
           ) : accel.status === "starting" ? (
-            <p className="text-sm text-muted">{t("setup.accel.starting")}</p>
+            <>
+              <p className="text-sm text-muted">{t("setup.accel.starting")}</p>
+              <button className="btn btn-ghost mt-3" onClick={() => void cancelCalibration()}>
+                {t("common.cancel")}
+              </button>
+            </>
+          ) : accel.status === "cancelling" ? (
+            <p className="text-sm text-muted">{t("setup.cal.stopping")}</p>
+          ) : accel.status === "cancelled" ? (
+            <>
+              <b className="text-[14px]">{t("setup.cal.stoppedTitle")}</b>
+              <p className="text-[11.5px] text-muted mt-1">{t("setup.cal.nothingSaved")}</p>
+            </>
           ) : accel.status === "done" ? (
             <>
               <b className="text-ok text-[14px]">✓ {t("setup.accel.done")}</b>

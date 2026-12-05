@@ -521,6 +521,7 @@ export const core = {
   // setup and calibration
   accelCalStart: (kind: AccelCalKind) => invoke<void>("accel_cal_start", { kind }),
   accelCalNext: (pos: number) => invoke<void>("accel_cal_next", { pos }),
+  accelCalCancel: () => invoke<void>("accel_cal_cancel"),
   gyroCal: () => invoke<void>("gyro_cal"),
   baroCal: () => invoke<void>("baro_cal"),
   magCalStart: (mask: number, autosave: boolean) => invoke<void>("mag_cal_start", { mask, autosave }),

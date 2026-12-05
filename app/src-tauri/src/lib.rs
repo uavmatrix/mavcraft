@@ -684,6 +684,11 @@ async fn accel_cal_next(state: State<'_, AppState>, pos: u32) -> CmdResult<()> {
 }
 
 #[tauri::command]
+async fn accel_cal_cancel(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.accel_cal_cancel()).await
+}
+
+#[tauri::command]
 async fn gyro_cal(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, |g| g.gyro_cal()).await
 }
@@ -1426,6 +1431,7 @@ pub fn run() {
             logs::replay_video_offset,
             accel_cal_start,
             accel_cal_next,
+            accel_cal_cancel,
             gyro_cal,
             baro_cal,
             mag_cal_start,

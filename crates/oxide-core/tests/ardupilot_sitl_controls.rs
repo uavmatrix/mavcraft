@@ -3,7 +3,7 @@
 //! back (HEARTBEAT, SERVO_OUTPUT_RAW, RELAY_STATUS), not on what was sent.
 //!
 //! Covers disarm, servo output, relay, aux functions (and their per-vehicle
-//! check) and the motor test. Mode buttons, takeoff, mission, Return and Land
+//! check), the motor test, and stopping accelerometer and compass calibration. Mode buttons, takeoff, mission, Return and Land
 //! are in `ardupilot_sitl.rs`; Plane, QuadPlane and Rover in
 //! `ardupilot_sitl_vehicles.rs`.
 //!
@@ -76,13 +76,36 @@ impl Drop for Sitl {
     }
 }
 
-fn connect() -> Gcs {
+/// Calibration events seen, with when they arrived.
+#[derive(Default)]
+struct CalLog {
+    accel: Vec<(Instant, u32)>,
+    mag: Vec<Instant>,
+}
+
+impl CalLog {
+    fn accel_since(&self, t: Instant) -> Vec<u32> {
+        self.accel
+            .iter()
+            .filter(|(at, _)| *at > t)
+            .map(|(_, p)| *p)
+            .collect()
+    }
+    fn mag_since(&self, t: Instant) -> usize {
+        self.mag.iter().filter(|at| **at > t).count()
+    }
+}
+
+fn connect() -> (Gcs, Arc<Mutex<CalLog>>) {
     let loaded = Arc::new(Mutex::new(false));
+    let cal = Arc::new(Mutex::new(CalLog::default()));
     let l = loaded.clone();
-    let gcs = Gcs::new(Arc::new(move |e| {
-        if matches!(e, CoreEvent::ParamsLoaded { .. }) {
-            *l.lock().unwrap() = true;
-        }
+    let c = cal.clone();
+    let gcs = Gcs::new(Arc::new(move |e| match e {
+        CoreEvent::ParamsLoaded { .. } => *l.lock().unwrap() = true,
+        CoreEvent::AccelCalPos { pos } => c.lock().unwrap().accel.push((Instant::now(), pos)),
+        CoreEvent::MagCalProgress(_) => c.lock().unwrap().mag.push(Instant::now()),
+        _ => {}
     }));
     let tcp = LinkConfig::Tcp {
         host: "127.0.0.1".into(),
@@ -95,7 +118,7 @@ fn connect() -> Gcs {
     wait_until("params", Duration::from_secs(180), || {
         *loaded.lock().unwrap()
     });
-    gcs
+    (gcs, cal)
 }
 
 /// Arm, retrying while pre-arm checks (EKF, GPS) settle.
@@ -123,7 +146,7 @@ fn ardupilot_copter_controls_sitl() {
         return;
     };
     let _sitl = Sitl::start(&bin);
-    let gcs = connect();
+    let (gcs, cal) = connect();
     wait_until("home and position", Duration::from_secs(90), || {
         let t = gcs.telemetry();
         t.has_home && t.has_position
@@ -191,5 +214,71 @@ fn ardupilot_copter_controls_sitl() {
     wait_until("disarmed", Duration::from_secs(5), || {
         !gcs.telemetry().armed
     });
+
+    // Compass calibration: Cancel stops it on the vehicle, so progress stops.
+    gcs.mag_cal_start(0, false).unwrap();
+    let t = Instant::now();
+    wait_until("compass progress", Duration::from_secs(10), || {
+        cal.lock().unwrap().mag_since(t) > 3
+    });
+    gcs.mag_cal_cancel(0).unwrap();
+    sleep(Duration::from_secs(1)); // messages already on the way
+    let t = Instant::now();
+    sleep(Duration::from_secs(3));
+    assert_eq!(
+        cal.lock().unwrap().mag_since(t),
+        0,
+        "compass calibration still running after cancel"
+    );
+
+    // 6-position accelerometer calibration. ArduPilot keeps asking for the
+    // position (about once a second) and has no command to stop it, so Cancel
+    // reboots the vehicle. After the reboot it asks for nothing, and a new
+    // calibration starts again from position 1, not where the old one was.
+    gcs.accel_cal_start(oxide_core::calibration::AccelCal::Full)
+        .unwrap();
+    let t = Instant::now();
+    wait_until("position 1, asked again", Duration::from_secs(10), || {
+        cal.lock()
+            .unwrap()
+            .accel_since(t)
+            .iter()
+            .filter(|p| **p == 1)
+            .count()
+            >= 2
+    });
+    gcs.accel_cal_next(1).unwrap();
+    let t = Instant::now();
+    wait_until("position 2", Duration::from_secs(10), || {
+        cal.lock().unwrap().accel_since(t).contains(&2)
+    });
+    let seq = gcs.telemetry().seq;
+    gcs.accel_cal_cancel().unwrap();
+    wait_until("vehicle back after reboot", Duration::from_secs(90), || {
+        gcs.target().0 == 1 && !gcs.is_reconnecting() && gcs.telemetry().seq > seq + 50
+    });
+    let t = Instant::now();
+    sleep(Duration::from_secs(4));
+    assert!(
+        cal.lock().unwrap().accel_since(t).is_empty(),
+        "accelerometer calibration still asking after cancel"
+    );
+    let t = Instant::now();
+    let t0 = Instant::now();
+    while gcs
+        .accel_cal_start(oxide_core::calibration::AccelCal::Full)
+        .is_err()
+    {
+        assert!(
+            t0.elapsed() < Duration::from_secs(60),
+            "accel calibration never restarted"
+        );
+        sleep(Duration::from_secs(2));
+    }
+    wait_until("fresh position 1", Duration::from_secs(10), || {
+        cal.lock().unwrap().accel_since(t).first() == Some(&1)
+    });
+    assert!(!cal.lock().unwrap().accel_since(t).contains(&2));
+    gcs.accel_cal_cancel().unwrap();
     gcs.disconnect();
 }

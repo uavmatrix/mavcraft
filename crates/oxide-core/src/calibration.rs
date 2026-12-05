@@ -206,6 +206,21 @@ impl Gcs {
         }))
     }
 
+    /// Stop a running 6-position accelerometer calibration, leaving nothing saved.
+    ///
+    /// PX4 stops it on request (PREFLIGHT_CALIBRATION with every parameter
+    /// zero). ArduPilot has no command for it: an unfinished calibration keeps
+    /// asking for positions until the autopilot restarts, and nothing is stored
+    /// before the sixth position. So on ArduPilot this reboots the vehicle,
+    /// which is only allowed while disarmed (it always is during calibration).
+    pub fn accel_cal_cancel(&self) -> Result<(), Error> {
+        if self.telemetry().firmware == Some(crate::autopilot::Firmware::Px4) {
+            return self.px4_cal_cancel();
+        }
+        self.require_disarmed()?;
+        self.reboot()
+    }
+
     /// Gyro calibration: keep the vehicle still for a few seconds.
     pub fn gyro_cal(&self) -> Result<(), Error> {
         self.require_disarmed()?;

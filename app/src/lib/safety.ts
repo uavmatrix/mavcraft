@@ -50,6 +50,8 @@ export interface Ask {
   key: string;
   vars?: Record<string, unknown>;
   danger: boolean;
+  /** i18n key under `safety.` for the button that says no (default "Cancel"). */
+  no?: string;
 }
 
 /**

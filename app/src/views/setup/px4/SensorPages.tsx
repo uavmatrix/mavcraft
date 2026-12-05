@@ -12,6 +12,26 @@ import { SectionTitle } from "../../../components/ParamControls";
 import { Pose3D } from "../AccelPage";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
+import { cancelCalibration, useCalEscape } from "../../../lib/calCancel";
+
+/** Cancel for a running PX4 calibration, with its Esc hint. */
+function CancelCal({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className={`flex items-center gap-2 ${className}`}>
+      <button className="btn btn-ghost" onClick={() => void cancelCalibration()}>
+        {t("common.cancel")}
+      </button>
+      <span className="kbd">Esc</span>
+    </span>
+  );
+}
+
+/** Esc stops whatever PX4 calibration runs while a sensor page is open. */
+function usePx4CalEscape() {
+  const busy = usePx4Cal((s) => px4CalBusy(s.cal));
+  useCalEscape(busy);
+}
 
 /** Start a PX4 calibration and track it in `usePx4Cal`. */
 export function useStartPx4Cal() {
@@ -89,12 +109,13 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
               <div className="mt-2 h-1.5 rounded-sm bg-raised overflow-hidden">
                 <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.pct}%` }} />
               </div>
-              <button className="btn btn-ghost mt-2" onClick={() => run(core.px4CalCancel())}>
-                {t("common.cancel")}
-              </button>
+              <CancelCal className="mt-2" />
             </>
           ) : status === "starting" ? (
-            <p className="text-sm text-muted">{t("setup.accel.starting")}</p>
+            <>
+              <p className="text-sm text-muted">{t("setup.accel.starting")}</p>
+              <CancelCal className="mt-2" />
+            </>
           ) : status === "done" ? (
             <>
               <b className="text-ok text-[14px]">✓ {t("setup.px4.cal.done")}</b>
@@ -106,7 +127,10 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
               <p className="text-[11.5px] text-muted mt-1">{cal.note || t("setup.accel.failedHelp")}</p>
             </>
           ) : status === "cancelled" ? (
-            <p className="text-[11.5px] text-muted">{t("setup.px4.cal.cancelled")}</p>
+            <>
+              <b className="text-[14px]">{t("setup.cal.stoppedTitle")}</b>
+              <p className="text-[11.5px] text-muted mt-1">{t("setup.cal.nothingSaved")}</p>
+            </>
           ) : (
             <p className="text-[11.5px] text-muted">{t(kind === "mag" ? "setup.px4.cal.magIntro" : "setup.px4.cal.accelIntro")}</p>
           )}
@@ -155,9 +179,12 @@ function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: string; help
       <b className="text-[12px]">{title}</b>
       <span className="text-[10.5px] text-dim leading-snug flex-1">{running && cal.note ? cal.note : help}</span>
       {running ? (
-        <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
-          <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.pct}%` }} />
-        </div>
+        <>
+          <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
+            <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.pct}%` }} />
+          </div>
+          <CancelCal className="mt-1" />
+        </>
       ) : (
         <div className="flex items-center gap-2 mt-1">
           <button className="btn self-start" disabled={armed || px4CalBusy(cal)} onClick={() => start(kind)}>
@@ -175,6 +202,7 @@ export function Px4AccelPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
   const hasAirspeed = useApp((s) => s.params.SENS_DPRES_OFF !== undefined);
+  usePx4CalEscape();
   return (
     <div>
       <SectionTitle>{t("setup.accel.title")}</SectionTitle>
@@ -201,6 +229,7 @@ export function Px4CompassPage() {
   const armed = useVehicle((v) => v.armed, false);
   const [yaw, setYaw] = useState(0);
   const [busy, setBusy] = useState(false);
+  usePx4CalEscape();
   const mags = [0, 1, 2, 3].filter((i) => (params[`CAL_MAG${i}_ID`]?.value ?? 0) !== 0);
   return (
     <div>
@@ -253,6 +282,7 @@ export function usePx4EscCal() {
   const armed = useVehicle((v) => v.armed, false);
   const mine = cal.sensor === "esc";
   const running = mine && px4CalBusy(cal);
+  useCalEscape(running);
   const step = !running ? 0 : cal.battery === "none" ? 1 : cal.battery === "connect" ? 2 : 3;
   return { cal, mine, running, step, armed, start: () => start("esc"), t };
 }
