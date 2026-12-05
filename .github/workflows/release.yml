@@ -127,6 +127,9 @@ jobs:
         shell: bash
         run: |
           V="$VERSION" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
+          # Bring Cargo.lock in line with the new workspace version, or every later
+          # `--locked` cargo call (third-party notices, tauri build) refuses to run.
+          cargo update --workspace
           (cd app && npm version "$VERSION" --no-git-tag-version --allow-same-version)
       - name: Build signed installers
         working-directory: app
