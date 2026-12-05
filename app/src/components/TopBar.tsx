@@ -13,6 +13,7 @@ import { openSetup } from "../views/SetupView";
 import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
+import { SetupChip } from "../views/setup/Wizard";
 import { RemoteIdChip } from "./RemoteIdChip";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
@@ -84,6 +85,7 @@ export function TopBar() {
           <Chip tone={batTone}>
             {tel.battery_voltage.toFixed(1)} V{tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}
           </Chip>
+          <SetupChip />
         </>
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>

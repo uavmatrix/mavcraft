@@ -3719,5 +3719,52 @@
       "servoShort": "servo {{channel}} → {{pwm}}",
       "relayShort": "relay {{n}}"
     }
+  },
+  "wizard": {
+    "title": "Setup wizard",
+    "open_wizard": "Start setup wizard",
+    "keywords": "wizard first run new vehicle setup guide calibrate",
+    "chip": "Setup {{done}}/{{total}}",
+    "chipTitle": "This vehicle isn't fully set up. Open the setup wizard.",
+    "review": "Review",
+    "allPages": "All setup pages",
+    "back": "Back",
+    "skip": "Skip",
+    "nextTo": "Next: {{step}}",
+    "toReview": "Review",
+    "open": "Open",
+    "finish": "Finish",
+    "finishHelp": "Finish hides the reminder in the top bar. It comes back only if a different step stops being set up. Skipped steps stay on the list.",
+    "allDone": "Every step is done.",
+    "someLeft": "{{done}} of {{total}} steps done.",
+    "state": {
+      "done": "done",
+      "needed": "needed",
+      "skipped": "skipped",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Pick the frame and how the board is mounted. A frame change needs a reboot.",
+      "accel": "Calibrate the accelerometer: hold the vehicle in each position, or at least level it.",
+      "compass": "Calibrate the compass: rotate the vehicle on every axis until the bars fill.",
+      "radio": "Move every stick and switch to its ends, then save. No RC receiver? Skip this step.",
+      "modes": "Pick a flight mode for each position of the mode switch.",
+      "battery": "Set the battery monitor so voltage and current read right.",
+      "failsafe": "Choose what the vehicle does on RC loss, low battery and GCS loss.",
+      "motors": "Props off. Spin each motor and check its order and direction.",
+      "arming": "Keep the arming checks on unless you know why one must be off.",
+      "failsafeOff": "No RC loss or low-battery action is set. Check this is what you want.",
+      "heliSwash": "Set the swashplate type, servos and collective range.",
+      "heliRotor": "Set up the rotor speed controller and head speed.",
+      "heliTail": "Set the tail type and check the tail servo or motor."
+    },
+    "needed": {
+      "frame": "The frame isn't set yet. Pick one, then reboot the vehicle.",
+      "accel": "The accelerometer isn't calibrated yet.",
+      "compass": "The compass isn't calibrated yet.",
+      "radio": "The radio isn't calibrated yet. No RC receiver? Skip this step.",
+      "arming": "Arming checks are turned off.",
+      "modes": "No flight mode channel is set."
+    }
   }
 }

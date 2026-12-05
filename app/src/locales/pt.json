@@ -3293,5 +3293,52 @@
     "focusFar": "Focar mais longe (segure)",
     "autoFocus": "Auto",
     "autoFocusHint": "Foco automático"
+  },
+  "wizard": {
+    "title": "Assistente de configuração",
+    "open_wizard": "Iniciar assistente de configuração",
+    "keywords": "wizard first run new vehicle setup guide calibrate assistente configuração primeira execução novo veículo guia calibrar",
+    "chip": "Config. {{done}}/{{total}}",
+    "chipTitle": "Este veículo não está totalmente configurado. Abra o assistente de configuração.",
+    "review": "Rever",
+    "allPages": "Todas as páginas de configuração",
+    "back": "Voltar",
+    "skip": "Ignorar",
+    "nextTo": "Próximo: {{step}}",
+    "toReview": "Rever",
+    "open": "Abrir",
+    "finish": "Concluir",
+    "finishHelp": "Concluir oculta o aviso na barra superior. Só volta se outro passo deixar de estar configurado. Os passos ignorados continuam na lista.",
+    "allDone": "Todos os passos estão concluídos.",
+    "someLeft": "{{done}} de {{total}} passos concluídos.",
+    "state": {
+      "done": "concluído",
+      "needed": "necessário",
+      "skipped": "ignorado",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Escolha o chassi e como a placa é montada. Alterar o chassi exige reiniciar.",
+      "accel": "Calibre o acelerómetro: segure o veículo em cada posição, ou pelo menos nivele-o.",
+      "compass": "Calibre a bússola: rode o veículo em todos os eixos até as barras encherem.",
+      "radio": "Mova todos os manches e interruptores até aos extremos e guarde. Sem recetor RC? Ignore este passo.",
+      "modes": "Escolha um modo de voo para cada posição do interruptor de modos.",
+      "battery": "Configure o monitor de bateria para que a tensão e a corrente sejam lidas corretamente.",
+      "failsafe": "Escolha o que o veículo faz em perda de RC, bateria baixa e perda de GCS.",
+      "motors": "Hélices removidas. Faça girar cada motor e verifique a ordem e o sentido.",
+      "arming": "Mantenha as verificações de armamento ativas, a menos que saiba porque é que uma deve estar desligada.",
+      "failsafeOff": "Não há ação definida para perda de RC ou bateria baixa. Confirme que é isso que pretende.",
+      "heliSwash": "Defina o tipo de prato cíclico, os servos e a faixa do coletivo.",
+      "heliRotor": "Configure o controle de velocidade do rotor e a rotação da cabeça.",
+      "heliTail": "Defina o tipo de cauda e verifique o servo ou motor da cauda."
+    },
+    "needed": {
+      "frame": "O chassi ainda não está definido. Escolha um e reinicie o veículo.",
+      "accel": "O acelerómetro ainda não está calibrado.",
+      "compass": "A bússola ainda não está calibrada.",
+      "radio": "O rádio ainda não está calibrado. Sem recetor RC? Ignore este passo.",
+      "arming": "As verificações de armamento estão desligadas.",
+      "modes": "Nenhum canal de modo de voo está definido."
+    }
   }
 }

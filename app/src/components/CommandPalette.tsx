@@ -52,6 +52,7 @@ import { addBookmark, openReplay } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
 import { live, useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
+import { openWizard } from "../views/setup/Wizard";
 import { goView } from "../lib/calCancel";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
 import { joyEnable, joy, useJoy } from "../lib/joystick";
@@ -871,6 +872,7 @@ function buildItems(
   }
 
   // Setup and tools pages.
+  out.push({ id: "setup.wizard", group: "setup", label: t("wizard.title"), crumb: t("setup.title"), keywords: t("wizard.keywords"), run: () => openWizard() });
   for (const p of SETUP_PAGES) out.push({ id: `setup.${p}`, group: "setup", label: t(`setup.pages.${p}`), crumb: t("setup.title"), keywords: t(`setup.kw.${p}`), run: () => openSetup(p) });
   for (const p of TOOLS_PAGES) out.push({ id: `tools.${p}`, group: "tools", label: t(`tools.pages.${p}`), crumb: t("tools.title"), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
   const auto = useTools.getState().autoLogs;
