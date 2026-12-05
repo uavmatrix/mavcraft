@@ -1,0 +1,6 @@
+{
+  "title": "Zwermmodus is in alfatest",
+  "body": "De zwermmodus van {{appName}} is alfa. Reken op fouten en test zonder propellers of op een veilige plek. Houd altijd een piloot klaar om elk voertuig handmatig over te nemen. De failsafes van elk voertuig blijven gelden.",
+  "dontShow": "Niet meer tonen",
+  "ok": "Begrepen"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "El modo enjambre está en pruebas alfa",
+  "body": "El modo enjambre de {{appName}} está en fase alfa. Espera errores y pruébalo sin hélices o en una zona segura. Ten siempre un piloto listo para tomar el control manual de cada vehículo. Las failsafes de cada vehículo siguen activas.",
+  "dontShow": "No volver a mostrar",
+  "ok": "Entendido"
+}
