@@ -1822,6 +1822,7 @@
       "logs": "Logs",
       "review": "Análise de logs",
       "firmware": "Firmware",
+      "radio": "Rádio de telemetria",
       "inspector": "Inspetor",
       "shell": "Shell",
       "vehicle": "Veículo"
@@ -1831,6 +1832,7 @@
       "logs": "logs dataflash bin ulog baixar onboard",
       "review": "análise log gráfico dataflash bin ulog kml gpx geotag fotos log review graph",
       "firmware": "firmware flash instalar atualizar bootloader apj px4 ardupilot",
+      "radio": "rádio telemetria rssi ruído frequência velocidade ar tx potência modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspetor mensagens taxas hz",
       "shell": "mavlink shell nsh consola terminal série passthrough serial_control gps telem linha de comandos",
       "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa"

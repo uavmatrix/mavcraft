@@ -1820,6 +1820,7 @@
       "logs": "紀錄",
       "review": "日誌分析",
       "firmware": "韌體",
+      "radio": "遙測電台",
       "inspector": "檢視器",
       "shell": "命令列",
       "vehicle": "載具"
@@ -1829,6 +1830,7 @@
       "logs": "紀錄 logs dataflash bin ulog 下載 download onboard",
       "review": "日誌 分析 圖表 dataflash bin ulog kml gpx 地理標記 照片 log review graph geotag",
       "firmware": "韌體 firmware 燒錄 flash 安裝 install 更新 update bootloader apj px4 ardupilot",
+      "radio": "電台 遙測 rssi 雜訊 頻率 速率 空中 tx 功率 數據機 sik rfd900 holybro 3dr netid",
       "inspector": "檢視器 mavlink inspector 訊息 messages 速率 rates hz",
       "shell": "mavlink shell nsh 主控台 終端機 序列埠 透傳 passthrough serial_control gps telem 命令列",
       "vehicle": "重新啟動 安全開關 bootloader 陀螺儀 氣壓計 飛控 reboot safety switch gyro baro board"

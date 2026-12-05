@@ -1822,6 +1822,7 @@
       "logs": "Logboeken",
       "review": "Logboek analyseren",
       "firmware": "Firmware",
+      "radio": "Telemetrieradio",
       "inspector": "Inspecteur",
       "shell": "Shell",
       "vehicle": "Voertuig"
@@ -1831,6 +1832,7 @@
       "logs": "logs logboeken dataflash bin ulog download onboard",
       "review": "logboek analyse grafiek dataflash bin ulog kml gpx geotaggen foto's log review graph geotag",
       "firmware": "firmware flashen installeren update bootloader apj px4 ardupilot",
+      "radio": "radio telemetrie rssi ruis frequentie snelheid lucht tx vermogen modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspecteur berichten frequenties hz messages rates",
       "shell": "mavlink shell nsh console terminal serieel doorgeven passthrough serial_control gps telem opdrachtregel",
       "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch"
