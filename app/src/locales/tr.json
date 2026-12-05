@@ -484,7 +484,10 @@
       "tooltipHelp": "Mod, irtifa, hız, batarya ve GPS için bir araç üzerine gelin.",
       "iconStyle": "Araç simgesi",
       "iconStyleHelp": "Koyu cam üzerinde kontur ya da araç renginde dolu siluet.",
-      "iconStyles": { "outline": "Kontur", "solid": "Dolu" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Dolu"
+      }
     },
     "tip": {
       "armed": "Kilidi açık",
@@ -1606,7 +1609,8 @@
     "fw_bad_image": "Bu dosya geçerli bir yazılım değil ({{detail}}).",
     "fw_armed": "Araç kilidi açık. Yazılım yüklemeden önce kilitleyin.",
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
-    "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı."
+    "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı.",
+    "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser."
   },
   "field": {
     "airspeed": "Hava hızı",
@@ -2048,7 +2052,7 @@
       "armedPort": "Arm edilmişken aktarım kullanılamaz: portu otopilottan alır.",
       "hintNsh": "Uçuş kontrolcüsünde NSH. help deneyin veya aşağıdan bir kontrol seçin.",
       "hintPort": "{{port}} portuna bayt aktarmak için açın. Kapatınca veya arm edince otopilot portu geri alır.",
-      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır.",
+      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır. MAVLink taşıyan portlar gri görünür.",
       "fromHistory": "geçmiş",
       "interrupt": "Çalışan komutu durdur",
       "keys": "↑↓ geçmiş · Tab tamamla · Ctrl+L temizle",
@@ -2056,7 +2060,8 @@
       "ended": {
         "armed": "Aktarım kapandı: araç arm edildi.",
         "vehicle": "Kapandı: etkin araç değişti.",
-        "link": "Kapandı: araçla bağlantı koptu."
+        "link": "Kapandı: araçla bağlantı koptu.",
+        "silent": "Port açıkken araç yanıt vermeyi bıraktı. Serbest bırakma her bağlantıdan gönderildi. Sessiz kalırsa uçuş kontrolcüsünün gücünü kapatıp açın."
       },
       "cmd": {
         "commander": "arm, modlar, kalibrasyon",
@@ -2077,6 +2082,14 @@
         "uorb": "uORB konuları ve hızları",
         "ver": "yazılım ve kart",
         "work_queue": "iş kuyruğu durumu"
+      },
+      "blocked": {
+        "mavlink": "MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser; bu bağlantı da olabilir, yardımcı bilgisayar veya telsiz üzerinden olsa bile.",
+        "params": "Bu portun ne için kullanıldığını öğrenmek için parametreler bekleniyor."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "bilinmiyor"
       }
     }
   },

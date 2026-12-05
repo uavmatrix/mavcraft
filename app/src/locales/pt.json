@@ -484,7 +484,10 @@
       "tooltipHelp": "Passe o mouse sobre um veículo para ver modo, altitude, velocidade, bateria e GPS.",
       "iconStyle": "Ícone do veículo",
       "iconStyleHelp": "Contorno sobre vidro escuro ou silhueta preenchida na cor do veículo.",
-      "iconStyles": { "outline": "Contorno", "solid": "Sólido" }
+      "iconStyles": {
+        "outline": "Contorno",
+        "solid": "Sólido"
+      }
     },
     "tip": {
       "armed": "Armado",
@@ -1606,7 +1609,8 @@
     "fw_bad_image": "Este arquivo não é um firmware válido ({{detail}}).",
     "fw_armed": "O veículo está armado. Desarme-o antes de instalar o firmware.",
     "armed": "Não com o veículo armado. Desarme-o primeiro.",
-    "bad_key": "A chave de assinatura deve ter 64 dígitos hexadecimais, não zero."
+    "bad_key": "A chave de assinatura deve ter 64 dígitos hexadecimais, não zero.",
+    "mavlink_port": "Essa porta transporta MAVLink. Abri-la cortaria a ligação que passa por ela."
   },
   "field": {
     "airspeed": "Velocidade do ar",
@@ -2048,7 +2052,7 @@
       "armedPort": "O passthrough não está disponível com o veículo armado: tira a porta ao piloto automático.",
       "hintNsh": "NSH na controladora de voo. Experimente help ou escolha uma verificação abaixo.",
       "hintPort": "Abra para passar bytes para {{port}}. O piloto automático recupera a porta ao fechar ou armar.",
-      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma.",
+      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma. As portas com MAVLink aparecem a cinzento.",
       "fromHistory": "histórico",
       "interrupt": "Interromper o comando em curso",
       "keys": "↑↓ histórico · Tab completar · Ctrl+L limpar",
@@ -2056,7 +2060,8 @@
       "ended": {
         "armed": "Passthrough fechado: o veículo armou.",
         "vehicle": "Fechado: o veículo ativo mudou.",
-        "link": "Fechado: a ligação ao veículo perdeu-se."
+        "link": "Fechado: a ligação ao veículo perdeu-se.",
+        "silent": "O veículo deixou de responder com a porta aberta. A libertação foi enviada por todas as ligações. Se continuar sem responder, reinicie a controladora de voo."
       },
       "cmd": {
         "commander": "armar, modos, calibração",
@@ -2077,6 +2082,14 @@
         "uorb": "tópicos uORB e frequências",
         "ver": "firmware e placa",
         "work_queue": "estado das filas de trabalho"
+      },
+      "blocked": {
+        "mavlink": "Transporta MAVLink. Abri-la cortaria a ligação que passa por ela, que pode ser esta, também através de um computador de bordo ou rádio.",
+        "params": "À espera dos parâmetros para saber para que serve esta porta."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "desconhecida"
       }
     }
   },

@@ -484,7 +484,10 @@
       "tooltipHelp": "Pasa el cursor sobre un vehículo para ver modo, altitud, velocidad, batería y GPS.",
       "iconStyle": "Icono del vehículo",
       "iconStyleHelp": "Contorno sobre cristal oscuro o silueta rellena con el color del vehículo.",
-      "iconStyles": { "outline": "Contorno", "solid": "Sólido" }
+      "iconStyles": {
+        "outline": "Contorno",
+        "solid": "Sólido"
+      }
     },
     "tip": {
       "armed": "Armado",
@@ -1606,7 +1609,8 @@
     "fw_bad_image": "Ese archivo no es un firmware válido ({{detail}}).",
     "fw_armed": "El vehículo está armado. Desármalo antes de instalar el firmware.",
     "armed": "No mientras el vehículo está armado. Desármalo primero.",
-    "bad_key": "La clave de firma debe tener 64 dígitos hexadecimales y no puede ser todo ceros."
+    "bad_key": "La clave de firma debe tener 64 dígitos hexadecimales y no puede ser todo ceros.",
+    "mavlink_port": "Ese puerto lleva MAVLink. Abrirlo cortaría el enlace que pasa por él."
   },
   "field": {
     "airspeed": "Velocidad aerodinámica",
@@ -2048,7 +2052,7 @@
       "armedPort": "El paso directo no está disponible con el vehículo armado: quita el puerto al autopiloto.",
       "hintNsh": "NSH en la controladora de vuelo. Prueba help o elige una comprobación abajo.",
       "hintPort": "Abre para pasar bytes directamente a {{port}}. El autopiloto recupera el puerto al cerrar o armar.",
-      "portNote": "Mientras está abierto, el autopiloto no puede usar este puerto. Se cierra al armar el vehículo.",
+      "portNote": "Mientras está abierto, el autopiloto no puede usar este puerto. Se cierra al armar el vehículo. Los puertos con MAVLink aparecen en gris.",
       "fromHistory": "historial",
       "interrupt": "Interrumpir el comando en curso",
       "keys": "↑↓ historial · Tab completar · Ctrl+L limpiar",
@@ -2056,7 +2060,8 @@
       "ended": {
         "armed": "Paso directo cerrado: el vehículo se armó.",
         "vehicle": "Cerrado: cambió el vehículo activo.",
-        "link": "Cerrado: se perdió el enlace con el vehículo."
+        "link": "Cerrado: se perdió el enlace con el vehículo.",
+        "silent": "El vehículo dejó de responder con el puerto abierto. La liberación se envió por todos los enlaces. Si sigue sin responder, reinicia la controladora de vuelo."
       },
       "cmd": {
         "commander": "armar, modos, calibración",
@@ -2077,6 +2082,14 @@
         "uorb": "tópicos uORB y frecuencias",
         "ver": "firmware y placa",
         "work_queue": "estado de colas de trabajo"
+      },
+      "blocked": {
+        "mavlink": "Lleva MAVLink. Abrirlo cortaría el enlace que pasa por él, que puede ser este, también a través de un ordenador de a bordo o una radio.",
+        "params": "Esperando a los parámetros para saber para qué se usa este puerto."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "desconocido"
       }
     }
   },

@@ -93,6 +93,10 @@ pub enum Error {
     SysidClash(u8),
     #[error("not while the vehicle is armed")]
     Armed,
+    /// A serial passthrough on a port that carries MAVLink: the autopilot
+    /// would stop MAVLink there, cutting the link that runs over it.
+    #[error("the port carries MAVLink")]
+    MavlinkPort,
     #[error("the signing key must be 64 hex digits and not all zero")]
     BadKey,
     /// Follow-me needs the vehicle armed and flying (ground vehicles: armed).

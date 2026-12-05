@@ -45,6 +45,16 @@ fn sink() -> (ShellSink, Seen) {
     (sink, seen)
 }
 
+/// Wait until the parameters (and with them the serial port protocols) are in.
+fn wait_params(gcs: &Gcs, name: &str) {
+    let _ = gcs.fetch_params();
+    let t = Instant::now();
+    while gcs.param(name).is_none() {
+        assert!(t.elapsed() < Duration::from_secs(10), "parameters");
+        sleep(Duration::from_millis(50));
+    }
+}
+
 fn wait_for(seen: &Seen, what: &str) {
     let t = Instant::now();
     loop {
@@ -62,7 +72,10 @@ fn wait_for(seen: &Seen, what: &str) {
 
 #[test]
 fn px4_nsh_runs_commands_and_closes() {
-    let (sim, gcs) = setup(14691, true);
+    let (sim, gcs) = setup(14961, true);
+    // The simulator answers one message at a time: let the parameter
+    // download that starts on connect finish first.
+    wait_params(&gcs, "SYS_AUTOSTART");
     let (sink, seen) = sink();
     let slot = ShellSlot::default();
     slot.open(&gcs, Device::Shell, 0, sink).unwrap();
@@ -87,7 +100,11 @@ fn px4_nsh_runs_commands_and_closes() {
 
 #[test]
 fn ardupilot_gps_passthrough_streams_and_refuses_while_armed() {
-    let (sim, gcs) = setup(14692, false);
+    let (sim, gcs) = setup(14962, false);
+    // Before the parameters arrive no port's protocol is known: all refused.
+    let (s, _) = sink();
+    assert!(ShellSlot::default().open(&gcs, Device::Gps1, 0, s).is_err());
+    wait_params(&gcs, "SERIAL3_PROTOCOL");
     let (s, seen) = sink();
     let slot = ShellSlot::default();
     slot.open(&gcs, Device::Gps1, 0, s).unwrap();
@@ -112,4 +129,39 @@ fn ardupilot_gps_passthrough_streams_and_refuses_while_armed() {
         slot.open(&gcs, Device::Gps1, 0, s),
         Err(oxide_core::Error::Armed)
     ));
+}
+
+#[test]
+fn ardupilot_ports_carrying_mavlink_are_refused() {
+    let (_sim, gcs) = setup(14963, false);
+    wait_params(&gcs, "SERIAL3_PROTOCOL");
+    let info = gcs.shell_devices();
+    let blocked = |d: Device| info.iter().find(|i| i.device == d).unwrap().blocked;
+    // The simulator sets SERIAL0..2 to MAVLink2 and SERIAL3 to GPS.
+    for d in [
+        Device::Serial(0),
+        Device::Serial(1),
+        Device::Serial(2),
+        Device::Telem1,
+        Device::Telem2,
+    ] {
+        assert_eq!(blocked(d), Some("mavlink"), "{d:?}");
+        let (s, seen) = sink();
+        assert!(matches!(
+            ShellSlot::default().open(&gcs, d, 0, s),
+            Err(oxide_core::Error::MavlinkPort)
+        ));
+        assert!(seen.lock().unwrap().1.is_empty());
+    }
+    assert_eq!(blocked(Device::Gps1), None);
+    assert_eq!(blocked(Device::Serial(3)), None);
+    assert_eq!(
+        info.iter()
+            .find(|i| i.device == Device::Serial(3))
+            .unwrap()
+            .protocol,
+        Some(5)
+    );
+    // Nothing reached the vehicle.
+    assert_eq!(_sim.shell.lock().unwrap().requests, 0);
 }

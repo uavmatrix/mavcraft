@@ -484,7 +484,10 @@
       "tooltipHelp": "Wijs een voertuig aan voor modus, hoogte, snelheid, batterij en GPS.",
       "iconStyle": "Voertuigpictogram",
       "iconStyleHelp": "Omtrek op donker glas, of een gevuld silhouet in de kleur van het voertuig.",
-      "iconStyles": { "outline": "Omtrek", "solid": "Gevuld" }
+      "iconStyles": {
+        "outline": "Omtrek",
+        "solid": "Gevuld"
+      }
     },
     "tip": {
       "armed": "Gescherpt",
@@ -1606,7 +1609,8 @@
     "fw_bad_image": "Dat bestand is geen geldige firmware ({{detail}}).",
     "fw_armed": "Het voertuig is gescherpt. Ontwapen het voordat je firmware installeert.",
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
-    "bad_key": "De ondertekeningssleutel moet 64 hexadecimale cijfers zijn, niet allemaal nul."
+    "bad_key": "De ondertekeningssleutel moet 64 hexadecimale cijfers zijn, niet allemaal nul.",
+    "mavlink_port": "Die poort voert MAVLink. Openen verbreekt de verbinding die erover loopt."
   },
   "field": {
     "airspeed": "Luchtsnelheid",
@@ -2048,7 +2052,7 @@
       "armedPort": "Doorgifte kan niet terwijl gearmd: de autopilot verliest dan deze poort.",
       "hintNsh": "NSH op de vluchtcontroller. Probeer help of kies hieronder een controle.",
       "hintPort": "Open om bytes door te geven aan {{port}}. De autopilot krijgt de poort terug bij sluiten of armen.",
-      "portNote": "Zolang open kan de autopilot deze poort niet gebruiken. Sluit wanneer het voertuig armt.",
+      "portNote": "Zolang open kan de autopilot deze poort niet gebruiken. Sluit wanneer het voertuig armt. Poorten met MAVLink zijn grijs.",
       "fromHistory": "geschiedenis",
       "interrupt": "Lopende opdracht onderbreken",
       "keys": "↑↓ geschiedenis · Tab aanvullen · Ctrl+L wissen",
@@ -2056,7 +2060,8 @@
       "ended": {
         "armed": "Doorgifte gesloten: het voertuig is gearmd.",
         "vehicle": "Gesloten: het actieve voertuig is gewisseld.",
-        "link": "Gesloten: de verbinding met het voertuig is verbroken."
+        "link": "Gesloten: de verbinding met het voertuig is verbroken.",
+        "silent": "Het voertuig reageert niet meer sinds de poort open is. Het vrijgeven is over elke verbinding verstuurd. Blijft het stil, herstart dan de vluchtcontroller."
       },
       "cmd": {
         "commander": "armen, modi, kalibratie",
@@ -2077,6 +2082,14 @@
         "uorb": "uORB-topics en frequenties",
         "ver": "firmware en bord",
         "work_queue": "status van werkwachtrijen"
+      },
+      "blocked": {
+        "mavlink": "Voert MAVLink. Openen verbreekt de verbinding die erover loopt, mogelijk deze, ook via een companion computer of radio.",
+        "params": "Wacht op de parameters om te weten waarvoor deze poort dient."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "onbekend"
       }
     }
   },
