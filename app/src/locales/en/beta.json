@@ -1,6 +1,6 @@
 {
   "title": "Beta software",
-  "body": "Oxide GCS is in beta. Test it carefully, and do not rely on it as your only aid when flying a real vehicle.",
+  "body": "{{appName}} is in beta. Test it carefully, and do not rely on it as your only aid when flying a real vehicle.",
   "report": "Report any issue to",
   "dontShow": "Do not show again",
   "ok": "Got it"
