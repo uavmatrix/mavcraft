@@ -1,0 +1,195 @@
+//! The Fly view's controls against real ArduCopter SITL: each one must change
+//! the vehicle the way the button says. Checked on what the vehicle reports
+//! back (HEARTBEAT, SERVO_OUTPUT_RAW, RELAY_STATUS), not on what was sent.
+//!
+//! Covers disarm, servo output, relay, aux functions (and their per-vehicle
+//! check) and the motor test. Mode buttons, takeoff, mission, Return and Land
+//! are in `ardupilot_sitl.rs`; Plane, QuadPlane and Rover in
+//! `ardupilot_sitl_vehicles.rs`.
+//!
+//! Runs only when `ARDUPILOT_SITL` points at an `arducopter` SITL binary
+//! (and `ARDUPILOT_PARAMS` at copter.parm); otherwise it skips.
+
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use oxide_core::{CoreEvent, Error, Gcs, LinkConfig};
+
+// Instance 2 (TCP 5780): never collides with the other copter test.
+const INSTANCE: u16 = 2;
+
+/// Outputs this test sets up on top of copter.parm.
+const EXTRA_PARAMS: &str = "\
+SERVO9_FUNCTION 0
+RELAY1_FUNCTION 1
+RELAY1_PIN 13
+";
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    panic!("timed out after {timeout:?} waiting for {what}");
+}
+
+struct Sitl {
+    child: Child,
+    dir: PathBuf,
+}
+
+impl Sitl {
+    fn start(bin: &str) -> Sitl {
+        let dir = std::env::temp_dir().join(format!("oxide-sitl-controls-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let extra = dir.join("extra.parm");
+        std::fs::write(&extra, EXTRA_PARAMS).unwrap();
+        let mut defaults = vec![extra.display().to_string()];
+        if let Ok(p) = std::env::var("ARDUPILOT_PARAMS") {
+            defaults.insert(0, p);
+        }
+        let child = Command::new(bin)
+            .current_dir(&dir)
+            .args(["--model", "+", "--speedup", "1", "-w"])
+            .arg(format!("-I{INSTANCE}"))
+            .args(["--home", "-35.363261,149.165230,584,353"])
+            .args(["--defaults", &defaults.join(",")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("start arducopter SITL");
+        Sitl { child, dir }
+    }
+}
+
+impl Drop for Sitl {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn connect() -> Gcs {
+    let loaded = Arc::new(Mutex::new(false));
+    let l = loaded.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(e, CoreEvent::ParamsLoaded { .. }) {
+            *l.lock().unwrap() = true;
+        }
+    }));
+    let tcp = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port: 5760 + 10 * INSTANCE,
+    };
+    wait_until("TCP connect", Duration::from_secs(30), || {
+        gcs.connect(&tcp).is_ok()
+    });
+    wait_until("vehicle", Duration::from_secs(30), || gcs.target().0 == 1);
+    wait_until("params", Duration::from_secs(180), || {
+        *loaded.lock().unwrap()
+    });
+    gcs
+}
+
+/// Arm, retrying while pre-arm checks (EKF, GPS) settle.
+fn arm(gcs: &Gcs) {
+    let t0 = Instant::now();
+    while gcs.arm(true, false).is_err() {
+        assert!(
+            t0.elapsed() < Duration::from_secs(120),
+            "never armed: {:?}",
+            gcs.status_messages()
+                .iter()
+                .rev()
+                .take(5)
+                .collect::<Vec<_>>()
+        );
+        sleep(Duration::from_secs(2));
+    }
+    wait_until("armed", Duration::from_secs(5), || gcs.telemetry().armed);
+}
+
+#[test]
+fn ardupilot_copter_controls_sitl() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
+        eprintln!("ARDUPILOT_SITL not set: skipping");
+        return;
+    };
+    let _sitl = Sitl::start(&bin);
+    let gcs = connect();
+    wait_until("home and position", Duration::from_secs(90), || {
+        let t = gcs.telemetry();
+        t.has_home && t.has_position
+    });
+
+    // Servo output: SERVO9 has no function, so the vehicle drives it to
+    // exactly the PWM we asked for, and reports it back.
+    gcs.set_servo(9, 1700).unwrap();
+    wait_until("servo 9 at 1700", Duration::from_secs(5), || {
+        gcs.telemetry().servo[8] == 1700
+    });
+    gcs.set_servo(9, 1200).unwrap();
+    wait_until("servo 9 at 1200", Duration::from_secs(5), || {
+        gcs.telemetry().servo[8] == 1200
+    });
+    // Out-of-range values never leave the GCS.
+    assert!(gcs.set_servo(9, 3000).is_err());
+    assert!(gcs.set_servo(0, 1500).is_err());
+
+    // Relay 1 (instance 0): on, then off, as RELAY_STATUS reports it.
+    // ArduPilot sends RELAY_STATUS on request, as the Outputs drawer asks.
+    gcs.set_message_rate(376, 2.0).unwrap();
+    wait_until("relay 1 configured", Duration::from_secs(5), || {
+        gcs.telemetry().relay_present & 1 == 1
+    });
+    gcs.set_relay(0, true).unwrap();
+    wait_until("relay on", Duration::from_secs(5), || {
+        gcs.telemetry().relay_on & 1 == 1
+    });
+    gcs.set_relay(0, false).unwrap();
+    wait_until("relay off", Duration::from_secs(5), || {
+        gcs.telemetry().relay_on & 1 == 0
+    });
+
+    // Aux function 18 (LAND mode) at its high position: the copter switches
+    // to LAND (9). A Plane-only function is refused before sending.
+    gcs.set_mode("LOITER").unwrap();
+    gcs.aux_function(18, 2).unwrap();
+    wait_until("LAND by aux function", Duration::from_secs(5), || {
+        gcs.telemetry().custom_mode == 9
+    });
+    assert!(matches!(
+        gcs.aux_function(183, 2), // Plane's AUTOLAND
+        Err(Error::NotForVehicle(_))
+    ));
+
+    // Motor test: motor 1 is test order A, the front motor, which is
+    // output 3 on a + frame. It alone runs at 20 % (1200 µs), then stops.
+    gcs.motor_test(1, 20.0, 2.0, 1).unwrap();
+    wait_until("motor A at 20 %", Duration::from_secs(3), || {
+        let s = gcs.telemetry().servo;
+        s[2] == 1200 && s[0] == 1000 && s[1] == 1000 && s[3] == 1000
+    });
+    wait_until("motor A stops", Duration::from_secs(6), || {
+        gcs.telemetry().servo[2] == 1000
+    });
+
+    // Arm and disarm on the ground, as the slide does.
+    gcs.set_mode("STABILIZE").unwrap();
+    arm(&gcs);
+    // Nothing that must not reach an armed vehicle gets through.
+    assert!(matches!(gcs.reboot(), Err(Error::Armed)));
+    assert!(matches!(gcs.motor_test(1, 20.0, 1.0, 1), Err(Error::Armed)));
+    gcs.arm(false, false).unwrap();
+    wait_until("disarmed", Duration::from_secs(5), || {
+        !gcs.telemetry().armed
+    });
+    gcs.disconnect();
+}
