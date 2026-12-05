@@ -1,7 +1,11 @@
 {
   "title": "Telemetry rates",
   "mode": "Rates",
-  "modes": { "auto": "Auto", "custom": "Custom", "vehicle": "Vehicle" },
+  "modes": {
+    "auto": "Auto",
+    "custom": "Custom",
+    "vehicle": "Vehicle"
+  },
   "modeHelp": {
     "auto": "Fast attitude for a smooth HUD, the rest as needed. Re-requested if the vehicle drops them.",
     "custom": "Your rates per group, in Hz. 0 turns a group off.",
@@ -17,6 +21,8 @@
     "extra": "Vibration, EKF and more"
   },
   "lowBandwidth": "Low bandwidth",
+  "lora": "LoRa tracker",
+  "loraHint": "About 0.2 kB/s: position and HUD once a second, for balloon and rocket trackers on LoRa",
   "fromAuto": "Start from Auto",
   "estimate": "About {{kb}} kB/s from the vehicle (at 57600 baud a radio carries about 5 kB/s).",
   "fleetNote": "Other vehicles of a fleet always get low rates."

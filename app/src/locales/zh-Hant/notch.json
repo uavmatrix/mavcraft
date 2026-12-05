@@ -1,0 +1,93 @@
+{
+  "fromLog": "從日誌設定",
+  "lead": "在飛行紀錄中找出馬達雜訊，並設定諧波陷波將其濾除。紀錄中原本的陀螺儀取樣會在寫入任何設定前，顯示每項設定的效果。",
+  "open": "開啟紀錄…",
+  "reading": "讀取中…",
+  "useReview": "使用 {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "批次取樣",
+    "raw": "原始 IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} 筆取樣",
+  "windows_one": "飛行中 {{total}} 個頻譜中的 {{count}} 個",
+  "windows_other": "飛行中 {{total}} 個頻譜中的 {{count}} 個",
+  "postLogged": "已記錄濾波後的取樣",
+  "step1": "以全速率記錄陀螺儀",
+  "step1Body": "記錄 IMU 1 的批次資料，包含濾波前後（INS_LOG_BAT_MASK 1，INS_LOG_BAT_OPT 4）。重新開機後生效。",
+  "setupLogging": "設定記錄",
+  "step2": "進行一次短暫懸停飛行",
+  "step2Body": "在穩定模式下懸停一到兩分鐘，並輕柔地爬升和下降幾次，使馬達轉速有所變化。",
+  "step3": "下載紀錄並在此開啟",
+  "step3Body": "在紀錄抽屜中下載本次飛行的 .bin 紀錄，然後使用上方的開啟紀錄將其開啟。",
+  "spectrum": "陀螺儀雜訊",
+  "axis": "軸",
+  "ax": {
+    "rp": "橫滾+俯仰",
+    "x": "橫滾",
+    "y": "俯仰",
+    "z": "偏航"
+  },
+  "logX": "紀錄 Hz",
+  "line": {
+    "pre": "濾波前",
+    "post": "濾波後（已記錄）",
+    "logged": "紀錄中的濾波器（估算）",
+    "draft": "使用這些設定（估算）",
+    "bands": "陷波"
+  },
+  "trackThrottle": "雜訊頻率與油門的關係",
+  "trackEsc": "雜訊頻率與馬達頻率的關係（Hz）",
+  "trackPeak": "雜訊峰值",
+  "trackNotch": "陷波",
+  "found": "馬達雜訊",
+  "peakAt": "Hz · 高於底噪 {{db}} dB",
+  "rms": {
+    "pre": "deg/s 濾波前",
+    "logged": "deg/s 使用紀錄中的濾波器",
+    "draft": "deg/s 使用這些設定"
+  },
+  "f": {
+    "peak": "{{hz}} Hz 處有雜訊峰值，高於底噪 {{db}} dB。",
+    "noPeak": "沒有明顯的雜訊峰值（頻帶內 {{rms}} deg/s）。陷波效果不大，低通濾波器已經足夠。",
+    "harmonic": "{{hz}} Hz 處的 {{n}} 次諧波。",
+    "otherPeak": "{{hz}} Hz 處（{{db}} dB）另有一個峰值，它不是馬達的諧波：是機架共振嗎？可以在該處再設定一個固定陷波來改善。",
+    "fixed": "油門變化時雜訊維持在 {{hz}} Hz，因此固定陷波適用。",
+    "esc": "雜訊隨 ESC 回報的馬達轉速變化（×{{ratio}}），因此陷波可以跟隨 ESC。",
+    "noThrottle": "紀錄中沒有油門資料，因此無法將陷波設定為跟隨油門。",
+    "short_one": "飛行中只有 {{count}} 個頻譜。請懸停更久以獲得更可靠的結果。",
+    "short_other": "飛行中只有 {{count}} 個頻譜。請懸停更久以獲得更可靠的結果。",
+    "notFlying": "此紀錄中飛行器未在飛行，因此使用了整份紀錄。馬達雜訊在飛行中最為明顯。",
+    "postOnly": "紀錄中只有濾波後的取樣，因此看不到它們濾除的雜訊。請同時記錄濾波前後（INS_LOG_BAT_OPT 4）。",
+    "atPeak": "在雜訊峰值處：使用紀錄濾波器為 {{logged}} dB，使用建議值為 {{suggested}} dB。"
+  },
+  "suggested": "建議的陷波",
+  "settings": "陷波",
+  "reset": "恢復為建議值",
+  "why": {
+    "throttle": "跟隨油門：以懸停雜訊為中心，隨油門升高。",
+    "esc": "根據 ESC 遙測跟隨馬達轉速。中心頻率為其能達到的最低值。",
+    "fixed": "固定在雜訊頻率上。"
+  },
+  "vehicle": "飛行器",
+  "new": "新",
+  "connectToWrite": "連接飛行器以寫入這些設定。",
+  "noNotch": "此飛行器沒有諧波陷波。",
+  "enableFirst": "陷波已關閉。請將其開啟並重新開機；之後即可寫入其設定。",
+  "turnOn": "開啟陷波",
+  "reboot": "重新開機以完成開啟",
+  "rebootConfirm": "立即重新開機飛控嗎？",
+  "rebooting": "重新開機中…",
+  "write_one": "檢查並寫入 {{count}} 項變更",
+  "write_other": "檢查並寫入 {{count}} 項變更",
+  "onVehicle": "飛行器目前具有這些設定。",
+  "after": "再次飛行並開啟新紀錄以檢查結果。",
+  "err": {
+    "notch_not_ardu_pilot": "陷波設定讀取的是 ArduPilot .bin 紀錄。",
+    "notch_no_gyro_data": "此紀錄沒有高速率陀螺儀取樣。請開啟批次記錄（見下方步驟），飛行後開啟新紀錄。",
+    "review_unknown_format": "不是 .bin 或 .ulg 紀錄。",
+    "review_empty": "紀錄中沒有可讀取的訊息。",
+    "other": "無法讀取紀錄（{{code}}）。"
+  }
+}

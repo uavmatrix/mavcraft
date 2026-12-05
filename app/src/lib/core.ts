@@ -78,6 +78,51 @@ export interface CameraView extends PartRef {
   recording: boolean;
   recording_ms: number;
   images: number;
+  /** Settings from the camera's definition file: none, loading, ready or failed. */
+  settings: CameraDefStatus;
+  /** Its storage (SD cards), when it reports any. */
+  storage: CameraStorage[];
+}
+
+export type CameraDefStatus = "none" | "loading" | "ready" | "failed";
+
+export interface CameraStorage {
+  id: number;
+  name: string;
+  kind: "sd" | "microsd" | "usb" | "hd" | "other";
+  status: "empty" | "unformatted" | "ready" | "not_supported";
+  /** MiB. */
+  total: number;
+  used: number;
+  available: number;
+}
+
+/** A camera setting's value: a number (bools are 0 and 1) or text. */
+export type CameraValue = number | string;
+
+export interface CameraSetting {
+  name: string;
+  label: string;
+  control: "select" | "toggle" | "slider" | "number" | "text";
+  /** As the camera last reported it. */
+  value: CameraValue | null;
+  options: { label: string; value: CameraValue }[];
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  decimals: number | null;
+  readonly: boolean;
+}
+
+export interface CameraSettingsView {
+  status: CameraDefStatus;
+  error: string | null;
+  vendor: string;
+  model: string;
+  settings: CameraSetting[];
+  /** Settings whose value has not arrived yet. */
+  waiting: number;
+  storage: CameraStorage[];
 }
 
 export interface PayloadView {
@@ -457,6 +502,91 @@ export interface TrafficFrame {
   demo: boolean;
 }
 
+export type FlightKind = "balloon" | "rocket" | "other";
+export type FlightPhase = "ground" | "ascent" | "float" | "descent" | "landed";
+export type FlightEventKind = "launch" | "burst" | "apogee" | "float" | "landing";
+/** A point of a flight: `t` is seconds since launch (vehicle time), `alt` m MSL. */
+export interface FlightPoint {
+  lat: number;
+  lon: number;
+  alt: number;
+  t: number;
+}
+export interface FlightEvent {
+  kind: FlightEventKind;
+  at: FlightPoint;
+}
+export interface FlightSettings {
+  /** Expected burst altitude, m MSL. */
+  burst_alt: number;
+  /** Descent rate under the parachute at sea level, m/s. */
+  descent_rate: number;
+  /** Ground altitude at the landing area, m MSL; null = the launch site's. */
+  ground_alt: number | null;
+}
+export interface FlightPrediction {
+  lat: number;
+  lon: number;
+  alt: number;
+  time_to_land: number;
+  radius: number;
+  path: [number, number, number][];
+  from_burst: boolean;
+  burst_alt: number | null;
+  if_cut_now: boolean;
+  descent_rate: number;
+  wind_bands: number;
+}
+/** What Tawhiri (SondeHub) is asked for: a launch and the balloon's numbers. */
+export interface ForecastRequest {
+  lat: number;
+  lon: number;
+  /** Launch altitude, m MSL. */
+  alt: number;
+  /** Launch time, Unix seconds. */
+  launch_time: number;
+  ascent_rate: number;
+  burst_alt: number;
+  descent_rate: number;
+}
+/** A flight from forecast winds. */
+export interface FlightForecast {
+  request: ForecastRequest;
+  /** [lat, lon, alt, seconds after launch], up then down. */
+  path: [number, number, number, number][];
+  burst: [number, number, number];
+  landing: [number, number, number];
+  flight_time: number;
+  dataset: string;
+}
+/** How a payload is cut down or its parachute released. */
+export type Release = { kind: "parachute" } | { kind: "servo"; channel: number; pwm: number } | { kind: "relay"; instance: number };
+export interface FlightView {
+  sysid: number;
+  kind: FlightKind;
+  phase: FlightPhase;
+  events: FlightEvent[];
+  launch: FlightPoint | null;
+  last: FlightPoint | null;
+  last_age: number | null;
+  flight_time: number | null;
+  climb: number;
+  speed: number;
+  mach: number;
+  g: number | null;
+  max_alt: number | null;
+  max_climb: number;
+  max_sink: number;
+  max_speed: number;
+  max_mach: number;
+  max_g: number | null;
+  ascent_rate: number | null;
+  downrange: number | null;
+  prediction: FlightPrediction | null;
+  settings: FlightSettings;
+  forecast: FlightForecast | null;
+}
+
 export interface TrafficAlert {
   icao: string;
   callsign: string;
@@ -610,7 +740,8 @@ export type CoreEvent =
   | ({ type: "magCalReport" } & MagReport)
   | ({ type: "compassMot" } & CompassMotStatus)
   | ({ type: "px4Cal" } & Px4CalStep)
-  | ({ type: "trafficAlert" } & TrafficAlert);
+  | ({ type: "trafficAlert" } & TrafficAlert)
+  | { type: "flightEvent"; sysid: number; event: FlightEvent };
 
 /** Compass-motor calibration status (ArduCopter COMPASSMOT_STATUS). */
 export interface CompassMotStatus {
@@ -847,6 +978,17 @@ export const core = {
   startDemoMode: (listen?: string) => invoke<void>("start_demo_mode", { listen }),
   // fleet
   startDemoFleet: (count: number) => invoke<void>("start_demo_fleet", { count }),
+  // balloon and rocket flights
+  flightStatus: () => invoke<FlightView>("flight_status"),
+  flightSettings: (settings: FlightSettings) => invoke<void>("flight_settings", { settings }),
+  flightReset: () => invoke<void>("flight_reset"),
+  /** A flight from forecast winds (SondeHub Tawhiri); the prediction then uses those winds. */
+  flightForecast: (request: ForecastRequest) => invoke<FlightForecast>("flight_forecast", { request }),
+  flightClearForecast: () => invoke<void>("flight_clear_forecast"),
+  /** Cut down the payload or release its parachute. Ask first (SlideToConfirm). */
+  flightRelease: (release: Release) => invoke<void>("flight_release", { release }),
+  /** A simulated balloon or rocket flight, `speed` flight seconds per second. */
+  startDemoFlight: (kind: FlightKind, speed: number) => invoke<void>("start_demo_flight", { kind, speed }),
   addLink: (url: string) => invoke<void>("add_link", { url }),
   removeLink: (url: string) => invoke<void>("remove_link", { url }),
   fleetList: () => invoke<FleetVehicle[]>("fleet_list"),
@@ -955,12 +1097,25 @@ export const core = {
   cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
   cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
+  // Serial ports: which SERIALn carries this link (ArduPilot)
+  serialPortsGcs: () => invoke<import("./serialPorts").GcsPorts>("serial_ports_gcs"),
+  /** Settings from the camera's definition file, with its values and storage. */
+  cameraSettings: (part: PartRef) => invoke<CameraSettingsView>("camera_settings", { part }),
+  /** Change a setting; resolves with the value the camera confirmed. */
+  cameraSet: (part: PartRef, name: string, value: CameraValue) => invoke<CameraValue>("camera_set", { part, name, value }),
+  cameraResetSettings: (part: PartRef) => invoke<void>("camera_reset_settings", { part }),
+  /** Erase a storage of the camera (everything on it). */
+  cameraFormat: (part: PartRef, storage: number) => invoke<void>("camera_format", { part, storage }),
   // ADS-B transponder (ADS-B out)
   transponder: () => invoke<import("./transponder").TransponderView>("transponder_state"),
   /** The whole state each time: squawk, mode and emergency; `ident` presses IDENT. */
   transponderControl: (control: import("./transponder").XpdrControl) => invoke<void>("transponder_control", { control }),
   /** Send the callsign with the transponder's setup (kept until the autopilot reboots). */
   transponderCallsign: (callsign: string) => invoke<string>("transponder_callsign", { callsign }),
+  // Remote ID
+  remoteId: () => invoke<import("./remoteId").RemoteIdView>("remote_id_state"),
+  /** The operator's Remote ID setup; the core sends it to vehicles with Remote ID once a second. */
+  remoteIdConfigure: (settings: import("./remoteId").RidSettings) => invoke<void>("remote_id_configure", { settings }),
   // ADS-B
   /** Connect to an SBS-1 server (dump1090 port 30003), or disconnect. Reconnects on its own. */
   adsbSbs: (enabled: boolean, host: string, port: number) => invoke<void>("adsb_sbs", { enabled, host, port }),

@@ -1,0 +1,189 @@
+// The always-on label above each vehicle on the Fly map: which values it can
+// show, how they read, and where each label goes so that labels in a fleet
+// never sit on top of each other or on another vehicle's icon.
+import type { TFunction } from "i18next";
+import { fmtDist, fmtNum, prefs, unitOf } from "./units";
+
+/** Values a label can show. Kept to what every vehicle in a fleet reports. */
+export const LABEL_FIELDS = ["name", "mode", "armed", "alt", "speed", "climb", "battery", "voltage", "gps", "home", "wp", "link"] as const;
+export type LabelField = (typeof LABEL_FIELDS)[number];
+export type LabelShow = "off" | "fleet" | "always";
+
+export const DEFAULT_LABEL_FIELDS: LabelField[] = ["name", "mode", "battery", "alt"];
+
+/** What a label reads; the active vehicle's telemetry and a fleet entry both fit. */
+export interface LabelSource {
+  sysid: number;
+  mode: string;
+  armed: boolean;
+  alt_rel: number;
+  groundspeed: number;
+  climb: number;
+  battery_remaining: number;
+  battery_voltage: number;
+  gps_fix: number;
+  gps_sats: number;
+  dist_to_home: number;
+  wp_current: number;
+  wp_dist: number;
+  link_loss_pct: number;
+  /** Fleet entries only. */
+  health?: string;
+  age_ms?: number;
+}
+
+export type Tone = "" | "warn" | "crit" | "ok";
+export interface LabelPart {
+  f: LabelField;
+  text: string;
+  tone: Tone;
+}
+
+/** Fields in their fixed reading order, unknown ones dropped. */
+export function orderFields(fields: readonly string[]): LabelField[] {
+  return LABEL_FIELDS.filter((f) => fields.includes(f));
+}
+
+/** The label's values (without the name, which is drawn on its own). */
+export function labelParts(v: LabelSource, fields: readonly string[], t: TFunction): LabelPart[] {
+  const u = prefs();
+  const out: LabelPart[] = [];
+  if (v.health === "lost") return [{ f: "link", text: t("fleet.lostFor", { s: Math.round((v.age_ms ?? 0) / 1000) }), tone: "crit" }];
+  for (const f of orderFields(fields)) {
+    switch (f) {
+      case "mode":
+        if (v.mode) out.push({ f, text: t(`mode.${v.mode}`, { defaultValue: v.mode }), tone: "" });
+        break;
+      case "armed":
+        out.push({ f, text: t(v.armed ? "vehicleLabel.armedShort" : "vehicleLabel.disarmedShort"), tone: v.armed ? "warn" : "" });
+        break;
+      case "alt":
+        out.push({ f, text: `${fmtNum("alt", v.alt_rel, 0, u)} ${unitOf("alt", u)}`, tone: "" });
+        break;
+      case "speed":
+        out.push({ f, text: `${fmtNum("speed", v.groundspeed, 1, u)} ${unitOf("speed", u)}`, tone: "" });
+        break;
+      case "climb": {
+        const c = fmtNum("vspeed", v.climb, 1, u);
+        out.push({ f, text: `${v.climb > 0.05 ? "↑" : v.climb < -0.05 ? "↓" : ""}${c.replace("-", "")} ${unitOf("vspeed", u)}`, tone: "" });
+        break;
+      }
+      case "battery":
+        if (v.battery_remaining >= 0) out.push({ f, text: `${v.battery_remaining}%`, tone: batteryTone(v.battery_remaining) });
+        else if (!fields.includes("voltage")) out.push({ f, text: `${v.battery_voltage.toFixed(1)} V`, tone: "" });
+        break;
+      case "voltage":
+        out.push({ f, text: `${v.battery_voltage.toFixed(1)} V`, tone: "" });
+        break;
+      case "gps":
+        out.push({ f, text: v.gps_fix < 2 ? t("vehicleLabel.noFix") : t("vehicleLabel.sats", { n: v.gps_sats }), tone: v.gps_fix < 3 ? "crit" : v.gps_sats < 8 ? "warn" : "" });
+        break;
+      case "home":
+        out.push({ f, text: `⌂ ${fmtDist(v.dist_to_home, u)}`, tone: "" });
+        break;
+      case "wp":
+        if (v.wp_current > 0) out.push({ f, text: `WP${v.wp_current} ${fmtDist(v.wp_dist, u)}`, tone: "" });
+        break;
+      case "link":
+        out.push({ f, text: v.health === "stale" ? t("vehicleLabel.stale") : `${t("vehicleLabel.link")} ${(100 - v.link_loss_pct).toFixed(0)}%`, tone: v.health === "stale" || v.link_loss_pct >= 20 ? "crit" : v.link_loss_pct >= 5 ? "warn" : "" });
+        break;
+    }
+  }
+  return out;
+}
+
+export function batteryTone(pct: number): Tone {
+  return pct <= 15 ? "crit" : pct <= 30 ? "warn" : "";
+}
+
+// ------------------------------------------------------------------ placement
+
+export type Spot = "above" | "below" | "right" | "left";
+export interface LabelBox {
+  id: number;
+  /** The vehicle on screen, px. */
+  x: number;
+  y: number;
+  /** Full and name-only size, px. */
+  w: number;
+  h: number;
+  wCompact: number;
+  /** Lower goes first and keeps the best spot. */
+  prio: number;
+}
+export interface Placed {
+  spot: Spot;
+  compact: boolean;
+  hidden: boolean;
+  /** Top-left of the label relative to the vehicle, px. */
+  dx: number;
+  dy: number;
+}
+
+/** Half the vehicle icon, px, plus a little air. */
+export const ICON_R = 19;
+const GAP = 2;
+
+interface Rect {
+  l: number;
+  t: number;
+  r: number;
+  b: number;
+}
+const hit = (a: Rect, b: Rect) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+
+function offset(spot: Spot, w: number, h: number): [number, number] {
+  switch (spot) {
+    case "above":
+      return [-w / 2, -ICON_R - GAP - h];
+    case "below":
+      return [-w / 2, ICON_R + GAP];
+    case "right":
+      return [ICON_R + GAP, -h / 2];
+    case "left":
+      return [-ICON_R - GAP - w, -h / 2];
+  }
+}
+
+const SPOTS: Spot[] = ["above", "below", "right", "left"];
+
+/**
+ * Give each label a spot: above its vehicle when there is room, else below,
+ * right or left, else just the name, else nothing. Labels never cover another
+ * label or any vehicle icon. Higher priority (the active vehicle, then the
+ * selected ones) is placed first; the first label always shows. With `view`,
+ * labels also stay inside the map.
+ */
+export function placeLabels(boxes: LabelBox[], view?: { w: number; h: number }): Map<number, Placed> {
+  const icons: Rect[] = boxes.map((b) => ({ l: b.x - ICON_R + 2, t: b.y - ICON_R + 2, r: b.x + ICON_R - 2, b: b.y + ICON_R - 2 }));
+  const taken: Rect[] = [];
+  const out = new Map<number, Placed>();
+  const sorted = [...boxes].sort((a, b) => a.prio - b.prio || a.id - b.id);
+  // Off the map's edge counts as taken, so a label near the edge flips inwards.
+  const inView = (r: Rect) => !view || (r.l >= 0 && r.t >= 0 && r.r <= view.w && r.b <= view.h);
+  const free = (r: Rect) => inView(r) && !taken.some((x) => hit(x, r)) && !icons.some((x) => hit(x, r));
+  const rect = (b: LabelBox, spot: Spot, w: number) => {
+    const [dx, dy] = offset(spot, w, b.h);
+    return { dx, dy, r: { l: b.x + dx, t: b.y + dy, r: b.x + dx + w, b: b.y + dy + b.h } };
+  };
+  for (const [i, b] of sorted.entries()) {
+    let placed: Placed | null = null;
+    search: for (const compact of [false, true]) {
+      for (const spot of SPOTS) {
+        const c = rect(b, spot, compact ? b.wCompact : b.w);
+        if (!free(c.r)) continue;
+        taken.push(c.r);
+        placed = { spot, compact, hidden: false, dx: c.dx, dy: c.dy };
+        break search;
+      }
+    }
+    if (!placed && i === 0) {
+      // The first label (the active vehicle) always shows, in full, above.
+      const c = rect(b, "above", b.w);
+      taken.push(c.r);
+      placed = { spot: "above", compact: false, hidden: false, dx: c.dx, dy: c.dy };
+    }
+    out.set(b.id, placed ?? { spot: "above", compact: true, hidden: true, dx: 0, dy: 0 });
+  }
+  return out;
+}

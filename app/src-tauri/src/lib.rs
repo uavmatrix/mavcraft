@@ -6,11 +6,14 @@ use std::time::Duration;
 
 use oxide_core::autopilot::FlightMode;
 use oxide_core::calibration::{AccelCal, RcChannelCal};
+use oxide_core::camera_def::Value as CameraValue;
+use oxide_core::camera_settings::CameraSettingsView;
 use oxide_core::link::{list_serial_ports, SerialPortInfo};
 use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
 use oxide_core::proximity::ProximityView;
+use oxide_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
 use oxide_core::state::{StatusText, Telemetry};
 use oxide_core::transponder::{Control as TransponderControl, TransponderView};
 use oxide_core::{Gcs, LinkConfig};
@@ -24,10 +27,12 @@ mod demo;
 mod diag;
 mod dronecan;
 mod fleet;
+mod flight;
 mod follow;
 mod joystick;
 mod logs;
 mod maps;
+mod notch;
 mod review;
 mod rtk;
 mod shell;
@@ -351,6 +356,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     let port = 14599;
     state.gcs.disconnect();
     demo::end(&state);
+    flight::stop_sim();
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.pair_trusted(&[1]);
@@ -360,6 +366,8 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    // A MAVLink camera with settings (definition file), next to the autopilot's.
+    sim.add_camera(None);
     *state.sim.lock().unwrap() = Some(sim);
     state.gcs.set_param_defaults(sim_defaults());
     Ok(())
@@ -1054,6 +1062,34 @@ async fn proximity_state(state: State<'_, AppState>) -> CmdResult<ProximityView>
         .unwrap_or_default())
 }
 
+// ------------------------------------------------------------------ serial ports
+
+/// The ArduPilot serial ports carrying this link, and the board (for its
+/// connector names).
+#[tauri::command]
+async fn serial_ports_gcs(
+    state: State<'_, AppState>,
+) -> CmdResult<oxide_core::serial_ports::GcsPorts> {
+    blocking(&state.gcs, move |g| g.gcs_serial_ports()).await
+}
+
+// ------------------------------------------------------------------ Remote ID
+
+/// Remote ID on the active vehicle: transmitter, operator location and ids.
+#[tauri::command]
+async fn remote_id_state(state: State<'_, AppState>) -> CmdResult<RemoteIdView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.remote_id())
+        .await
+        .unwrap_or_default())
+}
+
+/// The operator's Remote ID setup (sent once a second to vehicles with Remote ID).
+#[tauri::command]
+fn remote_id_configure(state: State<'_, AppState>, settings: RemoteIdSettings) {
+    state.gcs.remote_id_configure(settings);
+}
+
 // ------------------------------------------------------------------ gimbal and camera
 
 /// The active vehicle's gimbals and cameras (the first call starts looking).
@@ -1123,6 +1159,34 @@ async fn camera_zoom(state: State<'_, AppState>, part: PartRef, zoom: Zoom) -> C
 #[tauri::command]
 async fn camera_focus(state: State<'_, AppState>, part: PartRef, focus: Focus) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.camera_focus(part, focus)).await
+}
+
+#[tauri::command]
+async fn camera_settings(
+    state: State<'_, AppState>,
+    part: PartRef,
+) -> CmdResult<CameraSettingsView> {
+    blocking(&state.gcs, move |g| g.camera_settings(part)).await
+}
+
+#[tauri::command]
+async fn camera_set(
+    state: State<'_, AppState>,
+    part: PartRef,
+    name: String,
+    value: CameraValue,
+) -> CmdResult<CameraValue> {
+    blocking(&state.gcs, move |g| g.camera_set(part, &name, value)).await
+}
+
+#[tauri::command]
+async fn camera_reset_settings(state: State<'_, AppState>, part: PartRef) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_reset_settings(part)).await
+}
+
+#[tauri::command]
+async fn camera_format(state: State<'_, AppState>, part: PartRef, storage: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_format(part, storage)).await
 }
 
 #[tauri::command]
@@ -1493,6 +1557,7 @@ pub fn run() {
         )
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
+        .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
@@ -1593,6 +1658,17 @@ pub fn run() {
                     Ok(s) => fleet_sims = s,
                     Err(e) => log::warn!("--demo-fleet failed: {e}"),
                 }
+            } else if let Some(i) = args
+                .iter()
+                .position(|a| a == "--demo-balloon" || a == "--demo-rocket")
+            {
+                // `--demo-balloon [speed]`, `--demo-rocket [speed]`: a simulated
+                // flight, `speed` flight seconds per second (default 1).
+                let kind = args[i].trim_start_matches("--demo-");
+                let speed = args.get(i + 1).and_then(|n| n.parse().ok()).unwrap_or(1.0);
+                if let Err(e) = flight::start_sim(&gcs, flight::options(kind, speed)) {
+                    log::warn!("{} failed: {e}", args[i]);
+                }
             } else if args.iter().any(|a| a == "--demo") {
                 gcs.pair_trusted(&[1]);
                 let port = 14599;
@@ -1604,6 +1680,9 @@ pub fn run() {
                     .is_ok()
                 {
                     sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    if let Some(s) = &sim {
+                        s.add_camera(None);
+                    }
                     gcs.set_param_defaults(sim_defaults());
                 }
             } else if let Some(i) = args.iter().position(|a| a == "--connect") {
@@ -1680,6 +1759,13 @@ pub fn run() {
             connect,
             start_demo,
             disconnect,
+            flight::flight_status,
+            flight::flight_settings,
+            flight::flight_reset,
+            flight::flight_forecast,
+            flight::flight_clear_forecast,
+            flight::flight_release,
+            flight::start_demo_flight,
             fleet::subscribe_fleet,
             fleet::fleet_list,
             fleet::add_link,
@@ -1763,6 +1849,9 @@ pub fn run() {
             logs::replay_video_stop,
             logs::replay_video_offset,
             review::review_pick,
+            notch::notch_open,
+            notch::notch_estimate,
+            notch::notch_close,
             review::review_open,
             review::review_close,
             review::review_series,
@@ -1805,8 +1894,11 @@ pub fn run() {
             proximity_state,
             payload_search,
             transponder_state,
+            serial_ports_gcs,
             transponder_control,
             transponder_callsign,
+            remote_id_state,
+            remote_id_configure,
             gimbal_point,
             gimbal_rate,
             gimbal_mode,
@@ -1816,6 +1908,10 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            camera_settings,
+            camera_set,
+            camera_reset_settings,
+            camera_format,
             follow::follow_overview,
             follow::ground_source,
             follow::ground_push,

@@ -4,18 +4,28 @@ name: ArduPilot SITL
 # the vehicle the way the button says, checked on what the vehicle reports.
 #   copter:   connect, parameters, mode buttons, arm, takeoff, mission upload
 #             and run, Return, Land, mission clear, link recovery, and Log review
-#             of the flight's .BIN log (cross-checked with pymavlink).
+#             of the flight's .BIN log (cross-checked with pymavlink); then
+#             notch setup: hover with simulated motor noise, suggest a
+#             harmonic notch from the log, write it, hover again and check
+#             ArduPilot's notch takes the noise down as estimated.
 #   controls: arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
 #             grid from the Plan view flown with the camera trigger, and the
 #             ADS-B transponder (squawk, mode, IDENT, callsign) on the
 #             simulated Sagetech MX, terrain served to the copter
 #             (TERRAIN_REQUEST/DATA/CHECK) with a terrain-relative waypoint
-#             flown, and the proximity radar: a simulated obstacle sensor
-#             sees a wall, and the copter flown at it in LOITER must stop
-#             short (avoidance) with the radar showing it.
+#             flown, Remote ID (ids and operator location passed on to
+#             a test transmitter, arming checks), and the first-run setup
+#             wizard on a never-set-up board (frame, accel and compass
+#             calibration, radio, modes, failsafe), checked by the UI's
+#             step logic, and the proximity radar: a simulated obstacle
+#             sensor sees a wall, and the copter flown at it in LOITER must
+#             stop short (avoidance) with the radar showing it.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
+#   landing:  a plane flies a landing pattern from the Plan view (Land button
+#             to DO_LAND_START, loiter down, glide slope, touchdown point) and
+#             a QuadPlane goes from Return to a VTOL landing on the point.
 #   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
 #             the CAN bus: node list and info, node parameters, node restart.
 #   follow-tracker: a copter follows a walking NMEA position, and an
@@ -100,6 +110,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" OXIDE_PYMAVLINK=1
           cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_notch -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached
@@ -138,14 +149,25 @@ jobs:
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI packages (setup wizard check)
+        run: cd app && npm ci
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
+          OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p oxide-core --test ardupilot_sitl_wizard -- --nocapture
+          (cd app && OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           cargo test -p oxide-core --test ardupilot_sitl_transponder -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_proximity -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_remote_id -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_shell -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
@@ -363,6 +385,50 @@ jobs:
           cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
           cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
 
+  # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
+  # next to plane-rover (same cached binaries), so the run doesn't get longer.
+  landing:
+    name: Plane and QuadPlane landing SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VEHICLES_TAG: Plane-4.6.2
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-${{ env.VEHICLES_TAG }}-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$VEHICLES_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/quadplane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      # One SITL at a time (two-core runner).
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
+          cargo test -p oxide-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
+
   # Copter 4.7 renamed many parameters and moved them to SI units. The same
   # flight, controls and joystick tests run on it, one after the other, from
   # its own cached binary.
@@ -407,10 +473,21 @@ jobs:
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI packages (setup wizard check)
+        run: cd app && npm ci
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_remote_id -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
+          OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p oxide-core --test ardupilot_sitl_wizard -- --nocapture
+          (cd app && OXIDE_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)

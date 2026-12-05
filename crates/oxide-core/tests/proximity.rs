@@ -37,17 +37,23 @@ fn radar_shows_the_simulated_lidar() {
     gcs.fetch_params().unwrap();
 
     // The sim's nose points about 34°: the wall (north) is ahead-left.
-    wait_until("the radar", Duration::from_secs(5), || {
-        gcs.proximity().sectors.len() == 8
+    // Wait for the heading too, so the north sector is the right one.
+    let north_wall = |gcs: &Gcs| {
+        let v = gcs.proximity();
+        let hdg = gcs.telemetry().heading;
+        if v.sectors.len() != 8 || hdg == 0.0 {
+            return None;
+        }
+        let north = ((360.0 - hdg) / 45.0).round() as usize % 8;
+        v.sectors[north].distance
+    };
+    wait_until("the wall to the north", Duration::from_secs(5), || {
+        north_wall(&gcs).is_some_and(|d| (10.4..11.5).contains(&d))
     });
     let v = gcs.proximity();
-    let hdg = gcs.telemetry().heading;
     assert_eq!(v.source, Some(Source::DistanceSensor));
     assert!(v.sectors.iter().all(|s| s.known));
     assert_eq!(v.max_distance, 20.0);
-    let north = ((360.0 - hdg) / 45.0).round() as usize % 8;
-    let wall = v.sectors[north].distance.expect("the wall to the north");
-    assert!((10.4..11.5).contains(&wall), "{wall} m, {:?}", v.sectors);
     // The wall (it can span two sectors) and two trees; the rest is clear.
     let seen = v.sectors.iter().filter(|s| s.distance.is_some()).count();
     assert!((3..=4).contains(&seen), "{:?}", v.sectors);

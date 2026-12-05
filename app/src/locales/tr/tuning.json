@@ -105,7 +105,9 @@
     "notchBw": "Bant genişliği",
     "notchAtt": "Zayıflatma",
     "notchRef": "Referans",
-    "notchHarmonics": "Harmonikler"
+    "notchHarmonics": "Harmonikler",
+    "logBatMask": "IMU'ların toplu kaydı",
+    "logBatOpt": "Toplu kayıt seçenekleri"
   },
   "h": {
     "rcFeel": "Aracın kumandanızı ne kadar hızlı izlediği. Düşük olması daha keskin demek.",
@@ -129,7 +131,9 @@
   "bit": {
     "autotuneAxes": { "0": "Yalpa", "1": "Yunuslama", "2": "Sapma", "3": "Sapma D" },
     "autotuneAxesQ": { "0": "Yalpa", "1": "Yunuslama", "2": "Sapma", "3": "Sapma D" },
-    "notchHarmonics": { "0": "1.", "1": "2.", "2": "3.", "3": "4.", "4": "5.", "5": "6.", "6": "7.", "7": "8." }
+    "notchHarmonics": { "0": "1.", "1": "2.", "2": "3.", "3": "4.", "4": "5.", "5": "6.", "6": "7.", "7": "8." },
+    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
+    "logBatOpt": { "0": "Sensör hızı", "1": "Filtrelerden sonra", "2": "Filtrelerden önce ve sonra" }
   },
   "table": {
     "rate": "Hız denetleyicileri",

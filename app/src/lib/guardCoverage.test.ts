@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 // Every UI path that arms, disarms, changes mode, takes off, starts a
-// mission or starts compass-motor calibration must ask first: through guard() (lib/safety.ts) or a confirm
+// mission, starts compass-motor calibration, erases a camera card or cuts a
+// balloon down must ask first: through guard() (lib/safety.ts) or a confirm
 // control (ConfirmButton's onConfirm, SlideToConfirm). This sweep fails when
 // a new call to one of those commands appears without one, so a button added
 // later can't skip the confirmation by accident.
@@ -12,7 +13,7 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
   eager: true,
 }) as Record<string, string>;
 
-const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart|followStart)\(|\bscripting\.restart\(/;
+const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart|followStart|cameraFormat|flightRelease)\(|\bscripting\.restart\(/;
 
 /**
  * Calls checked another way, each with how. The count must match, so a new
@@ -25,6 +26,8 @@ const REVIEWED: Record<string, { calls: number; why: string }> = {
   "./buttonSend.ts": { calls: 6, why: "guarded() in sendButton" },
   // startFollowing() sends through guarded() with the follow vehicle's armed state.
   "./follow.ts": { calls: 1, why: "guarded() in startFollowing" },
+  // CutdownSection's fire() runs only from its SlideToConfirm.
+  "../components/FlightTools.tsx": { calls: 1, why: "SlideToConfirm" },
 };
 
 function unguarded(): Record<string, string[]> {

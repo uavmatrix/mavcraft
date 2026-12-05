@@ -484,7 +484,10 @@
       "tooltipHelp": "Mod, irtifa, hız, batarya ve GPS için bir araç üzerine gelin.",
       "iconStyle": "Araç simgesi",
       "iconStyleHelp": "Koyu cam üzerinde kontur ya da araç renginde dolu siluet.",
-      "iconStyles": { "outline": "Kontur", "solid": "Dolu" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Dolu"
+      }
     },
     "tip": {
       "armed": "Kilidi açık",
@@ -1068,9 +1071,12 @@
       "tuning": "Temel ayar",
       "tuningExt": "Gelişmiş ayar",
       "tuningGraph": "Ayar grafiği",
+      "tuningNotch": "Çentik filtresi",
       "transponder": "ADS-B transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Seri portlar"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1275,8 +1281,10 @@
       "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
       "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable uzaktan kimlik yayın operatör ID seri numarası",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps düğüm düğümler yazılım güncelleme veri yolu",
-      "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456"
+      "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456",
+      "serial": "seri portlar uart telem telemetri gps baud protokol mavlink serialn seçenekler ters çevir takas"
     },
     "px4": {
       "unassigned": "Atanmamış",
@@ -1606,7 +1614,8 @@
     "fw_bad_image": "Bu dosya geçerli bir yazılım değil ({{detail}}).",
     "fw_armed": "Araç kilidi açık. Yazılım yüklemeden önce kilitleyin.",
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
-    "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı."
+    "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı.",
+    "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser."
   },
   "field": {
     "airspeed": "Hava hızı",
@@ -2048,7 +2057,7 @@
       "armedPort": "Arm edilmişken aktarım kullanılamaz: portu otopilottan alır.",
       "hintNsh": "Uçuş kontrolcüsünde NSH. help deneyin veya aşağıdan bir kontrol seçin.",
       "hintPort": "{{port}} portuna bayt aktarmak için açın. Kapatınca veya arm edince otopilot portu geri alır.",
-      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır.",
+      "portNote": "Açıkken otopilot bu portu kullanamaz. Araç arm edilince kapanır. MAVLink taşıyan portlar gri görünür.",
       "fromHistory": "geçmiş",
       "interrupt": "Çalışan komutu durdur",
       "keys": "↑↓ geçmiş · Tab tamamla · Ctrl+L temizle",
@@ -2056,7 +2065,8 @@
       "ended": {
         "armed": "Aktarım kapandı: araç arm edildi.",
         "vehicle": "Kapandı: etkin araç değişti.",
-        "link": "Kapandı: araçla bağlantı koptu."
+        "link": "Kapandı: araçla bağlantı koptu.",
+        "silent": "Port açıkken araç yanıt vermeyi bıraktı. Serbest bırakma her bağlantıdan gönderildi. Sessiz kalırsa uçuş kontrolcüsünün gücünü kapatıp açın."
       },
       "cmd": {
         "commander": "arm, modlar, kalibrasyon",
@@ -2077,6 +2087,14 @@
         "uorb": "uORB konuları ve hızları",
         "ver": "yazılım ve kart",
         "work_queue": "iş kuyruğu durumu"
+      },
+      "blocked": {
+        "mavlink": "MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser; bu bağlantı da olabilir, yardımcı bilgisayar veya telsiz üzerinden olsa bile.",
+        "params": "Bu portun ne için kullanıldığını öğrenmek için parametreler bekleniyor."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "bilinmiyor"
       }
     }
   },
@@ -3172,6 +3190,11 @@
       "body": "Araç silahlı. Bekleme modunda ADS-B out yayını ve radar yanıtları durur; hava trafik kontrolü ve diğer hava araçları artık onu göremez.",
       "ok": "Bekleme"
     },
+    "remoteIdOffArmed": {
+      "title": "Remote ID gönderimi durdurulsun mu?",
+      "body": "Araç kilitli. Bulunduğunuz yeri yayınlamayı durdurur; kurallar bunu tüm uçuş boyunca gerektirebilir.",
+      "ok": "Göndermeyi durdur"
+    },
     "xpdrTx": {
       "title": "ADS-B yayını açılsın mı?",
       "body": "Transponder, çalıştığı sürece, yerdeyken bile bu aracı havacılık frekanslarında yayınlar. Yalnızca bu hava aracına atanmış ICAO adresi ve onaylı bir kurulumla.",
@@ -3181,6 +3204,23 @@
       "title": "Silahlı araçta betikler yeniden başlatılsın mı?",
       "body": "Her Lua betiği durur ve yeniden başlar. Aracı uçuran veya izleyen betikler bir süreliğine çalışmaz.",
       "ok": "Yeniden başlat"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Bu bağlantının geçtiği port değiştirilsin mi?",
+        "body": "Oxide, {{port}} üzerinden bağlı. Bir sonraki yeniden başlatmadan sonra bu bağlantı geri gelmeyebilir: başka bir yolla veya yeni ayarlarla yeniden bağlanmanız gerekir.",
+        "ok": "Değiştir"
+      },
+      "maybeCutsLink": {
+        "title": "Bu bağlantıyı taşıyabilecek bir port değiştirilsin mi?",
+        "body": "Oxide bağlı olduğu portu belirleyemedi ve {{port}} MAVLink kullanıyor. Bu bağlantıysa, bir sonraki yeniden başlatmadan sonra geri gelmeyebilir.",
+        "ok": "Değiştir"
+      },
+      "lastMavlink": {
+        "title": "Son MAVLink portu kapatılsın mı?",
+        "body": "{{port}}, MAVLink olarak ayarlı tek port. Bir sonraki yeniden başlatmadan sonra USB dahil hiçbir yer istasyonu bağlanamaz. Geri almak için firmware'i yeniden kurmak gerekebilir.",
+        "ok": "Kapat"
+      }
     },
     "follow": {
       "title": "{{name}} sizi takip etsin mi?",
@@ -3253,6 +3293,53 @@
     "focusFar": "Daha uzağa odakla (basılı tut)",
     "autoFocus": "Oto",
     "autoFocusHint": "Otomatik odak"
+  },
+  "wizard": {
+    "title": "Kurulum sihirbazı",
+    "open_wizard": "Kurulum sihirbazını başlat",
+    "keywords": "wizard first run new vehicle setup guide calibrate sihirbaz ilk çalıştırma yeni araç kurulum rehber kalibrasyon",
+    "chip": "Kurulum {{done}}/{{total}}",
+    "chipTitle": "Bu araç tam olarak kurulmadı. Kurulum sihirbazını aç.",
+    "review": "İncele",
+    "allPages": "Tüm kurulum sayfaları",
+    "back": "Geri",
+    "skip": "Atla",
+    "nextTo": "Sonraki: {{step}}",
+    "toReview": "İncele",
+    "open": "Aç",
+    "finish": "Bitir",
+    "finishHelp": "Bitir, üst çubuktaki hatırlatmayı gizler. Yalnızca başka bir adım kurulmamış hale gelirse geri döner. Atlanan adımlar listede kalır.",
+    "allDone": "Tüm adımlar tamamlandı.",
+    "someLeft": "{{total}} adımdan {{done}} tanesi tamamlandı.",
+    "state": {
+      "done": "tamam",
+      "needed": "gerekli",
+      "skipped": "atlandı",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Çerçeveyi ve kartın nasıl monte edildiğini seç. Çerçeve değişikliği yeniden başlatma gerektirir.",
+      "accel": "İvmeölçeri kalibre et: aracı her konumda tut ya da en azından düz yerleştir.",
+      "compass": "Pusulayı kalibre et: çubuklar dolana kadar aracı her eksende döndür.",
+      "radio": "Her kolu ve anahtarı uçlarına getir, sonra kaydet. RC alıcın yok mu? Bu adımı atla.",
+      "modes": "Uçuş modu anahtarının her konumu için bir uçuş modu seç.",
+      "battery": "Batarya monitörünü, gerilim ve akımın doğru okunması için ayarla.",
+      "failsafe": "RC kaybında, düşük bataryada ve GCS kaybında aracın ne yapacağını seç.",
+      "motors": "Pervaneler çıkarılmış olmalı. Her motoru döndür ve sırasını ile yönünü kontrol et.",
+      "arming": "Neden kapatılması gerektiğini bilmiyorsan arming kontrollerini açık tut.",
+      "failsafeOff": "RC kaybı veya düşük batarya için bir işlem ayarlanmamış. Bunun istediğin şey olduğundan emin ol.",
+      "heliSwash": "Swashplate tipini, servoları ve kolektif aralığını ayarlayın.",
+      "heliRotor": "Rotor hız kontrolcüsünü ve rotor devrini ayarlayın.",
+      "heliTail": "Kuyruk tipini ayarlayın ve kuyruk servosunu veya motorunu kontrol edin."
+    },
+    "needed": {
+      "frame": "Çerçeve henüz seçilmedi. Birini seç, sonra aracı yeniden başlat.",
+      "accel": "İvmeölçer henüz kalibre edilmedi.",
+      "compass": "Pusula henüz kalibre edilmedi.",
+      "radio": "Kumanda henüz kalibre edilmedi. RC alıcın yok mu? Bu adımı atla.",
+      "arming": "Arming kontrolleri kapalı.",
+      "modes": "Uçuş modu kanalı ayarlanmamış."
+    }
   },
   "proximity": {
     "title": "Yakınlık",

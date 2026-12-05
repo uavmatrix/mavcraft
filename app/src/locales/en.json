@@ -352,7 +352,11 @@
     "simFleet": "Fleet",
     "advanced": "Advanced",
     "advancedSummary": "Extra links, system ID, rates, signing",
-    "extraLinks": "Extra vehicle links"
+    "extraLinks": "Extra vehicle links",
+    "simBalloon": "Balloon",
+    "simBalloonHelp": "A simulated weather balloon to 30 km, 30 times real time",
+    "simRocket": "Rocket",
+    "simRocketHelp": "A simulated model rocket flight to about 1.7 km, in real time"
   },
   "terrain": {
     "chip": "Terrain",
@@ -1088,9 +1092,12 @@
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
+      "tuningNotch": "Notch filter",
       "transponder": "ADS-B transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
+      "serial": "Serial ports",
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor"
@@ -1303,8 +1310,10 @@
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
-      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
+      "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -1650,7 +1659,8 @@
     "bad_key": "The signing key must be 64 hex digits, not all zero.",
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
     "not_for_vehicle": "Doesn't apply to this vehicle",
-    "vehicle_changed": "The vehicle changed type, so the command was stopped"
+    "vehicle_changed": "The vehicle changed type, so the command was stopped",
+    "mavlink_port": "That port carries MAVLink. Opening it would cut the link that runs over it."
   },
   "field": {
     "airspeed": "Airspeed",
@@ -2093,7 +2103,7 @@
       "armedPort": "Passthrough is not available while armed: it takes the port from the autopilot.",
       "hintNsh": "NSH on the flight controller. Try help, or pick a check below.",
       "hintPort": "Open to pass bytes through to {{port}}. The autopilot gives the port back when you close or arm.",
-      "portNote": "While open, the autopilot cannot use this port. It closes when the vehicle arms.",
+      "portNote": "While open, the autopilot cannot use this port. It closes when the vehicle arms. Ports that carry MAVLink are greyed out.",
       "fromHistory": "history",
       "interrupt": "Interrupt the running command",
       "keys": "↑↓ history · Tab complete · Ctrl+L clear",
@@ -2101,7 +2111,8 @@
       "ended": {
         "armed": "Passthrough closed: the vehicle armed.",
         "vehicle": "Closed: the active vehicle changed.",
-        "link": "Closed: the link to the vehicle was lost."
+        "link": "Closed: the link to the vehicle was lost.",
+        "silent": "The vehicle stopped answering while the port was open. The release went out on every link. If it stays silent, power-cycle the flight controller."
       },
       "cmd": {
         "commander": "arm, modes, calibration",
@@ -2122,6 +2133,14 @@
         "uorb": "uORB topics and rates",
         "ver": "firmware and board",
         "work_queue": "work queue status"
+      },
+      "blocked": {
+        "mavlink": "Carries MAVLink. Opening it would cut the link that runs over it, which may be this one, also through a companion computer or radio.",
+        "params": "Waiting for the parameters to tell what this port is used for."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "unknown"
       }
     }
   },
@@ -3245,6 +3264,16 @@
       "body": "The vehicle is armed. In standby it stops ADS-B out and radar replies, so air traffic control and other aircraft can no longer see it.",
       "ok": "Standby"
     },
+    "remoteIdLock": {
+      "title": "Lock the aircraft ID for good?",
+      "body": "The flight controller stores the first serial number it receives and can never change it afterwards, not even with a parameter reset. Only for a final, registered aircraft.",
+      "ok": "Lock the ID"
+    },
+    "remoteIdOffArmed": {
+      "title": "Stop sending Remote ID?",
+      "body": "The vehicle is armed. It stops broadcasting where you are, which the rules may require for the whole flight.",
+      "ok": "Stop sending"
+    },
     "xpdrTx": {
       "title": "Turn on ADS-B transmit?",
       "body": "The transponder will broadcast this aircraft on aviation frequencies whenever it runs, on the ground too. Only with the ICAO address assigned to this aircraft and an approved installation.",
@@ -3254,6 +3283,28 @@
       "title": "Restart scripts on an armed vehicle?",
       "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
       "ok": "Restart"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Change the port this link runs through?",
+        "body": "Oxide is connected through {{port}}. After the next reboot this link may not come back: you would have to reconnect another way, or with the new settings.",
+        "ok": "Change it"
+      },
+      "maybeCutsLink": {
+        "title": "Change a port that may carry this link?",
+        "body": "Oxide could not tell which port it is connected through, and {{port}} speaks MAVLink. If it is this link, the link may not come back after the next reboot.",
+        "ok": "Change it"
+      },
+      "lastMavlink": {
+        "title": "Turn off the last MAVLink port?",
+        "body": "{{port}} is the only port set to MAVLink. After the next reboot no ground station can connect, over USB neither. Getting it back may need a firmware reinstall.",
+        "ok": "Turn it off"
+      }
+    },
+    "formatStorage": {
+      "title": "Erase {{name}}?",
+      "body": "Every picture and video on it is deleted. This can't be undone.",
+      "ok": "Erase"
     },
     "follow": {
       "title": "Follow you with {{name}}?",
@@ -3512,7 +3563,209 @@
     "focusNear": "Focus nearer (hold)",
     "focusFar": "Focus further (hold)",
     "autoFocus": "Auto",
-    "autoFocusHint": "Auto focus"
+    "autoFocusHint": "Auto focus",
+    "settings": "Settings",
+    "settingsHint": "Camera settings: exposure, white balance, formats",
+    "settingsLoading": "Loading the camera's settings…",
+    "settingsFailed": "Couldn't load the camera's settings",
+    "settingsNone": "This camera has no settings file",
+    "settingsWaiting": "Reading {{count}} values…",
+    "settingsReset": "Reset to defaults",
+    "settingsResetHint": "Put every setting back to the camera's defaults",
+    "on": "On",
+    "off": "Off",
+    "storage": "Storage",
+    "storageFree": "{{free}} free of {{total}}",
+    "storageEmpty": "No card",
+    "storageUnformatted": "Not formatted",
+    "storageUnsupported": "Storage not reported",
+    "format": "Format",
+    "formatHint": "Erase everything on {{name}}",
+    "storageKind": {
+      "sd": "SD card",
+      "microsd": "microSD card",
+      "usb": "USB storage",
+      "hd": "Disk",
+      "other": "Storage"
+    }
+  },
+  "flight": {
+    "title": {
+      "balloon": "Balloon flight",
+      "rocket": "Rocket flight",
+      "other": "Flight"
+    },
+    "phase": {
+      "ground": "On the pad",
+      "ascent": "Ascent",
+      "float": "Float",
+      "descent": "Descent",
+      "landed": "Landed"
+    },
+    "event": {
+      "launch": "Launch",
+      "burst": "Burst",
+      "apogee": "Apogee",
+      "float": "Float",
+      "landing": "Landing"
+    },
+    "lastFlight": "last flight",
+    "lastHeard": "Last heard {{time}} ago",
+    "settings": "Prediction settings",
+    "expand": "Show the flight",
+    "collapse": "Hide the flight",
+    "alt": "Alt",
+    "maxAlt": "Max",
+    "climb": "V/S",
+    "ascentRate": "Ascent",
+    "ascentRateHelp": "Mean climb rate from launch to the highest point",
+    "maxSink": "Max fall",
+    "downrange": "Range",
+    "maxSpeed": "Max speed",
+    "mach": "Mach",
+    "machHelp": "Now / highest, from the speed of sound at the altitude",
+    "maxG": "Max G",
+    "burstSummary": "Burst at {{alt}}, climbing {{rate}} on average",
+    "target": {
+      "predicted": "Predicted landing",
+      "landed": "Landed",
+      "last": "Last known position"
+    },
+    "in": "in {{time}}",
+    "fromYou": "{{dist}} at {{bearing}}° ({{dir}}) from you",
+    "noYou": "Set your position (Connections drawer) to see distance and bearing",
+    "copy": "Copy coordinates",
+    "openMap": "Open in a map app",
+    "forget": "Forget this flight",
+    "reset": "New flight",
+    "resetConfirm": "Click again to start over",
+    "pred": {
+      "ifCut": "If cut down now",
+      "fromBurst": "Assumes burst at {{alt}}; winds above the balloon are a guess",
+      "descent": "From the descent rate and the winds measured on the way"
+    },
+    "map": {
+      "predicted": "Predicted landing in {{time}}",
+      "landed": "Landed here",
+      "last": "Last known position"
+    },
+    "set": {
+      "burstAlt": "Burst altitude",
+      "descentRate": "Descent rate at sea level",
+      "descentRateHelp": "Used until the descent is seen; then the measured rate is used",
+      "groundAlt": "Landing ground altitude",
+      "groundAltAuto": "launch",
+      "showPrediction": "Show the prediction on the map",
+      "card": "Flight card",
+      "card_auto": "Balloons, rockets",
+      "card_on": "Always",
+      "card_off": "Off",
+      "ascentRate": "Ascent rate",
+      "release": "Cutdown by",
+      "release_parachute": "Parachute",
+      "release_servo": "Servo",
+      "release_relay": "Relay",
+      "servoChannel": "Servo output",
+      "servoPwm": "Release PWM",
+      "relay": "Relay",
+      "releaseInvalid": "Servo 1-16 at 500-2500 µs, relay 1-16",
+      "releaseHelp_parachute": "Sends a parachute release (ArduPilot CHUTE_ENABLED, or a tracker that takes MAV_CMD_DO_PARACHUTE).",
+      "releaseHelp_servo": "Moves a servo output to this PWM (a cutter or release servo).",
+      "releaseHelp_relay": "Switches a relay on (a hot-wire cutter)."
+    },
+    "toast": {
+      "launch": "Launch detected",
+      "burst": "Burst at {{alt}}",
+      "apogee": "Apogee {{alt}}",
+      "float": "Floating at {{alt}}",
+      "landing": "Landed at {{alt}}"
+    },
+    "fit": "Show the whole flight on the map",
+    "gps": {
+      "notAirborne": "GPS isn't in an airborne model (GPS_NAVFILTER {{value}}): a u-blox stops giving a position above 12 km or 100 m/s. Set 6 for a balloon, 8 for a rocket.",
+      "rocketG": "GPS_NAVFILTER is {{value}}: a rocket needs 8 (airborne <4 g), or the GPS may drop out during the boost."
+    },
+    "forecast": {
+      "title": "Forecast flight",
+      "plan": "Plan",
+      "again": "New",
+      "hide": "Close",
+      "clear": "Remove the forecast",
+      "site": "Launch from",
+      "site_vehicle": "Balloon",
+      "site_you": "You",
+      "time": "Launch time",
+      "uses": "Burst {{burst}}, descent {{descent}} (from the settings)",
+      "ask": "Get forecast",
+      "asking": "Asking…",
+      "badTime": "Pick a launch time",
+      "noYou": "Your position isn't known (Follow me drawer)",
+      "noVehicle": "No position from the balloon yet",
+      "result": "Lands {{dist}} {{dir}} after {{time}}",
+      "burstAt": "Burst at {{alt}} · winds {{dataset}}",
+      "source": "Forecast winds from SondeHub (Tawhiri). Until it measures its own, the live prediction uses these winds.",
+      "mapLanding": "Forecast landing · {{time}} after launch"
+    },
+    "cut": {
+      "title": "Cut down",
+      "titleRocket": "Release parachute",
+      "show": "Arm",
+      "hide": "Close",
+      "slide": "Slide to cut down",
+      "release": "Release to send",
+      "sent": "Sent, and the vehicle accepted it",
+      "onGround": "On the pad: this fires the release now (for a ground test).",
+      "parachuteShort": "parachute",
+      "servoShort": "servo {{channel}} → {{pwm}}",
+      "relayShort": "relay {{n}}"
+    }
+  },
+  "wizard": {
+    "title": "Setup wizard",
+    "open_wizard": "Start setup wizard",
+    "keywords": "wizard first run new vehicle setup guide calibrate",
+    "chip": "Setup {{done}}/{{total}}",
+    "chipTitle": "This vehicle isn't fully set up. Open the setup wizard.",
+    "review": "Review",
+    "allPages": "All setup pages",
+    "back": "Back",
+    "skip": "Skip",
+    "nextTo": "Next: {{step}}",
+    "toReview": "Review",
+    "open": "Open",
+    "finish": "Finish",
+    "finishHelp": "Finish hides the reminder in the top bar. It comes back only if a different step stops being set up. Skipped steps stay on the list.",
+    "allDone": "Every step is done.",
+    "someLeft": "{{done}} of {{total}} steps done.",
+    "state": {
+      "done": "done",
+      "needed": "needed",
+      "skipped": "skipped",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Pick the frame and how the board is mounted. A frame change needs a reboot.",
+      "accel": "Calibrate the accelerometer: hold the vehicle in each position, or at least level it.",
+      "compass": "Calibrate the compass: rotate the vehicle on every axis until the bars fill.",
+      "radio": "Move every stick and switch to its ends, then save. No RC receiver? Skip this step.",
+      "modes": "Pick a flight mode for each position of the mode switch.",
+      "battery": "Set the battery monitor so voltage and current read right.",
+      "failsafe": "Choose what the vehicle does on RC loss, low battery and GCS loss.",
+      "motors": "Props off. Spin each motor and check its order and direction.",
+      "arming": "Keep the arming checks on unless you know why one must be off.",
+      "failsafeOff": "No RC loss or low-battery action is set. Check this is what you want.",
+      "heliSwash": "Set the swashplate type, servos and collective range.",
+      "heliRotor": "Set up the rotor speed controller and head speed.",
+      "heliTail": "Set the tail type and check the tail servo or motor."
+    },
+    "needed": {
+      "frame": "The frame isn't set yet. Pick one, then reboot the vehicle.",
+      "accel": "The accelerometer isn't calibrated yet.",
+      "compass": "The compass isn't calibrated yet.",
+      "radio": "The radio isn't calibrated yet. No RC receiver? Skip this step.",
+      "arming": "Arming checks are turned off.",
+      "modes": "No flight mode channel is set."
+    }
   },
   "proximity": {
     "title": "Proximity",

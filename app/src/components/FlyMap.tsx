@@ -16,13 +16,19 @@ import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
+import { vehicleLabelLayer } from "./vehicleLabelLayer";
+import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
+import { wrap180 } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
 import { proximityLayer } from "./proximityLayer";
+import { flightLayer } from "./flightLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
+import { landingLayer } from "./landingLayer";
+import { useLanding } from "../lib/landingState";
 import { useSurvey } from "../lib/surveyState";
 import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
@@ -31,13 +37,20 @@ import { HeadingLegend } from "./HeadingLegend";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
-import { frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
+import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 
-const ACTIVE_COLOR = "#f97316";
+/** Time constant of the marker's easing towards each fix and heading, ms. */
+const SMOOTH_MS = 120;
+/** A jump bigger than this (degrees of lat + lon, ~100 m) snaps: a replay seek or a new vehicle. */
+const SNAP_DEG = 0.001;
+/** How far to move towards the target this frame, frame-rate independent. */
+function smoothK(dtMs: number) {
+  return 1 - Math.exp(-Math.max(0, Math.min(dtMs, 500)) / SMOOTH_MS);
+}
 
 /** The active vehicle's marker icon: direction lines plus the frame's icon, rotated by heading. */
-function activeIcon(frame: FrameIcon, style: VehicleIconStyle) {
-  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, ACTIVE_COLOR, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_COLOR) {
+  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, color, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
 }
 
 function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
@@ -57,6 +70,33 @@ const homeIcon = L.divIcon({
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 });
+
+const LOITER_TO_ALT = 31;
+const VTOL_LAND = 85;
+
+/** Loiter radius drawn for a mission row, m (0: not a loiter, or no radius set). */
+function loiterRadius(it: MissionItem): number {
+  if (it.command === LOITER_TO_ALT) return Math.abs(it.param2);
+  if (it.command === 17 || it.command === 18 || it.command === 19) return Math.abs(it.param3);
+  return 0;
+}
+
+/** Where a plane circling `c` (radius r) leaves on a tangent towards `next`. */
+function tangentExit(c: MissionItem, r: number, ccw: boolean, next: MissionItem): [number, number] {
+  const k = Math.cos((c.x * Math.PI) / 180);
+  const m = 111320;
+  const dx = (next.y - c.y) * m * k;
+  const dy = (next.x - c.x) * m;
+  const d = Math.hypot(dx, dy);
+  if (d <= r) return [c.x, c.y];
+  // Angle at the centre between the line to `next` and the tangent point.
+  const a = Math.acos(r / d) * (ccw ? -1 : 1);
+  const ux = dx / d;
+  const uy = dy / d;
+  const ex = r * (ux * Math.cos(a) - uy * Math.sin(a));
+  const ey = r * (ux * Math.sin(a) + uy * Math.cos(a));
+  return [c.x + ey / m, c.y + ex / (m * k)];
+}
 
 interface Props {
   /** Plan mode: click to add waypoints, drag to move them. */
@@ -112,12 +152,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     });
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
+    const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
     const proximity = editable ? null : proximityLayer(map);
+    const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
+    const landing = editable ? landingLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -125,15 +168,24 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastLat = NaN;
     let lastLon = NaN;
     let lastHdg = NaN;
-    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}`;
+    let sLat = NaN;
+    let sLon = NaN;
+    let sHdg = NaN;
+    let lastFrame = performance.now();
+    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}`;
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
+    const step = () => {
       if (live.panTo) {
         // "Centre on map" from the traffic panel.
         map.panTo(live.panTo);
         live.panTo = null;
+        setFollow(false);
+      }
+      if (live.fitTo) {
+        // "Show the whole flight" from the flight card.
+        if (live.fitTo.length > 1) map.fitBounds(L.latLngBounds(live.fitTo), { paddingTopLeft: [70, 70], paddingBottomRight: [360, 70], maxZoom: 16 });
+        live.fitTo = null;
         setFollow(false);
       }
       fleet?.frame();
@@ -152,16 +204,32 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         home.remove();
         shown = false;
         centered = false;
-        lastLat = lastLon = lastHdg = NaN;
+        lastLat = lastLon = lastHdg = sLat = sLon = sHdg = NaN;
       }
       const tel = live.t;
       proximity?.frame(tel);
       if (!tel || !tel.has_position) return;
       const pos: [number, number] = [tel.lat, tel.lon];
+      // Ease the marker towards each fix (and its heading below) so GPS and
+      // compass noise between telemetry updates don't make it shiver.
+      const now = performance.now();
+      const k = smoothK(now - lastFrame);
+      lastFrame = now;
+      if (!Number.isFinite(sLat) || Math.abs(tel.lat - sLat) + Math.abs(tel.lon - sLon) > SNAP_DEG) {
+        sLat = tel.lat;
+        sLon = tel.lon;
+      } else {
+        sLat += (tel.lat - sLat) * k;
+        sLon += (tel.lon - sLon) * k;
+        if (Math.abs(tel.lat - sLat) + Math.abs(tel.lon - sLon) < 1e-9) {
+          sLat = tel.lat;
+          sLon = tel.lon;
+        }
+      }
+      if (sLat !== vehicle.getLatLng().lat || sLon !== vehicle.getLatLng().lng || !shown) vehicle.setLatLng([sLat, sLon]);
       if (tel.lat !== lastLat || tel.lon !== lastLon) {
         lastLat = tel.lat;
         lastLon = tel.lon;
-        vehicle.setLatLng(pos);
         if (!shown) {
           vehicle.addTo(map);
           shown = true;
@@ -184,19 +252,27 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const app = useApp.getState();
       const icon = frameIcon(tel.class, tel.mav_type, app.profile?.kind.vtol);
       const style = app.settings.vehicleIconStyle;
-      if (`${icon}|${style}` !== lastIcon) {
+      // The colour picked in the vehicle's "Name and colour" dialog.
+      const color = activeVehicleColor(tel.sysid);
+      if (`${icon}|${style}|${color}` !== lastIcon) {
         // A new element: the heading is set again below.
-        lastIcon = `${icon}|${style}`;
-        vehicle.setIcon(activeIcon(icon, style));
+        lastIcon = `${icon}|${style}|${color}`;
+        vehicle.setIcon(activeIcon(icon, style, color));
+        trail.setStyle({ color });
         lastHdg = NaN;
       }
       const cfg = app.settings;
-      updateLines(vehicle.getElement(), tel, cfg, pxPerMetre(map.getZoom(), tel.lat));
+      // Smoothed heading, turning the short way through north; a big jump snaps.
+      const d = wrap180(tel.heading - sHdg);
+      sHdg = !Number.isFinite(sHdg) || Math.abs(d) > 90 ? tel.heading : Math.abs(d) < 0.05 ? tel.heading : sHdg + d * k;
+      sHdg = ((sHdg % 360) + 360) % 360;
+      updateLines(vehicle.getElement(), { ...tel, heading: sHdg }, cfg, pxPerMetre(map.getZoom(), tel.lat));
       if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
-      if (tel.heading !== lastHdg) {
-        lastHdg = tel.heading;
+      const hdg = fixedUpright(icon) ? 0 : Math.round(sHdg * 10) / 10;
+      if (hdg !== lastHdg) {
+        lastHdg = hdg;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
-        if (inner) inner.style.transform = `rotate(${tel.heading}deg)`;
+        if (inner) inner.style.transform = `rotate(${hdg}deg)`;
       }
       if (tel.has_home) {
         const hl = home.getLatLng();
@@ -214,6 +290,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         else trail.setLatLngs(live.trail);
         lastTrailLen = n;
       }
+    };
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      step();
+      // After the marker moved, so the active vehicle's label moves with it.
+      labels?.frame();
     };
     raf = requestAnimationFrame(frame);
     map.on("dragstart", () => {
@@ -237,9 +319,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       geofence();
       ground?.();
       proximity?.remove();
+      flight?.();
       fleet?.remove();
+      labels?.remove();
       tools?.remove();
       survey?.();
+      landing?.();
       overlays.remove();
       ro.disconnect();
       traffic.current?.remove();
@@ -446,6 +531,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (useGeo.getState().layer !== "mission") return;
       // While a survey area is being shaped, clicks belong to it.
       if (useSurvey.getState().shape) return;
+      if (useLanding.getState().pattern) return;
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
       items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));
@@ -463,14 +549,29 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => {
     const layer = missionLayer.current!;
     layer.clearLayers();
-    const pts: [number, number][] = [];
+    // The path, split where a loiter is left on its tangent: the leg into a
+    // loiter ends at its centre, the next one starts where the plane leaves it.
+    const segs: [number, number][][] = [[]];
+    let pts = segs[0];
     const home = mission[0];
     if (home && home.x !== 0) pts.push([home.x, home.y]);
+    let pendingExit: { c: MissionItem; r: number; ccw: boolean } | null = null;
     mission.forEach((it: MissionItem, i: number) => {
       if (i === 0 || !isNavWithPosition(it)) return;
       const ll: [number, number] = [it.x, it.y];
+      if (pendingExit) {
+        const e = tangentExit(pendingExit.c, pendingExit.r, pendingExit.ccw, it);
+        pts = [e];
+        segs.push(pts);
+        pendingExit = null;
+      }
       pts.push(ll);
-      const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND ? "land" : "wp";
+      const r = loiterRadius(it);
+      if (r > 0) {
+        layer.addLayer(L.circle(ll, { radius: r, color: "#e040fb", weight: 1.5, opacity: 0.8, dashArray: "5 4", fill: false, interactive: false }));
+        if (it.command === LOITER_TO_ALT) pendingExit = { c: it, r, ccw: it.param2 < 0 };
+      }
+      const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND || it.command === VTOL_LAND ? "land" : "wp";
       const m = L.marker(ll, { icon: wpIcon(String(i), selected === i, kind), draggable: editable, zIndexOffset: 500 });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
@@ -485,7 +586,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
       layer.addLayer(m);
     });
-    if (pts.length > 1) layer.addLayer(L.polyline(pts, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
+    for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
   }, [mission, selected, editable]);
 
   return (

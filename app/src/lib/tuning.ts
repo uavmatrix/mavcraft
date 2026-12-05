@@ -613,8 +613,23 @@ export function pctChange(from: number, to: number): number | undefined {
   return from === 0 ? undefined : ((to - from) / Math.abs(from)) * 100;
 }
 
+/** Values the notch page writes that no tuning page shows: batch logging for the analysis. */
+export const NOTCH_LOGGING: TuneSection[] = [
+  {
+    id: "notchLogging",
+    defs: [
+      d("INS_LOG_BAT_MASK", "logBatMask", 1, [0, 7], undefined, {
+        bits: [0, 1, 2],
+      }),
+      d("INS_LOG_BAT_OPT", "logBatOpt", 1, [0, 7], undefined, {
+        bits: [0, 1, 2],
+      }),
+    ],
+  },
+];
+
 const BY_NAME = new Map<string, TuneDef>();
-for (const s of [...BASIC, ...EXTRA])
+for (const s of [...BASIC, ...EXTRA, ...NOTCH_LOGGING])
   for (const x of s.defs) if (!BY_NAME.has(x.name)) BY_NAME.set(x.name, x);
 for (const tb of PID_TABLES)
   for (const row of tb.rows)

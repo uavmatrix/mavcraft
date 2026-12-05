@@ -484,7 +484,10 @@
       "tooltipHelp": "Passe o mouse sobre um veículo para ver modo, altitude, velocidade, bateria e GPS.",
       "iconStyle": "Ícone do veículo",
       "iconStyleHelp": "Contorno sobre vidro escuro ou silhueta preenchida na cor do veículo.",
-      "iconStyles": { "outline": "Contorno", "solid": "Sólido" }
+      "iconStyles": {
+        "outline": "Contorno",
+        "solid": "Sólido"
+      }
     },
     "tip": {
       "armed": "Armado",
@@ -1068,9 +1071,12 @@
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avançado",
       "tuningGraph": "Gráfico de ajuste",
+      "tuningNotch": "Filtro notch",
       "transponder": "Transponder ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Portas seriais"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1275,8 +1281,10 @@
       "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
       "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificação remota transmissão ID do operador número de série",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nó nós atualização de firmware barramento",
-      "osd": "tela sobreposição layout óculos osd fpv displayport max7456"
+      "osd": "tela sobreposição layout óculos osd fpv displayport max7456",
+      "serial": "portas seriais uart telem telemetria gps baud protocolo mavlink serialn opções inverter trocar"
     },
     "px4": {
       "unassigned": "Não atribuído",
@@ -1606,7 +1614,8 @@
     "fw_bad_image": "Este arquivo não é um firmware válido ({{detail}}).",
     "fw_armed": "O veículo está armado. Desarme-o antes de instalar o firmware.",
     "armed": "Não com o veículo armado. Desarme-o primeiro.",
-    "bad_key": "A chave de assinatura deve ter 64 dígitos hexadecimais, não zero."
+    "bad_key": "A chave de assinatura deve ter 64 dígitos hexadecimais, não zero.",
+    "mavlink_port": "Essa porta transporta MAVLink. Abri-la cortaria a ligação que passa por ela."
   },
   "field": {
     "airspeed": "Velocidade do ar",
@@ -2048,7 +2057,7 @@
       "armedPort": "O passthrough não está disponível com o veículo armado: tira a porta ao piloto automático.",
       "hintNsh": "NSH na controladora de voo. Experimente help ou escolha uma verificação abaixo.",
       "hintPort": "Abra para passar bytes para {{port}}. O piloto automático recupera a porta ao fechar ou armar.",
-      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma.",
+      "portNote": "Enquanto aberta, o piloto automático não pode usar esta porta. Fecha quando o veículo arma. As portas com MAVLink aparecem a cinzento.",
       "fromHistory": "histórico",
       "interrupt": "Interromper o comando em curso",
       "keys": "↑↓ histórico · Tab completar · Ctrl+L limpar",
@@ -2056,7 +2065,8 @@
       "ended": {
         "armed": "Passthrough fechado: o veículo armou.",
         "vehicle": "Fechado: o veículo ativo mudou.",
-        "link": "Fechado: a ligação ao veículo perdeu-se."
+        "link": "Fechado: a ligação ao veículo perdeu-se.",
+        "silent": "O veículo deixou de responder com a porta aberta. A libertação foi enviada por todas as ligações. Se continuar sem responder, reinicie a controladora de voo."
       },
       "cmd": {
         "commander": "armar, modos, calibração",
@@ -2077,6 +2087,14 @@
         "uorb": "tópicos uORB e frequências",
         "ver": "firmware e placa",
         "work_queue": "estado das filas de trabalho"
+      },
+      "blocked": {
+        "mavlink": "Transporta MAVLink. Abri-la cortaria a ligação que passa por ela, que pode ser esta, também através de um computador de bordo ou rádio.",
+        "params": "À espera dos parâmetros para saber para que serve esta porta."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "desconhecida"
       }
     }
   },
@@ -3172,6 +3190,11 @@
       "body": "O veículo está armado. Em espera, ele para de enviar ADS-B out e de responder ao radar, então o controle de tráfego aéreo e outras aeronaves deixam de vê-lo.",
       "ok": "Espera"
     },
+    "remoteIdOffArmed": {
+      "title": "Parar de enviar Remote ID?",
+      "body": "O veículo está armado. Ele para de transmitir onde você está, o que as regras podem exigir durante todo o voo.",
+      "ok": "Parar envio"
+    },
     "xpdrTx": {
       "title": "Ligar a transmissão ADS-B?",
       "body": "O transponder vai transmitir esta aeronave em frequências aeronáuticas sempre que estiver em funcionamento, inclusive no solo. Somente com o endereço ICAO atribuído a esta aeronave e instalação aprovada.",
@@ -3181,6 +3204,23 @@
       "title": "Reiniciar scripts em um veículo armado?",
       "body": "Todos os scripts Lua param e começam de novo. Scripts que pilotam ou monitoram o veículo deixam de funcionar por um momento.",
       "ok": "Reiniciar"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Alterar a porta por onde passa esta conexão?",
+        "body": "O Oxide está conectado por {{port}}. Após o próximo reinício, esta conexão pode não voltar: seria preciso reconectar de outra forma ou com as novas configurações.",
+        "ok": "Alterar"
+      },
+      "maybeCutsLink": {
+        "title": "Alterar uma porta que pode transportar esta conexão?",
+        "body": "O Oxide não conseguiu determinar por qual porta está conectado, e {{port}} fala MAVLink. Se for esta conexão, ela pode não voltar após o próximo reinício.",
+        "ok": "Alterar"
+      },
+      "lastMavlink": {
+        "title": "Desativar a última porta MAVLink?",
+        "body": "{{port}} é a única porta definida como MAVLink. Após o próximo reinício, nenhuma estação de controle poderá conectar, nem por USB. Recuperar pode exigir reinstalar o firmware.",
+        "ok": "Desativar"
+      }
     },
     "follow": {
       "title": "Ser seguido por {{name}}?",
@@ -3253,6 +3293,53 @@
     "focusFar": "Focar mais longe (segure)",
     "autoFocus": "Auto",
     "autoFocusHint": "Foco automático"
+  },
+  "wizard": {
+    "title": "Assistente de configuração",
+    "open_wizard": "Iniciar assistente de configuração",
+    "keywords": "wizard first run new vehicle setup guide calibrate assistente configuração primeira execução novo veículo guia calibrar",
+    "chip": "Config. {{done}}/{{total}}",
+    "chipTitle": "Este veículo não está totalmente configurado. Abra o assistente de configuração.",
+    "review": "Rever",
+    "allPages": "Todas as páginas de configuração",
+    "back": "Voltar",
+    "skip": "Ignorar",
+    "nextTo": "Próximo: {{step}}",
+    "toReview": "Rever",
+    "open": "Abrir",
+    "finish": "Concluir",
+    "finishHelp": "Concluir oculta o aviso na barra superior. Só volta se outro passo deixar de estar configurado. Os passos ignorados continuam na lista.",
+    "allDone": "Todos os passos estão concluídos.",
+    "someLeft": "{{done}} de {{total}} passos concluídos.",
+    "state": {
+      "done": "concluído",
+      "needed": "necessário",
+      "skipped": "ignorado",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Escolha o chassi e como a placa é montada. Alterar o chassi exige reiniciar.",
+      "accel": "Calibre o acelerómetro: segure o veículo em cada posição, ou pelo menos nivele-o.",
+      "compass": "Calibre a bússola: rode o veículo em todos os eixos até as barras encherem.",
+      "radio": "Mova todos os manches e interruptores até aos extremos e guarde. Sem recetor RC? Ignore este passo.",
+      "modes": "Escolha um modo de voo para cada posição do interruptor de modos.",
+      "battery": "Configure o monitor de bateria para que a tensão e a corrente sejam lidas corretamente.",
+      "failsafe": "Escolha o que o veículo faz em perda de RC, bateria baixa e perda de GCS.",
+      "motors": "Hélices removidas. Faça girar cada motor e verifique a ordem e o sentido.",
+      "arming": "Mantenha as verificações de armamento ativas, a menos que saiba porque é que uma deve estar desligada.",
+      "failsafeOff": "Não há ação definida para perda de RC ou bateria baixa. Confirme que é isso que pretende.",
+      "heliSwash": "Defina o tipo de prato cíclico, os servos e a faixa do coletivo.",
+      "heliRotor": "Configure o controle de velocidade do rotor e a rotação da cabeça.",
+      "heliTail": "Defina o tipo de cauda e verifique o servo ou motor da cauda."
+    },
+    "needed": {
+      "frame": "O chassi ainda não está definido. Escolha um e reinicie o veículo.",
+      "accel": "O acelerómetro ainda não está calibrado.",
+      "compass": "A bússola ainda não está calibrada.",
+      "radio": "O rádio ainda não está calibrado. Sem recetor RC? Ignore este passo.",
+      "arming": "As verificações de armamento estão desligadas.",
+      "modes": "Nenhum canal de modo de voo está definido."
+    }
   },
   "proximity": {
     "title": "Proximidade",

@@ -1,15 +1,14 @@
-// The fleet on the map: every other vehicle as a coloured arrow with a label,
+// The fleet on the map: every other vehicle as a coloured icon,
 // its trail, and the selection ring. Driven from the map's animation loop and
 // only touches Leaflet when something changed.
 import L from "leaflet";
-import i18n from "../i18n";
 import type { FleetVehicle } from "../lib/core";
-import { fleetLive, makeActive, select, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { fleetLive, makeActive, select, useFleet, vehicleColor } from "../lib/fleet";
 import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { unwrapDeg } from "../lib/angles";
-import { frameIcon, vehicleIconSvg } from "./vehicleIcon";
+import { fixedUpright, frameIcon, vehicleIconSvg } from "./vehicleIcon";
 
 
 interface Entry {
@@ -19,13 +18,6 @@ interface Entry {
   trailLen: number;
 }
 
-function label(v: FleetVehicle) {
-  const t = i18n.t.bind(i18n);
-  if (v.health === "lost") return `${vehicleName(v.sysid)} · ${t("fleet.lostFor", { s: Math.round(v.age_ms / 1000) })}`;
-  const alt = v.airborne ? ` · ${v.alt_rel.toFixed(0)} m` : "";
-  return `${vehicleName(v.sysid)}${alt}`;
-}
-
 /** Attach the fleet layer; returns `frame` (call every animation frame) and `remove`. */
 export function fleetLayer(map: L.Map, followActive: () => void) {
   const group = L.layerGroup().addTo(map);
@@ -33,6 +25,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
   let rev = -1;
   let selKey = "";
   let cfgKey = "";
+  let meta: unknown = null;
   let follow: number | null = null;
   let fitted = false;
   let lastFit = 0;
@@ -49,15 +42,15 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
   box.addEventListener("click", onClick);
   box.addEventListener("touchstart", onTouch, { passive: true });
   box.addEventListener("keydown", onKey);
-  // A label under the active vehicle too, once there is a fleet.
-  const activeLabel = L.marker([0, 0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: "", iconSize: [0, 0] }) });
+  // The active vehicle's selection ring, once there is a fleet (labels are in vehicleLabelLayer).
+  const activeRing = L.marker([0, 0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: "", iconSize: [0, 0] }) });
 
   const build = (v: FleetVehicle, selected: boolean) => {
     const color = v.health === "lost" ? "#8a8a8a" : vehicleColor(v.sysid);
     const ring = selected ? `<div class="mvx-sel" style="border-color:${color}"></div>` : "";
     return L.divIcon({
       className: "mvx-fleet",
-      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34, useApp.getState().settings.vehicleIconStyle)}</div><div class="mvx-label"><i style="background:${color}"></i><span></span></div>`,
+      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34, useApp.getState().settings.vehicleIconStyle)}</div>`,
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -71,15 +64,17 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       const v = fleetLive.vehicles.find((x) => x.sysid === follow);
       if (v?.has_position) map.setView([v.lat, v.lon], Math.max(map.getZoom(), 16), { animate: true });
     }
-    // The label rides with the active vehicle's own (faster) telemetry.
+    // The ring rides with the active vehicle's own (faster) telemetry.
     const tel = live.t;
-    if (tel?.has_position && group.hasLayer(activeLabel)) {
-      const ll = activeLabel.getLatLng();
-      if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeLabel.setLatLng([tel.lat, tel.lon]);
+    if (tel?.has_position && group.hasLayer(activeRing)) {
+      const ll = activeRing.getLatLng();
+      if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeRing.setLatLng([tel.lat, tel.lon]);
     }
     const cfg = useApp.getState().settings;
     const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${cfg.vehicleIconStyle}|${map.getZoom()}`;
-    if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey) return;
+    // A new name or colour from the vehicle menu applies at once.
+    if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey && cfg.vehicleMeta === meta) return;
+    meta = cfg.vehicleMeta;
     rev = fleetLive.rev;
     selKey = sel;
     cfgKey = cfgNow;
@@ -98,12 +93,12 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (!v.has_position) continue;
       const selected = f.selection.includes(v.sysid);
       if (v.active) {
-        // The map's own marker draws the active vehicle; add its label and ring.
+        // The map's own marker draws the active vehicle; add its selection ring.
         if (fleet) {
-          const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}"><div class="mvx-label mvx-label-active"><i style="background:${vehicleColor(v.sysid)}"></i><span>${escape(label(v))}</span></div></div>`;
-          activeLabel.setIcon(L.divIcon({ className: "", html, iconSize: [40, 40], iconAnchor: [20, 20] }));
-          if (!group.hasLayer(activeLabel)) activeLabel.setLatLng([v.lat, v.lon]);
-          if (!group.hasLayer(activeLabel)) group.addLayer(activeLabel);
+          const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}"></div>`;
+          activeRing.setIcon(L.divIcon({ className: "", html, iconSize: [40, 40], iconAnchor: [20, 20] }));
+          if (!group.hasLayer(activeRing)) activeRing.setLatLng([v.lat, v.lon]);
+          if (!group.hasLayer(activeRing)) group.addLayer(activeRing);
         }
         continue;
       }
@@ -138,7 +133,8 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         // The arrow has a CSS transition: keep the angle continuous so it turns
         // the short way through north instead of spinning a full circle.
         const prev = Number(arrowEl.dataset.rot);
-        const rot = Number.isFinite(prev) ? unwrapDeg(prev, v.heading) : v.heading;
+        const hdg = fixedUpright(frameIcon(v.class, v.mav_type, v.vtol)) ? 0 : v.heading;
+        const rot = Number.isFinite(prev) ? unwrapDeg(prev, hdg) : hdg;
         if (rot !== prev) {
           arrowEl.dataset.rot = String(rot);
           arrowEl.style.transform = `rotate(${rot}deg)`;
@@ -148,8 +144,6 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       const lines = cfg.hlFleet === "all" || (cfg.hlFleet === "selected" && selected);
       updateLines(el, lines && v.health !== "lost" ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
-      const span = el?.querySelector(".mvx-label span");
-      if (span) span.textContent = label(v);
       const tr = fleetLive.trails[v.sysid] ?? [];
       if (tr.length !== e.trailLen) {
         if (tr.length > e.trailLen && e.trailLen > 0) for (let i = e.trailLen; i < tr.length; i++) e.trail.addLatLng(tr[i]);
@@ -158,7 +152,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       }
       if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([v.lat, v.lon])) map.panTo([v.lat, v.lon], { animate: true, duration: 0.4 });
     }
-    if (!fleet && group.hasLayer(activeLabel)) group.removeLayer(activeLabel);
+    if (!fleet && group.hasLayer(activeRing)) group.removeLayer(activeRing);
     for (const [sysid, e] of entries) {
       if (seen.has(sysid)) continue;
       group.removeLayer(e.marker);
@@ -215,10 +209,6 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       box.removeEventListener("keydown", onKey);
     },
   };
-}
-
-function escape(s: string) {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
 /** The active vehicle's marker on the main map: right-click opens its menu. */

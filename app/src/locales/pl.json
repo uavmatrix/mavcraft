@@ -486,7 +486,10 @@
       "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS.",
       "iconStyle": "Ikona pojazdu",
       "iconStyleHelp": "Kontur na ciemnym szkle lub wypełniona sylwetka w kolorze pojazdu.",
-      "iconStyles": { "outline": "Kontur", "solid": "Wypełniona" }
+      "iconStyles": {
+        "outline": "Kontur",
+        "solid": "Wypełniona"
+      }
     },
     "tip": {
       "armed": "Uzbrojony",
@@ -1080,9 +1083,12 @@
       "tuning": "Strojenie podstawowe",
       "tuningExt": "Strojenie rozszerzone",
       "tuningGraph": "Wykres strojenia",
+      "tuningNotch": "Filtr wycinający",
       "transponder": "Transponder ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Porty szeregowe"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1287,8 +1293,10 @@
       "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
       "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod squawk identyfikacja adres ICAO znak wywoławczy",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable zdalna identyfikacja nadawanie ID operatora numer seryjny",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps węzeł węzły aktualizacja firmware magistrala",
-      "osd": "ekran nakładka układ gogle osd fpv displayport max7456"
+      "osd": "ekran nakładka układ gogle osd fpv displayport max7456",
+      "serial": "porty szeregowe uart telem telemetria gps baud protokół mavlink serialn opcje odwrócenie zamiana"
     },
     "px4": {
       "unassigned": "Nieprzypisane",
@@ -1618,7 +1626,8 @@
     "fw_bad_image": "To nie jest poprawne oprogramowanie ({{detail}}).",
     "fw_armed": "Pojazd jest uzbrojony. Przed instalacją oprogramowania rozbrój go.",
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
-    "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer."
+    "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer.",
+    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie."
   },
   "field": {
     "airspeed": "Prędkość powietrzna",
@@ -2060,7 +2069,7 @@
       "armedPort": "Przekazywanie jest niedostępne po uzbrojeniu: zabiera port autopilotowi.",
       "hintNsh": "NSH na kontrolerze lotu. Spróbuj help albo wybierz sprawdzenie poniżej.",
       "hintPort": "Otwórz, aby przekazywać bajty do {{port}}. Autopilot odzyska port po zamknięciu lub uzbrojeniu.",
-      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu.",
+      "portNote": "Gdy jest otwarty, autopilot nie może używać tego portu. Zamyka się po uzbrojeniu pojazdu. Porty z MAVLink są wyszarzone.",
       "fromHistory": "historia",
       "interrupt": "Przerwij bieżące polecenie",
       "keys": "↑↓ historia · Tab uzupełnij · Ctrl+L wyczyść",
@@ -2068,7 +2077,8 @@
       "ended": {
         "armed": "Przekazywanie zamknięte: pojazd został uzbrojony.",
         "vehicle": "Zamknięto: zmienił się aktywny pojazd.",
-        "link": "Zamknięto: utracono łącze z pojazdem."
+        "link": "Zamknięto: utracono łącze z pojazdem.",
+        "silent": "Pojazd przestał odpowiadać po otwarciu portu. Zwolnienie wysłano każdym łączem. Jeśli nadal milczy, wyłącz i włącz kontroler lotu."
       },
       "cmd": {
         "commander": "uzbrajanie, tryby, kalibracja",
@@ -2089,6 +2099,14 @@
         "uorb": "tematy uORB i częstotliwości",
         "ver": "firmware i płyta",
         "work_queue": "stan kolejek zadań"
+      },
+      "blocked": {
+        "mavlink": "Przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie, być może to, również przez komputer pokładowy lub radio.",
+        "params": "Czekam na parametry, aby ustalić, do czego służy ten port."
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "nieznany"
       }
     }
   },
@@ -3186,6 +3204,11 @@
       "body": "Pojazd jest uzbrojony. W trybie czuwania transponder przestaje nadawać ADS-B out i odpowiadać na radar, więc kontrola ruchu lotniczego i inne statki nie mogą go już zobaczyć.",
       "ok": "Czuwanie"
     },
+    "remoteIdOffArmed": {
+      "title": "Przestać wysyłać Remote ID?",
+      "body": "Pojazd jest uzbrojony. Przestaje nadawać, gdzie jesteś, co przepisy mogą wymagać przez cały lot.",
+      "ok": "Przestań wysyłać"
+    },
     "xpdrTx": {
       "title": "Włączyć nadawanie ADS-B?",
       "body": "Transponder będzie nadawał ten statek na częstotliwościach lotniczych, kiedy tylko działa, także na ziemi. Tylko z adresem ICAO przypisanym temu statkowi i zatwierdzoną instalacją.",
@@ -3195,6 +3218,23 @@
       "title": "Uruchomić skrypty ponownie na uzbrojonym pojeździe?",
       "body": "Każdy skrypt Lua zatrzyma się i uruchomi ponownie. Skrypty sterujące lotem lub monitorujące pojazd przez chwilę nie będą działać.",
       "ok": "Uruchom ponownie"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Zmienić port, przez który idzie to połączenie?",
+        "body": "Oxide jest połączony przez {{port}}. Po następnym restarcie to połączenie może nie wrócić: trzeba będzie połączyć się inaczej lub z nowymi ustawieniami.",
+        "ok": "Zmień"
+      },
+      "maybeCutsLink": {
+        "title": "Zmienić port, który może przenosić to połączenie?",
+        "body": "Oxide nie mógł ustalić, przez który port jest połączony, a {{port}} obsługuje MAVLink. Jeśli to ten port, połączenie może nie wrócić po następnym restarcie.",
+        "ok": "Zmień"
+      },
+      "lastMavlink": {
+        "title": "Wyłączyć ostatni port MAVLink?",
+        "body": "{{port}} to jedyny port ustawiony na MAVLink. Po następnym restarcie żadna stacja naziemna nie połączy się, także przez USB. Przywrócenie może wymagać ponownej instalacji firmware.",
+        "ok": "Wyłącz"
+      }
     },
     "follow": {
       "title": "Czy {{name}} ma lecieć za tobą?",
@@ -3267,6 +3307,53 @@
     "focusFar": "Ostrość dalej (przytrzymaj)",
     "autoFocus": "Auto",
     "autoFocusHint": "Autofokus"
+  },
+  "wizard": {
+    "title": "Kreator konfiguracji",
+    "open_wizard": "Uruchom kreator konfiguracji",
+    "keywords": "wizard first run new vehicle setup guide calibrate kreator pierwsze uruchomienie nowy pojazd konfiguracja przewodnik kalibracja",
+    "chip": "Konfig. {{done}}/{{total}}",
+    "chipTitle": "Ten pojazd nie jest w pełni skonfigurowany. Otwórz kreator konfiguracji.",
+    "review": "Przegląd",
+    "allPages": "Wszystkie strony konfiguracji",
+    "back": "Wstecz",
+    "skip": "Pomiń",
+    "nextTo": "Dalej: {{step}}",
+    "toReview": "Przegląd",
+    "open": "Otwórz",
+    "finish": "Zakończ",
+    "finishHelp": "Zakończ ukrywa przypomnienie na pasku górnym. Wróci tylko wtedy, gdy inny krok przestanie być skonfigurowany. Pominięte kroki pozostają na liście.",
+    "allDone": "Wszystkie kroki są wykonane.",
+    "someLeft": "Wykonano {{done}} z {{total}} kroków.",
+    "state": {
+      "done": "wykonane",
+      "needed": "wymagane",
+      "skipped": "pominięte",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "Wybierz ramę i sposób montażu płyty. Zmiana ramy wymaga restartu.",
+      "accel": "Skalibruj akcelerometr: trzymaj pojazd w każdej pozycji albo przynajmniej ustaw go poziomo.",
+      "compass": "Skalibruj kompas: obracaj pojazdem we wszystkich osiach, aż słupki się wypełnią.",
+      "radio": "Przesuń każdy drążek i przełącznik do skrajnych pozycji, potem zapisz. Brak odbiornika RC? Pomiń ten krok.",
+      "modes": "Wybierz tryb lotu dla każdej pozycji przełącznika trybów.",
+      "battery": "Ustaw monitor baterii tak, aby napięcie i prąd były odczytywane poprawnie.",
+      "failsafe": "Wybierz, co pojazd ma zrobić przy utracie RC, niskim poziomie baterii i utracie GCS.",
+      "motors": "Śmigła zdjęte. Zakręć każdym silnikiem i sprawdź kolejność oraz kierunek.",
+      "arming": "Zostaw włączone kontrole uzbrajania, chyba że wiesz, dlaczego któraś ma być wyłączona.",
+      "failsafeOff": "Nie ustawiono akcji na utratę RC ani niski poziom baterii. Sprawdź, czy tego chcesz.",
+      "heliSwash": "Ustaw typ tarczy sterującej, serwa i zakres skoku ogólnego.",
+      "heliRotor": "Skonfiguruj regulator obrotów wirnika i obroty głowicy.",
+      "heliTail": "Ustaw typ ogona i sprawdź serwo lub silnik ogona."
+    },
+    "needed": {
+      "frame": "Rama nie jest jeszcze ustawiona. Wybierz ją, potem zrestartuj pojazd.",
+      "accel": "Akcelerometr nie jest jeszcze skalibrowany.",
+      "compass": "Kompas nie jest jeszcze skalibrowany.",
+      "radio": "Radio nie jest jeszcze skalibrowane. Brak odbiornika RC? Pomiń ten krok.",
+      "arming": "Kontrole uzbrajania są wyłączone.",
+      "modes": "Nie ustawiono kanału trybu lotu."
+    }
   },
   "proximity": {
     "title": "Bliskość",

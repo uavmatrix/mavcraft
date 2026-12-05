@@ -214,7 +214,19 @@ impl Gcs {
     /// `command_long` to another component of the vehicle (a camera, a
     /// gimbal); `None` is the autopilot.
     pub fn command_long_to(&self, to: Option<u8>, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
-        let r = self.command_long_inner(to, cmd, p);
+        self.command_long_logged(to, cmd, p, false)
+    }
+
+    /// `command_long_to`; `any_kind` also reaches vehicles of no commandable
+    /// kind (see `command_long_maybe_unknown`).
+    pub(crate) fn command_long_logged(
+        &self,
+        to: Option<u8>,
+        cmd: MavCmd,
+        p: [f32; 7],
+        any_kind: bool,
+    ) -> Result<(), Error> {
+        let r = self.command_long_maybe_unknown(to, cmd, p, any_kind);
         let routine = matches!(
             cmd,
             MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL

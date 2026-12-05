@@ -53,7 +53,11 @@ export type Action =
   /** Follow-me: switches the vehicle to its follow mode and flies it after you. */
   | { kind: "follow"; name: string; mode: string }
   /** Restart Lua scripting: every script stops and starts again, mid-flight if armed. */
-  | { kind: "scripts" };
+  | { kind: "scripts" }
+  /** Erase a camera's storage: every picture and video on it is lost. */
+  | { kind: "formatStorage"; name: string }
+  /** Stop sending Remote ID operator data (the vehicle stops broadcasting the operator's location). */
+  | { kind: "remoteIdOff" };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -112,6 +116,10 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return { key: "follow", vars: { name: action.name, mode: action.mode }, danger: false };
     case "scripts":
       return armed ? { key: "scriptsArmed", danger: true } : null;
+    case "formatStorage":
+      return { key: "formatStorage", vars: { name: action.name }, danger: true };
+    case "remoteIdOff":
+      return armed ? { key: "remoteIdOffArmed", danger: true } : null;
   }
 }
 

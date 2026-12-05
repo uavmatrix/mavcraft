@@ -8,10 +8,14 @@ pub mod adsb_net;
 pub mod autopilot;
 pub mod aux_functions;
 pub mod calibration;
+pub mod camera_def;
+pub mod camera_settings;
 pub mod detect;
 pub mod dronecan;
 pub mod fleet;
+pub mod flight;
 pub mod follow;
+pub mod forecast;
 pub mod ftp;
 pub mod gcs;
 pub mod geo;
@@ -32,9 +36,11 @@ pub mod plan_file;
 pub mod proximity;
 pub mod px4;
 pub mod rates;
+pub mod remote_id;
 pub mod review;
 pub mod rtk;
 pub mod scripting;
+pub mod serial_ports;
 pub mod servo;
 pub mod shell;
 pub mod signing;
@@ -95,6 +101,10 @@ pub enum Error {
     SysidClash(u8),
     #[error("not while the vehicle is armed")]
     Armed,
+    /// A serial passthrough on a port that carries MAVLink: the autopilot
+    /// would stop MAVLink there, cutting the link that runs over it.
+    #[error("the port carries MAVLink")]
+    MavlinkPort,
     #[error("the signing key must be 64 hex digits and not all zero")]
     BadKey,
     /// Follow-me needs the vehicle armed and flying (ground vehicles: armed).

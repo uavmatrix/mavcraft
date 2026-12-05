@@ -483,7 +483,10 @@
       "tooltipHelp": "將游標移到載具上，即可查看模式、高度、速度、電池與 GPS。",
       "iconStyle": "載具圖示",
       "iconStyleHelp": "深色玻璃底上的輪廓，或填滿載具顏色的剪影。",
-      "iconStyles": { "outline": "輪廓", "solid": "實心" }
+      "iconStyles": {
+        "outline": "輪廓",
+        "solid": "實心"
+      }
     },
     "tip": {
       "armed": "已解鎖",
@@ -1066,9 +1069,12 @@
       "tuning": "基礎調參",
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
+      "tuningNotch": "陷波濾波器",
       "transponder": "ADS-B 應答機",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "序列埠"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1273,8 +1279,10 @@
       "flow": "光流 optflow 無GPS 校正 optical flow gps-denied calibrate",
       "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 應答機 應答碼 識別 ICAO 位址 呼號",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable 遠端識別 廣播 營運人 ID 序號",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 節點 韌體更新 匯流排",
-      "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456"
+      "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456",
+      "serial": "序列埠 uart telem 遙測 gps baud 協定 mavlink serialn 選項 反相 交換"
     },
     "px4": {
       "unassigned": "未指派",
@@ -1604,7 +1612,8 @@
     "fw_bad_image": "此檔案不是有效的韌體（{{detail}}）。",
     "fw_armed": "載具已解鎖。安裝韌體前請先上鎖。",
     "armed": "載具解鎖時無法執行。請先上鎖。",
-    "bad_key": "簽章金鑰必須是 64 個十六進位數字，且不能全為零。"
+    "bad_key": "簽章金鑰必須是 64 個十六進位數字，且不能全為零。",
+    "mavlink_port": "該連接埠承載 MAVLink，開啟會切斷經過它的連線。"
   },
   "field": {
     "airspeed": "空速",
@@ -2046,7 +2055,7 @@
       "armedPort": "解鎖時無法透傳：透傳會佔用飛控的連接埠。",
       "hintNsh": "飛控上的 NSH。可以試試 help，或選擇下方的檢查。",
       "hintPort": "開啟後將位元組透傳到 {{port}}。關閉或解鎖時飛控會收回該連接埠。",
-      "portNote": "開啟期間飛控無法使用此連接埠。飛行器解鎖時自動關閉。",
+      "portNote": "開啟期間飛控無法使用此連接埠。飛行器解鎖時自動關閉。承載 MAVLink 的連接埠顯示為灰色。",
       "fromHistory": "歷史",
       "interrupt": "中斷正在執行的指令",
       "keys": "↑↓ 歷史 · Tab 補全 · Ctrl+L 清除",
@@ -2054,7 +2063,8 @@
       "ended": {
         "armed": "透傳已關閉：飛行器已解鎖。",
         "vehicle": "已關閉：目前飛行器已切換。",
-        "link": "已關閉：與飛行器的連線中斷。"
+        "link": "已關閉：與飛行器的連線中斷。",
+        "silent": "連接埠開啟後飛行器停止回應。已透過所有連線送出釋放。若仍無回應，請將飛控重新上電。"
       },
       "cmd": {
         "commander": "解鎖、模式、校準",
@@ -2075,6 +2085,14 @@
         "uorb": "uORB 主題與頻率",
         "ver": "韌體與飛控板",
         "work_queue": "工作佇列狀態"
+      },
+      "blocked": {
+        "mavlink": "此連接埠承載 MAVLink。開啟會切斷經過它的連線，可能就是目前的連線（包括經機載電腦或數傳轉發的情況）。",
+        "params": "正在等待參數以確定此連接埠的用途。"
+      },
+      "blockedShort": {
+        "mavlink": "MAVLink",
+        "params": "未知"
       }
     }
   },
@@ -3169,6 +3187,11 @@
       "body": "飛行器已解鎖。待機時，應答機會停止發送 ADS-B out 並不再回應雷達，空中交通管制和其他航空器將無法再看到它。",
       "ok": "待機"
     },
+    "remoteIdOffArmed": {
+      "title": "停止傳送 Remote ID？",
+      "body": "飛行器已解鎖。停止後將不再廣播您所在的位置，而規則可能要求整個飛行期間都保持廣播。",
+      "ok": "停止傳送"
+    },
     "xpdrTx": {
       "title": "開啟 ADS-B 發射？",
       "body": "應答機只要運作，就會在航空頻段上廣播本機，包括在地面上。僅在使用指派給本機的 ICAO 位址且安裝已獲核准時開啟。",
@@ -3178,6 +3201,23 @@
       "title": "在已武裝的載具上重新啟動腳本？",
       "body": "所有 Lua 腳本將停止並重新啟動。負責飛行或監控載具的腳本會暫時失效。",
       "ok": "重新啟動"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "變更此連線經過的埠？",
+        "body": "Oxide 透過 {{port}} 連線。下次重新啟動後，此連線可能無法恢復：您需要以其他方式或使用新設定重新連線。",
+        "ok": "變更"
+      },
+      "maybeCutsLink": {
+        "title": "變更可能承載此連線的埠？",
+        "body": "Oxide 無法判斷其連線的埠，而 {{port}} 使用 MAVLink。如果它就是此連線，下次重新啟動後連線可能無法恢復。",
+        "ok": "變更"
+      },
+      "lastMavlink": {
+        "title": "關閉最後一個 MAVLink 埠？",
+        "body": "{{port}} 是唯一設為 MAVLink 的埠。下次重新啟動後，任何地面站都無法連線，包括 USB。恢復可能需要重新安裝韌體。",
+        "ok": "關閉"
+      }
     },
     "follow": {
       "title": "讓 {{name}} 跟隨你？",
@@ -3250,6 +3290,53 @@
     "focusFar": "遠焦（按住）",
     "autoFocus": "自動",
     "autoFocusHint": "自動對焦"
+  },
+  "wizard": {
+    "title": "設定精靈",
+    "open_wizard": "開始設定精靈",
+    "keywords": "wizard first run new vehicle setup guide calibrate 精靈 首次執行 新載具 設定 指南 校正 校準",
+    "chip": "設定 {{done}}/{{total}}",
+    "chipTitle": "此載具尚未完成全部設定。請開啟設定精靈。",
+    "review": "檢查",
+    "allPages": "所有設定頁面",
+    "back": "返回",
+    "skip": "略過",
+    "nextTo": "下一步：{{step}}",
+    "toReview": "檢查",
+    "open": "開啟",
+    "finish": "完成",
+    "finishHelp": "「完成」會隱藏頂端列中的提醒。只有當其他步驟變為未設定時才會再次出現。已略過的步驟仍保留在清單中。",
+    "allDone": "所有步驟已完成。",
+    "someLeft": "已完成 {{total}} 個步驟中的 {{done}} 個。",
+    "state": {
+      "done": "已完成",
+      "needed": "需要",
+      "skipped": "已略過",
+      "todo": ""
+    },
+    "hint": {
+      "frame": "選擇機架以及飛控板的安裝方式。更換機架需要重新開機。",
+      "accel": "校正加速度計：將載具放置於各個方向，或至少保持水平。",
+      "compass": "校正羅盤：在各軸上旋轉載具，直到進度條填滿。",
+      "radio": "將每個搖桿和開關撥到兩端後儲存。沒有遙控接收機？請略過此步驟。",
+      "modes": "為模式開關的每個位置選擇一種飛行模式。",
+      "battery": "設定電池監測器，使電壓和電流讀數正確。",
+      "failsafe": "選擇遙控訊號遺失、低電量和地面站連線遺失時載具的動作。",
+      "motors": "卸下螺旋槳。逐一轉動馬達，檢查其順序和方向。",
+      "arming": "除非你明確知道為什麼要關閉，否則請保持解鎖檢查開啟。",
+      "failsafeOff": "未設定遙控訊號遺失或低電量時的動作。請確認這是你想要的。",
+      "heliSwash": "設定十字盤類型、伺服機和總距範圍。",
+      "heliRotor": "設定旋翼轉速控制器和主旋翼轉速。",
+      "heliTail": "設定尾部類型並檢查尾伺服機或尾馬達。"
+    },
+    "needed": {
+      "frame": "機架尚未設定。請選擇後重新開機。",
+      "accel": "加速度計尚未校正。",
+      "compass": "羅盤尚未校正。",
+      "radio": "遙控器尚未校正。沒有遙控接收機？請略過此步驟。",
+      "arming": "解鎖檢查已關閉。",
+      "modes": "尚未設定飛行模式通道。"
+    }
   },
   "proximity": {
     "title": "接近感知",

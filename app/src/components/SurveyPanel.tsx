@@ -335,7 +335,7 @@ function Section({ title, icon, children }: { title: string; icon: React.ReactNo
   );
 }
 
-function Line({ label, children }: { label: string; children: React.ReactNode }) {
+export function Line({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[70px_1fr] items-center gap-2">
       <span className="text-dim">{label}</span>
@@ -344,7 +344,7 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function Stat({ label, value, warn, title }: { label: string; value: string; warn?: boolean; title?: string }) {
+export function Stat({ label, value, warn, title }: { label: string; value: string; warn?: boolean; title?: string }) {
   return (
     <div className="flex justify-between gap-2" title={title}>
       <span className="text-dim">{label}</span>
@@ -353,7 +353,7 @@ function Stat({ label, value, warn, title }: { label: string; value: string; war
   );
 }
 
-function Check({ label, value, onChange, title }: { label: string; value: boolean; onChange: (v: boolean) => void; title?: string }) {
+export function Check({ label, value, onChange, title }: { label: string; value: boolean; onChange: (v: boolean) => void; title?: string }) {
   return (
     <label className="flex items-center gap-1.5 cursor-pointer" title={title}>
       <input type="checkbox" className="accent-[var(--primary)]" checked={value} onChange={(e) => onChange(e.target.checked)} />
@@ -362,7 +362,7 @@ function Check({ label, value, onChange, title }: { label: string; value: boolea
   );
 }
 
-function Field({ label, value, onCommit, digits = 1, dim, unit }: { label: string; value: number; onCommit: (v: number) => void; digits?: number; dim?: Dim; unit?: string }) {
+export function Field({ label, value, onCommit, digits = 1, dim, unit }: { label: string; value: number; onCommit: (v: number) => void; digits?: number; dim?: Dim; unit?: string }) {
   return (
     <label className="flex flex-col gap-0.5 min-w-0">
       <span className="text-dim truncate">
@@ -374,7 +374,7 @@ function Field({ label, value, onCommit, digits = 1, dim, unit }: { label: strin
 }
 
 /** A number box that commits on Enter or blur, in the user's units when `dim` is set (the value stays SI). */
-function NumBox({ value: si, onCommit, digits, dim }: { value: number; onCommit: (v: number) => void; digits: number; dim?: Dim }) {
+export function NumBox({ value: si, onCommit, digits, dim }: { value: number; onCommit: (v: number) => void; digits: number; dim?: Dim }) {
   const value = dim ? toDisplay(dim, si) : si;
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);

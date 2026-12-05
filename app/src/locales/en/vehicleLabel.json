@@ -1,0 +1,46 @@
+{
+  "title": "Vehicle labels",
+  "show": "Show",
+  "modes": { "off": "Off", "fleet": "Fleet", "always": "Always" },
+  "showHelp": {
+    "off": "No label above the vehicles. Hover a vehicle for its details.",
+    "fleet": "A label above every vehicle when there is more than one, or when you gave the vehicle a name.",
+    "always": "A label above every vehicle, the only one too."
+  },
+  "fields": "Label shows",
+  "fieldsHelp": "Labels in a fleet move aside, or shrink to the name, rather than cover each other.",
+  "field": {
+    "name": "Name",
+    "mode": "Mode",
+    "armed": "Armed",
+    "alt": "Altitude",
+    "speed": "Speed",
+    "climb": "Climb",
+    "battery": "Battery %",
+    "voltage": "Voltage",
+    "gps": "GPS",
+    "home": "To home",
+    "wp": "Waypoint",
+    "link": "Link"
+  },
+  "fieldHelp": {
+    "name": "The vehicle's name, from Name and colour in its menu",
+    "mode": "Flight mode",
+    "armed": "Armed or safe",
+    "alt": "Altitude above home",
+    "speed": "Ground speed",
+    "climb": "Climb or sink rate",
+    "battery": "Battery remaining, amber at 30%, red at 15%",
+    "voltage": "Battery voltage",
+    "gps": "Satellites, or no fix",
+    "home": "Distance to home",
+    "wp": "Current waypoint and distance to it, in a mission",
+    "link": "Link quality (packets received)"
+  },
+  "armedShort": "ARMED",
+  "disarmedShort": "SAFE",
+  "noFix": "No fix",
+  "sats": "{{n}} sat",
+  "stale": "Link stale",
+  "link": "Link"
+}

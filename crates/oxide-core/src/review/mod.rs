@@ -17,6 +17,7 @@ pub mod dataflash;
 pub mod exif;
 pub mod export;
 pub mod geotag;
+pub mod notch;
 pub mod ulog;
 
 use std::collections::HashMap;

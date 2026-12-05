@@ -21,9 +21,9 @@ export type Bounds = { w: number; h: number };
 export type Bias = { wx: number; wy: number };
 
 /**
- * Who keeps their spot when two items want the same place (lower wins). The
- * chips of minimized views keep their dock by the left rail. Then come the
- * panels, so cards added later (video tiles, gadgets) find room around them.
+ * Who keeps their spot when two items want the same place (lower wins).
+ * (minimizedChips is kept for callers; minimized views now sit in the left
+ * navigation, outside the Fly view.) The panels come first, so cards added later (video tiles, gadgets) find room around them.
  * The joystick comes last and steps around every readout.
  */
 export const ORDER = {
@@ -33,6 +33,7 @@ export const ORDER = {
   videoTile: 30,
   teleStrip: 50,
   headingLegend: 55,
+  flightCard: 60,
   gadget: 70,
   stickBar: 90,
   stickLeft: 91,

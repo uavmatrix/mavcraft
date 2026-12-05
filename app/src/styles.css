@@ -214,14 +214,22 @@ input, select, textarea { user-select: text; }
   content: ""; position: absolute; left: -2px; top: -2px; width: 44px; height: 44px;
   border: 2px solid var(--primary); border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
 }
-.mvx-label {
-  position: absolute; left: 50%; top: 38px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 4px; white-space: nowrap;
-  padding: 1px 6px; border-radius: 4px; background: rgba(10, 10, 10, 0.72);
-  color: #f2f2f2; font: 600 10.5px Inter, sans-serif; pointer-events: none;
+/* The label above each vehicle (vehicleLabelLayer): one dense line, readable on satellite. */
+.mvx-vlabel {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 1px 6px 1px 5px; border-radius: 4px; background: rgba(10, 10, 10, 0.78);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.5);
+  color: #e8e8e8; font: 500 10.5px/15px Inter, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none;
 }
-.mvx-label i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-.mvx-label-active { top: 42px; }
+.mvx-vlabel i { width: 6px; height: 6px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.mvx-vlabel b { font-weight: 650; color: #fff; }
+.mvx-vlabel em { display: flex; gap: 5px; font-style: normal; }
+.mvx-vlabel em span + span::before, .mvx-vlabel b + em span:first-child::before {
+  content: ""; display: inline-block; width: 1px; height: 8px; margin-right: 5px; background: rgba(255, 255, 255, 0.22); vertical-align: -0.5px;
+}
+.mvx-vlabel .warn { color: #fbbf24; }
+.mvx-vlabel .crit { color: #f87171; }
+.mvx-vlabel.compact em { display: none; }
 /* Points of interest and the distance measure on the Fly map. */
 .mvx-poi { position: relative; width: 18px; height: 18px; }
 .mvx-poi span {
@@ -241,7 +249,11 @@ input, select, textarea { user-select: text; }
 .mvx-hl i {
   position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--hl-len, 110px);
   transform-origin: 50% 100%; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  /* Own layer, so the far end of a long line moves by subpixels. */
+  will-change: transform;
 }
+/* Fleet markers ease their lines between updates; the active vehicle's are smoothed in FlyMap. */
+.mvx-fleet .mvx-hl i { transition: transform 200ms linear; }
 .mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
 .mvx-veh { position: relative; }
 .mvx-fleet .mvx-arrow { position: relative; }
@@ -482,6 +494,10 @@ input, select, textarea { user-select: text; }
 .mvx-survey-center { background: #0a0a0a; border: 2px solid #f97316; border-radius: 3px; }
 .mvx-survey-radius { background: #22d3ee; border: 2px solid #0a0a0a; }
 .mvx-survey-h:hover { transform: scale(1.25); }
+/* Landing pattern handles and labels on the Plan map */
+.mvx-landing-land { background: #22d3ee; border: 2px solid #0a0a0a; border-radius: 3px; transform: rotate(45deg); }
+.mvx-landing-loiter { background: #0a0a0a; border: 2.5px solid #f97316; }
+.mvx-landing-label { position: absolute; transform: translate(-50%, 12px); white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: #0a0a0ad9; border: 1px solid #ffffff1f; color: #e5e5e5; font-family: Inter, sans-serif; font-weight: 600; font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* OSD editor (views/setup/hardware/OsdCanvas.tsx): a sample camera frame with
    the screen's character grid. Sizes come from the frame (container units). */

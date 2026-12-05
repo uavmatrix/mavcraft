@@ -52,6 +52,7 @@ import { addBookmark, openReplay } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
 import { live, useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
+import { openWizard } from "../views/setup/Wizard";
 import { goView } from "../lib/calCancel";
 import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
 import { joyEnable, joy, useJoy } from "../lib/joystick";
@@ -871,6 +872,7 @@ function buildItems(
   }
 
   // Setup and tools pages.
+  out.push({ id: "setup.wizard", group: "setup", label: t("wizard.title"), crumb: t("setup.title"), keywords: t("wizard.keywords"), run: () => openWizard() });
   for (const p of SETUP_PAGES) out.push({ id: `setup.${p}`, group: "setup", label: t(`setup.pages.${p}`), crumb: t("setup.title"), keywords: t(`setup.kw.${p}`), run: () => openSetup(p) });
   for (const p of TOOLS_PAGES) out.push({ id: `tools.${p}`, group: "tools", label: t(`tools.pages.${p}`), crumb: t("tools.title"), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
   const auto = useTools.getState().autoLogs;
@@ -933,6 +935,8 @@ function buildItems(
       : { id: "demo-mode", group: "link", label: t("demo.start"), keywords: "demo sim simulator tour showcase swarm adsb", run: () => void guardLinkChange(() => startDemoMode()) },
     { id: "demo", group: "link", label: t("link.startDemo"), keywords: "sim simulator", run: () => void guardLinkChange(() => startSim(core.startDemo, "link.demoStarted")) },
     { id: "demo-px4", group: "link", label: t("link.startDemoPx4"), keywords: "sim simulator px4", run: () => void guardLinkChange(() => startSim(core.startDemoPx4, "link.demoStarted")) },
+    { id: "demo-balloon", group: "link", label: t("link.simBalloon"), keywords: "sim simulator balloon high altitude hab weather", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("balloon", 30), "link.demoStarted")) },
+    { id: "demo-rocket", group: "link", label: t("link.simRocket"), keywords: "sim simulator rocket apogee", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("rocket", 1), "link.demoStarted")) },
     { id: "demo-fleet", group: "link", label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void guardLinkChange(() => startSim(() => core.startDemoFleet(5), "fleet.demoStarted")) },
     { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => run(core.disconnect())) },
     { id: "pair", group: "fleet", label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },

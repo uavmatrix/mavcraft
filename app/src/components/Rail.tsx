@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
+import { Camera, Gauge, Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
 import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
+import { setMinimized } from "../lib/video";
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
   { id: "fly", icon: Plane, key: "nav.fly" },
@@ -36,6 +37,7 @@ export function Rail() {
           </span>
         </button>
       ))}
+      <MinimizedChips />
       <span className="flex-1" />
       <AppTabs />
       <VersionTag />
@@ -119,5 +121,45 @@ function VersionTag() {
         </span>
       )}
     </button>
+  );
+}
+
+/**
+ * Minimized Fly views (HUD, cameras) snap into the navigation under Tools, one
+ * chip each, so they are always in the same place and never under the map.
+ * A click puts the view back where it was.
+ */
+function MinimizedChips() {
+  const { t } = useTranslation();
+  const onFly = useApp((s) => s.view === "fly");
+  const minimized = useApp((s) => s.settings.minimized);
+  const tiles = useApp((s) => s.settings.videoTiles);
+  const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
+  if (!onFly || !minimized.length) return null;
+  // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
+  const chips: { id: string; label: string; Icon: typeof Gauge }[] = [];
+  if (minimized.includes("mainPanel")) chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
+  if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud"), Icon: Gauge });
+  tiles.forEach((v, i) => {
+    if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera });
+  });
+  if (!chips.length) return null;
+  return (
+    <div data-minimized-chips className="self-stretch flex flex-col items-center gap-1.5 pt-1.5 mt-0.5 border-t border-line mx-1.5">
+      {chips.map((c) => (
+        <button
+          key={c.id}
+          onClick={() => setMinimized(c.id, false)}
+          className="relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight text-warn bg-warn/10 hover:bg-warn/20"
+          title={`${t("video.restore")}: ${c.label}`}
+          aria-label={`${t("video.restore")}: ${c.label}`}
+        >
+          <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
+            <c.Icon size={17} strokeWidth={1.8} />
+            <span className="truncate max-w-full">{c.label}</span>
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }

@@ -22,9 +22,11 @@ use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
 mod dronecan;
+mod flight;
 mod follow;
 mod logs;
 mod rtk;
+mod serial_ports;
 mod terrain;
 mod tracker;
 
@@ -193,6 +195,12 @@ pub enum CoreEvent {
     Px4Cal(crate::px4::CalStep),
     /// An ADS-B target's proximity threat went up.
     TrafficAlert(crate::adsb::TrafficAlert),
+    /// The active vehicle's flight reached a new stage (launch, burst or
+    /// apogee, float, landing); read `flight` for the rest.
+    FlightEvent {
+        sysid: u8,
+        event: crate::flight::Event,
+    },
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -266,6 +274,8 @@ pub(crate) struct Inner {
     pub(crate) transponder: Mutex<crate::transponder::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
+    /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
+    pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
     demo: Mutex<Option<crate::adsb::DemoFeed>>,
@@ -280,7 +290,7 @@ pub(crate) struct Inner {
     rtk_live: crate::rtk::Shared,
     /// The ground station's own position source and its latest fix.
     ground: Mutex<Option<crate::ground::Runner>>,
-    ground_live: crate::ground::Shared,
+    pub(crate) ground_live: crate::ground::Shared,
     /// Follow-me: the running loop, its status and live settings.
     follow_run: Mutex<Option<follow::FollowRun>>,
     follow: follow::FollowShared,
@@ -288,6 +298,8 @@ pub(crate) struct Inner {
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
+    /// Balloon and rocket flight tracking of the active vehicle.
+    flight: Mutex<crate::flight::Tracker>,
     /// Answers the vehicles' terrain requests (see `terrain.rs`).
     pub(crate) terrain: crate::terrain::Server,
 }
@@ -331,6 +343,7 @@ impl Gcs {
                 payload: Default::default(),
                 transponder: Default::default(),
                 proximity: Default::default(),
+                remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
                 demo: Mutex::new(None),
@@ -346,6 +359,7 @@ impl Gcs {
                 follow: Default::default(),
                 trackers: Default::default(),
                 can: Mutex::new(None),
+                flight: Default::default(),
                 terrain: Default::default(),
             }),
         };
@@ -619,6 +633,7 @@ impl Gcs {
                     errors = 0;
                     self.forward_rx(&raw);
                     self.transponder_on_raw(&raw);
+                    self.remote_id_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }
@@ -882,7 +897,10 @@ impl Gcs {
                 MavMessage::STATUSTEXT(_) => {}
                 // Camera components announce their streams, and answer the
                 // commands sent to them; pass these to waiters only.
-                MavMessage::VIDEO_STREAM_INFORMATION(_) | MavMessage::COMMAND_ACK(_) => {
+                // Their file servers answer too (camera definition files).
+                MavMessage::VIDEO_STREAM_INFORMATION(_)
+                | MavMessage::COMMAND_ACK(_)
+                | MavMessage::FILE_TRANSFER_PROTOCOL(_) => {
                     let mut subs = self.inner.subs.lock().unwrap();
                     if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
                         subs.retain(|s| s.send(msg.clone()).is_ok());
@@ -915,7 +933,7 @@ impl Gcs {
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
-        let (status, before, armed) = {
+        let (status, before, armed, firmware) = {
             let mut state = self.inner.state.lock().unwrap();
             if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
@@ -928,8 +946,10 @@ impl Gcs {
                 state.apply(hdr.sequence, &msg),
                 before,
                 state.telemetry.armed,
+                state.telemetry.firmware,
             )
         };
+        self.flight_on_message(sysid, &msg, firmware);
         if let Some(before) = before {
             self.op_mode_change(before);
             self.log_armed(armed);
@@ -1426,9 +1446,21 @@ impl Gcs {
         cmd: MavCmd,
         p: [f32; 7],
     ) -> Result<(), Error> {
+        self.command_long_maybe_unknown(to, cmd, p, false)
+    }
+
+    /// `command_long_inner`, but with `any_kind` it goes to vehicles of no
+    /// commandable kind too (a balloon's cutdown on a generic tracker).
+    pub(crate) fn command_long_maybe_unknown(
+        &self,
+        to: Option<u8>,
+        cmd: MavCmd,
+        p: [f32; 7],
+        any_kind: bool,
+    ) -> Result<(), Error> {
         let (sys, autopilot) = self.require_vehicle()?;
         let comp = to.unwrap_or(autopilot);
-        if !autopilot::safe_without_kind(cmd, p[0]) {
+        if !any_kind && !autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
         }
         let sub = self.subscribe();
@@ -2039,6 +2071,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 10 == 5 {
             g.tracker_tick();
+        }
+        if tick % 10 == 8 {
+            g.remote_id_tick();
         }
         tick = tick.wrapping_add(1);
     }

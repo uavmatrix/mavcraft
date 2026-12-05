@@ -1,0 +1,50 @@
+{
+  "title": "Etiquetas de vehículos",
+  "show": "Mostrar",
+  "modes": {
+    "off": "Desactivado",
+    "fleet": "Flota",
+    "always": "Siempre"
+  },
+  "showHelp": {
+    "off": "Sin etiqueta sobre los vehículos. Pasa el cursor sobre un vehículo para ver sus detalles.",
+    "fleet": "Una etiqueta sobre cada vehículo cuando hay más de uno, o cuando le has dado un nombre.",
+    "always": "Una etiqueta sobre cada vehículo, incluso si es el único."
+  },
+  "fields": "La etiqueta muestra",
+  "fieldsHelp": "Las etiquetas de una flota se apartan o se reducen al nombre, en lugar de taparse entre sí.",
+  "field": {
+    "name": "Nombre",
+    "mode": "Modo",
+    "armed": "Armado",
+    "alt": "Altitud",
+    "speed": "Velocidad",
+    "climb": "Ascenso",
+    "battery": "Batería %",
+    "voltage": "Voltaje",
+    "gps": "GPS",
+    "home": "A casa",
+    "wp": "PR",
+    "link": "Enlace"
+  },
+  "fieldHelp": {
+    "name": "Nombre del vehículo, según Nombre y color en su menú",
+    "mode": "Modo de vuelo",
+    "armed": "Armado o seguro",
+    "alt": "Altitud sobre casa",
+    "speed": "Velocidad sobre el suelo",
+    "climb": "Velocidad de ascenso o descenso",
+    "battery": "Batería restante; ámbar al 30 %, rojo al 15 %",
+    "voltage": "Voltaje de la batería",
+    "gps": "Satélites, o sin fijación",
+    "home": "Distancia a casa",
+    "wp": "Punto de ruta actual y distancia hasta él, en una misión",
+    "link": "Calidad del enlace (paquetes recibidos)"
+  },
+  "armedShort": "ARMADO",
+  "disarmedShort": "DESARMADO",
+  "noFix": "Sin fijación",
+  "sats": "{{n}} sat",
+  "stale": "Enlace inactivo",
+  "link": "Enlace"
+}

@@ -105,7 +105,9 @@
     "notchBw": "Largura de banda",
     "notchAtt": "Atenuação",
     "notchRef": "Referência",
-    "notchHarmonics": "Harmônicos"
+    "notchHarmonics": "Harmônicos",
+    "logBatMask": "Registro em lote dos IMUs",
+    "logBatOpt": "Opções de registro em lote"
   },
   "h": {
     "rcFeel": "Quão rápido o veículo segue seus sticks. Menor é mais firme.",
@@ -129,7 +131,9 @@
   "bit": {
     "autotuneAxes": { "0": "Rolagem", "1": "Arfagem", "2": "Guinada", "3": "Guinada D" },
     "autotuneAxesQ": { "0": "Rolagem", "1": "Arfagem", "2": "Guinada", "3": "Guinada D" },
-    "notchHarmonics": { "0": "1ª", "1": "2ª", "2": "3ª", "3": "4ª", "4": "5ª", "5": "6ª", "6": "7ª", "7": "8ª" }
+    "notchHarmonics": { "0": "1ª", "1": "2ª", "2": "3ª", "3": "4ª", "4": "5ª", "5": "6ª", "6": "7ª", "7": "8ª" },
+    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
+    "logBatOpt": { "0": "Taxa do sensor", "1": "Após os filtros", "2": "Antes e depois dos filtros" }
   },
   "table": {
     "rate": "Controladores de taxa",

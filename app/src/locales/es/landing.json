@@ -1,0 +1,65 @@
+{
+  "button": "Aterrizaje",
+  "buttonTitle": "Añadir un patrón de aterrizaje para avión o VTOL: descenso en espera, alineación, aterrizaje",
+  "planesOnly": "Los patrones de aterrizaje son para aviones y VTOL",
+  "kind": {
+    "fixedwing": "Ala fija",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Planear por el tramo final y aterrizar en la pista",
+    "vtol": "Volar el tramo final, pasar a vuelo estacionario sobre el punto y aterrizar en vertical"
+  },
+  "vtolUnknown": "Esperando los parámetros del avión para saber si es un VTOL; por ahora solo se ofrece aterrizaje de ala fija.",
+  "needsVtol": "Requiere un avión VTOL",
+  "close": "Cerrar el patrón de aterrizaje",
+  "vehicle": "Vehículo",
+  "approachAlt": "Alt. de aproximación",
+  "landAlt": "Alt. de toma",
+  "final": "Longitud del final",
+  "finalVtol": "Longitud de aproximación",
+  "slope": "Pendiente de planeo",
+  "heading": "Rumbo final",
+  "reverse": "Aterrizar en sentido contrario",
+  "radius": "Radio de espera",
+  "loiter": "Descender en espera hasta la altura de aproximación",
+  "loiterHelp": "Dar vueltas bajando en el punto de espera y salir alineado con el final. Desactivado: volar en línea recta hasta el inicio del final.",
+  "cw": "Horario",
+  "ccw": "Antihorario",
+  "stopCamera": "Parar la cámara antes de aterrizar",
+  "stopCameraHelp": "Añade una parada antes de cada comando de cámara que inicie la misión (disparo por distancia, fotos, vídeo).",
+  "stats": {
+    "slope": "Planeo",
+    "descent": "Descenso",
+    "vertical": "vertical",
+    "course": "Rumbo",
+    "final": "Final",
+    "loiterDist": "Al loiter"
+  },
+  "warn": {
+    "steep": "Más de 8°: la mayoría de aviones no pueden mantenerlo sin ganar velocidad. Alarga el final o baja la aproximación.",
+    "shallow": "Menos de 2°: un final largo y bajo sobre lo que haya antes de la pista.",
+    "shortVtol": "Aproximación corta: el avión puede pasar del punto antes de frenar hasta el vuelo estacionario.",
+    "lowLoiter": "La altura de aproximación es baja para dar vueltas."
+  },
+  "px4Slope": "PX4 sigue su propia pendiente de planeo hasta el punto de toma (FW_LND_ANG); el final define el rumbo de llegada.",
+  "rtlOff": "ArduPlane no se armará con este aterrizaje mientras RTL_AUTOLAND sea 0. ¿Ponerlo en 2 para que Return vuele este aterrizaje?",
+  "rtlOffPx4": "El regreso vuelve a casa (RTL_TYPE es 0). ¿Usar el aterrizaje de la misión para el regreso?",
+  "rtlUse": "Ajustar",
+  "rtlSet": "El regreso volará ahora el aterrizaje de la misión",
+  "insert": "Insertar aterrizaje",
+  "update": "Actualizar aterrizaje",
+  "done": "Hecho",
+  "inserted": "Patrón de aterrizaje añadido ({{count}} elementos)",
+  "insertedReplacing": "Patrón de aterrizaje añadido en lugar del regreso final ({{count}} elementos)",
+  "updated": "Patrón de aterrizaje actualizado ({{count}} elementos)",
+  "mapHelp": "Arrastra el rombo para mover el punto de toma y el círculo para girar la aproximación alrededor de él.",
+  "map": {
+    "touchdown": "Toma: arrastra para mover el aterrizaje",
+    "loiter": "Espera: arrastra para cambiar la aproximación",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane solo se arma con una secuencia de aterrizaje si RTL_AUTOLAND está activado (1 o 2).",
+  "cwShort": "Horario",
+  "ccwShort": "Antihorario"
+}

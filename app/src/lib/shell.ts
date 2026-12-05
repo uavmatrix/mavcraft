@@ -27,6 +27,15 @@ export function deviceLabel(d: Device): string {
 
 export const isPort = (d: Device) => d.kind !== "shell";
 
+/** A device the vehicle offers, and why it can't be opened, if it can't. */
+export interface DeviceInfo {
+  device: Device;
+  /** `SERIALn_PROTOCOL` of the port behind it, when known. */
+  protocol: number | null;
+  /** "mavlink": the port carries MAVLink. "params": its protocol isn't known yet. */
+  blocked: "mavlink" | "params" | null;
+}
+
 /** Rates offered for a passthrough; 0 keeps the port's own. */
 export const BAUDS = [0, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600] as const;
 
@@ -347,7 +356,7 @@ export function suggest(input: string, history: string[], commands: readonly str
 export type ShellStatus = "closed" | "opening" | "open";
 
 export interface ShellStore {
-  devices: Device[];
+  devices: DeviceInfo[];
   device: Device | null;
   baud: number;
   status: ShellStatus;
@@ -403,7 +412,7 @@ const bump = () => {
 };
 
 export const shell = {
-  devices: () => invoke<Device[]>("shell_devices"),
+  devices: () => invoke<DeviceInfo[]>("shell_devices"),
 
   async open(device: Device, baud = 0) {
     await startBridge();

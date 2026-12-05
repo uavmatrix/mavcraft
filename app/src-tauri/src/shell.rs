@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use oxide_core::shell::{self, Device, ShellEvent, ShellSlot};
+use oxide_core::shell::{self, Device, DeviceInfo, ShellEvent, ShellSlot};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -17,10 +17,11 @@ struct Payload {
     event: ShellEvent,
 }
 
-/// The devices the active vehicle offers: PX4 the shell, ArduPilot its ports.
+/// The devices the active vehicle offers (PX4 the shell, ArduPilot its
+/// ports), each with why it can't be opened.
 #[tauri::command]
-pub fn shell_devices(state: State<'_, AppState>) -> Vec<Device> {
-    shell::devices(state.gcs.firmware())
+pub fn shell_devices(state: State<'_, AppState>) -> Vec<DeviceInfo> {
+    state.gcs.shell_devices()
 }
 
 /// Open `device` (closing any open session); returns the session id that
