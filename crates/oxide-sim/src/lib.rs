@@ -21,6 +21,7 @@ use num_traits::FromPrimitive;
 
 mod camera;
 pub mod files;
+pub mod highalt;
 pub mod params;
 mod payload;
 mod px4;

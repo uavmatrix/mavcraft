@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameIcon, vehicleIconSvg } from "./vehicleIcon";
+import { fixedUpright, frameIcon, vehicleIconSvg } from "./vehicleIcon";
 
 describe("frameIcon", () => {
   it("tells multirotor frames apart by MAV_TYPE", () => {
@@ -25,6 +25,17 @@ describe("frameIcon", () => {
     expect(frameIcon("boat", 11, "no")).toBe("boat");
     expect(frameIcon("sub", 12, "no")).toBe("sub");
     expect(frameIcon("other", 0, "no")).toBe("arrow");
+  });
+
+  it("draws balloons, rockets and airships, with the balloon kept upright", () => {
+    expect(frameIcon("other", 8, "no")).toBe("balloon");
+    expect(frameIcon("other", 9, "no")).toBe("rocket");
+    expect(frameIcon("other", 7, "no")).toBe("airship");
+    expect(fixedUpright("balloon")).toBe(true);
+    expect(fixedUpright("rocket")).toBe(false);
+    for (const f of ["balloon", "rocket", "airship"] as const) {
+      for (const style of ["outline", "solid"] as const) expect(vehicleIconSvg(f, "#f97316", 40, style)).toContain(`data-frame="${f}"`);
+    }
     expect(frameIcon(null, 0, undefined)).toBe("arrow");
   });
 });

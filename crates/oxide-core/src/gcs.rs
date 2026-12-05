@@ -22,6 +22,7 @@ use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
 mod dronecan;
+mod flight;
 mod follow;
 mod logs;
 mod rtk;
@@ -193,6 +194,12 @@ pub enum CoreEvent {
     Px4Cal(crate::px4::CalStep),
     /// An ADS-B target's proximity threat went up.
     TrafficAlert(crate::adsb::TrafficAlert),
+    /// The active vehicle's flight reached a new stage (launch, burst or
+    /// apogee, float, landing); read `flight` for the rest.
+    FlightEvent {
+        sysid: u8,
+        event: crate::flight::Event,
+    },
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -288,6 +295,8 @@ pub(crate) struct Inner {
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
+    /// Balloon and rocket flight tracking of the active vehicle.
+    flight: Mutex<crate::flight::Tracker>,
     /// Answers the vehicles' terrain requests (see `terrain.rs`).
     pub(crate) terrain: crate::terrain::Server,
 }
@@ -346,6 +355,7 @@ impl Gcs {
                 follow: Default::default(),
                 trackers: Default::default(),
                 can: Mutex::new(None),
+                flight: Default::default(),
                 terrain: Default::default(),
             }),
         };
@@ -917,7 +927,7 @@ impl Gcs {
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
-        let (status, before, armed) = {
+        let (status, before, armed, firmware) = {
             let mut state = self.inner.state.lock().unwrap();
             if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
@@ -930,8 +940,10 @@ impl Gcs {
                 state.apply(hdr.sequence, &msg),
                 before,
                 state.telemetry.armed,
+                state.telemetry.firmware,
             )
         };
+        self.flight_on_message(sysid, &msg, firmware);
         if let Some(before) = before {
             self.op_mode_change(before);
             self.log_armed(armed);

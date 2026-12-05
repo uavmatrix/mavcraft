@@ -299,6 +299,14 @@ function Demo() {
               </select>
             </span>
           </div>
+          <div className="flex gap-1.5 items-center pt-1.5">
+            <button className="btn flex-1 h-7" title={t("link.simBalloonHelp")} onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFlight("balloon", 30), "link.demoStarted"))}>
+              {t("link.simBalloon")}
+            </button>
+            <button className="btn flex-1 h-7" title={t("link.simRocketHelp")} onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFlight("rocket", 1), "link.demoStarted"))}>
+              {t("link.simRocket")}
+            </button>
+          </div>
         </>
       )}
     </div>

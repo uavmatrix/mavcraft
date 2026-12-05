@@ -4,7 +4,7 @@
 import type { VehicleClass, Vtol } from "../lib/core";
 import type { VehicleIconStyle } from "../lib/store";
 
-export type FrameIcon = "quad" | "tri" | "hexa" | "octo" | "heli" | "plane" | "vtol" | "rover" | "boat" | "sub" | "arrow";
+export type FrameIcon = "quad" | "tri" | "hexa" | "octo" | "heli" | "plane" | "vtol" | "rover" | "boat" | "sub" | "balloon" | "rocket" | "airship" | "arrow";
 
 // MAV_TYPE values the map tells apart.
 const MAV = {
@@ -15,6 +15,9 @@ const MAV = {
   TRICOPTER: 15,
   VTOL_FIRST: 19, // VTOL_TAILSITTER_DUOROTOR .. VTOL_RESERVED5 (25)
   VTOL_LAST: 25,
+  AIRSHIP: 7,
+  FREE_BALLOON: 8,
+  ROCKET: 9,
   DODECAROTOR: 29,
   DECAROTOR: 35,
 };
@@ -39,6 +42,9 @@ export function frameIcon(cls: VehicleClass | null | undefined, mavType: number 
     case "sub":
       return "sub";
     default:
+      if (mavType === MAV.FREE_BALLOON) return "balloon";
+      if (mavType === MAV.ROCKET) return "rocket";
+      if (mavType === MAV.AIRSHIP) return "airship";
       return "arrow";
   }
 }
@@ -109,8 +115,26 @@ const FRAMES: Record<FrameIcon, Shape[]> = {
     { t: "path", d: "M20 2.5 C24.5 6 25.5 11 25.5 17 L25.5 30 C25.5 34 23 37 20 37 C17 37 14.5 34 14.5 30 L14.5 17 C14.5 11 15.5 6 20 2.5 Z", role: "body" },
     { t: "path", d: "M20 10 C22 10 22.5 12 22.5 14 L22.5 18 C22.5 20 21.5 21 20 21 C18.5 21 17.5 20 17.5 18 L17.5 14 C17.5 12 18 10 20 10 Z", role: "detail" },
   ],
+  balloon: [
+    { t: "line", x1: 12.5, y1: 24, x2: 18, y2: 32, role: "arm" },
+    { t: "line", x1: 27.5, y1: 24, x2: 22, y2: 32, role: "arm" },
+    { t: "path", d: "M20 2.5 C27.5 2.5 32.5 8 32.5 15 C32.5 21.5 27 26.5 20 27.5 C13 26.5 7.5 21.5 7.5 15 C7.5 8 12.5 2.5 20 2.5 Z", role: "body" },
+    { t: "rect", x: 16.5, y: 31, w: 7, h: 6, role: "detail" },
+  ],
+  rocket: [
+    { t: "path", d: "M20 2 C24 6 25 12 25 20 L25 28.5 L31 35 L31 37.5 L25 34.5 L15 34.5 L9 37.5 L9 35 L15 28.5 L15 20 C15 12 16 6 20 2 Z", role: "body" },
+    { t: "circle", cx: 20, cy: 14, r: 2.6, role: "detail" },
+  ],
+  airship: [
+    { t: "path", d: "M15 31 L11 37.5 L29 37.5 L25 31 Z", role: "arm" },
+    { t: "path", d: "M20 2.5 C26.5 2.5 28.5 11 28.5 19.5 C28.5 28 26.5 36 20 36 C13.5 36 11.5 28 11.5 19.5 C11.5 11 13.5 2.5 20 2.5 Z", role: "body" },
+    { t: "rect", x: 17.5, y: 15, w: 5, h: 9, role: "detail" },
+  ],
   arrow: [{ t: "path", d: BIG_ARROW, role: "body" }],
 };
+
+/** Icons drawn upright whatever the heading: a balloon has no nose. */
+export const fixedUpright = (f: FrameIcon) => f === "balloon";
 
 const GLASS = "rgba(10,10,10,0.72)";
 
