@@ -1069,6 +1069,7 @@
       "tuningExt": "Ajuste avanzado",
       "tuningGraph": "Gráfica de ajuste",
       "transponder": "Transpondedor ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1275,6 +1276,7 @@
       "flow": "flujo óptico optflow sin gps calibrar optical flow gps-denied calibrate",
       "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transpondedor código identificación dirección ICAO indicativo",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificación remota difusión identificador de operador número de serie transmisión",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodos actualización de firmware",
       "osd": "pantalla en pantalla diseño gafas superposición osd fpv displayport max7456"
     },
@@ -3171,6 +3173,11 @@
       "title": "¿Poner el transpondedor en espera?",
       "body": "El vehículo está armado. En espera deja de emitir ADS-B out y de responder al radar, así que el control de tránsito aéreo y otras aeronaves ya no pueden verlo.",
       "ok": "En espera"
+    },
+    "remoteIdOffArmed": {
+      "title": "¿Dejar de enviar Remote ID?",
+      "body": "El vehículo está armado. Dejará de difundir dónde estás, lo que las normas pueden exigir durante todo el vuelo.",
+      "ok": "Dejar de enviar"
     },
     "xpdrTx": {
       "title": "¿Activar la transmisión ADS-B?",

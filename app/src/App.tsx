@@ -10,6 +10,7 @@ import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { applyGroundStation } from "./lib/groundStation";
 import { startFollowBridge } from "./lib/follow";
+import { startRemoteIdBridge } from "./lib/remoteId";
 import { startSigning } from "./lib/signing";
 import { startStreamRates } from "./lib/streamRates";
 import { useApp } from "./lib/store";
@@ -51,6 +52,8 @@ export function App() {
   }, []);
   // Your position, follow-me and trackers: the map and the fleet list show them.
   useEffect(() => startFollowBridge(true), []);
+  // Remote ID: the operator's setup goes to the core, which sends it to vehicles.
+  useEffect(() => startRemoteIdBridge(), []);
   useEffect(() => startAlerts(), []);
 
   return (

@@ -1071,6 +1071,7 @@
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
       "transponder": "ADS-B transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1281,6 +1282,7 @@
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
     },
@@ -3222,6 +3224,16 @@
       "title": "Put the transponder in standby?",
       "body": "The vehicle is armed. In standby it stops ADS-B out and radar replies, so air traffic control and other aircraft can no longer see it.",
       "ok": "Standby"
+    },
+    "remoteIdLock": {
+      "title": "Lock the aircraft ID for good?",
+      "body": "The flight controller stores the first serial number it receives and can never change it afterwards, not even with a parameter reset. Only for a final, registered aircraft.",
+      "ok": "Lock the ID"
+    },
+    "remoteIdOffArmed": {
+      "title": "Stop sending Remote ID?",
+      "body": "The vehicle is armed. It stops broadcasting where you are, which the rules may require for the whole flight.",
+      "ok": "Stop sending"
     },
     "xpdrTx": {
       "title": "Turn on ADS-B transmit?",

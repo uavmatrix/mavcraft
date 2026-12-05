@@ -10,6 +10,7 @@ use oxide_core::link::{list_serial_ports, SerialPortInfo};
 use oxide_core::mission::{self, MissionItem, MissionType};
 use oxide_core::params::Param;
 use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
+use oxide_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
 use oxide_core::state::{StatusText, Telemetry};
 use oxide_core::transponder::{Control as TransponderControl, TransponderView};
 use oxide_core::{Gcs, LinkConfig};
@@ -1040,6 +1041,23 @@ async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> C
     blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
 }
 
+// ------------------------------------------------------------------ Remote ID
+
+/// Remote ID on the active vehicle: transmitter, operator location and ids.
+#[tauri::command]
+async fn remote_id_state(state: State<'_, AppState>) -> CmdResult<RemoteIdView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.remote_id())
+        .await
+        .unwrap_or_default())
+}
+
+/// The operator's Remote ID setup (sent once a second to vehicles with Remote ID).
+#[tauri::command]
+fn remote_id_configure(state: State<'_, AppState>, settings: RemoteIdSettings) {
+    state.gcs.remote_id_configure(settings);
+}
+
 // ------------------------------------------------------------------ gimbal and camera
 
 /// The active vehicle's gimbals and cameras (the first call starts looking).
@@ -1791,6 +1809,8 @@ pub fn run() {
             transponder_state,
             transponder_control,
             transponder_callsign,
+            remote_id_state,
+            remote_id_configure,
             gimbal_point,
             gimbal_rate,
             gimbal_mode,

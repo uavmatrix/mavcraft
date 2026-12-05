@@ -29,6 +29,7 @@ import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/Sensor
 import { GimbalPage } from "./setup/hardware/GimbalPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 import { TransponderPage } from "./setup/hardware/TransponderPage";
+import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
 
@@ -141,6 +142,7 @@ export function SetupView() {
                 {page === "flow" && <FlowPage />}
                 {page === "gimbal" && <GimbalPage />}
                 {page === "transponder" && <TransponderPage />}
+                {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
               </>

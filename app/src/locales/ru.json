@@ -1081,6 +1081,7 @@
       "tuningExt": "Расширенная настройка",
       "tuningGraph": "График настройки",
       "transponder": "Транспондер ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1287,6 +1288,7 @@
       "flow": "оптический поток optflow без gps калибровка optical flow gps-denied calibrate",
       "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech транспондер код идентификация адрес ICAO позывной",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable удалённая идентификация передача ID оператора серийный номер",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps узел узлы обновление прошивки шина",
       "osd": "экранный дисплей раскладка очки оверлей osd fpv displayport max7456"
     },
@@ -3185,6 +3187,11 @@
       "title": "Перевести транспондер в режим ожидания?",
       "body": "Аппарат армирован. В режиме ожидания транспондер прекращает ADS-B out и ответы на радар, поэтому УВД и другие воздушные суда больше не смогут его видеть.",
       "ok": "Ожидание"
+    },
+    "remoteIdOffArmed": {
+      "title": "Прекратить передачу Remote ID?",
+      "body": "Аппарат взведён. Он перестанет передавать, где вы находитесь, что правила могут требовать на протяжении всего полёта.",
+      "ok": "Прекратить передачу"
     },
     "xpdrTx": {
       "title": "Включить передачу ADS-B?",

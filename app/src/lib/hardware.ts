@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "osd", "can"] as const;
+export const HARDWARE_PAGES = ["battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "remoteid", "osd", "can"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -34,6 +34,8 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
         return has("MNT_MODE_IN");
       case "transponder":
         return has("ADSB_ICAO_ID");
+      case "remoteid":
+        return has("COM_ARM_ODID");
       // PX4 doesn't forward CAN frames over MAVLink.
       case "can":
         return false;
@@ -61,6 +63,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return has("MNT1_TYPE");
     case "transponder":
       return has("ADSB_TYPE");
+    case "remoteid":
+      // Builds with Open Drone ID (SITL, and boards that enable it).
+      return has("DID_ENABLE");
     case "osd":
       // Also when OSD_TYPE is 0: the page offers to switch it on.
       return has("OSD_TYPE");

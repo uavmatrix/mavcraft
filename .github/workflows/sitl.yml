@@ -9,7 +9,8 @@ name: ArduPilot SITL
 #             joystick flying the copter through RC override, a survey
 #             grid from the Plan view flown with the camera trigger, and the
 #             ADS-B transponder (squawk, mode, IDENT, callsign) on the
-#             simulated Sagetech MX.
+#             simulated Sagetech MX, and Remote ID (ids and operator
+#             location passed on to a test transmitter, arming checks).
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
 #   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
@@ -136,6 +137,7 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_transponder -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_remote_id -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
@@ -355,5 +357,6 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p oxide-core --test ardupilot_sitl_remote_id -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
