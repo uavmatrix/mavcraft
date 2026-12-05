@@ -964,6 +964,9 @@ export const core = {
   canFirmwareCancel: () => invoke<void>("can_firmware_cancel"),
   rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),
   rtkStatus: () => invoke<RtkStatus>("rtk_status"),
+  /** Answer the vehicles' terrain requests from the elevation tiles, or stop. */
+  terrainServe: (on: boolean) => invoke<void>("terrain_serve", { on }),
+  terrainStatus: () => invoke<import("./terrain").TerrainStatus>("terrain_status"),
   /** Store the caster password in the OS keychain (empty deletes it). */
   rtkSetPassword: (host: string, port: number, username: string, password: string) =>
     invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),

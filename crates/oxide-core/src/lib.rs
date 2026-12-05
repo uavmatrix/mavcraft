@@ -39,6 +39,7 @@ pub mod shell;
 pub mod signing;
 pub mod sik;
 pub mod state;
+pub mod terrain;
 pub mod tracker;
 pub mod transponder;
 
