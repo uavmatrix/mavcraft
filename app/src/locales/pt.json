@@ -2594,7 +2594,7 @@
     "button": "Demo",
     "buttonHelp": "Experimente o app com drones simulados: um inicia e voa uma missão sozinho, com mensagens de voo e avisos; três outros voam atrás dele, e um helicóptero aparece como tráfego ADS-B. Assuma o controle a qualquer momento.",
     "start": "Iniciar modo demo",
-    "help": "Quatro drones simulados que voam uma missão sozinhos, com mensagens de voo, avisos, uma câmera de demonstração e tráfego ADS-B. Troque de modo, arme ou envie uma missão para assumir.",
+    "help": "Quatro drones simulados que voam uma missão sozinhos, com mensagens de voo, avisos, duas câmeras de demonstração e tráfego ADS-B. Troque de modo, arme ou envie uma missão para assumir.",
     "started": "Demo iniciada. Tudo o que você vê é simulado.",
     "badge": "DEMO",
     "badgeHelp": "Drones e tráfego simulados, não um link real. Conectar um veículo real encerra a demo.",
@@ -2603,7 +2603,10 @@
     "stopped": "Demo parada",
     "endedByVehicle": "Um veículo está enviando em {{url}}. A demo parou e o app se conectou a ele.",
     "hudTag": "DEMO",
-    "camera": "Câmera de demonstração · simulada"
+    "camera": "Câmera de demonstração · imagens de drone",
+    "cameraSimulated": "Câmera de demonstração · simulada",
+    "camera2": "Câmera gimbal · demonstração",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Saídas de servo",

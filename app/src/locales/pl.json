@@ -2598,7 +2598,7 @@
     "button": "Demo",
     "buttonHelp": "Wypróbuj aplikację z symulowanymi dronami: jeden uruchamia się i leci misję sam, z komunikatami lotu i ostrzeżeniami, trzy kolejne lecą za nim, a helikopter pojawia się jako ruch ADS-B. Przejmij sterowanie w każdej chwili.",
     "start": "Uruchom tryb demo",
-    "help": "Cztery symulowane drony, które same lecą misję, z komunikatami lotu, ostrzeżeniami, demonstracyjną kamerą i ruchem ADS-B. Zmień tryb, uzbrój lub wyślij misję, aby przejąć sterowanie.",
+    "help": "Cztery symulowane drony, które same lecą misję, z komunikatami lotu, ostrzeżeniami, dwiema demonstracyjnymi kamerami i ruchem ADS-B. Zmień tryb, uzbrój lub wyślij misję, aby przejąć sterowanie.",
     "started": "Demo uruchomione. Wszystko, co widzisz, jest symulowane.",
     "badge": "DEMO",
     "badgeHelp": "Symulowane drony i ruch, nie prawdziwe łącze. Podłączenie prawdziwego pojazdu kończy demo.",
@@ -2607,7 +2607,10 @@
     "stopped": "Demo zatrzymane",
     "endedByVehicle": "Pojazd wysyła na {{url}}. Demo zatrzymało się, a aplikacja połączyła się z nim.",
     "hudTag": "DEMO",
-    "camera": "Kamera demo · symulowana"
+    "camera": "Kamera demo · nagranie z drona",
+    "cameraSimulated": "Kamera demo · symulowana",
+    "camera2": "Kamera na gimbalu · demo",
+    "footageCredit": "© Transcaucasian Trail Association, OpenAerialMap · CC BY 4.0"
   },
   "outputs": {
     "servos": "Wyjścia serw",
