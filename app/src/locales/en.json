@@ -1453,6 +1453,7 @@
     "fullscreen": "Full screen",
     "detach": "Open in a window",
     "detachHud": "Open HUD in a window",
+    "closeWindow": "Close this window",
     "foundCount": "{{n}} camera found, not on screen. Click to show",
     "minimize": "Minimize",
     "restore": "Restore",

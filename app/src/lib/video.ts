@@ -4,6 +4,7 @@ import i18n from "../i18n";
 import { core, type VideoSource } from "./core";
 import { useApp } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
+import { mainOnly } from "./popout";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -208,6 +209,16 @@ export function setVideoSource(url: string, source: string | null) {
 
 export const toggleRecording = (url: string) => setRecording(url, !useApp.getState().recording[url]);
 
+/** Start or stop recording `url` in the main window (from a pop-out that doesn't play it). */
+export const setRecordingInMain = mainOnly("setRecording", setRecording);
+
+/** Record / stop `url` from any window: here if this window plays it, else where it plays. */
+export function toggleRecordingAnywhere(url: string) {
+  const s = useApp.getState();
+  if (streamIds.has(url) || s.recording[url]) return toggleRecording(url);
+  return setRecordingInMain(url, !s.recordingElsewhere[url]);
+}
+
 // ------------------------------------------------------------ own window
 
 /** A stream window's label: the same for the same stream, so its size and
@@ -232,8 +243,11 @@ export function videoWindowUrl(label: string): string | null {
   }
 }
 
-/** Show `url` in its own window, with the HUD. The main window shows a placeholder until it closes. */
-export async function detachVideo(url: string) {
+/** Show `url` in its own window, with the HUD. The main window shows a placeholder until it closes.
+ *  From a pop-out, the main window opens it (it keeps track of its stream windows). */
+export const detachVideo = mainOnly("detachVideo", detachVideoHere);
+
+async function detachVideoHere(url: string) {
   const s = useApp.getState();
   if (s.detached.includes(url)) return focusDetached(url);
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
@@ -354,8 +368,11 @@ export function openAddCamera(el?: HTMLElement | null) {
 
 export const HUD_LABEL = "hud-1";
 
-/** Show the HUD in its own window (or focus it if it is already open). */
-export async function detachHud() {
+/** Show the HUD in its own window (or focus it if it is already open). From a
+ *  pop-out the main window opens it, so its own HUD steps aside. */
+export const detachHud = mainOnly("detachHud", detachHudHere);
+
+async function detachHudHere() {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const open = await WebviewWindow.getByLabel(HUD_LABEL);
   if (open) {

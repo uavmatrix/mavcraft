@@ -10,6 +10,7 @@ import i18n from "../i18n";
 import type { MissionItem } from "./core";
 import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
+import { mainOnly } from "./popout";
 import { live, useApp } from "./store";
 
 export const MAP_LABEL = "map-1";
@@ -29,8 +30,11 @@ export interface MapState {
   trails?: Record<number, [number, number][]>;
 }
 
-/** Show the map in its own window (or focus it if it is already open). */
-export async function detachMap() {
+/** Show the map in its own window (or focus it if it is already open). From a
+ *  pop-out the main window opens it, so its Fly view makes room. */
+export const detachMap = mainOnly("detachMap", detachMapHere);
+
+async function detachMapHere() {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const open = await WebviewWindow.getByLabel(MAP_LABEL);
   if (open) {

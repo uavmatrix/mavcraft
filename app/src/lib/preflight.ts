@@ -2,6 +2,7 @@
 // manual items the operator ticks. One editable list per vehicle type. Ticks
 // are not saved: they reset when the vehicle disarms after a flight and when a
 // new link opens.
+import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import i18n from "../i18n";
@@ -119,6 +120,9 @@ export const usePreflight = create<PreflightStore>((set, get) => ({
     set({ settings });
   },
 }));
+
+// Checklists edited in one window show in the others.
+onSavedElsewhere(KEY, () => usePreflight.setState({ settings: load() }));
 
 export function itemsFor(p: Profile, s: PreflightSettings = usePreflight.getState().settings): ChecklistItem[] {
   return s.lists[p] ?? defaultItems(p);
