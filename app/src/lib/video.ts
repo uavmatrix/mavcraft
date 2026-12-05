@@ -331,7 +331,10 @@ export const HUD_LABEL = "hud-1";
 export async function detachHud() {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const open = await WebviewWindow.getByLabel(HUD_LABEL);
-  if (open) return void (await open.setFocus());
+  if (open) {
+    useApp.getState().set({ hudDetached: true });
+    return void (await open.setFocus());
+  }
   const w = new WebviewWindow(HUD_LABEL, {
     url: "index.html#hud",
     title: i18n.t("video.hudWindow"),
@@ -340,5 +343,12 @@ export async function detachHud() {
     minWidth: 320,
     minHeight: 210,
   });
-  void w.once("tauri://error", (e) => useApp.getState().toast("error", String(e.payload)));
+  // The HUD leaves this window's views while its own window is open, and comes back when that closes.
+  useApp.getState().set({ hudDetached: true });
+  const back = () => useApp.getState().set({ hudDetached: false });
+  void w.once("tauri://destroyed", back);
+  void w.once("tauri://error", (e) => {
+    back();
+    useApp.getState().toast("error", String(e.payload));
+  });
 }

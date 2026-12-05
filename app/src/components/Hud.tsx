@@ -32,6 +32,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
   const user = useApp((s) => hudPrefs(s.settings).user);
+  const detached = useApp((s) => s.hudDetached);
   const labels = useRef<Labels>({
     armed: "",
     disarmed: "",
@@ -62,7 +63,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
   };
 
   useEffect(() => {
-    const canvas = ref.current!;
+    const canvas = ref.current;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
     let raf = 0;
     let w = 0;
@@ -109,7 +111,12 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [mode, transparent]);
+  }, [mode, transparent, detached]);
+
+  // Open in its own window: nothing is drawn here (over video, nothing; alone, a note).
+  if (detached) {
+    return transparent ? null : <div className="relative w-full h-full grid place-items-center text-dim text-xs">{t("video.hudInWindow")}</div>;
+  }
 
   return (
     <div className="relative w-full h-full">

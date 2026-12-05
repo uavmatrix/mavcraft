@@ -378,6 +378,8 @@ interface AppStore {
   detached: string[];
   /** "Add camera view" popover, at screen coordinates. */
   addCamera: { x: number; y: number } | null;
+  /** The HUD is open in its own window, so the HUD in this window steps aside. */
+  hudDetached: boolean;
   /** Found cameras the user waved away this session (not offered again). */
   videoDismissed: string[];
   /** e.g. "0.1.0" and the build's short git hash. */
@@ -461,6 +463,7 @@ export const useApp = create<AppStore>((set, get) => ({
   recording: {},
   detached: [],
   addCamera: null,
+  hudDetached: false,
   videoDismissed: [],
   version: null,
   searching: false,
