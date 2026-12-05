@@ -3208,12 +3208,12 @@
     "serial": {
       "cutsLink": {
         "title": "De poort wijzigen waarlangs deze verbinding loopt?",
-        "body": "Oxide is verbonden via {{port}}. Na de volgende herstart komt deze verbinding misschien niet terug: je moet dan op een andere manier of met de nieuwe instellingen opnieuw verbinden.",
+        "body": "MavCraft is verbonden via {{port}}. Na de volgende herstart komt deze verbinding misschien niet terug: je moet dan op een andere manier of met de nieuwe instellingen opnieuw verbinden.",
         "ok": "Wijzigen"
       },
       "maybeCutsLink": {
         "title": "Een poort wijzigen die deze verbinding kan dragen?",
-        "body": "Oxide kon niet bepalen via welke poort het is verbonden, en {{port}} spreekt MAVLink. Als dit deze verbinding is, komt die misschien niet terug na de volgende herstart.",
+        "body": "MavCraft kon niet bepalen via welke poort het is verbonden, en {{port}} spreekt MAVLink. Als dit deze verbinding is, komt die misschien niet terug na de volgende herstart.",
         "ok": "Wijzigen"
       },
       "lastMavlink": {

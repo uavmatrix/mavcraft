@@ -9,7 +9,7 @@ import { TOOLS_PAGES, useTools, type ToolsPage } from "./tools";
 import { detachHud, detachVideo, HUD_LABEL, videoWindowUrl } from "./video";
 import { detachMap, MAP_LABEL } from "./mapWindow";
 
-const KEY = "oxide.layout";
+const KEY = "mavcraft.layout";
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 const DRAWERS: DrawerId[] = ["link", "vehicle", "outputs", "preflight", "safety", "alerts", "video", "map", "status", "logs", "app", "help"];
 /** How often the main window notes which windows are open, ms. */

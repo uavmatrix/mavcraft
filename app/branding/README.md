@@ -1,4 +1,4 @@
-# Oxide GCS logo
+# MavCraft GCS logo
 
 The mark is an aircraft leaving a loiter orbit. The tapered ring follows the UAVmatrix rotor swoosh.
 

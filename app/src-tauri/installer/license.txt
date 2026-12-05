@@ -1,4 +1,4 @@
-Oxide GCS
+MavCraft GCS
 Ground control station
 Copyright (C) 2026 UAVmatrix
 
@@ -8,18 +8,18 @@ fly real aircraft yet. Always keep a way to take manual control, follow the
 rules for flying where you are, and check every mission before you fly it.
 
 LICENCE
-Oxide GCS is free software: you can redistribute it and/or modify it
+MavCraft GCS is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the Free
 Software Foundation, either version 3 of the License, or (at your option) any
 later version.
 
-Oxide GCS is distributed in the hope that it will be useful, but
+MavCraft GCS is distributed in the hope that it will be useful, but
 WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
 details.
 
 You should have received a copy of the GNU General Public License along with
-Oxide GCS. If not, see https://www.gnu.org/licenses/gpl-3.0.html.
+MavCraft GCS. If not, see https://www.gnu.org/licenses/gpl-3.0.html.
 
-Source code: https://github.com/uavmatrix/oxide
+Source code: https://github.com/uavmatrix/mavcraft
 UAVmatrix: https://uavmatrix.com

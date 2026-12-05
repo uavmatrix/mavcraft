@@ -11,7 +11,7 @@
     "unknown": "could not tell"
   },
   "checkAgain": "Check again",
-  "unknownHelp": "Oxide could not tell which port this link runs through (a port may ignore stream rate requests). Every MAVLink port is treated as if it might carry it: check before changing one.",
+  "unknownHelp": "MavCraft could not tell which port this link runs through (a port may ignore stream rate requests). Every MAVLink port is treated as if it might carry it: check before changing one.",
   "note": {
     "rcinTwice": "More than one port is set to RCIN. ArduPilot reads the RC receiver from one port only.",
     "usbNotMavlink": "SERIAL0 (usually USB) is not set to MAVLink, so a ground station can't connect over USB.",
@@ -30,9 +30,9 @@
   "channelHelp": "MAVLink channel: its stream rates are the SRn (4.7: MAVn+1) parameters",
   "autoBaud": "This protocol detects the baud rate itself; the setting is not used.",
   "thisLinkChip": "This link",
-  "lockedHelp": "Oxide is connected through this port. Unlock to change it.",
+  "lockedHelp": "MavCraft is connected through this port. Unlock to change it.",
   "unlockedHelp": "Unlocked: a change can cut this link after the reboot. Click to lock again.",
   "maybeChip": "May be this link",
-  "maybeHelp": "Oxide could not tell which port it is connected through, and this port speaks MAVLink.",
+  "maybeHelp": "MavCraft could not tell which port it is connected through, and this port speaks MAVLink.",
   "footer": "Connector names come from ArduPilot's board definition for this board. Boards from other makers may print different names on the case."
 }

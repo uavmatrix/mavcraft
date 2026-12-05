@@ -1,12 +1,12 @@
 // The setup wizard's step states on parameters from real ArduCopter SITL:
 // a never-set-up board, then the same board after every wizard step was done
-// through the core (crates/oxide-core/tests/ardupilot_sitl_wizard.rs writes
-// both files). Skips unless OXIDE_WIZARD_DUMP names the folder they are in.
+// through the core (crates/mavcraft-core/tests/ardupilot_sitl_wizard.rs writes
+// both files). Skips unless MAVCRAFT_WIZARD_DUMP names the folder they are in.
 import { describe, expect, it } from "vitest";
 import { failsafeWarning, markNext, openSteps, progress, shouldRemind, stepState, wizardSteps, type VehicleRecord } from "./setupWizard";
 
 // The UI's tsconfig has no Node types; reach Node through globalThis and a dynamic import.
-const dir = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.OXIDE_WIZARD_DUMP;
+const dir = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.MAVCRAFT_WIZARD_DUMP;
 const fsModule: string = "node:fs";
 const load = async (f: string) => {
   const fs = (await import(/* @vite-ignore */ fsModule)) as { readFileSync: (p: string, enc: string) => string };

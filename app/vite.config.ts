@@ -9,8 +9,8 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     watch: { ignored: ["**/src-tauri/**"] },
-    // The ArduPilot parameter rename table is shared with oxide-core.
-    fs: { allow: [searchForWorkspaceRoot(process.cwd()), "../crates/oxide-core/src/ardupilot_renames.json"] },
+    // The ArduPilot parameter rename table is shared with mavcraft-core.
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), "../crates/mavcraft-core/src/ardupilot_renames.json"] },
   },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
   test: { environment: "node" },

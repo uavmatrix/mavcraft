@@ -6,13 +6,13 @@
 #
 # platform: windows-x86_64, linux-x86_64-appimage, linux-x86_64-deb, darwin-universal,
 #           darwin-universal-dmg (installer for download links, not signed)
-# Needs STORE_URL and OXIDE_STORE_UPLOAD_TOKEN. Signs the file with
+# Needs STORE_URL and MAVCRAFT_STORE_UPLOAD_TOKEN. Signs the file with
 # TAURI_SIGNING_PRIVATE_KEY when the bundler left no .sig next to it.
 set -euo pipefail
 
 platform="$1" version="$3" channel="$4"
 file="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
-: "${STORE_URL:?}" "${OXIDE_STORE_UPLOAD_TOKEN:?}"
+: "${STORE_URL:?}" "${MAVCRAFT_STORE_UPLOAD_TOKEN:?}"
 
 # The .dmg is only a first-install download, not an update: no signature.
 if [[ "$platform" == *-dmg ]]; then
@@ -37,9 +37,9 @@ echo "Uploading $name for $platform ($channel $version)"
 # ("PROTOCOL_ERROR", v0.2.9 AppImage). Retries are spaced out so a slow
 # origin (524) or a dropped stream gets a few real chances.
 curl --http1.1 --fail-with-body --retry 5 --retry-all-errors --retry-delay 15 -sS -X PUT \
-  -H "Authorization: Bearer $OXIDE_STORE_UPLOAD_TOKEN" \
+  -H "Authorization: Bearer $MAVCRAFT_STORE_UPLOAD_TOKEN" \
   -H "X-Update-Signature: $sig" \
   -H "Content-Type: application/octet-stream" \
   --upload-file "$file" \
-  "$STORE_URL/api/updates/oxide/upload?channel=$channel&platform=$platform&version=$version&file=$name"
+  "$STORE_URL/api/updates/mavcraft/upload?channel=$channel&platform=$platform&version=$version&file=$name"
 echo

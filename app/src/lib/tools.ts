@@ -228,8 +228,8 @@ export interface ToolsStore {
   set: (p: Partial<ToolsStore>) => void;
 }
 
-const AUTO_KEY = "oxide.tools.autoLogs";
-const DIR_KEY = "oxide.tools.logDir";
+const AUTO_KEY = "mavcraft.tools.autoLogs";
+const DIR_KEY = "mavcraft.tools.logDir";
 
 function load(key: string): string | null {
   try {

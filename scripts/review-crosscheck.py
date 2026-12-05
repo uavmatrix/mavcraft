@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Read a DataFlash log with pymavlink and print what Oxide's parser must agree
+"""Read a DataFlash log with pymavlink and print what MavCraft's parser must agree
 with, as JSON: message counts per type, and the count, sum, first and last of
-a few fields. Used by the SITL test (crates/oxide-core/tests/ardupilot_sitl.rs)
-to check oxide_core::review against an independent reader on a real log.
+a few fields. Used by the SITL test (crates/mavcraft-core/tests/ardupilot_sitl.rs)
+to check mavcraft_core::review against an independent reader on a real log.
 
 Usage: review-crosscheck.py LOG.BIN
 """
@@ -34,7 +34,7 @@ while True:
     want = FIELDS.get(name)
     if not want:
         continue
-    # First instance only, as the Oxide side reads NAME[0].
+    # First instance only, as the MavCraft side reads NAME[0].
     inst = getattr(m, "I", getattr(m, "Instance", getattr(m, "Inst", getattr(m, "IMU", 0))))
     if inst not in (0, None):
         continue

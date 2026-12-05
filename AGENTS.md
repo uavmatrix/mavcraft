@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guide for contributors and coding agents working on Oxide GCS: a ground control station for ArduPilot and PX4, with a Rust core, a Tauri 2 shell and a React UI. GPLv3 or later. Alpha: not yet for flying real aircraft.
+Guide for contributors and coding agents working on MavCraft GCS: a ground control station for ArduPilot and PX4, with a Rust core, a Tauri 2 shell and a React UI. GPLv3 or later. Alpha: not yet for flying real aircraft.
 
 Write clean-room code. Don't copy code from Mission Planner, QGroundControl or other ground control stations.
 
@@ -8,18 +8,18 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 
 | Path | What it is |
 | --- | --- |
-| `crates/oxide-core` | MAVLink link, vehicle state, autopilot profiles, parameters, missions, calibration, logging and replay. No UI code. |
-| `crates/oxide-sim` | Simulated ArduCopter and PX4 vehicles for Demo mode and tests. Not a flight dynamics model. |
-| `crates/oxide-video` | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs. |
-| `crates/oxide-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders. |
-| `crates/oxide-joystick` | Joystick input (gilrs), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
-| `crates/oxide-tiles` | Map tile cache, offline sets and elevation (SQLite). |
-| `app/src-tauri` | Tauri shell and commands. Crate `oxide`, lib `oxide_lib`. |
+| `crates/mavcraft-core` | MAVLink link, vehicle state, autopilot profiles, parameters, missions, calibration, logging and replay. No UI code. |
+| `crates/mavcraft-sim` | Simulated ArduCopter and PX4 vehicles for Demo mode and tests. Not a flight dynamics model. |
+| `crates/mavcraft-video` | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs. |
+| `crates/mavcraft-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders. |
+| `crates/mavcraft-joystick` | Joystick input (gilrs), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
+| `crates/mavcraft-tiles` | Map tile cache, offline sets and elevation (SQLite). |
+| `app/src-tauri` | Tauri shell and commands. Crate `mavcraft`, lib `mavcraft_lib`. |
 | `app/src` | UI: `views/` (Fly, Plan, Setup, Params, Tools), `components/` (drawers, HUD, map layers), `lib/` (state and logic, with tests). |
 | `scripts/` | Branding, licence check and third-party notices, OG image, Store update upload. |
 | `branding.toml` | The only place the display name lives. |
 
-MAVLink and vehicle logic belong in `oxide-core`. Keep Tauri commands thin and UI components free of protocol logic.
+MAVLink and vehicle logic belong in `mavcraft-core`. Keep Tauri commands thin and UI components free of protocol logic.
 
 ## Build and check
 
@@ -39,9 +39,9 @@ Before pushing, run what CI runs (`.github/workflows/ci.yml`):
 
 ```sh
 cargo fmt --all --check
-cargo clippy -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick --all-targets -- -D warnings
-cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
-mkdir -p app/dist && cargo clippy -p oxide -- -D warnings
+cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick --all-targets -- -D warnings
+cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick
+mkdir -p app/dist && cargo clippy -p mavcraft -- -D warnings
 node scripts/third-party-notices.mjs --check
 cd app && npm run branding && npm run typecheck && npm test
 node scripts/check-branding.mjs
@@ -49,15 +49,15 @@ node scripts/check-branding.mjs
 
 ## Safety
 
-- Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Take every command from `autopilot::Kind` in `oxide-core` (firmware, class from the HEARTBEAT, VTOL from `Q_ENABLE`). Unknown vehicles get disarm only. The UI shows and previews the core's `Commands`/`Profile`, never its own copy. `crates/oxide-core/tests/vehicle_types.rs` checks the numbers for every vehicle type.
+- Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Take every command from `autopilot::Kind` in `mavcraft-core` (firmware, class from the HEARTBEAT, VTOL from `Q_ENABLE`). Unknown vehicles get disarm only. The UI shows and previews the core's `Commands`/`Profile`, never its own copy. `crates/mavcraft-core/tests/vehicle_types.rs` checks the numbers for every vehicle type.
 - UI code sends vehicle commands through `guard()` in `app/src/lib/safety.ts`, which asks for confirmation while armed. Leaving a link uses `guardLinkChange()`.
-- Parameters: ArduPilot 4.7 renamed many parameters and moved them to SI units (`RTL_ALT` cm → `RTL_ALT_M` m, `SRn_*` → `MAVn+1_*`, `ARMING_CHECK` → `ARMING_SKIPCHK` with inverted bits). Ask by either name and get that name's unit: `Gcs::param`/`set_param` and `ParamStore::value` in the core, `useParam`/`paramValue` in the UI. Don't branch on the ArduPilot version at call sites; add a missing rename to `crates/oxide-core/src/ardupilot_renames.json`.
+- Parameters: ArduPilot 4.7 renamed many parameters and moved them to SI units (`RTL_ALT` cm → `RTL_ALT_M` m, `SRn_*` → `MAVn+1_*`, `ARMING_CHECK` → `ARMING_SKIPCHK` with inverted bits). Ask by either name and get that name's unit: `Gcs::param`/`set_param` and `ParamStore::value` in the core, `useParam`/`paramValue` in the UI. Don't branch on the ArduPilot version at call sites; add a missing rename to `crates/mavcraft-core/src/ardupilot_renames.json`.
 - Long-lived threads the UI depends on run under `diag::supervised` (`app/src-tauri/src/diag.rs`), which restarts them after a panic.
 
 ## UI conventions
 
 - **Strings:** every user-visible string goes through i18next. Base strings are in `app/src/locales/en.json`; settings areas have their own file, `locales/<lang>/<area>.json`, reached as `t("<area>.<key>")`. Ten languages ship (list in `app/src/lib/language.ts`); missing keys fall back to English.
-- **Settings:** a new settings area gets its own persisted store with `definePrefs(key, defaults)` from `app/src/lib/prefs.ts` (localStorage key `oxide.<key>`).
+- **Settings:** a new settings area gets its own persisted store with `definePrefs(key, defaults)` from `app/src/lib/prefs.ts` (localStorage key `mavcraft.<key>`).
 - **Drawers:** settings open in edge drawers, within three clicks. App drawers (`link`, `logs`, `app`, `help`) sit on the left rail, vehicle drawers on the right (`APP_DRAWERS` in `app/src/lib/store.ts`).
 - **Layout restore:** the view, open drawers and popped-out windows are restored on start by `app/src/lib/layout.ts`. Add a new view or drawer there too.
 - **Look:** data-dense, UAVmatrix orange on neutral greys. Avoid per-frame allocations and needless re-renders in the HUD, map and telemetry paths.
@@ -66,13 +66,13 @@ node scripts/check-branding.mjs
 
 The display name, short name, tagline, company and help links live in `branding.toml`. `npm run branding` writes them into `tauri.conf.json` and `app/src/branding.json` (`npm run dev` and `npm run build` do it for you). `scripts/check-branding.mjs` fails if the display name appears in any other tracked file except Markdown.
 
-Crate and package names (`oxide`, `oxide-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. Don't change the identifier: it breaks updates for installed apps.
+Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. The app was called Oxide until December 2026; the identifier kept that name on purpose, because installed apps update and keep their settings only while it stays the same. Don't change it. Other deliberate leftovers of the old name: the NTRIP keychain service (`app/src-tauri/src/rtk.rs`), the `oxide.*` settings migration (`app/src/lib/renameMigration.ts`), `oxide-tiles` packs on import, and the Windows installer hook that removes an old "Oxide GCS" install (`app/src-tauri/installer/hooks.nsh`).
 
 ## Tests
 
-- Add a test for behaviour you change in `oxide-core`, and for logic in `app/src/lib` (Vitest, `*.test.ts` next to the file).
-- Prefer `oxide-sim` over real hardware for anything CI can cover.
-- `sitl.yml` flies real ArduPilot SITL (Copter, Plane, QuadPlane, Rover, AntennaTracker) and checks that each control changes the vehicle the way the button says: modes, arm/disarm, takeoff, mission, Return, Land, servo, relay, aux functions, motor test, the joystick, the ADS-B transponder, proximity avoidance, follow-me, the antenna tracker, traditional helicopter setup and Plane/QuadPlane landing patterns. It runs on every PR and push to `main` and nightly, and must pass to merge. When you add a control that reaches the vehicle, add its check there, asserting what the vehicle reports back (HEARTBEAT, SERVO_OUTPUT_RAW and so on). Locally: set `ARDUPILOT_SITL` (and `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl --test ardupilot_sitl_controls` and `cargo test -p oxide-joystick --test ardupilot_sitl`; for `ardupilot_sitl_vehicles` set `ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER` and `ARDUPILOT_DEFAULTS`; `ardupilot_sitl_landing` needs `ARDUPILOT_SITL_PLANE` and `ARDUPILOT_DEFAULTS`; for `ardupilot_sitl_follow` also set `ARDUPILOT_SITL_TRACKER`. For `ardupilot_sitl_heli` set `ARDUPILOT_SITL_HELI` (an `arducopter-heli` build, `./waf heli`) and `ARDUPILOT_HELI_PARAMS` (copter-heli.parm). Without them the tests skip.
+- Add a test for behaviour you change in `mavcraft-core`, and for logic in `app/src/lib` (Vitest, `*.test.ts` next to the file).
+- Prefer `mavcraft-sim` over real hardware for anything CI can cover.
+- `sitl.yml` flies real ArduPilot SITL (Copter, Plane, QuadPlane, Rover, AntennaTracker) and checks that each control changes the vehicle the way the button says: modes, arm/disarm, takeoff, mission, Return, Land, servo, relay, aux functions, motor test, the joystick, the ADS-B transponder, proximity avoidance, follow-me, the antenna tracker, traditional helicopter setup and Plane/QuadPlane landing patterns. It runs on every PR and push to `main` and nightly, and must pass to merge. When you add a control that reaches the vehicle, add its check there, asserting what the vehicle reports back (HEARTBEAT, SERVO_OUTPUT_RAW and so on). Locally: set `ARDUPILOT_SITL` (and `ARDUPILOT_PARAMS`) and run `cargo test -p mavcraft-core --test ardupilot_sitl --test ardupilot_sitl_controls` and `cargo test -p mavcraft-joystick --test ardupilot_sitl`; for `ardupilot_sitl_vehicles` set `ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER` and `ARDUPILOT_DEFAULTS`; `ardupilot_sitl_landing` needs `ARDUPILOT_SITL_PLANE` and `ARDUPILOT_DEFAULTS`; for `ardupilot_sitl_follow` also set `ARDUPILOT_SITL_TRACKER`. For `ardupilot_sitl_heli` set `ARDUPILOT_SITL_HELI` (an `arducopter-heli` build, `./waf heli`) and `ARDUPILOT_HELI_PARAMS` (copter-heli.parm). Without them the tests skip.
 - `app/src/lib/guardCoverage.test.ts` fails when a UI path arms, changes mode, takes off or starts a mission without `guard()` or a confirm control.
 - Required checks on `main`: Rust core tests, UI checks and the SITL jobs (Copter 4.6 and 4.7, controls, Plane/QuadPlane/Rover). Merge only when they are green.
 

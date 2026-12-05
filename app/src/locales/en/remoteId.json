@@ -64,7 +64,7 @@
   },
   "euCategory": { "0": "Not declared", "1": "Open", "2": "Specific", "3": "Certified" },
   "setup": {
-    "lead": "Remote ID broadcasts who and where this aircraft is, and where its operator stands. The transmitter takes the aircraft's position from the autopilot. Oxide sends it everything else: your location once a second, your operator ID, a short description, and the aircraft ID.",
+    "lead": "Remote ID broadcasts who and where this aircraft is, and where its operator stands. The transmitter takes the aircraft's position from the autopilot. MavCraft sends it everything else: your location once a second, your operator ID, a short description, and the aircraft ID.",
     "legal": "The rules differ by country. Use the operator and aircraft numbers you were given when you registered, and a transmitter approved where you fly.",
     "notFitted": "This vehicle has no Remote ID yet. Turn it on below and connect a Remote ID transmitter (for example ArduRemoteID) to a serial port or the CAN bus.",
     "vehicle": "Vehicle",

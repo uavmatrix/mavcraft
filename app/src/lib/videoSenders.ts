@@ -1,6 +1,6 @@
 // Several senders pushing video to one UDP port (two vehicles that both send
 // to the ground station's 5600). The core shows one; the UI warns once per
-// stream and port, unless the user chose "Do not show again" (`oxide.videoSenders`).
+// stream and port, unless the user chose "Do not show again" (`mavcraft.videoSenders`).
 import { definePrefs } from "./prefs";
 import type { VideoSources } from "./videoSink";
 

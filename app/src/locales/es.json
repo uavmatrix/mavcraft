@@ -3208,12 +3208,12 @@
     "serial": {
       "cutsLink": {
         "title": "¿Cambiar el puerto por el que pasa este enlace?",
-        "body": "Oxide está conectado por {{port}}. Tras el próximo reinicio este enlace puede no volver: tendría que reconectar de otra forma o con la nueva configuración.",
+        "body": "MavCraft está conectado por {{port}}. Tras el próximo reinicio este enlace puede no volver: tendría que reconectar de otra forma o con la nueva configuración.",
         "ok": "Cambiar"
       },
       "maybeCutsLink": {
         "title": "¿Cambiar un puerto que puede llevar este enlace?",
-        "body": "Oxide no pudo determinar por qué puerto está conectado, y {{port}} habla MAVLink. Si es este enlace, puede que no vuelva tras el próximo reinicio.",
+        "body": "MavCraft no pudo determinar por qué puerto está conectado, y {{port}} habla MAVLink. Si es este enlace, puede que no vuelva tras el próximo reinicio.",
         "ok": "Cambiar"
       },
       "lastMavlink": {

@@ -20,10 +20,10 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::{io_err, AppState, CmdResult};
 
-const LOG_NAME: &str = "oxide.log";
-/// Size at which the log rolls over to `oxide.1.log`.
+const LOG_NAME: &str = "mavcraft.log";
+/// Size at which the log rolls over to `mavcraft.1.log`.
 const LOG_MAX_BYTES: u64 = 2 * 1024 * 1024;
-/// Rolled files kept (`oxide.1.log` .. `oxide.4.log`): 10 MB at most.
+/// Rolled files kept (`mavcraft.1.log` .. `mavcraft.4.log`): 10 MB at most.
 const LOG_KEEP: u32 = 4;
 /// Crash reports kept; older ones are removed.
 const CRASH_KEEP: usize = 20;
@@ -49,7 +49,7 @@ fn stamp(t: SystemTime) -> (String, String) {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0) as i64;
-    let (y, mo, d, h, mi, s) = oxide_core::logs::civil(secs);
+    let (y, mo, d, h, mi, s) = mavcraft_core::logs::civil(secs);
     (
         format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}"),
         format!("{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}"),
@@ -82,7 +82,7 @@ impl log::Log for FileLogger {
         m.level() <= self.level
             // Dependencies are noisy at info; keep theirs to warnings.
             && (m.level() <= log::Level::Warn
-                || m.target().starts_with("oxide")
+                || m.target().starts_with("mavcraft")
                 || m.target().starts_with("app"))
     }
 
@@ -120,7 +120,7 @@ pub fn init(app: &AppHandle) {
     let base = app
         .path()
         .app_log_dir()
-        .unwrap_or_else(|_| std::env::temp_dir().join("oxide"));
+        .unwrap_or_else(|_| std::env::temp_dir().join("mavcraft"));
     let d = Dirs {
         logs: base.clone(),
         crashes: base.join("crashes"),
@@ -154,7 +154,7 @@ pub fn init(app: &AppHandle) {
         "{} {} ({}) starting on {} {}",
         app.package_info().name,
         env!("CARGO_PKG_VERSION"),
-        env!("OXIDE_GIT_HASH"),
+        env!("MAVCRAFT_GIT_HASH"),
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
@@ -216,7 +216,7 @@ fn write_crash(thread: &str, at: &str, msg: &str) -> io::Result<()> {
          Message: {msg}\n\n\
          Backtrace:\n{bt}\n",
         env!("CARGO_PKG_VERSION"),
-        env!("OXIDE_GIT_HASH"),
+        env!("MAVCRAFT_GIT_HASH"),
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
@@ -291,7 +291,7 @@ pub fn diag_ack_crash() {
 #[tauri::command]
 pub fn diag_ui_error(message: String, stack: Option<String>) {
     let stack = stack.unwrap_or_default();
-    log::error!(target: "oxide::ui", "{message}\n{stack}");
+    log::error!(target: "mavcraft::ui", "{message}\n{stack}");
 }
 
 // ------------------------------------------------------------------ licences
@@ -473,7 +473,7 @@ pub async fn diag_save_bundle(
 ) -> CmdResult<Option<String>> {
     let (_, file_stamp) = stamp(SystemTime::now());
     let Some(dest) = rfd::AsyncFileDialog::new()
-        .set_file_name(format!("oxide-support-{file_stamp}.zip"))
+        .set_file_name(format!("mavcraft-support-{file_stamp}.zip"))
         .add_filter("Zip", &["zip"])
         .save_file()
         .await
@@ -522,7 +522,7 @@ mod tests {
 
     #[test]
     fn bundle_holds_diagnostics_settings_and_flight() {
-        let dir = std::env::temp_dir().join(format!("oxide-bundle-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mavcraft-bundle-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let tlog = dir.join("flight.tlog");
         fs::write(&tlog, b"tlog").unwrap();

@@ -1,6 +1,6 @@
 // Log review: open an onboard log (.bin or .ulg), graph its fields with the
 // map and timeline in step, the automatic report, KML/GPX export and photo
-// geotagging. The parsing and analysis are in the core (oxide_core::review);
+// geotagging. The parsing and analysis are in the core (mavcraft_core::review);
 // this module holds the open log, what is graphed and the shared cursor.
 import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";

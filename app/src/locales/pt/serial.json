@@ -11,7 +11,7 @@
     "unknown": "não foi possível determinar"
   },
   "checkAgain": "Verificar novamente",
-  "unknownHelp": "O Oxide não conseguiu determinar por qual porta esta conexão passa (uma porta pode ignorar pedidos de taxa de stream). Toda porta MAVLink é tratada como se pudesse transportá-la: verifique antes de alterar uma.",
+  "unknownHelp": "O MavCraft não conseguiu determinar por qual porta esta conexão passa (uma porta pode ignorar pedidos de taxa de stream). Toda porta MAVLink é tratada como se pudesse transportá-la: verifique antes de alterar uma.",
   "note": {
     "rcinTwice": "Mais de uma porta está definida como RCIN. O ArduPilot lê o receptor RC de apenas uma porta.",
     "usbNotMavlink": "SERIAL0 (geralmente USB) não está definida como MAVLink, então uma estação de controle não pode conectar por USB.",
@@ -30,9 +30,9 @@
   "channelHelp": "Canal MAVLink: suas taxas de stream são os parâmetros SRn (4.7: MAVn+1)",
   "autoBaud": "Este protocolo detecta a taxa de baud sozinho; a configuração não é usada.",
   "thisLinkChip": "Esta conexão",
-  "lockedHelp": "O Oxide está conectado por esta porta. Desbloqueie para alterar.",
+  "lockedHelp": "O MavCraft está conectado por esta porta. Desbloqueie para alterar.",
   "unlockedHelp": "Desbloqueado: uma mudança pode derrubar esta conexão após o reinício. Clique para bloquear novamente.",
   "maybeChip": "Pode ser esta conexão",
-  "maybeHelp": "O Oxide não conseguiu determinar por qual porta está conectado, e esta porta fala MAVLink.",
+  "maybeHelp": "O MavCraft não conseguiu determinar por qual porta está conectado, e esta porta fala MAVLink.",
   "footer": "Os nomes dos conectores vêm da definição de placa do ArduPilot. Placas de outros fabricantes podem imprimir outros nomes na caixa."
 }

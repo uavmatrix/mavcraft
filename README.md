@@ -1,23 +1,23 @@
 <div align="center">
 
-<img src="app/branding/logo-mark.svg" width="112" alt="Oxide GCS logo" />
+<img src="app/branding/logo-mark.svg" width="112" alt="MavCraft GCS logo" />
 
-# Oxide GCS
+# MavCraft GCS
 
 **A fast, modern ground control station for ArduPilot and PX4.**
 
 Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 
-[![CI](https://github.com/uavmatrix/oxide/actions/workflows/ci.yml/badge.svg)](https://github.com/uavmatrix/oxide/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/uavmatrix/oxide?include_prereleases&sort=semver&label=release&color=ff7a00)](https://github.com/uavmatrix/oxide/releases)
+[![CI](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/uavmatrix/mavcraft?include_prereleases&sort=semver&label=release&color=ff7a00)](https://github.com/uavmatrix/mavcraft/releases)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555)
 ![Autopilots](https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-555)
 
-[Download](https://github.com/uavmatrix/oxide/releases/latest) ·
+[Download](https://github.com/uavmatrix/mavcraft/releases/latest) ·
 [Documentation](https://docs.uavmatrix.com) ·
-[Report a bug](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml) ·
-[Request a feature](https://github.com/uavmatrix/oxide/issues/new?template=feature_request.yml) ·
+[Report a bug](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml) ·
+[Request a feature](https://github.com/uavmatrix/mavcraft/issues/new?template=feature_request.yml) ·
 [Contributing](CONTRIBUTING.md)
 
 <img src="docs/screenshots/fly.jpg" alt="Fly view: four copters flying a mission over Oslo, with HUD, fleet panel, two camera streams and ADS-B traffic" width="100%" />
@@ -25,7 +25,7 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 </div>
 
 > [!WARNING]
-> **Alpha software. Use at your own risk.** Oxide GCS is good for trying out and for bench and simulator work. It is not yet ready for flying real aircraft.
+> **Alpha software. Use at your own risk.** MavCraft GCS is good for trying out and for bench and simulator work. It is not yet ready for flying real aircraft.
 
 ## Try it without a drone
 
@@ -62,9 +62,9 @@ Click **Demo** in the top bar. Four simulated copters connect and fly a mission 
 
 | Platform | Download |
 | --- | --- |
-| Windows 10 and 11 (x64) | `.exe` installer from [Releases](https://github.com/uavmatrix/oxide/releases/latest) |
-| macOS (Apple silicon and Intel, one universal app) | `.dmg` from [Releases](https://github.com/uavmatrix/oxide/releases/latest) |
-| Linux (x64) | `.AppImage` or `.deb` from [Releases](https://github.com/uavmatrix/oxide/releases/latest) |
+| Windows 10 and 11 (x64) | `.exe` installer from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
+| macOS (Apple silicon and Intel, one universal app) | `.dmg` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
+| Linux (x64) | `.AppImage` or `.deb` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
 
 Installed apps update themselves from the [UAVmatrix Store](https://uavmatrix.com/products). Update notices are quiet, and an update never installs while a vehicle is armed.
 
@@ -90,7 +90,7 @@ Run the tests and checks:
 
 ```sh
 cargo fmt --all --check
-cargo test -p oxide-core -p oxide-sim -p oxide-video -p oxide-firmware -p oxide-tiles -p oxide-joystick
+cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick
 cd app && npm run typecheck && npm test
 ```
 
@@ -98,12 +98,12 @@ cd app && npm run typecheck && npm test
 
 | Path | What it is |
 | --- | --- |
-| [`crates/oxide-core`](crates/oxide-core) | MAVLink link, vehicle state, parameters, missions, logging and replay |
-| [`crates/oxide-sim`](crates/oxide-sim) | Simulated ArduCopter and PX4 vehicles for demos and tests |
-| [`crates/oxide-video`](crates/oxide-video) | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs |
-| [`crates/oxide-firmware`](crates/oxide-firmware) | Firmware manifests and flashing over USB bootloaders |
-| [`crates/oxide-joystick`](crates/oxide-joystick) | Joystick and gamepad input, profiles, RC override |
-| [`crates/oxide-tiles`](crates/oxide-tiles) | Map tile cache, offline sets and elevation data |
+| [`crates/mavcraft-core`](crates/mavcraft-core) | MAVLink link, vehicle state, parameters, missions, logging and replay |
+| [`crates/mavcraft-sim`](crates/mavcraft-sim) | Simulated ArduCopter and PX4 vehicles for demos and tests |
+| [`crates/mavcraft-video`](crates/mavcraft-video) | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs |
+| [`crates/mavcraft-firmware`](crates/mavcraft-firmware) | Firmware manifests and flashing over USB bootloaders |
+| [`crates/mavcraft-joystick`](crates/mavcraft-joystick) | Joystick and gamepad input, profiles, RC override |
+| [`crates/mavcraft-tiles`](crates/mavcraft-tiles) | Map tile cache, offline sets and elevation data |
 | [`app/src-tauri`](app/src-tauri) | Tauri shell and commands |
 | [`app/src`](app/src) | React and TypeScript UI |
 
@@ -111,7 +111,7 @@ cd app && npm run typecheck && npm test
 
 ## Built with AI, flown with care
 
-Oxide GCS is built in close partnership with AI. Much of the code is written through AI pair programming, which lets a small team move at the pace of a much larger one, toward full Mission Planner parity on a modern stack.
+MavCraft GCS is built in close partnership with AI. Much of the code is written through AI pair programming, which lets a small team move at the pace of a much larger one, toward full Mission Planner parity on a modern stack.
 
 AI writes, people decide. Every change is directed, reviewed and merged by a human maintainer, and the parts that matter most get the most scrutiny:
 
@@ -119,21 +119,21 @@ AI writes, people decide. Every change is directed, reviewed and merged by a hum
 - **Tested against real autopilots.** On every pull request, integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane and Rover) and check that each control does what it says, alongside the built-in simulator and unit tests.
 - **Strict CI.** Formatting, Clippy with no warnings, type checks and licence checks gate every merge.
 
-If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml).
+If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml).
 
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-- **Bugs:** [open a bug report](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml). Paste **Help → Copy diagnostics** into it, and attach a support bundle if you can.
-- **Ideas:** [request a feature](https://github.com/uavmatrix/oxide/issues/new?template=feature_request.yml).
-- **Hardware:** tell us what works or doesn't with a [compatibility report](https://github.com/uavmatrix/oxide/issues/new?template=hardware_report.yml).
+- **Bugs:** [open a bug report](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml). Paste **Help → Copy diagnostics** into it, and attach a support bundle if you can.
+- **Ideas:** [request a feature](https://github.com/uavmatrix/mavcraft/issues/new?template=feature_request.yml).
+- **Hardware:** tell us what works or doesn't with a [compatibility report](https://github.com/uavmatrix/mavcraft/issues/new?template=hardware_report.yml).
 - **Security issues:** don't open an issue. See [SECURITY.md](SECURITY.md).
 
 Translations are welcome too. UI strings live in [`app/src/locales`](app/src/locales).
 
 ## License
 
-Oxide GCS is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE). Third-party licences are listed in `THIRD_PARTY_NOTICES.txt`, which ships with every installer.
+MavCraft GCS is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE). Third-party licences are listed in `THIRD_PARTY_NOTICES.txt`, which ships with every installer.
 
 Made by [UAVmatrix](https://uavmatrix.com).

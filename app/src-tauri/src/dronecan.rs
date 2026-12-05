@@ -1,8 +1,8 @@
 //! DroneCAN setup: thin commands over the core's CAN forwarding session
-//! (`oxide_core::gcs::dronecan`).
+//! (`mavcraft_core::gcs::dronecan`).
 
-use oxide_core::dronecan::codec::{NodeParam, Value};
-use oxide_core::gcs::CanState;
+use mavcraft_core::dronecan::codec::{NodeParam, Value};
+use mavcraft_core::gcs::CanState;
 use tauri::State;
 
 use crate::{blocking, AppState, CmdResult};

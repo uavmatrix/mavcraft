@@ -1,3 +1,5 @@
+// First: moves settings saved under the old app name before any store loads.
+import "./lib/renameMigration";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import branding from "./branding.json";

@@ -1,0 +1,28 @@
+[package]
+name = "mavcraft-core"
+description = "MAVLink link, vehicle state, parameters, missions and commands. No UI code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mavlink.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+serialport = { version = "4", default-features = false, features = ["usbportinfo-interface"] }
+num-traits = "0.2"
+ureq = "3"
+fs4 = { version = "1", default-features = false }
+flate2 = "1"
+lzma-rs = "0.3"
+quick-xml = "0.42"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+mavcraft-sim = { path = "../mavcraft-sim" }
+env_logger = "0.11"

@@ -1,6 +1,6 @@
 // Control panel templates: a panel's buttons, title, columns and size saved
 // under a name, to add again from the + Gadget menu. They live in settings
-// (localStorage `oxide.settings`), so they survive a restart. Buttons keep the
+// (localStorage `mavcraft.settings`), so they survive a restart. Buttons keep the
 // vehicle kind they were set up for: on another kind they still ask to be
 // remapped (lib/actionButtons.ts).
 import i18n from "../i18n";

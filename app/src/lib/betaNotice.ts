@@ -1,5 +1,5 @@
 // The beta startup notice: whether the user chose "Do not show again".
-// Saved under `oxide.beta` like the other settings areas.
+// Saved under `mavcraft.beta` like the other settings areas.
 import { create } from "zustand";
 import { definePrefs } from "./prefs";
 

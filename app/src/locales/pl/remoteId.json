@@ -64,7 +64,7 @@
   },
   "euCategory": { "0": "Nie zadeklarowano", "1": "Otwarta", "2": "Szczegółowa", "3": "Certyfikowana" },
   "setup": {
-    "lead": "Remote ID nadaje, kto i gdzie znajduje się ten statek powietrzny oraz gdzie stoi jego operator. Nadajnik pobiera pozycję statku z autopilota. Oxide wysyła całą resztę: Twoją lokalizację raz na sekundę, Twój ID operatora, krótki opis i ID statku powietrznego.",
+    "lead": "Remote ID nadaje, kto i gdzie znajduje się ten statek powietrzny oraz gdzie stoi jego operator. Nadajnik pobiera pozycję statku z autopilota. MavCraft wysyła całą resztę: Twoją lokalizację raz na sekundę, Twój ID operatora, krótki opis i ID statku powietrznego.",
     "legal": "Przepisy różnią się w zależności od kraju. Użyj numerów operatora i statku powietrznego, które otrzymałeś przy rejestracji, oraz nadajnika zatwierdzonego w miejscu, w którym latasz.",
     "notFitted": "Ten pojazd nie ma jeszcze Remote ID. Włącz je poniżej i podłącz nadajnik Remote ID (na przykład ArduRemoteID) do portu szeregowego lub magistrali CAN.",
     "vehicle": "Pojazd",

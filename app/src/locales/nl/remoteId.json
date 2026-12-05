@@ -64,7 +64,7 @@
   },
   "euCategory": { "0": "Niet opgegeven", "1": "Open", "2": "Specifiek", "3": "Gecertificeerd" },
   "setup": {
-    "lead": "Remote ID zendt uit wie en waar dit luchtvaartuig is, en waar de operator zich bevindt. De zender neemt de positie van het luchtvaartuig over van de autopilot. Oxide stuurt al het andere: jouw locatie elke seconde, je operator-ID, een korte beschrijving en de luchtvaartuig-ID.",
+    "lead": "Remote ID zendt uit wie en waar dit luchtvaartuig is, en waar de operator zich bevindt. De zender neemt de positie van het luchtvaartuig over van de autopilot. MavCraft stuurt al het andere: jouw locatie elke seconde, je operator-ID, een korte beschrijving en de luchtvaartuig-ID.",
     "legal": "De regels verschillen per land. Gebruik het operator- en luchtvaartuignummer dat je bij registratie hebt gekregen, en een zender die is goedgekeurd voor het gebied waar je vliegt.",
     "notFitted": "Dit voertuig heeft nog geen Remote ID. Zet het hieronder aan en verbind een Remote ID-zender (bijvoorbeeld ArduRemoteID) met een seriële poort of de CAN-bus.",
     "vehicle": "Voertuig",

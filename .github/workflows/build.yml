@@ -68,7 +68,7 @@ jobs:
       - name: Upload installers
         uses: actions/upload-artifact@v7
         with:
-          name: oxide-${{ matrix.name }}-${{ github.sha }}
+          name: mavcraft-${{ matrix.name }}-${{ github.sha }}
           if-no-files-found: error
           # Keep storage low: installers only, kept a few days, and the
           # cleanup job below removes older builds of the same branch.

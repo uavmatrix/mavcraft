@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   update_release_draft:
-    if: github.repository == 'uavmatrix/oxide' && github.event_name != 'pull_request'
+    if: github.repository == 'uavmatrix/mavcraft' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write

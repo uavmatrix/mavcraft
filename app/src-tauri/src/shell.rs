@@ -1,10 +1,10 @@
 //! MAVLink shell (PX4 NSH) and serial passthrough (ArduPilot ports): open,
 //! type, close. Output goes to the UI on the `shell` event. The protocol
-//! lives in `oxide_core::shell`.
+//! lives in `mavcraft_core::shell`.
 
 use std::sync::Arc;
 
-use oxide_core::shell::{self, Device, DeviceInfo, ShellEvent, ShellSlot};
+use mavcraft_core::shell::{self, Device, DeviceInfo, ShellEvent, ShellSlot};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 

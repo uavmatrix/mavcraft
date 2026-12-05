@@ -44,9 +44,9 @@ export const POPOUT = WINDOW.kind !== "main";
 
 export const MAIN_LABEL = "main";
 /** A pop-out asks the main window to run a `mainOnly` command. */
-export const RUN_IN_MAIN = "oxide://run-in-main";
+export const RUN_IN_MAIN = "mavcraft://run-in-main";
 /** A pop-out changed main-window UI state (view, drawers). */
-export const MAIN_UI = "oxide://main-ui";
+export const MAIN_UI = "mavcraft://main-ui";
 
 export interface RunInMain {
   name: string;

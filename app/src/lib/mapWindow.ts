@@ -17,8 +17,8 @@ export const MAP_LABEL = "map-1";
 /** `index.html#map` loads the map window. */
 export const MAP_HASH = "#map";
 
-const HELLO = "oxide://map-hello";
-const STATE = "oxide://map-state";
+const HELLO = "mavcraft://map-hello";
+const STATE = "mavcraft://map-state";
 
 export interface MapState {
   mission?: MissionItem[];

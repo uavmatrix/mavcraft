@@ -1,6 +1,6 @@
 // DroneCAN setup: which CAN ports run DroneCAN, node labels, parameter
 // values typed by the operator, and the page's live state. The protocol
-// itself is in the core (oxide-core `dronecan`); this only shows it.
+// itself is in the core (mavcraft-core `dronecan`); this only shows it.
 import { create } from "zustand";
 import { core, inTauri, type CanNode, type CanParam, type CanState, type CanTrafficRow, type CanValue } from "./core";
 import { definePrefs } from "./prefs";

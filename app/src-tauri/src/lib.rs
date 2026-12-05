@@ -1,23 +1,23 @@
-//! Tauri shell: exposes oxide-core to the UI as commands, events and channels.
+//! Tauri shell: exposes mavcraft-core to the UI as commands, events and channels.
 //! No protocol logic lives here.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oxide_core::autopilot::FlightMode;
-use oxide_core::calibration::{AccelCal, RcChannelCal};
-use oxide_core::camera_def::Value as CameraValue;
-use oxide_core::camera_settings::CameraSettingsView;
-use oxide_core::link::{list_serial_ports, SerialPortInfo};
-use oxide_core::mission::{self, MissionItem, MissionType};
-use oxide_core::params::Param;
-use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
-use oxide_core::proximity::ProximityView;
-use oxide_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
-use oxide_core::state::{StatusText, Telemetry};
-use oxide_core::transponder::{Control as TransponderControl, TransponderView};
-use oxide_core::{Gcs, LinkConfig};
-use oxide_video::VideoEvent;
+use mavcraft_core::autopilot::FlightMode;
+use mavcraft_core::calibration::{AccelCal, RcChannelCal};
+use mavcraft_core::camera_def::Value as CameraValue;
+use mavcraft_core::camera_settings::CameraSettingsView;
+use mavcraft_core::link::{list_serial_ports, SerialPortInfo};
+use mavcraft_core::mission::{self, MissionItem, MissionType};
+use mavcraft_core::params::Param;
+use mavcraft_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
+use mavcraft_core::proximity::ProximityView;
+use mavcraft_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
+use mavcraft_core::state::{StatusText, Telemetry};
+use mavcraft_core::transponder::{Control as TransponderControl, TransponderView};
+use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -48,8 +48,8 @@ pub struct CmdError {
     detail: Option<String>,
 }
 
-impl From<oxide_core::Error> for CmdError {
-    fn from(e: oxide_core::Error) -> Self {
+impl From<mavcraft_core::Error> for CmdError {
+    fn from(e: mavcraft_core::Error) -> Self {
         let v = serde_json::to_value(&e).unwrap_or_default();
         CmdError {
             code: v
@@ -82,26 +82,26 @@ type TrafficChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Traff
 /// What the map gets twice a second: every target and the SBS client's state.
 #[derive(Serialize, Clone)]
 struct TrafficFrame {
-    targets: Vec<oxide_core::adsb::TargetView>,
-    sbs: oxide_core::adsb::SbsStatus,
+    targets: Vec<mavcraft_core::adsb::TargetView>,
+    sbs: mavcraft_core::adsb::SbsStatus,
     /// The internet traffic source.
-    net: oxide_core::adsb_net::NetStatus,
+    net: mavcraft_core::adsb_net::NetStatus,
     /// Demo traffic is running.
     demo: bool,
 }
 
 /// Fleet channels by window label.
 pub(crate) type FleetChannels =
-    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<oxide_core::fleet::FleetVehicle>>>>>;
+    Arc<Mutex<std::collections::HashMap<String, Channel<Vec<mavcraft_core::fleet::FleetVehicle>>>>>;
 
 pub(crate) struct AppState {
     gcs: Gcs,
     telemetry_channel: TelemetryChannels,
     traffic_channel: TrafficChannels,
     fleet_channel: FleetChannels,
-    sim: Mutex<Option<oxide_sim::Sim>>,
+    sim: Mutex<Option<mavcraft_sim::Sim>>,
     /// The simulated fleet (Demo fleet), one simulator per vehicle.
-    fleet_sims: Mutex<Vec<oxide_sim::Sim>>,
+    fleet_sims: Mutex<Vec<mavcraft_sim::Sim>>,
     /// Running video streams by id, so a late stop can't kill a newer stream.
     video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
@@ -116,7 +116,7 @@ pub(crate) struct AppState {
 /// Run a blocking core call off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
     gcs: &Gcs,
-    f: impl FnOnce(Gcs) -> Result<T, oxide_core::Error> + Send + 'static,
+    f: impl FnOnce(Gcs) -> Result<T, mavcraft_core::Error> + Send + 'static,
 ) -> CmdResult<T> {
     let g = gcs.clone();
     tauri::async_runtime::spawn_blocking(move || f(g))
@@ -134,7 +134,7 @@ fn serial_ports() -> Vec<SerialPortInfo> {
 
 /// Telemetry rates for the active vehicle (auto, custom per group, or the vehicle's own). Live.
 #[tauri::command]
-fn gcs_set_stream_rates(state: State<'_, AppState>, rates: oxide_core::rates::StreamRates) {
+fn gcs_set_stream_rates(state: State<'_, AppState>, rates: mavcraft_core::rates::StreamRates) {
     state.gcs.set_stream_rates(rates);
 }
 
@@ -142,7 +142,7 @@ fn gcs_set_stream_rates(state: State<'_, AppState>, rates: oxide_core::rates::St
 #[tauri::command]
 fn signing_set(
     state: State<'_, AppState>,
-    settings: oxide_core::signing::SigningSettings,
+    settings: mavcraft_core::signing::SigningSettings,
 ) -> CmdResult<()> {
     state.gcs.set_signing(&settings)?;
     Ok(())
@@ -152,7 +152,7 @@ fn signing_set(
 #[tauri::command]
 async fn signing_send_key(state: State<'_, AppState>, key: Option<String>) -> CmdResult<()> {
     let key = match key {
-        Some(k) => Some(oxide_core::signing::parse_key(&k).ok_or(oxide_core::Error::BadKey)?),
+        Some(k) => Some(mavcraft_core::signing::parse_key(&k).ok_or(mavcraft_core::Error::BadKey)?),
         None => None,
     };
     let gcs = state.gcs.clone();
@@ -217,7 +217,7 @@ async fn auto_connect(
     }
     demo::end(&state);
     let found = tauri::async_runtime::spawn_blocking(|| {
-        oxide_core::detect::autodetect(Duration::from_millis(2500))
+        mavcraft_core::detect::autodetect(Duration::from_millis(2500))
     })
     .await
     .map_err(io_err)?;
@@ -261,7 +261,7 @@ struct AppVersion {
 fn app_version() -> AppVersion {
     AppVersion {
         version: env!("CARGO_PKG_VERSION"),
-        git: env!("OXIDE_GIT_HASH"),
+        git: env!("MAVCRAFT_GIT_HASH"),
     }
 }
 
@@ -326,7 +326,7 @@ async fn video_detect(
         .and_then(|u| u.port())
         .into_iter()
         .collect();
-    let probed = oxide_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
+    let probed = mavcraft_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
     let mut out: Vec<VideoSource> = announced
         .await
         .map_err(io_err)?
@@ -365,7 +365,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
         port,
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    let sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    let sim = mavcraft_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     // A MAVLink camera with settings (definition file), next to the autopilot's.
     sim.add_camera(None);
     *state.sim.lock().unwrap() = Some(sim);
@@ -375,7 +375,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
 
 /// The simulator's parameter defaults, so the demo can show and reset them.
 pub(crate) fn sim_defaults() -> Vec<(String, f64)> {
-    oxide_sim::params::defaults()
+    mavcraft_sim::params::defaults()
         .into_iter()
         .map(|(n, v, _)| (n, (v as f64 * 1e6).round() / 1e6))
         .collect()
@@ -433,7 +433,7 @@ fn subscribe_telemetry(
 
 /// Every message type the vehicle sends with its numeric fields (gadget picker).
 #[tauri::command]
-fn mav_fields(state: State<'_, AppState>) -> Vec<oxide_core::livefields::MsgFields> {
+fn mav_fields(state: State<'_, AppState>) -> Vec<mavcraft_core::livefields::MsgFields> {
     state.gcs.field_catalog()
 }
 
@@ -450,7 +450,7 @@ fn scope_watch(state: State<'_, AppState>, keys: Vec<String>, hz: Option<f32>) {
 
 /// Samples captured since the last call.
 #[tauri::command]
-fn scope_drain(state: State<'_, AppState>) -> oxide_core::livefields::ScopeData {
+fn scope_drain(state: State<'_, AppState>) -> mavcraft_core::livefields::ScopeData {
     state.gcs.scope_drain()
 }
 
@@ -495,7 +495,7 @@ async fn adsb_sbs(
 ) -> CmdResult<()> {
     let host = host.trim().to_string();
     if enabled && host.is_empty() {
-        return Err(oxide_core::Error::BadAddress(host).into());
+        return Err(mavcraft_core::Error::BadAddress(host).into());
     }
     let g = state.gcs.clone();
     // Stopping a client joins its thread (up to half a second): not on the UI's thread.
@@ -518,7 +518,7 @@ async fn adsb_demo(state: State<'_, AppState>, on: bool, lat: f64, lon: f64) -> 
 async fn adsb_net(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-    cfg: Option<oxide_core::adsb_net::NetConfig>,
+    cfg: Option<mavcraft_core::adsb_net::NetConfig>,
 ) -> CmdResult<()> {
     let c = app.config();
     let ua = format!(
@@ -540,7 +540,7 @@ fn adsb_net_centre(state: State<'_, AppState>, lat: f64, lon: f64) {
 }
 
 #[tauri::command]
-fn adsb_proximity(state: State<'_, AppState>, proximity: oxide_core::adsb::Proximity) {
+fn adsb_proximity(state: State<'_, AppState>, proximity: mavcraft_core::adsb::Proximity) {
     state.gcs.set_proximity(proximity);
 }
 
@@ -559,7 +559,7 @@ fn flight_modes(state: State<'_, AppState>) -> Vec<FlightMode> {
 /// The active vehicle's kind, modes, and what Return, Land, Hold, Mission and
 /// Takeoff do on it, from one reading.
 #[tauri::command]
-fn vehicle_profile(state: State<'_, AppState>) -> oxide_core::autopilot::Profile {
+fn vehicle_profile(state: State<'_, AppState>) -> mavcraft_core::autopilot::Profile {
     state.gcs.vehicle_profile()
 }
 
@@ -652,7 +652,7 @@ async fn param_file_open() -> CmdResult<Option<(String, String)>> {
 async fn param_docs(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-) -> CmdResult<Option<oxide_core::param_docs::ParamDocs>> {
+) -> CmdResult<Option<mavcraft_core::param_docs::ParamDocs>> {
     use tauri::Manager;
     let dir = app
         .path()
@@ -661,7 +661,7 @@ async fn param_docs(
         .join("param-docs");
     blocking(&state.gcs, move |g| {
         Ok(g.param_docs_for()
-            .and_then(|want| oxide_core::param_docs::load(&dir, &want)))
+            .and_then(|want| mavcraft_core::param_docs::load(&dir, &want)))
     })
     .await
 }
@@ -733,12 +733,12 @@ enum Opened {
     /// A mission (`.plan` or `.waypoints`), with any fence and rally points.
     Mission {
         name: String,
-        file: oxide_core::plan_file::PlanFile,
+        file: mavcraft_core::plan_file::PlanFile,
     },
     /// Shapes from a GIS file (KML, KMZ, shapefile) for the user to place.
     Shapes {
         name: String,
-        features: Vec<oxide_core::geofile::Feature>,
+        features: Vec<mavcraft_core::geofile::Feature>,
     },
 }
 
@@ -763,18 +763,18 @@ async fn plan_open() -> CmdResult<Option<Opened>> {
     Ok(Some(match ext.as_str() {
         "plan" => Opened::Mission {
             name,
-            file: oxide_core::plan_file::from_plan_file(&String::from_utf8_lossy(&bytes))?,
+            file: mavcraft_core::plan_file::from_plan_file(&String::from_utf8_lossy(&bytes))?,
         },
         "waypoints" | "txt" => Opened::Mission {
             name,
-            file: oxide_core::plan_file::PlanFile {
+            file: mavcraft_core::plan_file::PlanFile {
                 mission: mission::from_waypoints_file(&String::from_utf8_lossy(&bytes))?,
                 ..Default::default()
             },
         },
         _ => {
             let path = file.path().to_path_buf();
-            let features = oxide_core::geofile::read(&name, &bytes, |ext| {
+            let features = mavcraft_core::geofile::read(&name, &bytes, |ext| {
                 std::fs::read(path.with_extension(ext)).ok()
             })?;
             Opened::Shapes { name, features }
@@ -786,9 +786,9 @@ async fn plan_open() -> CmdResult<Option<Opened>> {
 #[tauri::command]
 async fn plan_save(
     items: Vec<MissionItem>,
-    fence: Option<oxide_core::plan_file::PlanFence>,
-    rally: Option<Vec<oxide_core::plan_file::RallyPoint>>,
-    vehicle: Option<oxide_core::plan_file::PlanVehicle>,
+    fence: Option<mavcraft_core::plan_file::PlanFence>,
+    rally: Option<Vec<mavcraft_core::plan_file::RallyPoint>>,
+    vehicle: Option<mavcraft_core::plan_file::PlanVehicle>,
 ) -> CmdResult<bool> {
     let mut items = items;
     mission::renumber(&mut items);
@@ -810,7 +810,7 @@ async fn plan_save(
     let text = if waypoints {
         mission::to_waypoints_file(&items)
     } else {
-        oxide_core::plan_file::to_plan_file(
+        mavcraft_core::plan_file::to_plan_file(
             &items,
             &fence.unwrap_or_default(),
             &rally.unwrap_or_default(),
@@ -967,13 +967,16 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
         port,
     };
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    let sim = oxide_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
+    let sim = mavcraft_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
     Ok(())
 }
 
 #[tauri::command]
-async fn px4_cal_start(state: State<'_, AppState>, kind: oxide_core::px4::Px4Cal) -> CmdResult<()> {
+async fn px4_cal_start(
+    state: State<'_, AppState>,
+    kind: mavcraft_core::px4::Px4Cal,
+) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.px4_cal_start(kind)).await
 }
 
@@ -1069,7 +1072,7 @@ async fn proximity_state(state: State<'_, AppState>) -> CmdResult<ProximityView>
 #[tauri::command]
 async fn serial_ports_gcs(
     state: State<'_, AppState>,
-) -> CmdResult<oxide_core::serial_ports::GcsPorts> {
+) -> CmdResult<mavcraft_core::serial_ports::GcsPorts> {
     blocking(&state.gcs, move |g| g.gcs_serial_ports()).await
 }
 
@@ -1217,7 +1220,7 @@ struct Stream {
 struct StreamCtl {
     /// The latest decoder config, so a recording can start mid-stream.
     config: Option<(String, Vec<u8>, u32, u32)>,
-    recorder: Option<oxide_video::record::Recorder>,
+    recorder: Option<mavcraft_video::record::Recorder>,
     /// Where the next file goes, while waiting for a config.
     record_to: Option<std::path::PathBuf>,
 }
@@ -1232,7 +1235,7 @@ impl StreamCtl {
         else {
             return Ok(());
         };
-        let r = oxide_video::record::Recorder::create(path, codec, desc, *w, *h)
+        let r = mavcraft_video::record::Recorder::create(path, codec, desc, *w, *h)
             .map_err(|e| e.to_string())?;
         self.recorder = Some(r);
         Ok(())
@@ -1288,7 +1291,7 @@ fn video_start(
             let p = pick_rx.clone();
             // Abort the source with this task, so its socket is freed at once.
             let mut src = AbortOnDrop(tokio::spawn(async move {
-                oxide_video::run_with(&u, tx, p).await
+                mavcraft_video::run_with(&u, tx, p).await
             }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
@@ -1427,7 +1430,7 @@ fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usi
             let name = p.file_name()?.to_str()?;
             let ext = p.extension()?.to_str()?.to_ascii_lowercase();
             if !name.starts_with(&format!("{product}-"))
-                || !oxide_video::record::FORMATS.contains(&ext.as_str())
+                || !mavcraft_video::record::FORMATS.contains(&ext.as_str())
             {
                 return None;
             }
@@ -1481,7 +1484,7 @@ fn video_record(
         .join(&app.package_info().name);
     let product = app.package_info().name.clone();
     let ext = format
-        .filter(|f| oxide_video::record::FORMATS.contains(&f.as_str()))
+        .filter(|f| mavcraft_video::record::FORMATS.contains(&f.as_str()))
         .unwrap_or_else(|| "mp4".into());
     if let Some(mb) = max_mb.filter(|&m| m > 0) {
         let n = prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
@@ -1620,8 +1623,8 @@ pub fn run() {
                             let demo = gcs.adsb_demo_active();
                             let empty = targets.is_empty()
                                 && !demo
-                                && sbs.state == oxide_core::adsb::SbsState::Off
-                                && net.state == oxide_core::adsb_net::NetState::Off;
+                                && sbs.state == mavcraft_core::adsb::SbsState::Off
+                                && net.state == mavcraft_core::adsb_net::NetState::Off;
                             idle += 1;
                             if empty && was_empty && idle < 4 {
                                 continue;
@@ -1679,7 +1682,7 @@ pub fn run() {
                     })
                     .is_ok()
                 {
-                    sim = oxide_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
+                    sim = mavcraft_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
                     if let Some(s) = &sim {
                         s.add_camera(None);
                     }
@@ -1694,7 +1697,9 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
-            app.manage(std::sync::Arc::new(oxide_core::shell::ShellSlot::default()));
+            app.manage(std::sync::Arc::new(
+                mavcraft_core::shell::ShellSlot::default(),
+            ));
             joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");

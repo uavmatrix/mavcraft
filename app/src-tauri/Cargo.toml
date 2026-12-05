@@ -1,5 +1,5 @@
 [package]
-name = "oxide"
+name = "mavcraft"
 description = "Ground control station"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "oxide_lib"
+name = "mavcraft_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -23,12 +23,12 @@ url = "2"
 tokio.workspace = true
 log = { workspace = true, features = ["std"] }
 rfd = "0.18"
-oxide-core = { path = "../../crates/oxide-core" }
-oxide-sim = { path = "../../crates/oxide-sim" }
-oxide-video = { path = "../../crates/oxide-video" }
-oxide-firmware = { path = "../../crates/oxide-firmware" }
-oxide-joystick = { path = "../../crates/oxide-joystick" }
-oxide-tiles = { path = "../../crates/oxide-tiles" }
+mavcraft-core = { path = "../../crates/mavcraft-core" }
+mavcraft-sim = { path = "../../crates/mavcraft-sim" }
+mavcraft-video = { path = "../../crates/mavcraft-video" }
+mavcraft-firmware = { path = "../../crates/mavcraft-firmware" }
+mavcraft-joystick = { path = "../../crates/mavcraft-joystick" }
+mavcraft-tiles = { path = "../../crates/mavcraft-tiles" }
 ureq = "3"
 serialport = { version = "4", default-features = false }
 tauri-plugin-updater = "2"

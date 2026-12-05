@@ -1,0 +1,121 @@
+#![allow(deprecated)] // REQUEST_DATA_STREAM etc. are still what ArduPilot honours
+//! mavcraft-core: everything protocol-related for the ground station.
+//! No UI code lives here, so it can be tested headless against SITL or the
+//! built-in simulator.
+
+pub mod adsb;
+pub mod adsb_net;
+pub mod autopilot;
+pub mod aux_functions;
+pub mod calibration;
+pub mod camera_def;
+pub mod camera_settings;
+pub mod detect;
+pub mod dronecan;
+pub mod fleet;
+pub mod flight;
+pub mod follow;
+pub mod forecast;
+pub mod ftp;
+pub mod gcs;
+pub mod geo;
+pub mod geofile;
+pub mod ground;
+pub mod inspector;
+pub mod link;
+pub mod livefields;
+pub mod logging;
+pub mod logs;
+pub mod mission;
+pub mod nmea;
+pub mod param_docs;
+pub mod param_names;
+pub mod params;
+pub mod payload;
+pub mod plan_file;
+pub mod proximity;
+pub mod px4;
+pub mod rates;
+pub mod remote_id;
+pub mod review;
+pub mod rtk;
+pub mod scripting;
+pub mod serial_ports;
+pub mod servo;
+pub mod shell;
+pub mod signing;
+pub mod sik;
+pub mod state;
+pub mod terrain;
+pub mod tracker;
+pub mod transponder;
+
+pub use gcs::{CoreEvent, EventSink, Gcs};
+pub use link::LinkConfig;
+pub use mavlink;
+
+#[derive(Debug, thiserror::Error, serde::Serialize)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
+pub enum Error {
+    #[error("bad link address: {0}")]
+    BadAddress(String),
+    #[error("could not open {0}: {1}")]
+    Open(String, String),
+    #[error("not connected")]
+    NotConnected,
+    #[error("no vehicle on the link yet")]
+    NoVehicle,
+    #[error("timed out: {0}")]
+    Timeout(&'static str),
+    #[error("vehicle rejected the request: {0}")]
+    Rejected(String),
+    #[error("unknown flight mode {0}")]
+    UnknownMode(String),
+    /// The vehicle's type isn't known yet (or isn't one MavCraft knows how to
+    /// command): every command but disarm is refused rather than guessed.
+    #[error("the vehicle type is not known, so commands are blocked")]
+    UnsupportedVehicle,
+    /// The command has no meaning on this kind of vehicle (takeoff on a rover...).
+    #[error("{0} does not apply to this vehicle")]
+    NotForVehicle(String),
+    /// The vehicle on this system id changed type while a command was running.
+    #[error("the vehicle changed type; command stopped")]
+    VehicleChanged,
+    #[error("unknown parameter {0}")]
+    UnknownParam(String),
+    #[error("bad file: {0}")]
+    BadFile(String),
+    #[error("i/o: {0}")]
+    Io(String),
+    #[error("not available while replaying a log")]
+    Replaying,
+    #[error("no vehicle with system id {0}")]
+    UnknownVehicle(u8),
+    #[error("cancelled")]
+    Cancelled,
+    #[error("a fleet vehicle is armed")]
+    PairWhileArmed,
+    #[error("the Pair window is closed")]
+    PairClosed,
+    #[error("system id {0} is already in the fleet")]
+    SysidClash(u8),
+    #[error("not while the vehicle is armed")]
+    Armed,
+    /// A serial passthrough on a port that carries MAVLink: the autopilot
+    /// would stop MAVLink there, cutting the link that runs over it.
+    #[error("the port carries MAVLink")]
+    MavlinkPort,
+    #[error("the signing key must be 64 hex digits and not all zero")]
+    BadKey,
+    /// Follow-me needs the vehicle armed and flying (ground vehicles: armed).
+    #[error("the vehicle is not flying")]
+    NotFlying,
+    #[error("the vehicle has no position")]
+    NoPosition,
+    /// No fresh ground station position (follow-me).
+    #[error("no position for the ground station")]
+    NoGroundPosition,
+    /// The vehicle is this many metres from where follow-me would send it.
+    #[error("the vehicle is {0} m away")]
+    TooFar(u32),
+}

@@ -16,7 +16,7 @@ export const LANGUAGES = [
 
 export type LangCode = (typeof LANGUAGES)[number]["code"];
 
-export const LANGUAGE_KEY = "oxide.language";
+export const LANGUAGE_KEY = "mavcraft.language";
 
 export function isLangCode(v: unknown): v is LangCode {
   return LANGUAGES.some((l) => l.code === v);

@@ -1,0 +1,256 @@
+//! Survey missions from the Plan view against real ArduPilot SITL.
+//!
+//! The missions come from `app/src/lib/survey.fixture.json`, which the UI's
+//! survey generator writes and its Vitest test keeps up to date, so this
+//! checks the items the app really produces:
+//!   - ArduCopter accepts a grid and a structure scan (every item comes back
+//!     as sent), flies the grid in AUTO to its end, and the distance camera
+//!     trigger fires the camera servo along the lanes.
+//!   - ArduPlane accepts a plane grid (takeoff pitch, airspeed, turnarounds).
+//!
+//! Copter runs with `ARDUPILOT_SITL` (+ `ARDUPILOT_PARAMS`), the plane with
+//! `ARDUPILOT_SITL_PLANE` (+ `ARDUPILOT_DEFAULTS`). Without them, it skips.
+
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use mavcraft_core::mission::MissionItem;
+use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
+
+// Instances 5 and 6 (TCP 5810, 5820): clear of the other SITL tests.
+const COPTER_INSTANCE: u16 = 5;
+const PLANE_INSTANCE: u16 = 6;
+const CAMERA_SERVO: usize = 9;
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    panic!("timed out after {timeout:?} waiting for {what}");
+}
+
+fn fixture(name: &str) -> Vec<MissionItem> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../app/src/lib/survey.fixture.json"
+    );
+    let text = std::fs::read_to_string(path).expect("read survey fixture");
+    let mut all: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&text).unwrap();
+    serde_json::from_value(all.remove(name).unwrap_or_else(|| panic!("fixture {name}"))).unwrap()
+}
+
+struct Sitl {
+    child: Child,
+    dir: PathBuf,
+}
+
+impl Sitl {
+    fn start(bin: &Path, model: &str, defaults: &[String], i: u16) -> Sitl {
+        let dir = std::env::temp_dir().join(format!(
+            "mavcraft-sitl-survey-{model}-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut c = Command::new(bin);
+        c.current_dir(&dir)
+            .args(["--model", model, "--speedup", "1", "-w"])
+            .arg(format!("-I{i}"))
+            .args(["--home", "-35.363261,149.165230,584,353"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let files: Vec<&String> = defaults.iter().filter(|p| Path::new(p).exists()).collect();
+        if !files.is_empty() {
+            let joined: Vec<&str> = files.iter().map(|s| s.as_str()).collect();
+            c.args(["--defaults", &joined.join(",")]);
+        }
+        Sitl {
+            child: c.spawn().expect("start SITL"),
+            dir,
+        }
+    }
+}
+
+impl Drop for Sitl {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn connect(i: u16) -> Gcs {
+    let loaded = Arc::new(Mutex::new(false));
+    let l = loaded.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(e, CoreEvent::ParamsLoaded { .. }) {
+            *l.lock().unwrap() = true;
+        }
+    }));
+    let tcp = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port: 5760 + 10 * i,
+    };
+    wait_until("TCP connect", Duration::from_secs(30), || {
+        gcs.connect(&tcp).is_ok()
+    });
+    wait_until("vehicle", Duration::from_secs(30), || gcs.target().0 == 1);
+    wait_until("params", Duration::from_secs(180), || {
+        *loaded.lock().unwrap()
+    });
+    wait_until("home and position", Duration::from_secs(90), || {
+        let t = gcs.telemetry();
+        t.has_home && t.has_position
+    });
+    gcs
+}
+
+/// Upload, read back, and check the vehicle kept every item as sent.
+fn round_trip(gcs: &Gcs, items: &[MissionItem]) {
+    gcs.mission_upload(items).unwrap();
+    let back = gcs.mission_download().unwrap();
+    assert_eq!(back.len(), items.len(), "item count");
+    // Item 0 is home, which the vehicle owns.
+    for (a, b) in items.iter().zip(&back).skip(1) {
+        assert_eq!(a.command, b.command, "command of item {}", a.seq);
+        // ArduPilot hands back commands without a position (frame MISSION) as frame 0.
+        if a.frame != mavcraft_core::mission::FRAME_MISSION {
+            assert_eq!(a.frame, b.frame, "frame of item {}", a.seq);
+        }
+        for (p, q) in [
+            (a.param1, b.param1),
+            (a.param2, b.param2),
+            (a.param3, b.param3),
+        ] {
+            assert!(
+                (p - q).abs() < 1e-3,
+                "item {} param {p} came back as {q}",
+                a.seq
+            );
+        }
+        assert!(
+            (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6,
+            "position of item {}",
+            a.seq
+        );
+        assert!((a.z - b.z).abs() < 0.01, "altitude of item {}", a.seq);
+    }
+}
+
+#[test]
+fn copter_flies_a_survey_grid() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
+        eprintln!("ARDUPILOT_SITL not set: skipping the copter survey test");
+        return;
+    };
+    // A servo camera on output 9, held long enough that SERVO_OUTPUT_RAW sees
+    // each shot. Camera backends start at boot, so these go in as defaults.
+    let camera = std::env::temp_dir().join(format!(
+        "mavcraft-survey-camera-{}.parm",
+        std::process::id()
+    ));
+    std::fs::write(
+        &camera,
+        "SERVO9_FUNCTION 10\nCAM1_TYPE 1\nCAM1_DURATION 0.6\n",
+    )
+    .unwrap();
+    let mut defaults: Vec<String> = std::env::var("ARDUPILOT_PARAMS").into_iter().collect();
+    defaults.push(camera.to_string_lossy().into_owned());
+    let _sitl = Sitl::start(Path::new(&bin), "+", &defaults, COPTER_INSTANCE);
+    let gcs = connect(COPTER_INSTANCE);
+    assert_eq!(gcs.param("CAM1_TYPE"), Some(1.0), "camera set up");
+    // The servo sits at CAM1_SERVO_OFF and jumps to CAM1_SERVO_ON for a shot.
+    let shot_pwm = gcs.param("CAM1_SERVO_ON").expect("CAM1_SERVO_ON") as u16;
+
+    // The structure scan: ROI per layer, rings, camera on/off, ROI none.
+    round_trip(&gcs, &fixture("copter_structure"));
+
+    let grid = fixture("copter_grid");
+    round_trip(&gcs, &grid);
+    let last = (grid.len() - 1) as u16;
+    assert_eq!(
+        grid[last as usize].command,
+        mavcraft_core::mission::cmd::NAV_RETURN_TO_LAUNCH
+    );
+
+    gcs.set_mode("GUIDED").unwrap();
+    let t0 = Instant::now();
+    while gcs.arm(true, false).is_err() {
+        assert!(
+            t0.elapsed() < Duration::from_secs(120),
+            "never armed: {:?}",
+            gcs.status_messages()
+                .iter()
+                .rev()
+                .take(5)
+                .collect::<Vec<_>>()
+        );
+        sleep(Duration::from_secs(2));
+    }
+    gcs.takeoff(10.0).unwrap();
+    wait_until("climb to 8 m", Duration::from_secs(40), || {
+        gcs.telemetry().alt_rel > 8.0
+    });
+    gcs.start_mission().unwrap();
+    assert_eq!(gcs.telemetry().mode, "AUTO");
+
+    // Fly the lanes, counting camera shots (servo 9 rising edges).
+    let mut shots = 0;
+    let mut high = false;
+    let mut max_wp = 0;
+    let t = Instant::now();
+    while gcs.telemetry().wp_current < last {
+        assert!(
+            t.elapsed() < Duration::from_secs(300),
+            "survey stuck at item {}",
+            gcs.telemetry().wp_current
+        );
+        let tel = gcs.telemetry();
+        max_wp = max_wp.max(tel.wp_current);
+        let on = tel.servo[CAMERA_SERVO - 1].abs_diff(shot_pwm) < 20;
+        if on && !high {
+            shots += 1;
+        }
+        high = on;
+        sleep(Duration::from_millis(50));
+    }
+    println!("survey grid flown: {shots} camera shots, last item {max_wp}");
+    // Three 80 m lanes, a photo every 12 m: about 21. Allow for missed samples.
+    assert!(
+        (15..=30).contains(&shots),
+        "{shots} camera shots, expected about 21"
+    );
+
+    // The mission ends in RTL: the copter comes home and lands.
+    wait_until("landed and disarmed", Duration::from_secs(180), || {
+        !gcs.telemetry().armed
+    });
+    gcs.disconnect();
+}
+
+#[test]
+fn plane_accepts_a_survey_grid() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL_PLANE") else {
+        eprintln!("ARDUPILOT_SITL_PLANE not set: skipping the plane survey test");
+        return;
+    };
+    let defaults: Vec<String> = std::env::var("ARDUPILOT_DEFAULTS")
+        .map(|d| vec![format!("{d}/plane.parm")])
+        .unwrap_or_default();
+    let _sitl = Sitl::start(Path::new(&bin), "plane", &defaults, PLANE_INSTANCE);
+    let gcs = connect(PLANE_INSTANCE);
+    let k = gcs.vehicle_kind();
+    assert_eq!(k.class, mavcraft_core::autopilot::VehicleClass::Plane);
+    let grid = fixture("plane_grid");
+    // Takeoff with a climb pitch, airspeed (type 0), lead-in/out around each lane.
+    assert_eq!((grid[1].command, grid[1].param1), (22, 15.0));
+    assert_eq!((grid[2].command, grid[2].param1), (178, 0.0));
+    round_trip(&gcs, &grid);
+    gcs.disconnect();
+}

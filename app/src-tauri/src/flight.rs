@@ -1,13 +1,13 @@
 //! Balloon and rocket flight tracking, and the simulated balloon and rocket.
-//! Thin wrappers over oxide-core and oxide-sim.
+//! Thin wrappers over mavcraft-core and mavcraft-sim.
 
 use std::sync::Mutex;
 
-use oxide_core::flight::{FlightView, Settings};
-use oxide_core::forecast::{Forecast, Request, SONDEHUB_TAWHIRI};
-use oxide_core::servo::Release;
-use oxide_core::{Gcs, LinkConfig};
-use oxide_sim::highalt::{HighAltKind, HighAltOptions, HighAltSim};
+use mavcraft_core::flight::{FlightView, Settings};
+use mavcraft_core::forecast::{Forecast, Request, SONDEHUB_TAWHIRI};
+use mavcraft_core::servo::Release;
+use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_sim::highalt::{HighAltKind, HighAltOptions, HighAltSim};
 use tauri::{AppHandle, State};
 
 use crate::{blocking, demo, AppState, CmdResult};
@@ -118,7 +118,7 @@ pub async fn start_demo_flight(
     let opts = options(&kind, speed);
     blocking(&state.gcs, move |g| {
         g.flight_reset();
-        start_sim(&g, opts).map_err(oxide_core::Error::Io)
+        start_sim(&g, opts).map_err(mavcraft_core::Error::Io)
     })
     .await
 }

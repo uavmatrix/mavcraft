@@ -1,9 +1,9 @@
 //! Ground station position, follow-me and antenna trackers. Thin wrappers
-//! over oxide-core.
+//! over mavcraft-core.
 
-use oxide_core::follow::{self, Settings};
-use oxide_core::ground::{self, DevicePosition, Source};
-use oxide_core::tracker::TrackerView;
+use mavcraft_core::follow::{self, Settings};
+use mavcraft_core::ground::{self, DevicePosition, Source};
+use mavcraft_core::tracker::TrackerView;
 use serde::Serialize;
 use tauri::State;
 

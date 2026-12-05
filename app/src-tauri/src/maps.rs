@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oxide_tiles::{CacheStats, LayerUrl, Progress, SetInfo, SetSpec, TileId, TileStore};
+use mavcraft_tiles::{CacheStats, LayerUrl, Progress, SetInfo, SetSpec, TileId, TileStore};
 use serde::Serialize;
 use tauri::http::{Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
@@ -21,7 +21,7 @@ use crate::{io_err, CmdResult};
 pub struct Maps {
     store: Arc<TileStore>,
     /// Ground heights from the same store, for terrain sent to the vehicle.
-    pub elevation: Arc<oxide_tiles::elevation::Elevation>,
+    pub elevation: Arc<mavcraft_tiles::elevation::Elevation>,
     downloads: Mutex<HashMap<i64, Arc<AtomicBool>>>,
 }
 
@@ -38,7 +38,7 @@ pub fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     );
     let store = Arc::new(TileStore::open(&dir.join("maps").join("tiles.db"), &ua)?);
     app.manage(Maps {
-        elevation: Arc::new(oxide_tiles::elevation::Elevation::new(store.clone())),
+        elevation: Arc::new(mavcraft_tiles::elevation::Elevation::new(store.clone())),
         store,
         downloads: Default::default(),
     });
@@ -101,7 +101,7 @@ fn store(m: &State<'_, Maps>) -> Arc<TileStore> {
 }
 
 async fn blocking<T: Send + 'static>(
-    f: impl FnOnce() -> Result<T, oxide_tiles::Error> + Send + 'static,
+    f: impl FnOnce() -> Result<T, mavcraft_tiles::Error> + Send + 'static,
 ) -> CmdResult<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
@@ -155,7 +155,7 @@ pub async fn tiles_sets(maps: State<'_, Maps>) -> CmdResult<Vec<SetRow>> {
 
 #[tauri::command]
 pub fn tiles_count(spec: SetSpec) -> u64 {
-    oxide_tiles::count(&spec)
+    mavcraft_tiles::count(&spec)
 }
 
 /// Create a set and start downloading it.
