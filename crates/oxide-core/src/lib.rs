@@ -20,6 +20,7 @@ pub mod logs;
 pub mod mission;
 pub mod param_names;
 pub mod params;
+pub mod payload;
 pub mod px4;
 pub mod rates;
 pub mod servo;

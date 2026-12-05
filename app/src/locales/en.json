@@ -2221,7 +2221,13 @@
       "servo_repeat": "Servo cycle",
       "camera_trigger": "Take photo",
       "gimbal_mode": "Gimbal mode",
-      "disable_joystick": "Stop joystick"
+      "disable_joystick": "Stop joystick",
+      "gimbal_center": "Gimbal center",
+      "gimbal_nadir": "Gimbal straight down",
+      "gimbal_retract": "Gimbal retract",
+      "video_toggle": "Start/stop video",
+      "zoom_in": "Zoom in (hold)",
+      "zoom_out": "Zoom out (hold)"
     },
     "param": {
       "relay": "Relay",
@@ -2274,7 +2280,17 @@
     "chip": "JOY",
     "chipTitle": "Joystick control is on: click for the Joystick page",
     "chipPaused": "Joystick paused: click into the app to resume",
-    "chipStopped": "Joystick stopped"
+    "chipStopped": "Joystick stopped",
+    "gimbal": {
+      "title": "Gimbal",
+      "lead": "Move the gimbal with two axes: the further you push, the faster it turns, and it stays put when you let go. Works while sending, with the gimbal the vehicle reports.",
+      "none": "Not used",
+      "pitch": "Tilt (pitch)",
+      "yaw": "Pan (yaw)",
+      "rate": "Speed",
+      "rateValue": "{{n}}°/s at full stick",
+      "clash": "{{axes}} also drives an RC channel. Set that channel to none, or the stick moves the vehicle too."
+    }
   },
   "groundStation": {
     "title": "Ground Station",
@@ -3132,5 +3148,63 @@
       "remove": "Remove gadget",
       "aria": "Quick values with {{n}} values. Press the menu key or Shift+F10 for options"
     }
+  },
+  "payload": {
+    "title": "Payload control",
+    "addHint": "Gimbal, camera, zoom, photo and video",
+    "alreadyOpen": "The payload panel is already open",
+    "remove": "Remove panel",
+    "noVehicle": "No vehicle connected",
+    "searching": "Looking for a gimbal and camera…",
+    "nothing": "No gimbal or camera found on this vehicle",
+    "searchAgain": "Search again",
+    "choose": "Choose {{what}}",
+    "protocol": {
+      "v2": "MAVLink gimbal and camera protocol v2",
+      "v1": "Older protocol: mount control and camera trigger"
+    },
+    "gimbal": "Gimbal",
+    "gimbalN": "Gimbal {{n}}",
+    "retracted": "Retracted",
+    "otherControl": "Ground station {{id}} has control of this gimbal",
+    "takeControl": "Take control",
+    "pitch": "Pitch",
+    "yaw": "Yaw",
+    "pitchShort": "P",
+    "yawShort": "Y",
+    "yawMode": "Yaw mode",
+    "follow": "Follow",
+    "followHint": "Yaw turns with the vehicle",
+    "lock": "Lock",
+    "lockHint": "Hold the camera's bearing while the vehicle turns",
+    "center": "Center",
+    "nadir": "Nadir",
+    "retract": "Retract",
+    "roi": "ROI",
+    "roiHint": "Point the camera at a spot: click here, then click the map",
+    "roiPicking": "Click the map to point the camera there (Esc cancels)",
+    "roiBoard": "Pick the spot on the Fly map, or right-click it and choose Point camera here",
+    "roiClear": "Clear",
+    "roiClearHint": "Stop pointing at a location",
+    "padHint": "Drag to move the gimbal; double-click to aim at a spot",
+    "padLabel": "drag · double-click",
+    "camera": "Camera",
+    "cameraN": "Camera {{n}}",
+    "images": "Pictures taken",
+    "photo": "Photo",
+    "photoHint": "Take a picture",
+    "record": "Record",
+    "mode": "Camera mode",
+    "modeImage": "Photo mode",
+    "modeVideo": "Video mode",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in (hold)",
+    "zoomOut": "Zoom out (hold)",
+    "zoomLevel": "Zoom level",
+    "focus": "Focus",
+    "focusNear": "Focus nearer (hold)",
+    "focusFar": "Focus further (hold)",
+    "autoFocus": "Auto",
+    "autoFocusHint": "Auto focus"
   }
 }

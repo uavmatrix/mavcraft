@@ -150,6 +150,26 @@ pub enum Action {
     },
     /// Stop sending joystick input (hands back to the RC transmitter). A kill switch on the stick.
     DisableJoystick,
+    /// Point the gimbal straight ahead (pitch 0, yaw 0).
+    GimbalCenter,
+    /// Point the gimbal straight down.
+    GimbalNadir,
+    GimbalRetract,
+    /// Start recording video, or stop it.
+    VideoToggle,
+    /// Zoom in or out while held.
+    ZoomIn,
+    ZoomOut,
+    /// Internal: gimbal rates from the profile's gimbal axes, degrees per
+    /// second. Never in a profile.
+    #[serde(skip)]
+    GimbalRate {
+        pitch: f32,
+        yaw: f32,
+    },
+    /// Internal: stop zooming (a zoom button released).
+    #[serde(skip)]
+    ZoomStop,
 }
 
 impl Action {
@@ -169,6 +189,43 @@ pub struct ButtonBinding {
     pub action: Action,
     /// Hold this long before the action fires (0 = on press).
     pub hold_ms: u32,
+}
+
+/// Gimbal control from two axes: the stick moves the gimbal at a rate
+/// (full deflection = `rate` degrees per second) and leaves it where it is
+/// when centred. Axes used here should not also drive an RC channel.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GimbalSticks {
+    /// Tilts the gimbal: up (positive) raises it.
+    pub pitch: Option<InputId>,
+    /// Pans the gimbal: right (positive) turns it right.
+    pub yaw: Option<InputId>,
+    pub reverse_pitch: bool,
+    pub reverse_yaw: bool,
+    /// Degrees per second at full deflection, 5..=180.
+    pub rate: f32,
+    /// Fraction of travel around centre that reads as centre, 0..0.5.
+    pub deadzone: f32,
+}
+
+impl Default for GimbalSticks {
+    fn default() -> Self {
+        Self {
+            pitch: None,
+            yaw: None,
+            reverse_pitch: false,
+            reverse_yaw: false,
+            rate: 60.0,
+            deadzone: 0.08,
+        }
+    }
+}
+
+impl GimbalSticks {
+    pub fn active(&self) -> bool {
+        self.pitch.is_some() || self.yaw.is_some()
+    }
 }
 
 /// What to send while no window of the app has focus, on systems where the
@@ -206,6 +263,8 @@ pub struct Profile {
     /// Inputs seen on this device, in the order they were found.
     pub axes: Vec<InputId>,
     pub button_ids: Vec<InputId>,
+    /// Gimbal pitch and yaw from axes.
+    pub gimbal: GimbalSticks,
 }
 
 impl Default for Profile {
@@ -222,6 +281,7 @@ impl Default for Profile {
             loss_mode: String::new(),
             axes: Vec::new(),
             button_ids: Vec::new(),
+            gimbal: GimbalSticks::default(),
         }
     }
 }
@@ -241,6 +301,17 @@ impl Profile {
                 c.min = c.max - 1;
             }
         }
+        let g = &mut self.gimbal;
+        g.rate = if g.rate.is_finite() {
+            g.rate.clamp(5.0, 180.0)
+        } else {
+            60.0
+        };
+        g.deadzone = if g.deadzone.is_finite() {
+            g.deadzone.clamp(0.0, 0.5)
+        } else {
+            0.08
+        };
         for cal in self.cal.values_mut() {
             let ok = cal.min.is_finite() && cal.max.is_finite() && cal.center.is_finite();
             if !ok || cal.max - cal.min < 0.05 {

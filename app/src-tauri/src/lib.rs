@@ -9,6 +9,7 @@ use oxide_core::calibration::{AccelCal, RcChannelCal};
 use oxide_core::link::{list_serial_ports, SerialPortInfo};
 use oxide_core::mission::{self, MissionItem};
 use oxide_core::params::Param;
+use oxide_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
 use oxide_core::state::{StatusText, Telemetry};
 use oxide_core::{Gcs, LinkConfig};
 use oxide_video::VideoEvent;
@@ -829,6 +830,86 @@ async fn aux_function(state: State<'_, AppState>, function: u16, position: u8) -
     blocking(&state.gcs, move |g| g.aux_function(function, position)).await
 }
 
+// ------------------------------------------------------------------ gimbal and camera
+
+/// The active vehicle's gimbals and cameras (the first call starts looking).
+#[tauri::command]
+async fn payload_state(state: State<'_, AppState>) -> CmdResult<PayloadView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.payload())
+        .await
+        .unwrap_or_default())
+}
+
+#[tauri::command]
+fn payload_search(state: State<'_, AppState>) {
+    state.gcs.payload_search();
+}
+
+#[tauri::command]
+async fn gimbal_point(
+    state: State<'_, AppState>,
+    part: PartRef,
+    pitch: f32,
+    yaw: f32,
+    lock: bool,
+    wait: bool,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.gimbal_point(part, pitch, yaw, lock, wait)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn gimbal_rate(
+    state: State<'_, AppState>,
+    part: PartRef,
+    pitch: f32,
+    yaw: f32,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.gimbal_rate(part, pitch, yaw)).await
+}
+
+#[tauri::command]
+async fn gimbal_mode(state: State<'_, AppState>, part: PartRef, mode: GimbalMode) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.gimbal_mode(part, mode)).await
+}
+
+#[tauri::command]
+async fn gimbal_take_control(state: State<'_, AppState>, part: PartRef) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.gimbal_take_control(part)).await
+}
+
+#[tauri::command]
+async fn camera_photo(state: State<'_, AppState>, part: PartRef) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_photo(part)).await
+}
+
+#[tauri::command]
+async fn camera_video(state: State<'_, AppState>, part: PartRef, start: bool) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_video(part, start)).await
+}
+
+#[tauri::command]
+async fn camera_zoom(state: State<'_, AppState>, part: PartRef, zoom: Zoom) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_zoom(part, zoom)).await
+}
+
+#[tauri::command]
+async fn camera_focus(state: State<'_, AppState>, part: PartRef, focus: Focus) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_focus(part, focus)).await
+}
+
+#[tauri::command]
+async fn camera_mode(
+    state: State<'_, AppState>,
+    part: PartRef,
+    mode: CameraModeName,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.camera_mode(part, mode)).await
+}
+
 // ------------------------------------------------------------------ video
 
 /// Most streams running at once.
@@ -1471,6 +1552,17 @@ pub fn run() {
             set_servo,
             set_relay,
             aux_function,
+            payload_state,
+            payload_search,
+            gimbal_point,
+            gimbal_rate,
+            gimbal_mode,
+            gimbal_take_control,
+            camera_photo,
+            camera_video,
+            camera_zoom,
+            camera_focus,
+            camera_mode,
             tools::ftp_list,
             tools::ftp_download,
             tools::ftp_upload,

@@ -226,6 +226,8 @@ pub(crate) struct Inner {
     logs: logs::Logs,
     /// ADS-B traffic from the vehicle and the SBS server.
     traffic: Arc<Mutex<crate::adsb::Traffic>>,
+    /// Gimbals and cameras found on the active vehicle (see `payload.rs`).
+    pub(crate) payload: Mutex<crate::payload::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
     sbs_status: Arc<Mutex<crate::adsb::SbsStatus>>,
     demo: Mutex<Option<crate::adsb::DemoFeed>>,
@@ -272,6 +274,7 @@ impl Gcs {
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
                 traffic: Default::default(),
+                payload: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
                 demo: Mutex::new(None),
@@ -752,12 +755,15 @@ impl Gcs {
                 return;
             }
         }
+        // Gimbals and cameras: from any component of the vehicle.
+        self.payload_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
                 MavMessage::STATUSTEXT(_) => {}
-                // Camera components announce their streams; pass them to waiters only.
-                MavMessage::VIDEO_STREAM_INFORMATION(_) => {
+                // Camera components announce their streams, and answer the
+                // commands sent to them; pass these to waiters only.
+                MavMessage::VIDEO_STREAM_INFORMATION(_) | MavMessage::COMMAND_ACK(_) => {
                     let mut subs = self.inner.subs.lock().unwrap();
                     if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
                         subs.retain(|s| s.send(msg.clone()).is_ok());
@@ -1252,8 +1258,15 @@ impl Gcs {
     // ---------------------------------------------------------------- commands
 
     /// Send COMMAND_LONG and wait for COMMAND_ACK, retrying up to 3 times.
-    fn command_long_inner(&self, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
-        let (sys, comp) = self.require_vehicle()?;
+    /// `to`: a component other than the autopilot (a camera, a gimbal).
+    pub(crate) fn command_long_inner(
+        &self,
+        to: Option<u8>,
+        cmd: MavCmd,
+        p: [f32; 7],
+    ) -> Result<(), Error> {
+        let (sys, autopilot) = self.require_vehicle()?;
+        let comp = to.unwrap_or(autopilot);
         if !autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
         }

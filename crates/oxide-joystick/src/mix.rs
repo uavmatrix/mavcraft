@@ -237,6 +237,29 @@ pub fn manual_control(n: &[Option<f32>; CHANNELS], buttons: u32, target: u8) -> 
     })
 }
 
+/// Gimbal rates (pitch, yaw) in degrees per second from the profile's gimbal
+/// axes. (0, 0) when centred or not set.
+pub fn gimbal_rates(p: &Profile, values: &Values) -> (f32, f32) {
+    let g = &p.gimbal;
+    let axis = |id: &Option<crate::profile::InputId>, reverse: bool| -> f32 {
+        let Some(id) = id else { return 0.0 };
+        let Some(raw) = values.get(id) else {
+            return 0.0;
+        };
+        let cal = p.cal.get(id).copied().unwrap_or_default();
+        let v = shape(
+            normalize(*raw, &cal),
+            &ChannelMap {
+                deadzone: g.deadzone,
+                reverse,
+                ..Default::default()
+            },
+        );
+        v * g.rate
+    };
+    (axis(&g.pitch, g.reverse_pitch), axis(&g.yaw, g.reverse_yaw))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,5 +417,26 @@ mod tests {
             panic!()
         };
         assert_eq!((m.chan3_raw, m.chan18_raw), (0, 0));
+    }
+
+    #[test]
+    fn gimbal_axes_give_rates_with_deadzone_and_reverse() {
+        let mut p = Profile::default();
+        p.gimbal.pitch = Some("a3".into());
+        p.gimbal.yaw = Some("a2".into());
+        p.gimbal.reverse_yaw = true;
+        p.gimbal.rate = 100.0;
+        let mut v = Values::new();
+        v.insert("a3".into(), 1.0);
+        v.insert("a2".into(), 0.05);
+        let (pr, yr) = gimbal_rates(&p, &v);
+        assert_eq!(pr, 100.0);
+        assert_eq!(yr, 0.0, "inside the deadzone");
+        v.insert("a2".into(), 1.0);
+        assert_eq!(gimbal_rates(&p, &v).1, -100.0);
+        // Not set, or the device lacks the axis: no movement.
+        assert_eq!(gimbal_rates(&Profile::default(), &v), (0.0, 0.0));
+        v.clear();
+        assert_eq!(gimbal_rates(&p, &v), (0.0, 0.0));
     }
 }

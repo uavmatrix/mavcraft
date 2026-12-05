@@ -44,6 +44,8 @@ interface MapTools extends Persisted {
   menu: MapMenuAt | null;
   /** Measuring from this point while set; the line follows the mouse. */
   measureFrom: [number, number] | null;
+  /** The next click on the Fly map points the camera there (payload panel). */
+  roiPick: boolean;
   /** A coordinates dialog (Fly To / Point Camera at coordinates). */
   coords: { kind: CoordsFor; lat: number; lon: number } | null;
   /** The POI name dialog, for a new point. */
@@ -69,6 +71,7 @@ export const useMapTools = create<MapTools>((set, get) => ({
   ...load(),
   menu: null,
   measureFrom: null,
+  roiPick: false,
   coords: null,
   poiAt: null,
   footprints: [],

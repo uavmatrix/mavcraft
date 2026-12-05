@@ -262,3 +262,43 @@ fn on_screen_sticks_fly_and_drop_when_not_fed() {
     });
     r.joy.shutdown();
 }
+
+#[test]
+fn gimbal_follows_its_axes_and_buttons() {
+    let r = setup(14693, false);
+    wait_until("payload found", Duration::from_secs(8), || {
+        r.gcs.payload().search == oxide_core::payload::Search::Done
+    });
+    let pitch = || r.gcs.payload().gimbals[0].pitch.unwrap_or(f32::NAN);
+    // The right stick's x axis tilts the gimbal instead of rolling.
+    let mut p = r.joy.profile("pad");
+    p.channels[0].source = Source::None;
+    p.gimbal.pitch = Some("a0".into());
+    p.gimbal.rate = 60.0;
+    p.buttons[0].action = Action::GimbalNadir;
+    r.joy.set_profile("pad", p);
+    r.joy.enable(false).unwrap();
+    // Start level.
+    r.gcs
+        .gimbal_point(r.gcs.first_gimbal().unwrap(), 0.0, 0.0, false, true)
+        .unwrap();
+    wait_until("level", Duration::from_secs(3), || pitch().abs() < 1.0);
+    r.dev.set("pad", "a0", -1.0);
+    wait_until("tilting down", Duration::from_secs(3), || pitch() < -20.0);
+    r.dev.set("pad", "a0", 0.0);
+    sleep(Duration::from_millis(500));
+    let held = pitch();
+    sleep(Duration::from_millis(500));
+    assert!(
+        (pitch() - held).abs() < 1.0,
+        "stopped when centred: {held} then {}",
+        pitch()
+    );
+    // A button points it straight down.
+    r.dev.set("pad", "b0", 1.0);
+    wait_until("nadir", Duration::from_secs(4), || {
+        (pitch() + 90.0).abs() < 1.0
+    });
+    r.dev.set("pad", "b0", 0.0);
+    r.joy.shutdown();
+}

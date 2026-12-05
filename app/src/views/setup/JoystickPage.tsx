@@ -13,6 +13,9 @@ import {
   CHANNELS,
   captureTravel,
   defaultAction,
+  DEFAULT_GIMBAL_STICKS,
+  gimbalAxisClash,
+  type GimbalSticks,
   defaultHold,
   detectAxis,
   detectButton,
@@ -155,6 +158,7 @@ export function JoystickPage() {
             <Channels api={api} profile={profile} update={update} label={label} />
           </div>
           <Buttons api={api} profile={profile} update={update} label={label} />
+          <GimbalAxes profile={profile} update={update} label={label} />
           <OutputSettings profile={profile} update={update} deviceKey={key} connected={!!status?.connected} />
         </>
       )}
@@ -820,6 +824,46 @@ function ActionParams({ action: a, onChange }: { action: Action; onChange: (a: A
       break;
   }
   return <div className="flex flex-wrap items-center gap-2 min-w-0 py-0.5">{body}</div>;
+}
+
+// ---------------------------------------------------------------- gimbal axes
+
+function GimbalAxes({ profile, update, label }: { profile: Profile; update: (fn: (p: Profile) => Profile) => void; label: (id: string) => string }) {
+  const { t } = useTranslation();
+  const g = profile.gimbal ?? DEFAULT_GIMBAL_STICKS;
+  const set = (patch: Partial<GimbalSticks>) => update((p) => ({ ...p, gimbal: { ...(p.gimbal ?? DEFAULT_GIMBAL_STICKS), ...patch } }));
+  const clash = gimbalAxisClash(profile);
+  const axisRow = (lbl: string, v: string | null, onAxis: (a: string | null) => void, rev: boolean, onRev: (r: boolean) => void) => (
+    <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60">
+      <span className="text-sm w-24">{lbl}</span>
+      <select className="input h-7 w-44" value={v ?? ""} onChange={(e) => onAxis(e.target.value || null)}>
+        <option value="">{t("joystick.gimbal.none")}</option>
+        {profile.axes.map((a) => (
+          <option key={a} value={a}>
+            {label(a)}
+          </option>
+        ))}
+      </select>
+      <label className="flex items-center gap-1 text-[11.5px] text-muted">
+        <input type="checkbox" checked={rev} disabled={!v} onChange={(e) => onRev(e.target.checked)} />
+        {t("joystick.reverse")}
+      </label>
+    </div>
+  );
+  return (
+    <div className="max-w-[640px]">
+      <SectionTitle>{t("joystick.gimbal.title")}</SectionTitle>
+      <Lead>{t("joystick.gimbal.lead")}</Lead>
+      {axisRow(t("joystick.gimbal.pitch"), g.pitch, (a) => set({ pitch: a }), g.reverse_pitch, (r) => set({ reverse_pitch: r }))}
+      {axisRow(t("joystick.gimbal.yaw"), g.yaw, (a) => set({ yaw: a }), g.reverse_yaw, (r) => set({ reverse_yaw: r }))}
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60">
+        <span className="text-sm w-24">{t("joystick.gimbal.rate")}</span>
+        <input type="range" className="w-44 accent-(--primary)" min={5} max={180} step={5} value={g.rate} onChange={(e) => set({ rate: Number(e.target.value) })} />
+        <span className="num text-[12px] text-muted">{t("joystick.gimbal.rateValue", { n: g.rate })}</span>
+      </div>
+      {clash.length > 0 && <p className="px-3 py-1.5 text-[11px] text-warn">{t("joystick.gimbal.clash", { axes: clash.map(label).join(", ") })}</p>}
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- output and safety

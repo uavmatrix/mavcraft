@@ -62,6 +62,7 @@ export function MapOverlays() {
       else if (s.coords) s.set({ coords: null });
       else if (s.poiAt) s.set({ poiAt: null });
       else if (s.measureFrom) s.set({ measureFrom: null });
+      else if (s.roiPick) s.set({ roiPick: false });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

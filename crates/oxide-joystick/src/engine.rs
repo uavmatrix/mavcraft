@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 use oxide_core::autopilot::{same_vehicle, Firmware, Kind, VehicleClass};
 use oxide_core::mavlink::dialects::ardupilotmega::MavCmd;
+use oxide_core::payload::{GimbalMode, PartRef, Zoom};
 use oxide_core::Gcs;
 use serde::Serialize;
 
@@ -473,6 +474,8 @@ impl Joystick {
         let mut mem = ButtonChannels::default();
         let mut presses: Vec<Press> = Vec::new();
         let mut relays: HashMap<u8, bool> = HashMap::new();
+        // The gimbal axes were off centre last tick (a stop is still owed).
+        let mut gimbal_moving = false;
         let mut ranges: [Option<(u16, u16)>; CHANNELS] = [None; CHANNELS];
         let mut roles = [0usize, 1, 2, 3];
         let mut params_at = Instant::now() - Duration::from_secs(10);
@@ -652,6 +655,9 @@ impl Joystick {
                                         pwm: release_pwm,
                                     });
                                 }
+                                if matches!(b.action, Action::ZoomIn | Action::ZoomOut) {
+                                    to_fire.push(Action::ZoomStop);
+                                }
                             }
                             *p = Press::default();
                         }
@@ -681,6 +687,19 @@ impl Joystick {
 
                 // Output.
                 let paused = needs_focus && !sh.focused;
+                // Gimbal axes: rates while off centre, then one stop.
+                if profile.gimbal.active() || gimbal_moving {
+                    let (pitch, yaw) = if enabled && !paused {
+                        mix::gimbal_rates(&profile, &values)
+                    } else {
+                        (0.0, 0.0)
+                    };
+                    let moving = pitch != 0.0 || yaw != 0.0;
+                    if moving || gimbal_moving {
+                        to_fire.push(Action::GimbalRate { pitch, yaw });
+                    }
+                    gimbal_moving = moving;
+                }
                 if stop_why.is_none() {
                     if let Some(s) = sh.session.as_mut() {
                         let mut out = norm;
@@ -779,6 +798,43 @@ impl Joystick {
     #[allow(deprecated)] // DO_MOUNT_CONFIGURE: still what ArduPilot mounts take for a mode
     fn do_action(&self, a: Action) {
         let g = &self.inner.gcs;
+        // Streams from the sticks: no event per tick, only failures logged.
+        match a {
+            Action::GimbalRate { pitch, yaw } => {
+                if let Some(part) = g.first_gimbal() {
+                    if let Err(e) = g.gimbal_rate(part, pitch, yaw) {
+                        log::debug!("joystick gimbal: {e}");
+                    }
+                }
+                return;
+            }
+            Action::ZoomStop => {
+                if let Some(part) = g.payload().cameras.iter().find(|c| c.can_zoom) {
+                    let part = PartRef {
+                        comp: part.comp,
+                        device: part.device,
+                    };
+                    let _ = g.camera_zoom(part, Zoom::Step(0));
+                }
+                return;
+            }
+            _ => {}
+        }
+        let gimbal = || {
+            g.first_gimbal()
+                .ok_or(oxide_core::Error::NotForVehicle("gimbal".into()))
+        };
+        let zoom_cam = || {
+            g.payload()
+                .cameras
+                .iter()
+                .find(|c| c.can_zoom)
+                .map(|c| PartRef {
+                    comp: c.comp,
+                    device: c.device,
+                })
+                .ok_or(oxide_core::Error::NotForVehicle("zoom".into()))
+        };
         let c = |cmd: MavCmd, p: [f32; 7]| g.command_long(cmd, p);
         let r = match &a {
             Action::None | Action::DisableJoystick | Action::RelayToggle { .. } => Ok(()),
@@ -821,10 +877,27 @@ impl Joystick {
                     0.0,
                 ],
             ),
-            Action::CameraTrigger => c(
-                MavCmd::MAV_CMD_DO_DIGICAM_CONTROL,
-                [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
-            ),
+            // A camera found on the vehicle takes it the way it speaks;
+            // otherwise the autopilot's camera trigger, as before.
+            Action::CameraTrigger => match g.first_camera(false) {
+                Some((part, _)) => g.camera_photo(part),
+                None => c(
+                    MavCmd::MAV_CMD_DO_DIGICAM_CONTROL,
+                    [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                ),
+            },
+            Action::GimbalCenter => gimbal().and_then(|p| g.gimbal_point(p, 0.0, 0.0, false, true)),
+            Action::GimbalNadir => {
+                gimbal().and_then(|p| g.gimbal_point(p, -90.0, 0.0, false, true))
+            }
+            Action::GimbalRetract => gimbal().and_then(|p| g.gimbal_mode(p, GimbalMode::Retract)),
+            Action::VideoToggle => match g.first_camera(true) {
+                Some((part, recording)) => g.camera_video(part, !recording),
+                None => Err(oxide_core::Error::NotForVehicle("video".into())),
+            },
+            Action::ZoomIn => zoom_cam().and_then(|p| g.camera_zoom(p, Zoom::Step(1))),
+            Action::ZoomOut => zoom_cam().and_then(|p| g.camera_zoom(p, Zoom::Step(-1))),
+            Action::GimbalRate { .. } | Action::ZoomStop => Ok(()),
             Action::GimbalMode { mode } => c(
                 MavCmd::MAV_CMD_DO_MOUNT_CONFIGURE,
                 [*mode as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],

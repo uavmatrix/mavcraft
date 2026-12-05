@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import i18n from "../i18n";
 import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";
-import { distBearing, fenceRadius, footprint, useMapTools, type MapMenuAt } from "../lib/mapTools";
+import { distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
 
 const poiIcon = (name: string) =>
@@ -60,6 +60,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   const unsub = useMapTools.subscribe((s, prev) => {
     if (s.pois !== prev.pois) drawPois();
     if (s.footprints !== prev.footprints || s.footprint !== prev.footprint) drawStamps();
+    if (s.roiPick !== prev.roiPick && !s.measureFrom) map.getContainer().style.cursor = s.roiPick ? "crosshair" : "";
     if (s.measureFrom !== prev.measureFrom) {
       measureEnd = null;
       measureFixed = false;
@@ -90,6 +91,12 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   };
   const onClick = (e: L.LeafletMouseEvent) => {
     const s = useMapTools.getState();
+    // Picking a point for the camera (payload panel): this click is it.
+    if (s.roiPick) {
+      s.set({ roiPick: false });
+      mapCommand("roi", { point: { lat: e.latlng.lat, lon: e.latlng.lng } });
+      return;
+    }
     if (!s.measureFrom) return;
     if (measureFixed) {
       s.set({ measureFrom: null });

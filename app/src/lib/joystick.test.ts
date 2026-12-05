@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionLabel, captureTravel, defaultAction, defaultHold, detectAxis, detectButton, finishCal, inputLabel } from "./joystick";
+import { DEFAULT_GIMBAL_STICKS, actionLabel, captureTravel, defaultAction, defaultHold, detectAxis, detectButton, finishCal, gimbalAxisClash, inputLabel, type Profile } from "./joystick";
 
 const iv = (id: string, value: number) => ({ id, label: "", value });
 
@@ -46,5 +46,12 @@ describe("joystick helpers", () => {
     expect(defaultHold("arm")).toBe(1000);
     expect(defaultHold("rtl")).toBe(0);
     expect(actionLabel({ type: "relay", relay: 1, on: true })).toBe("Relay 1 On");
+  });
+
+  it("warns when a gimbal axis also drives a channel", () => {
+    const ch = (input: string | null) => ({ source: input ? { type: "axis" as const, input } : { type: "none" as const }, reverse: false, expo: 0, deadzone: 0, min: 1100, max: 1900, vehicle_range: true });
+    const p = { channels: [ch("a0"), ch("a1"), ch(null)], gimbal: { ...DEFAULT_GIMBAL_STICKS, pitch: "a1", yaw: "a3" } } as unknown as Profile;
+    expect(gimbalAxisClash(p)).toEqual(["a1"]);
+    expect(gimbalAxisClash({ ...p, gimbal: undefined })).toEqual([]);
   });
 });
