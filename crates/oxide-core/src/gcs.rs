@@ -26,6 +26,7 @@ mod flight;
 mod follow;
 mod logs;
 mod rtk;
+mod serial_ports;
 mod terrain;
 mod tracker;
 

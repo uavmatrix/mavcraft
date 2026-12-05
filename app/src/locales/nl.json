@@ -1075,7 +1075,8 @@
       "transponder": "ADS-B-transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Seriële poorten"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1282,7 +1283,8 @@
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable externe identificatie uitzending operator-id serienummer",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps knooppunt firmware-update",
-      "osd": "schermweergave indeling bril overlay osd fpv displayport max7456"
+      "osd": "schermweergave indeling bril overlay osd fpv displayport max7456",
+      "serial": "seriële poorten uart telem telemetrie gps baud protocol mavlink serialn opties omkeren wisselen"
     },
     "px4": {
       "unassigned": "Niet toegewezen",
@@ -3202,6 +3204,23 @@
       "title": "Scripts herstarten op een gewapend voertuig?",
       "body": "Elk Lua-script stopt en start opnieuw. Scripts die het voertuig besturen of bewaken, werken even niet meer.",
       "ok": "Herstarten"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "De poort wijzigen waarlangs deze verbinding loopt?",
+        "body": "Oxide is verbonden via {{port}}. Na de volgende herstart komt deze verbinding misschien niet terug: je moet dan op een andere manier of met de nieuwe instellingen opnieuw verbinden.",
+        "ok": "Wijzigen"
+      },
+      "maybeCutsLink": {
+        "title": "Een poort wijzigen die deze verbinding kan dragen?",
+        "body": "Oxide kon niet bepalen via welke poort het is verbonden, en {{port}} spreekt MAVLink. Als dit deze verbinding is, komt die misschien niet terug na de volgende herstart.",
+        "ok": "Wijzigen"
+      },
+      "lastMavlink": {
+        "title": "De laatste MAVLink-poort uitschakelen?",
+        "body": "{{port}} is de enige poort die op MAVLink staat. Na de volgende herstart kan geen grondstation verbinden, ook niet via USB. Terugzetten vraagt misschien een firmware-herinstallatie.",
+        "ok": "Uitschakelen"
+      }
     },
     "follow": {
       "title": "Laat {{name}} je volgen?",

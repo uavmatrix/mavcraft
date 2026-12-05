@@ -1075,7 +1075,8 @@
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Porte seriali"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1282,7 +1283,8 @@
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificazione remota trasmissione ID operatore numero di serie",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodi aggiornamento firmware",
-      "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456"
+      "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456",
+      "serial": "porte seriali uart telem telemetria gps baud protocollo mavlink serialn opzioni invertire scambiare"
     },
     "px4": {
       "unassigned": "Non assegnato",
@@ -3202,6 +3204,23 @@
       "title": "Riavviare gli script su un veicolo armato?",
       "body": "Ogni script Lua si ferma e riparte. Gli script che pilotano o controllano il veicolo smettono di funzionare per un momento.",
       "ok": "Riavvia"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Cambiare la porta su cui passa questo collegamento?",
+        "body": "Oxide è collegato tramite {{port}}. Dopo il prossimo riavvio questo collegamento potrebbe non tornare: dovresti riconnetterti in un altro modo o con le nuove impostazioni.",
+        "ok": "Cambia"
+      },
+      "maybeCutsLink": {
+        "title": "Cambiare una porta che potrebbe trasportare questo collegamento?",
+        "body": "Oxide non è riuscito a stabilire a quale porta è collegato, e {{port}} parla MAVLink. Se è questo collegamento, potrebbe non tornare dopo il prossimo riavvio.",
+        "ok": "Cambia"
+      },
+      "lastMavlink": {
+        "title": "Disattivare l'ultima porta MAVLink?",
+        "body": "{{port}} è l'unica porta impostata su MAVLink. Dopo il prossimo riavvio nessuna stazione di terra potrà connettersi, nemmeno via USB. Ripristinarla potrebbe richiedere la reinstallazione del firmware.",
+        "ok": "Disattiva"
+      }
     },
     "follow": {
       "title": "Farti seguire da {{name}}?",

@@ -1049,6 +1049,17 @@ async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> C
     blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
 }
 
+// ------------------------------------------------------------------ serial ports
+
+/// The ArduPilot serial ports carrying this link, and the board (for its
+/// connector names).
+#[tauri::command]
+async fn serial_ports_gcs(
+    state: State<'_, AppState>,
+) -> CmdResult<oxide_core::serial_ports::GcsPorts> {
+    blocking(&state.gcs, move |g| g.gcs_serial_ports()).await
+}
+
 // ------------------------------------------------------------------ Remote ID
 
 /// Remote ID on the active vehicle: transmitter, operator location and ids.
@@ -1866,6 +1877,7 @@ pub fn run() {
             payload_state,
             payload_search,
             transponder_state,
+            serial_ports_gcs,
             transponder_control,
             transponder_callsign,
             remote_id_state,

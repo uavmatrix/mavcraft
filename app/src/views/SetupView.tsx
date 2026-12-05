@@ -33,6 +33,7 @@ import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { SerialPage } from "./setup/hardware/SerialPage";
 import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
@@ -133,7 +134,7 @@ export function SetupView() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
@@ -163,6 +164,7 @@ export function SetupView() {
               <p className="p-4 text-sm text-dim">{t("hardware.notOnVehicle")}</p>
             ) : (
               <>
+                {page === "serial" && <SerialPage />}
                 {page === "battery" && <BatteryPage />}
                 {page === "servos" && <ServosPage />}
                 {page === "airspeed" && <AirspeedPage />}

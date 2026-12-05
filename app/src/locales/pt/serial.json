@@ -1,0 +1,38 @@
+{
+  "lead": "Com o que cada porta serial da controladora de voo se comunica: rádios de telemetria e computadores auxiliares (MAVLink), GPS, receptores RC, telemetria de ESC e mais. As mudanças valem após reiniciar.",
+  "board": "Placa",
+  "unknownBoard": "desconhecida",
+  "thisLink": "Esta conexão:",
+  "finding": "encontrando a porta…",
+  "notFound": "porta desconhecida",
+  "found": {
+    "probe": "verificado com o veículo",
+    "usb": "conexão USB",
+    "unknown": "não foi possível determinar"
+  },
+  "checkAgain": "Verificar novamente",
+  "unknownHelp": "O Oxide não conseguiu determinar por qual porta esta conexão passa (uma porta pode ignorar pedidos de taxa de stream). Toda porta MAVLink é tratada como se pudesse transportá-la: verifique antes de alterar uma.",
+  "note": {
+    "rcinTwice": "Mais de uma porta está definida como RCIN. O ArduPilot lê o receptor RC de apenas uma porta.",
+    "usbNotMavlink": "SERIAL0 (geralmente USB) não está definida como MAVLink, então uma estação de controle não pode conectar por USB.",
+    "noMavlink": "Nenhuma porta está definida como MAVLink: após reiniciar, nenhuma estação de controle poderá conectar."
+  },
+  "rebootPending": "Reinicie para aplicar as mudanças em {{ports}}.",
+  "rebootConfirm": "Reiniciar a controladora de voo agora? A conexão cai por alguns segundos.",
+  "reboot": "Reiniciar",
+  "port": "Porta",
+  "connector": "Conector",
+  "protocol": "Protocolo",
+  "baud": "Baud",
+  "options": "Opções",
+  "noOptions": "Nenhuma",
+  "pendingOne": "Alterado: aplica-se após reiniciar",
+  "channelHelp": "Canal MAVLink: suas taxas de stream são os parâmetros SRn (4.7: MAVn+1)",
+  "autoBaud": "Este protocolo detecta a taxa de baud sozinho; a configuração não é usada.",
+  "thisLinkChip": "Esta conexão",
+  "lockedHelp": "O Oxide está conectado por esta porta. Desbloqueie para alterar.",
+  "unlockedHelp": "Desbloqueado: uma mudança pode derrubar esta conexão após o reinício. Clique para bloquear novamente.",
+  "maybeChip": "Pode ser esta conexão",
+  "maybeHelp": "O Oxide não conseguiu determinar por qual porta está conectado, e esta porta fala MAVLink.",
+  "footer": "Os nomes dos conectores vêm da definição de placa do ArduPilot. Placas de outros fabricantes podem imprimir outros nomes na caixa."
+}

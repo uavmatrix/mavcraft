@@ -1097,6 +1097,7 @@
       "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
+      "serial": "Serial ports",
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor"
@@ -1311,7 +1312,8 @@
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
-      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
+      "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -3281,6 +3283,23 @@
       "title": "Restart scripts on an armed vehicle?",
       "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
       "ok": "Restart"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Change the port this link runs through?",
+        "body": "Oxide is connected through {{port}}. After the next reboot this link may not come back: you would have to reconnect another way, or with the new settings.",
+        "ok": "Change it"
+      },
+      "maybeCutsLink": {
+        "title": "Change a port that may carry this link?",
+        "body": "Oxide could not tell which port it is connected through, and {{port}} speaks MAVLink. If it is this link, the link may not come back after the next reboot.",
+        "ok": "Change it"
+      },
+      "lastMavlink": {
+        "title": "Turn off the last MAVLink port?",
+        "body": "{{port}} is the only port set to MAVLink. After the next reboot no ground station can connect, over USB neither. Getting it back may need a firmware reinstall.",
+        "ok": "Turn it off"
+      }
     },
     "formatStorage": {
       "title": "Erase {{name}}?",

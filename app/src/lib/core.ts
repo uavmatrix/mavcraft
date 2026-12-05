@@ -1030,6 +1030,8 @@ export const core = {
   cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
   cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
+  // Serial ports: which SERIALn carries this link (ArduPilot)
+  serialPortsGcs: () => invoke<import("./serialPorts").GcsPorts>("serial_ports_gcs"),
   /** Settings from the camera's definition file, with its values and storage. */
   cameraSettings: (part: PartRef) => invoke<CameraSettingsView>("camera_settings", { part }),
   /** Change a setting; resolves with the value the camera confirmed. */
