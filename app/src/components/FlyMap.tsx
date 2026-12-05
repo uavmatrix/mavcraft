@@ -22,6 +22,8 @@ import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
+import { landingLayer } from "./landingLayer";
+import { useLanding } from "../lib/landingState";
 import { useSurvey } from "../lib/surveyState";
 import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
@@ -56,6 +58,33 @@ const homeIcon = L.divIcon({
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 });
+
+const LOITER_TO_ALT = 31;
+const VTOL_LAND = 85;
+
+/** Loiter radius drawn for a mission row, m (0: not a loiter, or no radius set). */
+function loiterRadius(it: MissionItem): number {
+  if (it.command === LOITER_TO_ALT) return Math.abs(it.param2);
+  if (it.command === 17 || it.command === 18 || it.command === 19) return Math.abs(it.param3);
+  return 0;
+}
+
+/** Where a plane circling `c` (radius r) leaves on a tangent towards `next`. */
+function tangentExit(c: MissionItem, r: number, ccw: boolean, next: MissionItem): [number, number] {
+  const k = Math.cos((c.x * Math.PI) / 180);
+  const m = 111320;
+  const dx = (next.y - c.y) * m * k;
+  const dy = (next.x - c.x) * m;
+  const d = Math.hypot(dx, dy);
+  if (d <= r) return [c.x, c.y];
+  // Angle at the centre between the line to `next` and the tangent point.
+  const a = Math.acos(r / d) * (ccw ? -1 : 1);
+  const ux = dx / d;
+  const uy = dy / d;
+  const ex = r * (ux * Math.cos(a) - uy * Math.sin(a));
+  const ey = r * (ux * Math.sin(a) + uy * Math.cos(a));
+  return [c.x + ey / m, c.y + ex / (m * k)];
+}
 
 interface Props {
   /** Plan mode: click to add waypoints, drag to move them. */
@@ -116,6 +145,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
     const survey = editable ? surveyLayer(map) : null;
+    const landing = editable ? landingLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -236,6 +266,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       fleet?.remove();
       tools?.remove();
       survey?.();
+      landing?.();
       overlays.remove();
       ro.disconnect();
       traffic.current?.remove();
@@ -442,6 +473,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (useGeo.getState().layer !== "mission") return;
       // While a survey area is being shaped, clicks belong to it.
       if (useSurvey.getState().shape) return;
+      if (useLanding.getState().pattern) return;
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
       items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));
@@ -459,14 +491,29 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => {
     const layer = missionLayer.current!;
     layer.clearLayers();
-    const pts: [number, number][] = [];
+    // The path, split where a loiter is left on its tangent: the leg into a
+    // loiter ends at its centre, the next one starts where the plane leaves it.
+    const segs: [number, number][][] = [[]];
+    let pts = segs[0];
     const home = mission[0];
     if (home && home.x !== 0) pts.push([home.x, home.y]);
+    let pendingExit: { c: MissionItem; r: number; ccw: boolean } | null = null;
     mission.forEach((it: MissionItem, i: number) => {
       if (i === 0 || !isNavWithPosition(it)) return;
       const ll: [number, number] = [it.x, it.y];
+      if (pendingExit) {
+        const e = tangentExit(pendingExit.c, pendingExit.r, pendingExit.ccw, it);
+        pts = [e];
+        segs.push(pts);
+        pendingExit = null;
+      }
       pts.push(ll);
-      const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND ? "land" : "wp";
+      const r = loiterRadius(it);
+      if (r > 0) {
+        layer.addLayer(L.circle(ll, { radius: r, color: "#e040fb", weight: 1.5, opacity: 0.8, dashArray: "5 4", fill: false, interactive: false }));
+        if (it.command === LOITER_TO_ALT) pendingExit = { c: it, r, ccw: it.param2 < 0 };
+      }
+      const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND || it.command === VTOL_LAND ? "land" : "wp";
       const m = L.marker(ll, { icon: wpIcon(String(i), selected === i, kind), draggable: editable, zIndexOffset: 500 });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
@@ -481,7 +528,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
       layer.addLayer(m);
     });
-    if (pts.length > 1) layer.addLayer(L.polyline(pts, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
+    for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
   }, [mission, selected, editable]);
 
   return (

@@ -1,0 +1,65 @@
+{
+  "button": "Landing",
+  "buttonTitle": "Voeg een landingspatroon toe voor een vliegtuig of VTOL: cirkelen naar beneden, uitlijnen, landen",
+  "planesOnly": "Landingspatronen zijn voor vliegtuigen en VTOL's",
+  "kind": {
+    "fixedwing": "Vaste vleugel",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Glijd de finale in en land op de baan",
+    "vtol": "Vlieg de finale, schakel over naar zweven boven het punt en land verticaal"
+  },
+  "vtolUnknown": "Wachten op de parameters van het vliegtuig om te zien of het een VTOL is; daarom wordt alleen een landing met vaste vleugel aangeboden.",
+  "needsVtol": "Vereist een VTOL-vliegtuig",
+  "close": "Landingspatroon sluiten",
+  "vehicle": "Voertuig",
+  "approachAlt": "Nadertoogte",
+  "landAlt": "Touchdownhoogte",
+  "final": "Lengte finale",
+  "finalVtol": "Lengte nadering",
+  "slope": "Glijhoek",
+  "heading": "Koers finale",
+  "reverse": "Land de andere kant op",
+  "radius": "Cirkelstraal",
+  "loiter": "Cirkel omlaag naar de nadertoogte",
+  "loiterHelp": "Cirkel omlaag bij het cirkelpunt en verlaat het uitgelijnd met de finale. Uit: vlieg recht naar het begin van de finale.",
+  "cw": "Rechtsom",
+  "ccw": "Linksom",
+  "stopCamera": "Stop de camera voor de landing",
+  "stopCameraHelp": "Voegt een stop toe vóór elk cameracommando dat de missie start (afstandstrigger, foto's, video).",
+  "stats": {
+    "slope": "Glijhoek",
+    "descent": "Daling",
+    "vertical": "verticaal",
+    "course": "Koers",
+    "final": "Finale",
+    "loiterDist": "Tot loiter"
+  },
+  "warn": {
+    "steep": "Steiler dan 8°: de meeste vliegtuigen kunnen dit niet volhouden zonder snelheid te winnen. Maak de finale langer of de nadering lager.",
+    "shallow": "Ondieper dan 2°: een lange, lage finale over wat er voor de baan ligt.",
+    "shortVtol": "Korte nadering: het vliegtuig kan het punt passeren voordat het tot zweven is afgeremd.",
+    "lowLoiter": "De nadertoogte is te laag om in cirkels te vliegen."
+  },
+  "px4Slope": "PX4 vliegt zijn eigen glijhoek naar het touchdownpunt (FW_LND_ANG); de finale bepaalt de richting van binnenkomst.",
+  "rtlOff": "ArduPlane armt niet met deze landing zolang RTL_AUTOLAND 0 is. Op 2 zetten, zodat Return deze landing vliegt?",
+  "rtlOffPx4": "Terugkeer gaat naar huis (RTL_TYPE is 0). De landing van de missie voor Terugkeer gebruiken?",
+  "rtlUse": "Instellen",
+  "rtlSet": "Terugkeer vliegt nu de landing van de missie",
+  "insert": "Landing invoegen",
+  "update": "Landing bijwerken",
+  "done": "Klaar",
+  "inserted": "Landingspatroon toegevoegd ({{count}} items)",
+  "insertedReplacing": "Landingspatroon toegevoegd in plaats van de afsluitende Terugkeer ({{count}} items)",
+  "updated": "Landingspatroon bijgewerkt ({{count}} items)",
+  "mapHelp": "Sleep de ruit om het touchdownpunt te verplaatsen, en de cirkel om de nadering eromheen te draaien.",
+  "map": {
+    "touchdown": "Touchdown: sleep om de landing te verplaatsen",
+    "loiter": "Cirkelen: sleep om de nadering te wijzigen",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane armt alleen met een landingsreeks als RTL_AUTOLAND is ingesteld (1 of 2).",
+  "cwShort": "Rechtsom",
+  "ccwShort": "Linksom"
+}
