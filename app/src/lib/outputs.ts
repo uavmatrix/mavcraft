@@ -1,7 +1,7 @@
 // Servo outputs and relays driven by hand from the Fly view, like Mission
 // Planner's Servo/Relay tab. Pure helpers here; the drawer is OutputsDrawer.
 import { AUX_FUNCTIONS, SERVO_FUNCTIONS } from "./apFunctions";
-import type { VehicleClass } from "./core";
+import type { Firmware, VehicleClass } from "./core";
 import type { Settings } from "./store";
 
 export const SERVO_COUNT = 16;
@@ -102,10 +102,22 @@ export function visibleRelays(present: number, hasParam: (n: number) => boolean 
 
 const AUX_VEHICLE: Record<VehicleClass, string | null> = { copter: "C", plane: "P", rover: "R", boat: "R", sub: "S", other: null };
 
-/** Aux functions this kind of vehicle has, "Do Nothing" first, then by name. */
-export function auxOptions(cls: VehicleClass | null): { v: number; name: string }[] {
-  const letter = cls ? AUX_VEHICLE[cls] : null;
-  return AUX_FUNCTIONS.filter(([, , veh]) => !letter || veh === "*" || veh.includes(letter))
+/**
+ * Whether aux function `fn` exists on this vehicle (mirrors the core's
+ * aux_allowed, which refuses the rest). Unknown vehicles and PX4 have none.
+ */
+export function auxAllowed(fw: Firmware | null, cls: VehicleClass | null, fn: number): boolean {
+  const letter = fw === "ardupilot" && cls ? AUX_VEHICLE[cls] : null;
+  if (!letter) return false;
+  const row = AUX_FUNCTIONS.find(([v]) => v === fn);
+  return !!row && (row[2] === "*" || row[2].includes(letter));
+}
+
+/** Aux functions this kind of vehicle has, "Do Nothing" first, then by name.
+ *  None while the vehicle type is unknown: the same number does different
+ *  things on different vehicles, so nothing is offered on a guess. */
+export function auxOptions(fw: Firmware | null, cls: VehicleClass | null): { v: number; name: string }[] {
+  return AUX_FUNCTIONS.filter(([v]) => v === 0 || auxAllowed(fw, cls, v))
     .map(([v, name]) => ({ v, name }))
     .sort((a, b) => (a.v === 0 ? -1 : b.v === 0 ? 1 : a.name.localeCompare(b.name)));
 }

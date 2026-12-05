@@ -2,6 +2,7 @@ name: ArduPilot SITL
 
 # End-to-end test of oxide-core against real ArduCopter SITL: connect,
 # parameters, mission round trip, arm, take off, land, and link recovery.
+# Plus ArduPlane, QuadPlane and Rover: per-vehicle command meanings.
 # Kept cheap: runs on PRs that touch the core, nightly, and by hand. The SITL
 # binary is built once per ArduPilot version and cached.
 
@@ -68,3 +69,57 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p oxide-core --test ardupilot_sitl -- --nocapture
+
+  # The same buttons on other vehicles: each must get its own mode numbers,
+  # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).
+  # One ArduPilot checkout builds both binaries; cached like Copter's.
+  plane-rover:
+    name: ArduPlane, QuadPlane and Rover SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VEHICLES_TAG: Plane-4.6.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-${{ env.VEHICLES_TAG }}-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$VEHICLES_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          # plane.parm lives under models/, the others under default_params/.
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/quadplane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/sitl-vehicles
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      # One SITL at a time: three at once on a two-core runner starved the
+      # Rover's parameter download (timed out after 90 s).
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
+          cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1

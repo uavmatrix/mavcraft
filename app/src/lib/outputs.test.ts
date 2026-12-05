@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auxName, auxOptions, acceptsSetServo, isFlightCritical, outputsFor, parsePwm, servoFunctionName, servoLimits, togglePwm, visibleRelays, visibleServos } from "./outputs";
+import { auxAllowed, auxName, auxOptions, acceptsSetServo, isFlightCritical, outputsFor, parsePwm, servoFunctionName, servoLimits, togglePwm, visibleRelays, visibleServos } from "./outputs";
 
 describe("servo outputs", () => {
   it("knows which functions move the vehicle", () => {
@@ -57,13 +57,25 @@ describe("servo outputs", () => {
   });
 
   it("offers the aux functions the vehicle has", () => {
-    const copter = auxOptions("copter");
+    const copter = auxOptions("ardupilot", "copter");
     expect(copter[0]).toEqual({ v: 0, name: "Do Nothing" });
     expect(copter.some((o) => o.name === "FLIP Mode")).toBe(true);
-    expect(auxOptions("plane").some((o) => o.name === "FLIP Mode")).toBe(false);
-    expect(auxOptions("boat").some((o) => o.v === 4)).toBe(true);
-    expect(auxOptions(null).length).toBeGreaterThan(copter.length);
+    expect(auxOptions("ardupilot", "plane").some((o) => o.name === "FLIP Mode")).toBe(false);
+    expect(auxOptions("ardupilot", "boat").some((o) => o.v === 4)).toBe(true);
     expect(auxName(9)).toBe("Camera Trigger");
+  });
+
+  it("offers no aux function on an unknown vehicle or PX4", () => {
+    for (const [fw, cls] of [
+      [null, null],
+      ["ardupilot", null],
+      ["ardupilot", "other"],
+      ["px4", "copter"],
+      ["generic", "copter"],
+    ] as const) {
+      expect(auxOptions(fw, cls)).toEqual([{ v: 0, name: "Do Nothing" }]);
+      expect(auxAllowed(fw, cls, 4)).toBe(false);
+    }
   });
 
   it("starts with seven empty aux rows", () => {

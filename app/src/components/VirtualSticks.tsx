@@ -5,7 +5,7 @@
 // armed vehicle needs a slide to confirm, and if the sticks stop being fed
 // (hidden, window in the background, app frozen) output stops within half a
 // second and control returns to the RC transmitter.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { inTauri } from "../lib/core";
@@ -13,12 +13,18 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { joy, joyEnable, useJoy, VIRTUAL_KEY } from "../lib/joystick";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { clearOf, useObstacles } from "../lib/obstacles";
 
 type Vals = [number, number, number, number];
 
 const SIZE = 148;
 const KNOB = 26;
 const R = (SIZE - KNOB) / 2;
+const STICK_BOTTOM = 24;
+const STICK_INSET_L = 24;
+const STICK_INSET_R = 64; // clear of the map buttons on the right
+const BAR_BOTTOM = 20;
+const BAR_H = 29;
 
 export function VirtualSticks({ bottom }: { bottom: number }) {
   const { t } = useTranslation();
@@ -29,6 +35,29 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   const vals = useRef<Vals>([0, 0, 0, 0]);
   const sending = !!status?.enabled && status.device === VIRTUAL_KEY;
   const otherSending = !!status?.enabled && status.device !== VIRTUAL_KEY;
+
+  // Step around the readouts at the bottom of the view (telemetry strip,
+  // heading-line legend): anything that would cover one moves up to sit just
+  // above it, so its values stay readable at every window size.
+  const boxes = Object.values(useObstacles((s) => s.boxes));
+  const wrap = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState({ left: 0, right: 0, floor: 0, barW: 0 });
+  const [, relayout] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const r = wrap.current?.getBoundingClientRect();
+    const next = { left: r?.left ?? 0, right: r?.right ?? 0, floor: r?.bottom ?? 0, barW: barRef.current?.offsetWidth ?? 0 };
+    if ((Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs(next[k] - frame[k]) > 0.5)) setFrame(next);
+  });
+  useEffect(() => {
+    window.addEventListener("resize", relayout);
+    return () => window.removeEventListener("resize", relayout);
+  }, []);
+  const { left, right, floor, barW } = frame;
+  const mid = (left + right) / 2;
+  const barBottom = clearOf(boxes, floor, mid - barW / 2, mid + barW / 2, BAR_BOTTOM, BAR_H);
+  const leftBottom = clearOf(boxes, floor, left + STICK_INSET_L, left + STICK_INSET_L + SIZE, STICK_BOTTOM, SIZE);
+  const rightBottom = clearOf(boxes, floor, right - STICK_INSET_R - SIZE, right - STICK_INSET_R, STICK_BOTTOM, SIZE);
 
   // Feed the engine while shown. Background windows throttle timers to about
   // once a second, which the engine treats as the sticks going away.
@@ -47,9 +76,10 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   }, []);
 
   return (
-    <div className="absolute inset-x-0 z-[650] pointer-events-none" style={{ bottom }}>
+    <div ref={wrap} className="absolute inset-x-0 z-[650] pointer-events-none" style={{ bottom }}>
       <Stick
         side="left"
+        bottom={leftBottom}
         active={sending}
         holdY={!throttleCentre}
         onMove={(x, y) => {
@@ -59,13 +89,14 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
       />
       <Stick
         side="right"
+        bottom={rightBottom}
         active={sending}
         onMove={(x, y) => {
           vals.current[2] = x;
           vals.current[3] = y;
         }}
       />
-      <div className="absolute left-1/2 -translate-x-1/2 bottom-5 pointer-events-auto flex flex-col items-center gap-1.5">
+      <div className="absolute left-1/2 -translate-x-1/2 pointer-events-auto flex flex-col items-center gap-1.5 transition-[bottom] duration-150" style={{ bottom: barBottom }}>
         {confirm && !sending && (
           <div className="w-[250px] rounded-lg bg-black/55 backdrop-blur-sm p-1.5">
             <p className="text-[10.5px] text-warn px-1 pb-1">{t("vjoy.armedWarn")}</p>
@@ -77,7 +108,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             />
           </div>
         )}
-        <div className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-sm border border-white/15 p-0.5 pl-2.5">
+        <div ref={barRef} className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-sm border border-white/15 p-0.5 pl-2.5">
           <span className={`text-[11px] font-semibold ${sending ? "text-primary" : "text-white/75"}`}>
             {sending ? t("vjoy.inControl") : otherSending ? t("vjoy.otherInUse") : t("vjoy.title")}
           </span>
@@ -104,7 +135,19 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   );
 }
 
-function Stick({ side, active, holdY = false, onMove }: { side: "left" | "right"; active: boolean; holdY?: boolean; onMove: (x: number, y: number) => void }) {
+function Stick({
+  side,
+  bottom,
+  active,
+  holdY = false,
+  onMove,
+}: {
+  side: "left" | "right";
+  bottom: number;
+  active: boolean;
+  holdY?: boolean;
+  onMove: (x: number, y: number) => void;
+}) {
   const { t } = useTranslation();
   const knob = useRef<HTMLDivElement>(null);
   const pointer = useRef<number | null>(null);
@@ -143,10 +186,10 @@ function Stick({ side, active, holdY = false, onMove }: { side: "left" | "right"
 
   return (
     <div
-      className={`absolute bottom-6 pointer-events-auto touch-none select-none rounded-full border-2 ${
+      className={`absolute pointer-events-auto transition-[bottom] duration-150 touch-none select-none rounded-full border-2 ${
         active ? "border-primary/80 bg-primary/10" : "border-white/55 bg-white/10"
       } backdrop-blur-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,.25)]`}
-      style={{ width: SIZE, height: SIZE, [side]: side === "left" ? 24 : 64 }}
+      style={{ width: SIZE, height: SIZE, bottom, [side]: side === "left" ? STICK_INSET_L : STICK_INSET_R }}
       title={t(side === "left" ? "vjoy.leftHelp" : "vjoy.rightHelp")}
       onPointerDown={(e) => {
         if (pointer.current !== null) return;

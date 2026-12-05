@@ -78,6 +78,7 @@ All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the
 - Performance first. Avoid per-frame allocations and unnecessary re-renders in the HUD, map and telemetry paths.
 - Aim for full Mission Planner and QGroundControl parity over time.
 - Safety first for anything that sends commands. Never send an arm or a mode change while armed without confirmation. Handle link loss with a failsafe.
+- Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Pick every command from `autopilot::Kind` (firmware, class from the autopilot's own HEARTBEAT, and VTOL from `Q_ENABLE`), per vehicle. Unknown or unsupported vehicles get nothing but disarm. The UI shows and previews from the core's `Commands`/`Profile`, never its own copy. `tests/vehicle_types.rs` checks the numbers sent for every vehicle type.
 
 ## Contribution rules
 
@@ -89,7 +90,7 @@ All user-visible UI strings go in `app/src/locales/`. English (`en.json`) is the
 ## CI and cost
 
 - CI runs on pushes to `main` and on pull requests (`.github/workflows/ci.yml`): Rust core tests, clippy, UI typecheck and tests, and the branding check.
-- `sitl.yml` runs `crates/oxide-core/tests/ardupilot_sitl.rs` against real ArduCopter SITL on PRs that touch `oxide-core`, nightly and by hand. The SITL binary is built once per ArduPilot tag and cached. Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`; without them the test skips.
+- `sitl.yml` runs `crates/oxide-core/tests/ardupilot_sitl.rs` against real ArduCopter SITL on PRs that touch `oxide-core`, nightly and by hand. The SITL binary is built once per ArduPilot tag and cached. Locally: set `ARDUPILOT_SITL` (and optionally `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl`; without them the test skips. `ardupilot_sitl_vehicles.rs` does the same for Plane, QuadPlane and Rover (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER`, `ARDUPILOT_DEFAULTS`).
 - macOS and Windows runners are expensive. Keep path filters on jobs, and do not add new jobs casually.
 - Installer builds (`build.yml`) are manual. Releases (`release.yml`) are built from a published GitHub Release and currently build Windows only. Linux and macOS entries are commented out in the matrix.
 - Keep CI artifact storage low: installers only, with short retention.

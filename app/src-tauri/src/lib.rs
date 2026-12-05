@@ -492,6 +492,13 @@ fn flight_modes(state: State<'_, AppState>) -> Vec<FlightMode> {
     state.gcs.available_modes()
 }
 
+/// The active vehicle's kind, modes, and what Return, Land, Hold, Mission and
+/// Takeoff do on it, from one reading.
+#[tauri::command]
+fn vehicle_profile(state: State<'_, AppState>) -> oxide_core::autopilot::Profile {
+    state.gcs.vehicle_profile()
+}
+
 #[tauri::command]
 async fn set_mode(state: State<'_, AppState>, mode: String) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.set_mode(&mode)).await
@@ -1316,6 +1323,7 @@ pub fn run() {
             mav_values,
             arm,
             flight_modes,
+            vehicle_profile,
             set_mode,
             takeoff,
             rtl,

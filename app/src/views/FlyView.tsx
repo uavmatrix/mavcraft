@@ -20,6 +20,7 @@ import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
+import { useObstacle } from "../lib/obstacles";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -233,6 +234,8 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const card = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; field: string } | null>(null);
+  // Tell the on-screen joystick where the strip is, so it can sit clear of it.
+  useObstacle("teleStrip", card);
   if (!tel) return null;
 
   // Keep the card inside the Fly view, also after the window shrinks.

@@ -37,9 +37,14 @@ export function PropsOff({ onChange }: { onChange: (v: boolean) => void }) {
 
 export function MotorTestPage() {
   const { t } = useTranslation();
-  const fc = useApp((s) => s.params.FRAME_CLASS?.value ?? 1);
-  const ft = useApp((s) => s.params.FRAME_TYPE?.value ?? 1);
+  // A QuadPlane's lift motors use Q_FRAME_CLASS / Q_FRAME_TYPE.
+  const fc = useApp((s) => (s.params.FRAME_CLASS ?? s.params.Q_FRAME_CLASS)?.value ?? 1);
+  const ft = useApp((s) => (s.params.FRAME_TYPE ?? s.params.Q_FRAME_TYPE)?.value ?? 1);
   const armed = useVehicle((v) => v.armed, false);
+  // Motor numbers are the multicopter layout's: on a rover motor 1 is the
+  // throttle, and plain ArduPlane has no motor test. The core refuses others.
+  const kind = useApp((s) => s.profile?.kind);
+  const multirotor = kind?.firmware === "ardupilot" && (kind.class === "copter" || (kind.class === "plane" && kind.vtol === "yes"));
   const [safe, setSafe] = useState(propsOffConfirmed);
   const [throttle, setThrottle] = useState(7);
   const [secs, setSecs] = useState(2);
@@ -48,7 +53,7 @@ export function MotorTestPage() {
   const layout = frameLayout(fc, ft);
   const count = layout?.length ?? motorCount(fc);
   const tests = Array.from({ length: count }, (_, i) => i + 1);
-  const canSpin = safe && !armed;
+  const canSpin = safe && !armed && multirotor;
 
   // Live output per motor, by test letter.
   const outOf = (test: number) => layout?.find((m) => m.test === test)?.out ?? test;
@@ -88,6 +93,7 @@ export function MotorTestPage() {
       <Lead>{t("setup.motors.lead")}</Lead>
       <PropsOff onChange={setSafe} />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
+      {kind && !multirotor && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.notMultirotor")}</p>}
       <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
         <div className="shrink-0 flex flex-col items-center gap-1">
           {layout ? (

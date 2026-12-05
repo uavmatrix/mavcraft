@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { CommandPalette, swapView, toggleHud } from "./components/CommandPalette";
 import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { Toasts } from "./components/Toasts";
 import { VideoMenu } from "./components/VideoMenu";
 import { AddCameraMenu } from "./components/AddCamera";
@@ -97,6 +98,7 @@ export function App() {
       <CommandPalette />
       <ConfirmDialog />
       <Toasts />
+      <UpdateNotice />
     </div>
   );
 }
