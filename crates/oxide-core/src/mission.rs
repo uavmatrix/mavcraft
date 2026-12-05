@@ -17,6 +17,33 @@ pub mod cmd {
     pub const NAV_LAND: u16 = 21;
     pub const NAV_TAKEOFF: u16 = 22;
     pub const DO_CHANGE_SPEED: u16 = 178;
+    pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
+    pub const NAV_FENCE_POLYGON_VERTEX_INCLUSION: u16 = 5001;
+    pub const NAV_FENCE_POLYGON_VERTEX_EXCLUSION: u16 = 5002;
+    pub const NAV_FENCE_CIRCLE_INCLUSION: u16 = 5003;
+    pub const NAV_FENCE_CIRCLE_EXCLUSION: u16 = 5004;
+    pub const NAV_RALLY_POINT: u16 = 5100;
+}
+
+/// Which list a mission transfer is about: the flight plan, the geofence or
+/// the rally points. All three use the same MISSION_* protocol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MissionType {
+    #[default]
+    Mission,
+    Fence,
+    Rally,
+}
+
+impl MissionType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            MissionType::Mission => "mission",
+            MissionType::Fence => "fence",
+            MissionType::Rally => "rally",
+        }
+    }
 }
 
 /// One mission item, mirroring MISSION_ITEM_INT but with degrees as floats.

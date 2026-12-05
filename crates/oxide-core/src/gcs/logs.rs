@@ -20,7 +20,7 @@ use crate::logging::replay::{self, ReplayClock};
 use crate::logging::{
     now_us, LiveLog, LogOptions, LogStatus, OpEntry, OpKind, ReplayInfo, ReplayState, Tlog,
 };
-use crate::mission::MissionItem;
+use crate::mission::{MissionItem, MissionType};
 use crate::params::ParamStore;
 use crate::state::{Telemetry, VehicleState};
 use crate::Error;
@@ -240,9 +240,14 @@ impl Gcs {
 
     /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
     pub fn mission_upload(&self, items: &[MissionItem]) -> Result<(), Error> {
-        let r = self.mission_upload_inner(items);
+        self.mission_upload_of(items, MissionType::Mission)
+    }
+
+    /// Upload the flight plan, the geofence or the rally points.
+    pub fn mission_upload_of(&self, items: &[MissionItem], kind: MissionType) -> Result<(), Error> {
+        let r = self.mission_upload_inner(items, kind);
         self.op(OpKind::Mission {
-            op: "upload".into(),
+            op: op_name(kind, "upload"),
             count: items.len(),
             ok: r.is_ok(),
         });
@@ -250,9 +255,14 @@ impl Gcs {
     }
 
     pub fn mission_clear(&self) -> Result<(), Error> {
-        let r = self.mission_clear_inner();
+        self.mission_clear_of(MissionType::Mission)
+    }
+
+    /// Clear the flight plan, the geofence or the rally points on the vehicle.
+    pub fn mission_clear_of(&self, kind: MissionType) -> Result<(), Error> {
+        let r = self.mission_clear_inner(kind);
         self.op(OpKind::Mission {
-            op: "clear".into(),
+            op: op_name(kind, "clear"),
             count: 0,
             ok: r.is_ok(),
         });
@@ -545,5 +555,14 @@ fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
     match raw {
         MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
         MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
+    }
+}
+
+/// The operator log keeps "upload"/"clear" for the flight plan, as before,
+/// and names the list for the others ("fence upload").
+fn op_name(kind: MissionType, op: &str) -> String {
+    match kind {
+        MissionType::Mission => op.into(),
+        k => format!("{} {op}", k.as_str()),
     }
 }

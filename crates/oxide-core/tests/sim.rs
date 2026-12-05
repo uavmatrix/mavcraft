@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use oxide_core::mission::{cmd, MissionItem, FRAME_GLOBAL};
+use oxide_core::mission::{cmd, MissionItem, MissionType, FRAME_GLOBAL};
 use oxide_core::{CoreEvent, Gcs, LinkConfig};
 use oxide_sim::Sim;
 
@@ -104,6 +104,49 @@ fn udp_full_flight() {
     assert_eq!(back.len(), 5);
     assert_eq!(back[1].command, cmd::NAV_TAKEOFF);
     assert!((back[3].y - items[3].y).abs() < 1e-6);
+
+    // Fence and rally lists are kept apart from the flight plan.
+    let fence: Vec<MissionItem> = (0..3)
+        .map(|i| MissionItem {
+            command: cmd::NAV_FENCE_POLYGON_VERTEX_INCLUSION,
+            frame: FRAME_GLOBAL,
+            param1: 3.0,
+            ..MissionItem::waypoint(
+                i,
+                t.home_lat + i as f64 * 0.001,
+                t.home_lon + (i % 2) as f64 * 0.001,
+                0.0,
+            )
+        })
+        .collect();
+    gcs.mission_upload_of(&fence, MissionType::Fence).unwrap();
+    let rally = vec![MissionItem {
+        command: cmd::NAV_RALLY_POINT,
+        ..MissionItem::waypoint(0, t.home_lat, t.home_lon + 0.001, 30.0)
+    }];
+    gcs.mission_upload_of(&rally, MissionType::Rally).unwrap();
+    let f = gcs.mission_download_of(MissionType::Fence).unwrap();
+    assert_eq!(f.len(), 3);
+    assert_eq!(f[2].command, cmd::NAV_FENCE_POLYGON_VERTEX_INCLUSION);
+    assert!((f[2].x - fence[2].x).abs() < 1e-6);
+    let r = gcs.mission_download_of(MissionType::Rally).unwrap();
+    assert_eq!(r.len(), 1);
+    assert_eq!(r[0].z, 30.0);
+    assert_eq!(gcs.mission_download().unwrap().len(), 5);
+    gcs.mission_clear_of(MissionType::Fence).unwrap();
+    assert!(gcs
+        .mission_download_of(MissionType::Fence)
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        gcs.mission_download_of(MissionType::Rally).unwrap().len(),
+        1
+    );
+    gcs.mission_upload_of(&[], MissionType::Rally).unwrap();
+    assert!(gcs
+        .mission_download_of(MissionType::Rally)
+        .unwrap()
+        .is_empty());
 
     // Fly it: arm in GUIDED, take off, then AUTO.
     gcs.set_mode("GUIDED").unwrap();
