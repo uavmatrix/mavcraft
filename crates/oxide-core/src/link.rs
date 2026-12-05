@@ -235,6 +235,18 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
     out.into_iter().map(|(_, _, p)| p).collect()
 }
 
+/// Whether a serial port on this machine is a flight controller's own USB
+/// port (by USB vendor id), not a telemetry radio or adapter.
+pub fn is_autopilot_usb(name: &str) -> bool {
+    serialport::available_ports()
+        .unwrap_or_default()
+        .into_iter()
+        .any(|p| {
+            p.port_name == name
+                && matches!(p.port_type, serialport::SerialPortType::UsbPort(ref u) if AUTOPILOT_VIDS.contains(&u.vid))
+        })
+}
+
 /// List serial ports on this machine (USB autopilots and telemetry radios).
 pub fn list_serial_ports() -> Vec<SerialPortInfo> {
     let raw = serialport::available_ports()

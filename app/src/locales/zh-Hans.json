@@ -1073,7 +1073,8 @@
       "transponder": "ADS-B 应答机",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "串口"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -1280,7 +1281,8 @@
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 应答机 应答码 识别 ICAO 地址 呼号",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable 远程识别 广播 运营人 ID 序列号",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 节点 固件更新 总线",
-      "osd": "屏幕显示 布局 眼镜 叠加 osd fpv displayport max7456"
+      "osd": "屏幕显示 布局 眼镜 叠加 osd fpv displayport max7456",
+      "serial": "串口 uart telem 遥测 gps baud 协议 mavlink serialn 选项 反转 交换"
     },
     "px4": {
       "unassigned": "未分配",
@@ -3199,6 +3201,23 @@
       "title": "在已解锁的飞行器上重启脚本？",
       "body": "所有 Lua 脚本将停止并重新启动。负责飞行或监控飞行器的脚本会暂时失效。",
       "ok": "重启"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "更改此链接所经过的端口？",
+        "body": "Oxide 通过 {{port}} 连接。下次重启后，此链接可能无法恢复：您需要通过其他方式或使用新设置重新连接。",
+        "ok": "更改"
+      },
+      "maybeCutsLink": {
+        "title": "更改可能承载此链接的端口？",
+        "body": "Oxide 无法判断其连接的端口，而 {{port}} 使用 MAVLink。如果它就是此链接，下次重启后链接可能无法恢复。",
+        "ok": "更改"
+      },
+      "lastMavlink": {
+        "title": "关闭最后一个 MAVLink 端口？",
+        "body": "{{port}} 是唯一设置为 MAVLink 的端口。下次重启后，任何地面站都无法连接，包括 USB。恢复可能需要重新安装固件。",
+        "ok": "关闭"
+      }
     },
     "follow": {
       "title": "让 {{name}} 跟随你？",

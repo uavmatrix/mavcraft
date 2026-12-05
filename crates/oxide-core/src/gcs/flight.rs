@@ -18,8 +18,10 @@ impl Gcs {
         if tr.sysid() != sysid {
             // Another vehicle: its own flight, with the same settings.
             let settings = tr.settings();
+            let forecast = tr.forecast().cloned();
             *tr = Tracker::new(sysid, FlightKind::Other);
             tr.set_settings(settings);
+            tr.set_forecast(forecast);
         }
         match msg {
             MavMessage::HEARTBEAT(h) => {
@@ -66,6 +68,27 @@ impl Gcs {
 
     pub fn set_flight_settings(&self, s: Settings) {
         self.inner.flight.lock().unwrap().set_settings(s);
+    }
+
+    /// Ask a Tawhiri service (`base`, e.g. `forecast::SONDEHUB_TAWHIRI`) for
+    /// the flight's forecast, and use its winds for the prediction. Blocks.
+    pub fn flight_forecast(
+        &self,
+        base: &str,
+        req: &crate::forecast::Request,
+        user_agent: &str,
+    ) -> Result<crate::forecast::Forecast, crate::Error> {
+        let f = crate::forecast::fetch(base, req, user_agent)?;
+        self.inner
+            .flight
+            .lock()
+            .unwrap()
+            .set_forecast(Some(f.clone()));
+        Ok(f)
+    }
+
+    pub fn flight_clear_forecast(&self) {
+        self.inner.flight.lock().unwrap().set_forecast(None);
     }
 
     /// Forget the flight so far (a new launch with the same vehicle).

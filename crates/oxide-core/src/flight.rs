@@ -231,6 +231,8 @@ pub struct FlightView {
     /// Ground distance from the launch site, m.
     pub downrange: Option<f64>,
     pub prediction: Option<Prediction>,
+    /// The wind forecast asked for this flight, if any.
+    pub forecast: Option<crate::forecast::Forecast>,
     pub settings: Settings,
 }
 
@@ -274,6 +276,9 @@ pub struct Tracker {
     pending: Option<(Phase, f64)>,
     descent_start: Option<f64>,
     winds: BTreeMap<i32, WindBin>,
+    /// A forecast for this flight, and its winds by band.
+    forecast: Option<crate::forecast::Forecast>,
+    forecast_winds: BTreeMap<i32, (f64, f64)>,
 }
 
 impl Default for Tracker {
@@ -309,6 +314,8 @@ impl Tracker {
             pending: None,
             descent_start: None,
             winds: BTreeMap::new(),
+            forecast: None,
+            forecast_winds: BTreeMap::new(),
         }
     }
 
@@ -322,6 +329,10 @@ impl Tracker {
 
     pub fn phase(&self) -> Phase {
         self.phase
+    }
+
+    pub fn forecast(&self) -> Option<&crate::forecast::Forecast> {
+        self.forecast.as_ref()
     }
 
     pub fn events(&self) -> &[Event] {
@@ -347,9 +358,21 @@ impl Tracker {
     /// Start over for a new flight, keeping the settings and vehicle.
     pub fn reset(&mut self) {
         let (sysid, kind, settings, home) = (self.sysid, self.kind, self.settings, self.home_alt);
+        let forecast = self.forecast.take();
         *self = Self::new(sysid, kind);
         self.settings = settings;
         self.home_alt = home;
+        self.set_forecast(forecast);
+    }
+
+    /// A wind forecast for the flight (or none): its path is shown before
+    /// launch, and its winds fill the altitudes not measured yet.
+    pub fn set_forecast(&mut self, f: Option<crate::forecast::Forecast>) {
+        self.forecast_winds = f
+            .as_ref()
+            .map(|f| crate::forecast::winds(f, BAND))
+            .unwrap_or_default();
+        self.forecast = f;
     }
 
     /// The vehicle's home altitude (HOME_POSITION), m MSL: the ground for
@@ -559,17 +582,22 @@ impl Tracker {
             .unwrap_or(0.0)
     }
 
-    /// The wind at `alt`, and whether it was measured there (not borrowed
-    /// from the nearest band).
-    fn wind_at(&self, alt: f64) -> (f64, f64, bool) {
+    /// The wind at `alt`, and how much of the drift through it is a guess
+    /// (0 measured there, 0.3 forecast, 1 borrowed from another altitude).
+    fn wind_at(&self, alt: f64) -> (f64, f64, f64) {
+        let b = band(alt);
+        if self.winds.range(b - 1..=b + 1).next().is_none() {
+            if let Some((n, e)) = self.forecast_winds.get(&b) {
+                return (*n, *e, 0.3);
+            }
+        }
         if self.winds.is_empty() {
             return if self.phase == Phase::Descent {
-                (self.vel_n, self.vel_e, false)
+                (self.vel_n, self.vel_e, 1.0)
             } else {
-                (0.0, 0.0, false)
+                (0.0, 0.0, 1.0)
             };
         }
-        let b = band(alt);
         let measured = self.winds.range(b - 1..=b + 1).next().is_some();
         let nearest = self
             .winds
@@ -581,7 +609,7 @@ impl Tracker {
             .min_by_key(|(d, _)| *d)
             .map(|(_, v)| v)
             .unwrap_or_default();
-        (nearest.n, nearest.e, measured)
+        (nearest.n, nearest.e, if measured { 0.0 } else { 1.0 })
     }
 
     pub fn predict(&self) -> Option<Prediction> {
@@ -607,10 +635,8 @@ impl Tracker {
                 while alt < burst {
                     let dh = (burst - alt).min(STEP);
                     let dt = dh / rate;
-                    let (wn, we, known) = self.wind_at(alt + dh / 2.0);
-                    if !known {
-                        guessed += (wn * wn + we * we).sqrt() * dt;
-                    }
+                    let (wn, we, guess) = self.wind_at(alt + dh / 2.0);
+                    guessed += guess * (wn * wn + we * we).sqrt() * dt;
                     (lat, lon) = move_ne(lat, lon, wn * dt, we * dt);
                     alt += dh;
                     t += dt;
@@ -636,10 +662,8 @@ impl Tracker {
             let mid = alt - dh / 2.0;
             let v = rate_sl * (RHO0 / density(mid)).sqrt();
             let dt = dh / v;
-            let (wn, we, known) = self.wind_at(mid);
-            if !known {
-                guessed += (wn * wn + we * we).sqrt() * dt;
-            }
+            let (wn, we, guess) = self.wind_at(mid);
+            guessed += guess * (wn * wn + we * we).sqrt() * dt;
             (lat, lon) = move_ne(lat, lon, wn * dt, we * dt);
             alt -= dh;
             t += dt;
@@ -710,6 +734,7 @@ impl Tracker {
             ascent_rate,
             downrange,
             prediction: self.predict(),
+            forecast: self.forecast.clone(),
             settings: self.settings,
         }
     }

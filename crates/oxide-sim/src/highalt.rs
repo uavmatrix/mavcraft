@@ -14,9 +14,12 @@
 //! - Rocket: 20 s on the pad, a 2.5 s motor burn (about 11 g) on a rail
 //!   tilted 5° east, coast with drag to apogee, a drogue at 20 m/s and the
 //!   main parachute at 6 m/s from 300 m above the ground, in a 6 m/s wind.
+//!
+//! A cut down (MAV_CMD_DO_PARACHUTE release, DO_SET_RELAY on, or DO_SET_SERVO)
+//! makes a climbing balloon start down at once, as if it burst there.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -402,7 +405,9 @@ impl Trajectory {
 /// Stops when dropped.
 pub struct HighAltSim {
     stop: Arc<AtomicBool>,
-    pub trajectory: Arc<Trajectory>,
+    traj: Arc<Mutex<Arc<Trajectory>>>,
+    /// Commands that cut the payload down, by name (for tests).
+    pub cuts: Arc<Mutex<Vec<String>>>,
 }
 
 impl Drop for HighAltSim {
@@ -411,31 +416,111 @@ impl Drop for HighAltSim {
     }
 }
 
+struct Shared {
+    stop: Arc<AtomicBool>,
+    traj: Arc<Mutex<Arc<Trajectory>>>,
+    cuts: Arc<Mutex<Vec<String>>>,
+    start: Instant,
+    opts: HighAltOptions,
+}
+
 impl HighAltSim {
     pub fn start(address: &str, opts: HighAltOptions) -> std::io::Result<Self> {
-        let conn: mavlink::Connection<MavMessage> = mavlink::connect(address)?;
-        let stop = Arc::new(AtomicBool::new(false));
-        let traj = Arc::new(Trajectory::new(&opts));
+        let conn: Arc<mavlink::Connection<MavMessage>> = Arc::new(mavlink::connect(address)?);
+        let sh = Arc::new(Shared {
+            stop: Arc::new(AtomicBool::new(false)),
+            traj: Arc::new(Mutex::new(Arc::new(Trajectory::new(&opts)))),
+            cuts: Arc::default(),
+            start: Instant::now(),
+            opts,
+        });
         {
-            let (stop, traj) = (stop.clone(), traj.clone());
+            let (conn, sh) = (conn.clone(), sh.clone());
             thread::Builder::new()
                 .name("sim-highalt".into())
-                .spawn(move || run(conn, stop, traj, opts))?;
+                .spawn(move || run(conn, sh))?;
+        }
+        {
+            let (conn, sh) = (conn.clone(), sh.clone());
+            thread::Builder::new()
+                .name("sim-highalt-rx".into())
+                .spawn(move || rx(conn, sh))?;
         }
         Ok(Self {
-            stop,
-            trajectory: traj,
+            stop: sh.stop.clone(),
+            traj: sh.traj.clone(),
+            cuts: sh.cuts.clone(),
         })
+    }
+
+    /// The flight as planned now (it changes after a cut down).
+    pub fn trajectory(&self) -> Arc<Trajectory> {
+        self.traj.lock().unwrap().clone()
     }
 }
 
-fn run(
-    conn: mavlink::Connection<MavMessage>,
-    stop: Arc<AtomicBool>,
-    traj: Arc<Trajectory>,
-    opts: HighAltOptions,
-) {
-    let start = Instant::now();
+fn now(sh: &Shared) -> f64 {
+    sh.start.elapsed().as_secs_f64() * sh.opts.speed
+}
+
+fn rx(conn: Arc<mavlink::Connection<MavMessage>>, sh: Arc<Shared>) {
+    while !sh.stop.load(Ordering::SeqCst) {
+        let Ok((_, msg)) = conn.recv() else {
+            thread::sleep(Duration::from_millis(5));
+            continue;
+        };
+        let MavMessage::COMMAND_LONG(c) = msg else {
+            continue;
+        };
+        if c.target_system != 0 && c.target_system != sh.opts.sysid {
+            continue;
+        }
+        let cut = match c.command {
+            MavCmd::MAV_CMD_DO_PARACHUTE
+                if c.param1 == ParachuteAction::PARACHUTE_RELEASE as u32 as f32 =>
+            {
+                Some("parachute")
+            }
+            MavCmd::MAV_CMD_DO_SET_RELAY if c.param2 >= 0.5 => Some("relay"),
+            MavCmd::MAV_CMD_DO_SET_SERVO => Some("servo"),
+            _ => None,
+        };
+        let result = if cut.is_some() {
+            MavResult::MAV_RESULT_ACCEPTED
+        } else {
+            MavResult::MAV_RESULT_UNSUPPORTED
+        };
+        let hdr = MavHeader {
+            system_id: sh.opts.sysid as u32,
+            component_id: 1,
+            sequence: 0,
+        };
+        let _ = conn.send(
+            &hdr,
+            &MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
+                command: c.command,
+                result,
+                ..Default::default()
+            }),
+        );
+        if let Some(how) = cut {
+            sh.cuts.lock().unwrap().push(how.to_string());
+            let t = now(&sh);
+            let mut traj = sh.traj.lock().unwrap();
+            // A climbing balloon: the same flight, bursting where it is now.
+            let s = traj.at(t);
+            if traj.kind == HighAltKind::Balloon && t > traj.launch_t && t < traj.top_t {
+                *traj = Arc::new(Trajectory::new(&HighAltOptions {
+                    burst_alt: s.alt,
+                    ..sh.opts
+                }));
+            }
+        }
+    }
+}
+
+fn run(conn: Arc<mavlink::Connection<MavMessage>>, sh: Arc<Shared>) {
+    let opts = sh.opts;
     let period = Duration::from_secs_f64(1.0 / opts.rate_hz.max(0.1));
     let mut seq = 0u8;
     let mut last_hb: Option<Instant> = None;
@@ -443,7 +528,7 @@ fn run(
         HighAltKind::Balloon => MavType::MAV_TYPE_FREE_BALLOON,
         HighAltKind::Rocket => MavType::MAV_TYPE_ROCKET,
     };
-    while !stop.load(Ordering::SeqCst) {
+    while !sh.stop.load(Ordering::SeqCst) {
         let mut send = |msg: &MavMessage| {
             let hdr = MavHeader {
                 system_id: opts.sysid as u32,
@@ -453,7 +538,7 @@ fn run(
             seq = seq.wrapping_add(1);
             let _ = conn.send(&hdr, msg);
         };
-        let t = start.elapsed().as_secs_f64() * opts.speed;
+        let t = now(&sh);
         if last_hb.is_none_or(|h| h.elapsed() >= Duration::from_millis(500)) {
             last_hb = Some(Instant::now());
             send(&MavMessage::HEARTBEAT(HEARTBEAT_DATA {
@@ -471,6 +556,7 @@ fn run(
                 ..Default::default()
             }));
         }
+        let traj = sh.traj.lock().unwrap().clone();
         for msg in traj.messages(t) {
             send(&msg);
         }
@@ -506,5 +592,17 @@ mod tests {
         let peak_v = tr.samples.iter().map(|s| s.vu).fold(0.0, f64::max);
         assert!(peak_v > 150.0 && peak_v < 300.0, "{peak_v}");
         assert!(tr.land_t > tr.top_t + 60.0);
+    }
+
+    #[test]
+    fn early_burst_follows_the_same_path_up() {
+        let a = Trajectory::new(&HighAltOptions::balloon());
+        let b = Trajectory::new(&HighAltOptions {
+            burst_alt: 12_000.0,
+            ..HighAltOptions::balloon()
+        });
+        let t = b.top_t - 10.0;
+        assert_eq!(a.at(t), b.at(t));
+        assert!(b.land_t < a.land_t);
     }
 }

@@ -1075,7 +1075,8 @@
       "transponder": "ADS-B transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "serial": "Seri portlar"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1282,7 +1283,8 @@
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable uzaktan kimlik yayın operatör ID seri numarası",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps düğüm düğümler yazılım güncelleme veri yolu",
-      "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456"
+      "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456",
+      "serial": "seri portlar uart telem telemetri gps baud protokol mavlink serialn seçenekler ters çevir takas"
     },
     "px4": {
       "unassigned": "Atanmamış",
@@ -3202,6 +3204,23 @@
       "title": "Silahlı araçta betikler yeniden başlatılsın mı?",
       "body": "Her Lua betiği durur ve yeniden başlar. Aracı uçuran veya izleyen betikler bir süreliğine çalışmaz.",
       "ok": "Yeniden başlat"
+    },
+    "serial": {
+      "cutsLink": {
+        "title": "Bu bağlantının geçtiği port değiştirilsin mi?",
+        "body": "Oxide, {{port}} üzerinden bağlı. Bir sonraki yeniden başlatmadan sonra bu bağlantı geri gelmeyebilir: başka bir yolla veya yeni ayarlarla yeniden bağlanmanız gerekir.",
+        "ok": "Değiştir"
+      },
+      "maybeCutsLink": {
+        "title": "Bu bağlantıyı taşıyabilecek bir port değiştirilsin mi?",
+        "body": "Oxide bağlı olduğu portu belirleyemedi ve {{port}} MAVLink kullanıyor. Bu bağlantıysa, bir sonraki yeniden başlatmadan sonra geri gelmeyebilir.",
+        "ok": "Değiştir"
+      },
+      "lastMavlink": {
+        "title": "Son MAVLink portu kapatılsın mı?",
+        "body": "{{port}}, MAVLink olarak ayarlı tek port. Bir sonraki yeniden başlatmadan sonra USB dahil hiçbir yer istasyonu bağlanamaz. Geri almak için firmware'i yeniden kurmak gerekebilir.",
+        "ok": "Kapat"
+      }
     },
     "follow": {
       "title": "{{name}} sizi takip etsin mi?",

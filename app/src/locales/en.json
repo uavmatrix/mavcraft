@@ -1097,6 +1097,7 @@
       "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
+      "serial": "Serial ports",
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor"
@@ -1311,7 +1312,8 @@
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
-      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
+      "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -3282,6 +3284,23 @@
       "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
       "ok": "Restart"
     },
+    "serial": {
+      "cutsLink": {
+        "title": "Change the port this link runs through?",
+        "body": "Oxide is connected through {{port}}. After the next reboot this link may not come back: you would have to reconnect another way, or with the new settings.",
+        "ok": "Change it"
+      },
+      "maybeCutsLink": {
+        "title": "Change a port that may carry this link?",
+        "body": "Oxide could not tell which port it is connected through, and {{port}} speaks MAVLink. If it is this link, the link may not come back after the next reboot.",
+        "ok": "Change it"
+      },
+      "lastMavlink": {
+        "title": "Turn off the last MAVLink port?",
+        "body": "{{port}} is the only port set to MAVLink. After the next reboot no ground station can connect, over USB neither. Getting it back may need a firmware reinstall.",
+        "ok": "Turn it off"
+      }
+    },
     "formatStorage": {
       "title": "Erase {{name}}?",
       "body": "Every picture and video on it is deleted. This can't be undone.",
@@ -3640,7 +3659,19 @@
       "card": "Flight card",
       "card_auto": "Balloons, rockets",
       "card_on": "Always",
-      "card_off": "Off"
+      "card_off": "Off",
+      "ascentRate": "Ascent rate",
+      "release": "Cutdown by",
+      "release_parachute": "Parachute",
+      "release_servo": "Servo",
+      "release_relay": "Relay",
+      "servoChannel": "Servo output",
+      "servoPwm": "Release PWM",
+      "relay": "Relay",
+      "releaseInvalid": "Servo 1-16 at 500-2500 µs, relay 1-16",
+      "releaseHelp_parachute": "Sends a parachute release (ArduPilot CHUTE_ENABLED, or a tracker that takes MAV_CMD_DO_PARACHUTE).",
+      "releaseHelp_servo": "Moves a servo output to this PWM (a cutter or release servo).",
+      "releaseHelp_relay": "Switches a relay on (a hot-wire cutter)."
     },
     "toast": {
       "launch": "Launch detected",
@@ -3649,7 +3680,45 @@
       "float": "Floating at {{alt}}",
       "landing": "Landed at {{alt}}"
     },
-    "fit": "Show the whole flight on the map"
+    "fit": "Show the whole flight on the map",
+    "gps": {
+      "notAirborne": "GPS isn't in an airborne model (GPS_NAVFILTER {{value}}): a u-blox stops giving a position above 12 km or 100 m/s. Set 6 for a balloon, 8 for a rocket.",
+      "rocketG": "GPS_NAVFILTER is {{value}}: a rocket needs 8 (airborne <4 g), or the GPS may drop out during the boost."
+    },
+    "forecast": {
+      "title": "Forecast flight",
+      "plan": "Plan",
+      "again": "New",
+      "hide": "Close",
+      "clear": "Remove the forecast",
+      "site": "Launch from",
+      "site_vehicle": "Balloon",
+      "site_you": "You",
+      "time": "Launch time",
+      "uses": "Burst {{burst}}, descent {{descent}} (from the settings)",
+      "ask": "Get forecast",
+      "asking": "Asking…",
+      "badTime": "Pick a launch time",
+      "noYou": "Your position isn't known (Follow me drawer)",
+      "noVehicle": "No position from the balloon yet",
+      "result": "Lands {{dist}} {{dir}} after {{time}}",
+      "burstAt": "Burst at {{alt}} · winds {{dataset}}",
+      "source": "Forecast winds from SondeHub (Tawhiri). Until it measures its own, the live prediction uses these winds.",
+      "mapLanding": "Forecast landing · {{time}} after launch"
+    },
+    "cut": {
+      "title": "Cut down",
+      "titleRocket": "Release parachute",
+      "show": "Arm",
+      "hide": "Close",
+      "slide": "Slide to cut down",
+      "release": "Release to send",
+      "sent": "Sent, and the vehicle accepted it",
+      "onGround": "On the pad: this fires the release now (for a ground test).",
+      "parachuteShort": "parachute",
+      "servoShort": "servo {{channel}} → {{pwm}}",
+      "relayShort": "relay {{n}}"
+    }
   },
   "wizard": {
     "title": "Setup wizard",

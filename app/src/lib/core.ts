@@ -502,6 +502,30 @@ export interface FlightPrediction {
   descent_rate: number;
   wind_bands: number;
 }
+/** What Tawhiri (SondeHub) is asked for: a launch and the balloon's numbers. */
+export interface ForecastRequest {
+  lat: number;
+  lon: number;
+  /** Launch altitude, m MSL. */
+  alt: number;
+  /** Launch time, Unix seconds. */
+  launch_time: number;
+  ascent_rate: number;
+  burst_alt: number;
+  descent_rate: number;
+}
+/** A flight from forecast winds. */
+export interface FlightForecast {
+  request: ForecastRequest;
+  /** [lat, lon, alt, seconds after launch], up then down. */
+  path: [number, number, number, number][];
+  burst: [number, number, number];
+  landing: [number, number, number];
+  flight_time: number;
+  dataset: string;
+}
+/** How a payload is cut down or its parachute released. */
+export type Release = { kind: "parachute" } | { kind: "servo"; channel: number; pwm: number } | { kind: "relay"; instance: number };
 export interface FlightView {
   sysid: number;
   kind: FlightKind;
@@ -525,6 +549,7 @@ export interface FlightView {
   downrange: number | null;
   prediction: FlightPrediction | null;
   settings: FlightSettings;
+  forecast: FlightForecast | null;
 }
 
 export interface TrafficAlert {
@@ -922,6 +947,11 @@ export const core = {
   flightStatus: () => invoke<FlightView>("flight_status"),
   flightSettings: (settings: FlightSettings) => invoke<void>("flight_settings", { settings }),
   flightReset: () => invoke<void>("flight_reset"),
+  /** A flight from forecast winds (SondeHub Tawhiri); the prediction then uses those winds. */
+  flightForecast: (request: ForecastRequest) => invoke<FlightForecast>("flight_forecast", { request }),
+  flightClearForecast: () => invoke<void>("flight_clear_forecast"),
+  /** Cut down the payload or release its parachute. Ask first (SlideToConfirm). */
+  flightRelease: (release: Release) => invoke<void>("flight_release", { release }),
   /** A simulated balloon or rocket flight, `speed` flight seconds per second. */
   startDemoFlight: (kind: FlightKind, speed: number) => invoke<void>("start_demo_flight", { kind, speed }),
   addLink: (url: string) => invoke<void>("add_link", { url }),
@@ -1030,6 +1060,8 @@ export const core = {
   cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
   cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
+  // Serial ports: which SERIALn carries this link (ArduPilot)
+  serialPortsGcs: () => invoke<import("./serialPorts").GcsPorts>("serial_ports_gcs"),
   /** Settings from the camera's definition file, with its values and storage. */
   cameraSettings: (part: PartRef) => invoke<CameraSettingsView>("camera_settings", { part }),
   /** Change a setting; resolves with the value the camera confirmed. */

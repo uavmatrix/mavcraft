@@ -1,0 +1,38 @@
+{
+  "lead": "飛控的每個序列埠連接什麼：數傳電台和伴飛電腦（MAVLink）、GPS、RC 接收機、ESC 遙測等。變更會在重新啟動後生效。",
+  "board": "主機板",
+  "unknownBoard": "未知",
+  "thisLink": "此連線：",
+  "finding": "正在尋找埠…",
+  "notFound": "埠未知",
+  "found": {
+    "probe": "已與載具核對",
+    "usb": "USB 連線",
+    "unknown": "無法判斷"
+  },
+  "checkAgain": "重新檢查",
+  "unknownHelp": "Oxide 無法判斷此連線經過哪個埠（某些埠可能忽略資料流速率要求）。所有 MAVLink 埠都視為可能承載此連線：變更前請先確認。",
+  "note": {
+    "rcinTwice": "有多個埠設為 RCIN。ArduPilot 只會從一個埠讀取 RC 接收機。",
+    "usbNotMavlink": "SERIAL0（通常為 USB）未設為 MAVLink，因此地面站無法透過 USB 連線。",
+    "noMavlink": "沒有任何埠設為 MAVLink：重新啟動後任何地面站都無法連線。"
+  },
+  "rebootPending": "重新啟動以套用 {{ports}} 上的變更。",
+  "rebootConfirm": "現在重新啟動飛控嗎？連線將中斷幾秒鐘。",
+  "reboot": "重新啟動",
+  "port": "埠",
+  "connector": "接頭",
+  "protocol": "協定",
+  "baud": "鮑率",
+  "options": "選項",
+  "noOptions": "無",
+  "pendingOne": "已變更：重新啟動後生效",
+  "channelHelp": "MAVLink 通道：其資料流速率由 SRn（4.7：MAVn+1）參數設定",
+  "autoBaud": "此協定會自行偵測鮑率；此設定不會使用。",
+  "thisLinkChip": "此連線",
+  "lockedHelp": "Oxide 透過此埠連線。解鎖後才能變更。",
+  "unlockedHelp": "已解鎖：變更可能會在重新啟動後中斷此連線。點擊可重新鎖定。",
+  "maybeChip": "可能是此連線",
+  "maybeHelp": "Oxide 無法判斷其連線的埠，而此埠使用 MAVLink。",
+  "footer": "接頭名稱來自 ArduPilot 對此主機板的定義。其他廠商的主機板外殼上可能印有不同名稱。"
+}

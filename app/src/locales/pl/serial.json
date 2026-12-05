@@ -1,0 +1,38 @@
+{
+  "lead": "Z czym rozmawia każdy port szeregowy kontrolera lotu: radiomodemy telemetryczne i komputery towarzyszące (MAVLink), GPS, odbiorniki RC, telemetria ESC i inne. Zmiany działają po restarcie.",
+  "board": "Płytka",
+  "unknownBoard": "nieznana",
+  "thisLink": "To połączenie:",
+  "finding": "szukanie portu…",
+  "notFound": "port nieznany",
+  "found": {
+    "probe": "sprawdzone z pojazdem",
+    "usb": "połączenie USB",
+    "unknown": "nie udało się ustalić"
+  },
+  "checkAgain": "Sprawdź ponownie",
+  "unknownHelp": "Oxide nie mógł ustalić, przez który port idzie to połączenie (port może ignorować żądania częstotliwości strumieni). Każdy port MAVLink jest traktowany tak, jakby mógł je przenosić: sprawdź przed zmianą.",
+  "note": {
+    "rcinTwice": "Więcej niż jeden port ma ustawione RCIN. ArduPilot odczytuje odbiornik RC tylko z jednego portu.",
+    "usbNotMavlink": "SERIAL0 (zwykle USB) nie jest ustawiony na MAVLink, więc stacja naziemna nie może połączyć się przez USB.",
+    "noMavlink": "Żaden port nie jest ustawiony na MAVLink: po restarcie żadna stacja naziemna nie połączy się."
+  },
+  "rebootPending": "Uruchom ponownie, aby zastosować zmiany na {{ports}}.",
+  "rebootConfirm": "Uruchomić ponownie kontroler lotu teraz? Połączenie zostanie przerwane na kilka sekund.",
+  "reboot": "Restart",
+  "port": "Port",
+  "connector": "Złącze",
+  "protocol": "Protokół",
+  "baud": "Baud",
+  "options": "Opcje",
+  "noOptions": "Brak",
+  "pendingOne": "Zmieniono: zastosuje się po restarcie",
+  "channelHelp": "Kanał MAVLink: jego częstotliwości strumieni to parametry SRn (4.7: MAVn+1)",
+  "autoBaud": "Ten protokół sam wykrywa prędkość transmisji; to ustawienie nie jest używane.",
+  "thisLinkChip": "To połączenie",
+  "lockedHelp": "Oxide jest połączony przez ten port. Odblokuj, aby zmienić.",
+  "unlockedHelp": "Odblokowane: zmiana może przerwać to połączenie po restarcie. Kliknij, aby ponownie zablokować.",
+  "maybeChip": "Może to połączenie",
+  "maybeHelp": "Oxide nie mógł ustalić, przez który port jest połączony, a ten port obsługuje MAVLink.",
+  "footer": "Nazwy złączy pochodzą z definicji płytki w ArduPilot. Płytki innych producentów mogą mieć inne nadruki na obudowie."
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FlightView } from "./core";
+import type { FlightForecast, FlightView } from "./core";
 import { field, level, setFieldProfile } from "./fields";
 import {
   cardShown,
@@ -15,6 +15,13 @@ import {
   recoveryTarget,
   remember,
   tapeSteps,
+  canCutDown,
+  flightExtent,
+  forecastRequest,
+  gpsModelWarning,
+  launchTimeInput,
+  parseLaunchTime,
+  validRelease,
   type LastFlight,
 } from "./flight";
 import { UNIT_PRESETS } from "./units";
@@ -62,6 +69,7 @@ function view(p: Partial<FlightView> = {}): FlightView {
       wind_bands: 120,
     },
     settings: { burst_alt: 30_000, descent_rate: 5, ground_alt: null },
+    forecast: null,
     ...p,
   };
 }
@@ -151,7 +159,7 @@ describe("recovery", () => {
     expect(h.events).toHaveLength(2);
     // Landed shows even with the prediction hidden.
     expect(flightDrawing(view({ phase: "landed" }), null, false).target?.what).toBe("landed");
-    expect(flightDrawing(null, null, true)).toEqual({ path: [], target: null, events: [] });
+    expect(flightDrawing(null, null, true)).toEqual({ path: [], forecast: null, target: null, events: [] });
   });
 });
 
@@ -186,3 +194,105 @@ describe("high-altitude field ranges", () => {
     expect(level(-9, c2.bad, c2.warn, c2.crit)).toBe("crit");
   });
 });
+
+const FORECAST: FlightForecast = {
+  request: { lat: 59.9, lon: 10.7, alt: 30, launch_time: 1_796_551_200, ascent_rate: 5, burst_alt: 30_000, descent_rate: 5 },
+  path: [
+    [59.9, 10.7, 30, 0],
+    [60.0, 11.3, 30_000, 6_000],
+    [60.05, 11.6, 40, 8_000],
+  ],
+  burst: [60.0, 11.3, 30_000],
+  landing: [60.05, 11.6, 40],
+  flight_time: 8_000,
+  dataset: "2026120506",
+};
+
+describe("forecast flight", () => {
+  const prefs = { ascent_rate: 5, burst_alt: 30_000, descent_rate: 5 };
+
+  it("asks from the balloon on the pad, or from you", () => {
+    const pad = view({ phase: "ground", last: { lat: 59.9, lon: 10.7, alt: 120, t: 10 } });
+    expect(forecastRequest("vehicle", pad, null, 1_796_551_200.4, prefs)).toEqual({
+      lat: 59.9,
+      lon: 10.7,
+      alt: 120,
+      launch_time: 1_796_551_200,
+      ascent_rate: 5,
+      burst_alt: 30_000,
+      descent_rate: 5,
+    });
+    const you = { lat: 60, lon: 11, altMsl: 80 };
+    expect(forecastRequest("you", pad, you, 1_796_551_200, prefs)?.alt).toBe(80);
+    expect(forecastRequest("you", pad, { lat: 60, lon: 11, altMsl: null }, 1_796_551_200, prefs)?.alt).toBe(0);
+    // Nothing to launch from.
+    expect(forecastRequest("you", pad, null, 1_796_551_200, prefs)).toBeNull();
+    expect(forecastRequest("vehicle", view({ last: null }), you, 1_796_551_200, prefs)).toBeNull();
+  });
+
+  it("reads and writes the launch time field in local time", () => {
+    const t = parseLaunchTime("2026-12-05T14:30");
+    expect(t).toBe(new Date(2026, 11, 5, 14, 30).getTime() / 1000);
+    expect(launchTimeInput(t!)).toBe("2026-12-05T14:30");
+    expect(parseLaunchTime("")).toBeNull();
+    expect(parseLaunchTime("tomorrow")).toBeNull();
+  });
+
+  it("draws the forecast path and landing, also before launch", () => {
+    const pad = view({ phase: "ground", events: [], prediction: null, forecast: FORECAST });
+    const d = flightDrawing(pad, null, true);
+    expect(d.forecast?.path).toEqual([
+      [59.9, 10.7],
+      [60.0, 11.3],
+      [60.05, 11.6],
+    ]);
+    expect(d.forecast?.landing).toMatchObject({ lat: 60.05, lon: 11.6 });
+    expect(d.target).toBeNull();
+    // Hidden with the prediction, and part of "show the whole flight".
+    expect(flightDrawing(pad, null, false).forecast).toBeNull();
+    expect(flightExtent([], d, null)).toContainEqual([60.05, 11.6]);
+    expect(flightDrawing(view(), null, true).forecast).toBeNull();
+  });
+});
+
+describe("cutdown", () => {
+  it("is offered until the payload is coming down", () => {
+    expect(canCutDown(view({ phase: "ground" }))).toBe(true);
+    expect(canCutDown(view({ phase: "ascent" }))).toBe(true);
+    expect(canCutDown(view({ phase: "float" }))).toBe(true);
+    expect(canCutDown(view({ phase: "descent" }))).toBe(false);
+    expect(canCutDown(view({ phase: "landed" }))).toBe(false);
+    expect(canCutDown(view({ kind: "other", phase: "ascent" }))).toBe(false);
+    expect(canCutDown(null)).toBe(false);
+  });
+
+  it("only sends releases the vehicle can take", () => {
+    expect(validRelease({ kind: "parachute" })).toBe(true);
+    expect(validRelease({ kind: "servo", channel: 9, pwm: 1900 })).toBe(true);
+    expect(validRelease({ kind: "servo", channel: 0, pwm: 1900 })).toBe(false);
+    expect(validRelease({ kind: "servo", channel: 17, pwm: 1900 })).toBe(false);
+    expect(validRelease({ kind: "servo", channel: 9, pwm: 3000 })).toBe(false);
+    expect(validRelease({ kind: "relay", instance: 0 })).toBe(true);
+    expect(validRelease({ kind: "relay", instance: -1 })).toBe(false);
+    expect(validRelease({ kind: "relay", instance: 16 })).toBe(false);
+  });
+});
+
+describe("GPS dynamic model", () => {
+  it("warns when an ArduPilot GPS isn't airborne", () => {
+    expect(gpsModelWarning("balloon", "ardupilot", 0)).toBe("notAirborne");
+    expect(gpsModelWarning("balloon", "ardupilot", 4)).toBe("notAirborne");
+    expect(gpsModelWarning("balloon", "ardupilot", 6)).toBeNull();
+    expect(gpsModelWarning("balloon", "ardupilot", 8)).toBeNull();
+    expect(gpsModelWarning("rocket", "ardupilot", 6)).toBe("rocketG");
+    expect(gpsModelWarning("rocket", "ardupilot", 8)).toBeNull();
+  });
+
+  it("says nothing when it can't know", () => {
+    expect(gpsModelWarning("balloon", "ardupilot", undefined)).toBeNull();
+    expect(gpsModelWarning("balloon", "generic", 0)).toBeNull();
+    expect(gpsModelWarning("balloon", null, 0)).toBeNull();
+    expect(gpsModelWarning("other", "ardupilot", 0)).toBeNull();
+  });
+});
+

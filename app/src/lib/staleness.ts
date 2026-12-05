@@ -16,6 +16,19 @@ export function telemetryAge(tel: Pick<Telemetry, "heartbeat_age_ms"> | null, at
   return Math.max(0, now - at) + Math.max(0, tel.heartbeat_age_ms || 0);
 }
 
-export function isStale(tel: Pick<Telemetry, "heartbeat_age_ms"> | null, at: number, now: number): boolean {
-  return !!tel && telemetryAge(tel, at, now) > STALE_MS;
+/** On a slow link (a LoRa tracker sending a message or two a second), data this old is still current. */
+export const STALE_SLOW_MS = 6000;
+/** Below this many messages a second the link counts as slow. */
+export const SLOW_LINK_MSGS = 5;
+
+type StaleTel = Pick<Telemetry, "heartbeat_age_ms"> & Partial<Pick<Telemetry, "link_msgs_per_s">>;
+
+/** How old data may get before it is shown as stale, for this link. */
+export function staleAfter(tel: StaleTel | null): number {
+  const rate = tel?.link_msgs_per_s ?? 0;
+  return rate > 0 && rate < SLOW_LINK_MSGS ? STALE_SLOW_MS : STALE_MS;
+}
+
+export function isStale(tel: StaleTel | null, at: number, now: number): boolean {
+  return !!tel && telemetryAge(tel, at, now) > staleAfter(tel);
 }
