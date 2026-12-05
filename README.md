@@ -2,7 +2,12 @@
 
 <img src="app/branding/logo-mark.svg" width="112" alt="MavCraft GCS logo" />
 
-# MavCraft GCS
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/branding/wordmark-dark.png" />
+    <img src="app/branding/wordmark-light.png" height="64" alt="MavCraft GCS" />
+  </picture>
+</h1>
 
 **A fast, modern ground control station for ArduPilot and PX4.**
 
