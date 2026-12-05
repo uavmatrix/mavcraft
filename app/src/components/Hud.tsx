@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
+import { approachDeg360, approachRad, wrap180 } from "../lib/angles";
 import { field, fieldLabel, isMav } from "../lib/fields";
 import { isStale, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
@@ -87,12 +88,11 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       // Smooth towards the latest sample so 10-25 Hz telemetry draws at display rate.
       const k = 1 - Math.exp(-dt * 18);
       if (tel) {
-        sm.roll += (tel.roll - sm.roll) * k;
-        sm.pitch += (tel.pitch - sm.pitch) * k;
-        let dh = tel.heading - sm.hdg;
-        if (dh > 180) dh -= 360;
-        if (dh < -180) dh += 360;
-        sm.hdg = (sm.hdg + dh * k + 360) % 360;
+        // Roll and heading wrap at ±180°: step the short way, or the horizon
+        // spins a full turn when the vehicle goes inverted or crosses north.
+        sm.roll = approachRad(sm.roll, tel.roll, k);
+        sm.pitch = approachRad(sm.pitch, tel.pitch, k);
+        sm.hdg = approachDeg360(sm.hdg, tel.heading, k);
         const hp = hudPrefs(useApp.getState().settings);
         const alt = hp.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
         const spd = hp.speedSource === "air" ? tel.airspeed : tel.groundspeed;
@@ -513,10 +513,6 @@ function markMsg(m: object) {
   const n = performance.now();
   lastMsgAt.set(m, n);
   return n;
-}
-
-function wrap180(d: number) {
-  return ((((d + 180) % 360) + 360) % 360) - 180;
 }
 
 function drawBug(c: CanvasRenderingContext2D, x: number, y: number, color: string, s: number) {
