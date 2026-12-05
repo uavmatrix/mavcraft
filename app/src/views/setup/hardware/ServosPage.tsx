@@ -25,54 +25,12 @@ export function ServosPage() {
   const armed = useVehicle((v) => v.armed, false);
   const shown = showAll ? chans : chans.filter((n) => n <= 16);
 
-  // Live PWM: a needle and a number per output, written straight to the DOM.
-  const needles = useRef<Record<number, HTMLElement | null>>({});
-  const values = useRef<Record<number, HTMLElement | null>>({});
-  useLiveFrame((tel) => {
-    for (const n of shown) {
-      const v = tel.servo?.[n - 1] ?? 0;
-      const el = needles.current[n];
-      if (el) {
-        el.style.left = `${barPct(v)}%`;
-        el.style.opacity = v ? "1" : "0";
-      }
-      const tx = values.current[n];
-      if (tx) tx.textContent = v ? String(v) : "–";
-    }
-  });
-
   return (
     <div>
       <SectionTitle>{t("setup.pages.servos")}</SectionTitle>
       <Lead>{t("hardware.servos.lead")}</Lead>
       {armed && <Notice tone="warn">{t("hardware.servos.armed")}</Notice>}
-      <div className="mx-3 rounded-lg border border-line overflow-hidden">
-        <div className="grid grid-cols-[28px_minmax(150px,1fr)_minmax(120px,1.3fr)_44px_repeat(3,58px)_34px] gap-x-1.5 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
-          <span>#</span>
-          <span>{t("hardware.servos.function")}</span>
-          <span>{t("hardware.servos.output")}</span>
-          <span className="text-right normal-case">µs</span>
-          <span className="text-right">{t("hardware.servos.min")}</span>
-          <span className="text-right">{t("hardware.servos.trim")}</span>
-          <span className="text-right">{t("hardware.servos.max")}</span>
-          <span className="text-center" title={t("hardware.servos.reverse")}>
-            {t("hardware.servos.rev")}
-          </span>
-        </div>
-        {shown.map((n) => (
-          <ServoRow
-            key={n}
-            n={n}
-            disabled={armed}
-            needle={(el) => {
-              needles.current[n] = el;
-            }}
-            value={(el) => {
-              values.current[n] = el;
-            }}
-          />
-        ))}
-      </div>
+      <ServoTable chans={shown} disabled={armed} />
       {chans.some((n) => n > 16) && (
         <div className="px-3 pt-2">
           <button className="btn btn-ghost" onClick={() => setShowAll(!showAll)}>
@@ -84,14 +42,70 @@ export function ServosPage() {
   );
 }
 
+/**
+ * Outputs as a table: function, live PWM against the range, min/trim/max and
+ * reverse. Also used by pages that set up a few outputs of their own (heli).
+ * `labels` replaces the output number's tooltip with what the output does.
+ */
+export function ServoTable({ chans, disabled, labels }: { chans: number[]; disabled: boolean; labels?: Record<number, string> }) {
+  const { t } = useTranslation();
+  // Live PWM: a needle and a number per output, written straight to the DOM.
+  const needles = useRef<Record<number, HTMLElement | null>>({});
+  const values = useRef<Record<number, HTMLElement | null>>({});
+  useLiveFrame((tel) => {
+    for (const n of chans) {
+      const v = tel.servo?.[n - 1] ?? 0;
+      const el = needles.current[n];
+      if (el) {
+        el.style.left = `${barPct(v)}%`;
+        el.style.opacity = v ? "1" : "0";
+      }
+      const tx = values.current[n];
+      if (tx) tx.textContent = v ? String(v) : "–";
+    }
+  });
+  return (
+    <div className="mx-3 rounded-lg border border-line overflow-hidden">
+      <div className="grid grid-cols-[28px_minmax(150px,1fr)_minmax(120px,1.3fr)_44px_repeat(3,58px)_34px] gap-x-1.5 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
+        <span>#</span>
+        <span>{t("hardware.servos.function")}</span>
+        <span>{t("hardware.servos.output")}</span>
+        <span className="text-right normal-case">µs</span>
+        <span className="text-right">{t("hardware.servos.min")}</span>
+        <span className="text-right">{t("hardware.servos.trim")}</span>
+        <span className="text-right">{t("hardware.servos.max")}</span>
+        <span className="text-center" title={t("hardware.servos.reverse")}>
+          {t("hardware.servos.rev")}
+        </span>
+      </div>
+      {chans.map((n) => (
+        <ServoRow
+          key={n}
+          n={n}
+          disabled={disabled}
+          label={labels?.[n]}
+          needle={(el) => {
+            needles.current[n] = el;
+          }}
+          value={(el) => {
+            values.current[n] = el;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ServoRow({
   n,
   disabled,
+  label,
   needle,
   value,
 }: {
   n: number;
   disabled: boolean;
+  label?: string;
   needle: (el: HTMLElement | null) => void;
   value: (el: HTMLElement | null) => void;
 }) {
@@ -115,7 +129,7 @@ function ServoRow({
         fn === 0 ? "text-dim" : ""
       }`}
     >
-      <span className="num text-[11px] flex items-center gap-1">
+      <span className="num text-[11px] flex items-center gap-1" title={label}>
         {n}
         {critical && <i className="w-1.5 h-1.5 rounded-full bg-primary" title={t("hardware.servos.critical")} />}
       </span>

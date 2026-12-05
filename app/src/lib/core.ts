@@ -78,6 +78,51 @@ export interface CameraView extends PartRef {
   recording: boolean;
   recording_ms: number;
   images: number;
+  /** Settings from the camera's definition file: none, loading, ready or failed. */
+  settings: CameraDefStatus;
+  /** Its storage (SD cards), when it reports any. */
+  storage: CameraStorage[];
+}
+
+export type CameraDefStatus = "none" | "loading" | "ready" | "failed";
+
+export interface CameraStorage {
+  id: number;
+  name: string;
+  kind: "sd" | "microsd" | "usb" | "hd" | "other";
+  status: "empty" | "unformatted" | "ready" | "not_supported";
+  /** MiB. */
+  total: number;
+  used: number;
+  available: number;
+}
+
+/** A camera setting's value: a number (bools are 0 and 1) or text. */
+export type CameraValue = number | string;
+
+export interface CameraSetting {
+  name: string;
+  label: string;
+  control: "select" | "toggle" | "slider" | "number" | "text";
+  /** As the camera last reported it. */
+  value: CameraValue | null;
+  options: { label: string; value: CameraValue }[];
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  decimals: number | null;
+  readonly: boolean;
+}
+
+export interface CameraSettingsView {
+  status: CameraDefStatus;
+  error: string | null;
+  vendor: string;
+  model: string;
+  settings: CameraSetting[];
+  /** Settings whose value has not arrived yet. */
+  waiting: number;
+  storage: CameraStorage[];
 }
 
 export interface PayloadView {
@@ -918,6 +963,13 @@ export const core = {
   cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
   cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
+  /** Settings from the camera's definition file, with its values and storage. */
+  cameraSettings: (part: PartRef) => invoke<CameraSettingsView>("camera_settings", { part }),
+  /** Change a setting; resolves with the value the camera confirmed. */
+  cameraSet: (part: PartRef, name: string, value: CameraValue) => invoke<CameraValue>("camera_set", { part, name, value }),
+  cameraResetSettings: (part: PartRef) => invoke<void>("camera_reset_settings", { part }),
+  /** Erase a storage of the camera (everything on it). */
+  cameraFormat: (part: PartRef, storage: number) => invoke<void>("camera_format", { part, storage }),
   // ADS-B transponder (ADS-B out)
   transponder: () => invoke<import("./transponder").TransponderView>("transponder_state"),
   /** The whole state each time: squawk, mode and emergency; `ident` presses IDENT. */
@@ -964,6 +1016,9 @@ export const core = {
   canFirmwareCancel: () => invoke<void>("can_firmware_cancel"),
   rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),
   rtkStatus: () => invoke<RtkStatus>("rtk_status"),
+  /** Answer the vehicles' terrain requests from the elevation tiles, or stop. */
+  terrainServe: (on: boolean) => invoke<void>("terrain_serve", { on }),
+  terrainStatus: () => invoke<import("./terrain").TerrainStatus>("terrain_status"),
   /** Store the caster password in the OS keychain (empty deletes it). */
   rtkSetPassword: (host: string, port: number, username: string, password: string) =>
     invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),
