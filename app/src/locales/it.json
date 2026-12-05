@@ -1065,7 +1065,8 @@
       "tuning": "Taratura base",
       "tuningExt": "Taratura avanzata",
       "tuningGraph": "Grafico di taratura",
-      "transponder": "Transponder ADS-B"
+      "transponder": "Transponder ADS-B",
+      "osd": "OSD"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1269,7 +1270,8 @@
       "rangefinder": "telemetro lidar sonar distanza altezza quota rangefinder distance height altitude",
       "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
       "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign",
+      "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Non assegnato",
@@ -1820,18 +1822,22 @@
       "logs": "Registri",
       "review": "Analisi log",
       "firmware": "Firmware",
+      "radio": "Radio telemetria",
       "inspector": "Ispettore",
       "shell": "Shell",
-      "vehicle": "Veicolo"
+      "vehicle": "Veicolo",
+      "scripts": "Script"
     },
     "kw": {
       "files": "mavftp ftp file scheda sd card script lua sfoglia upload caricamento",
       "logs": "registri log dataflash bin ulog download scaricamento a bordo onboard",
       "review": "analisi log grafico revisione dataflash bin ulog kml gpx geotag foto log review graph",
       "firmware": "firmware flash installa install aggiorna update bootloader apj px4 ardupilot",
+      "radio": "radio telemetria rssi rumore frequenza velocità aria tx potenza modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink ispettore inspector messaggi messages frequenze rates hz",
       "shell": "mavlink shell nsh console terminale seriale passthrough serial_control gps telem riga di comando",
-      "vehicle": "riavvio reboot interruttore sicurezza switch bootloader giroscopio gyro baro scheda board"
+      "vehicle": "riavvio reboot interruttore sicurezza switch bootloader giroscopio gyro baro scheda board",
+      "scripts": "lua scripts scripting applets editor scr_enable restart script applet riavvia"
     },
     "palette": {
       "newestLog": "Scarica il registro più recente",
@@ -3155,6 +3161,11 @@
       "title": "Attivare la trasmissione ADS-B?",
       "body": "Il transponder trasmetterà questo aeromobile su frequenze aeronautiche ogni volta che è in funzione, anche a terra. Solo con l'indirizzo ICAO assegnato a questo aeromobile e un'installazione approvata.",
       "ok": "Attiva trasmissione"
+    },
+    "scriptsArmed": {
+      "title": "Riavviare gli script su un veicolo armato?",
+      "body": "Ogni script Lua si ferma e riparte. Gli script che pilotano o controllano il veicolo smettono di funzionare per un momento.",
+      "ok": "Riavvia"
     },
     "follow": {
       "title": "Farti seguire da {{name}}?",

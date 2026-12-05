@@ -29,6 +29,7 @@ mod maps;
 mod review;
 mod rtk;
 mod shell;
+mod sik;
 mod tools;
 mod updates;
 
@@ -1477,6 +1478,7 @@ pub fn run() {
         )
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
+        .manage(sik::SikState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -1806,6 +1808,15 @@ pub fn run() {
             follow::tracker_set_target,
             follow::tracker_mode,
             follow::tracker_set_position,
+            sik::sik_open,
+            sik::sik_read,
+            sik::sik_report,
+            sik::sik_write,
+            sik::sik_flash,
+            sik::sik_pick_file,
+            sik::sik_cancel,
+            sik::sik_close,
+            sik::radio_status,
             rtk::rtk_start,
             shell::shell_devices,
             shell::shell_open,
@@ -1822,6 +1833,14 @@ pub fn run() {
             tools::ftp_mkdir,
             tools::ftp_rename,
             tools::ftp_cancel,
+            tools::scripts_list,
+            tools::script_read,
+            tools::script_save,
+            tools::script_upload,
+            tools::scripting_restart,
+            tools::applets_list,
+            tools::applet_install,
+            tools::applet_source,
             tools::log_list,
             tools::log_download,
             tools::log_cancel,

@@ -25,6 +25,7 @@ mod payload;
 mod px4;
 mod renames;
 pub mod rtk;
+pub mod scripting;
 pub mod shell;
 mod tour;
 mod transponder;
@@ -800,6 +801,16 @@ impl Sim {
                 .spawn(move || tx_loop(conn, stop, v, sysid))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
+        {
+            // Scripts run at boot, like ArduPilot with SCR_ENABLE set.
+            let mut v = v.lock().unwrap();
+            if !v.px4 && v.param("SCR_ENABLE") > 0.5 {
+                let scripts = files.lock().unwrap().scripts();
+                for (sev, text) in scripting::run_all(&scripts) {
+                    v.say(sev, text);
+                }
+            }
+        }
         let corrections = Arc::new(Mutex::new(rtk::Corrections::default()));
         let shell = Arc::new(Mutex::new(shell::Shell::default()));
         {
@@ -1119,10 +1130,16 @@ fn tx_loop(
                     vibration_z: vib * 1.4,
                     ..Default::default()
                 }));
+                // Like a SiK ground radio: RSSI and noise wander a little.
+                let w = ((tick / 3) % 11) as u8;
                 out.push(MavMessage::RADIO_STATUS(RADIO_STATUS_DATA {
-                    rssi: 190,
-                    remrssi: 185,
-                    ..Default::default()
+                    rssi: 184 + w,
+                    remrssi: 190 - w,
+                    noise: 41 + w % 4,
+                    remnoise: 45 + w % 3,
+                    txbuf: 96,
+                    rxerrors: 0,
+                    fixed: (tick / 200) as u16,
                 }));
             }
             // Live RC input: sticks wander so radio calibration has something to show.
@@ -1250,7 +1267,17 @@ fn tx_loop(
         // The id can change at a reboot (SYSID_THISMAV / MAV_SYS_ID).
         let sysid = v.lock().unwrap().sysid;
         for m in msgs {
-            if conn.send(&hdr(sysid), &m).is_err() {
+            // A SiK radio reports with its own ids (51, 68), not the vehicle's.
+            let h = if matches!(m, MavMessage::RADIO_STATUS(_)) {
+                MavHeader {
+                    system_id: 51,
+                    component_id: 68,
+                    sequence: 0,
+                }
+            } else {
+                hdr(sysid)
+            };
+            if conn.send(&h, &m).is_err() {
                 break;
             }
         }
@@ -1315,6 +1342,16 @@ fn rx_loop(
                                 v.say(MavSeverity::MAV_SEVERITY_INFO, text);
                             }
                             r
+                        }
+                        None if c.command == MavCmd::MAV_CMD_SCRIPTING && !v.px4 => {
+                            // SCRIPTING_CMD_STOP_AND_RESTART; the engine only runs with SCR_ENABLE.
+                            if c.param1 as i32 == 3 && v.param("SCR_ENABLE") > 0.5 {
+                                let scripts = files.lock().unwrap().scripts();
+                                for (sev, text) in scripting::start(&scripts) {
+                                    v.say(sev, text);
+                                }
+                            }
+                            MavResult::MAV_RESULT_ACCEPTED
                         }
                         None => handle_command(&mut v, &c),
                     };

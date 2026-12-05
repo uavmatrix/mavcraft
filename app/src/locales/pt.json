@@ -1065,7 +1065,8 @@
       "tuning": "Ajuste básico",
       "tuningExt": "Ajuste avançado",
       "tuningGraph": "Gráfico de ajuste",
-      "transponder": "Transponder ADS-B"
+      "transponder": "Transponder ADS-B",
+      "osd": "OSD"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1269,7 +1270,8 @@
       "rangefinder": "telêmetro lidar sonar distância altura altitude rangefinder distance height",
       "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
       "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder código squawk identificação endereço ICAO indicativo",
+      "osd": "tela sobreposição layout óculos osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Não atribuído",
@@ -1820,18 +1822,22 @@
       "logs": "Logs",
       "review": "Análise de logs",
       "firmware": "Firmware",
+      "radio": "Rádio de telemetria",
       "inspector": "Inspetor",
       "shell": "Shell",
-      "vehicle": "Veículo"
+      "vehicle": "Veículo",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp arquivos cartão sd scripts lua navegar enviar",
       "logs": "logs dataflash bin ulog baixar onboard",
       "review": "análise log gráfico dataflash bin ulog kml gpx geotag fotos log review graph",
       "firmware": "firmware flash instalar atualizar bootloader apj px4 ardupilot",
+      "radio": "rádio telemetria rssi ruído frequência velocidade ar tx potência modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspetor mensagens taxas hz",
       "shell": "mavlink shell nsh consola terminal série passthrough serial_control gps telem linha de comandos",
-      "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa"
+      "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa",
+      "scripts": "lua scripts scripting applets editor scr_enable restart script aplicativos editor reiniciar"
     },
     "palette": {
       "newestLog": "Baixar o log mais recente",
@@ -3155,6 +3161,11 @@
       "title": "Ligar a transmissão ADS-B?",
       "body": "O transponder vai transmitir esta aeronave em frequências aeronáuticas sempre que estiver em funcionamento, inclusive no solo. Somente com o endereço ICAO atribuído a esta aeronave e instalação aprovada.",
       "ok": "Ligar transmissão"
+    },
+    "scriptsArmed": {
+      "title": "Reiniciar scripts em um veículo armado?",
+      "body": "Todos os scripts Lua param e começam de novo. Scripts que pilotam ou monitoram o veículo deixam de funcionar por um momento.",
+      "ok": "Reiniciar"
     },
     "follow": {
       "title": "Ser seguido por {{name}}?",

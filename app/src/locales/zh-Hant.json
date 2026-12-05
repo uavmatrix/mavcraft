@@ -1063,7 +1063,8 @@
       "tuning": "基礎調參",
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
-      "transponder": "ADS-B 應答機"
+      "transponder": "ADS-B 應答機",
+      "osd": "OSD"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -1267,7 +1268,8 @@
       "rangefinder": "測距儀 光達 聲納 距離 高度 rangefinder lidar sonar distance height altitude",
       "flow": "光流 optflow 無GPS 校正 optical flow gps-denied calibrate",
       "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 應答機 應答碼 識別 ICAO 位址 呼號"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 應答機 應答碼 識別 ICAO 位址 呼號",
+      "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "未指派",
@@ -1818,18 +1820,22 @@
       "logs": "紀錄",
       "review": "日誌分析",
       "firmware": "韌體",
+      "radio": "遙測電台",
       "inspector": "檢視器",
       "shell": "命令列",
-      "vehicle": "載具"
+      "vehicle": "載具",
+      "scripts": "腳本"
     },
     "kw": {
       "files": "檔案 mavftp ftp files sd card scripts lua 瀏覽 上傳 browse upload",
       "logs": "紀錄 logs dataflash bin ulog 下載 download onboard",
       "review": "日誌 分析 圖表 dataflash bin ulog kml gpx 地理標記 照片 log review graph geotag",
       "firmware": "韌體 firmware 燒錄 flash 安裝 install 更新 update bootloader apj px4 ardupilot",
+      "radio": "電台 遙測 rssi 雜訊 頻率 速率 空中 tx 功率 數據機 sik rfd900 holybro 3dr netid",
       "inspector": "檢視器 mavlink inspector 訊息 messages 速率 rates hz",
       "shell": "mavlink shell nsh 主控台 終端機 序列埠 透傳 passthrough serial_control gps telem 命令列",
-      "vehicle": "重新啟動 安全開關 bootloader 陀螺儀 氣壓計 飛控 reboot safety switch gyro baro board"
+      "vehicle": "重新啟動 安全開關 bootloader 陀螺儀 氣壓計 飛控 reboot safety switch gyro baro board",
+      "scripts": "lua scripts scripting applets editor scr_enable restart 腳本 應用 編輯器 重新啟動"
     },
     "palette": {
       "newestLog": "下載最新紀錄",
@@ -3152,6 +3158,11 @@
       "title": "開啟 ADS-B 發射？",
       "body": "應答機只要運作，就會在航空頻段上廣播本機，包括在地面上。僅在使用指派給本機的 ICAO 位址且安裝已獲核准時開啟。",
       "ok": "開啟發射"
+    },
+    "scriptsArmed": {
+      "title": "在已武裝的載具上重新啟動腳本？",
+      "body": "所有 Lua 腳本將停止並重新啟動。負責飛行或監控載具的腳本會暫時失效。",
+      "ok": "重新啟動"
     },
     "follow": {
       "title": "讓 {{name}} 跟隨你？",

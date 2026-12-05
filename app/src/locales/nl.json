@@ -1065,7 +1065,8 @@
       "tuning": "Basisafstemming",
       "tuningExt": "Uitgebreide afstemming",
       "tuningGraph": "Afstemgrafiek",
-      "transponder": "ADS-B-transponder"
+      "transponder": "ADS-B-transponder",
+      "osd": "OSD"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1269,7 +1270,8 @@
       "rangefinder": "afstandsmeter lidar sonar afstand hoogte altitude rangefinder distance height",
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
       "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam",
+      "osd": "schermweergave indeling bril overlay osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Niet toegewezen",
@@ -1820,18 +1822,22 @@
       "logs": "Logboeken",
       "review": "Logboek analyseren",
       "firmware": "Firmware",
+      "radio": "Telemetrieradio",
       "inspector": "Inspecteur",
       "shell": "Shell",
-      "vehicle": "Voertuig"
+      "vehicle": "Voertuig",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp bestanden sd-kaart scripts lua bladeren uploaden",
       "logs": "logs logboeken dataflash bin ulog download onboard",
       "review": "logboek analyse grafiek dataflash bin ulog kml gpx geotaggen foto's log review graph geotag",
       "firmware": "firmware flashen installeren update bootloader apj px4 ardupilot",
+      "radio": "radio telemetrie rssi ruis frequentie snelheid lucht tx vermogen modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink inspecteur berichten frequenties hz messages rates",
       "shell": "mavlink shell nsh console terminal serieel doorgeven passthrough serial_control gps telem opdrachtregel",
-      "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch"
+      "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch",
+      "scripts": "lua scripts scripting applets editor scr_enable restart script applets bewerken herstarten"
     },
     "palette": {
       "newestLog": "Nieuwste logboek downloaden",
@@ -3155,6 +3161,11 @@
       "title": "ADS-B-zending inschakelen?",
       "body": "De transponder zendt dit toestel uit op luchtvaartfrequenties zodra hij draait, ook op de grond. Alleen met het ICAO-adres dat aan dit toestel is toegekend en een goedgekeurde installatie.",
       "ok": "Zenden inschakelen"
+    },
+    "scriptsArmed": {
+      "title": "Scripts herstarten op een gewapend voertuig?",
+      "body": "Elk Lua-script stopt en start opnieuw. Scripts die het voertuig besturen of bewaken, werken even niet meer.",
+      "ok": "Herstarten"
     },
     "follow": {
       "title": "Laat {{name}} je volgen?",

@@ -1077,7 +1077,8 @@
       "tuning": "Базовая настройка",
       "tuningExt": "Расширенная настройка",
       "tuningGraph": "График настройки",
-      "transponder": "Транспондер ADS-B"
+      "transponder": "Транспондер ADS-B",
+      "osd": "OSD"
     },
     "px4Later": "Настройка PX4 появится позже",
     "rebootNeeded": "Перезагрузите, чтобы применить",
@@ -1281,7 +1282,8 @@
       "rangefinder": "дальномер лидар сонар расстояние высота rangefinder lidar sonar distance height altitude",
       "flow": "оптический поток optflow без gps калибровка optical flow gps-denied calibrate",
       "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech транспондер код идентификация адрес ICAO позывной"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech транспондер код идентификация адрес ICAO позывной",
+      "osd": "экранный дисплей раскладка очки оверлей osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Не назначено",
@@ -1832,18 +1834,22 @@
       "logs": "Журналы",
       "review": "Анализ логов",
       "firmware": "Прошивка",
+      "radio": "Телеметрический модем",
       "inspector": "Инспектор",
       "shell": "Консоль",
-      "vehicle": "Аппарат"
+      "vehicle": "Аппарат",
+      "scripts": "Скрипты"
     },
     "kw": {
       "files": "mavftp ftp файлы sd карта скрипты lua обзор загрузка",
       "logs": "журналы dataflash bin ulog скачать бортовой",
       "review": "анализ логов график dataflash bin ulog kml gpx геотеги фото log review graph geotag",
       "firmware": "прошивка установка обновление загрузчик apj px4 ardupilot",
+      "radio": "модем радио телеметрия rssi шум частота скорость эфир tx мощность sik rfd900 holybro 3dr netid",
       "inspector": "mavlink инспектор сообщения частоты гц",
       "shell": "mavlink консоль shell nsh терминал последовательный порт проброс passthrough serial_control gps telem командная строка",
-      "vehicle": "перезагрузка безопасность загрузчик гиро барометр плата"
+      "vehicle": "перезагрузка безопасность загрузчик гиро барометр плата",
+      "scripts": "lua scripts scripting applets editor scr_enable restart скрипты аплеты редактор перезапуск"
     },
     "palette": {
       "newestLog": "Скачать самый новый журнал",
@@ -3169,6 +3175,11 @@
       "title": "Включить передачу ADS-B?",
       "body": "Транспондер будет транслировать этот аппарат на авиационных частотах при каждой работе, в том числе на земле. Только с адресом ICAO, назначенным этому аппарату, и одобренной установкой.",
       "ok": "Включить передачу"
+    },
+    "scriptsArmed": {
+      "title": "Перезапустить скрипты на вооружённом аппарате?",
+      "body": "Все скрипты Lua остановятся и запустятся снова. Скрипты, которые управляют полётом или следят за аппаратом, на время перестанут работать.",
+      "ok": "Перезапустить"
     },
     "follow": {
       "title": "{{name}} следует за вами?",

@@ -1067,7 +1067,8 @@
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
-      "transponder": "ADS-B transponder"
+      "transponder": "ADS-B transponder",
+      "osd": "OSD"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1275,7 +1276,8 @@
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
+      "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -1843,18 +1845,22 @@
       "logs": "Logs",
       "review": "Log review",
       "firmware": "Firmware",
+      "radio": "Telemetry radio",
       "inspector": "Inspector",
       "shell": "Shell",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "scripts": "Scripts"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
       "logs": "logs dataflash bin ulog download onboard",
       "review": "log review graph plot analysis analyze dataflash bin ulog kml gpx geotag photos",
       "firmware": "firmware flash install update bootloader apj px4 ardupilot",
+      "radio": "sik radio telemetry rfd900 holybro 3dr rssi noise netid air speed tx power frequency modem at",
       "inspector": "mavlink inspector messages rates hz",
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
-      "vehicle": "reboot safety switch bootloader gyro baro board"
+      "vehicle": "reboot safety switch bootloader gyro baro board",
+      "scripts": "lua scripts scripting applets editor scr_enable restart"
     },
     "palette": {
       "newestLog": "Download newest log",
@@ -3206,6 +3212,11 @@
       "title": "Turn on ADS-B transmit?",
       "body": "The transponder will broadcast this aircraft on aviation frequencies whenever it runs, on the ground too. Only with the ICAO address assigned to this aircraft and an approved installation.",
       "ok": "Turn on transmit"
+    },
+    "scriptsArmed": {
+      "title": "Restart scripts on an armed vehicle?",
+      "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
+      "ok": "Restart"
     },
     "follow": {
       "title": "Follow you with {{name}}?",

@@ -1065,7 +1065,8 @@
       "tuning": "Temel ayar",
       "tuningExt": "Gelişmiş ayar",
       "tuningGraph": "Ayar grafiği",
-      "transponder": "ADS-B transponder"
+      "transponder": "ADS-B transponder",
+      "osd": "OSD"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1269,7 +1270,8 @@
       "rangefinder": "mesafe sensörü lidar sonar mesafe yükseklik irtifa rangefinder distance height altitude",
       "flow": "optik akış optflow gps'siz kalibre optical flow gps-denied calibrate",
       "gimbal": "gimbal bağlantı kamera eğim pan mount camera tilt",
-      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti"
+      "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder kod kimlik ICAO adresi çağrı işareti",
+      "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456"
     },
     "px4": {
       "unassigned": "Atanmamış",
@@ -1820,18 +1822,22 @@
       "logs": "Günlükler",
       "review": "Log inceleme",
       "firmware": "Yazılım",
+      "radio": "Telemetri radyosu",
       "inspector": "Denetleyici",
       "shell": "Kabuk",
-      "vehicle": "Araç"
+      "vehicle": "Araç",
+      "scripts": "Betikler"
     },
     "kw": {
       "files": "mavftp ftp dosyalar sd kart betikler lua gözat yükle",
       "logs": "günlükler dataflash bin ulog indir araç üzeri",
       "review": "log inceleme grafik analiz dataflash bin ulog kml gpx coğrafi etiket fotoğraf log review graph geotag",
       "firmware": "yazılım firmware yükle kur güncelle önyükleyici apj px4 ardupilot",
+      "radio": "radyo telemetri rssi gürültü frekans hız hava tx güç modem sik rfd900 holybro 3dr netid",
       "inspector": "mavlink denetleyici mesajlar hızlar hz",
       "shell": "mavlink kabuk shell nsh konsol terminal seri port aktarım passthrough serial_control gps telem komut satırı",
-      "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart"
+      "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart",
+      "scripts": "lua scripts scripting applets editor scr_enable restart betik uygulama düzenleyici yeniden başlat"
     },
     "palette": {
       "newestLog": "En yeni günlüğü indir",
@@ -3155,6 +3161,11 @@
       "title": "ADS-B yayını açılsın mı?",
       "body": "Transponder, çalıştığı sürece, yerdeyken bile bu aracı havacılık frekanslarında yayınlar. Yalnızca bu hava aracına atanmış ICAO adresi ve onaylı bir kurulumla.",
       "ok": "Yayını aç"
+    },
+    "scriptsArmed": {
+      "title": "Silahlı araçta betikler yeniden başlatılsın mı?",
+      "body": "Her Lua betiği durur ve yeniden başlar. Aracı uçuran veya izleyen betikler bir süreliğine çalışmaz.",
+      "ok": "Yeniden başlat"
     },
     "follow": {
       "title": "{{name}} sizi takip etsin mi?",
