@@ -532,7 +532,8 @@
     "plan": "Planejar",
     "setup": "Configurar",
     "params": "Parâmetros",
-    "tools": "Ferramentas"
+    "tools": "Ferramentas",
+    "link": "Link"
   },
   "palette": {
     "actions": "Ações",

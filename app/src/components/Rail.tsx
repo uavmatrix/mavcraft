@@ -3,6 +3,7 @@ import { Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
+import { APP_TABS, useTabStates } from "./Drawers";
 import branding from "../branding.json";
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
@@ -36,8 +37,55 @@ export function Rail() {
         </button>
       ))}
       <span className="flex-1" />
+      <AppTabs />
       <VersionTag />
     </nav>
+  );
+}
+
+/**
+ * The app drawers (Connections, Logs, App, Help) at the foot of the navigation.
+ * Each opens its drawer flush against the nav, from any view; the open one
+ * takes the drawer's surface and runs into it. A tab with a problem turns amber
+ * or red and carries a badge, like the flight tabs on the right.
+ */
+function AppTabs() {
+  const { t } = useTranslation();
+  const open = useApp((s) => s.appDrawer);
+  const openDrawer = useApp((s) => s.openDrawer);
+  const states = useTabStates();
+  return (
+    // data-drawer-tabs: a press here switches drawers rather than closing the open one.
+    <div data-drawer-tabs className="self-stretch flex flex-col items-center gap-1.5 pt-1.5 border-t border-line mx-1.5">
+      {APP_TABS.map(({ id, icon: Icon, key }) => {
+        const on = open === id;
+        const st = states[id];
+        const level = st && st.level !== "ok" ? st.level : undefined;
+        const label = t(key);
+        // "Connections" is too long for the nav; it shows a short name and keeps the full one as its title.
+        const short = id === "link" ? t("nav.link") : label;
+        const tone = level === "error" ? "text-bad" : level === "warn" ? "text-warn" : on ? "text-primary" : "text-dim hover:text-fg";
+        return (
+          <button
+            key={id}
+            onClick={() => openDrawer(id)}
+            title={st ? `${label}: ${t(`drawer.state.${st.reason}`)}` : label}
+            aria-pressed={on}
+            className={`relative h-10 grid place-items-center text-[9.5px] leading-tight ${tone} ${
+              // The open tab joins its drawer: drawer surface, square on the drawer side, over the nav border.
+              on ? "w-[calc(100%+7px)] ml-[1px] -mr-[8px] rounded-l-lg bg-panel z-10" : "w-10 rounded-lg"
+            }`}
+          >
+            {on && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded bg-primary" />}
+            {level && <i className="drawer-chip-badge" data-level={level}>!</i>}
+            <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
+              <Icon size={17} strokeWidth={1.8} />
+              <span className="truncate max-w-full">{short}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

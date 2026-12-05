@@ -531,7 +531,8 @@
     "plan": "规划",
     "setup": "设置",
     "params": "参数",
-    "tools": "工具"
+    "tools": "工具",
+    "link": "连接"
   },
   "palette": {
     "actions": "操作",

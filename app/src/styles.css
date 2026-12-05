@@ -89,9 +89,8 @@ input, select, textarea { user-select: text; }
 .mvx-area-handle.nw, .mvx-area-handle.se { cursor: nwse-resize; }
 .mvx-area-handle.ne, .mvx-area-handle.sw { cursor: nesw-resize; }
 .mvx-area-handle.mid { border-radius: 50%; cursor: move; }
-/* Keep Leaflet's controls clear of the edge rails that float over the map. */
+/* Keep Leaflet's right-hand controls clear of the rail that floats over the map. */
 .fly-map .leaflet-right { right: var(--rail-w); }
-.fly-map .leaflet-left { left: var(--rail-w); }
 .leaflet-control-attribution { font-size: 9px; background: oklch(0 0 0 / 45%) !important; color: #bbb !important; }
 .leaflet-control-attribution a { color: #ddd !important; }
 /* ADS-B target details on hover (drawn by components/trafficLayer.ts) */

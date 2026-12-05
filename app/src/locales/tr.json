@@ -532,7 +532,8 @@
     "plan": "Planla",
     "setup": "Kurulum",
     "params": "Parametreler",
-    "tools": "Araçlar"
+    "tools": "Araçlar",
+    "link": "Bağlantı"
   },
   "palette": {
     "actions": "Eylemler",

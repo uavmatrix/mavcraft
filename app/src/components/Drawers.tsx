@@ -44,18 +44,18 @@ const FLIGHT_TABS: Tab[] = [
   { id: "map", icon: MapIcon, key: "drawer.map" },
 ];
 
-/** Left rail: the app itself (see APP_DRAWERS in the store). */
-const APP_TABS: Tab[] = [
+/** App drawers, in the left navigation under the views (see APP_DRAWERS in the store). */
+export const APP_TABS: Tab[] = [
   { id: "link", icon: Cable, key: "drawer.link" },
   { id: "logs", icon: ScrollText, key: "drawer.logs" },
   { id: "app", icon: Settings, key: "drawer.app" },
   { id: "help", icon: CircleHelp, key: "drawer.help" },
 ];
 
-export function DrawerTabs({ side }: { side: DrawerSide }) {
+/** The right-edge rail of flight drawers. The app drawers live in the left navigation (Rail.tsx). */
+export function DrawerTabs() {
   const { t } = useTranslation();
-  const left = side === "left";
-  const drawer = useApp((s) => (left ? s.appDrawer : s.drawer));
+  const drawer = useApp((s) => s.drawer);
   const open = useApp((s) => s.openDrawer);
   const states = useTabStates();
   const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
@@ -64,7 +64,7 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
   const showTip = (e: { currentTarget: HTMLElement }, id: DrawerId, label: string) => {
     const chip = e.currentTarget.getBoundingClientRect();
     const rail = e.currentTarget.parentElement!.getBoundingClientRect();
-    setTip({ id, label, y: chip.top + chip.height / 2, x: left ? rail.right + 8 : window.innerWidth - rail.left + 8 });
+    setTip({ id, label, y: chip.top + chip.height / 2, x: window.innerWidth - rail.left + 8 });
   };
   const tipState = tip ? states[tip.id] : undefined;
   // The track is wider than the rail so the rail's shadow is not clipped; the extra
@@ -72,14 +72,14 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
   return (
     <div
       data-drawer-tabs
-      data-side={side}
+      data-side="right"
       data-open={drawer ? "" : undefined}
       style={{ bottom: replayBarH }}
-      className={`drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 ${left ? "left-[52px] pr-[18px]" : "right-0 pl-[18px]"}`}
+      className="drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 right-0 pl-[18px]"
     >
       {/* Centred when it fits; scrolls instead of clipping on short windows. */}
       <div className="drawer-rail pointer-events-auto my-auto shrink-0">
-        {(left ? APP_TABS : FLIGHT_TABS).map(({ id, icon: Icon, key }) => {
+        {FLIGHT_TABS.map(({ id, icon: Icon, key }) => {
           const on = drawer === id;
           const st = states[id];
           const label = t(key);
@@ -109,7 +109,7 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
         })}
       </div>
       {tip && (
-        <div className="drawer-tip" style={{ top: tip.y, ...(left ? { left: tip.x } : { right: tip.x }) }}>
+        <div className="drawer-tip" style={{ top: tip.y, right: tip.x }}>
           {tip.label}
           {tipState && <small data-level={tipState.level}>{t(`drawer.state.${tipState.reason}`)}</small>}
         </div>
@@ -119,7 +119,7 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
 }
 
 /** Warning and error state for every tab (see lib/tabState). Re-renders only when a state changes. */
-function useTabStates(): TabStates {
+export function useTabStates(): TabStates {
   const c = useChecklist();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   const alertPrefs = useAlerts();
@@ -198,7 +198,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       data-side={side}
       style={{ bottom: replayBarH, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
-        left ? "left-[calc(52px+var(--rail-w))] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-[var(--rail-w)] border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
+        left ? "left-[52px] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-[var(--rail-w)] border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}
     >
       {/* Drag the inner edge to resize. Double-click resets; arrow keys step it. */}
