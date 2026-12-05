@@ -24,7 +24,7 @@ export function SwarmAlphaNotice() {
 
   return (
     <div
-      className="fixed inset-0 z-[2950] bg-black/45 grid place-items-center p-4"
+      className="fixed inset-0 z-2950 bg-black/45 grid place-items-center p-4"
       onKeyDown={(e) => e.key === "Escape" && close()}
     >
       <div

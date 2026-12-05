@@ -229,7 +229,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       tabIndex={0}
       aria-label={t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
-      className="group absolute z-[610] select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
+      className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
       onContextMenu={openMenu}
       onKeyDown={onKey}
@@ -802,7 +802,7 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
   return createPortal(
     <div
       ref={panel}
-      className="fixed z-[2200] w-[220px] panel p-2.5 grid gap-1.5 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      className="fixed z-2200 w-[220px] panel p-2.5 grid gap-1.5 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
@@ -865,7 +865,7 @@ export function AddGadgetButton() {
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
   return (
-    <div ref={ref} className="absolute right-2.5 top-2.5 z-[640]">
+    <div ref={ref} className="absolute right-2.5 top-2.5 z-640">
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ml-1" />
         {t("gadget.add")}

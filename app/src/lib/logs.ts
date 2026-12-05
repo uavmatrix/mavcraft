@@ -393,7 +393,7 @@ const num = (v: number | null) => (v === null ? "—" : Number.isInteger(v) ? St
 
 /** One line for an operator log entry. */
 export function opText(e: OpEntry): string {
-  const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+  const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
   switch (e.kind) {
     case "link":
       return t(e.open ? "logs.op.linkOpen" : "logs.op.linkClose", { url: e.url });

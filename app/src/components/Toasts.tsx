@@ -14,7 +14,7 @@ export function Toasts() {
   const box = useRef<HTMLDivElement>(null);
   useBlocker("toasts", box, { transient: true });
   return (
-    <div ref={box} className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[1500] flex flex-col gap-1.5 items-center pointer-events-none">
+    <div ref={box} className="fixed bottom-3 left-1/2 -translate-x-1/2 z-1500 flex flex-col gap-1.5 items-center pointer-events-none">
       {toasts.map((t) => (
         <div key={t.id} className={`pointer-events-auto flex items-center gap-2 max-w-[520px] bg-panel border ${TONE[t.kind]} rounded-lg px-3 py-1.5 shadow-xl text-sm`}>
           <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[t.kind]}`} />

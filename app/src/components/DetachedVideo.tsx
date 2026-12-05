@@ -40,7 +40,7 @@ export function DetachedVideo({ url }: { url: string }) {
       </div>
       <div className="absolute inset-x-0 top-0 h-8 flex items-center justify-end gap-1 px-2 bg-black/80 z-10" onDoubleClick={(e) => e.stopPropagation()}>
         {canRecord(url) && (
-          <button className={`${btn} ${recording ? "!text-[#ef4444]" : ""}`} title={t(recording ? "video.stopRecord" : "video.record")} onClick={() => void toggleRecording(url)}>
+          <button className={`${btn} ${recording ? "text-[#ef4444]!" : ""}`} title={t(recording ? "video.stopRecord" : "video.record")} onClick={() => void toggleRecording(url)}>
             {recording ? <Square size={12} /> : <CircleDot size={13} />}
           </button>
         )}

@@ -105,7 +105,7 @@ export function Px4ActuatorsPage() {
               max={40}
               value={throttle}
               onChange={(e) => setThrottle(Number(e.target.value))}
-              className="w-full accent-[var(--primary)]"
+              className="w-full accent-(--primary)"
             />
           </label>
           <div className="grid grid-cols-4 gap-1">
@@ -157,7 +157,7 @@ export function Px4ActuatorsPage() {
                   <option value={v}>{v}</option>
                 )}
               </select>
-              <div className="relative h-2 rounded-sm bg-raised overflow-hidden">
+              <div className="relative h-2 rounded-xs bg-raised overflow-hidden">
                 <div
                   ref={(el) => {
                     bars.current[n] = el;

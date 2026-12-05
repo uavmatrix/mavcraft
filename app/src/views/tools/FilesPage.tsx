@@ -97,7 +97,7 @@ export function FilesPage() {
 
       <div className="flex flex-wrap items-center gap-1 px-3 py-1.5 border-b border-line text-[11.5px]">
         {SHORTCUTS.map((s) => (
-          <button key={s.path} onClick={() => load(s.path)} className={`px-1.5 py-0.5 rounded ${path === s.path ? "bg-primary-soft text-primary" : "text-muted hover:text-fg hover:bg-raised"}`}>
+          <button key={s.path} onClick={() => load(s.path)} className={`px-1.5 py-0.5 rounded-sm ${path === s.path ? "bg-primary-soft text-primary" : "text-muted hover:text-fg hover:bg-raised"}`}>
             {t(`tools.files.places.${s.key}`)}
           </button>
         ))}

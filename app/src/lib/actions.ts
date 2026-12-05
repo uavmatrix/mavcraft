@@ -8,7 +8,7 @@ import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
 import { alertText, startTrafficBridge } from "./traffic";
 
-const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
 /** Errno values ArduPilot (ChibiOS/newlib) and PX4 (NuttX) send in a MAVFTP NAK. */
 const FTP_ERRNO: Record<number, string> = {

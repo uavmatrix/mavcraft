@@ -119,11 +119,11 @@ function Bar() {
 
   return (
     <div
-      className="absolute left-[52px] right-[var(--rail-w)] bottom-0 bg-panel border-t border-line z-30 flex flex-col select-none"
+      className="absolute left-[52px] right-(--rail-w) bottom-0 bg-panel border-t border-line z-30 flex flex-col select-none"
       style={{ height: REPLAY_BAR_H }}
     >
       <div className="flex items-center gap-1.5 px-2 h-[30px]">
-        <span className="text-[10px] font-bold tracking-wider text-primary px-1.5 py-0.5 rounded bg-primary/15">{t("replay.badge")}</span>
+        <span className="text-[10px] font-bold tracking-wider text-primary px-1.5 py-0.5 rounded-sm bg-primary/15">{t("replay.badge")}</span>
         <button className="btn btn-primary h-6 w-7 p-0" title={t(st?.playing ? "replay.pause" : "replay.play")} onClick={togglePlay}>
           {st?.playing ? <Pause size={13} /> : <Play size={13} />}
         </button>
@@ -171,7 +171,7 @@ export function ExportMenu({ path, up = false, onClose }: { path: string; up?: b
   const { t } = useTranslation();
   const formats: ExportFormat[] = ["csv", "messagesCsv", "kml", "gpx"];
   return (
-    <div className="fixed inset-0 z-[2100]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-2100" onMouseDown={onClose}>
       <MenuAt up={up}>
         <div className="panel py-1 w-[220px] text-[12.5px]" onMouseDown={(e) => e.stopPropagation()}>
           <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("logs.exportAs")}</div>
@@ -328,8 +328,8 @@ function Timeline() {
         {marks.map((m, i) => (
           <MarkTick key={i} m={m} left={pct(m.t)} />
         ))}
-        <div ref={head} className="absolute -top-[3px] -bottom-[3px] w-[2px] -ml-px bg-primary shadow-[0_0_0_1px_rgba(0,0,0,.5)] pointer-events-none">
-          <i className="absolute -top-[3px] -left-[4px] w-[10px] h-[6px] bg-primary [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+        <div ref={head} className="absolute top-[-3px] bottom-[-3px] w-[2px] -ml-px bg-primary shadow-[0_0_0_1px_rgba(0,0,0,.5)] pointer-events-none">
+          <i className="absolute top-[-3px] left-[-4px] w-[10px] h-[6px] bg-primary [clip-path:polygon(0_0,100%_0,50%_100%)]" />
         </div>
         {hover && (
           <div
@@ -348,7 +348,7 @@ function Timeline() {
 
 function MarkTick({ m, left }: { m: Mark; left: string }) {
   if (m.kind === "bookmark")
-    return <i className="absolute -top-[2px] w-[8px] h-[9px] -ml-[4px] bg-primary [clip-path:polygon(0_0,100%_0,100%_100%,50%_70%,0_100%)] pointer-events-none" style={{ left }} />;
+    return <i className="absolute top-[-2px] w-[8px] h-[9px] ml-[-4px] bg-primary [clip-path:polygon(0_0,100%_0,100%_100%,50%_70%,0_100%)] pointer-events-none" style={{ left }} />;
   const cls = m.kind === "error" ? "bg-bad h-full" : m.kind === "warn" ? "bg-warn h-1/2 top-1/4" : "bg-white/70 h-[6px] bottom-0";
   return <i className={`absolute w-[2px] -ml-px pointer-events-none ${cls}`} style={{ left }} />;
 }

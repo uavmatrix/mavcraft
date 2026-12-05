@@ -281,7 +281,7 @@ export async function setLogDir(dir: string) {
   return tools.logSettings(undefined, dir);
 }
 
-const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o);
+const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
 let started = false;
 

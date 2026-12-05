@@ -68,7 +68,7 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
         <div className="shrink-0 grid place-items-center w-[170px] h-[170px] rounded-md bg-bg relative">
           <Pose3D pose={SIDE_POSE[next]} size={150} />
           {running && kind === "mag" && cal.current && (
-            <span className="absolute bottom-1.5 left-2 right-2 h-1 rounded bg-raised overflow-hidden">
+            <span className="absolute bottom-1.5 left-2 right-2 h-1 rounded-sm bg-raised overflow-hidden">
               <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.sidePct}%` }} />
             </span>
           )}
@@ -86,7 +86,7 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
                 {cal.current ? t(kind === "mag" ? "setup.px4.cal.rotateHelp" : "setup.accel.hold") : t("setup.px4.cal.anySide")}
               </p>
               {cal.holdStill && <p className="text-[11px] text-warn mt-1">{t("setup.px4.cal.holdStill")}</p>}
-              <div className="mt-2 h-1.5 rounded bg-raised overflow-hidden">
+              <div className="mt-2 h-1.5 rounded-sm bg-raised overflow-hidden">
                 <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.pct}%` }} />
               </div>
               <button className="btn btn-ghost mt-2" onClick={() => run(core.px4CalCancel())}>
@@ -155,7 +155,7 @@ function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: string; help
       <b className="text-[12px]">{title}</b>
       <span className="text-[10.5px] text-dim leading-snug flex-1">{running && cal.note ? cal.note : help}</span>
       {running ? (
-        <div className="h-1.5 mt-1 rounded bg-raised overflow-hidden">
+        <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
           <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.pct}%` }} />
         </div>
       ) : (

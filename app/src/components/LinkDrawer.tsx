@@ -147,7 +147,7 @@ function FindVehicle() {
       </button>
       <p className="pt-1.5 text-[10.5px] text-dim">{t("link.autoHelp")}</p>
       <label className="flex items-center gap-2 pt-1.5 text-xs text-muted cursor-pointer select-none">
-        <input type="checkbox" className="accent-[var(--primary)]" checked={s.settings.autoConnect} onChange={(e) => s.setSettings({ autoConnect: e.target.checked })} />
+        <input type="checkbox" className="accent-(--primary)" checked={s.settings.autoConnect} onChange={(e) => s.setSettings({ autoConnect: e.target.checked })} />
         {t("link.autoOnStart")}
       </label>
     </div>

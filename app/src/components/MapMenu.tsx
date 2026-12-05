@@ -129,7 +129,7 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
     </button>
   );
   const SubItem = ({ label, hint, onClick, disabled, danger }: { label: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean }) => (
-    <button className={`w-full text-left px-1.5 py-[3px] rounded text-[12px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`} disabled={disabled} onClick={onClick}>
+    <button className={`w-full text-left px-1.5 py-[3px] rounded-sm text-[12px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`} disabled={disabled} onClick={onClick}>
       <span className="block">{label}</span>
       {hint && <span className="block text-[10.5px] text-dim leading-tight truncate">{hint}</span>}
     </button>
@@ -146,7 +146,7 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
   const who = none ? t("mapMenu.noVehicle") : tv.length === 1 ? vehicleName(tv[0].sysid) : t("mapMenu.toSelected", { n: tv.length });
 
   return (
-    <div className="fixed inset-0 z-[2100]" onMouseDown={close} onContextMenu={(e) => (e.preventDefault(), close())}>
+    <div className="fixed inset-0 z-2100" onMouseDown={close} onContextMenu={(e) => (e.preventDefault(), close())}>
       <div ref={ref} role="menu" className="absolute panel bg-panel py-1 w-[268px] shadow-2xl max-h-[92vh] overflow-y-auto" style={pos} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
         <div className="px-3 pt-1 pb-1.5 border-b border-line/70 mb-1 leading-tight">
           <div className="text-[11.5px] num font-semibold">{fmtLatLon(lat, lon).replace(/(\.\d{6})\d/g, "$1")}</div>
@@ -272,7 +272,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
     else mapCommand("roi", { point: p });
   };
   return (
-    <div className="fixed inset-0 z-[2000] bg-black/45 grid place-items-center p-4" onMouseDown={close}>
+    <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>
       <form
         role="dialog"
         className="panel bg-panel shadow-2xl w-full max-w-[400px]"
@@ -325,7 +325,7 @@ function PoiDialog({ lat, lon }: { lat: number; lon: number }) {
   const [name, setName] = useState("");
   const close = () => set({ poiAt: null });
   return (
-    <div className="fixed inset-0 z-[2000] bg-black/45 grid place-items-center p-4" onMouseDown={close}>
+    <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>
       <form
         role="dialog"
         className="panel bg-panel shadow-2xl w-full max-w-[340px]"

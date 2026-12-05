@@ -75,13 +75,13 @@ export function AlertsDrawer() {
         <Toggle k="speech" />
       </Row>
       <Row label={t("alerts.volume")}>
-        <input type="range" className="w-32 accent-[var(--primary)]" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
+        <input type="range" className="w-32 accent-(--primary)" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
         <span className="num text-xs text-muted w-9 text-right">{Math.round(a.volume * 100)}%</span>
       </Row>
       {canSpeak && (
         <>
           <Row label={t("alerts.rate")}>
-            <input type="range" className="w-32 accent-[var(--primary)]" min={0.6} max={1.8} step={0.05} value={a.rate} onChange={(e) => a.set({ rate: Number(e.target.value) })} />
+            <input type="range" className="w-32 accent-(--primary)" min={0.6} max={1.8} step={0.05} value={a.rate} onChange={(e) => a.set({ rate: Number(e.target.value) })} />
             <span className="num text-xs text-muted w-9 text-right">{a.rate.toFixed(2)}×</span>
           </Row>
           <Row label={t("alerts.voiceName")}>

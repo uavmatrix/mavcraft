@@ -169,7 +169,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
   return (
     <div
       ref={box}
-      className={`absolute ${place} z-[480] pointer-events-none select-none rounded-md border border-line bg-panel/90 backdrop-blur-sm px-2 py-1.5 text-[11px] leading-[15px] shadow-lg grid grid-cols-[auto_minmax(9.5rem,auto)] gap-x-2.5`}
+      className={`absolute ${place} z-480 pointer-events-none select-none rounded-md border border-line bg-panel/90 backdrop-blur-xs px-2 py-1.5 text-[11px] leading-[15px] shadow-lg grid grid-cols-[auto_minmax(9.5rem,auto)] gap-x-2.5`}
       style={pos === "follow" ? { display: "none", willChange: "transform" } : undefined}
     >
       {line("total", t("cursorInfo.total"))}

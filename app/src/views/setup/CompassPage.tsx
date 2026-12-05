@@ -153,9 +153,9 @@ function CompassRow({ id, progress, report, running }: { id: number; progress?: 
           </span>
           <span className="ml-auto num text-[11px]">{pctDone}%</span>
         </div>
-        <div className="h-1.5 mt-1 rounded bg-raised overflow-hidden">
+        <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
           <div
-            className={`h-full rounded ${failed ? "bg-bad" : done ? "bg-ok" : "bg-primary"}`}
+            className={`h-full rounded-sm ${failed ? "bg-bad" : done ? "bg-ok" : "bg-primary"}`}
             style={{ width: `${pctDone}%`, transition: "width 120ms linear" }}
           />
         </div>

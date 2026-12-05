@@ -441,22 +441,22 @@ export function FlyMap({ editable = false }: Props) {
   return (
     <div className="absolute inset-0">
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
-      <div ref={el} className="fly-map absolute left-0 top-0 bottom-0 right-[calc(-1*var(--rail-w))]" />
+      <div ref={el} className="fly-map absolute left-0 top-0 bottom-0 -right-(--rail-w)" />
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
-        <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-[500] shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+        <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
           <KeyRound size={13} className="text-warn" />
           {t(problem)}
         </button>
       )}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
-      <div ref={readout} style={{ display: "none" }} className="absolute right-[46px] bottom-[28px] z-[500] h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
+      <div ref={readout} style={{ display: "none" }} className="absolute right-[46px] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />
         <b className="text-fg font-semibold" />
       </div>
       <HeadingLegend />
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
-      <div ref={buttons} className="absolute right-2.5 bottom-[28px] z-[500] flex flex-col-reverse gap-1.5">
+      <div ref={buttons} className="absolute right-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5">
         <button
           className={`btn w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
           title={t("map.follow")}

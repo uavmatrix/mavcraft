@@ -89,7 +89,7 @@ function Tile({ tile, order, bottom }: { tile: VideoTile; order: number; bottom:
   return (
     <div
       ref={box}
-      className={`absolute z-[650] panel overflow-hidden flex flex-col shadow-[0_10px_28px_rgba(0,0,0,.45)] ${live ? "" : "transition-[left,top] duration-150"}`}
+      className={`absolute z-650 panel overflow-hidden flex flex-col shadow-[0_10px_28px_rgba(0,0,0,.45)] ${live ? "" : "transition-[left,top] duration-150"}`}
       style={{ left: placed.x, top: placed.y, width: placed.w }}
     >
       <div
@@ -152,7 +152,7 @@ function BarBtn({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className={`h-5 w-5 grid place-items-center rounded hover:bg-raised disabled:opacity-35 ${danger ? "text-[#ef4444]" : "text-muted hover:text-fg"}`}
+      className={`h-5 w-5 grid place-items-center rounded-sm hover:bg-raised disabled:opacity-35 ${danger ? "text-[#ef4444]" : "text-muted hover:text-fg"}`}
     >
       {children}
     </button>

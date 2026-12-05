@@ -24,7 +24,7 @@ function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" 
   // A clickable chip is a real button: keyboard focus, Enter/Space and a hover state come with it.
   if (onClick) {
     return (
-      <button type="button" title={title} onClick={onClick} className={`${cls} cursor-pointer hover:bg-line hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}>
+      <button type="button" title={title} onClick={onClick} className={`${cls} cursor-pointer hover:bg-line hover:text-fg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary`}>
         {inner}
       </button>
     );

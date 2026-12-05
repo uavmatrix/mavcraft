@@ -189,7 +189,7 @@ export function PickerPanel({
     <div
       ref={panel}
       data-field-picker
-      className="fixed z-[2300] panel flex flex-col shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      className="fixed z-2300 panel flex flex-col shadow-[0_12px_32px_rgba(0,0,0,.5)]"
       style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, width: W, maxHeight: H, visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}

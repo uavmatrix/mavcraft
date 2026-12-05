@@ -119,7 +119,7 @@ export function MotorTestPage() {
               max={30}
               value={throttle}
               onChange={(e) => setThrottle(Number(e.target.value))}
-              className="w-full accent-[var(--primary)]"
+              className="w-full accent-(--primary)"
             />
           </label>
           <div className="flex items-center gap-2 text-[11px] text-dim">
@@ -161,7 +161,7 @@ export function MotorTestPage() {
             <span className="text-[11px] text-dim num">
               {motorLetter(n)} · {t("setup.motors.out", { n: outOf(n) })}
             </span>
-            <div className="h-2 rounded-sm bg-raised overflow-hidden">
+            <div className="h-2 rounded-xs bg-raised overflow-hidden">
               <div
                 ref={(el) => {
                   bars.current[n] = el;

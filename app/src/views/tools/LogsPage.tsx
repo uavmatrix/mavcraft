@@ -83,7 +83,7 @@ export function LogsPage() {
             <thead>
               <tr className="text-[10.5px] text-dim text-left border-b border-line">
                 <th className="w-8 px-3 py-1">
-                  <input type="checkbox" className="accent-[var(--primary)]" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(list.map((l) => l.id)))} />
+                  <input type="checkbox" className="accent-(--primary)" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(list.map((l) => l.id)))} />
                 </th>
                 <th className="font-normal py-1 w-14">{t("tools.logs.id")}</th>
                 <th className="font-normal py-1 w-40">{t("tools.logs.date")}</th>
@@ -97,7 +97,7 @@ export function LogsPage() {
                 return (
                   <tr key={l.id} className="border-b border-line/50 hover:bg-raised/50" onClick={() => setSel((s) => toggle(s, l.id))}>
                     <td className="px-3 py-1">
-                      <input type="checkbox" className="accent-[var(--primary)]" checked={sel.has(l.id)} onChange={() => setSel((s) => toggle(s, l.id))} onClick={(e) => e.stopPropagation()} />
+                      <input type="checkbox" className="accent-(--primary)" checked={sel.has(l.id)} onChange={() => setSel((s) => toggle(s, l.id))} onClick={(e) => e.stopPropagation()} />
                     </td>
                     <td className="py-1 num">{l.id}</td>
                     <td className="py-1 num text-muted">{fmtTime(l.time_utc)}</td>
@@ -161,7 +161,7 @@ function AutoSettings() {
   return (
     <div className="px-3 py-2 border-b border-line flex flex-col gap-1.5">
       <label className="flex items-center gap-2 text-[12px] cursor-pointer">
-        <input type="checkbox" className="accent-[var(--primary)]" checked={auto} onChange={(e) => void setAutoLogs(e.target.checked)} />
+        <input type="checkbox" className="accent-(--primary)" checked={auto} onChange={(e) => void setAutoLogs(e.target.checked)} />
         <span>{t("tools.logs.auto")}</span>
         <span className="text-[10.5px] text-dim">{t("tools.logs.autoHelp")}</span>
       </label>

@@ -47,7 +47,7 @@ export function Messages() {
   }, [rows, open]);
   const last = rows[rows.length - 1];
   return (
-    <div className="absolute left-0 right-0 bottom-0 z-[650] bg-panel/95 border-t border-line flex flex-col" style={{ height }}>
+    <div className="absolute left-0 right-0 bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col" style={{ height }}>
       {open && <ResizeHandle />}
       <button className="flex items-center gap-2 text-[10.5px] text-dim px-3 h-[25px] shrink-0 border-b border-line/60" onClick={() => setSettings({ logOpen: !open })}>
         <span className="font-semibold uppercase tracking-wider">{t("messages.title", { count: messages.length })}</span>
@@ -66,7 +66,7 @@ export function Messages() {
             <div key={i} className={SEV[m.severity] ?? ""}>
               <em className="not-italic text-dim mr-2 num">{fmtT(m.t_ms)}</em>
               {m.text}
-              {m.count > 1 && <span className="ml-1.5 px-1 rounded bg-raised text-dim text-[10px] num">×{m.count}</span>}
+              {m.count > 1 && <span className="ml-1.5 px-1 rounded-sm bg-raised text-dim text-[10px] num">×{m.count}</span>}
             </div>
           ))}
         </div>
@@ -101,7 +101,7 @@ function ResizeHandle() {
   };
   return (
     <div
-      className="absolute left-0 right-0 -top-[3px] h-[7px] cursor-ns-resize z-10 group touch-none"
+      className="absolute left-0 right-0 top-[-3px] h-[7px] cursor-ns-resize z-10 group touch-none"
       title={t("messages.resize")}
       onPointerDown={onDown}
       onDoubleClick={() => setSettings({ logH: 132 })}

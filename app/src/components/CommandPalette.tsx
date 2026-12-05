@@ -211,11 +211,11 @@ export function CommandPalette() {
     i.run();
   };
   return (
-    <div className="fixed inset-0 z-[2000] bg-black/40 flex justify-center pt-[12vh]" onMouseDown={close}>
+    <div className="fixed inset-0 z-2000 bg-black/40 flex justify-center pt-[12vh]" onMouseDown={close}>
       <div className="w-[560px] max-h-[60vh] flex flex-col bg-panel border border-line rounded-xl shadow-2xl overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <input
           ref={input}
-          className="h-11 px-4 bg-transparent outline-none text-[14px] border-b border-line"
+          className="h-11 px-4 bg-transparent outline-hidden text-[14px] border-b border-line"
           placeholder={t("palette.placeholder")}
           value={q}
           onChange={(e) => {
