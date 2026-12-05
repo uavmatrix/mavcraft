@@ -4,5 +4,10 @@
   "hint": "{{appName}} uygulamasını uygulama ayarlarından güncelleyebilirsiniz.",
   "dontShow": "Bir daha gösterme",
   "open": "Uygulama ayarlarını aç",
-  "close": "Kapat"
+  "close": "Kapat",
+  "updateNow": "Şimdi güncelle",
+  "downloading": "İndiriliyor…",
+  "downloadingPct": "İndiriliyor… %{{pct}}",
+  "installing": "Yükleniyor, {{appName}} yeniden başlayacak…",
+  "armed": "Araç armlıyken olmaz. Önce disarm edin ya da inişten sonra güncelleyin."
 }

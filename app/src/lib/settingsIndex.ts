@@ -1,0 +1,123 @@
+// Every setting the palette can jump to: the drawer it lives in and the i18n
+// key of its row label or section title. Choosing one opens the drawer and
+// scrolls the row into view with a short highlight (revealSetting).
+// settingsIndex.test.ts checks that each key exists in English.
+import type { DrawerId } from "./store";
+
+export interface SettingEntry {
+  drawer: DrawerId;
+  /** i18n key of the row label or section title, as shown in the drawer. */
+  key: string;
+  /** Extra search words. */
+  kw?: string;
+}
+
+const e = (drawer: DrawerId, keys: string[], kw: Record<string, string> = {}): SettingEntry[] => keys.map((key) => ({ drawer, key, kw: kw[key] }));
+
+export const SETTINGS_INDEX: SettingEntry[] = [
+  ...e("vehicle", ["actions.takeoffAlt", "actions.modes", "health.title"], { "actions.takeoffAlt": "takeoff altitude default", "health.title": "sensors health prearm" }),
+  ...e("preflight", ["preflight.automatic", "preflight.manual", "preflight.options", "preflight.warnOnArm"], { "preflight.automatic": "checks", "preflight.warnOnArm": "arm warning" }),
+  ...e(
+    "alerts",
+    [
+      "alerts.voice",
+      "alerts.announce",
+      "alerts.thresholds",
+      "alerts.speech",
+      "alerts.voiceName",
+      "alerts.volume",
+      "alerts.rate",
+      "alerts.beep",
+      "alerts.readoutEvery",
+      "alerts.altCallout",
+      "alerts.statusSeverity",
+      "alerts.battLowV",
+      "alerts.battCritV",
+      "alerts.battLowPct",
+      "alerts.battCritPct",
+      "alerts.rssiLow",
+      "alerts.linkLossPct",
+      "alerts.altMax",
+      "alerts.distMax",
+    ],
+    { "alerts.battLowV": "battery voltage callout warning", "alerts.battCritV": "battery voltage critical", "alerts.speech": "voice speech mute", "alerts.altMax": "altitude limit" },
+  ),
+  ...e(
+    "video",
+    ["video.source", "video.sources", "video.display", "video.decoding", "video.storage", "video.autoStart", "video.mainView", "video.hudOverlay", "video.aspect", "video.lowLatency", "video.decoderPriority", "video.recordFormat", "video.maxStorage", "video.autoDelete"],
+    { "video.recordFormat": "recording mp4 mkv", "video.lowLatency": "latency delay", "video.hudOverlay": "hud overlay" },
+  ),
+  ...e(
+    "link",
+    ["link.connectTitle", "link.recent", "link.extraLinks", "link.type", "link.serialPort", "link.baud", "link.host", "link.port", "link.listenPort", "groundStation.title", "groundStation.sysid", "groundStation.heartbeat", "groundStation.forwarding", "groundStation.forwardEnable", "groundStation.forwardHost", "rates.title", "rates.mode", "signing.title", "signing.sign", "signing.allowUnsigned"],
+    { "link.baud": "baudrate serial speed", "rates.title": "stream rates hz telemetry bandwidth", "signing.title": "signing key passphrase security", "groundStation.forwarding": "forward udp mavlink router" },
+  ),
+  ...e(
+    "map",
+    [
+      "map.base",
+      "map.provider",
+      "map.type",
+      "map.dark",
+      "map.elevation",
+      "map.tokens",
+      "map.mapboxStyle",
+      "map.custom",
+      "map.cache",
+      "map.cacheMem",
+      "map.cacheDisk",
+      "map.offline.title",
+      "map.lines.title",
+      "map.lines.length",
+      "map.lines.fleet",
+      "adsb.title",
+      "adsb.show",
+      "adsb.sourceLabel",
+      "adsb.labels",
+      "adsb.proximity",
+      "adsb.warnWithin",
+      "adsb.advWithin",
+      "map.planning",
+      "map.defaultAlt",
+      "planner.takeoffAlt",
+      "planner.frame",
+      "planner.speed",
+      "planner.acceptRadius",
+      "planner.holdS",
+      "planner.spline",
+      "cursorInfo.title",
+      "cursorInfo.format",
+    ],
+    { "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "cursorInfo.format": "coordinates mgrs dms utm" },
+  ),
+  ...e("logs", ["logs.recording", "logs.telemetryLog", "logs.keepUnarmed", "logs.afterFlight", "logs.csv", "logs.folder", "logs.files"], { "logs.telemetryLog": "tlog record" }),
+  ...e("app", ["app.appearance", "app.theme", "app.language", "display.scale", "units.title", "units.preset", "updates.title", "updates.channel", "updates.auto", "app.about"], {
+    "display.scale": "zoom size ui scale",
+    "units.title": "units metric imperial feet",
+    "updates.channel": "beta stable update",
+  }),
+  ...e("help", ["help.resources", "app.shortcuts", "help.problem"], { "app.shortcuts": "keys keyboard hotkeys", "help.problem": "bug report diagnostics" }),
+];
+
+/**
+ * Scroll the setting labelled `label` into view and flash it, once its drawer
+ * has rendered. Gives up quietly after about a second.
+ */
+export function revealSetting(label: string) {
+  let tries = 0;
+  const want = label.trim();
+  const step = () => {
+    const el = [...document.querySelectorAll<HTMLElement>("aside h4, aside span.text-sm, [data-drawer] h4, [data-drawer] span.text-sm")].find(
+      (x) => x.textContent?.trim() === want && x.offsetParent !== null,
+    );
+    if (el) {
+      const target = el.tagName === "H4" ? el : (el.parentElement ?? el);
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      target.dataset.flash = "1";
+      setTimeout(() => delete target.dataset.flash, 1800);
+      return;
+    }
+    if (++tries < 40) setTimeout(step, 30);
+  };
+  setTimeout(step, 30);
+}

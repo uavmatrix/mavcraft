@@ -1,0 +1,341 @@
+//! QGroundControl `.plan` files: mission, geofence and rally points in one JSON
+//! document. Read and written clean-room from the published file layout.
+//!
+//! The UI keeps home in mission slot 0 (ArduPilot's layout); a `.plan` keeps it
+//! in `plannedHomePosition`, so it moves between the two on the way in and out.
+//! Complex items (survey, corridor scan) are flattened into the simple items QGC
+//! stored with them, and `DO_JUMP` targets are remapped from QGC's `doJumpId` to
+//! the flattened sequence numbers.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL};
+use crate::Error;
+
+const DO_JUMP: u16 = 177;
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct LatLon {
+    pub lat: f64,
+    pub lon: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct FencePolygon {
+    pub inclusion: bool,
+    pub points: Vec<LatLon>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct FenceCircle {
+    pub inclusion: bool,
+    pub lat: f64,
+    pub lon: f64,
+    /// metres
+    pub radius: f64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PlanFence {
+    pub polygons: Vec<FencePolygon>,
+    pub circles: Vec<FenceCircle>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct RallyPoint {
+    pub lat: f64,
+    pub lon: f64,
+    /// metres above home
+    pub alt: f64,
+}
+
+/// Everything a `.plan` holds that Oxide uses.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PlanFile {
+    /// Home in slot 0, then the mission.
+    pub mission: Vec<MissionItem>,
+    pub fence: PlanFence,
+    pub rally: Vec<RallyPoint>,
+    /// Complex items that had no stored simple items and were left out.
+    pub skipped: u32,
+}
+
+/// What the vehicle is, for the file's `firmwareType` / `vehicleType` (MAV_AUTOPILOT / MAV_TYPE).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct PlanVehicle {
+    pub autopilot: u8,
+    pub mav_type: u8,
+}
+
+fn num(v: &Value) -> Option<f64> {
+    v.as_f64()
+}
+
+fn param(v: Option<&Value>) -> f32 {
+    v.and_then(num).map_or(f32::NAN, |f| f as f32)
+}
+
+fn simple(
+    v: &Value,
+    out: &mut Vec<MissionItem>,
+    jumps: &mut HashMap<i64, usize>,
+) -> Result<(), Error> {
+    let command = v["command"]
+        .as_u64()
+        .ok_or_else(|| Error::BadFile("mission item without a command".into()))?
+        as u16;
+    let p = v["params"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let pos = |i: usize| p.get(i).and_then(num).unwrap_or(0.0);
+    let it = MissionItem {
+        seq: 0,
+        frame: v["frame"].as_u64().unwrap_or(3) as u8,
+        command,
+        current: false,
+        autocontinue: v["autoContinue"].as_bool().unwrap_or(true),
+        param1: param(p.first()),
+        param2: param(p.get(1)),
+        param3: param(p.get(2)),
+        param4: param(p.get(3)),
+        x: pos(4),
+        y: pos(5),
+        z: pos(6) as f32,
+    };
+    // +1: slot 0 is home.
+    if let Some(id) = v["doJumpId"].as_i64() {
+        jumps.insert(id, out.len() + 1);
+    }
+    out.push(it);
+    Ok(())
+}
+
+/// Read a `.plan` document.
+pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
+    let doc: Value =
+        serde_json::from_str(text).map_err(|e| Error::BadFile(format!("not JSON: {e}")))?;
+    if doc["fileType"].as_str() != Some("Plan") {
+        return Err(Error::BadFile(
+            "not a QGroundControl plan (fileType is not \"Plan\")".into(),
+        ));
+    }
+    let m = &doc["mission"];
+    let mut items = Vec::new();
+    let mut jumps = HashMap::new();
+    let mut skipped = 0;
+    for v in m["items"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        match v["type"].as_str() {
+            Some("ComplexItem") => {
+                let inner = v["TransectStyleComplexItem"]["Items"]
+                    .as_array()
+                    .or_else(|| v["Items"].as_array());
+                match inner {
+                    Some(list) if !list.is_empty() => {
+                        for s in list {
+                            simple(s, &mut items, &mut jumps)?;
+                        }
+                    }
+                    _ => skipped += 1,
+                }
+            }
+            _ => simple(v, &mut items, &mut jumps)?,
+        }
+    }
+    for it in &mut items {
+        if it.command == DO_JUMP {
+            if let Some(&seq) = jumps.get(&(it.param1 as i64)) {
+                it.param1 = seq as f32;
+            }
+        }
+    }
+    let h = m["plannedHomePosition"].as_array();
+    let hp = |i: usize| h.and_then(|a| a.get(i)).and_then(num).unwrap_or(0.0);
+    let mut mission = Vec::with_capacity(items.len() + 1);
+    mission.push(MissionItem {
+        frame: FRAME_GLOBAL,
+        param4: 0.0,
+        ..MissionItem::waypoint(0, hp(0), hp(1), hp(2) as f32)
+    });
+    mission.extend(items);
+    renumber(&mut mission);
+
+    let gf = &doc["geoFence"];
+    let latlon = |p: &Value| -> Option<LatLon> {
+        Some(LatLon {
+            lat: p.get(0)?.as_f64()?,
+            lon: p.get(1)?.as_f64()?,
+        })
+    };
+    let mut fence = PlanFence::default();
+    for p in gf["polygons"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let points: Vec<LatLon> = p["polygon"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(latlon)
+            .collect();
+        if points.len() >= 3 {
+            fence.polygons.push(FencePolygon {
+                inclusion: p["inclusion"].as_bool().unwrap_or(true),
+                points,
+            });
+        }
+    }
+    for c in gf["circles"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let (Some(ctr), Some(r)) = (
+            latlon(&c["circle"]["center"]),
+            c["circle"]["radius"].as_f64(),
+        ) else {
+            continue;
+        };
+        fence.circles.push(FenceCircle {
+            inclusion: c["inclusion"].as_bool().unwrap_or(true),
+            lat: ctr.lat,
+            lon: ctr.lon,
+            radius: r,
+        });
+    }
+    let rally = doc["rallyPoints"]["points"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|p| {
+            Some(RallyPoint {
+                lat: p.get(0)?.as_f64()?,
+                lon: p.get(1)?.as_f64()?,
+                alt: p.get(2).and_then(Value::as_f64).unwrap_or(0.0),
+            })
+        })
+        .collect();
+    Ok(PlanFile {
+        mission,
+        fence,
+        rally,
+        skipped,
+    })
+}
+
+fn nan_null(v: f32) -> Value {
+    if v.is_finite() {
+        json!(v as f64)
+    } else {
+        Value::Null
+    }
+}
+
+/// Write a `.plan` document. `items` has home in slot 0, as in the UI.
+pub fn to_plan_file(
+    items: &[MissionItem],
+    fence: &PlanFence,
+    rally: &[RallyPoint],
+    vehicle: PlanVehicle,
+) -> String {
+    let has_home = items
+        .first()
+        .is_some_and(|h| h.command == cmd::NAV_WAYPOINT && h.frame == FRAME_GLOBAL);
+    let home = if has_home { items.first() } else { None };
+    let body = if has_home { &items[1..] } else { items };
+    let list: Vec<Value> = body
+        .iter()
+        .enumerate()
+        .map(|(i, it)| {
+            json!({
+                "type": "SimpleItem",
+                "autoContinue": it.autocontinue,
+                "command": it.command,
+                "doJumpId": i + 1,
+                "frame": it.frame,
+                "params": [nan_null(it.param1), nan_null(it.param2), nan_null(it.param3), nan_null(it.param4), it.x, it.y, it.z as f64],
+            })
+        })
+        .collect();
+    let doc = json!({
+        "fileType": "Plan",
+        "version": 1,
+        "groundStation": "Oxide",
+        "mission": {
+            "version": 2,
+            "firmwareType": if vehicle.autopilot == 0 { 3 } else { vehicle.autopilot },
+            "vehicleType": if vehicle.mav_type == 0 { 2 } else { vehicle.mav_type },
+            "cruiseSpeed": 15,
+            "hoverSpeed": 5,
+            "plannedHomePosition": home.map_or(json!([0.0, 0.0, 0.0]), |h| json!([h.x, h.y, h.z as f64])),
+            "items": list,
+        },
+        "geoFence": {
+            "version": 2,
+            "polygons": fence.polygons.iter().map(|p| json!({
+                "version": 1,
+                "inclusion": p.inclusion,
+                "polygon": p.points.iter().map(|q| json!([q.lat, q.lon])).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "circles": fence.circles.iter().map(|c| json!({
+                "version": 1,
+                "inclusion": c.inclusion,
+                "circle": { "center": [c.lat, c.lon], "radius": c.radius },
+            })).collect::<Vec<_>>(),
+        },
+        "rallyPoints": {
+            "version": 2,
+            "points": rally.iter().map(|r| json!([r.lat, r.lon, r.alt])).collect::<Vec<_>>(),
+        },
+    });
+    serde_json::to_string_pretty(&doc).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const QGC: &str = include_str!("../tests/fixtures/qgc-survey.plan");
+
+    #[test]
+    fn reads_qgc_plan() {
+        let p = from_plan_file(QGC).unwrap();
+        // home + takeoff + 4 survey items + jump + rtl
+        assert_eq!(p.mission.len(), 8);
+        assert_eq!(p.mission[0].frame, FRAME_GLOBAL);
+        assert!((p.mission[0].x - 47.3977).abs() < 1e-6);
+        assert_eq!(p.mission[1].command, cmd::NAV_TAKEOFF);
+        assert_eq!(p.mission[2].command, cmd::NAV_WAYPOINT);
+        assert!(p.mission[1].param4.is_nan(), "null params stay NaN");
+        // DO_JUMP to doJumpId 2 (the first survey item) lands on seq 2.
+        let jump = &p.mission[6];
+        assert_eq!(jump.command, DO_JUMP);
+        assert_eq!(jump.param1, 2.0);
+        assert_eq!(p.mission[7].command, cmd::NAV_RETURN_TO_LAUNCH);
+        assert_eq!(p.skipped, 1);
+        assert_eq!(p.fence.polygons.len(), 1);
+        assert!(!p.fence.polygons[0].inclusion);
+        assert_eq!(p.fence.circles.len(), 1);
+        assert_eq!(p.fence.circles[0].radius, 300.0);
+        assert_eq!(p.rally.len(), 2);
+        assert_eq!(p.rally[1].alt, 40.0);
+    }
+
+    #[test]
+    fn roundtrip() {
+        let p = from_plan_file(QGC).unwrap();
+        let text = to_plan_file(&p.mission, &p.fence, &p.rally, PlanVehicle::default());
+        let back = from_plan_file(&text).unwrap();
+        assert_eq!(back.mission.len(), p.mission.len());
+        for (a, b) in back.mission.iter().zip(&p.mission) {
+            assert_eq!(a.command, b.command);
+            assert_eq!(a.frame, b.frame);
+            assert!((a.x - b.x).abs() < 1e-9 && (a.z - b.z).abs() < 1e-3);
+            assert_eq!(a.param4.is_nan(), b.param4.is_nan());
+        }
+        assert_eq!(back.mission[6].param1, 2.0, "jump target kept");
+        assert_eq!(back.fence, p.fence);
+        assert_eq!(back.rally, p.rally);
+    }
+
+    #[test]
+    fn rejects_other_json() {
+        assert!(from_plan_file("{}").is_err());
+        assert!(from_plan_file("nope").is_err());
+    }
+}

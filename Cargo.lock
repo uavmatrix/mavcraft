@@ -2906,11 +2906,13 @@ dependencies = [
  "mavlink",
  "num-traits",
  "oxide-sim",
+ "quick-xml 0.42.0",
  "serde",
  "serde_json",
  "serialport",
  "thiserror 2.0.21",
  "ureq",
+ "zip",
 ]
 
 [[package]]

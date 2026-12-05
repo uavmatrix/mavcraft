@@ -1,0 +1,35 @@
+// Connects the geofence editor to plan import: a .plan's fence and rally
+// points load into it and save from it, and an imported polygon can become a
+// keep-in or keep-out zone. Imported for its side effects by the Plan view.
+import type { PlanFence } from "./core";
+import { loadFence, loadRally, useGeo, type FenceZone } from "./geofence";
+import { planSinks, registerImportTarget } from "./planImport";
+
+export function fenceToZones(f: PlanFence): FenceZone[] {
+  return [
+    ...f.polygons.map((p): FenceZone => ({ kind: "polygon", inclusion: p.inclusion, points: p.points.map(({ lat, lon }) => ({ lat, lon })), radius: 0 })),
+    ...f.circles.map((c): FenceZone => ({ kind: "circle", inclusion: c.inclusion, points: [{ lat: c.lat, lon: c.lon }], radius: c.radius })),
+  ];
+}
+
+export function zonesToFence(zones: FenceZone[]): PlanFence {
+  return {
+    polygons: zones.filter((z) => z.kind === "polygon").map((z) => ({ inclusion: z.inclusion, points: z.points })),
+    circles: zones.filter((z) => z.kind === "circle" && z.points[0]).map((z) => ({ inclusion: z.inclusion, lat: z.points[0].lat, lon: z.points[0].lon, radius: z.radius })),
+  };
+}
+
+planSinks.fence = { load: (f) => loadFence(fenceToZones(f)), save: () => zonesToFence(useGeo.getState().zones) };
+planSinks.rally = { load: (pts) => loadRally(pts.map(({ lat, lon, alt }) => ({ lat, lon, alt }))), save: () => useGeo.getState().rally };
+
+for (const inclusion of [true, false]) {
+  registerImportTarget({
+    id: inclusion ? "fence-in" : "fence-out",
+    labelKey: inclusion ? "planImport.asFenceIn" : "planImport.asFenceOut",
+    accepts: "polygon",
+    use: (points) => {
+      const g = useGeo.getState();
+      g.set({ zones: [...g.zones, { kind: "polygon", inclusion, points, radius: 0 }], fenceDirty: true, layer: "fence", sel: null });
+    },
+  });
+}

@@ -4,5 +4,10 @@
   "hint": "可在应用设置中更新 {{appName}}。",
   "dontShow": "不再显示",
   "open": "打开应用设置",
-  "close": "关闭"
+  "close": "关闭",
+  "updateNow": "立即更新",
+  "downloading": "正在下载…",
+  "downloadingPct": "正在下载… {{pct}}%",
+  "installing": "正在安装，{{appName}} 将重新启动…",
+  "armed": "飞行器解锁时无法更新。请先上锁，或降落后再更新。"
 }
