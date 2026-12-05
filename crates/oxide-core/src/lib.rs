@@ -18,6 +18,7 @@ pub mod livefields;
 pub mod logging;
 pub mod logs;
 pub mod mission;
+pub mod param_names;
 pub mod params;
 pub mod px4;
 pub mod rates;

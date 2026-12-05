@@ -109,6 +109,22 @@ fn ardupilot_copter_sitl() {
     assert!(n > 800, "only {n} parameters");
     assert_eq!(gcs.set_param("RTL_ALT", 2500.0).unwrap(), 2500.0);
     assert_eq!(gcs.param("RTL_ALT"), Some(2500.0));
+    // Copter 4.7 renamed many parameters (RTL_ALT in cm is RTL_ALT_M in m):
+    // either name works on either release, in that name's unit.
+    let renamed = gcs.params().iter().any(|p| p.name == "RTL_ALT_M");
+    println!(
+        "parameter names: ArduPilot {}",
+        if renamed { "4.7" } else { "4.6" }
+    );
+    assert_eq!(gcs.param("RTL_ALT_M"), Some(25.0));
+    assert_eq!(gcs.param("SYSID_THISMAV"), gcs.param("MAV_SYSID"));
+    assert!(gcs.param("SYSID_THISMAV").is_some());
+    assert_eq!(
+        gcs.param("ARMING_CHECK").is_some(),
+        gcs.param("ARMING_SKIPCHK").is_some()
+    );
+    assert_eq!(gcs.set_param("WPNAV_SPEED", 750.0).unwrap(), 750.0);
+    assert_eq!(gcs.param("WP_SPD"), Some(7.5));
 
     // Mission round trip.
     wait_until("home and position", Duration::from_secs(60), || {

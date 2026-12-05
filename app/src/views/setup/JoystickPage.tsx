@@ -32,6 +32,7 @@ import {
 import { SlideToConfirm } from "../../components/SlideToConfirm";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
+import { paramValue } from "../../lib/paramNames";
 
 type Frame = (l: JoyLive) => void;
 
@@ -837,7 +838,7 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
       {help && <em className="col-span-2 not-italic text-[10.5px] text-dim">{help}</em>}
     </div>
   );
-  const myGcs = params.SYSID_MYGCS?.value;
+  const myGcs = paramValue(params, "SYSID_MYGCS", fw);
   const px4Mode = params.COM_RC_IN_MODE?.value;
   const effective = profile.output === "auto" ? (fw === "px4" ? "manual_control" : "rc_override") : profile.output;
   return (

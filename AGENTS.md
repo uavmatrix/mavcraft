@@ -51,6 +51,7 @@ node scripts/check-branding.mjs
 
 - Never guess what a command means on a vehicle. Mode numbers, aux functions and motor numbers differ per vehicle type (Copter RTL is 6, which is FBWB on a plane). Take every command from `autopilot::Kind` in `oxide-core` (firmware, class from the HEARTBEAT, VTOL from `Q_ENABLE`). Unknown vehicles get disarm only. The UI shows and previews the core's `Commands`/`Profile`, never its own copy. `crates/oxide-core/tests/vehicle_types.rs` checks the numbers for every vehicle type.
 - UI code sends vehicle commands through `guard()` in `app/src/lib/safety.ts`, which asks for confirmation while armed. Leaving a link uses `guardLinkChange()`.
+- Parameters: ArduPilot 4.7 renamed many parameters and moved them to SI units (`RTL_ALT` cm → `RTL_ALT_M` m, `SRn_*` → `MAVn+1_*`, `ARMING_CHECK` → `ARMING_SKIPCHK` with inverted bits). Ask by either name and get that name's unit: `Gcs::param`/`set_param` and `ParamStore::value` in the core, `useParam`/`paramValue` in the UI. Don't branch on the ArduPilot version at call sites; add a missing rename to `crates/oxide-core/src/ardupilot_renames.json`.
 - Long-lived threads the UI depends on run under `diag::supervised` (`app/src-tauri/src/diag.rs`), which restarts them after a panic.
 
 ## UI conventions
@@ -73,7 +74,7 @@ Crate and package names (`oxide`, `oxide-*`) and the app identifier `com.uavmatr
 - Prefer `oxide-sim` over real hardware for anything CI can cover.
 - `sitl.yml` flies real ArduPilot SITL (Copter, Plane, QuadPlane, Rover) and checks that each control changes the vehicle the way the button says: modes, arm/disarm, takeoff, mission, Return, Land, servo, relay, aux functions, motor test and the joystick. It runs on every PR and push to `main` and nightly, and must pass to merge. When you add a control that reaches the vehicle, add its check there, asserting what the vehicle reports back (HEARTBEAT, SERVO_OUTPUT_RAW and so on). Locally: set `ARDUPILOT_SITL` (and `ARDUPILOT_PARAMS`) and run `cargo test -p oxide-core --test ardupilot_sitl --test ardupilot_sitl_controls` and `cargo test -p oxide-joystick --test ardupilot_sitl`; for `ardupilot_sitl_vehicles` set `ARDUPILOT_SITL_PLANE`, `ARDUPILOT_SITL_ROVER` and `ARDUPILOT_DEFAULTS`. Without them the tests skip.
 - `app/src/lib/guardCoverage.test.ts` fails when a UI path arms, changes mode, takes off or starts a mission without `guard()` or a confirm control.
-- Required checks on `main`: Rust core tests, UI checks and the four SITL jobs. Merge only when they are green.
+- Required checks on `main`: Rust core tests, UI checks and the SITL jobs (Copter 4.6 and 4.7, controls, Plane/QuadPlane/Rover). Merge only when they are green.
 
 ## Pull requests
 

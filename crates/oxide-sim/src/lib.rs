@@ -22,6 +22,7 @@ use num_traits::FromPrimitive;
 pub mod files;
 pub mod params;
 mod px4;
+mod renames;
 mod tour;
 
 pub use tour::TourRole;
@@ -40,6 +41,9 @@ pub struct SimOptions {
     pub home: (f64, f64, f32),
     /// Speak PX4 instead of ArduPilot.
     pub px4: bool,
+    /// ArduPilot 4.7 parameter names and units (`RTL_ALT_M`, `MAV_SYSID`,
+    /// `ARMING_SKIPCHK`...) instead of 4.6's.
+    pub ardupilot_47: bool,
 }
 
 impl Default for SimOptions {
@@ -48,6 +52,7 @@ impl Default for SimOptions {
             sysid: 1,
             home: DEFAULT_HOME,
             px4: false,
+            ardupilot_47: false,
         }
     }
 }
@@ -122,6 +127,8 @@ struct Vehicle {
     relays: u16,
     /// Speak PX4 instead of ArduPilot.
     px4: bool,
+    /// Show parameters under ArduPilot 4.7 names (see `renames`).
+    ap47: bool,
     /// PX4: the mode reported in HEARTBEAT, and the behaviour it was chosen for.
     px4_mode: u32,
     px4_for: u32,
@@ -186,6 +193,7 @@ impl Vehicle {
             servo_set: [0; 16],
             relays: 0,
             px4: false,
+            ap47: false,
             px4_mode: 0,
             px4_for: 0,
             cal: None,
@@ -217,6 +225,7 @@ impl Vehicle {
             v.set_param("MAV_SYS_ID", opts.sysid as f32);
         } else {
             v.set_param("SYSID_THISMAV", opts.sysid as f32);
+            v.ap47 = opts.ardupilot_47;
         }
         v
     }
@@ -374,6 +383,24 @@ impl Vehicle {
         (0..16u16)
             .filter(|i| self.param(&format!("RELAY{}_FUNCTION", i + 1)) > 0.0)
             .fold(0, |m, i| m | (1 << i))
+    }
+
+    /// PARAM_VALUE for a stored parameter, under its 4.7 name when asked to.
+    fn param_value(&self, name: &str, val: f32, t: MavParamType, i: u16, n: u16) -> MavMessage {
+        if self.ap47 {
+            let (name, val, t) = renames::out(name, val, t);
+            return param_value(false, &name, val, t, i, n);
+        }
+        param_value(self.px4, name, val, t, i, n)
+    }
+
+    /// The stored name for a name a ground station sent (`None`: no such parameter).
+    fn stored_name(&self, name: &str) -> Option<String> {
+        if self.ap47 {
+            renames::stored_name(name).map(String::from)
+        } else {
+            Some(name.into())
+        }
     }
 
     fn param(&self, name: &str) -> f32 {
@@ -1214,35 +1241,46 @@ fn rx_loop(
                 MavMessage::PARAM_REQUEST_LIST(_) => {
                     let n = v.params.len() as u16;
                     for (i, (name, val, t)) in v.params.iter().enumerate() {
-                        replies.push(param_value(v.px4, name, *val, *t, i as u16, n));
+                        replies.push(v.param_value(name, *val, *t, i as u16, n));
                     }
                 }
                 MavMessage::PARAM_REQUEST_READ(r) => {
                     let n = v.params.len() as u16;
                     let name = r.param_id.to_str().unwrap_or("").to_string();
+                    let name = v.stored_name(&name);
                     let found = if r.param_index >= 0 {
                         v.params
                             .get(r.param_index as usize)
                             .map(|p| (r.param_index as usize, p))
                     } else {
-                        v.params.iter().enumerate().find(|(_, p)| p.0 == name)
+                        v.params
+                            .iter()
+                            .enumerate()
+                            .find(|(_, p)| Some(p.0.as_str()) == name.as_deref())
                     };
                     if let Some((i, (name, val, t))) = found {
-                        replies.push(param_value(v.px4, name, *val, *t, i as u16, n));
+                        replies.push(v.param_value(name, *val, *t, i as u16, n));
                     }
                 }
                 MavMessage::PARAM_SET(s) => {
                     let name = s.param_id.to_str().unwrap_or("").to_string();
+                    let name = v.stored_name(&name);
                     let n = v.params.len() as u16;
-                    if let Some(i) = v.params.iter().position(|p| p.0 == name) {
+                    if let Some(i) = v
+                        .params
+                        .iter()
+                        .position(|p| Some(p.0.as_str()) == name.as_deref())
+                    {
                         let t = v.params[i].2;
                         v.params[i].1 = if v.px4 {
                             px4::decode(t, s.param_value)
+                        } else if v.ap47 {
+                            renames::stored_value(&v.params[i].0, s.param_value)
                         } else {
                             s.param_value
                         };
                         let (name, val, t) = v.params[i].clone();
-                        replies.push(param_value(v.px4, &name, val, t, i as u16, n));
+                        replies.push(v.param_value(&name, val, t, i as u16, n));
                     }
                 }
                 MavMessage::MISSION_REQUEST_LIST(_) => {
@@ -1611,6 +1649,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                     sysid,
                     home: v.home,
                     px4: v.px4,
+                    ardupilot_47: v.ap47,
                 })
             };
             MAV_RESULT_ACCEPTED
@@ -1814,6 +1853,7 @@ mod tests {
                 sysid,
                 home: fleet_home(sysid as usize - 1),
                 px4: false,
+                ..Default::default()
             };
             sims.push(Sim::start_with(&format!("udpout:127.0.0.1:{port}"), opts).expect("sim"));
         }
@@ -1844,6 +1884,7 @@ mod tests {
             sysid: 7,
             home: fleet_home(2),
             px4: false,
+            ..Default::default()
         };
         let v = Vehicle::new(&opts);
         assert_eq!(v.param("SYSID_THISMAV"), 7.0);
