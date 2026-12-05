@@ -11,6 +11,7 @@ import { startDemoMode, stopDemoMode } from "../lib/demo";
 import { useJoy } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
 import { useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
+import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { RemoteIdChip } from "./RemoteIdChip";
 
@@ -88,6 +89,7 @@ export function TopBar() {
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
       <span className="flex-1" />
+      {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
       {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
       {/* Hides itself unless the vehicle has Remote ID. */}
       {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}

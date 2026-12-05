@@ -12,6 +12,7 @@
 //! * Sets can be exported to and imported from a `.mvxtiles` pack, and
 //!   `.mbtiles` files can be imported as sets of their own.
 
+pub mod elevation;
 pub mod geo;
 mod mem;
 

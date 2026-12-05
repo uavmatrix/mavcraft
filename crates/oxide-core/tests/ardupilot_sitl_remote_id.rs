@@ -25,8 +25,8 @@ use oxide_core::mavlink::{self, MavConnection};
 use oxide_core::remote_id::{BasicId, Level, LocationSource, Region, Settings};
 use oxide_core::{CoreEvent, Gcs, LinkConfig};
 
-// Instance 8 (TCP 5840, SERIAL1 on 5842): its own ports.
-const INSTANCE: u16 = 8;
+// Instance 12 (TCP 5880, SERIAL1 on 5882): its own ports.
+const INSTANCE: u16 = 12;
 
 const EXTRA_PARAMS: &str = "\
 SERIAL1_PROTOCOL 2
