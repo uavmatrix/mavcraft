@@ -429,8 +429,21 @@ export type CoreEvent =
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
+  | ({ type: "compassMot" } & CompassMotStatus)
   | ({ type: "px4Cal" } & Px4CalStep)
   | ({ type: "trafficAlert" } & TrafficAlert);
+
+/** Compass-motor calibration status (ArduCopter COMPASSMOT_STATUS). */
+export interface CompassMotStatus {
+  /** Pilot throttle, 0..100 %. */
+  throttle_pct: number;
+  /** Amps; 0 without a current sensor. */
+  current: number;
+  /** Interference, % of the Earth's field. */
+  interference_pct: number;
+  /** mG per amp (or per full throttle without a current sensor). */
+  compensation: [number, number, number];
+}
 
 export type AccelCalKind = "full" | "level" | "simple";
 
@@ -618,6 +631,9 @@ export const core = {
   magCalCancel: (mask = 0) => invoke<void>("mag_cal_cancel", { mask }),
   magCalAccept: (mask = 0) => invoke<void>("mag_cal_accept", { mask }),
   magCalFixedYaw: (yaw: number) => invoke<void>("mag_cal_fixed_yaw", { yaw }),
+  /** ArduCopter compassmot: the vehicle runs its motors from the pilot's throttle. Ask first (guard). */
+  compassMotStart: () => invoke<void>("compassmot_start"),
+  compassMotStop: () => invoke<void>("compassmot_stop"),
   motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
     invoke<void>("motor_test", { motor, pct, seconds, count }),
   motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),

@@ -1056,7 +1056,14 @@
       "radio": "Radio",
       "motors": "Motor test",
       "esc": "ESCs",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Compass/motor",
+      "battery": "Battery monitor",
+      "servos": "Servo outputs",
+      "airspeed": "Airspeed",
+      "rangefinder": "Rangefinder",
+      "flow": "Optical flow",
+      "gimbal": "Gimbal"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1236,7 +1243,8 @@
       "sensors": "Sensors",
       "radio": "Radio",
       "motors": "Motors",
-      "safety": "Safety"
+      "safety": "Safety",
+      "hardware": "Optional hardware"
     },
     "disarmFirst": "Disarm the vehicle first",
     "working": "Working…",
@@ -1254,7 +1262,14 @@
       "esc": "esc speed controller dshot pwm oneshot calibrate",
       "failsafe": "failsafe safety link battery",
       "arming": "arming checks prearm safety",
-      "joystick": "joystick gamepad controller stick xbox playstation rc override manual control buttons"
+      "joystick": "joystick gamepad controller stick xbox playstation rc override manual control buttons",
+      "compassmot": "compassmot compass motor interference calibration current",
+      "battery": "battery monitor power module voltage current calibrate capacity mah",
+      "servos": "servo outputs pwm function trim reverse min max channels",
+      "airspeed": "airspeed pitot sensor calibrate ratio",
+      "rangefinder": "rangefinder lidar sonar distance height altitude",
+      "flow": "optical flow optflow gps-denied calibrate",
+      "gimbal": "gimbal mount camera tilt pan"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -3090,6 +3105,11 @@
       "title": "Leave Setup mid-calibration?",
       "body": "A calibration is running. Leaving stops it on the vehicle. Nothing is saved and the previous calibration stays in use.",
       "ok": "Stop and leave"
+    },
+    "compassMot": {
+      "title": "Start compass/motor calibration?",
+      "body": "The motors will spin with your throttle stick, with no stabilisation. The vehicle must be secured, props clear of everyone.",
+      "ok": "Start"
     }
   },
   "licences": {
