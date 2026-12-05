@@ -1061,7 +1061,10 @@
       "airspeed": "Velocità aria",
       "rangefinder": "Telemetro",
       "flow": "Flusso ottico",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "tuning": "Taratura base",
+      "tuningExt": "Taratura avanzata",
+      "tuningGraph": "Grafico di taratura"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1238,7 +1241,8 @@
       "radio": "Radiocomando",
       "motors": "Motori",
       "safety": "Sicurezza",
-      "hardware": "Hardware opzionale"
+      "hardware": "Hardware opzionale",
+      "tuning": "Taratura"
     },
     "disarmFirst": "Disarma prima il veicolo",
     "working": "Elaborazione…",

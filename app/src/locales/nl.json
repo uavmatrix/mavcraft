@@ -1061,7 +1061,10 @@
       "airspeed": "Luchtsnelheid",
       "rangefinder": "Afstandsmeter",
       "flow": "Optische flow",
-      "gimbal": "Gimbal"
+      "gimbal": "Gimbal",
+      "tuning": "Basisafstemming",
+      "tuningExt": "Uitgebreide afstemming",
+      "tuningGraph": "Afstemgrafiek"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -1238,7 +1241,8 @@
       "radio": "Radio",
       "motors": "Motoren",
       "safety": "Veiligheid",
-      "hardware": "Optionele hardware"
+      "hardware": "Optionele hardware",
+      "tuning": "Afstemming"
     },
     "disarmFirst": "Ontwapen het voertuig eerst",
     "working": "Bezig…",

@@ -422,6 +422,23 @@ fn mav_fields(state: State<'_, AppState>) -> Vec<oxide_core::livefields::MsgFiel
     state.gcs.field_catalog()
 }
 
+/// Capture every value of these `MESSAGE.field` keys for the tuning graph
+/// (empty stops), and ask the vehicle for attitude and PID_TUNING at `hz`
+/// while it runs.
+#[tauri::command]
+fn scope_watch(state: State<'_, AppState>, keys: Vec<String>, hz: Option<f32>) {
+    state.gcs.scope_watch(&keys);
+    state
+        .gcs
+        .scope_rates(if keys.is_empty() { None } else { hz });
+}
+
+/// Samples captured since the last call.
+#[tauri::command]
+fn scope_drain(state: State<'_, AppState>) -> oxide_core::livefields::ScopeData {
+    state.gcs.scope_drain()
+}
+
 /// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
 #[tauri::command]
 fn mav_values(state: State<'_, AppState>, keys: Vec<String>) -> Vec<Option<f64>> {
@@ -1645,6 +1662,8 @@ pub fn run() {
             param_defaults,
             mav_fields,
             mav_values,
+            scope_watch,
+            scope_drain,
             arm,
             flight_modes,
             vehicle_profile,
