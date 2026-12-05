@@ -31,9 +31,9 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 
 Click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera feed and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
 
-## Features
+## Top 10 features
 
-| | |
+| Area | What you get |
 | --- | --- |
 | **Fly** | HUD, map, telemetry gadgets and up to three video streams at once, over RTSP or RTP/UDP |
 | **Plan** | Plan, upload, download and save `.waypoints` missions, with a map right-click menu, measuring and fly-to |
@@ -43,10 +43,9 @@ Click **Demo** in the top bar. Four simulated copters connect and fly a mission 
 | **Maps** | Several providers, a dark map, elevation, and offline tile sets |
 | **Traffic** | ADS-B from the vehicle or an SBS server, with proximity warnings |
 | **Joystick** | Gamepads and joysticks mapped like a transmitter, plus on-screen sticks |
-| **Preflight** | A checklist per vehicle type, with automatic checks that turn green or red live |
 | **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
 | **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
-| **Fast** | A Rust core with a lean React UI, and every setting within three clicks |
+| **+ many more** | Preflight checklists, firmware install, MAVLink inspector, link signing, servo and relay outputs, Mission Planner style settings, ten languages, and more |
 
 <table>
   <tr>
