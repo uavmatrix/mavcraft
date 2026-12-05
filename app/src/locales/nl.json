@@ -1072,6 +1072,7 @@
       "tuningExt": "Uitgebreide afstemming",
       "tuningGraph": "Afstemgrafiek",
       "transponder": "ADS-B-transponder",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1278,6 +1279,7 @@
       "flow": "optische flow optflow zonder gps kalibreren optical gps-denied calibrate",
       "gimbal": "gimbal houder camera kantelen draaien mount tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder squawk identificatie ICAO-adres roepnaam",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable externe identificatie uitzending operator-id serienummer",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps knooppunt firmware-update",
       "osd": "schermweergave indeling bril overlay osd fpv displayport max7456"
     },
@@ -3184,6 +3186,11 @@
       "title": "Transponder op stand-by zetten?",
       "body": "Het voertuig is scherp. In stand-by stopt de ADS-B out en de radarantwoord, zodat luchtverkeersleiding en andere toestellen het niet meer kunnen zien.",
       "ok": "Stand-by"
+    },
+    "remoteIdOffArmed": {
+      "title": "Remote ID-verzending stoppen?",
+      "body": "Het voertuig is geaarmeerd. Het stopt met uitzenden waar je bent, wat de regels voor de hele vlucht kunnen vereisen.",
+      "ok": "Verzenden stoppen"
     },
     "xpdrTx": {
       "title": "ADS-B-zending inschakelen?",

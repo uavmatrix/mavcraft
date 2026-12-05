@@ -33,6 +33,7 @@ pub mod payload;
 pub mod plan_file;
 pub mod px4;
 pub mod rates;
+pub mod remote_id;
 pub mod review;
 pub mod rtk;
 pub mod scripting;

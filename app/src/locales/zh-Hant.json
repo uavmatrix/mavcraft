@@ -1070,6 +1070,7 @@
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
       "transponder": "ADS-B 應答機",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1276,6 +1277,7 @@
       "flow": "光流 optflow 無GPS 校正 optical flow gps-denied calibrate",
       "gimbal": "雲台 支架 相機 俯仰 平移 gimbal mount camera tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech 應答機 應答碼 識別 ICAO 位址 呼號",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable 遠端識別 廣播 營運人 ID 序號",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 節點 韌體更新 匯流排",
       "osd": "螢幕顯示 配置 眼鏡 疊加 osd fpv displayport max7456"
     },
@@ -3181,6 +3183,11 @@
       "title": "將應答機切換到待機？",
       "body": "飛行器已解鎖。待機時，應答機會停止發送 ADS-B out 並不再回應雷達，空中交通管制和其他航空器將無法再看到它。",
       "ok": "待機"
+    },
+    "remoteIdOffArmed": {
+      "title": "停止傳送 Remote ID？",
+      "body": "飛行器已解鎖。停止後將不再廣播您所在的位置，而規則可能要求整個飛行期間都保持廣播。",
+      "ok": "停止傳送"
     },
     "xpdrTx": {
       "title": "開啟 ADS-B 發射？",

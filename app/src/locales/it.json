@@ -1072,6 +1072,7 @@
       "tuningExt": "Taratura avanzata",
       "tuningGraph": "Grafico di taratura",
       "transponder": "Transponder ADS-B",
+      "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD"
     },
@@ -1278,6 +1279,7 @@
       "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
       "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech transponder codice identificazione indirizzo ICAO call sign",
+      "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificazione remota trasmissione ID operatore numero di serie",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodi aggiornamento firmware",
       "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456"
     },
@@ -3184,6 +3186,11 @@
       "title": "Mettere il transponder in standby?",
       "body": "Il veicolo è armato. In standby smette di inviare ADS-B out e di rispondere al radar, quindi il controllo del traffico aereo e gli altri aeromobili non possono più vederlo.",
       "ok": "Standby"
+    },
+    "remoteIdOffArmed": {
+      "title": "Interrompere l'invio di Remote ID?",
+      "body": "Il veicolo è armato. Smette di trasmettere dove ti trovi, cosa che le norme possono richiedere per tutto il volo.",
+      "ok": "Interrompi invio"
     },
     "xpdrTx": {
       "title": "Attivare la trasmissione ADS-B?",
