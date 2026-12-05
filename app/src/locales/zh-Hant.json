@@ -1066,6 +1066,7 @@
       "tuning": "基礎調參",
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
+      "tuningNotch": "陷波濾波器",
       "transponder": "ADS-B 應答機",
       "can": "DroneCAN",
       "osd": "OSD"

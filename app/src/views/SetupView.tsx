@@ -23,6 +23,7 @@ import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
 import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
 import { BasicTuningPage, ExtendedTuningPage, TUNING_PAGES, TuningGraphPage } from "./setup/tuning/TuningPages";
+import { NotchPage } from "./setup/tuning/NotchPage";
 import { BatteryPage } from "./setup/hardware/BatteryPage";
 import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
@@ -68,7 +69,9 @@ export function SetupView() {
   const magBusy = useCal((s) => s.mag.running);
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
-  const applies = (p: SetupPage) => !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
+  // Notch setup reads ArduPilot logs; PX4 has its own filter tools.
+  const applies = (p: SetupPage) =>
+    p === "tuningNotch" ? fw !== "px4" : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   useEffect(startCalBridge, []);
@@ -117,10 +120,13 @@ export function SetupView() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuning" ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
+          ) : page === "tuningNotch" ? (
+            // Works without a vehicle too: read a log, write when connected.
+            <NotchPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
           ) : isTuning(page) ? (

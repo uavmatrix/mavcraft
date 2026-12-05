@@ -1080,6 +1080,7 @@
       "tuning": "Базовая настройка",
       "tuningExt": "Расширенная настройка",
       "tuningGraph": "График настройки",
+      "tuningNotch": "Режекторный фильтр",
       "transponder": "Транспондер ADS-B",
       "can": "DroneCAN",
       "osd": "OSD"

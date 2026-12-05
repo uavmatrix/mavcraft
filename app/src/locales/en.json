@@ -1070,6 +1070,7 @@
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
+      "tuningNotch": "Notch filter",
       "transponder": "ADS-B transponder",
       "can": "DroneCAN",
       "osd": "OSD"

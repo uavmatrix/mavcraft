@@ -113,7 +113,9 @@
     "notchBw": "Szerokość pasma",
     "notchAtt": "Tłumienie",
     "notchRef": "Odniesienie",
-    "notchHarmonics": "Harmoniczne"
+    "notchHarmonics": "Harmoniczne",
+    "logBatMask": "Rejestrowanie wsadowe IMU",
+    "logBatOpt": "Opcje rejestrowania wsadowego"
   },
   "h": {
     "rcFeel": "Jak szybko pojazd reaguje na drążki. Mniejsza wartość oznacza ostrzejszą reakcję.",
@@ -137,7 +139,9 @@
   "bit": {
     "autotuneAxes": { "0": "Przechył", "1": "Pochylenie", "2": "Odchylenie", "3": "Odchylenie D" },
     "autotuneAxesQ": { "0": "Przechył", "1": "Pochylenie", "2": "Odchylenie", "3": "Odchylenie D" },
-    "notchHarmonics": { "0": "1.", "1": "2.", "2": "3.", "3": "4.", "4": "5.", "5": "6.", "6": "7.", "7": "8." }
+    "notchHarmonics": { "0": "1.", "1": "2.", "2": "3.", "3": "4.", "4": "5.", "5": "6.", "6": "7.", "7": "8." },
+    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
+    "logBatOpt": { "0": "Częstotliwość czujnika", "1": "Po filtrach", "2": "Przed i po filtrach" }
   },
   "table": {
     "rate": "Regulatory prędkości",
