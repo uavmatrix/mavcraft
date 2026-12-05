@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { ardupilotStatus, armingParam, px4Status } from "./setupStatus";
+
+const ps = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
+
+// What a freshly flashed ArduCopter board reports.
+const fresh = { FRAME_CLASS: 0, FRAME_TYPE: 1, INS_ACCOFFS_X: 0, INS_ACCOFFS_Y: 0, INS_ACCOFFS_Z: 0, COMPASS_OFS_X: 0, COMPASS_OFS_Y: 0, COMPASS_OFS_Z: 0, RC1_MIN: 1100, RC1_MAX: 1900 };
+
+describe("setup status", () => {
+  it("flags every step on a freshly flashed 4.6 board", () => {
+    expect(ardupilotStatus(ps({ ...fresh, ARMING_CHECK: 1 }))).toEqual({ frame: false, accel: false, compass: false, radio: false, arming: true });
+  });
+
+  it("marks a set-up vehicle done", () => {
+    const s = ardupilotStatus(ps({ FRAME_CLASS: 1, FRAME_TYPE: 1, INS_ACCOFFS_X: 0.02, COMPASS_OFS_X: 5, RC1_MIN: 985, RC1_MAX: 2003, ARMING_CHECK: 1 }));
+    expect(s).toEqual({ frame: true, accel: true, compass: true, radio: true, arming: true });
+  });
+
+  it("reads 4.7's ARMING_SKIPCHK (checks to skip, -1 = all)", () => {
+    expect(ardupilotStatus(ps({ ...fresh, ARMING_SKIPCHK: 0 })).arming).toBe(true);
+    expect(ardupilotStatus(ps({ ...fresh, ARMING_SKIPCHK: 64 })).arming).toBe(true);
+    expect(ardupilotStatus(ps({ ...fresh, ARMING_SKIPCHK: -1 })).arming).toBe(false);
+    expect(ardupilotStatus(ps(fresh)).arming).toBeUndefined();
+    expect(armingParam(ps({ ARMING_SKIPCHK: 0 }))).toEqual({ name: "ARMING_SKIPCHK", all: 0, none: -1 });
+    expect(armingParam(ps({ ARMING_CHECK: 1 }))).toEqual({ name: "ARMING_CHECK", all: 1, none: 0 });
+  });
+
+  it("says nothing before parameters load", () => {
+    expect(ardupilotStatus({})).toEqual({ frame: undefined, accel: undefined, compass: undefined, radio: undefined, arming: undefined });
+  });
+
+  it("reads PX4's airframe and calibration", () => {
+    expect(px4Status(ps({ SYS_AUTOSTART: 4001, CAL_ACC0_XOFF: 0.1, CAL_MAG0_XOFF: 0.2, CAL_MAG0_ID: 1, RC1_MIN: 990, RC1_MAX: 2010, RC_MAP_FLTMODE: 5 }))).toEqual({
+      frame: true, accel: true, compass: true, radio: true, modes: true,
+    });
+    expect(px4Status(ps({ SYS_AUTOSTART: 0 })).frame).toBe(false);
+  });
+});

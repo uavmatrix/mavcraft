@@ -14,6 +14,8 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
         ("SYSID_MYGCS", 255.0, i16t),
         ("FRAME_CLASS", 1.0, i8t),
         ("FRAME_TYPE", 1.0, i8t),
+        // Set up like a vehicle that has flown: frame, accel, compass and
+        // radio calibrated, so Setup shows every step done.
         ("ARMING_CHECK", 1.0, i32t),
         ("ARMING_RUDDER", 2.0, i8t),
         ("ARMING_ACCTHRESH", 0.75, f),
@@ -189,14 +191,21 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
         .iter()
         .map(|(n, v, t)| (n.to_string(), *v, *t))
         .collect();
+    // A calibrated radio: each channel's own end points, as a transmitter
+    // reports them (1100-1900 is what an uncalibrated board has).
     for ch in 1..=16 {
-        out.push((format!("RC{ch}_MIN"), 1100.0, i16t));
+        let (min, max) = if ch <= 8 {
+            (982.0 + (ch * 3 % 7) as f32, 2006.0 - (ch * 5 % 9) as f32)
+        } else {
+            (1100.0, 1900.0)
+        };
+        out.push((format!("RC{ch}_MIN"), min, i16t));
         out.push((
             format!("RC{ch}_TRIM"),
-            if ch == 3 { 1100.0 } else { 1500.0 },
+            if ch == 3 { min } else { 1500.0 },
             i16t,
         ));
-        out.push((format!("RC{ch}_MAX"), 1900.0, i16t));
+        out.push((format!("RC{ch}_MAX"), max, i16t));
         out.push((format!("RC{ch}_REVERSED"), 0.0, i8t));
         out.push((format!("RC{ch}_DZ"), if ch <= 4 { 20.0 } else { 0.0 }, i16t));
         out.push((format!("RC{ch}_OPTION"), 0.0, i16t));
@@ -219,4 +228,33 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
     }
     out.sort_by(|a, b| a.0.cmp(&b.0));
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn get(name: &str) -> f32 {
+        defaults().into_iter().find(|p| p.0 == name).unwrap().1
+    }
+
+    /// The demo copters must not show Setup warnings: a quad X with its
+    /// accelerometer, compass and radio calibrated and arming checks on.
+    #[test]
+    fn looks_set_up() {
+        assert_eq!(get("FRAME_CLASS"), 1.0);
+        assert_eq!(get("FRAME_TYPE"), 1.0);
+        assert!(["INS_ACCOFFS_X", "INS_ACCOFFS_Y", "INS_ACCOFFS_Z"]
+            .iter()
+            .any(|n| get(n) != 0.0));
+        assert!(["COMPASS_OFS_X", "COMPASS_OFS_Y", "COMPASS_OFS_Z"]
+            .iter()
+            .any(|n| get(n) != 0.0));
+        assert!(!(get("RC1_MIN") == 1100.0 && get("RC1_MAX") == 1900.0));
+        assert_ne!(get("ARMING_CHECK"), 0.0);
+        for ch in 1..=8 {
+            let (min, max) = (get(&format!("RC{ch}_MIN")), get(&format!("RC{ch}_MAX")));
+            assert!(min < 1000.0 && max > 1990.0, "RC{ch}: {min}-{max}");
+        }
+    }
 }

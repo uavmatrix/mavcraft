@@ -1068,7 +1068,8 @@
       "motorOrder": "Motor order",
       "diagramHelp": "Tap a motor to spin it and check its direction.",
       "testMotors": "Test motors",
-      "noDiagram": "No diagram for this frame"
+      "noDiagram": "No diagram for this frame",
+      "unset": "This flight controller has no frame set yet, which is normal after a fresh firmware install. Pick the frame once and reboot: it is saved on the board and kept from then on."
     },
     "modes": {
       "switchPwm": "Channel {{n}}:",
