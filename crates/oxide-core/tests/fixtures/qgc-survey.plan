@@ -1,0 +1,40 @@
+{
+  "fileType": "Plan",
+  "groundStation": "QGroundControl",
+  "version": 1,
+  "geoFence": {
+    "version": 2,
+    "circles": [{ "version": 1, "inclusion": true, "circle": { "center": [47.3977, 8.5456], "radius": 300 } }],
+    "polygons": [{ "version": 1, "inclusion": false, "polygon": [[47.398, 8.546], [47.3985, 8.546], [47.3985, 8.547], [47.398, 8.547]] }]
+  },
+  "rallyPoints": { "version": 2, "points": [[47.3972, 8.5451, 30], [47.3975, 8.5462, 40]] },
+  "mission": {
+    "version": 2,
+    "firmwareType": 3,
+    "vehicleType": 2,
+    "cruiseSpeed": 15,
+    "hoverSpeed": 5,
+    "globalPlanAltitudeMode": 1,
+    "plannedHomePosition": [47.3977, 8.5456, 488.1],
+    "items": [
+      { "type": "SimpleItem", "autoContinue": true, "command": 22, "doJumpId": 1, "frame": 3, "params": [0, 0, 0, null, 47.3978, 8.5457, 30], "AltitudeMode": 1, "Altitude": 30 },
+      {
+        "type": "ComplexItem",
+        "complexItemType": "survey",
+        "version": 5,
+        "polygon": [[47.3979, 8.5458], [47.3983, 8.5458], [47.3983, 8.5464], [47.3979, 8.5464]],
+        "TransectStyleComplexItem": {
+          "Items": [
+            { "type": "SimpleItem", "autoContinue": true, "command": 16, "doJumpId": 2, "frame": 3, "params": [0, 0, 0, null, 47.3979, 8.5458, 50] },
+            { "type": "SimpleItem", "autoContinue": true, "command": 16, "doJumpId": 3, "frame": 3, "params": [0, 0, 0, null, 47.3983, 8.5458, 50] },
+            { "type": "SimpleItem", "autoContinue": true, "command": 16, "doJumpId": 4, "frame": 3, "params": [0, 0, 0, null, 47.3983, 8.5461, 50] },
+            { "type": "SimpleItem", "autoContinue": true, "command": 16, "doJumpId": 5, "frame": 3, "params": [0, 0, 0, null, 47.3979, 8.5461, 50] }
+          ]
+        }
+      },
+      { "type": "ComplexItem", "complexItemType": "fwLandingPattern", "version": 2 },
+      { "type": "SimpleItem", "autoContinue": true, "command": 177, "doJumpId": 6, "frame": 2, "params": [2, 1, 0, 0, 0, 0, 0] },
+      { "type": "SimpleItem", "autoContinue": true, "command": 20, "doJumpId": 7, "frame": 2, "params": [0, 0, 0, 0, 0, 0, 0] }
+    ]
+  }
+}

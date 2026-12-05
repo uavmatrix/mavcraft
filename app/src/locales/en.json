@@ -748,6 +748,71 @@
     "selectShown": "Select all shown",
     "changedHint": "Changed since connecting"
   },
+  "planImport": {
+    "openHint": "Open a mission (.plan, .waypoints) or shapes (KML, KMZ, shapefile)",
+    "opened": "Opened {{name}}",
+    "openedSkipped": "Opened {{name}}. Not imported: {{what}}",
+    "fence": "geofence",
+    "rally": "rally points",
+    "complex_one": "{{count}} pattern without waypoints",
+    "complex_other": "{{count}} patterns without waypoints",
+    "title": "Import {{name}}",
+    "shape": {
+      "point": "Points",
+      "line": "Lines",
+      "polygon": "Polygons"
+    },
+    "all": "All",
+    "none": "None",
+    "useAs": "Use as",
+    "asWaypoints": "Waypoints",
+    "asOverlay": "Map overlay",
+    "asFenceIn": "Fence keep-in",
+    "asFenceOut": "Fence keep-out",
+    "fileAlt": "Use altitudes from the file",
+    "simplify": "Simplify",
+    "simplifyHint": "Drop vertices closer than this to a straight line, so traced lines don't turn into hundreds of waypoints. 0 keeps every vertex.",
+    "wpCount_one": "→ {{count}} waypoint",
+    "wpCount_other": "→ {{count}} waypoints",
+    "replace": "Replace the current mission",
+    "need": {
+      "polygon": "Select a polygon for this.",
+      "line": "Select a line for this."
+    },
+    "firstOnly": "Uses the first one: {{name}}",
+    "import": "Import",
+    "addedWaypoints_one": "Added {{count}} waypoint",
+    "addedWaypoints_other": "Added {{count}} waypoints",
+    "addedOverlay": "Added {{name}} as a map overlay",
+    "overlays": "Map overlays",
+    "show": "Show",
+    "hide": "Hide"
+  },
+  "profile": {
+    "toggle": "Terrain profile",
+    "title": "Terrain profile",
+    "frame": {
+      "rel": "Rel",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "Heights relative to the ground at home",
+      "amsl": "Heights above mean sea level",
+      "agl": "Height above the ground under the route"
+    },
+    "minClearance": "Min clearance",
+    "minClearanceHint": "Warn where the route comes closer than this to the ground (the climb out of home and the descent into a landing are left out)",
+    "warn_one": "{{count}} leg below clearance (lowest {{clearance}} {{unit}})",
+    "warn_other": "{{count}} legs below clearance (lowest {{clearance}} {{unit}})",
+    "warnHint": "Select the first leg that is too low",
+    "clear": "Clear of terrain",
+    "ground": "Ground",
+    "clearance": "Clearance",
+    "loading": "Reading terrain…",
+    "empty": "Add two or more waypoints to see the terrain under the route.",
+    "noElevation": "Terrain is off. Pick an elevation source in the Map settings to see the profile."
+  },
   "plan": {
     "addRtl": "Add RTL",
     "addTakeoff": "Add takeoff",

@@ -744,6 +744,71 @@
     "selectShown": "全選目前顯示的項目",
     "changedHint": "自連線後已變更"
   },
+  "planImport": {
+    "openHint": "開啟任務（.plan、.waypoints）或圖形（KML、KMZ、shapefile）",
+    "opened": "已開啟 {{name}}",
+    "openedSkipped": "已開啟 {{name}}。未匯入：{{what}}",
+    "fence": "電子圍欄",
+    "rally": "集結點",
+    "complex_one": "{{count}} 個沒有航點的模式",
+    "complex_other": "{{count}} 個沒有航點的模式",
+    "title": "匯入 {{name}}",
+    "shape": {
+      "point": "點",
+      "line": "線",
+      "polygon": "多邊形"
+    },
+    "all": "全部",
+    "none": "無",
+    "useAs": "用作",
+    "asWaypoints": "航點",
+    "asOverlay": "地圖疊加層",
+    "asFenceIn": "圍欄：允許區",
+    "asFenceOut": "圍欄：禁飛區",
+    "fileAlt": "使用檔案中的高度",
+    "simplify": "簡化",
+    "simplifyHint": "刪除與直線距離小於此值的頂點，避免繪製的線變成數百個航點。0 保留所有頂點。",
+    "wpCount_one": "→ {{count}} 個航點",
+    "wpCount_other": "→ {{count}} 個航點",
+    "replace": "取代目前的任務",
+    "need": {
+      "polygon": "請為此選取一個多邊形。",
+      "line": "請為此選取一條線。"
+    },
+    "firstOnly": "使用第一個：{{name}}",
+    "import": "匯入",
+    "addedWaypoints_one": "已新增 {{count}} 個航點",
+    "addedWaypoints_other": "已新增 {{count}} 個航點",
+    "addedOverlay": "已將 {{name}} 新增為地圖疊加層",
+    "overlays": "地圖疊加層",
+    "show": "顯示",
+    "hide": "隱藏"
+  },
+  "profile": {
+    "toggle": "地形剖面",
+    "title": "地形剖面",
+    "frame": {
+      "rel": "相對高度",
+      "amsl": "AMSL",
+      "agl": "AGL"
+    },
+    "frameHint": {
+      "rel": "高度相對於起飛點處的地面",
+      "amsl": "高度相對於平均海平面",
+      "agl": "高度相對於航線下方的地面"
+    },
+    "minClearance": "最小離地高度",
+    "minClearanceHint": "航線距地面小於此值時發出警告（不包括起飛爬升與降落下降段）",
+    "warn_one": "{{count}} 段低於最小離地高度（最低 {{clearance}} {{unit}}）",
+    "warn_other": "{{count}} 段低於最小離地高度（最低 {{clearance}} {{unit}}）",
+    "warnHint": "選取第一段過低的航段",
+    "clear": "高於地形",
+    "ground": "地面",
+    "clearance": "離地高度",
+    "loading": "正在讀取地形…",
+    "empty": "新增兩個以上的航點，即可查看航線下方的地形。",
+    "noElevation": "地形已關閉。請在地圖設定中選擇高程來源以查看剖面。"
+  },
   "plan": {
     "addRtl": "新增返航",
     "addTakeoff": "新增起飛",

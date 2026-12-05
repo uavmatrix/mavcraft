@@ -1,0 +1,179 @@
+// Terrain profile under the planned route: ground elevation along every leg
+// against the altitude the vehicle will fly, with clearance warnings.
+//
+// Altitudes are worked out in metres above sea level. Relative waypoints are
+// measured from the ground at home (from the same elevation source, so a GPS
+// vs. terrain-model offset can't make up a warning); terrain-frame waypoints
+// follow the ground along the leg, as ArduPilot does with terrain data.
+import { create } from "zustand";
+import type { MissionItem } from "./core";
+import { distanceM } from "./geo";
+import { CMD, isNavWithPosition } from "./mission";
+import { definePrefs } from "./prefs";
+
+export type ProfileFrame = "amsl" | "rel" | "agl";
+
+export const useProfilePrefs = definePrefs("terrainProfile", {
+  show: false,
+  frame: "rel" as ProfileFrame,
+  /** Warn where the route comes closer than this to the ground, metres. */
+  minClearance: 20,
+});
+
+/** Where the pointer is on the profile, for the map to mark. */
+export const useProfileCursor = create<{ at: { lat: number; lon: number } | null }>(() => ({ at: null }));
+
+const TERRAIN_FRAMES = new Set([10, 11]);
+const ABSOLUTE_FRAMES = new Set([0, 5]);
+
+export interface Vertex {
+  /** Mission row; 0 is home. */
+  seq: number;
+  lat: number;
+  lon: number;
+  /** As written in the mission, frame dependent. */
+  z: number;
+  frame: number;
+  /** Distance along the route, metres. */
+  d: number;
+  /** The leg into this vertex ends in a landing. */
+  land: boolean;
+}
+
+export interface Sample {
+  d: number;
+  lat: number;
+  lon: number;
+  /** Index of the vertex the leg leads to. */
+  to: number;
+}
+
+/** The route's corners: home, then every item with a position (a takeoff without one climbs at the previous spot). */
+export function routeVertices(items: MissionItem[]): Vertex[] {
+  const out: Vertex[] = [];
+  const home = items[0];
+  if (home && (home.x !== 0 || home.y !== 0)) out.push({ seq: 0, lat: home.x, lon: home.y, z: 0, frame: 3, d: 0, land: false });
+  for (let i = 1; i < items.length; i++) {
+    const it = items[i];
+    const prev = out[out.length - 1];
+    let lat: number;
+    let lon: number;
+    if (isNavWithPosition(it)) [lat, lon] = [it.x, it.y];
+    else if (it.command === CMD.NAV_TAKEOFF && prev) [lat, lon] = [prev.lat, prev.lon];
+    else continue;
+    const d = prev ? prev.d + distanceM(prev.lat, prev.lon, lat, lon) : 0;
+    out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: it.command === CMD.NAV_LAND });
+  }
+  return out;
+}
+
+/** Points along the route about `step` metres apart, every vertex included. */
+export function sampleRoute(v: Vertex[], step: number): Sample[] {
+  const out: Sample[] = [];
+  if (!v.length) return out;
+  out.push({ d: 0, lat: v[0].lat, lon: v[0].lon, to: 0 });
+  for (let k = 1; k < v.length; k++) {
+    const a = v[k - 1];
+    const b = v[k];
+    const len = b.d - a.d;
+    const n = Math.max(1, Math.ceil(len / step));
+    for (let j = 1; j <= n; j++) {
+      const f = j / n;
+      out.push({ d: a.d + len * f, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, to: k });
+    }
+  }
+  return out;
+}
+
+/** A sensible spacing: about 300 samples over the route, no finer than 10 m. */
+export function stepFor(total: number) {
+  return Math.max(10, total / 300);
+}
+
+export interface Profile {
+  samples: Sample[];
+  /** Ground AMSL at each sample; null where unknown. */
+  ground: (number | null)[];
+  /** Planned altitude AMSL at each sample; null where it can't be known. */
+  planned: (number | null)[];
+  vertices: (Vertex & { amsl: number | null })[];
+  homeGround: number | null;
+  total: number;
+  /** Stretches closer to the ground than the minimum, by the mission row they lead to. */
+  warnings: { seq: number; clearance: number; d: number }[];
+}
+
+/** Combine the route with ground heights. `ground[i]` belongs to `samples[i]`; `vertexGround[k]` to vertex k. */
+export function buildProfile(
+  vertices: Vertex[],
+  samples: Sample[],
+  ground: (number | null)[],
+  vertexGround: (number | null)[],
+  minClearance: number,
+): Profile {
+  const homeGround = vertices[0]?.seq === 0 ? vertexGround[0] : null;
+  const amslAt = (v: Vertex, g: number | null): number | null => {
+    if (v.seq === 0) return g;
+    if (ABSOLUTE_FRAMES.has(v.frame)) return v.z;
+    if (TERRAIN_FRAMES.has(v.frame)) return g === null ? null : g + v.z;
+    return homeGround === null ? null : homeGround + v.z;
+  };
+  const vx = vertices.map((v, k) => ({ ...v, amsl: amslAt(v, vertexGround[k]) }));
+  const planned = samples.map((s, i) => {
+    if (s.to === 0) return vx[0]?.amsl ?? null;
+    const a = vx[s.to - 1];
+    const b = vx[s.to];
+    const len = b.d - a.d;
+    const f = len > 0 ? (s.d - a.d) / len : 1;
+    // Terrain-following leg: keep the height above ground, blended between the ends.
+    if (TERRAIN_FRAMES.has(b.frame) && (TERRAIN_FRAMES.has(a.frame) || a.seq === 0)) {
+      const g = ground[i];
+      const za = a.seq === 0 ? 0 : a.z;
+      return g === null ? null : g + za + (b.z - za) * f;
+    }
+    if (a.amsl === null || b.amsl === null) return null;
+    return a.amsl + (b.amsl - a.amsl) * f;
+  });
+  // Warnings: skip the climb out of home and the descent into a landing.
+  const warnings: Profile["warnings"] = [];
+  const firstAir = vertices[0]?.seq === 0 ? 2 : 1;
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    const p = planned[i];
+    const g = ground[i];
+    if (s.to < firstAir || vx[s.to].land || p === null || g === null) continue;
+    const c = p - g;
+    if (c >= minClearance) continue;
+    const seq = vx[s.to].seq;
+    const w = warnings[warnings.length - 1];
+    if (w && w.seq === seq) {
+      if (c < w.clearance) Object.assign(w, { clearance: c, d: s.d });
+    } else warnings.push({ seq, clearance: c, d: s.d });
+  }
+  return { samples, ground, planned, vertices: vx, homeGround, total: vertices[vertices.length - 1]?.d ?? 0, warnings };
+}
+
+/** Values for the chart in the chosen frame. */
+export function inFrame(p: Profile, frame: ProfileFrame) {
+  const shift = (v: number | null, i: number): number | null => {
+    if (v === null) return null;
+    if (frame === "amsl") return v;
+    if (frame === "rel") return p.homeGround === null ? null : v - p.homeGround;
+    const g = p.ground[i];
+    return g === null ? null : v - g;
+  };
+  return {
+    ground: p.ground.map((g, i) => (frame === "agl" ? (g === null ? null : 0) : shift(g, i))),
+    planned: p.planned.map(shift),
+  };
+}
+
+/** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests). */
+export async function computeProfile(items: MissionItem[], minClearance: number, elev: (lat: number, lon: number) => Promise<number | null>): Promise<Profile | null> {
+  const v = routeVertices(items);
+  if (v.length < 2) return null;
+  const samples = sampleRoute(v, stepFor(v[v.length - 1].d));
+  const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
+  const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
+  return buildProfile(v, samples, ground, vertexGround, minClearance);
+}

@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import type { MissionItem } from "./core";
+import { buildProfile, computeProfile, inFrame, routeVertices, sampleRoute } from "./terrainProfile";
+
+const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
+const home = it_(16, 0, 60, 10, 0);
+const takeoff = it_(22, 3, 0, 0, 30);
+const wp = (lon: number, z: number, frame = 3) => it_(16, frame, 60, lon, z);
+
+// Ground: 100 m at home, rising 1 m per 0.00001° east (about 0.56 m); a hill at lon 10.01 is 1100 m.
+const slope = async (_lat: number, lon: number) => 100 + (lon - 10) * 100_000;
+const flat = async () => 100;
+
+describe("route", () => {
+  it("puts a takeoff without position over the previous point", () => {
+    const v = routeVertices([home, takeoff, wp(10.001, 50), it_(178, 2, 0, 0, 0), wp(10.002, 50)]);
+    expect(v.map((x) => x.seq)).toEqual([0, 1, 2, 4]);
+    expect(v[1].d).toBe(0);
+    expect(v[2].d).toBeGreaterThan(50);
+  });
+  it("samples every vertex and the spacing", () => {
+    const v = routeVertices([home, wp(10.001, 50), wp(10.002, 50)]);
+    const s = sampleRoute(v, 10);
+    expect(s[0].d).toBe(0);
+    expect(s[s.length - 1].d).toBeCloseTo(v[2].d, 6);
+    expect(s.some((x) => Math.abs(x.d - v[1].d) < 1e-6)).toBe(true);
+  });
+});
+
+describe("profile", () => {
+  it("is clear over flat ground at 30 m relative", async () => {
+    const p = (await computeProfile([home, takeoff, wp(10.002, 30), wp(10.004, 30)], 20, flat))!;
+    expect(p.homeGround).toBe(100);
+    expect(p.warnings).toEqual([]);
+    expect(Math.max(...(p.planned as number[]))).toBe(130);
+    const rel = inFrame(p, "rel");
+    expect(rel.ground.every((g) => g === 0)).toBe(true);
+    expect(rel.planned[rel.planned.length - 1]).toBe(30);
+    expect(inFrame(p, "agl").planned[p.planned.length - 1]).toBe(30);
+  });
+
+  it("warns on the leg that runs into a slope", async () => {
+    // 30 m relative over ground climbing ~56 m per 0.0001°: the second leg hits it.
+    const p = (await computeProfile([home, takeoff, wp(10.0001, 30), wp(10.001, 30)], 20, slope))!;
+    expect(p.warnings.map((w) => w.seq)).toEqual([3]);
+    expect(p.warnings[0].clearance).toBeLessThan(0);
+  });
+
+  it("follows terrain on terrain-frame legs and reads absolute altitudes as AMSL", async () => {
+    const terr = (await computeProfile([home, takeoff, wp(10.0005, 30, 10), wp(10.001, 30, 10)], 20, slope))!;
+    const last = terr.planned.length - 1;
+    expect(terr.planned[last]! - terr.ground[last]!).toBeCloseTo(30, 6);
+    expect(terr.warnings).toEqual([]);
+    const abs = (await computeProfile([home, wp(10.001, 500, 0)], 20, flat))!;
+    expect(abs.planned[abs.planned.length - 1]).toBe(500);
+  });
+
+  it("leaves out the descent into a landing and unknown ground", () => {
+    const v = routeVertices([home, takeoff, wp(10.001, 30), it_(21, 3, 60, 10.002, 0)]);
+    const s = sampleRoute(v, 20);
+    const p = buildProfile(v, s, s.map(() => 100), v.map(() => 100), 20);
+    expect(p.warnings).toEqual([]);
+    const none = buildProfile(v, s, s.map(() => null), v.map(() => null), 20);
+    expect(none.planned.every((x) => x === null)).toBe(true);
+    expect(none.warnings).toEqual([]);
+  });
+
+  it("needs two points", async () => {
+    expect(await computeProfile([home], 20, flat)).toBeNull();
+  });
+});

@@ -1,0 +1,234 @@
+// Terrain profile strip in the Plan drawer: ground along the route (filled)
+// and the planned altitude (line), with waypoint ticks and red stretches where
+// the route comes closer to the ground than the minimum clearance.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AlertTriangle } from "lucide-react";
+import type { MissionItem } from "../lib/core";
+import { fmtDistance } from "../lib/geo";
+import { groundElevation } from "../lib/offline";
+import { computeProfile, inFrame, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
+import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { useApp } from "../lib/store";
+
+const H = 118;
+const PAD = { l: 44, r: 10, t: 8, b: 16 };
+const FRAMES: ProfileFrame[] = ["rel", "amsl", "agl"];
+
+export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSelect: (seq: number) => void }) {
+  const { t } = useTranslation();
+  useUnits((u) => `${u.alt}${u.dist}`);
+  const frame = useProfilePrefs((p) => p.frame);
+  const minClearance = useProfilePrefs((p) => p.minClearance);
+  const provider = useApp((s) => s.settings.elevationProvider);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(600);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Recompute after edits settle; a newer run wins.
+  const turn = useRef(0);
+  useEffect(() => {
+    const my = ++turn.current;
+    const timer = window.setTimeout(async () => {
+      setBusy(true);
+      const p = await computeProfile(items, minClearance, groundElevation).catch(() => null);
+      if (my === turn.current) {
+        setProfile(p);
+        setBusy(false);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [items, minClearance, provider]);
+
+  useEffect(() => () => useProfileCursor.setState({ at: null }), []);
+
+  const chart = useMemo(() => {
+    if (!profile || profile.total <= 0) return null;
+    const v = inFrame(profile, frame);
+    const all = [...v.ground, ...v.planned].filter((x): x is number => x !== null);
+    if (!all.length) return { v, sx: () => 0, sy: () => 0, ticks: [] as number[], ground: "", plan: "", bad: [] as string[] };
+    let lo = Math.min(...all);
+    let hi = Math.max(...all);
+    const span = Math.max(10, hi - lo);
+    lo -= span * 0.08;
+    hi += span * 0.12;
+    const iw = w - PAD.l - PAD.r;
+    const ih = H - PAD.t - PAD.b;
+    const sx = (d: number) => PAD.l + (d / profile.total) * iw;
+    const sy = (a: number) => PAD.t + (1 - (a - lo) / (hi - lo)) * ih;
+    const s = profile.samples;
+    // Ground: a filled area, broken where heights are unknown.
+    let ground = "";
+    let run: string[] = [];
+    const flush = (endD: number) => {
+      if (run.length > 1) ground += `M${run[0].split(",")[0]},${sy(lo)}L${run.join("L")}L${sx(endD)},${sy(lo)}Z`;
+      run = [];
+    };
+    s.forEach((p, i) => {
+      const g = v.ground[i];
+      if (g === null) flush(s[Math.max(0, i - 1)].d);
+      else run.push(`${sx(p.d).toFixed(1)},${sy(g).toFixed(1)}`);
+    });
+    flush(s[s.length - 1].d);
+    // Planned path, and the stretches under the minimum clearance.
+    let plan = "";
+    let pen = false;
+    const bad: string[] = [];
+    let badRun = "";
+    s.forEach((p, i) => {
+      const a = v.planned[i];
+      if (a === null) {
+        pen = false;
+        return;
+      }
+      const pt = `${sx(p.d).toFixed(1)},${sy(a).toFixed(1)}`;
+      plan += `${pen ? "L" : "M"}${pt}`;
+      pen = true;
+      const pg = profile.planned[i];
+      const gg = profile.ground[i];
+      const low = pg !== null && gg !== null && pg - gg < minClearance && profile.warnings.some((x) => profile.vertices[p.to]?.seq === x.seq);
+      if (low) badRun += `${badRun ? "L" : "M"}${pt}`;
+      else if (badRun) {
+        bad.push(badRun + `L${pt}`);
+        badRun = "";
+      }
+    });
+    if (badRun) bad.push(badRun);
+    const step = niceStep((hi - lo) / 3);
+    const ticks: number[] = [];
+    for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) ticks.push(y);
+    return { v, sx, sy, ticks, ground, plan, bad };
+  }, [profile, frame, w, minClearance]);
+
+  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!profile || !chart) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const d = ((e.clientX - r.left - PAD.l) / (w - PAD.l - PAD.r)) * profile.total;
+    if (d < 0 || d > profile.total) return leave();
+    let best = 0;
+    for (let i = 1; i < profile.samples.length; i++) if (Math.abs(profile.samples[i].d - d) < Math.abs(profile.samples[best].d - d)) best = i;
+    setHover(best);
+    const sm = profile.samples[best];
+    useProfileCursor.setState({ at: { lat: sm.lat, lon: sm.lon } });
+  };
+  const leave = () => {
+    setHover(null);
+    useProfileCursor.setState({ at: null });
+  };
+
+  const hv = hover !== null && profile && chart ? hover : null;
+  const hg = hv !== null ? profile!.ground[hv] : null;
+  const hp = hv !== null ? profile!.planned[hv] : null;
+
+  return (
+    <div className="shrink-0 border-b border-line flex text-[10.5px]" style={{ height: H }}>
+      <div className="w-[150px] shrink-0 border-r border-line px-2 py-1.5 flex flex-col gap-1">
+        <b className="text-xs">{t("profile.title")}</b>
+        <div className="flex rounded border border-line overflow-hidden">
+          {FRAMES.map((f) => (
+            <button
+              key={f}
+              className={`flex-1 h-5 ${frame === f ? "bg-primary/20 text-fg" : "text-dim hover:text-fg"}`}
+              onClick={() => useProfilePrefs.getState().set({ frame: f })}
+              title={t(`profile.frameHint.${f}`)}
+            >
+              {t(`profile.frame.${f}`)}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-1 text-dim" title={t("profile.minClearanceHint")}>
+          {t("profile.minClearance")}
+          <input
+            className="input h-5 w-10 px-1 num text-right text-[10.5px]"
+            type="number"
+            min={0}
+            value={Math.round(toDisplay("alt", minClearance))}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (isFinite(n) && n >= 0) useProfilePrefs.getState().set({ minClearance: fromDisplay("alt", n) });
+            }}
+          />
+          {unitOf("alt")}
+        </label>
+        {profile && profile.warnings.length > 0 ? (
+          <button className="flex items-center gap-1 text-bad text-left" onClick={() => onSelect(profile.warnings[0].seq)} title={t("profile.warnHint")}>
+            <AlertTriangle size={11} className="shrink-0" />
+            {t("profile.warn", { count: profile.warnings.length, clearance: fmtNum("alt", Math.min(...profile.warnings.map((x) => x.clearance)), 0), unit: unitOf("alt") })}
+          </button>
+        ) : (
+          profile && <span className="text-ok">{t("profile.clear")}</span>
+        )}
+      </div>
+      <div ref={box} className="relative flex-1 min-w-0">
+        {provider === "off" ? (
+          <p className="p-3 text-dim">{t("profile.noElevation")}</p>
+        ) : !profile || !chart ? (
+          <p className="p-3 text-dim">{busy ? t("profile.loading") : t("profile.empty")}</p>
+        ) : (
+          <svg width={w} height={H} className="block select-none" onMouseMove={onMove} onMouseLeave={leave}>
+            {chart.ticks.map((y) => (
+              <g key={y}>
+                <line x1={PAD.l} x2={w - PAD.r} y1={chart.sy(y)} y2={chart.sy(y)} stroke="var(--line)" strokeWidth={1} />
+                <text x={PAD.l - 4} y={chart.sy(y) + 3} textAnchor="end" className="fill-(--dim) num" fontSize={9.5}>
+                  {fmtNum("alt", y, 0)}
+                </text>
+              </g>
+            ))}
+            <path d={chart.ground} fill="color-mix(in oklab, var(--muted) 28%, transparent)" stroke="var(--muted)" strokeWidth={1} />
+            <path d={chart.plan} fill="none" stroke="var(--route)" strokeWidth={1.8} />
+            {chart.bad.map((d, i) => (
+              <path key={i} d={d} fill="none" stroke="var(--bad)" strokeWidth={3} strokeLinecap="round" />
+            ))}
+            {profile.vertices.map((v, k) => {
+              const a = chart.v.planned[profile.samples.findIndex((s) => s.to === k && s.d >= v.d - 0.01)] ?? null;
+              if (v.seq === 0 || a === null) return null;
+              return (
+                <g key={k} className="cursor-pointer" onClick={() => onSelect(v.seq)}>
+                  <line x1={chart.sx(v.d)} x2={chart.sx(v.d)} y1={chart.sy(a)} y2={H - PAD.b} stroke="var(--route)" strokeOpacity={0.35} />
+                  <circle cx={chart.sx(v.d)} cy={chart.sy(a)} r={6.5} fill="var(--route)" />
+                  <text x={chart.sx(v.d)} y={chart.sy(a) + 3} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#fff">
+                    {v.seq}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={PAD.l} y={H - 4} className="fill-(--dim) num" fontSize={9.5}>
+              0
+            </text>
+            <text x={w - PAD.r} y={H - 4} textAnchor="end" className="fill-(--dim) num" fontSize={9.5}>
+              {fmtDistance(profile.total)}
+            </text>
+            {hv !== null && (
+              <line x1={chart.sx(profile.samples[hv].d)} x2={chart.sx(profile.samples[hv].d)} y1={PAD.t} y2={H - PAD.b} stroke="var(--fg)" strokeOpacity={0.5} pointerEvents="none" />
+            )}
+          </svg>
+        )}
+        {hv !== null && (
+          <div className="absolute top-1 right-2 px-2 py-0.5 rounded bg-panel/90 border border-line num pointer-events-none flex gap-2">
+            <span>{fmtDistance(profile!.samples[hv].d)}</span>
+            <span className="text-dim">{t("profile.ground")}</span>
+            <span>{hg !== null ? `${fmtNum("alt", hg, 0)} ${unitOf("alt")}` : "—"}</span>
+            <span className="text-dim">{t("profile.clearance")}</span>
+            <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-bad" : ""}>{hp !== null && hg !== null ? `${fmtNum("alt", hp - hg, 0)} ${unitOf("alt")}` : "—"}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function niceStep(raw: number) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-6)));
+  const n = raw / p;
+  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
+}
