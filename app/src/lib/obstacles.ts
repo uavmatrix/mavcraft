@@ -62,9 +62,10 @@ export function clearOf(boxes: Box[], floor: number, x0: number, x1: number, bot
 /**
  * For a readout that itself sits at the bottom of the view: how far up
  * (`bottom` px above its offset parent's lower edge) it must sit to clear the
- * other registered boxes. `x` is its left offset in that parent.
+ * other registered boxes (or just those named in `only`). `x` is its left
+ * offset in that parent.
  */
-export function useClearance(self: string, ref: RefObject<HTMLElement | null>, x: number, bottom: number): number {
+export function useClearance(self: string, ref: RefObject<HTMLElement | null>, x: number, bottom: number, only?: string[]): number {
   const boxes = useObstacles((s) => s.boxes);
   const [frame, setFrame] = useState({ left: 0, floor: 0, w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -77,7 +78,7 @@ export function useClearance(self: string, ref: RefObject<HTMLElement | null>, x
   });
   if (!frame.w) return bottom;
   const others = Object.entries(boxes)
-    .filter(([k]) => k !== self)
+    .filter(([k]) => k !== self && (!only || only.includes(k)))
     .map(([, b]) => b);
   return clearOf(others, frame.floor, frame.left + x, frame.left + x + frame.w, bottom, frame.h, 6);
 }

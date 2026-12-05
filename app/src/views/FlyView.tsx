@@ -20,7 +20,7 @@ import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
-import { useObstacle } from "../lib/obstacles";
+import { useClearance, useObstacle } from "../lib/obstacles";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -236,6 +236,8 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const [menu, setMenu] = useState<{ x: number; y: number; field: string } | null>(null);
   // Tell the on-screen joystick where the strip is, so it can sit clear of it.
   useObstacle("teleStrip", card);
+  // Default spot: bottom left, clear of the "new version" notice when it shows.
+  const homeBottom = useClearance("teleStrip", card, 10, bottom, ["updateNotice"]);
   if (!tel) return null;
 
   // Keep the card inside the Fly view, also after the window shrinks.
@@ -272,7 +274,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   };
   const at = drag ?? pos;
   const placed = at ? clamp(at.x, at.y) : null;
-  const style: React.CSSProperties = placed ? { left: placed.x, top: placed.y } : { left: "50%", bottom, transform: "translateX(-50%)" };
+  const style: React.CSSProperties = placed ? { left: placed.x, top: placed.y } : { left: 10, bottom: homeBottom };
 
   const cells: [string, string, string | undefined, string][] = [
     [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
