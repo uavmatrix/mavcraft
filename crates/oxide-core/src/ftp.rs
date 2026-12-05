@@ -6,7 +6,6 @@
 //! reads. This is what makes MAVFTP fast over USB.
 
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
@@ -266,9 +265,6 @@ impl Coverage {
 /// Progress callback: (bytes done, bytes total).
 pub type Progress<'a> = &'a (dyn Fn(u64, u64) + Sync);
 
-/// ArduPilot allows one MAVFTP session; keep our own operations from overlapping.
-static FTP_LOCK: Mutex<()> = Mutex::new(());
-
 /// Sequence numbers keep counting across operations: the vehicle answers a
 /// repeated number with its previous reply (to cover lost replies).
 static SEQ: AtomicU16 = AtomicU16::new(0);
@@ -410,7 +406,11 @@ fn path_bytes(path: &str) -> Result<Vec<u8>, Error> {
 impl Gcs {
     /// List a directory. Entries come back sorted: directories first, then by name.
     pub fn ftp_list(&self, path: &str) -> Result<Vec<DirEntry>, Error> {
-        let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;
         let name = path_bytes(path)?;
         let mut out = Vec::new();
@@ -489,7 +489,11 @@ impl Gcs {
         progress: Progress,
         cancel: &AtomicBool,
     ) -> Result<u64, Error> {
-        let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;
         s.reset();
         let open = s.request(Packet::new(Op::OpenFileRO, 0, 0, &path_bytes(path)?))?;
@@ -512,7 +516,11 @@ impl Gcs {
         progress: Progress,
         cancel: &AtomicBool,
     ) -> Result<(), Error> {
-        let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;
         s.reset();
         let name = path_bytes(path)?;
@@ -559,7 +567,11 @@ impl Gcs {
     }
 
     pub fn ftp_rename(&self, from: &str, to: &str) -> Result<(), Error> {
-        let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;
         let mut data = path_bytes(from)?;
         data.push(0);
@@ -573,7 +585,11 @@ impl Gcs {
 
     /// The vehicle's CRC-32 of a file (to check an upload without reading it back).
     pub fn ftp_crc32(&self, path: &str) -> Result<u32, Error> {
-        let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;
         // Big files take the vehicle a while.
         s.timeout = Duration::from_secs(5);
@@ -609,7 +625,11 @@ impl Gcs {
     }
 
     fn ftp_simple(&self, op: Op, path: &str) -> Result<(), Error> {
-        let _l = FTP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let mut s = Session::new(self)?;
         s.request(Packet::new(op, 0, 0, &path_bytes(path)?))?;
         Ok(())

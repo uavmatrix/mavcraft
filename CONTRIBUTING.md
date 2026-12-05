@@ -36,10 +36,11 @@ No drone needed: the built-in simulator (`crates/oxide-sim`) and **Demo** mode c
 
 CI (`ci.yml`) runs on every pull request: formatting, Rust tests, Clippy, licence checks, UI typecheck and tests, and the branding check.
 
-For core changes that touch real autopilot behaviour, also run the ArduPilot SITL tests. A maintainer can start them in Actions (ArduPilot SITL), or you can run them locally against a SITL build:
+The ArduPilot SITL tests run on every pull request and must pass before it can merge. For core changes that touch real autopilot behaviour, run them locally against a SITL build first:
 
 ```sh
-ARDUPILOT_SITL=/path/to/arducopter cargo test -p oxide-core --test ardupilot_sitl
+ARDUPILOT_SITL=/path/to/arducopter cargo test -p oxide-core --test ardupilot_sitl --test ardupilot_sitl_controls
+ARDUPILOT_SITL=/path/to/arducopter cargo test -p oxide-joystick --test ardupilot_sitl
 ARDUPILOT_SITL_PLANE=/path/to/arduplane ARDUPILOT_SITL_ROVER=/path/to/ardurover \
   ARDUPILOT_DEFAULTS=/path/to/params cargo test -p oxide-core --test ardupilot_sitl_vehicles -- --test-threads 1
 ```

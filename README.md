@@ -116,7 +116,7 @@ Oxide GCS is built in close partnership with AI. Much of the code is written thr
 AI writes, people decide. Every change is directed, reviewed and merged by a human maintainer, and the parts that matter most get the most scrutiny:
 
 - **Safety rules live in one place.** Commands are chosen per vehicle type in the Rust core, with confirmations while armed, and the UI can't send its own.
-- **Tested against real autopilots.** Integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane and Rover), alongside the built-in simulator and unit tests that run on every pull request.
+- **Tested against real autopilots.** On every pull request, integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane and Rover) and check that each control does what it says, alongside the built-in simulator and unit tests.
 - **Strict CI.** Formatting, Clippy with no warnings, type checks and licence checks gate every merge.
 
 If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/oxide/issues/new?template=bug_report.yml).

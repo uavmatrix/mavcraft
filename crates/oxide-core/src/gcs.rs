@@ -193,6 +193,9 @@ pub(crate) struct LinkRef {
 
 pub(crate) struct Inner {
     pub(crate) sink: EventSink,
+    /// ArduPilot allows one MAVFTP session: keeps this GCS's own FTP
+    /// operations from overlapping (see `ftp.rs`).
+    pub(crate) ftp_lock: Mutex<()>,
     /// The first link (or the replay). Extra links for more vehicles are in `extra_links`.
     pub(crate) link: Mutex<Option<ActiveLink>>,
     pub(crate) extra_links: Mutex<Vec<ActiveLink>>,
@@ -242,6 +245,7 @@ impl Gcs {
     pub fn new(sink: EventSink) -> Self {
         let g = Self {
             inner: Arc::new(Inner {
+                ftp_lock: Mutex::new(()),
                 sink,
                 link: Mutex::new(None),
                 extra_links: Mutex::new(Vec::new()),
