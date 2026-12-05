@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { X } from "lucide-react";
-import { useObstacle } from "../lib/obstacles";
+import { useBlocker } from "../lib/placement";
 import { useApp } from "../lib/store";
 
 const TONE = { info: "border-line", ok: "border-ok/60", warn: "border-warn/70", error: "border-bad/70" };
@@ -10,8 +10,9 @@ export function Toasts() {
   const toasts = useApp((s) => s.toasts);
   const dismiss = useApp((s) => s.dismissToast);
   // The on-screen joystick bar steps above a toast instead of hiding under it.
+  // Cards don't move for a toast: it goes away by itself.
   const box = useRef<HTMLDivElement>(null);
-  useObstacle("toasts", box);
+  useBlocker("toasts", box, { transient: true });
   return (
     <div ref={box} className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[1500] flex flex-col gap-1.5 items-center pointer-events-none">
       {toasts.map((t) => (

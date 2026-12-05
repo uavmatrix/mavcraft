@@ -102,6 +102,8 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
+  /** Minimized views, kept across restarts: "mainPanel", "hudPanel" or a tile's stream URL. */
+  minimized: string[];
   /** Which view fills the main area, kept across restarts. */
   mainView: "map" | "video";
   /** HUD look and content, set from its right-click menu. */
@@ -234,6 +236,7 @@ const DEFAULT_SETTINGS: Settings = {
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
+  minimized: [],
   mainView: "map",
   hud: DEFAULT_HUD,
   videoDecoder: "auto",

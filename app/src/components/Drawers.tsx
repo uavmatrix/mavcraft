@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
 import { LANGUAGES, type LangCode } from "../lib/language";
-import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
+import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { useDiag } from "../lib/diag";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
+import { useBlocker } from "../lib/placement";
 import { useApp, type DrawerId, type DrawerSide } from "../lib/store";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
@@ -22,9 +23,10 @@ import { toggleDemo } from "../lib/traffic";
 import { Row, SectionTitle } from "./ParamControls";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
-import { useChecklist } from "../lib/preflight";
+import { freshPrearm, useChecklist } from "../lib/preflight";
 import { useAlerts } from "../lib/alerts";
-import { packStates, tabStates, unpackStates, type TabStates } from "../lib/tabState";
+import { packStates, tabStates, unpackStates, type TabIssue, type TabState, type TabStates } from "../lib/tabState";
+import type { TFunction } from "i18next";
 import { UpdatesSection } from "./UpdatesSection";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
@@ -87,7 +89,7 @@ export function DrawerTabs() {
             <button
               key={id}
               onClick={() => open(id)}
-              aria-label={st ? `${label}: ${t(`drawer.state.${st.reason}`)}` : label}
+              aria-label={st ? `${label}: ${stateText(t, st)}` : label}
               onPointerEnter={(e) => showTip(e, id, label)}
               onPointerLeave={() => setTip(null)}
               onFocus={(e) => showTip(e, id, label)}
@@ -111,7 +113,7 @@ export function DrawerTabs() {
       {tip && (
         <div className="drawer-tip" style={{ top: tip.y, right: tip.x }}>
           {tip.label}
-          {tipState && <small data-level={tipState.level}>{t(`drawer.state.${tipState.reason}`)}</small>}
+          {tipState && <small data-level={tipState.level}>{stateText(t, tipState)}</small>}
         </div>
       )}
     </div>
@@ -119,6 +121,13 @@ export function DrawerTabs() {
 }
 
 /** Warning and error state for every tab (see lib/tabState). Re-renders only when a state changes. */
+/** One issue as a sentence, e.g. "Sensor fault: compass 2". */
+export const issueText = (t: TFunction, i: TabIssue) =>
+  t(`drawer.state.${i.key}`, { ...i.vars, ...(i.vars?.sensor ? { sensor: t(`drawer.sensor.${i.vars.sensor}`) } : {}) });
+
+/** The worst issue, plus how many more there are. */
+export const stateText = (t: TFunction, s: TabState) => issueText(t, s.issues[0]) + (s.issues.length > 1 ? ` (+${s.issues.length - 1})` : "");
+
 export function useTabStates(): TabStates {
   const c = useChecklist();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
@@ -131,9 +140,10 @@ export function useTabStates(): TabStates {
         connected: s.connected,
         vehicleLost: s.vehicleLost,
         t: s.t,
-        preflightDone: s.t && !s.t.armed ? c.complete : null,
+        preflight: s.t && !s.t.armed ? { complete: c.complete, failing: c.failing } : null,
+        prearmText: freshPrearm(),
         crashed,
-        video: { state: s.videoState, recordFailed: s.recordFailed },
+        video: { state: s.videoState, detail: s.videoDetail, recordFailed: s.recordFailed },
         logs,
         alertPrefs,
       }),
@@ -160,6 +170,8 @@ export function Drawer({ side }: { side: DrawerSide }) {
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const drag = useRef<{ x: number; w: number; last: number } | null>(null);
   const asideRef = useRef<HTMLElement>(null);
+  // Cards on the Fly view move out from under an open drawer.
+  useBlocker(`drawer:${side}`, asideRef);
   const width = liveWidth ?? savedWidth;
   // Dragging towards the map widens the drawer.
   const grow = left ? 1 : -1;
@@ -263,6 +275,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         </button>
       </div>
       <div key={drawer} className="drawer-body flex-1 overflow-y-auto">
+        <DrawerIssues id={drawer} />
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
         {drawer === "outputs" && <OutputsDrawer />}
@@ -276,6 +289,45 @@ export function Drawer({ side }: { side: DrawerSide }) {
         {drawer === "help" && <HelpDrawer />}
       </div>
     </aside>
+  );
+}
+
+// ---------------------------------------------------------------- issues
+
+/** Where an issue's fix lives: a drawer to open, with the button's i18n key. */
+const ISSUE_ACTIONS: Record<string, { to: DrawerId; key: string }> = {
+  sensorFault: { to: "vehicle", key: "drawer.issueAction.sensors" },
+  prearm: { to: "preflight", key: "drawer.issueAction.checklist" },
+  prearmMsg: { to: "preflight", key: "drawer.issueAction.checklist" },
+  battLow: { to: "safety", key: "drawer.issueAction.battFailsafe" },
+  battCrit: { to: "safety", key: "drawer.issueAction.battFailsafe" },
+  linkLost: { to: "link", key: "drawer.issueAction.link" },
+};
+
+/** Why this drawer's tab is amber or red: one line per active warning or error, worst first. */
+function DrawerIssues({ id }: { id: DrawerId }) {
+  const { t } = useTranslation();
+  const st = useTabStates()[id];
+  const showDrawer = useApp((s) => s.showDrawer);
+  const issues = st?.issues.filter((i) => i.level !== "ok") ?? [];
+  if (!issues.length) return null;
+  return (
+    <ul role="status" aria-label={t("drawer.issues")} className="drawer-issues" data-level={st!.level}>
+      {issues.map((i, n) => {
+        const act = ISSUE_ACTIONS[i.key];
+        return (
+          <li key={n} data-level={i.level}>
+            {i.level === "error" ? <OctagonAlert size={14} /> : <TriangleAlert size={14} />}
+            <span className="flex-1 min-w-0">{issueText(t, i)}</span>
+            {act && act.to !== id && (
+              <button className="drawer-issue-act" onClick={() => showDrawer(act.to)}>
+                {t(act.key)}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

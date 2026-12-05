@@ -3,7 +3,9 @@
 import { useTranslation } from "react-i18next";
 import { Crosshair, X } from "lucide-react";
 import { fmtDistance } from "../lib/geo";
+import { useRef } from "react";
 import { live, useApp } from "../lib/store";
+import { useBlocker } from "../lib/placement";
 import { DROP_MS, THREAT_COLOR, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
 
 const KT = 0.514444;
@@ -58,13 +60,15 @@ export function TrafficPanel() {
   const { t } = useTranslation();
   const a = useApp((s) => s.trafficSelTarget);
   const set = useApp((s) => s.set);
+  const box = useRef<HTMLDivElement>(null);
+  useBlocker("trafficPanel", box);
   if (!a) return null;
   const lost = a.age_ms >= DROP_MS;
   const close = () => set({ trafficSel: null, trafficSelTarget: null });
   const kind = emitterKey(a.emitter);
   const threat = a.threat !== "none";
   return (
-    <div className="absolute right-2.5 top-12 z-[640] w-[256px] panel overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,.45)]">
+    <div ref={box} className="absolute right-2.5 top-12 z-[640] w-[256px] panel overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,.45)]">
       <div className="flex items-start gap-2 px-2.5 pt-2 pb-1.5 border-b border-line" style={{ boxShadow: `inset 3px 0 0 ${threat ? THREAT_COLOR[a.threat] : THREAT_COLOR.none}` }}>
         <div className="flex-1 min-w-0">
           <b className="block text-[17px] leading-tight truncate">{targetName(a)}</b>

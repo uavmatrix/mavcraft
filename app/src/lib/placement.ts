@@ -1,0 +1,447 @@
+// One place decides where everything that floats over the Fly view goes: the
+// HUD and video panels, extra video tiles, gadgets, the telemetry strip, the
+// heading-line legend and the on-screen joystick.
+//
+// - Floating items register a wanted spot (their saved spot, or a corner
+//   anchor) and their size. The solver places them in order, each at the
+//   nearest spot inside the view that is clear of everything placed before it.
+// - Blockers are things that never move: the open drawers, the map buttons,
+//   the ADS-B panel, the update card. Transient blockers (toasts, the traffic
+//   banner) only push items that opt in, such as the joystick bar.
+// - A dragged item is shown where the pointer is; on release it settles in the
+//   nearest free spot (settle), which is what gets saved. The solver itself is
+//   a pure function of the wanted spots, so items return to their saved spot
+//   once whatever pushed them away (a drawer, a smaller window) is gone.
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, type CSSProperties, type RefObject } from "react";
+import { create } from "zustand";
+
+export type Rect = { x: number; y: number; w: number; h: number };
+export type Bounds = { w: number; h: number };
+/** Cost per pixel of moving along each axis. A high `wx` prefers moving up or down. */
+export type Bias = { wx: number; wy: number };
+
+/**
+ * Who keeps their spot when two items want the same place (lower wins). The
+ * panels come first, so cards added later (video tiles, gadgets) find room
+ * around them; the joystick comes last and steps around every readout.
+ */
+export const ORDER = {
+  mainPanel: 10,
+  hudPanel: 20,
+  videoTile: 30,
+  teleStrip: 50,
+  headingLegend: 55,
+  gadget: 70,
+  stickBar: 90,
+  stickLeft: 91,
+  stickRight: 92,
+} as const;
+
+/** Space kept between floating items. */
+export const GAP = 8;
+const EVEN: Bias = { wx: 1, wy: 1 };
+/** Prefer stepping up or down past a neighbour over moving sideways. */
+export const VERTICAL: Bias = { wx: 4, wy: 1 };
+
+/** Do `a` and `b` overlap, or come closer than `gap`? Touching at exactly `gap` is fine. */
+export function hits(a: Rect, b: Rect, gap = 0): boolean {
+  return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+}
+
+/** `r` moved inside the bounds (top-left wins when it is bigger than they are). */
+export function clampInto(r: Rect, b: Bounds): Rect {
+  return {
+    ...r,
+    x: Math.max(0, Math.min(r.x, b.w - r.w)),
+    y: Math.max(0, Math.min(r.y, b.h - r.h)),
+  };
+}
+
+/**
+ * The spot nearest to `want` (by `bias`-weighted distance) inside `bounds`
+ * that is clear of every rect in `taken` by `gap`, or null when there is none.
+ */
+export function freeSpot(want: Rect, taken: Rect[], bounds: Bounds, gap = GAP, bias: Bias = EVEN): Rect | null {
+  const start = clampInto(want, bounds);
+  if (!taken.some((t) => hits(start, t, gap))) return start;
+  const { w, h } = start;
+  const xs = new Set([start.x, 0, bounds.w - w]);
+  const ys = new Set([start.y, 0, bounds.h - h]);
+  for (const t of taken) {
+    xs.add(t.x + t.w + gap);
+    xs.add(t.x - gap - w);
+    ys.add(t.y + t.h + gap);
+    ys.add(t.y - gap - h);
+  }
+  let best: Rect | null = null;
+  let bestCost = Infinity;
+  for (const x of xs) {
+    if (x < 0 || x + w > bounds.w) continue;
+    for (const y of ys) {
+      if (y < 0 || y + h > bounds.h) continue;
+      const c = { x, y, w, h };
+      if (taken.some((t) => hits(c, t, gap))) continue;
+      const cost = bias.wx * Math.abs(x - want.x) + bias.wy * Math.abs(y - want.y);
+      if (cost < bestCost) {
+        best = c;
+        bestCost = cost;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Like freeSpot, but when nothing is free (a small window) the item stays at
+ * `want`, kept inside the view: where it belongs, rather than somewhere odd.
+ */
+export function nearestFree(want: Rect, taken: Rect[], bounds: Bounds, gap = GAP, bias: Bias = EVEN): Rect {
+  return freeSpot(want, taken, bounds, gap, bias) ?? clampInto(want, bounds);
+}
+
+export interface Floating {
+  key: string;
+  want: Rect;
+  /** Lower goes first, and keeps its spot when two items want the same place. */
+  order: number;
+  bias?: Bias;
+  /** Also steps around transient blockers (toasts, banners). */
+  dodgeTransient?: boolean;
+}
+export interface Blocker {
+  key: string;
+  rect: Rect;
+  transient?: boolean;
+}
+
+/**
+ * Place every item: in order, each at the nearest free spot. When the view is
+ * too small for everything, an item that finds no room stays at its own spot
+ * (still clear of drawers and buttons if it can be) and may overlap a card.
+ */
+export function solve(items: Floating[], blockers: Blocker[], bounds: Bounds, gap = GAP): Record<string, Rect> {
+  const out: Record<string, Rect> = {};
+  const solid = blockers.filter((b) => !b.transient).map((b) => b.rect);
+  const all = blockers.map((b) => b.rect);
+  const placed: Rect[] = [];
+  for (const it of [...items].sort((a, b) => a.order - b.order || (a.key < b.key ? -1 : 1))) {
+    const fixed = it.dodgeTransient ? all : solid;
+    // No room among the others: at least stay out from under the drawers and buttons.
+    const r = freeSpot(it.want, [...fixed, ...placed], bounds, gap, it.bias) ?? nearestFree(it.want, fixed, bounds, gap, it.bias);
+    out[it.key] = r;
+    placed.push(r);
+  }
+  return out;
+}
+
+/** A spot given by distances from the view's edges, as CSS would. */
+export type Anchor = {
+  left?: number;
+  right?: number;
+  top?: number;
+  bottom?: number;
+  /** centred across */ cx?: boolean;
+};
+
+export function anchorRect(a: Anchor, w: number, h: number, b: Bounds): Rect {
+  const x = a.cx ? (b.w - w) / 2 : (a.left ?? (a.right !== undefined ? b.w - a.right - w : 0));
+  const y = a.top ?? (a.bottom !== undefined ? b.h - a.bottom - h : 0);
+  return { x, y, w, h };
+}
+
+// ------------------------------------------------------------ live state
+
+type Item = Omit<Floating, "key">;
+type ClientBox = {
+  left: number;
+  top: number;
+  w: number;
+  h: number;
+  transient?: boolean;
+};
+
+interface PlacementState {
+  /** The Fly view's top-left corner in window coordinates; null while it is not shown. */
+  origin: { left: number; top: number } | null;
+  bounds: Bounds;
+  items: Record<string, Item>;
+  blockers: Record<string, ClientBox>;
+  placed: Record<string, Rect>;
+}
+
+export const usePlacement = create<PlacementState>(() => ({
+  origin: null,
+  bounds: { w: 0, h: 0 },
+  items: {},
+  blockers: {},
+  placed: {},
+}));
+
+const same = (a: Rect | undefined, b: Rect | undefined) =>
+  !!a && !!b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
+
+/** Blockers in Fly-view coordinates. */
+function blockersOf(s: PlacementState, skip?: string): Blocker[] {
+  const o = s.origin;
+  if (!o) return [];
+  return Object.entries(s.blockers)
+    .filter(([k]) => k !== skip)
+    .map(([key, b]) => ({
+      key,
+      rect: { x: b.left - o.left, y: b.top - o.top, w: b.w, h: b.h },
+      transient: b.transient,
+    }));
+}
+
+function resolve(s: PlacementState): Record<string, Rect> {
+  if (!s.origin || !s.bounds.w) return s.placed;
+  const next = solve(
+    Object.entries(s.items).map(([key, it]) => ({ key, ...it })),
+    blockersOf(s),
+    s.bounds,
+  );
+  // Keep unchanged rects identical, so their items don't re-render.
+  let changed = Object.keys(next).length !== Object.keys(s.placed).length;
+  for (const k of Object.keys(next)) {
+    if (same(next[k], s.placed[k])) next[k] = s.placed[k];
+    else changed = true;
+  }
+  return changed ? next : s.placed;
+}
+
+function update(patch: (s: PlacementState) => Partial<PlacementState> | null) {
+  const s = usePlacement.getState();
+  const p = patch(s);
+  if (!p) return;
+  const merged = { ...s, ...p };
+  usePlacement.setState({ ...p, placed: resolve(merged) });
+}
+
+/**
+ * Where `key` (a `w`×`h` item) should go if it moved to `want` now: the nearest
+ * spot clear of the open drawers, map buttons and every other floating item.
+ * Used when an item is dropped after a drag and to find room for a new one.
+ * Returns `want` unchanged while the Fly view is not shown.
+ */
+export function settle(key: string, want: Rect, bias: Bias = EVEN): Rect {
+  const s = usePlacement.getState();
+  if (!s.origin || !s.bounds.w) return want;
+  const others = Object.entries(s.placed)
+    .filter(([k]) => k !== key)
+    .map(([, r]) => r);
+  const solid = blockersOf(s)
+    .filter((b) => !b.transient)
+    .map((b) => b.rect);
+  return freeSpot(want, [...solid, ...others], s.bounds, GAP, bias) ?? nearestFree(want, solid, s.bounds, GAP, bias);
+}
+
+/** The Fly view's size, or null while it isn't shown. */
+export const placementBounds = (): Bounds | null => {
+  const s = usePlacement.getState();
+  return s.origin && s.bounds.w ? s.bounds : null;
+};
+
+/**
+ * False inside a panel (the small map inside the HUD panel, for one), where
+ * the map's buttons and legend are not part of the Fly view's layout.
+ */
+export const PlacementScope = createContext(true);
+
+/**
+ * Calls `measure` after every render, on window resize, and when the element
+ * (which may mount later than the component) resizes or ends an animation,
+ * such as a drawer sliding in.
+ */
+function useRemeasure(ref: RefObject<HTMLElement | null>, measure: () => void) {
+  const fn = useRef(measure);
+  fn.current = measure;
+  const watched = useRef<{ el: HTMLElement; stop: () => void } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (watched.current?.el !== el) {
+      watched.current?.stop();
+      watched.current = null;
+      if (el) {
+        const run = () => fn.current();
+        const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(run) : null;
+        ro?.observe(el);
+        el.addEventListener("animationend", run);
+        el.addEventListener("transitionend", run);
+        watched.current = {
+          el,
+          stop: () => {
+            ro?.disconnect();
+            el.removeEventListener("animationend", run);
+            el.removeEventListener("transitionend", run);
+          },
+        };
+      }
+    }
+    fn.current();
+  });
+  useEffect(() => {
+    const run = () => fn.current();
+    window.addEventListener("resize", run);
+    return () => {
+      window.removeEventListener("resize", run);
+      watched.current?.stop();
+      watched.current = null;
+    };
+  }, []);
+}
+
+/** The Fly view root. `floor` is the height of the log strip along its bottom. */
+export function usePlacementRoot(ref: RefObject<HTMLElement | null>, floor: number) {
+  const floorRef = useRef(floor);
+  floorRef.current = floor;
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const origin = { left: r.left, top: r.top };
+    const bounds = {
+      w: el.clientWidth,
+      h: Math.max(0, el.clientHeight - floorRef.current),
+    };
+    update((s) =>
+      s.origin &&
+      Math.abs(s.origin.left - origin.left) < 0.5 &&
+      Math.abs(s.origin.top - origin.top) < 0.5 &&
+      Math.abs(s.bounds.w - bounds.w) < 0.5 &&
+      Math.abs(s.bounds.h - bounds.h) < 0.5
+        ? null
+        : { origin, bounds },
+    );
+  };
+  useRemeasure(ref, measure);
+  useEffect(() => () => usePlacement.setState({ origin: null, placed: {} }), []);
+}
+
+/** Register `ref`'s element as something floating items keep clear of, while it shows. */
+export function useBlocker(key: string, ref: RefObject<HTMLElement | null>, opts: { transient?: boolean } = {}) {
+  const scoped = useContext(PlacementScope);
+  const transient = !!opts.transient;
+  const measure = () => {
+    const el = ref.current;
+    const r = scoped ? el?.getBoundingClientRect() : undefined;
+    const box = r && r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, w: r.width, h: r.height, transient } : null;
+    update((s) => {
+      const old = s.blockers[key];
+      if (!box && !old) return null;
+      if (box && old && old.transient === transient && same({ x: old.left, y: old.top, w: old.w, h: old.h }, { x: box.left, y: box.top, w: box.w, h: box.h }))
+        return null;
+      const blockers = { ...s.blockers };
+      if (box) blockers[key] = box;
+      else delete blockers[key];
+      return { blockers };
+    });
+  };
+  useRemeasure(ref, measure);
+  useEffect(
+    () => () =>
+      update((s) => {
+        if (!s.blockers[key]) return null;
+        const blockers = { ...s.blockers };
+        delete blockers[key];
+        return { blockers };
+      }),
+    [key],
+  );
+}
+
+export interface FloatOpts {
+  /** The saved top-left spot, or null to use `anchor`. */
+  at?: { x: number; y: number } | null;
+  /** The default spot, from the view's edges. */
+  anchor?: Anchor;
+  /** Fixed size; otherwise the element is measured. */
+  size?: { w: number; h?: number };
+  order: number;
+  bias?: Bias;
+  dodgeTransient?: boolean;
+  /** Not shown (or not in the Fly view): take no room. */
+  off?: boolean;
+}
+
+/** CSS for an anchor, for items drawn outside the Fly view's layout. */
+export function anchorCss(a: Anchor): CSSProperties {
+  const { cx, ...edges } = a;
+  return cx ? { ...edges, left: "50%", transform: "translateX(-50%)" } : edges;
+}
+
+/**
+ * Register a floating item and get the spot to draw it at, in the Fly view's
+ * coordinates (left/top). Until the solver has run it returns the wanted spot.
+ * Returns null where there is no Fly view layout (another view, or inside a
+ * panel): draw it at its saved spot or with anchorCss then.
+ */
+export function useFloating(key: string, ref: RefObject<HTMLElement | null>, o: FloatOpts): Rect | null {
+  const scoped = useContext(PlacementScope);
+  const managed = usePlacement((s) => !!s.origin);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const measured = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const bounds = usePlacement((s) => s.bounds);
+  const placed = usePlacement((s) => s.placed[key]);
+  const on = scoped && managed && !o.off;
+
+  const w = o.size?.w ?? measured.current.w;
+  const h = o.size?.h ?? measured.current.h;
+  const want = o.at ? { x: o.at.x, y: o.at.y, w, h } : anchorRect(o.anchor ?? { left: 0, top: 0 }, w, h, bounds);
+
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const next = { w: el.offsetWidth, h: el.offsetHeight };
+    if (Math.abs(next.w - measured.current.w) > 0.5 || Math.abs(next.h - measured.current.h) > 0.5) {
+      measured.current = next;
+      rerender();
+    }
+  };
+  useRemeasure(ref, measure);
+
+  const ready = on && w > 0 && h > 0;
+  const bias = o.bias ?? EVEN;
+  useLayoutEffect(() => {
+    update((s) => {
+      const old = s.items[key];
+      if (!ready) {
+        if (!old) return null;
+        const items = { ...s.items };
+        delete items[key];
+        return { items };
+      }
+      if (
+        old &&
+        same(old.want, want) &&
+        old.order === o.order &&
+        old.bias?.wx === bias.wx &&
+        old.bias?.wy === bias.wy &&
+        !!old.dodgeTransient === !!o.dodgeTransient
+      )
+        return null;
+      return {
+        items: {
+          ...s.items,
+          [key]: {
+            want,
+            order: o.order,
+            bias,
+            dodgeTransient: o.dodgeTransient,
+          },
+        },
+      };
+    });
+  });
+  useEffect(
+    () => () =>
+      update((s) => {
+        if (!s.items[key]) return null;
+        const items = { ...s.items };
+        delete items[key];
+        return { items };
+      }),
+    [key],
+  );
+  if (!scoped || !managed || !bounds.w) return null;
+  return ready && placed ? placed : clampInto(want, bounds);
+}
