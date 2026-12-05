@@ -4,5 +4,10 @@
   "hint": "Je kunt {{appName}} bijwerken via de app-instellingen.",
   "dontShow": "Niet meer tonen",
   "open": "App-instellingen openen",
-  "close": "Sluiten"
+  "close": "Sluiten",
+  "updateNow": "Nu bijwerken",
+  "downloading": "Downloaden…",
+  "downloadingPct": "Downloaden… {{pct}}%",
+  "installing": "Installeren, {{appName}} start opnieuw…",
+  "armed": "Niet terwijl het voertuig armed is. Disarm het eerst, of werk bij na de landing."
 }

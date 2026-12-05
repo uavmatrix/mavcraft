@@ -4,5 +4,10 @@
   "hint": "Você pode atualizar o {{appName}} nas configurações do app.",
   "dontShow": "Não mostrar novamente",
   "open": "Abrir configurações do app",
-  "close": "Fechar"
+  "close": "Fechar",
+  "updateNow": "Atualizar agora",
+  "downloading": "Baixando…",
+  "downloadingPct": "Baixando… {{pct}}%",
+  "installing": "Instalando, o {{appName}} vai reiniciar…",
+  "armed": "Não com o veículo armado. Desarme-o primeiro ou atualize após o pouso."
 }
