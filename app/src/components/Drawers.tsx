@@ -80,6 +80,7 @@ export function DrawerTabs({ side }: { side: DrawerSide }) {
     <div
       data-drawer-tabs
       data-side={side}
+      data-open={drawer ? "" : undefined}
       style={{ bottom: replayBarH }}
       className={`drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 ${left ? "left-[52px] pr-[18px]" : "right-0 pl-[18px]"}`}
     >
