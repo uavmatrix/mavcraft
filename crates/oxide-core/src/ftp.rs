@@ -296,7 +296,13 @@ struct Session<'a> {
 
 impl<'a> Session<'a> {
     fn new(gcs: &'a Gcs) -> Result<Self, Error> {
-        let (sys, comp) = gcs.require_vehicle()?;
+        Self::to(gcs, None)
+    }
+
+    /// A session with `comp` (a camera's own server), or the autopilot.
+    fn to(gcs: &'a Gcs, to: Option<u8>) -> Result<Self, Error> {
+        let (sys, autopilot) = gcs.require_vehicle()?;
+        let comp = to.unwrap_or(autopilot);
         Ok(Session {
             gcs,
             sub: gcs.subscribe(),
@@ -506,6 +512,34 @@ impl Gcs {
         let res = burst_read(&mut s, session, size, buf, progress, cancel);
         s.terminate(session);
         res
+    }
+
+    /// Read a whole file from another component's MAVFTP server (a camera's
+    /// definition file).
+    pub fn ftp_read_component(
+        &self,
+        comp: u8,
+        path: &str,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<u8>, Error> {
+        let _l = self
+            .inner
+            .ftp_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let mut s = Session::to(self, Some(comp))?;
+        s.reset();
+        let open = s.request(Packet::new(Op::OpenFileRO, 0, 0, &path_bytes(path)?))?;
+        let session = open.session;
+        let size = if open.data.len() >= 4 {
+            u32::from_le_bytes([open.data[0], open.data[1], open.data[2], open.data[3]]) as u64
+        } else {
+            0
+        };
+        let mut buf = Vec::new();
+        let res = burst_read(&mut s, session, size, &mut buf, &|_, _| {}, cancel);
+        s.terminate(session);
+        res.map(|_| buf)
     }
 
     /// Write `data` to `path`, replacing the file if it exists.

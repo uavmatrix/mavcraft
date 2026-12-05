@@ -358,6 +358,16 @@
     "simRocket": "Rocket",
     "simRocketHelp": "A simulated model rocket flight to about 1.7 km, in real time"
   },
+  "terrain": {
+    "chip": "Terrain",
+    "chipAria": "Vehicle is loading terrain: {{pending}} blocks to go",
+    "blocks": "{{pending}} blocks to go, {{loaded}} loaded",
+    "why": {
+      "loading": "The vehicle is loading terrain data from the ground station.",
+      "noData": "No ground height for this area: connect to the internet, or download an offline area with elevation.",
+      "off": "The vehicle is waiting for terrain data, but sending terrain is off (Map drawer)."
+    }
+  },
   "map": {
     "base": "Map",
     "provider": "Provider",
@@ -398,6 +408,8 @@
       "kartverket": "Norway's 1 m terrain model. Needs internet; elsewhere falls back to Terrain Tiles.",
       "off": "No ground height under the cursor."
     },
+    "terrainServe": "Terrain for vehicle",
+    "terrainServeHelp": "Answer the vehicle's terrain requests (ArduPilot TERRAIN_ENABLE) with ground heights from Terrain Tiles, so terrain-relative waypoints and terrain following work without terrain files on its SD card. Uses the tile cache and offline areas downloaded with elevation.",
     "offline": {
       "title": "Offline maps",
       "help": "Download areas to fly without internet. Downloaded tiles are never removed by the cache limit.",
@@ -1022,9 +1034,12 @@
       "3": "Octa",
       "4": "OctaQuad",
       "5": "Y6",
+      "6": "Heli",
       "7": "Tri",
       "10": "Single",
+      "11": "Heli dual",
       "12": "DodecaHexa",
+      "13": "HeliQuad",
       "14": "Deca"
     },
     "frameClassLabel": "Frame class",
@@ -1079,7 +1094,10 @@
       "tuningGraph": "Tuning graph",
       "transponder": "ADS-B transponder",
       "can": "DroneCAN",
-      "osd": "OSD"
+      "osd": "OSD",
+      "heliSwash": "Swashplate",
+      "heliRotor": "Rotor speed",
+      "heliTail": "Tail rotor"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1256,6 +1274,7 @@
     },
     "groups": {
       "vehicle": "Vehicle",
+      "heli": "Helicopter",
       "sensors": "Sensors",
       "radio": "Radio",
       "motors": "Motors",
@@ -3240,6 +3259,11 @@
       "body": "Every Lua script stops and starts again. Scripts that fly or watch the vehicle stop working for a moment.",
       "ok": "Restart"
     },
+    "formatStorage": {
+      "title": "Erase {{name}}?",
+      "body": "Every picture and video on it is deleted. This can't be undone.",
+      "ok": "Erase"
+    },
     "follow": {
       "title": "Follow you with {{name}}?",
       "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
@@ -3497,7 +3521,31 @@
     "focusNear": "Focus nearer (hold)",
     "focusFar": "Focus further (hold)",
     "autoFocus": "Auto",
-    "autoFocusHint": "Auto focus"
+    "autoFocusHint": "Auto focus",
+    "settings": "Settings",
+    "settingsHint": "Camera settings: exposure, white balance, formats",
+    "settingsLoading": "Loading the camera's settings…",
+    "settingsFailed": "Couldn't load the camera's settings",
+    "settingsNone": "This camera has no settings file",
+    "settingsWaiting": "Reading {{count}} values…",
+    "settingsReset": "Reset to defaults",
+    "settingsResetHint": "Put every setting back to the camera's defaults",
+    "on": "On",
+    "off": "Off",
+    "storage": "Storage",
+    "storageFree": "{{free}} free of {{total}}",
+    "storageEmpty": "No card",
+    "storageUnformatted": "Not formatted",
+    "storageUnsupported": "Storage not reported",
+    "format": "Format",
+    "formatHint": "Erase everything on {{name}}",
+    "storageKind": {
+      "sd": "SD card",
+      "microsd": "microSD card",
+      "usb": "USB storage",
+      "hd": "Disk",
+      "other": "Storage"
+    }
   },
   "flight": {
     "title": {
