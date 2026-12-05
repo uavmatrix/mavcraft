@@ -44,7 +44,16 @@ describe("saved layout", () => {
   });
 
   it("moves an app drawer saved on the right to the left rail", () => {
-    expect(parseLayout(JSON.stringify({ drawer: "link", drawerPinned: true }))).toEqual({ drawer: null, drawerPinned: false, appDrawer: "link", appDrawerPinned: true });
+    expect(parseLayout(JSON.stringify({ drawer: "logs", drawerPinned: true }))).toEqual({ drawer: null, drawerPinned: false, appDrawer: "logs", appDrawerPinned: true });
+  });
+
+  it("keeps Connections on the right", () => {
+    expect(parseLayout(JSON.stringify({ drawer: "link", drawerPinned: true }))).toEqual({ drawer: "link", drawerPinned: true });
+  });
+
+  it("moves Connections saved on the left to the right", () => {
+    expect(parseLayout(JSON.stringify({ drawer: null, appDrawer: "link", appDrawerPinned: true }))).toEqual({ drawer: "link", appDrawer: null, appDrawerPinned: false, drawerPinned: true });
+    expect(parseLayout(JSON.stringify({ drawer: "map", appDrawer: "link" }))).toEqual({ drawer: "map", appDrawer: null, appDrawerPinned: false });
   });
 
   it("survives a missing or broken save", () => {

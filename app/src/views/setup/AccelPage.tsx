@@ -20,7 +20,7 @@ export function Pose3D({ pose, size = 150 }: { pose: AccelPose; size?: number })
     transform: `translateZ(${top ? 3 : -3}px)${top ? "" : " rotateY(180deg)"}`,
     backfaceVisibility: "hidden",
   });
-  const Face = ({ top }: { top: boolean }) => (
+  const drawFace = ({ top }: { top: boolean }) => (
     <div style={face(top)}>
       {[45, 135, 225, 315].map((a) => (
         <div
@@ -69,8 +69,8 @@ export function Pose3D({ pose, size = 150 }: { pose: AccelPose; size?: number })
           transition: "transform 650ms cubic-bezier(.3,.7,.3,1)",
         }}
       >
-        {Face({ top: true })}
-        {Face({ top: false })}
+        {drawFace({ top: true })}
+        {drawFace({ top: false })}
       </div>
     </div>
   );

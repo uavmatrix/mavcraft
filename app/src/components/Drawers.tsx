@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
 import { LANGUAGES, type LangCode } from "../lib/language";
-import { Bell, Cable, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
+import { Bell, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { useDiag } from "../lib/diag";
@@ -48,13 +48,15 @@ const FLIGHT_TABS: Tab[] = [
 
 /** App drawers, in the left navigation under the views (see APP_DRAWERS in the store). */
 export const APP_TABS: Tab[] = [
-  { id: "link", icon: Cable, key: "drawer.link" },
   { id: "logs", icon: ScrollText, key: "drawer.logs" },
   { id: "app", icon: Settings, key: "drawer.app" },
   { id: "help", icon: CircleHelp, key: "drawer.help" },
 ];
 
-/** The right-edge rail of flight drawers. The app drawers live in the left navigation (Rail.tsx). */
+/**
+ * The right-edge rail of flight drawers. The app drawers live in the left navigation (Rail.tsx).
+ * Connections also opens on the right, from the header, and has no tab here.
+ */
 export function DrawerTabs() {
   const { t } = useTranslation();
   const drawer = useApp((s) => s.drawer);
