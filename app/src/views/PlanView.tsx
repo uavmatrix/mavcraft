@@ -18,8 +18,10 @@ import { TerrainProfile } from "../components/TerrainProfile";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import "../lib/geofenceImport";
+import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
+import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -164,6 +166,7 @@ export function PlanView() {
     <div className="absolute inset-0">
       <div className="absolute left-0 right-0 top-0" style={{ bottom: h }}>
         <FlyMap editable />
+        {layer === "mission" && <SurveyPanel sel={sel} />}
         <ImportPanel />
       </div>
       <section className="absolute left-0 right-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
@@ -209,6 +212,7 @@ export function PlanView() {
           <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_RETURN_TO_LAUNCH)}>
             +{t("plan.cmd.rtl")}
           </button>
+          <SurveyMenu />
           <Sep />
           <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
             <ArrowUp size={13} />

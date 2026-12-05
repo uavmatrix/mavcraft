@@ -2,6 +2,7 @@
 // key of its row label or section title. Choosing one opens the drawer and
 // scrolls the row into view with a short highlight (revealSetting).
 // settingsIndex.test.ts checks that each key exists in English.
+import { mainOnly } from "./popout";
 import type { DrawerId } from "./store";
 
 export interface SettingEntry {
@@ -101,9 +102,12 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
 /**
  * Scroll the setting labelled `label` into view and flash it, once its drawer
- * has rendered. Gives up quietly after about a second.
+ * has rendered. Gives up quietly after about a second. Drawers live in the
+ * main window, so from a pop-out this runs there.
  */
-export function revealSetting(label: string) {
+export const revealSetting = mainOnly("revealSetting", revealSettingHere);
+
+function revealSettingHere(label: string) {
   let tries = 0;
   const want = label.trim();
   const step = () => {

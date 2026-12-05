@@ -1054,7 +1054,14 @@
       "radio": "Rádio",
       "motors": "Teste de motores",
       "esc": "ESCs",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Bússola/motor",
+      "battery": "Monitor de bateria",
+      "servos": "Saídas de servo",
+      "airspeed": "Velocidade aerodinâmica",
+      "rangefinder": "Telêmetro",
+      "flow": "Fluxo óptico",
+      "gimbal": "Gimbal"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -1230,7 +1237,8 @@
       "sensors": "Sensores",
       "radio": "Rádio",
       "motors": "Motores",
-      "safety": "Segurança"
+      "safety": "Segurança",
+      "hardware": "Hardware opcional"
     },
     "disarmFirst": "Desarme o veículo primeiro",
     "working": "Trabalhando…",
@@ -1248,7 +1256,14 @@
       "esc": "esc velocidade controlador dshot pwm oneshot calibrar speed controller",
       "failsafe": "failsafe segurança link bateria",
       "arming": "armamento verificações pré-armamento segurança arming checks prearm",
-      "joystick": "joystick controle gamepad manche xbox playstation override manual buttons"
+      "joystick": "joystick controle gamepad manche xbox playstation override manual buttons",
+      "compassmot": "bússola motor interferência calibração corrente compassmot compass interference calibration current",
+      "battery": "bateria monitor módulo de energia tensão corrente calibrar capacidade mah battery power module voltage current calibrate capacity",
+      "servos": "saídas de servo pwm função trim inverter mín máx canais outputs function reverse min max channels",
+      "airspeed": "velocidade aerodinâmica pitot sensor calibrar razão airspeed calibrate ratio",
+      "rangefinder": "telêmetro lidar sonar distância altura altitude rangefinder distance height",
+      "flow": "fluxo óptico optflow sem gps calibrar optical flow gps-denied calibrate",
+      "gimbal": "gimbal suporte câmera inclinação panorâmica mount camera tilt pan"
     },
     "px4": {
       "unassigned": "Não atribuído",
@@ -1797,6 +1812,7 @@
     "pages": {
       "files": "Arquivos",
       "logs": "Logs",
+      "review": "Análise de logs",
       "firmware": "Firmware",
       "inspector": "Inspetor",
       "vehicle": "Veículo"
@@ -1804,6 +1820,7 @@
     "kw": {
       "files": "mavftp ftp arquivos cartão sd scripts lua navegar enviar",
       "logs": "logs dataflash bin ulog baixar onboard",
+      "review": "análise log gráfico dataflash bin ulog kml gpx geotag fotos log review graph",
       "firmware": "firmware flash instalar atualizar bootloader apj px4 ardupilot",
       "inspector": "mavlink inspetor mensagens taxas hz",
       "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa"
@@ -3055,6 +3072,16 @@
       "title": "Executar {{name}} com o veículo armado?",
       "body": "O veículo está armado e isto muda o seu comportamento.",
       "ok": "Executar"
+    },
+    "compassMot": {
+      "title": "Iniciar calibração de bússola/motores?",
+      "body": "Os motores vão girar com o stick do acelerador, sem estabilização. O veículo deve estar preso e as hélices livres de todos.",
+      "ok": "Iniciar"
+    },
+    "paramsArmed": {
+      "title": "Gravar {{count}} parâmetros num veículo armado?",
+      "body": "O veículo está armado. Os novos valores têm efeito imediato e alguns mudam como ele voa.",
+      "ok": "Gravar"
     }
   },
   "licences": {

@@ -15,6 +15,8 @@ export interface Alias {
   toPartner: Convert;
   /** A value in the partner's unit, in the asked name's unit. */
   fromPartner: Convert;
+  /** Asked-name value = partner value × factor; undefined when the meaning is inverted (ARMING_CHECK). */
+  factor?: number;
 }
 
 /** Bits ArduPilot's own 4.7 conversion knows about, without the old "all" bit. */
@@ -40,8 +42,8 @@ const tidy = (x: number) => (x === 0 || !isFinite(x) ? x : Number(x.toPrecision(
 
 const ALIASES = new Map<string, Alias>();
 for (const [o, n, k] of table.renames as [string, string, number][]) {
-  ALIASES.set(o, { name: n, toPartner: (v) => tidy(v * k), fromPartner: (v) => tidy(v / k) });
-  ALIASES.set(n, { name: o, toPartner: (v) => tidy(v / k), fromPartner: (v) => tidy(v * k) });
+  ALIASES.set(o, { name: n, toPartner: (v) => tidy(v * k), fromPartner: (v) => tidy(v / k), factor: 1 / k });
+  ALIASES.set(n, { name: o, toPartner: (v) => tidy(v / k), fromPartner: (v) => tidy(v * k), factor: k });
 }
 for (const [o, n] of table.inverted as [string, string][]) {
   ALIASES.set(o, { name: n, toPartner: checksToSkip, fromPartner: skipToChecks });

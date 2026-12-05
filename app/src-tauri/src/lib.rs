@@ -24,6 +24,7 @@ mod fleet;
 mod joystick;
 mod logs;
 mod maps;
+mod review;
 mod rtk;
 mod tools;
 mod updates;
@@ -579,9 +580,13 @@ async fn set_param(state: State<'_, AppState>, name: String, value: f64) -> CmdR
 
 /// Save all parameters as a Mission Planner style `.param` file.
 #[tauri::command]
-async fn save_params(state: State<'_, AppState>) -> CmdResult<bool> {
+async fn save_params(state: State<'_, AppState>, names: Option<Vec<String>>) -> CmdResult<bool> {
+    let only: Option<std::collections::HashSet<String>> = names.map(|n| n.into_iter().collect());
     let mut text = String::new();
     for p in state.gcs.params() {
+        if only.as_ref().is_some_and(|o| !o.contains(&p.name)) {
+            continue;
+        }
         text.push_str(&format!("{},{}\n", p.name, fmt_num(p.value)));
     }
     save_text("vehicle.param", "Parameters", "param", text).await
@@ -593,6 +598,40 @@ fn fmt_num(v: f64) -> String {
     } else {
         format!("{v}")
     }
+}
+
+/// Pick a parameter file (.param, .parm, .txt) and return its name and text, or None when cancelled.
+#[tauri::command]
+async fn param_file_open() -> CmdResult<Option<(String, String)>> {
+    let Some(file) = rfd::AsyncFileDialog::new()
+        .add_filter("Parameters", &["param", "parm", "params", "txt"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let text = String::from_utf8_lossy(&file.read().await).into_owned();
+    Ok(Some((file.file_name(), text)))
+}
+
+/// ArduPilot parameter docs for the active vehicle's type and release
+/// (downloaded and cached, or the bundled copy offline). None on PX4.
+#[tauri::command]
+async fn param_docs(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Option<oxide_core::param_docs::ParamDocs>> {
+    use tauri::Manager;
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .unwrap_or_else(|_| std::env::temp_dir())
+        .join("param-docs");
+    blocking(&state.gcs, move |g| {
+        Ok(g.param_docs_for()
+            .and_then(|want| oxide_core::param_docs::load(&dir, &want)))
+    })
+    .await
 }
 
 // ------------------------------------------------------------------ missions
@@ -818,6 +857,16 @@ async fn mag_cal_start(state: State<'_, AppState>, mask: u8, autosave: bool) -> 
 #[tauri::command]
 async fn mag_cal_cancel(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.mag_cal_cancel(mask)).await
+}
+
+#[tauri::command]
+async fn compassmot_start(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.compassmot_start()).await
+}
+
+#[tauri::command]
+async fn compassmot_stop(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.compassmot_stop()).await
 }
 
 #[tauri::command]
@@ -1379,6 +1428,7 @@ pub fn run() {
                 .build(),
         )
         .manage(updates::Updates::default())
+        .manage(review::ReviewState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -1608,6 +1658,8 @@ pub fn run() {
             refresh_params,
             set_param,
             save_params,
+            param_file_open,
+            param_docs,
             mission_download,
             mission_upload,
             mission_clear,
@@ -1641,6 +1693,19 @@ pub fn run() {
             logs::replay_video_start,
             logs::replay_video_stop,
             logs::replay_video_offset,
+            review::review_pick,
+            review::review_open,
+            review::review_close,
+            review::review_series,
+            review::review_track,
+            review::review_report,
+            review::review_params,
+            review::review_export,
+            review::geotag_pick_dir,
+            review::geotag_scan,
+            review::geotag_preview,
+            review::geotag_write,
+            review::geotag_thumb,
             accel_cal_start,
             accel_cal_next,
             accel_cal_cancel,
@@ -1649,6 +1714,8 @@ pub fn run() {
             mag_cal_start,
             mag_cal_cancel,
             mag_cal_accept,
+            compassmot_start,
+            compassmot_stop,
             mag_cal_fixed_yaw,
             motor_test,
             motor_test_stop,

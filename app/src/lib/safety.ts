@@ -40,10 +40,14 @@ export type Action =
   | { kind: "land" }
   | { kind: "hold" }
   | { kind: "camera" }
+  /** Compass-motor calibration: the vehicle runs its motors from the pilot's throttle. */
+  | { kind: "compassMot" }
   /** A servo or relay set by hand; `critical` when it drives motors or control surfaces. */
   | { kind: "output"; what: string; critical: boolean }
   /** An RC aux function; `danger` when it can stop motors, arm or cut sensors. */
-  | { kind: "aux"; name: string; danger: boolean };
+  | { kind: "aux"; name: string; danger: boolean }
+  /** Many parameters written at once (from a file). */
+  | { kind: "params"; count: number };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -84,12 +88,16 @@ export function askFor(action: Action, armed: boolean): Ask | null {
     case "hold":
     case "camera":
       return null;
+    case "compassMot":
+      return { key: "compassMot", danger: true };
     case "output":
       if (action.critical) return { key: "outputCritical", vars: { what: action.what }, danger: true };
       return armed ? { key: "outputArmed", vars: { what: action.what }, danger: false } : null;
     case "aux":
       if (action.danger) return { key: "auxDanger", vars: { name: action.name }, danger: true };
       return armed ? { key: "auxArmed", vars: { name: action.name }, danger: false } : null;
+    case "params":
+      return armed ? { key: "paramsArmed", vars: { count: action.count }, danger: true } : null;
   }
 }
 

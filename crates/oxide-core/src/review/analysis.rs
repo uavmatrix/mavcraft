@@ -1,0 +1,935 @@
+//! The automatic log report: one check per area, each PASS, WARN, FAIL or
+//! N/A (the log doesn't have what the check needs). A check carries a reason
+//! key and values; the UI words it ("Vibration peaked at 42 m/s/s on Z").
+//! Only the time the vehicle was armed counts, when the log shows it.
+//!
+//! Thresholds follow the ArduPilot and PX4 documentation on reading logs:
+//! - Vibration (ArduPilot VIBE): under 30 m/s/s is fine, over 60 is a problem; any
+//!   accelerometer clipping is worth a look. PX4: accel_vibration_metric.
+//! - Compass: the field should not change with throttle; a change over 30%
+//!   is a warning, over 60% a failure.
+//! - Power: board voltage 4.8-5.4 V and steady; battery under 3.5 V per cell
+//!   in flight is low, under 3.3 V a failure.
+//! - GPS: a 3D fix all through the flight, HDOP under 2, 6+ satellites.
+//! - EKF: innovation test ratios under 0.5 are good, over 1 means the EKF
+//!   rejected sensor data.
+//! - Motors: outputs at the top of their range for more than 5% of the
+//!   flight mean the vehicle had no headroom (overweight, a weak motor).
+
+use serde::Serialize;
+use serde_json::{json, Map, Value};
+
+use super::{percentile, Column, Event, Format, ReviewLog};
+use crate::autopilot::VehicleClass;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    Na,
+    Pass,
+    Warn,
+    Fail,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Check {
+    /// `vibration`, `compass`, `power`, `battery`, `gps`, `ekf`, `motors`, `errors`, `logging`.
+    pub id: &'static str,
+    pub status: Status,
+    /// Which sentence the UI shows: `review.check.<id>.<reason>`.
+    pub reason: &'static str,
+    /// Values for the sentence, already rounded for reading.
+    pub values: Map<String, Value>,
+    /// Where to look: the time of the worst moment, when there is one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub t: Option<f64>,
+    /// Message fields that show the problem, for "Show in graph".
+    pub fields: Vec<[String; 2]>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Report {
+    pub overall: Status,
+    pub checks: Vec<Check>,
+}
+
+fn check(id: &'static str, status: Status, reason: &'static str) -> Check {
+    Check {
+        id,
+        status,
+        reason,
+        values: Map::new(),
+        t: None,
+        fields: Vec::new(),
+    }
+}
+
+impl Check {
+    fn v(mut self, k: &str, v: impl Into<Value>) -> Self {
+        self.values.insert(k.into(), v.into());
+        self
+    }
+    fn at(mut self, t: Option<f64>) -> Self {
+        self.t = t;
+        self
+    }
+    fn show(mut self, key: &str, field: &str) -> Self {
+        self.fields.push([key.into(), field.into()]);
+        self
+    }
+}
+
+fn r1(x: f64) -> Value {
+    json!((x * 10.0).round() / 10.0)
+}
+fn r2(x: f64) -> Value {
+    json!((x * 100.0).round() / 100.0)
+}
+
+/// Samples taken while armed (or all of them, when the log has no arming).
+fn flying(log: &ReviewLog, c: &Column) -> Column {
+    if log.info().armed.is_empty() {
+        return c.clone();
+    }
+    let mut out = Column::default();
+    for i in 0..c.t.len() {
+        if log.armed_at(c.t[i]) {
+            out.t.push(c.t[i]);
+            out.v.push(c.v[i]);
+        }
+    }
+    out
+}
+
+fn max_at(c: &Column) -> Option<(f64, f64)> {
+    let mut best: Option<(f64, f64)> = None;
+    for i in 0..c.v.len() {
+        if c.v[i].is_finite() && best.is_none_or(|b| c.v[i] > b.0) {
+            best = Some((c.v[i], c.t[i]));
+        }
+    }
+    best
+}
+
+fn min_at(c: &Column) -> Option<(f64, f64)> {
+    let mut best: Option<(f64, f64)> = None;
+    for i in 0..c.v.len() {
+        if c.v[i].is_finite() && best.is_none_or(|b| c.v[i] < b.0) {
+            best = Some((c.v[i], c.t[i]));
+        }
+    }
+    best
+}
+
+pub fn analyze(log: &ReviewLog) -> Report {
+    let df = log.info().format == Format::DataFlash;
+    let checks = vec![
+        if df {
+            vibration_ap(log)
+        } else {
+            vibration_px4(log)
+        },
+        if df {
+            compass_ap(log)
+        } else {
+            compass_px4(log)
+        },
+        power(log, df),
+        battery(log, df),
+        if df { gps_ap(log) } else { gps_px4(log) },
+        if df { ekf_ap(log) } else { ekf_px4(log) },
+        motors(log, df),
+        errors(log, df),
+        logging(log, df),
+    ];
+    let overall = checks.iter().map(|c| c.status).max().unwrap_or(Status::Na);
+    Report { overall, checks }
+}
+
+// ------------------------------------------------------------------ vibration
+
+fn vibration_ap(log: &ReviewLog) -> Check {
+    let Some(key) = log.key("VIBE", 0) else {
+        return check("vibration", Status::Na, "noData");
+    };
+    let mut worst = (0.0, "X", None);
+    for axis in ["X", "Y", "Z"] {
+        if let Some(c) = log.column(&key, &format!("Vibe{axis}")) {
+            let f = flying(log, &c);
+            // The 99th percentile: a single bump on landing isn't vibration.
+            if let Some(p) = percentile(&f.v, 99.0) {
+                if p > worst.0 {
+                    worst = (p, axis, max_at(&f).map(|m| m.1));
+                }
+            }
+        }
+    }
+    // Clip counters only go up; what counts is how much they rose in flight.
+    let mut clips = 0.0;
+    for k in 0..3 {
+        for name in [
+            format!("Clip{k}"),
+            if k == 0 { "Clip".into() } else { String::new() },
+        ] {
+            if name.is_empty() {
+                continue;
+            }
+            if let Some(c) = log.column(&key, &name) {
+                let f = flying(log, &c);
+                if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
+                    clips += (b - a).max(0.0);
+                }
+            }
+        }
+    }
+    let (peak, axis, t) = worst;
+    let status = if peak > 60.0 || clips > 100.0 {
+        Status::Fail
+    } else if peak > 30.0 || clips > 0.0 {
+        Status::Warn
+    } else {
+        Status::Pass
+    };
+    let reason = match status {
+        Status::Pass => "ok",
+        _ if peak <= 30.0 => "clipping",
+        _ => "high",
+    };
+    check("vibration", status, reason)
+        .v("peak", r1(peak))
+        .v("axis", axis)
+        .v("clips", clips as u64)
+        .at(t)
+        .show(&key, &format!("Vibe{axis}"))
+}
+
+fn vibration_px4(log: &ReviewLog) -> Check {
+    let Some(key) = log.key("vehicle_imu_status", 0) else {
+        return check("vibration", Status::Na, "noData");
+    };
+    let Some(c) = log.column(&key, "accel_vibration_metric") else {
+        return check("vibration", Status::Na, "noData");
+    };
+    let f = flying(log, &c);
+    let peak = percentile(&f.v, 99.0).unwrap_or(0.0);
+    let mut clips = 0.0;
+    for k in 0..3 {
+        if let Some(c) = log.column(&key, &format!("accel_clipping[{k}]")) {
+            let f = flying(log, &c);
+            if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
+                clips += (b - a).max(0.0);
+            }
+        }
+    }
+    // PX4 Flight Review calls a metric over 4.9 (0.5 g) high.
+    let status = if peak > 9.0 || clips > 100.0 {
+        Status::Fail
+    } else if peak > 4.9 || clips > 0.0 {
+        Status::Warn
+    } else {
+        Status::Pass
+    };
+    let reason = match status {
+        Status::Pass => "okPx4",
+        _ if peak <= 4.9 => "clipping",
+        _ => "highPx4",
+    };
+    check("vibration", status, reason)
+        .v("peak", r1(peak))
+        .v("clips", clips as u64)
+        .at(max_at(&f).map(|m| m.1))
+        .show(&key, "accel_vibration_metric")
+}
+
+// ------------------------------------------------------------------ compass
+
+/// How much the field strength changes between low and high throttle, in %.
+fn interference(field: &Column, thr: &Column) -> Option<(f64, f64)> {
+    let mut lo = Vec::new();
+    let mut hi = Vec::new();
+    let tmax = percentile(&thr.v, 98.0)?;
+    let tmin = percentile(&thr.v, 2.0)?;
+    if tmax - tmin < 0.1 {
+        return None;
+    }
+    let mut worst_t = 0.0;
+    let mut worst = 0.0;
+    for i in 0..field.t.len() {
+        let Some(th) = thr.at(field.t[i]) else {
+            continue;
+        };
+        let f = (th - tmin) / (tmax - tmin);
+        if f < 0.2 {
+            lo.push(field.v[i]);
+        } else if f > 0.8 {
+            hi.push(field.v[i]);
+            if field.v[i] > worst {
+                worst = field.v[i];
+                worst_t = field.t[i];
+            }
+        }
+    }
+    if lo.len() < 10 || hi.len() < 10 {
+        return None;
+    }
+    let a = percentile(&lo, 50.0)?;
+    let b = percentile(&hi, 50.0)?;
+    (a > 0.0).then(|| (((b - a) / a).abs() * 100.0, worst_t))
+}
+
+fn magnitude(x: &Column, y: &Column, z: &Column) -> Column {
+    let n = x.t.len().min(y.t.len()).min(z.t.len());
+    Column {
+        t: x.t[..n].to_vec(),
+        v: (0..n)
+            .map(|i| (x.v[i].powi(2) + y.v[i].powi(2) + z.v[i].powi(2)).sqrt())
+            .collect(),
+    }
+}
+
+fn compass_verdict(
+    key: &str,
+    field: &str,
+    mag: &Column,
+    thr: Option<&Column>,
+    lo: f64,
+    hi: f64,
+) -> Check {
+    let med = percentile(&mag.v, 50.0).unwrap_or(0.0);
+    if let Some((pct, t)) = thr.and_then(|th| interference(mag, th)) {
+        let status = if pct > 60.0 {
+            Status::Fail
+        } else if pct > 30.0 {
+            Status::Warn
+        } else {
+            Status::Pass
+        };
+        return check(
+            "compass",
+            status,
+            if status == Status::Pass {
+                "ok"
+            } else {
+                "interference"
+            },
+        )
+        .v("pct", pct.round())
+        .at((status != Status::Pass).then_some(t))
+        .show(key, field);
+    }
+    // No throttle to compare with: check the field is a plausible strength.
+    let status = if med < lo || med > hi {
+        Status::Warn
+    } else {
+        Status::Pass
+    };
+    check(
+        "compass",
+        status,
+        if status == Status::Pass {
+            "okNoThrottle"
+        } else {
+            "strength"
+        },
+    )
+    .v("field", r2(med))
+    .show(key, field)
+}
+
+fn compass_ap(log: &ReviewLog) -> Check {
+    let Some(key) = log.key("MAG", 0) else {
+        return check("compass", Status::Na, "noData");
+    };
+    let (Some(x), Some(y), Some(z)) = (
+        log.column(&key, "MagX"),
+        log.column(&key, "MagY"),
+        log.column(&key, "MagZ"),
+    ) else {
+        return check("compass", Status::Na, "noData");
+    };
+    let mag = flying(log, &magnitude(&x, &y, &z));
+    if mag.v.len() < 20 {
+        return check("compass", Status::Na, "noData");
+    }
+    let thr = log.col("CTUN", "ThO").map(|c| flying(log, &c));
+    // Earth's field is 250-650 mGauss; ArduPilot calls 185-874 acceptable.
+    compass_verdict(&key, "MagX", &mag, thr.as_ref(), 185.0, 874.0)
+}
+
+fn compass_px4(log: &ReviewLog) -> Check {
+    for (name, fx, fy, fz) in [
+        (
+            "vehicle_magnetometer",
+            "magnetometer_ga[0]",
+            "magnetometer_ga[1]",
+            "magnetometer_ga[2]",
+        ),
+        ("sensor_mag", "x", "y", "z"),
+    ] {
+        let Some(key) = log.key(name, 0) else {
+            continue;
+        };
+        let (Some(x), Some(y), Some(z)) = (
+            log.column(&key, fx),
+            log.column(&key, fy),
+            log.column(&key, fz),
+        ) else {
+            continue;
+        };
+        let mag = flying(log, &magnitude(&x, &y, &z));
+        if mag.v.len() < 20 {
+            continue;
+        }
+        let thr = log
+            .col("vehicle_thrust_setpoint", "xyz[2]")
+            .map(|c| Column {
+                t: c.t.clone(),
+                v: c.v.iter().map(|v| v.abs()).collect(),
+            })
+            .map(|c| flying(log, &c));
+        return compass_verdict(&key, fx, &mag, thr.as_ref(), 0.185, 0.874);
+    }
+    check("compass", Status::Na, "noData")
+}
+
+// ------------------------------------------------------------------ power
+
+fn power(log: &ReviewLog, df: bool) -> Check {
+    let (key, field) = if df {
+        match log.key("POWR", 0) {
+            Some(k) => (k, "Vcc"),
+            None => return check("power", Status::Na, "noData"),
+        }
+    } else {
+        match log.key("system_power", 0) {
+            Some(k) => (k, "voltage5v_v"),
+            None => return check("power", Status::Na, "noData"),
+        }
+    };
+    let Some(c) = log.column(&key, field) else {
+        return check("power", Status::Na, "noData");
+    };
+    let all: Vec<f64> = c.v.iter().copied().filter(|v| *v > 0.5).collect();
+    if all.is_empty() {
+        return check("power", Status::Na, "noData");
+    }
+    let lo = percentile(&all, 1.0).unwrap_or(0.0);
+    let hi = percentile(&all, 99.0).unwrap_or(0.0);
+    let min_t = min_at(&c).map(|m| m.1);
+    let (status, reason) = if !(4.5..=5.8).contains(&lo) || hi > 5.8 {
+        (Status::Fail, "out")
+    } else if lo < 4.8 || hi > 5.4 {
+        (Status::Warn, "edge")
+    } else if hi - lo > 0.3 {
+        (Status::Warn, "unsteady")
+    } else {
+        (Status::Pass, "ok")
+    };
+    check("power", status, reason)
+        .v("min", r2(lo))
+        .v("max", r2(hi))
+        .at((status != Status::Pass).then_some(min_t).flatten())
+        .show(&key, field)
+}
+
+fn battery(log: &ReviewLog, df: bool) -> Check {
+    let (key, field) = if df {
+        match log.key("BAT", 0).or_else(|| log.key("CURR", 0)) {
+            Some(k) => (k, "Volt"),
+            None => return check("battery", Status::Na, "noData"),
+        }
+    } else {
+        match log.key("battery_status", 0) {
+            Some(k) => (k, "voltage_v"),
+            None => return check("battery", Status::Na, "noData"),
+        }
+    };
+    let Some(c) = log.column(&key, field) else {
+        return check("battery", Status::Na, "noData");
+    };
+    let f = flying(log, &c);
+    let vals: Vec<f64> = f.v.iter().copied().filter(|v| *v > 1.0).collect();
+    let (Some(max), Some(min)) = (percentile(&vals, 99.0), percentile(&vals, 0.5)) else {
+        return check("battery", Status::Na, "noData");
+    };
+    // Cells from the highest voltage: a pack starts at 3.8-4.2 V per cell
+    // (4.25 leaves room for a full 3S at 12.6 V reading as 3 cells).
+    let cells = match log
+        .param("BATT_CELL_COUNT")
+        .or_else(|| log.param("BAT1_N_CELLS"))
+        .or_else(|| log.param("BAT_N_CELLS"))
+    {
+        Some(n) if n >= 1.0 => n.round(),
+        _ => (max / 4.25).ceil().max(1.0),
+    };
+    let per = min / cells;
+    let t = min_at(&f).map(|m| m.1);
+    let (status, reason) = if per < 3.3 {
+        (Status::Fail, "low")
+    } else if per < 3.5 {
+        (Status::Warn, "low")
+    } else {
+        (Status::Pass, "ok")
+    };
+    check("battery", status, reason)
+        .v("min", r2(min))
+        .v("cells", cells as u64)
+        .v("perCell", r2(per))
+        .at((status != Status::Pass).then_some(t).flatten())
+        .show(&key, field)
+}
+
+// ------------------------------------------------------------------ GPS
+
+#[allow(clippy::too_many_arguments)]
+fn gps_verdict(
+    key: &str,
+    lost: Option<f64>,
+    hdop: Option<f64>,
+    sats: Option<f64>,
+    glitches: usize,
+    glitch_t: Option<f64>,
+    hdop_limit: f64,
+    hdop_field: &str,
+) -> Check {
+    if let Some(t) = lost {
+        return check("gps", Status::Fail, "lost")
+            .at(Some(t))
+            .show(key, "Status");
+    }
+    let mut c = check("gps", Status::Pass, "ok");
+    if let Some(h) = hdop {
+        c = c.v("hdop", r1(h));
+    }
+    if let Some(s) = sats {
+        c = c.v("sats", s as u64);
+    }
+    if glitches > 0 {
+        c.status = Status::Warn;
+        c.reason = "glitch";
+        return c
+            .v("count", glitches as u64)
+            .at(glitch_t)
+            .show(key, hdop_field);
+    }
+    if hdop.is_some_and(|h| h > hdop_limit) || sats.is_some_and(|s| s < 6.0) {
+        c.status = Status::Warn;
+        c.reason = "weak";
+    }
+    c.show(key, hdop_field)
+}
+
+/// Position jumps faster than the vehicle could fly.
+fn jumps(log: &ReviewLog) -> (usize, Option<f64>) {
+    let tr = log.track();
+    let mut n = 0;
+    let mut first = None;
+    for i in 1..tr.len() {
+        let dt = tr.t[i] - tr.t[i - 1];
+        if dt <= 0.0 || dt > 5.0 {
+            continue;
+        }
+        let d = super::haversine(tr.lat[i - 1], tr.lon[i - 1], tr.lat[i], tr.lon[i]);
+        if d / dt > 150.0 && d > 20.0 {
+            n += 1;
+            first.get_or_insert(tr.t[i]);
+        }
+    }
+    (n, first)
+}
+
+fn gps_ap(log: &ReviewLog) -> Check {
+    let Some(key) = log.key("GPS", 0) else {
+        return check("gps", Status::Na, "noData");
+    };
+    let st = log.column(&key, "Status").map(|c| flying(log, &c));
+    let lost = st
+        .as_ref()
+        .and_then(|s| (0..s.v.len()).find(|&i| s.v[i] < 3.0).map(|i| s.t[i]));
+    // Only call it lost if the fix was there first (not a cold start on the ground).
+    let lost = if log.info().armed.is_empty() {
+        None
+    } else {
+        lost
+    };
+    let hdop = log
+        .column(&key, "HDop")
+        .map(|c| flying(log, &c))
+        .and_then(|c| percentile(&c.v, 95.0));
+    let sats = log
+        .column(&key, "NSats")
+        .map(|c| flying(log, &c))
+        .and_then(|c| percentile(&c.v, 2.0));
+    let mut glitch_t = None;
+    let mut glitches = log
+        .info()
+        .events
+        .iter()
+        .filter(|e| match e {
+            Event::Error {
+                subsys: 11,
+                code: 2,
+                t,
+            } => {
+                glitch_t.get_or_insert(*t);
+                true
+            }
+            _ => false,
+        })
+        .count();
+    if glitches == 0 {
+        let (n, t) = jumps(log);
+        glitches = n;
+        glitch_t = t;
+    }
+    gps_verdict(&key, lost, hdop, sats, glitches, glitch_t, 2.0, "HDop")
+}
+
+fn gps_px4(log: &ReviewLog) -> Check {
+    let Some(key) = ["vehicle_gps_position", "sensor_gps"]
+        .iter()
+        .find_map(|n| log.key(n, 0))
+    else {
+        return check("gps", Status::Na, "noData");
+    };
+    let fix = log.column(&key, "fix_type").map(|c| flying(log, &c));
+    let lost = if log.info().armed.is_empty() {
+        None
+    } else {
+        fix.as_ref()
+            .and_then(|s| (0..s.v.len()).find(|&i| s.v[i] < 3.0).map(|i| s.t[i]))
+    };
+    let eph = log
+        .column(&key, "eph")
+        .map(|c| flying(log, &c))
+        .and_then(|c| percentile(&c.v, 95.0));
+    let sats = log
+        .column(&key, "satellites_used")
+        .map(|c| flying(log, &c))
+        .and_then(|c| percentile(&c.v, 2.0));
+    let (n, t) = jumps(log);
+    // eph is metres, not HDOP; 3 m is PX4's default COM_POS_FS_EPH-ish margin.
+    let mut c = gps_verdict(&key, lost, eph, sats, n, t, 3.0, "eph");
+    if lost.is_some() {
+        c.fields = vec![[key.clone(), "fix_type".into()]];
+    }
+    if let Some(h) = c.values.remove("hdop") {
+        c.values.insert("eph".into(), h);
+        if c.reason == "ok" {
+            c.reason = "okPx4";
+        } else if c.reason == "weak" {
+            c.reason = "weakPx4";
+        }
+    }
+    c
+}
+
+// ------------------------------------------------------------------ EKF
+
+fn ekf_verdict(
+    key: &str,
+    ratios: &[(&str, Column)],
+    failures: usize,
+    fail_t: Option<f64>,
+) -> Check {
+    let mut worst = (0.0, "", None);
+    for (name, c) in ratios {
+        if let Some(p) = percentile(&c.v, 99.5) {
+            if p > worst.0 {
+                worst = (p, *name, max_at(c).map(|m| m.1));
+            }
+        }
+    }
+    if failures > 0 {
+        return check("ekf", Status::Fail, "failsafe")
+            .v("count", failures as u64)
+            .at(fail_t)
+            .show(key, worst.1);
+    }
+    if ratios.is_empty() {
+        return check("ekf", Status::Na, "noData");
+    }
+    let (status, reason) = if worst.0 > 1.0 {
+        (Status::Fail, "rejected")
+    } else if worst.0 > 0.5 {
+        (Status::Warn, "high")
+    } else {
+        (Status::Pass, "ok")
+    };
+    let field = if worst.1.is_empty() {
+        ratios[0].0
+    } else {
+        worst.1
+    };
+    check("ekf", status, reason)
+        .v("ratio", r2(worst.0))
+        .v("which", field)
+        .at((status != Status::Pass).then_some(worst.2).flatten())
+        .show(key, field)
+}
+
+fn ekf_ap(log: &ReviewLog) -> Check {
+    let key = log.key("XKF4", 0).or_else(|| log.key("NKF4", 0));
+    let mut fail_t = None;
+    let failures = log
+        .info()
+        .events
+        .iter()
+        .filter(|e| match e {
+            // EKF check (16) or the EKF/inertial-nav failsafe (17), not cleared.
+            Event::Error {
+                subsys: 16 | 17,
+                code,
+                t,
+            } if *code != 0 => {
+                fail_t.get_or_insert(*t);
+                true
+            }
+            _ => false,
+        })
+        .count();
+    let Some(key) = key else {
+        return if failures > 0 {
+            check("ekf", Status::Fail, "failsafe")
+                .v("count", failures as u64)
+                .at(fail_t)
+        } else {
+            check("ekf", Status::Na, "noData")
+        };
+    };
+    let ratios: Vec<(&str, Column)> = ["SV", "SP", "SH", "SM", "SVT"]
+        .iter()
+        .filter_map(|f| Some((*f, flying(log, &*log.column(&key, f)?))))
+        .collect();
+    ekf_verdict(&key, &ratios, failures, fail_t)
+}
+
+fn ekf_px4(log: &ReviewLog) -> Check {
+    let Some(key) = log.key("estimator_status", 0) else {
+        return check("ekf", Status::Na, "noData");
+    };
+    let ratios: Vec<(&str, Column)> = [
+        "vel_test_ratio",
+        "pos_test_ratio",
+        "hgt_test_ratio",
+        "mag_test_ratio",
+    ]
+    .iter()
+    .filter_map(|f| Some((*f, flying(log, &*log.column(&key, f)?))))
+    .collect();
+    ekf_verdict(&key, &ratios, 0, None)
+}
+
+// ------------------------------------------------------------------ motors
+
+fn motors(log: &ReviewLog, df: bool) -> Check {
+    let multi = matches!(log.info().vehicle, VehicleClass::Copter)
+        || log.param("Q_ENABLE").unwrap_or(0.0) > 0.0;
+    if !multi {
+        return check("motors", Status::Na, "notMulti");
+    }
+    let mut outs: Vec<(String, Column)> = Vec::new();
+    let (key, top) = if df {
+        let Some(key) = log.key("RCOU", 0) else {
+            return check("motors", Status::Na, "noData");
+        };
+        // SERVOn_FUNCTION 33..40 are motors 1..8; without params, C1..C4.
+        let mut chans: Vec<usize> = (1..=16)
+            .filter(|n| {
+                log.param(&format!("SERVO{n}_FUNCTION"))
+                    .is_some_and(|f| (33.0..=40.0).contains(&f) || (82.0..=85.0).contains(&f))
+            })
+            .collect();
+        if chans.is_empty() {
+            chans = (1..=4).collect();
+        }
+        for n in chans {
+            if let Some(c) = log.column(&key, &format!("C{n}")) {
+                outs.push((format!("C{n}"), flying(log, &c)));
+            }
+        }
+        let max = log
+            .param("MOT_PWM_MAX")
+            .filter(|v| *v > 0.0)
+            .unwrap_or(1950.0);
+        let min = log
+            .param("MOT_PWM_MIN")
+            .filter(|v| *v > 0.0)
+            .unwrap_or(1000.0);
+        (key, max - (max - min) * 0.03)
+    } else if let Some(key) = log.key("actuator_motors", 0) {
+        for n in 0..8 {
+            if let Some(c) = log.column(&key, &format!("control[{n}]")) {
+                if c.v.iter().any(|v| v.is_finite()) {
+                    outs.push((format!("control[{n}]"), flying(log, &c)));
+                }
+            }
+        }
+        (key, 0.97)
+    } else if let Some(key) = log.key("actuator_outputs", 0) {
+        for n in 0..4 {
+            if let Some(c) = log.column(&key, &format!("output[{n}]")) {
+                outs.push((format!("output[{n}]"), flying(log, &c)));
+            }
+        }
+        (key, 1950.0)
+    } else {
+        return check("motors", Status::Na, "noData");
+    };
+    outs.retain(|(_, c)| !c.v.is_empty());
+    if outs.is_empty() {
+        return check("motors", Status::Na, "noData");
+    }
+    let n = outs.iter().map(|o| o.1.v.len()).min().unwrap_or(0);
+    let mut sat = 0usize;
+    let mut first = None;
+    for i in 0..n {
+        if outs.iter().any(|o| o.1.v[i] >= top) {
+            sat += 1;
+            first.get_or_insert(outs[0].1.t[i]);
+        }
+    }
+    let pct = if n > 0 {
+        sat as f64 * 100.0 / n as f64
+    } else {
+        0.0
+    };
+    // Imbalance: the busiest motor against the average.
+    let means: Vec<f64> = outs
+        .iter()
+        .map(|o| o.1.v.iter().sum::<f64>() / o.1.v.len() as f64)
+        .collect();
+    let avg = means.iter().sum::<f64>() / means.len() as f64;
+    let (hi_i, hi) = means
+        .iter()
+        .enumerate()
+        .fold((0, f64::MIN), |a, (i, &m)| if m > a.1 { (i, m) } else { a });
+    let spread = if df {
+        let lo = log
+            .param("MOT_PWM_MIN")
+            .filter(|v| *v > 0.0)
+            .unwrap_or(1000.0);
+        (hi - avg) / (avg - lo).max(1.0) * 100.0
+    } else {
+        (hi - avg) / avg.max(1e-3) * 100.0
+    };
+    let field = outs[hi_i].0.clone();
+    let (status, reason) = if pct > 20.0 {
+        (Status::Fail, "saturated")
+    } else if pct > 5.0 {
+        (Status::Warn, "saturated")
+    } else if outs.len() >= 3 && spread > 15.0 {
+        (Status::Warn, "imbalance")
+    } else {
+        (Status::Pass, "ok")
+    };
+    check("motors", status, reason)
+        .v("pct", r1(pct))
+        .v("motor", hi_i as u64 + 1)
+        .v("spread", spread.round())
+        .at(if reason == "saturated" { first } else { None })
+        .show(&key, &field)
+}
+
+// ------------------------------------------------------------------ errors and logging
+
+fn errors(log: &ReviewLog, df: bool) -> Check {
+    let ev = &log.info().events;
+    if df {
+        // Failsafes and crash detection fail; other errors warn. Code 0 clears.
+        let serious = |s: u32| matches!(s, 5 | 6 | 7 | 8 | 12 | 17 | 25 | 26 | 29);
+        let mut worst = Status::Pass;
+        let mut count = 0u64;
+        let mut first = None;
+        let mut first_subsys = 0;
+        for e in ev {
+            if let Event::Error { t, subsys, code } = e {
+                if *code == 0 {
+                    continue;
+                }
+                count += 1;
+                let s = if serious(*subsys) {
+                    Status::Fail
+                } else {
+                    Status::Warn
+                };
+                if s > worst || first.is_none() {
+                    first = Some(*t);
+                    first_subsys = *subsys;
+                }
+                worst = worst.max(s);
+            }
+        }
+        return match worst {
+            Status::Pass => check("errors", Status::Pass, "ok"),
+            s => check("errors", s, "found")
+                .v("count", count)
+                .v("subsys", first_subsys)
+                .at(first),
+        };
+    }
+    let mut errs = 0u64;
+    let mut crit = 0u64;
+    let mut first = None;
+    let mut first_text = String::new();
+    for e in ev {
+        if let Event::Text { t, level, text } = e {
+            if *level <= 3 {
+                if *level <= 2 {
+                    crit += 1;
+                } else {
+                    errs += 1;
+                }
+                if first.is_none() {
+                    first = Some(*t);
+                    first_text = text.clone();
+                }
+            }
+        }
+    }
+    let status = if crit > 0 {
+        Status::Fail
+    } else if errs > 0 {
+        Status::Warn
+    } else {
+        Status::Pass
+    };
+    if status == Status::Pass {
+        return check("errors", Status::Pass, "ok");
+    }
+    check("errors", status, "foundPx4")
+        .v("count", errs + crit)
+        .v("text", first_text)
+        .at(first)
+}
+
+fn logging(log: &ReviewLog, df: bool) -> Check {
+    if df {
+        let Some(key) = log.key("DSF", 0) else {
+            return check("logging", Status::Pass, "ok");
+        };
+        let Some(c) = log.column(&key, "Dp") else {
+            return check("logging", Status::Pass, "ok");
+        };
+        let dropped: f64 = c.v.iter().sum();
+        return if dropped > 0.0 {
+            check("logging", Status::Warn, "dropped")
+                .v("count", dropped as u64)
+                .at(max_at(&c).map(|m| m.1))
+                .show(&key, "Dp")
+        } else {
+            check("logging", Status::Pass, "ok")
+        };
+    }
+    let super::Inner::Ul(u) = &log.inner else {
+        return check("logging", Status::Na, "noData");
+    };
+    let (n, ms) = u.dropouts();
+    if n == 0 {
+        check("logging", Status::Pass, "ok")
+    } else {
+        check("logging", Status::Warn, "dropouts")
+            .v("count", n as u64)
+            .v("ms", ms)
+    }
+}

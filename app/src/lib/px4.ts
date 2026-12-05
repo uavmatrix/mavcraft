@@ -85,11 +85,13 @@ export function unitLabel(u?: string): string {
   return map[u] ?? u;
 }
 
-/** Why a value can't be written, or null when it's fine. */
-export function checkValue(meta: ParamMeta | undefined, v: number): "range" | "integer" | null {
+/** Why a value can't be written, or null when it's fine. `ptype` (MAV_PARAM_TYPE)
+ *  decides whole numbers when known, else the metadata's type does. */
+export function checkValue(meta: ParamMeta | undefined, v: number, ptype?: number): "range" | "integer" | null {
   if (!meta) return null;
   if (!Number.isFinite(v)) return "range";
-  if (meta.t !== "f" && !Number.isInteger(v)) return "integer";
+  const whole = ptype !== undefined ? ptype !== 9 && ptype !== 10 : meta.t !== undefined && meta.t !== "f";
+  if (whole && !Number.isInteger(v)) return "integer";
   if (meta.min !== undefined && v < meta.min) return "range";
   if (meta.max !== undefined && v > meta.max) return "range";
   return null;

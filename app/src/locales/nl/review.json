@@ -1,0 +1,253 @@
+{
+  "title": "Logboek bekijken",
+  "open": "Logboek openen",
+  "close": "Logboek sluiten",
+  "loading": "{{name}} openen…",
+  "exported": "{{format}} opgeslagen",
+  "exportTip": "Sla het vliegpad op voor Google Earth (KML) of kaartprogramma's (GPX)",
+  "tabs": {
+    "graph": "Grafiek",
+    "report": "Rapport",
+    "photos": "Geotag",
+    "params": "Parameters"
+  },
+  "empty": {
+    "title": "Een vluchtlog bekijken",
+    "body": "Open een DataFlash-log (.bin) van ArduPilot of een ULog (.ulg) van PX4, of sleep er een naar het venster. Zet elke waarde in een grafiek, lees het automatische rapport, exporteer het pad naar KML of GPX en geotag je foto's.",
+    "recent": "Recente logs"
+  },
+  "graph": {
+    "empty": "Kies links een grafiek of een veld. Scrol om in te zoomen, sleep om te verschuiven, Shift-slepen om op een bereik in te zoomen, dubbelklik voor de hele vlucht.",
+    "axisFlip": "Naar de andere as verplaatsen",
+    "remove": "Verwijderen",
+    "clear": "Wissen",
+    "search": "Berichten en velden zoeken",
+    "msgTip": "{{count}} samples, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Attitude",
+    "vibration": "Trillingen",
+    "battery": "Accu",
+    "gps": "GPS",
+    "altitude": "Hoogte",
+    "motors": "Motoren",
+    "ekf": "EKF",
+    "compass": "Kompas"
+  },
+  "timeline": {
+    "armed": "Gewapend"
+  },
+  "ev": {
+    "armed": "Gewapend",
+    "disarmed": "Ontwapend",
+    "error": "{{sub}}-fout (code {{code}})",
+    "errorCleared": "{{sub}} hersteld",
+    "event": "Gebeurtenis {{id}}"
+  },
+  "evId": {
+    "15": "Automatisch gewapend",
+    "17": "Mogelijk geland",
+    "18": "Geland",
+    "19": "GPS verloren",
+    "21": "Flip gestart",
+    "22": "Flip voltooid",
+    "25": "Thuispunt ingesteld",
+    "28": "Opgestegen",
+    "33": "Autotune geslaagd",
+    "34": "Autotune mislukt",
+    "37": "Autotune-instellingen opgeslagen",
+    "41": "Geofence ingeschakeld",
+    "42": "Geofence uitgeschakeld",
+    "51": "Parachute ontplooid",
+    "54": "Motoren noodgestopt",
+    "55": "Noodstop motoren opgeheven",
+    "56": "Motorvergrendeling uit",
+    "57": "Motorvergrendeling aan",
+    "60": "EKF-hoogte gereset",
+    "61": "Landing afgebroken door piloot",
+    "62": "EKF-gier gereset",
+    "67": "Primaire GPS gewijzigd"
+  },
+  "subsys": {
+    "other": "Subsysteem {{n}}",
+    "1": "Hoofd",
+    "2": "Radio",
+    "3": "Kompas",
+    "4": "Optische flow",
+    "5": "Radio-failsafe",
+    "6": "Accu-failsafe",
+    "7": "GPS-failsafe",
+    "8": "Grondstation-failsafe",
+    "9": "Geofence-failsafe",
+    "10": "Vluchtmodus",
+    "11": "GPS",
+    "12": "Crashcontrole",
+    "13": "Flip",
+    "14": "Autotune",
+    "15": "Parachute",
+    "16": "EKF-controle",
+    "17": "EKF-failsafe",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "ADS-B-failsafe",
+    "21": "Terrein",
+    "22": "Navigatie",
+    "23": "Terrein-failsafe",
+    "24": "Primaire EKF",
+    "25": "Stuwkrachtverlies",
+    "26": "Sensor-failsafe",
+    "27": "Lekkage-failsafe",
+    "28": "Piloot-invoer",
+    "29": "Trillings-failsafe",
+    "30": "Interne fout",
+    "31": "Dead-reckoning-failsafe"
+  },
+  "errors": {
+    "unknown_format": "Dit is geen DataFlash-log (.bin) of ULog (.ulg).",
+    "empty": "Het log bevat geen leesbare berichten.",
+    "io": "Het log kon niet worden gelezen.",
+    "none": "Open eerst een log."
+  },
+  "status": {
+    "pass": "PASS",
+    "warn": "WARN",
+    "fail": "FAIL",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Niets bijzonders in deze vlucht.",
+    "warn": "Bekijk dit voor de volgende vlucht.",
+    "fail": "Er ging iets mis. Los het op voordat je weer vliegt.",
+    "na": "Het log bevat niet genoeg gegevens om dit te controleren."
+  },
+  "report": {
+    "running": "Log controleren…",
+    "show": "Tonen in grafiek",
+    "showAt": "Tonen bij {{time}}",
+    "note": "Alleen de tijd waarin het toestel gewapend was, wordt gecontroleerd. De controles volgen de handleidingen van ArduPilot en PX4 voor het lezen van logs; ze wijzen op mogelijke problemen maar vervangen geen blik op de grafieken."
+  },
+  "stats": {
+    "flightTime": "Gewapende tijd",
+    "distance": "Afstand",
+    "maxAlt": "Maximale hoogte",
+    "maxSpeed": "Maximale snelheid",
+    "duration": "Lengte van het log"
+  },
+  "events": {
+    "title_one": "{{count}} gebeurtenis",
+    "title_other": "{{count}} gebeurtenissen",
+    "none": "Geen gebeurtenissen in dit log."
+  },
+  "check": {
+    "vibration": {
+      "title": "Trillingen",
+      "noData": "Het log bevat geen trillingsgegevens.",
+      "ok": "De trillingen bleven laag, hooguit {{peak}} m/s² ({{axis}}), zonder clipping.",
+      "high": "De trillingen bereikten {{peak}} m/s² op {{axis}} (goed onder 30, een probleem boven 60). {{clips}} clips van de accelerometer. Controleer de balans van de propellers en de montage van de vluchtcontroller.",
+      "clipping": "De accelerometers clipten {{clips}} keer: harde stoten gingen buiten hun bereik, ook al ziet de gemiddelde trilling ({{peak}} m/s²) er goed uit.",
+      "okPx4": "De trillingen bleven laag (meetwaarde {{peak}}), zonder clipping.",
+      "highPx4": "De trillingsmeetwaarde bereikte {{peak}} (PX4 noemt boven 4.9 hoog). {{clips}} clips van de accelerometer. Controleer de balans van de propellers en de montage van de vluchtcontroller."
+    },
+    "compass": {
+      "title": "Kompasstoring",
+      "noData": "Het log bevat geen kompasgegevens.",
+      "ok": "Het kompasveld verandert nauwelijks met gas ({{pct}}%).",
+      "interference": "Het kompasveld verandert {{pct}}% met gas (goed onder 30%). Voedingskabels of motoren verstoren het kompas: verplaats het of voer een kompas-motorkalibratie uit.",
+      "okNoThrottle": "De sterkte van het kompasveld lijkt normaal ({{field}}).",
+      "strength": "De sterkte van het kompasveld ({{field}}) valt buiten wat het aardveld zou moeten zijn. Zoek naar metaal of magneten bij het kompas en kalibreer opnieuw."
+    },
+    "power": {
+      "title": "Voeding boordcomputer",
+      "noData": "Het log bevat geen spanning van de boordcomputer.",
+      "ok": "Spanning van de boordcomputer stabiel tussen {{min}} V en {{max}} V.",
+      "edge": "De spanning van de boordcomputer liep van {{min}} V tot {{max}} V, dicht bij de grenzen (4.8–5.4 V is veilig). Controleer de stroommodule of BEC.",
+      "unsteady": "De spanning van de boordcomputer schommelde van {{min}} V tot {{max}} V. Een stabielere voeding maakt de sensoren betrouwbaarder.",
+      "out": "De spanning van de boordcomputer liep van {{min}} V tot {{max}} V, buiten wat de vluchtcontroller aankan. Los de voeding op voordat je weer vliegt."
+    },
+    "battery": {
+      "title": "Accu",
+      "noData": "Het log bevat geen accuspanning.",
+      "ok": "Laagste accuspanning tijdens de vlucht {{min}} V ({{perCell}} V per cel, {{cells}} cellen).",
+      "low": "De accu zakte tijdens de vlucht naar {{min}} V ({{perCell}} V per cel, {{cells}} cellen). Land eerder of gebruik een grotere of verse accu."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Het log bevat geen GPS-gegevens.",
+      "ok": "3D-fix de hele vlucht, HDOP tot {{hdop}}, minstens {{sats}} satellieten.",
+      "okPx4": "3D-fix de hele vlucht, nauwkeurigheid {{eph}} m of beter, minstens {{sats}} satellieten.",
+      "weak": "De fix bleef behouden, maar de HDOP kwam tot {{hdop}} of het aantal satellieten zakte naar {{sats}}. De positiehouding kan afwijken.",
+      "weakPx4": "De fix bleef behouden, maar de nauwkeurigheid kwam tot {{eph}} m of het aantal satellieten zakte naar {{sats}}. De positiehouding kan afwijken.",
+      "glitch": "{{count}} GPS-storingen: de positie sprong verder dan het toestel kon vliegen.",
+      "lost": "De GPS verloor de 3D-fix terwijl het toestel gewapend was."
+    },
+    "ekf": {
+      "title": "Positieschatting (EKF)",
+      "noData": "Het log bevat geen EKF-gegevens.",
+      "ok": "De EKF vertrouwde zijn sensoren de hele vlucht (testratio's tot {{ratio}}).",
+      "high": "De {{which}}-testratio van de EKF bereikte {{ratio}} (goed onder 0.5). Een sensor spreekt de andere tegen.",
+      "rejected": "De {{which}}-testratio van de EKF bereikte {{ratio}}: hij heeft sensordata verworpen. Kijk naar GPS, kompas en trillingen.",
+      "failsafe": "De EKF-failsafe of EKF-controle is {{count}} keer geactiveerd."
+    },
+    "motors": {
+      "title": "Motoren",
+      "notMulti": "Alleen gecontroleerd op multicopters.",
+      "noData": "Het log bevat geen motoruitgangen.",
+      "ok": "De motoren hadden ruim voldoende reserve en bleven in balans.",
+      "saturated": "Een motor draaide {{pct}}% van de vlucht op vol vermogen (motor {{motor}} werkte het hardst). Het toestel is mogelijk te zwaar, of een motor of propeller is zwak.",
+      "imbalance": "Motor {{motor}} werkt {{spread}}% harder dan gemiddeld. Controleer op een gebogen arm, een scheve motor of het zwaartepunt."
+    },
+    "errors": {
+      "title": "Fouten en failsafes",
+      "ok": "Geen fouten of failsafes.",
+      "found": "{{count}} fout(en), de eerste van {{sub}}. Zie de gebeurtenissen hieronder.",
+      "foundPx4": "{{count}} foutbericht(en), het eerste: {{text}}"
+    },
+    "logging": {
+      "title": "Logging",
+      "noData": "Niets om te controleren.",
+      "ok": "Geen gaten in het log.",
+      "dropped": "{{count}} logberichten zijn verloren gegaan. Gebruik een snellere SD-kaart of log minder.",
+      "dropouts": "Het log heeft {{count}} gaten ({{ms}} ms in totaal). Gebruik een snellere SD-kaart of log minder."
+    }
+  },
+  "params": {
+    "search": "Parameters zoeken",
+    "count_one": "{{count}} parameter",
+    "count_other": "{{count}} parameters"
+  },
+  "geo": {
+    "intro": "Geef je foto's de positie waar het toestel was toen ze werden gemaakt. Kies de map met de foto's van deze vlucht.",
+    "pick": "Fotomap kiezen",
+    "change": "Andere map",
+    "found_one": "{{count}} foto, {{withTime}} met tijd",
+    "found_other": "{{count}} foto's, {{withTime}} met tijd",
+    "match": "Koppelen op",
+    "byTrigger": "Camerasnapshots ({{count}})",
+    "byTime": "Fototijd",
+    "skip": "Uitlijnen",
+    "skipHelp": "Verschuif als de camera een opname miste of een extra maakte",
+    "offset": "Offset",
+    "suggest": "Gebruik {{s}} s",
+    "offsetHelp": "Seconden die bij de klok van de camera worden opgeteld om UTC te krijgen. Neem de tijdzone mee (een camera op UTC+1 heeft −3600 nodig).",
+    "noLogTime": "Dit log heeft geen GPS-tijd, dus foto's kunnen alleen worden gekoppeld aan camerasnapshots.",
+    "matched": "{{matched}} van {{count}} foto's geplaatst",
+    "countDiffers": "{{shots}} snapshots, {{photos}} foto's",
+    "write_one": "Positie schrijven naar {{count}} foto",
+    "write_other": "Posities schrijven naar {{count}} foto's",
+    "inPlace": "De originele foto's overschrijven",
+    "inPlaceHelp": "De originelen krijgen de posities. Bewaar een kopie als je het niet zeker weet.",
+    "copyHelp": "Getagde kopieën gaan naar een map \"geotagged\"; de originelen blijven onaangeroerd.",
+    "done_one": "{{count}} foto getagd. Map tonen",
+    "done_other": "{{count}} foto's getagd. Map tonen",
+    "someFailed_one": "{{count}} foto kon niet worden geschreven ({{first}})",
+    "someFailed_other": "{{count}} foto's konden niet worden geschreven ({{first}})",
+    "alt": "{{alt}} m boven zeeniveau",
+    "status": {
+      "ok": "Geplaatst",
+      "noTime": "Geen tijd in foto",
+      "outside": "Buiten de vlucht",
+      "noTrigger": "Geen camerasnapshot",
+      "noLogTime": "Log heeft geen GPS-tijd"
+    }
+  }
+}

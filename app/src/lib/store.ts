@@ -395,7 +395,7 @@ export interface Toast {
   text: string;
 }
 
-interface AppStore {
+export interface AppStore {
   // link
   connected: boolean;
   videoSources: VideoSource[];
@@ -406,6 +406,8 @@ interface AppStore {
   videoSenders: Record<string, VideoSources>;
   /** Streams being recorded, by URL: when it started and the file. */
   recording: Record<string, { since: number; path: string }>;
+  /** Streams other windows are recording (shared by lib/windowBridge.ts). */
+  recordingElsewhere: Record<string, { since: number; path: string }>;
   /** Streams showing in their own window. */
   detached: string[];
   /** "Add camera view" popover, at screen coordinates. */
@@ -498,6 +500,7 @@ export const useApp = create<AppStore>((set, get) => ({
   videoMenu: null,
   videoSenders: {},
   recording: {},
+  recordingElsewhere: {},
   detached: [],
   addCamera: null,
   hudDetached: false,

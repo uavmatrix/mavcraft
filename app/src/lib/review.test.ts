@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import {
+  availablePresets,
+  eventSeverity,
+  fmtLogTime,
+  nearestOnTrack,
+  niceTicks,
+  panView,
+  presetFields,
+  rangeOf,
+  timeTicks,
+  trackAt,
+  valueAt,
+  withColors,
+  zoomView,
+  type LogInfo,
+} from "./review";
+
+const msgs: Pick<LogInfo, "messages"> = {
+  messages: [
+    { key: "ATT", name: "ATT", fields: [{ name: "Roll" }, { name: "Pitch" }, { name: "DesRoll" }], count: 10, rate_hz: 10 },
+    { key: "VIBE[1]", name: "VIBE", instance: 1, fields: [{ name: "VibeZ" }], count: 10, rate_hz: 10 },
+    { key: "VIBE[0]", name: "VIBE", instance: 0, fields: [{ name: "VibeX" }, { name: "VibeZ" }], count: 10, rate_hz: 10 },
+    { key: "battery_status", name: "battery_status", fields: [{ name: "voltage_v", unit: "V" }], count: 10, rate_hz: 1 },
+  ],
+};
+
+describe("review", () => {
+  it("formats log time", () => {
+    expect(fmtLogTime(0)).toBe("0:00");
+    expect(fmtLogTime(65)).toBe("1:05");
+    expect(fmtLogTime(3903)).toBe("1:05:03");
+    expect(fmtLogTime(7.46, true)).toBe("0:07.5");
+  });
+
+  it("picks preset fields that exist, first instance", () => {
+    expect(presetFields(msgs, "attitude").map((f) => f.field)).toEqual(["Roll", "DesRoll", "Pitch"]);
+    expect(presetFields(msgs, "vibration")).toEqual([
+      { key: "VIBE[0]", field: "VibeX", axis: "left" },
+      { key: "VIBE[0]", field: "VibeZ", axis: "left" },
+    ]);
+    expect(presetFields(msgs, "battery")).toEqual([{ key: "battery_status", field: "voltage_v", axis: "left" }]);
+    expect(availablePresets(msgs)).toEqual(["attitude", "vibration", "battery"]);
+  });
+
+  it("gives each line its own colour", () => {
+    const p = withColors(presetFields(msgs, "attitude"));
+    expect(new Set(p.map((x) => x.color)).size).toBe(3);
+    // Adding an already graphed field does nothing.
+    expect(withColors([{ key: "ATT", field: "Roll", axis: "left" }], p)).toHaveLength(3);
+  });
+
+  it("makes round ticks", () => {
+    expect(niceTicks(0, 10, 5)).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(niceTicks(-0.3, 0.3, 3)).toEqual([-0.2, 0, 0.2]);
+    expect(timeTicks(0, 600, 8)).toEqual([0, 120, 240, 360, 480, 600]);
+  });
+
+  it("zooms and pans inside the log", () => {
+    expect(zoomView([0, 100], 50, 0.5, 100)).toEqual([25, 75]);
+    expect(zoomView([0, 100], 0, 0.5, 100)).toEqual([0, 50]);
+    expect(zoomView([0, 100], 50, 10, 100)).toEqual([0, 100]);
+    expect(panView([10, 20], -50, 100)).toEqual([0, 10]);
+    expect(panView([10, 20], 500, 100)).toEqual([90, 100]);
+  });
+
+  it("reads values and ranges", () => {
+    const s = { t: [0, 1, 2, 3], v: [5, NaN, -1, 9], raw: 4 };
+    expect(valueAt(s, 2.5)).toBe(-1);
+    expect(valueAt(s, -1)).toBeNull();
+    const r = rangeOf([s], 0, 2)!;
+    expect(r[0]).toBeLessThan(-1);
+    expect(r[1]).toBeGreaterThan(5);
+    expect(rangeOf([s], 10, 20)).toBeNull();
+  });
+
+  it("finds places on the track", () => {
+    const tr = { t: [0, 10, 20], lat: [59, 59.001, 59.002], lon: [10, 10, 10], alt: [0, 0, 0] };
+    expect(nearestOnTrack(tr, 59.00098, 10.0001)).toBe(10);
+    expect(trackAt(tr, 5)).toEqual([59.0005, 10]);
+    expect(trackAt(tr, 30)).toBeNull();
+  });
+
+  it("rates events", () => {
+    expect(eventSeverity({ kind: "error", t: 0, subsys: 6, code: 1 })).toBe(2);
+    expect(eventSeverity({ kind: "error", t: 0, subsys: 6, code: 0 })).toBe(0);
+    expect(eventSeverity({ kind: "text", t: 0, level: 4, text: "" })).toBe(1);
+    expect(eventSeverity({ kind: "armed", t: 0 })).toBe(0);
+  });
+});
+
+describe("review strings", () => {
+  const files = import.meta.glob<{ default: Record<string, unknown> }>("../locales/*/review.json", { eager: true });
+  const flat = (o: Record<string, unknown>, p = ""): Record<string, string> =>
+    Object.fromEntries(Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && v ? Object.entries(flat(v as Record<string, unknown>, `${p}${k}.`)) : [[`${p}${k}`, String(v)]])));
+  const load = (l: string) => flat(files[`../locales/${l}/review.json`].default);
+  const base = (k: string) => k.replace(/_(zero|one|two|few|many|other)$/, "");
+  const en = load("en");
+  const langs = Object.keys(files)
+    .map((f) => f.split("/")[2])
+    .filter((l) => l !== "en");
+
+  it("every language has every string, with the same placeholders", () => {
+    expect(langs).toHaveLength(9);
+    for (const l of langs) {
+      const x = load(l);
+      const keys = new Set(Object.keys(x).map(base));
+      for (const k of Object.keys(en)) expect(keys.has(base(k)), `${l} ${k}`).toBe(true);
+      for (const k of Object.keys(x)) expect(Object.keys(en).some((e) => base(e) === base(k)), `${l} extra ${k}`).toBe(true);
+      for (const [k, v] of Object.entries(x)) {
+        const enKey = Object.keys(en).find((e) => base(e) === base(k) && e.endsWith("_other")) ?? Object.keys(en).find((e) => base(e) === base(k))!;
+        const want = new Set((en[enKey].match(/\{\{\w+\}\}/g) ?? []).filter((p) => p !== "{{count}}"));
+        for (const p of want) expect(v.includes(p), `${l} ${k} lacks ${p}`).toBe(true);
+      }
+    }
+  });
+});

@@ -478,6 +478,13 @@ pub fn multirotor_motor_test(k: Kind) -> bool {
             || (k.class == VehicleClass::Plane && k.vtol == Vtol::Yes))
 }
 
+/// Whether compass-motor calibration (compassmot) exists on this vehicle:
+/// ArduCopter only. ArduPlane, Rover and PX4 have no such command, and a
+/// QuadPlane's lift motors can't be run this way.
+pub fn compassmot_supported(k: Kind) -> bool {
+    k.firmware == Firmware::ArduPilot && k.class == VehicleClass::Copter
+}
+
 /// Whether two readings are the same vehicle for command purposes. VTOL
 /// going from unknown to known (parameters arriving) is not a change.
 pub fn same_vehicle(now: Kind, then: Kind) -> bool {
@@ -639,6 +646,40 @@ pub fn takeoff_method(k: Kind) -> Option<Takeoff> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compassmot_is_arducopter_only() {
+        let k = |firmware, class, vtol| Kind {
+            firmware,
+            class,
+            vtol,
+        };
+        assert!(compassmot_supported(k(
+            Firmware::ArduPilot,
+            VehicleClass::Copter,
+            Vtol::No
+        )));
+        assert!(!compassmot_supported(k(
+            Firmware::ArduPilot,
+            VehicleClass::Plane,
+            Vtol::Yes
+        )));
+        assert!(!compassmot_supported(k(
+            Firmware::ArduPilot,
+            VehicleClass::Rover,
+            Vtol::No
+        )));
+        assert!(!compassmot_supported(k(
+            Firmware::Px4,
+            VehicleClass::Copter,
+            Vtol::No
+        )));
+        assert!(!compassmot_supported(k(
+            Firmware::Generic,
+            VehicleClass::Copter,
+            Vtol::No
+        )));
+    }
 
     #[test]
     fn copter_names() {

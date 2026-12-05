@@ -1054,7 +1054,14 @@
       "radio": "Radiocontrol",
       "motors": "Prueba de motores",
       "esc": "ESC",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Brújula/motor",
+      "battery": "Monitor de batería",
+      "servos": "Salidas de servo",
+      "airspeed": "Velocidad aerodinámica",
+      "rangefinder": "Telémetro",
+      "flow": "Flujo óptico",
+      "gimbal": "Estabilizador"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -1230,7 +1237,8 @@
       "sensors": "Sensores",
       "radio": "Radiocontrol",
       "motors": "Motores",
-      "safety": "Seguridad"
+      "safety": "Seguridad",
+      "hardware": "Hardware opcional"
     },
     "disarmFirst": "Desarma primero el vehículo",
     "working": "Trabajando…",
@@ -1248,7 +1256,14 @@
       "esc": "esc velocidad controlador dshot pwm oneshot calibrar speed controller calibrate",
       "failsafe": "failsafe seguridad enlace batería failsafe safety link battery",
       "arming": "armado comprobaciones prearmado seguridad arming checks prearm safety",
-      "joystick": "joystick mando gamepad controlador palanca xbox playstation override manual botones gamepad controller stick buttons"
+      "joystick": "joystick mando gamepad controlador palanca xbox playstation override manual botones gamepad controller stick buttons",
+      "compassmot": "brújula motor interferencia calibración corriente compassmot compass interference calibration current",
+      "battery": "batería monitor módulo de potencia voltaje corriente calibrar capacidad mah battery power module voltage current calibrate capacity",
+      "servos": "salidas de servo pwm función trim invertir mín máx canales outputs function reverse min max channels",
+      "airspeed": "velocidad aerodinámica pitot sensor calibrar ratio airspeed calibrate",
+      "rangefinder": "telémetro lidar sonar distancia altura altitud rangefinder distance height altitude",
+      "flow": "flujo óptico optflow sin gps calibrar optical flow gps-denied calibrate",
+      "gimbal": "estabilizador soporte cámara inclinación panorámica gimbal mount camera tilt pan"
     },
     "px4": {
       "unassigned": "Sin asignar",
@@ -1797,6 +1812,7 @@
     "pages": {
       "files": "Archivos",
       "logs": "Registros",
+      "review": "Revisión de logs",
       "firmware": "Firmware",
       "inspector": "Inspector",
       "vehicle": "Vehículo"
@@ -1804,6 +1820,7 @@
     "kw": {
       "files": "mavftp ftp archivos tarjeta sd scripts lua explorar subir",
       "logs": "registros dataflash bin ulog descargar a bordo",
+      "review": "revisar log gráfico análisis dataflash bin ulog kml gpx geoetiquetar fotos log review graph geotag",
       "firmware": "firmware flash instalar actualizar bootloader apj px4 ardupilot",
       "inspector": "mavlink inspector mensajes tasas hz",
       "vehicle": "reinicio interruptor de seguridad bootloader giroscopio baro placa"
@@ -3055,6 +3072,16 @@
       "title": "¿Ejecutar {{name}} con el vehículo armado?",
       "body": "El vehículo está armado y esto cambia su comportamiento.",
       "ok": "Ejecutar"
+    },
+    "compassMot": {
+      "title": "¿Iniciar calibración de brújula/motor?",
+      "body": "Los motores girarán con la palanca de gas, sin estabilización. El vehículo debe estar asegurado y las hélices despejadas para todos.",
+      "ok": "Iniciar"
+    },
+    "paramsArmed": {
+      "title": "¿Escribir {{count}} parámetros en un vehículo armado?",
+      "body": "El vehículo está armado. Los nuevos valores se aplican de inmediato y algunos cambian cómo vuela.",
+      "ok": "Escribir"
     }
   },
   "licences": {

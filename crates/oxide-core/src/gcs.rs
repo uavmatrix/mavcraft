@@ -169,6 +169,8 @@ pub enum CoreEvent {
     MagCalProgress(crate::calibration::MagProgress),
     /// Onboard compass calibration result, one per compass.
     MagCalReport(crate::calibration::MagReport),
+    /// Compass-motor calibration status, about twice a second while it runs.
+    CompassMot(crate::calibration::CompassMotStatus),
     /// One step of a PX4 calibration, parsed from its `[cal]` status texts.
     Px4Cal(crate::px4::CalStep),
     /// An ADS-B target's proximity threat went up.

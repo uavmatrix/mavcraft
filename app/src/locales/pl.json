@@ -1066,7 +1066,14 @@
       "radio": "Radio",
       "motors": "Test silników",
       "esc": "ESC",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Kompas/silnik",
+      "battery": "Monitor baterii",
+      "servos": "Wyjścia serw",
+      "airspeed": "Prędkość powietrzna",
+      "rangefinder": "Dalmierz",
+      "flow": "Przepływ optyczny",
+      "gimbal": "Gimbal"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -1242,7 +1249,8 @@
       "sensors": "Czujniki",
       "radio": "Radio",
       "motors": "Silniki",
-      "safety": "Bezpieczeństwo"
+      "safety": "Bezpieczeństwo",
+      "hardware": "Opcjonalny sprzęt"
     },
     "disarmFirst": "Najpierw rozbrój pojazd",
     "working": "Trwa…",
@@ -1260,7 +1268,14 @@
       "esc": "esc regulator prędkości dshot pwm oneshot kalibracja",
       "failsafe": "failsafe bezpieczeństwo łącze bateria",
       "arming": "uzbrojenie kontrole przed uzbrojeniem bezpieczeństwo",
-      "joystick": "joystick pad kontroler drążek xbox playstation nadpisanie rc sterowanie ręczne przyciski"
+      "joystick": "joystick pad kontroler drążek xbox playstation nadpisanie rc sterowanie ręczne przyciski",
+      "compassmot": "kompas silnik zakłócenia kalibracja prąd compassmot compass motor interference calibration current",
+      "battery": "bateria monitor moduł zasilania napięcie prąd kalibruj pojemność mah battery power module voltage current calibrate capacity",
+      "servos": "wyjścia serw pwm funkcja trim odwrócenie min max kanały servo outputs function reverse channels",
+      "airspeed": "prędkość powietrzna pitot czujnik kalibruj współczynnik airspeed sensor calibrate ratio",
+      "rangefinder": "dalmierz lidar sonar odległość wysokość rangefinder distance height altitude",
+      "flow": "przepływ optyczny optflow bez gps kalibruj optical flow gps-denied calibrate",
+      "gimbal": "gimbal uchwyt kamera przechylenie pochylenie obrót mount camera tilt pan"
     },
     "px4": {
       "unassigned": "Nieprzypisane",
@@ -1809,6 +1824,7 @@
     "pages": {
       "files": "Pliki",
       "logs": "Logi",
+      "review": "Analiza logów",
       "firmware": "Oprogramowanie",
       "inspector": "Inspektor",
       "vehicle": "Pojazd"
@@ -1816,6 +1832,7 @@
     "kw": {
       "files": "mavftp ftp pliki karta sd skrypty lua przeglądaj wyślij",
       "logs": "logi dataflash bin ulog pobierz pokładowe",
+      "review": "analiza logów wykres dataflash bin ulog kml gpx geotagowanie zdjęcia log review graph geotag",
       "firmware": "oprogramowanie firmware flash instalacja aktualizacja bootloader apj px4 ardupilot",
       "inspector": "mavlink inspektor wiadomości częstotliwości hz",
       "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka"
@@ -3069,6 +3086,16 @@
       "title": "Uruchomić {{name}} po uzbrojeniu?",
       "body": "Pojazd jest uzbrojony, a to zmienia jego zachowanie.",
       "ok": "Uruchom"
+    },
+    "compassMot": {
+      "title": "Rozpocząć kalibrację kompasu/silników?",
+      "body": "Silniki będą się obracać z drążkiem przepustnicy, bez stabilizacji. Pojazd musi być zabezpieczony, a śmigła z dala od wszystkich.",
+      "ok": "Start"
+    },
+    "paramsArmed": {
+      "title": "Zapisać {{count}} parametrów w uzbrojonym pojeździe?",
+      "body": "Pojazd jest uzbrojony. Nowe wartości działają od razu, a niektóre zmieniają sposób lotu.",
+      "ok": "Zapisz"
     }
   },
   "licences": {

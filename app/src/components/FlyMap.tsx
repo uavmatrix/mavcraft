@@ -20,6 +20,8 @@ import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { useGeo } from "../lib/geofence";
+import { surveyLayer } from "./surveyLayer";
+import { useSurvey } from "../lib/surveyState";
 import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
@@ -106,6 +108,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
+    const survey = editable ? surveyLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     let centered = false;
@@ -214,6 +217,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       geofence();
       fleet?.remove();
       tools?.remove();
+      survey?.();
       overlays.remove();
       ro.disconnect();
       traffic.current?.remove();
@@ -418,6 +422,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const onClick = (e: L.LeafletMouseEvent) => {
       // Fence and rally editing take the map's clicks (geofenceLayer).
       if (useGeo.getState().layer !== "mission") return;
+      // While a survey area is being shaped, clicks belong to it.
+      if (useSurvey.getState().shape) return;
       const s = useApp.getState();
       const items = s.mission.length ? [...s.mission] : [homeItem()];
       items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));

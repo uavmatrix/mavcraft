@@ -486,8 +486,21 @@ export type CoreEvent =
   | { type: "accelCalPos"; pos: number }
   | ({ type: "magCalProgress" } & MagProgress)
   | ({ type: "magCalReport" } & MagReport)
+  | ({ type: "compassMot" } & CompassMotStatus)
   | ({ type: "px4Cal" } & Px4CalStep)
   | ({ type: "trafficAlert" } & TrafficAlert);
+
+/** Compass-motor calibration status (ArduCopter COMPASSMOT_STATUS). */
+export interface CompassMotStatus {
+  /** Pilot throttle, 0..100 %. */
+  throttle_pct: number;
+  /** Amps; 0 without a current sensor. */
+  current: number;
+  /** Interference, % of the Earth's field. */
+  interference_pct: number;
+  /** mG per amp (or per full throttle without a current sensor). */
+  compensation: [number, number, number];
+}
 
 export type AccelCalKind = "full" | "level" | "simple";
 
@@ -645,7 +658,12 @@ export const core = {
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),
   setParam: (name: string, value: number) => invoke<number>("set_param", { name, value }),
-  saveParams: () => invoke<boolean>("save_params"),
+  /** Save the vehicle's parameters (only `names`, when given) to a .param file. */
+  saveParams: (names?: string[]) => invoke<boolean>("save_params", { names: names ?? null }),
+  /** Pick a parameter file: [file name, text], or null when cancelled. */
+  paramFileOpen: () => invoke<[string, string] | null>("param_file_open"),
+  /** ArduPilot parameter docs for the active vehicle; null on PX4 or an unknown vehicle. */
+  paramDocs: () => invoke<{ key: string; source: "online" | "cache" | "bundled"; params: string } | null>("param_docs"),
   jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
   jsonOpen: () => invoke<string | null>("json_open"),
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
@@ -675,6 +693,9 @@ export const core = {
   magCalCancel: (mask = 0) => invoke<void>("mag_cal_cancel", { mask }),
   magCalAccept: (mask = 0) => invoke<void>("mag_cal_accept", { mask }),
   magCalFixedYaw: (yaw: number) => invoke<void>("mag_cal_fixed_yaw", { yaw }),
+  /** ArduCopter compassmot: the vehicle runs its motors from the pilot's throttle. Ask first (guard). */
+  compassMotStart: () => invoke<void>("compassmot_start"),
+  compassMotStop: () => invoke<void>("compassmot_stop"),
   motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
     invoke<void>("motor_test", { motor, pct, seconds, count }),
   motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),

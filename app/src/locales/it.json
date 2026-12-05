@@ -1054,7 +1054,14 @@
       "radio": "Radiocomando",
       "motors": "Test motori",
       "esc": "ESC",
-      "joystick": "Joystick"
+      "joystick": "Joystick",
+      "compassmot": "Bussola/motore",
+      "battery": "Monitor batteria",
+      "servos": "Uscite servo",
+      "airspeed": "Velocità aria",
+      "rangefinder": "Telemetro",
+      "flow": "Flusso ottico",
+      "gimbal": "Gimbal"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1230,7 +1237,8 @@
       "sensors": "Sensori",
       "radio": "Radiocomando",
       "motors": "Motori",
-      "safety": "Sicurezza"
+      "safety": "Sicurezza",
+      "hardware": "Hardware opzionale"
     },
     "disarmFirst": "Disarma prima il veicolo",
     "working": "Elaborazione…",
@@ -1248,7 +1256,14 @@
       "esc": "esc velocità speed controller dshot pwm oneshot calibrazione calibrate",
       "failsafe": "failsafe sicurezza safety collegamento link batteria battery",
       "arming": "armamento arming controlli checks prearm sicurezza safety",
-      "joystick": "joystick gamepad controller stick xbox playstation rc override manuale manual control pulsanti buttons"
+      "joystick": "joystick gamepad controller stick xbox playstation rc override manuale manual control pulsanti buttons",
+      "compassmot": "bussola motore interferenza calibrazione corrente compassmot compass motor interference calibration current",
+      "battery": "batteria monitor modulo di alimentazione tensione corrente calibra capacità mah battery power module voltage current calibrate capacity",
+      "servos": "uscite servo pwm funzione trim inversione min max canali outputs function reverse channels",
+      "airspeed": "velocità aria pitot sensore calibra rapporto airspeed sensor calibrate ratio",
+      "rangefinder": "telemetro lidar sonar distanza altezza quota rangefinder distance height altitude",
+      "flow": "flusso ottico optflow senza gps calibra optical flow gps-denied calibrate",
+      "gimbal": "gimbal supporto camera inclinazione panoramica mount tilt pan"
     },
     "px4": {
       "unassigned": "Non assegnato",
@@ -1797,6 +1812,7 @@
     "pages": {
       "files": "File",
       "logs": "Registri",
+      "review": "Analisi log",
       "firmware": "Firmware",
       "inspector": "Ispettore",
       "vehicle": "Veicolo"
@@ -1804,6 +1820,7 @@
     "kw": {
       "files": "mavftp ftp file scheda sd card script lua sfoglia upload caricamento",
       "logs": "registri log dataflash bin ulog download scaricamento a bordo onboard",
+      "review": "analisi log grafico revisione dataflash bin ulog kml gpx geotag foto log review graph",
       "firmware": "firmware flash installa install aggiorna update bootloader apj px4 ardupilot",
       "inspector": "mavlink ispettore inspector messaggi messages frequenze rates hz",
       "vehicle": "riavvio reboot interruttore sicurezza switch bootloader giroscopio gyro baro scheda board"
@@ -3055,6 +3072,16 @@
       "title": "Eseguire {{name}} da armato?",
       "body": "Il veicolo è armato e questo cambia il suo comportamento.",
       "ok": "Esegui"
+    },
+    "compassMot": {
+      "title": "Avviare la calibrazione bussola/motori?",
+      "body": "I motori gireranno con la leva del gas, senza stabilizzazione. Il veicolo deve essere fissato e le eliche libere da persone.",
+      "ok": "Avvia"
+    },
+    "paramsArmed": {
+      "title": "Scrivere {{count}} parametri su un veicolo armato?",
+      "body": "Il veicolo è armato. I nuovi valori hanno effetto subito e alcuni cambiano il modo in cui vola.",
+      "ok": "Scrivi"
     }
   },
   "licences": {

@@ -9,6 +9,8 @@
 // - ArduPilot compass: MAV_CMD_DO_CANCEL_MAG_CAL. Nothing is stored.
 // - PX4 (any sensor): PREFLIGHT_CALIBRATION with every parameter zero; PX4
 //   answers "[cal] calibration cancelled" and keeps the old calibration.
+// - ArduCopter compass-motor calibration: any COMMAND_ACK from the GCS ends it;
+//   the vehicle stops its motors and keeps what it measured so far.
 // Level, simple, gyro and baro on ArduPilot finish within seconds, inside the
 // command itself, and can't be interrupted; they don't show a Cancel.
 import { useEffect } from "react";
@@ -19,7 +21,7 @@ import { useCal, type AccelStatus } from "./calibration";
 import { px4CalBusy, usePx4Cal, type Px4CalState } from "./px4";
 import { useApp, type View } from "./store";
 
-export type RunningCal = { kind: "apAccel" } | { kind: "apMag" } | { kind: "px4"; sensor: string } | null;
+export type RunningCal = { kind: "apAccel" } | { kind: "apMag" } | { kind: "apCompassMot" } | { kind: "px4"; sensor: string } | null;
 
 /** Which calibration is running on the active vehicle. Pure. */
 export function runningCal(
@@ -27,8 +29,10 @@ export function runningCal(
   accel: AccelStatus,
   magRunning: boolean,
   px4: Px4CalState,
+  motRunning = false,
 ): RunningCal {
   if (firmware === "px4") return px4CalBusy(px4) ? { kind: "px4", sensor: px4.sensor } : null;
+  if (motRunning) return { kind: "apCompassMot" };
   if (accel === "running" || accel === "starting") return { kind: "apAccel" };
   if (magRunning) return { kind: "apMag" };
   return null;
@@ -45,7 +49,7 @@ export function cancelQuestion(cal: RunningCal, leaving: boolean): Ask | null {
 
 /** The calibration running now, from the stores. */
 export function currentCal(): RunningCal {
-  return runningCal(useApp.getState().t?.firmware ?? undefined, useCal.getState().accel.status, useCal.getState().mag.running, usePx4Cal.getState().cal);
+  return runningCal(useApp.getState().t?.firmware ?? undefined, useCal.getState().accel.status, useCal.getState().mag.running, usePx4Cal.getState().cal, useCal.getState().mot.running);
 }
 
 /**
@@ -79,6 +83,14 @@ export async function cancelCalibration(leaving = false): Promise<boolean> {
       // progress once it has cancelled, and nothing was stored.
       await run(core.magCalCancel(0), "setup.cal.stopped");
       useCal.getState().set({ mag: { ...useCal.getState().mag, running: false, progress: {}, reports: {} } });
+      return true;
+    }
+    case "apCompassMot": {
+      // Motors stop as soon as the vehicle hears us; the result follows as a status text.
+      const ok = await run(core.compassMotStop().then(() => true));
+      if (ok === undefined) return false;
+      const m = useCal.getState().mot;
+      if (m.running) useCal.getState().set({ mot: { ...m, running: false } });
       return true;
     }
     case "px4": {

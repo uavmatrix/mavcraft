@@ -1,6 +1,7 @@
 // The Fly map's right-click tools: the open menu, points of interest, the
 // distance measure, camera footprints and the fence ring, plus sending map
 // commands (fly to, point camera, set home ...) to the right vehicles.
+import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { core } from "./core";
@@ -87,6 +88,9 @@ export const useMapTools = create<MapTools>((set, get) => ({
     }
   },
 }));
+
+// POIs, the footprint and the fence ring are the same in the main and map windows.
+onSavedElsewhere(KEY, () => useMapTools.setState(load()));
 
 // ------------------------------------------------------------------ coordinates
 

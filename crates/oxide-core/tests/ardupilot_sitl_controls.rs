@@ -3,8 +3,10 @@
 //! back (HEARTBEAT, SERVO_OUTPUT_RAW, RELAY_STATUS), not on what was sent.
 //!
 //! Covers the payload panel (a servo gimbal and a servo-triggered camera,
-//! found and driven over gimbal and camera protocol v2), disarm, servo output, relay, aux functions (and their per-vehicle
-//! check), the motor test, and stopping accelerometer and compass calibration. Mode buttons, takeoff, mission, Return and Land
+//! found and driven over gimbal and camera protocol v2), disarm, servo
+//! output, relay, aux functions (and their per-vehicle check), the motor
+//! test, compass-motor calibration, and stopping accelerometer and compass
+//! calibration. Mode buttons, takeoff, mission, Return and Land
 //! are in `ardupilot_sitl.rs`; Plane, QuadPlane and Rover in
 //! `ardupilot_sitl_vehicles.rs`.
 //!
@@ -91,6 +93,8 @@ impl Drop for Sitl {
 struct CalLog {
     accel: Vec<(Instant, u32)>,
     mag: Vec<Instant>,
+    /// Compass-motor status: when, the throttle (%) and current (A) it reported.
+    mot: Vec<(Instant, f32, f32)>,
 }
 
 impl CalLog {
@@ -104,6 +108,13 @@ impl CalLog {
     fn mag_since(&self, t: Instant) -> usize {
         self.mag.iter().filter(|at| **at > t).count()
     }
+    fn mot_since(&self, t: Instant) -> Vec<(f32, f32)> {
+        self.mot
+            .iter()
+            .filter(|(at, _, _)| *at > t)
+            .map(|(_, th, a)| (*th, *a))
+            .collect()
+    }
 }
 
 fn connect() -> (Gcs, Arc<Mutex<CalLog>>) {
@@ -115,6 +126,12 @@ fn connect() -> (Gcs, Arc<Mutex<CalLog>>) {
         CoreEvent::ParamsLoaded { .. } => *l.lock().unwrap() = true,
         CoreEvent::AccelCalPos { pos } => c.lock().unwrap().accel.push((Instant::now(), pos)),
         CoreEvent::MagCalProgress(_) => c.lock().unwrap().mag.push(Instant::now()),
+        CoreEvent::CompassMot(m) => {
+            c.lock()
+                .unwrap()
+                .mot
+                .push((Instant::now(), m.throttle_pct, m.current))
+        }
         _ => {}
     }));
     let tcp = LinkConfig::Tcp {
@@ -242,6 +259,72 @@ fn ardupilot_copter_controls_sitl() {
         0,
         "compass calibration still running after cancel"
     );
+
+    // Compass-motor calibration: the vehicle reports its status, runs the
+    // motors from the pilot's throttle (an RC override here) and measures
+    // their current, and Finish (a COMMAND_ACK) ends it with the motors
+    // stopped, the vehicle disarmed and the compensation saved. While it runs
+    // ArduCopter sends only COMPASSMOT_STATUS, so the current is the proof.
+    gcs.compassmot_start().unwrap();
+    let t = Instant::now();
+    wait_until("compassmot status", Duration::from_secs(5), || {
+        cal.lock().unwrap().mot_since(t).len() >= 2
+    });
+    let (sys, comp) = gcs.target();
+    let throttle = |pwm: u16| {
+        oxide_core::mavlink::dialects::ardupilotmega::MavMessage::RC_CHANNELS_OVERRIDE(
+            oxide_core::mavlink::dialects::ardupilotmega::RC_CHANNELS_OVERRIDE_DATA {
+                target_system: sys,
+                target_component: comp,
+                chan3_raw: pwm,
+                ..Default::default()
+            },
+        )
+    };
+    let t = Instant::now();
+    wait_until(
+        "throttle reaches the vehicle",
+        Duration::from_secs(10),
+        || {
+            gcs.send(&throttle(1500)).unwrap();
+            cal.lock()
+                .unwrap()
+                .mot_since(t)
+                .iter()
+                .any(|(th, _)| *th > 30.0)
+        },
+    );
+    // The motors draw current: the vehicle measures it while they run.
+    let t = Instant::now();
+    wait_until("motors draw current", Duration::from_secs(5), || {
+        gcs.send(&throttle(1500)).unwrap();
+        let s = cal.lock().unwrap().mot_since(t);
+        s.iter().any(|(_, a)| *a > 3.0)
+    });
+    for _ in 0..30 {
+        gcs.send(&throttle(1500)).unwrap();
+        sleep(Duration::from_millis(100));
+    }
+    gcs.send(&throttle(1000)).unwrap();
+    sleep(Duration::from_millis(500));
+    gcs.compassmot_stop().unwrap();
+    gcs.send(&throttle(0)).unwrap(); // hand the channel back to the radio
+    sleep(Duration::from_secs(1)); // messages already on the way
+    let t = Instant::now();
+    sleep(Duration::from_secs(2));
+    assert!(
+        cal.lock().unwrap().mot_since(t).is_empty(),
+        "compassmot still running after Finish"
+    );
+    wait_until("motors stopped", Duration::from_secs(5), || {
+        gcs.telemetry().servo[..4].iter().all(|v| *v <= 1000)
+    });
+    assert!(!gcs.telemetry().armed);
+    wait_until("compassmot result", Duration::from_secs(5), || {
+        gcs.status_messages()
+            .iter()
+            .any(|s| s.text.starts_with("Calibration successful"))
+    });
 
     // 6-position accelerometer calibration. ArduPilot keeps asking for the
     // position (about once a second) and has no command to stop it, so Cancel

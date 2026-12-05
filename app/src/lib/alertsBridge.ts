@@ -5,6 +5,7 @@ import { evaluate, initialState, isUnitVar, useAlerts, type Alert } from "./aler
 import { useLogs } from "./logs";
 import { beep, say } from "./speech";
 import { useApp } from "./store";
+import { shareToast } from "./windowBridge";
 import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
 
 /** Text to speak for an alert, units said as words. */
@@ -18,7 +19,12 @@ export function emit(a: Alert) {
   const text = alertText(a);
   if (a.level === "warn" || a.level === "crit") beep(a.level);
   say(text, a.level === "crit");
-  if (a.toast) useApp.getState().toast(a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info", text);
+  if (a.toast) {
+    const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
+    useApp.getState().toast(kind, text);
+    // Pop-outs (a HUD on its own monitor) show it too.
+    shareToast(kind, text);
+  }
 }
 
 let started = false;

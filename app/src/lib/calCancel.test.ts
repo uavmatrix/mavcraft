@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { Telemetry } from "./core";
 import { cancelCalibration, cancelQuestion, goView, runningCal } from "./calCancel";
-import { accelOnPos, ACCEL_FAILED, ACCEL_SUCCESS, useCal } from "./calibration";
+import { accelOnPos, ACCEL_FAILED, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
 import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
@@ -22,7 +22,7 @@ beforeEach(() => {
   invoke.mockReset();
   invoke.mockImplementation(async () => undefined);
   useConfirm.setState({ pending: null });
-  useCal.setState({ accel: { status: "idle", pos: 0, confirmed: 0 }, mag: { running: false, progress: {}, reports: {}, autosave: true } });
+  useCal.setState({ accel: { status: "idle", pos: 0, confirmed: 0 }, mag: { running: false, progress: {}, reports: {}, autosave: true }, mot: MOT_IDLE });
   usePx4Cal.setState({ cal: PX4_CAL_IDLE });
 });
 
@@ -153,5 +153,34 @@ describe("goView", () => {
     expect(await p).toBe(true);
     expect(sent()).toEqual(["px4_cal_cancel"]);
     expect(useApp.getState().view).toBe("plan");
+  });
+});
+
+describe("compass-motor calibration", () => {
+  const calls = () => invoke.mock.calls.map((c) => c[0]);
+
+  it("is found while it runs, and only on ArduPilot", () => {
+    expect(runningCal("ardupilot", "idle", false, PX4_CAL_IDLE, true)).toEqual({ kind: "apCompassMot" });
+    expect(runningCal("px4", "idle", false, PX4_CAL_IDLE, true)).toBeNull();
+    expect(runningCal("ardupilot", "idle", false, PX4_CAL_IDLE, false)).toBeNull();
+  });
+
+  it("Cancel stops it on the vehicle straight away", async () => {
+    vehicle("ardupilot");
+    useCal.setState({ mot: { ...MOT_IDLE, running: true } });
+    expect(await cancelCalibration()).toBe(true);
+    expect(calls()).toContain("compassmot_stop");
+    expect(useCal.getState().mot.running).toBe(false);
+  });
+
+  it("leaving Setup asks first", async () => {
+    vehicle("ardupilot");
+    useCal.setState({ mot: { ...MOT_IDLE, running: true } });
+    const p = goView("fly");
+    await tick();
+    expect(useConfirm.getState().pending?.key).toBe("calLeave");
+    answer(false);
+    expect(await p).toBe(false);
+    expect(calls()).not.toContain("compassmot_stop");
   });
 });

@@ -2,10 +2,11 @@
 // download-after-landing option.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Download, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Download, FolderOpen, LineChart, RefreshCw, Trash2 } from "lucide-react";
 import { run } from "../../lib/actions";
 import { inTauri } from "../../lib/core";
-import { fmtBytes, frac, setAutoLogs, setLogDir, tools, useTools, type LogEntry, type LogSettings } from "../../lib/tools";
+import { openLog } from "../../lib/review";
+import { fmtBytes, frac, openTools, setAutoLogs, setLogDir, tools, useTools, type LogEntry, type LogSettings } from "../../lib/tools";
 import { Bar, fmtTime, Header, NeedVehicle, useHasVehicle } from "./common";
 
 export function LogsPage() {
@@ -104,9 +105,22 @@ export function LogsPage() {
                     <td className="py-1 num text-right pr-3">{fmtBytes(l.size)}</td>
                     <td className="py-1 px-3" onClick={(e) => e.stopPropagation()}>
                       {p?.path ? (
-                        <button className="flex items-center gap-1 text-ok hover:underline" title={p.path} onClick={() => run(tools.reveal(p.path!))}>
-                          <Check size={12} /> {t("tools.logs.saved")}
-                        </button>
+                        <span className="flex items-center gap-3">
+                          <button className="flex items-center gap-1 text-ok hover:underline" title={p.path} onClick={() => run(tools.reveal(p.path!))}>
+                            <Check size={12} /> {t("tools.logs.saved")}
+                          </button>
+                          {/\.(bin|ulg)$/i.test(p.path) && (
+                            <button
+                              className="flex items-center gap-1 text-muted hover:text-fg"
+                              onClick={() => {
+                                openTools("review");
+                                void openLog(p.path!);
+                              }}
+                            >
+                              <LineChart size={12} /> {t("review.title")}
+                            </button>
+                          )}
+                        </span>
                       ) : p?.error ? (
                         <span className="text-bad text-[11px]" title={p.error}>
                           {t("tools.logs.failed")}

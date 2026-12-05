@@ -1066,7 +1066,14 @@
       "radio": "Радиоканал",
       "motors": "Тест моторов",
       "esc": "ESC",
-      "joystick": "Джойстик"
+      "joystick": "Джойстик",
+      "compassmot": "Компас/моторы",
+      "battery": "Монитор батареи",
+      "servos": "Выходы серводвигателей",
+      "airspeed": "Воздушная скорость",
+      "rangefinder": "Дальномер",
+      "flow": "Оптический поток",
+      "gimbal": "Подвес"
     },
     "px4Later": "Настройка PX4 появится позже",
     "rebootNeeded": "Перезагрузите, чтобы применить",
@@ -1242,7 +1249,8 @@
       "sensors": "Датчики",
       "radio": "Радиоканал",
       "motors": "Моторы",
-      "safety": "Безопасность"
+      "safety": "Безопасность",
+      "hardware": "Дополнительное оборудование"
     },
     "disarmFirst": "Сначала разоружите аппарат",
     "working": "Выполняется…",
@@ -1260,7 +1268,14 @@
       "esc": "esc регулятор скорости dshot pwm oneshot калибровка",
       "failsafe": "failsafe безопасность связь батарея",
       "arming": "армирование проверки предарм безопасность",
-      "joystick": "джойстик геймпад контроллер стик xbox playstation rc переопределение ручное управление кнопки"
+      "joystick": "джойстик геймпад контроллер стик xbox playstation rc переопределение ручное управление кнопки",
+      "compassmot": "компас мотор помехи калибровка ток compassmot compass motor interference calibration current",
+      "battery": "батарея монитор модуль питания напряжение ток калибровка ёмкость мах battery monitor power module voltage current calibrate capacity mah",
+      "servos": "выходы серво pwm функция трим реверс мин макс каналы servo outputs function trim reverse min max channels",
+      "airspeed": "воздушная скорость трубка пито датчик калибровка коэффициент airspeed pitot sensor calibrate ratio",
+      "rangefinder": "дальномер лидар сонар расстояние высота rangefinder lidar sonar distance height altitude",
+      "flow": "оптический поток optflow без gps калибровка optical flow gps-denied calibrate",
+      "gimbal": "подвес крепление камера наклон панорама gimbal mount camera tilt pan"
     },
     "px4": {
       "unassigned": "Не назначено",
@@ -1809,6 +1824,7 @@
     "pages": {
       "files": "Файлы",
       "logs": "Журналы",
+      "review": "Анализ логов",
       "firmware": "Прошивка",
       "inspector": "Инспектор",
       "vehicle": "Аппарат"
@@ -1816,6 +1832,7 @@
     "kw": {
       "files": "mavftp ftp файлы sd карта скрипты lua обзор загрузка",
       "logs": "журналы dataflash bin ulog скачать бортовой",
+      "review": "анализ логов график dataflash bin ulog kml gpx геотеги фото log review graph geotag",
       "firmware": "прошивка установка обновление загрузчик apj px4 ardupilot",
       "inspector": "mavlink инспектор сообщения частоты гц",
       "vehicle": "перезагрузка безопасность загрузчик гиро барометр плата"
@@ -3069,6 +3086,16 @@
       "title": "Запустить {{name}} при армированном аппарате?",
       "body": "Аппарат армирован, и это меняет его поведение.",
       "ok": "Запустить"
+    },
+    "compassMot": {
+      "title": "Начать калибровку компаса/моторов?",
+      "body": "Моторы будут вращаться от стика газа, без стабилизации. Аппарат должен быть закреплён, пропеллеры — свободны, все на безопасном расстоянии.",
+      "ok": "Старт"
+    },
+    "paramsArmed": {
+      "title": "Записать {{count}} параметров на аппарат, который взведён?",
+      "body": "Аппарат взведён. Новые значения действуют сразу, и некоторые меняют его поведение в полёте.",
+      "ok": "Записать"
     }
   },
   "licences": {
