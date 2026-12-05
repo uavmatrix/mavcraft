@@ -240,7 +240,7 @@ function NtripForm() {
   );
 }
 
-function NumberInput({ value, onChange, step, className }: { value: number; onChange: (v: number) => void; step?: number; className?: string }) {
+export function NumberInput({ value, onChange, step, className }: { value: number; onChange: (v: number) => void; step?: number; className?: string }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const commit = () => {

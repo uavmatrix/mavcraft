@@ -10,6 +10,8 @@ name: ArduPilot SITL
 #             grid from the Plan view flown with the camera trigger.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
+#   follow-tracker: a copter follows a walking NMEA position, and an
+#             AntennaTracker on another link points at it.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...).
 # Runs on every PR and push to main (required to merge), and nightly, which
@@ -131,6 +133,55 @@ jobs:
           cargo test -p oxide-core --test ardupilot_sitl_controls -- --nocapture
           cargo test -p oxide-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p oxide-joystick --test ardupilot_sitl -- --nocapture
+
+  # Follow-me and the antenna tracker: a copter follows a walking NMEA
+  # position, and an AntennaTracker SITL on another link is fed its position
+  # and must point at it. One checkout builds both binaries; cached on its own.
+  follow-tracker:
+    name: Follow-me and AntennaTracker SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-tracker
+          key: ardupilot-sitl-tracker-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter and AntennaTracker SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter antennatracker
+          mkdir -p ~/sitl-tracker
+          cp build/sitl/bin/arducopter build/sitl/bin/antennatracker ~/sitl-tracker/
+          cp Tools/autotest/default_params/copter.parm ~/sitl-tracker/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-tracker
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl-tracker/arducopter" ARDUPILOT_SITL_TRACKER="$HOME/sitl-tracker/antennatracker" ARDUPILOT_PARAMS="$HOME/sitl-tracker/copter.parm"
+          cargo test -p oxide-core --test ardupilot_sitl_follow -- --nocapture
 
   # The same buttons on other vehicles: each must get its own mode numbers,
   # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).

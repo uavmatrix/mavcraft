@@ -3082,6 +3082,11 @@
       "title": "Scrivere {{count}} parametri su un veicolo armato?",
       "body": "Il veicolo è armato. I nuovi valori hanno effetto subito e alcuni cambiano il modo in cui vola.",
       "ok": "Scrivi"
+    },
+    "follow": {
+      "title": "Farti seguire da {{name}}?",
+      "body": "{{name}} passa a {{mode}}, vola alla posizione impostata e la mantiene mentre ti muovi.",
+      "ok": "Seguimi"
     }
   },
   "licences": {

@@ -3082,6 +3082,11 @@
       "title": "{{count}} parameters naar een gearmd voertuig schrijven?",
       "body": "Het voertuig is gearmd. Nieuwe waarden gaan meteen in en sommige veranderen hoe het vliegt.",
       "ok": "Schrijven"
+    },
+    "follow": {
+      "title": "Laat {{name}} je volgen?",
+      "body": "{{name}} schakelt naar {{mode}}, vliegt naar de ingestelde positie en houdt die vast terwijl je beweegt.",
+      "ok": "Volg mij"
     }
   },
   "licences": {

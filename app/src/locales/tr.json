@@ -3082,6 +3082,11 @@
       "title": "Kurulu bir araca {{count}} parametre yazılsın mı?",
       "body": "Araç kurulu. Yeni değerler hemen etkili olur ve bazıları aracın uçuşunu değiştirir.",
       "ok": "Yaz"
+    },
+    "follow": {
+      "title": "{{name}} sizi takip etsin mi?",
+      "body": "{{name}} {{mode}} moduna geçer, ayarladığınız konuma uçar ve siz hareket ettikçe onu korur.",
+      "ok": "Beni takip et"
     }
   },
   "licences": {

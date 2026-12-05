@@ -3082,6 +3082,11 @@
       "title": "¿Escribir {{count}} parámetros en un vehículo armado?",
       "body": "El vehículo está armado. Los nuevos valores se aplican de inmediato y algunos cambian cómo vuela.",
       "ok": "Escribir"
+    },
+    "follow": {
+      "title": "¿Seguirte con {{name}}?",
+      "body": "{{name}} cambia a {{mode}}, vuela a la posición que fijaste y la mantiene mientras te mueves.",
+      "ok": "Sígueme"
     }
   },
   "licences": {

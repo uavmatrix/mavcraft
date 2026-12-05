@@ -3082,6 +3082,11 @@
       "title": "Gravar {{count}} parâmetros num veículo armado?",
       "body": "O veículo está armado. Os novos valores têm efeito imediato e alguns mudam como ele voa.",
       "ok": "Gravar"
+    },
+    "follow": {
+      "title": "Ser seguido por {{name}}?",
+      "body": "{{name}} muda para {{mode}}, voa para a posição definida e mantém-na enquanto se move.",
+      "ok": "Siga-me"
     }
   },
   "licences": {

@@ -22,6 +22,8 @@ export interface VehicleCommands {
   mission: string | null;
   takeoff: "guided_nav_takeoff" | "px4_nav_takeoff" | null;
   aux_functions: boolean;
+  /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
+  follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
 }
 
 /** The active vehicle's kind, modes and command meanings, read together. */
@@ -601,6 +603,104 @@ export interface GeoFeature {
 }
 export type Opened = { kind: "mission"; name: string; file: PlanFile } | { kind: "shapes"; name: string; features: GeoFeature[] };
 
+// ---------------------------------------------------------------- follow-me and trackers
+
+export type GroundSource =
+  | { kind: "serial"; port: string; baud: number }
+  | { kind: "tcp"; host: string; port: number }
+  | { kind: "udp"; port: number }
+  | { kind: "device" };
+export type FixQuality = "none" | "fix2d" | "fix3d" | "dgps" | "rtkFloat" | "rtkFixed" | "estimated";
+export interface GroundFix {
+  lat: number;
+  lon: number;
+  altMsl: number | null;
+  quality: FixQuality;
+  sats: number | null;
+  hdop: number | null;
+  /** Metres, from the computer's location service. */
+  accuracy: number | null;
+  /** m/s over ground. */
+  speed: number;
+  /** Degrees true; null while standing still. */
+  course: number | null;
+  ageMs: number;
+}
+export interface GroundStatus {
+  state: "off" | "connecting" | "waiting" | "ok" | "error";
+  attempt?: number;
+  code?: "connect" | "read" | "noData" | "internal";
+  detail?: string;
+  retryS?: number;
+  source: GroundSource | null;
+  fix: GroundFix | null;
+  sentences: number;
+  badChecksum: number;
+}
+export type Placement = "above" | "behind" | "ahead" | "left" | "right";
+export interface FollowSettings {
+  placement: Placement;
+  /** Metres from you (not for "above"). */
+  distance: number;
+  /** Metres above the vehicle's home. */
+  height: number;
+  faceMe: boolean;
+  /** Seconds without your position before the vehicle holds. */
+  lostAfter: number;
+}
+export type FollowStop =
+  | { reason: "user" }
+  | { reason: "modeChanged"; mode: string }
+  | { reason: "disarmed" }
+  | { reason: "positionLost"; hold: string | null }
+  | { reason: "tooFar"; hold: string | null }
+  | { reason: "vehicleLost" }
+  | { reason: "vehicleChanged" }
+  | { reason: "error"; detail: string };
+export type FollowStatus = (
+  | { state: "off" }
+  | { state: "starting" }
+  | { state: "following" }
+  | ({ state: "stopped" } & FollowStop)
+) & {
+  sysid: number | null;
+  settings: FollowSettings | null;
+  target: { lat: number; lon: number; height: number; yaw: number | null } | null;
+  /** Metres from the vehicle to you. */
+  distance: number | null;
+  sent: number;
+};
+export interface TrackerView {
+  sysid: number;
+  compid: number;
+  link: string;
+  ageMs: number;
+  lost: boolean;
+  mode: string;
+  armed: boolean;
+  yaw: number | null;
+  pitch: number | null;
+  wantBearing: number | null;
+  wantPitch: number | null;
+  distance: number | null;
+  yawError: number | null;
+  pitchError: number | null;
+  hasPosition: boolean;
+  lat: number;
+  lon: number;
+  /** The vehicle it is fed. */
+  target: number | null;
+  /** Picked by the user (else it follows the active vehicle). */
+  targetChosen: boolean;
+  forwarded: number;
+  forwardAgeMs: number | null;
+}
+export interface FollowOverview {
+  ground: GroundStatus;
+  follow: FollowStatus;
+  trackers: TrackerView[];
+}
+
 export const core = {
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   connect: (url: string) => invoke<void>("connect", { url }),
@@ -743,6 +843,19 @@ export const core = {
   /** Where the internet source looks while the vehicle has no position. */
   adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
+  // Your position, follow-me, antenna trackers
+  followOverview: () => invoke<FollowOverview>("follow_overview"),
+  /** Read your position from `source`, or stop (null). Reconnects on its own. */
+  groundSource: (source: GroundSource | null) => invoke<void>("ground_source", { source }),
+  groundPush: (position: { lat: number; lon: number; altMsl?: number | null; accuracy?: number | null; speed?: number | null; course?: number | null }) =>
+    invoke<void>("ground_push", { position }),
+  /** Switches the vehicle to its follow mode: only through guard(). */
+  followStart: (sysid: number, settings: FollowSettings) => invoke<void>("follow_start", { sysid, settings }),
+  followStop: () => invoke<void>("follow_stop"),
+  followSettings: (settings: FollowSettings) => invoke<void>("follow_settings", { settings }),
+  trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
+  trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
+  trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),
   // RTK corrections
   /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
   rtkStart: (source: RtkSource | null) => invoke<void>("rtk_start", { source }),

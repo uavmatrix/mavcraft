@@ -21,6 +21,7 @@ use tauri_plugin_window_state::StateFlags;
 mod demo;
 mod diag;
 mod fleet;
+mod follow;
 mod joystick;
 mod logs;
 mod maps;
@@ -1743,6 +1744,15 @@ pub fn run() {
             camera_zoom,
             camera_focus,
             camera_mode,
+            follow::follow_overview,
+            follow::ground_source,
+            follow::ground_push,
+            follow::follow_start,
+            follow::follow_stop,
+            follow::follow_settings,
+            follow::tracker_set_target,
+            follow::tracker_mode,
+            follow::tracker_set_position,
             rtk::rtk_start,
             rtk::rtk_status,
             rtk::rtk_set_password,

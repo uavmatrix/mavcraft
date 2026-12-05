@@ -47,7 +47,9 @@ export type Action =
   /** An RC aux function; `danger` when it can stop motors, arm or cut sensors. */
   | { kind: "aux"; name: string; danger: boolean }
   /** Many parameters written at once (from a file). */
-  | { kind: "params"; count: number };
+  | { kind: "params"; count: number }
+  /** Follow-me: switches the vehicle to its follow mode and flies it after you. */
+  | { kind: "follow"; name: string; mode: string };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -98,6 +100,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return armed ? { key: "auxArmed", vars: { name: action.name }, danger: false } : null;
     case "params":
       return armed ? { key: "paramsArmed", vars: { count: action.count }, danger: true } : null;
+    case "follow":
+      return { key: "follow", vars: { name: action.name, mode: action.mode }, danger: false };
   }
 }
 

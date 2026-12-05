@@ -3096,6 +3096,11 @@
       "title": "Zapisać {{count}} parametrów w uzbrojonym pojeździe?",
       "body": "Pojazd jest uzbrojony. Nowe wartości działają od razu, a niektóre zmieniają sposób lotu.",
       "ok": "Zapisz"
+    },
+    "follow": {
+      "title": "Czy {{name}} ma lecieć za tobą?",
+      "body": "{{name}} przełączy się na {{mode}}, poleci do ustawionej pozycji i utrzyma ją, gdy się poruszasz.",
+      "ok": "Leć za mną"
     }
   },
   "licences": {

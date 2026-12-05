@@ -614,7 +614,7 @@
       "safety": "failsafe battery fence rtl geofence arming",
       "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",
       "video": "video camera stream rtsp udp hud",
-      "link": "link connect serial udp tcp demo disconnect telemetry stream rates hz bandwidth srx signing sign key passphrase security",
+      "link": "link connect serial udp tcp demo disconnect telemetry stream rates hz bandwidth srx signing sign key passphrase security follow me nmea gps position location antenna tracker",
       "map": "map tiles basemap altitude planning",
       "app": "app theme language appearance settings about",
       "logs": "log tlog replay playback export csv kml gpx bookmark recording",
@@ -3133,6 +3133,11 @@
       "title": "Write {{count}} parameters to an armed vehicle?",
       "body": "The vehicle is armed. New values take effect at once, and some change how it flies.",
       "ok": "Write"
+    },
+    "follow": {
+      "title": "Follow you with {{name}}?",
+      "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
+      "ok": "Follow me"
     }
   },
   "licences": {
