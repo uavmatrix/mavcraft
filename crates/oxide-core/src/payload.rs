@@ -117,6 +117,11 @@ pub struct CameraView {
     pub recording_ms: u32,
     /// Pictures taken, when reported (-1 unknown).
     pub images: i32,
+    /// Settings from the camera's definition file: whether there is one and
+    /// how loading it went. The settings themselves come from `camera_settings`.
+    pub settings: crate::camera_settings::DefStatus,
+    /// Its storage (SD cards...), when it reports any.
+    pub storage: Vec<crate::camera_settings::StorageView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -183,11 +188,15 @@ struct GimbalState {
 }
 
 #[derive(Debug, Clone)]
-struct CameraState {
-    comp: u8,
-    device: u8,
+pub(crate) struct CameraState {
+    pub(crate) comp: u8,
+    pub(crate) device: u8,
     flags: u32,
-    name: String,
+    pub(crate) name: String,
+    /// CAMERA_INFORMATION's definition file and its version.
+    pub(crate) uri: String,
+    pub(crate) def_version: u16,
+    pub(crate) def: crate::camera_settings::DefSlot,
     mode: Option<CameraMode>,
     zoom: Option<f32>,
     recording: bool,
@@ -199,10 +208,10 @@ struct CameraState {
 /// Payload state of the active vehicle.
 #[derive(Debug, Default)]
 pub struct Store {
-    sysid: u8,
+    pub(crate) sysid: u8,
     search: Search,
     gimbals: Vec<GimbalState>,
-    cameras: Vec<CameraState>,
+    pub(crate) cameras: Vec<CameraState>,
     /// Latest attitude per gimbal device id.
     attitudes: Vec<(u8, Attitude)>,
     /// We asked to be the gimbals' primary controller (v2).
@@ -313,11 +322,15 @@ impl Store {
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()
                     .join(" ");
+                let uri = text(&m.cam_definition_uri[..]);
                 let c = CameraState {
                     comp,
                     device: m.camera_device_id,
                     flags: m.flags.bits(),
                     name,
+                    uri,
+                    def_version: m.cam_definition_version,
+                    def: Default::default(),
                     mode: None,
                     zoom: None,
                     recording: false,
@@ -333,6 +346,12 @@ impl Store {
                     Some(x) => {
                         x.flags = c.flags;
                         x.name = c.name;
+                        // Another file (or version of it): load it again.
+                        if x.uri != c.uri || x.def_version != c.def_version {
+                            x.uri = c.uri;
+                            x.def_version = c.def_version;
+                            x.def = Default::default();
+                        }
                     }
                     None => self.cameras.push(c),
                 }
@@ -352,6 +371,14 @@ impl Store {
                     c.recording_ms = m.recording_time_ms;
                     c.status_at = now;
                     c.images = m.image_count;
+                }
+            }
+            MavMessage::PARAM_EXT_VALUE(_)
+            | MavMessage::PARAM_EXT_ACK(_)
+            | MavMessage::STORAGE_INFORMATION(_) => {
+                // Settings and storage belong to the component's camera.
+                if let Some(c) = self.cameras.iter_mut().find(|c| c.comp == comp) {
+                    c.def.apply(msg, now);
                 }
             }
             _ => {}
@@ -504,6 +531,8 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
                 recording: c.recording,
                 recording_ms: c.recording_ms.saturating_add(elapsed),
                 images: c.images,
+                settings: c.def.status_for(&c.uri),
+                storage: c.def.storage.clone(),
             }
         })
         .collect();
@@ -523,6 +552,8 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
             recording: false,
             recording_ms: 0,
             images: -1,
+            settings: Default::default(),
+            storage: Vec::new(),
         });
     }
     PayloadView {
@@ -584,6 +615,9 @@ impl Gcs {
                 | MavMessage::CAMERA_INFORMATION(_)
                 | MavMessage::CAMERA_SETTINGS(_)
                 | MavMessage::CAMERA_CAPTURE_STATUS(_)
+                | MavMessage::PARAM_EXT_VALUE(_)
+                | MavMessage::PARAM_EXT_ACK(_)
+                | MavMessage::STORAGE_INFORMATION(_)
         ) {
             return;
         }
@@ -645,6 +679,7 @@ impl Gcs {
             self.payload_search();
         }
         self.keep_capture_status();
+        self.load_camera_definitions();
         let fb = self.fallback();
         let heading = self.telemetry().heading;
         let s = self.inner.payload.lock().unwrap();
@@ -702,6 +737,7 @@ impl Gcs {
             for comp in cameras {
                 me.request_message(comp, MSG_CAMERA_SETTINGS);
                 me.request_message(comp, MSG_CAMERA_CAPTURE_STATUS);
+                me.request_storage(comp);
             }
         });
     }
@@ -728,7 +764,7 @@ impl Gcs {
         }
     }
 
-    fn request_message(&self, comp: u8, id: f32) {
+    pub(crate) fn request_message(&self, comp: u8, id: f32) {
         let _ = self.command_nowait(
             comp,
             MavCmd::MAV_CMD_REQUEST_MESSAGE,
@@ -746,7 +782,7 @@ impl Gcs {
 
     /// COMMAND_LONG without waiting for the answer: for streams of aiming
     /// commands and requests sent to every component.
-    fn command_nowait(&self, comp: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+    pub(crate) fn command_nowait(&self, comp: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
         let (sys, _) = self.require_vehicle()?;
         if !crate::autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
@@ -776,7 +812,7 @@ impl Gcs {
             .ok_or_else(|| Error::NotForVehicle("gimbal".into()))
     }
 
-    fn find_camera(&self, r: PartRef) -> Result<CameraView, Error> {
+    pub(crate) fn find_camera(&self, r: PartRef) -> Result<CameraView, Error> {
         self.require_vehicle()?;
         self.require_kind()?;
         self.payload()

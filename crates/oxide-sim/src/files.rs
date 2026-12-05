@@ -34,6 +34,14 @@ impl Default for Files {
 }
 
 impl Files {
+    /// A file server with only these files (a camera's own server).
+    pub(crate) fn serving(files: Vec<(String, Vec<u8>)>) -> Self {
+        let mut f = Files::new();
+        f.files = files.into_iter().collect();
+        f.dirs.clear();
+        f
+    }
+
     pub fn new() -> Self {
         let mut f = Files {
             files: BTreeMap::new(),
