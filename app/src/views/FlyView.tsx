@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { ArrowLeftRight, CirclePlus, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
@@ -20,6 +20,7 @@ import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
+import { publishStrip } from "../lib/teleStrip";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -233,6 +234,16 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const card = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; field: string } | null>(null);
+  // Tell the on-screen joystick where the strip is, so it can sit clear of it.
+  const [, relayout] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => publishStrip(card.current));
+  useEffect(() => {
+    window.addEventListener("resize", relayout);
+    return () => {
+      window.removeEventListener("resize", relayout);
+      publishStrip(null);
+    };
+  }, []);
   if (!tel) return null;
 
   // Keep the card inside the Fly view, also after the window shrinks.
