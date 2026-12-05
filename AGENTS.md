@@ -66,7 +66,7 @@ node scripts/check-branding.mjs
 
 The display name, short name, tagline, company and help links live in `branding.toml`. `npm run branding` writes them into `tauri.conf.json` and `app/src/branding.json` (`npm run dev` and `npm run build` do it for you). `scripts/check-branding.mjs` fails if the display name appears in any other tracked file except Markdown.
 
-Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. The app was called Oxide until December 2026; the identifier kept that name on purpose, because installed apps update and keep their settings only while it stays the same. Don't change it. Other deliberate leftovers of the old name: the NTRIP keychain service (`app/src-tauri/src/rtk.rs`), the `oxide.*` settings migration (`app/src/lib/renameMigration.ts`), `oxide-tiles` packs on import, and the Windows installer hook that removes an old "Oxide GCS" install (`app/src-tauri/installer/hooks.nsh`), and the `OXIDE_STORE_UPLOAD_TOKEN` secret fallback in `release.yml` until `MAVCRAFT_STORE_UPLOAD_TOKEN` is set.
+Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. The app was called Oxide until December 2026; the identifier kept that name on purpose, because installed apps update and keep their settings only while it stays the same. Don't change it. Other deliberate leftovers of the old name: the NTRIP keychain service (`app/src-tauri/src/rtk.rs`), the `oxide.*` settings migration (`app/src/lib/renameMigration.ts`), `oxide-tiles` packs on import, and the Windows installer hook that removes an old "Oxide GCS" install (`app/src-tauri/installer/hooks.nsh`).
 
 ## Tests
 
