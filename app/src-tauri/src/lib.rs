@@ -1554,6 +1554,9 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before anything opens an HTTPS connection: post-quantum key exchange
+    // for ureq and the updater (mavcraft_core::tls).
+    mavcraft_core::tls::install_crypto_provider();
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Every window (main, stream, HUD and map pop-outs) opens where it was

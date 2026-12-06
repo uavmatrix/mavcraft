@@ -284,8 +284,9 @@
     "xtrack": "XTE",
     "prearmOk": "可以解鎖",
     "prearmBad": "解鎖前檢查未通過",
-    "stale": "無遙測 · {{s}} 秒",
-    "staleNever": "無遙測"
+    "stale": "無遙測",
+    "staleNever": "等待心跳",
+    "staleAge": "{{s}} 秒"
   },
   "link": {
     "baud": "鮑率",
@@ -459,6 +460,9 @@
     "planning": "規劃",
     "defaultAlt": "預設高度",
     "follow": "跟隨載具",
+    "teleStrip": "遙測條",
+    "teleStripShow": "在飛行視圖中顯示",
+    "teleStripHelp": "將高度、地速、爬升率、航向、離家距離、航點、油門和電流顯示在一個小卡片中。關閉則保持飛行視圖清爽。",
     "lines": {
       "title": "方向線",
       "heading": "航向",
@@ -696,6 +700,8 @@
     "joyOff": "搖桿：停止傳送",
     "vjoyShow": "顯示螢幕搖桿",
     "vjoyHide": "隱藏螢幕搖桿",
+    "teleShow": "顯示遙測條",
+    "teleHide": "隱藏遙測條",
     "modeTo": "切換為 {{mode}}",
     "failsafe": "失效保護",
     "theme": "切換主題",
@@ -1416,7 +1422,13 @@
     "wp": "航點",
     "drag": "拖曳以移動。按兩下可放回原位。",
     "minimize": "最小化",
-    "expand": "顯示遙測"
+    "expand": "顯示遙測",
+    "chip": "遙測",
+    "size": "文字大小",
+    "size_small": "小",
+    "size_normal": "標準",
+    "size_large": "大",
+    "remove": "從遙測條移除"
   },
   "top": {
     "gps": "GPS",

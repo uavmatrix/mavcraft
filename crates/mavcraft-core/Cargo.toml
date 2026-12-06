@@ -17,6 +17,8 @@ log.workspace = true
 serialport = { version = "4", default-features = false, features = ["usbportinfo-interface"] }
 num-traits = "0.2"
 ureq = "3"
+# Post-quantum (X25519MLKEM768) key exchange for every HTTPS client, see src/tls.rs.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
 fs4 = { version = "1", default-features = false }
 flate2 = "1"
 lzma-rs = "0.3"
@@ -34,6 +36,7 @@ default = ["uavmatrix"]
 uavmatrix = ["dep:uavmatrix-link", "dep:iroh", "dep:tokio"]
 
 [dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 mavcraft-sim = { path = "../mavcraft-sim" }
 uavmatrix-link = { path = "../uavmatrix-link" }
 iroh = { version = "1.3", default-features = false, features = ["tls-aws-lc-rs"] }

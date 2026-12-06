@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Camera, Gauge, Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, Camera, Gauge, Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
@@ -140,6 +140,7 @@ function MinimizedChips() {
   const chips: { id: string; label: string; Icon: typeof Gauge }[] = [];
   if (minimized.includes("mainPanel")) chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
   if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud"), Icon: Gauge });
+  if (minimized.includes("telemetry")) chips.push({ id: "telemetry", label: t("tele.chip"), Icon: Activity });
   tiles.forEach((v, i) => {
     if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera });
   });

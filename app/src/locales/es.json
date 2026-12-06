@@ -284,8 +284,9 @@
     "xtrack": "XTE",
     "prearmOk": "Listo para armar",
     "prearmBad": "Fallan las comprobaciones previas al armado",
-    "stale": "SIN TELEMETRÍA · {{s}} s",
-    "staleNever": "SIN TELEMETRÍA"
+    "stale": "Sin telemetría",
+    "staleNever": "Esperando heartbeat",
+    "staleAge": "{{s}} s"
   },
   "link": {
     "baud": "Baudios",
@@ -460,6 +461,9 @@
     "planning": "Planificación",
     "defaultAlt": "Altitud predeterminada",
     "follow": "Seguir vehículo",
+    "teleStrip": "Franja de telemetría",
+    "teleStripShow": "Mostrar en la vista de vuelo",
+    "teleStripHelp": "Altitud, velocidad sobre el suelo, ascenso, rumbo, distancia a casa, waypoint, gases y corriente en una tarjeta pequeña. Desactivada deja libre la vista de vuelo.",
     "lines": {
       "title": "Líneas de dirección",
       "heading": "Rumbo",
@@ -698,6 +702,8 @@
     "joyOff": "Joystick: dejar de enviar",
     "vjoyShow": "Mostrar joystick en pantalla",
     "vjoyHide": "Ocultar joystick en pantalla",
+    "teleShow": "Mostrar franja de telemetría",
+    "teleHide": "Ocultar franja de telemetría",
     "modeTo": "Cambiar a {{mode}}",
     "failsafe": "Failsafe",
     "theme": "Cambiar tema",
@@ -1418,7 +1424,13 @@
     "wp": "PR",
     "drag": "Arrastra para mover. Doble clic para devolverlo a su sitio.",
     "minimize": "Minimizar",
-    "expand": "Mostrar telemetría"
+    "expand": "Mostrar telemetría",
+    "chip": "Telemetría",
+    "size": "Tamaño del texto",
+    "size_small": "Pequeño",
+    "size_normal": "Normal",
+    "size_large": "Grande",
+    "remove": "Quitar de la franja"
   },
   "top": {
     "gps": "GPS",

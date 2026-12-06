@@ -25,6 +25,7 @@ import {
   LayoutGrid,
   Lightbulb,
   Lock,
+  Palette,
   LockOpen,
   MapPin,
   Navigation,
@@ -222,6 +223,8 @@ function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
 export type PanelMenuAt = { x: number; y: number; button?: string };
 
 export interface PanelFrame {
+  /** Open the gadget appearance panel. */
+  appearance: () => void;
   popOut?: () => void;
   toggleLock: () => void;
   remove: () => void;
@@ -421,6 +424,9 @@ export function ButtonPanel({
           </Item>
           <Item icon={LayoutGrid} onClick={run(() => setSettings(true))}>
             {t("gadget.btn.panelSettings")}
+          </Item>
+          <Item icon={Palette} onClick={run(frame.appearance)}>
+            {t("gadgetLook.open")}
           </Item>
           {frame.popOut && (
             <Item icon={ExternalLink} onClick={run(frame.popOut)}>

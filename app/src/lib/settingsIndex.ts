@@ -16,6 +16,7 @@ export interface SettingEntry {
 const e = (drawer: DrawerId, keys: string[], kw: Record<string, string> = {}): SettingEntry[] => keys.map((key) => ({ drawer, key, kw: kw[key] }));
 
 export const SETTINGS_INDEX: SettingEntry[] = [
+  ...e("map", ["map.teleStrip"], { "map.teleStrip": "telemetry strip readout alt gs vs hdg home wp thr current values" }),
   ...e("vehicle", ["actions.takeoffAlt", "actions.modes", "health.title"], { "actions.takeoffAlt": "takeoff altitude default", "health.title": "sensors health prearm" }),
   ...e("preflight", ["preflight.automatic", "preflight.manual", "preflight.options", "preflight.warnOnArm"], { "preflight.automatic": "checks", "preflight.warnOnArm": "arm warning" }),
   ...e(

@@ -5,7 +5,7 @@
 // what the sensors see and what avoidance does is decided in the core.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, Compass, ExternalLink, Lock, LockOpen, Radar, Ruler, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Compass, ExternalLink, Lock, Palette, LockOpen, Radar, Ruler, Trash2 } from "lucide-react";
 import type { ProximityView } from "../lib/core";
 import { LEVEL_COLOR, arcPath, directionKey, hasData, radarRange, rings, sectorLevel, stateTone, useProximity, watchProximity, wedgePath } from "../lib/proximity";
 import { fmtNum, fmtUnit, useUnits } from "../lib/units";
@@ -15,6 +15,8 @@ import { Item, MenuBox, Sep } from "./GadgetMenu";
 export type RadarMenuAt = { x: number; y: number };
 
 export interface RadarFrame {
+  /** Open the gadget appearance panel. */
+  appearance: () => void;
   popOut?: () => void;
   toggleLock: () => void;
   remove: () => void;
@@ -203,6 +205,9 @@ function RadarMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at: R
         </Item>
       ))}
       <Sep />
+      <Item icon={Palette} onClick={run(frame.appearance)}>
+        {t("gadgetLook.open")}
+      </Item>
       {frame.popOut && (
         <Item icon={ExternalLink} onClick={run(frame.popOut)}>
           {t("gadget.popOut")}

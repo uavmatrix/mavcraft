@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STALE_MS, STALE_SLOW_MS, heartbeatAge, isStale, staleAfter, staleText, telemetryAge } from "./staleness";
+import { STALE_MS, STALE_SLOW_MS, heartbeatAge, isStale, staleAfter, staleAge, telemetryAge } from "./staleness";
 
 describe("stale telemetry", () => {
   it("is fresh while samples arrive with a recent heartbeat", () => {
@@ -42,8 +42,16 @@ describe("never heard a heartbeat", () => {
     expect(isStale(never, 0, 0)).toBe(true);
   });
 
-  it("shows no seconds in the banner", () => {
-    expect(staleText(telemetryAge(never, 0, 100), "NO TELEMETRY · \u0001 s", "NO TELEMETRY")).toBe("NO TELEMETRY");
-    expect(staleText(telemetryAge({ heartbeat_age_ms: 3400 }, 0, 100), "NO TELEMETRY · \u0001 s", "NO TELEMETRY")).toBe("NO TELEMETRY · 4 s");
+  it("has no age to show", () => {
+    expect(staleAge(telemetryAge(never, 0, 100), "\u0001 s")).toBeNull();
+  });
+});
+
+describe("stale age on the HUD", () => {
+  it("counts seconds, then minutes", () => {
+    expect(staleAge(telemetryAge({ heartbeat_age_ms: 3400 }, 0, 100), "\u0001 s")).toBe("4 s");
+    expect(staleAge(59_400, "\u0001 с")).toBe("59 с");
+    expect(staleAge(125_000, "\u0001 s")).toBe("2:05");
+    expect(staleAge(3_600_000, "\u0001 s")).toBe("60:00");
   });
 });
