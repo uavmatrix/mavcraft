@@ -150,6 +150,98 @@ async fn approval_mavlink_and_video() {
     );
 }
 
+/// While nothing comes from the drone (a stalled path), what the GCS sends is
+/// dropped, not delivered late when the drone is heard again.
+#[tokio::test(flavor = "multi_thread")]
+async fn commands_are_dropped_while_the_drone_is_silent() {
+    let drone = offline().alpns(vec![ALPN.to_vec()]).bind().await.unwrap();
+    let drone_id = drone.id();
+    let lookup = MemoryLookup::new();
+    let mut addr = EndpointAddr::new(drone_id);
+    for sock in drone
+        .bound_sockets()
+        .into_iter()
+        .filter(SocketAddr::is_ipv4)
+    {
+        addr = addr.with_ip_addr((Ipv4Addr::LOCALHOST, sock.port()).into());
+    }
+    lookup.add_endpoint_info(addr);
+
+    // The drone sends telemetry, goes quiet while `silent` is set, and reports
+    // every MAVLink frame it receives.
+    let silent = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (got_tx, mut got_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+    let quiet = silent.clone();
+    tokio::spawn(async move {
+        let conn = drone.accept().await.unwrap().await.unwrap();
+        let reader = conn.clone();
+        tokio::spawn(async move {
+            while let Ok(d) = reader.read_datagram().await {
+                if d.first() == Some(&CH_MAVLINK) {
+                    let _ = got_tx.send(d[1..].to_vec());
+                }
+            }
+        });
+        loop {
+            if !quiet.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = conn.send_datagram(vec![CH_CTRL, LinkAccess::Granted as u8, 0, 0].into());
+                let _ = conn.send_datagram([&[CH_MAVLINK][..], b"telemetry"].concat().into());
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    });
+
+    let gcs = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let ground = offline().address_lookup(lookup).bind().await.unwrap();
+    let link = Link::start(
+        ground,
+        drone_id,
+        ConnectConfig {
+            mavlink_target: gcs.local_addr().unwrap(),
+            video_targets: vec![],
+            device_name: "MavCraft test".into(),
+            web_ports: vec![],
+            direct_addrs: vec![],
+        },
+    );
+    wait_for(&link, "approval", |s| s.access == LinkAccess::Granted).await;
+    let mut buf = [0u8; 2048];
+    let (_, from) = tokio::time::timeout(Duration::from_secs(10), gcs.recv_from(&mut buf))
+        .await
+        .unwrap()
+        .unwrap();
+
+    gcs.send_to(b"before", from).await.unwrap();
+    let got = tokio::time::timeout(Duration::from_secs(10), got_rx.recv())
+        .await
+        .unwrap();
+    assert_eq!(got.as_deref(), Some(&b"before"[..]));
+
+    // The drone goes quiet; once the stall time has passed, a command is dropped.
+    silent.store(true, std::sync::atomic::Ordering::SeqCst);
+    tokio::time::sleep(uavmatrix_link::STALL + Duration::from_millis(500)).await;
+    gcs.send_to(b"stale-arm", from).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    silent.store(false, std::sync::atomic::Ordering::SeqCst);
+
+    // Heard again: new commands pass, the stale one never arrives.
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    gcs.send_to(b"after", from).await.unwrap();
+    let mut seen = Vec::new();
+    loop {
+        let got = tokio::time::timeout(Duration::from_secs(10), got_rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        let done = got == b"after";
+        seen.push(got);
+        if done {
+            break;
+        }
+    }
+    assert!(!seen.iter().any(|m| m == b"stale-arm"), "{seen:?}");
+}
+
 /// The dashboard tunnel: one listener per drone on a port of its own, only the
 /// page port reaches the drone, and only requests whose Host (and Origin) are
 /// the tunnel itself; anything else gets 403 and never reaches the drone.

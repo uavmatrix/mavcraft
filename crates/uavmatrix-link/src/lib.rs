@@ -102,6 +102,10 @@ fn relay_off() -> bool {
 const DATAGRAM_SEND_BUFFER: usize = 384 * 1024;
 const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+/// When nothing has come from the drone for this long, the path is taken to be
+/// stalled, and what the GCS sends is dropped rather than queued: QUIC (and the
+/// relay's stream) would deliver it late, in a burst, when the path returns.
+pub const STALL: Duration = Duration::from_millis(1500);
 
 /// Load the endpoint's secret key, creating it on first run.
 pub fn load_or_create_key(path: &Path) -> Result<SecretKey> {
@@ -468,7 +472,14 @@ async fn discard(socket: &UdpSocket) -> std::convert::Infallible {
 /// Drop whatever the GCS has queued but not yet had read.
 fn discard_queued(socket: &UdpSocket) {
     let mut buf = vec![0u8; 65536];
-    while socket.try_recv_from(&mut buf).is_ok() {}
+    loop {
+        match socket.try_recv_from(&mut buf) {
+            Ok(_) => {}
+            // Windows reports an earlier "port unreachable" here; more may follow.
+            Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset => {}
+            Err(_) => break,
+        }
+    }
 }
 
 /// Runs until the connection closes; returns the reason.
@@ -495,11 +506,20 @@ async fn run_connection(
     let mut ticks = 0u32;
     // Once the drone has said where this device stands, only its word counts.
     let mut told = false;
+    // Counted from the start, so the first commands are not lost to the wait
+    // for the drone's first packet.
+    let mut last_heard = Instant::now();
+    let mut dropped = 0u32;
     loop {
         tokio::select! {
             dgram = conn.read_datagram() => match dgram {
                 Ok(d) => {
                     rx_bytes += d.len() as u64;
+                    last_heard = Instant::now();
+                    if dropped > 0 {
+                        info!(dropped, "drone heard again; GCS packets sent while it was silent were dropped");
+                        dropped = 0;
+                    }
                     match reassembler.push(&d) {
                         Some((CH_CTRL, payload)) => {
                             let access = match payload.first() {
@@ -552,9 +572,14 @@ async fn run_connection(
             // Errors here are ICMP "port unreachable" (no GCS listening yet), which
             // Windows surfaces on the next recv. Not fatal.
             local = mav.recv_from(&mut buf) => if let Ok((n, _)) = local {
-                tx_bytes += n as u64;
                 last_gcs = Some(Instant::now());
-                send_frame(conn, frame(CH_MAVLINK, &buf[..n]), &mut next_id);
+                // A command must reach the drone now or not at all.
+                if last_heard.elapsed() < STALL {
+                    tx_bytes += n as u64;
+                    send_frame(conn, frame(CH_MAVLINK, &buf[..n]), &mut next_id);
+                } else {
+                    dropped += 1;
+                }
             },
             _ = tick.tick() => {
                 // Repeated in case the first one is lost; it is tiny.
