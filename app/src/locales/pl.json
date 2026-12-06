@@ -462,6 +462,9 @@
     "planning": "Planowanie",
     "defaultAlt": "Domyślna wysokość",
     "follow": "Podążaj za pojazdem",
+    "teleStrip": "Pasek telemetrii",
+    "teleStripShow": "Pokaż w widoku lotu",
+    "teleStripHelp": "Wysokość, prędkość względna, wznoszenie, kurs, odległość od domu, punkt trasy, gaz i prąd na małej karcie. Wyłączone zostawia widok lotu czysty.",
     "lines": {
       "title": "Linie kierunku",
       "heading": "Kurs",
@@ -702,6 +705,8 @@
     "joyOff": "Joystick: zatrzymaj wysyłanie",
     "vjoyShow": "Pokaż joystick na ekranie",
     "vjoyHide": "Ukryj joystick na ekranie",
+    "teleShow": "Pokaż pasek telemetrii",
+    "teleHide": "Ukryj pasek telemetrii",
     "modeTo": "Przełącz na {{mode}}",
     "failsafe": "Failsafe",
     "theme": "Przełącz motyw",
@@ -1430,7 +1435,13 @@
     "wp": "WP",
     "drag": "Przeciągnij, aby przesunąć. Kliknij dwukrotnie, aby przywrócić.",
     "minimize": "Zwiń",
-    "expand": "Pokaż telemetrię"
+    "expand": "Pokaż telemetrię",
+    "chip": "Telemetria",
+    "size": "Rozmiar tekstu",
+    "size_small": "Mały",
+    "size_normal": "Normalny",
+    "size_large": "Duży",
+    "remove": "Usuń z paska"
   },
   "top": {
     "gps": "GPS",

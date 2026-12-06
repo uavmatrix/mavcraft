@@ -9,8 +9,9 @@ import { inTauri } from "../lib/core";
 import { ELEVATION_PROVIDERS, PROVIDERS, TOKENS, fmtBytes, providerById, providerTypes, resolveMap, type MapType } from "../lib/maps";
 import { clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, useOffline, type TileSet } from "../lib/offline";
 import { useApp } from "../lib/store";
+import { TELE_FIELDS } from "../lib/teleStrip";
 import { Row, SectionTitle } from "./ParamControls";
-import { HeadingLinesSection } from "./HeadingLegend";
+import { HeadingLinesSection, OnOff } from "./HeadingLegend";
 import { VehicleLabelSection } from "./VehicleLabelSettings";
 import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
@@ -170,6 +171,31 @@ export function MapDrawer() {
         <NumberSetting value={s.tileCacheMemMb} min={16} max={4096} onSave={(v) => setSettings({ tileCacheMemMb: v })} />
         <span className="text-xs text-dim">MB</span>
       </Row>
+
+      <SectionTitle>{t("map.teleStrip")}</SectionTitle>
+      <Row label={t("map.teleStripShow")} help={t("map.teleStripHelp")}>
+        <OnOff on={s.teleStrip} set={(v) => setSettings({ teleStrip: v })} />
+      </Row>
+      <Row label={t("tele.size")}>
+        <div className="seg">
+          {(["small", "normal", "large"] as const).map((k) => (
+            <button key={k} data-on={s.teleSize === k} disabled={!s.teleStrip} onClick={() => setSettings({ teleSize: k })}>
+              {t(`tele.size_${k}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      {TELE_FIELDS.map((f) => (
+        <Row key={f.key} label={t(f.label)}>
+          <input
+            type="checkbox"
+            className="accent-primary"
+            checked={s.teleFields.includes(f.key)}
+            disabled={!s.teleStrip}
+            onChange={(e) => setSettings({ teleFields: TELE_FIELDS.filter((x) => (x.key === f.key ? e.target.checked : s.teleFields.includes(x.key))).map((x) => x.key) })}
+          />
+        </Row>
+      ))}
 
       <HeadingLinesSection />
       <VehicleLabelSection />

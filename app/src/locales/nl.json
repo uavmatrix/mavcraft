@@ -460,6 +460,9 @@
     "planning": "Planning",
     "defaultAlt": "Standaardhoogte",
     "follow": "Voertuig volgen",
+    "teleStrip": "Telemetriestrook",
+    "teleStripShow": "Tonen in Fly-weergave",
+    "teleStripHelp": "Hoogte, grondsnelheid, klimsnelheid, koers, afstand tot thuis, waypoint, gas en stroom als klein kaartje. Uit houdt de Fly-weergave leeg.",
     "lines": {
       "title": "Richtingslijnen",
       "heading": "Koers",
@@ -698,6 +701,8 @@
     "joyOff": "Joystick: stop met verzenden",
     "vjoyShow": "Schermjoystick tonen",
     "vjoyHide": "Schermjoystick verbergen",
+    "teleShow": "Telemetriestrook tonen",
+    "teleHide": "Telemetriestrook verbergen",
     "modeTo": "Wissel naar {{mode}}",
     "failsafe": "Failsafe",
     "theme": "Thema wisselen",
@@ -1418,7 +1423,13 @@
     "wp": "WP",
     "drag": "Slepen om te verplaatsen. Dubbelklik om terug te zetten.",
     "minimize": "Minimaliseren",
-    "expand": "Telemetrie tonen"
+    "expand": "Telemetrie tonen",
+    "chip": "Telemetrie",
+    "size": "Tekstgrootte",
+    "size_small": "Klein",
+    "size_normal": "Normaal",
+    "size_large": "Groot",
+    "remove": "Verwijderen uit strook"
   },
   "top": {
     "gps": "GPS",

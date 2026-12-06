@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Maximize2, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
@@ -22,6 +22,7 @@ import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
+import { TELE_SIZES } from "../lib/teleStrip";
 import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePlacementRoot } from "../lib/placement";
 
 export function FlyView() {
@@ -328,14 +329,19 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const tel = useApp((s) => s.t);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
-  const min = useApp((s) => s.settings.teleCardMin);
+  const shown = useApp((s) => s.settings.teleStrip);
+  const fields = useApp((s) => s.settings.teleFields);
+  const size = useApp((s) => s.settings.teleSize);
+  const sz = TELE_SIZES[size];
+  // Minimized, the strip is a chip in the navigation (Rail), like the HUD.
+  const minimized = useApp((s) => s.settings.minimized.includes("telemetry"));
   const setSettings = useApp((s) => s.setSettings);
   const card = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; field: string } | null>(null);
   // Default spot: bottom left. The layout manager keeps it clear of the panels and the update card.
-  const spot = useFloating("teleStrip", card, { at: pos, anchor: { left: 10, bottom: 10 }, order: ORDER.teleStrip, bias: VERTICAL, off: !tel });
-  if (!tel) return null;
+  const spot = useFloating("teleStrip", card, { at: pos, anchor: { left: 10, bottom: 10 }, order: ORDER.teleStrip, bias: VERTICAL, off: !tel || !shown || minimized });
+  if (!tel || !shown || minimized) return null;
 
   // While dragging, only keep the card inside the view.
   const clamp = (x: number, y: number) => {
@@ -374,7 +380,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const style: React.CSSProperties = at ? { left: at.x, top: at.y } : { left: 10, bottom };
   const moving = drag || !spot?.h ? "" : " transition-[left,top] duration-150";
 
-  const cells: [string, string, string | undefined, string][] = [
+  const all: [string, string, string | undefined, string][] = [
     [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
     [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
     [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
@@ -384,35 +390,8 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
     [t("tele.thr"), String(tel.throttle), "%", "throttle"],
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],
   ];
-  if (min) {
-    // Collapsed: one chip with the two key values; one click restores the full strip.
-    return (
-      <div ref={card} className={`absolute z-600 panel flex items-stretch h-7 select-none${moving}`} style={style}>
-        <div
-          className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-r border-line/60 touch-none"
-          title={t("tele.drag")}
-          onPointerDown={onDown}
-          onDoubleClick={() => setSettings({ teleCard: null })}
-        >
-          <GripVertical size={12} />
-        </div>
-        <button
-          className="flex items-center gap-2 px-2 text-[12px] whitespace-nowrap text-muted hover:text-fg hover:bg-raised rounded-r-lg"
-          title={t("tele.expand")}
-          onClick={() => setSettings({ teleCardMin: false })}
-        >
-          {cells.slice(0, 2).map(([label, value, unit]) => (
-            <span key={label}>
-              <span className="text-[10px] text-dim mr-1">{label}</span>
-              <b className="num font-medium text-fg">{value}</b>
-              {unit && <small className="text-[10px] text-muted ml-0.5">{unit}</small>}
-            </span>
-          ))}
-          <Maximize2 size={11} className="text-dim" />
-        </button>
-      </div>
-    );
-  }
+  const cells = fields.map((k) => all.find((c) => c[3] === k)).filter((c): c is (typeof all)[number] => !!c);
+  if (!cells.length) return null;
   return (
     <div ref={card} className={`absolute z-600 panel flex items-stretch select-none${moving}`} style={style}>
       <div
@@ -433,8 +412,8 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
               setMenu({ x: e.clientX, y: e.clientY, field: key });
             }}
           >
-            <span className="block text-[10px] text-dim leading-tight">{label}</span>
-            <b className="num font-medium text-[14px] whitespace-nowrap">
+            <span className={`block ${sz.label} text-dim leading-tight`}>{label}</span>
+            <b className={`num font-medium ${sz.value} whitespace-nowrap`}>
               {value}
               {unit && <small className="text-[10px] text-muted ml-0.5">{unit}</small>}
             </b>
@@ -444,13 +423,22 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       <button
         className="w-5 flex items-center justify-center text-dim hover:text-fg border-l border-line/60"
         title={t("tele.minimize")}
-        onClick={() => setSettings({ teleCardMin: true })}
+        onClick={() => setMinimized("telemetry", true)}
       >
         <Minus size={12} />
       </button>
       {menu && (
         <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
           <div className="absolute panel py-1 w-[190px] text-[12.5px]" style={{ left: menu.x, top: menu.y - 4, transform: "translateY(-100%)" }} onMouseDown={(e) => e.stopPropagation()}>
+            <button
+              className="w-full text-left px-3 h-7 hover:bg-raised"
+              onClick={() => {
+                setSettings({ teleFields: fields.filter((k) => k !== menu.field) });
+                setMenu(null);
+              }}
+            >
+              {t("tele.remove")}
+            </button>
             <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.addAs")}</div>
             {(["dial", "readout", "bar", "spark"] as const).map((k) => (
               <button
