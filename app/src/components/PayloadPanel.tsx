@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Focus,
   Lock,
+  Palette,
   LockOpen,
   Minus,
   MoveDown,
@@ -38,6 +39,8 @@ import { CameraSettings } from "./CameraSettings";
 export type PayloadMenuAt = { x: number; y: number };
 
 export interface PayloadFrame {
+  /** Open the gadget appearance panel. */
+  appearance: () => void;
   popOut?: () => void;
   toggleLock: () => void;
   remove: () => void;
@@ -553,6 +556,9 @@ function PayloadMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at:
         {t("payload.searchAgain")}
       </Item>
       <Sep />
+      <Item icon={Palette} onClick={run(frame.appearance)}>
+        {t("gadgetLook.open")}
+      </Item>
       {frame.popOut && (
         <Item icon={ExternalLink} onClick={run(frame.popOut)}>
           {t("gadget.popOut")}
