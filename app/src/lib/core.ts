@@ -965,6 +965,8 @@ export interface UavLink {
   videoActive: boolean;
   access: "pending" | "granted" | "denied";
   viewOnly: boolean;
+  /** While pending: the six-digit code UAVcast shows next to this request. */
+  approvalCode: string | null;
   dashboardUrl: string | null;
   /** Video source URL per camera, in order. */
   videoUrls: string[];

@@ -22,11 +22,13 @@
     "relay": "Relé"
   },
   "viewOnly": "solo ver",
-  "pendingHelp": "El dron ha respondido. Permite este equipo en UAVcast en Ground control, Fleet Connect. La telemetría y el vídeo empiezan solos.",
+  "pendingHelp": "El dron ha respondido. En UAVcast, en Ground control, Fleet Connect, permite la solicitud que muestra este código. La telemetría y el vídeo empiezan solos.",
   "deniedHelp": "El propietario del dron ha bloqueado este equipo. Desbloquéalo en UAVcast en Ground control, Fleet Connect.",
   "lastError": "Último intento: {{error}}",
   "dashboard": "Panel de UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Cámara {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Código de aprobación",
+  "codeHint": "Permite solo la solicitud que muestra este código. Los nombres se pueden falsificar."
 }

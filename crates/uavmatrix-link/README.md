@@ -34,7 +34,7 @@ Byte 0 is the channel, the rest is the payload.
 | `0x00` | both | MAVLink bytes, as from a UDP endpoint |
 | `0x01 + N` | drone to GCS | RTP of camera N (0-based) |
 | `0x7d` | GCS to drone | Hello: this device's name, UTF-8, sent every 5 s |
-| `0x7e` | drone to GCS | Control: access (0 pending, 1 granted, 2 denied), view only (0/1), dashboard shared (0/1) |
+| `0x7e` | drone to GCS | Control: access (0 pending, 1 granted, 2 denied), view only (0/1), dashboard shared (0/1), then while pending the approval code (u32 LE; shown as its value mod 1 000 000, six digits) |
 
 A payload too large for one datagram is fragmented: the channel byte gets
 `0x80` set, then a packet id (u16 LE), then the fragment index with `0x80` set
@@ -44,7 +44,10 @@ a missing fragment is dropped.
 ### Approval
 
 A new ground station is **pending** until the drone's owner approves it in
-UAVcast-Pro. Nothing but control messages flow until then. The owner can
+UAVcast-Pro. Nothing but control messages flow until then. While pending, the
+ground station shows a six-digit **approval code** that UAVcast shows next to
+the request; the owner approves only the request with the same code, since a
+device name is chosen by the device and proves nothing. The owner can
 block a device, turn its telemetry or video off, or make it **view only**: the
 drone then drops everything it sends except reads (heartbeat, parameter and
 mission reads, stream requests).
@@ -53,6 +56,12 @@ mission reads, stream requests).
 
 The ground side opens a reliable bidirectional stream per TCP connection:
 first byte `0x01`, then the drone port (u16 BE), then the raw TCP bytes. Only
-the UAVcast web ports (80, 5000, 8889) are reachable, and only for approved,
-non-view-only devices. `Link` listens on a loopback address per drone and
-reports the URL to open in `LinkStatus::dashboard_url`.
+the UAVcast web interface (port 80) is reachable, and only for approved,
+non-view-only devices; it serves its API and camera pages on the same origin.
+
+On the ground, each drone gets one listener on a loopback port of its own, so
+every drone is a separate origin. The first request on each connection is
+checked before anything is sent: its `Host` must be that listener's address
+and its `Origin`, if present, the same. Anything else (another web page in the
+same browser, DNS rebinding) gets `403` and never reaches the drone. The URL is
+reported in `LinkStatus::dashboard_url`.

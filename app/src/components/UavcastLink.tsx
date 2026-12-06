@@ -13,6 +13,9 @@ import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, re
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 
+/** "123456" as "123 456", easier to compare by eye. */
+export const formatCode = (code: string) => (code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code);
+
 async function connectDrone(id: string, name: string) {
   rememberDrone(id, name);
   await connectTo(`${UAVLINK_PREFIX}${id}`);
@@ -161,7 +164,20 @@ export function UavlinkDetails({ url }: { url: string }) {
   if (!link) return null;
   return (
     <div className="px-3 pb-2 pt-1 text-[10.5px] text-dim">
-      {link.state === "connected" && link.access === "pending" && <p className="pb-1.5 text-warn">{t("uavlink.pendingHelp")}</p>}
+      {link.state === "connected" && link.access === "pending" && (
+        <div className="pb-2">
+          <p className="pb-1.5 text-warn">{t("uavlink.pendingHelp")}</p>
+          {link.approvalCode && (
+            <div className="rounded-md border border-warn/50 bg-warn/10 px-3 py-2">
+              <span className="block text-[10.5px] text-muted">{t("uavlink.codeLabel")}</span>
+              <b className="block num text-2xl tracking-[0.12em] text-fg" aria-label={t("uavlink.codeLabel")}>
+                {formatCode(link.approvalCode)}
+              </b>
+              <span className="block pt-1 text-[10.5px] text-muted">{t("uavlink.codeHint")}</span>
+            </div>
+          )}
+        </div>
+      )}
       {link.access === "denied" && <p className="pb-1.5 text-bad">{t("uavlink.deniedHelp")}</p>}
       {link.state === "connecting" && link.error && <p className="pb-1.5">{t("uavlink.lastError", { error: link.error })}</p>}
       {link.access === "granted" && (

@@ -253,6 +253,9 @@ pub struct UavlinkInfo {
     /// "granted" or "denied".
     pub access: &'static str,
     pub view_only: bool,
+    /// While pending: the six-digit code UAVcast shows next to this request.
+    /// The owner should approve only the request with the same code.
+    pub approval_code: Option<String>,
     /// The drone's web dashboard on this computer, while the drone shares it.
     pub dashboard_url: Option<String>,
     /// Video source URL for each camera, in order.
@@ -291,6 +294,7 @@ pub fn links() -> Vec<UavlinkInfo> {
                         uavmatrix_link::LinkAccess::Denied => "denied",
                     },
                     view_only: s.view_only,
+                    approval_code: s.approval_code,
                     dashboard_url: s.dashboard_url,
                     video_urls: e
                         .video_ports

@@ -22,11 +22,13 @@
     "relay": "中继"
   },
   "viewOnly": "仅查看",
-  "pendingHelp": "无人机已响应。请在 UAVcast 的 Ground control、Fleet Connect 中允许本机，遥测和视频将自动开始。",
+  "pendingHelp": "无人机已响应。请在 UAVcast 的 Ground control、Fleet Connect 中允许显示此代码的请求，遥测和视频将自动开始。",
   "deniedHelp": "无人机所有者阻止了本机。请在 UAVcast 的 Ground control、Fleet Connect 中解除阻止。",
   "lastError": "上次尝试：{{error}}",
   "dashboard": "UAVcast 控制台",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "摄像头 {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "批准代码",
+  "codeHint": "只允许显示此代码的请求。名称可以伪造。"
 }

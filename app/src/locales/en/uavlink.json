@@ -22,11 +22,13 @@
     "relay": "Relay"
   },
   "viewOnly": "view only",
-  "pendingHelp": "The drone answered. Allow this computer in UAVcast under Ground control, Fleet Connect. Telemetry and video then start on their own.",
+  "pendingHelp": "The drone answered. In UAVcast, under Ground control, Fleet Connect, allow the request that shows this code. Telemetry and video then start on their own.",
   "deniedHelp": "The drone's owner blocked this computer. Unblock it in UAVcast under Ground control, Fleet Connect.",
   "lastError": "Last attempt: {{error}}",
   "dashboard": "UAVcast dashboard",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Camera {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Approval code",
+  "codeHint": "Only allow the request that shows this code. Names can be faked."
 }

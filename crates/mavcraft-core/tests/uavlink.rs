@@ -97,7 +97,7 @@ fn start_drone(
                     _ = tick.tick() => {
                         let ok = start.elapsed() >= approve_after;
                         granted.store(ok, std::sync::atomic::Ordering::SeqCst);
-                        let _ = conn.send_datagram(vec![CH_CTRL, ok as u8, 0, 0].into());
+                        let _ = conn.send_datagram([&[CH_CTRL, ok as u8, 0, 0][..], &654_321u32.to_le_bytes()].concat().into());
                         if ok {
                             let _ = conn.send_datagram([&[CH_VIDEO][..], b"rtp-cam-1"].concat().into());
                         }
@@ -138,6 +138,13 @@ fn vehicle_over_the_direct_link() {
         uavlink::links()
             .iter()
             .any(|l| l.state == "connected" && l.access == "pending")
+    });
+    wait_until("approval code", Duration::from_secs(5), || {
+        uavlink::links()
+            .first()
+            .and_then(|l| l.approval_code.clone())
+            .as_deref()
+            == Some("654321")
     });
     assert_eq!(gcs.target().0, 0, "no telemetry before approval");
     wait_until("hello", Duration::from_secs(10), || {

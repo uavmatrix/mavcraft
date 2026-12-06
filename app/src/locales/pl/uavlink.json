@@ -22,11 +22,13 @@
     "relay": "Przekaźnik"
   },
   "viewOnly": "tylko podgląd",
-  "pendingHelp": "Dron odpowiedział. Zezwól na ten komputer w UAVcast w Ground control, Fleet Connect. Telemetria i obraz ruszą same.",
+  "pendingHelp": "Dron odpowiedział. W UAVcast w Ground control, Fleet Connect zezwól na prośbę z tym kodem. Telemetria i obraz ruszą same.",
   "deniedHelp": "Właściciel drona zablokował ten komputer. Odblokuj go w UAVcast w Ground control, Fleet Connect.",
   "lastError": "Ostatnia próba: {{error}}",
   "dashboard": "Panel UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Kamera {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Kod zatwierdzenia",
+  "codeHint": "Zezwalaj tylko na prośbę z tym kodem. Nazwy można podrobić."
 }

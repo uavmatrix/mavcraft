@@ -22,11 +22,13 @@
     "relay": "Röle"
   },
   "viewOnly": "yalnızca izleme",
-  "pendingHelp": "Dron yanıt verdi. Bu bilgisayara UAVcast'te Ground control, Fleet Connect altında izin verin. Telemetri ve video kendiliğinden başlar.",
+  "pendingHelp": "Dron yanıt verdi. UAVcast'te Ground control, Fleet Connect altında bu kodu gösteren isteğe izin verin. Telemetri ve video kendiliğinden başlar.",
   "deniedHelp": "Dron sahibi bu bilgisayarı engelledi. UAVcast'te Ground control, Fleet Connect altında engeli kaldırın.",
   "lastError": "Son deneme: {{error}}",
   "dashboard": "UAVcast paneli",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Kamera {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Onay kodu",
+  "codeHint": "Yalnızca bu kodu gösteren isteğe izin verin. Adlar taklit edilebilir."
 }

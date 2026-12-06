@@ -46,17 +46,20 @@ pub const CH_VIDEO: u8 = 1;
 /// GCS -> drone: this device's display name (UTF-8), shown in the approval list.
 pub const CH_HELLO: u8 = 0x7d;
 /// Drone -> GCS: the device's current [`LinkAccess`], then 1 if it is view
-/// only, then 1 if the web dashboard is shared with it.
+/// only, then 1 if the web dashboard is shared with it, then (while pending)
+/// the approval code as a little-endian u32.
 pub const CH_CTRL: u8 = 0x7e;
 
 /// First byte of a ground-opened stream: a TCP connection to a drone port,
 /// which follows as a big-endian u16.
 const STREAM_TCP: u8 = 1;
 
-/// Drone ports the web dashboard needs: the UAVcast web interface, its API
-/// (the dashboard calls it directly on port 5000) and the camera preview page.
-/// Only these are reachable through the link; nothing else on the drone is.
-pub const DRONE_WEB_PORTS: [u16; 3] = [80, 5000, 8889];
+/// Drone ports the web dashboard needs: only the UAVcast web interface. It
+/// serves the Rust API and camera pages on its own origin (`/rust-api`,
+/// `/media`), so each drone is one origin on the ground computer and one
+/// drone's page can never call another drone. Nothing else on the drone is
+/// reachable through the link.
+pub const DRONE_WEB_PORTS: [u16; 1] = [80];
 
 /// Default local ports. The drone side listens on these; mavlink-router and
 /// the camera pipeline send to them.
@@ -326,6 +329,10 @@ pub struct LinkStatus {
     pub access: LinkAccess,
     /// Approved to watch only: what this machine sends is not passed to the vehicle.
     pub view_only: bool,
+    /// While pending: the six-digit code the drone shows next to this request.
+    /// Show it to the user, who approves the request with the same code in
+    /// UAVcast. A device name is chosen by the device and proves nothing.
+    pub approval_code: Option<String>,
     /// Where to open the drone's web dashboard on this machine, while the drone
     /// shares it with this device.
     pub dashboard_url: Option<String>,
@@ -397,6 +404,7 @@ async fn run_link(
                     s.state = LinkState::Connected;
                     s.access = LinkAccess::Pending;
                     s.view_only = false;
+                    s.approval_code = None;
                     s.dashboard_url = None;
                     s.error = None;
                 }
@@ -418,6 +426,7 @@ async fn run_link(
             s.telemetry_active = false;
             s.video_active = false;
             s.cameras_active.clear();
+            s.approval_code = None;
             s.dashboard_url = None;
             s.error = Some(error);
         }
@@ -469,6 +478,12 @@ async fn run_connection(
                             let mut s = status.lock().unwrap();
                             s.access = access;
                             s.view_only = payload.get(1) == Some(&1);
+                            s.approval_code = match (access, payload.get(3..7)) {
+                                (LinkAccess::Pending, Some(c)) => {
+                                    Some(format!("{:06}", u32::from_le_bytes([c[0], c[1], c[2], c[3]]) % 1_000_000))
+                                }
+                                _ => None,
+                            };
                             // Drones from before the tunnel send no third byte.
                             let shared = access == LinkAccess::Granted && payload.get(2) == Some(&1);
                             s.dashboard_url = dashboard.filter(|_| shared).map(str::to_string);
@@ -541,8 +556,13 @@ fn tunnel_ip(remote: &EndpointId) -> Ipv4Addr {
     Ipv4Addr::new(127, 1 + b[0] % 254, b[1], 1 + b[2] % 254)
 }
 
-/// Bind the dashboard listeners and start forwarding. Returns the URL to open,
-/// or None if the web port could not be bound at all.
+/// Bind the dashboard listener and start forwarding. Returns the URL to open,
+/// or None if no listener could be bound.
+///
+/// One listener per drone, on a port the system picks, so every drone is its
+/// own origin in the browser (on macOS all drones share 127.0.0.1, and the port
+/// is what keeps them apart). Only the first of `ports`, the drone's web page,
+/// is forwarded: the page reaches everything else on its own origin.
 async fn open_tunnel(
     remote: &EndpointId,
     ports: &[u16],
@@ -550,73 +570,125 @@ async fn open_tunnel(
     status: &Arc<Mutex<LinkStatus>>,
     tasks: &mut JoinSet<()>,
 ) -> Option<String> {
-    let [web_port, other_ports @ ..] = ports else {
-        return None;
-    };
-    let web_port = *web_port;
+    let web_port = *ports.first()?;
     for ip in [tunnel_ip(remote), Ipv4Addr::LOCALHOST] {
-        // Port 80 may be taken (or reserved) on this machine; the dashboard
-        // works on any port, only its API and camera ports must match.
-        let mut web = None;
-        for local in [web_port, 8080, 0] {
-            if let Ok(listener) = TcpListener::bind((ip, local)).await {
-                web = Some(listener);
-                break;
-            }
-        }
-        let Some(web) = web else {
+        let Ok(listener) = TcpListener::bind((ip, 0)).await else {
             if ip != Ipv4Addr::LOCALHOST {
                 warn!(%ip, "cannot listen on the dashboard address; falling back to 127.0.0.1");
             }
             continue;
         };
-        let url = match web.local_addr().map(|a| a.port()) {
-            Ok(80) => format!("http://{ip}/"),
-            Ok(port) => format!("http://{ip}:{port}/"),
-            Err(_) => continue,
+        let Ok(port) = listener.local_addr().map(|a| a.port()) else {
+            continue;
         };
+        let authority = format!("{ip}:{port}");
+        let url = format!("http://{authority}/");
         tasks.spawn(tunnel_listener(
-            web,
+            listener,
             web_port,
+            authority,
             current.clone(),
             status.clone(),
         ));
-        for &port in other_ports {
-            match TcpListener::bind((ip, port)).await {
-                Ok(l) => {
-                    tasks.spawn(tunnel_listener(l, port, current.clone(), status.clone()));
-                }
-                Err(e) => {
-                    warn!(%ip, port, "dashboard port unavailable, that part of the dashboard won't load: {e}")
-                }
-            }
-        }
         info!(%url, "dashboard tunnel ready");
         return Some(url);
     }
     None
 }
 
-/// Ground side: turn each local TCP connection into a stream to `drone_port`.
+/// The first request on a dashboard connection is read (up to this much)
+/// before anything goes to the drone.
+const MAX_REQUEST_HEAD: usize = 16 * 1024;
+
+/// Whether a request head is from the dashboard page itself: the Host is this
+/// tunnel's address, and the Origin, if any, is the tunnel too. Stops other web
+/// pages open in the same browser, including ones that point their own DNS name
+/// at this address (DNS rebinding), from reaching the drone.
+fn head_is_from_dashboard(head: &[u8], authority: &str) -> bool {
+    let Ok(text) = std::str::from_utf8(head) else {
+        return false;
+    };
+    let mut host = None;
+    let mut origin = None;
+    for line in text.split("\r\n").skip(1) {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        let (name, value) = (name.trim(), value.trim());
+        if name.eq_ignore_ascii_case("host") {
+            if host.is_some() {
+                return false;
+            }
+            host = Some(value);
+        } else if name.eq_ignore_ascii_case("origin") {
+            if origin.is_some() {
+                return false;
+            }
+            origin = Some(value);
+        }
+    }
+    let ours = |v: &str| v.eq_ignore_ascii_case(authority);
+    host.is_some_and(ours) && origin.is_none_or(|o| o.strip_prefix("http://").is_some_and(ours))
+}
+
+/// Read the head of the first request (through the blank line). None if the
+/// client closes, sends too much, or takes too long.
+async fn read_request_head(tcp: &mut TcpStream) -> Option<Vec<u8>> {
+    use tokio::io::AsyncReadExt;
+    let mut head = Vec::with_capacity(1024);
+    let mut buf = [0u8; 2048];
+    let read = async {
+        loop {
+            let n = tcp.read(&mut buf).await.ok()?;
+            if n == 0 {
+                return None;
+            }
+            head.extend_from_slice(&buf[..n]);
+            if head.windows(4).any(|w| w == b"\r\n\r\n") {
+                return Some(());
+            }
+            if head.len() > MAX_REQUEST_HEAD {
+                return None;
+            }
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), read)
+        .await
+        .ok()??;
+    Some(head)
+}
+
+/// Ground side: turn each local TCP connection into a stream to `drone_port`,
+/// once its first request shows it comes from the dashboard page.
 async fn tunnel_listener(
     listener: TcpListener,
     drone_port: u16,
+    authority: String,
     current: Arc<Mutex<Option<Connection>>>,
     status: Arc<Mutex<LinkStatus>>,
 ) {
     // Owned here, so aborting this task also ends its connections.
     let mut connections = JoinSet::new();
+    let authority = Arc::new(authority);
     loop {
         tokio::select! {
             accepted = listener.accept() => {
-                let Ok((tcp, _)) = accepted else { continue };
-                let shared = status.lock().unwrap().dashboard_url.is_some();
-                let conn = current.lock().unwrap().clone();
-                let Some(conn) = conn.filter(|_| shared) else { continue };
+                let Ok((mut tcp, _)) = accepted else { continue };
+                let (current, status, authority) = (current.clone(), status.clone(), authority.clone());
                 connections.spawn(async move {
+                    use tokio::io::AsyncWriteExt;
+                    let Some(head) = read_request_head(&mut tcp).await else { return };
+                    if !head_is_from_dashboard(&head, &authority) {
+                        warn!("refused a dashboard request that did not come from the dashboard page");
+                        let _ = tcp.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+                        return;
+                    }
+                    let shared = status.lock().unwrap().dashboard_url.is_some();
+                    let conn = current.lock().unwrap().clone();
+                    let Some(conn) = conn.filter(|_| shared) else { return };
                     let Ok((mut send, recv)) = conn.open_bi().await else { return };
                     let [hi, lo] = drone_port.to_be_bytes();
-                    if send.write_all(&[STREAM_TCP, hi, lo]).await.is_ok() {
+                    if send.write_all(&[STREAM_TCP, hi, lo]).await.is_ok() && send.write_all(&head).await.is_ok() {
                         pipe(send, recv, tcp).await;
                     }
                 });
@@ -629,6 +701,25 @@ async fn tunnel_listener(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dashboard_check_reads_host_and_origin() {
+        let a = "127.1.2.3:4567";
+        let ok = |h: &str| head_is_from_dashboard(h.as_bytes(), a);
+        assert!(ok("GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\n\r\n"));
+        assert!(ok(
+            "GET / HTTP/1.1\r\nhost:127.1.2.3:4567\r\norigin: http://127.1.2.3:4567\r\n\r\n"
+        ));
+        assert!(!ok("GET / HTTP/1.1\r\nHost: 127.1.2.3:4568\r\n\r\n"));
+        assert!(!ok("GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nOrigin: http://127.1.2.3:4567.evil.example\r\n\r\n"));
+        assert!(!ok(
+            "GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nOrigin: null\r\n\r\n"
+        ));
+        assert!(!ok(
+            "GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nHost: evil\r\n\r\n"
+        ));
+        assert!(!ok("GET / HTTP/1.1\r\n\r\n"));
+    }
 
     #[test]
     fn post_quantum_key_exchange_is_offered_first() {

@@ -53,8 +53,14 @@ async fn approval_mavlink_and_video() {
     let (echo_tx, mut echo_rx) = tokio::sync::mpsc::channel::<Vec<u8>>(4);
     tokio::spawn(async move {
         let conn = drone.accept().await.unwrap().await.unwrap();
-        conn.send_datagram([CH_CTRL, LinkAccess::Pending as u8, 0, 0].to_vec().into())
-            .unwrap();
+        // Pending, with approval code 4_123_456 % 1_000_000 = 123456.
+        let code = 4_123_456u32.to_le_bytes();
+        conn.send_datagram(
+            [&[CH_CTRL, LinkAccess::Pending as u8, 0, 0][..], &code]
+                .concat()
+                .into(),
+        )
+        .unwrap();
         let reader = conn.clone();
         tokio::spawn(async move {
             while let Ok(d) = reader.read_datagram().await {
@@ -102,8 +108,17 @@ async fn approval_mavlink_and_video() {
         .unwrap();
     assert_eq!(name.as_deref(), Some("MavCraft test"));
     wait_for(&link, "pending", |s| s.access == LinkAccess::Pending).await;
+    wait_for(&link, "approval code", |s| {
+        s.approval_code.as_deref() == Some("123456")
+    })
+    .await;
     approve_tx.send(()).unwrap();
     wait_for(&link, "approval", |s| s.access == LinkAccess::Granted).await;
+    assert_eq!(
+        link.status().approval_code,
+        None,
+        "the code only shows while pending"
+    );
 
     let mut buf = [0u8; 2048];
     let (n, from) = tokio::time::timeout(Duration::from_secs(10), gcs.recv_from(&mut buf))
@@ -132,5 +147,115 @@ async fn approval_mavlink_and_video() {
         link.status().cameras_active,
         vec![false, true],
         "only camera 2 sends"
+    );
+}
+
+/// The dashboard tunnel: one listener per drone on a port of its own, only the
+/// page port reaches the drone, and only requests whose Host (and Origin) are
+/// the tunnel itself; anything else gets 403 and never reaches the drone.
+#[tokio::test(flavor = "multi_thread")]
+async fn dashboard_tunnel_checks_host_and_origin() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let drone = offline().alpns(vec![ALPN.to_vec()]).bind().await.unwrap();
+    let drone_id = drone.id();
+    let lookup = MemoryLookup::new();
+    let mut addr = EndpointAddr::new(drone_id);
+    for sock in drone
+        .bound_sockets()
+        .into_iter()
+        .filter(SocketAddr::is_ipv4)
+    {
+        addr = addr.with_ip_addr((Ipv4Addr::LOCALHOST, sock.port()).into());
+    }
+    lookup.add_endpoint_info(addr);
+    // The drone: shares the dashboard, and answers each stream with what it
+    // got after the stream header, so the test sees exactly what arrived.
+    let (seen_tx, mut seen_rx) = tokio::sync::mpsc::channel::<Vec<u8>>(8);
+    tokio::spawn(async move {
+        let conn = drone.accept().await.unwrap().await.unwrap();
+        let ctrl = conn.clone();
+        tokio::spawn(async move {
+            loop {
+                let _ = ctrl.send_datagram(vec![CH_CTRL, LinkAccess::Granted as u8, 0, 1].into());
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        });
+        while let Ok((mut send, mut recv)) = conn.accept_bi().await {
+            let seen_tx = seen_tx.clone();
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 4096];
+                let mut got = Vec::new();
+                while !got.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match recv.read(&mut buf).await {
+                        Ok(Some(n)) => got.extend_from_slice(&buf[..n]),
+                        _ => break,
+                    }
+                }
+                let _ = seen_tx.send(got.clone()).await;
+                let _ = send
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+                    )
+                    .await;
+                let _ = send.finish();
+            });
+        }
+    });
+
+    let ground = offline().address_lookup(lookup).bind().await.unwrap();
+    let link = Link::start(
+        ground,
+        drone_id,
+        ConnectConfig {
+            mavlink_target: "127.0.0.1:9".parse().unwrap(),
+            video_targets: vec![],
+            device_name: "MavCraft test".into(),
+            web_ports: uavmatrix_link::DRONE_WEB_PORTS.to_vec(),
+            direct_addrs: vec![],
+        },
+    );
+    wait_for(&link, "dashboard", |s| s.dashboard_url.is_some()).await;
+    let url = link.status().dashboard_url.unwrap();
+    let authority = url
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_string();
+    assert!(!authority.ends_with(":80"), "a port of its own: {url}");
+
+    let request = |head: String| {
+        let authority = authority.clone();
+        async move {
+            let mut tcp = tokio::net::TcpStream::connect(&authority).await.unwrap();
+            tcp.write_all(head.as_bytes()).await.unwrap();
+            let mut reply = Vec::new();
+            let _ =
+                tokio::time::timeout(Duration::from_secs(10), tcp.read_to_end(&mut reply)).await;
+            String::from_utf8_lossy(&reply).to_string()
+        }
+    };
+
+    // From the dashboard page: reaches the drone's port 80, head intact.
+    let head = format!("GET / HTTP/1.1\r\nHost: {authority}\r\nOrigin: http://{authority}\r\n\r\n");
+    assert!(request(head.clone()).await.ends_with("ok"));
+    let seen = tokio::time::timeout(Duration::from_secs(5), seen_rx.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(&seen[..3], &[1, 0, 80], "stream to drone port 80");
+    assert_eq!(&seen[3..], head.as_bytes());
+
+    // Another site in the same browser, or DNS rebinding: refused locally.
+    for bad in [
+        "GET / HTTP/1.1\r\nHost: evil.example\r\n\r\n".to_string(),
+        format!("POST /api HTTP/1.1\r\nHost: {authority}\r\nOrigin: http://evil.example\r\n\r\n"),
+    ] {
+        assert!(request(bad).await.starts_with("HTTP/1.1 403"));
+    }
+    assert!(
+        tokio::time::timeout(Duration::from_millis(500), seen_rx.recv())
+            .await
+            .is_err(),
+        "a refused request must not reach the drone"
     );
 }

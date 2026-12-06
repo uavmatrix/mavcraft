@@ -59,11 +59,61 @@ pub fn uavlink_open_dashboard(app: AppHandle, id: String, title: Option<String>)
         let _ = w.set_focus();
         return Ok(());
     }
-    WebviewWindowBuilder::new(&app, label, WebviewUrl::External(url))
+    let builder = WebviewWindowBuilder::new(&app, label, WebviewUrl::External(url))
         .title(title.unwrap_or_else(|| "UAVcast".into()))
         .inner_size(1280.0, 800.0)
-        .min_inner_size(640.0, 480.0)
-        .build()
-        .map_err(io_err)?;
+        .min_inner_size(640.0, 480.0);
+    isolated(&app, builder, &id)?.build().map_err(io_err)?;
     Ok(())
+}
+
+/// Give each drone's dashboard its own cookies and storage, so one drone's
+/// page is never sent another drone's UAVcast session. Every tunnel is its own
+/// origin already, but on macOS they all live on 127.0.0.1, and browsers share
+/// cookies across ports of one host.
+fn isolated<'a>(
+    app: &AppHandle,
+    builder: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>,
+    id: &str,
+) -> CmdResult<WebviewWindowBuilder<'a, tauri::Wry, AppHandle>> {
+    if cfg!(target_os = "macos") {
+        // A non-persistent store of its own per window (works on every macOS
+        // version; the per-profile store needs macOS 14). The UAVcast login
+        // lasts while the window is open.
+        Ok(builder.incognito(true))
+    } else if cfg!(windows) {
+        // A WebView2 profile per drone: the login is kept, apart per drone.
+        Ok(builder.profile_identifier(profile_id(id)))
+    } else {
+        // WebKitGTK: a data directory per drone is a context of its own.
+        let dir = app
+            .path()
+            .app_data_dir()
+            .map_err(io_err)?
+            .join("uavcast-dashboards")
+            .join(&id[..id.len().min(32)]);
+        Ok(builder.data_directory(dir))
+    }
+}
+
+/// 16 bytes from a drone's Connect ID (64 hex characters).
+fn profile_id(id: &str) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    for (i, b) in out.iter_mut().enumerate() {
+        *b = id
+            .get(i * 2..i * 2 + 2)
+            .and_then(|h| u8::from_str_radix(h, 16).ok())
+            .unwrap_or(0);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn profile_ids_differ_per_drone() {
+        let a = super::profile_id(&"ab".repeat(32));
+        assert_eq!(a, [0xab; 16]);
+        assert_ne!(a, super::profile_id(&"cd".repeat(32)));
+    }
 }

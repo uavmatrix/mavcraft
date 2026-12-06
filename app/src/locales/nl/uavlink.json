@@ -22,11 +22,13 @@
     "relay": "Relay"
   },
   "viewOnly": "alleen kijken",
-  "pendingHelp": "De drone antwoordt. Sta deze computer toe in UAVcast onder Ground control, Fleet Connect. Telemetrie en video starten dan vanzelf.",
+  "pendingHelp": "De drone antwoordt. Sta in UAVcast onder Ground control, Fleet Connect het verzoek met deze code toe. Telemetrie en video starten dan vanzelf.",
   "deniedHelp": "De eigenaar van de drone heeft deze computer geblokkeerd. Deblokkeer hem in UAVcast onder Ground control, Fleet Connect.",
   "lastError": "Laatste poging: {{error}}",
   "dashboard": "UAVcast-dashboard",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Camera {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Goedkeuringscode",
+  "codeHint": "Sta alleen het verzoek met deze code toe. Namen kunnen worden vervalst."
 }

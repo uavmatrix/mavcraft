@@ -22,11 +22,13 @@
     "relay": "Relay"
   },
   "viewOnly": "solo visione",
-  "pendingHelp": "Il drone ha risposto. Consenti questo computer in UAVcast in Ground control, Fleet Connect. Telemetria e video partono da soli.",
+  "pendingHelp": "Il drone ha risposto. In UAVcast, in Ground control, Fleet Connect, consenti la richiesta che mostra questo codice. Telemetria e video partono da soli.",
   "deniedHelp": "Il proprietario del drone ha bloccato questo computer. Sbloccalo in UAVcast in Ground control, Fleet Connect.",
   "lastError": "Ultimo tentativo: {{error}}",
   "dashboard": "Dashboard UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Camera {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Codice di approvazione",
+  "codeHint": "Consenti solo la richiesta che mostra questo codice. I nomi si possono falsificare."
 }

@@ -22,11 +22,13 @@
     "relay": "Ретранслятор"
   },
   "viewOnly": "только просмотр",
-  "pendingHelp": "Дрон ответил. Разрешите этот компьютер в UAVcast: Ground control, Fleet Connect. Телеметрия и видео начнутся сами.",
+  "pendingHelp": "Дрон ответил. В UAVcast: Ground control, Fleet Connect разрешите запрос с этим кодом. Телеметрия и видео начнутся сами.",
   "deniedHelp": "Владелец дрона заблокировал этот компьютер. Разблокируйте его в UAVcast: Ground control, Fleet Connect.",
   "lastError": "Последняя попытка: {{error}}",
   "dashboard": "Панель UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Камера {{n}}",
-  "chip": "UAVcast · {{state}}"
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Код подтверждения",
+  "codeHint": "Разрешайте только запрос с этим кодом. Имена можно подделать."
 }
