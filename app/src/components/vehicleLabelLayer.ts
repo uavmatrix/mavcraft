@@ -6,7 +6,8 @@ import L from "leaflet";
 import i18n from "../i18n";
 import { activeVehicleColor, fleetLive, hasVehicleName, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { live, useApp } from "../lib/store";
-import { labelParts, placeLabels, type LabelBox, type LabelSource, type Placed } from "../lib/vehicleLabel";
+import { isStale, telemetryAge } from "../lib/staleness";
+import { labelParts, noLinkAge, placeLabels, type LabelBox, type LabelSource, type Placed } from "../lib/vehicleLabel";
 
 interface Entry {
   marker: L.Marker;
@@ -24,13 +25,19 @@ function esc(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-/** The label's inner markup. */
-export function labelHtml(v: LabelSource, fields: readonly string[], color: string): string {
+/**
+ * The label's inner markup. `noLinkMs`: how long the vehicle has been silent
+ * (Infinity: never heard), undefined while live. With no link the dot turns
+ * amber and breathes, and the values give way to the link's age.
+ */
+export function labelHtml(v: LabelSource, fields: readonly string[], color: string, noLinkMs?: number): string {
   const t = i18n.t.bind(i18n);
-  const parts = labelParts(v, fields, t);
-  const name = fields.includes("name") || parts.length === 0 ? `<b>${esc(vehicleName(v.sysid))}</b>` : "";
+  const parts = labelParts(v, fields, t, noLinkMs);
+  const silent = noLinkAge(v, noLinkMs);
+  const name = fields.includes("name") || parts.length === 0 || silent !== undefined ? `<b>${esc(vehicleName(v.sysid))}</b>` : "";
   const rest = parts.map((p) => `<span${p.tone ? ` class="${p.tone}"` : ""}>${esc(p.text)}</span>`).join("");
-  return `<i style="background:${color}"></i>${name}${rest ? `<em>${rest}</em>` : ""}`;
+  const dot = silent === undefined ? `<i style="background:${color}"></i>` : `<i class="${Number.isFinite(silent) ? "nolink" : "never"}"></i>`;
+  return `${dot}${name}${rest ? `<em>${rest}</em>` : ""}`;
 }
 
 /**
@@ -77,17 +84,18 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
       cfgKey = key;
     }
     // The active vehicle from its own (faster) telemetry; the rest from the fleet.
-    const shown: { src: LabelSource; lat: number; lon: number; prio: number }[] = [];
+    const shown: { src: LabelSource; lat: number; lon: number; prio: number; noLink?: number }[] = [];
     const activeId = tel?.has_position ? tel.sysid : -1;
     const at = tel?.has_position ? activeAt() : null;
-    if (tel && at) shown.push({ src: tel, lat: at.lat, lon: at.lng, prio: 0 });
+    // The same watchdog as the HUD: silent for longer than the link allows.
+    if (tel && at) shown.push({ src: tel, lat: at.lat, lon: at.lng, prio: 0, noLink: isStale(tel, live.at, now) ? telemetryAge(tel, live.at, now) : undefined });
     for (const v of fleet) {
       if (!v.has_position || v.sysid === activeId || v.active) continue;
       const prio = sel.includes(v.sysid) ? 1 : v.health === "ok" ? 2 : v.health === "stale" ? 3 : 4;
       shown.push({ src: v, lat: v.lat, lon: v.lon, prio });
     }
     const seen = new Set<number>();
-    for (const { src, lat, lon } of shown) {
+    for (const { src, lat, lon, noLink } of shown) {
       seen.add(src.sysid);
       let e = entries.get(src.sysid);
       if (!e) {
@@ -109,7 +117,7 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
       if (refresh || !e.html) {
         // The same colour as the icon: the active one is orange (or its picked colour) alone, fleet colours in a fleet.
         const color = src.health === "lost" ? "#8a8a8a" : src.sysid === activeId && !many ? activeVehicleColor(src.sysid) : vehicleColor(src.sysid);
-        const html = labelHtml(src, s.vehicleLabelFields, color);
+        const html = labelHtml(src, s.vehicleLabelFields, color, noLink);
         if (html !== e.html) {
           e.html = html;
           const el = labelEl(e);

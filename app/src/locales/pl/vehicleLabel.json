@@ -46,5 +46,6 @@
   "noFix": "Brak fiksacji",
   "sats": "{{n}} sat.",
   "stale": "Łącze nieaktualne",
-  "link": "Łącze"
+  "link": "Łącze",
+  "noLink": "Brak łącza"
 }
