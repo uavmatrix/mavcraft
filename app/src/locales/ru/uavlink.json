@@ -1,7 +1,7 @@
 {
   "section": "Прямая связь UAVcast",
   "sectionSummary": "Через 4G/5G по Connect ID",
-  "help": "Подключайтесь к дрону с UAVcast-Pro через 4G/5G или любую другую сеть без проброса портов и VPN. В UAVcast включите Fleet Connect в разделе Ground control и скопируйте Connect ID дрона.",
+  "help": "Подключайтесь к дрону с UAVcast-Pro через 4G/5G или любую другую сеть, без проброса портов и VPN. В UAVcast откройте «Удалённый доступ», включите его и скопируйте Connect ID дрона.",
   "connectId": "Connect ID",
   "idPlaceholder": "Вставьте Connect ID дрона",
   "badId": "Connect ID — это 64 символа, 0-9 и a-f.",
@@ -22,13 +22,17 @@
     "relay": "Ретранслятор"
   },
   "viewOnly": "только просмотр",
-  "pendingHelp": "Дрон ответил. В UAVcast: Ground control, Fleet Connect разрешите запрос с этим кодом. Телеметрия и видео начнутся сами.",
-  "deniedHelp": "Владелец дрона заблокировал этот компьютер. Разблокируйте его в UAVcast: Ground control, Fleet Connect.",
+  "pendingHelp": "Дрон ответил. В UAVcast на странице «Удалённый доступ» введите этот код у запроса и разрешите его. Телеметрия и видео запустятся сами.",
+  "deniedHelp": "Владелец дрона заблокировал этот компьютер. Разблокируйте его в UAVcast на странице «Удалённый доступ».",
   "lastError": "Последняя попытка: {{error}}",
   "dashboard": "Панель UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Камера {{n}}",
   "chip": "UAVcast · {{state}}",
   "codeLabel": "Код подтверждения",
-  "codeHint": "Разрешайте только запрос с этим кодом. Имена можно подделать."
+  "codeHint": "Разрешайте только запрос с этим кодом. Имена можно подделать.",
+  "tabNearby": "Рядом",
+  "tabNearbyHint": "USB, радио, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Через интернет"
 }

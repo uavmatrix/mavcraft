@@ -1,7 +1,7 @@
 {
   "section": "UAVcast 直連",
   "sectionSummary": "透過 Connect ID 走 4G/5G",
-  "help": "透過 4G/5G 或其他任何網路連線執行 UAVcast-Pro 的無人機，無需連接埠轉送或 VPN。在 UAVcast 的 Ground control 中開啟 Fleet Connect，並複製無人機的 Connect ID。",
+  "help": "透過 4G/5G 或其他任何網路連線執行 UAVcast-Pro 的無人機，無需連接埠轉送或 VPN。在 UAVcast 中開啟「遠端存取」，啟用後複製無人機的 Connect ID。",
   "connectId": "Connect ID",
   "idPlaceholder": "貼上無人機的 Connect ID",
   "badId": "Connect ID 為 64 個字元（0-9 和 a-f）。",
@@ -22,13 +22,17 @@
     "relay": "中繼"
   },
   "viewOnly": "僅檢視",
-  "pendingHelp": "無人機已回應。請在 UAVcast 的 Ground control、Fleet Connect 中允許顯示此代碼的請求，遙測與影像將自動開始。",
-  "deniedHelp": "無人機擁有者封鎖了本機。請在 UAVcast 的 Ground control、Fleet Connect 中解除封鎖。",
+  "pendingHelp": "無人機已回應。在 UAVcast 的「遠端存取」頁面中，於該請求輸入此代碼並允許。遙測與影像隨後會自動開始。",
+  "deniedHelp": "無人機擁有者已封鎖這台電腦。請在 UAVcast 的「遠端存取」頁面中解除封鎖。",
   "lastError": "上次嘗試：{{error}}",
   "dashboard": "UAVcast 控制台",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "攝影機 {{n}}",
   "chip": "UAVcast · {{state}}",
   "codeLabel": "核准代碼",
-  "codeHint": "只允許顯示此代碼的請求。名稱可以偽造。"
+  "codeHint": "只允許顯示此代碼的請求。名稱可以偽造。",
+  "tabNearby": "附近",
+  "tabNearbyHint": "USB、數傳、Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "經網際網路"
 }

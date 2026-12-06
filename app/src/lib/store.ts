@@ -168,6 +168,8 @@ export interface Settings {
   recentLinks: string[];
   /** UAVcast drones reached by Connect ID, with the name the user gave each. */
   uavcastDrones: { id: string; name: string }[];
+  /** Which way the Connect section opens: nearby links or UAVcast by Connect ID. */
+  connectTab: "nearby" | "uavcast";
   /** Connect automatically on startup (auto-detect, or the last link). */
   autoConnect: boolean;
   /** Look for app updates in the background (never installs on its own). */
@@ -302,6 +304,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultFrame: 3,
   recentLinks: [],
   uavcastDrones: [],
+  connectTab: "nearby",
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",

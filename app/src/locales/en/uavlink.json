@@ -1,7 +1,7 @@
 {
   "section": "UAVcast direct link",
   "sectionSummary": "Over 4G/5G by Connect ID",
-  "help": "Reach a drone running UAVcast-Pro over 4G/5G or any other network, with no port forwarding or VPN. In UAVcast, turn on Fleet Connect under Ground control and copy the drone's Connect ID.",
+  "help": "Reach a drone running UAVcast-Pro over 4G/5G or any other network, with no port forwarding or VPN. In UAVcast, open Remote Access, turn it on and copy the drone's Connect ID.",
   "connectId": "Connect ID",
   "idPlaceholder": "Paste the drone's Connect ID",
   "badId": "A Connect ID is 64 characters, 0-9 and a-f.",
@@ -22,13 +22,17 @@
     "relay": "Relay"
   },
   "viewOnly": "view only",
-  "pendingHelp": "The drone answered. In UAVcast, under Ground control, Fleet Connect, allow the request that shows this code. Telemetry and video then start on their own.",
-  "deniedHelp": "The drone's owner blocked this computer. Unblock it in UAVcast under Ground control, Fleet Connect.",
+  "pendingHelp": "The drone answered. In UAVcast, on the Remote Access page, type this code at the request and allow it. Telemetry and video then start on their own.",
+  "deniedHelp": "The drone's owner blocked this computer. Unblock it in UAVcast on the Remote Access page.",
   "lastError": "Last attempt: {{error}}",
   "dashboard": "UAVcast dashboard",
   "dashboardTitle": "UAVcast · {{name}}",
   "showCamera": "Camera {{n}}",
   "chip": "UAVcast · {{state}}",
   "codeLabel": "Approval code",
-  "codeHint": "Only allow the request that shows this code. Names can be faked."
+  "codeHint": "Only allow the request that shows this code. Names can be faked.",
+  "tabNearby": "Nearby",
+  "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Over the internet"
 }

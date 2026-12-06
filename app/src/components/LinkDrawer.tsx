@@ -2,7 +2,7 @@
 // link settings most people never touch (folded away under Advanced).
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, ChevronRight, Network, Radio, Search, Usb, X } from "lucide-react";
+import { Cable, ChevronRight, Globe, Network, Radio, Search, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
@@ -166,7 +166,8 @@ function FindVehicle() {
 function RecentLinks() {
   const { t } = useTranslation();
   const s = useApp();
-  const recent = s.settings.recentLinks.filter((u) => !(s.connected && s.linkUrl === u));
+  // UAVcast drones are listed on their own tab.
+  const recent = s.settings.recentLinks.filter((u) => !isUavlink(u) && !(s.connected && s.linkUrl === u));
   if (!recent.length) return null;
   return (
     <>
@@ -439,12 +440,42 @@ function Advanced() {
 
 // ---------------------------------------------------------------- drawer
 
+/** Two ways to connect, side by side: a vehicle nearby, or a UAVcast drone anywhere. */
+function ConnectTabs() {
+  const { t } = useTranslation();
+  const tab = useApp((s) => s.settings.connectTab);
+  const tabs = [
+    { id: "nearby", icon: Usb, label: t("uavlink.tabNearby"), hint: t("uavlink.tabNearbyHint") },
+    { id: "uavcast", icon: Globe, label: t("uavlink.tabUavcast"), hint: t("uavlink.tabUavcastHint") },
+  ] as const;
+  return (
+    <div className="grid grid-cols-2 gap-1.5 px-3 pt-1 pb-2" role="tablist">
+      {tabs.map(({ id, icon: Icon, label, hint }) => (
+        <button
+          key={id}
+          role="tab"
+          aria-selected={tab === id}
+          className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
+            tab === id ? "border-primary bg-primary-soft text-fg" : "border-line bg-panel text-muted hover:bg-raised"
+          }`}
+          onClick={() => useApp.getState().setSettings({ connectTab: id })}
+        >
+          <Icon size={16} className={tab === id ? "text-primary shrink-0" : "shrink-0"} />
+          <span className="min-w-0">
+            <span className="block text-xs font-medium truncate">{label}</span>
+            <span className="block text-[10.5px] text-dim truncate">{hint}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** One column: the status card, then Connect (open while offline), RTK corrections, Demo and Advanced, which fold away. */
 export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
   const manual = useFold(false);
-  const uav = useFold(false);
   const sw = useFold(false);
   const demo = useFold(!connected);
   const rtk = useFold(false);
@@ -452,16 +483,21 @@ export function LinkDrawer() {
   const you = useFold(false);
   const youSummary = useYourPositionSummary();
   const adv = useFold(false);
+  const tab = useApp((s) => s.settings.connectTab);
   const connect = (
     <>
-      <FindVehicle />
-      <RecentLinks />
-      <Fold title={t("uavlink.section")} summary={t("uavlink.sectionSummary")} {...uav}>
+      <ConnectTabs />
+      {tab === "uavcast" ? (
         <UavcastConnect />
-      </Fold>
-      <Fold title={t("link.manual")} summary={t("link.manualSummary")} {...manual}>
-        <ManualLink />
-      </Fold>
+      ) : (
+        <>
+          <FindVehicle />
+          <RecentLinks />
+          <Fold title={t("link.manual")} summary={t("link.manualSummary")} {...manual}>
+            <ManualLink />
+          </Fold>
+        </>
+      )}
     </>
   );
   return (
