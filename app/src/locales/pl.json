@@ -284,8 +284,9 @@
     "xtrack": "XTE",
     "prearmOk": "Gotowy do uzbrojenia",
     "prearmBad": "Błędy kontroli przed uzbrojeniem",
-    "stale": "BRAK TELEMETRII · {{s}} s",
-    "staleNever": "BRAK TELEMETRII"
+    "stale": "Brak telemetrii",
+    "staleNever": "Oczekiwanie na heartbeat",
+    "staleAge": "{{s}} s"
   },
   "link": {
     "baud": "Prędkość (baud)",

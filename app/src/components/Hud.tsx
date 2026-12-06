@@ -7,7 +7,7 @@ import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
 import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
 import { field, fieldLabel, isMav } from "../lib/fields";
-import { isStale, staleText, telemetryAge } from "../lib/staleness";
+import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
@@ -48,6 +48,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     prearmBad: "",
     stale: "",
     staleNever: "",
+    staleAge: "",
     user: {},
   });
   labels.current = {
@@ -61,8 +62,9 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     xtrack: t("hud.xtrack"),
     prearmOk: t("hud.prearmOk"),
     prearmBad: t("hud.prearmBad"),
-    stale: t("hud.stale", { s: "\u0001" }),
+    stale: t("hud.stale"),
     staleNever: t("hud.staleNever"),
+    staleAge: t("hud.staleAge", { s: "\u0001" }),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
 
@@ -103,7 +105,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       }
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
       // Old data is never drawn as live: grey it out and say how old it is.
-      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, staleText(telemetryAge(tel, live.at, now), labels.current.stale, labels.current.staleNever));
+      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, transparent, labels.current);
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -142,26 +144,76 @@ type Smooth = {
   alt: number;
   spd: number;
 };
-function drawStale(c: CanvasRenderingContext2D, w: number, h: number, text: string) {
+const AMBER = "#f5a524";
+
+/**
+ * No telemetry: the HUD is greyed and dimmed so its values can't pass for
+ * live ones, and a small pill under the heading box says why and for how long.
+ */
+function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, now: number, transparent: boolean, L: Labels) {
+  const s = Math.min(w / 560, h / 360);
   c.save();
-  c.fillStyle = "rgba(20,20,20,0.55)";
-  c.fillRect(0, 0, w, h);
-  c.font = "700 13px Inter, system-ui, sans-serif";
-  const tw = c.measureText(text).width + 24;
-  const x = (w - tw) / 2;
-  const y = h / 2 - 14;
-  c.fillStyle = "rgba(220,38,38,0.92)";
+  if (transparent) {
+    // Over video: fade the HUD lines only, the picture may still be live.
+    c.globalCompositeOperation = "destination-in";
+    c.fillStyle = "rgba(0,0,0,0.45)";
+    c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = "source-over";
+  } else {
+    c.globalCompositeOperation = "saturation";
+    c.fillStyle = "#808080";
+    c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = "rgba(12,12,14,0.38)";
+    c.fillRect(0, 0, w, h);
+  }
+
+  const age = staleAge(ageMs, L.staleAge);
+  const main = age ? L.stale : L.staleNever;
+  const sans = `600 ${Math.round(10.5 * s * 10) / 10}px Inter, system-ui, sans-serif`;
+  const mono = `500 ${Math.round(10 * s * 10) / 10}px "JetBrains Mono", ui-monospace, monospace`;
+  c.font = sans;
+  const mw = c.measureText(main).width;
+  c.font = mono;
+  const aw = age ? c.measureText(age).width + 8 * s : 0;
+  const ph = 18 * s;
+  const pw = 29 * s + mw + aw;
+  const x = w / 2 - pw / 2;
+  const y = 40 * s;
+  const mid = y + ph / 2;
+  c.fillStyle = "rgba(14,14,16,0.8)";
+  c.strokeStyle = age ? "rgba(245,165,36,0.45)" : "rgba(255,255,255,0.18)";
+  c.lineWidth = 1;
   c.beginPath();
-  c.roundRect(x, y, tw, 28, 6);
+  c.roundRect(x, y, pw, ph, ph / 2);
   c.fill();
-  c.fillStyle = "#fff";
-  c.textAlign = "center";
+  c.stroke();
+  // Status dot: amber with a slow breathing halo once data has stopped, grey while waiting.
+  c.fillStyle = age ? AMBER : "rgba(255,255,255,0.45)";
+  if (age) {
+    c.globalAlpha = 0.18 + 0.17 * (0.5 + 0.5 * Math.sin(now / 320));
+    c.beginPath();
+    c.arc(x + 10 * s, mid, 5.5 * s, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = 1;
+  }
+  c.beginPath();
+  c.arc(x + 10 * s, mid, 3 * s, 0, Math.PI * 2);
+  c.fill();
+  c.textAlign = "left";
   c.textBaseline = "middle";
-  c.fillText(text, w / 2, y + 14);
+  c.font = sans;
+  c.fillStyle = "rgba(255,255,255,0.88)";
+  c.fillText(main, x + 19 * s, mid + 0.5);
+  if (age) {
+    c.font = mono;
+    c.fillStyle = AMBER;
+    c.fillText(age, x + 19 * s + mw + 8 * s, mid + 0.5);
+  }
   c.restore();
 }
 
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad" | "stale" | "staleNever", string> & {
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge", string> & {
   user: Record<string, string>;
 };
 

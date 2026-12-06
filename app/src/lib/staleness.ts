@@ -31,9 +31,16 @@ export function telemetryAge(tel: Pick<Telemetry, "heartbeat_age_ms"> | null, at
   return hb === null ? Infinity : Math.max(0, now - at) + hb;
 }
 
-/** HUD banner text: seconds when there is an age to show, the plain label when none was ever heard. */
-export function staleText(ageMs: number, withSeconds: string, never: string): string {
-  return Number.isFinite(ageMs) ? withSeconds.replace("\u0001", String(Math.round(ageMs / 1000))) : never;
+/**
+ * How long ago data stopped, for the HUD: `seconds` with \u0001 replaced
+ * under a minute ("12 s"), m:ss after that ("2:05"). Null when no heartbeat
+ * was ever heard, so there is no age to show.
+ */
+export function staleAge(ageMs: number, seconds: string): string | null {
+  if (!Number.isFinite(ageMs)) return null;
+  const sec = Math.max(0, Math.round(ageMs / 1000));
+  if (sec < 60) return seconds.replace("\u0001", String(sec));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 }
 
 /** On a slow link (a LoRa tracker sending a message or two a second), data this old is still current. */
