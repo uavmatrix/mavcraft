@@ -17,6 +17,9 @@ pub mod record;
 mod rtp;
 
 use std::sync::Arc;
+use std::time::Duration;
+
+use tokio::time::Instant;
 
 use futures::StreamExt;
 use retina::client::{
@@ -91,6 +94,9 @@ pub enum VideoError {
     Unsupported(String),
     #[error("{0}")]
     Source(String),
+    /// Frames stopped coming (see [`STALL`]).
+    #[error("no video for a few seconds, reconnecting")]
+    Stalled,
 }
 
 /// Run a source until the receiver is dropped or the task is aborted.
@@ -107,10 +113,75 @@ pub async fn run_with(
     pick: watch::Receiver<Option<String>>,
 ) -> Result<(), VideoError> {
     let parsed = url::Url::parse(url).map_err(|_| VideoError::Unsupported(url.into()))?;
+    let (itx, irx) = mpsc::channel(8);
     match parsed.scheme() {
-        "rtsp" | "rtsps" => run_rtsp(parsed, tx).await,
-        "udp" | "rtp" => rtp::run_udp(&parsed, tx, pick).await,
+        "rtsp" | "rtsps" => {
+            watchdog(run_rtsp(parsed, itx), irx, tx, Some(FIRST_FRAME), STALL).await
+        }
+        // Nothing arriving on a UDP port is the normal state until a vehicle
+        // sends, so only a stream that stopped counts as stalled.
+        "udp" | "rtp" => watchdog(rtp::run_udp(&parsed, itx, pick), irx, tx, None, STALL).await,
         _ => Err(VideoError::Unsupported(url.into())),
+    }
+}
+
+/// A stream that played and then sent no frame for this long is stalled:
+/// the source ends with [`VideoError::Stalled`] so the caller starts it
+/// again. Covers a dead RTSP connection (the vehicle changed network and
+/// its old address is gone, so TCP waits forever) and a UDP stream whose
+/// state no longer matches what the sender does.
+pub const STALL: Duration = Duration::from_secs(4);
+/// An RTSP session that connected but delivered no frame for this long is
+/// started again too.
+pub const FIRST_FRAME: Duration = Duration::from_secs(15);
+
+/// Pass events from a source to `tx`, ending the source when frames stop
+/// for `stall` ([`STALL`]). `first` limits the wait for the first frame, if set.
+async fn watchdog(
+    src: impl std::future::Future<Output = Result<(), VideoError>>,
+    mut rx: mpsc::Receiver<VideoEvent>,
+    tx: mpsc::Sender<VideoEvent>,
+    first: Option<Duration>,
+    stall: Duration,
+) -> Result<(), VideoError> {
+    tokio::pin!(src);
+    let mut deadline = first.map(|d| Instant::now() + d);
+    let mut done: Option<Result<(), VideoError>> = None;
+    loop {
+        let stalled = async {
+            match deadline {
+                Some(d) => tokio::time::sleep_until(d).await,
+                None => std::future::pending().await,
+            }
+        };
+        tokio::select! {
+            r = &mut src, if done.is_none() => done = Some(r),
+            ev = rx.recv() => {
+                let Some(ev) = ev else {
+                    // The source ended and every event it sent is through.
+                    return done.unwrap_or(Ok(()));
+                };
+                match ev {
+                    VideoEvent::Frame { .. } => {
+                        deadline = Some(Instant::now() + stall);
+                        // Drop frames rather than build latency if the UI is slow.
+                        match tx.try_send(ev) {
+                            Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
+                            Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                        }
+                    }
+                    other => {
+                        if tx.send(other).await.is_err() {
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+            _ = stalled, if done.is_none() => {
+                log::info!("video: no frames for {stall:?}, reconnecting");
+                return Err(VideoError::Stalled);
+            }
+        }
     }
 }
 
@@ -247,10 +318,83 @@ fn urldecode(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn frame() -> VideoEvent {
+        VideoEvent::Frame {
+            key: true,
+            timestamp_us: 0,
+            data: vec![1],
+        }
+    }
+
+    /// A source that sends `n` frames, then nothing, without ending.
+    async fn frames_then_silence(tx: mpsc::Sender<VideoEvent>, n: usize) -> Result<(), VideoError> {
+        for _ in 0..n {
+            let _ = tx.send(frame()).await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        std::future::pending().await
+    }
+
+    #[tokio::test]
+    async fn stalled_stream_ends_so_it_restarts() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, mut rx) = mpsc::channel(64);
+        let t = Instant::now();
+        let stall = Duration::from_millis(200);
+        let r = watchdog(frames_then_silence(itx, 5), irx, tx, None, stall).await;
+        assert!(matches!(r, Err(VideoError::Stalled)), "{r:?}");
+        assert!(t.elapsed() >= stall);
+        let mut n = 0;
+        while rx.try_recv().is_ok() {
+            n += 1;
+        }
+        assert_eq!(n, 5);
+    }
+
+    #[tokio::test]
+    async fn udp_waits_for_a_sender_without_limit() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, _rx) = mpsc::channel(64);
+        let w = watchdog(
+            frames_then_silence(itx, 0),
+            irx,
+            tx,
+            None,
+            Duration::from_millis(50),
+        );
+        assert!(tokio::time::timeout(Duration::from_millis(300), w)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn rtsp_without_first_frame_restarts() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, _rx) = mpsc::channel(64);
+        let first = Some(Duration::from_millis(100));
+        let r = watchdog(frames_then_silence(itx, 0), irx, tx, first, STALL).await;
+        assert!(matches!(r, Err(VideoError::Stalled)));
+    }
+
+    #[tokio::test]
+    async fn source_end_passes_its_events_and_result() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, mut rx) = mpsc::channel(64);
+        let src = async move {
+            let _ = itx.send(frame()).await;
+            Err(VideoError::Source("gone".into()))
+        };
+        let r = watchdog(src, irx, tx, None, STALL).await;
+        assert!(matches!(r, Err(VideoError::Source(_))));
+        assert!(rx.try_recv().is_ok());
+    }
+
     #[test]
     fn decode() {
-        assert_eq!(super::urldecode("a%40b"), "a@b");
-        assert_eq!(super::urldecode("plain"), "plain");
-        assert_eq!(super::urldecode("bad%4"), "bad%4");
+        assert_eq!(urldecode("a%40b"), "a@b");
+        assert_eq!(urldecode("plain"), "plain");
+        assert_eq!(urldecode("bad%4"), "bad%4");
     }
 }

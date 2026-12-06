@@ -1304,6 +1304,10 @@ fn video_start(
                 Ok(Err(e)) => Some(e.to_string()),
                 _ => None,
             };
+            log::info!(
+                "video: stream {id} ended ({}), starting it again",
+                detail.as_deref().unwrap_or("source closed")
+            );
             let status = VideoEvent::Status {
                 code: "video.retrying",
                 detail,

@@ -1536,6 +1536,7 @@
       "hardwareNamed": "Forçar hardware ({{gpu}})"
     },
     "decoderFallback": "{{decoder}} falhou neste stream, usando decodificação automática",
+    "decoderSoftware": "O decodificador de hardware continuou falhando nesta transmissão; usando o decodificador de software",
     "hevcUnsupported": "Este computador não tem decodificador H.265 (HEVC). Use H.264 na câmera, ou um PC com decodificação HEVC por hardware",
     "lowLatency": "Modo de baixa latência",
     "lowLatencyHelp": "Descarta quadros atrasados para o menor atraso. Desligado dá uma imagem mais suave com um pouco mais de atraso",

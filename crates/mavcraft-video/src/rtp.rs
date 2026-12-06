@@ -366,6 +366,13 @@ impl Senders {
             _ => false,
         };
         if stale || (wanted && !current_wanted) {
+            if stale {
+                // The sender shown went quiet and another took over: most
+                // likely the same vehicle on a new network (its address
+                // changed), so the old one is gone, not a second camera.
+                self.seen
+                    .retain(|s| s.0 == from || now.duration_since(s.1) <= SILENT);
+            }
             self.current = Some(from);
             self.ssrc = Some(ssrc);
             self.next_report = None;
@@ -703,6 +710,24 @@ mod tests {
 
     fn addr(s: &str) -> SocketAddr {
         s.parse().unwrap()
+    }
+
+    /// The vehicle moves to another network (UAVcast interface failover):
+    /// the same stream arrives from a new address. It takes over without a
+    /// "several senders" notice.
+    #[test]
+    fn sender_address_change_is_not_a_second_camera() {
+        let (wifi, modem) = (addr("192.168.1.20:40000"), addr("100.64.0.7:40000"));
+        let t = Instant::now();
+        let ms = |n| t + Duration::from_millis(n);
+        let mut s = Senders::default();
+        assert_eq!(s.accept(wifi, 1, None, t), Verdict::Switched);
+        assert_eq!(s.report(5600, t), None);
+        assert_eq!(s.accept(wifi, 1, None, ms(100)), Verdict::Take);
+        assert_eq!(s.accept(modem, 1, None, ms(1700)), Verdict::Switched);
+        assert_eq!(s.report(5600, ms(1700)), None);
+        assert_eq!(s.accept(modem, 1, None, ms(1720)), Verdict::Take);
+        assert_eq!(s.report(5600, ms(2300)), None);
     }
 
     #[test]

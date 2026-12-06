@@ -1534,6 +1534,7 @@
       "hardwareNamed": "强制使用硬件({{gpu}})"
     },
     "decoderFallback": "{{decoder}} 无法解码此码流,已改用自动解码",
+    "decoderSoftware": "硬件解码器在此视频流上反复出错，已改用软件解码器",
     "hevcUnsupported": "此计算机没有 H.265(HEVC)解码器。请在相机上使用 H.264,或使用支持 HEVC 硬件解码的电脑",
     "lowLatency": "低延迟模式",
     "lowLatencyHelp": "跳过延迟的帧以获得最短延迟。关闭后画面更流畅,但延迟略高",
