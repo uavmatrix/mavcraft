@@ -1424,7 +1424,12 @@
     "drag": "Trascina per spostare. Doppio clic per riportarlo al posto.",
     "minimize": "Riduci",
     "expand": "Mostra telemetria",
-    "chip": "Telemetria"
+    "chip": "Telemetria",
+    "size": "Dimensione testo",
+    "size_small": "Piccolo",
+    "size_normal": "Normale",
+    "size_large": "Grande",
+    "remove": "Rimuovi dalla striscia"
   },
   "top": {
     "gps": "GPS",

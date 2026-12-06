@@ -1460,7 +1460,12 @@
     "drag": "Drag to move. Double-click to put it back.",
     "minimize": "Minimize",
     "expand": "Show telemetry",
-    "chip": "Telemetry"
+    "chip": "Telemetry",
+    "size": "Text size",
+    "size_small": "Small",
+    "size_normal": "Normal",
+    "size_large": "Large",
+    "remove": "Remove from strip"
   },
   "top": {
     "gps": "GPS",

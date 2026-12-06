@@ -22,6 +22,7 @@ import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
 import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
+import { TELE_SIZES } from "../lib/teleStrip";
 import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePlacementRoot } from "../lib/placement";
 
 export function FlyView() {
@@ -330,6 +331,8 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const pos = useApp((s) => s.settings.teleCard);
   const shown = useApp((s) => s.settings.teleStrip);
   const fields = useApp((s) => s.settings.teleFields);
+  const size = useApp((s) => s.settings.teleSize);
+  const sz = TELE_SIZES[size];
   // Minimized, the strip is a chip in the navigation (Rail), like the HUD.
   const minimized = useApp((s) => s.settings.minimized.includes("telemetry"));
   const setSettings = useApp((s) => s.setSettings);
@@ -409,8 +412,8 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
               setMenu({ x: e.clientX, y: e.clientY, field: key });
             }}
           >
-            <span className="block text-[10px] text-dim leading-tight">{label}</span>
-            <b className="num font-medium text-[14px] whitespace-nowrap">
+            <span className={`block ${sz.label} text-dim leading-tight`}>{label}</span>
+            <b className={`num font-medium ${sz.value} whitespace-nowrap`}>
               {value}
               {unit && <small className="text-[10px] text-muted ml-0.5">{unit}</small>}
             </b>
@@ -427,6 +430,15 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       {menu && (
         <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
           <div className="absolute panel py-1 w-[190px] text-[12.5px]" style={{ left: menu.x, top: menu.y - 4, transform: "translateY(-100%)" }} onMouseDown={(e) => e.stopPropagation()}>
+            <button
+              className="w-full text-left px-3 h-7 hover:bg-raised"
+              onClick={() => {
+                setSettings({ teleFields: fields.filter((k) => k !== menu.field) });
+                setMenu(null);
+              }}
+            >
+              {t("tele.remove")}
+            </button>
             <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.addAs")}</div>
             {(["dial", "readout", "bar", "spark"] as const).map((k) => (
               <button

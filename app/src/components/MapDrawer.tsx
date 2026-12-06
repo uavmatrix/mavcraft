@@ -176,6 +176,15 @@ export function MapDrawer() {
       <Row label={t("map.teleStripShow")} help={t("map.teleStripHelp")}>
         <OnOff on={s.teleStrip} set={(v) => setSettings({ teleStrip: v })} />
       </Row>
+      <Row label={t("tele.size")}>
+        <div className="seg">
+          {(["small", "normal", "large"] as const).map((k) => (
+            <button key={k} data-on={s.teleSize === k} disabled={!s.teleStrip} onClick={() => setSettings({ teleSize: k })}>
+              {t(`tele.size_${k}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
       {TELE_FIELDS.map((f) => (
         <Row key={f.key} label={t(f.label)}>
           <input

@@ -1422,7 +1422,12 @@
     "drag": "拖曳以移動。按兩下可放回原位。",
     "minimize": "最小化",
     "expand": "顯示遙測",
-    "chip": "遙測"
+    "chip": "遙測",
+    "size": "文字大小",
+    "size_small": "小",
+    "size_normal": "標準",
+    "size_large": "大",
+    "remove": "從遙測條移除"
   },
   "top": {
     "gps": "GPS",

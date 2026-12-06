@@ -1436,7 +1436,12 @@
     "drag": "Przeciągnij, aby przesunąć. Kliknij dwukrotnie, aby przywrócić.",
     "minimize": "Zwiń",
     "expand": "Pokaż telemetrię",
-    "chip": "Telemetria"
+    "chip": "Telemetria",
+    "size": "Rozmiar tekstu",
+    "size_small": "Mały",
+    "size_normal": "Normalny",
+    "size_large": "Duży",
+    "remove": "Usuń z paska"
   },
   "top": {
     "gps": "GPS",

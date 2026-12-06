@@ -12,3 +12,10 @@ export const TELE_FIELDS: { key: string; label: string }[] = [
 ];
 
 export const DEFAULT_TELE_FIELDS = TELE_FIELDS.map((f) => f.key);
+
+/** Font classes for each text size of the strip: label and value. */
+export const TELE_SIZES: Record<"small" | "normal" | "large", { label: string; value: string }> = {
+  small: { label: "text-[9px]", value: "text-[12px]" },
+  normal: { label: "text-[10px]", value: "text-[14px]" },
+  large: { label: "text-[12px]", value: "text-[17px]" },
+};

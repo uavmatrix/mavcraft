@@ -141,6 +141,8 @@ export interface Settings {
   teleStrip: boolean;
   /** Which values the strip shows, in order (see lib/teleStrip.ts). */
   teleFields: string[];
+  /** Text size of the telemetry strip. */
+  teleSize: "small" | "normal" | "large";
   /** Last screen position of the gadget board window. */
   gadgetBoardPos: { x: number; y: number } | null;
   /** Saved gadget boards ("cockpits") with their layout and window size. */
@@ -282,6 +284,7 @@ const DEFAULT_SETTINGS: Settings = {
   teleCard: null,
   teleStrip: false,
   teleFields: DEFAULT_TELE_FIELDS,
+  teleSize: "normal",
   gadgetBoardPos: null,
   cockpits: [],
   activeCockpit: null,

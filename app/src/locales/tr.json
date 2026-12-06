@@ -1424,7 +1424,12 @@
     "drag": "Taşımak için sürükleyin. Yerine koymak için çift tıklayın.",
     "minimize": "Küçült",
     "expand": "Telemetriyi göster",
-    "chip": "Telemetri"
+    "chip": "Telemetri",
+    "size": "Metin boyutu",
+    "size_small": "Küçük",
+    "size_normal": "Normal",
+    "size_large": "Büyük",
+    "remove": "Şeridten kaldır"
   },
   "top": {
     "gps": "GPS",

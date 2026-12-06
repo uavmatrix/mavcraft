@@ -1424,7 +1424,12 @@
     "drag": "Arraste para mover. Clique duplo para devolver à posição.",
     "minimize": "Minimizar",
     "expand": "Mostrar telemetria",
-    "chip": "Telemetria"
+    "chip": "Telemetria",
+    "size": "Tamanho do texto",
+    "size_small": "Pequeno",
+    "size_normal": "Normal",
+    "size_large": "Grande",
+    "remove": "Remover da faixa"
   },
   "top": {
     "gps": "GPS",
