@@ -78,3 +78,11 @@ Needs an Apple Developer Program membership (USD 99 a year).
 The release job imports the certificate into a temporary keychain, Tauri signs
 the app with the hardened runtime and sends it to Apple for notarization, and
 the "Show the macOS signature" step checks it with Gatekeeper (`spctl`).
+
+## Testing the signing without a release
+
+Run **Actions → Release → Run workflow** on `main`. It builds and signs exactly
+like a release, from the version in `Cargo.toml`, but attaches nothing to a
+release and uploads nothing to the Store. The Windows and macOS installers are
+kept as workflow artifacts for one day, and the "Show the … signature" steps
+print the result.
