@@ -460,6 +460,9 @@
     "planning": "Planejamento",
     "defaultAlt": "Altitude padrão",
     "follow": "Seguir veículo",
+    "teleStrip": "Faixa de telemetria",
+    "teleStripShow": "Mostrar na vista de voo",
+    "teleStripHelp": "Altitude, velocidade no solo, subida, rumo, distância a casa, waypoint, acelerador e corrente num pequeno cartão. Desligado deixa a vista de voo livre.",
     "lines": {
       "title": "Linhas de direção",
       "heading": "Proa",
@@ -698,6 +701,8 @@
     "joyOff": "Joystick: parar envio",
     "vjoyShow": "Mostrar joystick na tela",
     "vjoyHide": "Ocultar joystick na tela",
+    "teleShow": "Mostrar faixa de telemetria",
+    "teleHide": "Ocultar faixa de telemetria",
     "modeTo": "Trocar para {{mode}}",
     "failsafe": "Failsafe",
     "theme": "Alternar tema",
@@ -1418,7 +1423,8 @@
     "wp": "PP",
     "drag": "Arraste para mover. Clique duplo para devolver à posição.",
     "minimize": "Minimizar",
-    "expand": "Mostrar telemetria"
+    "expand": "Mostrar telemetria",
+    "chip": "Telemetria"
   },
   "top": {
     "gps": "GPS",

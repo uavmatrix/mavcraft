@@ -7,6 +7,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelField, type LabelShow } from "./vehicleLabel";
+import { DEFAULT_TELE_FIELDS } from "./teleStrip";
 
 /** Vehicle icons on the map: outline on dark glass (default) or filled silhouette. */
 export type VehicleIconStyle = "outline" | "solid";
@@ -136,7 +137,10 @@ export interface Settings {
   recordMaxGB: number;
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
-  teleCardMin: boolean;
+  /** Show the telemetry strip (Alt, GS, VS…) on the Fly view. Off by default. */
+  teleStrip: boolean;
+  /** Which values the strip shows, in order (see lib/teleStrip.ts). */
+  teleFields: string[];
   /** Last screen position of the gadget board window. */
   gadgetBoardPos: { x: number; y: number } | null;
   /** Saved gadget boards ("cockpits") with their layout and window size. */
@@ -276,7 +280,8 @@ const DEFAULT_SETTINGS: Settings = {
   recordAutoDelete: false,
   recordMaxGB: 20,
   teleCard: null,
-  teleCardMin: false,
+  teleStrip: false,
+  teleFields: DEFAULT_TELE_FIELDS,
   gadgetBoardPos: null,
   cockpits: [],
   activeCockpit: null,

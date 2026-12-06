@@ -49,7 +49,7 @@ export function HeadingLegend() {
   );
 }
 
-function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+export function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   const { t } = useTranslation();
   return (
     <div className="seg">
