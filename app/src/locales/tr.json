@@ -284,7 +284,8 @@
     "xtrack": "XTE",
     "prearmOk": "Kilit açmaya hazır",
     "prearmBad": "Kilit açma öncesi kontroller başarısız",
-    "stale": "TELEMETRİ YOK · {{s}} sn"
+    "stale": "TELEMETRİ YOK · {{s}} sn",
+    "staleNever": "TELEMETRİ YOK"
   },
   "link": {
     "baud": "Baud",

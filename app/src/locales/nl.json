@@ -284,7 +284,8 @@
     "xtrack": "XTE",
     "prearmOk": "Klaar om te scherpzetten",
     "prearmBad": "Pre-arm-controles mislukt",
-    "stale": "GEEN TELEMETRIE · {{s}} s"
+    "stale": "GEEN TELEMETRIE · {{s}} s",
+    "staleNever": "GEEN TELEMETRIE"
   },
   "link": {
     "baud": "Baudrate",

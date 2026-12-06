@@ -7,13 +7,33 @@ import type { Telemetry } from "./core";
 export const STALE_MS = 2000;
 
 /**
+ * The core reports `u64::MAX` as the heartbeat age until a heartbeat has been
+ * heard. Anything this large (over 30,000 years) means "never", not an age.
+ */
+const NEVER_HEARD_MS = 1e15;
+
+/** Heartbeat age in ms, or null when no heartbeat has been heard yet. */
+export function heartbeatAge(tel: Pick<Telemetry, "heartbeat_age_ms"> | null): number | null {
+  const a = tel?.heartbeat_age_ms;
+  if (a == null || !Number.isFinite(a) || a >= NEVER_HEARD_MS) return null;
+  return Math.max(0, a);
+}
+
+/**
  * Age of what is on screen, in ms: time since the UI last received telemetry
  * plus how old the vehicle's heartbeat was in that sample. `at` is
- * `performance.now()` when the sample arrived.
+ * `performance.now()` when the sample arrived. Infinity when no heartbeat has
+ * been heard yet.
  */
 export function telemetryAge(tel: Pick<Telemetry, "heartbeat_age_ms"> | null, at: number, now: number): number {
   if (!tel) return 0;
-  return Math.max(0, now - at) + Math.max(0, tel.heartbeat_age_ms || 0);
+  const hb = heartbeatAge(tel);
+  return hb === null ? Infinity : Math.max(0, now - at) + hb;
+}
+
+/** HUD banner text: seconds when there is an age to show, the plain label when none was ever heard. */
+export function staleText(ageMs: number, withSeconds: string, never: string): string {
+  return Number.isFinite(ageMs) ? withSeconds.replace("\u0001", String(Math.round(ageMs / 1000))) : never;
 }
 
 /** On a slow link (a LoRa tracker sending a message or two a second), data this old is still current. */

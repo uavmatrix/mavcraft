@@ -284,7 +284,8 @@
     "xtrack": "XTE",
     "prearmOk": "可以解鎖",
     "prearmBad": "解鎖前檢查未通過",
-    "stale": "無遙測 · {{s}} 秒"
+    "stale": "無遙測 · {{s}} 秒",
+    "staleNever": "無遙測"
   },
   "link": {
     "baud": "鮑率",

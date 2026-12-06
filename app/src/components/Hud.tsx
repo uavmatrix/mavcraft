@@ -7,7 +7,7 @@ import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
 import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
 import { field, fieldLabel, isMav } from "../lib/fields";
-import { isStale, telemetryAge } from "../lib/staleness";
+import { isStale, staleText, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
@@ -47,6 +47,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     prearmOk: "",
     prearmBad: "",
     stale: "",
+    staleNever: "",
     user: {},
   });
   labels.current = {
@@ -61,6 +62,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     prearmOk: t("hud.prearmOk"),
     prearmBad: t("hud.prearmBad"),
     stale: t("hud.stale", { s: "\u0001" }),
+    staleNever: t("hud.staleNever"),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
 
@@ -101,7 +103,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       }
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
       // Old data is never drawn as live: grey it out and say how old it is.
-      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), labels.current.stale);
+      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, staleText(telemetryAge(tel, live.at, now), labels.current.stale, labels.current.staleNever));
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -140,11 +142,10 @@ type Smooth = {
   alt: number;
   spd: number;
 };
-function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, label: string) {
+function drawStale(c: CanvasRenderingContext2D, w: number, h: number, text: string) {
   c.save();
   c.fillStyle = "rgba(20,20,20,0.55)";
   c.fillRect(0, 0, w, h);
-  const text = label.replace("\u0001", String(Math.round(ageMs / 1000)));
   c.font = "700 13px Inter, system-ui, sans-serif";
   const tw = c.measureText(text).width + 24;
   const x = (w - tw) / 2;
@@ -160,7 +161,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.restore();
 }
 
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad" | "stale", string> & {
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad" | "stale" | "staleNever", string> & {
   user: Record<string, string>;
 };
 
