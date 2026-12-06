@@ -17,6 +17,8 @@ log.workspace = true
 serialport = { version = "4", default-features = false, features = ["usbportinfo-interface"] }
 num-traits = "0.2"
 ureq = "3"
+# Post-quantum (X25519MLKEM768) key exchange for every HTTPS client, see src/tls.rs.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
 fs4 = { version = "1", default-features = false }
 flate2 = "1"
 lzma-rs = "0.3"
@@ -24,5 +26,6 @@ quick-xml = "0.42"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 mavcraft-sim = { path = "../mavcraft-sim" }
 env_logger = "0.11"
