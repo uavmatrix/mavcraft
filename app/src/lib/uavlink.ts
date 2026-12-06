@@ -50,20 +50,26 @@ export const useUavlink = create<{ links: UavLink[] }>(() => ({ links: [] }));
 export const useUavLinkFor = (id: string | null) => useUavlink((s) => (id ? s.links.find((l) => l.id === id) : undefined));
 
 let timer: ReturnType<typeof setInterval> | null = null;
+/** Bumped whenever polling starts or stops, so an answer to a stopped poll is dropped. */
+let generation = 0;
 
 /** Poll the core once a second while any UAVcast link is open. */
 export function watchUavlinks(active: boolean) {
   if (active && !timer) {
+    const mine = ++generation;
     const tick = () =>
       void core
         .uavlinkInfo()
-        .then((i) => useUavlink.setState({ links: i.links }))
+        .then((i) => {
+          if (mine === generation) useUavlink.setState({ links: i.links });
+        })
         .catch(() => {});
     tick();
     timer = setInterval(tick, 1000);
   } else if (!active && timer) {
     clearInterval(timer);
     timer = null;
+    generation++;
     useUavlink.setState({ links: [] });
   }
 }

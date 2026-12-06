@@ -119,12 +119,19 @@ pub fn load_or_create_key(path: &Path) -> Result<SecretKey> {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            std::fs::write(path, key.to_bytes())?;
+            // Private from the first byte: the key is this computer's identity.
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
             #[cfg(unix)]
             {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
             }
+            let mut file = options
+                .open(path)
+                .with_context(|| format!("creating link key {}", path.display()))?;
+            std::io::Write::write_all(&mut file, &key.to_bytes())?;
+            file.sync_all()?;
             Ok(key)
         }
         Err(e) => Err(e).with_context(|| format!("reading link key {}", path.display())),
@@ -396,7 +403,12 @@ async fn run_link(
         for ip in &cfg.direct_addrs {
             addr = addr.with_ip_addr(*ip);
         }
-        let attempt = tokio::time::timeout(CONNECT_TIMEOUT, endpoint.connect(addr, ALPN)).await;
+        // What the GCS sends while there is no connection is dropped, so a
+        // command it has given up on never reaches the drone later.
+        let attempt = tokio::select! {
+            a = tokio::time::timeout(CONNECT_TIMEOUT, endpoint.connect(addr, ALPN)) => a,
+            never = discard(&mav) => match never {},
+        };
         let error = match attempt {
             Ok(Ok(conn)) => {
                 {
@@ -408,6 +420,7 @@ async fn run_link(
                     s.dashboard_url = None;
                     s.error = None;
                 }
+                discard_queued(&mav);
                 *current.lock().unwrap() = Some(conn.clone());
                 let reason =
                     run_connection(&conn, &cfg, &mav, &video, &status, dashboard.as_deref()).await;
@@ -432,13 +445,30 @@ async fn run_link(
         }
         // A blocked device keeps asking, but slowly.
         let denied = status.lock().unwrap().access == LinkAccess::Denied;
-        tokio::time::sleep(if denied {
+        let delay = if denied {
             RECONNECT_DELAY * 5
         } else {
             RECONNECT_DELAY
-        })
-        .await;
+        };
+        tokio::select! {
+            _ = tokio::time::sleep(delay) => {}
+            never = discard(&mav) => match never {},
+        }
     }
+}
+
+/// Read and drop everything the GCS sends, for as long as it is polled.
+async fn discard(socket: &UdpSocket) -> std::convert::Infallible {
+    let mut buf = vec![0u8; 65536];
+    loop {
+        let _ = socket.recv_from(&mut buf).await;
+    }
+}
+
+/// Drop whatever the GCS has queued but not yet had read.
+fn discard_queued(socket: &UdpSocket) {
+    let mut buf = vec![0u8; 65536];
+    while socket.try_recv_from(&mut buf).is_ok() {}
 }
 
 /// Runs until the connection closes; returns the reason.
@@ -463,6 +493,8 @@ async fn run_connection(
     let mut last_camera: Vec<Option<Instant>> = vec![None; cfg.video_targets.len()];
     let recent = |t: Option<Instant>| t.is_some_and(|t| t.elapsed() < Duration::from_secs(3));
     let mut ticks = 0u32;
+    // Once the drone has said where this device stands, only its word counts.
+    let mut told = false;
     loop {
         tokio::select! {
             dgram = conn.read_datagram() => match dgram {
@@ -475,6 +507,7 @@ async fn run_connection(
                                 Some(2) => LinkAccess::Denied,
                                 _ => LinkAccess::Pending,
                             };
+                            told = true;
                             let mut s = status.lock().unwrap();
                             s.access = access;
                             s.view_only = payload.get(1) == Some(&1);
@@ -489,8 +522,16 @@ async fn run_connection(
                             s.dashboard_url = dashboard.filter(|_| shared).map(str::to_string);
                         }
                         Some((channel, payload)) => {
-                            // A drone that predates approvals sends data without a notice.
-                            status.lock().unwrap().access = LinkAccess::Granted;
+                            {
+                                let mut s = status.lock().unwrap();
+                                if !told {
+                                    // A drone that predates approvals sends data without a notice.
+                                    s.access = LinkAccess::Granted;
+                                } else if s.access != LinkAccess::Granted {
+                                    // Arrived out of order around a notice that withholds access.
+                                    continue;
+                                }
+                            }
                             if channel == CH_MAVLINK {
                                 last_telemetry = Some(Instant::now());
                                 let _ = mav.send_to(payload, cfg.mavlink_target).await;
@@ -604,12 +645,24 @@ const MAX_REQUEST_HEAD: usize = 16 * 1024;
 /// tunnel's address, and the Origin, if any, is the tunnel too. Stops other web
 /// pages open in the same browser, including ones that point their own DNS name
 /// at this address (DNS rebinding), from reaching the drone.
+///
+/// Browsers also say where a request comes from in `Sec-Fetch-Site`. Only
+/// `same-origin` (the dashboard itself) and `none` (opened directly, as the
+/// dashboard window is) pass. A request without Origin or Fetch Metadata
+/// cannot come from a current browser page, and is let through: any program
+/// on this computer can reach the port anyway.
+///
+/// Only the head is read; a body that came in the same read is not.
 fn head_is_from_dashboard(head: &[u8], authority: &str) -> bool {
-    let Ok(text) = std::str::from_utf8(head) else {
+    let Some(end) = head.windows(4).position(|w| w == b"\r\n\r\n") else {
+        return false;
+    };
+    let Ok(text) = std::str::from_utf8(&head[..end]) else {
         return false;
     };
     let mut host = None;
     let mut origin = None;
+    let mut fetch_site = None;
     for line in text.split("\r\n").skip(1) {
         let Some((name, value)) = line.split_once(':') else {
             continue;
@@ -625,10 +678,18 @@ fn head_is_from_dashboard(head: &[u8], authority: &str) -> bool {
                 return false;
             }
             origin = Some(value);
+        } else if name.eq_ignore_ascii_case("sec-fetch-site") {
+            if fetch_site.is_some() {
+                return false;
+            }
+            fetch_site = Some(value);
         }
     }
     let ours = |v: &str| v.eq_ignore_ascii_case(authority);
-    host.is_some_and(ours) && origin.is_none_or(|o| o.strip_prefix("http://").is_some_and(ours))
+    host.is_some_and(ours)
+        && origin.is_none_or(|o| o.strip_prefix("http://").is_some_and(ours))
+        && fetch_site
+            .is_none_or(|f| f.eq_ignore_ascii_case("same-origin") || f.eq_ignore_ascii_case("none"))
 }
 
 /// Read the head of the first request (through the blank line). None if the
@@ -719,6 +780,27 @@ mod tests {
             "GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nHost: evil\r\n\r\n"
         ));
         assert!(!ok("GET / HTTP/1.1\r\n\r\n"));
+        // An image or link on another page: no Origin, but Fetch Metadata.
+        assert!(!ok(
+            "GET /api HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nSec-Fetch-Site: cross-site\r\n\r\n"
+        ));
+        // Another drone's dashboard on the same IP is the same site.
+        assert!(!ok(
+            "GET /api HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nSec-Fetch-Site: same-site\r\n\r\n"
+        ));
+        assert!(ok(
+            "GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nSec-Fetch-Site: none\r\n\r\n"
+        ));
+        assert!(ok(
+            "GET /x HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nSec-Fetch-Site: same-origin\r\n\r\n"
+        ));
+        // A binary body read along with the head, with lines that look like headers.
+        let mut upload =
+            b"POST /up HTTP/1.1\r\nHost: 127.1.2.3:4567\r\nContent-Length: 20\r\n\r\n".to_vec();
+        upload.extend_from_slice(b"\xff\xfe\r\nHost: evil\r\nOrigin: x");
+        assert!(head_is_from_dashboard(&upload, a));
+        // No end of head yet: not checked as complete.
+        assert!(!ok("GET / HTTP/1.1\r\nHost: 127.1.2.3:4567\r\n"));
     }
 
     #[test]

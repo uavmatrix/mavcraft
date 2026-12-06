@@ -197,6 +197,42 @@ fn free_udp_port() -> Result<u16, Error> {
         .map_err(|e| Error::Io(e.to_string()))
 }
 
+/// Loopback ports for this link's cameras: all different, and none that
+/// another open drone link or `mavlink_port` already uses. The ports are
+/// picked while every socket is still held, so the system cannot hand out the
+/// same one twice. They are free again once picked, for the video player to
+/// bind; the system hands out recently freed ports last, so another program
+/// taking one in between is unlikely.
+#[cfg(feature = "uavmatrix")]
+fn camera_ports(mavlink_port: u16) -> Result<Vec<u16>, Error> {
+    let mut taken: std::collections::HashSet<u16> = registry()
+        .lock()
+        .unwrap()
+        .values()
+        .filter_map(Weak::upgrade)
+        .flat_map(|e| e.video_ports.clone())
+        .collect();
+    taken.insert(mavlink_port);
+    let mut held = Vec::new();
+    let mut ports = Vec::new();
+    while ports.len() < CAMERAS {
+        if held.len() > 64 {
+            return Err(Error::Io("no free loopback ports for video".into()));
+        }
+        let socket = std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
+            .map_err(|e| Error::Io(e.to_string()))?;
+        let port = socket
+            .local_addr()
+            .map_err(|e| Error::Io(e.to_string()))?
+            .port();
+        if taken.insert(port) {
+            ports.push(port);
+        }
+        held.push(socket);
+    }
+    Ok(ports)
+}
+
 /// Open the link to drone `id`: MAVLink arrives on the returned connection.
 pub(crate) fn open(id: &str) -> Result<(Connection, Guard), Error> {
     #[cfg(feature = "uavmatrix")]
@@ -213,9 +249,7 @@ pub(crate) fn open(id: &str) -> Result<(Connection, Guard), Error> {
             };
             match cfg.open() {
                 Ok(conn) => {
-                    let video = (0..CAMERAS)
-                        .map(|_| free_udp_port())
-                        .collect::<Result<Vec<_>, _>>()?;
+                    let video = camera_ports(port)?;
                     let entry = imp::start(&id, port, video)?;
                     registry()
                         .lock()

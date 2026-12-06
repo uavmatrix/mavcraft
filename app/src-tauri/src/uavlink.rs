@@ -41,8 +41,14 @@ pub async fn uavlink_my_id() -> CmdResult<String> {
 
 /// Open drone `id`'s UAVcast web dashboard, while the drone shares it with
 /// this computer. Only the link's own loopback address can be opened.
+///
+/// Async: creating a window from a sync command deadlocks on Windows.
 #[tauri::command]
-pub fn uavlink_open_dashboard(app: AppHandle, id: String, title: Option<String>) -> CmdResult<()> {
+pub async fn uavlink_open_dashboard(
+    app: AppHandle,
+    id: String,
+    title: Option<String>,
+) -> CmdResult<()> {
     let Some(url) = uavlink::links()
         .into_iter()
         .find(|l| l.id == id)
@@ -55,6 +61,11 @@ pub fn uavlink_open_dashboard(app: AppHandle, id: String, title: Option<String>)
     let url: url::Url = url.parse().map_err(io_err)?;
     let label = format!("uavcast-{}", &id[..id.len().min(16)]);
     if let Some(w) = app.get_webview_window(&label) {
+        // A link opened again listens on a new port: leave the old, closed
+        // tunnel. Otherwise keep the page the user is on.
+        if w.url().map_or(true, |u| u.origin() != url.origin()) {
+            w.navigate(url).map_err(io_err)?;
+        }
         let _ = w.unminimize();
         let _ = w.set_focus();
         return Ok(());
