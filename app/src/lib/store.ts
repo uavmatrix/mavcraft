@@ -137,7 +137,7 @@ export interface Settings {
   recordMaxGB: number;
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
-  /** Show the telemetry strip (Alt, GS, VS…) on the Fly view. Off by default. */
+  /** Show the telemetry strip (Alt, GS, VS…) on the Fly view. On by default; hide it in the Map drawer. */
   teleStrip: boolean;
   /** Which values the strip shows, in order (see lib/teleStrip.ts). */
   teleFields: string[];
@@ -282,7 +282,7 @@ const DEFAULT_SETTINGS: Settings = {
   recordAutoDelete: false,
   recordMaxGB: 20,
   teleCard: null,
-  teleStrip: false,
+  teleStrip: true,
   teleFields: DEFAULT_TELE_FIELDS,
   teleSize: "normal",
   gadgetBoardPos: null,
