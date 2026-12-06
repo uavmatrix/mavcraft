@@ -1,16 +1,18 @@
-// Right-click menu on a gadget: edit, change value or style, duplicate, pop
+// Right-click menu on a gadget: edit, change value, appearance or style, duplicate, pop
 // out, reset range, lock and remove. Keyboard: the context-menu key or
 // Shift+F10 on a focused gadget opens it, arrows move, Enter picks, Esc closes.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Copy, ExternalLink, ListTree, Lock, LockOpen, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
+import { Copy, ExternalLink, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
 import type { GadgetCfg, GadgetKind } from "../lib/store";
 
 export const GADGET_KINDS: GadgetKind[] = ["dial", "readout", "bar", "spark"];
 
 export interface GadgetActions {
   edit: () => void;
+  /** Background, text, colour and scale look. */
+  appearance: () => void;
   changeValue: () => void;
   setKind: (k: GadgetKind) => void;
   duplicate: () => void;
@@ -50,6 +52,9 @@ export function GadgetMenu({
       </Item>
       <Item icon={ListTree} onClick={run(actions.changeValue)}>
         {t("gadget.changeValue")}
+      </Item>
+      <Item icon={Palette} onClick={run(actions.appearance)}>
+        {t("gadgetLook.open")}
       </Item>
       <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.style")}</div>
       <div className="px-2 pb-1">

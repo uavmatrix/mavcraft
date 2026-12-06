@@ -1,16 +1,18 @@
 // Gadgets: opt-in gauges and readouts the user places on the Fly view.
 // Values are drawn from `live.t` in an animation-frame loop that writes to the
 // DOM directly, so telemetry never re-renders React.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { Crosshair, ExternalLink, Gauge, GripHorizontal, LayoutGrid, Lock, Plus, Radar, Settings2, X } from "lucide-react";
+import { Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plus, Radar, Settings2, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
+import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
+import { axisColor, boxStyle, contentStyle, gridColor, labelColor, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
@@ -70,7 +72,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
@@ -208,6 +210,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const box = useRef<HTMLDivElement>(null);
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [styling, setStyling] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [panelMenu, setPanelMenu] = useState<PanelMenuAt | null>(null);
   const [picking, setPicking] = useState(false);
@@ -230,6 +233,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   };
   const actions: GadgetActions = {
     edit: () => setEditing(true),
+    appearance: () => setStyling(true),
     changeValue: () => setPicking(true),
     setKind: (k) => changeKind(g, k),
     duplicate: () => duplicateGadget(g, view()),
@@ -239,6 +243,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     remove: () => removeGadget(g.id),
   };
   const quick: QuickFrame = {
+    appearance: actions.appearance,
     popOut: actions.popOut,
     toggleLock: actions.toggleLock,
     remove: actions.remove,
@@ -254,6 +259,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     e.preventDefault();
     e.stopPropagation();
     setEditing(false);
+    setStyling(false);
     menuAt({ x: e.clientX, y: e.clientY });
   };
   const onKey = (e: React.KeyboardEvent) => {
@@ -320,18 +326,22 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       onContextMenu={openMenu}
       onKeyDown={onKey}
     >
-      <div className="absolute inset-0 rounded-xl bg-[color-mix(in_oklch,var(--panel),transparent_18%)] backdrop-blur-[6px] border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden">
-        {g.kind === "dial" && <Dial g={g} f={f} />}
-        {g.kind === "readout" && <Readout g={g} f={f} />}
-        {g.kind === "bar" && <Bar g={g} f={f} />}
-        {g.kind === "spark" && <Spark g={g} f={f} />}
-        {isPayload && <PayloadPanel g={g} frame={{ popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
-        {isRadar && <ProximityRadar g={g} frame={{ popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
+      <div className="absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={boxStyle(g.look)}>
+        {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
+          <div className="h-full" style={contentStyle(g.look)}>
+            {g.kind === "dial" && <Dial g={g} f={f} />}
+            {g.kind === "readout" && <Readout g={g} f={f} />}
+            {g.kind === "bar" && <Bar g={g} f={f} />}
+            {g.kind === "spark" && <Spark g={g} f={f} />}
+          </div>
+        )}
+        {isPayload && <PayloadPanel g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
+        {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
         {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
         {isPanel && (
           <ButtonPanel
             g={g}
-            frame={{ popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }}
+            frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }}
             menu={panelMenu}
             setMenu={setPanelMenu}
             settings={editing}
@@ -371,7 +381,27 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           onPointerDown={(e) => start(e, "size")}
         />
       )}
-      {editing && !isPanel && !isQuick && !isPayload && !isRadar && <GadgetSettings g={g} anchor={box} onClose={() => setEditing(false)} />}
+      {editing && !isPanel && !isQuick && !isPayload && !isRadar && (
+        <GadgetSettings
+          g={g}
+          anchor={box}
+          onClose={() => setEditing(false)}
+          onAppearance={() => {
+            setEditing(false);
+            setStyling(true);
+          }}
+        />
+      )}
+      {styling && (
+        <GadgetLookPanel
+          g={g}
+          anchor={box}
+          onClose={() => {
+            setStyling(false);
+            box.current?.focus();
+          }}
+        />
+      )}
       {menu && <GadgetMenu g={g} at={menu} actions={actions} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()} />}
       {quickPick !== null && (
         <PickerPanel
@@ -458,10 +488,14 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
     if (crit !== undefined) bands.push({ a: toDeg(min), b: toDeg(crit), c: "var(--bad)" });
   }
   const majors = 5;
+  const track = gridColor(g.look) ?? "var(--line)";
+  const axis = axisColor(g.look);
+  const showAxes = g.look?.axes ?? true;
+  const showLabel = g.look?.label ?? true;
   const ticks = Array.from({ length: majors * 5 + 1 }, (_, i) => i);
   return (
     <svg viewBox="0 0 200 200" className="w-full h-full">
-      <path d={arc(84, A0, A0 + SWEEP)} fill="none" stroke="var(--line)" strokeWidth="10" strokeLinecap="round" />
+      <path d={arc(84, A0, A0 + SWEEP)} fill="none" stroke={track} strokeWidth="10" strokeLinecap="round" />
       <path ref={prog} d={arc(84, A0, A0 + 0.01)} fill="none" stroke="var(--primary)" strokeWidth="10" strokeLinecap="round" opacity="0.9" />
       {bands.map((b, i) => (
         <path key={i} d={arc(94, b.a, b.b)} fill="none" stroke={b.c} strokeWidth="3" />
@@ -475,9 +509,9 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
         const val = min + ((max - min) * i) / (majors * 5);
         return (
           <g key={i}>
-            <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={major ? "var(--muted)" : "var(--dim)"} strokeWidth={major ? 2 : 1} />
-            {major && (
-              <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="10" fill="var(--dim)" className="num">
+            <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={axis ?? (major ? "var(--muted)" : "var(--dim)")} strokeWidth={major ? 2 : 1} />
+            {major && showAxes && (
+              <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="10" fill={axis ?? "var(--dim)"} className="num">
                 {+val.toFixed(stepDecimals((max - min) / majors))}
               </text>
             )}
@@ -489,13 +523,15 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
         <path d="M100 98 L74 100 L100 102 Z" fill="var(--muted)" />
       </g>
       <circle cx="100" cy="100" r="7" fill="var(--raised)" stroke="var(--primary)" strokeWidth="2.5" />
-      <text ref={value} x="100" y="181" textAnchor="middle" fontSize="28" fontWeight="600" fill="var(--fg)" className="num">
+      <text ref={value} x="100" y={showLabel ? 181 : 188} textAnchor="middle" fontSize={28 * valueScale(g.look)} fontWeight="600" fill="var(--fg)" opacity={valueOpacity(g.look)} className="num">
         —
       </text>
-      <text x="100" y="196" textAnchor="middle" fontSize="9.5" fill="var(--dim)" letterSpacing="0.06em">
-        <title>{fieldLabel(t, f.key)}</title>
-        {`${shortLabel(t, f.key).toUpperCase()}${f.unit ? ` · ${f.unit}` : ""}`}
-      </text>
+      {showLabel && (
+        <text x="100" y="196" textAnchor="middle" fontSize="9.5" fill={labelColor(g.look) ?? "var(--dim)"} letterSpacing="0.06em">
+          <title>{fieldLabel(t, f.key)}</title>
+          {`${shortLabel(t, f.key).toUpperCase()}${f.unit ? ` · ${f.unit}` : ""}`}
+        </text>
+      )}
     </svg>
   );
 }
@@ -511,13 +547,15 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
     value.current.textContent = fmt(v, f);
     value.current.style.color = COLORS[level(v, f.bad, warn, crit)];
   });
-  const size = Math.max(18, Math.min(g.h * 0.5, g.w * 0.26));
+  const size = Math.max(18, Math.min(g.h * 0.5, g.w * 0.26)) * valueScale(g.look);
   return (
     <div className="h-full flex flex-col justify-center px-3">
-      <span className="text-[10px] uppercase tracking-wider text-dim truncate" title={fieldLabel(t, f.key)}>
-        {shortLabel(t, f.key)}
-      </span>
-      <span className="flex items-baseline gap-1 leading-none">
+      {(g.look?.label ?? true) && (
+        <span className="text-[10px] uppercase tracking-wider text-dim truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+          {shortLabel(t, f.key)}
+        </span>
+      )}
+      <span className="flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
         <span ref={value} className="num font-semibold" style={{ fontSize: size }}>
           —
         </span>
@@ -547,15 +585,17 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
   });
   return (
     <div className="h-full flex flex-col justify-center gap-1.5 px-3">
-      <div className="flex justify-between text-[10px] uppercase tracking-wider text-dim">
-        <span className="truncate" title={fieldLabel(t, f.key)}>
-          {shortLabel(t, f.key)}
-        </span>
-        <span ref={value} className="num normal-case text-[12px] text-fg font-semibold">
+      <div className="flex justify-between items-baseline text-[10px] uppercase tracking-wider text-dim">
+        {(g.look?.label ?? true) && (
+          <span className="truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+            {shortLabel(t, f.key)}
+          </span>
+        )}
+        <span ref={value} className="num normal-case text-fg font-semibold ml-auto" style={{ fontSize: 12 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
           —
         </span>
       </div>
-      <div className="relative h-2.5 rounded-full bg-line overflow-hidden">
+      <div className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
         <div ref={fill} className="absolute inset-y-0 left-0 rounded-full" style={{ width: 0 }} />
         {[warn, crit].map((x, i) => x !== undefined && <div key={i} className="absolute inset-y-0 w-px bg-black/60" style={{ left: `${pct(x)}%` }} />)}
       </div>
@@ -612,7 +652,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   }, []);
   useEffect(() => {
     dirty.current = true;
-  }, [g.min, g.max, g.warn, g.crit, span, f]);
+  }, [g.min, g.max, g.warn, g.crit, span, f, g.look]);
 
   const draw = (now: number) => {
     const c = canvas.current;
@@ -629,6 +669,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     const cDim = col("--dim");
     const cFg = col("--fg");
     const cPrimary = col("--primary");
+    const L = g.look;
+    const showAxes = L?.axes ?? true;
+    // Unset keeps the built-in colours; set, the axis text and grid are the foreground at that brightness.
+    const cAxis = L?.axisAlpha === undefined ? cDim : cFg;
+    const aAxis = L?.axisAlpha === undefined ? 1 : L.axisAlpha / 100;
+    const cGrid = L?.gridAlpha === undefined ? cLine : cFg;
+    const aGrid = L?.gridAlpha === undefined ? 1 : L.gridAlpha / 100;
 
     // Visible samples and their range.
     const T = ts.current;
@@ -645,8 +692,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     if (stats.current) stats.current.textContent = has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "";
 
     // Y scale: fixed ends where set, the rest from the data, snapped to ticks.
-    const fs = 9;
-    const xAxisH = fs + 5;
+    const fs = L?.axisSize ?? 9;
+    const xAxisH = showAxes ? fs + 5 : 0;
     const plotH = H - xAxisH - 4;
     const nTicks = Math.max(2, Math.min(5, Math.floor(plotH / 22)));
     let yLo = g.min ?? (has ? lo : f.min);
@@ -669,7 +716,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     const ticks: number[] = [];
     for (let v = Math.ceil(yLo / step - 1e-9) * step; v <= yHi + step * 1e-6; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
     const labels = ticks.map((v) => v.toFixed(dec));
-    const axisW = Math.ceil(Math.max(...labels.map((l) => ctx.measureText(l).width), 8)) + 5;
+    const axisW = showAxes ? Math.ceil(Math.max(...labels.map((l) => ctx.measureText(l).width), 8)) + 5 : 2;
     const X0 = axisW;
     const X1 = W - 2;
     const Y0 = 4;
@@ -684,15 +731,18 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     ctx.textBaseline = "middle";
     ticks.forEach((v, i) => {
       const y = Math.round(yOf(v)) + 0.5;
-      ctx.strokeStyle = cLine;
-      ctx.globalAlpha = v === 0 && yLo < 0 ? 1 : 0.6;
+      ctx.strokeStyle = cGrid;
+      ctx.globalAlpha = (v === 0 && yLo < 0 ? 1 : 0.6) * aGrid;
       ctx.beginPath();
       ctx.moveTo(X0, y);
       ctx.lineTo(X1, y);
       ctx.stroke();
+      if (showAxes) {
+        ctx.globalAlpha = aAxis;
+        ctx.fillStyle = cAxis;
+        ctx.fillText(labels[i], X0 - 4, Math.max(Y0 + fs / 2, Math.min(Y1, y)));
+      }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = cDim;
-      ctx.fillText(labels[i], X0 - 4, Math.max(Y0 + fs / 2, Math.min(Y1, y)));
     });
 
     // X labels: seconds back from now.
@@ -700,16 +750,19 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     ctx.textBaseline = "alphabetic";
     for (let s = 0; s <= span + 1e-6; s += xs) {
       const x = X1 - (s / span) * pw;
-      ctx.strokeStyle = cLine;
-      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = cGrid;
+      ctx.globalAlpha = 0.35 * aGrid;
       ctx.beginPath();
       ctx.moveTo(Math.round(x) + 0.5, Y0);
       ctx.lineTo(Math.round(x) + 0.5, Y1);
       ctx.stroke();
+      if (showAxes) {
+        ctx.globalAlpha = aAxis;
+        ctx.fillStyle = cAxis;
+        ctx.textAlign = s === 0 ? "right" : x - 20 < X0 ? "left" : "center";
+        ctx.fillText(s === 0 ? nowLabel : `-${+s.toFixed(1)}s`, s === 0 ? X1 : Math.max(X0, x), H - 2);
+      }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = cDim;
-      ctx.textAlign = s === 0 ? "right" : x - 20 < X0 ? "left" : "center";
-      ctx.fillText(s === 0 ? nowLabel : `-${+s.toFixed(1)}s`, s === 0 ? X1 : Math.max(X0, x), H - 2);
     }
 
     // Limit lines.
@@ -761,14 +814,14 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
       ctx.lineTo(s[s.length - 1][0], Y1);
       ctx.lineTo(s[0][0], Y1);
       ctx.closePath();
-      ctx.globalAlpha = 0.3;
+      ctx.globalAlpha = (L?.fill ?? 30) / 100;
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.beginPath();
       s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.strokeStyle = cPrimary;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = L?.lineWidth ?? 1.5;
       ctx.lineJoin = "round";
       ctx.stroke();
     }
@@ -852,12 +905,14 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   return (
     <div className="h-full flex flex-col px-2.5 pt-1.5 pb-1">
       <div className="flex items-baseline gap-2 text-[10px] uppercase tracking-wider text-dim min-w-0">
-        <span className="truncate" title={fieldLabel(t, f.key)}>
-          {shortLabel(t, f.key)}
-          {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
-        </span>
-        <span ref={stats} className="ml-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined }} title={t("gadget.minMax")} />
-        <span ref={value} className={`num normal-case tracking-normal text-[13px] font-semibold ${g.w < 210 ? "ml-auto" : ""}`}>
+        {(g.look?.label ?? true) && (
+          <span className="truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+            {shortLabel(t, f.key)}
+            {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
+          </span>
+        )}
+        <span ref={stats} className="ml-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look) }} title={t("gadget.minMax")} />
+        <span ref={value} className={`num normal-case tracking-normal font-semibold ${g.w < 210 || !(g.look?.label ?? true) ? "ml-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
           —
         </span>
       </div>
@@ -868,37 +923,12 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
 
 // ---------------------------------------------------------------- settings
 
-/** Right edge reserved for the drawer tab rail (--rail-w), so popovers never slide under it. */
-const railWidth = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail-w")) || 34;
-
-function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
+function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void; onAppearance: () => void }) {
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   // Drawn in a portal above everything, placed under the gadget (or above it,
   // or to its left) so it stays fully on screen and clear of the drawer tabs.
-  useLayoutEffect(() => {
-    const place = () => {
-      const a = anchor.current?.getBoundingClientRect();
-      const p = panel.current;
-      if (!a || !p) return;
-      const w = p.offsetWidth;
-      const h = p.offsetHeight;
-      const maxX = window.innerWidth - railWidth() - w - 8;
-      let x = Math.max(8, Math.min(a.left, maxX));
-      let y = a.bottom + 6;
-      if (y + h > window.innerHeight - 8) y = a.top - h - 6;
-      if (y < 8) {
-        // No room above or below: beside the gadget, left side first.
-        y = Math.max(8, Math.min(a.top, window.innerHeight - h - 8));
-        x = a.left - w - 6 >= 8 ? a.left - w - 6 : Math.min(a.right + 6, maxX);
-      }
-      setPos({ x, y });
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [anchor, g.x, g.y, g.w, g.h]);
+  const pos = useAnchoredPos(anchor, panel, [g.x, g.y, g.w, g.h]);
   const f = field(g.field);
   const r = range(g, f);
   // The graph scales itself unless min or max is set.
@@ -959,9 +989,15 @@ function GadgetSettings({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.Re
       )}
       {f.bad !== "none" && num("warn")}
       {f.bad !== "none" && num("crit")}
-      <button className="btn h-6 mt-1" onClick={onClose}>
-        {t("common.close")}
-      </button>
+      <div className="flex gap-1.5 mt-1">
+        <button className="btn h-6 px-2 flex items-center gap-1" onClick={onAppearance}>
+          <Palette size={11} />
+          {t("gadgetLook.open")}
+        </button>
+        <button className="btn h-6 flex-1" onClick={onClose}>
+          {t("common.close")}
+        </button>
+      </div>
     </div>,
     document.body,
   );

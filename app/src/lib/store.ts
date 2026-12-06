@@ -1,3 +1,4 @@
+import type { GadgetLook } from "./gadgetLook";
 import type { VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
@@ -110,6 +111,8 @@ export interface Settings {
   logH: number;
   /** Opt-in gauge and text overlays on the Fly view. */
   gadgets: GadgetCfg[];
+  /** Look given to new gadgets ("Apply to all gadgets" sets it). */
+  gadgetLook?: GadgetLook;
   /** Find and start video automatically. */
   videoAuto: boolean;
   recentVideo: string[];
@@ -401,6 +404,8 @@ export interface GadgetCfg {
   fields?: string[];
   /** Proximity radar: north up instead of nose up. Its fixed range is `max`. */
   northUp?: boolean;
+  /** Background, text, colour and scale look (lib/gadgetLook.ts). */
+  look?: GadgetLook;
 }
 
 export interface Cockpit {
