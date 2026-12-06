@@ -46,11 +46,11 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
   const activeRing = L.marker([0, 0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: "", iconSize: [0, 0] }) });
 
   const build = (v: FleetVehicle, selected: boolean) => {
-    const color = v.health === "lost" ? "#8a8a8a" : vehicleColor(v.sysid);
+    const color = vehicleColor(v.sysid);
     const ring = selected ? `<div class="mvx-sel" style="border-color:${color}"></div>` : "";
     return L.divIcon({
       className: "mvx-fleet",
-      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow" style="opacity:${v.health === "lost" ? 0.55 : 1}">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34, useApp.getState().settings.vehicleIconStyle)}</div>`,
+      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34, useApp.getState().settings.vehicleIconStyle)}</div>`,
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -103,7 +103,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         continue;
       }
       seen.add(v.sysid);
-      const key = `${vehicleColor(v.sysid)}|${selected}|${v.health === "lost"}|${frameIcon(v.class, v.mav_type, v.vtol)}|${cfg.vehicleIconStyle}`;
+      const key = `${vehicleColor(v.sysid)}|${selected}|${frameIcon(v.class, v.mav_type, v.vtol)}|${cfg.vehicleIconStyle}`;
       let e = entries.get(v.sysid);
       if (!e) {
         const marker = L.marker([v.lat, v.lon], { icon: build(v, selected), zIndexOffset: 800, keyboard: false });
@@ -142,7 +142,10 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       }
       // Direction lines: on every vehicle, only the selected ones, or none.
       const lines = cfg.hlFleet === "all" || (cfg.hlFleet === "selected" && selected);
-      updateLines(el, lines && v.health !== "lost" ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
+      // No link: greyed at its last known spot with an amber dot, like the active vehicle; no direction lines.
+      const silent = v.health !== "ok";
+      el?.classList.toggle("mvx-nolink", silent);
+      updateLines(el, lines && !silent ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
       const tr = fleetLive.trails[v.sysid] ?? [];
       if (tr.length !== e.trailLen) {

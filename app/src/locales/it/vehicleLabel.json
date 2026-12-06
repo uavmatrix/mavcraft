@@ -46,5 +46,6 @@
   "noFix": "Nessun fix",
   "sats": "{{n}} sat",
   "stale": "Link non aggiornato",
-  "link": "Link"
+  "link": "Link",
+  "noLink": "Nessun link"
 }

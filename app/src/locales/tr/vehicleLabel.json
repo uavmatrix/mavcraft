@@ -46,5 +46,6 @@
   "noFix": "Konum yok",
   "sats": "{{n}} uydu",
   "stale": "Bağlantı eski",
-  "link": "Bağlantı"
+  "link": "Bağlantı",
+  "noLink": "Bağlantı yok"
 }

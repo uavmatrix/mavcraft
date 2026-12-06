@@ -46,5 +46,6 @@
   "noFix": "Geen fix",
   "sats": "{{n}} sats",
   "stale": "Verbinding verouderd",
-  "link": "Verbinding"
+  "link": "Verbinding",
+  "noLink": "Geen verbinding"
 }

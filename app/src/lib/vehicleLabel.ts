@@ -2,6 +2,7 @@
 // show, how they read, and where each label goes so that labels in a fleet
 // never sit on top of each other or on another vehicle's icon.
 import type { TFunction } from "i18next";
+import { staleAge } from "./staleness";
 import { fmtDist, fmtNum, prefs, unitOf } from "./units";
 
 /** Values a label can show. Kept to what every vehicle in a fleet reports. */
@@ -32,7 +33,7 @@ export interface LabelSource {
   age_ms?: number;
 }
 
-export type Tone = "" | "warn" | "crit" | "ok";
+export type Tone = "" | "warn" | "crit" | "ok" | "nolink" | "never";
 export interface LabelPart {
   f: LabelField;
   text: string;
@@ -44,11 +45,29 @@ export function orderFields(fields: readonly string[]): LabelField[] {
   return LABEL_FIELDS.filter((f) => fields.includes(f));
 }
 
-/** The label's values (without the name, which is drawn on its own). */
-export function labelParts(v: LabelSource, fields: readonly string[], t: TFunction): LabelPart[] {
+/**
+ * How long a vehicle has been silent, ms, or undefined while its data is live.
+ * Infinity: no heartbeat heard yet. The active vehicle's comes from the HUD's
+ * watchdog (`noLinkMs`); a fleet entry's from its link health.
+ */
+export function noLinkAge(v: LabelSource, noLinkMs?: number): number | undefined {
+  if (noLinkMs !== undefined) return noLinkMs;
+  return v.health === "stale" || v.health === "lost" ? (v.age_ms ?? 0) : undefined;
+}
+
+/**
+ * The label's values (without the name, which is drawn on its own). With no
+ * link, the old values would pass for live ones, so the label says how long
+ * the vehicle has been silent instead.
+ */
+export function labelParts(v: LabelSource, fields: readonly string[], t: TFunction, noLinkMs?: number): LabelPart[] {
   const u = prefs();
   const out: LabelPart[] = [];
-  if (v.health === "lost") return [{ f: "link", text: t("fleet.lostFor", { s: Math.round((v.age_ms ?? 0) / 1000) }), tone: "crit" }];
+  const silent = noLinkAge(v, noLinkMs);
+  if (silent !== undefined) {
+    const age = staleAge(silent, t("hud.staleAge", { s: "\u0001" }));
+    return [age ? { f: "link", text: `${t("vehicleLabel.noLink")} ${age}`, tone: "nolink" } : { f: "link", text: t("hud.staleNever"), tone: "never" }];
+  }
   for (const f of orderFields(fields)) {
     switch (f) {
       case "mode":

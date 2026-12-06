@@ -51,8 +51,17 @@ describe("vehicle label values", () => {
     expect(gps.tone).toBe("crit");
   });
 
-  it("shows only how long a lost vehicle has been gone", () => {
-    expect(labelParts({ ...v, health: "lost", age_ms: 12_400 }, ["mode", "alt"], t).map((p) => p.text)).toEqual(["lost 12 s"]);
+  it("shows only how long a silent fleet vehicle has been gone", () => {
+    expect(labelParts({ ...v, health: "lost", age_ms: 12_400 }, ["mode", "alt"], t).map((p) => p.text)).toEqual(["No link 12 s"]);
+    expect(labelParts({ ...v, health: "stale", age_ms: 3_000 }, ["mode"], t)).toEqual([{ f: "link", text: "No link 3 s", tone: "nolink" }]);
+    expect(labelParts({ ...v, health: "ok", age_ms: 100 }, ["mode"], t)[0].f).toBe("mode");
+  });
+
+  it("gives the active vehicle's link age from the HUD watchdog, m:ss past a minute", () => {
+    expect(labelParts(v, ["mode", "alt"], t, 42_000).map((p) => p.text)).toEqual(["No link 42 s"]);
+    expect(labelParts(v, ["mode"], t, 125_000).map((p) => p.text)).toEqual(["No link 2:05"]);
+    // Never heard a heartbeat: no age to give.
+    expect(labelParts(v, ["mode"], t, Infinity).map((p) => p.text)).toEqual(["Waiting for heartbeat"]);
   });
 });
 

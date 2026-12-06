@@ -46,5 +46,6 @@
   "noFix": "Sem fixação",
   "sats": "{{n}} sat",
   "stale": "Ligação inativa",
-  "link": "Ligação"
+  "link": "Ligação",
+  "noLink": "Sem ligação"
 }
