@@ -26,15 +26,20 @@ name: Release
 # and the matching public key in branding.toml ([updates] pubkey).
 # Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
+#
+# Run it by hand (Actions → Release → Run workflow) for a signed test build:
+# same build and code signing, but nothing is released or sent to the Store.
+# The Windows and macOS installers are kept as workflow artifacts for 1 day.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.event.release.tag_name }}
+  group: release-${{ github.event.release.tag_name || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -47,6 +52,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       channel: ${{ steps.v.outputs.channel }}
       store: ${{ steps.v.outputs.store }}
+      test: ${{ steps.v.outputs.test }}
     steps:
       - uses: actions/checkout@v7
       - id: v
@@ -56,7 +62,16 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' }}
+          EVENT: ${{ github.event_name }}
         run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            # Signed test build: the version in Cargo.toml, no release, no Store.
+            version="$(grep -m1 -E '^version = "' Cargo.toml | cut -d'"' -f2)"
+            { echo "store=false"; echo "test=true"; echo "version=$version"; echo "channel=beta"; } >> "$GITHUB_OUTPUT"
+            echo "Signed test build of $version (not released)"
+            exit 0
+          fi
+          echo "test=false" >> "$GITHUB_OUTPUT"
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
@@ -247,7 +262,18 @@ jobs:
           app="$(ls -d "${{ matrix.bundle }}"/macos/*.app | head -1)"
           codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Authority|TeamIdentifier|Timestamp' || true
           spctl -a -vvv -t exec "$app" || echo "::warning::Gatekeeper does not accept the app (unsigned or not notarized)"
+      - name: Keep the test installers
+        if: needs.prepare.outputs.test == 'true' && runner.os != 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-test-${{ matrix.name }}
+          path: |
+            ${{ matrix.bundle }}/nsis/*-setup.exe
+            ${{ matrix.bundle }}/dmg/*.dmg
+          retention-days: 1
+          if-no-files-found: error
       - name: Attach installers to the GitHub Release
+        if: needs.prepare.outputs.test != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
