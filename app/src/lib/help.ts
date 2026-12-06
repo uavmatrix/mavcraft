@@ -4,6 +4,7 @@
 import branding from "../branding.json";
 import { inTauri, core } from "./core";
 import { useLogs } from "./logs";
+import { scrubText } from "./diag";
 import { useApp } from "./store";
 
 export interface Shortcut {
@@ -69,6 +70,7 @@ function severityLabel(sev: number): string {
 export function buildDiagnostics(): string {
   const s = useApp.getState();
   const logPath = useLogs.getState().status?.path ?? "none";
+  const v = s.settings;
   const lines = [
     `${branding.name} ${s.version?.version ?? "unknown"} (build ${s.version?.git || "unknown"})`,
     `Platform: ${navigator.platform || "unknown"}`,
@@ -77,13 +79,19 @@ export function buildDiagnostics(): string {
     `Vehicle seen: ${s.vehicleSeen ? "yes" : "no"}`,
     `Armed: ${s.t ? (s.t.armed ? "yes" : "no") : "n/a"}`,
     `Telemetry log: ${logPath}`,
+    `Language: ${document.documentElement.lang || navigator.language}`,
+    `Window: ${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x, screen ${screen.width}×${screen.height}`,
+    `View: ${s.view}, main: ${s.settings.mainView}`,
+    `Video: ${v.videoUrl || "none"} (auto start ${v.videoAutoStart ? "on" : "off"}, find automatically ${v.videoAuto ? "on" : "off"}, decoder ${v.videoDecoder}, low latency ${v.videoLowLatency ? "on" : "off"})`,
+    ...v.videoTiles.map((tile, i) => `Video tile ${i + 1}: ${tile.url}`),
+    `WebCodecs: ${"VideoDecoder" in window ? "yes" : "no"}`,
     "",
     `Recent log (last ${Math.min(s.messages.length, 50)} status messages):`,
   ];
   const recent = s.messages.slice(-50);
   if (recent.length === 0) lines.push("  (none)");
   for (const m of recent) lines.push(`  [${severityLabel(m.severity)}] ${m.text}`);
-  return lines.join("\n");
+  return scrubText(lines.join("\n"));
 }
 
 /** Copy diagnostics; returns false when the clipboard is not available. */

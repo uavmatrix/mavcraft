@@ -355,6 +355,16 @@ impl Gcs {
         });
     }
 
+    /// `is_replaying` that never blocks: true while the replay lock is held.
+    pub(super) fn maybe_replaying(&self) -> bool {
+        self.inner
+            .logs
+            .replay
+            .try_lock()
+            .map(|r| r.is_some())
+            .unwrap_or(true)
+    }
+
     pub fn is_replaying(&self) -> bool {
         self.inner.logs.replay.lock().unwrap().is_some()
     }
