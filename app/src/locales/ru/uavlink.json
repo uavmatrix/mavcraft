@@ -34,7 +34,7 @@
   "copy": "Копировать",
   "copied": "Скопировано",
   "codeHint": "Разрешайте только запрос с этим кодом. Имена можно подделать.",
-  "tabNearby": "Рядом",
+  "tabNearby": "Локально",
   "tabNearbyHint": "USB, радио, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Через интернет",

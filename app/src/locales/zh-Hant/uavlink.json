@@ -34,7 +34,7 @@
   "copy": "複製",
   "copied": "已複製",
   "codeHint": "只允許顯示此代碼的請求。名稱可以偽造。",
-  "tabNearby": "附近",
+  "tabNearby": "本機",
   "tabNearbyHint": "USB、數傳、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "經網際網路",
