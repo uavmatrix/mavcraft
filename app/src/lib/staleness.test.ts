@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STALE_MS, STALE_SLOW_MS, isStale, staleAfter, telemetryAge } from "./staleness";
+import { STALE_MS, STALE_SLOW_MS, heartbeatAge, isStale, staleAfter, staleText, telemetryAge } from "./staleness";
 
 describe("stale telemetry", () => {
   it("is fresh while samples arrive with a recent heartbeat", () => {
@@ -28,5 +28,22 @@ describe("stale telemetry", () => {
     expect(staleAfter({ heartbeat_age_ms: 0, link_msgs_per_s: 40 })).toBe(STALE_MS);
     expect(staleAfter({ heartbeat_age_ms: 0, link_msgs_per_s: 0 })).toBe(STALE_MS);
     expect(isStale({ heartbeat_age_ms: 1500, link_msgs_per_s: 40 }, 1000, 3000)).toBe(true);
+  });
+});
+
+describe("never heard a heartbeat", () => {
+  // The core sends u64::MAX until the first heartbeat; JSON turns it into this.
+  const never = { heartbeat_age_ms: 18446744073709551615 };
+
+  it("is not an age", () => {
+    expect(heartbeatAge(never)).toBeNull();
+    expect(heartbeatAge({ heartbeat_age_ms: 1500 })).toBe(1500);
+    expect(telemetryAge(never, 0, 100)).toBe(Infinity);
+    expect(isStale(never, 0, 0)).toBe(true);
+  });
+
+  it("shows no seconds in the banner", () => {
+    expect(staleText(telemetryAge(never, 0, 100), "NO TELEMETRY · \u0001 s", "NO TELEMETRY")).toBe("NO TELEMETRY");
+    expect(staleText(telemetryAge({ heartbeat_age_ms: 3400 }, 0, 100), "NO TELEMETRY · \u0001 s", "NO TELEMETRY")).toBe("NO TELEMETRY · 4 s");
   });
 });

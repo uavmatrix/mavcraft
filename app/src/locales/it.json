@@ -284,7 +284,8 @@
     "xtrack": "XTE",
     "prearmOk": "Pronto ad armare",
     "prearmBad": "Controlli pre-armo non superati",
-    "stale": "NESSUNA TELEMETRIA · {{s}} s"
+    "stale": "NESSUNA TELEMETRIA · {{s}} s",
+    "staleNever": "NESSUNA TELEMETRIA"
   },
   "link": {
     "baud": "Baud",

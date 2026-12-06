@@ -8,6 +8,7 @@
 // Only `import type` from ./fields: fields.ts imports this module.
 import type { Telemetry } from "./core";
 import type { Field } from "./fields";
+import { heartbeatAge } from "./staleness";
 
 export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "mavlink"] as const;
 export type StatusGroup = (typeof GROUPS)[number];
@@ -57,7 +58,7 @@ export const STATUS_FIELDS: Field[] = [
   def({ key: "remrssi", label: L("remrssi"), unit: "", decimals: 0, max: 255, bad: "low", get: (t) => t.remrssi }),
   def({ key: "rc_rssi", label: L("rcRssi"), unit: "", decimals: 0, max: 255, bad: "low", get: (t) => t.rc_rssi }),
   def({ key: "link_rate", label: L("linkRate"), unit: "/s", decimals: 0, max: 200, get: (t) => t.link_msgs_per_s }),
-  def({ key: "heartbeat_age", label: L("heartbeatAge"), unit: "s", decimals: 1, max: 5, bad: "high", warn: 2, crit: 4, get: (t) => t.heartbeat_age_ms / 1000 }),
+  def({ key: "heartbeat_age", label: L("heartbeatAge"), unit: "s", decimals: 1, max: 5, bad: "high", warn: 2, crit: 4, get: (t) => (heartbeatAge(t) ?? NaN) / 1000 }),
   def({ key: "cpu_load", label: L("cpuLoad"), unit: "%", decimals: 1, bad: "high", warn: 80, crit: 95, get: (t) => t.cpu_load }),
   ...rcIn,
   ...rcOut,

@@ -286,7 +286,8 @@
     "xtrack": "XTE",
     "prearmOk": "Ready to arm",
     "prearmBad": "Pre-arm checks failing",
-    "stale": "NO TELEMETRY · {{s}} s"
+    "stale": "NO TELEMETRY · {{s}} s",
+    "staleNever": "NO TELEMETRY"
   },
   "link": {
     "baud": "Baud",

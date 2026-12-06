@@ -284,7 +284,8 @@
     "xtrack": "XTE",
     "prearmOk": "Listo para armar",
     "prearmBad": "Fallan las comprobaciones previas al armado",
-    "stale": "SIN TELEMETRÍA · {{s}} s"
+    "stale": "SIN TELEMETRÍA · {{s}} s",
+    "staleNever": "SIN TELEMETRÍA"
   },
   "link": {
     "baud": "Baudios",
