@@ -250,7 +250,7 @@ export interface Settings {
   coordFormat: CoordFormat;
 }
 
-const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
   lastLink: "udpin:0.0.0.0:14550",
   videoUrl: "udp://0.0.0.0:5600",

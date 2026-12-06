@@ -8,7 +8,7 @@ import { core } from "../lib/core";
 import { connectTo } from "../lib/connectTo";
 import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { showVideo } from "../lib/video";
+import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
@@ -190,7 +190,7 @@ export function UavlinkDetails({ url }: { url: string }) {
           )}
           {link.videoUrls.map((v, i) =>
             !link.camerasActive[i] || videoUrl === v ? null : (
-              <button key={v} className="btn h-6 gap-1" onClick={() => showVideo(v)}>
+              <button key={v} className="btn h-6 gap-1" onClick={() => makeMain(v)}>
                 <Video size={12} />
                 {t("uavlink.showCamera", { n: i + 1 })}
               </button>
