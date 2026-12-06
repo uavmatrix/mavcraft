@@ -168,6 +168,8 @@ export interface Settings {
   recentLinks: string[];
   /** UAVcast drones reached by Connect ID, with the name the user gave each. */
   uavcastDrones: { id: string; name: string }[];
+  /** Camera URLs a direct link has used (local ports), so old ones are not offered as recent. */
+  linkVideoUrls: string[];
   /** Which way the Connect section opens: nearby links or UAVcast by Connect ID. */
   connectTab: "nearby" | "uavcast";
   /** Connect automatically on startup (auto-detect, or the last link). */
@@ -304,6 +306,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultFrame: 3,
   recentLinks: [],
   uavcastDrones: [],
+  linkVideoUrls: [],
   connectTab: "nearby",
   autoConnect: true,
   updateCheck: true,

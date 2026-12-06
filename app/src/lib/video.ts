@@ -5,6 +5,7 @@ import { core, type VideoSource } from "./core";
 import { useApp } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
+import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -308,12 +309,23 @@ export function makeMain(url: string) {
   showVideo(url);
 }
 
+/** Recently used stream URLs, without local ports of direct links that have closed. */
+export function recentSources(): string[] {
+  return useApp.getState().settings.recentVideo.filter((u) => !isStaleLinkVideo(u));
+}
+
+/** How to show a source URL: a direct link camera by drone and number, else the URL itself. */
+export function sourceName(url: string): { text: string; named: boolean } {
+  const label = linkCameraLabel(url);
+  return label ? { text: label, named: true } : { text: url, named: false };
+}
+
 /** Found or recent cameras not on screen, for "Add camera view". */
 export function availableCameras(): { url: string; kind: string }[] {
   const s = useApp.getState();
   const shown = new Set(shownStreams());
   const out: { url: string; kind: string }[] = s.videoSources.filter((v) => !shown.has(v.url)).map((v) => ({ url: v.url, kind: v.kind }));
-  for (const u of s.settings.recentVideo) if (!shown.has(u) && !out.some((o) => o.url === u)) out.push({ url: u, kind: "recent" });
+  for (const u of recentSources()) if (!shown.has(u) && !out.some((o) => o.url === u)) out.push({ url: u, kind: "recent" });
   return out;
 }
 

@@ -37,5 +37,6 @@
   "tabNearby": "附近",
   "tabNearbyHint": "USB、数传、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
-  "tabUavcastHint": "经互联网"
+  "tabUavcastHint": "经互联网",
+  "cameraLabel": "{{drone}} · 摄像头 {{n}}"
 }

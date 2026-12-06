@@ -46,7 +46,9 @@ import {
   showVideo,
   toggleRecordingAnywhere,
   MAX_STREAMS,
+  recentSources,
 } from "../lib/video";
+import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
 
 /** Open the menu from an onContextMenu handler, for stream `url` (default: the main one). */
@@ -105,7 +107,7 @@ export function VideoMenu() {
   const ownWindow = WINDOW.kind === "video" && !!target && target === WINDOW.url;
   const full = shown.length >= MAX_STREAMS;
   // The stream showing now, then recent ones, then what detection found.
-  const recent = [...(current ? [current] : []), ...s.settings.recentVideo.filter((u) => u !== current)].filter(
+  const recent = [...(current ? [current] : []), ...recentSources().filter((u) => u !== current)].filter(
     (u) => !s.videoSources.some((v) => v.url === u),
   );
   const pick = (url: string) => {
@@ -183,15 +185,15 @@ export function VideoMenu() {
         </Item>
         <Head>{t("video.sources")}</Head>
         {s.videoSources.map((v) => (
-          <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)} mono>
-            <span className="truncate">{v.url}</span>
+          <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)}>
+            <SourceName url={v.url} className="text-[11.5px]" />
             <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
             <AddBtn hidden={shown.includes(v.url) || full || !on} onClick={() => (addVideoTile(v.url), close())} />
           </Item>
         ))}
         {recent.map((u) => (
-          <Item key={u} icon={shown.includes(u) ? Check : Circle} onClick={() => pick(u)} mono>
-            <span className="truncate">{u}</span>
+          <Item key={u} icon={shown.includes(u) ? Check : Circle} onClick={() => pick(u)}>
+            <SourceName url={u} className="text-[11.5px]" />
             <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">
               {t(u === current ? "video.kind.current" : shown.includes(u) ? "video.kind.tile" : "video.kind.recent")}
             </span>

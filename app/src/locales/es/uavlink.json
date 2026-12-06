@@ -37,5 +37,6 @@
   "tabNearby": "Cerca",
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
-  "tabUavcastHint": "Por internet"
+  "tabUavcastHint": "Por internet",
+  "cameraLabel": "{{drone}} · Cámara {{n}}"
 }

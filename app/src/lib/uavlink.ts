@@ -63,7 +63,9 @@ export function watchUavlinks(active: boolean) {
       void core
         .uavlinkInfo()
         .then((i) => {
-          if (mine === generation) useUavlink.setState({ links: i.links });
+          if (mine !== generation) return;
+          useUavlink.setState({ links: i.links });
+          rememberLinkVideo(i.links);
         })
         .catch(() => {});
     tick();
@@ -86,4 +88,31 @@ export function linkSummary(l: UavLink | undefined): { text: string; tone: "ok" 
   const rtt = l.rttMs != null ? ` · ${Math.round(l.rttMs)} ms` : "";
   const view = l.viewOnly ? ` · ${t("uavlink.viewOnly")}` : "";
   return { text: `${path}${rtt}${view}`, tone: l.path === "relay" ? "warn" : "ok" };
+}
+
+/** Keep the local camera URLs links have used, newest first, so stale ones can be hidden. */
+function rememberLinkVideo(links: UavLink[]) {
+  const s = useApp.getState();
+  const known = s.settings.linkVideoUrls;
+  const fresh = links.flatMap((l) => l.videoUrls).filter((u) => !known.includes(u));
+  if (fresh.length) s.setSettings({ linkVideoUrls: [...fresh, ...known].slice(0, 40) });
+}
+
+/** A camera arriving over a direct link, by name: "Egeland · Camera 1". Null for any other URL. */
+export function linkCameraLabel(url: string): string | null {
+  for (const l of useUavlink.getState().links) {
+    const i = l.videoUrls.indexOf(url);
+    if (i >= 0) return i18n.t("uavlink.cameraLabel", { drone: droneName(l.id), n: i + 1 });
+  }
+  return null;
+}
+
+/** A local port an earlier direct link used, which no open link serves now. */
+export function isStaleLinkVideo(url: string): boolean {
+  if (useUavlink.getState().links.some((l) => l.videoUrls.includes(url))) return false;
+  if (useApp.getState().settings.linkVideoUrls.includes(url)) return true;
+  // Links from before these were remembered: a local port the system handed out
+  // (49152 and up) is a link camera, never a stream someone set up by hand.
+  const port = /^udp:\/\/127\.0\.0\.1:(\d+)\/?$/.exec(url)?.[1];
+  return !!port && Number(port) >= 49152;
 }

@@ -37,5 +37,6 @@
   "tabNearby": "附近",
   "tabNearbyHint": "USB、數傳、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
-  "tabUavcastHint": "經網際網路"
+  "tabUavcastHint": "經網際網路",
+  "cameraLabel": "{{drone}} · 攝影機 {{n}}"
 }

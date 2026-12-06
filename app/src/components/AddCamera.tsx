@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import { useTranslation } from "react-i18next";
 import { Camera, CirclePlus, Loader2, Plus, Radar } from "lucide-react";
 import { useApp } from "../lib/store";
+import { SourceName } from "./SourceName";
 import { addVideoTile, availableCameras, detectVideo, MAX_STREAMS, offeredCameras, openAddCamera, shownStreams } from "../lib/video";
 
 export function AddCameraMenu() {
@@ -91,7 +92,7 @@ export function AddCameraMenu() {
           {cams.map((c) => (
             <button key={c.url} className="w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised" onClick={() => add(c.url)}>
               <Plus size={12} className="text-muted shrink-0" />
-              <span className="num text-[11.5px] truncate">{c.url}</span>
+              <SourceName url={c.url} className="text-[11.5px]" />
               <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${c.kind}`)}</span>
             </button>
           ))}

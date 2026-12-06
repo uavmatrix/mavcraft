@@ -37,5 +37,6 @@
   "tabNearby": "Perto",
   "tabNearbyHint": "USB, rádio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
-  "tabUavcastHint": "Pela internet"
+  "tabUavcastHint": "Pela internet",
+  "cameraLabel": "{{drone}} · Câmera {{n}}"
 }
