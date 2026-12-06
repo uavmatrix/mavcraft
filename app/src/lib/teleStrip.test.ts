@@ -9,7 +9,7 @@ describe("telemetry strip values", () => {
   });
 
   it("has an English label for every value and the chip", () => {
-    const tele = (en as Record<string, Record<string, string>>).tele;
+    const tele = (en as unknown as Record<string, Record<string, string>>).tele;
     for (const f of TELE_FIELDS) {
       const short = f.label.replace(/^tele\./, "");
       expect(tele[short], f.label).toBeTruthy();
