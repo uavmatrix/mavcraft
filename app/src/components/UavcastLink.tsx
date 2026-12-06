@@ -13,6 +13,27 @@ import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, re
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 
+/** Copies the approval code (digits only; UAVcast accepts it with or without the space). */
+function CopyCode({ code }: { code: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      className="btn btn-ghost h-7 px-2 gap-1 text-[11px] shrink-0"
+      title={t("uavlink.copyCode")}
+      onClick={() => {
+        void navigator.clipboard?.writeText(code).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      {copied ? <Check size={13} /> : <Copy size={13} />}
+      {copied ? t("uavlink.copied") : t("uavlink.copy")}
+    </button>
+  );
+}
+
 /** "123456" as "123 456", easier to compare by eye. */
 export const formatCode = (code: string) => (code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code);
 
@@ -170,9 +191,12 @@ export function UavlinkDetails({ url }: { url: string }) {
           {link.approvalCode && (
             <div className="rounded-md border border-warn/50 bg-warn/10 px-3 py-2">
               <span className="block text-[10.5px] text-muted">{t("uavlink.codeLabel")}</span>
-              <b className="block num text-2xl tracking-[0.12em] text-fg" aria-label={t("uavlink.codeLabel")}>
-                {formatCode(link.approvalCode)}
-              </b>
+              <span className="flex items-center gap-2">
+                <b className="block num text-2xl tracking-[0.12em] text-fg select-text cursor-text" aria-label={t("uavlink.codeLabel")}>
+                  {formatCode(link.approvalCode)}
+                </b>
+                <CopyCode code={link.approvalCode} />
+              </span>
               <span className="block pt-1 text-[10.5px] text-muted">{t("uavlink.codeHint")}</span>
             </div>
           )}
