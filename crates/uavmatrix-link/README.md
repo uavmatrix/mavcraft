@@ -33,8 +33,16 @@ Byte 0 is the channel, the rest is the payload.
 |---|---|---|
 | `0x00` | both | MAVLink bytes, as from a UDP endpoint |
 | `0x01 + N` | drone to GCS | RTP of camera N (0-based) |
+| `0x7c` | GCS to drone | Stamped MAVLink: a stamp (u32 LE, ms since the ground's connection started, wrapping), then MAVLink bytes. Sent instead of `0x00` once the drone announces `CAP_STAMPED`, for the rest of that connection |
 | `0x7d` | GCS to drone | Hello: this device's name, UTF-8, sent every 5 s |
-| `0x7e` | drone to GCS | Control: access (0 pending, 1 granted, 2 denied), view only (0/1), dashboard shared (0/1), then while pending the approval code (u32 LE; shown as its value mod 1 000 000, six digits) |
+| `0x7e` | drone to GCS | Control, 8 bytes: access (0 pending, 1 granted, 2 denied), view only (0/1), dashboard shared (0/1), the approval code (u32 LE, zero unless pending; shown as its value mod 1 000 000, six digits), flags (bit 0 `CAP_STAMPED`: the drone accepts `0x7c`; unknown bits are ignored) |
+
+Late commands are dropped twice over. The ground drops what the GCS sends
+while nothing has come from the drone for 1.5 s. The drone drops a stamped
+command whose offset (drone ms since it accepted the connection, minus the
+stamp, as a wrapping i32) is more than 1.5 s above the smallest offset of the
+last 15 to 30 s: it waited in a stalled path or a relay backlog. Stamped
+packets otherwise get the same access checks and view-only filter as `0x00`.
 
 A payload too large for one datagram is fragmented: the channel byte gets
 `0x80` set, then a packet id (u16 LE), then the fragment index with `0x80` set

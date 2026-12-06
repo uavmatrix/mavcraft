@@ -9,7 +9,8 @@ use iroh::endpoint::presets;
 use iroh::{Endpoint, EndpointAddr, RelayMode, SecretKey};
 use tokio::net::UdpSocket;
 use uavmatrix_link::{
-    ConnectConfig, Link, LinkAccess, LinkState, ALPN, CH_CTRL, CH_HELLO, CH_MAVLINK, CH_VIDEO,
+    ConnectConfig, Freshness, Link, LinkAccess, LinkState, ALPN, CAP_STAMPED, CH_CTRL, CH_HELLO,
+    CH_MAVLINK, CH_STAMPED, CH_VIDEO,
 };
 
 fn offline() -> iroh::endpoint::Builder {
@@ -226,6 +227,137 @@ async fn commands_are_dropped_while_the_drone_is_silent() {
 
     // Heard again: new commands pass, the stale one never arrives.
     tokio::time::sleep(Duration::from_millis(400)).await;
+    gcs.send_to(b"after", from).await.unwrap();
+    let mut seen = Vec::new();
+    loop {
+        let got = tokio::time::timeout(Duration::from_secs(10), got_rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        let done = got == b"after";
+        seen.push(got);
+        if done {
+            break;
+        }
+    }
+    assert!(!seen.iter().any(|m| m == b"stale-arm"), "{seen:?}");
+}
+
+/// A command that waits in the path (here: the drone not reading for 3 s,
+/// while its telemetry keeps flowing so the ground sees no stall) is dropped
+/// by the drone when it finally arrives, because its stamp is too old.
+#[tokio::test(flavor = "multi_thread")]
+async fn late_stamped_commands_are_dropped_by_the_drone() {
+    let drone = offline().alpns(vec![ALPN.to_vec()]).bind().await.unwrap();
+    let drone_id = drone.id();
+    let lookup = MemoryLookup::new();
+    let mut addr = EndpointAddr::new(drone_id);
+    for sock in drone
+        .bound_sockets()
+        .into_iter()
+        .filter(SocketAddr::is_ipv4)
+    {
+        addr = addr.with_ip_addr((Ipv4Addr::LOCALHOST, sock.port()).into());
+    }
+    lookup.add_endpoint_info(addr);
+
+    let paused = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (got_tx, mut got_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+    let hold = paused.clone();
+    tokio::spawn(async move {
+        let conn = drone.accept().await.unwrap().await.unwrap();
+        let accepted = Instant::now();
+        let reader = conn.clone();
+        tokio::spawn(async move {
+            let mut fresh = Freshness::default();
+            loop {
+                while hold.load(std::sync::atomic::Ordering::SeqCst) {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+                let Ok(d) = reader.read_datagram().await else {
+                    break;
+                };
+                match d.first() {
+                    Some(&CH_STAMPED) if d.len() >= 5 => {
+                        let stamp = u32::from_le_bytes([d[1], d[2], d[3], d[4]]);
+                        let now = accepted.elapsed().as_millis() as u32;
+                        if fresh.check(now, stamp) {
+                            let _ = got_tx.send(d[5..].to_vec());
+                        }
+                    }
+                    Some(&CH_MAVLINK) => panic!("unstamped command after CAP_STAMPED"),
+                    _ => {}
+                }
+            }
+        });
+        loop {
+            let _ = conn.send_datagram(
+                vec![
+                    CH_CTRL,
+                    LinkAccess::Granted as u8,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    CAP_STAMPED,
+                ]
+                .into(),
+            );
+            let _ = conn.send_datagram([&[CH_MAVLINK][..], b"telemetry"].concat().into());
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    });
+
+    let gcs = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let ground = offline().address_lookup(lookup).bind().await.unwrap();
+    let link = Link::start(
+        ground,
+        drone_id,
+        ConnectConfig {
+            mavlink_target: gcs.local_addr().unwrap(),
+            video_targets: vec![],
+            device_name: "MavCraft test".into(),
+            web_ports: vec![],
+            direct_addrs: vec![],
+        },
+    );
+    wait_for(&link, "approval", |s| s.access == LinkAccess::Granted).await;
+    let mut buf = [0u8; 2048];
+    let (_, from) = tokio::time::timeout(Duration::from_secs(10), gcs.recv_from(&mut buf))
+        .await
+        .unwrap()
+        .unwrap();
+    // Let the control notice with the flag arrive, then set the drone's base.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    for _ in 0..5 {
+        gcs.send_to(b"warmup", from).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let got = tokio::time::timeout(Duration::from_secs(10), got_rx.recv())
+        .await
+        .unwrap();
+    assert_eq!(got.as_deref(), Some(&b"warmup"[..]));
+
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    while got_rx.try_recv().is_ok() {}
+
+    // The command waits in the path for 3 s.
+    paused.store(true, std::sync::atomic::Ordering::SeqCst);
+    // The drone's reader is waiting in a read; this ends it, so the next
+    // packet stays queued until the drone reads again.
+    gcs.send_to(b"last-read", from).await.unwrap();
+    let got = tokio::time::timeout(Duration::from_secs(10), got_rx.recv())
+        .await
+        .unwrap();
+    assert_eq!(got.as_deref(), Some(&b"last-read"[..]));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    gcs.send_to(b"stale-arm", from).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    paused.store(false, std::sync::atomic::Ordering::SeqCst);
+
+    tokio::time::sleep(Duration::from_millis(300)).await;
     gcs.send_to(b"after", from).await.unwrap();
     let mut seen = Vec::new();
     loop {

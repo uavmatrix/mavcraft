@@ -49,6 +49,15 @@ pub const CH_HELLO: u8 = 0x7d;
 /// only, then 1 if the web dashboard is shared with it, then (while pending)
 /// the approval code as a little-endian u32.
 pub const CH_CTRL: u8 = 0x7e;
+/// GCS to drone: MAVLink with a send-time stamp (u32 LE, ms since this
+/// connection started on the ground, wrapping), so the drone can drop commands
+/// that arrive late. Sent only to a drone that announces [`CAP_STAMPED`].
+pub const CH_STAMPED: u8 = 0x7c;
+/// Control flag (byte 7 of a control payload): the drone accepts [`CH_STAMPED`].
+pub const CAP_STAMPED: u8 = 1;
+/// A stamped command older than this (relative to the fastest the path has
+/// been lately) is dropped by the drone.
+pub const MAX_COMMAND_AGE_MS: i64 = 1500;
 
 /// First byte of a ground-opened stream: a TCP connection to a drone port,
 /// which follows as a big-endian u16.
@@ -461,6 +470,41 @@ async fn run_link(
     }
 }
 
+/// Drone side: whether a stamped command is fresh enough to pass on.
+///
+/// The offset between the drone's clock and the stamp is the one-way delay
+/// plus a constant; the smallest offset seen lately is the path at its
+/// fastest. A packet more than [`MAX_COMMAND_AGE_MS`] behind that waited
+/// somewhere (a stalled path, a relay backlog) and is dropped. One per
+/// connection; the clocks need not agree.
+#[derive(Debug, Default)]
+pub struct Freshness {
+    /// Smallest offset in the current and the previous 15 s bucket.
+    current: Option<i64>,
+    previous: Option<i64>,
+    bucket_start: u32,
+}
+
+impl Freshness {
+    const BUCKET_MS: u32 = 15_000;
+
+    /// `now_ms`: ms since the drone accepted this connection, when the
+    /// (reassembled) packet was received. `stamp`: the packet's stamp.
+    pub fn check(&mut self, now_ms: u32, stamp: u32) -> bool {
+        if now_ms.wrapping_sub(self.bucket_start) >= Self::BUCKET_MS {
+            self.previous = self.current.take();
+            self.bucket_start = now_ms;
+        }
+        let offset = now_ms.wrapping_sub(stamp) as i32 as i64;
+        self.current = Some(self.current.map_or(offset, |c| c.min(offset)));
+        let base = self
+            .previous
+            .map_or(offset, |p| p.min(offset))
+            .min(self.current.unwrap());
+        offset - base <= MAX_COMMAND_AGE_MS
+    }
+}
+
 /// Read and drop everything the GCS sends, for as long as it is polled.
 async fn discard(socket: &UdpSocket) -> std::convert::Infallible {
     let mut buf = vec![0u8; 65536];
@@ -509,6 +553,10 @@ async fn run_connection(
     // Counted from the start, so the first commands are not lost to the wait
     // for the drone's first packet.
     let mut last_heard = Instant::now();
+    let started = Instant::now();
+    // Once the drone says it takes stamped MAVLink, every command is stamped,
+    // for the rest of this connection.
+    let mut stamped = false;
     let mut dropped = 0u32;
     loop {
         tokio::select! {
@@ -528,6 +576,7 @@ async fn run_connection(
                                 _ => LinkAccess::Pending,
                             };
                             told = true;
+                            stamped |= payload.get(7).is_some_and(|f| f & CAP_STAMPED != 0);
                             let mut s = status.lock().unwrap();
                             s.access = access;
                             s.view_only = payload.get(1) == Some(&1);
@@ -576,7 +625,13 @@ async fn run_connection(
                 // A command must reach the drone now or not at all.
                 if last_heard.elapsed() < STALL {
                     tx_bytes += n as u64;
-                    send_frame(conn, frame(CH_MAVLINK, &buf[..n]), &mut next_id);
+                    let packet = if stamped {
+                        let stamp = (started.elapsed().as_millis() as u32).to_le_bytes();
+                        frame(CH_STAMPED, &[&stamp[..], &buf[..n]].concat())
+                    } else {
+                        frame(CH_MAVLINK, &buf[..n])
+                    };
+                    send_frame(conn, packet, &mut next_id);
                 } else {
                     dropped += 1;
                 }
@@ -844,6 +899,44 @@ mod tests {
             groups.contains(&rustls::NamedGroup::X25519),
             "classic fallback: {groups:?}"
         );
+    }
+
+    #[test]
+    fn late_commands_are_not_fresh() {
+        let mut f = Freshness::default();
+        // A steady 80 ms path, with a constant clock difference.
+        for t in (0..5_000u32).step_by(100) {
+            assert!(f.check(t + 1_080, t));
+        }
+        // Held 1.4 s: still passes. Held 3 s: dropped.
+        assert!(f.check(6_480, 5_000));
+        assert!(!f.check(8_080, 5_000));
+        // The path is fast again.
+        assert!(f.check(9_080, 8_000));
+    }
+
+    #[test]
+    fn freshness_survives_the_stamp_wrapping() {
+        let mut f = Freshness::default();
+        let near = u32::MAX - 500;
+        assert!(f.check(10_000, near));
+        // The ground's clock wrapped; the delay is unchanged.
+        assert!(f.check(10_600, near.wrapping_add(600)));
+        assert!(!f.check(13_000, near.wrapping_add(700)));
+    }
+
+    #[test]
+    fn the_base_ages_out() {
+        let mut f = Freshness::default();
+        assert!(f.check(0, 0));
+        // The path gets 2 s slower for good: dropped at first, then accepted
+        // again once the old, fast samples are more than 30 s old.
+        assert!(!f.check(1_000, 0u32.wrapping_sub(1_000)));
+        let mut t = 1_000u32;
+        while !f.check(t + 2_000, t) {
+            t += 1_000;
+            assert!(t < 31_000, "base never aged out");
+        }
     }
 
     #[test]
