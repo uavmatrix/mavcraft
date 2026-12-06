@@ -483,3 +483,127 @@ async fn dashboard_tunnel_checks_host_and_origin() {
         "a refused request must not reach the drone"
     );
 }
+
+/// A WebSocket through the dashboard tunnel: the upgrade request passes the
+/// page check, and the connection then stays open both ways, as the UAVcast
+/// dashboard's live socket needs.
+#[tokio::test(flavor = "multi_thread")]
+async fn dashboard_websocket_stays_open_both_ways() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    // The drone's web server: answers the upgrade, then echoes every frame.
+    let web = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let web_port = web.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (mut tcp, _) = web.accept().await.unwrap();
+        let mut buf = vec![0u8; 4096];
+        let mut got = Vec::new();
+        while !got.windows(4).any(|w| w == b"\r\n\r\n") {
+            let n = tcp.read(&mut buf).await.unwrap();
+            got.extend_from_slice(&buf[..n]);
+        }
+        tcp.write_all(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+            .await
+            .unwrap();
+        loop {
+            let n = tcp.read(&mut buf).await.unwrap();
+            if n == 0 {
+                break;
+            }
+            tcp.write_all(&buf[..n]).await.unwrap();
+        }
+    });
+
+    let drone = offline().alpns(vec![ALPN.to_vec()]).bind().await.unwrap();
+    let drone_id = drone.id();
+    let lookup = MemoryLookup::new();
+    let mut addr = EndpointAddr::new(drone_id);
+    for sock in drone
+        .bound_sockets()
+        .into_iter()
+        .filter(SocketAddr::is_ipv4)
+    {
+        addr = addr.with_ip_addr((Ipv4Addr::LOCALHOST, sock.port()).into());
+    }
+    lookup.add_endpoint_info(addr);
+    // The drone: forwards each dashboard stream to the web server, like UAVcast.
+    tokio::spawn(async move {
+        let conn = drone.accept().await.unwrap().await.unwrap();
+        let ctrl = conn.clone();
+        tokio::spawn(async move {
+            loop {
+                let _ = ctrl.send_datagram(vec![CH_CTRL, LinkAccess::Granted as u8, 0, 1].into());
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        });
+        while let Ok((send, mut recv)) = conn.accept_bi().await {
+            tokio::spawn(async move {
+                let mut head = [0u8; 3];
+                recv.read_exact(&mut head).await.unwrap();
+                let mut tcp = tokio::net::TcpStream::connect((Ipv4Addr::LOCALHOST, web_port))
+                    .await
+                    .unwrap();
+                let mut quic = tokio::io::join(recv, send);
+                let _ = tokio::io::copy_bidirectional(&mut quic, &mut tcp).await;
+            });
+        }
+    });
+
+    let ground = offline().address_lookup(lookup).bind().await.unwrap();
+    let link = Link::start(
+        ground,
+        drone_id,
+        ConnectConfig {
+            mavlink_target: "127.0.0.1:9".parse().unwrap(),
+            video_targets: vec![],
+            device_name: "MavCraft test".into(),
+            web_ports: uavmatrix_link::DRONE_WEB_PORTS.to_vec(),
+            direct_addrs: vec![],
+        },
+    );
+    wait_for(&link, "dashboard", |s| s.dashboard_url.is_some()).await;
+    let url = link.status().dashboard_url.unwrap();
+    let authority = url
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_string();
+
+    // What a browser sends for the page's own socket.
+    let mut tcp = tokio::net::TcpStream::connect(&authority).await.unwrap();
+    tcp.write_all(
+        format!(
+            "GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\nHost: {authority}\r\n\
+             Origin: http://{authority}\r\nSec-Fetch-Site: same-origin\r\nUpgrade: websocket\r\n\
+             Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n\
+             Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+        )
+        .as_bytes(),
+    )
+    .await
+    .unwrap();
+    let mut buf = vec![0u8; 4096];
+    let n = tokio::time::timeout(Duration::from_secs(10), tcp.read(&mut buf))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        buf[..n].starts_with(b"HTTP/1.1 101"),
+        "{}",
+        String::from_utf8_lossy(&buf[..n])
+    );
+
+    // Frames keep flowing both ways, with pauses between them.
+    for i in 0..5u8 {
+        let frame = [0x81, 0x01, b'0' + i];
+        tcp.write_all(&frame).await.unwrap();
+        let mut echo = [0u8; 3];
+        tokio::time::timeout(Duration::from_secs(5), tcp.read_exact(&mut echo))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(echo, frame);
+        tokio::time::sleep(Duration::from_millis(400)).await;
+    }
+}
