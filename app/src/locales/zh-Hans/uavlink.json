@@ -1,0 +1,32 @@
+{
+  "section": "UAVcast 直连",
+  "sectionSummary": "通过 Connect ID 走 4G/5G",
+  "help": "通过 4G/5G 或其他任何网络连接运行 UAVcast-Pro 的无人机，无需端口转发或 VPN。在 UAVcast 的 Ground control 中开启 Fleet Connect，并复制无人机的 Connect ID。",
+  "connectId": "Connect ID",
+  "idPlaceholder": "粘贴无人机的 Connect ID",
+  "badId": "Connect ID 为 64 个字符（0-9 和 a-f）。",
+  "name": "名称",
+  "namePlaceholder": "名称（可选）",
+  "forget": "忘记此无人机",
+  "showMyId": "显示本机的 Connect ID",
+  "myId": "本机：",
+  "copyMyId": "复制本机的 Connect ID",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "正在连接无人机…",
+    "pending": "等待批准",
+    "denied": "已被无人机所有者阻止"
+  },
+  "path": {
+    "direct": "直连",
+    "relay": "中继"
+  },
+  "viewOnly": "仅查看",
+  "pendingHelp": "无人机已响应。请在 UAVcast 的 Ground control、Fleet Connect 中允许本机，遥测和视频将自动开始。",
+  "deniedHelp": "无人机所有者阻止了本机。请在 UAVcast 的 Ground control、Fleet Connect 中解除阻止。",
+  "lastError": "上次尝试：{{error}}",
+  "dashboard": "UAVcast 控制台",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "摄像头 {{n}}",
+  "chip": "UAVcast · {{state}}"
+}

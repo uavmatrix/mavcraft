@@ -1,0 +1,32 @@
+{
+  "section": "UAVcast doğrudan bağlantı",
+  "sectionSummary": "Connect ID ile 4G/5G üzerinden",
+  "help": "UAVcast-Pro çalıştıran bir drona 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlanın. UAVcast'te Ground control altında Fleet Connect'i açın ve dronun Connect ID'sini kopyalayın.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Dronun Connect ID'sini yapıştırın",
+  "badId": "Connect ID 64 karakterdir: 0-9 ve a-f.",
+  "name": "Ad",
+  "namePlaceholder": "Ad (isteğe bağlı)",
+  "forget": "Bu dronu unut",
+  "showMyId": "Bu bilgisayarın Connect ID'sini göster",
+  "myId": "Bu bilgisayar:",
+  "copyMyId": "Bu bilgisayarın Connect ID'sini kopyala",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Drona ulaşılıyor…",
+    "pending": "Onay bekleniyor",
+    "denied": "Dron sahibi tarafından engellendi"
+  },
+  "path": {
+    "direct": "Doğrudan",
+    "relay": "Röle"
+  },
+  "viewOnly": "yalnızca izleme",
+  "pendingHelp": "Dron yanıt verdi. Bu bilgisayara UAVcast'te Ground control, Fleet Connect altında izin verin. Telemetri ve video kendiliğinden başlar.",
+  "deniedHelp": "Dron sahibi bu bilgisayarı engelledi. UAVcast'te Ground control, Fleet Connect altında engeli kaldırın.",
+  "lastError": "Son deneme: {{error}}",
+  "dashboard": "UAVcast paneli",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Kamera {{n}}",
+  "chip": "UAVcast · {{state}}"
+}

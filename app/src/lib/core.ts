@@ -256,7 +256,8 @@ export interface Telemetry {
 
 export interface VideoSource {
   url: string;
-  kind: "mavlink" | "udp" | "rtsp";
+  /** "uavcast": a camera over the UAVcast direct link; `from` is its number. */
+  kind: "mavlink" | "udp" | "rtsp" | "uavcast";
   from: string | null;
 }
 
@@ -952,7 +953,30 @@ export interface FollowOverview {
   trackers: TrackerView[];
 }
 
+/** One UAVcast direct link, as the core reports it (see mavcraft-core uavlink.rs). */
+export interface UavLink {
+  id: string;
+  state: "connecting" | "connected";
+  path: "direct" | "relay" | null;
+  rttMs: number | null;
+  rxBytes: number;
+  txBytes: number;
+  telemetryActive: boolean;
+  videoActive: boolean;
+  access: "pending" | "granted" | "denied";
+  viewOnly: boolean;
+  dashboardUrl: string | null;
+  /** Video source URL per camera, in order. */
+  videoUrls: string[];
+  /** Per camera: its video is arriving. */
+  camerasActive: boolean[];
+  error: string | null;
+}
+
 export const core = {
+  uavlinkInfo: () => invoke<{ links: UavLink[] }>("uavlink_info"),
+  uavlinkMyId: () => invoke<string>("uavlink_my_id"),
+  uavlinkOpenDashboard: (id: string, title?: string) => invoke<void>("uavlink_open_dashboard", { id, title }),
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   connect: (url: string) => invoke<void>("connect", { url }),
   videoDetect: (playing?: string) => invoke<VideoSource[]>("video_detect", { playing }),

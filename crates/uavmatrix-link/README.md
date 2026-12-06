@@ -1,0 +1,58 @@
+# uavmatrix-link
+
+The ground-station side of the UAVmatrix direct link: connect a ground control
+station to a drone running UAVcast-Pro over the internet (4G/5G, Starlink, any
+NAT) with no port forwarding or VPN. Used by MavCraft GCS and Fleet Connect.
+
+Licensed under either of MIT or Apache-2.0, at your option. The rest of
+MavCraft is GPL-3.0-or-later; this crate is permissive because the protocol is
+shared with UAVcast-Pro and Fleet Connect. The drone side ships with
+UAVcast-Pro.
+
+## How it works
+
+The link runs on [iroh](https://iroh.computer): QUIC with NAT hole punching,
+falling back to a relay when no direct path can be found. Both ends hold an
+ed25519 key; the public key, written as 64 lowercase hex characters, is the
+**Connect ID**. The drone shows its Connect ID in UAVcast-Pro; the ground
+station dials it. Traffic is end-to-end encrypted to that key, so the relay
+only sees ciphertext.
+
+- ALPN: `uavmatrix/link/0`
+- Relay: `https://rs.srv1.uavmatrix.com` by default, or `UAVCAST_LINK_RELAY`.
+  Both ends use the same relay; there is no public address lookup.
+- Keepalive 3 s, idle timeout 15 s. The ground side reconnects every 2 s
+  (10 s while the drone's owner has blocked it).
+
+### Datagrams
+
+Unreliable QUIC datagrams, so a lost video packet never holds up telemetry.
+Byte 0 is the channel, the rest is the payload.
+
+| Channel | Direction | Payload |
+|---|---|---|
+| `0x00` | both | MAVLink bytes, as from a UDP endpoint |
+| `0x01 + N` | drone to GCS | RTP of camera N (0-based) |
+| `0x7d` | GCS to drone | Hello: this device's name, UTF-8, sent every 5 s |
+| `0x7e` | drone to GCS | Control: access (0 pending, 1 granted, 2 denied), view only (0/1), dashboard shared (0/1) |
+
+A payload too large for one datagram is fragmented: the channel byte gets
+`0x80` set, then a packet id (u16 LE), then the fragment index with `0x80` set
+on the last fragment, then the data. Fragments arrive in order; a packet with
+a missing fragment is dropped.
+
+### Approval
+
+A new ground station is **pending** until the drone's owner approves it in
+UAVcast-Pro. Nothing but control messages flow until then. The owner can
+block a device, turn its telemetry or video off, or make it **view only**: the
+drone then drops everything it sends except reads (heartbeat, parameter and
+mission reads, stream requests).
+
+### Web dashboard
+
+The ground side opens a reliable bidirectional stream per TCP connection:
+first byte `0x01`, then the drone port (u16 BE), then the raw TCP bytes. Only
+the UAVcast web ports (80, 5000, 8889) are reachable, and only for approved,
+non-view-only devices. `Link` listens on a loopback address per drone and
+reports the URL to open in `LinkStatus::dashboard_url`.

@@ -1,0 +1,32 @@
+{
+  "section": "Enlace directo UAVcast",
+  "sectionSummary": "Por 4G/5G con el Connect ID",
+  "help": "Conecta con un dron que ejecuta UAVcast-Pro por 4G/5G o cualquier otra red, sin redirección de puertos ni VPN. En UAVcast, activa Fleet Connect en Ground control y copia el Connect ID del dron.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Pega el Connect ID del dron",
+  "badId": "Un Connect ID tiene 64 caracteres, 0-9 y a-f.",
+  "name": "Nombre",
+  "namePlaceholder": "Nombre (opcional)",
+  "forget": "Olvidar este dron",
+  "showMyId": "Mostrar el Connect ID de este equipo",
+  "myId": "Este equipo:",
+  "copyMyId": "Copiar el Connect ID de este equipo",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Buscando el dron…",
+    "pending": "Esperando aprobación",
+    "denied": "Bloqueado por el propietario del dron"
+  },
+  "path": {
+    "direct": "Directo",
+    "relay": "Relé"
+  },
+  "viewOnly": "solo ver",
+  "pendingHelp": "El dron ha respondido. Permite este equipo en UAVcast en Ground control, Fleet Connect. La telemetría y el vídeo empiezan solos.",
+  "deniedHelp": "El propietario del dron ha bloqueado este equipo. Desbloquéalo en UAVcast en Ground control, Fleet Connect.",
+  "lastError": "Último intento: {{error}}",
+  "dashboard": "Panel de UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Cámara {{n}}",
+  "chip": "UAVcast · {{state}}"
+}

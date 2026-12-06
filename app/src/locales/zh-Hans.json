@@ -1487,7 +1487,8 @@
       "rtsp": "RTSP",
       "recent": "最近",
       "current": "正在显示",
-      "tile": "画面"
+      "tile": "画面",
+      "uavcast": "UAVcast"
     },
     "addStream": "添加为另一路码流",
     "alreadyShown": "此码流已在显示",

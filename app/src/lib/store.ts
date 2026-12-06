@@ -157,6 +157,8 @@ export interface Settings {
   defaultFrame: number;
   /** Most recent first, at most 5. */
   recentLinks: string[];
+  /** UAVcast drones reached by Connect ID, with the name the user gave each. */
+  uavcastDrones: { id: string; name: string }[];
   /** Connect automatically on startup (auto-detect, or the last link). */
   autoConnect: boolean;
   /** Look for app updates in the background (never installs on its own). */
@@ -288,6 +290,7 @@ const DEFAULT_SETTINGS: Settings = {
   planSpeed: 10,
   defaultFrame: 3,
   recentLinks: [],
+  uavcastDrones: [],
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",

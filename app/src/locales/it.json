@@ -1489,7 +1489,8 @@
       "rtsp": "RTSP",
       "recent": "recente",
       "current": "in visualizzazione",
-      "tile": "riquadro"
+      "tile": "riquadro",
+      "uavcast": "UAVcast"
     },
     "addStream": "Aggiungi come altro flusso",
     "alreadyShown": "Questo flusso è già visualizzato",

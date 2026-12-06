@@ -16,6 +16,8 @@ import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { RtkSection, useRtkSummary } from "./RtkSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
+import { UavcastConnect, UavlinkDetails, UavlinkLabel } from "./UavcastLink";
+import { isUavlink } from "../lib/uavlink";
 
 type LinkKind = "udp" | "tcp" | "serial";
 
@@ -31,9 +33,10 @@ function parseLink(url: string): { kind: LinkKind; host: string; port: string; s
 
 const KIND_ICON = { udp: Radio, tcp: Network, serial: Usb } as const;
 
-/** A link URL as people say it: "COM5 · 115200 baud", "UDP port 14550". */
-function LinkLabel({ url, sub }: { url: string; sub?: ReactNode }) {
+/** A link URL as people say it: "COM5 · 115200 baud", "UDP port 14550", "UAVcast · Survey quad". */
+function LinkLabel({ url, sub, live }: { url: string; sub?: ReactNode; live?: boolean }) {
   const { t } = useTranslation();
+  if (isUavlink(url)) return <UavlinkLabel url={url} live={live} />;
   const p = parseLink(url);
   const Icon = KIND_ICON[p.kind];
   const text =
@@ -109,16 +112,20 @@ function StatusCard() {
         shown.map((u, i) => {
           const on = vehicles.filter((v) => v.link === u);
           return (
-            <div key={u} className="flex items-center gap-2 px-3 py-1.5 border-t border-line/60">
-              <LinkLabel
-                url={u}
-                sub={on.length ? on.map((v) => `${vehicleName(v.sysid)} · ${t(`firmware.${v.firmware}`)} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`).join(", ") : t("fleet.links.noVehicle")}
-              />
-              {i > 0 && (
-                <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => run(core.removeLink(u))}>
-                  <X size={12} />
-                </button>
-              )}
+            <div key={u} className="border-t border-line/60">
+              <div className="flex items-center gap-2 px-3 py-1.5">
+                <LinkLabel
+                  url={u}
+                  live
+                  sub={on.length ? on.map((v) => `${vehicleName(v.sysid)} · ${t(`firmware.${v.firmware}`)} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`).join(", ") : t("fleet.links.noVehicle")}
+                />
+                {i > 0 && (
+                  <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => run(core.removeLink(u))}>
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+              {isUavlink(u) && <UavlinkDetails url={u} />}
             </div>
           );
         })}
@@ -437,6 +444,7 @@ export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
   const manual = useFold(false);
+  const uav = useFold(false);
   const sw = useFold(false);
   const demo = useFold(!connected);
   const rtk = useFold(false);
@@ -448,6 +456,9 @@ export function LinkDrawer() {
     <>
       <FindVehicle />
       <RecentLinks />
+      <Fold title={t("uavlink.section")} summary={t("uavlink.sectionSummary")} {...uav}>
+        <UavcastConnect />
+      </Fold>
       <Fold title={t("link.manual")} summary={t("link.manualSummary")} {...manual}>
         <ManualLink />
       </Fold>

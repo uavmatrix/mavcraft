@@ -16,6 +16,7 @@ import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
 import { RemoteIdChip } from "./RemoteIdChip";
 import { Wordmark } from "./Wordmark";
+import { isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -56,7 +57,13 @@ export function TopBar() {
   // A transponder driver is set up (ADSB_TYPE > 0): the squawk chip shows.
   const hasXpdr = useApp((st) => (st.params.ADSB_TYPE?.value ?? 0) > 0);
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
-  const linkTone = !s.connected ? "off" : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  const links = useFleet((f) => f.links);
+  const onUavlink = s.connected && (isUavlink(s.linkUrl) || links.some(isUavlink));
+  useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
+  const uav = useUavLinkFor(s.connected && isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null);
+  const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
+  const linkText = uavSum ? t("uavlink.chip", { state: uavSum.text }) : s.linkUrl;
+  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header
       className={`h-[38px] flex items-center gap-2 px-2.5 pl-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
@@ -126,7 +133,7 @@ export function TopBar() {
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents">
             <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-              {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : s.linkUrl) : t("link.offline")}
+              {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
             </Chip>
           </span>

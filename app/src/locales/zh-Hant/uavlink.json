@@ -1,0 +1,32 @@
+{
+  "section": "UAVcast 直連",
+  "sectionSummary": "透過 Connect ID 走 4G/5G",
+  "help": "透過 4G/5G 或其他任何網路連線執行 UAVcast-Pro 的無人機，無需連接埠轉送或 VPN。在 UAVcast 的 Ground control 中開啟 Fleet Connect，並複製無人機的 Connect ID。",
+  "connectId": "Connect ID",
+  "idPlaceholder": "貼上無人機的 Connect ID",
+  "badId": "Connect ID 為 64 個字元（0-9 和 a-f）。",
+  "name": "名稱",
+  "namePlaceholder": "名稱（選填）",
+  "forget": "忘記此無人機",
+  "showMyId": "顯示本機的 Connect ID",
+  "myId": "本機：",
+  "copyMyId": "複製本機的 Connect ID",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "正在連線無人機…",
+    "pending": "等待核准",
+    "denied": "已被無人機擁有者封鎖"
+  },
+  "path": {
+    "direct": "直連",
+    "relay": "中繼"
+  },
+  "viewOnly": "僅檢視",
+  "pendingHelp": "無人機已回應。請在 UAVcast 的 Ground control、Fleet Connect 中允許本機，遙測與影像將自動開始。",
+  "deniedHelp": "無人機擁有者封鎖了本機。請在 UAVcast 的 Ground control、Fleet Connect 中解除封鎖。",
+  "lastError": "上次嘗試：{{error}}",
+  "dashboard": "UAVcast 控制台",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "攝影機 {{n}}",
+  "chip": "UAVcast · {{state}}"
+}

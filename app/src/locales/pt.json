@@ -1489,7 +1489,8 @@
       "rtsp": "RTSP",
       "recent": "recente",
       "current": "exibindo",
-      "tile": "tile"
+      "tile": "tile",
+      "uavcast": "UAVcast"
     },
     "addStream": "Adicionar como outro stream",
     "alreadyShown": "Este stream já está sendo exibido",

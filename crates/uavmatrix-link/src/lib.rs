@@ -1,0 +1,656 @@
+//! Ground-station side of the UAVmatrix direct link: connects to a drone
+//! running UAVcast-Pro over iroh (QUIC, hole-punched, relay fallback), with no
+//! port forwarding or VPN. Used by MavCraft GCS and Fleet Connect.
+//!
+//! Both ends are identified by a public key, the "Connect ID". The drone side
+//! is part of UAVcast-Pro; this crate holds the ground side, [`Link::start`],
+//! and the wire format both sides share. MAVLink and video are carried as
+//! unreliable QUIC datagrams so nothing queues behind a lost packet.
+//!
+//! Datagram layout: one channel byte followed by the raw UDP payload. A packet
+//! too large for one datagram is split into fragments (see [`split`]), so the
+//! camera's RTP packet size never has to be tuned for the link. The full
+//! protocol is described in this crate's README.
+//!
+//! The UAVcast web dashboard is reachable through the same connection: each TCP
+//! connection the browser makes becomes one reliable QUIC stream to a fixed list
+//! of local ports on the drone (see [`DRONE_WEB_PORTS`]).
+use std::{
+    collections::HashMap,
+    net::{Ipv4Addr, SocketAddr},
+    path::Path,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+use anyhow::{Context, Result};
+use bytes::{BufMut, Bytes, BytesMut};
+use iroh::{
+    endpoint::{presets, Connection, QuicTransportConfig, RecvStream, SendStream},
+    Endpoint, EndpointAddr, EndpointId, RelayMode, RelayUrl, SecretKey,
+};
+pub use iroh::{Endpoint as LinkEndpoint, EndpointId as LinkId};
+use serde::Serialize;
+use tokio::{
+    net::{TcpListener, TcpStream, UdpSocket},
+    task::{JoinHandle, JoinSet},
+};
+use tracing::{info, warn};
+
+pub const ALPN: &[u8] = b"uavmatrix/link/0";
+
+/// MAVLink, both directions.
+pub const CH_MAVLINK: u8 = 0;
+/// Video RTP, drone -> GCS. Camera N uses `CH_VIDEO + N`.
+pub const CH_VIDEO: u8 = 1;
+/// GCS -> drone: this device's display name (UTF-8), shown in the approval list.
+pub const CH_HELLO: u8 = 0x7d;
+/// Drone -> GCS: the device's current [`LinkAccess`], then 1 if it is view
+/// only, then 1 if the web dashboard is shared with it.
+pub const CH_CTRL: u8 = 0x7e;
+
+/// First byte of a ground-opened stream: a TCP connection to a drone port,
+/// which follows as a big-endian u16.
+const STREAM_TCP: u8 = 1;
+
+/// Drone ports the web dashboard needs: the UAVcast web interface, its API
+/// (the dashboard calls it directly on port 5000) and the camera preview page.
+/// Only these are reachable through the link; nothing else on the drone is.
+pub const DRONE_WEB_PORTS: [u16; 3] = [80, 5000, 8889];
+
+/// Default local ports. The drone side listens on these; mavlink-router and
+/// the camera pipeline send to them.
+pub const DRONE_MAVLINK_PORT: u16 = 12552;
+pub const DRONE_VIDEO_PORT: u16 = 12560;
+
+/// Relay both ends use to find each other and as fallback when no direct path
+/// exists: UAVmatrix's own `iroh-relay` server.
+/// `None` would use the iroh project's public servers.
+/// `UAVCAST_LINK_RELAY` overrides it at runtime, e.g. for a development relay.
+pub const DEFAULT_RELAY: Option<&str> = Some("https://rs.srv1.uavmatrix.com");
+
+/// The relay to use, from `UAVCAST_LINK_RELAY` or [`DEFAULT_RELAY`]. The
+/// value `off` uses no relay at all (tests, or a LAN with known addresses).
+pub fn configured_relay() -> Result<Option<RelayUrl>> {
+    let from_env = std::env::var("UAVCAST_LINK_RELAY")
+        .ok()
+        .filter(|v| !v.trim().is_empty());
+    if from_env.as_deref().map(str::trim) == Some("off") {
+        return Ok(None);
+    }
+    match from_env.as_deref().or(DEFAULT_RELAY) {
+        Some(url) => Ok(Some(
+            url.trim()
+                .parse()
+                .with_context(|| format!("invalid relay URL {url}"))?,
+        )),
+        None => Ok(None),
+    }
+}
+
+/// `UAVCAST_LINK_RELAY=off`: no relay and no address lookup service.
+fn relay_off() -> bool {
+    std::env::var("UAVCAST_LINK_RELAY").is_ok_and(|v| v.trim() == "off")
+}
+
+/// Outgoing datagrams beyond this are dropped oldest-first. Stale video is
+/// worse than lost video, so it is not large, but it must hold one full video
+/// frame: the camera hands a frame over in a single burst.
+const DATAGRAM_SEND_BUFFER: usize = 384 * 1024;
+const RECONNECT_DELAY: Duration = Duration::from_secs(2);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Load the endpoint's secret key, creating it on first run.
+pub fn load_or_create_key(path: &Path) -> Result<SecretKey> {
+    match std::fs::read(path) {
+        Ok(bytes) => {
+            let bytes: [u8; 32] = bytes
+                .as_slice()
+                .try_into()
+                .ok()
+                .with_context(|| format!("link key {} is corrupt", path.display()))?;
+            Ok(SecretKey::from_bytes(&bytes))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let key = SecretKey::generate();
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            std::fs::write(path, key.to_bytes())?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+            }
+            Ok(key)
+        }
+        Err(e) => Err(e).with_context(|| format!("reading link key {}", path.display())),
+    }
+}
+
+/// Bind an iroh endpoint. `accept` is true on the drone.
+pub async fn bind(key: SecretKey, accept: bool) -> Result<Endpoint> {
+    let transport = QuicTransportConfig::builder()
+        .keep_alive_interval(Duration::from_secs(3))
+        .max_idle_timeout(Some(Duration::from_secs(15).try_into()?))
+        .datagram_send_buffer_size(DATAGRAM_SEND_BUFFER)
+        .build();
+    // With our own relay there is no public lookup service involved: both ends
+    // know the relay, and the ground side dials the drone through it.
+    let builder = match configured_relay()? {
+        None if relay_off() => Endpoint::builder(presets::Minimal).relay_mode(RelayMode::Disabled),
+        Some(relay) => {
+            Endpoint::builder(presets::Minimal).relay_mode(RelayMode::Custom(relay.into()))
+        }
+        None => Endpoint::builder(presets::N0),
+    };
+    let mut builder = builder.secret_key(key).transport_config(transport);
+    if accept {
+        builder = builder.alpns(vec![ALPN.to_vec()]);
+    }
+    Ok(builder.bind().await?)
+}
+
+fn frame(channel: u8, payload: &[u8]) -> Bytes {
+    let mut buf = BytesMut::with_capacity(payload.len() + 1);
+    buf.put_u8(channel);
+    buf.put_slice(payload);
+    buf.freeze()
+}
+
+/// Set on the channel byte of a fragment. Fragment layout:
+/// `[channel | FRAG_FLAG, packet id (u16 LE), index | 0x80 if last, data...]`.
+const FRAG_FLAG: u8 = 0x80;
+const FRAG_HEADER: usize = 4;
+const FRAG_LAST: u8 = 0x80;
+
+/// Split a frame (`[channel, payload...]`) that exceeds `max` bytes into
+/// fragments of at most `max` bytes. None if it cannot be split.
+fn split(frame: &[u8], max: usize, id: u16) -> Option<Vec<Bytes>> {
+    let (&channel, payload) = frame.split_first()?;
+    let chunk = max.checked_sub(FRAG_HEADER).filter(|c| *c > 0)?;
+    let count = payload.len().div_ceil(chunk);
+    if count > 0x7f {
+        return None;
+    }
+    Some(
+        payload
+            .chunks(chunk)
+            .enumerate()
+            .map(|(i, data)| {
+                let mut buf = BytesMut::with_capacity(data.len() + FRAG_HEADER);
+                buf.put_u8(channel | FRAG_FLAG);
+                buf.put_u16_le(id);
+                buf.put_u8(i as u8 | if i + 1 == count { FRAG_LAST } else { 0 });
+                buf.put_slice(data);
+                buf.freeze()
+            })
+            .collect(),
+    )
+}
+
+/// Send a frame, fragmenting it if needed. Returns false if it was dropped.
+fn send_frame(conn: &Connection, frame: Bytes, next_id: &mut u16) -> bool {
+    let max = conn.max_datagram_size().unwrap_or(0);
+    if frame.len() <= max {
+        return conn.send_datagram(frame).is_ok();
+    }
+    *next_id = next_id.wrapping_add(1);
+    match split(&frame, max, *next_id) {
+        Some(parts) => parts.into_iter().all(|p| conn.send_datagram(p).is_ok()),
+        None => false,
+    }
+}
+
+/// Rebuilds packets from received datagrams. Fragments must arrive in order;
+/// a packet with a lost or reordered fragment is dropped, like any lost packet.
+#[derive(Default)]
+struct Reassembler {
+    /// Per channel: packet id, next expected index, data so far.
+    parts: HashMap<u8, (u16, u8, Vec<u8>)>,
+}
+
+impl Reassembler {
+    /// Returns the channel and payload once `datagram` completes a packet.
+    fn push<'a>(&'a mut self, datagram: &'a [u8]) -> Option<(u8, &'a [u8])> {
+        let (&head, rest) = datagram.split_first()?;
+        if head & FRAG_FLAG == 0 {
+            return Some((head, rest));
+        }
+        if rest.len() < FRAG_HEADER - 1 {
+            return None;
+        }
+        let id = u16::from_le_bytes([rest[0], rest[1]]);
+        let (index, last) = (rest[2] & !FRAG_LAST, rest[2] & FRAG_LAST != 0);
+        let part = self.parts.entry(head & !FRAG_FLAG).or_default();
+        if index == 0 {
+            part.0 = id;
+            part.1 = 0;
+            part.2.clear();
+        }
+        if part.0 != id || part.1 != index {
+            part.1 = u8::MAX; // never matches an index, so the rest is skipped
+            return None;
+        }
+        part.2.extend_from_slice(&rest[3..]);
+        part.1 = if last { u8::MAX } else { index + 1 };
+        last.then_some((head & !FRAG_FLAG, part.2.as_slice()))
+    }
+}
+
+async fn pipe(send: SendStream, recv: RecvStream, mut tcp: TcpStream) {
+    let _ = tcp.set_nodelay(true);
+    let mut quic = tokio::io::join(recv, send);
+    let _ = tokio::io::copy_bidirectional(&mut quic, &mut tcp).await;
+}
+
+// ---------------------------------------------------------------------------
+// Ground side
+// ---------------------------------------------------------------------------
+
+pub struct ConnectConfig {
+    /// Where the GCS listens for MAVLink (QGC / Mission Planner: 14550).
+    pub mavlink_target: SocketAddr,
+    /// Where each camera's RTP is delivered (QGC: 5600).
+    pub video_targets: Vec<SocketAddr>,
+    /// How this device is listed on the drone when it asks for approval.
+    pub device_name: String,
+    /// Drone ports to tunnel for the web dashboard; the first is the page itself.
+    pub web_ports: Vec<u16>,
+    /// Addresses the drone is known to listen on (same LAN), tried alongside
+    /// the relay. Usually empty: the relay finds the drone.
+    pub direct_addrs: Vec<SocketAddr>,
+}
+
+impl Default for ConnectConfig {
+    fn default() -> Self {
+        Self {
+            mavlink_target: ([127, 0, 0, 1], 14550).into(),
+            video_targets: vec![([127, 0, 0, 1], 5600).into(), ([127, 0, 0, 1], 5601).into()],
+            device_name: "Ground station".to_string(),
+            web_ports: DRONE_WEB_PORTS.to_vec(),
+            direct_addrs: Vec::new(),
+        }
+    }
+}
+
+/// Whether the drone's owner lets this device exchange telemetry and video.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[repr(u8)]
+pub enum LinkAccess {
+    /// Connected, waiting for the owner to approve it in UAVcast.
+    #[default]
+    Pending = 0,
+    Granted = 1,
+    /// Blocked by the owner.
+    Denied = 2,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LinkState {
+    #[default]
+    Connecting,
+    Connected,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkStatus {
+    pub state: LinkState,
+    /// "direct" or "relay" while connected.
+    pub path: Option<&'static str>,
+    pub rtt_ms: Option<f64>,
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+    /// Telemetry is arriving from the drone (its flight controller is talking).
+    pub telemetry_active: bool,
+    /// Video is arriving from the drone.
+    pub video_active: bool,
+    /// Per camera (by index into `ConnectConfig::video_targets`): its video is arriving.
+    pub cameras_active: Vec<bool>,
+    /// Ground-station software on this machine is answering on the MAVLink port.
+    /// It can only answer once telemetry arrives, so this needs `telemetry_active`.
+    pub gcs_active: bool,
+    /// Whether the drone's owner has approved this device.
+    pub access: LinkAccess,
+    /// Approved to watch only: what this machine sends is not passed to the vehicle.
+    pub view_only: bool,
+    /// Where to open the drone's web dashboard on this machine, while the drone
+    /// shares it with this device.
+    pub dashboard_url: Option<String>,
+    /// Why the last attempt or connection ended.
+    pub error: Option<String>,
+}
+
+/// A running ground-side link. Reconnects until stopped or dropped.
+pub struct Link {
+    status: Arc<Mutex<LinkStatus>>,
+    task: JoinHandle<()>,
+}
+
+impl Link {
+    pub fn start(endpoint: Endpoint, remote: EndpointId, cfg: ConnectConfig) -> Self {
+        let status = Arc::new(Mutex::new(LinkStatus::default()));
+        let task = tokio::spawn(run_link(endpoint, remote, cfg, status.clone()));
+        Self { status, task }
+    }
+
+    pub fn status(&self) -> LinkStatus {
+        self.status.lock().unwrap().clone()
+    }
+}
+
+impl Drop for Link {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn run_link(
+    endpoint: Endpoint,
+    remote: EndpointId,
+    cfg: ConnectConfig,
+    status: Arc<Mutex<LinkStatus>>,
+) {
+    // Bound once so the GCS sees the same source port across reconnects.
+    let (mav, video) = match (
+        UdpSocket::bind("127.0.0.1:0").await,
+        UdpSocket::bind("127.0.0.1:0").await,
+    ) {
+        (Ok(mav), Ok(video)) => (mav, video),
+        (Err(e), _) | (_, Err(e)) => {
+            status.lock().unwrap().error = Some(format!("local UDP socket: {e}"));
+            return;
+        }
+    };
+
+    // The dashboard tunnel listens for the whole life of the link; connections
+    // made while the drone is unreachable or not sharing are closed at once.
+    let current: Arc<Mutex<Option<Connection>>> = Arc::new(Mutex::new(None));
+    let mut tunnel = JoinSet::new();
+    let dashboard = open_tunnel(&remote, &cfg.web_ports, &current, &status, &mut tunnel).await;
+
+    loop {
+        let mut addr = match configured_relay() {
+            Ok(Some(relay)) => EndpointAddr::new(remote).with_relay_url(relay),
+            _ => EndpointAddr::new(remote),
+        };
+        for ip in &cfg.direct_addrs {
+            addr = addr.with_ip_addr(*ip);
+        }
+        let attempt = tokio::time::timeout(CONNECT_TIMEOUT, endpoint.connect(addr, ALPN)).await;
+        let error = match attempt {
+            Ok(Ok(conn)) => {
+                {
+                    let mut s = status.lock().unwrap();
+                    s.state = LinkState::Connected;
+                    s.access = LinkAccess::Pending;
+                    s.view_only = false;
+                    s.dashboard_url = None;
+                    s.error = None;
+                }
+                *current.lock().unwrap() = Some(conn.clone());
+                let reason =
+                    run_connection(&conn, &cfg, &mav, &video, &status, dashboard.as_deref()).await;
+                *current.lock().unwrap() = None;
+                reason
+            }
+            Ok(Err(e)) => format!("{e}"),
+            Err(_) => "drone not reachable (is it online?)".to_string(),
+        };
+        {
+            let mut s = status.lock().unwrap();
+            s.state = LinkState::Connecting;
+            s.path = None;
+            s.rtt_ms = None;
+            s.gcs_active = false;
+            s.telemetry_active = false;
+            s.video_active = false;
+            s.cameras_active.clear();
+            s.dashboard_url = None;
+            s.error = Some(error);
+        }
+        // A blocked device keeps asking, but slowly.
+        let denied = status.lock().unwrap().access == LinkAccess::Denied;
+        tokio::time::sleep(if denied {
+            RECONNECT_DELAY * 5
+        } else {
+            RECONNECT_DELAY
+        })
+        .await;
+    }
+}
+
+/// Runs until the connection closes; returns the reason.
+async fn run_connection(
+    conn: &Connection,
+    cfg: &ConnectConfig,
+    mav: &UdpSocket,
+    video: &UdpSocket,
+    status: &Mutex<LinkStatus>,
+    dashboard: Option<&str>,
+) -> String {
+    let mut buf = vec![0u8; 65536];
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let (mut rx_bytes, mut tx_bytes) = (0u64, 0u64);
+    let mut next_id = 0u16;
+    let mut reassembler = Reassembler::default();
+    let (mut last_gcs, mut last_telemetry, mut last_video): (
+        Option<Instant>,
+        Option<Instant>,
+        Option<Instant>,
+    ) = (None, None, None);
+    let mut last_camera: Vec<Option<Instant>> = vec![None; cfg.video_targets.len()];
+    let recent = |t: Option<Instant>| t.is_some_and(|t| t.elapsed() < Duration::from_secs(3));
+    let mut ticks = 0u32;
+    loop {
+        tokio::select! {
+            dgram = conn.read_datagram() => match dgram {
+                Ok(d) => {
+                    rx_bytes += d.len() as u64;
+                    match reassembler.push(&d) {
+                        Some((CH_CTRL, payload)) => {
+                            let access = match payload.first() {
+                                Some(1) => LinkAccess::Granted,
+                                Some(2) => LinkAccess::Denied,
+                                _ => LinkAccess::Pending,
+                            };
+                            let mut s = status.lock().unwrap();
+                            s.access = access;
+                            s.view_only = payload.get(1) == Some(&1);
+                            // Drones from before the tunnel send no third byte.
+                            let shared = access == LinkAccess::Granted && payload.get(2) == Some(&1);
+                            s.dashboard_url = dashboard.filter(|_| shared).map(str::to_string);
+                        }
+                        Some((channel, payload)) => {
+                            // A drone that predates approvals sends data without a notice.
+                            status.lock().unwrap().access = LinkAccess::Granted;
+                            if channel == CH_MAVLINK {
+                                last_telemetry = Some(Instant::now());
+                                let _ = mav.send_to(payload, cfg.mavlink_target).await;
+                            } else if let Some((i, target)) = channel
+                                .checked_sub(CH_VIDEO)
+                                .and_then(|i| cfg.video_targets.get(i as usize).map(|t| (i as usize, t)))
+                            {
+                                last_video = Some(Instant::now());
+                                last_camera[i] = last_video;
+                                let _ = video.send_to(payload, target).await;
+                            }
+                        }
+                        None => {}
+                    }
+                }
+                Err(e) => return format!("{e}"),
+            },
+            // Errors here are ICMP "port unreachable" (no GCS listening yet), which
+            // Windows surfaces on the next recv. Not fatal.
+            local = mav.recv_from(&mut buf) => if let Ok((n, _)) = local {
+                tx_bytes += n as u64;
+                last_gcs = Some(Instant::now());
+                send_frame(conn, frame(CH_MAVLINK, &buf[..n]), &mut next_id);
+            },
+            _ = tick.tick() => {
+                // Repeated in case the first one is lost; it is tiny.
+                if ticks % 5 == 0 {
+                    send_frame(conn, frame(CH_HELLO, cfg.device_name.as_bytes()), &mut next_id);
+                }
+                ticks += 1;
+                let (path, rtt) = {
+                    let paths = conn.paths();
+                    let selected = paths.iter().find(|p| p.is_selected());
+                    (
+                        selected.as_ref().map(|p| if p.is_relay() { "relay" } else { "direct" }),
+                        selected.as_ref().map(|p| p.rtt().as_secs_f64() * 1000.0),
+                    )
+                };
+                let mut s = status.lock().unwrap();
+                s.path = path;
+                s.rtt_ms = rtt;
+                s.rx_bytes = rx_bytes;
+                s.tx_bytes = tx_bytes;
+                s.gcs_active = recent(last_gcs);
+                s.telemetry_active = recent(last_telemetry);
+                s.video_active = recent(last_video);
+                s.cameras_active = last_camera.iter().map(|t| recent(*t)).collect();
+            }
+        }
+    }
+}
+
+/// Loopback address the dashboard tunnel for `remote` listens on. The
+/// dashboard calls its API and camera ports on whatever host it was opened
+/// from, so every drone gets its own address and the ports keep their numbers.
+/// Windows and Linux route all of 127.0.0.0/8 to loopback; macOS only has
+/// 127.0.0.1.
+fn tunnel_ip(remote: &EndpointId) -> Ipv4Addr {
+    if cfg!(target_os = "macos") {
+        return Ipv4Addr::LOCALHOST;
+    }
+    let b = remote.as_bytes();
+    Ipv4Addr::new(127, 1 + b[0] % 254, b[1], 1 + b[2] % 254)
+}
+
+/// Bind the dashboard listeners and start forwarding. Returns the URL to open,
+/// or None if the web port could not be bound at all.
+async fn open_tunnel(
+    remote: &EndpointId,
+    ports: &[u16],
+    current: &Arc<Mutex<Option<Connection>>>,
+    status: &Arc<Mutex<LinkStatus>>,
+    tasks: &mut JoinSet<()>,
+) -> Option<String> {
+    let [web_port, other_ports @ ..] = ports else {
+        return None;
+    };
+    let web_port = *web_port;
+    for ip in [tunnel_ip(remote), Ipv4Addr::LOCALHOST] {
+        // Port 80 may be taken (or reserved) on this machine; the dashboard
+        // works on any port, only its API and camera ports must match.
+        let mut web = None;
+        for local in [web_port, 8080, 0] {
+            if let Ok(listener) = TcpListener::bind((ip, local)).await {
+                web = Some(listener);
+                break;
+            }
+        }
+        let Some(web) = web else {
+            if ip != Ipv4Addr::LOCALHOST {
+                warn!(%ip, "cannot listen on the dashboard address; falling back to 127.0.0.1");
+            }
+            continue;
+        };
+        let url = match web.local_addr().map(|a| a.port()) {
+            Ok(80) => format!("http://{ip}/"),
+            Ok(port) => format!("http://{ip}:{port}/"),
+            Err(_) => continue,
+        };
+        tasks.spawn(tunnel_listener(
+            web,
+            web_port,
+            current.clone(),
+            status.clone(),
+        ));
+        for &port in other_ports {
+            match TcpListener::bind((ip, port)).await {
+                Ok(l) => {
+                    tasks.spawn(tunnel_listener(l, port, current.clone(), status.clone()));
+                }
+                Err(e) => {
+                    warn!(%ip, port, "dashboard port unavailable, that part of the dashboard won't load: {e}")
+                }
+            }
+        }
+        info!(%url, "dashboard tunnel ready");
+        return Some(url);
+    }
+    None
+}
+
+/// Ground side: turn each local TCP connection into a stream to `drone_port`.
+async fn tunnel_listener(
+    listener: TcpListener,
+    drone_port: u16,
+    current: Arc<Mutex<Option<Connection>>>,
+    status: Arc<Mutex<LinkStatus>>,
+) {
+    // Owned here, so aborting this task also ends its connections.
+    let mut connections = JoinSet::new();
+    loop {
+        tokio::select! {
+            accepted = listener.accept() => {
+                let Ok((tcp, _)) = accepted else { continue };
+                let shared = status.lock().unwrap().dashboard_url.is_some();
+                let conn = current.lock().unwrap().clone();
+                let Some(conn) = conn.filter(|_| shared) else { continue };
+                connections.spawn(async move {
+                    let Ok((mut send, recv)) = conn.open_bi().await else { return };
+                    let [hi, lo] = drone_port.to_be_bytes();
+                    if send.write_all(&[STREAM_TCP, hi, lo]).await.is_ok() {
+                        pipe(send, recv, tcp).await;
+                    }
+                });
+            }
+            Some(_) = connections.join_next(), if !connections.is_empty() => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn small_frames_pass_through() {
+        let f = frame(CH_VIDEO, b"abc");
+        let mut r = Reassembler::default();
+        assert_eq!(r.push(&f), Some((CH_VIDEO, &b"abc"[..])));
+    }
+
+    #[test]
+    fn large_frames_are_split_and_rebuilt() {
+        let payload: Vec<u8> = (0..3000u32).map(|i| i as u8).collect();
+        let parts = split(&frame(CH_VIDEO, &payload), 1162, 7).unwrap();
+        assert_eq!(parts.len(), 3);
+        assert!(parts.iter().all(|p| p.len() <= 1162));
+
+        let mut r = Reassembler::default();
+        assert_eq!(r.push(&parts[0]), None);
+        assert_eq!(r.push(&parts[1]), None);
+        assert_eq!(r.push(&parts[2]), Some((CH_VIDEO, payload.as_slice())));
+    }
+
+    #[test]
+    fn a_lost_fragment_drops_only_that_packet() {
+        let a = split(&frame(CH_VIDEO, &[1u8; 2500]), 1162, 1).unwrap();
+        let b = split(&frame(CH_VIDEO, &[2u8; 2500]), 1162, 2).unwrap();
+        let mut r = Reassembler::default();
+        assert_eq!(r.push(&a[0]), None);
+        // a[1] lost
+        assert_eq!(r.push(&a[2]), None);
+        assert_eq!(r.push(&b[0]), None);
+        assert_eq!(r.push(&b[1]), None);
+        assert_eq!(r.push(&b[2]), Some((CH_VIDEO, &[2u8; 2500][..])));
+    }
+}

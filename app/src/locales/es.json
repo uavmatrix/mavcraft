@@ -1489,7 +1489,8 @@
       "rtsp": "RTSP",
       "recent": "reciente",
       "current": "mostrando",
-      "tile": "mosaico"
+      "tile": "mosaico",
+      "uavcast": "UAVcast"
     },
     "addStream": "Añadir como otro flujo",
     "alreadyShown": "Este flujo ya se está mostrando",

@@ -1,0 +1,32 @@
+{
+  "section": "UAVcast directe verbinding",
+  "sectionSummary": "Via 4G/5G met de Connect ID",
+  "help": "Bereik een drone met UAVcast-Pro via 4G/5G of een ander netwerk, zonder port forwarding of VPN. Zet in UAVcast Fleet Connect aan onder Ground control en kopieer de Connect ID van de drone.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Plak de Connect ID van de drone",
+  "badId": "Een Connect ID heeft 64 tekens, 0-9 en a-f.",
+  "name": "Naam",
+  "namePlaceholder": "Naam (optioneel)",
+  "forget": "Deze drone vergeten",
+  "showMyId": "Connect ID van deze computer tonen",
+  "myId": "Deze computer:",
+  "copyMyId": "Connect ID van deze computer kopiëren",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Drone zoeken…",
+    "pending": "Wacht op goedkeuring",
+    "denied": "Geblokkeerd door de eigenaar van de drone"
+  },
+  "path": {
+    "direct": "Direct",
+    "relay": "Relay"
+  },
+  "viewOnly": "alleen kijken",
+  "pendingHelp": "De drone antwoordt. Sta deze computer toe in UAVcast onder Ground control, Fleet Connect. Telemetrie en video starten dan vanzelf.",
+  "deniedHelp": "De eigenaar van de drone heeft deze computer geblokkeerd. Deblokkeer hem in UAVcast onder Ground control, Fleet Connect.",
+  "lastError": "Laatste poging: {{error}}",
+  "dashboard": "UAVcast-dashboard",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Camera {{n}}",
+  "chip": "UAVcast · {{state}}"
+}

@@ -1,0 +1,32 @@
+{
+  "section": "UAVcast direct link",
+  "sectionSummary": "Over 4G/5G by Connect ID",
+  "help": "Reach a drone running UAVcast-Pro over 4G/5G or any other network, with no port forwarding or VPN. In UAVcast, turn on Fleet Connect under Ground control and copy the drone's Connect ID.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Paste the drone's Connect ID",
+  "badId": "A Connect ID is 64 characters, 0-9 and a-f.",
+  "name": "Name",
+  "namePlaceholder": "Name (optional)",
+  "forget": "Forget this drone",
+  "showMyId": "Show this computer's Connect ID",
+  "myId": "This computer:",
+  "copyMyId": "Copy this computer's Connect ID",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Reaching the drone…",
+    "pending": "Waiting for approval",
+    "denied": "Blocked by the drone's owner"
+  },
+  "path": {
+    "direct": "Direct",
+    "relay": "Relay"
+  },
+  "viewOnly": "view only",
+  "pendingHelp": "The drone answered. Allow this computer in UAVcast under Ground control, Fleet Connect. Telemetry and video then start on their own.",
+  "deniedHelp": "The drone's owner blocked this computer. Unblock it in UAVcast under Ground control, Fleet Connect.",
+  "lastError": "Last attempt: {{error}}",
+  "dashboard": "UAVcast dashboard",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Camera {{n}}",
+  "chip": "UAVcast · {{state}}"
+}

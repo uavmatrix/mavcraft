@@ -1501,7 +1501,8 @@
       "rtsp": "RTSP",
       "recent": "недавнее",
       "current": "показывается",
-      "tile": "плитка"
+      "tile": "плитка",
+      "uavcast": "UAVcast"
     },
     "addStream": "Добавить как ещё один поток",
     "alreadyShown": "Этот поток уже показывается",
