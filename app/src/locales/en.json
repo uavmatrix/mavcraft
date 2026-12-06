@@ -286,8 +286,9 @@
     "xtrack": "XTE",
     "prearmOk": "Ready to arm",
     "prearmBad": "Pre-arm checks failing",
-    "stale": "NO TELEMETRY · {{s}} s",
-    "staleNever": "NO TELEMETRY"
+    "stale": "No telemetry",
+    "staleNever": "Waiting for heartbeat",
+    "staleAge": "{{s}} s"
   },
   "link": {
     "baud": "Baud",

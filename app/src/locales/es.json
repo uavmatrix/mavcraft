@@ -284,8 +284,9 @@
     "xtrack": "XTE",
     "prearmOk": "Listo para armar",
     "prearmBad": "Fallan las comprobaciones previas al armado",
-    "stale": "SIN TELEMETRÍA · {{s}} s",
-    "staleNever": "SIN TELEMETRÍA"
+    "stale": "Sin telemetría",
+    "staleNever": "Esperando heartbeat",
+    "staleAge": "{{s}} s"
   },
   "link": {
     "baud": "Baudios",

@@ -284,8 +284,9 @@
     "xtrack": "XTE",
     "prearmOk": "可解锁",
     "prearmBad": "解锁前检查未通过",
-    "stale": "无遥测 · {{s}} s",
-    "staleNever": "无遥测"
+    "stale": "无遥测",
+    "staleNever": "等待心跳",
+    "staleAge": "{{s}} s"
   },
   "link": {
     "baud": "波特率",

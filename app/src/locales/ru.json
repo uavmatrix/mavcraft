@@ -284,8 +284,9 @@
     "xtrack": "XTE",
     "prearmOk": "Готов к армированию",
     "prearmBad": "Ошибки предарм-проверок",
-    "stale": "НЕТ ТЕЛЕМЕТРИИ · {{s}} с",
-    "staleNever": "НЕТ ТЕЛЕМЕТРИИ"
+    "stale": "Нет телеметрии",
+    "staleNever": "Ожидание heartbeat",
+    "staleAge": "{{s}} с"
   },
   "link": {
     "baud": "Скорость (бод)",
