@@ -40,6 +40,7 @@ fn start_drone(
         let drone = Endpoint::builder(presets::Minimal)
             .relay_mode(RelayMode::Disabled)
             .secret_key(SecretKey::generate())
+            .crypto_provider(uavmatrix_link::crypto_provider())
             .alpns(vec![ALPN.to_vec()])
             .bind()
             .await

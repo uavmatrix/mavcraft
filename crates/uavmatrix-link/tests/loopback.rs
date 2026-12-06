@@ -16,6 +16,7 @@ fn offline() -> iroh::endpoint::Builder {
     Endpoint::builder(presets::Minimal)
         .relay_mode(RelayMode::Disabled)
         .secret_key(SecretKey::generate())
+        .crypto_provider(uavmatrix_link::crypto_provider())
 }
 
 async fn wait_for(link: &Link, what: &str, ok: impl Fn(&uavmatrix_link::LinkStatus) -> bool) {

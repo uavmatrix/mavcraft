@@ -11,7 +11,10 @@ license = "MIT OR Apache-2.0"
 description = "Ground-station side of the UAVmatrix direct link (MAVLink and video to a UAVcast-Pro drone over iroh QUIC)"
 
 [dependencies]
-iroh = "1.3"
+# aws-lc-rs instead of iroh's default ring, so the QUIC handshake offers the
+# post-quantum X25519MLKEM768 key exchange first (falls back to X25519).
+iroh = { version = "1.3", default-features = false, features = ["metrics", "fast-apple-datapath", "portmapper", "tls-aws-lc-rs"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "aws_lc_rs", "prefer-post-quantum"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
 serde = { version = "1", features = ["derive"] }
 anyhow = "1"

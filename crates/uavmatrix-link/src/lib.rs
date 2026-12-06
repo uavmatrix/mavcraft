@@ -144,11 +144,20 @@ pub async fn bind(key: SecretKey, accept: bool) -> Result<Endpoint> {
         }
         None => Endpoint::builder(presets::N0),
     };
-    let mut builder = builder.secret_key(key).transport_config(transport);
+    let mut builder = builder
+        .secret_key(key)
+        .transport_config(transport)
+        .crypto_provider(crypto_provider());
     if accept {
         builder = builder.alpns(vec![ALPN.to_vec()]);
     }
     Ok(builder.bind().await?)
+}
+
+/// TLS for the link: aws-lc-rs with the post-quantum hybrid X25519MLKEM768
+/// offered first. A peer without it (an older drone on ring) gets X25519.
+pub fn crypto_provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
 
 fn frame(channel: u8, payload: &[u8]) -> Bytes {
@@ -620,6 +629,24 @@ async fn tunnel_listener(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn post_quantum_key_exchange_is_offered_first() {
+        let groups: Vec<_> = crypto_provider()
+            .kx_groups
+            .iter()
+            .map(|g| g.name())
+            .collect();
+        assert_eq!(
+            groups.first(),
+            Some(&rustls::NamedGroup::X25519MLKEM768),
+            "{groups:?}"
+        );
+        assert!(
+            groups.contains(&rustls::NamedGroup::X25519),
+            "classic fallback: {groups:?}"
+        );
+    }
 
     #[test]
     fn small_frames_pass_through() {
