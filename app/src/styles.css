@@ -230,6 +230,23 @@ input, select, textarea { user-select: text; }
 .mvx-vlabel .warn { color: #fbbf24; }
 .mvx-vlabel .crit { color: #f87171; }
 .mvx-vlabel.compact em { display: none; }
+/* No link: an amber breathing dot and the link's age, as on the HUD. Grey while no heartbeat was ever heard. */
+.mvx-vlabel .nolink { color: #f5a524; }
+.mvx-vlabel i.nolink { background: #f5a524; animation: mvx-breathe 2s ease-in-out infinite; }
+.mvx-vlabel i.never { background: rgba(255, 255, 255, 0.45); }
+.mvx-vlabel span.never { color: #a3a3a3; }
+@keyframes mvx-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 1.5px rgba(245, 165, 36, 0.18); }
+  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 3.5px rgba(245, 165, 36, 0.35); }
+}
+/* A vehicle with no link keeps its last known spot, greyed so it can't pass for live, with the same dot on its corner. */
+.mvx-nolink .mvx-veh, .mvx-nolink .mvx-arrow { filter: grayscale(1) brightness(1.25); opacity: 0.7; }
+.mvx-nolink .mvx-hl { opacity: 0.35; filter: grayscale(1); }
+.mvx-nolink::after {
+  content: ""; position: absolute; right: -1px; top: -1px; width: 7px; height: 7px; border-radius: 50%;
+  background: #f5a524; animation: mvx-breathe 2s ease-in-out infinite; pointer-events: none;
+}
+.mvx-nolink.never::after { background: rgba(255, 255, 255, 0.55); animation: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
 /* Points of interest and the distance measure on the Fly map. */
 .mvx-poi { position: relative; width: 18px; height: 18px; }
 .mvx-poi span {

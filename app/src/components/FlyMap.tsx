@@ -17,6 +17,7 @@ import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { vehicleLabelLayer } from "./vehicleLabelLayer";
+import { isStale, telemetryAge } from "../lib/staleness";
 import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
 import { wrap180 } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
@@ -268,6 +269,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       sHdg = ((sHdg % 360) + 360) % 360;
       updateLines(vehicle.getElement(), { ...tel, heading: sHdg }, cfg, pxPerMetre(map.getZoom(), tel.lat));
       if (!editable) syncTip(vehicle, cfg.hlTooltip, tel);
+      // No link: grey the icon at its last known spot, with an amber dot (grey before the first heartbeat).
+      const el = vehicle.getElement();
+      if (el) {
+        const silent = !editable && isStale(tel, live.at, now);
+        el.classList.toggle("mvx-nolink", silent);
+        el.classList.toggle("never", silent && !Number.isFinite(telemetryAge(tel, live.at, now)));
+      }
       const hdg = fixedUpright(icon) ? 0 : Math.round(sHdg * 10) / 10;
       if (hdg !== lastHdg) {
         lastHdg = hdg;
