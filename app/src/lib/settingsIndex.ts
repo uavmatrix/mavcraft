@@ -101,7 +101,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "units.title": "units metric imperial feet",
     "updates.channel": "beta stable update",
   }),
-  ...e("help", ["help.resources", "app.shortcuts", "help.problem"], { "app.shortcuts": "keys keyboard hotkeys", "help.problem": "bug report diagnostics" }),
+  ...e("help", ["diagnostics.title", "diagnostics.verbose", "help.resources", "app.shortcuts"], {
+    "app.shortcuts": "keys keyboard hotkeys",
+    "diagnostics.title": "report problem bug support bundle download logs crash zip",
+    "diagnostics.verbose": "debug logging verbose log level",
+  }),
 ];
 
 /**

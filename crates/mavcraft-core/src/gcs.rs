@@ -22,6 +22,7 @@ use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
 mod dronecan;
+mod eventlog;
 mod flight;
 mod follow;
 mod logs;
@@ -377,6 +378,7 @@ impl Gcs {
         if self.events_muted() {
             return;
         }
+        self.log_event(&e);
         (self.inner.sink)(e)
     }
 
@@ -507,7 +509,9 @@ impl Gcs {
         if self.link_urls().contains(&url) {
             return Ok(());
         }
-        let link = self.open_link(cfg)?;
+        let link = self.open_link(cfg).inspect_err(|e| {
+            log::warn!(target: "mavcraft::link", "could not open {url}: {e}");
+        })?;
         self.inner.extra_links.lock().unwrap().push(link);
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkAdded { url });
@@ -569,7 +573,9 @@ impl Gcs {
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.active_lost.store(false, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
-        let link = self.open_link(cfg)?;
+        let link = self.open_link(cfg).inspect_err(|e| {
+            log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
+        })?;
         let url = link.url.clone();
         *self.inner.link.lock().unwrap() = Some(link);
         self.op_link(&url, true);
@@ -656,7 +662,7 @@ impl Gcs {
                     if !timeout_like {
                         errors += 1;
                         if errors > 50 {
-                            log::warn!("link {} read failing: {e}", src.url);
+                            log::warn!(target: "mavcraft::link", "{} read failing: {e}", src.url);
                             self.reader_failed(src.id, e.to_string());
                             return;
                         }
@@ -726,7 +732,6 @@ impl Gcs {
     fn start_reconnect(&self, cfg: LinkConfig, old_id: u32, url: String, reason: String) {
         let gen = self.inner.link_gen.load(Ordering::SeqCst);
         *self.inner.reconnecting.lock().unwrap() = Some(url.clone());
-        log::warn!("link {url} lost ({reason}); reconnecting");
         let me = self.clone();
         let spawned = thread::Builder::new()
             .name("link-reconnect".into())
@@ -767,7 +772,6 @@ impl Gcs {
                     drop(slot);
                     me.inner.reconnecting.lock().unwrap().take();
                     me.op_link(&url, true);
-                    log::info!("link {url} restored after {attempt} attempt(s)");
                     me.emit(CoreEvent::LinkRestored { url: url.clone() });
                     // Streams were requested on the old link; ask again.
                     me.request_streams();

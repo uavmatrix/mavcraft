@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostics",
+  "help": "Something not working? Download a diagnostics file and send it to support. It holds the app log, crash reports, system and connection details, and your settings with keys, tokens and passwords removed. Nothing is sent anywhere: you choose where to save it and who gets it.",
+  "download": "Download diagnostics…",
+  "saving": "Saving…",
+  "saved": "Diagnostics saved: {{path}}",
+  "includeFlight": "Include the newest flight log (tlog)",
+  "crashHelp": "A crash report was saved. Download diagnostics and send the file to support, so we can fix it.",
+  "verbose": "Detailed logging",
+  "verboseHelp": "Logs much more detail. Turn it on, make the problem happen again, then download diagnostics. Stays on after a restart.",
+  "forced": "Set by RUST_LOG while the app runs.",
+  "appLog": "App log",
+  "counts": "Since start: {{warnings}} warning(s), {{errors}} error(s)",
+  "showLog": "Show",
+  "hideLog": "Hide",
+  "onlyProblems": "Warnings and errors only",
+  "empty": "Nothing logged yet."
+}

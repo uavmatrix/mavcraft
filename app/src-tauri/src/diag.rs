@@ -9,11 +9,13 @@
 //!   diagnostics, app logs, crash reports, settings with secrets removed, and
 //!   optionally the newest telemetry log. Nothing is ever uploaded.
 
+use std::collections::VecDeque;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -58,13 +60,45 @@ fn stamp(t: SystemTime) -> (String, String) {
 
 // ------------------------------------------------------------------ log file
 
+/// Lines kept in memory for the Help drawer's log view and the counters.
+const RECENT_KEEP: usize = 500;
+/// File in the log folder that turns detailed (debug) logging on at start.
+const VERBOSE_FLAG: &str = "verbose";
+/// UI lines allowed per `UI_WINDOW`; more are counted and dropped.
+const UI_BURST: u32 = 40;
+const UI_WINDOW: Duration = Duration::from_secs(10);
+
+static LOGGER: OnceLock<&'static FileLogger> = OnceLock::new();
+static STARTED: OnceLock<Instant> = OnceLock::new();
+
 struct FileLogger {
-    level: log::LevelFilter,
+    /// `RUST_LOG`, when set: wins over the user's choice.
+    forced: Option<log::LevelFilter>,
+    /// Detailed logging: debug lines from the app's own code.
+    verbose: AtomicBool,
     file: Mutex<Option<(File, u64)>>,
     path: PathBuf,
+    recent: Mutex<VecDeque<String>>,
+    warnings: AtomicU32,
+    errors: AtomicU32,
+    /// UI rate limit: window start, lines in it, lines dropped.
+    ui: Mutex<(Instant, u32, u32)>,
 }
 
 impl FileLogger {
+    fn own_level(&self) -> log::LevelFilter {
+        self.forced
+            .unwrap_or(if self.verbose.load(Ordering::Relaxed) {
+                log::LevelFilter::Debug
+            } else {
+                log::LevelFilter::Info
+            })
+    }
+
+    fn max_level(&self) -> log::LevelFilter {
+        self.own_level().max(log::LevelFilter::Warn)
+    }
+
     fn roll(&self) -> io::Result<(File, u64)> {
         for i in (1..LOG_KEEP).rev() {
             let from = self.path.with_extension(format!("{i}.log"));
@@ -77,13 +111,19 @@ impl FileLogger {
     }
 }
 
+/// The app's own code (any `mavcraft*` crate, the UI's `app` lines).
+fn is_own(target: &str) -> bool {
+    target.starts_with("mavcraft") || target == "app" || target.starts_with("app::")
+}
+
 impl log::Log for FileLogger {
     fn enabled(&self, m: &log::Metadata) -> bool {
-        m.level() <= self.level
+        if is_own(m.target()) {
+            m.level() <= self.own_level()
+        } else {
             // Dependencies are noisy at info; keep theirs to warnings.
-            && (m.level() <= log::Level::Warn
-                || m.target().starts_with("mavcraft")
-                || m.target().starts_with("app"))
+            m.level() <= log::Level::Warn
+        }
     }
 
     fn log(&self, r: &log::Record) {
@@ -91,9 +131,26 @@ impl log::Log for FileLogger {
             return;
         }
         let (when, _) = stamp(SystemTime::now());
-        let line = format!("{when} {:<5} {}: {}\n", r.level(), r.target(), r.args());
+        let text = scrub(&r.args().to_string());
+        let line = format!("{when} {:<5} {}: {text}\n", r.level(), r.target());
+        match r.level() {
+            log::Level::Error => {
+                self.errors.fetch_add(1, Ordering::Relaxed);
+            }
+            log::Level::Warn => {
+                self.warnings.fetch_add(1, Ordering::Relaxed);
+            }
+            _ => {}
+        }
         if cfg!(debug_assertions) {
             eprint!("{line}");
+        }
+        {
+            let mut recent = self.recent.lock().unwrap_or_else(|e| e.into_inner());
+            if recent.len() >= RECENT_KEEP {
+                recent.pop_front();
+            }
+            recent.push_back(line.trim_end().to_string());
         }
         // Never panic in the logger: a poisoned lock is still usable.
         let mut guard = self.file.lock().unwrap_or_else(|e| e.into_inner());
@@ -115,8 +172,9 @@ impl log::Log for FileLogger {
 }
 
 /// Start the app log and the crash handler. Call first thing in `setup`.
-/// `RUST_LOG=debug` (or trace, warn...) changes the level.
+/// `RUST_LOG=debug` (or trace, warn...) overrides the Detailed logging switch.
 pub fn init(app: &AppHandle) {
+    let _ = STARTED.set(Instant::now());
     let base = app
         .path()
         .app_log_dir()
@@ -136,28 +194,221 @@ pub fn init(app: &AppHandle) {
             let n = f.metadata().map(|m| m.len()).unwrap_or(0);
             (f, n)
         });
-    let level = std::env::var("RUST_LOG")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(log::LevelFilter::Info);
-    let logger = FileLogger {
-        level,
+    let forced = std::env::var("RUST_LOG").ok().and_then(|v| v.parse().ok());
+    let logger: &'static FileLogger = Box::leak(Box::new(FileLogger {
+        forced,
+        verbose: AtomicBool::new(d.logs.join(VERBOSE_FLAG).exists()),
         file: Mutex::new(file),
         path,
-    };
-    if log::set_boxed_logger(Box::new(logger)).is_ok() {
-        log::set_max_level(level);
+        recent: Mutex::new(VecDeque::with_capacity(RECENT_KEEP)),
+        warnings: AtomicU32::new(0),
+        errors: AtomicU32::new(0),
+        ui: Mutex::new((Instant::now(), 0, 0)),
+    }));
+    if log::set_logger(logger).is_ok() {
+        log::set_max_level(logger.max_level());
+        let _ = LOGGER.set(logger);
     }
     let _ = DIRS.set(d);
     install_panic_hook();
     log::info!(
-        "{} {} ({}) starting on {} {}",
+        "{} {} ({}) starting on {} {} ({}), log level {}",
         app.package_info().name,
         env!("CARGO_PKG_VERSION"),
         env!("MAVCRAFT_GIT_HASH"),
         std::env::consts::OS,
         std::env::consts::ARCH,
+        os_release(),
+        LOGGER
+            .get()
+            .map(|l| l.own_level().to_string())
+            .unwrap_or_default(),
     );
+}
+
+/// Turn detailed logging on or off. Kept across restarts.
+#[tauri::command]
+pub fn diag_set_verbose(on: bool) {
+    let Some(l) = LOGGER.get() else { return };
+    l.verbose.store(on, Ordering::Relaxed);
+    log::set_max_level(l.max_level());
+    if let Some(d) = dirs() {
+        let flag = d.logs.join(VERBOSE_FLAG);
+        let _ = if on {
+            fs::write(flag, b"")
+        } else {
+            fs::remove_file(flag)
+        };
+    }
+    log::info!("detailed logging {}", if on { "on" } else { "off" });
+}
+
+/// The newest app log lines, oldest first.
+#[tauri::command]
+pub fn diag_recent(limit: Option<usize>) -> Vec<String> {
+    let Some(l) = LOGGER.get() else {
+        return Vec::new();
+    };
+    let recent = l.recent.lock().unwrap_or_else(|e| e.into_inner());
+    let n = limit.unwrap_or(RECENT_KEEP).min(recent.len());
+    recent.iter().skip(recent.len() - n).cloned().collect()
+}
+
+/// A line from the UI (video player, map, gadgets) for the app log.
+/// `area` becomes the target `app::<area>`. Rate limited, so a UI loop that
+/// logs every frame can't fill the disk.
+#[tauri::command]
+pub fn diag_log(level: String, area: String, message: String) {
+    let level = match level.as_str() {
+        "error" => log::Level::Error,
+        "warn" => log::Level::Warn,
+        "info" => log::Level::Info,
+        _ => log::Level::Debug,
+    };
+    let area: String = area
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+        .take(24)
+        .collect();
+    let target = format!("app::{}", if area.is_empty() { "ui" } else { &area });
+    if !log::log_enabled!(target: &target, level) {
+        return;
+    }
+    if let Some(l) = LOGGER.get() {
+        let mut ui = l.ui.lock().unwrap_or_else(|e| e.into_inner());
+        if ui.0.elapsed() > UI_WINDOW {
+            let dropped = ui.2;
+            *ui = (Instant::now(), 0, 0);
+            if dropped > 0 {
+                drop(ui);
+                log::warn!(target: "app::ui", "{dropped} UI log line(s) dropped (too many)");
+                ui = l.ui.lock().unwrap_or_else(|e| e.into_inner());
+            }
+        }
+        if ui.1 >= UI_BURST {
+            ui.2 += 1;
+            return;
+        }
+        ui.1 += 1;
+    }
+    let message: String = message.chars().take(4000).collect();
+    log::log!(target: &target, level, "{message}");
+}
+
+// ------------------------------------------------------------------ scrubbing
+
+/// Remove secrets from free text (log lines, status text): passwords in URLs
+/// (`rtsp://user:pass@host`) and `password=`/`token=`-style values.
+pub(crate) fn scrub(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    // URLs with a password in their userinfo.
+    while let Some(i) = rest.find("://") {
+        let (head, tail) = rest.split_at(i + 3);
+        out.push_str(head);
+        let end = tail
+            .find(|c: char| c.is_whitespace() || c == '/' || c == '"' || c == '\'')
+            .unwrap_or(tail.len());
+        let authority = &tail[..end];
+        match authority.rfind('@') {
+            Some(at) if authority[..at].contains(':') => {
+                let user = authority[..at].split(':').next().unwrap_or("");
+                out.push_str(user);
+                out.push_str(":(removed)");
+                out.push_str(&authority[at..]);
+            }
+            _ => out.push_str(authority),
+        }
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    scrub_pairs(&out)
+}
+
+/// `password=hunter2` / `token: abc` → `password=(removed)`.
+fn scrub_pairs(text: &str) -> String {
+    const KEYS: [&str; 6] = ["password", "passwd", "pwd", "token", "secret", "apikey"];
+    let lower = text.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        let hit = KEYS.iter().find_map(|k| {
+            let after = i + k.len();
+            if !lower[i..].starts_with(k) {
+                return None;
+            }
+            // Whole word only: "tokens" is not "token".
+            let before_ok = i == 0 || !lower.as_bytes()[i - 1].is_ascii_alphanumeric();
+            let sep = text[after..]
+                .char_indices()
+                .find(|(_, c)| *c != ' ')
+                .filter(|(_, c)| *c == '=' || *c == ':')?;
+            before_ok.then_some(after + sep.0 + 1)
+        });
+        match hit {
+            Some(value_at) => {
+                out.push_str(&text[i..value_at]);
+                let v = &text[value_at..];
+                let lead = v.len() - v.trim_start_matches(' ').len();
+                let body = &v[lead..];
+                let end = body
+                    .find(|c: char| {
+                        c.is_whitespace() || c == '&' || c == ',' || c == ';' || c == '"'
+                    })
+                    .unwrap_or(body.len());
+                out.push_str(&v[..lead]);
+                if end > 0 {
+                    out.push_str("(removed)");
+                }
+                i = value_at + lead + end;
+            }
+            None => {
+                let c = text[i..].chars().next().unwrap();
+                out.push(c);
+                i += c.len_utf8();
+            }
+        }
+    }
+    out
+}
+
+/// The OS name and version, e.g. "Ubuntu 24.04.1 LTS", "macOS 15.2",
+/// "Microsoft Windows [Version 10.0.26100]". Best effort.
+fn os_release() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        let text = fs::read_to_string("/etc/os-release").unwrap_or_default();
+        text.lines()
+            .find_map(|l| l.strip_prefix("PRETTY_NAME="))
+            .map(|v| v.trim_matches('"').to_string())
+            .unwrap_or_else(|| "Linux".into())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("sw_vers")
+            .arg("-productVersion")
+            .output()
+            .ok()
+            .map(|o| format!("macOS {}", String::from_utf8_lossy(&o.stdout).trim()))
+            .unwrap_or_else(|| "macOS".into())
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("cmd")
+            .args(["/C", "ver"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "Windows".into())
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        std::env::consts::OS.to_string()
+    }
 }
 
 // ------------------------------------------------------------------ crashes
@@ -261,6 +512,13 @@ pub struct DiagStatus {
     crashes: usize,
     /// A crash happened that the user hasn't acknowledged in Help.
     unseen_crash: bool,
+    /// Detailed (debug) logging is on.
+    verbose: bool,
+    /// `RUST_LOG` sets the level, so the switch does nothing.
+    forced: bool,
+    /// Warnings and errors logged since the app started.
+    warnings: u32,
+    errors: u32,
 }
 
 #[tauri::command]
@@ -270,12 +528,21 @@ pub fn diag_status() -> DiagStatus {
             log_dir: None,
             crashes: 0,
             unseen_crash: false,
+            verbose: false,
+            forced: false,
+            warnings: 0,
+            errors: 0,
         };
     };
+    let l = LOGGER.get();
     DiagStatus {
         log_dir: Some(d.logs.to_string_lossy().into_owned()),
         crashes: crash_files(&d.crashes).len(),
         unseen_crash: d.crashes.join(UNSEEN).exists(),
+        verbose: l.is_some_and(|l| l.verbose.load(Ordering::Relaxed)),
+        forced: l.is_some_and(|l| l.forced.is_some()),
+        warnings: l.map_or(0, |l| l.warnings.load(Ordering::Relaxed)),
+        errors: l.map_or(0, |l| l.errors.load(Ordering::Relaxed)),
     }
 }
 
@@ -291,7 +558,7 @@ pub fn diag_ack_crash() {
 #[tauri::command]
 pub fn diag_ui_error(message: String, stack: Option<String>) {
     let stack = stack.unwrap_or_default();
-    log::error!(target: "mavcraft::ui", "{message}\n{stack}");
+    log::error!(target: "app::ui", "{message}\n{stack}");
 }
 
 // ------------------------------------------------------------------ licences
@@ -316,6 +583,9 @@ fn is_secret_key(k: &str) -> bool {
         "secret",
         "auth",
         "credential",
+        "passphrase",
+        "private",
+        "cert",
     ]
     .iter()
     .any(|s| k.contains(s))
@@ -334,29 +604,9 @@ pub(crate) fn redact(v: &mut serde_json::Value) {
             }
         }
         serde_json::Value::Array(a) => a.iter_mut().for_each(redact),
-        serde_json::Value::String(s) => {
-            if let Some(clean) = redact_url(s) {
-                *s = clean;
-            }
-        }
+        serde_json::Value::String(s) => *s = scrub(s),
         _ => {}
     }
-}
-
-fn redact_url(s: &str) -> Option<String> {
-    let scheme = s.find("://")?;
-    let rest = &s[scheme + 3..];
-    let at = rest.find('@')?;
-    let userinfo = &rest[..at];
-    if userinfo.contains('/') {
-        return None;
-    }
-    let user = userinfo.split(':').next().unwrap_or("");
-    Some(format!(
-        "{}://{user}:(removed)@{}",
-        &s[..scheme],
-        &rest[at + 1..]
-    ))
 }
 
 /// The newest `.tlog` in `dir` (one level of subfolders too).
@@ -412,13 +662,16 @@ fn add_text<W: Write + io::Seek>(
 pub(crate) fn write_bundle(
     dest: &Path,
     diagnostics: &str,
+    system: &str,
     settings: Option<serde_json::Value>,
     tlog: Option<&Path>,
 ) -> io::Result<Vec<String>> {
     let mut names = Vec::new();
     let mut zip = zip::ZipWriter::new(File::create(dest)?);
-    add_text(&mut zip, "diagnostics.txt", diagnostics)?;
+    add_text(&mut zip, "diagnostics.txt", &scrub(diagnostics))?;
     names.push("diagnostics.txt".into());
+    add_text(&mut zip, "system.txt", &scrub(system))?;
+    names.push("system.txt".into());
     if let Some(mut s) = settings {
         redact(&mut s);
         let text = serde_json::to_string_pretty(&s).unwrap_or_default();
@@ -435,7 +688,10 @@ pub(crate) fn write_bundle(
             };
             if p.exists() {
                 let name = format!("logs/{}", p.file_name().unwrap().to_string_lossy());
-                add_file(&mut zip, &name, &p)?;
+                // Lines from before scrubbing existed are scrubbed now.
+                let text = String::from_utf8_lossy(&fs::read(&p)?).into_owned();
+                let clean: Vec<String> = text.lines().map(scrub).collect();
+                add_text(&mut zip, &name, &(clean.join("\n") + "\n"))?;
                 names.push(name);
             }
         }
@@ -463,6 +719,81 @@ pub(crate) fn write_bundle(
     Ok(names)
 }
 
+/// What the core knows: version, OS, uptime, log level, links, vehicle, video.
+fn system_info(state: &AppState) -> String {
+    let g = &state.gcs;
+    let uptime = STARTED.get().map(|t| t.elapsed().as_secs()).unwrap_or(0);
+    let l = LOGGER.get();
+    let mut out = vec![
+        format!(
+            "Version: {} ({})",
+            env!("CARGO_PKG_VERSION"),
+            env!("MAVCRAFT_GIT_HASH")
+        ),
+        format!(
+            "OS: {} ({} {})",
+            os_release(),
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        ),
+        format!(
+            "Running for: {}h {:02}m {:02}s",
+            uptime / 3600,
+            uptime / 60 % 60,
+            uptime % 60
+        ),
+        format!(
+            "Log level: {}{}",
+            l.map(|l| l.own_level().to_string()).unwrap_or_default(),
+            if l.is_some_and(|l| l.forced.is_some()) {
+                " (RUST_LOG)"
+            } else {
+                ""
+            }
+        ),
+        format!(
+            "Warnings / errors since start: {} / {}",
+            l.map_or(0, |l| l.warnings.load(Ordering::Relaxed)),
+            l.map_or(0, |l| l.errors.load(Ordering::Relaxed))
+        ),
+        String::new(),
+        format!("Connected: {}", g.is_connected()),
+        format!("Reconnecting: {}", g.is_reconnecting()),
+        format!("Replaying a log: {}", g.is_replaying()),
+    ];
+    for url in g.link_urls() {
+        out.push(format!("Link: {url}"));
+    }
+    for r in g.radio_status() {
+        out.push(format!("Radio on {}: {:?}", r.url, r.report));
+    }
+    let (sys, comp) = g.target();
+    if sys != 0 {
+        let t = g.telemetry();
+        out.push(format!(
+            "Vehicle: #{sys}:{comp} {:?} {:?}, mode {}, armed {}",
+            g.firmware(),
+            g.vehicle_class(),
+            t.mode,
+            t.armed
+        ));
+        out.push(format!("Parameters: {}", g.params().len()));
+    } else {
+        out.push("Vehicle: none".into());
+    }
+    out.push(format!(
+        "Telemetry log folder: {}",
+        g.log_dir()
+            .map(|d| d.display().to_string())
+            .unwrap_or_else(|| "off".into())
+    ));
+    out.push(format!(
+        "Video streams running: {}",
+        state.video.lock().map(|v| v.len()).unwrap_or(0)
+    ));
+    out.join("\n") + "\n"
+}
+
 /// Ask where to save, then write the support bundle there. `None` if cancelled.
 #[tauri::command]
 pub async fn diag_save_bundle(
@@ -485,8 +816,10 @@ pub async fn diag_save_bundle(
         .then(|| state.gcs.log_dir())
         .flatten()
         .and_then(|d| newest_tlog(&d));
+    let system = system_info(&state);
+    log::info!("saving support bundle");
     tauri::async_runtime::spawn_blocking(move || {
-        write_bundle(&dest, &diagnostics, settings, tlog.as_deref())
+        write_bundle(&dest, &diagnostics, &system, settings, tlog.as_deref())
             .map(|_| Some(dest.to_string_lossy().into_owned()))
     })
     .await
@@ -521,6 +854,28 @@ mod tests {
     }
 
     #[test]
+    fn scrubs_passwords_from_log_lines() {
+        assert_eq!(
+            scrub("video rtsp://admin:hunter2@10.0.0.5:554/live stalled"),
+            "video rtsp://admin:(removed)@10.0.0.5:554/live stalled"
+        );
+        // No password: unchanged.
+        let plain = "opened udp://0.0.0.0:14550 and tcp://user@host:5760/x";
+        assert_eq!(scrub(plain), plain);
+        assert_eq!(
+            scrub("ntrip caster.example:2101 password=s3cret&mount=X token: abc"),
+            "ntrip caster.example:2101 password=(removed)&mount=X token: (removed)"
+        );
+        // Whole words only.
+        assert_eq!(scrub("tokens=3 passwords:"), "tokens=3 passwords:");
+        // Several URLs, non-ASCII around them.
+        assert_eq!(
+            scrub("é http://a:b@x/ y https://c:d@z"),
+            "é http://a:(removed)@x/ y https://c:(removed)@z"
+        );
+    }
+
+    #[test]
     fn bundle_holds_diagnostics_settings_and_flight() {
         let dir = std::env::temp_dir().join(format!("mavcraft-bundle-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
@@ -531,11 +886,13 @@ mod tests {
         let names = write_bundle(
             &dest,
             "hello",
+            "system",
             Some(serde_json::json!({ "token": "x" })),
             Some(&tlog),
         )
         .unwrap();
         assert!(names.contains(&"diagnostics.txt".to_string()));
+        assert!(names.contains(&"system.txt".to_string()));
         assert!(names.contains(&"settings.json".to_string()));
         assert!(names.contains(&"flight/flight.tlog".to_string()));
         assert!(names.contains(&"flight/flight.ops.jsonl".to_string()));
