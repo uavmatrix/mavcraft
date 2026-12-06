@@ -13,7 +13,26 @@ pub fn init(app: &AppHandle) {
     if let Ok(dir) = app.path().app_data_dir() {
         uavlink::set_key_path(dir.join("link").join("client.key"));
     }
+    // A dashboard window outlives nothing: once its drone link is closed, the
+    // window goes too, so it never shows whatever later listens on that port.
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            let open: Vec<String> = uavlink::links().into_iter().map(|l| l.id).collect();
+            for (label, w) in app.webview_windows() {
+                let Some(prefix) = label.strip_prefix(WINDOW_PREFIX) else {
+                    continue;
+                };
+                if !open.iter().any(|id| id.starts_with(prefix)) {
+                    let _ = w.close();
+                }
+            }
+        }
+    });
 }
+
+const WINDOW_PREFIX: &str = "uavcast-";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,7 +78,7 @@ pub async fn uavlink_open_dashboard(
         ));
     };
     let url: url::Url = url.parse().map_err(io_err)?;
-    let label = format!("uavcast-{}", &id[..id.len().min(16)]);
+    let label = format!("{WINDOW_PREFIX}{}", &id[..id.len().min(16)]);
     if let Some(w) = app.get_webview_window(&label) {
         // A link opened again listens on a new port: leave the old, closed
         // tunnel. Otherwise keep the page the user is on.
