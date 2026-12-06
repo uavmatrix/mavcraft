@@ -212,6 +212,8 @@ pub(crate) struct ActiveLink {
     stop: Arc<AtomicBool>,
     pub(crate) url: String,
     threads: Vec<JoinHandle<()>>,
+    /// Keeps a UAVcast direct link's tunnel up for as long as this link.
+    pub(crate) _guard: Option<crate::uavlink::Guard>,
 }
 
 /// Where a message came from: the link's id, URL and connection.
@@ -455,7 +457,8 @@ impl Gcs {
     }
 
     fn open_link(&self, cfg: &LinkConfig) -> Result<ActiveLink, Error> {
-        let conn = Arc::new(cfg.open()?);
+        let (conn, guard) = cfg.open_guarded()?;
+        let conn = Arc::new(conn);
         let stop = Arc::new(AtomicBool::new(false));
         let url = cfg.to_url();
         let id = self.inner.link_seq.fetch_add(1, Ordering::SeqCst);
@@ -487,6 +490,7 @@ impl Gcs {
             stop,
             url,
             threads: vec![reader, beat],
+            _guard: guard,
         })
     }
 

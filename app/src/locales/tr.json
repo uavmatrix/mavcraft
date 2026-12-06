@@ -1501,7 +1501,8 @@
       "rtsp": "RTSP",
       "recent": "son kullanılan",
       "current": "gösteriliyor",
-      "tile": "kare"
+      "tile": "kare",
+      "uavcast": "UAVcast"
     },
     "addStream": "Başka bir yayın olarak ekle",
     "alreadyShown": "Bu yayın zaten gösteriliyor",

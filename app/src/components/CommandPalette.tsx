@@ -45,7 +45,7 @@ import { stopSpeaking } from "../lib/speech";
 import { run } from "../lib/actions";
 import { askFor, guard, guardLinkChange, type Action } from "../lib/safety";
 import { startDemoMode, startSim, stopDemoMode } from "../lib/demo";
-import { addVideoTile, availableCameras, openAddCamera } from "../lib/video";
+import { addVideoTile, availableCameras, openAddCamera, sourceName } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
 import { PRESETS, addGadget, addProximityRadar, pinValue, unpinValue } from "./Gadgets";
 import { addBookmark, openReplay } from "../lib/logs";
@@ -917,7 +917,7 @@ function buildItems(
     { id: "joystick.onScreen", group: "display", label: t(settings.virtualSticks ? "palette.vjoyHide" : "palette.vjoyShow"), keywords: "virtual on-screen joystick sticks touch thumbstick", run: () => s.setSettings({ virtualSticks: !settings.virtualSticks }) },
     { id: "telemetry.strip", group: "display", label: t(settings.teleStrip ? "palette.teleHide" : "palette.teleShow"), keywords: "telemetry strip readout alt gs vs hdg home wp thr current values", run: () => s.setSettings({ teleStrip: !settings.teleStrip }) },
     { id: "camera.add", group: "display", label: `${t("video.addCamera")}…`, keywords: "camera video stream second another tile", run: () => openAddCamera() },
-    ...availableCameras().map((c) => ({ id: `camera.${c.url}`, group: "display" as const, label: `${t("video.addCamera")}: ${c.url}`, keywords: "camera video stream", run: () => addVideoTile(c.url) })),
+    ...availableCameras().map((c) => ({ id: `camera.${c.url}`, group: "display" as const, label: `${t("video.addCamera")}: ${sourceName(c.url).text}`, keywords: "camera video stream", run: () => addVideoTile(c.url) })),
     ...PRESETS.map((g) => ({
       id: `gadget.${g.kind}.${g.field}`,
       group: "display" as const,

@@ -24,8 +24,21 @@ flate2 = "1"
 lzma-rs = "0.3"
 quick-xml = "0.42"
 zip = { version = "9", default-features = false, features = ["deflate"] }
+# UAVcast direct link (feature "uavmatrix"): drones by Connect ID over iroh.
+uavmatrix-link = { path = "../uavmatrix-link", optional = true }
+iroh = { version = "1.3", optional = true, default-features = false, features = ["tls-aws-lc-rs"] }
+tokio = { workspace = true, optional = true }
+
+[features]
+default = ["uavmatrix"]
+# UAVmatrix services: the UAVcast direct link. Builds without it have no
+# uavlink: transport and never contact a UAVmatrix server for it.
+uavmatrix = ["dep:uavmatrix-link", "dep:iroh", "dep:tokio"]
 
 [dev-dependencies]
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 mavcraft-sim = { path = "../mavcraft-sim" }
+uavmatrix-link = { path = "../uavmatrix-link" }
+iroh = { version = "1.3", default-features = false, features = ["tls-aws-lc-rs"] }
+tokio = { workspace = true }
 env_logger = "0.11"

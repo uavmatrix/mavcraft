@@ -2,7 +2,7 @@
 // link settings most people never touch (folded away under Advanced).
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, ChevronRight, Network, Radio, Search, Usb, X } from "lucide-react";
+import { Cable, ChevronRight, Globe, Network, Radio, Search, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
@@ -16,6 +16,8 @@ import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { RtkSection, useRtkSummary } from "./RtkSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
+import { UavcastConnect, UavlinkDetails, UavlinkLabel } from "./UavcastLink";
+import { isUavlink } from "../lib/uavlink";
 
 type LinkKind = "udp" | "tcp" | "serial";
 
@@ -31,9 +33,10 @@ function parseLink(url: string): { kind: LinkKind; host: string; port: string; s
 
 const KIND_ICON = { udp: Radio, tcp: Network, serial: Usb } as const;
 
-/** A link URL as people say it: "COM5 · 115200 baud", "UDP port 14550". */
-function LinkLabel({ url, sub }: { url: string; sub?: ReactNode }) {
+/** A link URL as people say it: "COM5 · 115200 baud", "UDP port 14550", "UAVcast · Survey quad". */
+function LinkLabel({ url, sub, live }: { url: string; sub?: ReactNode; live?: boolean }) {
   const { t } = useTranslation();
+  if (isUavlink(url)) return <UavlinkLabel url={url} live={live} />;
   const p = parseLink(url);
   const Icon = KIND_ICON[p.kind];
   const text =
@@ -109,16 +112,20 @@ function StatusCard() {
         shown.map((u, i) => {
           const on = vehicles.filter((v) => v.link === u);
           return (
-            <div key={u} className="flex items-center gap-2 px-3 py-1.5 border-t border-line/60">
-              <LinkLabel
-                url={u}
-                sub={on.length ? on.map((v) => `${vehicleName(v.sysid)} · ${t(`firmware.${v.firmware}`)} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`).join(", ") : t("fleet.links.noVehicle")}
-              />
-              {i > 0 && (
-                <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => run(core.removeLink(u))}>
-                  <X size={12} />
-                </button>
-              )}
+            <div key={u} className="border-t border-line/60">
+              <div className="flex items-center gap-2 px-3 py-1.5">
+                <LinkLabel
+                  url={u}
+                  live
+                  sub={on.length ? on.map((v) => `${vehicleName(v.sysid)} · ${t(`firmware.${v.firmware}`)} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`).join(", ") : t("fleet.links.noVehicle")}
+                />
+                {i > 0 && (
+                  <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => run(core.removeLink(u))}>
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+              {isUavlink(u) && <UavlinkDetails url={u} />}
             </div>
           );
         })}
@@ -159,7 +166,8 @@ function FindVehicle() {
 function RecentLinks() {
   const { t } = useTranslation();
   const s = useApp();
-  const recent = s.settings.recentLinks.filter((u) => !(s.connected && s.linkUrl === u));
+  // UAVcast drones are listed on their own tab.
+  const recent = s.settings.recentLinks.filter((u) => !isUavlink(u) && !(s.connected && s.linkUrl === u));
   if (!recent.length) return null;
   return (
     <>
@@ -432,6 +440,37 @@ function Advanced() {
 
 // ---------------------------------------------------------------- drawer
 
+/** Two ways to connect, side by side: a vehicle nearby, or a UAVcast drone anywhere. */
+function ConnectTabs() {
+  const { t } = useTranslation();
+  const tab = useApp((s) => s.settings.connectTab);
+  const tabs = [
+    { id: "nearby", icon: Usb, label: t("uavlink.tabNearby"), hint: t("uavlink.tabNearbyHint") },
+    { id: "uavcast", icon: Globe, label: t("uavlink.tabUavcast"), hint: t("uavlink.tabUavcastHint") },
+  ] as const;
+  return (
+    <div className="grid grid-cols-2 gap-1.5 px-3 pt-1 pb-2" role="tablist">
+      {tabs.map(({ id, icon: Icon, label, hint }) => (
+        <button
+          key={id}
+          role="tab"
+          aria-selected={tab === id}
+          className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
+            tab === id ? "border-primary bg-primary-soft text-fg" : "border-line bg-panel text-muted hover:bg-raised"
+          }`}
+          onClick={() => useApp.getState().setSettings({ connectTab: id })}
+        >
+          <Icon size={16} className={tab === id ? "text-primary shrink-0" : "shrink-0"} />
+          <span className="min-w-0">
+            <span className="block text-xs font-medium truncate">{label}</span>
+            <span className="block text-[10.5px] text-dim truncate">{hint}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** One column: the status card, then Connect (open while offline), RTK corrections, Demo and Advanced, which fold away. */
 export function LinkDrawer() {
   const { t } = useTranslation();
@@ -444,13 +483,21 @@ export function LinkDrawer() {
   const you = useFold(false);
   const youSummary = useYourPositionSummary();
   const adv = useFold(false);
+  const tab = useApp((s) => s.settings.connectTab);
   const connect = (
     <>
-      <FindVehicle />
-      <RecentLinks />
-      <Fold title={t("link.manual")} summary={t("link.manualSummary")} {...manual}>
-        <ManualLink />
-      </Fold>
+      <ConnectTabs />
+      {tab === "uavcast" ? (
+        <UavcastConnect />
+      ) : (
+        <>
+          <FindVehicle />
+          <RecentLinks />
+          <Fold title={t("link.manual")} summary={t("link.manualSummary")} {...manual}>
+            <ManualLink />
+          </Fold>
+        </>
+      )}
     </>
   );
   return (

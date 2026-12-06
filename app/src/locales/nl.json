@@ -1501,7 +1501,8 @@
       "rtsp": "RTSP",
       "recent": "recent",
       "current": "wordt getoond",
-      "tile": "tegel"
+      "tile": "tegel",
+      "uavcast": "UAVcast"
     },
     "addStream": "Als extra stream toevoegen",
     "alreadyShown": "Deze stream wordt al getoond",

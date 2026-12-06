@@ -1499,7 +1499,8 @@
       "rtsp": "RTSP",
       "recent": "最近使用",
       "current": "顯示中",
-      "tile": "小視窗"
+      "tile": "小視窗",
+      "uavcast": "UAVcast"
     },
     "addStream": "新增為另一個串流",
     "alreadyShown": "此串流已在顯示中",

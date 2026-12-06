@@ -23,6 +23,9 @@ pub enum LinkConfig {
     Tcp { host: String, port: u16 },
     /// Serial port / USB / telemetry radio.
     Serial { port: String, baud: u32 },
+    /// A drone running UAVcast-Pro, by its Connect ID, over the UAVcast
+    /// direct link (any network, no port forwarding). See [`crate::uavlink`].
+    Uavlink { id: String },
 }
 
 impl Default for LinkConfig {
@@ -48,6 +51,7 @@ impl LinkConfig {
             LinkConfig::UdpOut { host, port } => format!("udpout:{host}:{port}"),
             LinkConfig::Tcp { host, port } => format!("tcpout:{host}:{port}"),
             LinkConfig::Serial { port, baud } => format!("serial:{port}:{baud}"),
+            LinkConfig::Uavlink { id } => format!("uavlink:{id}"),
         }
     }
 
@@ -94,12 +98,29 @@ impl LinkConfig {
                     baud: baud.parse().map_err(|_| Error::BadAddress(s.into()))?,
                 }
             }
+            "uavlink" => LinkConfig::Uavlink {
+                id: crate::uavlink::normalize_id(rest)
+                    .ok_or_else(|| Error::BadAddress(s.into()))?,
+            },
             _ => return Err(Error::BadAddress(s.into())),
         })
     }
 
+    /// Open the transport, with whatever must live as long as the link (the
+    /// UAVcast direct link's tunnel). Dropping the guard closes that too.
+    pub fn open_guarded(&self) -> Result<(Connection, Option<crate::uavlink::Guard>), Error> {
+        match self {
+            LinkConfig::Uavlink { id } => {
+                let (conn, guard) = crate::uavlink::open(id)?;
+                Ok((conn, Some(guard)))
+            }
+            _ => Ok((self.open()?, None)),
+        }
+    }
+
     /// Open the transport. The returned connection has a short read timeout so the
-    /// reader thread can notice a disconnect request.
+    /// reader thread can notice a disconnect request. A `uavlink:` link needs
+    /// [`LinkConfig::open_guarded`], which keeps its tunnel running.
     pub fn open(&self) -> Result<Connection, Error> {
         let timeout = Duration::from_millis(200);
         let conn = match self {
@@ -119,6 +140,9 @@ impl LinkConfig {
             LinkConfig::Serial { port, baud } => SerialConfig::new(port.clone(), *baud)
                 .timeout(timeout)
                 .connect::<MavMessage>(),
+            LinkConfig::Uavlink { .. } => {
+                return Err(Error::Open(self.to_url(), "needs open_guarded".into()))
+            }
         }
         .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
         let mut conn = conn;
@@ -291,6 +315,7 @@ mod tests {
             "tcpout:127.0.0.1:5760",
             "serial:/dev/ttyACM0:115200",
             "serial:COM3:57600",
+            &format!("uavlink:{}", "ab".repeat(32)),
         ] {
             assert_eq!(LinkConfig::parse(s).unwrap().to_url(), s);
         }
@@ -302,6 +327,7 @@ mod tests {
             }
         );
         assert!(LinkConfig::parse("nope").is_err());
+        assert!(LinkConfig::parse("uavlink:1234").is_err());
     }
 
     #[test]

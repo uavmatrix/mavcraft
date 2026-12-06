@@ -31,9 +31,9 @@ jobs:
       - name: Rust licences compatible with GPLv3
         run: node scripts/third-party-notices.mjs --check --rust
       - name: Test core, simulator, video, firmware, tiles and joystick
-        run: cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick
+        run: cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link
       - name: Clippy (no warnings)
-        run: cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick --all-targets -- -D warnings
+        run: cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link --all-targets -- -D warnings
       - name: App crate compiles (clippy, no warnings)
         # Catches a core API change that breaks the Tauri commands, which the
         # crate tests above don't build. The UI bundle isn't needed to compile.

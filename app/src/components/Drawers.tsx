@@ -9,6 +9,7 @@ import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
+import { SourceName } from "./SourceName";
 import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useBlocker } from "../lib/placement";
@@ -390,9 +391,7 @@ function VideoDrawer() {
       {s.videoSources.length === 0 && <p className="px-3 text-xs text-dim">{s.videoDetecting ? t("video.detecting") : t("video.noneFound")}</p>}
       {s.videoSources.map((v) => (
         <div key={v.url} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
-          <span className="flex-1 num text-xs truncate" title={v.from ?? undefined}>
-            {v.url}
-          </span>
+          <SourceName url={v.url} className="flex-1 text-xs" />
           <span className="text-[10px] text-dim">{t(`video.kind.${v.kind}`)}</span>
           <button
             className="btn h-6"

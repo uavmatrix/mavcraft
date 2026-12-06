@@ -1513,7 +1513,8 @@
       "rtsp": "RTSP",
       "recent": "ostatnie",
       "current": "wyświetlane",
-      "tile": "kafelek"
+      "tile": "kafelek",
+      "uavcast": "UAVcast"
     },
     "addStream": "Dodaj jako kolejny strumień",
     "alreadyShown": "Ten strumień jest już wyświetlany",

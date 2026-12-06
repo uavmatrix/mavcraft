@@ -50,6 +50,7 @@ pub mod terrain;
 pub mod tls;
 pub mod tracker;
 pub mod transponder;
+pub mod uavlink;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};
 pub use link::LinkConfig;

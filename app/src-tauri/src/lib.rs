@@ -39,6 +39,7 @@ mod shell;
 mod sik;
 mod terrain;
 mod tools;
+mod uavlink;
 mod updates;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
@@ -338,6 +339,18 @@ async fn video_detect(
             from: None,
         })
         .collect();
+    // Cameras arriving over a UAVcast direct link.
+    for l in mavcraft_core::uavlink::links() {
+        for (i, url) in l.video_urls.iter().enumerate() {
+            if l.cameras_active.get(i) == Some(&true) {
+                out.push(VideoSource {
+                    url: url.clone(),
+                    kind: "uavcast",
+                    from: Some(format!("{}", i + 1)),
+                });
+            }
+        }
+    }
     for f in probed {
         if !out.iter().any(|o| o.url == f.url) {
             out.push(VideoSource {
@@ -1571,6 +1584,7 @@ pub fn run() {
         .setup(|app| {
             // First: the app log and crash reports, so nothing after this is lost.
             diag::init(app.handle());
+            uavlink::init(app.handle());
             // Open maximized, on the monitor the window-state plugin put it on.
             // A window closed in true full screen (F11) stays that way.
             if let Some(main) = app.get_webview_window("main") {
@@ -1758,6 +1772,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_url,
+            uavlink::uavlink_info,
+            uavlink::uavlink_my_id,
+            uavlink::uavlink_open_dashboard,
             diag::diag_status,
             diag::diag_ack_crash,
             diag::diag_ui_error,

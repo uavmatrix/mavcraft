@@ -166,6 +166,12 @@ export interface Settings {
   defaultFrame: number;
   /** Most recent first, at most 5. */
   recentLinks: string[];
+  /** UAVcast drones reached by Connect ID, with the name the user gave each. */
+  uavcastDrones: { id: string; name: string }[];
+  /** Camera URLs a direct link has used (local ports), so old ones are not offered as recent. */
+  linkVideoUrls: string[];
+  /** Which way the Connect section opens: nearby links or UAVcast by Connect ID. */
+  connectTab: "nearby" | "uavcast";
   /** Connect automatically on startup (auto-detect, or the last link). */
   autoConnect: boolean;
   /** Look for app updates in the background (never installs on its own). */
@@ -248,7 +254,7 @@ export interface Settings {
   coordFormat: CoordFormat;
 }
 
-const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
   lastLink: "udpin:0.0.0.0:14550",
   videoUrl: "udp://0.0.0.0:5600",
@@ -299,6 +305,9 @@ const DEFAULT_SETTINGS: Settings = {
   planSpeed: 10,
   defaultFrame: 3,
   recentLinks: [],
+  uavcastDrones: [],
+  linkVideoUrls: [],
+  connectTab: "nearby",
   autoConnect: true,
   updateCheck: true,
   updateChannel: "stable",

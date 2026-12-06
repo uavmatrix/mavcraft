@@ -1,0 +1,42 @@
+{
+  "section": "Прямая связь UAVcast",
+  "sectionSummary": "Через 4G/5G по Connect ID",
+  "help": "Подключайтесь к дрону с UAVcast-Pro через 4G/5G или любую другую сеть, без проброса портов и VPN. В UAVcast откройте «Удалённый доступ», включите его и скопируйте Connect ID дрона.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Вставьте Connect ID дрона",
+  "badId": "Connect ID — это 64 символа, 0-9 и a-f.",
+  "name": "Имя",
+  "namePlaceholder": "Имя (необязательно)",
+  "forget": "Забыть этот дрон",
+  "showMyId": "Показать Connect ID этого компьютера",
+  "myId": "Этот компьютер:",
+  "copyMyId": "Копировать Connect ID этого компьютера",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Поиск дрона…",
+    "pending": "Ждёт разрешения",
+    "denied": "Заблокирован владельцем дрона"
+  },
+  "path": {
+    "direct": "Напрямую",
+    "relay": "Ретранслятор"
+  },
+  "viewOnly": "только просмотр",
+  "pendingHelp": "Дрон ответил. В UAVcast на странице «Удалённый доступ» введите этот код у запроса и разрешите его. Телеметрия и видео запустятся сами.",
+  "deniedHelp": "Владелец дрона заблокировал этот компьютер. Разблокируйте его в UAVcast на странице «Удалённый доступ».",
+  "lastError": "Последняя попытка: {{error}}",
+  "dashboard": "Панель UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Камера {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Код подтверждения",
+  "copyCode": "Скопировать код подтверждения",
+  "copy": "Копировать",
+  "copied": "Скопировано",
+  "codeHint": "Разрешайте только запрос с этим кодом. Имена можно подделать.",
+  "tabNearby": "Рядом",
+  "tabNearbyHint": "USB, радио, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Через интернет",
+  "cameraLabel": "{{drone}} · Камера {{n}}"
+}

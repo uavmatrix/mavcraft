@@ -404,6 +404,7 @@ impl Gcs {
             stop,
             url: url.clone(),
             threads: vec![player],
+            _guard: None,
         });
         self.emit(CoreEvent::LinkOpened { url });
         self.emit(CoreEvent::Replay(r.clock.state()));

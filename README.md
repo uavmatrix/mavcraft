@@ -48,6 +48,7 @@ Click **Demo** in the top bar. Four simulated copters connect and fly a mission 
 | **Maps** | Several providers, a dark map, elevation, and offline tile sets |
 | **Traffic** | ADS-B from the vehicle or an SBS server, with proximity warnings |
 | **Joystick** | Gamepads and joysticks mapped like a transmitter, plus on-screen sticks |
+| **UAVcast direct link** | Reach a drone running UAVcast-Pro over 4G/5G by its Connect ID, with no port forwarding or VPN; telemetry, cameras and the UAVcast dashboard |
 | **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
 | **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
 | **+ many more** | Preflight checklists, firmware install, MAVLink inspector, link signing, servo and relay outputs, Mission Planner style settings, ten languages, and more |
@@ -109,6 +110,7 @@ cd app && npm run typecheck && npm test
 | [`crates/mavcraft-firmware`](crates/mavcraft-firmware) | Firmware manifests and flashing over USB bootloaders |
 | [`crates/mavcraft-joystick`](crates/mavcraft-joystick) | Joystick and gamepad input, profiles, RC override |
 | [`crates/mavcraft-tiles`](crates/mavcraft-tiles) | Map tile cache, offline sets and elevation data |
+| [`crates/uavmatrix-link`](crates/uavmatrix-link) | Ground side of the UAVcast direct link (iroh QUIC), MIT or Apache-2.0 |
 | [`app/src-tauri`](app/src-tauri) | Tauri shell and commands |
 | [`app/src`](app/src) | React and TypeScript UI |
 

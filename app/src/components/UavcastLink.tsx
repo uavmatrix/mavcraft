@@ -1,0 +1,227 @@
+// UAVcast direct link: connect to a UAVcast-Pro drone by its Connect ID over
+// 4G/5G or any network, with no port forwarding or VPN. Nothing here contacts
+// a UAVmatrix server until the user connects or asks for this computer's ID.
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Copy, Globe, LayoutDashboard, Link2, Trash2, Video } from "lucide-react";
+import { core } from "../lib/core";
+import { connectTo } from "../lib/connectTo";
+import { errorText, run } from "../lib/actions";
+import { useApp } from "../lib/store";
+import { makeMain } from "../lib/video";
+import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
+
+const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
+
+/** Copies the approval code (digits only; UAVcast accepts it with or without the space). */
+function CopyCode({ code }: { code: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      className="btn btn-ghost h-7 px-2 gap-1 text-[11px] shrink-0"
+      title={t("uavlink.copyCode")}
+      onClick={() => {
+        void navigator.clipboard?.writeText(code).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      {copied ? <Check size={13} /> : <Copy size={13} />}
+      {copied ? t("uavlink.copied") : t("uavlink.copy")}
+    </button>
+  );
+}
+
+/** "123456" as "123 456", easier to compare by eye. */
+export const formatCode = (code: string) => (code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code);
+
+async function connectDrone(id: string, name: string) {
+  rememberDrone(id, name);
+  await connectTo(`${UAVLINK_PREFIX}${id}`);
+}
+
+/** This computer's Connect ID: what the drone's owner sees when approving it. */
+function MyId() {
+  const { t } = useTranslation();
+  const [id, setId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!id) {
+    return (
+      <button
+        className="btn btn-ghost h-6 px-1.5 text-[10.5px] text-dim"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            setId(await core.uavlinkMyId());
+          } catch (e) {
+            useApp.getState().toast("error", errorText(e));
+          }
+          setBusy(false);
+        }}
+      >
+        {t("uavlink.showMyId")}
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1.5 text-[10.5px] text-dim min-w-0">
+      <span className="truncate">
+        {t("uavlink.myId")} <span className="num text-muted">{shortId(id)}</span>
+      </span>
+      <button
+        className="btn btn-ghost h-6 w-6 p-0 shrink-0"
+        title={t("uavlink.copyMyId")}
+        onClick={() => {
+          void navigator.clipboard?.writeText(id).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          });
+        }}
+      >
+        {copied ? <Check size={12} /> : <Copy size={12} />}
+      </button>
+    </span>
+  );
+}
+
+/** The Connect section's direct link part: paste an ID, or pick a saved drone. */
+export function UavcastConnect() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const [text, setText] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const id = parseConnectId(text);
+  const current = s.connected && s.linkUrl?.startsWith(UAVLINK_PREFIX) ? s.linkUrl.slice(UAVLINK_PREFIX.length) : null;
+  const saved = s.settings.uavcastDrones.filter((d) => d.id !== current);
+  return (
+    <div className="px-3 pt-1 pb-2">
+      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help")}</p>
+      <input
+        className="input w-full num text-xs"
+        placeholder={t("uavlink.idPlaceholder")}
+        aria-label={t("uavlink.connectId")}
+        spellCheck={false}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      {text.trim() && !id && <p className="pt-1 text-[10.5px] text-bad">{t("uavlink.badId")}</p>}
+      <div className="flex gap-2 pt-1.5">
+        <input className="input flex-1 text-xs" placeholder={t("uavlink.namePlaceholder")} aria-label={t("uavlink.name")} value={name} onChange={(e) => setName(e.target.value)} />
+        <button
+          className="btn btn-primary h-8 gap-1.5"
+          disabled={!id || busy}
+          onClick={async () => {
+            if (!id) return;
+            setBusy(true);
+            await connectDrone(id, name);
+            setBusy(false);
+            setText("");
+            setName("");
+          }}
+        >
+          <Link2 size={13} />
+          {t("link.connect")}
+        </button>
+      </div>
+      {saved.length > 0 && (
+        <div className="pt-2">
+          {saved.map((d) => (
+            <div key={d.id} className="flex items-center gap-2 py-1">
+              <Globe size={13} className="shrink-0 text-dim" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm truncate">{d.name || shortId(d.id)}</span>
+                <span className="block text-[10.5px] text-dim num truncate">{shortId(d.id)}</span>
+              </span>
+              <button className="btn btn-ghost h-6 w-6 p-0" title={t("uavlink.forget")} onClick={() => forgetDrone(d.id)}>
+                <Trash2 size={12} />
+              </button>
+              <button className="btn h-6" onClick={() => void connectDrone(d.id, d.name)}>
+                {t("link.connect")}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="pt-1.5">
+        <MyId />
+      </div>
+    </div>
+  );
+}
+
+/** Label for a `uavlink:` URL in the status card and recent links. */
+export function UavlinkLabel({ url, live }: { url: string; live?: boolean }) {
+  const { t } = useTranslation();
+  const id = url.slice(UAVLINK_PREFIX.length);
+  const link = useUavLinkFor(live ? id : null);
+  const sum = live ? linkSummary(link) : null;
+  return (
+    <span className="flex items-center gap-2 min-w-0 flex-1" title={url}>
+      <Globe size={13} className="shrink-0 text-dim" />
+      <span className="min-w-0">
+        <span className="block text-sm truncate">{t("uavlink.label", { name: droneName(id) })}</span>
+        {sum && (
+          <span className="flex items-center gap-1.5 text-[10.5px] text-dim truncate">
+            <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${TONE_DOT[sum.tone]}`} />
+            {sum.text}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** Under the status card while linked to a UAVcast drone: approval, dashboard, cameras. */
+export function UavlinkDetails({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const id = url.slice(UAVLINK_PREFIX.length);
+  const link = useUavLinkFor(id);
+  const videoUrl = useApp((s) => (s.settings.videoAutoStart ? s.settings.videoUrl : null));
+  if (!link) return null;
+  return (
+    <div className="px-3 pb-2 pt-1 text-[10.5px] text-dim">
+      {link.state === "connected" && link.access === "pending" && (
+        <div className="pb-2">
+          <p className="pb-1.5 text-warn">{t("uavlink.pendingHelp")}</p>
+          {link.approvalCode && (
+            <div className="rounded-md border border-warn/50 bg-warn/10 px-3 py-2">
+              <span className="block text-[10.5px] text-muted">{t("uavlink.codeLabel")}</span>
+              <span className="flex items-center gap-2">
+                <b className="block num text-2xl tracking-[0.12em] text-fg select-text cursor-text" aria-label={t("uavlink.codeLabel")}>
+                  {formatCode(link.approvalCode)}
+                </b>
+                <CopyCode code={link.approvalCode} />
+              </span>
+              <span className="block pt-1 text-[10.5px] text-muted">{t("uavlink.codeHint")}</span>
+            </div>
+          )}
+        </div>
+      )}
+      {link.access === "denied" && <p className="pb-1.5 text-bad">{t("uavlink.deniedHelp")}</p>}
+      {link.state === "connecting" && link.error && <p className="pb-1.5">{t("uavlink.lastError", { error: link.error })}</p>}
+      {link.access === "granted" && (
+        <div className="flex flex-wrap gap-1.5">
+          {link.dashboardUrl && (
+            <button className="btn h-6 gap-1" onClick={() => void run(core.uavlinkOpenDashboard(id, t("uavlink.dashboardTitle", { name: droneName(id) })))}>
+              <LayoutDashboard size={12} />
+              {t("uavlink.dashboard")}
+            </button>
+          )}
+          {link.videoUrls.map((v, i) =>
+            !link.camerasActive[i] || videoUrl === v ? null : (
+              <button key={v} className="btn h-6 gap-1" onClick={() => makeMain(v)}>
+                <Video size={12} />
+                {t("uavlink.showCamera", { n: i + 1 })}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+{
+  "section": "Collegamento diretto UAVcast",
+  "sectionSummary": "Via 4G/5G con il Connect ID",
+  "help": "Raggiungi un drone con UAVcast-Pro via 4G/5G o qualsiasi altra rete, senza port forwarding né VPN. In UAVcast apri Accesso remoto, attivalo e copia il Connect ID del drone.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Incolla il Connect ID del drone",
+  "badId": "Un Connect ID ha 64 caratteri, 0-9 e a-f.",
+  "name": "Nome",
+  "namePlaceholder": "Nome (facoltativo)",
+  "forget": "Dimentica questo drone",
+  "showMyId": "Mostra il Connect ID di questo computer",
+  "myId": "Questo computer:",
+  "copyMyId": "Copia il Connect ID di questo computer",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Ricerca del drone…",
+    "pending": "In attesa di approvazione",
+    "denied": "Bloccato dal proprietario del drone"
+  },
+  "path": {
+    "direct": "Diretto",
+    "relay": "Relay"
+  },
+  "viewOnly": "solo visione",
+  "pendingHelp": "Il drone ha risposto. In UAVcast, nella pagina Accesso remoto, digita questo codice nella richiesta e consentila. Telemetria e video partono da soli.",
+  "deniedHelp": "Il proprietario del drone ha bloccato questo computer. Sbloccalo in UAVcast nella pagina Accesso remoto.",
+  "lastError": "Ultimo tentativo: {{error}}",
+  "dashboard": "Dashboard UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Camera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Codice di approvazione",
+  "copyCode": "Copia il codice di approvazione",
+  "copy": "Copia",
+  "copied": "Copiato",
+  "codeHint": "Consenti solo la richiesta che mostra questo codice. I nomi si possono falsificare.",
+  "tabNearby": "Vicino",
+  "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Via internet",
+  "cameraLabel": "{{drone}} · Telecamera {{n}}"
+}
