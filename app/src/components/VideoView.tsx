@@ -13,6 +13,7 @@ import { createVideoSink, hasWebCodecs, parseSources, SOURCES, statusOnlySink, t
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { reportUiError } from "../lib/diag";
 
 interface Props {
   url: string;
@@ -107,6 +108,8 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
           prefs: () => ({ decoder: useApp.getState().settings.videoDecoder, lowLatency: useApp.getState().settings.videoLowLatency }),
           onFallback: (pref, detail) =>
             alive && useApp.getState().toast("warn", i18n.t("video.decoderFallback", { decoder: i18n.t(`video.decoder.${pref}`) }) + (detail ? ` (${detail})` : "")),
+          onSoftware: () => alive && useApp.getState().toast("warn", i18n.t("video.decoderSoftware")),
+          onLog: (m) => reportUiError(m),
         })
       : statusOnlySink(onStatus);
     sinkRef.current = sink;

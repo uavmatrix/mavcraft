@@ -1537,6 +1537,7 @@
       "hardwareNamed": "Forza hardware ({{gpu}})"
     },
     "decoderFallback": "{{decoder}} non è riuscito su questo flusso, uso la decodifica automatica",
+    "decoderSoftware": "Il decoder hardware continuava a fallire su questo flusso; uso il decoder software",
     "hevcUnsupported": "Questo computer non ha un decodificatore H.265 (HEVC). Usa H.264 sulla telecamera, oppure un PC con decodifica HEVC hardware",
     "lowLatency": "Modalità a bassa latenza",
     "lowLatencyHelp": "Salta i fotogrammi in ritardo per il ritardo minimo. Disattivata dà un'immagine più fluida con un po' più di ritardo",

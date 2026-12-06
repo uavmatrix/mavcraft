@@ -1535,6 +1535,7 @@
       "hardwareNamed": "強制使用硬體（{{gpu}}）"
     },
     "decoderFallback": "{{decoder}} 無法解碼此串流，已改用自動解碼",
+    "decoderSoftware": "硬體解碼器在此視訊串流上反覆出錯，已改用軟體解碼器",
     "hevcUnsupported": "此電腦沒有 H.265（HEVC）解碼器。請在相機上使用 H.264，或使用具備 HEVC 硬體解碼的電腦",
     "lowLatency": "低延遲模式",
     "lowLatencyHelp": "跳過延遲的影格以獲得最短延遲。關閉則畫面較流暢，但延遲稍高。",

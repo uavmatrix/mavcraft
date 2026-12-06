@@ -1537,6 +1537,7 @@
       "hardwareNamed": "Hardware forceren ({{gpu}})"
     },
     "decoderFallback": "{{decoder}} werkte niet met deze stream, automatisch decoderen wordt gebruikt",
+    "decoderSoftware": "De hardwaredecoder faalde steeds op deze stream; de softwaredecoder wordt gebruikt",
     "hevcUnsupported": "Deze computer heeft geen H.265 (HEVC)-decoder. Gebruik H.264 op de camera, of een pc met HEVC-hardwaredecodering",
     "lowLatency": "Modus lage latentie",
     "lowLatencyHelp": "Slaat late frames over voor de kortste vertraging. Uit geeft een vloeiender beeld met iets meer vertraging",

@@ -83,14 +83,35 @@ export function hardwareDecoderName(): string {
   return "VA-API";
 }
 
+/** Decoder errors within this window that make an automatic stream give up
+ *  on the hardware decoder and use the software one. */
+export const HW_ERRORS_TO_SOFTWARE = 3;
+const HW_ERROR_WINDOW_MS = 60_000;
+/** Times the decoder is set up again after errors with no picture in between. */
+const MAX_FAILS_IN_A_ROW = 5;
+
 /** `dropLate: false` decodes every frame even when the decoder falls behind
  *  (replayed recordings, where a seek sends a burst from the keyframe).
  *  `prefs` is read each time the decoder is set up; `onFallback` is called
- *  when a forced decoder fails and the automatic choice is used instead. */
+ *  when a forced decoder fails and the automatic choice is used instead;
+ *  `onSoftware` when an automatic stream moves to the software decoder
+ *  because the hardware one kept failing. `onLog` gets decoder problems for
+ *  the app log.
+ *
+ *  A decoder error closes a WebCodecs decoder for good. Hardware decoders
+ *  (Direct3D 11 on Windows) fail on frames damaged by lost packets, which
+ *  the software decoder conceals, so after an error the decoder is set up
+ *  again at once and playback resumes at the next keyframe. */
 export function createVideoSink(
   canvas: HTMLCanvasElement,
   onStatus: (s: VideoStatus) => void,
-  opts: { dropLate?: boolean; prefs?: () => SinkPrefs; onFallback?: (pref: DecoderPref, detail: string) => void } = {},
+  opts: {
+    dropLate?: boolean;
+    prefs?: () => SinkPrefs;
+    onFallback?: (pref: DecoderPref, detail: string) => void;
+    onSoftware?: (detail: string) => void;
+    onLog?: (message: string) => void;
+  } = {},
 ): VideoSink {
   const prefs = (): SinkPrefs => opts.prefs?.() ?? { decoder: "auto", lowLatency: true };
   const dropLate = () => (opts.dropLate ?? true) && prefs().lowLatency;
@@ -98,6 +119,13 @@ export function createVideoSink(
   // Set when a forced decoder failed for this stream: use automatic from then on.
   let fellBack = false;
   let forced = false;
+  // Set when the hardware decoder kept failing on an automatic stream.
+  let softwareOnly = false;
+  let hwErrors: number[] = [];
+  let usingHw = false;
+  // Errors in a row without a picture in between: stop setting the decoder up
+  // again past a few, so a config it rejects outright can't loop.
+  let failsInARow = 0;
   const fallBack = (detail: string) => {
     if (!forced || fellBack) return false;
     fellBack = true;
@@ -130,15 +158,32 @@ export function createVideoSink(
         ctx.drawImage(frame, 0, 0);
         frame.close();
         frames++;
+        failsInARow = 0;
         if (!playing) {
           playing = true;
           onStatus({ code: "video.playing" });
         }
       },
       error: (e) => {
+        if (closed) return;
         playing = false;
         needKey = true;
-        if (!fallBack(e.message)) onStatus({ code: "video.decodeError", detail: e.message });
+        const how = usingHw ? "hardware" : "software";
+        opts.onLog?.(`video: ${how} decoder failed (${e.message}); setting it up again`);
+        if (fallBack(e.message)) return;
+        onStatus({ code: "video.decodeError", detail: e.message });
+        if (usingHw && !forced) {
+          const now = Date.now();
+          hwErrors = [...hwErrors.filter((t) => now - t < HW_ERROR_WINDOW_MS), now];
+          if (hwErrors.length >= HW_ERRORS_TO_SOFTWARE) {
+            softwareOnly = true;
+            opts.onLog?.(`video: hardware decoder failed ${hwErrors.length} times in a minute; using the software decoder for this stream`);
+            opts.onSoftware?.(e.message);
+          }
+        }
+        // The closed decoder takes no more frames: set it up again with the
+        // same config; the next keyframe starts the picture.
+        if (lastCfg && ++failsInARow <= MAX_FAILS_IN_A_ROW) void configure(lastCfg);
       },
     });
 
@@ -148,6 +193,7 @@ export function createVideoSink(
     const p = prefs();
     const pref: DecoderPref = fellBack ? "auto" : p.decoder;
     forced = pref !== "auto";
+    const order = !forced && softwareOnly ? TRY_ORDER.software : TRY_ORDER[pref];
     const conf: VideoDecoderConfig = { codec: cfg.codec, optimizeForLatency: p.lowLatency };
     if (cfg.description?.length) conf.description = new Uint8Array(cfg.description);
     if (cfg.width) {
@@ -156,7 +202,7 @@ export function createVideoSink(
     }
     // Automatic: prefer the GPU decoder, fall back to software if the platform has none.
     let chosen: VideoDecoderConfig | null = null;
-    for (const hw of TRY_ORDER[pref]) {
+    for (const hw of order) {
       try {
         const r = await VideoDecoder.isConfigSupported({ ...conf, hardwareAcceleration: hw });
         if (r.supported) {
@@ -177,6 +223,7 @@ export function createVideoSink(
       if (decoder && decoder.state !== "closed") decoder.close();
       decoder = makeDecoder();
       decoder.configure(chosen);
+      usingHw = chosen.hardwareAcceleration !== "prefer-software";
       needKey = true;
     } catch (e) {
       if (!fallBack(String(e))) onStatus({ code: "video.decodeError", detail: String(e) });
@@ -188,6 +235,7 @@ export function createVideoSink(
       const b = new Uint8Array(buf);
       const kind = b[0];
       if (kind === 0) {
+        failsInARow = 0;
         void configure(JSON.parse(td.decode(b.subarray(1))));
       } else if (kind === 1) {
         if (!decoder || decoder.state !== "configured") return;
@@ -210,6 +258,9 @@ export function createVideoSink(
     },
     reconfigure() {
       fellBack = false;
+      failsInARow = 0;
+      softwareOnly = false;
+      hwErrors = [];
       if (lastCfg) void configure(lastCfg);
     },
     close() {

@@ -1549,6 +1549,7 @@
       "hardwareNamed": "Wymuś sprzęt ({{gpu}})"
     },
     "decoderFallback": "{{decoder}} nie działa w tym strumieniu, używam dekodowania automatycznego",
+    "decoderSoftware": "Dekoder sprzętowy wciąż zawodził na tym strumieniu; używany jest dekoder programowy",
     "hevcUnsupported": "Ten komputer nie ma dekodera H.265 (HEVC). Użyj H.264 w kamerze lub komputera z dekodowaniem sprzętowym HEVC",
     "lowLatency": "Tryb niskiego opóźnienia",
     "lowLatencyHelp": "Pomija spóźnione klatki dla najkrótszego opóźnienia. Wyłączone daje płynniejszy obraz z trochę większym opóźnieniem",
