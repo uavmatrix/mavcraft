@@ -121,6 +121,8 @@ jobs:
             bundle: target/universal-apple-darwin/release/bundle
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # A normal build takes ~25 min; Apple notarization can add an hour or two.
+    timeout-minutes: 180
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -206,7 +208,10 @@ jobs:
           kcpw="$(openssl rand -hex 24)"
           echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p "$kcpw" "$kc"
-          security set-keychain-settings -lut 3600 "$kc"
+          # No auto-lock: notarization can take an hour or more, and codesign on
+          # a locked keychain waits forever for a password prompt (v0.2.13 hung
+          # signing the .dmg after a 1 h notarization).
+          security set-keychain-settings "$kc"
           security unlock-keychain -p "$kcpw" "$kc"
           security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" > /dev/null
