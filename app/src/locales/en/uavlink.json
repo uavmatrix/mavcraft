@@ -34,7 +34,7 @@
   "copy": "Copy",
   "copied": "Copied",
   "codeHint": "Only allow the request that shows this code. Names can be faked.",
-  "tabNearby": "Nearby",
+  "tabNearby": "Local",
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Over the internet",
