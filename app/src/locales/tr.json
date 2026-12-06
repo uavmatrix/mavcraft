@@ -1536,6 +1536,7 @@
       "hardwareNamed": "Donanımı zorla ({{gpu}})"
     },
     "decoderFallback": "{{decoder}} bu yayında başarısız oldu, otomatik çözme kullanılıyor",
+    "decoderSoftware": "Donanım kod çözücü bu yayında sürekli hata verdi; yazılım kod çözücü kullanılıyor",
     "hevcUnsupported": "Bu bilgisayarda H.265 (HEVC) çözücü yok. Kamerada H.264 kullanın veya HEVC donanım çözmesi olan bir bilgisayar kullanın",
     "lowLatency": "Düşük gecikme modu",
     "lowLatencyHelp": "En kısa gecikme için geç gelen kareleri atlar. Kapalıyken görüntü daha pürüzsüz olur ama gecikme biraz artar",

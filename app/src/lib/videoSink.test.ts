@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseSources, statusOnlySink, type VideoStatus } from "./videoSink";
 
 const status = (code: string, detail: string | null) => {
@@ -25,5 +25,121 @@ describe("video senders", () => {
     sink.push(status("video.sources", "{}"));
     sink.push(status("video.waiting", null));
     expect(seen.map((s) => s.code)).toEqual(["video.sources"]);
+  });
+});
+
+describe("decoder errors", () => {
+  /** A stand-in for WebCodecs' VideoDecoder: a chunk whose first data byte is 0xee fails. */
+  class FakeDecoder {
+    static made: FakeDecoder[] = [];
+    state: "unconfigured" | "configured" | "closed" = "unconfigured";
+    decodeQueueSize = 0;
+    hw?: string;
+    decoded = 0;
+    constructor(private cb: { output: (f: unknown) => void; error: (e: Error) => void }) {
+      FakeDecoder.made.push(this);
+    }
+    static async isConfigSupported(c: VideoDecoderConfig) {
+      return { supported: true, config: c };
+    }
+    configure(c: VideoDecoderConfig) {
+      this.state = "configured";
+      this.hw = c.hardwareAcceleration;
+    }
+    decode(chunk: { bytes: Uint8Array }) {
+      if (chunk.bytes[0] === 0xee) {
+        this.state = "closed";
+        this.cb.error(new Error("Decoding error."));
+        return;
+      }
+      this.decoded++;
+      this.cb.output({ displayWidth: 2, displayHeight: 2, close() {} });
+    }
+    close() {
+      this.state = "closed";
+    }
+  }
+  class FakeChunk {
+    bytes: Uint8Array;
+    constructor(init: { data: Uint8Array }) {
+      this.bytes = init.data;
+    }
+  }
+
+  const config = () => {
+    const json = new TextEncoder().encode(JSON.stringify({ type: "config", codec: "avc1.42c01f", description: [1], width: 2, height: 2 }));
+    const b = new Uint8Array(json.length + 1);
+    b[0] = 0;
+    b.set(json, 1);
+    return b.buffer;
+  };
+  const frame = (key: boolean, bad = false) => {
+    const b = new Uint8Array(12);
+    b[0] = 1;
+    b[1] = key ? 1 : 0;
+    b[10] = bad ? 0xee : 0x65;
+    return b.buffer;
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  async function setup() {
+    vi.resetModules();
+    FakeDecoder.made = [];
+    vi.stubGlobal("VideoDecoder", FakeDecoder);
+    vi.stubGlobal("EncodedVideoChunk", FakeChunk);
+    vi.stubGlobal("window", { VideoDecoder: FakeDecoder });
+    const { createVideoSink } = await import("./videoSink");
+    const canvas = { width: 0, height: 0, getContext: () => ({ drawImage() {} }) } as unknown as HTMLCanvasElement;
+    const seen: string[] = [];
+    const logs: string[] = [];
+    let software = 0;
+    const sink = createVideoSink(canvas, (s) => seen.push(s.code), { onLog: (m) => logs.push(m), onSoftware: () => software++ });
+    sink.push(config());
+    await tick();
+    return { sink, seen, logs, software: () => software };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sets the decoder up again after an error and plays from the next keyframe", async () => {
+    const { sink, seen, logs } = await setup();
+    sink.push(frame(true));
+    sink.push(frame(true, true)); // a damaged keyframe kills the hardware decoder
+    expect(seen).toContain("video.decodeError");
+    expect(logs[0]).toMatch(/hardware decoder failed/);
+    await tick();
+    const fresh = FakeDecoder.made.at(-1)!;
+    expect(FakeDecoder.made.length).toBe(2);
+    expect(fresh.state).toBe("configured");
+    sink.push(frame(false)); // waits for a keyframe
+    expect(fresh.decoded).toBe(0);
+    sink.push(frame(true));
+    sink.push(frame(false));
+    expect(fresh.decoded).toBe(2);
+    expect(seen.at(-1)).toBe("video.playing");
+  });
+
+  it("moves to the software decoder when the hardware one keeps failing", async () => {
+    const { sink, software } = await setup();
+    expect(FakeDecoder.made[0].hw).toBe("prefer-hardware");
+    for (let i = 0; i < 3; i++) {
+      sink.push(frame(true));
+      sink.push(frame(true, true));
+      await tick();
+    }
+    expect(software()).toBe(1);
+    expect(FakeDecoder.made.at(-1)!.hw).toBe("prefer-software");
+    sink.push(frame(true));
+    expect(FakeDecoder.made.at(-1)!.decoded).toBe(1);
+  });
+
+  it("gives up setting up a decoder that fails without ever showing a picture", async () => {
+    const { sink } = await setup();
+    for (let i = 0; i < 10; i++) {
+      sink.push(frame(true, true));
+      await tick();
+    }
+    // The first decoder plus at most five set-ups again.
+    expect(FakeDecoder.made.length).toBeLessThanOrEqual(6);
   });
 });
