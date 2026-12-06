@@ -2,7 +2,7 @@
 
 The ground-station side of the UAVmatrix direct link: connect a ground control
 station to a drone running UAVcast-Pro over the internet (4G/5G, Starlink, any
-NAT) with no port forwarding or VPN. Used by MavCraft GCS and Fleet Connect.
+NAT) with no port forwarding or VPN. Used by the MavCraft ground station and Fleet Connect.
 
 Licensed under either of MIT or Apache-2.0, at your option. The rest of
 MavCraft is GPL-3.0-or-later; this crate is permissive because the protocol is

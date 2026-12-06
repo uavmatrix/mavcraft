@@ -1,6 +1,6 @@
 //! Ground-station side of the UAVmatrix direct link: connects to a drone
 //! running UAVcast-Pro over iroh (QUIC, hole-punched, relay fallback), with no
-//! port forwarding or VPN. Used by MavCraft GCS and Fleet Connect.
+//! port forwarding or VPN. Used by the MavCraft ground station and Fleet Connect.
 //!
 //! Both ends are identified by a public key, the "Connect ID". The drone side
 //! is part of UAVcast-Pro; this crate holds the ground side, [`Link::start`],
