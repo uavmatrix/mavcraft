@@ -15,6 +15,14 @@ name: Release
 #   TAURI_SIGNING_PRIVATE_KEY           from `npx tauri signer generate`
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (may be empty)
 #   MAVCRAFT_STORE_UPLOAD_TOKEN            same value as the uav-apps secret of that name
+# and, optionally, OS code signing (each platform signs only when all of its
+# secrets are set; see docs/code-signing.md):
+#   Windows (Azure Artifact Signing): AZURE_TENANT_ID, AZURE_CLIENT_ID,
+#     AZURE_CLIENT_SECRET, AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
+#     AZURE_CERT_PROFILE
+#   macOS (Developer ID + notarization): APPLE_CERTIFICATE (base64 .p12),
+#     APPLE_CERTIFICATE_PASSWORD, APPLE_API_KEY_P8 (contents of AuthKey_XXXX.p8),
+#     APPLE_API_KEY (its key id), APPLE_API_ISSUER (issuer id)
 # and the matching public key in branding.toml ([updates] pubkey).
 # Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
@@ -133,12 +141,112 @@ jobs:
           # `--locked` cargo call (third-party notices, tauri build) refuses to run.
           cargo update --workspace
           (cd app && npm version "$VERSION" --no-git-tag-version --allow-same-version)
+      # OS code signing, so Windows and macOS show UAVmatrix as the publisher
+      # instead of an "unknown publisher" warning. Each platform signs only when
+      # its secrets are set; without them the installers are built unsigned,
+      # with a warning, like before.
+      - name: Windows code signing (Azure Artifact Signing)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
+        run: |
+          for v in AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_CERT_PROFILE; do
+            if [ -z "${!v}" ]; then
+              echo "::warning::Secret $v is not set: the Windows installer is NOT code signed (users see \"Unknown publisher\")"
+              exit 0
+            fi
+          done
+          cargo install artifact-signing-cli --version 0.12.0 --locked
+          # Tauri runs this for the app, the uninstaller and the installer.
+          node -e '
+            const e = process.env;
+            // The description Windows shows for the signed files (display name from branding).
+            const name = require("./app/src-tauri/tauri.conf.json").productName;
+            const cfg = { bundle: { windows: { signCommand: { cmd: "artifact-signing-cli", args: [
+              "-e", e.AZURE_SIGNING_ENDPOINT, "-a", e.AZURE_SIGNING_ACCOUNT,
+              "-c", e.AZURE_CERT_PROFILE, "-d", name, "%1"] } } } };
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/os-signing.json", JSON.stringify(cfg));
+          '
+      - name: macOS code signing (Developer ID) and notarization
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_CERTIFICATE_PASSWORD" ]; then
+            echo "::warning::Secrets APPLE_CERTIFICATE / APPLE_CERTIFICATE_PASSWORD are not set: the macOS app is NOT signed or notarized (Gatekeeper blocks it)"
+            exit 0
+          fi
+          # Import the Developer ID Application certificate into a throwaway keychain.
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          kcpw="$(openssl rand -hex 24)"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+          identity="$(security find-identity -v -p codesigning "$kc" | grep -o '"Developer ID Application:[^"]*"' | head -1 | tr -d '"')"
+          if [ -z "$identity" ]; then
+            echo "::error::APPLE_CERTIFICATE holds no \"Developer ID Application\" certificate with its private key"
+            exit 1
+          fi
+          echo "Signing as: $identity"
+          echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+          # Notarization with an App Store Connect API key (Tauri reads these).
+          if [ -n "$APPLE_API_KEY_P8" ] && [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_ISSUER" ]; then
+            printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            { echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+              echo "APPLE_API_KEY=$APPLE_API_KEY"
+              echo "APPLE_API_ISSUER=$APPLE_API_ISSUER"; } >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secrets APPLE_API_KEY_P8 / APPLE_API_KEY / APPLE_API_ISSUER are not set: the app is signed but NOT notarized, so Gatekeeper still warns"
+          fi
       - name: Build signed installers
         working-directory: app
         shell: bash
         run: |
           node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
-          npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true,"resources":{"THIRD_PARTY_NOTICES.txt":"THIRD_PARTY_NOTICES.txt","../../LICENSE":"LICENSE.txt"}}}'
+          # Release-only config, plus the code signing command when one was set up above.
+          node -e '
+            const fs = require("fs");
+            const cfg = { bundle: { createUpdaterArtifacts: true, resources: {
+              "THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt", "../../LICENSE": "LICENSE.txt" } } };
+            const f = process.env.RUNNER_TEMP + "/os-signing.json";
+            if (fs.existsSync(f)) Object.assign(cfg.bundle, JSON.parse(fs.readFileSync(f, "utf8")).bundle);
+            fs.writeFileSync(process.env.RUNNER_TEMP + "/release-config.json", JSON.stringify(cfg));
+          '
+          npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config "$RUNNER_TEMP/release-config.json"
+        env:
+          # Only the Windows signing command needs these; they're empty elsewhere.
+          AZURE_TENANT_ID: ${{ runner.os == 'Windows' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ runner.os == 'Windows' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ runner.os == 'Windows' && secrets.AZURE_CLIENT_SECRET || '' }}
+      - name: Show the Windows signature
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem "${{ matrix.bundle }}/nsis/*-setup.exe" | ForEach-Object {
+            $sig = Get-AuthenticodeSignature $_.FullName
+            Write-Host "$($_.Name): $($sig.Status) $($sig.SignerCertificate.Subject)"
+          }
+      - name: Show the macOS signature
+        if: runner.os == 'macOS'
+        run: |
+          app="$(ls -d "${{ matrix.bundle }}"/macos/*.app | head -1)"
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Authority|TeamIdentifier|Timestamp' || true
+          spctl -a -vvv -t exec "$app" || echo "::warning::Gatekeeper does not accept the app (unsigned or not notarized)"
       - name: Attach installers to the GitHub Release
         shell: bash
         env:
