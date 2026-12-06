@@ -479,6 +479,9 @@
     "planning": "Planning",
     "defaultAlt": "Default altitude",
     "follow": "Follow vehicle",
+    "teleStrip": "Telemetry strip",
+    "teleStripShow": "Show on Fly view",
+    "teleStripHelp": "Altitude, ground speed, climb, heading, home distance, waypoint, throttle and current as a small card. Off keeps the Fly view clear.",
     "lines": {
       "title": "Direction lines",
       "heading": "Heading",
@@ -633,6 +636,8 @@
     "joyOff": "Joystick: stop sending",
     "vjoyShow": "Show on-screen joystick",
     "vjoyHide": "Hide on-screen joystick",
+    "teleShow": "Show telemetry strip",
+    "teleHide": "Hide telemetry strip",
     "kw": {
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",
@@ -1455,7 +1460,13 @@
     "wp": "WP",
     "drag": "Drag to move. Double-click to put it back.",
     "minimize": "Minimize",
-    "expand": "Show telemetry"
+    "expand": "Show telemetry",
+    "chip": "Telemetry",
+    "size": "Text size",
+    "size_small": "Small",
+    "size_normal": "Normal",
+    "size_large": "Large",
+    "remove": "Remove from strip"
   },
   "top": {
     "gps": "GPS",

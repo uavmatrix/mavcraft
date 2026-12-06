@@ -1,3 +1,4 @@
+import type { GadgetLook } from "./gadgetLook";
 import type { VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
@@ -7,6 +8,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelField, type LabelShow } from "./vehicleLabel";
+import { DEFAULT_TELE_FIELDS } from "./teleStrip";
 
 /** Vehicle icons on the map: outline on dark glass (default) or filled silhouette. */
 export type VehicleIconStyle = "outline" | "solid";
@@ -110,6 +112,8 @@ export interface Settings {
   logH: number;
   /** Opt-in gauge and text overlays on the Fly view. */
   gadgets: GadgetCfg[];
+  /** Look given to new gadgets ("Apply to all gadgets" sets it). */
+  gadgetLook?: GadgetLook;
   /** Find and start video automatically. */
   videoAuto: boolean;
   recentVideo: string[];
@@ -136,7 +140,12 @@ export interface Settings {
   recordMaxGB: number;
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
-  teleCardMin: boolean;
+  /** Show the telemetry strip (Alt, GS, VS…) on the Fly view. On by default; hide it in the Map drawer. */
+  teleStrip: boolean;
+  /** Which values the strip shows, in order (see lib/teleStrip.ts). */
+  teleFields: string[];
+  /** Text size of the telemetry strip. */
+  teleSize: "small" | "normal" | "large";
   /** Last screen position of the gadget board window. */
   gadgetBoardPos: { x: number; y: number } | null;
   /** Saved gadget boards ("cockpits") with their layout and window size. */
@@ -276,7 +285,9 @@ const DEFAULT_SETTINGS: Settings = {
   recordAutoDelete: false,
   recordMaxGB: 20,
   teleCard: null,
-  teleCardMin: false,
+  teleStrip: true,
+  teleFields: DEFAULT_TELE_FIELDS,
+  teleSize: "normal",
   gadgetBoardPos: null,
   cockpits: [],
   activeCockpit: null,
@@ -401,6 +412,8 @@ export interface GadgetCfg {
   fields?: string[];
   /** Proximity radar: north up instead of nose up. Its fixed range is `max`. */
   northUp?: boolean;
+  /** Background, text, colour and scale look (lib/gadgetLook.ts). */
+  look?: GadgetLook;
 }
 
 export interface Cockpit {

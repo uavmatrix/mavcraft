@@ -915,6 +915,7 @@ function buildItems(
       },
     },
     { id: "joystick.onScreen", group: "display", label: t(settings.virtualSticks ? "palette.vjoyHide" : "palette.vjoyShow"), keywords: "virtual on-screen joystick sticks touch thumbstick", run: () => s.setSettings({ virtualSticks: !settings.virtualSticks }) },
+    { id: "telemetry.strip", group: "display", label: t(settings.teleStrip ? "palette.teleHide" : "palette.teleShow"), keywords: "telemetry strip readout alt gs vs hdg home wp thr current values", run: () => s.setSettings({ teleStrip: !settings.teleStrip }) },
     { id: "camera.add", group: "display", label: `${t("video.addCamera")}…`, keywords: "camera video stream second another tile", run: () => openAddCamera() },
     ...availableCameras().map((c) => ({ id: `camera.${c.url}`, group: "display" as const, label: `${t("video.addCamera")}: ${c.url}`, keywords: "camera video stream", run: () => addVideoTile(c.url) })),
     ...PRESETS.map((g) => ({

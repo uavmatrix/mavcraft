@@ -461,6 +461,9 @@
     "planning": "Planlama",
     "defaultAlt": "Varsayılan irtifa",
     "follow": "Aracı takip et",
+    "teleStrip": "Telemetri şeridi",
+    "teleStripShow": "Uçuş görünümünde göster",
+    "teleStripHelp": "Yükseklik, yer hızı, tırmanma, yön, eve uzaklık, rota noktası, gaz ve akım küçük bir kartta. Kapalıyken uçuş görünümü temiz kalır.",
     "lines": {
       "title": "Yön çizgileri",
       "heading": "Baş yönü",
@@ -699,6 +702,8 @@
     "joyOff": "Joystick: göndermeyi durdur",
     "vjoyShow": "Ekran joystick'ini göster",
     "vjoyHide": "Ekran joystick'ini gizle",
+    "teleShow": "Telemetri şeridini göster",
+    "teleHide": "Telemetri şeridini gizle",
     "modeTo": "{{mode}} moduna geç",
     "failsafe": "Failsafe",
     "theme": "Temayı değiştir",
@@ -1419,7 +1424,13 @@
     "wp": "RN",
     "drag": "Taşımak için sürükleyin. Yerine koymak için çift tıklayın.",
     "minimize": "Küçült",
-    "expand": "Telemetriyi göster"
+    "expand": "Telemetriyi göster",
+    "chip": "Telemetri",
+    "size": "Metin boyutu",
+    "size_small": "Küçük",
+    "size_normal": "Normal",
+    "size_large": "Büyük",
+    "remove": "Şeridten kaldır"
   },
   "top": {
     "gps": "GPS",
