@@ -20,6 +20,7 @@ import { ask, type Ask } from "./safety";
 import { useCal, type AccelStatus } from "./calibration";
 import { px4CalBusy, usePx4Cal, type Px4CalState } from "./px4";
 import { useApp, type View } from "./store";
+import { useWizardUi } from "./setupWizard";
 
 export type RunningCal = { kind: "apAccel" } | { kind: "apMag" } | { kind: "apCompassMot" } | { kind: "px4"; sensor: string } | null;
 
@@ -110,6 +111,9 @@ export async function goView(view: View): Promise<boolean> {
   if (s.view === "setup" && view !== "setup" && currentCal()) {
     if (!(await cancelCalibration(true))) return false;
   }
+  // The sidebar's Setup always opens the Setup home, never the wizard left open
+  // from the top bar chip. The wizard is entered only through its own buttons.
+  if (view === "setup") useWizardUi.setState({ on: false, review: false });
   useApp.getState().set({ view });
   return true;
 }
