@@ -510,3 +510,27 @@ fn telemetry_radio_status_from_the_radio_ids() {
     gcs.disconnect();
     assert!(gcs.radio_status().is_empty());
 }
+
+/// A refused command carries the vehicle's own reason when it gives one,
+/// else the result code (which the UI puts in plain words).
+#[test]
+fn refusal_says_why() {
+    let (_sim, gcs, _events) = setup(14688, false);
+    // No mission: ArduCopter-style "Mode change to AUTO failed: no mission".
+    match gcs.start_mission() {
+        Err(mavcraft_core::Error::Rejected(why)) => {
+            assert_eq!(why, "Mode change to AUTO failed: no mission")
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    // Asked again, the same text is still the reason (it is not chatter).
+    match gcs.start_mission() {
+        Err(mavcraft_core::Error::Rejected(why)) => assert!(why.contains("no mission")),
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    // Takeoff while disarmed: refused without a word.
+    match gcs.takeoff(10.0) {
+        Err(mavcraft_core::Error::Rejected(why)) => assert_eq!(why, "MAV_RESULT_FAILED"),
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+}

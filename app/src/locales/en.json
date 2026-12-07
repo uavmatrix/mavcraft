@@ -1643,6 +1643,15 @@
     "no_vehicle": "No vehicle on the link yet",
     "timeout": "Timed out",
     "rejected": "The vehicle refused",
+    "mavResult": {
+      "DENIED": "The vehicle refused",
+      "FAILED": "The vehicle refused (it gave no reason; see Messages)",
+      "TEMPORARILY_REJECTED": "The vehicle is busy. Try again in a moment.",
+      "UNSUPPORTED": "The vehicle does not support this",
+      "CANCELLED": "The vehicle cancelled it",
+      "COMMAND_LONG_ONLY": "The vehicle does not support this",
+      "COMMAND_INT_ONLY": "The vehicle does not support this"
+    },
     "unknown_mode": "Unknown flight mode",
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",

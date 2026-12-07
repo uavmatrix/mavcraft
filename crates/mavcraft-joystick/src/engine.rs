@@ -138,6 +138,8 @@ pub enum JoyEvent {
         action: Action,
         ok: bool,
         code: Option<String>,
+        /// The error's detail (the vehicle's own reason for a refusal).
+        detail: Option<serde_json::Value>,
     },
 }
 
@@ -904,16 +906,18 @@ impl Joystick {
                 [*mode as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             ),
         };
-        let code = r.as_ref().err().map(|e| {
-            serde_json::to_value(e)
-                .ok()
+        let err = r.as_ref().err().and_then(|e| serde_json::to_value(e).ok());
+        let code = r.as_ref().err().map(|_| {
+            err.as_ref()
                 .and_then(|v| v.get("code").and_then(|c| c.as_str().map(String::from)))
                 .unwrap_or_else(|| "io".into())
         });
+        let detail = err.and_then(|v| v.get("detail").cloned());
         (self.inner.sink)(JoyEvent::Action {
             action: a,
             ok: r.is_ok(),
             code,
+            detail,
         });
     }
 }
