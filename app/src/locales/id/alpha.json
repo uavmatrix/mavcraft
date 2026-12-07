@@ -1,0 +1,6 @@
+{
+  "title": "Mode swarm sedang uji alpha",
+  "body": "Mode swarm {{appName}} masih alpha. Harap siap menemukan bug, dan uji tanpa baling-baling terpasang atau di area yang aman. Pastikan pilot siap mengambil kendali manual atas setiap kendaraan. Failsafe setiap kendaraan tetap berlaku.",
+  "dontShow": "Jangan tampilkan lagi",
+  "ok": "Mengerti"
+}

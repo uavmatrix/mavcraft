@@ -1,0 +1,253 @@
+{
+  "title": "Semakan log",
+  "open": "Buka log",
+  "close": "Tutup log",
+  "loading": "Membuka {{name}}…",
+  "exported": "{{format}} disimpan",
+  "exportTip": "Simpan laluan penerbangan untuk Google Earth (KML) atau alat pemetaan (GPX)",
+  "tabs": {
+    "graph": "Graf",
+    "report": "Laporan",
+    "photos": "Geotag",
+    "params": "Parameter"
+  },
+  "empty": {
+    "title": "Semak log penerbangan",
+    "body": "Buka log DataFlash (.bin) daripada ArduPilot atau ULog (.ulg) daripada PX4, atau letakkan satu pada tetingkap. Graf sebarang nilai, baca laporan automatik, eksport laluan ke KML atau GPX dan geotag foto anda.",
+    "recent": "Log terkini"
+  },
+  "graph": {
+    "empty": "Pilih graf atau medan di sebelah kiri. Tatal untuk zum, seret untuk menggerakkan, Shift-seret untuk zum ke julat, klik dua kali untuk seluruh penerbangan.",
+    "axisFlip": "Pindah ke paksi lain",
+    "remove": "Buang",
+    "clear": "Kosongkan",
+    "search": "Cari mesej dan medan",
+    "msgTip": "{{count}} sampel, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Sikap",
+    "vibration": "Getaran",
+    "battery": "Bateri",
+    "gps": "GPS",
+    "altitude": "Ketinggian",
+    "motors": "Motor",
+    "ekf": "EKF",
+    "compass": "Kompas"
+  },
+  "timeline": {
+    "armed": "Diarmkan"
+  },
+  "ev": {
+    "armed": "Diarmkan",
+    "disarmed": "Dinyahdiarmkan",
+    "error": "Ralat {{sub}} (kod {{code}})",
+    "errorCleared": "{{sub}} dibersihkan",
+    "event": "Peristiwa {{id}}"
+  },
+  "evId": {
+    "15": "ARM automatik",
+    "17": "Mungkin mendarat",
+    "18": "Mendarat",
+    "19": "GPS hilang",
+    "21": "Pusingan terbalik bermula",
+    "22": "Pusingan terbalik selesai",
+    "25": "Home ditetapkan",
+    "28": "Berlepas",
+    "33": "AutoTune berjaya",
+    "34": "AutoTune gagal",
+    "37": "Gandaan AutoTune disimpan",
+    "41": "Pagar geo dihidupkan",
+    "42": "Pagar geo dimatikan",
+    "51": "Parasut dilepaskan",
+    "54": "Motor dihentikan kecemasan",
+    "55": "Henti kecemasan motor dibersihkan",
+    "56": "Kunci saling motor dimatikan",
+    "57": "Kunci saling motor dihidupkan",
+    "60": "EKF menetapkan semula ketinggian",
+    "61": "Pendaratan dibatalkan oleh juruterbang",
+    "62": "EKF menetapkan semula yaw",
+    "67": "GPS utama ditukar"
+  },
+  "subsys": {
+    "other": "Subsistem {{n}}",
+    "1": "Utama",
+    "2": "Radio",
+    "3": "Kompas",
+    "4": "Aliran optik",
+    "5": "Failsafe radio",
+    "6": "Failsafe bateri",
+    "7": "Failsafe GPS",
+    "8": "Failsafe stesen darat",
+    "9": "Failsafe pagar geo",
+    "10": "Mod penerbangan",
+    "11": "GPS",
+    "12": "Semakan rempuhan",
+    "13": "Pusingan terbalik",
+    "14": "Autotune",
+    "15": "Parasut",
+    "16": "Semakan EKF",
+    "17": "Failsafe EKF",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "Failsafe ADS-B",
+    "21": "Rupa bumi",
+    "22": "Navigasi",
+    "23": "Failsafe rupa bumi",
+    "24": "EKF utama",
+    "25": "Kehilangan tujahan",
+    "26": "Failsafe sensor",
+    "27": "Failsafe kebocoran",
+    "28": "Input juruterbang",
+    "29": "Failsafe getaran",
+    "30": "Ralat dalaman",
+    "31": "Failsafe anggaran mati"
+  },
+  "errors": {
+    "unknown_format": "Ini bukan log DataFlash (.bin) atau ULog (.ulg).",
+    "empty": "Log tiada mesej yang boleh dibaca.",
+    "io": "Tidak dapat membaca log.",
+    "none": "Buka log dahulu."
+  },
+  "status": {
+    "pass": "LULUS",
+    "warn": "AMARAN",
+    "fail": "GAGAL",
+    "na": "T/A"
+  },
+  "overall": {
+    "pass": "Tiada yang luar biasa dalam penerbangan ini.",
+    "warn": "Patut diperiksa sebelum penerbangan seterusnya.",
+    "fail": "Sesuatu tidak kena. Betulkannya sebelum terbang semula.",
+    "na": "Log tidak mempunyai data yang mencukupi untuk disemak."
+  },
+  "report": {
+    "running": "Menyemak log…",
+    "show": "Tunjuk dalam graf",
+    "showAt": "Tunjuk pada {{time}}",
+    "note": "Hanya masa kenderaan diarmkan yang disemak. Semakan mengikut panduan ArduPilot dan PX4 untuk membaca log; ia menunjukkan kemungkinan masalah tetapi tidak dapat menggantikan semakan graf."
+  },
+  "stats": {
+    "flightTime": "Masa diarmkan",
+    "distance": "Jarak",
+    "maxAlt": "Ketinggian maksimum",
+    "maxSpeed": "Kelajuan maksimum",
+    "duration": "Panjang log"
+  },
+  "events": {
+    "title_one": "{{count}} peristiwa",
+    "title_other": "{{count}} peristiwa",
+    "none": "Tiada peristiwa dalam log ini."
+  },
+  "check": {
+    "vibration": {
+      "title": "Getaran",
+      "noData": "Log tiada data getaran.",
+      "ok": "Getaran kekal rendah, paling tinggi {{peak}} m/s² ({{axis}}), tiada pemotongan.",
+      "high": "Getaran mencapai {{peak}} m/s² pada {{axis}} (baik di bawah 30, masalah di atas 60). {{clips}} pemotongan pemecut. Semak keseimbangan bilah dan pelekapan pengawal penerbangan.",
+      "clipping": "Pemecut terpotong {{clips}} kali: hentakan kuat melepasi julatnya, walaupun getaran purata ({{peak}} m/s²) kelihatan baik.",
+      "okPx4": "Getaran kekal rendah (metrik {{peak}}), tiada pemotongan.",
+      "highPx4": "Metrik getaran mencapai {{peak}} (PX4 menganggap melebihi 4.9 tinggi). {{clips}} pemotongan pemecut. Semak keseimbangan bilah dan pelekapan pengawal penerbangan."
+    },
+    "compass": {
+      "title": "Gangguan kompas",
+      "noData": "Log tiada data kompas.",
+      "ok": "Medan kompas hampir tidak berubah mengikut throttle ({{pct}}%).",
+      "interference": "Medan kompas berubah {{pct}}% mengikut throttle (baik di bawah 30%). Wayar kuasa atau motor mengganggu kompas: alihkannya atau jalankan penentukuran kompas-motor.",
+      "okNoThrottle": "Kekuatan medan kompas kelihatan normal ({{field}}).",
+      "strength": "Kekuatan medan kompas ({{field}}) berada di luar bacaan yang sepatutnya bagi medan Bumi. Cari logam atau magnet berhampiran kompas dan tentukur semula."
+    },
+    "power": {
+      "title": "Kuasa papan",
+      "noData": "Log tiada voltan papan.",
+      "ok": "Voltan papan stabil antara {{min}} V dan {{max}} V.",
+      "edge": "Voltan papan berubah dari {{min}} V ke {{max}} V, hampir dengan had (4.8–5.4 V selamat). Semak modul kuasa atau BEC.",
+      "unsteady": "Voltan papan berubah dari {{min}} V ke {{max}} V. Bekalan yang lebih stabil menjadikan sensor lebih boleh dipercayai.",
+      "out": "Voltan papan berubah dari {{min}} V ke {{max}} V, di luar yang boleh ditanggung pengawal penerbangan. Betulkan bekalan kuasa sebelum terbang semula."
+    },
+    "battery": {
+      "title": "Bateri",
+      "noData": "Log tiada voltan bateri.",
+      "ok": "Voltan bateri terendah semasa penerbangan {{min}} V ({{perCell}} V setiap sel, {{cells}} sel).",
+      "low": "Bateri jatuh ke {{min}} V semasa penerbangan ({{perCell}} V setiap sel, {{cells}} sel). Mendarat lebih awal atau guna pek yang lebih besar atau baharu."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Log tiada data GPS.",
+      "ok": "Kunci 3D sepanjang penerbangan, HDOP sehingga {{hdop}}, sekurang-kurangnya {{sats}} satelit.",
+      "okPx4": "Kunci 3D sepanjang penerbangan, ketepatan {{eph}} m atau lebih baik, sekurang-kurangnya {{sats}} satelit.",
+      "weak": "Kunci bertahan, tetapi HDOP mencapai {{hdop}} atau satelit turun kepada {{sats}}. Pegangan kedudukan mungkin hanyut.",
+      "weakPx4": "Kunci bertahan, tetapi ketepatan mencapai {{eph}} m atau satelit turun kepada {{sats}}. Pegangan kedudukan mungkin hanyut.",
+      "glitch": "{{count}} gangguan GPS: kedudukan melompat lebih jauh daripada yang boleh diterbangkan kenderaan.",
+      "lost": "GPS kehilangan kunci 3D semasa diarmkan."
+    },
+    "ekf": {
+      "title": "Anggaran kedudukan (EKF)",
+      "noData": "Log tiada data EKF.",
+      "ok": "EKF mempercayai sensornya sepanjang penerbangan (nisbah ujian sehingga {{ratio}}).",
+      "high": "Nisbah ujian {{which}} EKF mencapai {{ratio}} (baik di bawah 0.5). Sesuatu sensor tidak bersetuju dengan yang lain.",
+      "rejected": "Nisbah ujian {{which}} EKF mencapai {{ratio}}: ia menolak data sensor. Lihat GPS, kompas dan getaran.",
+      "failsafe": "Failsafe EKF atau semakan EKF tercetus {{count}} kali."
+    },
+    "motors": {
+      "title": "Motor",
+      "notMulti": "Hanya disemak pada multirotor.",
+      "noData": "Log tiada output motor.",
+      "ok": "Motor mempunyai ruang lebihan dan kekal seimbang.",
+      "saturated": "Sebuah motor berada pada output penuh {{pct}}% daripada penerbangan (motor {{motor}} bekerja paling kuat). Kenderaan mungkin terlalu berat, atau motor atau bilah lemah.",
+      "imbalance": "Motor {{motor}} bekerja {{spread}}% lebih kuat daripada purata. Semak lengan yang bengkok, motor yang terpusing, atau pusat graviti."
+    },
+    "errors": {
+      "title": "Ralat dan failsafe",
+      "ok": "Tiada ralat atau failsafe.",
+      "found": "{{count}} ralat, yang pertama daripada {{sub}}. Lihat peristiwa di bawah.",
+      "foundPx4": "{{count}} mesej ralat, yang pertama: {{text}}"
+    },
+    "logging": {
+      "title": "Pengelogan",
+      "noData": "Tiada apa untuk disemak.",
+      "ok": "Tiada jurang dalam log.",
+      "dropped": "{{count}} mesej log digugurkan. Guna kad SD yang lebih laju atau log kurang.",
+      "dropouts": "Log mempunyai {{count}} jurang ({{ms}} ms keseluruhan). Guna kad SD yang lebih laju atau log kurang."
+    }
+  },
+  "params": {
+    "search": "Cari parameter",
+    "count_one": "{{count}} parameter",
+    "count_other": "{{count}} parameter"
+  },
+  "geo": {
+    "intro": "Berikan foto anda kedudukan kenderaan ketika setiap foto diambil. Pilih folder yang mengandungi foto dari penerbangan ini.",
+    "pick": "Pilih folder foto",
+    "change": "Folder lain",
+    "found_one": "{{count}} foto, {{withTime}} dengan masa",
+    "found_other": "{{count}} foto, {{withTime}} dengan masa",
+    "match": "Padankan mengikut",
+    "byTrigger": "Rakaman kamera ({{count}})",
+    "byTime": "Masa foto",
+    "skip": "Jajarkan",
+    "skipHelp": "Anjakkan apabila kamera terlepas satu rakaman atau mengambil satu tambahan",
+    "offset": "Offset",
+    "suggest": "Guna {{s}} s",
+    "offsetHelp": "Saat untuk ditambah kepada jam kamera untuk mendapat UTC. Ambil kira zon masa (kamera pada UTC+1 memerlukan −3600).",
+    "noLogTime": "Log ini tiada masa GPS, jadi foto hanya boleh dipadankan dengan rakaman kamera.",
+    "matched": "{{matched}} daripada {{count}} foto diletakkan",
+    "countDiffers": "{{shots}} rakaman, {{photos}} foto",
+    "write_one": "Tulis kedudukan ke {{count}} foto",
+    "write_other": "Tulis kedudukan ke {{count}} foto",
+    "inPlace": "Tulis ganti foto asal",
+    "inPlaceHelp": "Foto asal akan menerima kedudukan. Simpan salinan jika anda tidak pasti.",
+    "copyHelp": "Salinan bertanda disimpan dalam folder \"geotagged\"; foto asal tidak diubah.",
+    "done_one": "{{count}} foto ditanda. Tunjuk folder",
+    "done_other": "{{count}} foto ditanda. Tunjuk folder",
+    "someFailed_one": "{{count}} foto tidak dapat ditulis ({{first}})",
+    "someFailed_other": "{{count}} foto tidak dapat ditulis ({{first}})",
+    "alt": "{{alt}} m di atas aras laut",
+    "status": {
+      "ok": "Diletakkan",
+      "noTime": "Tiada masa dalam foto",
+      "outside": "Di luar penerbangan",
+      "noTrigger": "Tiada rakaman kamera",
+      "noLogTime": "Log tiada masa GPS"
+    }
+  }
+}

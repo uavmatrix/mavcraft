@@ -1,0 +1,18 @@
+{
+  "title": "Diagnose",
+  "help": "Funktioniert etwas nicht? Lade eine Diagnosedatei herunter und sende sie an den Support. Sie enthält das App-Protokoll, Absturzberichte, System- und Verbindungsdetails sowie deine Einstellungen ohne Schlüssel, Tokens und Passwörter. Es wird nichts irgendwohin gesendet: Du wählst, wo sie gespeichert wird und wer sie bekommt.",
+  "download": "Diagnose herunterladen…",
+  "saving": "Speichere…",
+  "saved": "Diagnose gespeichert: {{path}}",
+  "includeFlight": "Neuestes Flugprotokoll (tlog) einbeziehen",
+  "crashHelp": "Ein Absturzbericht wurde gespeichert. Lade die Diagnose herunter und sende die Datei an den Support, damit wir es beheben können.",
+  "verbose": "Ausführliche Protokollierung",
+  "verboseHelp": "Protokolliert viel mehr Details. Einschalten, das Problem erneut auslösen, dann Diagnose herunterladen. Bleibt nach einem Neustart eingeschaltet.",
+  "forced": "Durch RUST_LOG gesetzt, solange die App läuft.",
+  "appLog": "App-Protokoll",
+  "counts": "Seit Start: {{warnings}} Warnung(en), {{errors}} Fehler",
+  "showLog": "Anzeigen",
+  "hideLog": "Ausblenden",
+  "onlyProblems": "Nur Warnungen und Fehler",
+  "empty": "Noch nichts protokolliert."
+}

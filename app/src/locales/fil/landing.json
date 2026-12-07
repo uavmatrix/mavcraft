@@ -1,0 +1,65 @@
+{
+  "button": "Landing",
+  "buttonTitle": "Magdagdag ng landing pattern para sa eroplano o VTOL: mag-loiter pababa, ihanay, lumapag",
+  "planesOnly": "Para sa mga eroplano at VTOL ang mga landing pattern",
+  "kind": {
+    "fixedwing": "Fixed-wing",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Dumulas pababa sa final at lumapag sa runway",
+    "vtol": "Lumipad sa final, lumipat sa hover sa ibabaw ng punto, at lumapag nang patayo"
+  },
+  "vtolUnknown": "Naghihintay sa mga parameter ng eroplano para malaman kung VTOL ito, kaya fixed-wing landing lang ang inaalok.",
+  "needsVtol": "Kailangan ng VTOL na eroplano",
+  "close": "Isara ang landing pattern",
+  "vehicle": "Sasakyan",
+  "approachAlt": "Taas ng approach",
+  "landAlt": "Taas ng touchdown",
+  "final": "Haba ng final",
+  "finalVtol": "Haba ng approach",
+  "slope": "Glide slope",
+  "heading": "Kurso ng final",
+  "reverse": "Lumapag sa kabilang direksyon",
+  "radius": "Radius ng loiter",
+  "loiter": "Mag-loiter pababa sa taas ng approach",
+  "loiterHelp": "Umikot pababa sa loiter point at iwanang nakahanay sa final. Naka-off: lumipad nang tuwid papunta sa simula ng final.",
+  "cw": "Clockwise",
+  "ccw": "Counter-clockwise",
+  "stopCamera": "Itigil ang camera bago lumapag",
+  "stopCameraHelp": "Nagdaragdag ng hinto para sa bawat camera command na sinimulan ng misyon (distance trigger, larawan, video).",
+  "stats": {
+    "slope": "Glide",
+    "descent": "Pagbaba",
+    "vertical": "patayo",
+    "course": "Kurso",
+    "final": "Final",
+    "loiterDist": "Papunta sa loiter"
+  },
+  "warn": {
+    "steep": "Mas matarik sa 8°: hindi ito kayang panatilihin ng karamihan sa eroplano nang hindi bumibilis. Gawing mas mahaba ang final o mas mababa ang approach.",
+    "shallow": "Mas patag sa 2°: mahaba at mababang final sa ibabaw ng anumang nasa unahan ng runway.",
+    "shortVtol": "Maikling approach: maaaring malampasan ng eroplano ang punto bago pa ito bumagal para mag-hover.",
+    "lowLoiter": "Mababa ang taas ng approach para sa pag-ikot."
+  },
+  "px4Slope": "Lumilipad ang PX4 sa sarili nitong glide slope papunta sa touchdown point (FW_LND_ANG); ang final ang nagtatakda ng direksyon ng pagpasok.",
+  "rtlOff": "Hindi mag-a-arm ang ArduPlane sa landing na ito habang 0 ang RTL_AUTOLAND. Itakda ito sa 2, para ang Return ay lilipad sa landing na ito?",
+  "rtlOffPx4": "Uuwi ang Return (RTL_TYPE ay 0). Gamitin ang landing ng misyon para sa Return sa halip?",
+  "rtlUse": "Itakda",
+  "rtlSet": "Ang Return ay lilipad na ngayon sa landing ng misyon",
+  "insert": "Ipasok ang landing",
+  "update": "I-update ang landing",
+  "done": "Tapos",
+  "inserted": "Naidagdag ang landing pattern ({{count}} na item)",
+  "insertedReplacing": "Naidagdag ang landing pattern kapalit ng pangwakas na Return ({{count}} na item)",
+  "updated": "Na-update ang landing pattern ({{count}} na item)",
+  "mapHelp": "I-drag ang diamond para igalaw ang touchdown point, at ang bilog para ikutin ang approach sa paligid nito.",
+  "map": {
+    "touchdown": "Touchdown: i-drag para igalaw ang landing",
+    "loiter": "Loiter: i-drag para baguhin ang approach",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "Lalapag lang ang ArduPlane kung may landing sequence kapag naka-set ang RTL_AUTOLAND (1 o 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

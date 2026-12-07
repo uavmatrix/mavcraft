@@ -1,0 +1,13 @@
+{
+  "title": "Nouvelle version disponible",
+  "body": "{{appName}} {{version}} est disponible. Vous avez {{current}}.",
+  "hint": "Vous pouvez mettre à jour {{appName}} depuis les paramètres de l'application.",
+  "dontShow": "Ne plus afficher",
+  "open": "Ouvrir les paramètres de l'application",
+  "close": "Fermer",
+  "updateNow": "Mettre à jour maintenant",
+  "downloading": "Téléchargement…",
+  "downloadingPct": "Téléchargement… {{pct}} %",
+  "installing": "Installation, {{appName}} redémarre…",
+  "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord, ou mettez à jour après l'atterrissage."
+}

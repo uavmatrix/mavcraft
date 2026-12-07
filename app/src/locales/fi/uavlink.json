@@ -1,0 +1,42 @@
+{
+  "section": "UAVcast-suora yhteys",
+  "sectionSummary": "4G/5G:n yli Connect ID:llä",
+  "help": "Tavoita UAVcast-Pro-drooni 4G/5G:n tai muun verkon kautta ilman portinohjausta tai VPN:ää. Avaa UAVcastissa Etäyhteys, kytke se päälle ja kopioi dronin Connect ID.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Liitä dronin Connect ID",
+  "badId": "Connect ID on 64 merkkiä, 0–9 ja a–f.",
+  "name": "Nimi",
+  "namePlaceholder": "Nimi (valinnainen)",
+  "forget": "Unohda tämä drooni",
+  "showMyId": "Näytä tämän tietokoneen Connect ID",
+  "myId": "Tämä tietokone:",
+  "copyMyId": "Kopioi tämän tietokoneen Connect ID",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Tavoitetaan dronia…",
+    "pending": "Odotetaan hyväksyntää",
+    "denied": "Dronin omistaja esti"
+  },
+  "path": {
+    "direct": "Suora",
+    "relay": "Välittäjä"
+  },
+  "viewOnly": "vain katselu",
+  "pendingHelp": "Drooni vastasi. Kirjoita UAVcastin Etäyhteys-sivulla tämä koodi pyyntöön ja hyväksy se. Telemetria ja video alkavat sitten itsestään.",
+  "deniedHelp": "Dronin omistaja esti tämän tietokoneen. Poista esto UAVcastin Etäyhteys-sivulla.",
+  "lastError": "Viimeisin yritys: {{error}}",
+  "dashboard": "UAVcast-kojelauta",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Kamera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Hyväksyntäkoodi",
+  "copyCode": "Kopioi hyväksyntäkoodi",
+  "copy": "Kopioi",
+  "copied": "Kopioitu",
+  "codeHint": "Hyväksy vain pyyntö, joka näyttää tämän koodin. Nimiä voi väärentää.",
+  "tabNearby": "Paikallinen",
+  "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Internetin yli",
+  "cameraLabel": "{{drone}} · Kamera {{n}}"
+}

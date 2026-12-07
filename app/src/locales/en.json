@@ -49,7 +49,9 @@
       "dark": "Dark",
       "light": "Light"
     },
-    "versionTitle": "Version {{version}}, build {{git}}"
+    "versionTitle": "Version {{version}}, build {{git}}",
+    "searchLanguages": "Search languages",
+    "noLanguageMatch": "No language matches"
   },
   "common": {
     "close": "Close",

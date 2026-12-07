@@ -1,0 +1,47 @@
+{
+  "title": "Label kendaraan",
+  "show": "Tampilkan",
+  "modes": { "off": "Mati", "fleet": "Armada", "always": "Selalu" },
+  "showHelp": {
+    "off": "Tidak ada label di atas kendaraan. Arahkan kursor ke kendaraan untuk detailnya.",
+    "fleet": "Label di atas setiap kendaraan saat ada lebih dari satu, atau saat Anda memberi kendaraan nama.",
+    "always": "Label di atas setiap kendaraan, termasuk jika hanya ada satu."
+  },
+  "fields": "Label menampilkan",
+  "fieldsHelp": "Label dalam armada bergeser ke samping, atau mengecil menjadi nama, daripada saling menutupi.",
+  "field": {
+    "name": "Nama",
+    "mode": "Mode",
+    "armed": "Armed",
+    "alt": "Ketinggian",
+    "speed": "Kecepatan",
+    "climb": "Naik",
+    "battery": "Baterai %",
+    "voltage": "Tegangan",
+    "gps": "GPS",
+    "home": "Ke home",
+    "wp": "Waypoint",
+    "link": "Tautan"
+  },
+  "fieldHelp": {
+    "name": "Nama kendaraan, dari Nama dan warna di menunya",
+    "mode": "Mode terbang",
+    "armed": "Armed atau aman",
+    "alt": "Ketinggian di atas home",
+    "speed": "Kecepatan tanah",
+    "climb": "Laju naik atau turun",
+    "battery": "Sisa baterai, kuning di 30%, merah di 15%",
+    "voltage": "Tegangan baterai",
+    "gps": "Satelit, atau tanpa fix",
+    "home": "Jarak ke home",
+    "wp": "Waypoint saat ini dan jaraknya, dalam misi",
+    "link": "Kualitas tautan (paket diterima)"
+  },
+  "armedShort": "ARMED",
+  "disarmedShort": "AMAN",
+  "noFix": "Tanpa fix",
+  "sats": "{{n}} satelit",
+  "stale": "Tautan usang",
+  "link": "Tautan",
+  "noLink": "Tanpa tautan"
+}

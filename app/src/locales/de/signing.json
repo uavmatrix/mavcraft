@@ -1,0 +1,23 @@
+{
+  "title": "Nachrichtensignierung",
+  "help": "MAVLink-2-Signierung: Nur Bodenstationen mit demselben Schlüssel können das Fahrzeug steuern. Setze zuerst den Schlüssel am Fahrzeug und schalte dann hier die Signierung ein.",
+  "passphrase": "Passphrase",
+  "passphrasePlaceholder": "Passphrase eingeben",
+  "fromPassphrase": "Schlüssel erzeugen",
+  "random": "Zufälliger Schlüssel",
+  "key": "Schlüssel",
+  "show": "Anzeigen",
+  "hide": "Verbergen",
+  "keyHelp": "64 Hex-Ziffern. Dieselbe Passphrase ergibt denselben Schlüssel wie in Mission Planner. Wird nur auf diesem Computer gespeichert.",
+  "sendKey": "Schlüssel an Fahrzeug senden",
+  "removeKey": "Schlüssel vom Fahrzeug entfernen",
+  "sent": "Schlüssel gesendet. Schalte die Signierung ein und verbinde neu.",
+  "removed": "Schlüssel vom Fahrzeug entfernt.",
+  "sign": "Meine Verbindungen signieren",
+  "allowUnsigned": "Unsignierte Nachrichten akzeptieren",
+  "allowUnsignedHelp": "Lass dies eingeschaltet, solange manche Fahrzeuge oder Funkgeräte keinen Schlüssel haben.",
+  "applies": "Gilt für Verbindungen, die ab jetzt geöffnet werden.",
+  "reconnect": "Jetzt neu verbinden",
+  "noVehicle": "Verbinde dich mit dem Fahrzeug, um ihm den Schlüssel zu senden.",
+  "badKey": "Noch kein gültiger Schlüssel."
+}

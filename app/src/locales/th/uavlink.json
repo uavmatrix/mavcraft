@@ -1,0 +1,42 @@
+{
+  "section": "การเชื่อมต่อตรง UAVcast",
+  "sectionSummary": "ผ่าน 4G/5G ด้วย Connect ID",
+  "help": "เข้าถึงโดรนที่รัน UAVcast-Pro ผ่าน 4G/5G หรือเครือข่ายอื่นใด โดยไม่ต้องเปิดพอร์ตหรือใช้ VPN ใน UAVcast เปิด Remote Access เปิดใช้งาน และคัดลอก Connect ID ของโดรน",
+  "connectId": "Connect ID",
+  "idPlaceholder": "วาง Connect ID ของโดรน",
+  "badId": "Connect ID มี 64 อักขระ เป็น 0-9 และ a-f",
+  "name": "ชื่อ",
+  "namePlaceholder": "ชื่อ (ไม่บังคับ)",
+  "forget": "ลืมโดรนนี้",
+  "showMyId": "แสดง Connect ID ของคอมพิวเตอร์เครื่องนี้",
+  "myId": "คอมพิวเตอร์เครื่องนี้:",
+  "copyMyId": "คัดลอก Connect ID ของคอมพิวเตอร์เครื่องนี้",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "กำลังเข้าถึงโดรน…",
+    "pending": "รอการอนุมัติ",
+    "denied": "ถูกบล็อกโดยเจ้าของโดรน"
+  },
+  "path": {
+    "direct": "ตรง",
+    "relay": "รีเลย์"
+  },
+  "viewOnly": "ดูอย่างเดียว",
+  "pendingHelp": "โดรนตอบกลับแล้ว ใน UAVcast ที่หน้า Remote Access ให้พิมพ์รหัสนี้ในคำขอและอนุญาต เทเลเมทรีและวิดีโอจะเริ่มเองโดยอัตโนมัติ",
+  "deniedHelp": "เจ้าของโดรนบล็อกคอมพิวเตอร์เครื่องนี้ ปลดบล็อกใน UAVcast ที่หน้า Remote Access",
+  "lastError": "ความพยายามล่าสุด: {{error}}",
+  "dashboard": "แดชบอร์ด UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "กล้อง {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "รหัสอนุมัติ",
+  "copyCode": "คัดลอกรหัสอนุมัติ",
+  "copy": "คัดลอก",
+  "copied": "คัดลอกแล้ว",
+  "codeHint": "อนุญาตเฉพาะคำขอที่แสดงรหัสนี้ ชื่อสามารถปลอมได้",
+  "tabNearby": "ในพื้นที่",
+  "tabNearbyHint": "USB วิทยุ Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "ผ่านอินเทอร์เน็ต",
+  "cameraLabel": "{{drone}} · กล้อง {{n}}"
+}

@@ -1,0 +1,38 @@
+{
+  "lead": "Ang kausap ng bawat serial port ng flight controller: mga telemetry radio at companion computer (MAVLink), GPS, RC receiver, ESC telemetry, at iba pa. Nalalapat ang mga pagbabago pagkatapos ng reboot.",
+  "board": "Board",
+  "unknownBoard": "hindi kilala",
+  "thisLink": "Ang link na ito:",
+  "finding": "hinahanap ang port nito…",
+  "notFound": "hindi kilala ang port",
+  "found": {
+    "probe": "sinuri kasama ang sasakyan",
+    "usb": "koneksyon sa USB",
+    "unknown": "hindi matukoy"
+  },
+  "checkAgain": "Suriin muli",
+  "unknownHelp": "Hindi matukoy ng MavCraft kung aling port dinadaanan ng link na ito (maaaring balewalain ng isang port ang mga request ng stream rate). Itinuturing na maaaring dalhin nito ang bawat MAVLink port: suriin bago baguhin ang isa.",
+  "note": {
+    "rcinTwice": "Higit sa isang port ang naka-set sa RCIN. Iisang port lang ang binabasahan ng ArduPilot ng RC receiver.",
+    "usbNotMavlink": "Hindi naka-set sa MAVLink ang SERIAL0 (karaniwang USB), kaya hindi makakakonekta ang ground station sa USB.",
+    "noMavlink": "Walang port na naka-set sa MAVLink: walang ground station na makakakonekta pagkatapos ng reboot."
+  },
+  "rebootPending": "I-reboot para ilapat ang mga pagbabago sa {{ports}}.",
+  "rebootConfirm": "I-reboot ang flight controller ngayon? Mawawala ang link nang ilang segundo.",
+  "reboot": "I-reboot",
+  "port": "Port",
+  "connector": "Connector",
+  "protocol": "Protocol",
+  "baud": "Baud",
+  "options": "Mga opsyon",
+  "noOptions": "Wala",
+  "pendingOne": "Binago: ilalapat pagkatapos ng reboot",
+  "channelHelp": "MAVLink channel: ang mga stream rate nito ay ang mga parameter na SRn (4.7: MAVn+1)",
+  "autoBaud": "Ang protocol na ito ang kusang nakakatuklas ng baud rate; hindi ginagamit ang setting.",
+  "thisLinkChip": "Ang link na ito",
+  "lockedHelp": "Nakakonekta ang MavCraft sa pamamagitan ng port na ito. I-unlock para baguhin ito.",
+  "unlockedHelp": "Naka-unlock: maaaring maputol ng pagbabago ang link na ito pagkatapos ng reboot. I-click para i-lock muli.",
+  "maybeChip": "Maaaring ang link na ito",
+  "maybeHelp": "Hindi matukoy ng MavCraft kung aling port ang ginagamit nito sa pagkonekta, at nagsasalita ng MAVLink ang port na ito.",
+  "footer": "Ang mga pangalan ng connector ay galing sa board definition ng ArduPilot para sa board na ito. Maaaring ibang pangalan ang nakaimprenta sa case ng mga board mula sa ibang gumawa."
+}

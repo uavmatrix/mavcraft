@@ -1,0 +1,42 @@
+{
+  "section": "Kết nối trực tiếp UAVcast",
+  "sectionSummary": "Qua 4G/5G bằng Connect ID",
+  "help": "Kết nối tới drone đang chạy UAVcast-Pro qua 4G/5G hoặc bất kỳ mạng nào khác, không cần chuyển tiếp cổng hay VPN. Trong UAVcast, mở Truy cập từ xa, bật lên và sao chép Connect ID của drone.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Dán Connect ID của drone",
+  "badId": "Connect ID gồm 64 ký tự, 0-9 và a-f.",
+  "name": "Tên",
+  "namePlaceholder": "Tên (không bắt buộc)",
+  "forget": "Quên drone này",
+  "showMyId": "Hiện Connect ID của máy tính này",
+  "myId": "Máy tính này:",
+  "copyMyId": "Sao chép Connect ID của máy tính này",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Đang kết nối tới drone…",
+    "pending": "Đang chờ phê duyệt",
+    "denied": "Bị chủ drone chặn"
+  },
+  "path": {
+    "direct": "Trực tiếp",
+    "relay": "Chuyển tiếp"
+  },
+  "viewOnly": "chỉ xem",
+  "pendingHelp": "Drone đã phản hồi. Trong UAVcast, ở trang Truy cập từ xa, nhập mã này tại yêu cầu và cho phép. Telemetry và video sẽ tự bắt đầu.",
+  "deniedHelp": "Chủ drone đã chặn máy tính này. Hãy bỏ chặn trong UAVcast ở trang Truy cập từ xa.",
+  "lastError": "Lần thử gần nhất: {{error}}",
+  "dashboard": "Bảng điều khiển UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Camera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Mã phê duyệt",
+  "copyCode": "Sao chép mã phê duyệt",
+  "copy": "Sao chép",
+  "copied": "Đã sao chép",
+  "codeHint": "Chỉ cho phép yêu cầu hiển thị mã này. Tên có thể bị giả mạo.",
+  "tabNearby": "Cục bộ",
+  "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Qua internet",
+  "cameraLabel": "{{drone}} · Camera {{n}}"
+}

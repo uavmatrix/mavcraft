@@ -1,0 +1,47 @@
+{
+  "title": "Étiquettes des véhicules",
+  "show": "Afficher",
+  "modes": { "off": "Arrêt", "fleet": "Flotte", "always": "Toujours" },
+  "showHelp": {
+    "off": "Aucune étiquette au-dessus des véhicules. Survolez un véhicule pour ses détails.",
+    "fleet": "Une étiquette au-dessus de chaque véhicule lorsqu'il y en a plusieurs, ou lorsque vous avez donné un nom au véhicule.",
+    "always": "Une étiquette au-dessus de chaque véhicule, y compris s'il est seul."
+  },
+  "fields": "L'étiquette affiche",
+  "fieldsHelp": "Dans une flotte, les étiquettes se décalent ou se réduisent au nom au lieu de se recouvrir.",
+  "field": {
+    "name": "Nom",
+    "mode": "Mode",
+    "armed": "Armé",
+    "alt": "Altitude",
+    "speed": "Vitesse",
+    "climb": "Montée",
+    "battery": "Batterie %",
+    "voltage": "Tension",
+    "gps": "GPS",
+    "home": "Vers le départ",
+    "wp": "Waypoint",
+    "link": "Liaison"
+  },
+  "fieldHelp": {
+    "name": "Le nom du véhicule, défini dans Nom et couleur de son menu",
+    "mode": "Mode de vol",
+    "armed": "Armé ou sûr",
+    "alt": "Altitude au-dessus du départ",
+    "speed": "Vitesse sol",
+    "climb": "Taux de montée ou de descente",
+    "battery": "Batterie restante, ambre à 30 %, rouge à 15 %",
+    "voltage": "Tension batterie",
+    "gps": "Satellites, ou pas de fix",
+    "home": "Distance au départ",
+    "wp": "Waypoint actuel et distance, dans une mission",
+    "link": "Qualité de liaison (paquets reçus)"
+  },
+  "armedShort": "ARMÉ",
+  "disarmedShort": "SÛR",
+  "noFix": "Pas de fix",
+  "sats": "{{n}} sat",
+  "stale": "Liaison périmée",
+  "link": "Liaison",
+  "noLink": "Pas de liaison"
+}

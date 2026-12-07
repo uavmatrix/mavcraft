@@ -1,0 +1,47 @@
+{
+  "title": "Label kenderaan",
+  "show": "Tunjuk",
+  "modes": { "off": "Mati", "fleet": "Armada", "always": "Sentiasa" },
+  "showHelp": {
+    "off": "Tiada label di atas kenderaan. Letakkan kursor pada kenderaan untuk butirannya.",
+    "fleet": "Label di atas setiap kenderaan apabila terdapat lebih daripada satu, atau apabila anda menamakan kenderaan.",
+    "always": "Label di atas setiap kenderaan, walaupun hanya satu."
+  },
+  "fields": "Label menunjukkan",
+  "fieldsHelp": "Label dalam armada beralih ke tepi, atau mengecil kepada nama, dan bukannya saling menutup.",
+  "field": {
+    "name": "Nama",
+    "mode": "Mod",
+    "armed": "Diarmkan",
+    "alt": "Ketinggian",
+    "speed": "Kelajuan",
+    "climb": "Pendakian",
+    "battery": "Bateri %",
+    "voltage": "Voltan",
+    "gps": "GPS",
+    "home": "Ke home",
+    "wp": "Titik laluan",
+    "link": "Pautan"
+  },
+  "fieldHelp": {
+    "name": "Nama kenderaan, daripada Nama dan warna dalam menunya",
+    "mode": "Mod penerbangan",
+    "armed": "Diarmkan atau selamat",
+    "alt": "Ketinggian di atas home",
+    "speed": "Kelajuan darat",
+    "climb": "Kadar pendakian atau turunan",
+    "battery": "Bateri berbaki, kuning pada 30%, merah pada 15%",
+    "voltage": "Voltan bateri",
+    "gps": "Satelit, atau tiada kunci",
+    "home": "Jarak ke home",
+    "wp": "Titik laluan semasa dan jaraknya, dalam misi",
+    "link": "Kualiti pautan (paket diterima)"
+  },
+  "armedShort": "ARMED",
+  "disarmedShort": "SAFE",
+  "noFix": "Tiada kunci",
+  "sats": "{{n}} sat",
+  "stale": "Pautan lapuk",
+  "link": "Pautan",
+  "noLink": "Tiada pautan"
+}

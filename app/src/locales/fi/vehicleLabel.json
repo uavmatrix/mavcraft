@@ -1,0 +1,47 @@
+{
+  "title": "Ilma-alusten nimikyltit",
+  "show": "Näytä",
+  "modes": { "off": "Pois", "fleet": "Parvi", "always": "Aina" },
+  "showHelp": {
+    "off": "Ei nimikylttiä ilma-alusten yläpuolella. Vie hiiri ilma-aluksen päälle nähdäksesi sen tiedot.",
+    "fleet": "Nimikyltti jokaisen ilma-aluksen yläpuolella, kun niitä on enemmän kuin yksi, tai kun annoit ilma-alukselle nimen.",
+    "always": "Nimikyltti jokaisen ilma-aluksen yläpuolella, myös ainoan."
+  },
+  "fields": "Kyltti näyttää",
+  "fieldsHelp": "Parven kyltit siirtyvät sivuun tai kutistuvat nimeen sen sijaan, että peittäisivät toisensa.",
+  "field": {
+    "name": "Nimi",
+    "mode": "Tila",
+    "armed": "Armattu",
+    "alt": "Korkeus",
+    "speed": "Nopeus",
+    "climb": "Nousu",
+    "battery": "Akku %",
+    "voltage": "Jännite",
+    "gps": "GPS",
+    "home": "Kotiin",
+    "wp": "Välipiste",
+    "link": "Yhteys"
+  },
+  "fieldHelp": {
+    "name": "Ilma-aluksen nimi, valikon Nimi ja väri -kohdasta",
+    "mode": "Lentotila",
+    "armed": "Armattu tai turvallinen",
+    "alt": "Korkeus kotipisteen yläpuolella",
+    "speed": "Maannopeus",
+    "climb": "Nousu- tai laskunopeus",
+    "battery": "Jäljellä oleva akku, keltainen 30 %:ssa, punainen 15 %:ssa",
+    "voltage": "Akkujännite",
+    "gps": "Satelliitit tai ei kiinnitystä",
+    "home": "Etäisyys kotiin",
+    "wp": "Nykyinen välipiste ja etäisyys siihen lentosuunnitelmassa",
+    "link": "Yhteyden laatu (vastaanotetut paketit)"
+  },
+  "armedShort": "ARMATTU",
+  "disarmedShort": "TURVALLINEN",
+  "noFix": "Ei kiinnitystä",
+  "sats": "{{n}} sat",
+  "stale": "Yhteys vanhentunut",
+  "link": "Yhteys",
+  "noLink": "Ei yhteyttä"
+}

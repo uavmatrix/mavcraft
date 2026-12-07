@@ -1,0 +1,47 @@
+{
+  "title": "Fahrzeugbeschriftungen",
+  "show": "Anzeigen",
+  "modes": { "off": "Aus", "fleet": "Flotte", "always": "Immer" },
+  "showHelp": {
+    "off": "Keine Beschriftung über den Fahrzeugen. Fahre mit der Maus über ein Fahrzeug für seine Details.",
+    "fleet": "Eine Beschriftung über jedem Fahrzeug, wenn es mehr als eines gibt oder du dem Fahrzeug einen Namen gegeben hast.",
+    "always": "Eine Beschriftung über jedem Fahrzeug, auch wenn es das einzige ist."
+  },
+  "fields": "Beschriftung zeigt",
+  "fieldsHelp": "Beschriftungen in einer Flotte weichen aus oder schrumpfen auf den Namen, statt sich gegenseitig zu verdecken.",
+  "field": {
+    "name": "Name",
+    "mode": "Modus",
+    "armed": "Scharf",
+    "alt": "Höhe",
+    "speed": "Geschwindigkeit",
+    "climb": "Steigen",
+    "battery": "Akku %",
+    "voltage": "Spannung",
+    "gps": "GPS",
+    "home": "Zu Home",
+    "wp": "Wegpunkt",
+    "link": "Verbindung"
+  },
+  "fieldHelp": {
+    "name": "Der Name des Fahrzeugs, aus Name und Farbe in seinem Menü",
+    "mode": "Flugmodus",
+    "armed": "Scharf oder sicher",
+    "alt": "Höhe über Home",
+    "speed": "Bodengeschwindigkeit",
+    "climb": "Steig- oder Sinkrate",
+    "battery": "Akku-Rest, bernsteinfarben bei 30 %, rot bei 15 %",
+    "voltage": "Akkuspannung",
+    "gps": "Satelliten oder kein Fix",
+    "home": "Entfernung zu Home",
+    "wp": "Aktueller Wegpunkt und Entfernung dorthin, in einer Mission",
+    "link": "Verbindungsqualität (empfangene Pakete)"
+  },
+  "armedShort": "SCHARF",
+  "disarmedShort": "SICHER",
+  "noFix": "Kein Fix",
+  "sats": "{{n}} Sat.",
+  "stale": "Verbindung veraltet",
+  "link": "Verbindung",
+  "noLink": "Keine Verbindung"
+}

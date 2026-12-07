@@ -1,0 +1,253 @@
+{
+  "title": "Protokollauswertung",
+  "open": "Protokoll öffnen",
+  "close": "Protokoll schließen",
+  "loading": "Öffne {{name}}…",
+  "exported": "{{format}} gespeichert",
+  "exportTip": "Flugspur für Google Earth (KML) oder Kartenwerkzeuge (GPX) speichern",
+  "tabs": {
+    "graph": "Graph",
+    "report": "Bericht",
+    "photos": "Geotagging",
+    "params": "Parameter"
+  },
+  "empty": {
+    "title": "Ein Flugprotokoll auswerten",
+    "body": "Öffne ein DataFlash-Protokoll (.bin) von ArduPilot oder ein ULog (.ulg) von PX4, oder ziehe eines in das Fenster. Zeichne beliebige Werte als Graph, lies den automatischen Bericht, exportiere die Spur nach KML oder GPX und versieh deine Fotos mit Positionsdaten.",
+    "recent": "Zuletzt geöffnete Protokolle"
+  },
+  "graph": {
+    "empty": "Wähle links einen Graphen oder ein Feld. Scrollen zum Zoomen, Ziehen zum Verschieben, Umschalt-Ziehen zum Zoomen auf einen Bereich, Doppelklick für den ganzen Flug.",
+    "axisFlip": "Auf die andere Achse verschieben",
+    "remove": "Entfernen",
+    "clear": "Leeren",
+    "search": "Nachrichten und Felder suchen",
+    "msgTip": "{{count}} Messwerte, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Lage",
+    "vibration": "Vibration",
+    "battery": "Akku",
+    "gps": "GPS",
+    "altitude": "Höhe",
+    "motors": "Motoren",
+    "ekf": "EKF",
+    "compass": "Kompass"
+  },
+  "timeline": {
+    "armed": "Scharf"
+  },
+  "ev": {
+    "armed": "Scharf",
+    "disarmed": "Entwaffnet",
+    "error": "{{sub}}-Fehler (Code {{code}})",
+    "errorCleared": "{{sub}} gelöscht",
+    "event": "Ereignis {{id}}"
+  },
+  "evId": {
+    "15": "Automatisch scharf geschaltet",
+    "17": "Vielleicht gelandet",
+    "18": "Gelandet",
+    "19": "GPS verloren",
+    "21": "Flip gestartet",
+    "22": "Flip beendet",
+    "25": "Home gesetzt",
+    "28": "Abgehoben",
+    "33": "Autotune erfolgreich",
+    "34": "Autotune fehlgeschlagen",
+    "37": "Autotune-Verstärkungen gespeichert",
+    "41": "Geofence aktiviert",
+    "42": "Geofence deaktiviert",
+    "51": "Fallschirm ausgelöst",
+    "54": "Motoren per Not-Aus gestoppt",
+    "55": "Not-Aus der Motoren aufgehoben",
+    "56": "Motorsperre aus",
+    "57": "Motorsperre ein",
+    "60": "EKF-Höhe zurückgesetzt",
+    "61": "Landung vom Piloten abgebrochen",
+    "62": "EKF-Gier zurückgesetzt",
+    "67": "Primäres GPS gewechselt"
+  },
+  "subsys": {
+    "other": "Teilsystem {{n}}",
+    "1": "Haupt",
+    "2": "Funk",
+    "3": "Kompass",
+    "4": "Optischer Fluss",
+    "5": "Funk-Failsafe",
+    "6": "Akku-Failsafe",
+    "7": "GPS-Failsafe",
+    "8": "Bodenstations-Failsafe",
+    "9": "Geofence-Failsafe",
+    "10": "Flugmodus",
+    "11": "GPS",
+    "12": "Absturzprüfung",
+    "13": "Flip",
+    "14": "Autotune",
+    "15": "Fallschirm",
+    "16": "EKF-Prüfung",
+    "17": "EKF-Failsafe",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "ADS-B-Failsafe",
+    "21": "Gelände",
+    "22": "Navigation",
+    "23": "Gelände-Failsafe",
+    "24": "EKF primär",
+    "25": "Schubverlust",
+    "26": "Sensor-Failsafe",
+    "27": "Leck-Failsafe",
+    "28": "Pilot-Eingabe",
+    "29": "Vibrations-Failsafe",
+    "30": "Interner Fehler",
+    "31": "Koppelnavigations-Failsafe"
+  },
+  "errors": {
+    "unknown_format": "Dies ist kein DataFlash-Protokoll (.bin) und kein ULog (.ulg).",
+    "empty": "Das Protokoll enthält keine lesbaren Nachrichten.",
+    "io": "Das Protokoll konnte nicht gelesen werden.",
+    "none": "Öffne zuerst ein Protokoll."
+  },
+  "status": {
+    "pass": "BESTANDEN",
+    "warn": "WARNUNG",
+    "fail": "FEHLER",
+    "na": "k. A."
+  },
+  "overall": {
+    "pass": "Nichts Ungewöhnliches in diesem Flug.",
+    "warn": "Vor dem nächsten Flug ansehen.",
+    "fail": "Etwas ist schiefgelaufen. Behebe es, bevor du wieder fliegst.",
+    "na": "Das Protokoll enthält nicht genug Daten für eine Prüfung."
+  },
+  "report": {
+    "running": "Prüfe das Protokoll…",
+    "show": "Im Graph zeigen",
+    "showAt": "Bei {{time}} zeigen",
+    "note": "Geprüft wird nur die Zeit, in der das Fahrzeug scharf war. Die Prüfungen folgen den Anleitungen von ArduPilot und PX4 zum Lesen von Protokollen; sie weisen auf wahrscheinliche Probleme hin, können aber den Blick auf die Graphen nicht ersetzen."
+  },
+  "stats": {
+    "flightTime": "Zeit scharf",
+    "distance": "Entfernung",
+    "maxAlt": "Maximale Höhe",
+    "maxSpeed": "Maximale Geschwindigkeit",
+    "duration": "Protokolllänge"
+  },
+  "events": {
+    "title_one": "{{count}} Ereignis",
+    "title_other": "{{count}} Ereignisse",
+    "none": "Keine Ereignisse in diesem Protokoll."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibration",
+      "noData": "Das Protokoll enthält keine Vibrationsdaten.",
+      "ok": "Die Vibration blieb niedrig, höchstens {{peak}} m/s² ({{axis}}), ohne Übersteuerung.",
+      "high": "Die Vibration erreichte {{peak}} m/s² auf {{axis}} (unter 30 in Ordnung, über 60 ein Problem). {{clips}} Übersteuerungen des Beschleunigungssensors. Prüfe die Propellerwuchtung und die Befestigung des Flugcontrollers.",
+      "clipping": "Die Beschleunigungssensoren wurden {{clips}}-mal übersteuert: Harte Stöße überschritten ihren Bereich, obwohl die mittlere Vibration ({{peak}} m/s²) in Ordnung aussieht.",
+      "okPx4": "Die Vibration blieb niedrig (Metrik {{peak}}), ohne Übersteuerung.",
+      "highPx4": "Die Vibrationsmetrik erreichte {{peak}} (PX4 nennt über 4,9 hoch). {{clips}} Übersteuerungen des Beschleunigungssensors. Prüfe die Propellerwuchtung und die Befestigung des Flugcontrollers."
+    },
+    "compass": {
+      "title": "Kompassstörung",
+      "noData": "Das Protokoll enthält keine Kompassdaten.",
+      "ok": "Das Kompassfeld ändert sich kaum mit dem Gas ({{pct}} %).",
+      "interference": "Das Kompassfeld ändert sich mit dem Gas um {{pct}} % (unter 30 in Ordnung). Stromkabel oder Motoren stören den Kompass: Bringe ihn weg oder führe eine Kompass-Motor-Kalibrierung durch.",
+      "okNoThrottle": "Die Stärke des Kompassfelds sieht normal aus ({{field}}).",
+      "strength": "Die Stärke des Kompassfelds ({{field}}) liegt außerhalb dessen, was das Erdfeld ergeben sollte. Suche nach Metall oder Magneten in der Nähe des Kompasses und kalibriere neu."
+    },
+    "power": {
+      "title": "Stromversorgung der Platine",
+      "noData": "Das Protokoll enthält keine Platinenspannung.",
+      "ok": "Platinenspannung stabil zwischen {{min}} V und {{max}} V.",
+      "edge": "Die Platinenspannung lag zwischen {{min}} V und {{max}} V, nahe den Grenzen (4,8–5,4 V sind sicher). Prüfe das Strommodul oder den BEC.",
+      "unsteady": "Die Platinenspannung schwankte von {{min}} V bis {{max}} V. Eine stabilere Versorgung macht die Sensoren zuverlässiger.",
+      "out": "Die Platinenspannung lag zwischen {{min}} V und {{max}} V, außerhalb dessen, was der Flugcontroller verträgt. Behebe die Stromversorgung, bevor du wieder fliegst."
+    },
+    "battery": {
+      "title": "Akku",
+      "noData": "Das Protokoll enthält keine Akkuspannung.",
+      "ok": "Niedrigste Akkuspannung im Flug {{min}} V ({{perCell}} V pro Zelle, {{cells}} Zellen).",
+      "low": "Der Akku fiel im Flug auf {{min}} V ({{perCell}} V pro Zelle, {{cells}} Zellen). Lande früher oder nutze einen größeren oder frischeren Akku."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Das Protokoll enthält keine GPS-Daten.",
+      "ok": "3D-Fix während des ganzen Flugs, HDOP bis {{hdop}}, mindestens {{sats}} Satelliten.",
+      "okPx4": "3D-Fix während des ganzen Flugs, Genauigkeit {{eph}} m oder besser, mindestens {{sats}} Satelliten.",
+      "weak": "Der Fix hielt, aber HDOP erreichte {{hdop}} oder die Satelliten fielen auf {{sats}}. Die Positionshaltung kann driften.",
+      "weakPx4": "Der Fix hielt, aber die Genauigkeit erreichte {{eph}} m oder die Satelliten fielen auf {{sats}}. Die Positionshaltung kann driften.",
+      "glitch": "{{count}} GPS-Aussetzer: Die Position sprang weiter, als das Fahrzeug fliegen kann.",
+      "lost": "Das GPS hat im scharfen Zustand seinen 3D-Fix verloren."
+    },
+    "ekf": {
+      "title": "Positionsschätzung (EKF)",
+      "noData": "Das Protokoll enthält keine EKF-Daten.",
+      "ok": "Der EKF hat seinen Sensoren während des ganzen Flugs vertraut (Testverhältnisse bis {{ratio}}).",
+      "high": "Das Testverhältnis {{which}} des EKF erreichte {{ratio}} (unter 0,5 in Ordnung). Ein Sensor widerspricht den anderen.",
+      "rejected": "Das Testverhältnis {{which}} des EKF erreichte {{ratio}}: Er hat Sensordaten verworfen. Prüfe GPS, Kompass und Vibration.",
+      "failsafe": "Der EKF-Failsafe oder die EKF-Prüfung hat {{count}}-mal ausgelöst."
+    },
+    "motors": {
+      "title": "Motoren",
+      "notMulti": "Wird nur bei Multikoptern geprüft.",
+      "noData": "Das Protokoll enthält keine Motorausgänge.",
+      "ok": "Die Motoren hatten Reserven und blieben ausgeglichen.",
+      "saturated": "Ein Motor war {{pct}} % des Flugs auf vollem Ausgang (Motor {{motor}} hat am meisten gearbeitet). Das Fahrzeug ist eventuell zu schwer oder ein Motor oder Propeller ist schwach.",
+      "imbalance": "Motor {{motor}} arbeitet {{spread}} % stärker als der Durchschnitt. Prüfe auf einen verbogenen Arm, einen verdrehten Motor oder den Schwerpunkt."
+    },
+    "errors": {
+      "title": "Fehler und Failsafes",
+      "ok": "Keine Fehler oder Failsafes.",
+      "found": "{{count}} Fehler, der erste von {{sub}}. Siehe die Ereignisse unten.",
+      "foundPx4": "{{count}} Fehlermeldung(en), die erste: {{text}}"
+    },
+    "logging": {
+      "title": "Protokollierung",
+      "noData": "Nichts zu prüfen.",
+      "ok": "Keine Lücken im Protokoll.",
+      "dropped": "{{count}} Protokollnachrichten wurden verworfen. Nutze eine schnellere SD-Karte oder protokolliere weniger.",
+      "dropouts": "Das Protokoll hat {{count}} Lücken (insgesamt {{ms}} ms). Nutze eine schnellere SD-Karte oder protokolliere weniger."
+    }
+  },
+  "params": {
+    "search": "Parameter suchen",
+    "count_one": "{{count}} Parameter",
+    "count_other": "{{count}} Parameter"
+  },
+  "geo": {
+    "intro": "Gib deinen Fotos die Position, an der sich das Fahrzeug bei jeder Aufnahme befand. Wähle den Ordner mit den Fotos dieses Flugs.",
+    "pick": "Fotoordner wählen",
+    "change": "Anderer Ordner",
+    "found_one": "{{count}} Foto, {{withTime}} mit Zeitangabe",
+    "found_other": "{{count}} Fotos, {{withTime}} mit Zeitangabe",
+    "match": "Zuordnen nach",
+    "byTrigger": "Kameraauslösungen ({{count}})",
+    "byTime": "Fotozeit",
+    "skip": "Abgleichen",
+    "skipHelp": "Verschiebt, wenn die Kamera eine Aufnahme verpasst oder eine zusätzliche gemacht hat",
+    "offset": "Versatz",
+    "suggest": "{{s}} s verwenden",
+    "offsetHelp": "Sekunden, die zur Uhr der Kamera addiert werden, um UTC zu erhalten. Die Zeitzone einbeziehen (eine Kamera auf UTC+1 braucht −3600).",
+    "noLogTime": "Dieses Protokoll hat keine GPS-Zeit, daher können Fotos nur Kameraauslösungen zugeordnet werden.",
+    "matched": "{{matched}} von {{count}} Fotos platziert",
+    "countDiffers": "{{shots}} Auslösungen, {{photos}} Fotos",
+    "write_one": "Position in {{count}} Foto schreiben",
+    "write_other": "Positionen in {{count}} Fotos schreiben",
+    "inPlace": "Originalfotos überschreiben",
+    "inPlaceHelp": "Die Originale erhalten die Positionen. Behalte eine Kopie, wenn du unsicher bist.",
+    "copyHelp": "Markierte Kopien gehen in einen Ordner „geotagged“; die Originale bleiben unverändert.",
+    "done_one": "{{count}} Foto markiert. Ordner zeigen",
+    "done_other": "{{count}} Fotos markiert. Ordner zeigen",
+    "someFailed_one": "{{count}} Foto konnte nicht geschrieben werden ({{first}})",
+    "someFailed_other": "{{count}} Fotos konnten nicht geschrieben werden ({{first}})",
+    "alt": "{{alt}} m über dem Meeresspiegel",
+    "status": {
+      "ok": "Platziert",
+      "noTime": "Keine Zeit im Foto",
+      "outside": "Außerhalb des Flugs",
+      "noTrigger": "Keine Kameraauslösung",
+      "noLogTime": "Protokoll hat keine GPS-Zeit"
+    }
+  }
+}

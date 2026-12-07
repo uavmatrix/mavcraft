@@ -1,0 +1,5 @@
+{
+  "scale": "Käyttöliittymän koko",
+  "scaleHelp": "Koskee kaikkia ikkunoita, karttaa ja HUDia. Ctrl + ja Ctrl − muuttavat kokoa, Ctrl 0 palauttaa.",
+  "custom": "Mukautettu"
+}

@@ -1,0 +1,5 @@
+{
+  "scale": "화면 크기",
+  "scaleHelp": "모든 창, 지도, HUD에 적용됩니다. Ctrl + 와 Ctrl − 로 바꾸고, Ctrl 0 으로 초기화합니다.",
+  "custom": "사용자 지정"
+}

@@ -1,0 +1,65 @@
+{
+  "button": "Laskeutuminen",
+  "buttonTitle": "Lisää laskeutumiskuvio lentokoneelle tai VTOL:lle: kierrä alas, asetu linjaan, laskeudu",
+  "planesOnly": "Laskeutumiskuviot ovat lentokoneille ja VTOL:ille",
+  "kind": {
+    "fixedwing": "Kiinteäsiipinen",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Liuku alas loppulähestymiseen ja laskeudu kiitotielle",
+    "vtol": "Lennä loppulähestyminen, vaihda leijuntaan pisteen yllä ja laskeudu pystysuoraan"
+  },
+  "vtolUnknown": "Odotetaan lentokoneen parametreja, jotta nähdään, onko se VTOL. Siksi tarjotaan vain kiinteäsiipinen laskeutuminen.",
+  "needsVtol": "Vaatii VTOL-lentokoneen",
+  "close": "Sulje laskeutumiskuvio",
+  "vehicle": "Ilma-alus",
+  "approachAlt": "Lähestymiskorkeus",
+  "landAlt": "Kosketuskorkeus",
+  "final": "Loppusuoran pituus",
+  "finalVtol": "Lähestymisen pituus",
+  "slope": "Liukukulma",
+  "heading": "Loppusuoran kurssi",
+  "reverse": "Laske toiseen suuntaan",
+  "radius": "Kiertosäde",
+  "loiter": "Kierrä alas lähestymiskorkeuteen",
+  "loiterHelp": "Kierrä alas kiertopisteessä ja jätä linjaan loppusuoran kanssa. Pois: lennä suoraan loppusuoran alkuun.",
+  "cw": "Myötäpäivään",
+  "ccw": "Vastapäivään",
+  "stopCamera": "Pysäytä kamera ennen laskeutumista",
+  "stopCameraHelp": "Lisää pysäytyksen jokaiselle kamerakomennolle, jonka lentosuunnitelma käynnistää (etäisyyslaukaisu, kuvat, video).",
+  "stats": {
+    "slope": "Liuku",
+    "descent": "Laskeutuminen",
+    "vertical": "pystysuoraan",
+    "course": "Kurssi",
+    "final": "Loppusuora",
+    "loiterDist": "Kiertopisteeseen"
+  },
+  "warn": {
+    "steep": "Jyrkempi kuin 8°: useimmat lentokoneet eivät pysty tähän ilman nopeuden kasvua. Pidennä loppusuoraa tai madalla lähestymistä.",
+    "shallow": "Loivempi kuin 2°: pitkä, matala loppusuora kaiken kiitotien edessä olevan yli.",
+    "shortVtol": "Lyhyt lähestyminen: lentokone voi ohittaa pisteen ennen kuin on hidastunut leijuntaan.",
+    "lowLoiter": "Lähestymiskorkeus on liian matala kaarteluun."
+  },
+  "px4Slope": "PX4 lentää oman liukukulmansa kosketuspisteeseen (FW_LND_ANG). Loppusuora asettaa suunnan, josta se tulee.",
+  "rtlOff": "ArduPlane ei armaa tällä laskeutumisella, kun RTL_AUTOLAND on 0. Asetetaanko se arvoon 2, jotta paluu lentää tämän laskeutumisen?",
+  "rtlOffPx4": "Paluu menee kotiin (RTL_TYPE on 0). Käytetäänkö lentosuunnitelman laskeutumista paluuseen?",
+  "rtlUse": "Aseta se",
+  "rtlSet": "Paluu lentää nyt lentosuunnitelman laskeutumisen",
+  "insert": "Lisää laskeutuminen",
+  "update": "Päivitä laskeutuminen",
+  "done": "Valmis",
+  "inserted": "Laskeutumiskuvio lisätty ({{count}} kohdetta)",
+  "insertedReplacing": "Laskeutumiskuvio lisätty päättävän paluun tilalle ({{count}} kohdetta)",
+  "updated": "Laskeutumiskuvio päivitetty ({{count}} kohdetta)",
+  "mapHelp": "Vedä timanttia siirtääksesi kosketuspistettä ja ympyrää kääntääksesi lähestymistä sen ympärillä.",
+  "map": {
+    "touchdown": "Kosketus: vedä siirtääksesi laskeutumista",
+    "loiter": "Kierto: vedä muuttaaksesi lähestymistä",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane armaa laskeutumissekvenssillä vain, kun RTL_AUTOLAND on asetettu (1 tai 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

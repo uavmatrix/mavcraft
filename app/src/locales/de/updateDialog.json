@@ -1,0 +1,13 @@
+{
+  "title": "Neue Version verfügbar",
+  "body": "{{appName}} {{version}} ist verfügbar. Du hast {{current}}.",
+  "hint": "Du kannst {{appName}} in den App-Einstellungen aktualisieren.",
+  "dontShow": "Nicht mehr anzeigen",
+  "open": "App-Einstellungen öffnen",
+  "close": "Schließen",
+  "updateNow": "Jetzt aktualisieren",
+  "downloading": "Lade herunter…",
+  "downloadingPct": "Lade herunter… {{pct}} %",
+  "installing": "Installiere, {{appName}} startet neu…",
+  "armed": "Nicht bei scharfem Fahrzeug. Entwaffne es zuerst oder aktualisiere nach der Landung."
+}

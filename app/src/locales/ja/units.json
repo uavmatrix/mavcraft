@@ -1,0 +1,23 @@
+{
+  "title": "単位",
+  "preset": "体系",
+  "presets": { "metric": "メートル法", "imperial": "ヤード・ポンド法", "aviation": "航空" },
+  "presetHelp": "航空: 高度はフィート、速度はノットと ft/min、距離はメートル。",
+  "custom": "カスタム",
+  "dist": "距離",
+  "alt": "高度",
+  "speed": "速度",
+  "vspeed": "上昇率",
+  "temp": "温度",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

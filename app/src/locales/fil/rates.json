@@ -1,0 +1,29 @@
+{
+  "title": "Telemetry rates",
+  "mode": "Mga rate",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Custom",
+    "vehicle": "Sasakyan"
+  },
+  "modeHelp": {
+    "auto": "Mabilis na attitude para sa maayos na HUD, ang iba ayon sa kailangan. Muling hinihiling kung ibinaba ito ng sasakyan.",
+    "custom": "Ang iyong mga rate bawat grupo, sa Hz. Ang 0 ay pinapatay ang grupo.",
+    "vehicle": "Walang hihilingin: ang mga setting na SRx_ (ArduPilot) o MAV_x (PX4) ng sasakyan ang magpapasya. Para sa mga link na ibinabahagi sa ibang ground station."
+  },
+  "groups": {
+    "attitude": "Attitude",
+    "hud": "Bilis at taas",
+    "position": "Posisyon",
+    "status": "Status, GPS, at baterya",
+    "rc": "RC in at servo out",
+    "sensors": "Raw na sensor",
+    "extra": "Vibration, EKF, at iba pa"
+  },
+  "lowBandwidth": "Mababang bandwidth",
+  "lora": "LoRa tracker",
+  "loraHint": "Mga 0.2 kB/s: posisyon at HUD bawat segundo, para sa balloon at rocket tracker sa LoRa",
+  "fromAuto": "Magsimula sa Auto",
+  "estimate": "Mga {{kb}} kB/s mula sa sasakyan (sa 57600 baud, kayang dalhin ng radyo ang mga 5 kB/s).",
+  "fleetNote": "Palaging mababang rate ang ibang sasakyan ng fleet."
+}

@@ -1,0 +1,42 @@
+{
+  "section": "Pautan terus UAVcast",
+  "sectionSummary": "Melalui 4G/5G dengan ID Sambungan",
+  "help": "Capai dron yang menjalankan UAVcast-Pro melalui 4G/5G atau rangkaian lain, tanpa pemajuan port atau VPN. Dalam UAVcast, buka Akses Jauh, hidupkannya dan salin ID Sambungan dron.",
+  "connectId": "ID Sambungan",
+  "idPlaceholder": "Tampal ID Sambungan dron",
+  "badId": "ID Sambungan ialah 64 aksara, 0-9 dan a-f.",
+  "name": "Nama",
+  "namePlaceholder": "Nama (pilihan)",
+  "forget": "Lupakan dron ini",
+  "showMyId": "Tunjuk ID Sambungan komputer ini",
+  "myId": "Komputer ini:",
+  "copyMyId": "Salin ID Sambungan komputer ini",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Mencapai dron…",
+    "pending": "Menunggu kelulusan",
+    "denied": "Disekat oleh pemilik dron"
+  },
+  "path": {
+    "direct": "Terus",
+    "relay": "Geganti"
+  },
+  "viewOnly": "lihat sahaja",
+  "pendingHelp": "Dron telah menjawab. Dalam UAVcast, pada halaman Akses Jauh, taip kod ini pada permintaan dan benarkannya. Telemetri dan video kemudian bermula sendiri.",
+  "deniedHelp": "Pemilik dron telah menyekat komputer ini. Nyahsekatnya dalam UAVcast pada halaman Akses Jauh.",
+  "lastError": "Percubaan terakhir: {{error}}",
+  "dashboard": "Papan pemuka UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Kamera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Kod kelulusan",
+  "copyCode": "Salin kod kelulusan",
+  "copy": "Salin",
+  "copied": "Disalin",
+  "codeHint": "Benarkan hanya permintaan yang menunjukkan kod ini. Nama boleh dipalsukan.",
+  "tabNearby": "Tempatan",
+  "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Melalui internet",
+  "cameraLabel": "{{drone}} · Kamera {{n}}"
+}

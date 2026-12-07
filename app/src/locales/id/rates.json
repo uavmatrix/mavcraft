@@ -1,0 +1,29 @@
+{
+  "title": "Rate telemetri",
+  "mode": "Rate",
+  "modes": {
+    "auto": "Otomatis",
+    "custom": "Kustom",
+    "vehicle": "Kendaraan"
+  },
+  "modeHelp": {
+    "auto": "Sikap cepat untuk HUD yang halus, sisanya sesuai kebutuhan. Diminta ulang jika kendaraan menghentikannya.",
+    "custom": "Rate Anda per grup, dalam Hz. 0 mematikan grup.",
+    "vehicle": "Tidak meminta apa pun: pengaturan SRx_ (ArduPilot) atau MAV_x (PX4) kendaraan yang menentukan. Untuk tautan yang dipakai bersama stasiun darat lain."
+  },
+  "groups": {
+    "attitude": "Sikap",
+    "hud": "Kecepatan dan ketinggian",
+    "position": "Posisi",
+    "status": "Status, GPS, dan baterai",
+    "rc": "Input RC dan output servo",
+    "sensors": "Sensor mentah",
+    "extra": "Getaran, EKF, dan lainnya"
+  },
+  "lowBandwidth": "Bandwidth rendah",
+  "lora": "Pelacak LoRa",
+  "loraHint": "Sekitar 0,2 kB/dtk: posisi dan HUD sekali per detik, untuk pelacak balon dan roket di LoRa",
+  "fromAuto": "Mulai dari Otomatis",
+  "estimate": "Sekitar {{kb}} kB/dtk dari kendaraan (pada 57600 baud, radio membawa sekitar 5 kB/dtk).",
+  "fleetNote": "Kendaraan lain dalam armada selalu mendapat rate rendah."
+}

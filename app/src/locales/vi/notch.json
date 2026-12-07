@@ -1,0 +1,93 @@
+{
+  "fromLog": "Thiết lập từ nhật ký",
+  "lead": "Tìm tiếng ồn động cơ trong nhật ký bay và đặt bộ lọc notch sóng hài để loại bỏ nó. Các mẫu gyro của chính nhật ký cho thấy mỗi thiết lập sẽ làm gì trước khi ghi bất cứ thứ gì.",
+  "open": "Mở nhật ký…",
+  "reading": "Đang đọc…",
+  "useReview": "Dùng {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Mẫu theo lô",
+    "raw": "IMU thô"
+  },
+  "rate": "{{rate}} Hz · {{n}} mẫu",
+  "windows_one": "{{count}} trên {{total}} phổ trong chuyến bay",
+  "windows_other": "{{count}} trên {{total}} phổ trong chuyến bay",
+  "postLogged": "Đã ghi mẫu sau bộ lọc",
+  "step1": "Ghi nhật ký gyro ở tốc độ đầy đủ",
+  "step1Body": "Ghi nhật ký theo lô của IMU 1, trước và sau các bộ lọc (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Có hiệu lực sau khi khởi động lại.",
+  "setupLogging": "Thiết lập ghi nhật ký",
+  "step2": "Bay lơ lửng ngắn",
+  "step2Body": "Một hoặc hai phút lơ lửng ở chế độ ổn định, cùng vài lần lên xuống nhẹ để động cơ chạy ở các tốc độ khác nhau.",
+  "step3": "Tải nhật ký và mở tại đây",
+  "step3Body": "Tải tệp nhật ký .bin của chuyến bay trong ngăn Nhật ký, rồi mở bằng Mở nhật ký ở trên.",
+  "spectrum": "Nhiễu gyro",
+  "axis": "Trục",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
+  },
+  "logX": "Hz nhật ký",
+  "line": {
+    "pre": "Trước bộ lọc",
+    "post": "Sau bộ lọc (đã ghi)",
+    "logged": "Bộ lọc trong nhật ký (ước tính)",
+    "draft": "Với thiết lập này (ước tính)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Tần số nhiễu theo ga",
+  "trackEsc": "Tần số nhiễu theo tần số động cơ (Hz)",
+  "trackPeak": "Đỉnh nhiễu",
+  "trackNotch": "Notch",
+  "found": "Nhiễu động cơ",
+  "peakAt": "Hz · cao hơn nền {{db}} dB",
+  "rms": {
+    "pre": "độ/s trước bộ lọc",
+    "logged": "độ/s với bộ lọc của nhật ký",
+    "draft": "độ/s với thiết lập này"
+  },
+  "f": {
+    "peak": "Đỉnh nhiễu tại {{hz}} Hz, cao hơn nền {{db}} dB.",
+    "noPeak": "Không có đỉnh nhiễu rõ ràng ({{rms}} độ/s trên dải). Notch sẽ ít tác dụng; bộ lọc thông thấp là đủ.",
+    "harmonic": "Sóng hài {{n}} tại {{hz}} Hz.",
+    "otherPeak": "Một đỉnh khác tại {{hz}} Hz ({{db}} dB) không phải sóng hài của động cơ: có phải cộng hưởng khung? Một notch cố định thứ hai đặt tại đó có thể giúp ích.",
+    "fixed": "Nhiễu vẫn ở {{hz}} Hz khi ga thay đổi, nên notch cố định phù hợp.",
+    "esc": "Nhiễu theo tốc độ động cơ mà ESC báo (×{{ratio}}), nên notch có thể bám theo ESC.",
+    "noThrottle": "Nhật ký không có ga, nên không thể đặt notch bám theo nó.",
+    "short_one": "Chỉ có {{count}} phổ trong chuyến bay. Hãy bay lơ lửng lâu hơn để có kết luận chắc chắn hơn.",
+    "short_other": "Chỉ có {{count}} phổ trong chuyến bay. Hãy bay lơ lửng lâu hơn để có kết luận chắc chắn hơn.",
+    "notFlying": "Phương tiện không bay trong nhật ký này, nên toàn bộ nhật ký đã được dùng. Nhiễu động cơ hiện rõ nhất khi đang bay.",
+    "postOnly": "Nhật ký chỉ có mẫu từ sau bộ lọc, nên không thấy được phần nhiễu mà chúng loại bỏ. Hãy ghi cả trước và sau (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Tại đỉnh nhiễu: {{logged}} dB với bộ lọc của nhật ký, {{suggested}} dB với đề xuất."
+  },
+  "suggested": "Notch đề xuất",
+  "settings": "Notch",
+  "reset": "Trở về đề xuất",
+  "why": {
+    "throttle": "Bám theo ga: căn giữa theo nhiễu khi bay lơ lửng, tăng theo ga.",
+    "esc": "Bám theo tốc độ động cơ từ telemetry ESC. Tần số trung tâm là mức thấp nhất mà nó đạt tới.",
+    "fixed": "Cố định ở tần số nhiễu."
+  },
+  "vehicle": "Phương tiện",
+  "new": "Mới",
+  "connectToWrite": "Kết nối với phương tiện để ghi các thiết lập này.",
+  "noNotch": "Phương tiện này không có notch sóng hài.",
+  "enableFirst": "Notch đang tắt. Hãy bật nó và khởi động lại; sau đó mới ghi được thiết lập của nó.",
+  "turnOn": "Bật notch",
+  "reboot": "Khởi động lại để hoàn tất bật",
+  "rebootConfirm": "Khởi động lại bộ lái tự động ngay bây giờ?",
+  "rebooting": "Đang khởi động lại…",
+  "write_one": "Xem lại và ghi {{count}} thay đổi",
+  "write_other": "Xem lại và ghi {{count}} thay đổi",
+  "onVehicle": "Phương tiện đang có các thiết lập này.",
+  "after": "Bay lại và mở nhật ký mới để kiểm tra kết quả.",
+  "err": {
+    "notch_not_ardu_pilot": "Thiết lập notch đọc nhật ký .bin của ArduPilot.",
+    "notch_no_gyro_data": "Nhật ký này không có mẫu gyro tốc độ cao. Hãy bật ghi nhật ký theo lô (các bước bên dưới), bay, rồi mở nhật ký mới.",
+    "review_unknown_format": "Không phải nhật ký .bin hoặc .ulg.",
+    "review_empty": "Nhật ký không có thông điệp nào đọc được.",
+    "other": "Không đọc được nhật ký ({{code}})."
+  }
+}

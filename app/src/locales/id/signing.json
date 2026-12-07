@@ -1,0 +1,23 @@
+{
+  "title": "Signing pesan",
+  "help": "Signing MAVLink 2: hanya stasiun darat dengan kunci yang sama yang bisa memberi perintah ke kendaraan. Atur kunci di kendaraan terlebih dahulu, lalu nyalakan signing di sini.",
+  "passphrase": "Frasa sandi",
+  "passphrasePlaceholder": "Ketik frasa sandi",
+  "fromPassphrase": "Buat kunci",
+  "random": "Kunci acak",
+  "key": "Kunci",
+  "show": "Tampilkan",
+  "hide": "Sembunyikan",
+  "keyHelp": "64 digit heksadesimal. Frasa sandi yang sama menghasilkan kunci yang sama seperti di Mission Planner. Disimpan hanya di komputer ini.",
+  "sendKey": "Kirim kunci ke kendaraan",
+  "removeKey": "Hapus kunci dari kendaraan",
+  "sent": "Kunci terkirim. Nyalakan signing lalu hubungkan ulang.",
+  "removed": "Kunci dihapus dari kendaraan.",
+  "sign": "Tandatangani tautan saya",
+  "allowUnsigned": "Terima pesan tanpa tanda tangan",
+  "allowUnsignedHelp": "Biarkan aktif selama sebagian kendaraan atau radio belum memiliki kunci.",
+  "applies": "Berlaku untuk tautan yang dibuka mulai sekarang.",
+  "reconnect": "Hubungkan ulang sekarang",
+  "noVehicle": "Hubungkan ke kendaraan untuk mengirimkan kuncinya.",
+  "badKey": "Belum berupa kunci yang valid."
+}

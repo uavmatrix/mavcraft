@@ -1,0 +1,23 @@
+{
+  "title": "Unit",
+  "preset": "Sistem",
+  "presets": { "metric": "Metrik", "imperial": "Imperial", "aviation": "Penerbangan" },
+  "presetHelp": "Penerbangan: kaki untuk ketinggian, knot dan kaki/minit, meter untuk jarak.",
+  "custom": "Tersuai",
+  "dist": "Jarak",
+  "alt": "Ketinggian",
+  "speed": "Kelajuan",
+  "vspeed": "Kadar naik",
+  "temp": "Suhu",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/j",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

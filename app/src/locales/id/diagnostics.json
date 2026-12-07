@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostik",
+  "help": "Ada yang tidak berfungsi? Unduh file diagnostik dan kirimkan ke dukungan. Isinya log aplikasi, laporan crash, detail sistem dan koneksi, serta pengaturan Anda tanpa kunci, token, dan kata sandi. Tidak ada yang dikirim ke mana pun: Anda yang memilih lokasi penyimpanan dan siapa yang menerimanya.",
+  "download": "Unduh diagnostik…",
+  "saving": "Menyimpan…",
+  "saved": "Diagnostik disimpan: {{path}}",
+  "includeFlight": "Sertakan log penerbangan terbaru (tlog)",
+  "crashHelp": "Laporan crash telah disimpan. Unduh diagnostik dan kirim filenya ke dukungan, agar kami bisa memperbaikinya.",
+  "verbose": "Pencatatan rinci",
+  "verboseHelp": "Mencatat jauh lebih banyak detail. Nyalakan, buat masalahnya terjadi lagi, lalu unduh diagnostik. Tetap aktif setelah restart.",
+  "forced": "Diatur oleh RUST_LOG selama aplikasi berjalan.",
+  "appLog": "Log aplikasi",
+  "counts": "Sejak mulai: {{warnings}} peringatan, {{errors}} galat",
+  "showLog": "Tampilkan",
+  "hideLog": "Sembunyikan",
+  "onlyProblems": "Hanya peringatan dan galat",
+  "empty": "Belum ada yang dicatat."
+}

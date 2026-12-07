@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Nousukorkeus",
+  "frame": "Korkeuden viitekehys",
+  "speed": "Risteilynopeus (ajoille)",
+  "spline": "Välipisteen tyyppi",
+  "types": { "straight": "Suora", "spline": "Spline" },
+  "splineHelp": "Spline-välipisteet kaartuvat sulavasti jokaisen pisteen läpi (ArduCopter ja Rover).",
+  "holdS": "Pysy välipisteessä",
+  "acceptRadius": "Hyväksymissäde",
+  "acceptHelp": "0 käyttää ilma-aluksen omaa asetusta (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Tarkista korkeus",
+  "verifyHelp": "Kotipisteen yläpuolelle lisätyt välipisteet säilyttävät saman korkeuden maanpinnasta: kotipisteen ja maaston eron verran lisätään. Käyttää yllä olevaa korkeuslähdettä.",
+  "appliesNew": "Nämä koskevat välipisteitä, jotka lisäät tästä eteenpäin."
+}
