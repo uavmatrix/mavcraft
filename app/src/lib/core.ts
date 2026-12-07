@@ -265,6 +265,8 @@ export interface StatusText {
   severity: number;
   text: string;
   t_ms: number;
+  /** A text from another vehicle in the fleet: who sent it and its own words (`text` carries the vehicle's name). */
+  from?: { sysid: number; text: string };
 }
 
 export interface Param {

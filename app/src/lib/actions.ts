@@ -1,6 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
-import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent } from "./core";
+import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
+import { isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp } from "./store";
 import { isStale } from "./staleness";
 import { scheduleVideoDetect } from "./video";
@@ -78,9 +79,19 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
     if (okKey) useApp.getState().toast("ok", t(okKey, okVars));
     return r;
   } catch (e) {
-    useApp.getState().toast("error", errorText(e));
+    // A refusal is the vehicle's answer to a command; anything else is the app's.
+    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app" });
     return undefined;
   }
+}
+
+/** Pop up an autopilot text as the Messages settings say; a click opens its row. */
+export function popAutopilot(m: StatusText) {
+  const s = useApp.getState();
+  const text = m.from ? m.from.text : m.text;
+  if (isMuted(text)) return;
+  const kind = m.severity <= 3 ? "error" : m.severity === 4 ? "warn" : "info";
+  s.toast(kind, m.text, { item: logItemFor(m)?.id, popupFrom: useMessagePrefs.getState().autopilotPopupFrom });
 }
 
 let profileTurn = 0;
@@ -210,10 +221,12 @@ async function handleEvent(e: CoreEvent) {
       s.set({ vehicleLost: true });
       s.toast("warn", t("link.vehicleLost"));
       break;
-    case "statusText":
-      s.set({ messages: [...s.messages.slice(-199), { severity: e.severity, text: e.text, t_ms: e.t_ms }] });
-      if (e.severity <= 3) s.toast("error", e.text);
+    case "statusText": {
+      const m = { severity: e.severity, text: e.text, t_ms: e.t_ms };
+      s.set({ messages: [...s.messages.slice(-199), m] });
+      popAutopilot(m);
       break;
+    }
     case "paramProgress":
       s.set({ paramProgress: { received: e.received, total: e.total } });
       break;
