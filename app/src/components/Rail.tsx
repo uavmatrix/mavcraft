@@ -31,9 +31,9 @@ export function Rail() {
           className={`w-10 h-10 rounded-lg grid place-items-center text-[10px] leading-tight ${view === id ? "bg-raised text-primary" : "text-dim hover:text-fg"}`}
           title={t(key)}
         >
-          <span className="flex flex-col items-center gap-0.5">
+          <span className="flex w-full min-w-0 flex-col items-center gap-0.5">
             <Icon size={17} strokeWidth={1.8} />
-            {t(key)}
+            <span className="block w-full min-w-0 truncate text-center">{t(key)}</span>
           </span>
         </button>
       ))}
