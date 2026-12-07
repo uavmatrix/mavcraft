@@ -144,9 +144,10 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       setSenders(null);
       clearInterval(fpsTimer);
       streamEnding(url, streamId);
-      // Stop only this stream: a newer one may already have started.
-      void started
-        .then((id) => core.videoStop(id))
+      // Stop only this stream: a newer one may already have started. Stop it
+      // now when its id is known, so a view taking over the same port (the
+      // swap button) gets it sooner.
+      void (streamId !== undefined ? core.videoStop(streamId) : started.then((id) => core.videoStop(id)))
         .then(recordingSaved)
         .catch(() => {});
       sink.close();

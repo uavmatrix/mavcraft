@@ -420,6 +420,24 @@ impl Senders {
     }
 }
 
+/// How long a new stream waits for its port to come free.
+const PORT_FREE_WAIT: Duration = Duration::from_secs(2);
+
+/// Bind `host:port`, waiting up to `wait` while it is in use. When a view
+/// moves (for example the Fly view's swap button), the new stream starts
+/// before the old one on the same port has let go of it.
+async fn bind_port(host: &str, port: u16, wait: Duration) -> std::io::Result<UdpSocket> {
+    let until = Instant::now() + wait;
+    loop {
+        match UdpSocket::bind((host, port)).await {
+            Err(e) if e.kind() == std::io::ErrorKind::AddrInUse && Instant::now() < until => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            r => return r,
+        }
+    }
+}
+
 /// Receive raw RTP on the URL's port. `pick` names the sender to show when
 /// several send there (an address, or `ip:port`); `None` keeps the first.
 pub async fn run_udp(
@@ -432,7 +450,7 @@ pub async fn run_udp(
         Some(h) if !h.is_empty() => h.to_string(),
         _ => "0.0.0.0".to_string(),
     };
-    let sock = UdpSocket::bind((host.as_str(), port))
+    let sock = bind_port(&host, port, PORT_FREE_WAIT)
         .await
         .map_err(|e| VideoError::Source(e.to_string()))?;
     let _ = tx
@@ -583,6 +601,30 @@ mod tests {
             _ => panic!(),
         }
     }
+    #[tokio::test]
+    async fn bind_waits_for_the_port_to_come_free() {
+        let old = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = old.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            drop(old);
+        });
+        let s = bind_port("127.0.0.1", port, Duration::from_secs(2))
+            .await
+            .unwrap();
+        assert_eq!(s.local_addr().unwrap().port(), port);
+    }
+
+    #[tokio::test]
+    async fn bind_gives_up_on_a_port_that_stays_in_use() {
+        let old = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = old.local_addr().unwrap().port();
+        let e = bind_port("127.0.0.1", port, Duration::from_millis(200))
+            .await
+            .unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::AddrInUse);
+    }
+
     /// One camera pushing RTP H.264 to `port`: SPS/PPS + IDR, then P frames.
     async fn camera(port: u16, sps: &'static [u8], ms: u64) {
         let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
