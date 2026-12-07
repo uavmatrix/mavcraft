@@ -184,3 +184,14 @@ describe("compass-motor calibration", () => {
     expect(calls()).not.toContain("compassmot_stop");
   });
 });
+
+describe("goView to Setup", () => {
+  it("leaves the wizard closed so the sidebar opens the Setup home", async () => {
+    const { useWizardUi } = await import("./setupWizard");
+    useApp.setState({ view: "fly" } as never);
+    useWizardUi.setState({ on: true, review: false });
+    await goView("setup");
+    expect(useWizardUi.getState().on).toBe(false);
+    expect(useApp.getState().view).toBe("setup");
+  });
+});
