@@ -25,6 +25,7 @@ impl Gcs {
                     src.conn.clone(),
                     hdr.system_id as u8,
                     r.clone(),
+                    self.inner.tap.clone(),
                 );
             }
             MavMessage::TERRAIN_REPORT(r) => self.inner.terrain.report(hdr.system_id as u8, r),

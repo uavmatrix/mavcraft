@@ -148,6 +148,7 @@ impl Gcs {
                 live.on_tx(&crate::logging::tlog::encode(header(), msg));
             }
         }
+        self.inner.tap.tx(conn, msg);
         use mavlink::MavConnection;
         conn.send(&header(), msg)
     }

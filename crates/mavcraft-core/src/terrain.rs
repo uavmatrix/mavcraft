@@ -175,6 +175,8 @@ struct Job {
     link: u32,
     conn: Arc<Connection>,
     req: TERRAIN_REQUEST_DATA,
+    /// Shows the answers in the MAVLink inspector.
+    tap: Arc<crate::inspector::Tap>,
 }
 
 #[derive(Default)]
@@ -214,6 +216,7 @@ impl Server {
         conn: Arc<Connection>,
         sysid: u8,
         req: TERRAIN_REQUEST_DATA,
+        tap: Arc<crate::inspector::Tap>,
     ) {
         {
             let mut c = self.counters.lock().unwrap();
@@ -235,7 +238,12 @@ impl Server {
             return;
         }
         let mut tx = self.tx.lock().unwrap();
-        let mut job = Job { link, conn, req };
+        let mut job = Job {
+            link,
+            conn,
+            req,
+            tap,
+        };
         if let Some(t) = tx.as_ref() {
             match t.send(job) {
                 Ok(()) => return,
@@ -345,11 +353,9 @@ fn serve(rx: Receiver<Job>, source: Arc<Mutex<Option<Source>>>, counters: Arc<Mu
             }
             match terrain_data(r, bit, src.as_ref()) {
                 Some(d) => {
-                    if job
-                        .conn
-                        .send(&crate::gcs::header(), &MavMessage::TERRAIN_DATA(d))
-                        .is_err()
-                    {
+                    let m = MavMessage::TERRAIN_DATA(d);
+                    job.tap.tx(&job.conn, &m);
+                    if job.conn.send(&crate::gcs::header(), &m).is_err() {
                         break;
                     }
                     recent.insert(key, Instant::now());
