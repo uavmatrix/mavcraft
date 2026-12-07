@@ -1,7 +1,7 @@
 {
   "section": "Enlace directo UAVcast",
   "sectionSummary": "Por 4G/5G con el Connect ID",
-  "help": "Conéctate a un dron con UAVcast-Pro por 4G/5G o cualquier otra red, sin redirigir puertos ni VPN. En UAVcast, abre Acceso remoto, actívalo y copia el Connect ID del dron.",
+  "help": "Conéctate a un dron con UAVcast-Pro por 4G/5G o cualquier otra red, sin redirigir puertos ni VPN. En UAVcast, abre Control en Tierra, activa Direct link y copia el Connect ID del dron.",
   "connectId": "Connect ID",
   "idPlaceholder": "Pega el Connect ID del dron",
   "badId": "Un Connect ID tiene 64 caracteres, 0-9 y a-f.",
@@ -22,8 +22,8 @@
     "relay": "Relé"
   },
   "viewOnly": "solo ver",
-  "pendingHelp": "El dron respondió. En UAVcast, en la página Acceso remoto, escribe este código en la solicitud y permítela. La telemetría y el vídeo empiezan solos.",
-  "deniedHelp": "El propietario del dron bloqueó este ordenador. Desbloquéalo en UAVcast, en la página Acceso remoto.",
+  "pendingHelp": "El dron respondió. En UAVcast, en Control en Tierra › Direct link, escribe este código en la solicitud y permítela. La telemetría y el vídeo empiezan solos.",
+  "deniedHelp": "El propietario del dron bloqueó este ordenador. Desbloquéalo en UAVcast, en Control en Tierra › Direct link.",
   "lastError": "Último intento: {{error}}",
   "dashboard": "Panel de UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",

@@ -1,7 +1,7 @@
 {
   "section": "Bezpośrednie łącze UAVcast",
   "sectionSummary": "Przez 4G/5G z Connect ID",
-  "help": "Połącz się z dronem z UAVcast-Pro przez 4G/5G lub inną sieć, bez przekierowania portów i VPN. W UAVcast otwórz Zdalny dostęp, włącz go i skopiuj Connect ID drona.",
+  "help": "Połącz się z dronem z UAVcast-Pro przez 4G/5G lub inną sieć, bez przekierowania portów i VPN. W UAVcast otwórz Stacje Naziemne, włącz Direct link i skopiuj Connect ID drona.",
   "connectId": "Connect ID",
   "idPlaceholder": "Wklej Connect ID drona",
   "badId": "Connect ID ma 64 znaki, 0-9 i a-f.",
@@ -22,8 +22,8 @@
     "relay": "Przekaźnik"
   },
   "viewOnly": "tylko podgląd",
-  "pendingHelp": "Dron odpowiedział. W UAVcast, na stronie Zdalny dostęp, wpisz ten kod przy prośbie i zezwól na nią. Telemetria i wideo uruchomią się same.",
-  "deniedHelp": "Właściciel drona zablokował ten komputer. Odblokuj go w UAVcast na stronie Zdalny dostęp.",
+  "pendingHelp": "Dron odpowiedział. W UAVcast, w sekcji Stacje Naziemne › Direct link, wpisz ten kod przy prośbie i zezwól na nią. Telemetria i wideo uruchomią się same.",
+  "deniedHelp": "Właściciel drona zablokował ten komputer. Odblokuj go w UAVcast w sekcji Stacje Naziemne › Direct link.",
   "lastError": "Ostatnia próba: {{error}}",
   "dashboard": "Panel UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
