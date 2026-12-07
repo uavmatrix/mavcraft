@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Outline",
         "solid": "Solid"
-      }
+      },
+      "iconSize": "Icon size",
+      "iconSizeHelp": "Size of vehicle icons on the map. A vehicle can have its own size in its right-click menu.",
+      "iconSizes": {
+        "s": "Small",
+        "m": "Medium",
+        "l": "Large",
+        "xl": "Extra large"
+      },
+      "iconSizeDefault": "Map default"
     },
     "tip": {
       "armed": "Armed",

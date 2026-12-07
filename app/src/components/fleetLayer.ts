@@ -9,6 +9,8 @@ import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { unwrapDeg } from "../lib/angles";
 import { fixedUpright, frameIcon, vehicleIconSvg } from "./vehicleIcon";
+import { ICON_SCALE, iconPx } from "../lib/iconSize";
+import { vehicleIconSize } from "../lib/fleet";
 
 
 interface Entry {
@@ -47,12 +49,14 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
 
   const build = (v: FleetVehicle, selected: boolean) => {
     const color = vehicleColor(v.sysid);
-    const ring = selected ? `<div class="mvx-sel" style="border-color:${color}"></div>` : "";
+    const px = iconPx(34, vehicleIconSize(v.sysid));
+    const half = px / 2;
+    const ring = selected ? `<div class="mvx-sel" style="border-color:${color};--ring:${iconPx(44, vehicleIconSize(v.sysid))}px"></div>` : "";
     return L.divIcon({
       className: "mvx-fleet",
-      html: `${linesHtml(17, 17)}${ring}<div class="mvx-arrow">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, 34, useApp.getState().settings.vehicleIconStyle)}</div>`,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      html: `${linesHtml(half, half)}${ring}<div class="mvx-arrow" style="width:${px}px;height:${px}px">${vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), color, px, useApp.getState().settings.vehicleIconStyle)}</div>`,
+      iconSize: [px, px],
+      iconAnchor: [half, half],
     });
   };
 
@@ -71,7 +75,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeRing.setLatLng([tel.lat, tel.lon]);
     }
     const cfg = useApp.getState().settings;
-    const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${cfg.vehicleIconStyle}|${map.getZoom()}`;
+    const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${cfg.vehicleIconStyle}|${cfg.vehicleIconSize}|${map.getZoom()}`;
     // A new name or colour from the vehicle menu applies at once.
     if (fleetLive.rev === rev && sel === selKey && cfgNow === cfgKey && cfg.vehicleMeta === meta) return;
     meta = cfg.vehicleMeta;
@@ -95,15 +99,17 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       if (v.active) {
         // The map's own marker draws the active vehicle; add its selection ring.
         if (fleet) {
-          const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}"></div>`;
-          activeRing.setIcon(L.divIcon({ className: "", html, iconSize: [40, 40], iconAnchor: [20, 20] }));
+          const size = vehicleIconSize(v.sysid);
+          const px = iconPx(40, size);
+          const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}" style="width:${px}px;height:${px}px;--ring:${iconPx(44, size)}px"></div>`;
+          activeRing.setIcon(L.divIcon({ className: "", html, iconSize: [px, px], iconAnchor: [px / 2, px / 2] }));
           if (!group.hasLayer(activeRing)) activeRing.setLatLng([v.lat, v.lon]);
           if (!group.hasLayer(activeRing)) group.addLayer(activeRing);
         }
         continue;
       }
       seen.add(v.sysid);
-      const key = `${vehicleColor(v.sysid)}|${selected}|${frameIcon(v.class, v.mav_type, v.vtol)}|${cfg.vehicleIconStyle}`;
+      const key = `${vehicleColor(v.sysid)}|${selected}|${frameIcon(v.class, v.mav_type, v.vtol)}|${cfg.vehicleIconStyle}|${vehicleIconSize(v.sysid)}`;
       let e = entries.get(v.sysid);
       if (!e) {
         const marker = L.marker([v.lat, v.lon], { icon: build(v, selected), zIndexOffset: 800, keyboard: false });
@@ -145,6 +151,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       // No link: greyed at its last known spot with an amber dot, like the active vehicle; no direction lines.
       const silent = v.health !== "ok";
       el?.classList.toggle("mvx-nolink", silent);
+      el?.style.setProperty("--veh-k", String(ICON_SCALE[vehicleIconSize(v.sysid)]));
       updateLines(el, lines && !silent ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
       const tr = fleetLive.trails[v.sysid] ?? [];

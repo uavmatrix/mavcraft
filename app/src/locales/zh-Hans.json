@@ -491,7 +491,16 @@
       "iconStyles": {
         "outline": "轮廓",
         "solid": "实心"
-      }
+      },
+      "iconSize": "图标大小",
+      "iconSizeHelp": "地图上飞行器图标的大小。每架飞行器可在右键菜单中单独设置。",
+      "iconSizes": {
+        "s": "小",
+        "m": "中",
+        "l": "大",
+        "xl": "超大"
+      },
+      "iconSizeDefault": "地图默认"
     },
     "tip": {
       "armed": "已解锁",

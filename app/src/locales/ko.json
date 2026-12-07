@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "외곽선",
         "solid": "채움"
-      }
+      },
+      "iconSize": "아이콘 크기",
+      "iconSizeHelp": "지도에 표시되는 기체 아이콘의 크기입니다. 기체마다 오른쪽 클릭 메뉴에서 따로 정할 수 있습니다.",
+      "iconSizes": {
+        "s": "작게",
+        "m": "보통",
+        "l": "크게",
+        "xl": "아주 크게"
+      },
+      "iconSizeDefault": "지도 기본값"
     },
     "tip": {
       "armed": "무장됨",

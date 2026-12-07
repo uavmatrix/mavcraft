@@ -15,6 +15,7 @@ import {
 } from "./core";
 import { errorText, loadProfile, run } from "./actions";
 import { live, useApp } from "./store";
+import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
@@ -136,7 +137,13 @@ export function vehicleName(sysid: number) {
   return `${cls} ${sysid}`;
 }
 
-export function setVehicleMeta(sysid: number, p: { name?: string; color?: string }) {
+/** The icon size for this vehicle: its own choice, else the map's default. */
+export function vehicleIconSize(sysid: number): IconSize {
+  const s = useApp.getState().settings;
+  return s.vehicleMeta[sysid]?.iconSize ?? s.vehicleIconSize;
+}
+
+export function setVehicleMeta(sysid: number, p: { name?: string; color?: string; iconSize?: IconSize }) {
   const s = useApp.getState();
   const cur = s.settings.vehicleMeta[sysid] ?? {};
   s.setSettings({ vehicleMeta: { ...s.settings.vehicleMeta, [sysid]: { ...cur, ...p } } });

@@ -39,6 +39,8 @@ import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
+import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
+import { vehicleIconSize } from "../lib/fleet";
 
 /** Time constant of the marker's easing towards each fix and heading, ms. */
 const SMOOTH_MS = 120;
@@ -50,8 +52,10 @@ function smoothK(dtMs: number) {
 }
 
 /** The active vehicle's marker icon: direction lines plus the frame's icon, rotated by heading. */
-function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_COLOR) {
-  return L.divIcon({ className: "", html: `${linesHtml(20, 20)}<div class="mvx-veh" style="width:40px;height:40px">${vehicleIconSvg(frame, color, 40, style)}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_COLOR, size: IconSize = "m") {
+  const px = iconPx(40, size);
+  const half = px / 2;
+  return L.divIcon({ className: "", html: `${linesHtml(half, half)}<div class="mvx-veh" style="width:${px}px;height:${px}px">${vehicleIconSvg(frame, color, px, style)}</div>`, iconSize: [px, px], iconAnchor: [half, half] });
 }
 
 function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
@@ -146,7 +150,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastGhost: [number, number][] = [];
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
-      icon: activeIcon("arrow", useApp.getState().settings.vehicleIconStyle),
+      icon: activeIcon("arrow", useApp.getState().settings.vehicleIconStyle, ACTIVE_COLOR, vehicleIconSize(0)),
       interactive: !editable,
       keyboard: false,
       zIndexOffset: 1000,
@@ -173,7 +177,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let sLon = NaN;
     let sHdg = NaN;
     let lastFrame = performance.now();
-    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}`;
+    let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}|${vehicleIconSize(0)}`;
     let raf = 0;
     // Runs every display frame but only touches Leaflet when something changed.
     const step = () => {
@@ -255,10 +259,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const style = app.settings.vehicleIconStyle;
       // The colour picked in the vehicle's "Name and colour" dialog.
       const color = activeVehicleColor(tel.sysid);
-      if (`${icon}|${style}|${color}` !== lastIcon) {
+      const size = vehicleIconSize(tel.sysid);
+      if (`${icon}|${style}|${color}|${size}` !== lastIcon) {
         // A new element: the heading is set again below.
-        lastIcon = `${icon}|${style}|${color}`;
-        vehicle.setIcon(activeIcon(icon, style, color));
+        lastIcon = `${icon}|${style}|${color}|${size}`;
+        vehicle.setIcon(activeIcon(icon, style, color, size));
         trail.setStyle({ color });
         lastHdg = NaN;
       }
@@ -274,6 +279,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (el) {
         const silent = !editable && isStale(tel, live.at, now);
         el.classList.toggle("mvx-nolink", silent);
+        el.style.setProperty("--veh-k", String(ICON_SCALE[size]));
         el.classList.toggle("never", silent && !Number.isFinite(telemetryAge(tel, live.at, now)));
       }
       const hdg = fixedUpright(icon) ? 0 : Math.round(sHdg * 10) / 10;

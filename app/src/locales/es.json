@@ -492,7 +492,16 @@
       "iconStyles": {
         "outline": "Contorno",
         "solid": "Sólido"
-      }
+      },
+      "iconSize": "Tamaño del icono",
+      "iconSizeHelp": "Tamaño de los iconos de vehículo en el mapa. Un vehículo puede tener su propio tamaño en su menú de clic derecho.",
+      "iconSizes": {
+        "s": "Pequeño",
+        "m": "Mediano",
+        "l": "Grande",
+        "xl": "Muy grande"
+      },
+      "iconSizeDefault": "Predeterminado del mapa"
     },
     "tip": {
       "armed": "Armado",

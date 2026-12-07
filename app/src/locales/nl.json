@@ -492,7 +492,16 @@
       "iconStyles": {
         "outline": "Omtrek",
         "solid": "Gevuld"
-      }
+      },
+      "iconSize": "Pictogramgrootte",
+      "iconSizeHelp": "Grootte van de voertuigpictogrammen op de kaart. Een voertuig kan in het rechtermuisknopmenu een eigen grootte krijgen.",
+      "iconSizes": {
+        "s": "Klein",
+        "m": "Middel",
+        "l": "Groot",
+        "xl": "Extra groot"
+      },
+      "iconSizeDefault": "Standaard van kaart"
     },
     "tip": {
       "armed": "Gescherpt",

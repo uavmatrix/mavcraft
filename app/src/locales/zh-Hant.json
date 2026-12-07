@@ -491,7 +491,16 @@
       "iconStyles": {
         "outline": "輪廓",
         "solid": "實心"
-      }
+      },
+      "iconSize": "圖示大小",
+      "iconSizeHelp": "地圖上載具圖示的大小。每台載具可在右鍵選單中個別設定。",
+      "iconSizes": {
+        "s": "小",
+        "m": "中",
+        "l": "大",
+        "xl": "特大"
+      },
+      "iconSizeDefault": "地圖預設"
     },
     "tip": {
       "armed": "已解鎖",

@@ -7,7 +7,9 @@ import i18n from "../i18n";
 import { activeVehicleColor, fleetLive, hasVehicleName, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { live, useApp } from "../lib/store";
 import { isStale, telemetryAge } from "../lib/staleness";
-import { labelParts, noLinkAge, placeLabels, type LabelBox, type LabelSource, type Placed } from "../lib/vehicleLabel";
+import { ICON_R, labelParts, noLinkAge, placeLabels, type LabelBox, type LabelSource, type Placed } from "../lib/vehicleLabel";
+import { ICON_SCALE } from "../lib/iconSize";
+import { vehicleIconSize } from "../lib/fleet";
 
 interface Entry {
   marker: L.Marker;
@@ -77,7 +79,9 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     }
     const now = performance.now();
     const sel = useFleet.getState().selection;
-    const key = `${s.vehicleLabelFields.join(",")}|${sel.join(",")}|${JSON.stringify(s.vehicleMeta)}|${many}`;
+    const key = `${s.vehicleLabelFields.join(",")}|${sel.join(",")}|${JSON.stringify(s.vehicleMeta)}|${many}|${s.vehicleIconSize}`;
+    // A new icon size moves the labels too, even when nothing else did.
+    if (key !== cfgKey) moved = true;
     const refresh = now - lastText > 250 || key !== cfgKey;
     if (refresh) {
       lastText = now;
@@ -150,7 +154,7 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     for (const { src, lat, lon, prio } of shown) {
       const e = entries.get(src.sysid)!;
       const p = map.latLngToContainerPoint([lat, lon]);
-      boxes.push({ id: src.sysid, x: p.x, y: p.y, w: e.w, h: e.h, wCompact: e.wc, prio });
+      boxes.push({ id: src.sysid, x: p.x, y: p.y, w: e.w, h: e.h, wCompact: e.wc, prio, r: Math.round(ICON_R * ICON_SCALE[vehicleIconSize(src.sysid)]) });
     }
     const size = map.getSize();
     const spots = placeLabels(boxes, { w: size.x, h: size.y });

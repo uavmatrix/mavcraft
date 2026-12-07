@@ -52,6 +52,7 @@ import {
   type Job,
   type JobRow,
 } from "../lib/fleet";
+import { ICON_SIZES } from "../lib/iconSize";
 import { planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
@@ -186,6 +187,9 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   const openDrawer = useApp((s) => s.openDrawer);
   const [sub, setSub] = useState<"mode" | "group" | "icon" | "label" | null>(null);
   const iconStyle = useApp((x) => x.settings.vehicleIconStyle);
+  const ownIconSize = useApp((x) => x.settings.vehicleMeta[sysid]?.iconSize);
+  const iconSize = useApp((x) => x.settings.vehicleIconSize);
+  const sizeNow = ownIconSize ?? iconSize;
   const labelShow = useApp((x) => x.settings.vehicleLabel);
   const [newGroup, setNewGroup] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -281,7 +285,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
         <Item
           icon={<Shapes size={13} />}
           label={t("map.lines.iconStyle")}
-          hint={t(`map.lines.iconStyles.${iconStyle}`)}
+          hint={`${t(`map.lines.iconStyles.${iconStyle}`)} · ${t(`map.lines.iconSizes.${sizeNow}`)}`}
           chevron
           open={sub === "icon"}
           onClick={() => setSub(sub === "icon" ? null : "icon")}
@@ -296,6 +300,17 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
               >
                 <span className="w-3">{m === iconStyle && <Check size={12} />}</span>
                 {t(`map.lines.iconStyles.${m}`)}
+              </button>
+            ))}
+            <div className="mt-1 px-1.5 text-[11px] text-dim">{t("map.lines.iconSize")}</div>
+            {([undefined, ...ICON_SIZES] as const).map((m) => (
+              <button
+                key={m ?? "default"}
+                className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === ownIconSize ? "text-primary" : ""}`}
+                onClick={() => setVehicleMeta(sysid, { iconSize: m })}
+              >
+                <span className="w-3">{m === ownIconSize && <Check size={12} />}</span>
+                {m ? t(`map.lines.iconSizes.${m}`) : t("map.lines.iconSizeDefault")}
               </button>
             ))}
           </div>
