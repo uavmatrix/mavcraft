@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use mavcraft_core::autopilot::Firmware;
 use mavcraft_core::ftp::Listing;
-use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, MsgStat};
+use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, InspectorSnapshot};
 use mavcraft_core::logs::{LandingWatch, LogEntry};
 use mavcraft_core::scripting::{self, AppletIndex, ScriptsListing};
 use mavcraft_core::{Gcs, LinkConfig};
@@ -635,14 +635,16 @@ pub fn inspector_start(state: State<'_, ToolsState>) {
 }
 
 #[tauri::command]
-pub fn inspector_snapshot(state: State<'_, ToolsState>, detail: Vec<u32>) -> Vec<MsgStat> {
+pub fn inspector_snapshot(
+    state: State<'_, ToolsState>,
+    detail: Vec<String>,
+) -> Option<InspectorSnapshot> {
     state
         .inspector
         .lock()
         .unwrap()
         .as_ref()
         .map(|i| i.snapshot(&detail))
-        .unwrap_or_default()
 }
 
 #[tauri::command]

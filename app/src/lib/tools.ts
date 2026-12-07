@@ -28,12 +28,36 @@ export interface LogEntry {
 }
 
 export interface MsgStat {
+  /** Unique across groups: the group key and the message id. */
+  key: string;
   id: number;
   name: string;
   count: number;
   hz: number;
   age_ms: number;
   fields: Record<string, unknown> | null;
+}
+
+/** Everything one sender sent on one link, or everything we sent on it (`out`). */
+export interface MsgGroup {
+  key: string;
+  out: boolean;
+  sysid: number;
+  compid: number;
+  /** Link URL, "replay" for a log being replayed. */
+  link: string;
+  /** autopilot, gcs, camera, gimbal, companion, adsb, remoteId, radio, … */
+  kind: string;
+  mav_type: string | null;
+  autopilot: string | null;
+  messages: MsgStat[];
+}
+
+export interface InspectorSnapshot {
+  groups: MsgGroup[];
+  /** The active vehicle (0 for none); its autopilot takes rate requests. */
+  active_sysid: number;
+  active_compid: number;
 }
 
 export interface VehicleBoard {
@@ -190,7 +214,7 @@ export const tools = {
   logPickDir: () => invoke<string | null>("log_pick_dir"),
   reveal: (path: string) => invoke<void>("reveal", { path }),
   inspectorStart: () => invoke<void>("inspector_start"),
-  inspectorSnapshot: (detail: number[]) => invoke<MsgStat[]>("inspector_snapshot", { detail }),
+  inspectorSnapshot: (detail: string[]) => invoke<InspectorSnapshot | null>("inspector_snapshot", { detail }),
   inspectorStop: () => invoke<void>("inspector_stop"),
   boardInfo: () => invoke<VehicleBoard>("board_info"),
   setSafety: (on: boolean) => invoke<void>("set_safety", { on }),

@@ -167,19 +167,63 @@ fn inspector_counts() {
     let (_sim, gcs) = setup(14673);
     let insp = Inspector::start(&gcs);
     sleep(Duration::from_millis(2500));
-    let snap = insp.snapshot(&[0]);
-    let hb = snap
+    let first = insp.snapshot(&[]);
+    let ap = first
+        .groups
+        .iter()
+        .find(|g| !g.out && g.sysid == 1 && g.compid == 1)
+        .expect("autopilot group");
+    assert_eq!(ap.kind, "autopilot");
+    assert!(ap
+        .mav_type
+        .as_deref()
+        .unwrap_or("")
+        .starts_with("MAV_TYPE_"));
+    assert!(ap.link.starts_with("udp"), "link {}", ap.link);
+    assert_eq!((first.active_sysid, first.active_compid), (1, 1));
+    let hb_key = ap
+        .messages
         .iter()
         .find(|m| m.name == "HEARTBEAT")
-        .expect("heartbeat");
+        .expect("heartbeat")
+        .key
+        .clone();
+    let snap = insp.snapshot(std::slice::from_ref(&hb_key));
+    let ap = snap
+        .groups
+        .iter()
+        .find(|g| !g.out && g.sysid == 1 && g.compid == 1)
+        .unwrap();
+    let hb = ap.messages.iter().find(|m| m.key == hb_key).unwrap();
     assert!(hb.count >= 1);
     assert!(hb.fields.is_some());
-    let att = snap
+    let att = ap
+        .messages
         .iter()
         .find(|m| m.name == "ATTITUDE")
         .expect("attitude");
     assert!(att.hz > 5.0, "attitude at {} Hz", att.hz);
     assert!(att.fields.is_none());
+    // What we send shows under our own ids, marked as sent, on the same link.
+    let ours = snap
+        .groups
+        .iter()
+        .find(|g| g.out)
+        .expect("our own messages");
+    assert_eq!(ours.compid, mavcraft_core::gcs::GCS_COMPID);
+    assert_eq!(ours.kind, "gcs");
+    assert_eq!(ours.link, ap.link);
+    assert!(ours.messages.iter().any(|m| m.name == "HEARTBEAT"));
+    // A command shows up as soon as it goes out.
+    gcs.set_message_rate(30, 4.0).unwrap();
+    sleep(Duration::from_millis(300));
+    let snap = insp.snapshot(&[]);
+    let ours = snap.groups.iter().find(|g| g.out).unwrap();
+    assert!(
+        ours.messages.iter().any(|m| m.name == "COMMAND_LONG"),
+        "sent: {:?}",
+        ours.messages.iter().map(|m| &m.name).collect::<Vec<_>>()
+    );
 }
 
 #[test]

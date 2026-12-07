@@ -305,6 +305,8 @@ pub(crate) struct Inner {
     flight: Mutex<crate::flight::Tracker>,
     /// Answers the vehicles' terrain requests (see `terrain.rs`).
     pub(crate) terrain: crate::terrain::Server,
+    /// Copies traffic both ways to the MAVLink inspector while it is open.
+    pub(crate) tap: Arc<crate::inspector::Tap>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -364,6 +366,7 @@ impl Gcs {
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
+                tap: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -790,6 +793,12 @@ impl Gcs {
 
     pub(crate) fn on_message(&self, hdr: MavHeader, msg: MavMessage, src: Option<&LinkRef>) {
         let sysid = hdr.system_id as u8;
+        self.inner.tap.rx(
+            src.map(|s| (&*s.conn, s.url.as_str())),
+            sysid,
+            hdr.component_id,
+            &msg,
+        );
         // ADS-B traffic counts from any system and component: the autopilot,
         // or a receiver with its own MAVLink id (e.g. a uAvionix ping).
         match &msg {

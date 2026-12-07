@@ -1,8 +1,11 @@
 //! MAVLink inspector: per-message rates and the latest value of each message
-//! from the vehicle, plus a few vehicle tools (board identity, bootloader).
+//! heard on every link, grouped by sender (system, component and link), plus
+//! the messages this ground station sends itself. Also a few vehicle tools
+//! (board identity, bootloader).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -11,21 +14,195 @@ use mavlink::dialects::ardupilotmega::*;
 use mavlink::Message;
 use serde::Serialize;
 
-use crate::gcs::{wait_for, Gcs};
+use crate::gcs::{our_sysid, wait_for, Gcs, GCS_COMPID};
+use crate::link::Connection;
 use crate::Error;
+
+/// One message seen by the tap: who sent it, on which link, and which way.
+#[derive(Clone)]
+pub(crate) struct Tapped {
+    out: bool,
+    sysid: u8,
+    compid: u8,
+    /// The connection's address, which names the link (see `Tap::names`).
+    link: usize,
+    msg: MavMessage,
+}
+
+/// Copies every message received or sent to the running inspectors. Costs one
+/// atomic load per message while no inspector is open.
+#[derive(Default)]
+pub(crate) struct Tap {
+    on: AtomicBool,
+    subs: Mutex<Vec<Sender<Tapped>>>,
+    /// Link names by connection address, learnt from received messages.
+    names: Mutex<HashMap<usize, String>>,
+}
+
+pub(crate) fn conn_key(conn: &Connection) -> usize {
+    conn as *const Connection as usize
+}
+
+impl Tap {
+    fn add(&self) -> std::sync::mpsc::Receiver<Tapped> {
+        let (tx, rx) = channel();
+        let mut subs = self.subs.lock().unwrap();
+        subs.push(tx);
+        self.on.store(true, Ordering::SeqCst);
+        rx
+    }
+
+    fn send(&self, t: Tapped) {
+        let mut subs = self.subs.lock().unwrap();
+        subs.retain(|s| {
+            s.send(Tapped {
+                msg: t.msg.clone(),
+                ..t
+            })
+            .is_ok()
+        });
+        if subs.is_empty() {
+            self.on.store(false, Ordering::SeqCst);
+        }
+    }
+
+    /// A message received on the link named `url` (`None` when replaying).
+    pub(crate) fn rx(
+        &self,
+        link: Option<(&Connection, &str)>,
+        sysid: u8,
+        compid: u8,
+        msg: &MavMessage,
+    ) {
+        if !self.on.load(Ordering::Relaxed) {
+            return;
+        }
+        let key = link.map(|(c, _)| conn_key(c)).unwrap_or(0);
+        if let Some((_, url)) = link {
+            self.names
+                .lock()
+                .unwrap()
+                .entry(key)
+                .or_insert_with(|| url.to_string());
+        }
+        self.send(Tapped {
+            out: false,
+            sysid,
+            compid,
+            link: key,
+            msg: msg.clone(),
+        });
+    }
+
+    /// A message this ground station sent on `conn`.
+    pub(crate) fn tx(&self, conn: &Connection, msg: &MavMessage) {
+        if !self.on.load(Ordering::Relaxed) {
+            return;
+        }
+        self.send(Tapped {
+            out: true,
+            sysid: our_sysid(),
+            compid: GCS_COMPID,
+            link: conn_key(conn),
+            msg: msg.clone(),
+        });
+    }
+
+    fn name(&self, link: usize) -> String {
+        if link == 0 {
+            return "replay".into();
+        }
+        self.names
+            .lock()
+            .unwrap()
+            .get(&link)
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
+/// What kind of thing a sender is, from its HEARTBEAT type, else from its
+/// component id. A key the UI translates.
+pub fn component_kind(compid: u8, heartbeat: Option<(MavType, MavAutopilot)>) -> &'static str {
+    use MavType::*;
+    if let Some((t, ap)) = heartbeat {
+        match t {
+            MAV_TYPE_GCS => return "gcs",
+            MAV_TYPE_GIMBAL => return "gimbal",
+            MAV_TYPE_CAMERA => return "camera",
+            MAV_TYPE_ONBOARD_CONTROLLER => return "companion",
+            MAV_TYPE_ADSB => return "adsb",
+            MAV_TYPE_ODID => return "remoteId",
+            MAV_TYPE_FLARM => return "adsb",
+            MAV_TYPE_SERVO => return "servo",
+            MAV_TYPE_BATTERY => return "battery",
+            MAV_TYPE_GPS => return "gps",
+            MAV_TYPE_LOG => return "logger",
+            MAV_TYPE_IMU => return "imu",
+            MAV_TYPE_OSD => return "osd",
+            MAV_TYPE_ANTENNA_TRACKER => return "tracker",
+            _ if ap != MavAutopilot::MAV_AUTOPILOT_INVALID => return "autopilot",
+            _ => {}
+        }
+    }
+    match compid {
+        1 => "autopilot",
+        68 => "radio",
+        100..=105 => "camera",
+        154 | 171..=175 => "gimbal",
+        156 => "adsb",
+        158 => "peripheral",
+        190 => "gcs",
+        191..=194 | 196 | 197 => "companion",
+        220 => "gps",
+        236..=238 => "remoteId",
+        240..=242 => "bridge",
+        _ => "other",
+    }
+}
 
 /// One message type as the inspector shows it.
 #[derive(Debug, Clone, Serialize)]
 pub struct MsgStat {
+    /// Unique across groups: the group key and the message id.
+    pub key: String,
     pub id: u32,
     pub name: String,
     pub count: u64,
     /// Messages per second over the last couple of seconds.
     pub hz: f32,
-    /// Milliseconds since the last one arrived.
+    /// Milliseconds since the last one arrived (or was sent).
     pub age_ms: u64,
-    /// The latest message's fields, only for the ids asked for (to keep it cheap).
+    /// The latest message's fields, only for the keys asked for (to keep it cheap).
     pub fields: Option<serde_json::Value>,
+}
+
+/// Everything one sender sent on one link, or everything we sent on it.
+#[derive(Debug, Clone, Serialize)]
+pub struct MsgGroup {
+    pub key: String,
+    /// Sent by this ground station.
+    pub out: bool,
+    pub sysid: u8,
+    pub compid: u8,
+    /// The link's URL ("replay" for a log being replayed).
+    pub link: String,
+    /// See `component_kind`.
+    pub kind: &'static str,
+    /// From its HEARTBEAT, e.g. "MAV_TYPE_QUADROTOR".
+    pub mav_type: Option<String>,
+    /// From its HEARTBEAT, e.g. "MAV_AUTOPILOT_ARDUPILOTMEGA".
+    pub autopilot: Option<String>,
+    pub messages: Vec<MsgStat>,
+}
+
+/// The inspector's view of the links.
+#[derive(Debug, Clone, Serialize)]
+pub struct InspectorSnapshot {
+    pub groups: Vec<MsgGroup>,
+    /// The active vehicle's system id (0 for none): its autopilot takes rate requests.
+    pub active_sysid: u8,
+    pub active_compid: u8,
 }
 
 struct Entry {
@@ -37,10 +214,39 @@ struct Entry {
     msg: MavMessage,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct GroupKey {
+    sysid: u8,
+    compid: u8,
+    out: bool,
+    link: usize,
+}
+
+impl GroupKey {
+    fn text(&self) -> String {
+        format!(
+            "{}:{}:{}:{:x}",
+            if self.out { "tx" } else { "rx" },
+            self.sysid,
+            self.compid,
+            self.link
+        )
+    }
+}
+
+#[derive(Default)]
+struct Group {
+    heartbeat: Option<(MavType, MavAutopilot)>,
+    msgs: BTreeMap<u32, Entry>,
+}
+
+type Table = BTreeMap<GroupKey, Group>;
+
 /// A running inspector. Stops when dropped.
 pub struct Inspector {
     stop: Arc<AtomicBool>,
-    table: Arc<Mutex<BTreeMap<u32, Entry>>>,
+    table: Arc<Mutex<Table>>,
+    gcs: Gcs,
 }
 
 impl Drop for Inspector {
@@ -50,33 +256,43 @@ impl Drop for Inspector {
 }
 
 impl Inspector {
-    /// Start counting the vehicle's messages.
+    /// Start counting every message received and sent.
     pub fn start(gcs: &Gcs) -> Inspector {
-        let sub = gcs.subscribe();
+        let rx = gcs.inner.tap.add();
         let stop = Arc::new(AtomicBool::new(false));
-        let table: Arc<Mutex<BTreeMap<u32, Entry>>> = Arc::default();
+        let table: Arc<Mutex<Table>> = Arc::default();
         let (st, tb) = (stop.clone(), table.clone());
         thread::Builder::new()
             .name("mav-inspector".into())
             .spawn(move || {
                 let mut tick = Instant::now();
                 while !st.load(Ordering::SeqCst) {
-                    match sub.0.recv_timeout(Duration::from_millis(200)) {
+                    match rx.recv_timeout(Duration::from_millis(200)) {
                         Ok(m) => {
-                            let id = m.message_id();
+                            let key = GroupKey {
+                                sysid: m.sysid,
+                                compid: m.compid,
+                                out: m.out,
+                                link: m.link,
+                            };
                             let mut t = tb.lock().unwrap();
-                            let e = t.entry(id).or_insert_with(|| Entry {
-                                name: m.message_name(),
+                            let g = t.entry(key).or_default();
+                            if let MavMessage::HEARTBEAT(h) = &m.msg {
+                                g.heartbeat = Some((h.mavtype, h.autopilot));
+                            }
+                            let id = m.msg.message_id();
+                            let e = g.msgs.entry(id).or_insert_with(|| Entry {
+                                name: m.msg.message_name(),
                                 count: 0,
                                 window: 0,
                                 hz: 0.0,
                                 last: Instant::now(),
-                                msg: m.clone(),
+                                msg: m.msg.clone(),
                             });
                             e.count += 1;
                             e.window += 1;
                             e.last = Instant::now();
-                            e.msg = m;
+                            e.msg = m.msg;
                         }
                         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
                         Err(_) => break,
@@ -84,46 +300,85 @@ impl Inspector {
                     let dt = tick.elapsed().as_secs_f32();
                     if dt >= 1.0 {
                         tick = Instant::now();
-                        for e in tb.lock().unwrap().values_mut() {
-                            // Smooth a little so the numbers don't flicker.
-                            let now = e.window as f32 / dt;
-                            e.hz = if e.hz == 0.0 {
-                                now
-                            } else {
-                                e.hz * 0.5 + now * 0.5
-                            };
-                            e.window = 0;
+                        for g in tb.lock().unwrap().values_mut() {
+                            for e in g.msgs.values_mut() {
+                                // Smooth a little so the numbers don't flicker.
+                                let now = e.window as f32 / dt;
+                                e.hz = if e.hz == 0.0 {
+                                    now
+                                } else {
+                                    e.hz * 0.5 + now * 0.5
+                                };
+                                e.window = 0;
+                            }
                         }
                     }
                 }
             })
             .expect("inspector thread");
-        Inspector { stop, table }
+        Inspector {
+            stop,
+            table,
+            gcs: gcs.clone(),
+        }
     }
 
-    /// The table, sorted by name. `detail` lists ids whose fields to include.
-    pub fn snapshot(&self, detail: &[u32]) -> Vec<MsgStat> {
+    /// Every sender, by system then component id, each with its messages
+    /// sorted by name. `detail` lists message keys whose fields to include.
+    pub fn snapshot(&self, detail: &[String]) -> InspectorSnapshot {
+        let tap = &self.gcs.inner.tap;
         let t = self.table.lock().unwrap();
-        let mut out: Vec<MsgStat> = t
+        let groups = t
             .iter()
-            .map(|(id, e)| MsgStat {
-                id: *id,
-                name: e.name.to_string(),
-                count: e.count,
-                hz: if e.last.elapsed() > Duration::from_secs(3) {
-                    0.0
-                } else {
-                    e.hz
-                },
-                age_ms: e.last.elapsed().as_millis() as u64,
-                fields: detail
-                    .contains(id)
-                    .then(|| serde_json::to_value(&e.msg).ok())
-                    .flatten(),
+            .map(|(k, g)| {
+                let gkey = k.text();
+                let mut messages: Vec<MsgStat> = g
+                    .msgs
+                    .iter()
+                    .map(|(id, e)| {
+                        let key = format!("{gkey}:{id}");
+                        MsgStat {
+                            fields: detail
+                                .contains(&key)
+                                .then(|| serde_json::to_value(&e.msg).ok())
+                                .flatten(),
+                            key,
+                            id: *id,
+                            name: e.name.to_string(),
+                            count: e.count,
+                            hz: if e.last.elapsed() > Duration::from_secs(3) {
+                                0.0
+                            } else {
+                                e.hz
+                            },
+                            age_ms: e.last.elapsed().as_millis() as u64,
+                        }
+                    })
+                    .collect();
+                messages.sort_by(|a, b| a.name.cmp(&b.name));
+                MsgGroup {
+                    key: gkey,
+                    out: k.out,
+                    sysid: k.sysid,
+                    compid: k.compid,
+                    link: tap.name(k.link),
+                    kind: if k.out {
+                        "gcs"
+                    } else {
+                        component_kind(k.compid, g.heartbeat)
+                    },
+                    mav_type: g.heartbeat.map(|h| format!("{:?}", h.0)),
+                    autopilot: g.heartbeat.map(|h| format!("{:?}", h.1)),
+                    messages,
+                }
             })
             .collect();
-        out.sort_by(|a, b| a.name.cmp(&b.name));
-        out
+        let (active_sysid, active_compid) = self.gcs.target();
+        InspectorSnapshot {
+            groups,
+            active_sysid,
+            active_compid,
+        }
     }
 }
 
@@ -295,5 +550,39 @@ mod banner_tests {
         assert_eq!(banner_board_name("ArduCopter V4.6.3 (92b0cd78)"), None);
         assert_eq!(banner_board_name("ChibiOS: 6a85082c"), None);
         assert_eq!(banner_board_name("Frame: QUAD/X"), None);
+    }
+}
+
+#[cfg(test)]
+mod kind_tests {
+    use super::component_kind;
+    use mavlink::dialects::ardupilotmega::{MavAutopilot, MavType};
+
+    #[test]
+    fn kind_from_heartbeat_then_component_id() {
+        let ap = MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA;
+        let none = MavAutopilot::MAV_AUTOPILOT_INVALID;
+        assert_eq!(
+            component_kind(1, Some((MavType::MAV_TYPE_QUADROTOR, ap))),
+            "autopilot"
+        );
+        assert_eq!(
+            component_kind(255, Some((MavType::MAV_TYPE_GCS, none))),
+            "gcs"
+        );
+        assert_eq!(
+            component_kind(191, Some((MavType::MAV_TYPE_ONBOARD_CONTROLLER, none))),
+            "companion"
+        );
+        assert_eq!(
+            component_kind(154, Some((MavType::MAV_TYPE_GIMBAL, none))),
+            "gimbal"
+        );
+        // No heartbeat: guess from the component id.
+        assert_eq!(component_kind(100, None), "camera");
+        assert_eq!(component_kind(68, None), "radio");
+        assert_eq!(component_kind(156, None), "adsb");
+        assert_eq!(component_kind(1, None), "autopilot");
+        assert_eq!(component_kind(42, None), "other");
     }
 }
