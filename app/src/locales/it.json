@@ -1083,7 +1083,8 @@
       "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
-      "serial": "Porte seriali"
+      "serial": "Porte seriali",
+      "rtk": "Correzioni RTK"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -1291,7 +1292,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable identificazione remota trasmissione ID operatore numero di serie",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps nodo nodi aggiornamento firmware",
       "osd": "schermo visualizzazione layout occhiali sovrimpressione osd fpv displayport max7456",
-      "serial": "porte seriali uart telem telemetria gps baud protocollo mavlink serialn opzioni invertire scambiare"
+      "serial": "porte seriali uart telem telemetria gps baud protocollo mavlink serialn opzioni invertire scambiare",
+      "rtk": "correzioni stazione base iniettare rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Non assegnato",

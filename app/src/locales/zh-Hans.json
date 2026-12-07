@@ -1081,7 +1081,8 @@
       "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
-      "serial": "串口"
+      "serial": "串口",
+      "rtk": "RTK 差分数据"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -1289,7 +1290,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable 远程识别 广播 运营人 ID 序列号",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps 节点 固件更新 总线",
       "osd": "屏幕显示 布局 眼镜 叠加 osd fpv displayport max7456",
-      "serial": "串口 uart telem 遥测 gps baud 协议 mavlink serialn 选项 反转 交换"
+      "serial": "串口 uart telem 遥测 gps baud 协议 mavlink serialn 选项 反转 交换",
+      "rtk": "改正 基站 注入 rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "未分配",

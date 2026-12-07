@@ -111,5 +111,21 @@
     "bias": "Bias code-phase GLONASS",
     "ublox": "u-blox proprietary",
     "other": "Lainnya"
+  },
+  "pageLead": "Koreksi dari caster NTRIP atau stasiun base di port serial, dikirim ke setiap wahana yang terhubung. Atur sebelum terhubung; koreksi tetap berjalan saat terbang.",
+  "chip": {
+    "label": "RTK",
+    "title": "Klik untuk membuka koreksi RTK di Penyiapan",
+    "connecting": "Menghubungkan",
+    "waiting": "menunggu",
+    "stale": "tidak ada data {{s}} dtk",
+    "error": "galat",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Tanpa fix"
+    }
   }
 }

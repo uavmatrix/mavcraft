@@ -1,5 +1,5 @@
 // RTK corrections: the saved settings, and the small pure helpers the RTK
-// panel uses (labels, fix kinds, distances, the drawer summary).
+// Setup page and the top bar chip use (labels, fix kinds, distances).
 import { create } from "zustand";
 import { core, type Mountpoint, type RtkBase, type RtkSource, type RtkStatus } from "./core";
 import { definePrefs } from "./prefs";
@@ -98,6 +98,28 @@ export function sortMountpoints(list: Mountpoint[], from: [number, number] | nul
 /** Corrections are flowing but stale (nothing for 5 s). */
 export function isStale(s: RtkStatus): boolean {
   return s.state === "streaming" && (s.ageMs ?? Infinity) > 5000;
+}
+
+/** What the top bar chip shows while corrections run; null when they are off. */
+export interface RtkChipView {
+  tone: "ok" | "warn" | "bad";
+  /** fix: the active vehicle's fix and the rate; rate: no vehicle, just the rate. */
+  kind: "fix" | "rate" | "connecting" | "waiting" | "stale" | "error";
+  fix?: FixKind;
+  rate?: string;
+  staleS?: number;
+}
+
+/** The top bar chip for this status and the active vehicle's GPS fix type (null without a vehicle). */
+export function rtkChip(s: RtkStatus | null, fixType: number | null): RtkChipView | null {
+  if (!s || s.state === "off") return null;
+  if (s.state === "error") return { tone: "bad", kind: "error" };
+  if (s.state === "connecting" || s.state === "waiting") return { tone: "warn", kind: s.state };
+  if (isStale(s)) return { tone: "bad", kind: "stale", staleS: Math.round((s.ageMs ?? 0) / 1000) };
+  const rate = rateText(s.rateBps);
+  if (fixType === null) return { tone: "ok", kind: "rate", rate };
+  const fix = fixKind(fixType);
+  return { tone: fix === "fixed" ? "ok" : fix === "none" ? "bad" : "warn", kind: "fix", fix, rate };
 }
 
 /** The RTK status, refreshed once a second while something shows it. */

@@ -1109,7 +1109,8 @@
       "serial": "Serielle Ports",
       "heliSwash": "Taumelscheibe",
       "heliRotor": "Rotordrehzahl",
-      "heliTail": "Heckrotor"
+      "heliTail": "Heckrotor",
+      "rtk": "RTK-Korrekturen"
     },
     "px4Later": "PX4-Setup folgt später",
     "rebootNeeded": "Zum Übernehmen neu starten",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id seriennummer serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus knoten node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display anzeige fpv brille goggles layout overlay displayport max7456 bildschirme screens",
-      "serial": "seriell serial ports uart telem telemetrie telemetry gps baud protokoll protocol mavlink serialn optionen options invert tauschen swap"
+      "serial": "seriell serial ports uart telem telemetrie telemetry gps baud protokoll protocol mavlink serialn optionen options invert tauschen swap",
+      "rtk": "korrekturen basisstation einspeisen rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Nicht zugewiesen",

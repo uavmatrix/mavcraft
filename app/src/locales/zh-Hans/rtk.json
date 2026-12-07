@@ -109,5 +109,21 @@
     "bias": "GLONASS 码相位偏差",
     "ublox": "u-blox 私有消息",
     "other": "其他"
+  },
+  "pageLead": "来自 NTRIP 播发器或串口基站的改正数，发送给每架已连接的飞行器。请在连接前设置；飞行中会持续发送。",
+  "chip": {
+    "label": "RTK",
+    "title": "点击打开设置中的 RTK 改正",
+    "connecting": "连接中",
+    "waiting": "等待中",
+    "stale": "{{s}} 秒无数据",
+    "error": "错误",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "无定位"
+    }
   }
 }

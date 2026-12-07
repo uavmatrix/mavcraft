@@ -1109,7 +1109,8 @@
       "serial": "Серійні порти",
       "heliSwash": "Автомат перекосу",
       "heliRotor": "Оберти ротора",
-      "heliTail": "Хвостовий ротор"
+      "heliTail": "Хвостовий ротор",
+      "rtk": "Поправки RTK"
     },
     "px4Later": "Налаштування PX4 з'явиться пізніше",
     "rebootNeeded": "Перезавантажте, щоб застосувати",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid відкритий дрон id odid id оператора серійний номер faa easa передача did_enable",
       "can": "dronecan uavcan can шина вузол вузли периферія периферійний прошивка оновлення esc gps",
       "osd": "osd екранна індикація fpv окуляри розміщення накладка displayport max7456 екрани",
-      "serial": "серійні порти uart telem телеметрія gps бод протокол mavlink serialn опції інверсія обмін"
+      "serial": "серійні порти uart telem телеметрія gps бод протокол mavlink serialn опції інверсія обмін",
+      "rtk": "поправки базова станція інжект rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Не призначено",

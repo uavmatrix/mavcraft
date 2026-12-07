@@ -1109,7 +1109,8 @@
       "serial": "Cổng serial",
       "heliSwash": "Đĩa nghiêng",
       "heliRotor": "Tốc độ cánh quạt",
-      "heliTail": "Cánh quạt đuôi"
+      "heliTail": "Cánh quạt đuôi",
+      "rtk": "Hiệu chỉnh RTK"
     },
     "px4Later": "Thiết lập PX4 sẽ có sau",
     "rebootNeeded": "Khởi động lại để áp dụng",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial số seri faa easa phát broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware cập nhật update esc gps",
       "osd": "osd on-screen display hiển thị trên màn hình fpv kính goggles bố cục layout lớp phủ overlay displayport max7456 màn hình screens",
-      "serial": "serial cổng ports uart telem telemetry gps baud giao thức protocol mavlink serialn tùy chọn options đảo invert hoán đổi swap"
+      "serial": "serial cổng ports uart telem telemetry gps baud giao thức protocol mavlink serialn tùy chọn options đảo invert hoán đổi swap",
+      "rtk": "hiệu chỉnh trạm gốc chèn rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Chưa gán",

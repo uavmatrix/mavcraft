@@ -111,5 +111,21 @@
     "bias": "Bias di fase di codice GLONASS",
     "ublox": "Proprietari u-blox",
     "other": "Altro"
+  },
+  "pageLead": "Correzioni da un caster NTRIP o da una stazione base su una porta seriale, inviate a ogni veicolo connesso. Configurale prima di connetterti; restano attive in volo.",
+  "chip": {
+    "label": "RTK",
+    "title": "Clicca per aprire le correzioni RTK in Configurazione",
+    "connecting": "Connessione in corso",
+    "waiting": "in attesa",
+    "stale": "nessun dato {{s}} s",
+    "error": "errore",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Nessun fix"
+    }
   }
 }

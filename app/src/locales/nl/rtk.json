@@ -111,5 +111,21 @@
     "bias": "GLONASS-codefasebiassen",
     "ublox": "u-blox-eigen",
     "other": "Overig"
+  },
+  "pageLead": "Correcties van een NTRIP-caster of een basisstation op een seriële poort, verzonden naar elk verbonden voertuig. Stel ze in voordat je verbindt; ze blijven actief tijdens de vlucht.",
+  "chip": {
+    "label": "RTK",
+    "title": "Klik om RTK-correcties in Setup te openen",
+    "connecting": "Verbinden",
+    "waiting": "wachten",
+    "stale": "geen data {{s}} s",
+    "error": "fout",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Geen fix"
+    }
   }
 }

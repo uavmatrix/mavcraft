@@ -1095,7 +1095,8 @@
       "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
-      "serial": "Последовательные порты"
+      "serial": "Последовательные порты",
+      "rtk": "Поправки RTK"
     },
     "px4Later": "Настройка PX4 появится позже",
     "rebootNeeded": "Перезагрузите, чтобы применить",
@@ -1303,7 +1304,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable удалённая идентификация передача ID оператора серийный номер",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps узел узлы обновление прошивки шина",
       "osd": "экранный дисплей раскладка очки оверлей osd fpv displayport max7456",
-      "serial": "последовательные порты uart telem телеметрия gps baud протокол mavlink serialn опции инверсия поменять"
+      "serial": "последовательные порты uart telem телеметрия gps baud протокол mavlink serialn опции инверсия поменять",
+      "rtk": "поправки базовая станция инжект rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Не назначено",

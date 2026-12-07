@@ -1109,7 +1109,8 @@
       "serial": "Ports série",
       "heliSwash": "Plateau cyclique",
       "heliRotor": "Vitesse du rotor",
-      "heliTail": "Rotor de queue"
+      "heliTail": "Rotor de queue",
+      "rtk": "Corrections RTK"
     },
     "px4Later": "La configuration PX4 viendra plus tard",
     "rebootNeeded": "Redémarrer pour appliquer",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid identifiant drone opérateur numéro de série faa easa diffusion did_enable",
       "can": "dronecan uavcan can bus nœud nœuds périphérique firmware mise à jour esc gps",
       "osd": "osd affichage à l'écran fpv lunettes disposition superposition displayport max7456 écrans",
-      "serial": "ports série uart télémétrie gps débit protocole mavlink serialn options inversion échange"
+      "serial": "ports série uart télémétrie gps débit protocole mavlink serialn options inversion échange",
+      "rtk": "corrections station de base injecter rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Non assigné",

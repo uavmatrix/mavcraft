@@ -1109,7 +1109,8 @@
       "serial": "시리얼 포트",
       "heliSwash": "스와시플레이트",
       "heliRotor": "로터 회전수",
-      "heliTail": "테일 로터"
+      "heliTail": "테일 로터",
+      "rtk": "RTK 보정"
     },
     "px4Later": "PX4 설정은 나중에 제공됩니다",
     "rebootNeeded": "적용하려면 재부팅",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid 운영자 id operator id 시리얼 번호 serial number faa easa 방송 broadcast did_enable",
       "can": "dronecan uavcan can 버스 bus 노드 node nodes 주변장치 periph peripheral 펌웨어 firmware 업데이트 update esc gps",
       "osd": "osd 화면 표시 on-screen display fpv 고글 goggles 배치 layout 오버레이 overlay displayport max7456 화면 screens",
-      "serial": "시리얼 포트 serial ports uart telem 텔레메트리 telemetry gps 보드레이트 baud 프로토콜 protocol mavlink serialn 옵션 options 반전 invert 교체 swap"
+      "serial": "시리얼 포트 serial ports uart telem 텔레메트리 telemetry gps 보드레이트 baud 프로토콜 protocol mavlink serialn 옵션 options 반전 invert 교체 swap",
+      "rtk": "보정 기준국 주입 rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "할당 안 됨",
