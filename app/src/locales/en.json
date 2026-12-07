@@ -1643,6 +1643,15 @@
     "no_vehicle": "No vehicle on the link yet",
     "timeout": "Timed out",
     "rejected": "The vehicle refused",
+    "mavResult": {
+      "DENIED": "The vehicle refused",
+      "FAILED": "The vehicle refused (it gave no reason; see Messages)",
+      "TEMPORARILY_REJECTED": "The vehicle is busy. Try again in a moment.",
+      "UNSUPPORTED": "The vehicle does not support this",
+      "CANCELLED": "The vehicle cancelled it",
+      "COMMAND_LONG_ONLY": "The vehicle does not support this",
+      "COMMAND_INT_ONLY": "The vehicle does not support this"
+    },
     "unknown_mode": "Unknown flight mode",
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",
@@ -2587,7 +2596,7 @@
     "lossModeHelp": "Control always goes back to the RC transmitter. Optionally switch mode as well.",
     "lossRelease": "Only return control",
     "focus": "Without app focus",
-    "focusHelpRow": "Windows can't read a joystick while another app has focus. Choose what is sent until you click back in.",
+    "focusHelpRow": "Most joysticks keep working when another app has focus. A few on Windows can only be read while this app has focus; choose what is sent for those until you click back in.",
     "focusPolicy": {
       "neutral": "Centre sticks",
       "hold": "Hold",

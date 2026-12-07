@@ -138,6 +138,8 @@ pub enum JoyEvent {
         action: Action,
         ok: bool,
         code: Option<String>,
+        /// The error's detail (the vehicle's own reason for a refusal).
+        detail: Option<serde_json::Value>,
     },
 }
 
@@ -504,7 +506,6 @@ impl Joystick {
                     devices.push(virtual_device(v));
                 }
             }
-            let needs_focus = backend.as_ref().is_some_and(|b| b.needs_focus());
 
             // The vehicle's radio calibration and channel map, once a second.
             if params_at.elapsed() > Duration::from_secs(1) {
@@ -546,6 +547,7 @@ impl Joystick {
                     .as_ref()
                     .and_then(|k| devices.iter().find(|d| &d.key == k));
                 sh.status.connected = dev.is_some();
+                let needs_focus = dev.is_some_and(|d| d.needs_focus);
                 sh.status.device_name = dev.map(|d| d.name.clone()).or_else(|| {
                     sel.as_ref()
                         .and_then(|k| sh.store.profiles.get(k))
@@ -904,16 +906,18 @@ impl Joystick {
                 [*mode as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             ),
         };
-        let code = r.as_ref().err().map(|e| {
-            serde_json::to_value(e)
-                .ok()
+        let err = r.as_ref().err().and_then(|e| serde_json::to_value(e).ok());
+        let code = r.as_ref().err().map(|_| {
+            err.as_ref()
                 .and_then(|v| v.get("code").and_then(|c| c.as_str().map(String::from)))
                 .unwrap_or_else(|| "io".into())
         });
+        let detail = err.and_then(|v| v.get("detail").cloned());
         (self.inner.sink)(JoyEvent::Action {
             action: a,
             ok: r.is_ok(),
             code,
+            detail,
         });
     }
 }
@@ -938,6 +942,7 @@ fn virtual_device(v: [f32; 4]) -> RawDevice {
             right_x: Some("a2".into()),
             right_y: Some("a3".into()),
         }),
+        needs_focus: false,
     }
 }
 

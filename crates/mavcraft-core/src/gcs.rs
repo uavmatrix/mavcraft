@@ -256,6 +256,9 @@ pub(crate) struct Inner {
     /// Bumped when the active vehicle changes, so long transactions give up.
     pub(crate) active_gen: AtomicU32,
     pub(crate) state: Mutex<VehicleState>,
+    /// Texts given as the reason for a refused command, so pressing again
+    /// shows the same reason rather than counting it as chatter.
+    refusals: Mutex<Vec<String>>,
     pub(crate) params: Mutex<ParamStore>,
     pub(crate) subs: Mutex<Vec<Sender<MavMessage>>>,
     pub(crate) target_sys: AtomicU8,
@@ -336,6 +339,7 @@ impl Gcs {
                 active_lost: AtomicBool::new(false),
                 active_gen: AtomicU32::new(0),
                 state: Mutex::new(VehicleState::new()),
+                refusals: Mutex::new(Vec::new()),
                 params: Mutex::new(ParamStore::default()),
                 subs: Mutex::new(Vec::new()),
                 target_sys: AtomicU8::new(0),
@@ -1481,6 +1485,15 @@ impl Gcs {
             self.require_kind()?;
         }
         let sub = self.subscribe();
+        // What the vehicle said lately: repeating chatter is not the reason.
+        let recent = self.recent_texts(Duration::from_secs(60));
+        let mut said: Vec<(u8, String)> = Vec::new();
+        let hear = |m: &MavMessage, said: &mut Vec<(u8, String)>| {
+            if let MavMessage::STATUSTEXT(t) = m {
+                let text = t.text.to_str().unwrap_or("").trim_end_matches('\0');
+                said.push((t.severity as u8, text.trim().to_string()));
+            }
+        };
         for attempt in 0..3u8 {
             self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                 param1: p[0],
@@ -1497,9 +1510,12 @@ impl Gcs {
             }))?;
             let ack = wait_for(&sub, Duration::from_millis(1500), |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
-                _ => None,
+                m => {
+                    hear(m, &mut said);
+                    None
+                }
             });
-            match ack {
+            let result = match ack {
                 Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
                 Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
                     // Wait a bit longer for the final result.
@@ -1510,18 +1526,55 @@ impl Gcs {
                         {
                             Some(a.result)
                         }
-                        _ => None,
+                        m => {
+                            hear(m, &mut said);
+                            None
+                        }
                     });
-                    return match fin {
-                        Some(MavResult::MAV_RESULT_ACCEPTED) | None => Ok(()),
-                        Some(r) => Err(Error::Rejected(format!("{r:?}"))),
-                    };
+                    match fin {
+                        Some(MavResult::MAV_RESULT_ACCEPTED) | None => return Ok(()),
+                        Some(r) => r,
+                    }
                 }
-                Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                Some(r) => r,
                 None => continue,
+            };
+            // The autopilot often says why just before or after the ACK.
+            if refusal_reason(&said, &recent).is_none() {
+                wait_for(&sub, Duration::from_millis(500), |m| {
+                    hear(m, &mut said);
+                    refusal_reason(&said, &recent).map(|_| ())
+                });
             }
+            let why = refusal_reason(&said, &recent);
+            if let Some(w) = &why {
+                let mut r = self.inner.refusals.lock().unwrap();
+                if !r.contains(w) {
+                    if r.len() >= 20 {
+                        r.remove(0);
+                    }
+                    r.push(w.clone());
+                }
+            }
+            return Err(Error::Rejected(
+                why.unwrap_or_else(|| format!("{result:?}")),
+            ));
         }
         Err(Error::Timeout("command"))
+    }
+
+    /// Texts the active vehicle sent within `within`, other than reasons it
+    /// gave for refusing a command (those come again when asked again).
+    fn recent_texts(&self, within: Duration) -> Vec<String> {
+        let refusals = self.inner.refusals.lock().unwrap().clone();
+        let state = self.inner.state.lock().unwrap();
+        let since = state.elapsed_ms().saturating_sub(within.as_millis() as u64);
+        state
+            .messages
+            .iter()
+            .filter(|m| m.t_ms >= since && !refusals.contains(&m.text))
+            .map(|m| m.text.clone())
+            .collect()
     }
 
     pub fn arm(&self, arm: bool, force: bool) -> Result<(), Error> {
@@ -2101,6 +2154,62 @@ pub(crate) fn header() -> MavHeader {
         system_id: our_sysid() as u32,
         component_id: GCS_COMPID,
         sequence: 0,
+    }
+}
+
+/// Why the vehicle refused a command, from what it said while answering:
+/// the first warning or worse (severity 0..=4) that reads like a refusal
+/// ("Mode change to RTL failed: requires position", "PreArm: Need Position
+/// Estimate", "Arm: Throttle too high") and that it had not already been
+/// repeating (`recent`). Other news that happens to arrive then is not a reason.
+pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option<String> {
+    const WORDS: [&str; 14] = [
+        "fail", "refus", "denied", "reject", "requires", "require ", "need", "not ", "unable",
+        "cannot", "can't", "prearm", "arm:", "invalid",
+    ];
+    said.iter()
+        .find(|(sev, text)| {
+            let low = text.to_ascii_lowercase();
+            *sev <= 4
+                && !text.is_empty()
+                && !recent.contains(text)
+                && WORDS.iter().any(|w| low.contains(w))
+        })
+        .map(|(_, text)| text.clone())
+}
+
+#[cfg(test)]
+mod refusal_tests {
+    use super::refusal_reason;
+
+    fn said(list: &[(u8, &str)]) -> Vec<(u8, String)> {
+        list.iter().map(|(s, t)| (*s, t.to_string())).collect()
+    }
+
+    #[test]
+    fn picks_the_reason() {
+        let s = said(&[
+            (3, "Yaw Imbalance 40%"),
+            (4, "Mode change to RTL failed: requires position"),
+        ]);
+        assert_eq!(
+            refusal_reason(&s, &[]).as_deref(),
+            Some("Mode change to RTL failed: requires position")
+        );
+        let s = said(&[(2, "PreArm: Need Position Estimate")]);
+        assert_eq!(
+            refusal_reason(&s, &[]).as_deref(),
+            Some("PreArm: Need Position Estimate")
+        );
+    }
+
+    #[test]
+    fn skips_chatter_and_info() {
+        // Said every few seconds already: not why this command failed.
+        let nag = "Failed to create log directory /APM/LOGS : ENOSPC".to_string();
+        let s = said(&[(4, &nag), (6, "Mode change to RTL failed: info only")]);
+        assert_eq!(refusal_reason(&s, std::slice::from_ref(&nag)), None);
+        assert_eq!(refusal_reason(&said(&[(4, "Battery 12.3 V")]), &[]), None);
     }
 }
 

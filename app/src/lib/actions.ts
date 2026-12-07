@@ -43,6 +43,12 @@ export function errorText(e: unknown): string {
   if (isCoreError(e) && e.code === "rejected" && typeof e.detail === "string") {
     const friendly = ftpErrorText(e.detail);
     if (friendly) return friendly;
+    // No reason from the vehicle: say what its answer means.
+    const result = /^MAV_RESULT_(\w+)$/.exec(e.detail);
+    if (result) {
+      const key = `errors.mavResult.${result[1]}`;
+      return i18n.exists(key) ? t(key) : t("errors.rejected");
+    }
   }
   if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
     return t("ftpErrors.timeout");

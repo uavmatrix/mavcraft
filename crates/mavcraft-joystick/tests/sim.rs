@@ -37,6 +37,7 @@ fn pad(dev: &FakeDevices) {
         axes: (0..4).map(|i| input(&format!("a{i}"))).collect(),
         buttons: vec![input("b0"), input("b1")],
         gamepad: None,
+        needs_focus: false,
     });
 }
 
