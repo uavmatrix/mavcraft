@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Umriss",
         "solid": "Gefüllt"
-      }
+      },
+      "iconSize": "Symbolgröße",
+      "iconSizeHelp": "Größe der Fahrzeugsymbole auf der Karte. Ein Fahrzeug kann im Rechtsklick-Menü eine eigene Größe haben.",
+      "iconSizes": {
+        "s": "Klein",
+        "m": "Mittel",
+        "l": "Groß",
+        "xl": "Sehr groß"
+      },
+      "iconSizeDefault": "Kartenstandard"
     },
     "tip": {
       "armed": "Scharf",

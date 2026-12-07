@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Ääriviiva",
         "solid": "Täytetty"
-      }
+      },
+      "iconSize": "Kuvakkeen koko",
+      "iconSizeHelp": "Ilma-alusten kuvakkeiden koko kartalla. Yksittäinen ilma-alus voi saada oman koon oikean napsautuksen valikosta.",
+      "iconSizes": {
+        "s": "Pieni",
+        "m": "Keskikokoinen",
+        "l": "Suuri",
+        "xl": "Erittäin suuri"
+      },
+      "iconSizeDefault": "Kartan oletus"
     },
     "tip": {
       "armed": "Armattu",

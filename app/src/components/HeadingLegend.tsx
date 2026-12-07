@@ -6,6 +6,7 @@ import { ORDER as PLACE, VERTICAL, anchorCss, useFloating } from "../lib/placeme
 import { useApp, useVehicle, type Settings } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { LINES } from "./headingLines";
+import { ICON_SIZES } from "../lib/iconSize";
 
 // Heading first, the way people read them; LINES is in drawing order.
 const ORDER = [...LINES].reverse();
@@ -117,6 +118,15 @@ export function HeadingLinesSection() {
           {(["outline", "solid"] as const).map((m) => (
             <button key={m} data-on={s.vehicleIconStyle === m} onClick={() => setSettings({ vehicleIconStyle: m })}>
               {t(`map.lines.iconStyles.${m}`)}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("map.lines.iconSize")} help={t("map.lines.iconSizeHelp")}>
+        <div className="seg">
+          {ICON_SIZES.map((m) => (
+            <button key={m} data-on={s.vehicleIconSize === m} onClick={() => setSettings({ vehicleIconSize: m })}>
+              {t(`map.lines.iconSizes.${m}`)}
             </button>
           ))}
         </div>

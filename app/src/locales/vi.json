@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Đường viền",
         "solid": "Đặc"
-      }
+      },
+      "iconSize": "Kích thước biểu tượng",
+      "iconSizeHelp": "Kích thước biểu tượng phương tiện trên bản đồ. Mỗi phương tiện có thể đặt kích thước riêng trong menu chuột phải.",
+      "iconSizes": {
+        "s": "Nhỏ",
+        "m": "Vừa",
+        "l": "Lớn",
+        "xl": "Rất lớn"
+      },
+      "iconSizeDefault": "Mặc định bản đồ"
     },
     "tip": {
       "armed": "Đã arm",

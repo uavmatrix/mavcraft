@@ -492,7 +492,16 @@
       "iconStyles": {
         "outline": "Kontur",
         "solid": "Dolu"
-      }
+      },
+      "iconSize": "Simge boyutu",
+      "iconSizeHelp": "Haritadaki araç simgelerinin boyutu. Bir araç sağ tık menüsünden kendi boyutunu seçebilir.",
+      "iconSizes": {
+        "s": "Küçük",
+        "m": "Orta",
+        "l": "Büyük",
+        "xl": "Çok büyük"
+      },
+      "iconSizeDefault": "Harita varsayılanı"
     },
     "tip": {
       "armed": "Kilidi açık",

@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "輪郭",
         "solid": "塗りつぶし"
-      }
+      },
+      "iconSize": "アイコンのサイズ",
+      "iconSizeHelp": "地図上の機体アイコンの大きさ。機体ごとに右クリックメニューで個別に設定できます。",
+      "iconSizes": {
+        "s": "小",
+        "m": "中",
+        "l": "大",
+        "xl": "特大"
+      },
+      "iconSizeDefault": "マップの既定値"
     },
     "tip": {
       "armed": "アーム済み",

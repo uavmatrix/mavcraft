@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Outline",
         "solid": "Puno"
-      }
+      },
+      "iconSize": "Laki ng icon",
+      "iconSizeHelp": "Laki ng mga icon ng sasakyan sa mapa. Maaaring magkaroon ng sariling laki ang bawat sasakyan sa right-click menu.",
+      "iconSizes": {
+        "s": "Maliit",
+        "m": "Katamtaman",
+        "l": "Malaki",
+        "xl": "Napakalaki"
+      },
+      "iconSizeDefault": "Default ng mapa"
     },
     "tip": {
       "armed": "Naka-arm",

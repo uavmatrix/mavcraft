@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Contour",
         "solid": "Plein"
-      }
+      },
+      "iconSize": "Taille de l’icône",
+      "iconSizeHelp": "Taille des icônes de véhicule sur la carte. Un véhicule peut avoir sa propre taille dans son menu clic droit.",
+      "iconSizes": {
+        "s": "Petite",
+        "m": "Moyenne",
+        "l": "Grande",
+        "xl": "Très grande"
+      },
+      "iconSizeDefault": "Par défaut de la carte"
     },
     "tip": {
       "armed": "Armé",

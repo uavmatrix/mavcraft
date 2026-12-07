@@ -494,7 +494,16 @@
       "iconStyles": {
         "outline": "Kontur",
         "solid": "Wypełniona"
-      }
+      },
+      "iconSize": "Rozmiar ikony",
+      "iconSizeHelp": "Rozmiar ikon pojazdów na mapie. Każdy pojazd może mieć własny rozmiar w menu kliknięcia prawym przyciskiem.",
+      "iconSizes": {
+        "s": "Mała",
+        "m": "Średnia",
+        "l": "Duża",
+        "xl": "Bardzo duża"
+      },
+      "iconSizeDefault": "Domyślne z mapy"
     },
     "tip": {
       "armed": "Uzbrojony",

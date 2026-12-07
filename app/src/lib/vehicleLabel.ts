@@ -129,6 +129,8 @@ export interface LabelBox {
   wCompact: number;
   /** Lower goes first and keeps the best spot. */
   prio: number;
+  /** The vehicle icon's radius, px (scales with the icon size); ICON_R when left out. */
+  r?: number;
 }
 export interface Placed {
   spot: Spot;
@@ -151,16 +153,16 @@ interface Rect {
 }
 const hit = (a: Rect, b: Rect) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 
-function offset(spot: Spot, w: number, h: number): [number, number] {
+function offset(spot: Spot, w: number, h: number, R: number): [number, number] {
   switch (spot) {
     case "above":
-      return [-w / 2, -ICON_R - GAP - h];
+      return [-w / 2, -R - GAP - h];
     case "below":
-      return [-w / 2, ICON_R + GAP];
+      return [-w / 2, R + GAP];
     case "right":
-      return [ICON_R + GAP, -h / 2];
+      return [R + GAP, -h / 2];
     case "left":
-      return [-ICON_R - GAP - w, -h / 2];
+      return [-R - GAP - w, -h / 2];
   }
 }
 
@@ -174,7 +176,10 @@ const SPOTS: Spot[] = ["above", "below", "right", "left"];
  * labels also stay inside the map.
  */
 export function placeLabels(boxes: LabelBox[], view?: { w: number; h: number }): Map<number, Placed> {
-  const icons: Rect[] = boxes.map((b) => ({ l: b.x - ICON_R + 2, t: b.y - ICON_R + 2, r: b.x + ICON_R - 2, b: b.y + ICON_R - 2 }));
+  const icons: Rect[] = boxes.map((b) => {
+    const R = b.r ?? ICON_R;
+    return { l: b.x - R + 2, t: b.y - R + 2, r: b.x + R - 2, b: b.y + R - 2 };
+  });
   const taken: Rect[] = [];
   const out = new Map<number, Placed>();
   const sorted = [...boxes].sort((a, b) => a.prio - b.prio || a.id - b.id);
@@ -182,7 +187,7 @@ export function placeLabels(boxes: LabelBox[], view?: { w: number; h: number }):
   const inView = (r: Rect) => !view || (r.l >= 0 && r.t >= 0 && r.r <= view.w && r.b <= view.h);
   const free = (r: Rect) => inView(r) && !taken.some((x) => hit(x, r)) && !icons.some((x) => hit(x, r));
   const rect = (b: LabelBox, spot: Spot, w: number) => {
-    const [dx, dy] = offset(spot, w, b.h);
+    const [dx, dy] = offset(spot, w, b.h, b.r ?? ICON_R);
     return { dx, dy, r: { l: b.x + dx, t: b.y + dy, r: b.x + dx + w, b: b.y + dy + b.h } };
   };
   for (const [i, b] of sorted.entries()) {

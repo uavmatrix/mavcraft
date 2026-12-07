@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Garis luar",
         "solid": "Terisi"
-      }
+      },
+      "iconSize": "Ukuran ikon",
+      "iconSizeHelp": "Ukuran ikon kendaraan di peta. Setiap kendaraan bisa punya ukuran sendiri lewat menu klik kanan.",
+      "iconSizes": {
+        "s": "Kecil",
+        "m": "Sedang",
+        "l": "Besar",
+        "xl": "Sangat besar"
+      },
+      "iconSizeDefault": "Default peta"
     },
     "tip": {
       "armed": "Armed",

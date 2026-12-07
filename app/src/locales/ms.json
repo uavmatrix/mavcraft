@@ -512,7 +512,16 @@
       "iconStyles": {
         "outline": "Garis luar",
         "solid": "Penuh"
-      }
+      },
+      "iconSize": "Saiz ikon",
+      "iconSizeHelp": "Saiz ikon kenderaan pada peta. Setiap kenderaan boleh ada saiz sendiri dalam menu klik kanan.",
+      "iconSizes": {
+        "s": "Kecil",
+        "m": "Sederhana",
+        "l": "Besar",
+        "xl": "Sangat besar"
+      },
+      "iconSizeDefault": "Lalai peta"
     },
     "tip": {
       "armed": "Diarmkan",

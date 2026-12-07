@@ -94,6 +94,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "map.lines.title",
       "map.lines.length",
       "map.lines.fleet",
+      "map.lines.iconSize",
       "proximity.onMap",
       "vehicleLabel.title",
       "vehicleLabel.fields",
