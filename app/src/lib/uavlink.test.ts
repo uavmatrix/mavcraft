@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {} }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, isStaleLinkVideo, linkCameraLabel, rememberDrone, useUavlink } from "./uavlink";
+import { forgetDrone, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink } from "./uavlink";
 import type { UavLink } from "./core";
 
 const a = "a".repeat(64);
@@ -42,5 +42,54 @@ describe("direct link cameras in source lists", () => {
     expect(isStaleLinkVideo("udp://127.0.0.1:5600")).toBe(false);
     // From a link before these were remembered: a system-picked local port.
     expect(isStaleLinkVideo("udp://127.0.0.1:54759")).toBe(true);
+  });
+});
+
+describe("direct link video", () => {
+  const link = (videoUrls: string[], camerasActive: boolean[]) =>
+    ({ id: b, access: "granted", videoUrls, camerasActive }) as unknown as UavLink;
+
+  it("drops views of local ports from an earlier run at startup", () => {
+    useUavlink.setState({ links: [] });
+    useApp.getState().setSettings({
+      linkVideoUrls: ["udp://127.0.0.1:49675"],
+      videoTiles: [
+        { url: "udp://127.0.0.1:49675", x: 0, y: 0, w: 360 },
+        { url: "rtsp://10.0.0.9:8554/cam", x: 0, y: 0, w: 360 },
+      ],
+      minimized: ["udp://127.0.0.1:49675"],
+    });
+    tidyLinkVideo([]);
+    const s = useApp.getState().settings;
+    expect(s.videoTiles.map((v) => v.url)).toEqual(["rtsp://10.0.0.9:8554/cam"]);
+    expect(s.minimized).toEqual([]);
+  });
+
+  it("plays the link's only camera in the HUD, not in a view of its own", () => {
+    const cam = "udp://127.0.0.1:51750";
+    const cams = [cam, "udp://127.0.0.1:51751", "udp://127.0.0.1:51752"];
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: true,
+      videoUrl: "rtsp://10.0.0.77:8554/camera",
+      videoTiles: [{ url: cam, x: 0, y: 0, w: 360 }],
+    });
+    // Not arriving yet: nothing changes.
+    useUavlink.setState({ links: [link(cams, [false, false, false])] });
+    tidyLinkVideo(useUavlink.getState().links);
+    expect(useApp.getState().settings.videoUrl).toBe("rtsp://10.0.0.77:8554/camera");
+
+    useUavlink.setState({ links: [link(cams, [true, false, false])] });
+    tidyLinkVideo(useUavlink.getState().links);
+    let s = useApp.getState().settings;
+    expect(s.videoUrl).toBe(cam);
+    expect(s.videoAutoStart).toBe(true);
+    expect(s.videoTiles).toEqual([]);
+
+    // Once per link: a stream the user picks afterwards stays.
+    useApp.getState().setSettings({ videoUrl: "udp://0.0.0.0:5600" });
+    tidyLinkVideo(useUavlink.getState().links);
+    s = useApp.getState().settings;
+    expect(s.videoUrl).toBe("udp://0.0.0.0:5600");
   });
 });

@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type UavLink } from "./core";
-import { DEFAULT_SETTINGS, useApp } from "./store";
+import { DEFAULT_SETTINGS, useApp, type Settings } from "./store";
 
 export type { UavLink };
 
@@ -66,6 +66,7 @@ export function watchUavlinks(active: boolean) {
           if (mine !== generation) return;
           useUavlink.setState({ links: i.links });
           rememberLinkVideo(i.links);
+          tidyLinkVideo(i.links);
         })
         .catch(() => {});
     tick();
@@ -115,4 +116,45 @@ export function isStaleLinkVideo(url: string): boolean {
   // (49152 and up) is a link camera, never a stream someone set up by hand.
   const port = /^udp:\/\/127\.0\.0\.1:(\d+)\/?$/.exec(url)?.[1];
   return !!port && Number(port) >= 49152;
+}
+
+/** Links whose camera has gone to the HUD already, by their first camera URL
+ *  (each time a link opens it gets new local ports). Once per link, so a stream
+ *  the user picks afterwards stays where they put it. */
+const handedToHud = new Set<string>();
+
+/**
+ * Keep direct link video tidy: views of local ports that no open link serves
+ * any more go away (each link gets new ports, so they would only ever wait for
+ * video), and when a link's first camera starts arriving it plays in the HUD,
+ * in place of whatever stream was there, rather than in a view of its own.
+ * Call with no links at startup, before any link opens.
+ */
+export function tidyLinkVideo(links: UavLink[]) {
+  const s = useApp.getState();
+  const st = s.settings;
+  const live = new Set(links.flatMap((l) => l.videoUrls));
+  const stale = (u: string) => !live.has(u) && isStaleLinkVideo(u);
+  const patch: Partial<Settings> = {};
+  let tiles = st.videoTiles.filter((v) => !stale(v.url));
+  const main = st.videoAutoStart ? st.videoUrl : "";
+  for (const l of links) {
+    if (l.access !== "granted" || !l.videoUrls.length || handedToHud.has(l.videoUrls[0])) continue;
+    const first = l.videoUrls.find((_, i) => l.camerasActive[i]);
+    if (!first) continue;
+    handedToHud.add(l.videoUrls[0]);
+    // The HUD already shows a camera of an open link (this drone's or another's).
+    if (!st.videoAuto || (main && live.has(main))) continue;
+    tiles = tiles.filter((v) => v.url !== first);
+    patch.videoUrl = first;
+    patch.videoAutoStart = true;
+    patch.recentVideo = [first, ...st.recentVideo.filter((u) => u !== first)].slice(0, 6);
+    break;
+  }
+  if (tiles.length !== st.videoTiles.length) {
+    const gone = new Set(st.videoTiles.filter((v) => !tiles.includes(v)).map((v) => v.url));
+    patch.videoTiles = tiles;
+    patch.minimized = st.minimized.filter((m) => !gone.has(m));
+  }
+  if (Object.keys(patch).length) s.setSettings(patch);
 }
