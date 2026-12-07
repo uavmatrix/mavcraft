@@ -1083,7 +1083,8 @@
       "remoteid": "Remote ID",
       "can": "DroneCAN",
       "osd": "OSD",
-      "serial": "Seri portlar"
+      "serial": "Seri portlar",
+      "rtk": "RTK düzeltmeleri"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -1291,7 +1292,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable uzaktan kimlik yayın operatör ID seri numarası",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps düğüm düğümler yazılım güncelleme veri yolu",
       "osd": "ekran üstü gösterim yerleşim gözlük osd fpv displayport max7456",
-      "serial": "seri portlar uart telem telemetri gps baud protokol mavlink serialn seçenekler ters çevir takas"
+      "serial": "seri portlar uart telem telemetri gps baud protokol mavlink serialn seçenekler ters çevir takas",
+      "rtk": "düzeltmeler baz istasyonu enjekte rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Atanmamış",

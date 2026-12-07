@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixKind, isStale, rateText, rtcmKind, sortMountpoints, sourceFrom, useRtkPrefs } from "./rtk";
+import { fixKind, isStale, rateText, rtcmKind, rtkChip, sortMountpoints, sourceFrom, useRtkPrefs } from "./rtk";
 import type { Mountpoint, RtkStatus } from "./core";
 
 const defaults = useRtkPrefs.defaults;
@@ -68,5 +68,44 @@ describe("helpers", () => {
     expect(isStale(s)).toBe(true);
     expect(isStale({ ...s, ageMs: 900 })).toBe(false);
     expect(isStale({ ...s, state: "waiting" })).toBe(false);
+  });
+});
+
+describe("rtkChip", () => {
+  const base: RtkStatus = {
+    state: "streaming",
+    source: "caster:2101/M",
+    bytes: 1000,
+    rateBps: 1200,
+    ageMs: 400,
+    frames: 10,
+    crcErrors: 0,
+    tooLong: 0,
+    messages: [],
+    satellites: [],
+    station: null,
+    surveyIn: null,
+    baseConfigured: null,
+    ggaSent: 0,
+    links: 1,
+  };
+  it("hides while corrections are off", () => {
+    expect(rtkChip(null, 6)).toBeNull();
+    expect(rtkChip({ ...base, state: "off" }, 6)).toBeNull();
+  });
+  it("shows the active vehicle's fix and the rate", () => {
+    expect(rtkChip(base, 6)).toEqual({ tone: "ok", kind: "fix", fix: "fixed", rate: "1.2 kB/s" });
+    expect(rtkChip(base, 5)?.tone).toBe("warn");
+    expect(rtkChip(base, 3)).toMatchObject({ tone: "warn", fix: "fix" });
+    expect(rtkChip(base, 0)).toMatchObject({ tone: "bad", fix: "none" });
+  });
+  it("shows only the rate without a vehicle", () => {
+    expect(rtkChip(base, null)).toEqual({ tone: "ok", kind: "rate", rate: "1.2 kB/s" });
+  });
+  it("warns while connecting and goes red on errors and stale data", () => {
+    expect(rtkChip({ ...base, state: "connecting" }, 6)).toEqual({ tone: "warn", kind: "connecting" });
+    expect(rtkChip({ ...base, state: "waiting" }, 6)).toEqual({ tone: "warn", kind: "waiting" });
+    expect(rtkChip({ ...base, state: "error", code: "connect" }, 6)).toEqual({ tone: "bad", kind: "error" });
+    expect(rtkChip({ ...base, ageMs: 8400 }, 6)).toEqual({ tone: "bad", kind: "stale", staleS: 8 });
   });
 });

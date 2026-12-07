@@ -1,6 +1,7 @@
-// RTK corrections in the Connections drawer: an NTRIP caster or a base
-// station on a serial port, sent to every vehicle. Set up once, then a
-// status card with each vehicle's fix and what the corrections carry.
+// RTK corrections (Setup > Optional hardware > RTK corrections): an NTRIP
+// caster or a base station on a serial port, sent to every vehicle. Set up
+// once, then a status card with each vehicle's fix and what the corrections
+// carry. While they run, a chip in the top bar shows the fix and the rate.
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyRound, List, Play, Square } from "lucide-react";
@@ -20,7 +21,7 @@ const FIX_CLASS: Record<FixKind, string> = {
   none: "bg-bad/10 text-bad border-bad/40",
 };
 
-/** Keeps the status fresh while the drawer is open. */
+/** Keeps the status fresh while something shows it. */
 export function useRtkStatus(): RtkStatus | null {
   useEffect(() => watchRtk(), []);
   return useRtk((s) => s.status);

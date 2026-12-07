@@ -111,5 +111,21 @@
     "bias": "GLONASS kod-faz sapmaları",
     "ublox": "u-blox özel",
     "other": "Diğer"
+  },
+  "pageLead": "Bir NTRIP caster'dan veya seri porttaki bir baz istasyonundan gelen düzeltmeler, bağlı her araca gönderilir. Bağlanmadan önce ayarlayın; uçuşta çalışmaya devam eder.",
+  "chip": {
+    "label": "RTK",
+    "title": "Kurulum'da RTK düzeltmelerini açmak için tıklayın",
+    "connecting": "Bağlanıyor",
+    "waiting": "bekliyor",
+    "stale": "veri yok {{s}} sn",
+    "error": "hata",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Çözüm yok"
+    }
   }
 }

@@ -111,5 +111,21 @@
     "bias": "GLONASS 코드 위상 바이어스",
     "ublox": "u-blox 독점",
     "other": "기타"
+  },
+  "pageLead": "NTRIP 캐스터 또는 직렬 포트의 기준국에서 받은 보정을 연결된 모든 기체로 보냅니다. 연결 전에 설정하세요. 비행 중에도 계속 전송됩니다.",
+  "chip": {
+    "label": "RTK",
+    "title": "클릭하여 설정에서 RTK 보정 열기",
+    "connecting": "연결 중",
+    "waiting": "대기 중",
+    "stale": "{{s}}초 데이터 없음",
+    "error": "오류",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "고정 없음"
+    }
   }
 }

@@ -111,5 +111,21 @@
     "bias": "GLONASS code-phase bias",
     "ublox": "u-blox proprietary",
     "other": "Iba pa"
+  },
+  "pageLead": "Mga koreksyon mula sa NTRIP caster o base station sa serial port, ipinapadala sa bawat nakakonektang sasakyan. I-set up bago kumonekta; tuloy-tuloy ito habang lumilipad.",
+  "chip": {
+    "label": "RTK",
+    "title": "I-click para buksan ang RTK corrections sa Setup",
+    "connecting": "Kumokonekta",
+    "waiting": "naghihintay",
+    "stale": "walang data {{s}} s",
+    "error": "error",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Walang fix"
+    }
   }
 }

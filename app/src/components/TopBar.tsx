@@ -15,6 +15,8 @@ import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
 import { RemoteIdChip } from "./RemoteIdChip";
+import { useRtkStatus, useRtkSummary } from "./RtkSection";
+import { rtkChip } from "../lib/rtk";
 import { Wordmark } from "./Wordmark";
 import { isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 
@@ -113,6 +115,7 @@ export function TopBar() {
       {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
       {/* Hides itself unless the vehicle has Remote ID. */}
       {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+      <RtkChip />
       <JoyChip />
       <RecChip />
       {s.paramProgress && (
@@ -167,6 +170,30 @@ function DemoButton() {
       <Play size={11} fill="currentColor" />
       {t("demo.button")}
     </button>
+  );
+}
+
+/** Shows while RTK corrections run, so pilots see them in flight: the active
+ *  vehicle's fix and the rate. Opens Setup > RTK corrections. */
+function RtkChip() {
+  const { t } = useTranslation();
+  const status = useRtkStatus();
+  const summary = useRtkSummary();
+  const fixType = useApp((s) => (s.connected && s.vehicleSeen && s.t ? s.t.gps_fix : null));
+  const c = rtkChip(status, fixType);
+  if (!c) return null;
+  const text =
+    c.kind === "fix"
+      ? `${t(`rtk.chip.fix.${c.fix}`)} · ${c.rate}`
+      : c.kind === "rate"
+        ? c.rate
+        : c.kind === "stale"
+          ? t("rtk.chip.stale", { s: c.staleS })
+          : t(`rtk.chip.${c.kind}`);
+  return (
+    <Chip tone={c.tone} title={`${t("rtk.title")}: ${summary}\n${t("rtk.chip.title")}`} onClick={() => openSetup("rtk")}>
+      <b className="font-semibold">{t("rtk.chip.label")}</b> {text}
+    </Chip>
   );
 }
 

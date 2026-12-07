@@ -14,7 +14,6 @@ import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
 import { Row, SectionTitle } from "./ParamControls";
 import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
-import { RtkSection, useRtkSummary } from "./RtkSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkDetails, UavlinkLabel } from "./UavcastLink";
 import { isUavlink } from "../lib/uavlink";
@@ -471,15 +470,13 @@ function ConnectTabs() {
   );
 }
 
-/** One column: the status card, then Connect (open while offline), RTK corrections, Demo and Advanced, which fold away. */
+/** One column: the status card, then Connect (open while offline), your position, Demo and Advanced, which fold away. */
 export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
   const manual = useFold(false);
   const sw = useFold(false);
   const demo = useFold(!connected);
-  const rtk = useFold(false);
-  const rtkSummary = useRtkSummary();
   const you = useFold(false);
   const youSummary = useYourPositionSummary();
   const adv = useFold(false);
@@ -513,9 +510,6 @@ export function LinkDrawer() {
           {connect}
         </>
       )}
-      <Fold title={t("rtk.title")} summary={rtkSummary} {...rtk}>
-        <RtkSection />
-      </Fold>
       <Fold title={t("follow.sectionTitle")} summary={youSummary} {...you}>
         <YourPositionSection />
       </Fold>

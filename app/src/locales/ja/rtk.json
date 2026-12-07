@@ -111,5 +111,21 @@
     "bias": "GLONASS コード位相バイアス",
     "ublox": "u-blox 独自",
     "other": "その他"
+  },
+  "pageLead": "NTRIP キャスターまたはシリアルポートの基準局からの補正を、接続中のすべての機体に送信します。接続前に設定してください。飛行中も送信を続けます。",
+  "chip": {
+    "label": "RTK",
+    "title": "クリックしてセットアップの RTK 補正を開く",
+    "connecting": "接続中",
+    "waiting": "待機中",
+    "stale": "{{s}} 秒データなし",
+    "error": "エラー",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "測位なし"
+    }
   }
 }

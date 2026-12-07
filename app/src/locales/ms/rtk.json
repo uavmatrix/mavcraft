@@ -111,5 +111,21 @@
     "bias": "Bias fasa kod GLONASS",
     "ublox": "Proprietari u-blox",
     "other": "Lain-lain"
+  },
+  "pageLead": "Pembetulan daripada caster NTRIP atau stesen pangkalan pada port bersiri, dihantar ke setiap kenderaan yang bersambung. Sediakan sebelum menyambung; ia terus berjalan semasa penerbangan.",
+  "chip": {
+    "label": "RTK",
+    "title": "Klik untuk membuka pembetulan RTK dalam Persediaan",
+    "connecting": "Menyambung",
+    "waiting": "menunggu",
+    "stale": "tiada data {{s}} s",
+    "error": "ralat",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Tiada kunci"
+    }
   }
 }

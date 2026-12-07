@@ -111,5 +111,21 @@
     "bias": "Độ lệch pha mã GLONASS",
     "ublox": "u-blox độc quyền",
     "other": "Khác"
+  },
+  "pageLead": "Hiệu chỉnh từ NTRIP caster hoặc trạm gốc trên cổng nối tiếp, gửi tới mọi phương tiện đang kết nối. Thiết lập trước khi kết nối; chúng vẫn chạy khi bay.",
+  "chip": {
+    "label": "RTK",
+    "title": "Nhấp để mở hiệu chỉnh RTK trong Thiết lập",
+    "connecting": "Đang kết nối",
+    "waiting": "đang chờ",
+    "stale": "không có dữ liệu {{s}} giây",
+    "error": "lỗi",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Chưa có fix"
+    }
   }
 }

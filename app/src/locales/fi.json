@@ -1109,7 +1109,8 @@
       "serial": "Sarjaportit",
       "heliSwash": "Kallistuslevy",
       "heliRotor": "Roottorin nopeus",
-      "heliTail": "Häntäroottori"
+      "heliTail": "Häntäroottori",
+      "rtk": "RTK-korjaukset"
     },
     "px4Later": "PX4:n asetukset tulevat myöhemmin",
     "rebootNeeded": "Käynnistä uudelleen, jotta muutos tulee voimaan",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid avoin drone id odid operaattori id sarjanumero faa easa lähetys did_enable",
       "can": "dronecan uavcan can väylä solmu solmut periph oheislaite laiteohjelmiston päivitys esc gps",
       "osd": "osd näytölle piirtö fpv lasit asettelu peittokuva displayport max7456 näytöt",
-      "serial": "sarjaportit uart telem telemetria gps baudinopeus protokolla mavlink serialn asetukset käänteinen vaihto"
+      "serial": "sarjaportit uart telem telemetria gps baudinopeus protokolla mavlink serialn asetukset käänteinen vaihto",
+      "rtk": "korjaukset tukiasema syöttö rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Määrittämätön",

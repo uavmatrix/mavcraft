@@ -115,5 +115,21 @@
     "bias": "Poprawki fazy kodu GLONASS",
     "ublox": "Zastrzeżone u-blox",
     "other": "Inne"
+  },
+  "pageLead": "Poprawki z castera NTRIP lub stacji bazowej na porcie szeregowym, wysyłane do każdego połączonego pojazdu. Skonfiguruj je przed połączeniem; działają dalej w locie.",
+  "chip": {
+    "label": "RTK",
+    "title": "Kliknij, aby otworzyć poprawki RTK w Konfiguracji",
+    "connecting": "Łączenie",
+    "waiting": "oczekiwanie",
+    "stale": "brak danych {{s}} s",
+    "error": "błąd",
+    "fix": {
+      "fixed": "Fixed",
+      "float": "Float",
+      "dgps": "DGPS",
+      "fix": "3D",
+      "none": "Brak fixa"
+    }
   }
 }
