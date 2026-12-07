@@ -328,10 +328,18 @@ async fn video_detect(
         .into_iter()
         .collect();
     let probed = mavcraft_video::detect::detect(hosts, skip, Duration::from_millis(1500)).await;
+    // Over a UAVcast direct link the drone's cameras arrive through the link
+    // (below). The addresses it announces are on its own network, which this
+    // computer usually can't reach: offering them only gives a dead stream.
+    let over_link = matches!(
+        state.gcs.link_url().map(|u| LinkConfig::parse(&u)),
+        Some(Ok(LinkConfig::Uavlink { .. }))
+    );
     let mut out: Vec<VideoSource> = announced
         .await
         .map_err(io_err)?
         .into_iter()
+        .filter(|_| !over_link)
         .filter(|u| u.starts_with("rtsp") || u.starts_with("udp") || u.starts_with("http"))
         .map(|url| VideoSource {
             url,
