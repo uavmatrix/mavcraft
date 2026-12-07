@@ -1,0 +1,18 @@
+{
+  "title": "Chẩn đoán",
+  "help": "Có gì không hoạt động? Hãy tải tệp chẩn đoán và gửi cho bộ phận hỗ trợ. Tệp gồm nhật ký ứng dụng, báo cáo sự cố, thông tin hệ thống và kết nối, cùng cài đặt đã loại bỏ khóa, token và mật khẩu. Không có gì được gửi đi: bạn tự chọn nơi lưu và ai nhận.",
+  "download": "Tải chẩn đoán…",
+  "saving": "Đang lưu…",
+  "saved": "Đã lưu chẩn đoán: {{path}}",
+  "includeFlight": "Bao gồm nhật ký chuyến bay mới nhất (tlog)",
+  "crashHelp": "Một báo cáo sự cố đã được lưu. Hãy tải chẩn đoán và gửi tệp cho bộ phận hỗ trợ để chúng tôi khắc phục.",
+  "verbose": "Ghi nhật ký chi tiết",
+  "verboseHelp": "Ghi nhiều chi tiết hơn. Bật tính năng này, tái hiện lại sự cố, rồi tải chẩn đoán. Vẫn bật sau khi khởi động lại.",
+  "forced": "Được đặt bởi RUST_LOG khi ứng dụng chạy.",
+  "appLog": "Nhật ký ứng dụng",
+  "counts": "Từ khi khởi động: {{warnings}} cảnh báo, {{errors}} lỗi",
+  "showLog": "Hiện",
+  "hideLog": "Ẩn",
+  "onlyProblems": "Chỉ cảnh báo và lỗi",
+  "empty": "Chưa có nhật ký nào."
+}

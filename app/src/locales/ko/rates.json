@@ -1,0 +1,29 @@
+{
+  "title": "텔레메트리 전송률",
+  "mode": "전송률",
+  "modes": {
+    "auto": "자동",
+    "custom": "사용자 지정",
+    "vehicle": "기체"
+  },
+  "modeHelp": {
+    "auto": "HUD가 부드럽도록 자세는 빠르게, 나머지는 필요에 따라 요청합니다. 기체가 떨어뜨리면 다시 요청합니다.",
+    "custom": "그룹별로 원하는 전송률을 Hz 단위로 설정합니다. 0이면 그룹을 끕니다.",
+    "vehicle": "아무것도 요청하지 않으며, 기체의 SRx_(ArduPilot) 또는 MAV_x(PX4) 설정이 결정합니다. 다른 지상국과 공유하는 링크용입니다."
+  },
+  "groups": {
+    "attitude": "자세",
+    "hud": "속도 및 고도",
+    "position": "위치",
+    "status": "상태, GPS 및 배터리",
+    "rc": "RC 입력 및 서보 출력",
+    "sensors": "원시 센서",
+    "extra": "진동, EKF 등"
+  },
+  "lowBandwidth": "저대역폭",
+  "lora": "LoRa 트래커",
+  "loraHint": "약 0.2 kB/s: 위치와 HUD를 초당 한 번씩. LoRa를 쓰는 기구 및 로켓 트래커용",
+  "fromAuto": "자동에서 시작",
+  "estimate": "기체에서 약 {{kb}} kB/s (57600 baud에서 무선기는 약 5 kB/s를 전송할 수 있습니다).",
+  "fleetNote": "편대의 다른 기체는 항상 낮은 전송률을 받습니다."
+}

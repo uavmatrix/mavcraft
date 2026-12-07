@@ -1,0 +1,42 @@
+{
+  "section": "Прямий зв'язок UAVcast",
+  "sectionSummary": "Через 4G/5G за Connect ID",
+  "help": "Підключіться до дрона з UAVcast-Pro через 4G/5G або будь-яку іншу мережу без перенаправлення портів і VPN. В UAVcast відкрийте Remote Access, увімкніть його і скопіюйте Connect ID дрона.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Вставте Connect ID дрона",
+  "badId": "Connect ID має 64 символи: 0-9 і a-f.",
+  "name": "Назва",
+  "namePlaceholder": "Назва (необов'язково)",
+  "forget": "Забути цей дрон",
+  "showMyId": "Показати Connect ID цього комп'ютера",
+  "myId": "Цей комп'ютер:",
+  "copyMyId": "Скопіювати Connect ID цього комп'ютера",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Підключення до дрона…",
+    "pending": "Очікування схвалення",
+    "denied": "Заблоковано власником дрона"
+  },
+  "path": {
+    "direct": "Прямий",
+    "relay": "Ретранслятор"
+  },
+  "viewOnly": "лише перегляд",
+  "pendingHelp": "Дрон відповів. В UAVcast на сторінці Remote Access введіть цей код у запиті та дозвольте його. Телеметрія і відео тоді почнуть надходити самі.",
+  "deniedHelp": "Власник дрона заблокував цей комп'ютер. Розблокуйте його в UAVcast на сторінці Remote Access.",
+  "lastError": "Остання спроба: {{error}}",
+  "dashboard": "Панель UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Камера {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Код схвалення",
+  "copyCode": "Скопіювати код схвалення",
+  "copy": "Копіювати",
+  "copied": "Скопійовано",
+  "codeHint": "Дозволяйте лише той запит, що показує цей код. Назви можна підробити.",
+  "tabNearby": "Локально",
+  "tabNearbyHint": "USB, радіо, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Через інтернет",
+  "cameraLabel": "{{drone}} · Камера {{n}}"
+}

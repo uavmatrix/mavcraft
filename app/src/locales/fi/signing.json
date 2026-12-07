@@ -1,0 +1,23 @@
+{
+  "title": "Viestien allekirjoitus",
+  "help": "MAVLink 2 -allekirjoitus: vain samalla avaimella varustetut maa-asemat voivat ohjata ilma-alusta. Aseta avain ensin ilma-alukselle ja kytke allekirjoitus sitten päälle täällä.",
+  "passphrase": "Salalause",
+  "passphrasePlaceholder": "Kirjoita salalause",
+  "fromPassphrase": "Luo avain",
+  "random": "Satunnainen avain",
+  "key": "Avain",
+  "show": "Näytä",
+  "hide": "Piilota",
+  "keyHelp": "64 heksadesimaalilukua. Sama salalause antaa saman avaimen kuin Mission Plannerissa. Säilytetään vain tällä tietokoneella.",
+  "sendKey": "Lähetä avain ilma-alukselle",
+  "removeKey": "Poista avain ilma-alukselta",
+  "sent": "Avain lähetetty. Kytke allekirjoitus päälle ja yhdistä uudelleen.",
+  "removed": "Avain poistettu ilma-alukselta.",
+  "sign": "Allekirjoita yhteyteni",
+  "allowUnsigned": "Hyväksy allekirjoittamattomat viestit",
+  "allowUnsignedHelp": "Pidä tämä päällä, kun osalla ilma-aluksista tai radioista ei ole avainta.",
+  "applies": "Koskee yhteyksiä, jotka avataan tästä eteenpäin.",
+  "reconnect": "Yhdistä uudelleen nyt",
+  "noVehicle": "Yhdistä ilma-alukseen lähettääksesi sille avaimen.",
+  "badKey": "Ei vielä kelvollinen avain."
+}

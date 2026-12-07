@@ -1,0 +1,23 @@
+{
+  "title": "Signature des messages",
+  "help": "Signature MAVLink 2 : seules les stations sol avec la même clé peuvent commander le véhicule. Réglez d'abord la clé sur le véhicule, puis activez la signature ici.",
+  "passphrase": "Phrase secrète",
+  "passphrasePlaceholder": "Saisir une phrase secrète",
+  "fromPassphrase": "Générer la clé",
+  "random": "Clé aléatoire",
+  "key": "Clé",
+  "show": "Afficher",
+  "hide": "Masquer",
+  "keyHelp": "64 chiffres hexadécimaux. La même phrase secrète donne la même clé que dans Mission Planner. Conservée sur cet ordinateur uniquement.",
+  "sendKey": "Envoyer la clé au véhicule",
+  "removeKey": "Retirer la clé du véhicule",
+  "sent": "Clé envoyée. Activez la signature et reconnectez-vous.",
+  "removed": "Clé retirée du véhicule.",
+  "sign": "Signer mes liaisons",
+  "allowUnsigned": "Accepter les messages non signés",
+  "allowUnsignedHelp": "Gardez cette option activée tant que certains véhicules ou radios n'ont pas de clé.",
+  "applies": "S'applique aux liaisons ouvertes à partir de maintenant.",
+  "reconnect": "Se reconnecter maintenant",
+  "noVehicle": "Connectez-vous au véhicule pour lui envoyer la clé.",
+  "badKey": "Ce n'est pas encore une clé valide."
+}

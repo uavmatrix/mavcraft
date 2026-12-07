@@ -1,0 +1,42 @@
+{
+  "section": "UAVcast 直接リンク",
+  "sectionSummary": "Connect ID による 4G/5G 経由",
+  "help": "ポート開放や VPN なしで、4G/5G やその他のネットワーク越しに UAVcast-Pro を実行しているドローンへ接続します。UAVcast でリモートアクセスを開き、オンにしてから、ドローンの Connect ID をコピーしてください。",
+  "connectId": "Connect ID",
+  "idPlaceholder": "ドローンの Connect ID を貼り付け",
+  "badId": "Connect ID は 64 文字で、0-9 と a-f で構成されます。",
+  "name": "名前",
+  "namePlaceholder": "名前 (任意)",
+  "forget": "このドローンを削除",
+  "showMyId": "このコンピューターの Connect ID を表示",
+  "myId": "このコンピューター:",
+  "copyMyId": "このコンピューターの Connect ID をコピー",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "ドローンに接続中…",
+    "pending": "承認待ち",
+    "denied": "ドローンの所有者によりブロックされています"
+  },
+  "path": {
+    "direct": "直接",
+    "relay": "中継"
+  },
+  "viewOnly": "閲覧のみ",
+  "pendingHelp": "ドローンが応答しました。UAVcast のリモートアクセスのページで、要求に対してこのコードを入力し、許可してください。その後、テレメトリーと映像は自動的に開始します。",
+  "deniedHelp": "ドローンの所有者がこのコンピューターをブロックしています。UAVcast のリモートアクセスのページでブロックを解除してください。",
+  "lastError": "前回の試行: {{error}}",
+  "dashboard": "UAVcast ダッシュボード",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "カメラ {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "承認コード",
+  "copyCode": "承認コードをコピー",
+  "copy": "コピー",
+  "copied": "コピーしました",
+  "codeHint": "このコードを表示している要求のみ許可してください。名前は偽装される可能性があります。",
+  "tabNearby": "ローカル",
+  "tabNearbyHint": "USB、無線、Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "インターネット経由",
+  "cameraLabel": "{{drone}} · カメラ {{n}}"
+}

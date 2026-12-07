@@ -2,19 +2,39 @@
 // user makes in Settings is saved and always wins over the system language.
 
 export const LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "es", name: "Español" },
-  { code: "it", name: "Italiano" },
-  { code: "nl", name: "Nederlands" },
-  { code: "pl", name: "Polski" },
-  { code: "pt", name: "Português" },
-  { code: "ru", name: "Русский" },
-  { code: "tr", name: "Türkçe" },
-  { code: "zh-Hans", name: "简体中文" },
-  { code: "zh-Hant", name: "繁體中文" },
+  { code: "en", name: "English", native: "English" },
+  { code: "es", name: "Spanish", native: "Español" },
+  { code: "fr", name: "French", native: "Français" },
+  { code: "de", name: "German", native: "Deutsch" },
+  { code: "it", name: "Italian", native: "Italiano" },
+  { code: "nl", name: "Dutch", native: "Nederlands" },
+  { code: "pl", name: "Polish", native: "Polski" },
+  { code: "pt", name: "Portuguese", native: "Português" },
+  { code: "fi", name: "Finnish", native: "Suomi" },
+  { code: "ru", name: "Russian", native: "Русский" },
+  { code: "uk", name: "Ukrainian", native: "Українська" },
+  { code: "tr", name: "Turkish", native: "Türkçe" },
+  { code: "hi", name: "Hindi", native: "हिन्दी" },
+  { code: "th", name: "Thai", native: "ไทย" },
+  { code: "vi", name: "Vietnamese", native: "Tiếng Việt" },
+  { code: "id", name: "Indonesian", native: "Bahasa Indonesia" },
+  { code: "ms", name: "Malay", native: "Bahasa Melayu" },
+  { code: "fil", name: "Filipino", native: "Filipino" },
+  { code: "ja", name: "Japanese", native: "日本語" },
+  { code: "ko", name: "Korean", native: "한국어" },
+  { code: "zh-Hans", name: "Chinese (Simplified)", native: "简体中文" },
+  { code: "zh-Hant", name: "Chinese (Traditional)", native: "繁體中文" },
 ] as const;
 
 export type LangCode = (typeof LANGUAGES)[number]["code"];
+
+/** Does a language match the search text? Checks the native name, the English name and the code. */
+export function languageMatches(l: (typeof LANGUAGES)[number], query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [l.native, l.name, l.code].some((v) => v.toLowerCase().includes(q));
+}
+
 
 export const LANGUAGE_KEY = "mavcraft.language";
 

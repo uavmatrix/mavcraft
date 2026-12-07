@@ -1,0 +1,13 @@
+{
+  "title": "May available na bagong bersyon",
+  "body": "Available na ang {{appName}} {{version}}. Ang gamit mo ay {{current}}.",
+  "hint": "Puwede mong i-update ang {{appName}} mula sa App settings.",
+  "dontShow": "Huwag ipakita muli",
+  "open": "Buksan ang App settings",
+  "close": "Isara",
+  "updateNow": "I-update ngayon",
+  "downloading": "Dina-download…",
+  "downloadingPct": "Dina-download… {{pct}}%",
+  "installing": "Ini-install, mag-re-restart ang {{appName}}…",
+  "armed": "Hindi puwede habang naka-arm ang sasakyan. I-disarm muna ito, o mag-update pagkatapos lumapag."
+}

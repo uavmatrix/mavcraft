@@ -1,0 +1,6 @@
+{
+  "title": "Le mode essaim est en test alpha",
+  "body": "Le mode essaim de {{appName}} est en alpha. Attendez-vous à des bugs, et testez sans hélices ou dans une zone sûre. Gardez un pilote prêt à reprendre le contrôle manuel de chaque véhicule. Les sécurités de chaque véhicule restent actives.",
+  "dontShow": "Ne plus afficher",
+  "ok": "Compris"
+}

@@ -1,0 +1,47 @@
+{
+  "title": "Mga label ng sasakyan",
+  "show": "Ipakita",
+  "modes": { "off": "Off", "fleet": "Fleet", "always": "Palagi" },
+  "showHelp": {
+    "off": "Walang label sa ibabaw ng mga sasakyan. Ituro ang sasakyan para makita ang detalye nito.",
+    "fleet": "Label sa ibabaw ng bawat sasakyan kapag higit sa isa, o kapag binigyan mo ng pangalan ang sasakyan.",
+    "always": "Label sa ibabaw ng bawat sasakyan, kahit iisa lang."
+  },
+  "fields": "Ipinapakita ng label",
+  "fieldsHelp": "Lumilipat sa gilid ang mga label sa fleet, o lumiliit sa pangalan, sa halip na magtakpan.",
+  "field": {
+    "name": "Pangalan",
+    "mode": "Mode",
+    "armed": "Naka-arm",
+    "alt": "Taas",
+    "speed": "Bilis",
+    "climb": "Pag-akyat",
+    "battery": "Baterya %",
+    "voltage": "Boltahe",
+    "gps": "GPS",
+    "home": "Papunta sa home",
+    "wp": "Waypoint",
+    "link": "Link"
+  },
+  "fieldHelp": {
+    "name": "Pangalan ng sasakyan, mula sa Pangalan at kulay sa menu nito",
+    "mode": "Flight mode",
+    "armed": "Naka-arm o ligtas",
+    "alt": "Taas sa ibabaw ng home",
+    "speed": "Ground speed",
+    "climb": "Bilis ng pag-akyat o pagbaba",
+    "battery": "Natitirang baterya, kahel sa 30%, pula sa 15%",
+    "voltage": "Boltahe ng baterya",
+    "gps": "Satellite, o walang fix",
+    "home": "Layo sa home",
+    "wp": "Kasalukuyang waypoint at layo rito, sa misyon",
+    "link": "Kalidad ng link (mga natanggap na packet)"
+  },
+  "armedShort": "NAKA-ARM",
+  "disarmedShort": "LIGTAS",
+  "noFix": "Walang fix",
+  "sats": "{{n}} sat",
+  "stale": "Luma na ang link",
+  "link": "Link",
+  "noLink": "Walang link"
+}

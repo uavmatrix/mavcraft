@@ -1,0 +1,253 @@
+{
+  "title": "Lokiarvio",
+  "open": "Avaa loki",
+  "close": "Sulje loki",
+  "loading": "Avataan {{name}}…",
+  "exported": "{{format}} tallennettu",
+  "exportTip": "Tallenna lentoreitti Google Earthiin (KML) tai kartoitustyökaluihin (GPX)",
+  "tabs": {
+    "graph": "Kuvaaja",
+    "report": "Raportti",
+    "photos": "Sijaintimerkintä",
+    "params": "Parametrit"
+  },
+  "empty": {
+    "title": "Tarkista lentoloki",
+    "body": "Avaa ArduPilotin DataFlash-loki (.bin) tai PX4:n ULog (.ulg), tai pudota se ikkunaan. Piirrä mikä tahansa arvo, lue automaattinen raportti, vie reitti KML- tai GPX-muotoon ja merkitse valokuvasi sijainnilla.",
+    "recent": "Viimeisimmät lokit"
+  },
+  "graph": {
+    "empty": "Valitse kuvaaja tai kenttä vasemmalta. Vieritä zoomataksesi, vedä siirtääksesi, Shift-vedolla zoomaat väliin, kaksoisnapsautus näyttää koko lennon.",
+    "axisFlip": "Siirrä toiselle akselille",
+    "remove": "Poista",
+    "clear": "Tyhjennä",
+    "search": "Hae viestejä ja kenttiä",
+    "msgTip": "{{count}} näytettä, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Asento",
+    "vibration": "Värinä",
+    "battery": "Akku",
+    "gps": "GPS",
+    "altitude": "Korkeus",
+    "motors": "Moottorit",
+    "ekf": "EKF",
+    "compass": "Kompassi"
+  },
+  "timeline": {
+    "armed": "Armattu"
+  },
+  "ev": {
+    "armed": "Armattu",
+    "disarmed": "Disarmattu",
+    "error": "{{sub}} virhe (koodi {{code}})",
+    "errorCleared": "{{sub}} poistettu",
+    "event": "Tapahtuma {{id}}"
+  },
+  "evId": {
+    "15": "Armattu automaattisesti",
+    "17": "Saattoi laskeutua",
+    "18": "Laskeutui",
+    "19": "GPS menetetty",
+    "21": "Kierto alkoi",
+    "22": "Kierto päättyi",
+    "25": "Koti asetettu",
+    "28": "Nousi ilmaan",
+    "33": "Autotune onnistui",
+    "34": "Autotune epäonnistui",
+    "37": "Autotune-vahvistukset tallennettu",
+    "41": "Geoaita käytössä",
+    "42": "Geoaita pois käytöstä",
+    "51": "Laskuvarjo irrotettiin",
+    "54": "Moottorit hätäpysäytettiin",
+    "55": "Moottorien hätäpysäytys poistettu",
+    "56": "Moottorilukitus pois",
+    "57": "Moottorilukitus päällä",
+    "60": "EKF:n korkeus nollattiin",
+    "61": "Lentäjä peruutti laskeutumisen",
+    "62": "EKF:n kääntösuunta nollattiin",
+    "67": "Ensisijainen GPS vaihtui"
+  },
+  "subsys": {
+    "other": "Alijärjestelmä {{n}}",
+    "1": "Pää",
+    "2": "Radio",
+    "3": "Kompassi",
+    "4": "Optinen virtaus",
+    "5": "Radion failsafe",
+    "6": "Akun failsafe",
+    "7": "GPS-failsafe",
+    "8": "Maa-aseman failsafe",
+    "9": "Geoaidan failsafe",
+    "10": "Lentotila",
+    "11": "GPS",
+    "12": "Törmäystarkistus",
+    "13": "Kierto",
+    "14": "Autotune",
+    "15": "Laskuvarjo",
+    "16": "EKF-tarkistus",
+    "17": "EKF-failsafe",
+    "18": "Ilmanpainemittari",
+    "19": "CPU",
+    "20": "ADS-B-failsafe",
+    "21": "Maasto",
+    "22": "Navigointi",
+    "23": "Maaston failsafe",
+    "24": "EKF ensisijainen",
+    "25": "Työntövoiman menetys",
+    "26": "Anturin failsafe",
+    "27": "Vuotofailsafe",
+    "28": "Lentäjän syöte",
+    "29": "Värinän failsafe",
+    "30": "Sisäinen virhe",
+    "31": "Kuollut laskenta -failsafe"
+  },
+  "errors": {
+    "unknown_format": "Tämä ei ole DataFlash (.bin) eikä ULog (.ulg) -loki.",
+    "empty": "Lokissa ei ole luettavia viestejä.",
+    "io": "Lokia ei voitu lukea.",
+    "none": "Avaa ensin loki."
+  },
+  "status": {
+    "pass": "OK",
+    "warn": "VAROITUS",
+    "fail": "VIRHE",
+    "na": "E/S"
+  },
+  "overall": {
+    "pass": "Tässä lennossa ei ollut mitään poikkeavaa.",
+    "warn": "Kannattaa tarkistaa ennen seuraavaa lentoa.",
+    "fail": "Jotain meni pieleen. Korjaa ennen seuraavaa lentoa.",
+    "na": "Lokissa ei ole tarpeeksi tietoa tarkistukseen."
+  },
+  "report": {
+    "running": "Tarkistetaan lokia…",
+    "show": "Näytä kuvaajassa",
+    "showAt": "Näytä kohdassa {{time}}",
+    "note": "Tarkistetaan vain aika, jolloin ilma-alus oli armattuna. Tarkistukset noudattavat ArduPilotin ja PX4:n lokien lukuohjeita; ne osoittavat todennäköisiä ongelmia, mutta eivät korvaa kuvaajien tarkastelua."
+  },
+  "stats": {
+    "flightTime": "Armattu aika",
+    "distance": "Matka",
+    "maxAlt": "Suurin korkeus",
+    "maxSpeed": "Suurin nopeus",
+    "duration": "Lokin pituus"
+  },
+  "events": {
+    "title_one": "{{count}} tapahtuma",
+    "title_other": "{{count}} tapahtumaa",
+    "none": "Tässä lokissa ei ole tapahtumia."
+  },
+  "check": {
+    "vibration": {
+      "title": "Värinä",
+      "noData": "Lokissa ei ole värinädataa.",
+      "ok": "Värinä pysyi matalana, enintään {{peak}} m/s² ({{axis}}), ilman rajoittumista.",
+      "high": "Värinä nousi {{peak}} m/s²:iin akselilla {{axis}} (hyvä alle 30, ongelma yli 60). Kiihtyvyysanturi rajoittui {{clips}} kertaa. Tarkista potkurien tasapaino ja lentokontrollerin kiinnitys.",
+      "clipping": "Kiihtyvyysanturit rajoittuivat {{clips}} kertaa: kovat iskut ylittivät niiden alueen, vaikka keskimääräinen värinä ({{peak}} m/s²) näyttää hyvältä.",
+      "okPx4": "Värinä pysyi matalana (mittari {{peak}}), ilman rajoittumista.",
+      "highPx4": "Värinämittari nousi arvoon {{peak}} (PX4 pitää yli 4,9:ää korkeana). Kiihtyvyysanturi rajoittui {{clips}} kertaa. Tarkista potkurien tasapaino ja lentokontrollerin kiinnitys."
+    },
+    "compass": {
+      "title": "Kompassin häiriö",
+      "noData": "Lokissa ei ole kompassidataa.",
+      "ok": "Kompassin kenttä muuttuu kaasun mukana vain vähän ({{pct}} %).",
+      "interference": "Kompassin kenttä muuttuu {{pct}} % kaasun mukana (hyvä alle 30 %). Virtajohdot tai moottorit häiritsevät kompassia: siirrä sitä kauemmas tai tee kompassi-moottori-kalibrointi.",
+      "okNoThrottle": "Kompassin kentänvoimakkuus näyttää normaalilta ({{field}}).",
+      "strength": "Kompassin kentänvoimakkuus ({{field}}) on Maan kentän ulkopuolella. Etsi metalliesineitä tai magneetteja kompassin lähettyviltä ja kalibroi uudelleen."
+    },
+    "power": {
+      "title": "Piirilevyn virransyöttö",
+      "noData": "Lokissa ei ole piirilevyn jännitettä.",
+      "ok": "Piirilevyn jännite pysyi vakaana välillä {{min}} V ja {{max}} V.",
+      "edge": "Piirilevyn jännite vaihteli välillä {{min}} V ja {{max}} V, lähellä rajoja (4,8–5,4 V on turvallinen). Tarkista virtamoduuli tai BEC.",
+      "unsteady": "Piirilevyn jännite heilahti välillä {{min}} V ja {{max}} V. Vakaampi syöttö tekee antureista luotettavampia.",
+      "out": "Piirilevyn jännite vaihteli välillä {{min}} V ja {{max}} V, eli lentokontrolleri ei kestä sitä. Korjaa virransyöttö ennen seuraavaa lentoa."
+    },
+    "battery": {
+      "title": "Akku",
+      "noData": "Lokissa ei ole akun jännitettä.",
+      "ok": "Lennon alin akkujännite {{min}} V ({{perCell}} V per kenno, {{cells}} kennoa).",
+      "low": "Akku laski lennon aikana {{min}} V:iin ({{perCell}} V per kenno, {{cells}} kennoa). Laskeudu aiemmin tai käytä suurempaa tai tuoreempaa akkua."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Lokissa ei ole GPS-dataa.",
+      "ok": "3D-kiinnitys koko lennon ajan, HDOP enintään {{hdop}}, vähintään {{sats}} satelliittia.",
+      "okPx4": "3D-kiinnitys koko lennon ajan, tarkkuus {{eph}} m tai parempi, vähintään {{sats}} satelliittia.",
+      "weak": "Kiinnitys pysyi, mutta HDOP nousi arvoon {{hdop}} tai satelliitteja putosi {{sats}}:een. Sijainnin pitäminen voi heittää.",
+      "weakPx4": "Kiinnitys pysyi, mutta tarkkuus nousi arvoon {{eph}} m tai satelliitteja putosi {{sats}}:een. Sijainnin pitäminen voi heittää.",
+      "glitch": "{{count}} GPS-häiriötä: sijainti hyppäsi pidemmälle kuin ilma-alus olisi voinut lentää.",
+      "lost": "GPS menetti 3D-kiinnityksensä armattuna."
+    },
+    "ekf": {
+      "title": "Sijaintiarvio (EKF)",
+      "noData": "Lokissa ei ole EKF-dataa.",
+      "ok": "EKF luotti antureihinsa koko lennon ajan (testisuhteet enintään {{ratio}}).",
+      "high": "EKF:n {{which}}-testisuhde nousi arvoon {{ratio}} (hyvä alle 0,5). Yksi anturi on eri mieltä muiden kanssa.",
+      "rejected": "EKF:n {{which}}-testisuhde nousi arvoon {{ratio}}: se hylkäsi anturidataa. Tarkista GPS, kompassi ja värinä.",
+      "failsafe": "EKF-failsafe tai EKF-tarkistus laukesi {{count}} kertaa."
+    },
+    "motors": {
+      "title": "Moottorit",
+      "notMulti": "Tarkistetaan vain monikopterit.",
+      "noData": "Lokissa ei ole moottorilähtöjä.",
+      "ok": "Moottoreilla oli varaa, ja ne pysyivät tasapainossa.",
+      "saturated": "Moottori oli täydellä teholla {{pct}} % lennosta (moottori {{motor}} teki eniten työtä). Ilma-alus saattaa olla liian raskas, tai moottori tai potkuri heikko.",
+      "imbalance": "Moottori {{motor}} tekee {{spread}} % enemmän työtä kuin keskiarvo. Tarkista taipunut varsi, vääntynyt moottori tai painopiste."
+    },
+    "errors": {
+      "title": "Virheet ja failsafet",
+      "ok": "Ei virheitä eikä failsafeja.",
+      "found": "{{count}} virhe(tä), ensimmäinen lähteestä {{sub}}. Katso alla olevat tapahtumat.",
+      "foundPx4": "{{count}} virheilmoitus(ta), ensimmäinen: {{text}}"
+    },
+    "logging": {
+      "title": "Lokitus",
+      "noData": "Ei tarkistettavaa.",
+      "ok": "Lokissa ei ole aukkoja.",
+      "dropped": "{{count}} lokiviestiä pudotettiin. Käytä nopeampaa SD-korttia tai kirjaa vähemmän.",
+      "dropouts": "Lokissa on {{count}} aukkoa (yhteensä {{ms}} ms). Käytä nopeampaa SD-korttia tai kirjaa vähemmän."
+    }
+  },
+  "params": {
+    "search": "Hae parametreja",
+    "count_one": "{{count}} parametri",
+    "count_other": "{{count}} parametria"
+  },
+  "geo": {
+    "intro": "Anna valokuvillesi sijainti, jossa ilma-alus oli kunkin kuvan hetkellä. Valitse kansio, jossa ovat tämän lennon kuvat.",
+    "pick": "Valitse kuvakansio",
+    "change": "Toinen kansio",
+    "found_one": "{{count}} kuva, {{withTime}} ajalla",
+    "found_other": "{{count}} kuvaa, {{withTime}} ajalla",
+    "match": "Yhdistä",
+    "byTrigger": "Kameran laukaisut ({{count}})",
+    "byTime": "Kuvan aika",
+    "skip": "Kohdista",
+    "skipHelp": "Siirrä, kun kamera missasi laukaisun tai otti ylimääräisen",
+    "offset": "Siirtymä",
+    "suggest": "Käytä {{s}} s",
+    "offsetHelp": "Sekunnit, jotka lisätään kameran kelloon UTC-ajan saamiseksi. Sisällytä aikavyöhyke (UTC+1:n kamera tarvitsee −3600).",
+    "noLogTime": "Tässä lokissa ei ole GPS-aikaa, joten kuvat voidaan yhdistää vain kameran laukaisuihin.",
+    "matched": "{{matched}} / {{count}} kuvaa sijoitettu",
+    "countDiffers": "{{shots}} laukaisua, {{photos}} kuvaa",
+    "write_one": "Kirjoita sijainti {{count}} kuvaan",
+    "write_other": "Kirjoita sijainnit {{count}} kuvaan",
+    "inPlace": "Korvaa alkuperäiset kuvat",
+    "inPlaceHelp": "Alkuperäisiin kuviin tulee sijainnit. Tallenna kopio, jos et ole varma.",
+    "copyHelp": "Merkityt kopiot menevät \"geotagged\"-kansioon; alkuperäiset eivät muutu.",
+    "done_one": "{{count}} kuva merkitty. Näytä kansio",
+    "done_other": "{{count}} kuvaa merkitty. Näytä kansio",
+    "someFailed_one": "{{count}} kuvaa ei voitu kirjoittaa ({{first}})",
+    "someFailed_other": "{{count}} kuvaa ei voitu kirjoittaa ({{first}})",
+    "alt": "{{alt}} m merenpinnasta",
+    "status": {
+      "ok": "Sijoitettu",
+      "noTime": "Kuvassa ei ole aikaa",
+      "outside": "Lennon ulkopuolella",
+      "noTrigger": "Ei kameran laukaisua",
+      "noLogTime": "Lokissa ei ole GPS-aikaa"
+    }
+  }
+}

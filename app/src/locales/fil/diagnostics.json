@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostics",
+  "help": "May hindi gumagana? Mag-download ng diagnostics file at ipadala sa support. Naglalaman ito ng app log, crash report, detalye ng system at koneksyon, at ng iyong mga setting na tinanggalan ng mga key, token, at password. Walang ipinapadala kahit saan: ikaw ang pumipili kung saan ito isasave at kung sino ang makakakuha.",
+  "download": "I-download ang diagnostics…",
+  "saving": "Sine-save…",
+  "saved": "Na-save ang diagnostics: {{path}}",
+  "includeFlight": "Isama ang pinakabagong flight log (tlog)",
+  "crashHelp": "Na-save ang isang crash report. I-download ang diagnostics at ipadala ang file sa support, para maayos namin ito.",
+  "verbose": "Detalyadong logging",
+  "verboseHelp": "Mas maraming detalye ang nilo-log. I-on ito, ulitin ang problema, saka i-download ang diagnostics. Mananatiling naka-on pagkatapos ng restart.",
+  "forced": "Itinakda ng RUST_LOG habang tumatakbo ang app.",
+  "appLog": "App log",
+  "counts": "Mula nang magsimula: {{warnings}} babala, {{errors}} error",
+  "showLog": "Ipakita",
+  "hideLog": "Itago",
+  "onlyProblems": "Mga babala at error lang",
+  "empty": "Wala pang naitalang log."
+}

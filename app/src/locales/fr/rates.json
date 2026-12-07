@@ -1,0 +1,29 @@
+{
+  "title": "Débits de télémétrie",
+  "mode": "Débits",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Personnalisé",
+    "vehicle": "Véhicule"
+  },
+  "modeHelp": {
+    "auto": "Attitude rapide pour un HUD fluide, le reste selon les besoins. Redemandé si le véhicule les abandonne.",
+    "custom": "Vos débits par groupe, en Hz. 0 désactive un groupe.",
+    "vehicle": "Ne rien demander : ce sont les réglages SRx_ (ArduPilot) ou MAV_x (PX4) du véhicule qui décident. Pour les liaisons partagées avec une autre station sol."
+  },
+  "groups": {
+    "attitude": "Attitude",
+    "hud": "Vitesse et altitude",
+    "position": "Position",
+    "status": "État, GPS et batterie",
+    "rc": "Entrée RC et sortie servo",
+    "sensors": "Capteurs bruts",
+    "extra": "Vibrations, EKF et plus"
+  },
+  "lowBandwidth": "Faible bande passante",
+  "lora": "Traceur LoRa",
+  "loraHint": "Environ 0,2 ko/s : position et HUD une fois par seconde, pour les traceurs de ballon et de fusée sur LoRa",
+  "fromAuto": "Partir de Auto",
+  "estimate": "Environ {{kb}} ko/s depuis le véhicule (à 57600 bauds une radio transporte environ 5 ko/s).",
+  "fleetNote": "Les autres véhicules d'une flotte reçoivent toujours des débits faibles."
+}

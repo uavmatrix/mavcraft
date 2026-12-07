@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Starthöhe",
+  "frame": "Höhenbezug",
+  "speed": "Reisegeschwindigkeit (für Zeiten)",
+  "spline": "Wegpunkttyp",
+  "types": { "straight": "Gerade", "spline": "Spline" },
+  "splineHelp": "Spline-Wegpunkte verlaufen weich durch jeden Punkt (ArduCopter und Rover).",
+  "holdS": "Am Wegpunkt halten",
+  "acceptRadius": "Annahmeradius",
+  "acceptHelp": "0 nutzt die eigene Einstellung des Fahrzeugs (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Höhe prüfen",
+  "verifyHelp": "Neue Wegpunkte über Home behalten dieselbe Höhe über Grund: Der Geländeunterschied zu Home wird addiert. Nutzt die oben gewählte Höhenquelle.",
+  "appliesNew": "Diese gelten für Wegpunkte, die du ab jetzt hinzufügst."
+}

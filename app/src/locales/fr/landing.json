@@ -1,0 +1,65 @@
+{
+  "button": "Atterrissage",
+  "buttonTitle": "Ajouter une trajectoire d'atterrissage pour un avion ou un VTOL : descente en orbite, alignement, atterrissage",
+  "planesOnly": "Les trajectoires d'atterrissage sont destinées aux avions et aux VTOL",
+  "kind": {
+    "fixedwing": "Avion",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Planer sur le plan final et atterrir sur la piste",
+    "vtol": "Voler le plan final, passer en stationnaire au-dessus du point et atterrir verticalement"
+  },
+  "vtolUnknown": "En attente des paramètres de l'avion pour savoir s'il s'agit d'un VTOL ; seul un atterrissage avion est proposé.",
+  "needsVtol": "Nécessite un avion VTOL",
+  "close": "Fermer la trajectoire d'atterrissage",
+  "vehicle": "Véhicule",
+  "approachAlt": "Alt. d'approche",
+  "landAlt": "Alt. de toucher",
+  "final": "Longueur du plan final",
+  "finalVtol": "Longueur d'approche",
+  "slope": "Pente de plané",
+  "heading": "Route finale",
+  "reverse": "Atterrir dans l'autre sens",
+  "radius": "Rayon d'orbite",
+  "loiter": "Descendre en orbite jusqu'à l'altitude d'approche",
+  "loiterHelp": "Tourner en descendant au point d'orbite et rester aligné avec le plan final. Désactivé : voler directement au début du plan final.",
+  "cw": "Sens horaire",
+  "ccw": "Sens anti-horaire",
+  "stopCamera": "Arrêter la caméra avant l'atterrissage",
+  "stopCameraHelp": "Ajoute un arrêt pour chaque commande caméra que la mission lance (déclenchement par distance, photos, vidéo).",
+  "stats": {
+    "slope": "Plané",
+    "descent": "Descente",
+    "vertical": "verticale",
+    "course": "Route",
+    "final": "Final",
+    "loiterDist": "Jusqu'à l'orbite"
+  },
+  "warn": {
+    "steep": "Plus raide que 8° : la plupart des avions ne peuvent pas tenir cela sans prendre de vitesse. Allongez le plan final ou abaissez l'approche.",
+    "shallow": "Moins raide que 2° : un long plan final bas au-dessus de tout ce qui précède la piste.",
+    "shortVtol": "Une approche courte : l'avion risque de dépasser le point avant d'avoir ralenti pour le stationnaire.",
+    "lowLoiter": "L'altitude d'approche est basse pour tourner en orbite."
+  },
+  "px4Slope": "PX4 vole sa propre pente de plané jusqu'au point de toucher (FW_LND_ANG) ; le plan final détermine la direction d'arrivée.",
+  "rtlOff": "ArduPlane ne s'armera pas avec cette trajectoire tant que RTL_AUTOLAND vaut 0. Le régler à 2, pour que le retour vole cette trajectoire ?",
+  "rtlOffPx4": "Le retour va au départ (RTL_TYPE vaut 0). Utiliser plutôt l'atterrissage de la mission pour le retour ?",
+  "rtlUse": "Le régler",
+  "rtlSet": "Le retour volera désormais l'atterrissage de la mission",
+  "insert": "Insérer l'atterrissage",
+  "update": "Mettre à jour l'atterrissage",
+  "done": "Terminé",
+  "inserted": "Trajectoire d'atterrissage ajoutée ({{count}} éléments)",
+  "insertedReplacing": "Trajectoire d'atterrissage ajoutée à la place du retour de fin ({{count}} éléments)",
+  "updated": "Trajectoire d'atterrissage mise à jour ({{count}} éléments)",
+  "mapHelp": "Faites glisser le losange pour déplacer le point de toucher, et le cercle pour faire pivoter l'approche autour de lui.",
+  "map": {
+    "touchdown": "Toucher : glisser pour déplacer l'atterrissage",
+    "loiter": "Orbite : glisser pour modifier l'approche",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane n'arme avec une séquence d'atterrissage que si RTL_AUTOLAND est défini (1 ou 2).",
+  "cwShort": "Hor.",
+  "ccwShort": "Anti-h."
+}

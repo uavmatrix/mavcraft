@@ -1,0 +1,23 @@
+{
+  "title": "Einheiten",
+  "preset": "System",
+  "presets": { "metric": "Metrisch", "imperial": "Imperial", "aviation": "Luftfahrt" },
+  "presetHelp": "Luftfahrt: Fuß für die Höhe, Knoten und ft/min, Meter für Entfernungen.",
+  "custom": "Benutzerdefiniert",
+  "dist": "Entfernung",
+  "alt": "Höhe",
+  "speed": "Geschwindigkeit",
+  "vspeed": "Steigrate",
+  "temp": "Temperatur",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

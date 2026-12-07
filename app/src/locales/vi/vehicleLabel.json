@@ -1,0 +1,47 @@
+{
+  "title": "Nhãn phương tiện",
+  "show": "Hiện",
+  "modes": { "off": "Tắt", "fleet": "Đội bay", "always": "Luôn luôn" },
+  "showHelp": {
+    "off": "Không có nhãn trên phương tiện. Di chuột vào phương tiện để xem chi tiết.",
+    "fleet": "Một nhãn trên mỗi phương tiện khi có nhiều hơn một chiếc, hoặc khi bạn đã đặt tên cho phương tiện.",
+    "always": "Một nhãn trên mỗi phương tiện, kể cả khi chỉ có một chiếc."
+  },
+  "fields": "Nhãn hiện",
+  "fieldsHelp": "Nhãn trong đội bay sẽ dạt sang một bên, hoặc thu lại thành tên, thay vì che nhau.",
+  "field": {
+    "name": "Tên",
+    "mode": "Chế độ",
+    "armed": "Đã arm",
+    "alt": "Độ cao",
+    "speed": "Tốc độ",
+    "climb": "Leo",
+    "battery": "Pin %",
+    "voltage": "Điện áp",
+    "gps": "GPS",
+    "home": "Tới home",
+    "wp": "Điểm đường bay",
+    "link": "Kết nối"
+  },
+  "fieldHelp": {
+    "name": "Tên của phương tiện, từ Tên và màu trong menu của nó",
+    "mode": "Chế độ bay",
+    "armed": "Đã arm hoặc an toàn",
+    "alt": "Độ cao so với home",
+    "speed": "Tốc độ mặt đất",
+    "climb": "Tốc độ leo hoặc hạ",
+    "battery": "Pin còn lại, màu hổ phách ở 30%, đỏ ở 15%",
+    "voltage": "Điện áp pin",
+    "gps": "Số vệ tinh, hoặc chưa có fix",
+    "home": "Khoảng cách tới home",
+    "wp": "Điểm đường bay hiện tại và khoảng cách tới nó, trong nhiệm vụ",
+    "link": "Chất lượng kết nối (gói nhận được)"
+  },
+  "armedShort": "ĐÃ ARM",
+  "disarmedShort": "AN TOÀN",
+  "noFix": "Chưa có fix",
+  "sats": "{{n}} vệ tinh",
+  "stale": "Kết nối cũ",
+  "link": "Kết nối",
+  "noLink": "Không có kết nối"
+}

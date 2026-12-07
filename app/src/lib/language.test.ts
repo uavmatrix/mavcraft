@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialLanguage, isLangCode, matchLanguage } from "./language";
+import { initialLanguage, isLangCode, languageMatches, LANGUAGES, matchLanguage } from "./language";
 
 describe("matchLanguage", () => {
   it("maps Taiwan, Hong Kong and Macau to Traditional", () => {
@@ -26,8 +26,8 @@ describe("matchLanguage", () => {
     expect(matchLanguage("en-US")).toBe("en");
   });
   it("returns null for unsupported languages", () => {
-    expect(matchLanguage("fr-FR")).toBeNull();
-    expect(matchLanguage("de")).toBeNull();
+    expect(matchLanguage("ar-SA")).toBeNull();
+    expect(matchLanguage("la")).toBeNull();
     expect(matchLanguage("")).toBeNull();
     expect(matchLanguage(undefined)).toBeNull();
   });
@@ -43,17 +43,33 @@ describe("initialLanguage", () => {
     expect(initialLanguage("xx", ["zh-TW"])).toBe("zh-Hant");
   });
   it("picks the first system language with a locale", () => {
-    expect(initialLanguage(null, ["fr-FR", "zh-CN", "en-US"])).toBe("zh-Hans");
-    expect(initialLanguage(null, ["de-DE", "pt-BR", "en-GB"])).toBe("pt");
-    expect(initialLanguage(null, ["fr-FR", "en-GB"])).toBe("en");
+    expect(initialLanguage(null, ["ar-SA", "zh-CN", "en-US"])).toBe("zh-Hans");
+    expect(initialLanguage(null, ["la-VA", "pt-BR", "en-GB"])).toBe("pt");
+    expect(initialLanguage(null, ["ar-SA", "en-GB"])).toBe("en");
   });
   it("falls back to English", () => {
     expect(initialLanguage(null, [])).toBe("en");
     expect(initialLanguage(undefined, undefined)).toBe("en");
-    expect(initialLanguage(null, ["de-DE"])).toBe("en");
+    expect(initialLanguage(null, ["ar-SA"])).toBe("en");
   });
   it("recognises every listed code", () => {
     expect(isLangCode("ru")).toBe(true);
-    expect(isLangCode("de")).toBe(false);
+    expect(isLangCode("fil")).toBe(true);
+    expect(isLangCode("ar")).toBe(false);
+  });
+});
+
+describe("languageMatches", () => {
+  const find = (code: string) => LANGUAGES.find((l) => l.code === code)!;
+  it("matches the native name, the English name and the code", () => {
+    expect(languageMatches(find("de"), "deut")).toBe(true);
+    expect(languageMatches(find("de"), "german")).toBe(true);
+    expect(languageMatches(find("ja"), "japan")).toBe(true);
+    expect(languageMatches(find("fil"), "FIL")).toBe(true);
+  });
+  it("ignores case and surrounding spaces, and an empty search matches all", () => {
+    expect(languageMatches(find("fr"), "  FRANÇ ")).toBe(true);
+    expect(languageMatches(find("fr"), "")).toBe(true);
+    expect(languageMatches(find("fr"), "german")).toBe(false);
   });
 });

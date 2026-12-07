@@ -1,0 +1,42 @@
+{
+  "section": "UAVcast-Direktverbindung",
+  "sectionSummary": "Über 4G/5G per Connect ID",
+  "help": "Erreiche eine Drohne mit UAVcast-Pro über 4G/5G oder ein anderes Netz, ohne Portweiterleitung oder VPN. Öffne in UAVcast den Fernzugriff, schalte ihn ein und kopiere die Connect ID der Drohne.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Connect ID der Drohne einfügen",
+  "badId": "Eine Connect ID hat 64 Zeichen, 0-9 und a-f.",
+  "name": "Name",
+  "namePlaceholder": "Name (optional)",
+  "forget": "Diese Drohne vergessen",
+  "showMyId": "Connect ID dieses Computers anzeigen",
+  "myId": "Dieser Computer:",
+  "copyMyId": "Connect ID dieses Computers kopieren",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Erreiche die Drohne…",
+    "pending": "Warte auf Freigabe",
+    "denied": "Vom Besitzer der Drohne blockiert"
+  },
+  "path": {
+    "direct": "Direkt",
+    "relay": "Relais"
+  },
+  "viewOnly": "nur Ansicht",
+  "pendingHelp": "Die Drohne hat geantwortet. Gib in UAVcast auf der Seite Fernzugriff diesen Code bei der Anfrage ein und erlaube sie. Telemetrie und Video starten dann von selbst.",
+  "deniedHelp": "Der Besitzer der Drohne hat diesen Computer blockiert. Hebe die Blockierung in UAVcast auf der Seite Fernzugriff auf.",
+  "lastError": "Letzter Versuch: {{error}}",
+  "dashboard": "UAVcast-Dashboard",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Kamera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Freigabecode",
+  "copyCode": "Freigabecode kopieren",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "codeHint": "Erlaube nur die Anfrage, die diesen Code zeigt. Namen können gefälscht werden.",
+  "tabNearby": "Lokal",
+  "tabNearbyHint": "USB, Funk, WLAN",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Über das Internet",
+  "cameraLabel": "{{drone}} · Kamera {{n}}"
+}

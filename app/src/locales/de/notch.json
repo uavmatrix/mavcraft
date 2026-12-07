@@ -1,0 +1,93 @@
+{
+  "fromLog": "Aus einem Protokoll einrichten",
+  "lead": "Finde das Motorgeräusch in einem Flugprotokoll und stelle die harmonische Kerbe so ein, dass es herausgefiltert wird. Die Kreiseldaten des Protokolls zeigen, was jede Einstellung bewirken würde, bevor etwas geschrieben wird.",
+  "open": "Protokoll öffnen…",
+  "reading": "Lese…",
+  "useReview": "{{name}} verwenden",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Batch-Messwerte",
+    "raw": "Roh-IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} Messwerte",
+  "windows_one": "{{count}} von {{total}} Spektren im Flug",
+  "windows_other": "{{count}} von {{total}} Spektren im Flug",
+  "postLogged": "Protokollierte Messwerte nach den Filtern",
+  "step1": "Kreisel mit voller Rate protokollieren",
+  "step1Body": "Batch-Protokollierung von IMU 1, vor und nach den Filtern (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Wirkt nach einem Neustart.",
+  "setupLogging": "Protokollierung einrichten",
+  "step2": "Einen kurzen Schwebeflug fliegen",
+  "step2Body": "Ein bis zwei Minuten Schweben in einem ruhigen Modus, mit einigen sanften Steig- und Sinkflügen, damit die Motoren mit unterschiedlicher Drehzahl laufen.",
+  "step3": "Das Protokoll herunterladen und hier öffnen",
+  "step3Body": "Lade das .bin-Protokoll des Flugs im Seitenmenü Protokolle herunter und öffne es dann mit Protokoll öffnen oben.",
+  "spectrum": "Kreiselrauschen",
+  "axis": "Achse",
+  "ax": {
+    "rp": "Rollen+Nicken",
+    "x": "Rollen",
+    "y": "Nicken",
+    "z": "Gieren"
+  },
+  "logX": "Protokoll Hz",
+  "line": {
+    "pre": "Vor den Filtern",
+    "post": "Nach den Filtern (protokolliert)",
+    "logged": "Filter im Protokoll (Schätzung)",
+    "draft": "Mit diesen Einstellungen (Schätzung)",
+    "bands": "Kerbe"
+  },
+  "trackThrottle": "Rauschfrequenz gegen Gas",
+  "trackEsc": "Rauschfrequenz gegen Motorfrequenz (Hz)",
+  "trackPeak": "Rauschspitze",
+  "trackNotch": "Kerbe",
+  "found": "Motorgeräusch",
+  "peakAt": "Hz · {{db}} dB über dem Grundpegel",
+  "rms": {
+    "pre": "°/s vor den Filtern",
+    "logged": "°/s mit den Filtern des Protokolls",
+    "draft": "°/s mit diesen Einstellungen"
+  },
+  "f": {
+    "peak": "Rauschspitze bei {{hz}} Hz, {{db}} dB über dem Grundpegel.",
+    "noPeak": "Keine klare Rauschspitze ({{rms}} °/s im Band). Eine Kerbe bringt wenig; der Tiefpassfilter reicht.",
+    "harmonic": "Harmonische {{n}} bei {{hz}} Hz.",
+    "otherPeak": "Eine weitere Spitze bei {{hz}} Hz ({{db}} dB), die keine Harmonische der Motoren ist: eine Rahmenresonanz? Eine zweite Kerbe genau dort kann helfen.",
+    "fixed": "Das Rauschen bleibt bei {{hz}} Hz, wenn sich das Gas ändert, daher passt eine feste Kerbe.",
+    "esc": "Das Rauschen folgt der Motordrehzahl, die die ESCs melden (×{{ratio}}), daher kann die Kerbe den ESCs folgen.",
+    "noThrottle": "Das Protokoll hat kein Gas, daher kann die Kerbe nicht daran nachgeführt werden.",
+    "short_one": "Nur {{count}} Spektrum im Flug. Schwebe länger für eine sicherere Antwort.",
+    "short_other": "Nur {{count}} Spektren im Flug. Schwebe länger für eine sicherere Antwort.",
+    "notFlying": "Das Fahrzeug flog in diesem Protokoll nicht, daher wurde das ganze Protokoll genutzt. Motorgeräusche zeigen sich im Flug am besten.",
+    "postOnly": "Das Protokoll hat nur Messwerte nach den Filtern, daher ist das Rauschen, das sie herausfiltern, nicht sichtbar. Protokolliere vor und nach (INS_LOG_BAT_OPT 4).",
+    "atPeak": "An der Rauschspitze: {{logged}} dB mit den Filtern des Protokolls, {{suggested}} dB mit dem Vorschlag."
+  },
+  "suggested": "Vorgeschlagene Kerbe",
+  "settings": "Kerbe",
+  "reset": "Zurück zum Vorschlag",
+  "why": {
+    "throttle": "Folgt dem Gas: zentriert auf das Schwebegeräusch, wandert mit dem Gas nach oben.",
+    "esc": "Folgt der Motordrehzahl aus der ESC-Telemetrie. Die Mittenfrequenz ist die niedrigste, die sie erreicht.",
+    "fixed": "Fest auf die Rauschfrequenz eingestellt."
+  },
+  "vehicle": "Fahrzeug",
+  "new": "Neu",
+  "connectToWrite": "Verbinde dich mit dem Fahrzeug, um diese Einstellungen zu schreiben.",
+  "noNotch": "Dieses Fahrzeug hat keine harmonische Kerbe.",
+  "enableFirst": "Die Kerbe ist aus. Schalte sie ein und starte neu; danach lassen sich ihre Einstellungen schreiben.",
+  "turnOn": "Kerbe einschalten",
+  "reboot": "Neu starten, um das Einschalten abzuschließen",
+  "rebootConfirm": "Autopiloten jetzt neu starten?",
+  "rebooting": "Startet neu…",
+  "write_one": "{{count}} Änderung prüfen und schreiben",
+  "write_other": "{{count}} Änderungen prüfen und schreiben",
+  "onVehicle": "Das Fahrzeug hat diese Einstellungen.",
+  "after": "Fliege erneut und öffne das neue Protokoll, um das Ergebnis zu prüfen.",
+  "err": {
+    "notch_not_ardu_pilot": "Die Kerbeneinrichtung liest ArduPilot-.bin-Protokolle.",
+    "notch_no_gyro_data": "Dieses Protokoll hat keine Kreiselmesswerte mit hoher Rate. Schalte die Batch-Protokollierung ein (Schritte unten), fliege und öffne das neue Protokoll.",
+    "review_unknown_format": "Kein .bin- oder .ulg-Protokoll.",
+    "review_empty": "Das Protokoll enthält keine lesbaren Nachrichten.",
+    "other": "Protokoll konnte nicht gelesen werden ({{code}})."
+  }
+}

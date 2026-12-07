@@ -1,0 +1,253 @@
+{
+  "title": "Xem nhật ký",
+  "open": "Mở nhật ký",
+  "close": "Đóng nhật ký",
+  "loading": "Đang mở {{name}}…",
+  "exported": "Đã lưu {{format}}",
+  "exportTip": "Lưu đường bay để dùng trên Google Earth (KML) hoặc công cụ bản đồ (GPX)",
+  "tabs": {
+    "graph": "Đồ thị",
+    "report": "Báo cáo",
+    "photos": "Gắn thẻ vị trí",
+    "params": "Tham số"
+  },
+  "empty": {
+    "title": "Xem nhật ký chuyến bay",
+    "body": "Mở nhật ký DataFlash (.bin) của ArduPilot hoặc ULog (.ulg) của PX4, hoặc thả tệp vào cửa sổ. Vẽ đồ thị bất kỳ giá trị nào, đọc báo cáo tự động, xuất đường bay ra KML hoặc GPX và gắn thẻ vị trí cho ảnh của bạn.",
+    "recent": "Nhật ký gần đây"
+  },
+  "graph": {
+    "empty": "Chọn một đồ thị hoặc một trường ở bên trái. Cuộn để phóng to, kéo để di chuyển, Shift-kéo để phóng to một khoảng, nhấp đúp để xem cả chuyến bay.",
+    "axisFlip": "Chuyển sang trục kia",
+    "remove": "Xóa",
+    "clear": "Xóa",
+    "search": "Tìm thông điệp và trường",
+    "msgTip": "{{count}} mẫu, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Thái độ",
+    "vibration": "Rung động",
+    "battery": "Pin",
+    "gps": "GPS",
+    "altitude": "Độ cao",
+    "motors": "Động cơ",
+    "ekf": "EKF",
+    "compass": "La bàn"
+  },
+  "timeline": {
+    "armed": "Đã arm"
+  },
+  "ev": {
+    "armed": "Đã arm",
+    "disarmed": "Đã disarm",
+    "error": "Lỗi {{sub}} (mã {{code}})",
+    "errorCleared": "{{sub}} đã xóa",
+    "event": "Sự kiện {{id}}"
+  },
+  "evId": {
+    "15": "Tự động arm",
+    "17": "Có thể đã hạ cánh",
+    "18": "Đã hạ cánh",
+    "19": "Mất GPS",
+    "21": "Bắt đầu lật",
+    "22": "Hoàn tất lật",
+    "25": "Đã đặt home",
+    "28": "Đã cất cánh",
+    "33": "Tự động chỉnh thành công",
+    "34": "Tự động chỉnh thất bại",
+    "37": "Đã lưu hệ số tự động chỉnh",
+    "41": "Đã bật hàng rào",
+    "42": "Đã tắt hàng rào",
+    "51": "Đã nhả dù",
+    "54": "Động cơ dừng khẩn cấp",
+    "55": "Đã xóa dừng khẩn cấp động cơ",
+    "56": "Tắt khóa liên động động cơ",
+    "57": "Bật khóa liên động động cơ",
+    "60": "EKF đặt lại độ cao",
+    "61": "Phi công hủy hạ cánh",
+    "62": "EKF đặt lại yaw",
+    "67": "Đã đổi GPS chính"
+  },
+  "subsys": {
+    "other": "Hệ thống con {{n}}",
+    "1": "Chính",
+    "2": "Radio",
+    "3": "La bàn",
+    "4": "Luồng quang học",
+    "5": "Failsafe radio",
+    "6": "Failsafe pin",
+    "7": "Failsafe GPS",
+    "8": "Failsafe trạm mặt đất",
+    "9": "Failsafe hàng rào",
+    "10": "Chế độ bay",
+    "11": "GPS",
+    "12": "Kiểm tra va chạm",
+    "13": "Lật",
+    "14": "Tự động chỉnh",
+    "15": "Dù",
+    "16": "Kiểm tra EKF",
+    "17": "Failsafe EKF",
+    "18": "Áp kế",
+    "19": "CPU",
+    "20": "Failsafe ADS-B",
+    "21": "Địa hình",
+    "22": "Dẫn đường",
+    "23": "Failsafe địa hình",
+    "24": "EKF chính",
+    "25": "Mất lực đẩy",
+    "26": "Failsafe cảm biến",
+    "27": "Failsafe rò rỉ",
+    "28": "Đầu vào của phi công",
+    "29": "Failsafe rung động",
+    "30": "Lỗi nội bộ",
+    "31": "Failsafe dẫn đường quán tính"
+  },
+  "errors": {
+    "unknown_format": "Đây không phải nhật ký DataFlash (.bin) hoặc ULog (.ulg).",
+    "empty": "Nhật ký không có thông điệp nào đọc được.",
+    "io": "Không đọc được nhật ký.",
+    "none": "Hãy mở nhật ký trước."
+  },
+  "status": {
+    "pass": "ĐẠT",
+    "warn": "CẢNH BÁO",
+    "fail": "LỖI",
+    "na": "KHÔNG CÓ"
+  },
+  "overall": {
+    "pass": "Không có gì bất thường trong chuyến bay này.",
+    "warn": "Nên xem lại trước chuyến bay tiếp theo.",
+    "fail": "Đã xảy ra lỗi. Hãy khắc phục trước khi bay lại.",
+    "na": "Nhật ký không có đủ dữ liệu để kiểm tra."
+  },
+  "report": {
+    "running": "Đang kiểm tra nhật ký…",
+    "show": "Hiện trên đồ thị",
+    "showAt": "Hiện tại {{time}}",
+    "note": "Chỉ kiểm tra khoảng thời gian phương tiện đã arm. Các kiểm tra theo hướng dẫn đọc nhật ký của ArduPilot và PX4; chúng chỉ ra các vấn đề có thể xảy ra nhưng không thể thay thế việc xem đồ thị."
+  },
+  "stats": {
+    "flightTime": "Thời gian đã arm",
+    "distance": "Khoảng cách",
+    "maxAlt": "Độ cao tối đa",
+    "maxSpeed": "Tốc độ tối đa",
+    "duration": "Độ dài nhật ký"
+  },
+  "events": {
+    "title_one": "{{count}} sự kiện",
+    "title_other": "{{count}} sự kiện",
+    "none": "Không có sự kiện nào trong nhật ký này."
+  },
+  "check": {
+    "vibration": {
+      "title": "Rung động",
+      "noData": "Nhật ký không có dữ liệu rung động.",
+      "ok": "Rung động luôn thấp, cao nhất {{peak}} m/s² ({{axis}}), không bị cắt.",
+      "high": "Rung động đạt {{peak}} m/s² trên {{axis}} (ổn dưới 30, có vấn đề trên 60). {{clips}} lần cắt gia tốc kế. Hãy kiểm tra độ cân bằng cánh quạt và cách lắp bộ điều khiển bay.",
+      "clipping": "Gia tốc kế bị cắt {{clips}} lần: những va chạm mạnh vượt quá dải đo, dù rung động trung bình ({{peak}} m/s²) trông bình thường.",
+      "okPx4": "Rung động luôn thấp (chỉ số {{peak}}), không bị cắt.",
+      "highPx4": "Chỉ số rung động đạt {{peak}} (PX4 coi trên 4,9 là cao). {{clips}} lần cắt gia tốc kế. Hãy kiểm tra độ cân bằng cánh quạt và cách lắp bộ điều khiển bay."
+    },
+    "compass": {
+      "title": "Nhiễu la bàn",
+      "noData": "Nhật ký không có dữ liệu la bàn.",
+      "ok": "Trường la bàn hầu như không đổi theo ga ({{pct}}%).",
+      "interference": "Trường la bàn đổi {{pct}}% theo ga (ổn dưới 30%). Dây nguồn hoặc động cơ đang gây nhiễu la bàn: hãy đưa nó ra xa hoặc chạy hiệu chuẩn la bàn-động cơ.",
+      "okNoThrottle": "Cường độ trường la bàn có vẻ bình thường ({{field}}).",
+      "strength": "Cường độ trường la bàn ({{field}}) nằm ngoài những gì từ trường Trái Đất nên có. Hãy tìm kim loại hoặc nam châm gần la bàn và hiệu chuẩn lại."
+    },
+    "power": {
+      "title": "Nguồn bo mạch",
+      "noData": "Nhật ký không có điện áp bo mạch.",
+      "ok": "Điện áp bo mạch ổn định, trong khoảng {{min}} V đến {{max}} V.",
+      "edge": "Điện áp bo mạch từ {{min}} V đến {{max}} V, gần giới hạn (4,8–5,4 V là an toàn). Hãy kiểm tra mô-đun nguồn hoặc BEC.",
+      "unsteady": "Điện áp bo mạch dao động từ {{min}} V đến {{max}} V. Nguồn ổn định hơn sẽ giúp cảm biến đáng tin cậy hơn.",
+      "out": "Điện áp bo mạch từ {{min}} V đến {{max}} V, vượt quá mức bộ điều khiển bay chịu được. Hãy khắc phục nguồn trước khi bay lại."
+    },
+    "battery": {
+      "title": "Pin",
+      "noData": "Nhật ký không có điện áp pin.",
+      "ok": "Điện áp pin thấp nhất trong chuyến bay {{min}} V ({{perCell}} V mỗi cell, {{cells}} cell).",
+      "low": "Pin tụt xuống {{min}} V trong chuyến bay ({{perCell}} V mỗi cell, {{cells}} cell). Hãy hạ cánh sớm hơn hoặc dùng bộ pin lớn hơn hoặc mới hơn."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Nhật ký không có dữ liệu GPS.",
+      "ok": "Fix 3D suốt chuyến bay, HDOP tối đa {{hdop}}, ít nhất {{sats}} vệ tinh.",
+      "okPx4": "Fix 3D suốt chuyến bay, độ chính xác {{eph}} m trở xuống, ít nhất {{sats}} vệ tinh.",
+      "weak": "Fix được giữ, nhưng HDOP đạt {{hdop}} hoặc số vệ tinh giảm xuống {{sats}}. Giữ vị trí có thể bị trôi.",
+      "weakPx4": "Fix được giữ, nhưng độ chính xác đạt {{eph}} m hoặc số vệ tinh giảm xuống {{sats}}. Giữ vị trí có thể bị trôi.",
+      "glitch": "{{count}} lần GPS nhiễu: vị trí nhảy xa hơn mức phương tiện có thể bay.",
+      "lost": "GPS mất fix 3D khi đang arm."
+    },
+    "ekf": {
+      "title": "Ước lượng vị trí (EKF)",
+      "noData": "Nhật ký không có dữ liệu EKF.",
+      "ok": "EKF tin tưởng các cảm biến suốt chuyến bay (tỷ lệ kiểm tra tối đa {{ratio}}).",
+      "high": "Tỷ lệ kiểm tra {{which}} của EKF đạt {{ratio}} (ổn dưới 0,5). Có một cảm biến đang không khớp với các cảm biến khác.",
+      "rejected": "Tỷ lệ kiểm tra {{which}} của EKF đạt {{ratio}}: nó đã loại bỏ dữ liệu cảm biến. Hãy kiểm tra GPS, la bàn và rung động.",
+      "failsafe": "Failsafe EKF hoặc kiểm tra EKF đã kích hoạt {{count}} lần."
+    },
+    "motors": {
+      "title": "Động cơ",
+      "notMulti": "Chỉ kiểm tra trên đa rotor.",
+      "noData": "Nhật ký không có đầu ra động cơ.",
+      "ok": "Động cơ còn dư địa công suất và luôn cân bằng.",
+      "saturated": "Một động cơ ở công suất tối đa {{pct}}% chuyến bay (động cơ {{motor}} làm việc nhiều nhất). Phương tiện có thể quá nặng, hoặc một động cơ hay cánh quạt yếu.",
+      "imbalance": "Động cơ {{motor}} làm việc nhiều hơn trung bình {{spread}}%. Hãy kiểm tra tay bị cong, động cơ bị vặn, hoặc trọng tâm."
+    },
+    "errors": {
+      "title": "Lỗi và failsafe",
+      "ok": "Không có lỗi hoặc failsafe.",
+      "found": "{{count}} lỗi, lỗi đầu tiên từ {{sub}}. Xem các sự kiện bên dưới.",
+      "foundPx4": "{{count}} thông báo lỗi, đầu tiên: {{text}}"
+    },
+    "logging": {
+      "title": "Ghi nhật ký",
+      "noData": "Không có gì để kiểm tra.",
+      "ok": "Nhật ký không có khoảng trống.",
+      "dropped": "{{count}} thông điệp nhật ký đã bị bỏ. Hãy dùng thẻ SD nhanh hơn hoặc ghi ít hơn.",
+      "dropouts": "Nhật ký có {{count}} khoảng trống (tổng {{ms}} ms). Hãy dùng thẻ SD nhanh hơn hoặc ghi ít hơn."
+    }
+  },
+  "params": {
+    "search": "Tìm tham số",
+    "count_one": "{{count}} tham số",
+    "count_other": "{{count}} tham số"
+  },
+  "geo": {
+    "intro": "Gắn cho ảnh vị trí mà phương tiện đang có khi mỗi ảnh được chụp. Chọn thư mục chứa ảnh của chuyến bay này.",
+    "pick": "Chọn thư mục ảnh",
+    "change": "Thư mục khác",
+    "found_one": "{{count}} ảnh, {{withTime}} có thời gian",
+    "found_other": "{{count}} ảnh, {{withTime}} có thời gian",
+    "match": "Khớp theo",
+    "byTrigger": "Các lần chụp của camera ({{count}})",
+    "byTime": "Thời gian ảnh",
+    "skip": "Căn chỉnh",
+    "skipHelp": "Dịch chuyển khi camera bỏ sót một lần chụp hoặc chụp thêm một lần",
+    "offset": "Độ lệch",
+    "suggest": "Dùng {{s}} s",
+    "offsetHelp": "Số giây cộng vào đồng hồ của camera để ra UTC. Hãy tính cả múi giờ (camera ở UTC+1 cần −3600).",
+    "noLogTime": "Nhật ký này không có thời gian GPS, nên ảnh chỉ có thể khớp với các lần chụp của camera.",
+    "matched": "Đã đặt {{matched}} / {{count}} ảnh",
+    "countDiffers": "{{shots}} lần chụp, {{photos}} ảnh",
+    "write_one": "Ghi vị trí vào {{count}} ảnh",
+    "write_other": "Ghi vị trí vào {{count}} ảnh",
+    "inPlace": "Ghi đè các ảnh gốc",
+    "inPlaceHelp": "Ảnh gốc sẽ nhận vị trí. Hãy giữ một bản sao nếu bạn không chắc.",
+    "copyHelp": "Các bản sao đã gắn thẻ được lưu vào thư mục \"geotagged\"; ảnh gốc không bị thay đổi.",
+    "done_one": "Đã gắn thẻ {{count}} ảnh. Hiện thư mục",
+    "done_other": "Đã gắn thẻ {{count}} ảnh. Hiện thư mục",
+    "someFailed_one": "Không ghi được {{count}} ảnh ({{first}})",
+    "someFailed_other": "Không ghi được {{count}} ảnh ({{first}})",
+    "alt": "{{alt}} m trên mực nước biển",
+    "status": {
+      "ok": "Đã đặt",
+      "noTime": "Ảnh không có thời gian",
+      "outside": "Ngoài chuyến bay",
+      "noTrigger": "Không có lần chụp của camera",
+      "noLogTime": "Nhật ký không có thời gian GPS"
+    }
+  }
+}

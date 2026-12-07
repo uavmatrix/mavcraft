@@ -1,0 +1,6 @@
+{
+  "title": "Schwarmmodus ist in der Alpha-Phase",
+  "body": "Der Schwarmmodus von {{appName}} ist in Alpha. Rechne mit Fehlern und teste ohne Propeller oder in einem sicheren Bereich. Halte einen Piloten bereit, der jedes Fahrzeug manuell übernehmen kann. Die Failsafes jedes Fahrzeugs gelten weiterhin.",
+  "dontShow": "Nicht mehr anzeigen",
+  "ok": "Verstanden"
+}

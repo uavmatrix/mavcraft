@@ -1,0 +1,38 @@
+{
+  "lead": "Mỗi cổng serial của bộ điều khiển bay kết nối với: radio telemetry và máy tính đồng hành (MAVLink), GPS, bộ thu RC, telemetry ESC và nhiều thiết bị khác. Thay đổi có hiệu lực sau khi khởi động lại.",
+  "board": "Bo mạch",
+  "unknownBoard": "không xác định",
+  "thisLink": "Kết nối này:",
+  "finding": "đang tìm cổng…",
+  "notFound": "không xác định được cổng",
+  "found": {
+    "probe": "đã kiểm tra với phương tiện",
+    "usb": "kết nối USB",
+    "unknown": "không xác định được"
+  },
+  "checkAgain": "Kiểm tra lại",
+  "unknownHelp": "MavCraft không xác định được kết nối này đi qua cổng nào (một số cổng có thể bỏ qua yêu cầu tốc độ luồng). Mọi cổng MAVLink đều được coi là có thể mang kết nối này: hãy kiểm tra trước khi thay đổi.",
+  "note": {
+    "rcinTwice": "Có nhiều hơn một cổng được đặt là RCIN. ArduPilot chỉ đọc bộ thu RC từ một cổng.",
+    "usbNotMavlink": "SERIAL0 (thường là USB) không được đặt là MAVLink, nên trạm mặt đất không thể kết nối qua USB.",
+    "noMavlink": "Không có cổng nào được đặt là MAVLink: sau khi khởi động lại, không trạm mặt đất nào kết nối được."
+  },
+  "rebootPending": "Khởi động lại để áp dụng thay đổi trên {{ports}}.",
+  "rebootConfirm": "Khởi động lại bộ điều khiển bay ngay bây giờ? Kết nối sẽ mất vài giây.",
+  "reboot": "Khởi động lại",
+  "port": "Cổng",
+  "connector": "Đầu nối",
+  "protocol": "Giao thức",
+  "baud": "Baud",
+  "options": "Tùy chọn",
+  "noOptions": "Không có",
+  "pendingOne": "Đã thay đổi: áp dụng sau khi khởi động lại",
+  "channelHelp": "Kênh MAVLink: tốc độ luồng của kênh này là các tham số SRn (4.7: MAVn+1)",
+  "autoBaud": "Giao thức này tự phát hiện tốc độ baud; thiết lập này không được dùng.",
+  "thisLinkChip": "Kết nối này",
+  "lockedHelp": "MavCraft đang kết nối qua cổng này. Mở khóa để thay đổi.",
+  "unlockedHelp": "Đã mở khóa: thay đổi có thể làm mất kết nối này sau khi khởi động lại. Nhấn để khóa lại.",
+  "maybeChip": "Có thể là kết nối này",
+  "maybeHelp": "MavCraft không xác định được nó đang kết nối qua cổng nào, và cổng này sử dụng MAVLink.",
+  "footer": "Tên đầu nối lấy từ định nghĩa bo mạch của ArduPilot. Bo mạch của hãng khác có thể in tên khác trên vỏ."
+}

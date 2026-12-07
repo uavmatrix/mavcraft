@@ -1,0 +1,253 @@
+{
+  "title": "Analyse de journal",
+  "open": "Ouvrir un journal",
+  "close": "Fermer le journal",
+  "loading": "Ouverture de {{name}}…",
+  "exported": "{{format}} enregistré",
+  "exportTip": "Enregistrer la trajectoire de vol pour Google Earth (KML) ou les outils de cartographie (GPX)",
+  "tabs": {
+    "graph": "Graphe",
+    "report": "Rapport",
+    "photos": "Géolocalisation",
+    "params": "Paramètres"
+  },
+  "empty": {
+    "title": "Analyser un journal de vol",
+    "body": "Ouvrez un journal DataFlash (.bin) d'ArduPilot ou un journal ULog (.ulg) de PX4, ou déposez-le sur la fenêtre. Tracez n'importe quelle valeur, lisez le rapport automatique, exportez la trajectoire en KML ou GPX et géolocalisez vos photos.",
+    "recent": "Journaux récents"
+  },
+  "graph": {
+    "empty": "Choisissez un graphe ou un champ à gauche. Défilez pour zoomer, glissez pour déplacer, Maj-glissez pour zoomer sur une plage, double-clic pour tout le vol.",
+    "axisFlip": "Passer à l'autre axe",
+    "remove": "Retirer",
+    "clear": "Effacer",
+    "search": "Rechercher des messages et des champs",
+    "msgTip": "{{count}} échantillons, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Attitude",
+    "vibration": "Vibrations",
+    "battery": "Batterie",
+    "gps": "GPS",
+    "altitude": "Altitude",
+    "motors": "Moteurs",
+    "ekf": "EKF",
+    "compass": "Compas"
+  },
+  "timeline": {
+    "armed": "Armé"
+  },
+  "ev": {
+    "armed": "Armé",
+    "disarmed": "Désarmé",
+    "error": "Erreur {{sub}} (code {{code}})",
+    "errorCleared": "{{sub}} effacé",
+    "event": "Événement {{id}}"
+  },
+  "evId": {
+    "15": "Armé automatiquement",
+    "17": "Atterrissage probable",
+    "18": "Posé",
+    "19": "GPS perdu",
+    "21": "Flip commencé",
+    "22": "Flip terminé",
+    "25": "Départ défini",
+    "28": "Décollage",
+    "33": "Autotune réussi",
+    "34": "Autotune échoué",
+    "37": "Gains Autotune enregistrés",
+    "41": "Géofence activée",
+    "42": "Géofence désactivée",
+    "51": "Parachute déclenché",
+    "54": "Arrêt d'urgence des moteurs",
+    "55": "Arrêt d'urgence des moteurs annulé",
+    "56": "Verrouillage moteur désactivé",
+    "57": "Verrouillage moteur activé",
+    "60": "Réinitialisation de l'altitude EKF",
+    "61": "Atterrissage annulé par le pilote",
+    "62": "Réinitialisation du lacet EKF",
+    "67": "GPS principal changé"
+  },
+  "subsys": {
+    "other": "Sous-système {{n}}",
+    "1": "Principal",
+    "2": "Radio",
+    "3": "Compas",
+    "4": "Flux optique",
+    "5": "Sécurité radio",
+    "6": "Sécurité batterie",
+    "7": "Sécurité GPS",
+    "8": "Sécurité station sol",
+    "9": "Sécurité géofence",
+    "10": "Mode de vol",
+    "11": "GPS",
+    "12": "Contrôle de crash",
+    "13": "Flip",
+    "14": "Autotune",
+    "15": "Parachute",
+    "16": "Contrôle EKF",
+    "17": "Sécurité EKF",
+    "18": "Baromètre",
+    "19": "CPU",
+    "20": "Sécurité ADS-B",
+    "21": "Terrain",
+    "22": "Navigation",
+    "23": "Sécurité terrain",
+    "24": "EKF principal",
+    "25": "Perte de poussée",
+    "26": "Sécurité capteur",
+    "27": "Sécurité fuite",
+    "28": "Entrée pilote",
+    "29": "Sécurité vibrations",
+    "30": "Erreur interne",
+    "31": "Sécurité navigation à l'estime"
+  },
+  "errors": {
+    "unknown_format": "Ce n'est pas un journal DataFlash (.bin) ni ULog (.ulg).",
+    "empty": "Le journal ne contient aucun message lisible.",
+    "io": "Impossible de lire le journal.",
+    "none": "Ouvrez d'abord un journal."
+  },
+  "status": {
+    "pass": "RÉUSSI",
+    "warn": "ATTENTION",
+    "fail": "ÉCHEC",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Rien d'anormal dans ce vol.",
+    "warn": "À vérifier avant le prochain vol.",
+    "fail": "Un problème est survenu. Corrigez-le avant de revoler.",
+    "na": "Le journal ne contient pas assez de données pour contrôler."
+  },
+  "report": {
+    "running": "Vérification du journal…",
+    "show": "Afficher dans le graphe",
+    "showAt": "Afficher à {{time}}",
+    "note": "Seule la durée d'armement du véhicule est contrôlée. Les contrôles suivent les guides ArduPilot et PX4 de lecture des journaux ; ils signalent les problèmes probables mais ne remplacent pas un examen des graphes."
+  },
+  "stats": {
+    "flightTime": "Durée d'armement",
+    "distance": "Distance",
+    "maxAlt": "Hauteur max",
+    "maxSpeed": "Vitesse max",
+    "duration": "Durée du journal"
+  },
+  "events": {
+    "title_one": "{{count}} événement",
+    "title_other": "{{count}} événements",
+    "none": "Aucun événement dans ce journal."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibrations",
+      "noData": "Le journal ne contient pas de données de vibration.",
+      "ok": "Les vibrations sont restées faibles, au maximum {{peak}} m/s² ({{axis}}), sans saturation.",
+      "high": "Les vibrations ont atteint {{peak}} m/s² sur {{axis}} (acceptable sous 30, un problème au-delà de 60). {{clips}} saturations de l'accéléromètre. Vérifiez l'équilibrage des hélices et le montage du contrôleur de vol.",
+      "clipping": "Les accéléromètres ont saturé {{clips}} fois : des chocs violents ont dépassé leur plage, même si les vibrations moyennes ({{peak}} m/s²) semblent correctes.",
+      "okPx4": "Les vibrations sont restées faibles (métrique {{peak}}), sans saturation.",
+      "highPx4": "La métrique de vibration a atteint {{peak}} (PX4 signale élevé au-dessus de 4,9). {{clips}} saturations de l'accéléromètre. Vérifiez l'équilibrage des hélices et le montage du contrôleur de vol."
+    },
+    "compass": {
+      "title": "Interférence du compas",
+      "noData": "Le journal ne contient pas de données de compas.",
+      "ok": "Le champ du compas varie à peine avec les gaz ({{pct}} %).",
+      "interference": "Le champ du compas varie de {{pct}} % avec les gaz (acceptable sous 30 %). Des câbles d'alimentation ou des moteurs perturbent le compas : éloignez-le ou lancez une calibration compas-moteur.",
+      "okNoThrottle": "L'intensité du champ du compas semble normale ({{field}}).",
+      "strength": "L'intensité du champ du compas ({{field}}) sort de ce que devrait mesurer le champ terrestre. Cherchez du métal ou des aimants près du compas et recalibrez."
+    },
+    "power": {
+      "title": "Alimentation de la carte",
+      "noData": "Le journal ne contient pas de tension de carte.",
+      "ok": "Tension de carte stable entre {{min}} V et {{max}} V.",
+      "edge": "La tension de carte est passée de {{min}} V à {{max}} V, proche des limites (4,8–5,4 V sont sûrs). Vérifiez le module d'alimentation ou le BEC.",
+      "unsteady": "La tension de carte a oscillé de {{min}} V à {{max}} V. Une alimentation plus stable rend les capteurs plus fiables.",
+      "out": "La tension de carte est passée de {{min}} V à {{max}} V, hors de ce que le contrôleur de vol peut supporter. Corrigez l'alimentation avant de revoler."
+    },
+    "battery": {
+      "title": "Batterie",
+      "noData": "Le journal ne contient pas de tension batterie.",
+      "ok": "Tension batterie la plus basse en vol {{min}} V ({{perCell}} V par cellule, {{cells}} cellules).",
+      "low": "La batterie est tombée à {{min}} V en vol ({{perCell}} V par cellule, {{cells}} cellules). Atterrissez plus tôt ou utilisez un pack plus grand ou plus récent."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Le journal ne contient pas de données GPS.",
+      "ok": "Fix 3D pendant tout le vol, HDOP jusqu'à {{hdop}}, au moins {{sats}} satellites.",
+      "okPx4": "Fix 3D pendant tout le vol, précision de {{eph}} m ou mieux, au moins {{sats}} satellites.",
+      "weak": "Le fix a tenu, mais le HDOP a atteint {{hdop}} ou les satellites sont tombés à {{sats}}. Le maintien de position peut dériver.",
+      "weakPx4": "Le fix a tenu, mais la précision a atteint {{eph}} m ou les satellites sont tombés à {{sats}}. Le maintien de position peut dériver.",
+      "glitch": "{{count}} sauts GPS : la position a bondi plus loin que ce que le véhicule pouvait parcourir.",
+      "lost": "Le GPS a perdu son fix 3D pendant l'armement."
+    },
+    "ekf": {
+      "title": "Estimation de position (EKF)",
+      "noData": "Le journal ne contient pas de données EKF.",
+      "ok": "L'EKF a fait confiance à ses capteurs pendant tout le vol (rapports de test jusqu'à {{ratio}}).",
+      "high": "Le rapport de test {{which}} de l'EKF a atteint {{ratio}} (acceptable sous 0,5). Un capteur est en désaccord avec les autres.",
+      "rejected": "Le rapport de test {{which}} de l'EKF a atteint {{ratio}} : il a rejeté des données de capteur. Vérifiez le GPS, le compas et les vibrations.",
+      "failsafe": "La sécurité EKF ou le contrôle EKF s'est déclenché {{count}} fois."
+    },
+    "motors": {
+      "title": "Moteurs",
+      "notMulti": "Contrôlé uniquement sur les multirotors.",
+      "noData": "Le journal ne contient pas de sorties moteurs.",
+      "ok": "Les moteurs avaient de la marge et sont restés équilibrés.",
+      "saturated": "Un moteur était à pleine puissance pendant {{pct}} % du vol (le moteur {{motor}} a le plus travaillé). Le véhicule est peut-être trop lourd, ou un moteur ou une hélice est faible.",
+      "imbalance": "Le moteur {{motor}} travaille {{spread}} % de plus que la moyenne. Vérifiez un bras plié, un moteur tordu ou le centre de gravité."
+    },
+    "errors": {
+      "title": "Erreurs et sécurités",
+      "ok": "Aucune erreur ni sécurité.",
+      "found": "{{count}} erreur(s), la première provenant de {{sub}}. Voir les événements ci-dessous.",
+      "foundPx4": "{{count}} message(s) d'erreur, le premier : {{text}}"
+    },
+    "logging": {
+      "title": "Journalisation",
+      "noData": "Rien à contrôler.",
+      "ok": "Aucune interruption dans le journal.",
+      "dropped": "{{count}} messages de journal ont été perdus. Utilisez une carte SD plus rapide ou journalisez moins.",
+      "dropouts": "Le journal présente {{count}} interruptions ({{ms}} ms au total). Utilisez une carte SD plus rapide ou journalisez moins."
+    }
+  },
+  "params": {
+    "search": "Rechercher des paramètres",
+    "count_one": "{{count}} paramètre",
+    "count_other": "{{count}} paramètres"
+  },
+  "geo": {
+    "intro": "Donnez à vos photos la position qu'avait le véhicule au moment de chaque prise de vue. Choisissez le dossier contenant les photos de ce vol.",
+    "pick": "Choisir le dossier de photos",
+    "change": "Autre dossier",
+    "found_one": "{{count}} photo, dont {{withTime}} avec une heure",
+    "found_other": "{{count}} photos, dont {{withTime}} avec une heure",
+    "match": "Associer par",
+    "byTrigger": "Déclenchements de la caméra ({{count}})",
+    "byTime": "Heure de la photo",
+    "skip": "Aligner",
+    "skipHelp": "Décaler lorsque la caméra a raté une prise de vue ou en a fait une de plus",
+    "offset": "Décalage",
+    "suggest": "Utiliser {{s}} s",
+    "offsetHelp": "Secondes à ajouter à l'horloge de la caméra pour obtenir l'UTC. Incluez le fuseau horaire (une caméra en UTC+1 a besoin de −3600).",
+    "noLogTime": "Ce journal ne contient pas d'heure GPS : les photos ne peuvent être associées qu'aux déclenchements de la caméra.",
+    "matched": "{{matched}} photos sur {{count}} placées",
+    "countDiffers": "{{shots}} prises de vue, {{photos}} photos",
+    "write_one": "Écrire la position sur {{count}} photo",
+    "write_other": "Écrire les positions sur {{count}} photos",
+    "inPlace": "Écraser les photos d'origine",
+    "inPlaceHelp": "Les originaux reçoivent les positions. Gardez une copie si vous n'êtes pas sûr.",
+    "copyHelp": "Les copies géolocalisées vont dans un dossier « geotagged » ; les originaux ne sont pas modifiés.",
+    "done_one": "{{count}} photo géolocalisée. Afficher le dossier",
+    "done_other": "{{count}} photos géolocalisées. Afficher le dossier",
+    "someFailed_one": "{{count}} photo n'a pas pu être écrite ({{first}})",
+    "someFailed_other": "{{count}} photos n'ont pas pu être écrites ({{first}})",
+    "alt": "{{alt}} m au-dessus du niveau de la mer",
+    "status": {
+      "ok": "Placée",
+      "noTime": "Pas d'heure dans la photo",
+      "outside": "Hors du vol",
+      "noTrigger": "Aucun déclenchement de caméra",
+      "noLogTime": "Le journal n'a pas d'heure GPS"
+    }
+  }
+}

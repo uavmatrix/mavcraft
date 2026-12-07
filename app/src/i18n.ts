@@ -2,6 +2,18 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import branding from "./branding.json";
 import en from "./locales/en.json";
+import de from "./locales/de.json";
+import fi from "./locales/fi.json";
+import fil from "./locales/fil.json";
+import fr from "./locales/fr.json";
+import hi from "./locales/hi.json";
+import id from "./locales/id.json";
+import ja from "./locales/ja.json";
+import ko from "./locales/ko.json";
+import ms from "./locales/ms.json";
+import th from "./locales/th.json";
+import uk from "./locales/uk.json";
+import vi from "./locales/vi.json";
 import es from "./locales/es.json";
 import it from "./locales/it.json";
 import nl from "./locales/nl.json";
@@ -21,12 +33,24 @@ const areas = import.meta.glob<{ default: Record<string, unknown> }>("./locales/
 const roots: Record<LangCode, Record<string, unknown>> = {
   en,
   es,
+  fr,
+  de,
   it,
   nl,
   pl,
   pt,
+  fi,
   ru,
+  uk,
   tr,
+  hi,
+  th,
+  vi,
+  id,
+  ms,
+  fil,
+  ja,
+  ko,
   "zh-Hans": zhHans,
   "zh-Hant": zhHant,
 };

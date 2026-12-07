@@ -1,0 +1,42 @@
+{
+  "section": "Direktang link ng UAVcast",
+  "sectionSummary": "Sa 4G/5G sa pamamagitan ng Connect ID",
+  "help": "Abutin ang drone na may UAVcast-Pro sa 4G/5G o anumang ibang network, nang walang port forwarding o VPN. Sa UAVcast, buksan ang Remote Access, i-on ito, at kopyahin ang Connect ID ng drone.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "I-paste ang Connect ID ng drone",
+  "badId": "Ang Connect ID ay 64 na character, 0-9 at a-f.",
+  "name": "Pangalan",
+  "namePlaceholder": "Pangalan (opsyonal)",
+  "forget": "Kalimutan ang drone na ito",
+  "showMyId": "Ipakita ang Connect ID ng computer na ito",
+  "myId": "Ang computer na ito:",
+  "copyMyId": "Kopyahin ang Connect ID ng computer na ito",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Inaabot ang drone…",
+    "pending": "Naghihintay ng pag-apruba",
+    "denied": "Hinarang ng may-ari ng drone"
+  },
+  "path": {
+    "direct": "Direkta",
+    "relay": "Relay"
+  },
+  "viewOnly": "panonood lang",
+  "pendingHelp": "Sumagot ang drone. Sa UAVcast, sa pahina ng Remote Access, i-type ang code na ito sa request at payagan ito. Kusang magsisimula ang telemetry at video pagkatapos.",
+  "deniedHelp": "Hinarang ng may-ari ng drone ang computer na ito. I-unblock ito sa UAVcast, sa pahina ng Remote Access.",
+  "lastError": "Huling pagsubok: {{error}}",
+  "dashboard": "Dashboard ng UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Camera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Approval code",
+  "copyCode": "Kopyahin ang approval code",
+  "copy": "Kopyahin",
+  "copied": "Nakopya",
+  "codeHint": "Payagan lang ang request na nagpapakita ng code na ito. Maaaring pekein ang mga pangalan.",
+  "tabNearby": "Lokal",
+  "tabNearbyHint": "USB, radyo, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Sa internet",
+  "cameraLabel": "{{drone}} · Camera {{n}}"
+}

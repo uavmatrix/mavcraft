@@ -1,0 +1,23 @@
+{
+  "title": "메시지 서명",
+  "help": "MAVLink 2 서명: 같은 키를 가진 지상국만 기체에 명령할 수 있습니다. 먼저 기체에 키를 설정한 뒤 여기에서 서명을 켜세요.",
+  "passphrase": "암호 문구",
+  "passphrasePlaceholder": "암호 문구를 입력하세요",
+  "fromPassphrase": "키 만들기",
+  "random": "무작위 키",
+  "key": "키",
+  "show": "표시",
+  "hide": "숨기기",
+  "keyHelp": "16진수 64자리. 같은 암호 문구는 Mission Planner와 같은 키를 만듭니다. 이 컴퓨터에만 보관됩니다.",
+  "sendKey": "기체에 키 보내기",
+  "removeKey": "기체에서 키 제거",
+  "sent": "키를 보냈습니다. 서명을 켜고 다시 연결하세요.",
+  "removed": "기체에서 키를 제거했습니다.",
+  "sign": "내 링크에 서명",
+  "allowUnsigned": "서명되지 않은 메시지 허용",
+  "allowUnsignedHelp": "키가 없는 기체나 무선기가 있는 동안에는 켜 두세요.",
+  "applies": "지금부터 열리는 링크에 적용됩니다.",
+  "reconnect": "지금 다시 연결",
+  "noVehicle": "키를 보내려면 기체에 연결하세요.",
+  "badKey": "아직 올바른 키가 아닙니다."
+}

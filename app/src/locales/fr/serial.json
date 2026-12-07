@@ -1,0 +1,38 @@
+{
+  "lead": "À quoi sert chaque port série du contrôleur de vol : radios de télémétrie et ordinateurs compagnons (MAVLink), GPS, récepteurs RC, télémétrie ESC et plus. Les modifications s'appliquent après un redémarrage.",
+  "board": "Carte",
+  "unknownBoard": "non connue",
+  "thisLink": "Cette liaison :",
+  "finding": "recherche de son port…",
+  "notFound": "port non connu",
+  "found": {
+    "probe": "vérifié avec le véhicule",
+    "usb": "connexion USB",
+    "unknown": "impossible à déterminer"
+  },
+  "checkAgain": "Vérifier à nouveau",
+  "unknownHelp": "MavCraft n'a pas pu déterminer par quel port passe cette liaison (un port peut ignorer les demandes de débit de flux). Chaque port MAVLink est traité comme s'il pouvait la transporter : vérifiez avant d'en modifier un.",
+  "note": {
+    "rcinTwice": "Plusieurs ports sont réglés sur RCIN. ArduPilot ne lit le récepteur RC que sur un seul port.",
+    "usbNotMavlink": "SERIAL0 (généralement USB) n'est pas réglé sur MAVLink, donc une station sol ne peut pas se connecter par USB.",
+    "noMavlink": "Aucun port n'est réglé sur MAVLink : aucune station sol ne peut se connecter après un redémarrage."
+  },
+  "rebootPending": "Redémarrez pour appliquer les modifications sur {{ports}}.",
+  "rebootConfirm": "Redémarrer le contrôleur de vol maintenant ? La liaison tombe pendant quelques secondes.",
+  "reboot": "Redémarrer",
+  "port": "Port",
+  "connector": "Connecteur",
+  "protocol": "Protocole",
+  "baud": "Débit",
+  "options": "Options",
+  "noOptions": "Aucune",
+  "pendingOne": "Modifié : s'applique après un redémarrage",
+  "channelHelp": "Canal MAVLink : ses débits de flux sont les paramètres SRn (4.7 : MAVn+1)",
+  "autoBaud": "Ce protocole détecte lui-même le débit ; le réglage n'est pas utilisé.",
+  "thisLinkChip": "Cette liaison",
+  "lockedHelp": "MavCraft est connecté par ce port. Déverrouillez pour le modifier.",
+  "unlockedHelp": "Déverrouillé : une modification peut couper cette liaison après le redémarrage. Cliquez pour verrouiller à nouveau.",
+  "maybeChip": "Peut être cette liaison",
+  "maybeHelp": "MavCraft n'a pas pu déterminer par quel port il est connecté, et ce port parle MAVLink.",
+  "footer": "Les noms des connecteurs viennent de la définition de la carte dans ArduPilot. Les cartes d'autres fabricants peuvent porter d'autres noms sur leur boîtier."
+}

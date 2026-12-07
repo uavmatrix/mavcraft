@@ -1,0 +1,29 @@
+{
+  "title": "Telemetrieraten",
+  "mode": "Raten",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Benutzerdefiniert",
+    "vehicle": "Fahrzeug"
+  },
+  "modeHelp": {
+    "auto": "Schnelle Lage für ein flüssiges HUD, der Rest nach Bedarf. Wird erneut angefordert, wenn das Fahrzeug sie verliert.",
+    "custom": "Deine Raten je Gruppe in Hz. 0 schaltet eine Gruppe aus.",
+    "vehicle": "Nichts anfordern: Die Einstellungen SRx_ (ArduPilot) oder MAV_x (PX4) des Fahrzeugs entscheiden. Für Verbindungen, die sich eine andere Bodenstation teilt."
+  },
+  "groups": {
+    "attitude": "Lage",
+    "hud": "Geschwindigkeit und Höhe",
+    "position": "Position",
+    "status": "Status, GPS und Akku",
+    "rc": "RC-Eingang und Servoausgang",
+    "sensors": "Rohsensoren",
+    "extra": "Vibration, EKF und mehr"
+  },
+  "lowBandwidth": "Geringe Bandbreite",
+  "lora": "LoRa-Tracker",
+  "loraHint": "Etwa 0,2 kB/s: Position und HUD einmal pro Sekunde, für Ballon- und Raketentracker über LoRa",
+  "fromAuto": "Von Auto übernehmen",
+  "estimate": "Etwa {{kb}} kB/s vom Fahrzeug (bei 57600 Baud schafft ein Funkgerät etwa 5 kB/s).",
+  "fleetNote": "Andere Fahrzeuge einer Flotte bekommen immer niedrige Raten."
+}

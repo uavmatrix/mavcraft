@@ -1,0 +1,42 @@
+{
+  "section": "Tautan langsung UAVcast",
+  "sectionSummary": "Lewat 4G/5G dengan Connect ID",
+  "help": "Menjangkau drone yang menjalankan UAVcast-Pro lewat 4G/5G atau jaringan lain, tanpa port forwarding atau VPN. Di UAVcast, buka Remote Access, nyalakan, lalu salin Connect ID drone.",
+  "connectId": "Connect ID",
+  "idPlaceholder": "Tempel Connect ID drone",
+  "badId": "Connect ID terdiri dari 64 karakter, 0-9 dan a-f.",
+  "name": "Nama",
+  "namePlaceholder": "Nama (opsional)",
+  "forget": "Lupakan drone ini",
+  "showMyId": "Tampilkan Connect ID komputer ini",
+  "myId": "Komputer ini:",
+  "copyMyId": "Salin Connect ID komputer ini",
+  "label": "UAVcast · {{name}}",
+  "state": {
+    "reaching": "Menjangkau drone…",
+    "pending": "Menunggu persetujuan",
+    "denied": "Diblokir oleh pemilik drone"
+  },
+  "path": {
+    "direct": "Langsung",
+    "relay": "Relay"
+  },
+  "viewOnly": "hanya lihat",
+  "pendingHelp": "Drone sudah menjawab. Di UAVcast, pada halaman Remote Access, ketik kode ini pada permintaan dan izinkan. Telemetri dan video kemudian mulai dengan sendirinya.",
+  "deniedHelp": "Pemilik drone memblokir komputer ini. Buka blokirnya di UAVcast pada halaman Remote Access.",
+  "lastError": "Percobaan terakhir: {{error}}",
+  "dashboard": "Dasbor UAVcast",
+  "dashboardTitle": "UAVcast · {{name}}",
+  "showCamera": "Kamera {{n}}",
+  "chip": "UAVcast · {{state}}",
+  "codeLabel": "Kode persetujuan",
+  "copyCode": "Salin kode persetujuan",
+  "copy": "Salin",
+  "copied": "Tersalin",
+  "codeHint": "Hanya izinkan permintaan yang menampilkan kode ini. Nama bisa dipalsukan.",
+  "tabNearby": "Lokal",
+  "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabUavcast": "UAVcast 4G/5G",
+  "tabUavcastHint": "Lewat internet",
+  "cameraLabel": "{{drone}} · Kamera {{n}}"
+}

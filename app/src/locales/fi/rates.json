@@ -1,0 +1,29 @@
+{
+  "title": "Telemetrian taajuudet",
+  "mode": "Taajuudet",
+  "modes": {
+    "auto": "Automaattinen",
+    "custom": "Mukautettu",
+    "vehicle": "Ilma-alus"
+  },
+  "modeHelp": {
+    "auto": "Nopea asento sujuvaa HUDia varten, muut tarpeen mukaan. Pyydetään uudelleen, jos ilma-alus pudottaa ne.",
+    "custom": "Omat taajuudet ryhmittäin hertseinä. 0 kytkee ryhmän pois.",
+    "vehicle": "Ei pyydetä mitään: ilma-aluksen SRx_- (ArduPilot) tai MAV_x- (PX4) asetukset päättävät. Linkeille, joita jakaa toinen maa-asema."
+  },
+  "groups": {
+    "attitude": "Asento",
+    "hud": "Nopeus ja korkeus",
+    "position": "Sijainti",
+    "status": "Tila, GPS ja akku",
+    "rc": "RC-tulo ja servolähtö",
+    "sensors": "Raa'at anturit",
+    "extra": "Värinä, EKF ja muut"
+  },
+  "lowBandwidth": "Pieni kaistanleveys",
+  "lora": "LoRa-seuranta",
+  "loraHint": "Noin 0,2 kt/s: sijainti ja HUD kerran sekunnissa, pallo- ja rakettiseurantoihin LoRa-yhteydellä",
+  "fromAuto": "Aloita automaattisesta",
+  "estimate": "Noin {{kb}} kt/s ilma-alukselta (57600 baudilla radio kantaa noin 5 kt/s).",
+  "fleetNote": "Parven muut ilma-alukset saavat aina pienet taajuudet."
+}

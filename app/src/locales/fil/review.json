@@ -1,0 +1,253 @@
+{
+  "title": "Pagsusuri ng log",
+  "open": "Buksan ang log",
+  "close": "Isara ang log",
+  "loading": "Binubuksan ang {{name}}…",
+  "exported": "Na-save ang {{format}}",
+  "exportTip": "I-save ang landas ng flight para sa Google Earth (KML) o mapping tools (GPX)",
+  "tabs": {
+    "graph": "Graph",
+    "report": "Ulat",
+    "photos": "Geotag",
+    "params": "Mga parameter"
+  },
+  "empty": {
+    "title": "Suriin ang flight log",
+    "body": "Magbukas ng DataFlash log (.bin) mula sa ArduPilot o ULog (.ulg) mula sa PX4, o i-drop ang isa sa window. I-graph ang anumang value, basahin ang awtomatikong ulat, i-export ang landas sa KML o GPX, at i-geotag ang iyong mga larawan.",
+    "recent": "Mga kamakailang log"
+  },
+  "graph": {
+    "empty": "Pumili ng graph o field sa kaliwa. I-scroll para mag-zoom, i-drag para gumalaw, Shift-drag para mag-zoom sa isang saklaw, double-click para sa buong flight.",
+    "axisFlip": "Ilipat sa kabilang axis",
+    "remove": "Alisin",
+    "clear": "I-clear",
+    "search": "Maghanap ng mga mensahe at field",
+    "msgTip": "{{count}} sample, {{hz}} Hz"
+  },
+  "presets": {
+    "attitude": "Attitude",
+    "vibration": "Vibration",
+    "battery": "Baterya",
+    "gps": "GPS",
+    "altitude": "Taas",
+    "motors": "Mga motor",
+    "ekf": "EKF",
+    "compass": "Compass"
+  },
+  "timeline": {
+    "armed": "Naka-arm"
+  },
+  "ev": {
+    "armed": "Naka-arm",
+    "disarmed": "Naka-disarm",
+    "error": "Error sa {{sub}} (code {{code}})",
+    "errorCleared": "Na-clear ang {{sub}}",
+    "event": "Event {{id}}"
+  },
+  "evId": {
+    "15": "Kusang na-arm",
+    "17": "Baka nakalapag na",
+    "18": "Nakalapag na",
+    "19": "Nawala ang GPS",
+    "21": "Nagsimula ang flip",
+    "22": "Natapos ang flip",
+    "25": "Naitakda ang home",
+    "28": "Lumipad na",
+    "33": "Matagumpay ang autotune",
+    "34": "Nabigo ang autotune",
+    "37": "Na-save ang autotune gains",
+    "41": "Naka-enable ang fence",
+    "42": "Naka-disable ang fence",
+    "51": "Inilabas ang parachute",
+    "54": "Emergency na itinigil ang mga motor",
+    "55": "Na-clear ang emergency stop ng motor",
+    "56": "Naka-off ang motor interlock",
+    "57": "Naka-on ang motor interlock",
+    "60": "Na-reset ang taas ng EKF",
+    "61": "Kinansela ng piloto ang landing",
+    "62": "Na-reset ang yaw ng EKF",
+    "67": "Nagbago ang pangunahing GPS"
+  },
+  "subsys": {
+    "other": "Subsystem {{n}}",
+    "1": "Pangunahin",
+    "2": "Radyo",
+    "3": "Compass",
+    "4": "Optical flow",
+    "5": "Radio failsafe",
+    "6": "Battery failsafe",
+    "7": "GPS failsafe",
+    "8": "Ground station failsafe",
+    "9": "Fence failsafe",
+    "10": "Flight mode",
+    "11": "GPS",
+    "12": "Crash check",
+    "13": "Flip",
+    "14": "Autotune",
+    "15": "Parachute",
+    "16": "EKF check",
+    "17": "EKF failsafe",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "ADS-B failsafe",
+    "21": "Terrain",
+    "22": "Navigation",
+    "23": "Terrain failsafe",
+    "24": "EKF primary",
+    "25": "Pagkawala ng thrust",
+    "26": "Sensor failsafe",
+    "27": "Leak failsafe",
+    "28": "Input ng piloto",
+    "29": "Vibration failsafe",
+    "30": "Internal na error",
+    "31": "Dead reckoning failsafe"
+  },
+  "errors": {
+    "unknown_format": "Hindi ito DataFlash (.bin) o ULog (.ulg) log.",
+    "empty": "Walang mabasang mensahe ang log.",
+    "io": "Hindi mabasa ang log.",
+    "none": "Magbukas muna ng log."
+  },
+  "status": {
+    "pass": "PASA",
+    "warn": "BABALA",
+    "fail": "BIGO",
+    "na": "W/A"
+  },
+  "overall": {
+    "pass": "Walang kakaiba sa flight na ito.",
+    "warn": "Dapat tingnan bago ang susunod na flight.",
+    "fail": "May nagkamali. Ayusin bago lumipad muli.",
+    "na": "Kulang ang datos ng log para masuri."
+  },
+  "report": {
+    "running": "Sinusuri ang log…",
+    "show": "Ipakita sa graph",
+    "showAt": "Ipakita sa {{time}}",
+    "note": "Oras lang kung kailan naka-arm ang sasakyan ang sinusuri. Sumusunod ang mga check sa gabay ng ArduPilot at PX4 sa pagbasa ng log; itinuturo nila ang malamang na problema pero hindi nila kayang palitan ang pagtingin sa mga graph."
+  },
+  "stats": {
+    "flightTime": "Oras na naka-arm",
+    "distance": "Layo",
+    "maxAlt": "Pinakamataas na taas",
+    "maxSpeed": "Pinakamabilis na bilis",
+    "duration": "Haba ng log"
+  },
+  "events": {
+    "title_one": "{{count}} event",
+    "title_other": "{{count}} na event",
+    "none": "Walang event sa log na ito."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibration",
+      "noData": "Walang datos ng vibration ang log.",
+      "ok": "Nanatiling mababa ang vibration, pinakamataas na {{peak}} m/s² ({{axis}}), walang clipping.",
+      "high": "Umabot sa {{peak}} m/s² ang vibration sa {{axis}} (ayos sa ilalim ng 30, problema sa itaas ng 60). {{clips}} na accelerometer clip. Suriin ang balanse ng propeller at ang pagkakakabit ng flight controller.",
+      "clipping": "Nag-clip ang accelerometer nang {{clips}} beses: lumampas sa saklaw nila ang malalakas na tama, kahit mukhang maayos ang average vibration ({{peak}} m/s²).",
+      "okPx4": "Nanatiling mababa ang vibration (metric {{peak}}), walang clipping.",
+      "highPx4": "Umabot sa {{peak}} ang vibration metric (tinatawag ng PX4 na mataas ang higit sa 4.9). {{clips}} na accelerometer clip. Suriin ang balanse ng propeller at ang pagkakakabit ng flight controller."
+    },
+    "compass": {
+      "title": "Interference sa compass",
+      "noData": "Walang datos ng compass ang log.",
+      "ok": "Halos hindi nagbabago ang field ng compass sa throttle ({{pct}}%).",
+      "interference": "Nagbabago ng {{pct}}% ang field ng compass sa throttle (ayos sa ilalim ng 30%). Nakakaabala ang power wire o motor sa compass: ilayo ito o magpatakbo ng compass-motor calibration.",
+      "okNoThrottle": "Mukhang normal ang lakas ng compass field ({{field}}).",
+      "strength": "Ang lakas ng compass field ({{field}}) ay wala sa dapat basahin ng magnetic field ng Earth. Maghanap ng metal o magnet malapit sa compass at mag-calibrate muli."
+    },
+    "power": {
+      "title": "Power ng board",
+      "noData": "Walang boltahe ng board ang log.",
+      "ok": "Matatag ang boltahe ng board sa pagitan ng {{min}} V at {{max}} V.",
+      "edge": "Nagmula sa {{min}} V hanggang {{max}} V ang boltahe ng board, malapit sa limit (ligtas ang 4.8–5.4 V). Suriin ang power module o BEC.",
+      "unsteady": "Nag-swing ang boltahe ng board mula {{min}} V hanggang {{max}} V. Mas maaasahan ang mga sensor kapag mas matatag ang supply.",
+      "out": "Nagmula sa {{min}} V hanggang {{max}} V ang boltahe ng board, sa labas ng kayang tanggapin ng flight controller. Ayusin ang power supply bago lumipad muli."
+    },
+    "battery": {
+      "title": "Baterya",
+      "noData": "Walang boltahe ng baterya ang log.",
+      "ok": "Pinakamababang boltahe ng baterya sa flight {{min}} V ({{perCell}} V bawat cell, {{cells}} cell).",
+      "low": "Bumaba ang baterya sa {{min}} V habang lumilipad ({{perCell}} V bawat cell, {{cells}} cell). Lumapag nang mas maaga o gumamit ng mas malaki o mas bagong pack."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Walang datos ng GPS ang log.",
+      "ok": "3D fix buong flight, HDOP hanggang {{hdop}}, hindi bababa sa {{sats}} satellite.",
+      "okPx4": "3D fix buong flight, katumpakan na {{eph}} m o mas mahusay, hindi bababa sa {{sats}} satellite.",
+      "weak": "Nanatili ang fix, pero umabot ang HDOP sa {{hdop}} o bumaba ang satellite sa {{sats}}. Maaaring gumala ang position hold.",
+      "weakPx4": "Nanatili ang fix, pero umabot sa {{eph}} m ang katumpakan o bumaba ang satellite sa {{sats}}. Maaaring gumala ang position hold.",
+      "glitch": "{{count}} na GPS glitch: tumalon ang posisyon nang mas malayo kaysa kayang lipadin ng sasakyan.",
+      "lost": "Nawala ang 3D fix ng GPS habang naka-arm."
+    },
+    "ekf": {
+      "title": "Pagtantya ng posisyon (EKF)",
+      "noData": "Walang datos ng EKF ang log.",
+      "ok": "Pinagkatiwalaan ng EKF ang mga sensor nito buong flight (test ratio hanggang {{ratio}}).",
+      "high": "Umabot sa {{ratio}} ang {{which}} test ratio ng EKF (ayos sa ilalim ng 0.5). May sensor na hindi sumasang-ayon sa iba.",
+      "rejected": "Umabot sa {{ratio}} ang {{which}} test ratio ng EKF: tinanggihan nito ang datos ng sensor. Tingnan ang GPS, compass, at vibration.",
+      "failsafe": "Nag-trigger ng EKF failsafe o EKF check nang {{count}} beses."
+    },
+    "motors": {
+      "title": "Mga motor",
+      "notMulti": "Sinusuri lang sa mga multicopter.",
+      "noData": "Walang output ng motor ang log.",
+      "ok": "May sapat na reserba ang mga motor at nanatiling balanse.",
+      "saturated": "Nasa buong output ang isang motor sa {{pct}}% ng flight (motor {{motor}} ang pinakamabigat na gumana). Maaaring masyadong mabigat ang sasakyan, o mahina ang isang motor o propeller.",
+      "imbalance": "Mas malakas ng {{spread}}% ang motor {{motor}} kaysa karaniwan. Suriin kung may baluktot na braso, baluktot na motor, o ang sentro ng grabidad."
+    },
+    "errors": {
+      "title": "Mga error at failsafe",
+      "ok": "Walang error o failsafe.",
+      "found": "{{count}} error, ang una ay mula sa {{sub}}. Tingnan ang mga event sa ibaba.",
+      "foundPx4": "{{count}} na mensahe ng error, ang una: {{text}}"
+    },
+    "logging": {
+      "title": "Pag-log",
+      "noData": "Walang susuriin.",
+      "ok": "Walang puwang sa log.",
+      "dropped": "{{count}} na mensahe ng log ang nawala. Gumamit ng mas mabilis na SD card o mag-log nang mas kaunti.",
+      "dropouts": "May {{count}} na puwang ang log ({{ms}} ms sa kabuuan). Gumamit ng mas mabilis na SD card o mag-log nang mas kaunti."
+    }
+  },
+  "params": {
+    "search": "Maghanap ng mga parameter",
+    "count_one": "{{count}} parameter",
+    "count_other": "{{count}} na parameter"
+  },
+  "geo": {
+    "intro": "Bigyan ang iyong mga larawan ng posisyong kinaroroonan ng sasakyan noong kinunan ang bawat isa. Piliin ang folder na may mga larawan mula sa flight na ito.",
+    "pick": "Pumili ng photo folder",
+    "change": "Ibang folder",
+    "found_one": "{{count}} larawan, {{withTime}} ang may oras",
+    "found_other": "{{count}} na larawan, {{withTime}} ang may oras",
+    "match": "Itugma ayon sa",
+    "byTrigger": "Mga kuha ng camera ({{count}})",
+    "byTime": "Oras ng larawan",
+    "skip": "Ihanay",
+    "skipHelp": "Mag-shift kapag may nalampasang kuha ang camera o may dagdag na kuha",
+    "offset": "Offset",
+    "suggest": "Gamitin ang {{s}} s",
+    "offsetHelp": "Mga segundong idadagdag sa orasan ng camera para maging UTC. Isama ang time zone (ang camera sa UTC+1 ay nangangailangan ng −3600).",
+    "noLogTime": "Walang GPS time ang log na ito, kaya mga kuha ng camera lang ang maitutugma sa mga larawan.",
+    "matched": "{{matched}} sa {{count}} na larawan ang nailagay",
+    "countDiffers": "{{shots}} na kuha, {{photos}} na larawan",
+    "write_one": "Isulat ang posisyon sa {{count}} na larawan",
+    "write_other": "Isulat ang mga posisyon sa {{count}} na larawan",
+    "inPlace": "I-overwrite ang orihinal na mga larawan",
+    "inPlaceHelp": "Makakakuha ng posisyon ang mga orihinal. Magtabi ng kopya kung hindi ka sigurado.",
+    "copyHelp": "Mapupunta sa folder na \"geotagged\" ang mga tagged na kopya; hindi gagalawin ang mga orihinal.",
+    "done_one": "{{count}} larawan ang na-tag. Ipakita ang folder",
+    "done_other": "{{count}} na larawan ang na-tag. Ipakita ang folder",
+    "someFailed_one": "Hindi maisulat ang {{count}} larawan ({{first}})",
+    "someFailed_other": "Hindi maisulat ang {{count}} na larawan ({{first}})",
+    "alt": "{{alt}} m sa ibabaw ng dagat",
+    "status": {
+      "ok": "Nailagay",
+      "noTime": "Walang oras sa larawan",
+      "outside": "Nasa labas ng flight",
+      "noTrigger": "Walang kuha ng camera",
+      "noLogTime": "Walang GPS time ang log"
+    }
+  }
+}
