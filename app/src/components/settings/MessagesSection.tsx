@@ -1,0 +1,111 @@
+// Messages settings: pop-ups (what, where, how big, how long) and the panel
+// (grouping repeats, Active now, muted texts). Sound and speech are the
+// Voice and Announce sections of the same drawer.
+import { useTranslation } from "react-i18next";
+import { Row, SectionTitle } from "../ParamControls";
+import { MESSAGE_DEFAULTS, setMuted, useMessagePrefs, type PopupFrom, type TextSize, type ToastPos } from "../../lib/messageLog";
+import { useApp } from "../../lib/store";
+
+const POSITIONS: ToastPos[] = ["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"];
+const SIZES: TextSize[] = ["s", "m", "l", "xl"];
+const DURATIONS = [2, 4, 7, 10, 15, 30, 0];
+
+function seg<T extends string | boolean>(value: T, options: T[], label: (v: T) => string, set: (v: T) => void) {
+  return (
+    <div className="seg">
+      {options.map((o) => (
+        <button key={String(o)} data-on={value === o} onClick={() => set(o)}>
+          {label(o)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function durationSelect(value: number, set: (v: number) => void, never: string) {
+  return (
+    <select className="input w-36" value={value} onChange={(e) => set(Number(e.target.value))}>
+      {DURATIONS.map((d) => (
+        <option key={d} value={d}>
+          {d === 0 ? never : `${d} s`}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function MessagesSection() {
+  const { t } = useTranslation();
+  const p = useMessagePrefs();
+  const level = (v: PopupFrom) => t(`messages.settingsPane.from.${v}`);
+  return (
+    <div>
+      <SectionTitle>{t("messages.settingsPane.popups")}</SectionTitle>
+      <Row label={t("messages.settingsPane.position")}>
+        <div className="grid grid-cols-3 gap-[3px] p-1 rounded-md border border-line" role="radiogroup" aria-label={t("messages.settingsPane.position")}>
+          {POSITIONS.map((pos) => (
+            <button
+              key={pos}
+              role="radio"
+              aria-checked={p.position === pos}
+              title={t(`messages.settingsPane.pos.${pos}`)}
+              className={`w-6 h-3.5 rounded-sm ${p.position === pos ? "bg-primary" : "bg-raised hover:bg-line"}`}
+              onClick={() => p.set({ position: pos })}
+            />
+          ))}
+        </div>
+        <span className="text-xs text-muted w-24 text-right">{t(`messages.settingsPane.pos.${p.position}`)}</span>
+      </Row>
+      <Row label={t("messages.settingsPane.textSize")} help={t("messages.settingsPane.textSizeHelp")}>
+        {seg(p.textSize, SIZES, (v) => v.toUpperCase(), (v) => p.set({ textSize: v }))}
+      </Row>
+      <Row label={t("messages.settingsPane.popupFrom")} help={t("messages.settingsPane.popupFromHelp")}>
+        {seg<PopupFrom>(p.popupFrom, ["info", "warning", "critical"], level, (v) => p.set({ popupFrom: v }))}
+      </Row>
+      <Row label={t("messages.settingsPane.autopilotFrom")} help={t("messages.settingsPane.autopilotFromHelp")}>
+        {seg<PopupFrom>(p.autopilotPopupFrom, ["info", "warning", "critical", "off"], level, (v) => p.set({ autopilotPopupFrom: v }))}
+      </Row>
+      <Row label={t("messages.settingsPane.infoFor")}>{durationSelect(p.infoSec, (v) => p.set({ infoSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
+      <Row label={t("messages.settingsPane.warnFor")}>{durationSelect(p.warnSec, (v) => p.set({ warnSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
+      <Row label={t("messages.settingsPane.critFor")}>{durationSelect(p.critSec, (v) => p.set({ critSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
+      <div className="px-3 py-2">
+        <button className="btn w-full" onClick={() => useApp.getState().toast("error", t("messages.settingsPane.testText"), { source: "app" })}>
+          {t("messages.settingsPane.test")}
+        </button>
+      </div>
+
+      <SectionTitle>{t("messages.settingsPane.panel")}</SectionTitle>
+      <Row label={t("messages.settingsPane.group")} help={t("messages.settingsPane.groupHelp")}>
+        {seg(p.groupRepeats, [true, false], (v) => t(v ? "common.on" : "common.off"), (v) => p.set({ groupRepeats: v }))}
+      </Row>
+      {p.groupRepeats && (
+        <Row label={t("messages.settingsPane.groupWindow")}>
+          <select className="input w-36" value={p.groupWindowSec} onChange={(e) => p.set({ groupWindowSec: Number(e.target.value) })}>
+            {[30, 60, 120, 300, 900, 3600].map((s) => (
+              <option key={s} value={s}>
+                {s < 60 ? `${s} s` : `${s / 60} min`}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      <Row label={t("messages.settingsPane.active")} help={t("messages.settingsPane.activeHelp")}>
+        {seg(p.showActive, [true, false], (v) => t(v ? "common.on" : "common.off"), (v) => p.set({ showActive: v }))}
+      </Row>
+      <SectionTitle>{t("messages.settingsPane.muted")}</SectionTitle>
+      {p.muted.length === 0 && <p className="px-3 pb-2 text-[10.5px] text-dim">{t("messages.settingsPane.mutedNone")}</p>}
+      {p.muted.map((m) => (
+        <Row key={m} label={m}>
+          <button className="btn h-6 text-xs px-2" onClick={() => setMuted(m, false)}>
+            {t("messages.unmute")}
+          </button>
+        </Row>
+      ))}
+      <div className="px-3 py-2">
+        <button className="btn btn-ghost w-full text-muted" onClick={() => p.set({ ...MESSAGE_DEFAULTS, muted: p.muted })}>
+          {t("messages.settingsPane.reset")}
+        </button>
+      </div>
+    </div>
+  );
+}

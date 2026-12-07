@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Play } from "lucide-react";
 import { Row, SectionTitle } from "../ParamControls";
+import { MessagesSection } from "./MessagesSection";
 import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
 import { beep, onVoicesChanged, say, speechAvailable, voices } from "../../lib/speech";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
@@ -69,6 +70,7 @@ export function AlertsDrawer() {
   const distU = unitOf("dist", u);
   return (
     <div>
+      <MessagesSection />
       <SectionTitle>{t("alerts.voice")}</SectionTitle>
       {!canSpeak && <p className="px-3 pb-1 text-[10.5px] text-warn">{t("alerts.speechMissing")}</p>}
       <Row label={t("alerts.speech")}>

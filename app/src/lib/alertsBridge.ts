@@ -5,6 +5,7 @@ import { evaluate, initialState, isUnitVar, useAlerts, type Alert } from "./aler
 import { useLogs } from "./logs";
 import { beep, say } from "./speech";
 import { useApp } from "./store";
+import { isMuted } from "./messageLog";
 import { shareToast } from "./windowBridge";
 import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
 
@@ -21,7 +22,7 @@ export function emit(a: Alert) {
   say(text, a.level === "crit");
   if (a.toast) {
     const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
-    useApp.getState().toast(kind, text);
+    useApp.getState().toast(kind, text, { source: "alert" });
     // Pop-outs (a HUD on its own monitor) show it too.
     shareToast(kind, text);
   }
@@ -73,6 +74,7 @@ export function startAlerts() {
       // A bulk load (the backlog on connect) is history, not news.
       for (const m of fresh.length > 5 ? [] : fresh) {
         if (m.severity > p.statusSeverity) continue;
+        if (isMuted(m.from ? m.from.text : m.text)) continue;
         if (now - (textSaid.get(m.text) ?? -Infinity) < 15_000) continue;
         textSaid.set(m.text, now);
         if (textSaid.size > 200) textSaid.clear();
