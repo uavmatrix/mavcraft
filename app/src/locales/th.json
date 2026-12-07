@@ -1109,7 +1109,8 @@
       "serial": "พอร์ตอนุกรม",
       "heliSwash": "จานสวอชเพลต",
       "heliRotor": "ความเร็วโรเตอร์",
-      "heliTail": "โรเตอร์หาง"
+      "heliTail": "โรเตอร์หาง",
+      "rtk": "การแก้ไข RTK"
     },
     "px4Later": "การตั้งค่า PX4 จะมาในภายหลัง",
     "rebootNeeded": "รีบูตเพื่อใช้งาน",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid รหัสผู้ควบคุม หมายเลขเครื่อง faa easa broadcast did_enable",
       "can": "dronecan uavcan can บัส โหนด nodes periph อุปกรณ์รอบนอก เฟิร์มแวร์ อัปเดต esc gps",
       "osd": "osd on-screen display fpv แว่น ผัง displayport max7456 หน้าจอ",
-      "serial": "พอร์ตอนุกรม serial uart telem เทเลเมทรี gps baud โปรโตคอล mavlink serialn ตัวเลือก กลับขั้ว สลับ"
+      "serial": "พอร์ตอนุกรม serial uart telem เทเลเมทรี gps baud โปรโตคอล mavlink serialn ตัวเลือก กลับขั้ว สลับ",
+      "rtk": "การแก้ไข สถานีฐาน ฉีด rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "ยังไม่กำหนด",

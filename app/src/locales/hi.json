@@ -1109,7 +1109,8 @@
       "serial": "सीरियल पोर्ट",
       "heliSwash": "स्वैशप्लेट",
       "heliRotor": "रोटर गति",
-      "heliTail": "टेल रोटर"
+      "heliTail": "टेल रोटर",
+      "rtk": "RTK सुधार"
     },
     "px4Later": "PX4 सेटअप बाद में आएगा",
     "rebootNeeded": "लागू करने के लिए रीबूट करें",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
-      "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap सीरियल पोर्ट"
+      "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap सीरियल पोर्ट",
+      "rtk": "सुधार बेस स्टेशन इंजेक्ट rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "असाइन नहीं",

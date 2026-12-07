@@ -1109,7 +1109,8 @@
       "serial": "Port bersiri",
       "heliSwash": "Plat swash",
       "heliRotor": "Kelajuan rotor",
-      "heliTail": "Rotor ekor"
+      "heliTail": "Rotor ekor",
+      "rtk": "Pembetulan RTK"
     },
     "px4Later": "Persediaan PX4 akan datang kemudian",
     "rebootNeeded": "But semula untuk menerapkan",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid id operator nombor siri faa easa siar did_enable",
       "can": "dronecan uavcan can bas nod nod periph peranti kemas kini perisian tegar esc gps",
       "osd": "osd paparan atas skrin fpv goggles susun atur overlay displayport max7456 skrin",
-      "serial": "port bersiri uart telem telemetri gps baud protokol mavlink serialn pilihan songsang tukar"
+      "serial": "port bersiri uart telem telemetri gps baud protokol mavlink serialn pilihan songsang tukar",
+      "rtk": "pembetulan stesen pangkalan suntik rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "Tidak ditetapkan",

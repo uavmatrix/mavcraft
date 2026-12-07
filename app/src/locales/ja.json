@@ -1109,7 +1109,8 @@
       "serial": "シリアルポート",
       "heliSwash": "スワッシュプレート",
       "heliRotor": "ローター回転数",
-      "heliTail": "テールローター"
+      "heliTail": "テールローター",
+      "rtk": "RTK 補正"
     },
     "px4Later": "PX4 のセットアップは後日対応",
     "rebootNeeded": "適用するには再起動",
@@ -1322,7 +1323,8 @@
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable Remote ID 遠隔識別 運航者 ID シリアル番号",
       "can": "dronecan uavcan can バス ノード ペリフェラル ファームウェア 更新 esc gps DroneCAN",
       "osd": "osd オンスクリーン表示 FPV ゴーグル レイアウト オーバーレイ displayport max7456 画面 on-screen display",
-      "serial": "シリアル ポート uart テレメトリー gps ボー プロトコル mavlink serialn オプション 反転 入れ替え serial ports telem telemetry baud protocol options invert swap"
+      "serial": "シリアル ポート uart テレメトリー gps ボー プロトコル mavlink serialn オプション 反転 入れ替え serial ports telem telemetry baud protocol options invert swap",
+      "rtk": "補正 基準局 注入 rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
     },
     "px4": {
       "unassigned": "未割り当て",

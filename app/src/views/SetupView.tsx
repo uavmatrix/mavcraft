@@ -36,18 +36,21 @@ import { OsdPage } from "./setup/hardware/OsdPage";
 import { openWizard, useWizard, WizardFooter, WizardNav, WizardReview } from "./setup/Wizard";
 import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 import { SerialPage } from "./setup/hardware/SerialPage";
+import { RtkPage } from "./setup/RtkPage";
+import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HELI_PAGES, ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
+export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HELI_PAGES, "rtk", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
 const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
-/** Pages every vehicle has; the rest are optional hardware or heli pages, listed when the vehicle has them. */
-export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p));
+/** Pages every vehicle has; the rest are optional hardware or heli pages, listed when the vehicle has them.
+ *  RTK corrections sits with optional hardware but belongs to the ground station, so it always shows. */
+export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && p !== "rtk");
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
@@ -56,7 +59,7 @@ const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "radio", pages: ["radio", "joystick"] },
   { id: "motors", pages: ["motors", "esc"] },
   { id: "safety", pages: ["failsafe", "arming"] },
-  { id: "hardware", pages: [...HARDWARE_PAGES] },
+  { id: "hardware", pages: ["rtk", ...HARDWARE_PAGES] },
   { id: "tuning", pages: [...TUNING_PAGES] },
 ];
 
@@ -93,6 +96,7 @@ export function SetupView() {
           : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
+  const rtkOn = useRtk((s) => !!s.status && s.status.state !== "off");
   useEffect(startCalBridge, []);
   const wiz = useWizard();
   const wizOn = useWizardUi((s) => s.on) && wiz.steps.length > 0;
@@ -103,8 +107,8 @@ export function SetupView() {
   const px4Busy = px4CalBusy(px4Cal);
   const busy: Partial<Record<SetupPage, boolean>> =
     fw === "px4"
-      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc", joystick: joyOn }
-      : { accel: accelBusy, compass: magBusy, compassmot: motBusy, joystick: joyOn };
+      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc", joystick: joyOn, rtk: rtkOn }
+      : { accel: accelBusy, compass: magBusy, compassmot: motBusy, joystick: joyOn, rtk: rtkOn };
 
   return (
     <div className="absolute inset-0 flex bg-bg">
@@ -161,6 +165,9 @@ export function SetupView() {
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
+          ) : page === "rtk" ? (
+            // Ground station side: set up the caster or base before connecting.
+            <RtkPage />
           ) : page === "tuningNotch" ? (
             // Works without a vehicle too: read a log, write when connected.
             <NotchPage />
