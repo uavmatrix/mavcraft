@@ -504,7 +504,6 @@ impl Joystick {
                     devices.push(virtual_device(v));
                 }
             }
-            let needs_focus = backend.as_ref().is_some_and(|b| b.needs_focus());
 
             // The vehicle's radio calibration and channel map, once a second.
             if params_at.elapsed() > Duration::from_secs(1) {
@@ -546,6 +545,7 @@ impl Joystick {
                     .as_ref()
                     .and_then(|k| devices.iter().find(|d| &d.key == k));
                 sh.status.connected = dev.is_some();
+                let needs_focus = dev.is_some_and(|d| d.needs_focus);
                 sh.status.device_name = dev.map(|d| d.name.clone()).or_else(|| {
                     sel.as_ref()
                         .and_then(|k| sh.store.profiles.get(k))
@@ -938,6 +938,7 @@ fn virtual_device(v: [f32; 4]) -> RawDevice {
             right_x: Some("a2".into()),
             right_y: Some("a3".into()),
         }),
+        needs_focus: false,
     }
 }
 

@@ -107,6 +107,7 @@ fn joystick_flies_ardupilot_copter_sitl() {
         axes: (0..4).map(|i| input(&format!("a{i}"))).collect(),
         buttons: vec![],
         gamepad: None,
+        needs_focus: false,
     });
     let joy = Joystick::with_backend(
         gcs.clone(),

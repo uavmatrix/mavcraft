@@ -2554,7 +2554,7 @@
     "lossModeHelp": "Control always goes back to the RC transmitter. Optionally switch mode as well.",
     "lossRelease": "Only return control",
     "focus": "Without app focus",
-    "focusHelpRow": "Windows can't read a joystick while another app has focus. Choose what is sent until you click back in.",
+    "focusHelpRow": "Most joysticks keep working when another app has focus. A few on Windows can only be read while this app has focus; choose what is sent for those until you click back in.",
     "focusPolicy": {
       "neutral": "Centre sticks",
       "hold": "Hold",
