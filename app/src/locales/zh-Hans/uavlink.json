@@ -1,7 +1,7 @@
 {
   "section": "UAVcast 直连",
   "sectionSummary": "通过 Connect ID 走 4G/5G",
-  "help": "通过 4G/5G 或其他任何网络连接运行 UAVcast-Pro 的无人机，无需端口转发或 VPN。在 UAVcast 中打开“远程访问”，开启后复制无人机的 Connect ID。",
+  "help": "通过 4G/5G 或其他任何网络连接运行 UAVcast-Pro 的无人机，无需端口转发或 VPN。在 UAVcast 中打开“地面控制站”，开启 Direct link 后复制无人机的 Connect ID。",
   "connectId": "Connect ID",
   "idPlaceholder": "粘贴无人机的 Connect ID",
   "badId": "Connect ID 为 64 个字符（0-9 和 a-f）。",
@@ -22,8 +22,8 @@
     "relay": "中继"
   },
   "viewOnly": "仅查看",
-  "pendingHelp": "无人机已响应。在 UAVcast 的“远程访问”页面中，在该请求处输入此代码并允许。遥测和视频随后会自动开始。",
-  "deniedHelp": "无人机所有者已阻止这台电脑。请在 UAVcast 的“远程访问”页面中解除阻止。",
+  "pendingHelp": "无人机已响应。在 UAVcast 的“地面控制站” › Direct link 中，在该请求处输入此代码并允许。遥测和视频随后会自动开始。",
+  "deniedHelp": "无人机所有者已阻止这台电脑。请在 UAVcast 的“地面控制站” › Direct link 中解除阻止。",
   "lastError": "上次尝试：{{error}}",
   "dashboard": "UAVcast 控制台",
   "dashboardTitle": "UAVcast · {{name}}",

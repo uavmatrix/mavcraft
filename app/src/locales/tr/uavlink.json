@@ -1,7 +1,7 @@
 {
   "section": "UAVcast doğrudan bağlantı",
   "sectionSummary": "Connect ID ile 4G/5G üzerinden",
-  "help": "UAVcast-Pro çalıştıran bir drone'a 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlanın. UAVcast'te Uzaktan erişim'i açın, etkinleştirin ve drone'un Connect ID'sini kopyalayın.",
+  "help": "UAVcast-Pro çalıştıran bir drone'a 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlanın. UAVcast'te Yer Kontrol İstasyonları'nı açın, Direct link'i etkinleştirin ve drone'un Connect ID'sini kopyalayın.",
   "connectId": "Connect ID",
   "idPlaceholder": "Dronun Connect ID'sini yapıştırın",
   "badId": "Connect ID 64 karakterdir: 0-9 ve a-f.",
@@ -22,8 +22,8 @@
     "relay": "Röle"
   },
   "viewOnly": "yalnızca izleme",
-  "pendingHelp": "Drone yanıt verdi. UAVcast'te Uzaktan erişim sayfasında bu kodu isteğe yazın ve izin verin. Telemetri ve görüntü kendiliğinden başlar.",
-  "deniedHelp": "Drone'un sahibi bu bilgisayarı engelledi. Engeli UAVcast'te Uzaktan erişim sayfasından kaldırın.",
+  "pendingHelp": "Drone yanıt verdi. UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünde bu kodu isteğe yazın ve izin verin. Telemetri ve görüntü kendiliğinden başlar.",
+  "deniedHelp": "Drone'un sahibi bu bilgisayarı engelledi. Engeli UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünden kaldırın.",
   "lastError": "Son deneme: {{error}}",
   "dashboard": "UAVcast paneli",
   "dashboardTitle": "UAVcast · {{name}}",
