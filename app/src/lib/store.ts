@@ -5,6 +5,7 @@ import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
+import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelField, type LabelShow } from "./vehicleLabel";
@@ -442,6 +443,19 @@ export interface Toast {
   id: number;
   kind: "info" | "ok" | "warn" | "error";
   text: string;
+  /** Shown again while still up: how many times in all. */
+  count: number;
+  /** Its row in the Messages panel (a click opens it there). */
+  item?: number;
+}
+
+export interface ToastOptions {
+  /** Its message in the log already (an autopilot text); otherwise warnings and errors are logged here. */
+  item?: number;
+  source?: Source;
+  sysid?: number | null;
+  /** The pop-up setting to apply instead of the app one (autopilot texts have their own). */
+  popupFrom?: PopupFrom;
 }
 
 export interface AppStore {
@@ -530,7 +544,7 @@ export interface AppStore {
 
   set: (p: Partial<AppStore>) => void;
   setSettings: (p: Partial<Settings>) => void;
-  toast: (kind: Toast["kind"], text: string) => void;
+  toast: (kind: Toast["kind"], text: string, o?: ToastOptions) => void;
   dismissToast: (id: number) => void;
   /** Open a drawer on its own side, or close it if it is already open. */
   openDrawer: (d: DrawerId) => void;
@@ -541,6 +555,7 @@ export interface AppStore {
 }
 
 let toastId = 0;
+const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
 export const useApp = create<AppStore>((set, get) => ({
   connected: false,
@@ -608,12 +623,27 @@ export const useApp = create<AppStore>((set, get) => ({
     }
     set({ settings });
   },
-  toast: (kind, text) => {
-    const id = ++toastId;
-    set({ toasts: [...get().toasts.slice(-3), { id, kind, text }] });
-    setTimeout(() => get().dismissToast(id), kind === "error" ? 7000 : 3500);
+  toast: (kind, text, o) => {
+    const severity = TOAST_SEVERITY[kind];
+    // Warnings and errors go to the Messages panel too, so a pop-up can open its row.
+    let item = o?.item;
+    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null }).id;
+    const prefs = useMessagePrefs.getState();
+    if (!popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || isMuted(text)) return;
+    // The same text while it is still up: count it instead of stacking a copy.
+    const same = get().toasts.find((x) => x.kind === kind && x.text === text);
+    const id = same ? same.id : ++toastId;
+    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item };
+    set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(-3), next] });
+    clearTimeout(toastTimers.get(id));
+    const secs = toastSeconds(kind);
+    if (secs > 0) toastTimers.set(id, setTimeout(() => get().dismissToast(id), secs * 1000));
   },
-  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+  dismissToast: (id) => {
+    clearTimeout(toastTimers.get(id));
+    toastTimers.delete(id);
+    set({ toasts: get().toasts.filter((t) => t.id !== id) });
+  },
   openDrawer: (d) => {
     if (drawerSide(d) === "left") set({ appDrawer: get().appDrawer === d ? null : d });
     else set({ drawer: get().drawer === d ? null : d });
@@ -624,6 +654,11 @@ export const useApp = create<AppStore>((set, get) => ({
     set({ drawer: s.drawerPinned ? s.drawer : null, appDrawer: s.appDrawerPinned ? s.appDrawer : null });
   },
 }));
+
+// The Messages panel lists every autopilot text as it comes.
+useApp.subscribe((s, prev) => {
+  if (s.messages !== prev.messages) syncAutopilot(s.messages, s.t?.sysid ?? null);
+});
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
   useApp((s) => (s.t ? sel(s.t) : fallback));

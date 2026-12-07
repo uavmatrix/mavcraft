@@ -140,7 +140,7 @@ export interface JoyLive {
 
 export type JoyEvent =
   | ({ type: "status" } & JoyStatus)
-  | { type: "action"; action: Action; ok: boolean; code: string | null };
+  | { type: "action"; action: Action; ok: boolean; code: string | null; detail?: string | string[] | null };
 
 export const joy = {
   status: () => invoke<JoyStatus>("joy_status"),
@@ -193,7 +193,7 @@ export async function startJoyBridge() {
       }
       if (!was?.enabled && status.enabled) app.toast("ok", t("joystick.started"));
     } else if (!e.ok) {
-      app.toast("error", `${actionLabel(e.action)}: ${errorText({ code: e.code ?? "io" })}`);
+      app.toast("error", `${actionLabel(e.action)}: ${errorText({ code: e.code ?? "io", detail: e.detail })}`);
     }
   });
   try {

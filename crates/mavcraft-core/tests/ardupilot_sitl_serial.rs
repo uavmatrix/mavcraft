@@ -43,6 +43,16 @@ impl Drop for Sitl {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // On a failure, show what SITL said: why it did not come back.
+        if std::thread::panicking() {
+            let log = std::fs::read_to_string(self.dir.join("sitl.log")).unwrap_or_default();
+            let lines: Vec<&str> = log.lines().collect();
+            eprintln!("--- SITL output (last 80 lines) ---");
+            for l in &lines[lines.len().saturating_sub(80)..] {
+                eprintln!("{l}");
+            }
+            eprintln!("--- end of SITL output ---");
+        }
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
@@ -120,9 +130,10 @@ fn ardupilot_serial_ports_sitl() {
     if let Ok(p) = std::env::var("ARDUPILOT_PARAMS") {
         cmd.args(["--defaults", &p]);
     }
+    let log = std::fs::File::create(dir.join("sitl.log")).unwrap();
     let child = cmd
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stdout(Stdio::from(log.try_clone().unwrap()))
+        .stderr(Stdio::from(log))
         .spawn()
         .expect("start arducopter SITL");
     let _sitl = Sitl { child, dir };
@@ -163,7 +174,8 @@ fn ardupilot_serial_ports_sitl() {
     // link over SERIAL1 comes back as SERIAL1.
     // The ACK can be lost as SITL restarts; the checks below show it did.
     match gcs.reboot() {
-        Ok(()) | Err(mavcraft_core::Error::Timeout(_)) => {}
+        Ok(()) => eprintln!("reboot accepted"),
+        Err(mavcraft_core::Error::Timeout(_)) => eprintln!("reboot: no ACK"),
         Err(e) => panic!("reboot: {e}"),
     }
     gcs.disconnect();

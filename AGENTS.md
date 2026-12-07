@@ -12,7 +12,7 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 | `crates/mavcraft-sim` | Simulated ArduCopter and PX4 vehicles for Demo mode and tests. Not a flight dynamics model. |
 | `crates/mavcraft-video` | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs. |
 | `crates/mavcraft-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders. |
-| `crates/mavcraft-joystick` | Joystick input (gilrs), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
+| `crates/mavcraft-joystick` | Joystick input (gilrs; on Windows XInput and raw HID, which need no focus), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
 | `crates/mavcraft-tiles` | Map tile cache, offline sets and elevation (SQLite). |
 | `app/src-tauri` | Tauri shell and commands. Crate `mavcraft`, lib `mavcraft_lib`. |
 | `app/src` | UI: `views/` (Fly, Plan, Setup, Params, Tools), `components/` (drawers, HUD, map layers), `lib/` (state and logic, with tests). |

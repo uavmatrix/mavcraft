@@ -45,6 +45,28 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { "alerts.battLowV": "battery voltage callout warning", "alerts.battCritV": "battery voltage critical", "alerts.speech": "voice speech mute", "alerts.altMax": "altitude limit" },
   ),
   ...e(
+    "alerts",
+    [
+      "messages.settingsPane.popups",
+      "messages.settingsPane.position",
+      "messages.settingsPane.textSize",
+      "messages.settingsPane.popupFrom",
+      "messages.settingsPane.autopilotFrom",
+      "messages.settingsPane.critFor",
+      "messages.settingsPane.panel",
+      "messages.settingsPane.group",
+      "messages.settingsPane.active",
+      "messages.settingsPane.muted",
+    ],
+    {
+      "messages.settingsPane.popups": "toast notification error popup",
+      "messages.settingsPane.position": "toast location corner",
+      "messages.settingsPane.textSize": "font larger bigger",
+      "messages.settingsPane.group": "repeat duplicate dedupe count",
+      "messages.settingsPane.muted": "mute hide ignore",
+    },
+  ),
+  ...e(
     "video",
     ["video.source", "video.sources", "video.display", "video.decoding", "video.storage", "video.autoStart", "video.mainView", "video.hudOverlay", "video.aspect", "video.lowLatency", "video.decoderPriority", "video.recordFormat", "video.maxStorage", "video.autoDelete"],
     { "video.recordFormat": "recording mp4 mkv", "video.lowLatency": "latency delay", "video.hudOverlay": "hud overlay" },

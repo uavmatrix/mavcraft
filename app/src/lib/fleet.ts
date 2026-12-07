@@ -13,7 +13,7 @@ import {
   type FleetVehicle,
   type PairingState,
 } from "./core";
-import { errorText, loadProfile, run } from "./actions";
+import { errorText, loadProfile, popAutopilot, run } from "./actions";
 import { live, useApp } from "./store";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
@@ -504,12 +504,15 @@ async function onEvent(e: CoreEvent) {
       forgetModes(e.sysid);
       break;
     case "fleetLink":
-      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }));
+      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid });
       else if (e.health === "ok" && f.vehicles.find((v) => v.sysid === e.sysid)?.health === "lost") s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
       break;
-    case "fleetStatusText":
-      s.set({ messages: [...s.messages.slice(-199), { severity: e.severity, text: `${vehicleName(e.sysid)}: ${e.text}`, t_ms: Date.now() }] });
+    case "fleetStatusText": {
+      const m = { severity: e.severity, text: `${vehicleName(e.sysid)}: ${e.text}`, t_ms: Date.now(), from: { sysid: e.sysid, text: e.text } };
+      s.set({ messages: [...s.messages.slice(-199), m] });
+      popAutopilot(m);
       break;
+    }
     case "fleetPaired":
       if (e.remember) rememberPaired(e.sysid, true);
       break;

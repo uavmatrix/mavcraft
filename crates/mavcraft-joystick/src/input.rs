@@ -25,6 +25,8 @@ pub struct RawDevice {
     pub buttons: Vec<RawInput>,
     /// Set when the system recognises it as a gamepad.
     pub gamepad: Option<GamepadSticks>,
+    /// Input stops while no window of the app has focus (Windows.Gaming.Input).
+    pub needs_focus: bool,
 }
 
 pub trait Backend {
@@ -32,8 +34,6 @@ pub trait Backend {
     fn pump(&mut self, timeout: Duration);
     /// The connected devices.
     fn devices(&self) -> Vec<RawDevice>;
-    /// True where input stops while no window of the app has focus (Windows).
-    fn needs_focus(&self) -> bool;
 }
 
 /// Creates the backend on the joystick thread (some systems want that).
@@ -92,10 +92,11 @@ impl Backend for Fake {
         std::thread::sleep(timeout);
     }
     fn devices(&self) -> Vec<RawDevice> {
-        self.d.0.lock().unwrap().clone()
-    }
-    fn needs_focus(&self) -> bool {
-        self.needs_focus
+        let mut v = self.d.0.lock().unwrap().clone();
+        for d in &mut v {
+            d.needs_focus |= self.needs_focus;
+        }
+        v
     }
 }
 
@@ -107,6 +108,8 @@ pub use self::sys::factory as system;
 #[cfg(feature = "gilrs")]
 mod sys {
     use super::*;
+    use crate::hid::Hid;
+    use crate::xinput::{merge, Found, PadState, XInput};
     use gilrs::ev::{AxisOrBtn, Code};
     use gilrs::{Axis, Button, Gilrs, GilrsBuilder};
     use std::time::Instant;
@@ -151,12 +154,22 @@ mod sys {
                 .with_default_filters(false)
                 .build()
                 .map_err(|e| e.to_string())?;
-            Ok(Box::new(Sys { g }) as Box<dyn Backend>)
+            Ok(Box::new(Sys {
+                g,
+                xinput: XInput::open(),
+                hid: Hid::new(),
+            }) as Box<dyn Backend>)
         })
     }
 
+    /// gilrs, plus on Windows the readers that need no focus: XInput for
+    /// Xbox-type pads and raw HID for every other joystick. A device those
+    /// can't read stays on gilrs (Windows.Gaming.Input), so nothing listed
+    /// before goes missing.
     struct Sys {
         g: Gilrs,
+        xinput: Option<XInput>,
+        hid: Hid,
     }
 
     fn label(name: Option<AxisOrBtn>) -> String {
@@ -185,24 +198,33 @@ mod sys {
                     break;
                 }
             }
+            if let Some(x) = self.xinput.as_mut() {
+                x.poll();
+            }
+            self.hid.poll();
         }
 
         fn devices(&self) -> Vec<RawDevice> {
-            let mut out: Vec<RawDevice> = Vec::new();
+            let mut found: Vec<Found> = self.hid.devices();
+            let hid_ids = self.hid.ids();
+            // Xbox-type pads as Windows.Gaming.Input lists them; XInput reads them.
+            let mut wgi_pads: Vec<Found> = Vec::new();
             for (_, gp) in self.g.gamepads() {
                 let uuid = gp.uuid();
-                let mut key = if uuid.iter().all(|b| *b == 0) {
+                // Windows gives an Xbox-type pad no hardware id (nil UUID).
+                let xbox_type = uuid.iter().all(|b| *b == 0);
+                if !xbox_type {
+                    if let (Some(v), Some(p)) = (gp.vendor_id(), gp.product_id()) {
+                        if hid_ids.contains(&(v, p)) {
+                            continue; // read as HID instead
+                        }
+                    }
+                }
+                let base_key = if xbox_type {
                     format!("name:{}", gp.name())
                 } else {
                     uuid.iter().map(|b| format!("{b:02x}")).collect()
                 };
-                // Two of the same model: number the second.
-                let base = key.clone();
-                let mut n = 2;
-                while out.iter().any(|d| d.key == key) {
-                    key = format!("{base}#{n}");
-                    n += 1;
-                }
                 let st = gp.state();
                 let mut axes: Vec<RawInput> = Vec::new();
                 let mut buttons: Vec<RawInput> = Vec::new();
@@ -240,24 +262,31 @@ mod sys {
                 buttons.sort_by_key(code);
                 let mapped = gp.mapping_source() != gilrs::MappingSource::None;
                 let stick = |a: Axis| gp.axis_code(a).map(aid);
-                out.push(RawDevice {
-                    key,
-                    name: gp.name().to_string(),
-                    axes,
-                    buttons,
-                    gamepad: mapped.then(|| GamepadSticks {
-                        left_x: stick(Axis::LeftStickX),
-                        left_y: stick(Axis::LeftStickY),
-                        right_x: stick(Axis::RightStickX),
-                        right_y: stick(Axis::RightStickY),
-                    }),
-                });
+                let f = Found {
+                    base_key,
+                    device: RawDevice {
+                        key: String::new(),
+                        name: gp.name().to_string(),
+                        axes,
+                        buttons,
+                        gamepad: mapped.then(|| GamepadSticks {
+                            left_x: stick(Axis::LeftStickX),
+                            left_y: stick(Axis::LeftStickY),
+                            right_x: stick(Axis::RightStickX),
+                            right_y: stick(Axis::RightStickY),
+                        }),
+                        // Windows.Gaming.Input only reads while focused.
+                        needs_focus: cfg!(windows),
+                    },
+                };
+                if xbox_type && self.xinput.is_some() {
+                    wgi_pads.push(f);
+                } else {
+                    found.push(f);
+                }
             }
-            out
-        }
-
-        fn needs_focus(&self) -> bool {
-            cfg!(windows)
+            let pads: &[PadState] = self.xinput.as_ref().map_or(&[], |x| x.pads());
+            merge(found, wgi_pads, pads)
         }
     }
 }
