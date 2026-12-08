@@ -1,29 +1,29 @@
 {
   "section": "Enlace directo UAVcast",
   "sectionSummary": "Por 4G/5G con el Connect ID",
-  "help": "Conéctate a un dron con UAVcast-Pro por 4G/5G o cualquier otra red, sin redirigir puertos ni VPN. En UAVcast, abre Control en Tierra, activa Direct link y copia el Connect ID del dron.",
+  "help": "Conéctate a un vehículo con UAVcast-Pro por 4G/5G o cualquier otra red, sin redirigir puertos ni VPN. En UAVcast, abre Control en Tierra, activa Direct link y copia el Connect ID del vehículo.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Pega el Connect ID del dron",
+  "idPlaceholder": "Pega el Connect ID del vehículo",
   "badId": "Un Connect ID tiene 64 caracteres, 0-9 y a-f.",
   "name": "Nombre",
   "namePlaceholder": "Nombre (opcional)",
-  "forget": "Olvidar este dron",
+  "forget": "Olvidar este vehículo",
   "showMyId": "Mostrar el Connect ID de este equipo",
   "myId": "Este equipo:",
   "copyMyId": "Copiar el Connect ID de este equipo",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Buscando el dron…",
+    "reaching": "Buscando el vehículo…",
     "pending": "Esperando aprobación",
-    "denied": "Bloqueado por el propietario del dron"
+    "denied": "Bloqueado por el propietario del vehículo"
   },
   "path": {
     "direct": "Directo",
     "relay": "Relé"
   },
   "viewOnly": "solo ver",
-  "pendingHelp": "El dron respondió. En UAVcast, en Control en Tierra › Direct link, escribe este código en la solicitud y permítela. La telemetría y el vídeo empiezan solos.",
-  "deniedHelp": "El propietario del dron bloqueó este ordenador. Desbloquéalo en UAVcast, en Control en Tierra › Direct link.",
+  "pendingHelp": "El vehículo respondió. En UAVcast, en Control en Tierra › Direct link, escribe este código en la solicitud y permítela. La telemetría y el vídeo empiezan solos.",
+  "deniedHelp": "El propietario del vehículo bloqueó este ordenador. Desbloquéalo en UAVcast, en Control en Tierra › Direct link.",
   "lastError": "Último intento: {{error}}",
   "dashboard": "Panel de UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Por internet",
   "cameraLabel": "{{drone}} · Cámara {{n}}",
-  "add": "Añadir dron",
-  "addHelp": "Los drones ya conectados siguen conectados. El nuevo se une a la lista de flota; si tiene el mismo ID de sistema que otro dron, MavCraft pregunta si darle uno nuevo.",
-  "addTitle": "Añadir otro dron",
+  "add": "Añadir vehículo",
+  "addHelp": "Los vehículos ya conectados siguen conectados. El nuevo se une a la lista de flota; si tiene el mismo ID de sistema que otro vehículo, MavCraft pregunta si darle uno nuevo.",
+  "addTitle": "Añadir otro vehículo",
   "addShort": "Añadir",
-  "addOpenHelp": "Vuela varios drones a la vez: conecta uno más por su Connect ID, puerto UDP, dirección TCP o USB, junto a los ya conectados.",
-  "addLocalHelp": "Cada dron necesita su propio enlace. Los drones conectados siguen conectados. Un dron nuevo en un enlace que ya usas se une con Emparejar.",
+  "addOpenHelp": "Vuela varios vehículos a la vez: conecta uno más por su Connect ID, puerto UDP, dirección TCP o USB, junto a los ya conectados.",
+  "addLocalHelp": "Cada vehículo necesita su propio enlace. Los vehículos conectados siguen conectados. Un vehículo nuevo en un enlace que ya usas se une con Emparejar.",
   "clash": {
-    "title": "Dos drones usan el mismo ID",
+    "title": "Dos vehículos usan el mismo ID",
     "sub": "{{name}} tiene el ID de sistema {{sysid}}, como {{other}}.",
     "why": "MAVLink distingue los vehículos por su ID de sistema, así que MavCraft no puede mostrar ni volar ambos hasta que uno cambie.",
-    "what": "MavCraft puede darle a {{name}} el ID {{to}}: lo fija en el dron y reinicia su autopiloto, lo que tarda medio minuto. El dron debe estar desarmado.",
+    "what": "MavCraft puede darle a {{name}} el ID {{to}}: lo fija en el vehículo y reinicia su autopiloto, lo que tarda medio minuto. El vehículo debe estar desarmado.",
     "armed": "{{name}} está armado. Aterrízalo y desármalo primero.",
     "fix": "Darle el ID {{to}}",
     "notNow": "Ahora no",
     "close": "Cerrar",
     "working": "Dando a {{name}} el ID {{to}}…",
     "done": "{{name}} ya tiene el ID {{to}} y se une a la flota.",
-    "failed": "El ID no cambió. Inténtalo de nuevo o ajusta SYSID_THISMAV en el dron."
+    "failed": "El ID no cambió. Inténtalo de nuevo o ajusta SYSID_THISMAV en el vehículo."
   }
 }

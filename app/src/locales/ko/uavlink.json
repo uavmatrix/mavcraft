@@ -1,29 +1,29 @@
 {
   "section": "UAVcast 직접 링크",
   "sectionSummary": "Connect ID를 통한 4G/5G",
-  "help": "포트 포워딩이나 VPN 없이 4G/5G 또는 다른 네트워크를 통해 UAVcast-Pro를 실행하는 드론에 연결합니다. UAVcast에서 원격 액세스를 열어 켠 뒤 드론의 Connect ID를 복사하세요.",
+  "help": "포트 포워딩이나 VPN 없이 4G/5G 또는 다른 네트워크를 통해 UAVcast-Pro를 실행하는 기체에 연결합니다. UAVcast에서 원격 액세스를 열어 켠 뒤 기체의 Connect ID를 복사하세요.",
   "connectId": "Connect ID",
-  "idPlaceholder": "드론의 Connect ID를 붙여 넣으세요",
+  "idPlaceholder": "기체의 Connect ID를 붙여 넣으세요",
   "badId": "Connect ID는 0-9, a-f로 이루어진 64자입니다.",
   "name": "이름",
   "namePlaceholder": "이름 (선택 사항)",
-  "forget": "이 드론 잊기",
+  "forget": "이 기체 잊기",
   "showMyId": "이 컴퓨터의 Connect ID 표시",
   "myId": "이 컴퓨터:",
   "copyMyId": "이 컴퓨터의 Connect ID 복사",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "드론에 연결하는 중…",
+    "reaching": "기체에 연결하는 중…",
     "pending": "승인 대기 중",
-    "denied": "드론 소유자가 차단함"
+    "denied": "기체 소유자가 차단함"
   },
   "path": {
     "direct": "직접",
     "relay": "중계"
   },
   "viewOnly": "보기 전용",
-  "pendingHelp": "드론이 응답했습니다. UAVcast의 원격 액세스 페이지에서 요청에 이 코드를 입력하고 허용하세요. 그러면 텔레메트리와 영상이 자동으로 시작됩니다.",
-  "deniedHelp": "드론 소유자가 이 컴퓨터를 차단했습니다. UAVcast의 원격 액세스 페이지에서 차단을 해제하세요.",
+  "pendingHelp": "기체가 응답했습니다. UAVcast의 원격 액세스 페이지에서 요청에 이 코드를 입력하고 허용하세요. 그러면 텔레메트리와 영상이 자동으로 시작됩니다.",
+  "deniedHelp": "기체 소유자가 이 컴퓨터를 차단했습니다. UAVcast의 원격 액세스 페이지에서 차단을 해제하세요.",
   "lastError": "마지막 시도: {{error}}",
   "dashboard": "UAVcast 대시보드",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "인터넷 경유",
   "cameraLabel": "{{drone}} · 카메라 {{n}}",
-  "add": "드론 추가",
-  "addHelp": "이미 연결된 드론은 그대로 연결됩니다. 새 드론은 편대 목록에 합류합니다. 다른 드론과 시스템 ID가 같으면 MavCraft가 새 ID를 줄지 묻습니다.",
-  "addTitle": "다른 드론 추가",
+  "add": "기체 추가",
+  "addHelp": "이미 연결된 기체는 그대로 연결됩니다. 새 기체는 편대 목록에 합류합니다. 다른 기체와 시스템 ID가 같으면 MavCraft가 새 ID를 줄지 묻습니다.",
+  "addTitle": "다른 기체 추가",
   "addShort": "추가",
-  "addOpenHelp": "여러 드론을 동시에 비행: 이미 연결된 드론 옆에 Connect ID, UDP 포트, TCP 주소 또는 USB로 한 대를 더 연결합니다.",
-  "addLocalHelp": "드론마다 자체 링크가 필요합니다. 연결된 드론은 계속 연결됩니다. 이미 쓰는 링크에서 새로 보이는 드론은 페어링으로 추가합니다.",
+  "addOpenHelp": "여러 기체를 동시에 비행: 이미 연결된 기체 옆에 Connect ID, UDP 포트, TCP 주소 또는 USB로 한 대를 더 연결합니다.",
+  "addLocalHelp": "기체마다 자체 링크가 필요합니다. 연결된 기체는 계속 연결됩니다. 이미 쓰는 링크에서 새로 보이는 기체는 페어링으로 추가합니다.",
   "clash": {
-    "title": "두 드론의 ID가 같습니다",
+    "title": "두 기체의 ID가 같습니다",
     "sub": "{{name}}의 시스템 ID는 {{sysid}}로 {{other}}와 같습니다.",
     "why": "MAVLink는 시스템 ID로 기체를 구분하므로, 하나를 바꾸기 전에는 MavCraft가 둘 다 표시하거나 비행할 수 없습니다.",
-    "what": "MavCraft가 {{name}}에 ID {{to}}를 줄 수 있습니다. 드론에 ID를 설정하고 오토파일럿을 다시 시작하며 약 30초 걸립니다. 드론은 시동 해제 상태여야 합니다.",
+    "what": "MavCraft가 {{name}}에 ID {{to}}를 줄 수 있습니다. 기체에 ID를 설정하고 오토파일럿을 다시 시작하며 약 30초 걸립니다. 기체는 시동 해제 상태여야 합니다.",
     "armed": "{{name}}이(가) 시동 상태입니다. 먼저 착륙하고 시동을 끄세요.",
     "fix": "ID {{to}} 지정",
     "notNow": "나중에",
     "close": "닫기",
     "working": "{{name}}에 ID {{to}} 지정 중…",
     "done": "{{name}}은(는) 이제 ID {{to}}이며 편대에 합류했습니다.",
-    "failed": "ID가 바뀌지 않았습니다. 다시 시도하거나 드론에서 SYSID_THISMAV를 설정하세요."
+    "failed": "ID가 바뀌지 않았습니다. 다시 시도하거나 기체에서 SYSID_THISMAV를 설정하세요."
   }
 }

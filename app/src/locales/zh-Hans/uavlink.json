@@ -1,29 +1,29 @@
 {
   "section": "UAVcast 直连",
   "sectionSummary": "通过 Connect ID 走 4G/5G",
-  "help": "通过 4G/5G 或其他任何网络连接运行 UAVcast-Pro 的无人机，无需端口转发或 VPN。在 UAVcast 中打开“地面控制站”，开启 Direct link 后复制无人机的 Connect ID。",
+  "help": "通过 4G/5G 或其他任何网络连接运行 UAVcast-Pro 的飞行器，无需端口转发或 VPN。在 UAVcast 中打开“地面控制站”，开启 Direct link 后复制飞行器的 Connect ID。",
   "connectId": "Connect ID",
-  "idPlaceholder": "粘贴无人机的 Connect ID",
+  "idPlaceholder": "粘贴飞行器的 Connect ID",
   "badId": "Connect ID 为 64 个字符（0-9 和 a-f）。",
   "name": "名称",
   "namePlaceholder": "名称（可选）",
-  "forget": "忘记此无人机",
+  "forget": "忘记此飞行器",
   "showMyId": "显示本机的 Connect ID",
   "myId": "本机：",
   "copyMyId": "复制本机的 Connect ID",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "正在连接无人机…",
+    "reaching": "正在连接飞行器…",
     "pending": "等待批准",
-    "denied": "已被无人机所有者阻止"
+    "denied": "已被飞行器所有者阻止"
   },
   "path": {
     "direct": "直连",
     "relay": "中继"
   },
   "viewOnly": "仅查看",
-  "pendingHelp": "无人机已响应。在 UAVcast 的“地面控制站” › Direct link 中，在该请求处输入此代码并允许。遥测和视频随后会自动开始。",
-  "deniedHelp": "无人机所有者已阻止这台电脑。请在 UAVcast 的“地面控制站” › Direct link 中解除阻止。",
+  "pendingHelp": "飞行器已响应。在 UAVcast 的“地面控制站” › Direct link 中，在该请求处输入此代码并允许。遥测和视频随后会自动开始。",
+  "deniedHelp": "飞行器所有者已阻止这台电脑。请在 UAVcast 的“地面控制站” › Direct link 中解除阻止。",
   "lastError": "上次尝试：{{error}}",
   "dashboard": "UAVcast 控制台",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "经互联网",
   "cameraLabel": "{{drone}} · 摄像头 {{n}}",
-  "add": "添加无人机",
-  "addHelp": "已连接的无人机保持连接。新无人机会加入机队列表；如果它与其他无人机的系统 ID 相同，MavCraft 会询问是否为它设置新 ID。",
-  "addTitle": "添加另一架无人机",
+  "add": "添加飞行器",
+  "addHelp": "已连接的飞行器保持连接。新飞行器会加入机队列表；如果它与其他飞行器的系统 ID 相同，MavCraft 会询问是否为它设置新 ID。",
+  "addTitle": "添加另一架飞行器",
   "addShort": "添加",
-  "addOpenHelp": "同时飞行多架无人机：在已连接的无人机之外，再通过 Connect ID、UDP 端口、TCP 地址或 USB 连接一架。",
-  "addLocalHelp": "每架无人机需要自己的链路。已连接的无人机保持连接。在已使用的链路上发现的新无人机通过“配对”加入。",
+  "addOpenHelp": "同时飞行多架飞行器：在已连接的飞行器之外，再通过 Connect ID、UDP 端口、TCP 地址或 USB 连接一架。",
+  "addLocalHelp": "每架飞行器需要自己的链路。已连接的飞行器保持连接。在已使用的链路上发现的新飞行器通过“配对”加入。",
   "clash": {
-    "title": "两架无人机使用相同 ID",
+    "title": "两架飞行器使用相同 ID",
     "sub": "{{name}} 的系统 ID 是 {{sysid}}，与 {{other}} 相同。",
     "why": "MAVLink 用系统 ID 区分飞行器，所以在其中一架改 ID 之前，MavCraft 无法同时显示或操控两架。",
-    "what": "MavCraft 可以把 {{name}} 的 ID 改为 {{to}}：在无人机上设置 ID 并重启飞控，约需半分钟。无人机必须处于上锁状态。",
+    "what": "MavCraft 可以把 {{name}} 的 ID 改为 {{to}}：在飞行器上设置 ID 并重启飞控，约需半分钟。飞行器必须处于上锁状态。",
     "armed": "{{name}} 已解锁。请先降落并上锁。",
     "fix": "改为 ID {{to}}",
     "notNow": "稍后",
     "close": "关闭",
     "working": "正在把 {{name}} 改为 ID {{to}}…",
     "done": "{{name}} 现在是 ID {{to}}，已加入机队。",
-    "failed": "ID 未改变。请重试，或在无人机上设置 SYSID_THISMAV。"
+    "failed": "ID 未改变。请重试，或在飞行器上设置 SYSID_THISMAV。"
   }
 }

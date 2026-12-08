@@ -1,29 +1,29 @@
 {
   "section": "Kết nối trực tiếp UAVcast",
   "sectionSummary": "Qua 4G/5G bằng Connect ID",
-  "help": "Kết nối tới drone đang chạy UAVcast-Pro qua 4G/5G hoặc bất kỳ mạng nào khác, không cần chuyển tiếp cổng hay VPN. Trong UAVcast, mở Truy cập từ xa, bật lên và sao chép Connect ID của drone.",
+  "help": "Kết nối tới phương tiện đang chạy UAVcast-Pro qua 4G/5G hoặc bất kỳ mạng nào khác, không cần chuyển tiếp cổng hay VPN. Trong UAVcast, mở Truy cập từ xa, bật lên và sao chép Connect ID của phương tiện.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Dán Connect ID của drone",
+  "idPlaceholder": "Dán Connect ID của phương tiện",
   "badId": "Connect ID gồm 64 ký tự, 0-9 và a-f.",
   "name": "Tên",
   "namePlaceholder": "Tên (không bắt buộc)",
-  "forget": "Quên drone này",
+  "forget": "Quên phương tiện này",
   "showMyId": "Hiện Connect ID của máy tính này",
   "myId": "Máy tính này:",
   "copyMyId": "Sao chép Connect ID của máy tính này",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Đang kết nối tới drone…",
+    "reaching": "Đang kết nối tới phương tiện…",
     "pending": "Đang chờ phê duyệt",
-    "denied": "Bị chủ drone chặn"
+    "denied": "Bị chủ phương tiện chặn"
   },
   "path": {
     "direct": "Trực tiếp",
     "relay": "Chuyển tiếp"
   },
   "viewOnly": "chỉ xem",
-  "pendingHelp": "Drone đã phản hồi. Trong UAVcast, ở trang Truy cập từ xa, nhập mã này tại yêu cầu và cho phép. Telemetry và video sẽ tự bắt đầu.",
-  "deniedHelp": "Chủ drone đã chặn máy tính này. Hãy bỏ chặn trong UAVcast ở trang Truy cập từ xa.",
+  "pendingHelp": "Phương tiện đã phản hồi. Trong UAVcast, ở trang Truy cập từ xa, nhập mã này tại yêu cầu và cho phép. Telemetry và video sẽ tự bắt đầu.",
+  "deniedHelp": "Chủ phương tiện đã chặn máy tính này. Hãy bỏ chặn trong UAVcast ở trang Truy cập từ xa.",
   "lastError": "Lần thử gần nhất: {{error}}",
   "dashboard": "Bảng điều khiển UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Qua internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",
-  "add": "Thêm drone",
-  "addHelp": "Các drone đã kết nối vẫn giữ kết nối. Drone mới vào danh sách Đội bay; nếu trùng System ID với drone khác, MavCraft sẽ hỏi để đặt ID mới.",
-  "addTitle": "Thêm một drone khác",
+  "add": "Thêm phương tiện",
+  "addHelp": "Các phương tiện đã kết nối vẫn giữ kết nối. Phương tiện mới vào danh sách Đội bay; nếu trùng System ID với phương tiện khác, MavCraft sẽ hỏi để đặt ID mới.",
+  "addTitle": "Thêm một phương tiện khác",
   "addShort": "Thêm",
-  "addOpenHelp": "Bay nhiều drone cùng lúc: kết nối thêm một chiếc bằng Connect ID, cổng UDP, địa chỉ TCP hoặc USB, bên cạnh các drone đã kết nối.",
-  "addLocalHelp": "Mỗi drone cần liên kết riêng. Các drone đã kết nối vẫn giữ kết nối. Drone mới trên liên kết bạn đang dùng sẽ tham gia qua Ghép nối.",
+  "addOpenHelp": "Bay nhiều phương tiện cùng lúc: kết nối thêm một chiếc bằng Connect ID, cổng UDP, địa chỉ TCP hoặc USB, bên cạnh các phương tiện đã kết nối.",
+  "addLocalHelp": "Mỗi phương tiện cần liên kết riêng. Các phương tiện đã kết nối vẫn giữ kết nối. Phương tiện mới trên liên kết bạn đang dùng sẽ tham gia qua Ghép nối.",
   "clash": {
-    "title": "Hai drone dùng cùng ID",
+    "title": "Hai phương tiện dùng cùng ID",
     "sub": "{{name}} có System ID {{sysid}}, giống {{other}}.",
     "why": "MAVLink phân biệt phương tiện theo System ID, nên MavCraft không thể hiển thị hay bay cả hai cho đến khi một chiếc đổi ID.",
-    "what": "MavCraft có thể đặt ID {{to}} cho {{name}}: đặt ID trên drone rồi khởi động lại autopilot, mất khoảng nửa phút. Drone phải đang disarm.",
+    "what": "MavCraft có thể đặt ID {{to}} cho {{name}}: đặt ID trên phương tiện rồi khởi động lại autopilot, mất khoảng nửa phút. Phương tiện phải đang disarm.",
     "armed": "{{name}} đang arm. Hãy hạ cánh và disarm trước.",
     "fix": "Đặt ID {{to}}",
     "notNow": "Để sau",
     "close": "Đóng",
     "working": "Đang đặt ID {{to}} cho {{name}}…",
     "done": "{{name}} giờ là ID {{to}} và đã vào đội bay.",
-    "failed": "ID không đổi. Thử lại, hoặc đặt SYSID_THISMAV trên drone."
+    "failed": "ID không đổi. Thử lại, hoặc đặt SYSID_THISMAV trên phương tiện."
   }
 }

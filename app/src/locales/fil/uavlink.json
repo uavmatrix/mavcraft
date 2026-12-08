@@ -1,29 +1,29 @@
 {
   "section": "Direktang link ng UAVcast",
   "sectionSummary": "Sa 4G/5G sa pamamagitan ng Connect ID",
-  "help": "Abutin ang drone na may UAVcast-Pro sa 4G/5G o anumang ibang network, nang walang port forwarding o VPN. Sa UAVcast, buksan ang Remote Access, i-on ito, at kopyahin ang Connect ID ng drone.",
+  "help": "Abutin ang sasakyan na may UAVcast-Pro sa 4G/5G o anumang ibang network, nang walang port forwarding o VPN. Sa UAVcast, buksan ang Remote Access, i-on ito, at kopyahin ang Connect ID ng sasakyan.",
   "connectId": "Connect ID",
-  "idPlaceholder": "I-paste ang Connect ID ng drone",
+  "idPlaceholder": "I-paste ang Connect ID ng sasakyan",
   "badId": "Ang Connect ID ay 64 na character, 0-9 at a-f.",
   "name": "Pangalan",
   "namePlaceholder": "Pangalan (opsyonal)",
-  "forget": "Kalimutan ang drone na ito",
+  "forget": "Kalimutan ang sasakyang ito",
   "showMyId": "Ipakita ang Connect ID ng computer na ito",
   "myId": "Ang computer na ito:",
   "copyMyId": "Kopyahin ang Connect ID ng computer na ito",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Inaabot ang drone…",
+    "reaching": "Inaabot ang sasakyan…",
     "pending": "Naghihintay ng pag-apruba",
-    "denied": "Hinarang ng may-ari ng drone"
+    "denied": "Hinarang ng may-ari ng sasakyan"
   },
   "path": {
     "direct": "Direkta",
     "relay": "Relay"
   },
   "viewOnly": "panonood lang",
-  "pendingHelp": "Sumagot ang drone. Sa UAVcast, sa pahina ng Remote Access, i-type ang code na ito sa request at payagan ito. Kusang magsisimula ang telemetry at video pagkatapos.",
-  "deniedHelp": "Hinarang ng may-ari ng drone ang computer na ito. I-unblock ito sa UAVcast, sa pahina ng Remote Access.",
+  "pendingHelp": "Sumagot ang sasakyan. Sa UAVcast, sa pahina ng Remote Access, i-type ang code na ito sa request at payagan ito. Kusang magsisimula ang telemetry at video pagkatapos.",
+  "deniedHelp": "Hinarang ng may-ari ng sasakyan ang computer na ito. I-unblock ito sa UAVcast, sa pahina ng Remote Access.",
   "lastError": "Huling pagsubok: {{error}}",
   "dashboard": "Dashboard ng UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Sa internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",
-  "add": "Magdagdag ng drone",
-  "addHelp": "Mananatiling nakakonekta ang mga drone na nakakonekta na. Sasali ang bagong drone sa listahan ng Fleet; kung pareho ang system ID nito sa iba, magtatanong ang MavCraft kung bibigyan ito ng bago.",
-  "addTitle": "Magdagdag ng isa pang drone",
+  "add": "Magdagdag ng sasakyan",
+  "addHelp": "Mananatiling nakakonekta ang mga sasakyang nakakonekta na. Sasali ang bagong sasakyan sa listahan ng Fleet; kung pareho ang system ID nito sa iba, magtatanong ang MavCraft kung bibigyan ito ng bago.",
+  "addTitle": "Magdagdag ng isa pang sasakyan",
   "addShort": "Idagdag",
-  "addOpenHelp": "Magpalipad ng ilang drone nang sabay: ikonekta ang isa pa gamit ang Connect ID, UDP port, TCP address o USB, kasama ng mga nakakonekta na.",
-  "addLocalHelp": "Bawat drone ay kailangan ng sariling link. Mananatiling nakakonekta ang mga drone na mayroon ka. Ang bagong drone sa link na gamit mo na ay sumasali sa Pair.",
+  "addOpenHelp": "Magpalipad ng ilang sasakyan nang sabay: ikonekta ang isa pa gamit ang Connect ID, UDP port, TCP address o USB, kasama ng mga nakakonekta na.",
+  "addLocalHelp": "Bawat sasakyan ay kailangan ng sariling link. Mananatiling nakakonekta ang mga sasakyang mayroon ka. Ang bagong sasakyan sa link na gamit mo na ay sumasali sa Pair.",
   "clash": {
-    "title": "Dalawang drone ang may parehong ID",
+    "title": "Dalawang sasakyan ang may parehong ID",
     "sub": "May system ID {{sysid}} ang {{name}}, gaya ng {{other}}.",
     "why": "Pinag-iiba ng MAVLink ang mga sasakyan ayon sa system ID, kaya hindi maipapakita o mapapalipad ng MavCraft ang dalawa hangga't hindi nagbabago ang isa.",
-    "what": "Mabibigyan ng MavCraft ang {{name}} ng ID {{to}}: itinatakda ito sa drone at nire-restart ang autopilot, mga kalahating minuto. Dapat naka-disarm ang drone.",
+    "what": "Mabibigyan ng MavCraft ang {{name}} ng ID {{to}}: itinatakda ito sa sasakyan at nire-restart ang autopilot, mga kalahating minuto. Dapat naka-disarm ang sasakyan.",
     "armed": "Naka-arm ang {{name}}. I-land at i-disarm muna ito.",
     "fix": "Bigyan ng ID {{to}}",
     "notNow": "Hindi muna",
     "close": "Isara",
     "working": "Binibigyan ang {{name}} ng ID {{to}}…",
     "done": "ID {{to}} na ang {{name}} at kasali na sa fleet.",
-    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang SYSID_THISMAV sa drone."
+    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang SYSID_THISMAV sa sasakyan."
   }
 }

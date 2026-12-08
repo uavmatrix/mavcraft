@@ -1,29 +1,29 @@
 {
   "section": "UAVcast directe verbinding",
   "sectionSummary": "Via 4G/5G met de Connect ID",
-  "help": "Bereik een drone met UAVcast-Pro via 4G/5G of een ander netwerk, zonder port forwarding of VPN. Open in UAVcast Grondcontrolestations, zet Direct link aan en kopieer de Connect ID van de drone.",
+  "help": "Bereik een voertuig met UAVcast-Pro via 4G/5G of een ander netwerk, zonder port forwarding of VPN. Open in UAVcast Grondcontrolestations, zet Direct link aan en kopieer de Connect ID van het voertuig.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Plak de Connect ID van de drone",
+  "idPlaceholder": "Plak de Connect ID van het voertuig",
   "badId": "Een Connect ID heeft 64 tekens, 0-9 en a-f.",
   "name": "Naam",
   "namePlaceholder": "Naam (optioneel)",
-  "forget": "Deze drone vergeten",
+  "forget": "Dit voertuig vergeten",
   "showMyId": "Connect ID van deze computer tonen",
   "myId": "Deze computer:",
   "copyMyId": "Connect ID van deze computer kopiëren",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Drone zoeken…",
+    "reaching": "Voertuig zoeken…",
     "pending": "Wacht op goedkeuring",
-    "denied": "Geblokkeerd door de eigenaar van de drone"
+    "denied": "Geblokkeerd door de eigenaar van het voertuig"
   },
   "path": {
     "direct": "Direct",
     "relay": "Relay"
   },
   "viewOnly": "alleen kijken",
-  "pendingHelp": "De drone heeft geantwoord. Typ in UAVcast onder Grondcontrolestations › Direct link deze code bij het verzoek en sta het toe. Telemetrie en video starten daarna vanzelf.",
-  "deniedHelp": "De eigenaar van de drone heeft deze computer geblokkeerd. Deblokkeer hem in UAVcast onder Grondcontrolestations › Direct link.",
+  "pendingHelp": "Het voertuig heeft geantwoord. Typ in UAVcast onder Grondcontrolestations › Direct link deze code bij het verzoek en sta het toe. Telemetrie en video starten daarna vanzelf.",
+  "deniedHelp": "De eigenaar van het voertuig heeft deze computer geblokkeerd. Deblokkeer hem in UAVcast onder Grondcontrolestations › Direct link.",
   "lastError": "Laatste poging: {{error}}",
   "dashboard": "UAVcast-dashboard",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Via internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",
-  "add": "Drone toevoegen",
-  "addHelp": "Drones die al verbonden zijn blijven verbonden. De nieuwe drone komt in de vlootlijst; heeft hij hetzelfde systeem-ID als een andere, dan vraagt MavCraft of hij een nieuw ID krijgt.",
-  "addTitle": "Nog een drone toevoegen",
+  "add": "Voertuig toevoegen",
+  "addHelp": "Voertuigen die al verbonden zijn blijven verbonden. Het nieuwe voertuig komt in de vlootlijst; heeft het hetzelfde systeem-ID als een ander, dan vraagt MavCraft of het een nieuw ID krijgt.",
+  "addTitle": "Nog een voertuig toevoegen",
   "addShort": "Toevoegen",
-  "addOpenHelp": "Vlieg met meerdere drones tegelijk: verbind er nog één via de Connect ID, een UDP-poort, TCP-adres of USB, naast de drones die al verbonden zijn.",
-  "addLocalHelp": "Elke drone heeft een eigen verbinding nodig. Verbonden drones blijven verbonden. Een nieuwe drone op een verbinding die je al gebruikt, voeg je toe met Koppelen.",
+  "addOpenHelp": "Vlieg met meerdere voertuigen tegelijk: verbind er nog één via de Connect ID, een UDP-poort, TCP-adres of USB, naast de voertuigen die al verbonden zijn.",
+  "addLocalHelp": "Elk voertuig heeft een eigen verbinding nodig. Verbonden voertuigen blijven verbonden. Een nieuw voertuig op een verbinding die je al gebruikt, voeg je toe met Koppelen.",
   "clash": {
-    "title": "Twee drones gebruiken hetzelfde ID",
+    "title": "Twee voertuigen gebruiken hetzelfde ID",
     "sub": "{{name}} heeft systeem-ID {{sysid}}, net als {{other}}.",
     "why": "MAVLink onderscheidt voertuigen op hun systeem-ID, dus MavCraft kan ze niet allebei tonen of vliegen tot er één verandert.",
-    "what": "MavCraft kan {{name}} ID {{to}} geven: het ID wordt op de drone ingesteld en de autopilot herstart, dat duurt ongeveer een halve minuut. De drone moet ontwapend zijn.",
+    "what": "MavCraft kan {{name}} ID {{to}} geven: het ID wordt op het voertuig ingesteld en de autopilot herstart, dat duurt ongeveer een halve minuut. Het voertuig moet ontwapend zijn.",
     "armed": "{{name}} is gewapend. Land en ontwapen eerst.",
     "fix": "Geef ID {{to}}",
     "notNow": "Niet nu",
     "close": "Sluiten",
     "working": "{{name}} krijgt ID {{to}}…",
     "done": "{{name}} heeft nu ID {{to}} en komt in de vloot.",
-    "failed": "Het ID is niet veranderd. Probeer opnieuw of stel SYSID_THISMAV in op de drone."
+    "failed": "Het ID is niet veranderd. Probeer opnieuw of stel SYSID_THISMAV in op het voertuig."
   }
 }

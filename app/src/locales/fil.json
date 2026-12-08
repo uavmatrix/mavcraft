@@ -362,8 +362,8 @@
     "simRocket": "Rocket",
     "simRocketHelp": "Simulated na model rocket flight hanggang mga 1.7 km, sa totoong oras",
     "swarm": "Simulated na swarm",
-    "swarmHelp": "Magsimula ng 2 hanggang 20 simulated na copter, bawat isa ay may sariling link tulad ng totoong drone. Piliin kung paano sila nakatayo sa lupa, saka subukan ang sabayang pag-take off, may pagitang pagsisimula, at mga formation nang walang anumang hardware.",
-    "swarmDrones": "Mga drone",
+    "swarmHelp": "Magsimula ng 2 hanggang 20 simulated na copter, bawat isa ay may sariling link tulad ng totoong sasakyan. Piliin kung paano sila nakatayo sa lupa, saka subukan ang sabayang pag-take off, may pagitang pagsisimula, at mga formation nang walang anumang hardware.",
+    "swarmDrones": "Mga copter",
     "swarmLayout": "Ayos sa lupa",
     "layout": {
       "line": "Linya",
@@ -371,9 +371,9 @@
       "circle": "Bilog"
     },
     "swarmSpacing": "Pagitan",
-    "swarmSpacingHelp": "Metro sa pagitan ng magkakatabing drone sa lupa (3 hanggang 50)",
-    "swarmStart_one": "Simulan ang swarm · 1 drone",
-    "swarmStart_other": "Simulan ang swarm · {{count}} drone"
+    "swarmSpacingHelp": "Metro sa pagitan ng magkakatabing copter sa lupa (3 hanggang 50)",
+    "swarmStart_one": "Simulan ang swarm · 1 copter",
+    "swarmStart_other": "Simulan ang swarm · {{count}} copter"
   },
   "terrain": {
     "chip": "Terrain",

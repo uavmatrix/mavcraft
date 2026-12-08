@@ -353,8 +353,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "模擬集群",
-    "swarmHelp": "啟動 2 到 20 架模擬多旋翼，每架都像真實無人機一樣擁有獨立連線。選擇它們在地面的擺放方式，然後無需任何硬體即可嘗試群體起飛、錯開啟動與編隊。",
-    "swarmDrones": "無人機",
+    "swarmHelp": "啟動 2 到 20 架模擬多旋翼，每架都像真實載具一樣擁有獨立連線。選擇它們在地面的擺放方式，然後無需任何硬體即可嘗試群體起飛、錯開啟動與編隊。",
+    "swarmDrones": "多旋翼",
     "swarmLayout": "地面佈局",
     "layout": {
       "line": "直線",
@@ -362,9 +362,9 @@
       "circle": "圓形"
     },
     "swarmSpacing": "間距",
-    "swarmSpacingHelp": "地面上相鄰無人機之間的距離（公尺，3 到 50）",
-    "swarmStart_one": "啟動集群 · 1 架無人機",
-    "swarmStart_other": "啟動集群 · {{count}} 架無人機"
+    "swarmSpacingHelp": "地面上相鄰多旋翼之間的距離（公尺，3 到 50）",
+    "swarmStart_one": "啟動集群 · 1 架多旋翼",
+    "swarmStart_other": "啟動集群 · {{count}} 架多旋翼"
   },
   "map": {
     "base": "地圖",

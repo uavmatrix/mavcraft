@@ -362,8 +362,8 @@
     "simRocket": "Roket",
     "simRocketHelp": "Penerbangan roket model simulasi sehingga kira-kira 1.7 km, dalam masa sebenar",
     "swarm": "Kawanan simulasi",
-    "swarmHelp": "Mulakan 2 hingga 20 kopter simulasi, setiap satu dengan pautannya sendiri seperti drone sebenar. Pilih cara ia berdiri di atas tanah, kemudian cuba berlepas berkumpulan, permulaan berjeda dan formasi tanpa sebarang perkakasan.",
-    "swarmDrones": "Drone",
+    "swarmHelp": "Mulakan 2 hingga 20 kopter simulasi, setiap satu dengan pautannya sendiri seperti kenderaan sebenar. Pilih cara ia berdiri di atas tanah, kemudian cuba berlepas berkumpulan, permulaan berjeda dan formasi tanpa sebarang perkakasan.",
+    "swarmDrones": "Kopter",
     "swarmLayout": "Susun atur darat",
     "layout": {
       "line": "Garis",
@@ -371,9 +371,9 @@
       "circle": "Bulatan"
     },
     "swarmSpacing": "Jarak",
-    "swarmSpacingHelp": "Meter antara drone jiran di atas tanah (3 hingga 50)",
-    "swarmStart_one": "Mula kawanan · 1 drone",
-    "swarmStart_other": "Mula kawanan · {{count}} drone"
+    "swarmSpacingHelp": "Meter antara kopter jiran di atas tanah (3 hingga 50)",
+    "swarmStart_one": "Mula kawanan · 1 kopter",
+    "swarmStart_other": "Mula kawanan · {{count}} kopter"
   },
   "terrain": {
     "chip": "Rupa bumi",

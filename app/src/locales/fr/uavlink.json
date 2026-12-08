@@ -1,29 +1,29 @@
 {
   "section": "Liaison directe UAVcast",
   "sectionSummary": "Par 4G/5G avec l'ID de connexion",
-  "help": "Atteint un drone équipé d'UAVcast-Pro par 4G/5G ou tout autre réseau, sans redirection de port ni VPN. Dans UAVcast, ouvrez Accès distant, activez-le et copiez l'ID de connexion du drone.",
+  "help": "Atteint un véhicule équipé d'UAVcast-Pro par 4G/5G ou tout autre réseau, sans redirection de port ni VPN. Dans UAVcast, ouvrez Accès distant, activez-le et copiez l'ID de connexion du véhicule.",
   "connectId": "ID de connexion",
-  "idPlaceholder": "Collez l'ID de connexion du drone",
+  "idPlaceholder": "Collez l'ID de connexion du véhicule",
   "badId": "Un ID de connexion comporte 64 caractères, 0-9 et a-f.",
   "name": "Nom",
   "namePlaceholder": "Nom (facultatif)",
-  "forget": "Oublier ce drone",
+  "forget": "Oublier ce véhicule",
   "showMyId": "Afficher l'ID de connexion de cet ordinateur",
   "myId": "Cet ordinateur :",
   "copyMyId": "Copier l'ID de connexion de cet ordinateur",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Connexion au drone…",
+    "reaching": "Connexion au véhicule…",
     "pending": "En attente d'approbation",
-    "denied": "Bloqué par le propriétaire du drone"
+    "denied": "Bloqué par le propriétaire du véhicule"
   },
   "path": {
     "direct": "Direct",
     "relay": "Relais"
   },
   "viewOnly": "consultation seule",
-  "pendingHelp": "Le drone a répondu. Dans UAVcast, sur la page Accès distant, saisissez ce code dans la demande et autorisez-la. La télémétrie et la vidéo démarrent ensuite d'elles-mêmes.",
-  "deniedHelp": "Le propriétaire du drone a bloqué cet ordinateur. Débloquez-le dans UAVcast, sur la page Accès distant.",
+  "pendingHelp": "Le véhicule a répondu. Dans UAVcast, sur la page Accès distant, saisissez ce code dans la demande et autorisez-la. La télémétrie et la vidéo démarrent ensuite d'elles-mêmes.",
+  "deniedHelp": "Le propriétaire du véhicule a bloqué cet ordinateur. Débloquez-le dans UAVcast, sur la page Accès distant.",
   "lastError": "Dernière tentative : {{error}}",
   "dashboard": "Tableau de bord UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Par Internet",
   "cameraLabel": "{{drone}} · Caméra {{n}}",
-  "add": "Ajouter un drone",
-  "addHelp": "Les drones déjà connectés le restent. Le nouveau rejoint la liste de la flotte ; s'il a le même ID système qu'un autre drone, MavCraft propose de lui en donner un nouveau.",
-  "addTitle": "Ajouter un autre drone",
+  "add": "Ajouter un véhicule",
+  "addHelp": "Les véhicules déjà connectés le restent. Le nouveau rejoint la liste de la flotte ; s'il a le même ID système qu'un autre véhicule, MavCraft propose de lui en donner un nouveau.",
+  "addTitle": "Ajouter un autre véhicule",
   "addShort": "Ajouter",
-  "addOpenHelp": "Pilotez plusieurs drones à la fois : connectez-en un de plus par son Connect ID, un port UDP, une adresse TCP ou l'USB, à côté de ceux déjà connectés.",
-  "addLocalHelp": "Chaque drone a besoin de sa propre liaison. Les drones déjà connectés le restent. Un nouveau drone entendu sur une liaison déjà utilisée rejoint la flotte avec Appairer.",
+  "addOpenHelp": "Pilotez plusieurs véhicules à la fois : connectez-en un de plus par son Connect ID, un port UDP, une adresse TCP ou l'USB, à côté de ceux déjà connectés.",
+  "addLocalHelp": "Chaque véhicule a besoin de sa propre liaison. Les véhicules déjà connectés le restent. Un nouveau véhicule entendu sur une liaison déjà utilisée rejoint la flotte avec Appairer.",
   "clash": {
-    "title": "Deux drones ont le même ID",
+    "title": "Deux véhicules ont le même ID",
     "sub": "{{name}} a l'ID système {{sysid}}, comme {{other}}.",
     "why": "MAVLink distingue les véhicules par leur ID système : MavCraft ne peut pas afficher ni piloter les deux tant que l'un n'a pas changé.",
-    "what": "MavCraft peut donner l'ID {{to}} à {{name}} : il le règle sur le drone et redémarre son autopilote, ce qui prend environ une demi-minute. Le drone doit être désarmé.",
+    "what": "MavCraft peut donner l'ID {{to}} à {{name}} : il le règle sur le véhicule et redémarre son autopilote, ce qui prend environ une demi-minute. Le véhicule doit être désarmé.",
     "armed": "{{name}} est armé. Posez-le et désarmez-le d'abord.",
     "fix": "Lui donner l'ID {{to}}",
     "notNow": "Pas maintenant",
     "close": "Fermer",
     "working": "Attribution de l'ID {{to}} à {{name}}…",
     "done": "{{name}} a maintenant l'ID {{to}} et rejoint la flotte.",
-    "failed": "L'ID n'a pas changé. Réessayez ou réglez SYSID_THISMAV sur le drone."
+    "failed": "L'ID n'a pas changé. Réessayez ou réglez SYSID_THISMAV sur le véhicule."
   }
 }

@@ -1,29 +1,29 @@
 {
   "section": "UAVcast direct link",
   "sectionSummary": "Over 4G/5G by Connect ID",
-  "help": "Reach a drone running UAVcast-Pro over 4G/5G or any other network, with no port forwarding or VPN. In UAVcast, open Ground Control Stations, turn on Direct link and copy the drone's Connect ID.",
+  "help": "Reach a vehicle running UAVcast-Pro over 4G/5G or any other network, with no port forwarding or VPN. In UAVcast, open Ground Control Stations, turn on Direct link and copy the vehicle's Connect ID.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Paste the drone's Connect ID",
+  "idPlaceholder": "Paste the vehicle's Connect ID",
   "badId": "A Connect ID is 64 characters, 0-9 and a-f.",
   "name": "Name",
   "namePlaceholder": "Name (optional)",
-  "forget": "Forget this drone",
+  "forget": "Forget this vehicle",
   "showMyId": "Show this computer's Connect ID",
   "myId": "This computer:",
   "copyMyId": "Copy this computer's Connect ID",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Reaching the drone…",
+    "reaching": "Reaching the vehicle…",
     "pending": "Waiting for approval",
-    "denied": "Blocked by the drone's owner"
+    "denied": "Blocked by the vehicle's owner"
   },
   "path": {
     "direct": "Direct",
     "relay": "Relay"
   },
   "viewOnly": "view only",
-  "pendingHelp": "The drone answered. In UAVcast, under Ground Control Stations › Direct link, type this code at the request and allow it. Telemetry and video then start on their own.",
-  "deniedHelp": "The drone's owner blocked this computer. Unblock it in UAVcast under Ground Control Stations › Direct link.",
+  "pendingHelp": "The vehicle answered. In UAVcast, under Ground Control Stations › Direct link, type this code at the request and allow it. Telemetry and video then start on their own.",
+  "deniedHelp": "The vehicle's owner blocked this computer. Unblock it in UAVcast under Ground Control Stations › Direct link.",
   "lastError": "Last attempt: {{error}}",
   "dashboard": "UAVcast dashboard",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Over the internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",
-  "add": "Add drone",
-  "addHelp": "Drones already connected stay connected. The new drone joins the Fleet list; if it has the same system ID as another drone, MavCraft asks to give it a new one.",
-  "addTitle": "Add another drone",
+  "add": "Add vehicle",
+  "addHelp": "Vehicles already connected stay connected. The new vehicle joins the Fleet list; if it has the same system ID as another vehicle, MavCraft asks to give it a new one.",
+  "addTitle": "Add another vehicle",
   "addShort": "Add",
-  "addOpenHelp": "Fly several drones at once: connect one more by its Connect ID, UDP port, TCP address or USB, next to the ones already connected.",
-  "addLocalHelp": "Each drone needs its own link. Drones you already have stay connected. A new drone heard on a link you already use joins with Pair.",
+  "addOpenHelp": "Fly several vehicles at once: connect one more by its Connect ID, UDP port, TCP address or USB, next to the ones already connected.",
+  "addLocalHelp": "Each vehicle needs its own link. Vehicles you already have stay connected. A new vehicle heard on a link you already use joins with Pair.",
   "clash": {
-    "title": "Two drones use the same ID",
+    "title": "Two vehicles use the same ID",
     "sub": "{{name}} has system ID {{sysid}}, like {{other}}.",
     "why": "MAVLink tells vehicles apart by their system ID, so MavCraft can't show or fly both until one changes.",
-    "what": "MavCraft can give {{name}} ID {{to}}: it sets the ID on the drone and restarts its autopilot, which takes about half a minute. The drone must be disarmed.",
+    "what": "MavCraft can give {{name}} ID {{to}}: it sets the ID on the vehicle and restarts its autopilot, which takes about half a minute. The vehicle must be disarmed.",
     "armed": "{{name}} is armed. Land and disarm it first.",
     "fix": "Give it ID {{to}}",
     "notNow": "Not now",
     "close": "Close",
     "working": "Giving {{name}} ID {{to}}…",
     "done": "{{name}} is now ID {{to}} and joins the fleet.",
-    "failed": "The ID didn't change. Try again, or set SYSID_THISMAV on the drone."
+    "failed": "The ID didn't change. Try again, or set SYSID_THISMAV on the vehicle."
   }
 }

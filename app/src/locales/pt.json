@@ -354,8 +354,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "Enxame simulado",
-    "swarmHelp": "Inicie de 2 a 20 copters simulados, cada um com seu próprio link como drones reais. Escolha como eles ficam no solo e teste decolagem em grupo, partidas espaçadas e formações sem nenhum hardware.",
-    "swarmDrones": "Drones",
+    "swarmHelp": "Inicie de 2 a 20 copters simulados, cada um com seu próprio link como veículos reais. Escolha como eles ficam no solo e teste decolagem em grupo, partidas espaçadas e formações sem nenhum hardware.",
+    "swarmDrones": "Copters",
     "swarmLayout": "Disposição no solo",
     "layout": {
       "line": "Linha",
@@ -363,9 +363,9 @@
       "circle": "Círculo"
     },
     "swarmSpacing": "Espaçamento",
-    "swarmSpacingHelp": "Metros entre drones vizinhos no solo (3 a 50)",
-    "swarmStart_one": "Iniciar enxame · 1 drone",
-    "swarmStart_other": "Iniciar enxame · {{count}} drones"
+    "swarmSpacingHelp": "Metros entre copters vizinhos no solo (3 a 50)",
+    "swarmStart_one": "Iniciar enxame · 1 copter",
+    "swarmStart_other": "Iniciar enxame · {{count}} copters"
   },
   "map": {
     "base": "Mapa",

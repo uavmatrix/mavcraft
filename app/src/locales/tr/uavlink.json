@@ -1,29 +1,29 @@
 {
   "section": "UAVcast doğrudan bağlantı",
   "sectionSummary": "Connect ID ile 4G/5G üzerinden",
-  "help": "UAVcast-Pro çalıştıran bir drone'a 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlanın. UAVcast'te Yer Kontrol İstasyonları'nı açın, Direct link'i etkinleştirin ve drone'un Connect ID'sini kopyalayın.",
+  "help": "UAVcast-Pro çalıştıran bir aracı 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlayın. UAVcast'te Yer Kontrol İstasyonları'nı açın, Direct link'i etkinleştirin ve aracın Connect ID'sini kopyalayın.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Dronun Connect ID'sini yapıştırın",
+  "idPlaceholder": "Aracın Connect ID'sini yapıştırın",
   "badId": "Connect ID 64 karakterdir: 0-9 ve a-f.",
   "name": "Ad",
   "namePlaceholder": "Ad (isteğe bağlı)",
-  "forget": "Bu dronu unut",
+  "forget": "Bu aracı unut",
   "showMyId": "Bu bilgisayarın Connect ID'sini göster",
   "myId": "Bu bilgisayar:",
   "copyMyId": "Bu bilgisayarın Connect ID'sini kopyala",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Drona ulaşılıyor…",
+    "reaching": "Araca ulaşılıyor…",
     "pending": "Onay bekleniyor",
-    "denied": "Dron sahibi tarafından engellendi"
+    "denied": "Araç sahibi tarafından engellendi"
   },
   "path": {
     "direct": "Doğrudan",
     "relay": "Röle"
   },
   "viewOnly": "yalnızca izleme",
-  "pendingHelp": "Drone yanıt verdi. UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünde bu kodu isteğe yazın ve izin verin. Telemetri ve görüntü kendiliğinden başlar.",
-  "deniedHelp": "Drone'un sahibi bu bilgisayarı engelledi. Engeli UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünden kaldırın.",
+  "pendingHelp": "Araç yanıt verdi. UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünde bu kodu isteğe yazın ve izin verin. Telemetri ve görüntü kendiliğinden başlar.",
+  "deniedHelp": "Aracın sahibi bu bilgisayarı engelledi. Engeli UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünden kaldırın.",
   "lastError": "Son deneme: {{error}}",
   "dashboard": "UAVcast paneli",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "İnternet üzerinden",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
-  "add": "Drone ekle",
-  "addHelp": "Zaten bağlı olan dronlar bağlı kalır. Yeni drone Filo listesine katılır; başka bir dronla aynı sistem kimliğine sahipse MavCraft yeni kimlik vermeyi sorar.",
-  "addTitle": "Başka bir drone ekle",
+  "add": "Araç ekle",
+  "addHelp": "Zaten bağlı olan araçlar bağlı kalır. Yeni araç Filo listesine katılır; başka bir aracın sistem kimliğine sahipse MavCraft yeni kimlik vermeyi sorar.",
+  "addTitle": "Başka bir araç ekle",
   "addShort": "Ekle",
-  "addOpenHelp": "Birden çok drone'u aynı anda uçurun: bağlı olanların yanına Connect ID, UDP portu, TCP adresi veya USB ile bir tane daha bağlayın.",
-  "addLocalHelp": "Her drone'un kendi bağlantısı olmalı. Bağlı drone'lar bağlı kalır. Zaten kullandığınız bir bağlantıda duyulan yeni drone Eşleştir ile katılır.",
+  "addOpenHelp": "Birden çok aracı aynı anda uçurun: bağlı olanların yanına Connect ID, UDP portu, TCP adresi veya USB ile bir tane daha bağlayın.",
+  "addLocalHelp": "Her aracın kendi bağlantısı olmalı. Bağlı araçlar bağlı kalır. Zaten kullandığınız bir bağlantıda duyulan yeni araç Eşleştir ile katılır.",
   "clash": {
-    "title": "İki drone aynı kimliği kullanıyor",
+    "title": "İki araç aynı kimliği kullanıyor",
     "sub": "{{name}} sistem kimliği {{sysid}}, {{other}} ile aynı.",
     "why": "MAVLink araçları sistem kimliğiyle ayırır; biri değişene kadar MavCraft ikisini birden gösteremez ya da uçuramaz.",
-    "what": "MavCraft {{name}} için {{to}} kimliğini verebilir: kimlik drone'da ayarlanır ve otopilot yeniden başlar, yaklaşık yarım dakika sürer. Drone disarm olmalı.",
+    "what": "MavCraft {{name}} için {{to}} kimliğini verebilir: kimlik araçta ayarlanır ve otopilot yeniden başlar, yaklaşık yarım dakika sürer. Araç disarm olmalı.",
     "armed": "{{name}} arm durumda. Önce indirip disarm edin.",
     "fix": "{{to}} kimliğini ver",
     "notNow": "Şimdi değil",
     "close": "Kapat",
     "working": "{{name}} için {{to}} kimliği veriliyor…",
     "done": "{{name}} artık {{to}} kimliğinde ve filoya katıldı.",
-    "failed": "Kimlik değişmedi. Tekrar deneyin ya da drone'da SYSID_THISMAV ayarlayın."
+    "failed": "Kimlik değişmedi. Tekrar deneyin ya da araçta SYSID_THISMAV ayarlayın."
   }
 }

@@ -1,29 +1,29 @@
 {
   "section": "Bezpośrednie łącze UAVcast",
   "sectionSummary": "Przez 4G/5G z Connect ID",
-  "help": "Połącz się z dronem z UAVcast-Pro przez 4G/5G lub inną sieć, bez przekierowania portów i VPN. W UAVcast otwórz Stacje Naziemne, włącz Direct link i skopiuj Connect ID drona.",
+  "help": "Połącz się z pojazdem z UAVcast-Pro przez 4G/5G lub inną sieć, bez przekierowania portów i VPN. W UAVcast otwórz Stacje Naziemne, włącz Direct link i skopiuj Connect ID pojazdu.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Wklej Connect ID drona",
+  "idPlaceholder": "Wklej Connect ID pojazdu",
   "badId": "Connect ID ma 64 znaki, 0-9 i a-f.",
   "name": "Nazwa",
   "namePlaceholder": "Nazwa (opcjonalnie)",
-  "forget": "Zapomnij tego drona",
+  "forget": "Zapomnij ten pojazd",
   "showMyId": "Pokaż Connect ID tego komputera",
   "myId": "Ten komputer:",
   "copyMyId": "Kopiuj Connect ID tego komputera",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Łączenie z dronem…",
+    "reaching": "Łączenie z pojazdem…",
     "pending": "Czeka na zgodę",
-    "denied": "Zablokowany przez właściciela drona"
+    "denied": "Zablokowany przez właściciela pojazdu"
   },
   "path": {
     "direct": "Bezpośrednio",
     "relay": "Przekaźnik"
   },
   "viewOnly": "tylko podgląd",
-  "pendingHelp": "Dron odpowiedział. W UAVcast, w sekcji Stacje Naziemne › Direct link, wpisz ten kod przy prośbie i zezwól na nią. Telemetria i wideo uruchomią się same.",
-  "deniedHelp": "Właściciel drona zablokował ten komputer. Odblokuj go w UAVcast w sekcji Stacje Naziemne › Direct link.",
+  "pendingHelp": "Pojazd odpowiedział. W UAVcast, w sekcji Stacje Naziemne › Direct link, wpisz ten kod przy prośbie i zezwól na nią. Telemetria i wideo uruchomią się same.",
+  "deniedHelp": "Właściciel pojazdu zablokował ten komputer. Odblokuj go w UAVcast w sekcji Stacje Naziemne › Direct link.",
   "lastError": "Ostatnia próba: {{error}}",
   "dashboard": "Panel UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Przez internet",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
-  "add": "Dodaj drona",
-  "addHelp": "Już połączone drony pozostają połączone. Nowy dron trafia na listę floty; jeśli ma ten sam identyfikator systemu co inny, MavCraft zapyta o nadanie nowego.",
-  "addTitle": "Dodaj kolejnego drona",
+  "add": "Dodaj pojazd",
+  "addHelp": "Już połączone pojazdy pozostają połączone. Nowy pojazd trafia na listę floty; jeśli ma ten sam identyfikator systemu co inny, MavCraft zapyta o nadanie nowego.",
+  "addTitle": "Dodaj kolejny pojazd",
   "addShort": "Dodaj",
-  "addOpenHelp": "Lataj kilkoma dronami naraz: podłącz kolejnego przez Connect ID, port UDP, adres TCP lub USB, obok już połączonych.",
-  "addLocalHelp": "Każdy dron potrzebuje własnego łącza. Połączone drony pozostają połączone. Nowy dron na łączu, którego już używasz, dołącza przez Paruj.",
+  "addOpenHelp": "Lataj kilkoma pojazdami naraz: podłącz kolejny przez Connect ID, port UDP, adres TCP lub USB, obok już połączonych.",
+  "addLocalHelp": "Każdy pojazd potrzebuje własnego łącza. Połączone pojazdy pozostają połączone. Nowy pojazd na łączu, którego już używasz, dołącza przez Paruj.",
   "clash": {
-    "title": "Dwa drony mają ten sam ID",
+    "title": "Dwa pojazdy mają ten sam ID",
     "sub": "{{name}} ma identyfikator systemu {{sysid}}, tak jak {{other}}.",
     "why": "MAVLink rozróżnia pojazdy po identyfikatorze systemu, więc MavCraft nie pokaże ani nie poprowadzi obu, dopóki jeden się nie zmieni.",
-    "what": "MavCraft może nadać dronowi {{name}} ID {{to}}: ustawia go na dronie i restartuje autopilota, co trwa około pół minuty. Dron musi być rozbrojony.",
+    "what": "MavCraft może nadać pojazdowi {{name}} ID {{to}}: ustawia go w pojeździe i restartuje autopilota, co trwa około pół minuty. Pojazd musi być rozbrojony.",
     "armed": "{{name}} jest uzbrojony. Najpierw wyląduj i rozbrój.",
     "fix": "Nadaj ID {{to}}",
     "notNow": "Nie teraz",
     "close": "Zamknij",
     "working": "Nadawanie {{name}} ID {{to}}…",
     "done": "{{name}} ma teraz ID {{to}} i dołącza do floty.",
-    "failed": "ID się nie zmienił. Spróbuj ponownie lub ustaw SYSID_THISMAV na dronie."
+    "failed": "ID się nie zmienił. Spróbuj ponownie lub ustaw SYSID_THISMAV w pojeździe."
   }
 }

@@ -1,29 +1,29 @@
 {
   "section": "UAVcast-suora yhteys",
   "sectionSummary": "4G/5G:n yli Connect ID:llä",
-  "help": "Tavoita UAVcast-Pro-drooni 4G/5G:n tai muun verkon kautta ilman portinohjausta tai VPN:ää. Avaa UAVcastissa Etäyhteys, kytke se päälle ja kopioi dronin Connect ID.",
+  "help": "Tavoita UAVcast-Pro-kulkuneuvo 4G/5G:n tai muun verkon kautta ilman portinohjausta tai VPN:ää. Avaa UAVcastissa Etäyhteys, kytke se päälle ja kopioi kulkuneuvon Connect ID.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Liitä dronin Connect ID",
+  "idPlaceholder": "Liitä kulkuneuvon Connect ID",
   "badId": "Connect ID on 64 merkkiä, 0–9 ja a–f.",
   "name": "Nimi",
   "namePlaceholder": "Nimi (valinnainen)",
-  "forget": "Unohda tämä drooni",
+  "forget": "Unohda tämä kulkuneuvo",
   "showMyId": "Näytä tämän tietokoneen Connect ID",
   "myId": "Tämä tietokone:",
   "copyMyId": "Kopioi tämän tietokoneen Connect ID",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Tavoitetaan dronia…",
+    "reaching": "Tavoitetaan kulkuneuvoa…",
     "pending": "Odotetaan hyväksyntää",
-    "denied": "Dronin omistaja esti"
+    "denied": "Kulkuneuvon omistaja esti"
   },
   "path": {
     "direct": "Suora",
     "relay": "Välittäjä"
   },
   "viewOnly": "vain katselu",
-  "pendingHelp": "Drooni vastasi. Kirjoita UAVcastin Etäyhteys-sivulla tämä koodi pyyntöön ja hyväksy se. Telemetria ja video alkavat sitten itsestään.",
-  "deniedHelp": "Dronin omistaja esti tämän tietokoneen. Poista esto UAVcastin Etäyhteys-sivulla.",
+  "pendingHelp": "Kulkuneuvo vastasi. Kirjoita UAVcastin Etäyhteys-sivulla tämä koodi pyyntöön ja hyväksy se. Telemetria ja video alkavat sitten itsestään.",
+  "deniedHelp": "Kulkuneuvon omistaja esti tämän tietokoneen. Poista esto UAVcastin Etäyhteys-sivulla.",
   "lastError": "Viimeisin yritys: {{error}}",
   "dashboard": "UAVcast-kojelauta",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Internetin yli",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
-  "add": "Lisää drooni",
-  "addHelp": "Jo yhdistetyt droonit pysyvät yhdistettyinä. Uusi drooni liittyy laivastolistaan; jos sillä on sama järjestelmätunnus kuin toisella, MavCraft kysyy uuden antamisesta.",
-  "addTitle": "Lisää toinen drooni",
+  "add": "Lisää kulkuneuvo",
+  "addHelp": "Jo yhdistetyt kulkuneuvot pysyvät yhdistettyinä. Uusi kulkuneuvo liittyy laivastolistaan; jos sillä on sama järjestelmätunnus kuin toisella, MavCraft kysyy uuden antamisesta.",
+  "addTitle": "Lisää toinen kulkuneuvo",
   "addShort": "Lisää",
-  "addOpenHelp": "Lennä useita drooneja kerralla: yhdistä yksi lisää Connect ID:llä, UDP-portilla, TCP-osoitteella tai USB:llä jo yhdistettyjen rinnalle.",
-  "addLocalHelp": "Jokainen drooni tarvitsee oman yhteyden. Yhdistetyt droonit pysyvät yhdistettyinä. Jo käytössä olevalla yhteydellä kuuluva uusi drooni liitetään Parita-toiminnolla.",
+  "addOpenHelp": "Lennä useita kulkuneuvoja kerralla: yhdistä yksi lisää Connect ID:llä, UDP-portilla, TCP-osoitteella tai USB:llä jo yhdistettyjen rinnalle.",
+  "addLocalHelp": "Jokainen kulkuneuvo tarvitsee oman yhteyden. Yhdistetyt kulkuneuvot pysyvät yhdistettyinä. Jo käytössä olevalla yhteydellä kuuluva uusi kulkuneuvo liitetään Parita-toiminnolla.",
   "clash": {
-    "title": "Kahdella droonilla on sama tunnus",
+    "title": "Kahdella kulkuneuvolla on sama tunnus",
     "sub": "Droonin {{name}} järjestelmätunnus on {{sysid}}, sama kuin {{other}}.",
     "why": "MAVLink erottaa alukset järjestelmätunnuksesta, joten MavCraft ei voi näyttää tai lentää molempia ennen kuin toinen muuttuu.",
-    "what": "MavCraft voi antaa droonille {{name}} tunnuksen {{to}}: se asetetaan droonille ja autopilotti käynnistetään uudelleen, mikä kestää noin puoli minuuttia. Droonin on oltava aseistamaton.",
+    "what": "MavCraft voi antaa kulkuneuvolle {{name}} tunnuksen {{to}}: se asetetaan kulkuneuvoon ja autopilotti käynnistetään uudelleen, mikä kestää noin puoli minuuttia. Kulkuneuvon on oltava aseistamaton.",
     "armed": "{{name}} on aseistettu. Laskeudu ja pura aseistus ensin.",
     "fix": "Anna tunnus {{to}}",
     "notNow": "Ei nyt",
     "close": "Sulje",
     "working": "Annetaan droonille {{name}} tunnus {{to}}…",
     "done": "{{name}} on nyt tunnus {{to}} ja liittyy laivastoon.",
-    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta SYSID_THISMAV droonille."
+    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta SYSID_THISMAV kulkuneuvoon."
   }
 }

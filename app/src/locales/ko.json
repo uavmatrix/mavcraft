@@ -362,8 +362,8 @@
     "simRocket": "로켓",
     "simRocketHelp": "약 1.7 km까지 가는 시뮬레이션 모형 로켓 비행, 실시간",
     "swarm": "시뮬레이션 군집",
-    "swarmHelp": "실제 드론처럼 각자 독립된 링크를 가진 시뮬레이션 콥터를 2~20대 시작합니다. 지상 배치를 고른 뒤 하드웨어 없이 단체 이륙, 간격 두고 시작, 편대 비행을 해볼 수 있습니다.",
-    "swarmDrones": "드론",
+    "swarmHelp": "실제 기체처럼 각자 독립된 링크를 가진 시뮬레이션 콥터를 2~20대 시작합니다. 지상 배치를 고른 뒤 하드웨어 없이 단체 이륙, 간격 두고 시작, 편대 비행을 해볼 수 있습니다.",
+    "swarmDrones": "콥터",
     "swarmLayout": "지상 배치",
     "layout": {
       "line": "일렬",
@@ -371,9 +371,9 @@
       "circle": "원형"
     },
     "swarmSpacing": "간격",
-    "swarmSpacingHelp": "지상에서 인접한 드론 사이 거리(미터, 3~50)",
-    "swarmStart_one": "군집 시작 · 드론 1대",
-    "swarmStart_other": "군집 시작 · 드론 {{count}}대"
+    "swarmSpacingHelp": "지상에서 인접한 콥터 사이 거리(미터, 3~50)",
+    "swarmStart_one": "군집 시작 · 콥터 1대",
+    "swarmStart_other": "군집 시작 · 콥터 {{count}}대"
   },
   "terrain": {
     "chip": "지형",

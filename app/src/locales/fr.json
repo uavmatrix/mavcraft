@@ -362,8 +362,8 @@
     "simRocket": "Fusée",
     "simRocketHelp": "Un vol simulé de fusée modèle jusqu'à environ 1,7 km, en temps réel",
     "swarm": "Essaim simulé",
-    "swarmHelp": "Lancez de 2 à 20 copters simulés, chacun avec sa propre liaison comme de vrais drones. Choisissez leur disposition au sol, puis testez le décollage groupé, les départs échelonnés et les formations sans aucun matériel.",
-    "swarmDrones": "Drones",
+    "swarmHelp": "Lancez de 2 à 20 copters simulés, chacun avec sa propre liaison comme de vrais véhicules. Choisissez leur disposition au sol, puis testez le décollage groupé, les départs échelonnés et les formations sans aucun matériel.",
+    "swarmDrones": "Copters",
     "swarmLayout": "Disposition au sol",
     "layout": {
       "line": "Ligne",
@@ -371,9 +371,9 @@
       "circle": "Cercle"
     },
     "swarmSpacing": "Espacement",
-    "swarmSpacingHelp": "Mètres entre drones voisins au sol (3 à 50)",
-    "swarmStart_one": "Démarrer l'essaim · 1 drone",
-    "swarmStart_other": "Démarrer l'essaim · {{count}} drones"
+    "swarmSpacingHelp": "Mètres entre copters voisins au sol (3 à 50)",
+    "swarmStart_one": "Démarrer l'essaim · 1 copter",
+    "swarmStart_other": "Démarrer l'essaim · {{count}} copters"
   },
   "terrain": {
     "chip": "Terrain",

@@ -354,8 +354,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "Sciame simulato",
-    "swarmHelp": "Avvia da 2 a 20 copter simulati, ognuno con il proprio collegamento come i droni reali. Scegli come sono disposti a terra, poi prova il decollo di gruppo, le partenze scaglionate e le formazioni senza alcun hardware.",
-    "swarmDrones": "Droni",
+    "swarmHelp": "Avvia da 2 a 20 copter simulati, ognuno con il proprio collegamento come i veicoli reali. Scegli come sono disposti a terra, poi prova il decollo di gruppo, le partenze scaglionate e le formazioni senza alcun hardware.",
+    "swarmDrones": "Copter",
     "swarmLayout": "Disposizione a terra",
     "layout": {
       "line": "Linea",
@@ -363,9 +363,9 @@
       "circle": "Cerchio"
     },
     "swarmSpacing": "Spaziatura",
-    "swarmSpacingHelp": "Metri tra droni vicini a terra (da 3 a 50)",
-    "swarmStart_one": "Avvia sciame · 1 drone",
-    "swarmStart_other": "Avvia sciame · {{count}} droni"
+    "swarmSpacingHelp": "Metri tra copter vicini a terra (da 3 a 50)",
+    "swarmStart_one": "Avvia sciame · 1 copter",
+    "swarmStart_other": "Avvia sciame · {{count}} copter"
   },
   "map": {
     "base": "Mappa",
