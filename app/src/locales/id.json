@@ -880,6 +880,12 @@
       "takeoff": "Lepas landas",
       "waypoint": "Waypoint"
     },
+    "px4Needs": {
+      "takeoff": "PX4 memerlukan lepas landas dalam misi ini",
+      "landing": "PX4 memerlukan pendaratan dalam misi ini",
+      "both": "PX4 memerlukan lepas landas dan pendaratan dalam misi ini",
+      "hint": "PX4 tidak akan memulai misi tanpanya (parameter MIS_TKO_LAND_REQ). Tambahkan dengan +Lepas landas, +Land, atau Pendaratan (pola pendaratan)."
+    },
     "command": "Perintah",
     "distance": "Total {{d}}",
     "download": "Baca misi dari kendaraan",

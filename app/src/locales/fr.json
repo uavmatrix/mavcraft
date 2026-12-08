@@ -880,6 +880,12 @@
       "takeoff": "Décollage",
       "waypoint": "Waypoint"
     },
+    "px4Needs": {
+      "takeoff": "PX4 nécessite un décollage dans cette mission",
+      "landing": "PX4 nécessite un atterrissage dans cette mission",
+      "both": "PX4 nécessite un décollage et un atterrissage dans cette mission",
+      "hint": "PX4 ne démarrera pas la mission sans lui (paramètre MIS_TKO_LAND_REQ). Ajoutez-en un avec +Décollage, +Atterrir ou Atterrissage (un circuit d'atterrissage)."
+    },
     "command": "Commande",
     "distance": "Total {{d}}",
     "download": "Lire la mission depuis le véhicule",

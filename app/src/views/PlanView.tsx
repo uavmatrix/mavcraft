@@ -10,7 +10,7 @@ import { core, type MissionItem } from "../lib/core";
 import { run } from "../lib/actions";
 import { fmtDistance } from "../lib/geo";
 import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
+import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
@@ -26,6 +26,19 @@ import { LandingButton, LandingPanel } from "../components/LandingPanel";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
+
+/** PX4 refuses to start a mission that lacks the takeoff or landing its MIS_TKO_LAND_REQ asks for. */
+function Px4Needs() {
+  const { t } = useTranslation();
+  const req = useApp((s) => (s.t?.firmware === "px4" ? s.params.MIS_TKO_LAND_REQ?.value : undefined));
+  const need = px4MissionNeeds(req, useApp((s) => s.mission));
+  if (!need) return null;
+  return (
+    <span className="text-warn mr-2" title={t("plan.px4Needs.hint")}>
+      {t(`plan.px4Needs.${need}`)}
+    </span>
+  );
+}
 
 export function PlanView() {
   const { t } = useTranslation();
@@ -184,6 +197,7 @@ export function PlanView() {
           ) : (
             <>
           {s.missionDirty && <span className="text-warn mr-2">{t("plan.unsaved")}</span>}
+          <Px4Needs />
           <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
             <Download size={13} /> {t("plan.read")}
           </button>

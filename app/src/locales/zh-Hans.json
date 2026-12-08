@@ -858,6 +858,12 @@
       "takeoff": "起飞",
       "waypoint": "航点"
     },
+    "px4Needs": {
+      "takeoff": "PX4 需要在此任务中包含起飞",
+      "landing": "PX4 需要在此任务中包含降落",
+      "both": "PX4 需要在此任务中包含起飞和降落",
+      "hint": "没有它 PX4 将不会启动任务（参数 MIS_TKO_LAND_REQ）。可使用 +起飞、+降落 或 降落（降落航线）添加。"
+    },
     "command": "指令",
     "distance": "总距离 {{d}}",
     "download": "从飞行器读取任务",

@@ -880,6 +880,12 @@
       "takeoff": "Cất cánh",
       "waypoint": "Điểm đường bay"
     },
+    "px4Needs": {
+      "takeoff": "PX4 cần một lần cất cánh trong nhiệm vụ này",
+      "landing": "PX4 cần một lần hạ cánh trong nhiệm vụ này",
+      "both": "PX4 cần một lần cất cánh và một lần hạ cánh trong nhiệm vụ này",
+      "hint": "PX4 sẽ không bắt đầu nhiệm vụ nếu thiếu mục này (tham số MIS_TKO_LAND_REQ). Thêm bằng +Cất cánh, +Hạ cánh hoặc Hạ cánh (một kiểu hạ cánh)."
+    },
     "command": "Lệnh",
     "distance": "Tổng {{d}}",
     "download": "Đọc nhiệm vụ từ phương tiện",

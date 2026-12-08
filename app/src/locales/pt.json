@@ -860,6 +860,12 @@
       "takeoff": "Decolagem",
       "waypoint": "Ponto de passagem"
     },
+    "px4Needs": {
+      "takeoff": "O PX4 precisa de uma decolagem nesta missão",
+      "landing": "O PX4 precisa de um pouso nesta missão",
+      "both": "O PX4 precisa de uma decolagem e um pouso nesta missão",
+      "hint": "O PX4 não iniciará a missão sem ele (parâmetro MIS_TKO_LAND_REQ). Adicione um com +Decolagem, +Pousar ou Pouso (um padrão de pouso)."
+    },
     "command": "Comando",
     "distance": "Total {{d}}",
     "download": "Ler missão do veículo",

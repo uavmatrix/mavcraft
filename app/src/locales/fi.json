@@ -880,6 +880,12 @@
       "takeoff": "Nousu",
       "waypoint": "Välipiste"
     },
+    "px4Needs": {
+      "takeoff": "PX4 tarvitsee nousun tässä tehtävässä",
+      "landing": "PX4 tarvitsee laskeutumisen tässä tehtävässä",
+      "both": "PX4 tarvitsee nousun ja laskeutumisen tässä tehtävässä",
+      "hint": "PX4 ei käynnistä tehtävää ilman sitä (parametri MIS_TKO_LAND_REQ). Lisää sellainen painikkeilla +Nousu, +Laskeutuminen tai Laskeutuminen (laskeutumiskuvio)."
+    },
     "command": "Komento",
     "distance": "Yhteensä {{d}}",
     "download": "Lue lentosuunnitelma ilma-alukselta",

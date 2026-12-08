@@ -860,6 +860,12 @@
       "takeoff": "Decollo",
       "waypoint": "Waypoint"
     },
+    "px4Needs": {
+      "takeoff": "PX4 richiede un decollo in questa missione",
+      "landing": "PX4 richiede un atterraggio in questa missione",
+      "both": "PX4 richiede un decollo e un atterraggio in questa missione",
+      "hint": "PX4 non avvierà la missione senza di esso (parametro MIS_TKO_LAND_REQ). Aggiungine uno con +Decollo, +Atterra o Atterraggio (un circuito di atterraggio)."
+    },
     "command": "Comando",
     "distance": "Totale {{d}}",
     "download": "Leggi missione dal veicolo",

@@ -860,6 +860,12 @@
       "takeoff": "Despegue",
       "waypoint": "Punto de ruta"
     },
+    "px4Needs": {
+      "takeoff": "PX4 necesita un despegue en esta misión",
+      "landing": "PX4 necesita un aterrizaje en esta misión",
+      "both": "PX4 necesita un despegue y un aterrizaje en esta misión",
+      "hint": "PX4 no iniciará la misión sin él (parámetro MIS_TKO_LAND_REQ). Añade uno con +Despegue, +Aterrizar o Aterrizaje (un patrón de aterrizaje)."
+    },
     "command": "Comando",
     "distance": "Total {{d}}",
     "download": "Leer misión del vehículo",

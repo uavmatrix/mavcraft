@@ -880,6 +880,12 @@
       "takeoff": "Start",
       "waypoint": "Wegpunkt"
     },
+    "px4Needs": {
+      "takeoff": "PX4 benötigt einen Start in dieser Mission",
+      "landing": "PX4 benötigt eine Landung in dieser Mission",
+      "both": "PX4 benötigt einen Start und eine Landung in dieser Mission",
+      "hint": "PX4 startet die Mission ohne diesen Eintrag nicht (Parameter MIS_TKO_LAND_REQ). Füge einen mit +Start, +Landen oder Landung (einem Landemuster) hinzu."
+    },
     "command": "Befehl",
     "distance": "Gesamt {{d}}",
     "download": "Mission vom Fahrzeug lesen",

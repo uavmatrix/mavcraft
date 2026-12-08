@@ -860,6 +860,12 @@
       "takeoff": "Opstijgen",
       "waypoint": "Routepunt"
     },
+    "px4Needs": {
+      "takeoff": "PX4 heeft een opstijging in deze missie nodig",
+      "landing": "PX4 heeft een landing in deze missie nodig",
+      "both": "PX4 heeft een opstijging en een landing in deze missie nodig",
+      "hint": "PX4 start de missie niet zonder deze (parameter MIS_TKO_LAND_REQ). Voeg er een toe met +Opstijgen, +Landen of Landing (een landingspatroon)."
+    },
     "command": "Opdracht",
     "distance": "Totaal {{d}}",
     "download": "Missie uitlezen van voertuig",
