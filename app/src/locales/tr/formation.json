@@ -1,0 +1,67 @@
+{
+  "button": "Formasyon",
+  "buttonHelp": "Seçili araçları bir lider etrafında formasyonda uçur",
+  "title": "Formasyonda uç",
+  "sub": "Liderini uçurduğun sürece wingmen'ler liderin etrafındaki yerlerini korur.",
+  "leader": "Lider",
+  "leaderWhy": {
+    "notFlying": "Lider silahlı ve uçuşta olmalı. Önce kalk.",
+    "vehicleLost": "Lider artık duyulmuyor."
+  },
+  "shape": "Şekil",
+  "shapes": {
+    "vee": "V",
+    "lineAbreast": "Yan yana çizgi",
+    "column": "Kolon",
+    "echelonRight": "Sağa eşelon",
+    "echelonLeft": "Sola eşelon",
+    "diamond": "Elmas",
+    "box": "Kutu",
+    "circle": "Daire"
+  },
+  "gap": "Aralık",
+  "gapShort": "Aralık",
+  "gapHelp": "Şekildeki komşu yerler arasındaki metre (5 ile 200 arası)",
+  "altStep": "Yükseklik katmanları",
+  "altStepShort": "Katmanlar",
+  "altStepHelp": "Her wingman, bir öncekinden bu kadar yüksekte uçar; böylece hiçbir ikisi aynı yükseklikte olmaz (0 ile 20 m arası)",
+  "wingmen": "Wingmen · {{total}} içinden {{n}} katılabilir",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Wingmen'ler Guided moduna geçer ve liderin konumunu ve yönünü izler; lideri her zamanki gibi uçur (stick, görev veya Şuraya uç). Bir wingman, modu değiştiğinde veya Dön gibi başka bir komut gönderdiğinde formasyondan ayrılır. Durdur, wingmen'lerin bulundukları yerde beklemesini sağlar. Lider kaybedilir veya silahsızlanırsa tüm wingmen'ler bekler.",
+  "slide_one": "1 wingman ile başlamak için kaydır",
+  "slide_other": "{{count}} wingman ile başlamak için kaydır",
+  "release": "Başlamak için bırak",
+  "barTitle": "{{shape}} formasyon · lider {{leader}}",
+  "waiting": "Liderin uçması bekleniyor. Wingmen'ler yerlerinde bekler.",
+  "inSlot": "{{total}} wingman'den {{n}} tanesi yerinde",
+  "stop": "Durdur",
+  "stopHelp": "Formasyonu durdur. Wingmen'ler sen komut gönderene kadar yerlerinde bekler.",
+  "remove": "Formasyondan çıkar (yerinde bekler)",
+  "state": {
+    "joining": "Katılıyor…",
+    "inSlot": "Yerinde",
+    "moving": "{{m}} m kaldı"
+  },
+  "stopped": {
+    "user": "Durduruldu.",
+    "leaderLost": "Sona erdi: lider kaybedildi. Wingmen'lere bekleme komutu verildi.",
+    "leaderDisarmed": "Sona erdi: lider silahsızlandı. Wingmen'lere bekleme komutu verildi.",
+    "leaderChanged": "Sona erdi: liderin ID'si artık başka bir araca ait. Wingmen'lere bekleme komutu verildi.",
+    "noWingmen": "Sona erdi: kalan wingman yok."
+  },
+  "leave": {
+    "notFlying": "Uçuşta değil",
+    "cantFollow": "Formasyonda uçamıyor",
+    "noPosition": "Konum yok",
+    "tooFar": "Yerinden {{m}} m uzakta, çok uzak",
+    "modeChanged": "Ayrıldı: {{mode}} moduna geçti",
+    "otherCommand": "Ayrıldı: başka bir komut aldı",
+    "disarmed": "Ayrıldı: silahsızlandı",
+    "vehicleLost": "Ayrıldı: duyulmuyor",
+    "vehicleChanged": "Ayrıldı: ID'si başka araca geçti",
+    "slotJumped": "Ayrıldı: yeri kaydı, bekliyor",
+    "removed": "Çıkarıldı, bekliyor",
+    "error": "Ayrıldı: {{detail}}"
+  },
+  "notHeard": "Duyulmuyor"
+}

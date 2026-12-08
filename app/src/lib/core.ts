@@ -748,7 +748,8 @@ export type CoreEvent =
   | ({ type: "compassMot" } & CompassMotStatus)
   | ({ type: "px4Cal" } & Px4CalStep)
   | ({ type: "trafficAlert" } & TrafficAlert)
-  | { type: "flightEvent"; sysid: number; event: FlightEvent };
+  | { type: "flightEvent"; sysid: number; event: FlightEvent }
+  | { type: "formationChanged" };
 
 /** Compass-motor calibration status (ArduCopter COMPASSMOT_STATUS). */
 export interface CompassMotStatus {
@@ -953,6 +954,33 @@ export interface TrackerView {
   forwarded: number;
   forwardAgeMs: number | null;
 }
+export type FormationShape = "vee" | "lineAbreast" | "column" | "echelonRight" | "echelonLeft" | "diamond" | "box" | "circle";
+export interface FormationSettings {
+  shape: FormationShape;
+  /** Metres between neighbouring slots. */
+  gap: number;
+  /** Metres between altitude layers: wingman n flies n steps above the leader. */
+  altStep: number;
+}
+export type FormationLeave =
+  | { reason: "notFlying" | "cantFollow" | "noPosition" | "otherCommand" | "disarmed" | "vehicleLost" | "vehicleChanged" | "removed" }
+  | { reason: "tooFar"; metres: number }
+  | { reason: "modeChanged"; mode: string }
+  | { reason: "slotJumped"; hold: string | null }
+  | { reason: "error"; detail: string };
+export type FormationWing = ({ state: "joining" } | { state: "inSlot" } | ({ state: "dropped" } & FormationLeave)) & {
+  sysid: number;
+  slot: number;
+  target: { lat: number; lon: number; height: number; yaw: number | null } | null;
+  offBy: number | null;
+};
+export type FormationStop = { reason: "user" | "leaderLost" | "leaderDisarmed" | "leaderChanged" | "noWingmen" };
+export type FormationStatus = ({ state: "off" } | { state: "running"; waiting: boolean } | ({ state: "stopped" } & FormationStop)) & {
+  leader: number | null;
+  settings: FormationSettings | null;
+  wingmen: FormationWing[];
+  sent: number;
+};
 export interface FollowOverview {
   ground: GroundStatus;
   follow: FollowStatus;
@@ -1170,6 +1198,12 @@ export const core = {
   followStart: (sysid: number, settings: FollowSettings) => invoke<void>("follow_start", { sysid, settings }),
   followStop: () => invoke<void>("follow_stop"),
   followSettings: (settings: FollowSettings) => invoke<void>("follow_settings", { settings }),
+  formationStatus: () => invoke<FormationStatus>("formation_status"),
+  /** Switches the wingmen to their follow mode: only from a confirm control. */
+  formationStart: (leader: number, wingmen: number[], settings: FormationSettings) => invoke<FormationStatus>("formation_start", { leader, wingmen, settings }),
+  formationStop: () => invoke<void>("formation_stop"),
+  formationSettings: (settings: FormationSettings) => invoke<void>("formation_settings", { settings }),
+  formationRemove: (sysid: number) => invoke<void>("formation_remove", { sysid }),
   trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
   trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),

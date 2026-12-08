@@ -1,0 +1,67 @@
+{
+  "button": "Formasi",
+  "buttonHelp": "Terbangkan kenderaan terpilih dalam formasi mengelilingi pemimpin",
+  "title": "Terbang dalam formasi",
+  "sub": "Wingman kekal di tempatnya mengelilingi pemimpin semasa anda menerbangkannya.",
+  "leader": "Pemimpin",
+  "leaderWhy": {
+    "notFlying": "Pemimpin mesti dibedil dan sedang terbang. Berlepas dahulu.",
+    "vehicleLost": "Pemimpin tidak lagi didengari."
+  },
+  "shape": "Bentuk",
+  "shapes": {
+    "vee": "Bentuk V",
+    "lineAbreast": "Baris sebelah-menyebelah",
+    "column": "Lajur",
+    "echelonRight": "Eselon kanan",
+    "echelonLeft": "Eselon kiri",
+    "diamond": "Berlian",
+    "box": "Kotak",
+    "circle": "Bulatan"
+  },
+  "gap": "Jarak",
+  "gapShort": "Jarak",
+  "gapHelp": "Meter antara tempat bersebelahan dalam bentuk (5 hingga 200)",
+  "altStep": "Lapisan ketinggian",
+  "altStepShort": "Lapisan",
+  "altStepHelp": "Setiap wingman terbang setinggi ini lebih tinggi daripada yang sebelumnya, supaya tiada dua yang berkongsi ketinggian (0 hingga 20 m)",
+  "wingmen": "Wingman · {{n}} daripada {{total}} boleh menyertai",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Wingman bertukar kepada Guided dan mengikut kedudukan serta tajuk pemimpin; terbangkan pemimpin seperti biasa (kayu kawalan, misi atau Terbang ke). Wingman keluar daripada formasi apabila modnya berubah atau anda menghantar arahan lain, seperti Pulang. Stop membiarkan wingman kekal di tempatnya. Jika pemimpin hilang atau dinyahbedil, semua wingman kekal di tempatnya.",
+  "slide_one": "Leret untuk mula dengan 1 wingman",
+  "slide_other": "Leret untuk mula dengan {{count}} wingman",
+  "release": "Lepaskan untuk mula",
+  "barTitle": "Formasi {{shape}} · pemimpin {{leader}}",
+  "waiting": "Menunggu pemimpin terbang. Wingman kekal di tempatnya.",
+  "inSlot": "{{n}} daripada {{total}} wingman sudah di tempat",
+  "stop": "Henti",
+  "stopHelp": "Henti formasi. Wingman kekal di tempatnya sehingga anda menghantar arahan.",
+  "remove": "Keluarkan daripada formasi (ia kekal di tempatnya)",
+  "state": {
+    "joining": "Menyertai…",
+    "inSlot": "Di tempat",
+    "moving": "{{m}} m lagi"
+  },
+  "stopped": {
+    "user": "Dihentikan.",
+    "leaderLost": "Tamat: pemimpin hilang. Wingman diarahkan kekal di tempat.",
+    "leaderDisarmed": "Tamat: pemimpin dinyahbedil. Wingman diarahkan kekal di tempat.",
+    "leaderChanged": "Tamat: ID pemimpin kini milik kenderaan lain. Wingman diarahkan kekal di tempat.",
+    "noWingmen": "Tamat: tiada wingman lagi."
+  },
+  "leave": {
+    "notFlying": "Tidak terbang",
+    "cantFollow": "Tidak boleh terbang dalam formasi",
+    "noPosition": "Tiada kedudukan",
+    "tooFar": "{{m}} m dari tempatnya, terlalu jauh",
+    "modeChanged": "Keluar: bertukar kepada {{mode}}",
+    "otherCommand": "Keluar: menerima arahan lain",
+    "disarmed": "Keluar: dinyahbedil",
+    "vehicleLost": "Keluar: tidak didengari",
+    "vehicleChanged": "Keluar: IDnya bertukar kenderaan",
+    "slotJumped": "Keluar: tempatnya berubah, kekal di tempat",
+    "removed": "Dikeluarkan, kekal di tempat",
+    "error": "Keluar: {{detail}}"
+  },
+  "notHeard": "Tidak kedengaran"
+}

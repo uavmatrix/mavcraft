@@ -1,0 +1,67 @@
+{
+  "button": "編隊",
+  "buttonHelp": "讓所選載具繞領航機編隊飛行",
+  "title": "編隊飛行",
+  "sub": "您操控領航機時，僚機會維持在領航機周圍的位置上。",
+  "leader": "領航機",
+  "leaderWhy": {
+    "notFlying": "領航機必須已解鎖並處於飛行中。請先起飛。",
+    "vehicleLost": "已無法收到領航機的訊號。"
+  },
+  "shape": "隊形",
+  "shapes": {
+    "vee": "V 形",
+    "lineAbreast": "橫排",
+    "column": "縱隊",
+    "echelonRight": "右梯隊",
+    "echelonLeft": "左梯隊",
+    "diamond": "菱形",
+    "box": "方形",
+    "circle": "圓形"
+  },
+  "gap": "間距",
+  "gapShort": "間距",
+  "gapHelp": "隊形中相鄰位置之間的公尺數（5 至 200）",
+  "altStep": "高度層",
+  "altStepShort": "層",
+  "altStepHelp": "每架僚機比前一架高出此數值，確保沒有兩架處於同一高度（0 至 20 m）",
+  "wingmen": "僚機 · {{total}} 架中可加入 {{n}} 架",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "僚機切換到 Guided 模式，跟隨領航機的位置和航向；像平常一樣操控領航機（搖桿、任務或飛往）。當僚機的模式改變或您向其發送其他指令（如返航）時，它會退出編隊。停止會讓僚機原地懸停。如果領航機遺失或解除鎖定，所有僚機都將懸停。",
+  "slide_one": "滑動以使用 1 架僚機開始",
+  "slide_other": "滑動以使用 {{count}} 架僚機開始",
+  "release": "放開以開始",
+  "barTitle": "{{shape}}編隊 · 領航機 {{leader}}",
+  "waiting": "等待領航機起飛。僚機保持原位。",
+  "inSlot": "{{total}} 架僚機中已有 {{n}} 架就位",
+  "stop": "停止",
+  "stopHelp": "停止編隊。僚機將保持原位，直到您向其發送指令。",
+  "remove": "移出編隊（原地保持）",
+  "state": {
+    "joining": "正在加入…",
+    "inSlot": "已就位",
+    "moving": "還需 {{m}} m"
+  },
+  "stopped": {
+    "user": "已停止。",
+    "leaderLost": "已結束：領航機遺失。已通知僚機保持原位。",
+    "leaderDisarmed": "已結束：領航機已解除鎖定。已通知僚機保持原位。",
+    "leaderChanged": "已結束：領航機的 ID 現屬於其他載具。已通知僚機保持原位。",
+    "noWingmen": "已結束：沒有剩餘僚機。"
+  },
+  "leave": {
+    "notFlying": "未在飛行",
+    "cantFollow": "無法編隊飛行",
+    "noPosition": "無位置",
+    "tooFar": "距其位置 {{m}} m，太遠",
+    "modeChanged": "已退出：切換到 {{mode}}",
+    "otherCommand": "已退出：收到其他指令",
+    "disarmed": "已退出：已解除鎖定",
+    "vehicleLost": "已退出：訊號遺失",
+    "vehicleChanged": "已退出：其 ID 轉到其他載具",
+    "slotJumped": "已退出：其位置跳變，保持原位",
+    "removed": "已移出，保持原位",
+    "error": "已退出：{{detail}}"
+  },
+  "notHeard": "未收到"
+}

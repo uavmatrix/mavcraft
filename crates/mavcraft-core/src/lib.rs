@@ -16,6 +16,7 @@ pub mod fleet;
 pub mod flight;
 pub mod follow;
 pub mod forecast;
+pub mod formation;
 pub mod ftp;
 pub mod gcs;
 pub mod geo;

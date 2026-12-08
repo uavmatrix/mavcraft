@@ -1,0 +1,67 @@
+{
+  "button": "Formatie",
+  "buttonHelp": "Vlieg de geselecteerde voertuigen in formatie rond een leider",
+  "title": "In formatie vliegen",
+  "sub": "Wingmen houden hun plek rond de leider terwijl je die vliegt.",
+  "leader": "Leider",
+  "leaderWhy": {
+    "notFlying": "De leider moet gewapend zijn en vliegen. Stijg eerst op.",
+    "vehicleLost": "De leider wordt niet meer gehoord."
+  },
+  "shape": "Vorm",
+  "shapes": {
+    "vee": "V-vorm",
+    "lineAbreast": "Lijn naast elkaar",
+    "column": "Colonne",
+    "echelonRight": "Echelon rechts",
+    "echelonLeft": "Echelon links",
+    "diamond": "Ruit",
+    "box": "Doos",
+    "circle": "Cirkel"
+  },
+  "gap": "Afstand",
+  "gapShort": "Afstand",
+  "gapHelp": "Meter tussen naastliggende plaatsen in de vorm (5 tot 200)",
+  "altStep": "Hoogtelagen",
+  "altStepShort": "Lagen",
+  "altStepHelp": "Elke wingman vliegt zoveel hoger dan de vorige, zodat geen twee op dezelfde hoogte zitten (0 tot 20 m)",
+  "wingmen": "Wingmen · {{n}} van {{total}} kunnen aansluiten",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Wingmen schakelen over naar Guided en volgen de positie en koers van de leider; vlieg de leider zoals gewoonlijk (sticks, missie of Vlieg naar). Een wingman verlaat de formatie wanneer zijn modus verandert of je hem een ander commando stuurt, zoals Terug. Stop laat de wingmen op hun plek wachten. Als de leider verloren gaat of ontwapend wordt, wachten alle wingmen.",
+  "slide_one": "Schuif om te starten met 1 wingman",
+  "slide_other": "Schuif om te starten met {{count}} wingmen",
+  "release": "Laat los om te starten",
+  "barTitle": "{{shape}}-formatie · leider {{leader}}",
+  "waiting": "Wachten tot de leider vliegt. Wingmen blijven op hun plek.",
+  "inSlot": "{{n}} van {{total}} wingmen op hun plek",
+  "stop": "Stop",
+  "stopHelp": "Stop de formatie. Wingmen blijven op hun plek tot je ze een commando stuurt.",
+  "remove": "Uit de formatie halen (blijft op zijn plek)",
+  "state": {
+    "joining": "Aansluiten…",
+    "inSlot": "Op zijn plek",
+    "moving": "nog {{m}} m"
+  },
+  "stopped": {
+    "user": "Gestopt.",
+    "leaderLost": "Beëindigd: de leider ging verloren. Wingmen kregen het commando om te wachten.",
+    "leaderDisarmed": "Beëindigd: de leider is ontwapend. Wingmen kregen het commando om te wachten.",
+    "leaderChanged": "Beëindigd: het ID van de leider hoort nu bij een ander voertuig. Wingmen kregen het commando om te wachten.",
+    "noWingmen": "Beëindigd: er zijn geen wingmen meer."
+  },
+  "leave": {
+    "notFlying": "Vliegt niet",
+    "cantFollow": "Kan niet in formatie vliegen",
+    "noPosition": "Geen positie",
+    "tooFar": "{{m}} m van zijn plek, te ver",
+    "modeChanged": "Verlaten: overgeschakeld naar {{mode}}",
+    "otherCommand": "Verlaten: kreeg een ander commando",
+    "disarmed": "Verlaten: ontwapend",
+    "vehicleLost": "Verlaten: niet meer gehoord",
+    "vehicleChanged": "Verlaten: zijn ID hoort bij ander voertuig",
+    "slotJumped": "Verlaten: zijn plek sprong, wacht",
+    "removed": "Eruit gehaald, wacht",
+    "error": "Verlaten: {{detail}}"
+  },
+  "notHeard": "Niet gehoord"
+}

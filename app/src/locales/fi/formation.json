@@ -1,0 +1,67 @@
+{
+  "button": "Muodostelma",
+  "buttonHelp": "Lennä valitut kulkuneuvot muodostelmassa johtajan ympärillä",
+  "title": "Lennä muodostelmassa",
+  "sub": "Siipimiehet pitävät paikkansa johtajan ympärillä, kun lennät sitä.",
+  "leader": "Johtaja",
+  "leaderWhy": {
+    "notFlying": "Johtajan on oltava aseistettu ja lennossa. Nosta ensin ilmaan.",
+    "vehicleLost": "Johtajaan ei enää saada yhteyttä."
+  },
+  "shape": "Muoto",
+  "shapes": {
+    "vee": "V-muoto",
+    "lineAbreast": "Rivi",
+    "column": "Jono",
+    "echelonRight": "Porras oikealle",
+    "echelonLeft": "Porras vasemmalle",
+    "diamond": "Timantti",
+    "box": "Laatikko",
+    "circle": "Ympyrä"
+  },
+  "gap": "Väli",
+  "gapShort": "Väli",
+  "gapHelp": "Metrejä naapuripaikkojen välillä muodossa (5–200)",
+  "altStep": "Korkeuskerrokset",
+  "altStepShort": "Kerrokset",
+  "altStepHelp": "Jokainen siipimies lentää tämän verran edellistä korkeammalla, joten kaksi ei ole samalla korkeudella (0–20 m)",
+  "wingmen": "Siipimiehet · {{n}} / {{total}} voi liittyä",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Siipimiehet vaihtavat Guided-tilaan ja seuraavat johtajan sijaintia ja suuntaa. Lennä johtajaa normaalisti (ohjaimet, tehtävä tai Lennä kohteeseen). Siipimies poistuu muodostelmasta, kun sen tila vaihtuu tai lähetät sille toisen komennon, kuten Paluu. Pysäytys pitää siipimiehet paikoillaan. Jos johtaja menetetään tai se disarmoituu, kaikki siipimiehet pysyvät paikoillaan.",
+  "slide_one": "Liu'uta aloittaaksesi 1 siipimiehen kanssa",
+  "slide_other": "Liu'uta aloittaaksesi {{count}} siipimiehen kanssa",
+  "release": "Vapauta aloittaaksesi",
+  "barTitle": "{{shape}}-muodostelma · johtaja {{leader}}",
+  "waiting": "Odotetaan, että johtaja lentää. Siipimiehet pitävät paikkansa.",
+  "inSlot": "{{n}} / {{total}} siipimiestä paikallaan",
+  "stop": "Pysäytä",
+  "stopHelp": "Pysäytä muodostelma. Siipimiehet pitävät paikkansa, kunnes lähetät niille komennon.",
+  "remove": "Poista muodostelmasta (se pitää paikkansa)",
+  "state": {
+    "joining": "Liittyy…",
+    "inSlot": "Paikallaan",
+    "moving": "{{m}} m matkaa"
+  },
+  "stopped": {
+    "user": "Pysäytetty.",
+    "leaderLost": "Päättyi: johtaja menetettiin. Siipimiehille annettiin ohje pitää paikkansa.",
+    "leaderDisarmed": "Päättyi: johtaja disarmoitui. Siipimiehille annettiin ohje pitää paikkansa.",
+    "leaderChanged": "Päättyi: johtajan ID kuuluu nyt toiselle kulkuneuvolle. Siipimiehille annettiin ohje pitää paikkansa.",
+    "noWingmen": "Päättyi: siipimiehiä ei ole jäljellä."
+  },
+  "leave": {
+    "notFlying": "Ei lennossa",
+    "cantFollow": "Ei voi lentää muodostelmassa",
+    "noPosition": "Ei paikkaa",
+    "tooFar": "{{m}} m paikastaan, liian kaukana",
+    "modeChanged": "Poistui: vaihdettu tilaan {{mode}}",
+    "otherCommand": "Poistui: sai toisen komennon",
+    "disarmed": "Poistui: disarmoitu",
+    "vehicleLost": "Poistui: ei yhteyttä",
+    "vehicleChanged": "Poistui: sen ID vaihtoi kulkuneuvoa",
+    "slotJumped": "Poistui: sen paikka hyppäsi, pitää paikkansa",
+    "removed": "Poistettu, pitää paikkansa",
+    "error": "Poistui: {{detail}}"
+  },
+  "notHeard": "Ei kuulu"
+}

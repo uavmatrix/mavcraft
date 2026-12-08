@@ -1443,6 +1443,22 @@ fn rx_loop(
                     let clock = v.clock;
                     v.transponder.control(&c, clock);
                 }
+                // Guided position targets (follow-me, formation flight):
+                // a copter in GUIDED flies to the point, as ArduCopter does.
+                MavMessage::SET_POSITION_TARGET_GLOBAL_INT(m)
+                    if m.target_system == sysid
+                        && !v.px4
+                        && v.armed
+                        && v.mode == GUIDED
+                        && m.coordinate_frame == MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT
+                        && !m.type_mask.contains(
+                            PositionTargetTypemask::POSITION_TARGET_TYPEMASK_X_IGNORE,
+                        ) =>
+                {
+                    let alt = m.alt.max(1.0);
+                    v.guided = Some((m.lat_int as f64 / 1e7, m.lon_int as f64 / 1e7, alt));
+                    v.target_alt = Some(alt);
+                }
                 MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
                     let heading = v.yaw.to_degrees();
                     v.payload.set_pitchyaw(&m, heading);

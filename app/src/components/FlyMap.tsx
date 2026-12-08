@@ -24,6 +24,7 @@ import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
+import { formationLayer } from "./formationLayer";
 import { proximityLayer } from "./proximityLayer";
 import { flightLayer } from "./flightLayer";
 import { useGeo } from "../lib/geofence";
@@ -162,6 +163,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
+    const formation = editable ? null : formationLayer(map);
     const proximity = editable ? null : proximityLayer(map);
     const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
@@ -332,6 +334,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       cancelAnimationFrame(raf);
       geofence();
       ground?.();
+      formation?.();
       proximity?.remove();
       flight?.();
       fleet?.remove();

@@ -1,0 +1,67 @@
+{
+  "button": "Đội hình",
+  "buttonHelp": "Bay các phương tiện đã chọn theo đội hình quanh một leader",
+  "title": "Bay theo đội hình",
+  "sub": "Wingman giữ vị trí quanh leader trong khi bạn điều khiển leader.",
+  "leader": "Leader",
+  "leaderWhy": {
+    "notFlying": "Leader phải được arm và đang bay. Hãy cất cánh trước.",
+    "vehicleLost": "Không còn nhận được tín hiệu từ leader."
+  },
+  "shape": "Hình dạng",
+  "shapes": {
+    "vee": "Hình chữ V",
+    "lineAbreast": "Hàng ngang",
+    "column": "Hàng dọc",
+    "echelonRight": "Bậc thang phải",
+    "echelonLeft": "Bậc thang trái",
+    "diamond": "Hình thoi",
+    "box": "Hình hộp",
+    "circle": "Hình tròn"
+  },
+  "gap": "Khoảng cách",
+  "gapShort": "Khoảng cách",
+  "gapHelp": "Số mét giữa các vị trí liền kề trong hình (5 đến 200)",
+  "altStep": "Các tầng độ cao",
+  "altStepShort": "Tầng",
+  "altStepHelp": "Mỗi wingman bay cao hơn chiếc trước đó bấy nhiêu, để không chiếc nào cùng độ cao (0 đến 20 m)",
+  "wingmen": "Wingman · {{n}} trên {{total}} có thể tham gia",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Wingman chuyển sang Guided và bám theo vị trí, hướng của leader; cứ điều khiển leader như bình thường (cần điều khiển, nhiệm vụ hoặc Bay đến). Wingman rời đội hình khi chế độ của nó thay đổi hoặc bạn gửi lệnh khác, như Về. Dừng sẽ giữ wingman tại chỗ. Nếu mất leader hoặc leader bị disarm, mọi wingman đều giữ vị trí.",
+  "slide_one": "Trượt để bắt đầu với 1 wingman",
+  "slide_other": "Trượt để bắt đầu với {{count}} wingman",
+  "release": "Thả để bắt đầu",
+  "barTitle": "Đội hình {{shape}} · leader {{leader}}",
+  "waiting": "Đang chờ leader bay. Wingman giữ vị trí.",
+  "inSlot": "{{n}} trên {{total}} wingman đã vào vị trí",
+  "stop": "Dừng",
+  "stopHelp": "Dừng đội hình. Wingman giữ vị trí cho đến khi bạn gửi lệnh.",
+  "remove": "Đưa ra khỏi đội hình (giữ vị trí)",
+  "state": {
+    "joining": "Đang tham gia…",
+    "inSlot": "Đã vào vị trí",
+    "moving": "còn {{m}} m"
+  },
+  "stopped": {
+    "user": "Đã dừng.",
+    "leaderLost": "Kết thúc: mất leader. Wingman được lệnh giữ vị trí.",
+    "leaderDisarmed": "Kết thúc: leader đã bị disarm. Wingman được lệnh giữ vị trí.",
+    "leaderChanged": "Kết thúc: ID của leader giờ thuộc phương tiện khác. Wingman được lệnh giữ vị trí.",
+    "noWingmen": "Kết thúc: không còn wingman nào."
+  },
+  "leave": {
+    "notFlying": "Không bay",
+    "cantFollow": "Không thể bay theo đội hình",
+    "noPosition": "Không có vị trí",
+    "tooFar": "Cách vị trí {{m}} m, quá xa",
+    "modeChanged": "Rời đội: chuyển sang {{mode}}",
+    "otherCommand": "Rời đội: nhận lệnh khác",
+    "disarmed": "Rời đội: đã disarm",
+    "vehicleLost": "Rời đội: không còn nhận tín hiệu",
+    "vehicleChanged": "Rời đội: ID đã chuyển sang phương tiện khác",
+    "slotJumped": "Rời đội: vị trí bị nhảy, đang giữ",
+    "removed": "Đã đưa ra, đang giữ",
+    "error": "Rời đội: {{detail}}"
+  },
+  "notHeard": "Không nhận được"
+}

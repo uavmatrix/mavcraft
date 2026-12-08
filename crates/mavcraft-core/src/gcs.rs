@@ -25,6 +25,7 @@ mod dronecan;
 mod eventlog;
 mod flight;
 mod follow;
+mod formation;
 mod logs;
 mod rtk;
 mod serial_ports;
@@ -130,6 +131,8 @@ pub enum CoreEvent {
     FollowStopped {
         sysid: u8,
     },
+    /// Formation flight stopped by itself, or a wingman left it; read `formation_status`.
+    FormationChanged,
     /// An antenna tracker was heard for the first time.
     TrackerFound {
         sysid: u8,
@@ -300,6 +303,9 @@ pub(crate) struct Inner {
     /// Follow-me: the running loop, its status and live settings.
     follow_run: Mutex<Option<follow::FollowRun>>,
     follow: follow::FollowShared,
+    /// Formation flight: the running loop, its status and live settings.
+    formation_run: Mutex<Option<formation::FormationRun>>,
+    formation: formation::FormationShared,
     /// Antenna trackers heard on the links.
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
@@ -366,6 +372,8 @@ impl Gcs {
                 ground_live: Default::default(),
                 follow_run: Mutex::new(None),
                 follow: Default::default(),
+                formation_run: Mutex::new(None),
+                formation: Default::default(),
                 trackers: Default::default(),
                 can: Mutex::new(None),
                 flight: Default::default(),

@@ -1,0 +1,67 @@
+{
+  "button": "Formazione",
+  "buttonHelp": "Fai volare i veicoli selezionati in formazione attorno a un leader",
+  "title": "Volo in formazione",
+  "sub": "I gregari mantengono la loro posizione attorno al leader mentre lo pilota.",
+  "leader": "Leader",
+  "leaderWhy": {
+    "notFlying": "Il leader deve essere armato e in volo. Decolla prima.",
+    "vehicleLost": "Il leader non è più rilevato."
+  },
+  "shape": "Forma",
+  "shapes": {
+    "vee": "A V",
+    "lineAbreast": "Linea di fronte",
+    "column": "Colonna",
+    "echelonRight": "Scaglionata a destra",
+    "echelonLeft": "Scaglionata a sinistra",
+    "diamond": "Rombo",
+    "box": "Scatola",
+    "circle": "Cerchio"
+  },
+  "gap": "Distanza",
+  "gapShort": "Distanza",
+  "gapHelp": "Metri tra posizioni vicine nella forma (da 5 a 200)",
+  "altStep": "Livelli di quota",
+  "altStepShort": "Livelli",
+  "altStepHelp": "Ogni gregario vola questa quota più in alto del precedente, così nessuno condivide la quota (da 0 a 20 m)",
+  "wingmen": "Gregari · {{n}} di {{total}} possono unirsi",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "I gregari passano a Guided e seguono la posizione e la rotta del leader; pilota il leader come di consueto (stick, missione o Vola a). Un gregario lascia la formazione quando cambia modo o riceve un altro comando, come Ritorno. Stop lascia i gregari in attesa nella loro posizione. Se il leader viene perso o disarmato, tutti i gregari restano in attesa.",
+  "slide_one": "Scorri per iniziare con 1 gregario",
+  "slide_other": "Scorri per iniziare con {{count}} gregari",
+  "release": "Rilascia per iniziare",
+  "barTitle": "Formazione {{shape}} · leader {{leader}}",
+  "waiting": "In attesa che il leader voli. I gregari restano nella loro posizione.",
+  "inSlot": "{{n}} di {{total}} gregari in posizione",
+  "stop": "Stop",
+  "stopHelp": "Ferma la formazione. I gregari restano in attesa finché non invii loro un comando.",
+  "remove": "Rimuovi dalla formazione (resta in attesa nella sua posizione)",
+  "state": {
+    "joining": "In unione…",
+    "inSlot": "In posizione",
+    "moving": "mancano {{m}} m"
+  },
+  "stopped": {
+    "user": "Terminata.",
+    "leaderLost": "Terminata: il leader è stato perso. Ai gregari è stato ordinato di restare in attesa.",
+    "leaderDisarmed": "Terminata: il leader è stato disarmato. Ai gregari è stato ordinato di restare in attesa.",
+    "leaderChanged": "Terminata: l'ID del leader ora appartiene a un altro veicolo. Ai gregari è stato ordinato di restare in attesa.",
+    "noWingmen": "Terminata: non ci sono più gregari."
+  },
+  "leave": {
+    "notFlying": "Non in volo",
+    "cantFollow": "Impossibile volare in formazione",
+    "noPosition": "Nessuna posizione",
+    "tooFar": "A {{m}} m dalla sua posizione, troppo lontano",
+    "modeChanged": "Uscito: passato a {{mode}}",
+    "otherCommand": "Uscito: ricevuto un altro comando",
+    "disarmed": "Uscito: disarmato",
+    "vehicleLost": "Uscito: non rilevato",
+    "vehicleChanged": "Uscito: il suo ID è passato a un altro veicolo",
+    "slotJumped": "Uscito: la sua posizione è saltata, in attesa",
+    "removed": "Rimosso, in attesa",
+    "error": "Uscito: {{detail}}"
+  },
+  "notHeard": "Non ricevuto"
+}

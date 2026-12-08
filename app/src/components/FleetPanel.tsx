@@ -3,7 +3,7 @@
 // double-click makes a vehicle active, right-click opens its menu.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crown, Home, Layers, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, X } from "lucide-react";
+import { Crown, Home, Layers, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, X } from "lucide-react";
 import type { FleetVehicle } from "../lib/core";
 import { useApp } from "../lib/store";
 import {
@@ -22,6 +22,8 @@ import {
 import type { ActionKind } from "../lib/fleetPlan";
 import { useFollow } from "../lib/follow";
 import { FollowBadge, GroundRows, followLine } from "./FollowPanel";
+import { FormationBar } from "./FormationPanel";
+import { isRunning, openFormation, useFormation } from "../lib/formation";
 
 export function fmtCountdown(s: number) {
   const m = Math.floor(s / 60);
@@ -161,6 +163,7 @@ export function FleetPanel() {
         </button>
       )}
 
+      <FormationBar />
       <GroupBar />
     </div>
   );
@@ -264,6 +267,7 @@ function GroupBar() {
   const targets = useTargets();
   const selection = useFleet((f) => f.selection);
   const anyArmed = useFleet((f) => f.vehicles.some((v) => v.armed));
+  const formationOn = useFormation((f) => isRunning(f.status));
   const [modeMenu, setModeMenu] = useState<DOMRect | null>(null);
   return (
     <div className="border-t border-line/70 px-2 py-2 flex flex-col gap-1.5 bg-raised/30">
@@ -288,7 +292,21 @@ function GroupBar() {
           <ActionButton key={a.kind} kind={a.kind} icon={a.icon} targets={targets} />
         ))}
       </div>
-      <HoldToStop disabled={!anyArmed} />
+      <div className="flex gap-1">
+        <button
+          className="btn h-8 px-2.5 gap-1.5 text-[11px] shrink-0"
+          disabled={targets.length < 2 || formationOn}
+          title={t("formation.buttonHelp")}
+          onClick={() => openFormation(targets)}
+          data-formation-button
+        >
+          <Shapes size={13} />
+          {t("formation.button")}
+        </button>
+        <div className="flex-1 flex flex-col">
+          <HoldToStop disabled={!anyArmed} />
+        </div>
+      </div>
       {modeMenu && <ModeMenu at={modeMenu} targets={targets} onClose={() => setModeMenu(null)} />}
     </div>
   );

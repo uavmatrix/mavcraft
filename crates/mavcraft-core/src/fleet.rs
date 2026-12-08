@@ -1401,7 +1401,7 @@ impl Gcs {
         self.emit(CoreEvent::FleetJob(FleetJobEvent { job, sysid, step }));
     }
 
-    fn is_current(&self, job: u64, sys: u8) -> bool {
+    pub(crate) fn is_current(&self, job: u64, sys: u8) -> bool {
         self.inner.fleet.lock().unwrap().current_job.get(&sys) == Some(&job)
     }
 
