@@ -1722,6 +1722,7 @@
     "fw_bad_image": "File itu bukan firmware yang valid ({{detail}}).",
     "fw_armed": "Kendaraan armed. Disarm sebelum memasang firmware.",
     "armed": "Tidak bisa saat kendaraan armed. Disarm dulu.",
+    "not_armed": "Arm kendaraan dulu (geser untuk arm), baru takeoff.",
     "bad_key": "Kunci signing harus 64 digit heksadesimal, dan tidak boleh semuanya nol.",
     "unsupported_vehicle": "Jenis kendaraan belum diketahui, jadi perintah diblokir (disarm tetap bisa dipakai)",
     "not_for_vehicle": "Tidak berlaku untuk kendaraan ini",

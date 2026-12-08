@@ -1677,6 +1677,7 @@
     "fw_bad_image": "Dat bestand is geen geldige firmware ({{detail}}).",
     "fw_armed": "Het voertuig is gescherpt. Ontwapen het voordat je firmware installeert.",
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
+    "not_armed": "Scherp eerst het voertuig (schuif om te scherpzetten) en stijg daarna op.",
     "bad_key": "De ondertekeningssleutel moet 64 hexadecimale cijfers zijn, niet allemaal nul.",
     "mavlink_port": "Die poort voert MAVLink. Openen verbreekt de verbinding die erover loopt."
   },

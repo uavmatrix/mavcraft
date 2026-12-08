@@ -1677,6 +1677,7 @@
     "fw_bad_image": "Bu dosya geçerli bir yazılım değil ({{detail}}).",
     "fw_armed": "Araç kilidi açık. Yazılım yüklemeden önce kilitleyin.",
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
+    "not_armed": "Önce aracın kilidini açın (kilidi açmak için kaydırın), sonra kalkış yapın.",
     "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı.",
     "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser."
   },

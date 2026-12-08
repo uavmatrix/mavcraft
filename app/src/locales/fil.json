@@ -1722,6 +1722,7 @@
     "fw_bad_image": "Hindi valid na firmware ang file na iyon ({{detail}}).",
     "fw_armed": "Naka-arm ang sasakyan. I-disarm ito bago mag-install ng firmware.",
     "armed": "Hindi puwede habang naka-arm ang sasakyan. I-disarm muna ito.",
+    "not_armed": "I-arm muna ang sasakyan (I-slide para i-arm), saka i-take off.",
     "bad_key": "Dapat 64 na hex digit ang signing key, hindi puro zero.",
     "unsupported_vehicle": "Hindi pa kilala ang uri ng sasakyan, kaya naka-block ang mga command (gumagana pa rin ang disarm)",
     "not_for_vehicle": "Hindi naaangkop sa sasakyang ito",

@@ -1722,6 +1722,7 @@
     "fw_bad_image": "Tệp này không phải firmware hợp lệ ({{detail}}).",
     "fw_armed": "Phương tiện đang arm. Hãy disarm trước khi cài firmware.",
     "armed": "Không thực hiện được khi phương tiện đã arm. Hãy disarm trước.",
+    "not_armed": "Hãy arm phương tiện trước (trượt để arm), rồi cất cánh.",
     "bad_key": "Khóa ký phải gồm 64 chữ số hex, không được toàn số không.",
     "unsupported_vehicle": "Chưa nhận diện được loại phương tiện, nên lệnh bị chặn (disarm vẫn hoạt động)",
     "not_for_vehicle": "Không áp dụng cho phương tiện này",

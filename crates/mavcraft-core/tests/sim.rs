@@ -528,9 +528,10 @@ fn refusal_says_why() {
         Err(mavcraft_core::Error::Rejected(why)) => assert!(why.contains("no mission")),
         other => panic!("expected a refusal, got {other:?}"),
     }
-    // Takeoff while disarmed: refused without a word.
-    match gcs.takeoff(10.0) {
-        Err(mavcraft_core::Error::Rejected(why)) => assert_eq!(why, "MAV_RESULT_FAILED"),
-        other => panic!("expected a refusal, got {other:?}"),
-    }
+    // Takeoff while disarmed: ArduPilot refuses without a word, so the
+    // core says it needs arming before sending anything.
+    assert!(matches!(
+        gcs.takeoff(10.0),
+        Err(mavcraft_core::Error::NotArmed)
+    ));
 }

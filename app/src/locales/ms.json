@@ -1722,6 +1722,7 @@
     "fw_bad_image": "Fail itu bukan perisian tegar yang sah ({{detail}}).",
     "fw_armed": "Kenderaan diarmkan. Nyahdiarmkannya sebelum memasang perisian tegar.",
     "armed": "Tidak semasa kenderaan diarmkan. Nyahdiarmkannya dahulu.",
+    "not_armed": "ARM kenderaan dahulu (Luncur untuk ARM), kemudian berlepas.",
     "bad_key": "Kunci tandatangan mesti 64 digit heks, dan tidak semuanya sifar.",
     "unsupported_vehicle": "Jenis kenderaan belum diketahui, jadi arahan disekat (nyahdiarm masih berfungsi)",
     "not_for_vehicle": "Tidak terpakai untuk kenderaan ini",

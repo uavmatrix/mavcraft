@@ -1722,6 +1722,7 @@
     "fw_bad_image": "Diese Datei ist keine gültige Firmware ({{detail}}).",
     "fw_armed": "Das Fahrzeug ist scharf. Entwaffne es, bevor du Firmware installierst.",
     "armed": "Nicht bei scharfem Fahrzeug. Entwaffne es zuerst.",
+    "not_armed": "Schalte das Fahrzeug zuerst scharf (Zum Scharfschalten schieben), dann hebe ab.",
     "bad_key": "Der Signierschlüssel muss 64 Hex-Ziffern haben und darf nicht komplett null sein.",
     "unsupported_vehicle": "Der Fahrzeugtyp ist noch nicht bekannt, daher sind Befehle gesperrt (Entwaffnen funktioniert weiterhin)",
     "not_for_vehicle": "Gilt nicht für dieses Fahrzeug",

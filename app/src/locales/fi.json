@@ -1722,6 +1722,7 @@
     "fw_bad_image": "Tämä tiedosto ei ole kelvollinen laiteohjelmisto ({{detail}}).",
     "fw_armed": "Kulkuneuvo on lukitsematon. Lukitse se ennen laiteohjelmiston asentamista.",
     "armed": "Ei kulkuneuvon ollessa lukitsematon. Lukitse se ensin.",
+    "not_armed": "Armaa kulkuneuvo ensin (liu’uta armataksesi), sitten nosta ilmaan.",
     "bad_key": "Allekirjoitusavaimen on oltava 64 heksadesimaalinumeroa, eikä se saa olla kaikki nollia.",
     "unsupported_vehicle": "Kulkuneuvon tyyppiä ei vielä tunneta, joten komennot on estetty (lukitus toimii yhä)",
     "not_for_vehicle": "Ei koske tätä kulkuneuvoa",

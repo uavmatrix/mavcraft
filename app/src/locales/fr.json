@@ -1722,6 +1722,7 @@
     "fw_bad_image": "Ce fichier n'est pas un firmware valide ({{detail}}).",
     "fw_armed": "Le véhicule est armé. Désarmez-le avant d'installer le firmware.",
     "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord.",
+    "not_armed": "Armez d’abord le véhicule (Glisser pour armer), puis décollez.",
     "bad_key": "La clé de signature doit comporter 64 chiffres hexadécimaux, et non uniquement des zéros.",
     "unsupported_vehicle": "Le type de véhicule n'est pas encore connu, les commandes sont donc bloquées (le désarmement reste possible)",
     "not_for_vehicle": "Ne s'applique pas à ce véhicule",
