@@ -27,7 +27,7 @@
   "altStepHelp": "Jeder Rottenflieger fliegt diesen Betrag höher als der vorige, damit keine zwei auf gleicher Höhe sind (0 bis 20 m)",
   "wingmen": "Rottenflieger · {{n}} von {{total}} können beitreten",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Die Rottenflieger wechseln auf Guided und folgen der Position und dem Kurs des Leitfahrzeugs. Fliege das Leitfahrzeug wie gewohnt (Sticks, Mission oder Fliege zu). Ein Rottenflieger verlässt die Formation, wenn sein Modus wechselt oder du ihm einen anderen Befehl gibst, etwa Rückkehr. Stopp lässt die Rottenflieger an ihrer Stelle halten. Geht das Leitfahrzeug verloren oder wird entwaffnet, halten alle Rottenflieger.",
+  "how": "Wingmen wechseln in Guided und folgen der Position und Richtung des Leitfahrzeugs. Fliege das Leitfahrzeug wie gewohnt (Sticks, Mission oder Anfliegen). Ein Wingman verlässt die Formation, wenn sich sein Modus ändert oder du ihm einen anderen Befehl sendest, etwa Rückkehr. Stopp lässt die Wingmen an ihrer Position halten. Wenn das Leitfahrzeug verloren geht oder entwaffnet wird, halten alle Wingmen. Andere Formationen fliegen weiter; ein hier hinzugefügter Wingman verlässt die Formation, in der er war.",
   "slide_one": "Zum Starten mit 1 Rottenflieger schieben",
   "slide_other": "Zum Starten mit {{count}} Rottenfliegern schieben",
   "release": "Zum Starten loslassen",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Ausgetreten: seine ID gehört jetzt zu einem anderen Fahrzeug",
     "slotJumped": "Ausgetreten: sein Platz hat gewechselt, hält",
     "removed": "Herausgenommen, hält",
-    "error": "Ausgetreten: {{detail}}"
+    "error": "Ausgetreten: {{detail}}",
+    "leadsFormation": "Führt eine eigene Formation",
+    "joinedOther": "Verlassen: in die Formation von {{n}} gewechselt"
   },
-  "notHeard": "Nicht empfangen"
+  "notHeard": "Nicht empfangen",
+  "leaderHelp": "Das Fahrzeug, das du fliegst; die anderen behalten ihre Plätze um es herum. Mehrere Formationen können gleichzeitig fliegen, jede mit eigenem Leitfahrzeug.",
+  "menu": "Formation anführen",
+  "menuHint": "Wingmen und eine Form um dieses Fahrzeug wählen",
+  "menuAlone": "Benötigt mindestens zwei Fahrzeuge",
+  "menuLeading_one": "Führt 1 Wingman · ändern",
+  "menuLeading_other": "Führt {{count}} Wingmen · ändern",
+  "menuWingman": "Fliegt in der Formation von {{leader}}",
+  "replaces": "Es führt bereits eine Formation: Der Start ersetzt diese.",
+  "leaderLeaves": "Es verlässt die Formation von {{leader}}, um diese anzuführen.",
+  "movesFrom": "verlässt {{leader}}s",
+  "editHelp": "Form und Abstand dieser Formation ein- oder ausblenden"
 }

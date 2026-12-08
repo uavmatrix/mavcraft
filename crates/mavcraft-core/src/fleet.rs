@@ -203,6 +203,9 @@ pub fn airborne(t: &Telemetry) -> bool {
     t.armed && (t.alt_rel > 1.0 || t.groundspeed > 1.0)
 }
 
+/// Longest gap between vehicles in a spaced fleet command, seconds.
+pub const MAX_START_GAP_S: f32 = 120.0;
+
 /// A command for one or more vehicles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -1373,6 +1376,20 @@ impl Gcs {
     /// is addressed by its own system id and must acknowledge on its own:
     /// nothing is broadcast.
     pub fn fleet_run(&self, action: FleetAction, targets: Vec<u8>) -> Result<u64, Error> {
+        self.fleet_run_spaced(action, targets, 0.0)
+    }
+
+    /// Like [`Gcs::fleet_run`], but the vehicles start one after another:
+    /// the n-th target (in the given order) waits `gap_s` × n seconds first,
+    /// so a swarm takes off or starts its missions with room between them.
+    /// A vehicle still waiting its turn shows `Waiting { what: "turn" }` and
+    /// drops out ("superseded") if another command reaches it meanwhile.
+    pub fn fleet_run_spaced(
+        &self,
+        action: FleetAction,
+        targets: Vec<u8>,
+        gap_s: f32,
+    ) -> Result<u64, Error> {
         if self.is_replaying() {
             return Err(Error::Replaying);
         }
@@ -1386,15 +1403,47 @@ impl Gcs {
                 f.current_job.insert(*s, job);
             }
         }
-        for sys in targets {
+        let gap = if gap_s.is_finite() {
+            gap_s.clamp(0.0, MAX_START_GAP_S)
+        } else {
+            0.0
+        };
+        for (i, sys) in targets.into_iter().enumerate() {
             let me = self.clone();
             let action = action.clone();
+            let delay = Duration::from_secs_f32(gap * i as f32);
             thread::Builder::new()
                 .name(format!("fleet-{job}-{sys}"))
-                .spawn(move || me.fleet_exec(job, sys, &action))
+                .spawn(move || me.fleet_exec(job, sys, &action, delay))
                 .map_err(|e| Error::Io(e.to_string()))?;
         }
         Ok(job)
+    }
+
+    /// Wait `delay` before this vehicle's part of a spaced command, giving up
+    /// as soon as another command takes the vehicle over.
+    fn wait_turn(&self, job: u64, sys: u8, delay: Duration) -> Result<(), Error> {
+        if delay.is_zero() {
+            return Ok(());
+        }
+        self.step(
+            job,
+            sys,
+            FleetStep::Waiting {
+                what: "turn".into(),
+            },
+        );
+        let until = Instant::now() + delay;
+        loop {
+            if !self.is_current(job, sys) {
+                return Err(Error::Cancelled);
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(());
+            }
+            thread::sleep(left.min(Duration::from_millis(100)));
+        }
     }
 
     fn step(&self, job: u64, sysid: u8, step: FleetStep) {
@@ -1440,10 +1489,13 @@ impl Gcs {
             .map(|w| w.1.clone())
     }
 
-    fn fleet_exec(&self, job: u64, sys: u8, action: &FleetAction) {
-        let started = Instant::now();
+    fn fleet_exec(&self, job: u64, sys: u8, action: &FleetAction, delay: Duration) {
         self.step(job, sys, FleetStep::Started);
-        let r = self.fleet_exec_inner(job, sys, action);
+        let mut started = Instant::now();
+        let r = self.wait_turn(job, sys, delay).and_then(|_| {
+            started = Instant::now();
+            self.fleet_exec_inner(job, sys, action)
+        });
         let result = match &r {
             Ok(Outcome::Done) => {
                 self.step(job, sys, FleetStep::Done);

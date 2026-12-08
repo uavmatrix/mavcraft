@@ -352,7 +352,20 @@
     "advancedSummary": "Sistem kimliği, hızlar, imzalama",
     "extraLinks": "Ek araç bağlantıları",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "Simüle edilmiş sürü",
+    "swarmHelp": "Her biri gerçek dronlar gibi kendi bağlantısına sahip 2 ila 20 simüle kopter başlatın. Yerdeki dizilişlerini seçin, ardından donanım olmadan grup kalkışını, aralıklı başlatmaları ve formasyonları deneyin.",
+    "swarmDrones": "Drone",
+    "swarmLayout": "Yer düzeni",
+    "layout": {
+      "line": "Çizgi",
+      "grid": "Izgara",
+      "circle": "Daire"
+    },
+    "swarmSpacing": "Aralık",
+    "swarmSpacingHelp": "Yerdeki komşu dronlar arası metre (3 ila 50)",
+    "swarmStart_one": "Sürüyü başlat · 1 drone",
+    "swarmStart_other": "Sürüyü başlat · {{count}} drone"
   },
   "map": {
     "base": "Harita",
@@ -2733,7 +2746,13 @@
       "keepAlt": "Koru",
       "setAlt": "Ayarla",
       "formation": "Formasyonu koru",
-      "formationHelp": "Her araç grup merkezine göre konumunu korur, böylece tek bir noktada buluşmak yerine aynı şekilde varırlar"
+      "formationHelp": "Her araç grup merkezine göre konumunu korur, böylece tek bir noktada buluşmak yerine aynı şekilde varırlar",
+      "gap": "Aralık (saniye)",
+      "gapHelp": "Araçlar hepsi aynı anda değil, birer birer kalkar; böylece birbirlerinin aşağı akışına girmezler. 0 hepsini aynı anda başlatır. Sırasını bekleyen bir araca başka bir komut gönderirseniz bekleme durur.",
+      "seconds": "sn",
+      "gapTotal": "son araç {{s}} sn sonra başlar",
+      "first": "ilk",
+      "after": "+{{s}} sn"
     },
     "job": {
       "running": "Çalışıyor · {{s}} sn",
@@ -2752,7 +2771,8 @@
       "sending": "{{what}} gönderiliyor",
       "retrying": "{{what}} yeniden deneniyor (deneme {{n}})",
       "waiting": "{{what}} bekleniyor",
-      "done": "{{s}} sn içinde tamamlandı"
+      "done": "{{s}} sn içinde tamamlandı",
+      "turn": "Sırasını bekliyor ({{s}} sn sonra başlar)"
     },
     "what": {
       "arm": "kilidi aç",

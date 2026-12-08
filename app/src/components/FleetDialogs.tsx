@@ -53,7 +53,8 @@ import {
   type JobRow,
 } from "../lib/fleet";
 import { ICON_SIZES } from "../lib/iconSize";
-import { planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
+import { MAX_GAP, SPACED, planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
+import { HelpTip } from "./HelpTip";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
 import { LinkClashPrompt } from "./LinkClashPrompt";
@@ -63,6 +64,7 @@ import { followingSysid, useFollow } from "../lib/follow";
 import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
 import { VehicleLabelMenu } from "./VehicleLabelSettings";
 import { FormationOverlay } from "./FormationPanel";
+import { formationOf, openFormation, useFormation } from "../lib/formation";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
 export function useMsg() {
@@ -179,6 +181,37 @@ function FollowItem({ sysid, x, y, onDone }: { sysid: number; x: number; y: numb
   );
 }
 
+/** "Lead a formation": opens the formation dialog with this vehicle as leader. */
+function FormationItem({ sysid, onDone }: { sysid: number; onDone: () => void }) {
+  const { t } = useTranslation();
+  const all = useFleet((f) => f.vehicles);
+  const selection = useFleet((f) => f.selection);
+  const list = useFormation((f) => f.list);
+  const inF = formationOf(list, sysid);
+  // The selection when it includes this vehicle and others, else the whole fleet.
+  const targets = selection.includes(sysid) && selection.length > 1 ? selection : all.map((v) => v.sysid);
+  const hint =
+    inF?.role === "leader"
+      ? t("formation.menuLeading", { count: inF.status.wingmen.filter((w) => w.state !== "dropped").length })
+      : inF?.role === "wingman"
+        ? t("formation.menuWingman", { leader: vehicleName(inF.status.leader!) })
+        : targets.length < 2
+          ? t("formation.menuAlone")
+          : t("formation.menuHint");
+  return (
+    <Item
+      icon={<Shapes size={13} />}
+      label={t("formation.menu")}
+      hint={hint}
+      disabled={targets.length < 2}
+      onClick={() => {
+        onDone();
+        openFormation(targets, sysid);
+      }}
+    />
+  );
+}
+
 function Sep() {
   return <div className="my-1 border-t border-line/70" />;
 }
@@ -266,6 +299,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
           }}
         />
         <FollowItem sysid={sysid} x={x} y={y} onDone={closeMenu} />
+        <FormationItem sysid={sysid} onDone={closeMenu} />
         <Sep />
         <Item icon={<Settings2 size={13} />} label={t("fleet.menu.setup")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => set({ view: "setup" }))} />
         <Item icon={<SlidersHorizontal size={13} />} label={t("fleet.menu.params")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => void goView("params"))} />
@@ -433,6 +467,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     takeoffStep: vehicles.length > 1 ? settings.takeoffStep : 0,
     rtlBase: settings.rtlBase,
     rtlStep: settings.rtlStep,
+    gap: settings.startGap,
     modes: known,
   });
   const gone = targets.length - vehicles.length;
@@ -445,16 +480,18 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     setBusy(false);
   };
   const { common, partial } = fleetModes(targets);
-  const num = (v: number, set: (n: number) => void, unit = "m") => (
+  const spaced = SPACED.includes(action) && vehicles.length > 1;
+  const num = (v: number, set: (n: number) => void, unit = "m", max?: number) => (
     <span className="inline-flex items-center gap-1">
       <input
         type="number"
         className="input h-6 w-16 num text-right text-[12px]"
         value={v}
         min={0}
+        max={max}
         onChange={(e) => {
           const n = Number(e.target.value);
-          if (Number.isFinite(n) && n >= 0) set(n);
+          if (Number.isFinite(n) && n >= 0) set(max === undefined ? n : Math.min(max, n));
         }}
       />
       <span className="text-[11px] text-dim">{unit}</span>
@@ -488,8 +525,8 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
             {flyAlt !== null && num(flyAlt, (n) => setFlyAlt(n))}
           </label>
           {vehicles.length > 1 && (
-            <label className="flex items-center gap-2" title={t("fleet.preview.formationHelp")}>
-              {t("fleet.preview.formation")}
+            <label className="flex items-center gap-2">
+              {t("fleet.preview.formation")} <HelpTip text={t("fleet.preview.formationHelp")} />
               <span className="seg">
                 <button data-on={formation} onClick={() => setFormation(true)}>
                   {t("common.on")}
@@ -502,7 +539,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
           )}
         </div>
       )}
-      {(action === "takeoff" || action === "rtl" || action === "mode") && (
+      {(action === "takeoff" || action === "rtl" || action === "mode" || spaced) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
           {action === "takeoff" && (
             <>
@@ -510,16 +547,22 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
                 {t("fleet.preview.alt")} {num(settings.takeoffAlt, (n) => setSettings({ takeoffAlt: n }))}
               </label>
               {vehicles.length > 1 && (
-                <label className="flex items-center gap-2" title={t("fleet.preview.stepHelp")}>
-                  {t("fleet.preview.step")} {num(settings.takeoffStep, (n) => setSettings({ takeoffStep: n }))}
+                <label className="flex items-center gap-2">
+                  {t("fleet.preview.step")} <HelpTip text={t("fleet.preview.stepHelp")} /> {num(settings.takeoffStep, (n) => setSettings({ takeoffStep: n }))}
                 </label>
               )}
             </>
           )}
+          {spaced && (
+            <label className="flex items-center gap-2" data-start-gap>
+              {t("fleet.preview.gap")} <HelpTip text={t("fleet.preview.gapHelp")} /> {num(settings.startGap, (n) => setSettings({ startGap: n }), t("fleet.preview.seconds"), MAX_GAP)}
+              {settings.startGap > 0 && <span className="text-[11px] text-dim num">{t("fleet.preview.gapTotal", { s: Math.round(settings.startGap * (plan.sends - 1) * 10) / 10 })}</span>}
+            </label>
+          )}
           {action === "rtl" && (
             <>
-              <label className="flex items-center gap-2" title={t("fleet.preview.staggerHelp")}>
-                {t("fleet.preview.stagger")}
+              <label className="flex items-center gap-2">
+                {t("fleet.preview.stagger")} <HelpTip text={t("fleet.preview.staggerHelp")} />
                 <span className="seg">
                   <button data-on={stagger} onClick={() => setStagger(true)}>
                     {t("common.on")}
@@ -571,6 +614,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
                 <div className="flex items-center gap-1.5">
                   <ChevronRight size={12} className="text-primary shrink-0" />
                   <span>{tm(r.impact)}</span>
+                  {plan.gap > 0 && <span className="ml-auto shrink-0 text-[11px] text-dim num">{r.delay ? t("fleet.preview.after", { s: r.delay }) : t("fleet.preview.first")}</span>}
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 text-muted">

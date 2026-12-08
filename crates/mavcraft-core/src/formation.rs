@@ -194,6 +194,12 @@ pub enum Leave {
     },
     /// Taken out by the user.
     Removed,
+    /// Leads a formation of its own, so it can't fly in this one.
+    LeadsFormation,
+    /// Moved to the formation led by `leader`.
+    JoinedOther {
+        leader: u8,
+    },
     Error {
         detail: String,
     },

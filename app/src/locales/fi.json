@@ -360,7 +360,20 @@
     "simBalloon": "Ilmapallo",
     "simBalloonHelp": "Simuloitu säähavaintopallo 30 km:iin, 30 kertaa todellista nopeammin",
     "simRocket": "Raketti",
-    "simRocketHelp": "Simuloitu mallirakettilento noin 1,7 km:iin, reaaliajassa"
+    "simRocketHelp": "Simuloitu mallirakettilento noin 1,7 km:iin, reaaliajassa",
+    "swarm": "Simuloitu parvi",
+    "swarmHelp": "Käynnistä 2–20 simuloitua kopteria, joista jokaisella on oma yhteys kuten oikeilla droneilla. Valitse, miten ne ovat maassa, ja kokeile ryhmälentoonlähtöä, porrastettuja käynnistyksiä ja muodostelmia ilman laitteistoa.",
+    "swarmDrones": "Droonit",
+    "swarmLayout": "Maa-asettelu",
+    "layout": {
+      "line": "Rivi",
+      "grid": "Ruudukko",
+      "circle": "Ympyrä"
+    },
+    "swarmSpacing": "Väli",
+    "swarmSpacingHelp": "Metrit naapuridronien välillä maassa (3–50)",
+    "swarmStart_one": "Käynnistä parvi · 1 drooni",
+    "swarmStart_other": "Käynnistä parvi · {{count}} droonia"
   },
   "terrain": {
     "chip": "Maasto",
@@ -2790,7 +2803,13 @@
       "keepAlt": "Säilytä",
       "setAlt": "Aseta",
       "formation": "Pidä muodostelma",
-      "formationHelp": "Jokainen kulkuneuvo säilyttää etäisyytensä ryhmän keskipisteestä, joten ne saapuvat samaan muotoon sen sijaan, että kokoontuisivat yhteen pisteeseen"
+      "formationHelp": "Jokainen kulkuneuvo säilyttää etäisyytensä ryhmän keskipisteestä, joten ne saapuvat samaan muotoon sen sijaan, että kokoontuisivat yhteen pisteeseen",
+      "gap": "Sekuntia välissä",
+      "gapHelp": "Ajoneuvot käynnistyvät yksi kerrallaan eivätkä kaikki yhtä aikaa, jotta ne eivät nouse toistensa ilmavirtaan. 0 käynnistää ne yhtä aikaa. Vuoroaan odottava ajoneuvo lopettaa odottamisen, jos lähetät sille toisen komennon.",
+      "seconds": "s",
+      "gapTotal": "viimeinen käynnistyy {{s}} s:n kuluttua",
+      "first": "ensimmäinen",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Käynnissä · {{s}} s",
@@ -2809,7 +2828,8 @@
       "sending": "Lähetetään {{what}}",
       "retrying": "Yritetään uudelleen {{what}} (yritys {{n}})",
       "waiting": "Odotetaan {{what}}",
-      "done": "Valmis {{s}} s:ssa"
+      "done": "Valmis {{s}} s:ssa",
+      "turn": "Odottaa vuoroaan (käynnistyy {{s}} s:n kuluttua)"
     },
     "what": {
       "arm": "lukituksen poisto",

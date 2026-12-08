@@ -360,7 +360,20 @@
     "simBalloon": "Balon",
     "simBalloonHelp": "Balon cuaca simulasi hingga 30 km, 30 kali kecepatan nyata",
     "simRocket": "Roket",
-    "simRocketHelp": "Penerbangan roket model simulasi hingga sekitar 1,7 km, secara real time"
+    "simRocketHelp": "Penerbangan roket model simulasi hingga sekitar 1,7 km, secara real time",
+    "swarm": "Kawanan simulasi",
+    "swarmHelp": "Mulai 2 sampai 20 kopter simulasi, masing-masing dengan tautan sendiri seperti drone sungguhan. Pilih posisi mereka di darat, lalu coba lepas landas kelompok, start berjeda, dan formasi tanpa perangkat keras apa pun.",
+    "swarmDrones": "Drone",
+    "swarmLayout": "Tata letak darat",
+    "layout": {
+      "line": "Garis",
+      "grid": "Kisi",
+      "circle": "Lingkaran"
+    },
+    "swarmSpacing": "Jarak",
+    "swarmSpacingHelp": "Meter antara drone tetangga di darat (3 sampai 50)",
+    "swarmStart_one": "Mulai kawanan · 1 drone",
+    "swarmStart_other": "Mulai kawanan · {{count}} drone"
   },
   "terrain": {
     "chip": "Terrain",
@@ -2790,7 +2803,13 @@
       "keepAlt": "Pertahankan",
       "setAlt": "Atur",
       "formation": "Pertahankan formasi",
-      "formationHelp": "Setiap kendaraan mempertahankan jaraknya dari pusat kelompok, sehingga tiba dalam bentuk yang sama, bukan bertemu di satu titik"
+      "formationHelp": "Setiap kendaraan mempertahankan jaraknya dari pusat kelompok, sehingga tiba dalam bentuk yang sama, bukan bertemu di satu titik",
+      "gap": "Jeda antar detik",
+      "gapHelp": "Kendaraan mulai satu per satu, bukan sekaligus, agar tidak masuk ke downwash satu sama lain. 0 memulai semuanya bersamaan. Kendaraan yang masih menunggu giliran berhenti menunggu jika Anda mengirim perintah lain.",
+      "seconds": "d",
+      "gapTotal": "yang terakhir mulai {{s}} d kemudian",
+      "first": "pertama",
+      "after": "+{{s}} d"
     },
     "job": {
       "running": "Berjalan · {{s}} dtk",
@@ -2809,7 +2828,8 @@
       "sending": "Mengirim {{what}}",
       "retrying": "Mencoba lagi {{what}} (percobaan {{n}})",
       "waiting": "Menunggu {{what}}",
-      "done": "Selesai dalam {{s}} dtk"
+      "done": "Selesai dalam {{s}} dtk",
+      "turn": "Menunggu giliran (mulai {{s}} d kemudian)"
     },
     "what": {
       "arm": "arm",

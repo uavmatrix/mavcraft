@@ -352,7 +352,20 @@
     "advancedSummary": "Systeem-ID, rates, ondertekening",
     "extraLinks": "Extra voertuigverbindingen",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "Gesimuleerde zwerm",
+    "swarmHelp": "Start 2 tot 20 gesimuleerde copters, elk met een eigen verbinding zoals echte drones. Kies hoe ze op de grond staan en probeer dan groepsopstijgen, gespreide starts en formaties zonder enige hardware.",
+    "swarmDrones": "Drones",
+    "swarmLayout": "Opstelling op de grond",
+    "layout": {
+      "line": "Lijn",
+      "grid": "Raster",
+      "circle": "Cirkel"
+    },
+    "swarmSpacing": "Afstand",
+    "swarmSpacingHelp": "Meter tussen naburige drones op de grond (3 tot 50)",
+    "swarmStart_one": "Zwerm starten · 1 drone",
+    "swarmStart_other": "Zwerm starten · {{count}} drones"
   },
   "map": {
     "base": "Kaart",
@@ -2733,7 +2746,13 @@
       "keepAlt": "Behouden",
       "setAlt": "Instellen",
       "formation": "Formatie behouden",
-      "formationHelp": "Elk voertuig behoudt zijn afstand tot het groepscentrum, zodat ze in dezelfde vorm aankomen in plaats van op één punt samen te komen"
+      "formationHelp": "Elk voertuig behoudt zijn afstand tot het groepscentrum, zodat ze in dezelfde vorm aankomen in plaats van op één punt samen te komen",
+      "gap": "Seconden tussen",
+      "gapHelp": "Voertuigen starten één na één in plaats van allemaal tegelijk, zodat ze niet in elkaars neerwaartse luchtstroom vliegen. 0 start ze tegelijk. Een voertuig dat nog op zijn beurt wacht, stopt met wachten als je het een ander commando stuurt.",
+      "seconds": "s",
+      "gapTotal": "laatste start na {{s}} s",
+      "first": "eerste",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Bezig · {{s}} s",
@@ -2752,7 +2771,8 @@
       "sending": "{{what}} verzenden",
       "retrying": "{{what}} opnieuw proberen (poging {{n}})",
       "waiting": "Wachten op {{what}}",
-      "done": "Klaar in {{s}} s"
+      "done": "Klaar in {{s}} s",
+      "turn": "Wacht op zijn beurt (start na {{s}} s)"
     },
     "what": {
       "arm": "scherpzetten",

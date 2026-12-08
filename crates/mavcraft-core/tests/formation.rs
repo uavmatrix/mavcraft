@@ -87,7 +87,7 @@ fn take_off(gcs: &Gcs, ids: Vec<u8>, alt: f32) {
 }
 
 fn in_slot(gcs: &Gcs, sys: u8) -> bool {
-    gcs.formation_status().wingmen.iter().any(|w| {
+    gcs.formation_status(1).wingmen.iter().any(|w| {
         w.sysid == sys && w.state == WingState::InSlot && w.off_by.is_some_and(|d| d < 3.0)
     })
 }
@@ -114,7 +114,7 @@ fn wingmen_keep_their_slots_and_leave_on_other_commands() {
     take_off(&gcs, vec![1, 2], 10.0);
     let st = gcs.formation_start(1, vec![2, 3], vee).unwrap();
     assert_eq!(st.wingmen[1].state, WingState::Dropped(Leave::NotFlying));
-    gcs.formation_stop();
+    gcs.formation_stop(1);
 
     take_off(&gcs, vec![3], 10.0);
     let st = gcs.formation_start(1, vec![2, 3, 1], vee).unwrap();
@@ -178,10 +178,13 @@ fn wingmen_keep_their_slots_and_leave_on_other_commands() {
     );
 
     // A new shape while flying: a column trailing the leader.
-    gcs.formation_settings(Settings {
-        shape: Shape::Column,
-        ..vee
-    });
+    gcs.formation_settings(
+        1,
+        Settings {
+            shape: Shape::Column,
+            ..vee
+        },
+    );
     wait_until("column", Duration::from_secs(40), || {
         in_slot(&gcs, 2) && in_slot(&gcs, 3) && {
             let (l, w3) = (v(&gcs, 1), v(&gcs, 3));
@@ -194,7 +197,7 @@ fn wingmen_keep_their_slots_and_leave_on_other_commands() {
     gcs.fleet_run(FleetAction::Rtl { alts: Vec::new() }, vec![3])
         .unwrap();
     wait_until("#3 left", Duration::from_secs(5), || {
-        gcs.formation_status()
+        gcs.formation_status(1)
             .wingmen
             .iter()
             .any(|w| w.sysid == 3 && w.state == WingState::Dropped(Leave::OtherCommand))
@@ -205,9 +208,9 @@ fn wingmen_keep_their_slots_and_leave_on_other_commands() {
 
     // The user takes the last wingman out: the formation ends, and #2 keeps
     // holding where it was in Guided.
-    gcs.formation_remove(2);
+    gcs.formation_remove(1, 2);
     wait_until("ended", Duration::from_secs(5), || {
-        gcs.formation_status().state == State::Stopped(StopReason::NoWingmen)
+        gcs.formation_status(1).state == State::Stopped(StopReason::NoWingmen)
     });
     assert_eq!(v(&gcs, 2).mode, "GUIDED");
 }
@@ -228,7 +231,7 @@ fn wingmen_hold_when_the_leader_goes_quiet() {
     // The leader's simulator stops: nothing heard from it.
     drop(sims.remove(0));
     wait_until("leader lost", Duration::from_secs(10), || {
-        gcs.formation_status().state == State::Stopped(StopReason::LeaderLost)
+        gcs.formation_status(1).state == State::Stopped(StopReason::LeaderLost)
     });
     let hold = v(&gcs, 2)
         .commands
@@ -238,4 +241,78 @@ fn wingmen_hold_when_the_leader_goes_quiet() {
     wait_until("wingmen hold", Duration::from_secs(5), || {
         v(&gcs, 2).mode == hold && v(&gcs, 3).mode == hold
     });
+}
+
+fn in_slot_of(gcs: &Gcs, leader: u8, sys: u8) -> bool {
+    gcs.formation_status(leader).wingmen.iter().any(|w| {
+        w.sysid == sys && w.state == WingState::InSlot && w.off_by.is_some_and(|d| d < 3.0)
+    })
+}
+
+#[test]
+fn two_formations_fly_at_once_and_a_wingman_can_move() {
+    let (_sims, gcs, _) = fleet(14940, 5);
+    gcs.fleet_run(FleetAction::Arm, vec![1, 2, 3, 4, 5])
+        .unwrap();
+    wait_until("armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().all(|v| v.armed)
+    });
+    take_off(&gcs, vec![1, 2, 3, 4, 5], 10.0);
+
+    // Two leaders, each with its own shape and spacing.
+    gcs.formation_start(
+        1,
+        vec![2, 3],
+        Settings {
+            shape: Shape::Vee,
+            gap: 15.0,
+            alt_step: 5.0,
+        },
+    )
+    .unwrap();
+    let col = Settings {
+        shape: Shape::Column,
+        gap: 20.0,
+        alt_step: 3.0,
+    };
+    // A leader can't be another formation's wingman.
+    let st = gcs.formation_start(4, vec![5, 1], col).unwrap();
+    assert!(st
+        .wingmen
+        .iter()
+        .any(|w| w.sysid == 1 && w.state == WingState::Dropped(Leave::LeadsFormation)));
+    assert_eq!(gcs.formations().len(), 2);
+    wait_until("both formed", Duration::from_secs(40), || {
+        in_slot_of(&gcs, 1, 2) && in_slot_of(&gcs, 1, 3) && in_slot_of(&gcs, 4, 5)
+    });
+    let (l, w5) = (v(&gcs, 4), v(&gcs, 5));
+    assert!((geo::distance(l.lat, l.lon, w5.lat, w5.lon) - 20.0).abs() < 3.0);
+
+    // #3 moves to #4's formation: it leaves #1's, which flies on with #2.
+    gcs.formation_start(4, vec![5, 3], col).unwrap();
+    wait_until("#3 moved", Duration::from_secs(5), || {
+        gcs.formation_status(1).wingmen.iter().any(|w| {
+            w.sysid == 3 && w.state == WingState::Dropped(Leave::JoinedOther { leader: 4 })
+        })
+    });
+    wait_until("#3 in its new slot", Duration::from_secs(40), || {
+        in_slot_of(&gcs, 4, 3) && in_slot_of(&gcs, 4, 5)
+    });
+    assert!(gcs.formation_status(1).running());
+    assert!(in_slot_of(&gcs, 1, 2));
+
+    // Stopping one leaves the other flying; a stopped one can be dismissed.
+    gcs.formation_stop(1);
+    assert_eq!(
+        gcs.formation_status(1).state,
+        State::Stopped(StopReason::User)
+    );
+    assert!(gcs.formation_status(4).running());
+    gcs.formation_dismiss(1);
+    gcs.formation_dismiss(4);
+    let all = gcs.formations();
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(all[0].leader, Some(4));
+    gcs.formation_stop_all();
+    assert!(!gcs.formation_status(4).running());
 }

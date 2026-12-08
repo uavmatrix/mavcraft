@@ -27,7 +27,7 @@
   "altStepHelp": "Setiap wingman terbang setinggi ini lebih tinggi daripada yang sebelumnya, supaya tiada dua yang berkongsi ketinggian (0 hingga 20 m)",
   "wingmen": "Wingman · {{n}} daripada {{total}} boleh menyertai",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingman bertukar kepada Guided dan mengikut kedudukan serta tajuk pemimpin; terbangkan pemimpin seperti biasa (kayu kawalan, misi atau Terbang ke). Wingman keluar daripada formasi apabila modnya berubah atau anda menghantar arahan lain, seperti Pulang. Stop membiarkan wingman kekal di tempatnya. Jika pemimpin hilang atau dinyahbedil, semua wingman kekal di tempatnya.",
+  "how": "Wingman bertukar kepada Guided dan mengikut kedudukan serta heading ketua; terbangkan ketua seperti biasa (kayu kawalan, misi atau Terbang ke). Wingman keluar daripada formasi apabila moden bertukar atau anda menghantar arahan lain, seperti Pulang. Stop membuatkan wingman kekal di kedudukan masing-masing. Jika ketua hilang atau dinyahaktifkan, setiap wingman kekal di tempatnya. Formasi lain terus terbang; wingman yang anda tambah di sini keluar daripada formasi asalnya.",
   "slide_one": "Leret untuk mula dengan 1 wingman",
   "slide_other": "Leret untuk mula dengan {{count}} wingman",
   "release": "Lepaskan untuk mula",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Keluar: IDnya bertukar kenderaan",
     "slotJumped": "Keluar: tempatnya berubah, kekal di tempat",
     "removed": "Dikeluarkan, kekal di tempat",
-    "error": "Keluar: {{detail}}"
+    "error": "Keluar: {{detail}}",
+    "leadsFormation": "Mengetuai formasinya sendiri",
+    "joinedOther": "Keluar: dipindahkan ke formasi {{n}}"
   },
-  "notHeard": "Tidak kedengaran"
+  "notHeard": "Tidak kedengaran",
+  "leaderHelp": "Kenderaan yang anda terbangkan; yang lain kekal di kedudukan masing-masing di sekelilingnya. Beberapa formasi boleh terbang serentak, setiap satu dengan ketuanya sendiri.",
+  "menu": "Ketuai formasi",
+  "menuHint": "Pilih wingman dan bentuk di sekeliling kenderaan ini",
+  "menuAlone": "Memerlukan sekurang-kurangnya dua kenderaan",
+  "menuLeading_one": "Mengetuai 1 wingman · tukar",
+  "menuLeading_other": "Mengetuai {{count}} wingman · tukar",
+  "menuWingman": "Terbang dalam formasi {{leader}}",
+  "replaces": "Ia sudah mengetuai formasi: memulakan akan menggantikan formasi itu.",
+  "leaderLeaves": "Ia meninggalkan formasi {{leader}} untuk mengetuai yang ini.",
+  "movesFrom": "keluar dari formasi {{leader}}",
+  "editHelp": "Tunjuk atau sembunyikan bentuk dan jarak formasi ini"
 }

@@ -27,7 +27,7 @@
   "altStepHelp": "Chaque ailier vole à cette hauteur de plus que le précédent, pour qu'aucun ne partage une altitude (0 à 20 m)",
   "wingmen": "Ailiers · {{n}} sur {{total}} peuvent rejoindre",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Les ailiers passent en Guided et suivent la position et le cap du leader ; pilotez le leader comme d'habitude (manches, mission ou Aller à). Un ailier quitte la formation lorsque son mode change ou que vous lui envoyez une autre commande, comme Retour. Arrêter laisse les ailiers en position. Si le leader est perdu ou désarmé, tous les ailiers se maintiennent.",
+  "how": "Les wingmen passent en Guided et suivent la position et le cap du leader ; pilotez le leader comme d'habitude (manche, mission ou Aller à). Un wingman quitte la formation quand son mode change ou que vous lui envoyez une autre commande, comme Retour. Stop fait maintenir leur position aux wingmen. Si le leader est perdu ou désarmé, tous les wingmen se maintiennent sur place. Les autres formations continuent de voler ; un wingman ajouté ici quitte celle où il se trouvait.",
   "slide_one": "Glisser pour démarrer avec 1 ailier",
   "slide_other": "Glisser pour démarrer avec {{count}} ailiers",
   "release": "Relâcher pour démarrer",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Sorti : son ID a changé de véhicule",
     "slotJumped": "Sorti : sa place a sauté, maintien",
     "removed": "Retiré, maintien",
-    "error": "Sorti : {{detail}}"
+    "error": "Sorti : {{detail}}",
+    "leadsFormation": "Dirige sa propre formation",
+    "joinedOther": "Quitté : rejoint la formation de {{n}}"
   },
-  "notHeard": "Non reçu"
+  "notHeard": "Non reçu",
+  "leaderHelp": "Le véhicule que vous pilotez ; les autres gardent leur place autour de lui. Plusieurs formations peuvent voler en même temps, chacune avec son propre leader.",
+  "menu": "Mener une formation",
+  "menuHint": "Choisissez les wingmen et une forme autour de ce véhicule",
+  "menuAlone": "Nécessite au moins deux véhicules",
+  "menuLeading_one": "Dirige 1 ailier · modifier",
+  "menuLeading_other": "Dirige {{count}} ailiers · modifier",
+  "menuWingman": "Vole dans la formation de {{leader}}",
+  "replaces": "Il dirige déjà une formation : le démarrage remplace celle-ci.",
+  "leaderLeaves": "Il quitte la formation de {{leader}} pour diriger celle-ci.",
+  "movesFrom": "quitte celle de {{leader}}",
+  "editHelp": "Afficher ou masquer la forme et l'espacement de cette formation"
 }

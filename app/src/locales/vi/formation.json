@@ -27,7 +27,7 @@
   "altStepHelp": "Mỗi wingman bay cao hơn chiếc trước đó bấy nhiêu, để không chiếc nào cùng độ cao (0 đến 20 m)",
   "wingmen": "Wingman · {{n}} trên {{total}} có thể tham gia",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingman chuyển sang Guided và bám theo vị trí, hướng của leader; cứ điều khiển leader như bình thường (cần điều khiển, nhiệm vụ hoặc Bay đến). Wingman rời đội hình khi chế độ của nó thay đổi hoặc bạn gửi lệnh khác, như Về. Dừng sẽ giữ wingman tại chỗ. Nếu mất leader hoặc leader bị disarm, mọi wingman đều giữ vị trí.",
+  "how": "Wingman chuyển sang Guided và bám theo vị trí cùng hướng của leader; bay leader như bình thường (cần điều khiển, nhiệm vụ hoặc Bay đến). Một wingman rời đội hình khi chế độ của nó thay đổi hoặc bạn gửi cho nó lệnh khác, chẳng hạn Quay về. Stop khiến các wingman giữ nguyên vị trí. Nếu mất leader hoặc leader bị disarm, mọi wingman sẽ giữ vị trí. Các đội hình khác vẫn tiếp tục bay; wingman bạn thêm vào đây sẽ rời đội hình cũ của nó.",
   "slide_one": "Trượt để bắt đầu với 1 wingman",
   "slide_other": "Trượt để bắt đầu với {{count}} wingman",
   "release": "Thả để bắt đầu",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Rời đội: ID đã chuyển sang phương tiện khác",
     "slotJumped": "Rời đội: vị trí bị nhảy, đang giữ",
     "removed": "Đã đưa ra, đang giữ",
-    "error": "Rời đội: {{detail}}"
+    "error": "Rời đội: {{detail}}",
+    "leadsFormation": "Dẫn đầu đội hình riêng",
+    "joinedOther": "Đã rời: chuyển sang đội hình của {{n}}"
   },
-  "notHeard": "Không nhận được"
+  "notHeard": "Không nhận được",
+  "leaderHelp": "Phương tiện bạn đang bay; các phương tiện khác giữ vị trí quanh nó. Nhiều đội hình có thể bay cùng lúc, mỗi đội có một đầu đàn riêng.",
+  "menu": "Dẫn đầu đội hình",
+  "menuHint": "Chọn wingman và hình dạng quanh phương tiện này",
+  "menuAlone": "Cần ít nhất hai phương tiện",
+  "menuLeading_one": "Dẫn 1 wingman · đổi",
+  "menuLeading_other": "Dẫn {{count}} wingman · đổi",
+  "menuWingman": "Bay trong đội hình của {{leader}}",
+  "replaces": "Nó đã dẫn đầu một đội hình: bắt đầu sẽ thay thế đội hình đó.",
+  "leaderLeaves": "Nó rời đội hình của {{leader}} để dẫn đầu đội hình này.",
+  "movesFrom": "rời đội hình của {{leader}}",
+  "editHelp": "Hiện hoặc ẩn hình dạng và khoảng cách của đội hình này"
 }

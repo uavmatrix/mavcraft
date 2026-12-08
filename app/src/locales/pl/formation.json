@@ -27,7 +27,7 @@
   "altStepHelp": "Każdy skrzydłowy leci o tyle wyżej niż poprzedni, aby żadne dwa nie miały tej samej wysokości (od 0 do 20 m)",
   "wingmen": "Skrzydłowi · {{n}} z {{total}} mogą dołączyć",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Skrzydłowi przełączają się na Guided i podążają za pozycją oraz kursem lidera; steruj liderem jak zwykle (drążki, misja lub Leć do). Skrzydłowy opuszcza formację, gdy zmieni się jego tryb lub wyślesz mu inne polecenie, np. Powrót. Stop zatrzymuje skrzydłowych na ich miejscach. Jeśli lider zostanie utracony lub rozbrojony, wszyscy skrzydłowi się zatrzymują.",
+  "how": "Wingmani przełączają się w tryb Guided i podążają za pozycją oraz kursem lidera; lecisz liderem jak zwykle (drążki, misja lub Leć do). Wingman opuszcza formację, gdy zmieni się jego tryb lub wyślesz mu inne polecenie, np. Powrót. Stop sprawia, że wingmani utrzymują swoje położenie. Jeśli lider zostanie utracony lub rozbrojony, wszyscy wingmani wstrzymują się. Inne formacje lecą dalej; wingman dodany tutaj opuszcza poprzednią formację.",
   "slide_one": "Przesuń, aby zacząć z 1 skrzydłowym",
   "slide_other": "Przesuń, aby zacząć z {{count}} skrzydłowymi",
   "release": "Puść, aby rozpocząć",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Opuścił: jego ID zmieniło pojazd",
     "slotJumped": "Opuścił: jego miejsce się przesunęło, utrzymuje pozycję",
     "removed": "Wyjęty, utrzymuje pozycję",
-    "error": "Opuścił: {{detail}}"
+    "error": "Opuścił: {{detail}}",
+    "leadsFormation": "Prowadzi własną formację",
+    "joinedOther": "Opuszczono: przeniesiono do formacji {{n}}"
   },
-  "notHeard": "Brak sygnału"
+  "notHeard": "Brak sygnału",
+  "leaderHelp": "Pojazd, którym sterujesz; pozostałe utrzymują swoje miejsca wokół niego. Kilka formacji może lecieć jednocześnie, każda z własnym liderem.",
+  "menu": "Prowadź formację",
+  "menuHint": "Wybierz wingmanów i kształt wokół tego pojazdu",
+  "menuAlone": "Wymaga co najmniej dwóch pojazdów",
+  "menuLeading_one": "Prowadzi 1 wingmana · zmień",
+  "menuLeading_other": "Prowadzi {{count}} wingmanów · zmień",
+  "menuWingman": "Leci w formacji {{leader}}",
+  "replaces": "Już prowadzi formację: rozpoczęcie zastąpi tamtą.",
+  "leaderLeaves": "Opuszcza formację {{leader}}, aby prowadzić tę.",
+  "movesFrom": "opuszcza formację {{leader}}",
+  "editHelp": "Pokaż lub ukryj kształt i odstęp tej formacji"
 }

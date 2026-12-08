@@ -351,7 +351,20 @@
     "advancedSummary": "系統 ID、速率、簽署",
     "extraLinks": "額外載具連線",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "模擬集群",
+    "swarmHelp": "啟動 2 到 20 架模擬多旋翼，每架都像真實無人機一樣擁有獨立連線。選擇它們在地面的擺放方式，然後無需任何硬體即可嘗試群體起飛、錯開啟動與編隊。",
+    "swarmDrones": "無人機",
+    "swarmLayout": "地面佈局",
+    "layout": {
+      "line": "直線",
+      "grid": "網格",
+      "circle": "圓形"
+    },
+    "swarmSpacing": "間距",
+    "swarmSpacingHelp": "地面上相鄰無人機之間的距離（公尺，3 到 50）",
+    "swarmStart_one": "啟動集群 · 1 架無人機",
+    "swarmStart_other": "啟動集群 · {{count}} 架無人機"
   },
   "map": {
     "base": "地圖",
@@ -2730,7 +2743,13 @@
       "keepAlt": "保留",
       "setAlt": "設定",
       "formation": "保持編隊",
-      "formationHelp": "每台載具都保持與群組中心的相對位置，因此會以相同形狀抵達，而不是集中在同一點"
+      "formationHelp": "每台載具都保持與群組中心的相對位置，因此會以相同形狀抵達，而不是集中在同一點",
+      "gap": "間隔秒數",
+      "gapHelp": "載具依序起飛，而不是同時起飛，以免彼此進入下洗氣流。0 表示同時起飛。仍在等待輪次的載具，如果你傳送其他指令給它，就會停止等待。",
+      "seconds": "秒",
+      "gapTotal": "最後一台在 {{s}} 秒後啟動",
+      "first": "第一台",
+      "after": "+{{s}} 秒"
     },
     "job": {
       "running": "執行中 · {{s}} 秒",
@@ -2749,7 +2768,8 @@
       "sending": "正在傳送{{what}}",
       "retrying": "正在重試{{what}}（第 {{n}} 次）",
       "waiting": "等待{{what}}",
-      "done": "已於 {{s}} 秒內完成"
+      "done": "已於 {{s}} 秒內完成",
+      "turn": "等待輪次（{{s}} 秒後開始）"
     },
     "what": {
       "arm": "解鎖",

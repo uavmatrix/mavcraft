@@ -27,7 +27,7 @@
   "altStepHelp": "Setiap wingman terbang setinggi ini lebih tinggi dari wingman sebelumnya, sehingga tidak ada yang berbagi ketinggian (0 sampai 20 m)",
   "wingmen": "Wingman · {{n}} dari {{total}} dapat bergabung",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingman beralih ke Guided dan mengikuti posisi serta heading pemimpin; terbangkan pemimpin seperti biasa (stik, misi, atau Terbang ke). Wingman keluar dari formasi saat modenya berubah atau Anda mengirim perintah lain, seperti Kembali. Stop membuat wingman tetap di posisinya. Jika pemimpin hilang atau di-disarm, semua wingman bertahan di posisinya.",
+  "how": "Wingman beralih ke Guided dan mengikuti posisi serta heading pemimpin; terbangkan pemimpin seperti biasa (stik, misi, atau Terbang ke). Wingman keluar dari formasi saat modenya berubah atau Anda mengirim perintah lain, seperti Kembali. Stop membuat wingman tetap di tempatnya. Jika pemimpin hilang atau disarm, semua wingman berhenti di tempat. Formasi lain tetap terbang; wingman yang Anda tambahkan di sini keluar dari formasi sebelumnya.",
   "slide_one": "Geser untuk mulai dengan 1 wingman",
   "slide_other": "Geser untuk mulai dengan {{count}} wingman",
   "release": "Lepaskan untuk mulai",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Keluar: ID-nya pindah ke kendaraan lain",
     "slotJumped": "Keluar: posisinya berpindah, bertahan",
     "removed": "Dikeluarkan, bertahan",
-    "error": "Keluar: {{detail}}"
+    "error": "Keluar: {{detail}}",
+    "leadsFormation": "Memimpin formasinya sendiri",
+    "joinedOther": "Keluar: pindah ke formasi {{n}}"
   },
-  "notHeard": "Tidak terdengar"
+  "notHeard": "Tidak terdengar",
+  "leaderHelp": "Kendaraan yang Anda terbangkan; yang lain tetap di posisinya mengelilinginya. Beberapa formasi bisa terbang bersamaan, masing-masing dengan pemimpinnya sendiri.",
+  "menu": "Pimpin formasi",
+  "menuHint": "Pilih wingman dan bentuk di sekitar kendaraan ini",
+  "menuAlone": "Butuh minimal dua kendaraan",
+  "menuLeading_one": "Memimpin 1 wingman · ubah",
+  "menuLeading_other": "Memimpin {{count}} wingman · ubah",
+  "menuWingman": "Terbang dalam formasi {{leader}}",
+  "replaces": "Sudah memimpin formasi: memulai akan menggantikan formasi itu.",
+  "leaderLeaves": "Ia meninggalkan formasi {{leader}} untuk memimpin formasi ini.",
+  "movesFrom": "keluar dari formasi {{leader}}",
+  "editHelp": "Tampilkan atau sembunyikan bentuk dan jarak formasi ini"
 }

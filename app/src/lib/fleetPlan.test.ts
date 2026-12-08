@@ -256,3 +256,29 @@ describe("a mixed fleet: every vehicle gets its own meaning", () => {
     expect(rtlMode(mixed()[4])).toBe("SURFACE");
   });
 });
+
+describe("spaced start", () => {
+  it("gives each vehicle after the first its wait, in send order", () => {
+    const vs = [veh(3), veh(1), veh(2)];
+    const plan = planAction("takeoff", vs, { takeoffAlt: 10, gap: 4 });
+    expect(plan.gap).toBe(4);
+    expect(plan.rows.map((r) => [r.sysid, r.delay])).toEqual([
+      [1, undefined],
+      [2, 4],
+      [3, 8],
+    ]);
+  });
+
+  it("only for takeoff and mission start, with more than one vehicle, capped", () => {
+    expect(planAction("rtl", [veh(1, { armed: true }), veh(2, { armed: true })], { gap: 5 }).gap).toBe(0);
+    expect(planAction("takeoff", [veh(1)], { gap: 5 }).gap).toBe(0);
+    expect(planAction("startMission", [veh(1), veh(2)], { gap: 500 }).gap).toBe(120);
+    expect(planAction("takeoff", [veh(1), veh(2)], { gap: -1 }).gap).toBe(0);
+  });
+
+  it("skipped vehicles don't take a turn", () => {
+    const plan = planAction("takeoff", [veh(1), veh(2, { armed: true, airborne: true, alt_rel: 10 }), veh(3)], { gap: 3 });
+    expect(plan.rows.find((r) => r.sysid === 3)?.delay).toBe(3);
+    expect(plan.rows.find((r) => r.sysid === 2)?.delay).toBeUndefined();
+  });
+});

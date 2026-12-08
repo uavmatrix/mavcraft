@@ -69,7 +69,72 @@ impl Default for SimOptions {
 /// shifted about 12 m east per index, so the vehicles sit side by side.
 /// Index 0 is the default home.
 pub fn fleet_home(index: usize) -> (f64, f64, f32) {
-    let (lat, lon) = offset_ll(DEFAULT_HOME.0, DEFAULT_HOME.1, 0.0, 12.0 * index as f32);
+    fleet_layout_home(index, index + 1, FleetLayout::Line, 12.0)
+}
+
+/// How a simulated swarm stands on the ground before takeoff.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FleetLayout {
+    /// Side by side, west to east.
+    #[default]
+    Line,
+    /// Rows from the north-west corner, as square as the count allows.
+    Grid,
+    /// On a circle around the default home, neighbours `spacing` apart.
+    Circle,
+}
+
+impl FleetLayout {
+    /// "line", "grid" or "circle"; anything else is a line.
+    pub fn parse(s: &str) -> FleetLayout {
+        match s {
+            "grid" => FleetLayout::Grid,
+            "circle" => FleetLayout::Circle,
+            _ => FleetLayout::Line,
+        }
+    }
+}
+
+/// Smallest and largest ground spacing of a simulated swarm, metres.
+pub const MIN_FLEET_SPACING: f32 = 3.0;
+pub const MAX_FLEET_SPACING: f32 = 50.0;
+
+/// Home of the `index`th of `count` vehicles in `layout`, neighbours
+/// `spacing` metres apart (clamped to 3-50 m).
+pub fn fleet_layout_home(
+    index: usize,
+    count: usize,
+    layout: FleetLayout,
+    spacing: f32,
+) -> (f64, f64, f32) {
+    let sp = if spacing.is_finite() {
+        spacing.clamp(MIN_FLEET_SPACING, MAX_FLEET_SPACING)
+    } else {
+        12.0
+    };
+    let count = count.max(1);
+    let (dn, de) = match layout {
+        FleetLayout::Line => (0.0, sp * index as f32),
+        FleetLayout::Grid => {
+            let cols = (count as f32).sqrt().ceil().max(1.0) as usize;
+            (-sp * (index / cols) as f32, sp * (index % cols) as f32)
+        }
+        FleetLayout::Circle => {
+            if count == 1 {
+                (0.0, 0.0)
+            } else {
+                // Chord between neighbours = spacing.
+                let r = if count == 2 {
+                    sp / 2.0
+                } else {
+                    sp / (2.0 * (std::f32::consts::PI / count as f32).sin())
+                };
+                let a = std::f32::consts::TAU * index as f32 / count as f32;
+                (r * a.cos(), r * a.sin())
+            }
+        }
+    };
+    let (lat, lon) = offset_ll(DEFAULT_HOME.0, DEFAULT_HOME.1, dn, de);
     (lat, lon, DEFAULT_HOME.2)
 }
 
@@ -2177,6 +2242,43 @@ mod tests {
         }
         assert_eq!(sims[0].sysid, 1);
         assert_eq!(sims[1].sysid, 2);
+    }
+
+    #[test]
+    fn fleet_layouts_keep_neighbours_apart() {
+        let dist = |a: (f64, f64, f32), b: (f64, f64, f32)| {
+            let dn = (a.0 - b.0).to_radians() * 6_371_000.0;
+            let de = (a.1 - b.1).to_radians() * 6_371_000.0 * a.0.to_radians().cos();
+            (dn * dn + de * de).sqrt()
+        };
+        for layout in [FleetLayout::Line, FleetLayout::Grid, FleetLayout::Circle] {
+            for n in [2usize, 3, 7, 20] {
+                let homes: Vec<_> = (0..n)
+                    .map(|i| fleet_layout_home(i, n, layout, 8.0))
+                    .collect();
+                let mut closest = f64::MAX;
+                for i in 0..n {
+                    for j in i + 1..n {
+                        closest = closest.min(dist(homes[i], homes[j]));
+                    }
+                }
+                assert!(
+                    (closest - 8.0).abs() < 0.2,
+                    "{layout:?} x{n}: closest {closest:.2} m"
+                );
+            }
+        }
+        // Line with 12 m is the classic demo fleet.
+        assert_eq!(
+            fleet_layout_home(3, 5, FleetLayout::Line, 12.0),
+            fleet_home(3)
+        );
+        // A 20-drone grid is 5 x 4.
+        let last = fleet_layout_home(19, 20, FleetLayout::Grid, 10.0);
+        let first = fleet_layout_home(0, 20, FleetLayout::Grid, 10.0);
+        assert!((dist(first, last) - (40.0f64.powi(2) + 30.0f64.powi(2)).sqrt()).abs() < 0.3);
+        assert_eq!(FleetLayout::parse("circle"), FleetLayout::Circle);
+        assert_eq!(FleetLayout::parse("?"), FleetLayout::Line);
     }
 
     #[test]

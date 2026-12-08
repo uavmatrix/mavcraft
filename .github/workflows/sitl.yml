@@ -29,9 +29,10 @@ name: ArduPilot SITL
 #   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
 #             the CAN bus: node list and info, node parameters, node restart.
 #   follow-tracker: a copter follows a walking NMEA position, and an
-#             AntennaTracker on another link points at it. Then formation
-#             flight: three copters, two wingmen keep a Vee and a column
-#             around the leader, and leave the formation on Return.
+#             AntennaTracker on another link points at it. Then a swarm of
+#             four copters: a spaced takeoff (4 s apart), formation flight
+#             (Vee and column around a leader), a second formation at the
+#             same time that takes a wingman over, and leaving on Return.
 #   heli:     traditional helicopter setup on ArduCopter heli SITL: the
 #             swashplate servo test, collective range and direction, and the
 #             rotor speed controller's output with the motor interlock.

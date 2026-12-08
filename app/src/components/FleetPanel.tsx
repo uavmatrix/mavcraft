@@ -22,8 +22,8 @@ import {
 import type { ActionKind } from "../lib/fleetPlan";
 import { useFollow } from "../lib/follow";
 import { FollowBadge, GroundRows, followLine } from "./FollowPanel";
-import { FormationBar } from "./FormationPanel";
-import { isRunning, openFormation, useFormation } from "../lib/formation";
+import { FormationBars } from "./FormationPanel";
+import { openFormation } from "../lib/formation";
 
 export function fmtCountdown(s: number) {
   const m = Math.floor(s / 60);
@@ -163,7 +163,7 @@ export function FleetPanel() {
         </button>
       )}
 
-      <FormationBar />
+      <FormationBars />
       <GroupBar />
     </div>
   );
@@ -267,7 +267,6 @@ function GroupBar() {
   const targets = useTargets();
   const selection = useFleet((f) => f.selection);
   const anyArmed = useFleet((f) => f.vehicles.some((v) => v.armed));
-  const formationOn = useFormation((f) => isRunning(f.status));
   const [modeMenu, setModeMenu] = useState<DOMRect | null>(null);
   return (
     <div className="border-t border-line/70 px-2 py-2 flex flex-col gap-1.5 bg-raised/30">
@@ -295,7 +294,7 @@ function GroupBar() {
       <div className="flex gap-1">
         <button
           className="btn h-8 px-2.5 gap-1.5 text-[11px] shrink-0"
-          disabled={targets.length < 2 || formationOn}
+          disabled={targets.length < 2}
           title={t("formation.buttonHelp")}
           onClick={() => openFormation(targets)}
           data-formation-button

@@ -40,6 +40,8 @@ export interface JobRow {
   attempt: number;
   started: number;
   ended?: number;
+  /** Spaced start: seconds this vehicle waits for its turn. */
+  delay?: number;
 }
 
 export interface Job {
@@ -248,12 +250,12 @@ export async function runPlan(plan: Plan, quiet = false) {
   const targets = plan.rows.filter((r) => r.impact).map((r) => r.sysid);
   if (targets.length === 0) return;
   try {
-    const id = await core.fleetRun(plan.action, targets);
+    const id = await core.fleetRun(plan.action, targets, plan.gap || undefined);
     registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action);
     // Skipped vehicles are shown too, so nobody wonders why they didn't move.
     const job = useFleet.getState().jobs[id];
     for (const r of plan.rows) {
-      if (r.impact && job.rows[r.sysid]) job.rows[r.sysid] = { ...job.rows[r.sysid], goal: r.impact };
+      if (r.impact && job.rows[r.sysid]) job.rows[r.sysid] = { ...job.rows[r.sysid], goal: r.impact, delay: r.delay };
       if (!r.impact && r.skip) job.rows[r.sysid] = { sysid: r.sysid, state: "skipped", text: r.skip, notes: [], attempt: 0, started: Date.now(), ended: Date.now() };
     }
     useFleet.getState().set({ dialog: quiet ? useFleet.getState().dialog : { kind: "job", id }, jobs: { ...useFleet.getState().jobs } });
@@ -318,13 +320,15 @@ function applyJobEvent(e: FleetJobEvent) {
       row.text = { key: "fleet.step.started" };
       break;
     case "sending":
+      // Spaced start: time the command from the vehicle's turn, not the queue.
+      if (prev.text.key === "fleet.step.turn") row.started = Date.now();
       row.state = "sending";
       row.attempt = e.attempt;
       row.text = e.attempt > 1 ? { key: "fleet.step.retrying", vars: { what: what(e.what), n: e.attempt } } : { key: "fleet.step.sending", vars: { what: what(e.what) } };
       break;
     case "waiting":
       row.state = "waiting";
-      row.text = { key: "fleet.step.waiting", vars: { what: what(e.what) } };
+      row.text = e.what === "turn" ? { key: "fleet.step.turn", vars: { s: row.delay ?? "?" } } : { key: "fleet.step.waiting", vars: { what: what(e.what) } };
       break;
     case "param":
       row.notes.push({ key: e.name.includes("SYS") ? "fleet.note.sysid" : "fleet.note.rtlAlt", vars: { from: e.from === null ? "?" : Math.round(e.from), to: Math.round(e.to), name: e.name } });

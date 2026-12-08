@@ -27,7 +27,7 @@
   "altStepHelp": "Ogni gregario vola questa quota più in alto del precedente, così nessuno condivide la quota (da 0 a 20 m)",
   "wingmen": "Gregari · {{n}} di {{total}} possono unirsi",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "I gregari passano a Guided e seguono la posizione e la rotta del leader; pilota il leader come di consueto (stick, missione o Vola a). Un gregario lascia la formazione quando cambia modo o riceve un altro comando, come Ritorno. Stop lascia i gregari in attesa nella loro posizione. Se il leader viene perso o disarmato, tutti i gregari restano in attesa.",
+  "how": "I wingman passano in Guided e seguono posizione e rotta del leader; pilota il leader come al solito (stick, missione o Vola a). Un wingman lascia la formazione quando cambia modalità o gli invii un altro comando, come Rientra. Stop fa restare fermi i wingman nella loro posizione. Se il leader si perde o viene disarmato, tutti i wingman restano in posizione. Le altre formazioni continuano a volare; un wingman aggiunto qui lascia quella in cui si trovava.",
   "slide_one": "Scorri per iniziare con 1 gregario",
   "slide_other": "Scorri per iniziare con {{count}} gregari",
   "release": "Rilascia per iniziare",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Uscito: il suo ID è passato a un altro veicolo",
     "slotJumped": "Uscito: la sua posizione è saltata, in attesa",
     "removed": "Rimosso, in attesa",
-    "error": "Uscito: {{detail}}"
+    "error": "Uscito: {{detail}}",
+    "leadsFormation": "Guida una propria formazione",
+    "joinedOther": "Lasciata: spostato nella formazione di {{n}}"
   },
-  "notHeard": "Non ricevuto"
+  "notHeard": "Non ricevuto",
+  "leaderHelp": "Il veicolo che pilotate; gli altri mantengono le proprie posizioni intorno a esso. Più formazioni possono volare contemporaneamente, ciascuna con il proprio leader.",
+  "menu": "Guida una formazione",
+  "menuHint": "Scegli i wingman e una forma attorno a questo veicolo",
+  "menuAlone": "Servono almeno due veicoli",
+  "menuLeading_one": "Guida 1 gregario · cambia",
+  "menuLeading_other": "Guida {{count}} gregari · cambia",
+  "menuWingman": "Vola nella formazione di {{leader}}",
+  "replaces": "Guida già una formazione: avviarne una nuova sostituisce quella.",
+  "leaderLeaves": "Lascia la formazione di {{leader}} per guidare questa.",
+  "movesFrom": "lascia quella di {{leader}}",
+  "editHelp": "Mostra o nascondi la forma e la distanza di questa formazione"
 }

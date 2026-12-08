@@ -27,7 +27,7 @@
   "altStepHelp": "Her wingman, bir öncekinden bu kadar yüksekte uçar; böylece hiçbir ikisi aynı yükseklikte olmaz (0 ile 20 m arası)",
   "wingmen": "Wingmen · {{total}} içinden {{n}} katılabilir",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingmen'ler Guided moduna geçer ve liderin konumunu ve yönünü izler; lideri her zamanki gibi uçur (stick, görev veya Şuraya uç). Bir wingman, modu değiştiğinde veya Dön gibi başka bir komut gönderdiğinde formasyondan ayrılır. Durdur, wingmen'lerin bulundukları yerde beklemesini sağlar. Lider kaybedilir veya silahsızlanırsa tüm wingmen'ler bekler.",
+  "how": "Wingmen, Guided moduna geçer ve liderin konumunu ve yönünü takip eder; lideri her zamanki gibi uçurun (kumandalar, görev veya Şuraya uç). Bir wingman, modu değiştiğinde veya ona Return gibi başka bir komut gönderdiğinizde formasyondan ayrılır. Stop, wingmen'in bulundukları yerde beklemesini sağlar. Lider kaybedilir ya da silahsızlandırılırsa tüm wingmen beklemeye geçer. Diğer formasyonlar uçmaya devam eder; buraya eklediğiniz bir wingman, önceki formasyonundan ayrılır.",
   "slide_one": "1 wingman ile başlamak için kaydır",
   "slide_other": "{{count}} wingman ile başlamak için kaydır",
   "release": "Başlamak için bırak",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Ayrıldı: ID'si başka araca geçti",
     "slotJumped": "Ayrıldı: yeri kaydı, bekliyor",
     "removed": "Çıkarıldı, bekliyor",
-    "error": "Ayrıldı: {{detail}}"
+    "error": "Ayrıldı: {{detail}}",
+    "leadsFormation": "Kendi formasyonuna öncülük ediyor",
+    "joinedOther": "Ayrıldı: {{n}} formasyonuna taşındı"
   },
-  "notHeard": "Duyulmuyor"
+  "notHeard": "Duyulmuyor",
+  "leaderHelp": "Uçurduğunuz araç; diğerleri etrafındaki yerlerini korur. Birden fazla formasyon aynı anda uçabilir, her birinin kendi lideri vardır.",
+  "menu": "Bir formasyona öncülük et",
+  "menuHint": "Bu aracın etrafındaki wingmen'leri ve şekli seçin",
+  "menuAlone": "En az iki araç gerekir",
+  "menuLeading_one": "1 wingman'e öncülük ediyor · değiştir",
+  "menuLeading_other": "{{count}} wingman'e öncülük ediyor · değiştir",
+  "menuWingman": "{{leader}} formasyonunda uçuyor",
+  "replaces": "Zaten bir formasyona öncülük ediyor: başlatmak onun yerine geçer.",
+  "leaderLeaves": "Bunu yönetmek için {{leader}} formasyonundan ayrılır.",
+  "movesFrom": "{{leader}} formasyonundan ayrılır",
+  "editHelp": "Bu formasyonun şeklini ve aralığını göster veya gizle"
 }
