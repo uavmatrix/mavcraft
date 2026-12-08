@@ -14,21 +14,39 @@ interface Props {
 }
 
 const THUMB = 34;
+/** How long a thumb moved with the arrow keys waits for the next key or Enter. */
+const KEY_HOLD_MS = 3000;
+
+/** Whether the thumb should spring back to the start: not while it is held by
+ *  the pointer or was just moved with the keys, nor while the action is busy. */
+export function shouldSpringBack(s: { dragging: boolean; keyed: boolean; x: number; busy?: boolean }): boolean {
+  return !s.dragging && !s.keyed && s.x > 0 && !s.busy;
+}
 
 export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone = "primary", busy }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // Moved with the arrow keys: held where it is for a moment, so the next
+  // key press adds to it and Enter can confirm at the end.
+  const [keyed, setKeyed] = useState(false);
+  const keyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(keyTimer.current), []);
+  const holdForKeys = (on: boolean) => {
+    clearTimeout(keyTimer.current);
+    setKeyed(on);
+    if (on) keyTimer.current = setTimeout(() => setKeyed(false), KEY_HOLD_MS);
+  };
   const max = () => (track.current ? track.current.clientWidth - THUMB - 4 : 200);
   const done = x >= max() - 2;
 
   // Spring back after confirming, once the action has been sent.
   useEffect(() => {
-    if (!dragging && x > 0 && !busy) {
+    if (shouldSpringBack({ dragging, keyed, x, busy })) {
       const id = setTimeout(() => setX(0), done ? 350 : 0);
       return () => clearTimeout(id);
     }
-  }, [dragging, x, busy, done]);
+  }, [dragging, keyed, x, busy, done]);
 
   const onDown = (e: React.PointerEvent) => {
     if (disabled) return;
@@ -68,10 +86,16 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
       tabIndex={disabled ? -1 : 0}
       onKeyDown={(e) => {
         if (disabled) return;
-        if (e.key === "ArrowRight") setX((v) => Math.min(max(), v + max() / 4));
-        if (e.key === "ArrowLeft") setX((v) => Math.max(0, v - max() / 4));
-        if (e.key === "Enter" && done) onConfirm();
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          holdForKeys(true);
+          setX((v) => (e.key === "ArrowRight" ? Math.min(max(), v + max() / 4) : Math.max(0, v - max() / 4)));
+        }
+        if (e.key === "Enter" && done) {
+          holdForKeys(false);
+          onConfirm();
+        }
       }}
+      onBlur={() => holdForKeys(false)}
       className={`relative h-[38px] rounded-full border select-none overflow-hidden outline-hidden focus-visible:ring-2 focus-visible:ring-primary ${
         disabled ? "opacity-45 border-line bg-raised" : "border-line bg-raised"
       }`}
