@@ -1,0 +1,40 @@
+import type { VehicleClass, Vtol } from "./core";
+
+/** What Setup › Frame offers for a vehicle. The frame parameters and their
+ *  values differ per vehicle type: FRAME_CLASS 1 is a Quad on a copter but a
+ *  Rover on ArduRover (2 is a Hexa or a Boat), a QuadPlane's lift motors use
+ *  Q_FRAME_CLASS / Q_FRAME_TYPE, and ArduSub has FRAME_CONFIG. */
+export interface FrameSetup {
+  /** The frame class parameter and its values (labels under `setup.<labels>.<v>`). */
+  cls: { param: string; values: number[]; labels: string } | null;
+  type: { param: string; values: number[]; labels: string } | null;
+  /** Whether a motor-order diagram applies (multicopter layouts only). */
+  diagram: boolean;
+}
+
+const COPTER_CLASSES = [0, 1, 2, 3, 4, 5, 7, 10, 12, 14];
+const COPTER_TYPES = [0, 1, 2, 3, 10, 11, 12, 13, 14, 18];
+
+export function frameSetup(cls: VehicleClass | null | undefined, vtol: Vtol | undefined): FrameSetup {
+  switch (cls) {
+    case "copter":
+      return { cls: { param: "FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, diagram: true };
+    case "plane":
+      return vtol === "yes"
+        ? { cls: { param: "Q_FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "Q_FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, diagram: true }
+        : { cls: null, type: null, diagram: false };
+    case "rover":
+    case "boat":
+      return { cls: { param: "FRAME_CLASS", values: [0, 1, 2, 3], labels: "roverFrameClass" }, type: { param: "FRAME_TYPE", values: [0, 1, 2, 3, 4], labels: "roverFrameType" }, diagram: false };
+    case "sub":
+      return { cls: { param: "FRAME_CONFIG", values: [0, 1, 2, 3, 4, 5, 6, 7], labels: "subFrame" }, type: null, diagram: false };
+    default:
+      return { cls: null, type: null, diagram: false };
+  }
+}
+
+/** The frame class and type values a multicopter motor layout is drawn from. */
+export function frameLayoutParams(setup: FrameSetup, params: Record<string, { value: number } | undefined>): { fc: number; ft: number } | null {
+  if (!setup.diagram || !setup.cls || !setup.type) return null;
+  return { fc: params[setup.cls.param]?.value ?? 0, ft: params[setup.type.param]?.value ?? 0 };
+}

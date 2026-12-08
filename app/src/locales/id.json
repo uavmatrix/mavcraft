@@ -1086,6 +1086,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X terbalik"
     },
+    "roverFrameClass": {
+      "0": "Tidak diset",
+      "1": "Rover",
+      "2": "Kapal",
+      "3": "Robot penyeimbang"
+    },
+    "roverFrameType": {
+      "0": "Standar",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Kustom"
+    },
     "frameTypeLabel": "Jenis bingkai",
     "later": "Kalibrasi dan lainnya akan hadir nanti",
     "modeChannel": "Channel mode",

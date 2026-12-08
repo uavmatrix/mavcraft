@@ -7,6 +7,7 @@ import { FailsafeSettings } from "../components/Failsafe";
 import { ParamNumber, ParamSelect, SectionTitle } from "../components/ParamControls";
 import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibration";
 import { useApp, useVehicle } from "../lib/store";
+import { frameLayoutParams, frameSetup } from "../lib/frameSetup";
 import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
 import { CompassPage } from "./setup/CompassPage";
@@ -243,13 +244,14 @@ export function SetupView() {
 
 function FramePage() {
   const { t } = useTranslation();
-  const fc = useApp((s) => s.params.FRAME_CLASS?.value ?? 0);
-  const ft = useApp((s) => s.params.FRAME_TYPE?.value ?? 0);
-  const classes = [0, 1, 2, 3, 4, 5, 7, 10, 12, 14].map((v) => ({ v, label: t(`setup.frameClass.${v}`) }));
-  const types = [0, 1, 2, 3, 10, 11, 12, 13, 14, 18].map((v) => ({ v, label: t(`setup.frameType.${v}`) }));
-  const layout = frameLayout(fc, ft);
+  const cls = useVehicle((v) => v.class, null);
+  const vtol = useApp((s) => s.profile?.kind.vtol);
+  const setup = frameSetup(cls, vtol);
+  const params = useApp((s) => s.params);
+  const lp = frameLayoutParams(setup, params);
+  const layout = lp ? frameLayout(lp.fc, lp.ft) : null;
   // 0 only on a board that was never set up; once picked it stays on the board.
-  const unset = useApp((s) => s.params.FRAME_CLASS?.value === 0);
+  const unset = useApp((s) => (cls === "copter" || cls === "rover" || cls === "boat") && s.params.FRAME_CLASS?.value === 0);
   // Heli firmware flies only heli frames; FRAME_TYPE means nothing to it.
   const heli = useApp((s) => heliFrame(s.t?.firmware, s.params) !== null);
   if (heli) {
@@ -273,15 +275,19 @@ function FramePage() {
     <div>
       <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
       {unset && <p className="mx-3 mb-2 px-2.5 py-2 rounded border border-warn/40 bg-warn/10 text-[11.5px] text-fg leading-relaxed max-w-[560px]">{t("setup.frame.unset")}</p>}
-      <ParamSelect name="FRAME_CLASS" label={t("setup.frameClassLabel")} help={t("setup.rebootNeeded")} options={classes} />
-      <ParamSelect name="FRAME_TYPE" label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={types} />
+      {setup.cls && (
+        <ParamSelect name={setup.cls.param} label={t("setup.frameClassLabel")} help={t("setup.rebootNeeded")} options={setup.cls.values.map((v) => ({ v, label: t(`setup.${setup.cls!.labels}.${v}`) }))} />
+      )}
+      {setup.type && (
+        <ParamSelect name={setup.type.param} label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={setup.type.values.map((v) => ({ v, label: t(`setup.${setup.type!.labels}.${v}`) }))} />
+      )}
       <ParamSelect
         name="AHRS_ORIENTATION"
         label={t("setup.orientation")}
         options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
       />
-      <SectionTitle>{t("setup.frame.motorOrder")}</SectionTitle>
-      {layout ? (
+      {setup.diagram && <SectionTitle>{t("setup.frame.motorOrder")}</SectionTitle>}
+      {!setup.diagram ? null : layout ? (
         <div className="px-3 flex gap-4 items-center">
           <FrameDiagram layout={layout} size={220} />
           <div className="flex flex-col gap-2">

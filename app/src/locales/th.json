@@ -1086,6 +1086,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X กลับทิศ"
     },
+    "roverFrameClass": {
+      "0": "ไม่ระบุ",
+      "1": "โรเวอร์",
+      "2": "เรือ",
+      "3": "บอทสมดุล"
+    },
+    "roverFrameType": {
+      "0": "มาตรฐาน",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 เมคานุม"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "กำหนดเอง"
+    },
     "frameTypeLabel": "ชนิดโครง",
     "later": "การสอบเทียบและอื่นๆ จะมาในภายหลัง",
     "modeChannel": "ช่องโหมด",

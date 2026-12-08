@@ -1086,6 +1086,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X đảo"
     },
+    "roverFrameClass": {
+      "0": "Chưa xác định",
+      "1": "Rover",
+      "2": "Thuyền",
+      "3": "Robot cân bằng"
+    },
+    "roverFrameType": {
+      "0": "Tiêu chuẩn",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Tùy chỉnh"
+    },
     "frameTypeLabel": "Kiểu khung",
     "later": "Hiệu chuẩn và các mục khác sẽ có sau",
     "modeChannel": "Kênh chế độ",

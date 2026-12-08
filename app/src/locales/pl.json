@@ -1075,6 +1075,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X odwrócony"
     },
+    "roverFrameClass": {
+      "0": "Nieokreślona",
+      "1": "Łazik",
+      "2": "Łódź",
+      "3": "Robot balansujący"
+    },
+    "roverFrameType": {
+      "0": "Standardowy",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Niestandardowy"
+    },
     "frameTypeLabel": "Typ ramy",
     "later": "Kalibracja i inne funkcje pojawią się później",
     "modeChannel": "Kanał trybów",

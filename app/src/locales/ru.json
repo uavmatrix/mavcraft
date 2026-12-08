@@ -1075,6 +1075,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X обратный"
     },
+    "roverFrameClass": {
+      "0": "Не задан",
+      "1": "Ровер",
+      "2": "Лодка",
+      "3": "Балансировочный робот"
+    },
+    "roverFrameType": {
+      "0": "Стандартный",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Меканум"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Пользовательский"
+    },
     "frameTypeLabel": "Тип рамы",
     "later": "Калибровка и другие функции появятся позже",
     "modeChannel": "Канал режимов",

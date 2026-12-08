@@ -1086,6 +1086,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X käännetty"
     },
+    "roverFrameClass": {
+      "0": "Määrittelemätön",
+      "1": "Rover",
+      "2": "Vene",
+      "3": "Tasapainorobotti"
+    },
+    "roverFrameType": {
+      "0": "Vakio",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Mukautettu"
+    },
     "frameTypeLabel": "Rungon tyyppi",
     "later": "Kalibrointi ja muut tulevat myöhemmin",
     "modeChannel": "Tilakanava",

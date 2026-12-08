@@ -1086,6 +1086,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X reversed"
     },
+    "roverFrameClass": {
+      "0": "Не визначено",
+      "1": "Ровер",
+      "2": "Човен",
+      "3": "Балансувальний робот"
+    },
+    "roverFrameType": {
+      "0": "Стандартний",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Меканум"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Користувацький"
+    },
     "frameTypeLabel": "Тип рами",
     "later": "Калібрування та інше з'явиться пізніше",
     "modeChannel": "Канал режиму",

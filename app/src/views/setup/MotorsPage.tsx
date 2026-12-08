@@ -50,7 +50,8 @@ export function MotorTestPage() {
   const [secs, setSecs] = useState(2);
   const [active, setActive] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const layout = frameLayout(fc, ft);
+  // The multicopter layouts mean nothing on a rover, boat or sub (FRAME_CLASS 1 is a Rover there).
+  const layout = multirotor ? frameLayout(fc, ft) : null;
   const count = layout?.length ?? motorCount(fc);
   const tests = Array.from({ length: count }, (_, i) => i + 1);
   const canSpin = safe && !armed && multirotor;

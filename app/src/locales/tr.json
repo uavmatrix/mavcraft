@@ -1063,6 +1063,29 @@
       "14": "Saat yönü X",
       "18": "BetaFlight X ters"
     },
+    "roverFrameClass": {
+      "0": "Tanımsız",
+      "1": "Rover",
+      "2": "Tekne",
+      "3": "Denge robotu"
+    },
+    "roverFrameType": {
+      "0": "Standart",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Özel"
+    },
     "frameTypeLabel": "Gövde tipi",
     "later": "Kalibrasyon ve diğer ayarlar daha sonra gelecek",
     "modeChannel": "Mod kanalı",
