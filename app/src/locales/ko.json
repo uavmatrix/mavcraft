@@ -1086,6 +1086,29 @@
       "14": "시계방향 X",
       "18": "BetaFlight X 역방향"
     },
+    "roverFrameClass": {
+      "0": "미정의",
+      "1": "로버",
+      "2": "보트",
+      "3": "밸런스 봇"
+    },
+    "roverFrameType": {
+      "0": "표준",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 메카넘"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "사용자 지정"
+    },
     "frameTypeLabel": "프레임 유형",
     "later": "캘리브레이션 등은 나중에 제공됩니다",
     "modeChannel": "모드 채널",

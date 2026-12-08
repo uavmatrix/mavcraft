@@ -1063,6 +1063,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X omgekeerd"
     },
+    "roverFrameClass": {
+      "0": "Niet gedefinieerd",
+      "1": "Rover",
+      "2": "Boot",
+      "3": "Balansrobot"
+    },
+    "roverFrameType": {
+      "0": "Standaard",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Aangepast"
+    },
     "frameTypeLabel": "Frametype",
     "later": "Kalibratie en meer komen later",
     "modeChannel": "Moduskanaal",

@@ -1063,6 +1063,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X invertido"
     },
+    "roverFrameClass": {
+      "0": "Indefinido",
+      "1": "Rover",
+      "2": "Barco",
+      "3": "Robô de equilíbrio"
+    },
+    "roverFrameType": {
+      "0": "Padrão",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Personalizado"
+    },
     "frameTypeLabel": "Tipo do chassi",
     "later": "Calibração e mais opções virão depois",
     "modeChannel": "Canal de modo",

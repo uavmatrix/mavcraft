@@ -1061,6 +1061,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X reversed"
     },
+    "roverFrameClass": {
+      "0": "未定義",
+      "1": "漫遊車",
+      "2": "船",
+      "3": "平衡機器人"
+    },
+    "roverFrameType": {
+      "0": "標準",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 麥克納姆"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "自訂"
+    },
     "frameTypeLabel": "機架類型",
     "later": "校正與更多功能稍後推出",
     "modeChannel": "模式通道",

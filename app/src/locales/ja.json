@@ -1086,6 +1086,29 @@
       "14": "時計回り X",
       "18": "BetaFlight X 逆"
     },
+    "roverFrameClass": {
+      "0": "未定義",
+      "1": "ローバー",
+      "2": "ボート",
+      "3": "バランスボット"
+    },
+    "roverFrameType": {
+      "0": "標準",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 メカナム"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "カスタム"
+    },
     "frameTypeLabel": "フレームタイプ",
     "later": "キャリブレーションなどは後日対応",
     "modeChannel": "モードチャンネル",

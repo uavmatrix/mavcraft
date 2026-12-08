@@ -1086,6 +1086,29 @@
       "14": "Clockwise X",
       "18": "BetaFlight X उल्टा"
     },
+    "roverFrameClass": {
+      "0": "अपरिभाषित",
+      "1": "रोवर",
+      "2": "नाव",
+      "3": "बैलेंस बॉट"
+    },
+    "roverFrameType": {
+      "0": "मानक",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 मेकेनम"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "कस्टम"
+    },
     "frameTypeLabel": "फ़्रेम प्रकार",
     "later": "कैलिब्रेशन और अन्य सुविधाएँ बाद में आएँगी",
     "modeChannel": "मोड चैनल",

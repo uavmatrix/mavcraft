@@ -1063,6 +1063,29 @@
       "14": "X orario",
       "18": "BetaFlight X invertito"
     },
+    "roverFrameClass": {
+      "0": "Non definito",
+      "1": "Rover",
+      "2": "Barca",
+      "3": "Robot bilanciato"
+    },
+    "roverFrameType": {
+      "0": "Standard",
+      "1": "Omni3",
+      "2": "OmniX",
+      "3": "OmniPlus",
+      "4": "Omni3 Mecanum"
+    },
+    "subFrame": {
+      "0": "BlueROV1",
+      "1": "Vectored",
+      "2": "Vectored 6DOF",
+      "3": "Vectored 6DOF 90°",
+      "4": "SimpleROV-3",
+      "5": "SimpleROV-4",
+      "6": "SimpleROV-5",
+      "7": "Personalizzato"
+    },
     "frameTypeLabel": "Tipo di telaio",
     "later": "Calibrazione e altro arriveranno in seguito",
     "modeChannel": "Canale modalità",
