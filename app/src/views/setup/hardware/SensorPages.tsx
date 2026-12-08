@@ -189,12 +189,15 @@ export function RangefinderPage() {
   );
 }
 
+const PX4_RANGE_DRIVERS = ["SENS_EN_LL40LS", "SENS_EN_SF0X", "SENS_EN_SF1XX", "SENS_EN_TF02PRO", "SENS_EN_MB12XX"];
+
 function Px4RangefinderPage({ live }: { live: React.ReactNode }) {
   const { t } = useTranslation();
   usePx4MetaLoaded();
-  const drivers = useApp((s) =>
-    ["SENS_EN_LL40LS", "SENS_EN_SF0X", "SENS_EN_SF1XX", "SENS_EN_TF02PRO", "SENS_EN_MB12XX"].filter((n) => s.params[n] !== undefined),
-  );
+  // A joined string, not an array: a new array each render makes zustand re-render forever.
+  const drivers = useApp((s) => PX4_RANGE_DRIVERS.filter((n) => s.params[n] !== undefined).join(","))
+    .split(",")
+    .filter(Boolean);
   return (
     <div>
       <SectionTitle>{t("setup.pages.rangefinder")}</SectionTitle>
