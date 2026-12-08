@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Camera {{n}}",
   "add": "Drone toevoegen",
   "addHelp": "Drones die al verbonden zijn blijven verbonden. De nieuwe drone komt in de vlootlijst; heeft hij hetzelfde systeem-ID als een andere, dan vraagt MavCraft of hij een nieuw ID krijgt.",
+  "addTitle": "Nog een drone toevoegen",
+  "addShort": "Toevoegen",
+  "addOpenHelp": "Vlieg met meerdere drones tegelijk: verbind er nog één via de Connect ID, een UDP-poort, TCP-adres of USB, naast de drones die al verbonden zijn.",
+  "addLocalHelp": "Elke drone heeft een eigen verbinding nodig. Verbonden drones blijven verbonden. Een nieuwe drone op een verbinding die je al gebruikt, voeg je toe met Koppelen.",
   "clash": {
     "title": "Twee drones gebruiken hetzelfde ID",
     "sub": "{{name}} heeft systeem-ID {{sysid}}, net als {{other}}.",

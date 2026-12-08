@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "Fleet",
     "advanced": "Advanced",
-    "advancedSummary": "Dagdag na link, system ID, rate, signing",
+    "advancedSummary": "System ID, rate, signing",
     "extraLinks": "Dagdag na link ng sasakyan",
     "simBalloon": "Balloon",
     "simBalloonHelp": "Simulated na weather balloon hanggang 30 km, 30 beses ang bilis ng totoo",

@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Kamera {{n}}",
   "add": "Dodaj drona",
   "addHelp": "Już połączone drony pozostają połączone. Nowy dron trafia na listę floty; jeśli ma ten sam identyfikator systemu co inny, MavCraft zapyta o nadanie nowego.",
+  "addTitle": "Dodaj kolejnego drona",
+  "addShort": "Dodaj",
+  "addOpenHelp": "Lataj kilkoma dronami naraz: podłącz kolejnego przez Connect ID, port UDP, adres TCP lub USB, obok już połączonych.",
+  "addLocalHelp": "Każdy dron potrzebuje własnego łącza. Połączone drony pozostają połączone. Nowy dron na łączu, którego już używasz, dołącza przez Paruj.",
   "clash": {
     "title": "Dwa drony mają ten sam ID",
     "sub": "{{name}} ma identyfikator systemu {{sysid}}, tak jak {{other}}.",

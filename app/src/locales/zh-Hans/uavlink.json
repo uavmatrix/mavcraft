@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · 摄像头 {{n}}",
   "add": "添加无人机",
   "addHelp": "已连接的无人机保持连接。新无人机会加入机队列表；如果它与其他无人机的系统 ID 相同，MavCraft 会询问是否为它设置新 ID。",
+  "addTitle": "添加另一架无人机",
+  "addShort": "添加",
+  "addOpenHelp": "同时飞行多架无人机：在已连接的无人机之外，再通过 Connect ID、UDP 端口、TCP 地址或 USB 连接一架。",
+  "addLocalHelp": "每架无人机需要自己的链路。已连接的无人机保持连接。在已使用的链路上发现的新无人机通过“配对”加入。",
   "clash": {
     "title": "两架无人机使用相同 ID",
     "sub": "{{name}} 的系统 ID 是 {{sysid}}，与 {{other}} 相同。",

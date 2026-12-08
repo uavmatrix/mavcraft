@@ -349,7 +349,7 @@
     "oneSim": "O inicia un solo simulador",
     "simFleet": "Flota",
     "advanced": "Avanzado",
-    "advancedSummary": "Enlaces extra, ID de sistema, tasas, firma",
+    "advancedSummary": "ID de sistema, tasas, firma",
     "extraLinks": "Enlaces de vehículos extra",
     "simArdu": "ArduCopter",
     "simPx4": "PX4"

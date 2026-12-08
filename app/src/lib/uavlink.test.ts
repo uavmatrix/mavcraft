@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {} }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink } from "./uavlink";
+import { forgetDrone, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort } from "./uavlink";
 import type { UavLink } from "./core";
 
 const a = "a".repeat(64);
@@ -91,5 +91,13 @@ describe("direct link video", () => {
     tidyLinkVideo(useUavlink.getState().links);
     s = useApp.getState().settings;
     expect(s.videoUrl).toBe("udp://0.0.0.0:5600");
+  });
+});
+
+describe("nextUdpPort", () => {
+  it("skips the ports open links listen on", () => {
+    expect(nextUdpPort([])).toBe("14551");
+    expect(nextUdpPort(["udpin:0.0.0.0:14550", "udpin:0.0.0.0:14551", "uavlink:ab", "tcpout:1.2.3.4:14552"])).toBe("14552");
+    expect(nextUdpPort(["udpin:0.0.0.0:14551", "udpin:0.0.0.0:14552"])).toBe("14553");
   });
 });

@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "Parvi",
     "advanced": "Lisäasetukset",
-    "advancedSummary": "Lisäyhteydet, järjestelmätunnus, taajuudet, allekirjoitus",
+    "advancedSummary": "Järjestelmätunnus, taajuudet, allekirjoitus",
     "extraLinks": "Ylimääräiset ilma-aluslinkit",
     "simBalloon": "Ilmapallo",
     "simBalloonHelp": "Simuloitu säähavaintopallo 30 km:iin, 30 kertaa todellista nopeammin",

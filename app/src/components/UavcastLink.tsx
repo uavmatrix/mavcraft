@@ -107,7 +107,7 @@ function MyId() {
 }
 
 /** The Connect section's direct link part: paste an ID, or pick a saved drone. */
-export function UavcastConnect() {
+export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   const { t } = useTranslation();
   const s = useApp();
   const [text, setText] = useState("");
@@ -142,6 +142,7 @@ export function UavcastConnect() {
             setBusy(false);
             setText("");
             setName("");
+            onDone?.();
           }}
         >
           <Link2 size={13} />
@@ -161,7 +162,7 @@ export function UavcastConnect() {
               <button className="btn btn-ghost h-6 w-6 p-0" title={t("uavlink.forget")} onClick={() => forgetDrone(d.id)}>
                 <Trash2 size={12} />
               </button>
-              <button className="btn h-6" onClick={() => void connectDrone(d.id, d.name)}>
+              <button className="btn h-6" onClick={() => void connectDrone(d.id, d.name).then(() => onDone?.())}>
                 {label}
               </button>
             </div>

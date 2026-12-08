@@ -79,6 +79,8 @@ interface FleetStore {
   jobs: Record<number, Job>;
   dialog: Dialog;
   pairOpen: boolean;
+  /** The Connections drawer's "Add drone" panel is open. */
+  addDrone: boolean;
   pairing: PairingState;
   /** A vehicle is becoming active (waiting for the core). */
   switching: number | null;
@@ -97,6 +99,7 @@ export const useFleet = create<FleetStore>((set) => ({
   jobs: {},
   dialog: null,
   pairOpen: false,
+  addDrone: false,
   pairing: { open: false, remaining_s: 0, candidates: [] },
   switching: null,
   links: [],
@@ -147,6 +150,12 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   const s = useApp.getState();
   const cur = s.settings.vehicleMeta[sysid] ?? {};
   s.setSettings({ vehicleMeta: { ...s.settings.vehicleMeta, [sysid]: { ...cur, ...p } } });
+}
+
+/** Open the Connections drawer at its "Add drone" panel: one more drone next to those connected. */
+export function openAddDrone() {
+  useFleet.getState().set({ addDrone: true });
+  useApp.getState().showDrawer("link");
 }
 
 /** True when the fleet UI is worth showing: two vehicles, or pairing going on. */

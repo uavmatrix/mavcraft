@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "Armada",
     "advanced": "Lanjutan",
-    "advancedSummary": "Tautan tambahan, ID sistem, rate, signing",
+    "advancedSummary": "ID sistem, rate, signing",
     "extraLinks": "Tautan kendaraan tambahan",
     "simBalloon": "Balon",
     "simBalloonHelp": "Balon cuaca simulasi hingga 30 km, 30 kali kecepatan nyata",

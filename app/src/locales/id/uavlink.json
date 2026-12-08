@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Kamera {{n}}",
   "add": "Tambah drone",
   "addHelp": "Drone yang sudah terhubung tetap terhubung. Drone baru masuk ke daftar Armada; jika system ID-nya sama dengan drone lain, MavCraft menawarkan ID baru.",
+  "addTitle": "Tambah drone lain",
+  "addShort": "Tambah",
+  "addOpenHelp": "Terbangkan beberapa drone sekaligus: hubungkan satu lagi dengan Connect ID, port UDP, alamat TCP atau USB, di samping yang sudah terhubung.",
+  "addLocalHelp": "Setiap drone butuh tautannya sendiri. Drone yang sudah ada tetap terhubung. Drone baru di tautan yang sudah dipakai bergabung lewat Pasangkan.",
   "clash": {
     "title": "Dua drone memakai ID yang sama",
     "sub": "{{name}} memiliki system ID {{sysid}}, sama seperti {{other}}.",

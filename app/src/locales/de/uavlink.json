@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Kamera {{n}}",
   "add": "Drohne hinzufügen",
   "addHelp": "Bereits verbundene Drohnen bleiben verbunden. Die neue Drohne kommt in die Flottenliste; hat sie dieselbe System-ID wie eine andere, fragt MavCraft, ob sie eine neue bekommen soll.",
+  "addTitle": "Weitere Drohne hinzufügen",
+  "addShort": "Hinzufügen",
+  "addOpenHelp": "Mehrere Drohnen gleichzeitig fliegen: eine weitere per Connect-ID, UDP-Port, TCP-Adresse oder USB verbinden, zusätzlich zu den bereits verbundenen.",
+  "addLocalHelp": "Jede Drohne braucht eine eigene Verbindung. Bereits verbundene Drohnen bleiben verbunden. Eine neue Drohne auf einer schon genutzten Verbindung kommt über Koppeln dazu.",
   "clash": {
     "title": "Zwei Drohnen haben dieselbe ID",
     "sub": "{{name}} hat die System-ID {{sysid}}, wie {{other}}.",

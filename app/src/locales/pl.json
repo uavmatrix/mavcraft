@@ -351,7 +351,7 @@
     "oneSim": "Lub uruchom pojedynczy symulator",
     "simFleet": "Flota",
     "advanced": "Zaawansowane",
-    "advancedSummary": "Dodatkowe łącza, ID systemu, częstotliwości, podpisywanie",
+    "advancedSummary": "ID systemu, częstotliwości, podpisywanie",
     "extraLinks": "Dodatkowe łącza pojazdów",
     "simArdu": "ArduCopter",
     "simPx4": "PX4"

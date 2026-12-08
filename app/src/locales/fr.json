@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "Flotte",
     "advanced": "Avancé",
-    "advancedSummary": "Liaisons supplémentaires, ID système, débits, signature",
+    "advancedSummary": "ID système, débits, signature",
     "extraLinks": "Liaisons véhicule supplémentaires",
     "simBalloon": "Ballon",
     "simBalloonHelp": "Un ballon météo simulé jusqu'à 30 km, à 30 fois le temps réel",

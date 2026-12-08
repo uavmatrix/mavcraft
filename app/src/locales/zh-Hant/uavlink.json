@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · 攝影機 {{n}}",
   "add": "新增無人機",
   "addHelp": "已連線的無人機保持連線。新無人機會加入機群清單；如果它與其他無人機的系統 ID 相同，MavCraft 會詢問是否為它設定新 ID。",
+  "addTitle": "新增另一架無人機",
+  "addShort": "新增",
+  "addOpenHelp": "同時飛行多架無人機：在已連線的無人機之外，再透過 Connect ID、UDP 連接埠、TCP 位址或 USB 連線一架。",
+  "addLocalHelp": "每架無人機需要自己的連結。已連線的無人機保持連線。在已使用的連結上發現的新無人機透過「配對」加入。",
   "clash": {
     "title": "兩架無人機使用相同 ID",
     "sub": "{{name}} 的系統 ID 是 {{sysid}}，與 {{other}} 相同。",

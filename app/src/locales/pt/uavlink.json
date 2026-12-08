@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Câmera {{n}}",
   "add": "Adicionar drone",
   "addHelp": "Os drones já ligados continuam ligados. O novo junta-se à lista da frota; se tiver o mesmo ID de sistema de outro drone, o MavCraft pergunta se lhe dá um novo.",
+  "addTitle": "Adicionar outro drone",
+  "addShort": "Adicionar",
+  "addOpenHelp": "Voe vários drones ao mesmo tempo: ligue mais um pelo Connect ID, porta UDP, endereço TCP ou USB, ao lado dos já ligados.",
+  "addLocalHelp": "Cada drone precisa da sua própria ligação. Os drones já ligados continuam ligados. Um drone novo numa ligação que já usa entra com Emparelhar.",
   "clash": {
     "title": "Dois drones usam o mesmo ID",
     "sub": "{{name}} tem o ID de sistema {{sysid}}, como {{other}}.",
