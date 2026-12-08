@@ -76,8 +76,11 @@ pub fn fleet_run(
     state: State<'_, AppState>,
     action: FleetAction,
     targets: Vec<u8>,
+    gap: Option<f32>,
 ) -> CmdResult<u64> {
-    Ok(state.gcs.fleet_run(action, targets)?)
+    Ok(state
+        .gcs
+        .fleet_run_spaced(action, targets, gap.unwrap_or(0.0))?)
 }
 
 #[tauri::command]
@@ -148,9 +151,36 @@ pub fn start_fleet(gcs: &Gcs, count: u8) -> Result<Vec<mavcraft_sim::Sim>, Strin
     launch_fleet(gcs, count, false)
 }
 
+/// How a simulated swarm is laid out on the ground.
+#[derive(Clone, Copy)]
+pub struct FleetGround {
+    pub layout: mavcraft_sim::FleetLayout,
+    /// Metres between neighbours.
+    pub spacing: f32,
+}
+
+impl Default for FleetGround {
+    fn default() -> Self {
+        FleetGround {
+            layout: mavcraft_sim::FleetLayout::Line,
+            spacing: 12.0,
+        }
+    }
+}
+
 /// Like [`start_fleet`], with `tour` set each vehicle flies the demo script
 /// (vehicle 1 leads, the others follow as wingmen).
 pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<mavcraft_sim::Sim>, String> {
+    launch_fleet_on(gcs, count, tour, FleetGround::default())
+}
+
+/// Like [`launch_fleet`], standing as `ground` says (line, grid or circle).
+pub fn launch_fleet_on(
+    gcs: &Gcs,
+    count: u8,
+    tour: bool,
+    ground: FleetGround,
+) -> Result<Vec<mavcraft_sim::Sim>, String> {
     let count = count.clamp(1, 20);
     gcs.disconnect();
     let ids: Vec<u8> = (1..=count).collect();
@@ -171,7 +201,7 @@ pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<mavcraft_sim
         let address = format!("udpout:127.0.0.1:{port}");
         let opts = mavcraft_sim::SimOptions {
             sysid: *id,
-            home: mavcraft_sim::fleet_home(i),
+            home: mavcraft_sim::fleet_layout_home(i, count as usize, ground.layout, ground.spacing),
             px4: false,
             ..Default::default()
         };
@@ -192,16 +222,26 @@ pub fn launch_fleet(gcs: &Gcs, count: u8, tour: bool) -> Result<Vec<mavcraft_sim
 }
 
 #[tauri::command]
-pub async fn start_demo_fleet(state: State<'_, AppState>, count: u8) -> CmdResult<()> {
+pub async fn start_demo_fleet(
+    state: State<'_, AppState>,
+    count: u8,
+    layout: Option<String>,
+    spacing: Option<f32>,
+) -> CmdResult<()> {
     crate::demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     crate::flight::stop_sim();
     let g = state.gcs.clone();
-    let sims = tauri::async_runtime::spawn_blocking(move || start_fleet(&g, count))
-        .await
-        .map_err(io_err)?
-        .map_err(io_err)?;
+    let ground = FleetGround {
+        layout: mavcraft_sim::FleetLayout::parse(layout.as_deref().unwrap_or("line")),
+        spacing: spacing.unwrap_or(12.0),
+    };
+    let sims =
+        tauri::async_runtime::spawn_blocking(move || launch_fleet_on(&g, count, false, ground))
+            .await
+            .map_err(io_err)?
+            .map_err(io_err)?;
     *state.fleet_sims.lock().unwrap() = sims;
     Ok(())
 }

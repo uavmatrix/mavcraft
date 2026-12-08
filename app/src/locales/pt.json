@@ -352,7 +352,20 @@
     "advancedSummary": "ID do sistema, taxas, assinatura",
     "extraLinks": "Links extras de veículos",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "Enxame simulado",
+    "swarmHelp": "Inicie de 2 a 20 copters simulados, cada um com seu próprio link como drones reais. Escolha como eles ficam no solo e teste decolagem em grupo, partidas espaçadas e formações sem nenhum hardware.",
+    "swarmDrones": "Drones",
+    "swarmLayout": "Disposição no solo",
+    "layout": {
+      "line": "Linha",
+      "grid": "Grade",
+      "circle": "Círculo"
+    },
+    "swarmSpacing": "Espaçamento",
+    "swarmSpacingHelp": "Metros entre drones vizinhos no solo (3 a 50)",
+    "swarmStart_one": "Iniciar enxame · 1 drone",
+    "swarmStart_other": "Iniciar enxame · {{count}} drones"
   },
   "map": {
     "base": "Mapa",
@@ -2733,7 +2746,13 @@
       "keepAlt": "Manter",
       "setAlt": "Definir",
       "formation": "Manter formação",
-      "formationHelp": "Cada veículo mantém seu deslocamento em relação ao centro do grupo, então chegam na mesma forma em vez de se juntar em um único ponto"
+      "formationHelp": "Cada veículo mantém seu deslocamento em relação ao centro do grupo, então chegam na mesma forma em vez de se juntar em um único ponto",
+      "gap": "Segundos de intervalo",
+      "gapHelp": "Os veículos começam um após o outro, em vez de todos ao mesmo tempo, para não entrarem no downwash uns dos outros. 0 inicia todos juntos. Um veículo que ainda aguarda sua vez para de esperar se você enviar outro comando.",
+      "seconds": "s",
+      "gapTotal": "o último inicia após {{s}} s",
+      "first": "primeiro",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Em execução · {{s}} s",
@@ -2752,7 +2771,8 @@
       "sending": "Enviando {{what}}",
       "retrying": "Tentando de novo {{what}} (tentativa {{n}})",
       "waiting": "Aguardando {{what}}",
-      "done": "Concluído em {{s}} s"
+      "done": "Concluído em {{s}} s",
+      "turn": "Aguardando sua vez (inicia após {{s}} s)"
     },
     "what": {
       "arm": "armar",

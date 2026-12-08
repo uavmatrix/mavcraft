@@ -221,6 +221,8 @@ export interface Settings {
   rtlStep: number;
   /** Group takeoff: extra altitude per vehicle, m (0 = all the same). */
   takeoffStep: number;
+  /** Group takeoff / mission start: seconds between vehicles (0 = together). */
+  startGap: number;
   /** Direction lines on the vehicle marker (map). */
   hlTurn: boolean;
   /** Hover a vehicle on the map for mode, altitude, speed, battery and GPS. */
@@ -338,6 +340,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rtlBase: 30,
   rtlStep: 5,
   takeoffStep: 3,
+  startGap: 0,
   hlTurn: true,
   hlTooltip: true,
   vehicleIconStyle: "outline",

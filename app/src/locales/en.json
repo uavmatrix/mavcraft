@@ -360,7 +360,20 @@
     "simBalloon": "Balloon",
     "simBalloonHelp": "A simulated weather balloon to 30 km, 30 times real time",
     "simRocket": "Rocket",
-    "simRocketHelp": "A simulated model rocket flight to about 1.7 km, in real time"
+    "simRocketHelp": "A simulated model rocket flight to about 1.7 km, in real time",
+    "swarm": "Simulated swarm",
+    "swarmHelp": "Start 2 to 20 simulated copters, each on its own link like real drones. Pick how they stand on the ground, then try group takeoff, spaced starts and formations without any hardware.",
+    "swarmDrones": "Drones",
+    "swarmLayout": "Ground layout",
+    "layout": {
+      "line": "Line",
+      "grid": "Grid",
+      "circle": "Circle"
+    },
+    "swarmSpacing": "Spacing",
+    "swarmSpacingHelp": "Metres between neighbouring drones on the ground (3 to 50)",
+    "swarmStart_one": "Start swarm · 1 drone",
+    "swarmStart_other": "Start swarm · {{count}} drones"
   },
   "terrain": {
     "chip": "Terrain",
@@ -2909,7 +2922,13 @@
       "keepAlt": "Keep",
       "setAlt": "Set",
       "formation": "Keep formation",
-      "formationHelp": "Each vehicle keeps its offset from the group centre, so they arrive in the same shape instead of meeting at one spot"
+      "formationHelp": "Each vehicle keeps its offset from the group centre, so they arrive in the same shape instead of meeting at one spot",
+      "gap": "Seconds apart",
+      "gapHelp": "Vehicles start one after another instead of all at once, so they don't climb into each other's downwash. 0 starts them together. A vehicle still waiting its turn stops waiting if you send it another command.",
+      "seconds": "s",
+      "gapTotal": "last one starts after {{s}} s",
+      "first": "first",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Running · {{s}} s",
@@ -2928,7 +2947,8 @@
       "sending": "Sending {{what}}",
       "retrying": "Retrying {{what}} (try {{n}})",
       "waiting": "Waiting for {{what}}",
-      "done": "Done in {{s}} s"
+      "done": "Done in {{s}} s",
+      "turn": "Waiting its turn (starts after {{s}} s)"
     },
     "what": {
       "arm": "arm",

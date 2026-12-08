@@ -585,3 +585,95 @@ fn mission_and_stop_start_all_vehicles_at_once() {
     }
     drop(sims);
 }
+
+/// When each vehicle was first sent something in `job`, measured from `t0`
+/// (polled, so accurate to ~50 ms).
+fn first_send(
+    events: &Events,
+    job: u64,
+    t0: Instant,
+    n: usize,
+    timeout: Duration,
+) -> BTreeMap<u8, Duration> {
+    let mut at = BTreeMap::new();
+    wait_until("first sends", timeout, || {
+        for e in events.lock().unwrap().iter() {
+            if let CoreEvent::FleetJob(j) = e {
+                if j.job == job && matches!(j.step, FleetStep::Sending { .. }) {
+                    at.entry(j.sysid).or_insert(t0.elapsed());
+                }
+            }
+        }
+        at.len() == n
+    });
+    at
+}
+
+#[test]
+fn spaced_takeoff_starts_vehicles_one_after_another() {
+    let (_sims, gcs, events) = fleet3(14890);
+
+    // 2 s apart: #1 now, #2 after 2 s, #3 after 4 s.
+    let t0 = Instant::now();
+    let job = gcs
+        .fleet_run_spaced(
+            FleetAction::Takeoff {
+                alt: 10.0,
+                alts: vec![],
+            },
+            vec![1, 2, 3],
+            2.0,
+        )
+        .unwrap();
+    let at = first_send(&events, job, t0, 3, Duration::from_secs(20));
+    assert!(at[&1] < Duration::from_millis(500), "{at:?}");
+    assert!(
+        at[&2] >= Duration::from_millis(1950) && at[&2] < Duration::from_millis(2600),
+        "{at:?}"
+    );
+    assert!(
+        at[&3] >= Duration::from_millis(3950) && at[&3] < Duration::from_millis(4600),
+        "{at:?}"
+    );
+    let r = wait_job(&events, job, 3, Duration::from_secs(30));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    // Waiting vehicles said so.
+    let turns: Vec<u8> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Waiting { what } if what == "turn" => Some(j.sysid),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(turns, vec![2, 3]);
+    wait_until("airborne", Duration::from_secs(15), || {
+        gcs.fleet().iter().all(|v| v.airborne)
+    });
+
+    // Land, then a spaced mission start that is overtaken: #3 is still
+    // waiting its turn when Hold reaches it, and never starts the mission.
+    let job = gcs.fleet_run(FleetAction::Hold, vec![1, 2, 3]).unwrap();
+    let r = wait_job(&events, job, 3, Duration::from_secs(10));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    let job = gcs
+        .fleet_run_spaced(FleetAction::StartMission, vec![1, 2, 3], 30.0)
+        .unwrap();
+    sleep(Duration::from_millis(500));
+    let hold = gcs.fleet_run(FleetAction::Hold, vec![3]).unwrap();
+    wait_until("#3 dropped out", Duration::from_secs(5), || {
+        job_results(&events, job).contains_key(&3)
+    });
+    let r = job_results(&events, job);
+    assert_eq!(r[&3], "failed:superseded");
+    let h = wait_job(&events, hold, 1, Duration::from_secs(5));
+    assert_eq!(h[&3], "skipped:alreadyInMode");
+    assert_ne!(
+        gcs.fleet().iter().find(|v| v.sysid == 3).unwrap().mode,
+        "AUTO"
+    );
+}

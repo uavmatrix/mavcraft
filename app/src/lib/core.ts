@@ -963,7 +963,8 @@ export interface FormationSettings {
   altStep: number;
 }
 export type FormationLeave =
-  | { reason: "notFlying" | "cantFollow" | "noPosition" | "otherCommand" | "disarmed" | "vehicleLost" | "vehicleChanged" | "removed" }
+  | { reason: "notFlying" | "cantFollow" | "noPosition" | "otherCommand" | "disarmed" | "vehicleLost" | "vehicleChanged" | "removed" | "leadsFormation" }
+  | { reason: "joinedOther"; leader: number }
   | { reason: "tooFar"; metres: number }
   | { reason: "modeChanged"; mode: string }
   | { reason: "slotJumped"; hold: string | null }
@@ -1037,7 +1038,8 @@ export const core = {
   /** Demo mode: a simulated swarm that flies on its own. `listen` is watched for a real vehicle meanwhile. */
   startDemoMode: (listen?: string) => invoke<void>("start_demo_mode", { listen }),
   // fleet
-  startDemoFleet: (count: number) => invoke<void>("start_demo_fleet", { count }),
+  /** `layout` and `spacing` (m) place the swarm on the ground; default a line 12 m apart. */
+  startDemoFleet: (count: number, layout: "line" | "grid" | "circle" = "line", spacing = 12) => invoke<void>("start_demo_fleet", { count, layout, spacing }),
   // balloon and rocket flights
   flightStatus: () => invoke<FlightView>("flight_status"),
   flightSettings: (settings: FlightSettings) => invoke<void>("flight_settings", { settings }),
@@ -1055,7 +1057,8 @@ export const core = {
   setActive: (sysid: number) => invoke<void>("set_active", { sysid }),
   fleetModes: (sysid: number) => invoke<FlightMode[]>("fleet_modes", { sysid }),
   /** Returns the job id; progress arrives as `fleetJob` events. */
-  fleetRun: (action: FleetAction, targets: number[]) => invoke<number>("fleet_run", { action, targets }),
+  /** `gap`: seconds between vehicles, in `targets` order (spaced start). */
+  fleetRun: (action: FleetAction, targets: number[], gap?: number) => invoke<number>("fleet_run", gap ? { action, targets, gap } : { action, targets }),
   fleetForget: (sysid: number) => invoke<ForgetOutcome>("fleet_forget", { sysid }),
   setPaired: (sysids: number[]) => invoke<void>("set_paired", { sysids }),
   pairStart: (secs: number, allowArmed: boolean) => invoke<void>("pair_start", { secs, allowArmed }),
@@ -1198,12 +1201,15 @@ export const core = {
   followStart: (sysid: number, settings: FollowSettings) => invoke<void>("follow_start", { sysid, settings }),
   followStop: () => invoke<void>("follow_stop"),
   followSettings: (settings: FollowSettings) => invoke<void>("follow_settings", { settings }),
-  formationStatus: () => invoke<FormationStatus>("formation_status"),
+  /** Every formation, running or stopped (until dismissed). */
+  formationList: () => invoke<FormationStatus[]>("formation_list"),
   /** Switches the wingmen to their follow mode: only from a confirm control. */
   formationStart: (leader: number, wingmen: number[], settings: FormationSettings) => invoke<FormationStatus>("formation_start", { leader, wingmen, settings }),
-  formationStop: () => invoke<void>("formation_stop"),
-  formationSettings: (settings: FormationSettings) => invoke<void>("formation_settings", { settings }),
-  formationRemove: (sysid: number) => invoke<void>("formation_remove", { sysid }),
+  /** Stop the formation `leader` leads; no leader stops them all. */
+  formationStop: (leader?: number) => invoke<void>("formation_stop", { leader: leader ?? null }),
+  formationSettings: (leader: number, settings: FormationSettings) => invoke<void>("formation_settings", { leader, settings }),
+  formationRemove: (leader: number, sysid: number) => invoke<void>("formation_remove", { leader, sysid }),
+  formationDismiss: (leader: number) => invoke<void>("formation_dismiss", { leader }),
   trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
   trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),

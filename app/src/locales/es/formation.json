@@ -27,7 +27,7 @@
   "altStepHelp": "Cada escolta vuela esta cantidad más alto que el anterior, para que no compartan altura (0 a 20 m)",
   "wingmen": "Escoltas · {{n}} de {{total}} pueden unirse",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Los escoltas pasan a Guided y siguen la posición y el rumbo del líder; vuela al líder como siempre (sticks, misión o Volar a). Un escolta sale de la formación cuando cambia su modo o le envías otro comando, como Regresar. Detener deja a los escoltas en su posición. Si se pierde el líder o se desarma, todos los escoltas se mantienen.",
+  "how": "Los wingmen cambian a Guided y siguen la posición y el rumbo del líder; vuela al líder como de costumbre (palancas, misión o Ir a). Un wingman abandona la formación cuando cambia su modo o le envías otro comando, como Regresar. Parar hace que los wingmen mantengan su posición. Si se pierde el líder o se desarma, todos los wingmen se mantienen. Las demás formaciones siguen volando; un wingman que añadas aquí abandona la formación en la que estaba.",
   "slide_one": "Desliza para empezar con 1 escolta",
   "slide_other": "Desliza para empezar con {{count}} escoltas",
   "release": "Suelta para empezar",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Salió: su ID cambió de vehículo",
     "slotJumped": "Salió: su posición saltó, manteniéndose",
     "removed": "Sacado, manteniéndose",
-    "error": "Salió: {{detail}}"
+    "error": "Salió: {{detail}}",
+    "leadsFormation": "Lidera su propia formación",
+    "joinedOther": "Salió: pasó a la formación de {{n}}"
   },
-  "notHeard": "Sin señal"
+  "notHeard": "Sin señal",
+  "leaderHelp": "El vehículo que pilotas; los demás mantienen sus posiciones alrededor de él. Varias formaciones pueden volar a la vez, cada una con su propio líder.",
+  "menu": "Liderar una formación",
+  "menuHint": "Elige los wingmen y una forma alrededor de este vehículo",
+  "menuAlone": "Se necesitan al menos dos vehículos",
+  "menuLeading_one": "Lidera 1 wingman · cambiar",
+  "menuLeading_other": "Lidera {{count}} wingmen · cambiar",
+  "menuWingman": "Vuela en la formación de {{leader}}",
+  "replaces": "Ya lidera una formación: al iniciar, se reemplaza esa.",
+  "leaderLeaves": "Deja la formación de {{leader}} para liderar esta.",
+  "movesFrom": "sale de la formación de {{leader}}",
+  "editHelp": "Mostrar u ocultar la forma y la separación de esta formación"
 }

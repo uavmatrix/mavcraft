@@ -1,17 +1,19 @@
 // Formation flight in the Fly view: the start dialog (leader, shape, spacing,
 // who joins and why not), and the bar in the Fleet panel while it flies
 // (live shape and spacing, each wingman's state, Stop).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Crown, Shapes, Square, X } from "lucide-react";
-import type { FleetVehicle, FormationShape, FormationWing } from "../lib/core";
+import { ChevronRight, Crown, Shapes, Square, X } from "lucide-react";
+import type { FleetVehicle, FormationShape, FormationStatus, FormationWing } from "../lib/core";
 import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import {
   ALT_STEP,
   GAP,
   SHAPES,
   changeFormation,
+  dismissFormation,
+  formationOf,
   isRunning,
   leaveText,
   removeWingman,
@@ -21,8 +23,10 @@ import {
   stopFormation,
   useFormation,
   useFormationPrefs,
+  watchFormations,
 } from "../lib/formation";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { HelpTip } from "./HelpTip";
 
 /** A small top-down picture of a shape: the leader orange, wingmen grey. */
 export function ShapeIcon({ shape, n = 4, size = 34 }: { shape: FormationShape; n?: number; size?: number }) {
@@ -78,8 +82,10 @@ function NumberField({ label, help, value, range, onChange }: { label: string; h
     if (v !== value) onChange(v);
   };
   return (
-    <label className="flex items-center gap-2 text-[11.5px] text-muted" title={help}>
-      <span className="flex-1">{label}</span>
+    <label className="flex items-center gap-1.5 text-[11.5px] text-muted">
+      <span>{label}</span>
+      <HelpTip text={help} />
+      <span className="flex-1" />
       <input
         className="input w-16 h-7 num text-right"
         type="number"
@@ -122,8 +128,19 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
   const wingmen = targets.filter((s) => s !== leader);
   const lv = byId(leader);
   const leaderWhy = lv ? (lv.armed && (lv.airborne || lv.class === "rover" || lv.class === "boat") ? null : "notFlying") : "vehicleLost";
-  const ready = wingmen.filter((s) => notReady(byId(s)) === null);
+  const list = useFormation((f) => f.list);
+  // Leaders of other running formations can't be wingmen here.
+  const leads = (s: number) => list.some((f) => isRunning(f) && f.leader === s && s !== leader);
+  const why = (s: number) => (leads(s) ? "leadsFormation" : notReady(byId(s)));
+  const ready = wingmen.filter((s) => why(s) === null);
   const settings = settingsFrom(prefs);
+  const own = list.find((f) => isRunning(f) && f.leader === leader);
+  const leaderIn = formationOf(list, leader);
+  // Notes for vehicles that fly in another formation now.
+  const elsewhere = (s: number) => {
+    const f = formationOf(list, s);
+    return f && f.role === "wingman" && f.status.leader !== leader ? f.status.leader : null;
+  };
   return (
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>
       <div role="dialog" className="panel bg-panel shadow-2xl flex flex-col max-h-[86vh] w-full max-w-[480px]" onMouseDown={(e) => e.stopPropagation()}>
@@ -140,7 +157,9 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
         <div className="overflow-y-auto px-4 py-3 flex flex-col gap-3">
           <label className="flex items-center gap-2 text-[12px]">
             <Crown size={13} className="text-primary" />
-            <span className="flex-1 text-muted">{t("formation.leader")}</span>
+            <span className="text-muted">{t("formation.leader")}</span>
+            <HelpTip text={t("formation.leaderHelp")} />
+            <span className="flex-1" />
             <select className="input h-7 w-44" value={leader} onChange={(e) => setLeader(Number(e.target.value))}>
               {targets.map((s) => (
                 <option key={s} value={s}>
@@ -150,6 +169,8 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
             </select>
           </label>
           {leaderWhy && <p className="text-[11px] text-warn -mt-1.5">{t(`formation.leaderWhy.${leaderWhy}`)}</p>}
+          {!leaderWhy && own && <p className="text-[11px] text-dim -mt-1.5">{t("formation.replaces")}</p>}
+          {!leaderWhy && leaderIn?.role === "wingman" && <p className="text-[11px] text-dim -mt-1.5">{t("formation.leaderLeaves", { leader: vehicleName(leaderIn.status.leader!) })}</p>}
 
           <ShapePicker value={prefs.shape} n={wingmen.length} onPick={(shape) => useFormationPrefs.getState().set({ shape })} />
           <div className="grid grid-cols-2 gap-x-4">
@@ -161,16 +182,21 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
             <div className="px-2.5 h-7 flex items-center text-[10.5px] uppercase tracking-wider font-semibold text-dim border-b border-line/60">
               {t("formation.wingmen", { n: ready.length, total: wingmen.length })}
             </div>
-            {wingmen.map((s, i) => {
-              const why = notReady(byId(s));
+            {wingmen.map((s) => {
+              const no = why(s);
+              const n = ready.indexOf(s) + 1;
+              const from = elsewhere(s);
               return (
                 <div key={s} className="flex items-center gap-2 px-2.5 h-7 text-[12px] border-b border-line/40 last:border-0">
                   <i className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(s) }} />
-                  <span className={`flex-1 truncate ${why ? "text-dim" : ""}`}>{vehicleName(s)}</span>
-                  {why ? (
-                    <span className="text-[11px] text-warn">{t(why === "vehicleLost" ? "formation.notHeard" : `formation.leave.${why}`)}</span>
+                  <span className={`flex-1 truncate ${no ? "text-dim" : ""}`}>{vehicleName(s)}</span>
+                  {no ? (
+                    <span className="text-[11px] text-warn">{t(no === "vehicleLost" ? "formation.notHeard" : `formation.leave.${no}`)}</span>
                   ) : (
-                    <span className="text-[11px] text-dim num">{t("formation.layer", { n: i + 1, m: Math.min(100, settings.altStep * (i + 1)) })}</span>
+                    <span className="text-[11px] text-dim num">
+                      {from !== null && <span className="text-muted">{t("formation.movesFrom", { leader: vehicleName(from) })} · </span>}
+                      {t("formation.layer", { n, m: Math.min(100, settings.altStep * n) })}
+                    </span>
                   )}
                 </div>
               );
@@ -204,36 +230,54 @@ function wingText(w: FormationWing, t: TFunction) {
   const l = leaveText(w);
   const vars = { ...(l.vars ?? {}) };
   if (typeof vars.mode === "string") vars.mode = t(`mode.${vars.mode}`, { defaultValue: vars.mode });
+  if (w.reason === "joinedOther") vars.n = vehicleName(w.leader);
   return t(l.key, { ...vars });
 }
 
-/** In the Fleet panel while a formation flies, and once after it ended by itself. */
-export function FormationBar() {
+/** In the Fleet panel: one bar per formation while it flies, and after it ended by itself until dismissed. */
+export function FormationBars() {
+  const list = useFormation((f) => f.list);
+  useEffect(() => watchFormations(), []);
+  // A stop by the user needs no explanation.
+  const shown = list.filter((s) => s.leader !== null && s.state !== "off" && !(s.state === "stopped" && s.reason === "user"));
+  return (
+    <>
+      {shown.map((s) => (
+        <FormationBar key={s.leader!} status={s} many={shown.length > 1} />
+      ))}
+    </>
+  );
+}
+
+function FormationBar({ status, many }: { status: FormationStatus; many: boolean }) {
   const { t } = useTranslation();
-  const status = useFormation((f) => f.status);
+  // With several formations the shape and spacing controls fold away, so
+  // the bars stay short; one click on the title opens them.
+  const [open, setOpen] = useState<boolean | null>(null);
+  const editing = open ?? !many;
   const prefs = useFormationPrefs();
-  const [seen, setSeen] = useState(0);
-  if (status.state === "off" || status.leader === null) return null;
+  const leader = status.leader!;
   const running = isRunning(status);
-  // An ended formation stays listed (with why) until dismissed; a stop by the user doesn't.
-  if (!running && (status.state === "stopped" && status.reason === "user")) return null;
-  if (!running && seen === status.sent + 1) return null;
   const inSlot = status.wingmen.filter((w) => w.state === "inSlot").length;
   const flying = status.wingmen.filter((w) => w.state !== "dropped").length;
   const shape = status.settings?.shape ?? prefs.shape;
   return (
-    <div className="border-t border-line/70 px-2 py-1.5 flex flex-col gap-1 bg-primary-soft/40" data-formation-bar>
+    <div className="border-t border-line/70 px-2 py-1.5 flex flex-col gap-1 bg-primary-soft/40" data-formation-bar={leader}>
       <div className="flex items-center gap-1.5 text-[11.5px]">
         <Shapes size={13} className="text-primary shrink-0" />
-        <b className="truncate">{t("formation.barTitle", { shape: t(`formation.shapes.${shape}`), leader: vehicleName(status.leader) })}</b>
+        <i className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(leader) }} />
+        <button className="flex items-center gap-1 min-w-0 text-left" aria-expanded={editing} title={t("formation.editHelp")} onClick={() => setOpen(!editing)}>
+          <b className="truncate">{t("formation.barTitle", { shape: t(`formation.shapes.${shape}`), leader: vehicleName(leader) })}</b>
+          {running && <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${editing ? "rotate-90" : ""}`} />}
+        </button>
         <span className="flex-1" />
         {running ? (
-          <button className="btn h-[22px] px-2 text-[11px] gap-1" title={t("formation.stopHelp")} onClick={() => void stopFormation()}>
+          <button className="btn h-[22px] px-2 text-[11px] gap-1" title={t("formation.stopHelp")} onClick={() => void stopFormation(leader)}>
             <Square size={10} />
             {t("formation.stop")}
           </button>
         ) : (
-          <button className="text-dim hover:text-fg" title={t("common.close")} onClick={() => setSeen(status.sent + 1)}>
+          <button className="text-dim hover:text-fg" title={t("common.close")} onClick={() => void dismissFormation(leader)}>
             <X size={12} />
           </button>
         )}
@@ -247,12 +291,12 @@ export function FormationBar() {
             ? t(`formation.stopped.${status.reason}`)
             : null}
       </div>
-      {running && (
+      {running && editing && (
         <>
-          <ShapePicker compact value={shape} n={status.wingmen.length} onPick={(s) => changeFormation({ shape: s })} />
+          <ShapePicker compact value={shape} n={status.wingmen.length} onPick={(s) => changeFormation(leader, { shape: s })} />
           <div className="grid grid-cols-2 gap-x-3">
-            <NumberField key={`g${status.settings?.gap}`} label={t("formation.gapShort")} help={t("formation.gapHelp")} value={status.settings?.gap ?? prefs.gap} range={GAP} onChange={(gap) => changeFormation({ gap })} />
-            <NumberField key={`a${status.settings?.altStep}`} label={t("formation.altStepShort")} help={t("formation.altStepHelp")} value={status.settings?.altStep ?? prefs.altStep} range={ALT_STEP} onChange={(altStep) => changeFormation({ altStep })} />
+            <NumberField key={`g${status.settings?.gap}`} label={t("formation.gapShort")} help={t("formation.gapHelp")} value={status.settings?.gap ?? prefs.gap} range={GAP} onChange={(gap) => changeFormation(leader, { gap })} />
+            <NumberField key={`a${status.settings?.altStep}`} label={t("formation.altStepShort")} help={t("formation.altStepHelp")} value={status.settings?.altStep ?? prefs.altStep} range={ALT_STEP} onChange={(altStep) => changeFormation(leader, { altStep })} />
           </div>
         </>
       )}
@@ -262,7 +306,7 @@ export function FormationBar() {
           <span className={`truncate ${w.state === "dropped" ? "text-dim" : ""}`}>{vehicleName(w.sysid)}</span>
           <span className={`flex-1 truncate text-right ${w.state === "dropped" ? "text-warn" : "text-dim"}`}>{wingText(w, t)}</span>
           {running && w.state !== "dropped" && (
-            <button className="text-dim hover:text-fg" title={t("formation.remove")} onClick={() => removeWingman(w.sysid)}>
+            <button className="text-dim hover:text-fg" title={t("formation.remove")} onClick={() => removeWingman(leader, w.sysid)}>
               <X size={11} />
             </button>
           )}

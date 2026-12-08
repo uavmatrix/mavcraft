@@ -354,7 +354,20 @@
     "advancedSummary": "ID systemu, częstotliwości, podpisywanie",
     "extraLinks": "Dodatkowe łącza pojazdów",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "Symulowany rój",
+    "swarmHelp": "Uruchom od 2 do 20 symulowanych kopterów, każdy z własnym łączem jak prawdziwe drony. Wybierz, jak stoją na ziemi, a potem wypróbuj start grupowy, starty w odstępach i formacje bez żadnego sprzętu.",
+    "swarmDrones": "Drony",
+    "swarmLayout": "Układ na ziemi",
+    "layout": {
+      "line": "Linia",
+      "grid": "Siatka",
+      "circle": "Okrąg"
+    },
+    "swarmSpacing": "Odstęp",
+    "swarmSpacingHelp": "Metry między sąsiednimi dronami na ziemi (od 3 do 50)",
+    "swarmStart_one": "Uruchom rój · 1 dron",
+    "swarmStart_other": "Uruchom rój · {{count}} dronów"
   },
   "map": {
     "base": "Mapa",
@@ -2747,7 +2760,13 @@
       "keepAlt": "Zachowaj",
       "setAlt": "Ustaw",
       "formation": "Utrzymuj formację",
-      "formationHelp": "Każdy pojazd zachowuje swoje przesunięcie od środka grupy, więc docierają w tym samym kształcie zamiast zbiegać się w jednym miejscu"
+      "formationHelp": "Każdy pojazd zachowuje swoje przesunięcie od środka grupy, więc docierają w tym samym kształcie zamiast zbiegać się w jednym miejscu",
+      "gap": "Odstęp w sekundach",
+      "gapHelp": "Pojazdy startują jeden po drugim zamiast wszystkie naraz, aby nie wpadały w strumień powietrza od siebie nawzajem. 0 uruchamia wszystkie jednocześnie. Pojazd, który jeszcze czeka na swoją kolej, przestaje czekać, jeśli wyślesz mu inne polecenie.",
+      "seconds": "s",
+      "gapTotal": "ostatni startuje po {{s}} s",
+      "first": "pierwszy",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "W toku · {{s}} s",
@@ -2766,7 +2785,8 @@
       "sending": "Wysyłanie: {{what}}",
       "retrying": "Ponawianie: {{what}} (próba {{n}})",
       "waiting": "Oczekiwanie na: {{what}}",
-      "done": "Gotowe w {{s}} s"
+      "done": "Gotowe w {{s}} s",
+      "turn": "Czeka na swoją kolej (startuje po {{s}} s)"
     },
     "what": {
       "arm": "uzbrojenie",

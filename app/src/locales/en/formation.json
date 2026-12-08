@@ -27,7 +27,7 @@
   "altStepHelp": "Each wingman flies this much higher than the one before it, so no two share a height (0 to 20 m)",
   "wingmen": "Wingmen · {{n}} of {{total}} can join",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingmen switch to Guided and follow the leader's position and heading; fly the leader as usual (sticks, mission or Fly to). A wingman leaves the formation when its mode changes or you send it another command, such as Return. Stop leaves the wingmen holding where they are. If the leader is lost or disarms, every wingman holds.",
+  "how": "Wingmen switch to Guided and follow the leader's position and heading; fly the leader as usual (sticks, mission or Fly to). A wingman leaves the formation when its mode changes or you send it another command, such as Return. Stop leaves the wingmen holding where they are. If the leader is lost or disarms, every wingman holds. Other formations keep flying; a wingman you add here leaves the one it was in.",
   "slide_one": "Slide to start with 1 wingman",
   "slide_other": "Slide to start with {{count}} wingmen",
   "release": "Release to start",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Left: its ID changed vehicle",
     "slotJumped": "Left: its place jumped, holding",
     "removed": "Taken out, holding",
-    "error": "Left: {{detail}}"
+    "error": "Left: {{detail}}",
+    "leadsFormation": "Leads its own formation",
+    "joinedOther": "Left: moved to {{n}}'s formation"
   },
-  "notHeard": "Not heard"
+  "notHeard": "Not heard",
+  "leaderHelp": "The vehicle you fly; the others keep their places around it. Several formations can fly at the same time, each with its own leader.",
+  "menu": "Lead a formation",
+  "menuHint": "Pick wingmen and a shape around this vehicle",
+  "menuAlone": "Needs at least two vehicles",
+  "menuLeading_one": "Leading 1 wingman · change it",
+  "menuLeading_other": "Leading {{count}} wingmen · change it",
+  "menuWingman": "Flies in {{leader}}'s formation",
+  "replaces": "It already leads a formation: starting replaces that one.",
+  "leaderLeaves": "It leaves {{leader}}'s formation to lead this one.",
+  "movesFrom": "leaves {{leader}}'s",
+  "editHelp": "Show or hide this formation's shape and spacing"
 }

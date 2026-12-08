@@ -27,7 +27,7 @@
   "altStepHelp": "Jokainen siipimies lentää tämän verran edellistä korkeammalla, joten kaksi ei ole samalla korkeudella (0–20 m)",
   "wingmen": "Siipimiehet · {{n}} / {{total}} voi liittyä",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Siipimiehet vaihtavat Guided-tilaan ja seuraavat johtajan sijaintia ja suuntaa. Lennä johtajaa normaalisti (ohjaimet, tehtävä tai Lennä kohteeseen). Siipimies poistuu muodostelmasta, kun sen tila vaihtuu tai lähetät sille toisen komennon, kuten Paluu. Pysäytys pitää siipimiehet paikoillaan. Jos johtaja menetetään tai se disarmoituu, kaikki siipimiehet pysyvät paikoillaan.",
+  "how": "Siipimiehet vaihtavat Guided-tilaan ja seuraavat johtajan sijaintia ja suuntaa; lennä johtajaa normaalisti (ohjaustikut, lentosuunnitelma tai Lennä kohteeseen). Siipimies poistuu muodostelmasta, kun sen tila vaihtuu tai lähetät sille toisen komennon, kuten Paluu. Pysäytys saa siipimiehet pitämään paikkansa. Jos johtaja katoaa tai disarmoituu, kaikki siipimiehet pysähtyvät paikalleen. Muut muodostelmat lentävät edelleen; tähän lisäämäsi siipimies poistuu muodostelmasta, jossa se oli.",
   "slide_one": "Liu'uta aloittaaksesi 1 siipimiehen kanssa",
   "slide_other": "Liu'uta aloittaaksesi {{count}} siipimiehen kanssa",
   "release": "Vapauta aloittaaksesi",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Poistui: sen ID vaihtoi kulkuneuvoa",
     "slotJumped": "Poistui: sen paikka hyppäsi, pitää paikkansa",
     "removed": "Poistettu, pitää paikkansa",
-    "error": "Poistui: {{detail}}"
+    "error": "Poistui: {{detail}}",
+    "leadsFormation": "Johtaa omaa muodostelmaansa",
+    "joinedOther": "Poistui: siirtyi kohteen {{n}} muodostelmaan"
   },
-  "notHeard": "Ei kuulu"
+  "notHeard": "Ei kuulu",
+  "leaderHelp": "Lentämäsi ajoneuvo; muut pitävät paikkansa sen ympärillä. Useita muodostelmia voi lentää samanaikaisesti, kukin omalla johtajallaan.",
+  "menu": "Johda muodostelmaa",
+  "menuHint": "Valitse siipimiehet ja muoto tämän ajoneuvon ympärille",
+  "menuAlone": "Vaatii vähintään kaksi ajoneuvoa",
+  "menuLeading_one": "Johtaa 1 siipimiestä · vaihda",
+  "menuLeading_other": "Johtaa {{count}} siipimiestä · vaihda",
+  "menuWingman": "Lentää {{leader}}-muodostelmassa",
+  "replaces": "Se johtaa jo muodostelmaa: käynnistys korvaa sen.",
+  "leaderLeaves": "Se lähtee kohteen {{leader}} muodostelmasta johtamaan tätä.",
+  "movesFrom": "poistuu kohteen {{leader}} muodostelmasta",
+  "editHelp": "Näytä tai piilota tämän muodostelman muoto ja väli"
 }

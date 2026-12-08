@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./core", () => ({ core: {}, inTauri: false, onCoreEvent: vi.fn() }));
 
-import { SHAPES, leaveText, settingsFrom, slot } from "./formation";
+import { SHAPES, formationOf, leaveText, settingsFrom, slot } from "./formation";
+import type { FormationStatus } from "./core";
 
 describe("formation slots (the dialog's pictures, mirroring the core)", () => {
   it("matches the core's shapes", () => {
@@ -35,5 +36,32 @@ describe("settings and reasons", () => {
   it("says why a wingman left", () => {
     expect(leaveText({ reason: "tooFar", metres: 1200 })).toEqual({ key: "formation.leave.tooFar", vars: { m: 1200 } });
     expect(leaveText({ reason: "otherCommand" }).key).toBe("formation.leave.otherCommand");
+  });
+});
+
+describe("several formations", () => {
+  const f = (leader: number, wing: [number, "inSlot" | "dropped"][], state: "running" | "stopped" = "running"): FormationStatus =>
+    ({
+      state,
+      ...(state === "stopped" ? { reason: "user" } : { waiting: false }),
+      leader,
+      settings: null,
+      sent: 0,
+      wingmen: wing.map(([sysid, st], slot) => ({ sysid, slot, target: null, offBy: null, ...(st === "dropped" ? { state: "dropped", reason: "removed" } : { state: "inSlot" }) })),
+    }) as FormationStatus;
+
+  it("finds the running formation a vehicle is in, and its role", () => {
+    const list = [f(1, [[2, "inSlot"], [3, "dropped"]]), f(4, [[3, "inSlot"]]), f(6, [[7, "inSlot"]], "stopped")];
+    expect(formationOf(list, 1)?.role).toBe("leader");
+    expect(formationOf(list, 2)).toMatchObject({ role: "wingman", status: { leader: 1 } });
+    // #3 left #1's formation and flies in #4's.
+    expect(formationOf(list, 3)).toMatchObject({ role: "wingman", status: { leader: 4 } });
+    // Stopped formations don't count.
+    expect(formationOf(list, 7)).toBeNull();
+    expect(formationOf(list, 9)).toBeNull();
+  });
+
+  it("names where a wingman went", () => {
+    expect(leaveText({ reason: "joinedOther", leader: 4 })).toEqual({ key: "formation.leave.joinedOther", vars: { n: 4 } });
   });
 });

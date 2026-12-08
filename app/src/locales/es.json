@@ -352,7 +352,20 @@
     "advancedSummary": "ID de sistema, tasas, firma",
     "extraLinks": "Enlaces de vehículos extra",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "Enjambre simulado",
+    "swarmHelp": "Inicia de 2 a 20 multirrotores simulados, cada uno con su propio enlace como drones reales. Elige cómo se colocan en el suelo y prueba el despegue en grupo, los arranques escalonados y las formaciones sin necesidad de hardware.",
+    "swarmDrones": "Drones",
+    "swarmLayout": "Disposición en tierra",
+    "layout": {
+      "line": "Línea",
+      "grid": "Cuadrícula",
+      "circle": "Círculo"
+    },
+    "swarmSpacing": "Separación",
+    "swarmSpacingHelp": "Metros entre drones vecinos en el suelo (de 3 a 50)",
+    "swarmStart_one": "Iniciar enjambre · 1 drone",
+    "swarmStart_other": "Iniciar enjambre · {{count}} drones"
   },
   "map": {
     "base": "Mapa",
@@ -2733,7 +2746,13 @@
       "keepAlt": "Mantener",
       "setAlt": "Fijar",
       "formation": "Mantener formación",
-      "formationHelp": "Cada vehículo conserva su desplazamiento respecto al centro del grupo, así que llegan con la misma forma en lugar de juntarse en un solo punto"
+      "formationHelp": "Cada vehículo conserva su desplazamiento respecto al centro del grupo, así que llegan con la misma forma en lugar de juntarse en un solo punto",
+      "gap": "Segundos de diferencia",
+      "gapHelp": "Los vehículos arrancan uno tras otro en lugar de todos a la vez, para que no entren en el flujo descendente de los demás. 0 los arranca juntos. Un vehículo que aún espera su turno deja de esperar si le envías otro comando.",
+      "seconds": "s",
+      "gapTotal": "el último arranca tras {{s}} s",
+      "first": "primero",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "En curso · {{s}} s",
@@ -2752,7 +2771,8 @@
       "sending": "Enviando {{what}}",
       "retrying": "Reintentando {{what}} (intento {{n}})",
       "waiting": "Esperando {{what}}",
-      "done": "Hecho en {{s}} s"
+      "done": "Hecho en {{s}} s",
+      "turn": "Esperando su turno (arranca tras {{s}} s)"
     },
     "what": {
       "arm": "armado",

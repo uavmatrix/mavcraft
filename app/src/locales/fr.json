@@ -360,7 +360,20 @@
     "simBalloon": "Ballon",
     "simBalloonHelp": "Un ballon météo simulé jusqu'à 30 km, à 30 fois le temps réel",
     "simRocket": "Fusée",
-    "simRocketHelp": "Un vol simulé de fusée modèle jusqu'à environ 1,7 km, en temps réel"
+    "simRocketHelp": "Un vol simulé de fusée modèle jusqu'à environ 1,7 km, en temps réel",
+    "swarm": "Essaim simulé",
+    "swarmHelp": "Lancez de 2 à 20 copters simulés, chacun avec sa propre liaison comme de vrais drones. Choisissez leur disposition au sol, puis testez le décollage groupé, les départs échelonnés et les formations sans aucun matériel.",
+    "swarmDrones": "Drones",
+    "swarmLayout": "Disposition au sol",
+    "layout": {
+      "line": "Ligne",
+      "grid": "Grille",
+      "circle": "Cercle"
+    },
+    "swarmSpacing": "Espacement",
+    "swarmSpacingHelp": "Mètres entre drones voisins au sol (3 à 50)",
+    "swarmStart_one": "Démarrer l'essaim · 1 drone",
+    "swarmStart_other": "Démarrer l'essaim · {{count}} drones"
   },
   "terrain": {
     "chip": "Terrain",
@@ -2790,7 +2803,13 @@
       "keepAlt": "Garder",
       "setAlt": "Régler",
       "formation": "Garder la formation",
-      "formationHelp": "Chaque véhicule conserve son décalage par rapport au centre du groupe, pour arriver en formation au lieu de converger vers un même point"
+      "formationHelp": "Chaque véhicule conserve son décalage par rapport au centre du groupe, pour arriver en formation au lieu de converger vers un même point",
+      "gap": "Secondes d'écart",
+      "gapHelp": "Les véhicules démarrent l'un après l'autre au lieu de tous ensemble, pour éviter de se retrouver dans le souffle les uns des autres. 0 les fait démarrer ensemble. Un véhicule qui attend encore son tour cesse d'attendre si vous lui envoyez une autre commande.",
+      "seconds": "s",
+      "gapTotal": "le dernier démarre après {{s}} s",
+      "first": "premier",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "En cours · {{s}} s",
@@ -2809,7 +2828,8 @@
       "sending": "Envoi de {{what}}",
       "retrying": "Nouvelle tentative de {{what}} (essai {{n}})",
       "waiting": "En attente de {{what}}",
-      "done": "Terminé en {{s}} s"
+      "done": "Terminé en {{s}} s",
+      "turn": "En attente de son tour (démarre après {{s}} s)"
     },
     "what": {
       "arm": "armement",

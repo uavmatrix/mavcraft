@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
+import { HelpTip } from "./HelpTip";
+import { definePrefs } from "../lib/prefs";
 import { run, autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
 import { guard, guardLinkChange, guarded } from "../lib/safety";
@@ -327,9 +329,39 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
 
 // ---------------------------------------------------------------- demo
 
+type SwarmLayout = "line" | "grid" | "circle";
+/** The simulated swarm's last size and ground layout. */
+const useSwarmPrefs = definePrefs("demoSwarm", { count: 5, layout: "line" as SwarmLayout, spacing: 12 });
+const SWARM_COUNT = { min: 2, max: 20 };
+const SWARM_SPACING = { min: 3, max: 50 };
+const clampNum = (v: number, r: { min: number; max: number }) => Math.min(r.max, Math.max(r.min, Math.round(v)));
+
+/** A number box that takes what is typed and clamps it on Enter or leaving the box. */
+function DraftNumber({ value, range, onChange }: { value: number; range: { min: number; max: number }; onChange: (v: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+  const commit = () => {
+    const n = Number(draft);
+    const v = draft.trim() !== "" && Number.isFinite(n) ? clampNum(n, range) : value;
+    setDraft(String(v));
+    if (v !== value) onChange(v);
+  };
+  return (
+    <input
+      type="number"
+      className="input h-7 w-12 num text-right px-1"
+      min={range.min}
+      max={range.max}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && commit()}
+    />
+  );
+}
+
 function Demo() {
   const { t } = useTranslation();
-  const [count, setCount] = useState(5);
+  const swarm = useSwarmPrefs();
   const [more, setMore] = useState(false);
   return (
     <div className="px-3 pt-1 pb-2">
@@ -352,16 +384,34 @@ function Demo() {
             <button className="btn flex-1 h-7" onClick={() => void guardLinkChange(() => startSim(core.startDemoPx4, "link.demoStarted"))}>
               {t("link.simPx4")}
             </button>
-            <span className="inline-flex flex-1">
-              <button className="btn flex-1 h-7 rounded-r-none" onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFleet(count), "fleet.demoStarted"))}>
-                {t("link.simFleet")}
-              </button>
-              <select className="input h-7 w-12 num rounded-l-none border-l-0 px-1" value={count} onChange={(e) => setCount(Number(e.target.value))} title={t("fleet.demoCount")}>
-                {[2, 3, 4, 5, 6, 8, 10].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
+          </div>
+          <div className="pt-2.5 pb-1 flex items-center gap-1.5 text-[10.5px] text-muted">
+            {t("link.swarm")}
+            <HelpTip text={t("link.swarmHelp")} />
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 items-center text-[11px] text-muted" data-swarm>
+            <label className="flex items-center gap-1.5">
+              {t("link.swarmDrones")}
+              <DraftNumber value={swarm.count} range={SWARM_COUNT} onChange={(count) => swarm.set({ count })} />
+            </label>
+            <span className="seg" role="radiogroup" aria-label={t("link.swarmLayout")}>
+              {(["line", "grid", "circle"] as SwarmLayout[]).map((l) => (
+                <button key={l} role="radio" aria-checked={swarm.layout === l} data-on={swarm.layout === l} onClick={() => swarm.set({ layout: l })}>
+                  {t(`link.layout.${l}`)}
+                </button>
+              ))}
             </span>
+            <label className="flex items-center gap-1.5">
+              {t("link.swarmSpacing")}
+              <HelpTip text={t("link.swarmSpacingHelp")} />
+              <DraftNumber value={swarm.spacing} range={SWARM_SPACING} onChange={(spacing) => swarm.set({ spacing })} />
+              <span className="text-dim">m</span>
+            </label>
+          </div>
+          <div className="pt-1.5">
+            <button className="btn w-full h-7" onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFleet(swarm.count, swarm.layout, swarm.spacing), "fleet.demoStarted"))}>
+              {t("link.swarmStart", { count: swarm.count })}
+            </button>
           </div>
           <div className="flex gap-1.5 items-center pt-1.5">
             <button className="btn flex-1 h-7" title={t("link.simBalloonHelp")} onClick={() => void guardLinkChange(() => startSim(() => core.startDemoFlight("balloon", 30), "link.demoStarted"))}>

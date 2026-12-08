@@ -98,9 +98,10 @@ pub async fn tracker_set_position(
 
 // ------------------------------------------------------------ formation flight
 
+/// Every formation (running, or stopped and not yet dismissed).
 #[tauri::command]
-pub fn formation_status(state: State<'_, AppState>) -> formation::Status {
-    state.gcs.formation_status()
+pub fn formation_list(state: State<'_, AppState>) -> Vec<formation::Status> {
+    state.gcs.formations()
 }
 
 #[tauri::command]
@@ -117,20 +118,28 @@ pub async fn formation_start(
 }
 
 #[tauri::command]
-pub async fn formation_stop(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| {
-        g.formation_stop();
+pub async fn formation_stop(state: State<'_, AppState>, leader: Option<u8>) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        match leader {
+            Some(l) => g.formation_stop(l),
+            None => g.formation_stop_all(),
+        }
         Ok(())
     })
     .await
 }
 
 #[tauri::command]
-pub fn formation_settings(state: State<'_, AppState>, settings: formation::Settings) {
-    state.gcs.formation_settings(settings);
+pub fn formation_settings(state: State<'_, AppState>, leader: u8, settings: formation::Settings) {
+    state.gcs.formation_settings(leader, settings);
 }
 
 #[tauri::command]
-pub fn formation_remove(state: State<'_, AppState>, sysid: u8) {
-    state.gcs.formation_remove(sysid);
+pub fn formation_remove(state: State<'_, AppState>, leader: u8, sysid: u8) {
+    state.gcs.formation_remove(leader, sysid);
+}
+
+#[tauri::command]
+pub fn formation_dismiss(state: State<'_, AppState>, leader: u8) {
+    state.gcs.formation_dismiss(leader);
 }

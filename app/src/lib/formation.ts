@@ -25,16 +25,26 @@ export function settingsFrom(p: { shape: FormationShape; gap: number; altStep: n
   return { shape: p.shape, gap: clamp(p.gap, GAP, 15), altStep: clamp(p.altStep, ALT_STEP, 5) };
 }
 
-const OFF: FormationStatus = { state: "off", leader: null, settings: null, wingmen: [], sent: 0 };
-
 export const useFormation = create<{
-  status: FormationStatus;
+  /** Every formation the core knows: running, or stopped until dismissed. */
+  list: FormationStatus[];
   /** The start dialog, with the vehicles it was opened for. */
   dialog: { targets: number[]; leader: number | null } | null;
-  set: (p: Partial<{ status: FormationStatus; dialog: { targets: number[]; leader: number | null } | null }>) => void;
-}>((set) => ({ status: OFF, dialog: null, set: (p) => set(p) }));
+  set: (p: Partial<{ list: FormationStatus[]; dialog: { targets: number[]; leader: number | null } | null }>) => void;
+}>((set) => ({ list: [], dialog: null, set: (p) => set(p) }));
 
 export const isRunning = (s: FormationStatus) => s.state === "running";
+export const anyRunning = (list: FormationStatus[]) => list.some(isRunning);
+
+/** The running formation `sysid` is in (as leader or a wingman still in it). */
+export function formationOf(list: FormationStatus[], sysid: number): { status: FormationStatus; role: "leader" | "wingman" } | null {
+  for (const s of list) {
+    if (!isRunning(s)) continue;
+    if (s.leader === sysid) return { status: s, role: "leader" };
+    if (s.wingmen.some((w) => w.sysid === sysid && w.state !== "dropped")) return { status: s, role: "wingman" };
+  }
+  return null;
+}
 
 let timer: ReturnType<typeof setInterval> | null = null;
 let bridged = false;
@@ -42,9 +52,9 @@ let bridged = false;
 export async function refreshFormation() {
   if (!inTauri) return;
   try {
-    const status = await core.formationStatus();
-    useFormation.getState().set({ status });
-    if (isRunning(status)) poll();
+    const list = await core.formationList();
+    useFormation.getState().set({ list });
+    if (anyRunning(list)) poll();
     else stopPoll();
   } catch {
     /* core not ready */
@@ -69,22 +79,35 @@ function bridge() {
   });
 }
 
+/** Start listening for formation changes (the app calls this once). */
+export function watchFormations() {
+  bridge();
+  void refreshFormation();
+}
+
 /** Open the start dialog for `targets` (the fleet selection, or the whole fleet). */
 export function openFormation(targets: number[], leader: number | null = null) {
   bridge();
   useFormation.getState().set({ dialog: { targets, leader } });
 }
 
+function upsert(status: FormationStatus) {
+  const rest = useFormation.getState().list.filter((s) => s.leader !== status.leader);
+  useFormation.getState().set({ list: [...rest, status].sort((a, b) => (a.leader ?? 0) - (b.leader ?? 0)) });
+}
+
 /**
  * Start flying `wingmen` around `leader`. Switches the wingmen to their follow
  * mode, so it runs only from the dialog's SlideToConfirm. Returns the status;
- * a wingman the core left out says why.
+ * a wingman the core left out says why. Other formations keep flying; a
+ * wingman taken from one of them leaves it.
  */
 export async function startFormation(leader: number, wingmen: number[], settings: FormationSettings): Promise<FormationStatus | null> {
   bridge();
   try {
     const status = await core.formationStart(leader, wingmen, settings);
-    useFormation.getState().set({ status });
+    upsert(status);
+    void refreshFormation();
     if (isRunning(status)) poll();
     return status;
   } catch (e) {
@@ -93,29 +116,36 @@ export async function startFormation(leader: number, wingmen: number[], settings
   }
 }
 
-export async function stopFormation() {
+/** Stop the formation `leader` leads (none: every formation). */
+export async function stopFormation(leader?: number) {
   try {
-    await core.formationStop();
+    await core.formationStop(leader);
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
   }
   await refreshFormation();
 }
 
-/** Change the shape or spacing while flying: saved, and the wingmen re-form. */
-export function changeFormation(p: Partial<{ shape: FormationShape; gap: number; altStep: number }>) {
-  const prefs = useFormationPrefs.getState();
-  prefs.set(p);
-  const next = settingsFrom({ ...useFormationPrefs.getState() });
-  const st = useFormation.getState().status;
-  if (isRunning(st)) {
-    void core.formationSettings(next).catch(() => {});
-    useFormation.getState().set({ status: { ...st, settings: next } });
+/** Hide a stopped formation's bar. */
+export async function dismissFormation(leader: number) {
+  useFormation.getState().set({ list: useFormation.getState().list.filter((s) => s.leader !== leader) });
+  await core.formationDismiss(leader).catch(() => {});
+}
+
+/** Change one formation's shape or spacing while flying (saved as the default for the next one too). */
+export function changeFormation(leader: number, p: Partial<{ shape: FormationShape; gap: number; altStep: number }>) {
+  const st = useFormation.getState().list.find((s) => s.leader === leader);
+  const cur = st?.settings ?? settingsFrom(useFormationPrefs.getState());
+  useFormationPrefs.getState().set(p);
+  const next = settingsFrom({ ...cur, ...p });
+  if (st && isRunning(st)) {
+    void core.formationSettings(leader, next).catch(() => {});
+    upsert({ ...st, settings: next });
   }
 }
 
-export function removeWingman(sysid: number) {
-  void core.formationRemove(sysid).catch(() => {});
+export function removeWingman(leader: number, sysid: number) {
+  void core.formationRemove(leader, sysid).catch(() => {});
 }
 
 /** i18n key and values for why a wingman left. */
@@ -129,6 +159,8 @@ export function leaveText(l: FormationLeave): { key: string; vars?: Record<strin
       return { key: "formation.leave.slotJumped" };
     case "error":
       return { key: "formation.leave.error", vars: { detail: l.detail } };
+    case "joinedOther":
+      return { key: "formation.leave.joinedOther", vars: { n: l.leader } };
     default:
       return { key: `formation.leave.${l.reason}` };
   }

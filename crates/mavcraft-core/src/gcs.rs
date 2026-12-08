@@ -303,9 +303,8 @@ pub(crate) struct Inner {
     /// Follow-me: the running loop, its status and live settings.
     follow_run: Mutex<Option<follow::FollowRun>>,
     follow: follow::FollowShared,
-    /// Formation flight: the running loop, its status and live settings.
-    formation_run: Mutex<Option<formation::FormationRun>>,
-    formation: formation::FormationShared,
+    /// Formation flight: one entry per leader (running or recently stopped).
+    formations: Mutex<std::collections::BTreeMap<u8, formation::Formation>>,
     /// Antenna trackers heard on the links.
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
@@ -372,8 +371,7 @@ impl Gcs {
                 ground_live: Default::default(),
                 follow_run: Mutex::new(None),
                 follow: Default::default(),
-                formation_run: Mutex::new(None),
-                formation: Default::default(),
+                formations: Default::default(),
                 trackers: Default::default(),
                 can: Mutex::new(None),
                 flight: Default::default(),

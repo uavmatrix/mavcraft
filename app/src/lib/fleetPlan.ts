@@ -42,6 +42,8 @@ export interface PlanRow {
   warnings: Msg[];
   /** Per-vehicle altitude for staggered takeoff and RTL. */
   alt?: number;
+  /** Seconds this vehicle waits for its turn (spaced start), when > 0. */
+  delay?: number;
 }
 
 export interface Plan {
@@ -52,6 +54,8 @@ export interface Plan {
   /** Needs slide-to-confirm (everything that moves or arms a vehicle). */
   risky: boolean;
   action: FleetAction;
+  /** Seconds between vehicles (spaced start); 0 = all at once. */
+  gap: number;
 }
 
 export interface PlanOptions {
@@ -73,10 +77,17 @@ export interface PlanOptions {
   /** Gimbal angles, degrees. */
   pitch?: number;
   yaw?: number;
+  /** Takeoff and Start mission: seconds between vehicles, in send order. */
+  gap?: number;
   /** Jump to: the mission item (app numbering, 0 = home) or a JUMP_TAG tag. */
   seq?: number;
   tag?: number;
 }
+
+/** Commands that can start vehicles one after another (spaced start). */
+export const SPACED: ActionKind[] = ["takeoff", "startMission"];
+/** Longest gap between vehicles, s (the core clamps to the same). */
+export const MAX_GAP = 120;
 
 /** Commands that send a vehicle somewhere (they need a slide while armed). */
 export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "flyTo", "setHome", "missionCurrent", "jumpTag", "roi"];
@@ -305,6 +316,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   }
 
   const sending = rows.filter((r) => r.impact);
+  const gap = SPACED.includes(kind) && sending.length > 1 ? Math.min(MAX_GAP, Math.max(0, o.gap ?? 0)) : 0;
+  if (gap > 0) sending.forEach((r, i) => i > 0 && (r.delay = Math.round(i * gap * 10) / 10));
   if (kind === "flyTo" && o.formation === false && sending.length > 1) {
     for (const r of sending) r.warnings.push(m("fleet.warn.sameSpot", { n: sending.length }));
   }
@@ -351,7 +364,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   // for those that are harmless on the ground (home, ROI, mission item).
   const anyArmed = vehicles.some((v) => rows.find((r) => r.sysid === v.sysid)?.impact && v.armed);
   const risky = kind === "hold" ? false : ["setHome", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
-  return { kind, rows, sends: sending.length, risky, action };
+  return { kind, rows, sends: sending.length, risky, action, gap };
 }
 
 /**

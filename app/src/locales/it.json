@@ -352,7 +352,20 @@
     "advancedSummary": "ID sistema, frequenze, firma",
     "extraLinks": "Collegamenti veicolo extra",
     "simArdu": "ArduCopter",
-    "simPx4": "PX4"
+    "simPx4": "PX4",
+    "swarm": "Sciame simulato",
+    "swarmHelp": "Avvia da 2 a 20 copter simulati, ognuno con il proprio collegamento come i droni reali. Scegli come sono disposti a terra, poi prova il decollo di gruppo, le partenze scaglionate e le formazioni senza alcun hardware.",
+    "swarmDrones": "Droni",
+    "swarmLayout": "Disposizione a terra",
+    "layout": {
+      "line": "Linea",
+      "grid": "Griglia",
+      "circle": "Cerchio"
+    },
+    "swarmSpacing": "Spaziatura",
+    "swarmSpacingHelp": "Metri tra droni vicini a terra (da 3 a 50)",
+    "swarmStart_one": "Avvia sciame · 1 drone",
+    "swarmStart_other": "Avvia sciame · {{count}} droni"
   },
   "map": {
     "base": "Mappa",
@@ -2733,7 +2746,13 @@
       "keepAlt": "Mantieni",
       "setAlt": "Imposta",
       "formation": "Mantieni formazione",
-      "formationHelp": "Ogni veicolo mantiene il proprio scostamento dal centro del gruppo, così arrivano nella stessa forma invece di ritrovarsi nello stesso punto"
+      "formationHelp": "Ogni veicolo mantiene il proprio scostamento dal centro del gruppo, così arrivano nella stessa forma invece di ritrovarsi nello stesso punto",
+      "gap": "Secondi di distanza",
+      "gapHelp": "I veicoli partono uno dopo l'altro anziché tutti insieme, così non entrano nel downwash l'uno dell'altro. 0 li avvia insieme. Un veicolo che attende ancora il suo turno smette di attendere se gli invii un altro comando.",
+      "seconds": "s",
+      "gapTotal": "l'ultimo parte dopo {{s}} s",
+      "first": "primo",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "In corso · {{s}} s",
@@ -2752,7 +2771,8 @@
       "sending": "Invio di {{what}}",
       "retrying": "Nuovo tentativo di {{what}} (tentativo {{n}})",
       "waiting": "In attesa di {{what}}",
-      "done": "Completato in {{s}} s"
+      "done": "Completato in {{s}} s",
+      "turn": "In attesa del turno (parte dopo {{s}} s)"
     },
     "what": {
       "arm": "armamento",

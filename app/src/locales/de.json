@@ -360,7 +360,20 @@
     "simBalloon": "Ballon",
     "simBalloonHelp": "Ein simulierter Wetterballon bis 30 km, 30-fache Echtzeit",
     "simRocket": "Rakete",
-    "simRocketHelp": "Ein simulierter Modellraketenflug bis etwa 1,7 km, in Echtzeit"
+    "simRocketHelp": "Ein simulierter Modellraketenflug bis etwa 1,7 km, in Echtzeit",
+    "swarm": "Simulierter Schwarm",
+    "swarmHelp": "Starte 2 bis 20 simulierte Copter, jeder mit eigener Verbindung wie echte Drohnen. Wähle, wie sie am Boden stehen, und probiere dann Gruppenstart, versetzte Starts und Formationen ganz ohne Hardware aus.",
+    "swarmDrones": "Drohnen",
+    "swarmLayout": "Bodenanordnung",
+    "layout": {
+      "line": "Linie",
+      "grid": "Raster",
+      "circle": "Kreis"
+    },
+    "swarmSpacing": "Abstand",
+    "swarmSpacingHelp": "Meter zwischen benachbarten Drohnen am Boden (3 bis 50)",
+    "swarmStart_one": "Schwarm starten · 1 Drohne",
+    "swarmStart_other": "Schwarm starten · {{count}} Drohnen"
   },
   "terrain": {
     "chip": "Gelände",
@@ -2790,7 +2803,13 @@
       "keepAlt": "Beibehalten",
       "setAlt": "Setzen",
       "formation": "Formation halten",
-      "formationHelp": "Jedes Fahrzeug behält seinen Versatz zur Gruppenmitte, sodass sie in derselben Form ankommen, statt sich an einem Punkt zu treffen"
+      "formationHelp": "Jedes Fahrzeug behält seinen Versatz zur Gruppenmitte, sodass sie in derselben Form ankommen, statt sich an einem Punkt zu treffen",
+      "gap": "Abstand in Sekunden",
+      "gapHelp": "Fahrzeuge starten nacheinander statt gleichzeitig, damit sie nicht in den Abwind der anderen geraten. 0 startet alle gleichzeitig. Ein Fahrzeug, das noch wartet, hört auf zu warten, wenn du ihm einen anderen Befehl sendest.",
+      "seconds": "s",
+      "gapTotal": "letzter startet nach {{s}} s",
+      "first": "erste",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Läuft · {{s}} s",
@@ -2809,7 +2828,8 @@
       "sending": "Sende {{what}}",
       "retrying": "Wiederhole {{what}} (Versuch {{n}})",
       "waiting": "Warte auf {{what}}",
-      "done": "Fertig in {{s}} s"
+      "done": "Fertig in {{s}} s",
+      "turn": "Wartet auf seinen Start (startet nach {{s}} s)"
     },
     "what": {
       "arm": "Scharfschalten",

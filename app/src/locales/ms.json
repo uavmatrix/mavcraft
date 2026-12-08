@@ -360,7 +360,20 @@
     "simBalloon": "Belon",
     "simBalloonHelp": "Belon cuaca simulasi sehingga 30 km, 30 kali masa sebenar",
     "simRocket": "Roket",
-    "simRocketHelp": "Penerbangan roket model simulasi sehingga kira-kira 1.7 km, dalam masa sebenar"
+    "simRocketHelp": "Penerbangan roket model simulasi sehingga kira-kira 1.7 km, dalam masa sebenar",
+    "swarm": "Kawanan simulasi",
+    "swarmHelp": "Mulakan 2 hingga 20 kopter simulasi, setiap satu dengan pautannya sendiri seperti drone sebenar. Pilih cara ia berdiri di atas tanah, kemudian cuba berlepas berkumpulan, permulaan berjeda dan formasi tanpa sebarang perkakasan.",
+    "swarmDrones": "Drone",
+    "swarmLayout": "Susun atur darat",
+    "layout": {
+      "line": "Garis",
+      "grid": "Grid",
+      "circle": "Bulatan"
+    },
+    "swarmSpacing": "Jarak",
+    "swarmSpacingHelp": "Meter antara drone jiran di atas tanah (3 hingga 50)",
+    "swarmStart_one": "Mula kawanan · 1 drone",
+    "swarmStart_other": "Mula kawanan · {{count}} drone"
   },
   "terrain": {
     "chip": "Rupa bumi",
@@ -2790,7 +2803,13 @@
       "keepAlt": "Kekal",
       "setAlt": "Tetapkan",
       "formation": "Kekalkan formasi",
-      "formationHelp": "Setiap kenderaan mengekalkan ofsetnya dari pusat kumpulan, jadi mereka tiba dalam bentuk yang sama dan bukannya bertemu di satu tempat"
+      "formationHelp": "Setiap kenderaan mengekalkan ofsetnya dari pusat kumpulan, jadi mereka tiba dalam bentuk yang sama dan bukannya bertemu di satu tempat",
+      "gap": "Jarak saat",
+      "gapHelp": "Kenderaan bermula satu demi satu, bukan serentak, supaya tidak masuk ke downwash antara satu sama lain. 0 memulakan semuanya serentak. Kenderaan yang masih menunggu giliran berhenti menunggu jika anda menghantar arahan lain.",
+      "seconds": "s",
+      "gapTotal": "yang terakhir bermula selepas {{s}} s",
+      "first": "pertama",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Berjalan · {{s}} s",
@@ -2809,7 +2828,8 @@
       "sending": "Menghantar {{what}}",
       "retrying": "Mencuba semula {{what}} (cubaan {{n}})",
       "waiting": "Menunggu {{what}}",
-      "done": "Selesai dalam {{s}} s"
+      "done": "Selesai dalam {{s}} s",
+      "turn": "Menunggu giliran (bermula selepas {{s}} s)"
     },
     "what": {
       "arm": "ARM",

@@ -27,7 +27,7 @@
   "altStepHelp": "Elke wingman vliegt zoveel hoger dan de vorige, zodat geen twee op dezelfde hoogte zitten (0 tot 20 m)",
   "wingmen": "Wingmen · {{n}} van {{total}} kunnen aansluiten",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingmen schakelen over naar Guided en volgen de positie en koers van de leider; vlieg de leider zoals gewoonlijk (sticks, missie of Vlieg naar). Een wingman verlaat de formatie wanneer zijn modus verandert of je hem een ander commando stuurt, zoals Terug. Stop laat de wingmen op hun plek wachten. Als de leider verloren gaat of ontwapend wordt, wachten alle wingmen.",
+  "how": "Wingmen schakelen over naar Guided en volgen de positie en koers van de leader; vlieg de leader zoals gewoonlijk (sticks, missie of Naar). Een wingman verlaat de formatie wanneer de modus verandert of je een ander commando stuurt, zoals Terugkeren. Stop laat de wingmen op hun plek blijven. Als de leader verloren gaat of ontwapend wordt, blijven alle wingmen stilhouden. Andere formaties blijven vliegen; een wingman die je hier toevoegt, verlaat de formatie waarin hij zat.",
   "slide_one": "Schuif om te starten met 1 wingman",
   "slide_other": "Schuif om te starten met {{count}} wingmen",
   "release": "Laat los om te starten",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Verlaten: zijn ID hoort bij ander voertuig",
     "slotJumped": "Verlaten: zijn plek sprong, wacht",
     "removed": "Eruit gehaald, wacht",
-    "error": "Verlaten: {{detail}}"
+    "error": "Verlaten: {{detail}}",
+    "leadsFormation": "Leidt zijn eigen formatie",
+    "joinedOther": "Verlaten: verplaatst naar de formatie van {{n}}"
   },
-  "notHeard": "Niet gehoord"
+  "notHeard": "Niet gehoord",
+  "leaderHelp": "Het voertuig dat je vliegt; de andere blijven rond het voertuig op hun plek. Meerdere formaties kunnen tegelijk vliegen, elk met een eigen leider.",
+  "menu": "Een formatie leiden",
+  "menuHint": "Kies wingmen en een vorm rond dit voertuig",
+  "menuAlone": "Vereist minstens twee voertuigen",
+  "menuLeading_one": "Leidt 1 wingman · wijzigen",
+  "menuLeading_other": "Leidt {{count}} wingmen · wijzigen",
+  "menuWingman": "Vliegt in de formatie van {{leader}}",
+  "replaces": "Het leidt al een formatie: starten vervangt die.",
+  "leaderLeaves": "Het verlaat de formatie van {{leader}} om deze te leiden.",
+  "movesFrom": "verlaat die van {{leader}}",
+  "editHelp": "De vorm en afstand van deze formatie tonen of verbergen"
 }

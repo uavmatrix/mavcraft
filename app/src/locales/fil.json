@@ -360,7 +360,20 @@
     "simBalloon": "Balloon",
     "simBalloonHelp": "Simulated na weather balloon hanggang 30 km, 30 beses ang bilis ng totoo",
     "simRocket": "Rocket",
-    "simRocketHelp": "Simulated na model rocket flight hanggang mga 1.7 km, sa totoong oras"
+    "simRocketHelp": "Simulated na model rocket flight hanggang mga 1.7 km, sa totoong oras",
+    "swarm": "Simulated na swarm",
+    "swarmHelp": "Magsimula ng 2 hanggang 20 simulated na copter, bawat isa ay may sariling link tulad ng totoong drone. Piliin kung paano sila nakatayo sa lupa, saka subukan ang sabayang pag-take off, may pagitang pagsisimula, at mga formation nang walang anumang hardware.",
+    "swarmDrones": "Mga drone",
+    "swarmLayout": "Ayos sa lupa",
+    "layout": {
+      "line": "Linya",
+      "grid": "Grid",
+      "circle": "Bilog"
+    },
+    "swarmSpacing": "Pagitan",
+    "swarmSpacingHelp": "Metro sa pagitan ng magkakatabing drone sa lupa (3 hanggang 50)",
+    "swarmStart_one": "Simulan ang swarm · 1 drone",
+    "swarmStart_other": "Simulan ang swarm · {{count}} drone"
   },
   "terrain": {
     "chip": "Terrain",
@@ -2790,7 +2803,13 @@
       "keepAlt": "Panatilihin",
       "setAlt": "Itakda",
       "formation": "Panatilihin ang formation",
-      "formationHelp": "Pinapanatili ng bawat sasakyan ang layo nito mula sa gitna ng grupo, kaya dumarating sila sa parehong hugis sa halip na magtagpo sa iisang lugar"
+      "formationHelp": "Pinapanatili ng bawat sasakyan ang layo nito mula sa gitna ng grupo, kaya dumarating sila sa parehong hugis sa halip na magtagpo sa iisang lugar",
+      "gap": "Segundo sa pagitan",
+      "gapHelp": "Sunod-sunod na nagsisimula ang mga sasakyan sa halip na sabay-sabay, para hindi sila pumasok sa downwash ng isa't isa. Ang 0 ay sabay-sabay magsisimula. Titigil sa paghihintay ang sasakyang naghihintay pa ng pagkakataon kapag nagpadala ka ng ibang utos.",
+      "seconds": "s",
+      "gapTotal": "ang huli ay magsisimula pagkalipas ng {{s}} s",
+      "first": "una",
+      "after": "+{{s}} s"
     },
     "job": {
       "running": "Tumatakbo · {{s}} s",
@@ -2809,7 +2828,8 @@
       "sending": "Ipinapadala ang {{what}}",
       "retrying": "Sinusubukan muli ang {{what}} (subok {{n}})",
       "waiting": "Naghihintay sa {{what}}",
-      "done": "Tapos sa loob ng {{s}} s"
+      "done": "Tapos sa loob ng {{s}} s",
+      "turn": "Naghihintay ng pagkakataon (magsisimula pagkalipas ng {{s}} s)"
     },
     "what": {
       "arm": "i-arm",

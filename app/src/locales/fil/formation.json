@@ -27,7 +27,7 @@
   "altStepHelp": "Ang bawat wingman ay lilipad nang ganito kataas kaysa sa nasa unahan nito, para walang dalawang magkapareho ng taas (0 hanggang 20 m)",
   "wingmen": "Wingman · {{n}} sa {{total}} ang puwedeng sumali",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Lilipat sa Guided ang mga wingman at susundan ang posisyon at heading ng leader; palipadin ang leader gaya ng dati (sticks, mission o Fly to). Aalis sa formation ang isang wingman kapag nagbago ang mode nito o binigyan mo ito ng ibang command, gaya ng Return. Ihihinto ng Stop ang mga wingman sa kanilang puwesto. Kapag nawala ang leader o na-disarm, hihinto ang lahat ng wingman.",
+  "how": "Lumilipat sa Guided ang mga wingman at sinusundan ang posisyon at heading ng lider; paliparin ang lider gaya ng dati (sticks, mission o Fly to). Aalis sa formation ang isang wingman kapag nagbago ang mode nito o nagpadala ka rito ng ibang utos, gaya ng Return. Pinananatili ng Stop ang mga wingman sa kanilang kinaroroonan. Kapag nawala ang lider o na-disarm, hahawak sa puwesto ang bawat wingman. Patuloy na lumilipad ang ibang formation; ang wingman na idinagdag mo rito ay aalis sa dating formation nito.",
   "slide_one": "I-slide para magsimula sa 1 wingman",
   "slide_other": "I-slide para magsimula sa {{count}} wingman",
   "release": "Bitawan para magsimula",
@@ -61,7 +61,20 @@
     "vehicleChanged": "Umalis: nagbago ang ID nito ng sasakyan",
     "slotJumped": "Umalis: lumipat ang puwesto nito, nananatili",
     "removed": "Inalis, nananatili",
-    "error": "Umalis: {{detail}}"
+    "error": "Umalis: {{detail}}",
+    "leadsFormation": "Namumuno sa sarili nitong formation",
+    "joinedOther": "Umalis: inilipat sa formation ni {{n}}"
   },
-  "notHeard": "Hindi naririnig"
+  "notHeard": "Hindi naririnig",
+  "leaderHelp": "Ang sasakyang pinalilipad mo; nananatili sa kani-kanilang puwesto ang iba sa paligid nito. Maaaring lumipad nang sabay ang ilang formation, bawat isa ay may sariling lider.",
+  "menu": "Pamunuan ang formation",
+  "menuHint": "Pumili ng wingman at hugis sa paligid ng sasakyang ito",
+  "menuAlone": "Kailangan ng hindi bababa sa dalawang sasakyan",
+  "menuLeading_one": "Namumuno ng 1 wingman · palitan",
+  "menuLeading_other": "Namumuno ng {{count}} wingman · palitan",
+  "menuWingman": "Lumilipad sa formation ni {{leader}}",
+  "replaces": "Pinamumunuan na nito ang isang formation: papalitan ng pagsisimula ang iyon.",
+  "leaderLeaves": "Aalis ito sa formation ni {{leader}} para pamunuan ang isang ito.",
+  "movesFrom": "aalis sa formation ni {{leader}}",
+  "editHelp": "Ipakita o itago ang hugis at pagitan ng formation na ito"
 }

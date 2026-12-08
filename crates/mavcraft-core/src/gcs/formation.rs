@@ -15,8 +15,12 @@
 //! - While the leader is on the ground, wingmen hold where they are.
 //! - If the leader goes quiet, disarms or changes kind, every wingman is told
 //!   to hold (its `Commands::hold` mode) and the formation stops.
+//!
+//! Several formations can fly at once, each with its own leader, shape and
+//! spacing. A vehicle is in at most one: a wingman put into a new formation
+//! leaves its old one, and a leader can't be anyone's wingman.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -53,8 +57,31 @@ impl Drop for FormationRun {
 pub(crate) struct FormationShared {
     status: Mutex<Status>,
     settings: Mutex<Settings>,
-    /// Wingmen the user took out; the loop drops them on its next tick.
-    remove: Mutex<HashSet<u8>>,
+    /// Wingmen taken out (by the user, or moved to another formation); the
+    /// loop drops them on its next tick.
+    remove: Mutex<HashMap<u8, Leave>>,
+}
+
+/// One formation: its shared state and, while it runs, its loop.
+pub(crate) struct Formation {
+    shared: Arc<FormationShared>,
+    run: Option<FormationRun>,
+}
+
+impl Formation {
+    fn running(&self) -> bool {
+        self.run.is_some() && self.shared.status.lock().unwrap().running()
+    }
+
+    fn has_wingman(&self, sys: u8) -> bool {
+        self.shared
+            .status
+            .lock()
+            .unwrap()
+            .wingmen
+            .iter()
+            .any(|w| w.sysid == sys && !matches!(w.state, WingState::Dropped(_)))
+    }
 }
 
 /// After switching mode, give the vehicle this long to report it.
@@ -67,6 +94,8 @@ const TICK: Duration = Duration::from_millis(200);
 struct Live {
     v: Target,
     how: Follow,
+    /// Its place in the shape (0 = first slot).
+    slot: usize,
     last_sent: Option<(Instant, follow::Target)>,
     seen_mode: bool,
     joined: Instant,
@@ -91,39 +120,97 @@ fn flying(class: VehicleClass, t: &Telemetry) -> bool {
 }
 
 impl Gcs {
-    pub fn formation_status(&self) -> Status {
-        self.inner.formation.status.lock().unwrap().clone()
+    fn formation_shared(&self, leader: u8) -> Option<Arc<FormationShared>> {
+        self.inner
+            .formations
+            .lock()
+            .unwrap()
+            .get(&leader)
+            .map(|f| f.shared.clone())
+    }
+
+    /// Every formation, running or stopped (until dismissed), by leader.
+    pub fn formations(&self) -> Vec<Status> {
+        self.inner
+            .formations
+            .lock()
+            .unwrap()
+            .values()
+            .map(|f| f.shared.status.lock().unwrap().clone())
+            .collect()
+    }
+
+    /// The formation led by `leader`; `Status::default()` (off) if none.
+    pub fn formation_status(&self, leader: u8) -> Status {
+        self.formation_shared(leader)
+            .map(|s| s.status.lock().unwrap().clone())
+            .unwrap_or_default()
     }
 
     /// Change the shape, gap or altitude step while flying: the wingmen re-form.
-    pub fn formation_settings(&self, s: Settings) {
+    pub fn formation_settings(&self, leader: u8, s: Settings) {
         let s = s.clamped();
-        *self.inner.formation.settings.lock().unwrap() = s;
-        self.inner.formation.status.lock().unwrap().settings = Some(s);
+        if let Some(sh) = self.formation_shared(leader) {
+            *sh.settings.lock().unwrap() = s;
+            sh.status.lock().unwrap().settings = Some(s);
+        }
     }
 
     /// Take one wingman out. It keeps holding the last point it was sent.
-    pub fn formation_remove(&self, sysid: u8) {
-        self.inner.formation.remove.lock().unwrap().insert(sysid);
+    pub fn formation_remove(&self, leader: u8, sysid: u8) {
+        if let Some(sh) = self.formation_shared(leader) {
+            sh.remove.lock().unwrap().insert(sysid, Leave::Removed);
+        }
     }
 
-    /// Stop the formation. Wingmen hold the last point they were sent (Guided)
-    /// until the pilot does something else.
-    pub fn formation_stop(&self) {
-        let run = self.inner.formation_run.lock().unwrap().take();
+    /// Stop the formation led by `leader`. Wingmen hold the last point they
+    /// were sent (Guided) until the pilot does something else.
+    pub fn formation_stop(&self, leader: u8) {
+        let (run, shared) = {
+            let mut fs = self.inner.formations.lock().unwrap();
+            match fs.get_mut(&leader) {
+                Some(f) => (f.run.take(), f.shared.clone()),
+                None => return,
+            }
+        };
+        // Joined outside the lock: the loop never takes it, but a stop must
+        // not hold up the other formations.
         if run.is_some() {
             drop(run);
-            let mut st = self.inner.formation.status.lock().unwrap();
+            let mut st = shared.status.lock().unwrap();
             if st.running() {
                 st.state = State::Stopped(StopReason::User);
             }
-            let leader = st.leader.unwrap_or(0);
             drop(st);
             self.op(OpKind::Command {
                 command: format!("FORMATION_STOP #{leader}"),
                 params: Vec::new(),
                 result: "user".into(),
             });
+            self.emit(super::CoreEvent::FormationChanged);
+        }
+    }
+
+    /// Stop every formation.
+    pub fn formation_stop_all(&self) {
+        let leaders: Vec<u8> = self
+            .inner
+            .formations
+            .lock()
+            .unwrap()
+            .keys()
+            .copied()
+            .collect();
+        for l in leaders {
+            self.formation_stop(l);
+        }
+    }
+
+    /// Forget a stopped formation (its bar goes away). A running one stays.
+    pub fn formation_dismiss(&self, leader: u8) {
+        let mut fs = self.inner.formations.lock().unwrap();
+        if fs.get(&leader).is_some_and(|f| !f.running()) {
+            fs.remove(&leader);
         }
     }
 
@@ -164,7 +251,26 @@ impl Gcs {
         if !ltel.has_position {
             return Err(Error::NoPosition);
         }
-        self.formation_stop();
+        self.formation_stop(leader);
+        // The new leader can't stay someone else's wingman.
+        let others: Vec<(u8, Arc<FormationShared>, bool)> = self
+            .inner
+            .formations
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(l, f)| **l != leader && f.running())
+            .map(|(l, f)| (*l, f.shared.clone(), f.has_wingman(leader)))
+            .collect();
+        for (_, sh, has) in &others {
+            if *has {
+                sh.remove
+                    .lock()
+                    .unwrap()
+                    .insert(leader, Leave::JoinedOther { leader });
+            }
+        }
+        let leading: HashSet<u8> = others.iter().map(|o| o.0).collect();
         // A wingman that is following the ground station stops doing that.
         if self
             .follow_status()
@@ -173,12 +279,15 @@ impl Gcs {
         {
             self.follow_stop();
         }
-        let n = wingmen.len();
         let lp = pose(&ltel);
-        let mut wings = Vec::with_capacity(n);
-        let mut live: Vec<Option<Live>> = Vec::with_capacity(n);
-        for (i, &sys) in wingmen.iter().enumerate() {
-            let check = || -> Result<Live, Leave> {
+        // Who can join at all; slots then go only to those, in order, so a
+        // vehicle left out doesn't leave a hole in the shape.
+        let checked: Vec<Result<(Live, Telemetry), Leave>> = wingmen
+            .iter()
+            .map(|&sys| {
+                if leading.contains(&sys) {
+                    return Err(Leave::LeadsFormation);
+                }
                 let v = self.fleet_target(sys).map_err(|_| Leave::VehicleLost)?;
                 let how = v.kind.commands().follow.ok_or(Leave::CantFollow)?;
                 let tel = self.fleet_tel(sys).ok_or(Leave::VehicleLost)?;
@@ -188,28 +297,44 @@ impl Gcs {
                 if !tel.has_position {
                     return Err(Leave::NoPosition);
                 }
-                let t = formation::target(&lp, &pose(&tel), i, n, &settings);
+                Ok((
+                    Live {
+                        v,
+                        how,
+                        slot: 0,
+                        last_sent: None,
+                        seen_mode: false,
+                        joined: Instant::now(),
+                    },
+                    tel,
+                ))
+            })
+            .collect();
+        let n = checked.iter().filter(|c| c.is_ok()).count();
+        let mut wings = Vec::with_capacity(wingmen.len());
+        let mut live: Vec<Option<Live>> = Vec::with_capacity(wingmen.len());
+        let mut next = 0;
+        for (&sys, c) in wingmen.iter().zip(checked) {
+            let slot = next;
+            let r = c.and_then(|(mut l, tel)| {
+                next += 1;
+                let t = formation::target(&lp, &pose(&tel), slot, n, &settings);
                 let gap = geo::distance(tel.lat, tel.lon, t.lat, t.lon);
                 if gap > formation::MAX_START_GAP {
                     return Err(Leave::TooFar {
                         metres: gap.round() as u32,
                     });
                 }
-                Ok(Live {
-                    v,
-                    how,
-                    last_sent: None,
-                    seen_mode: false,
-                    joined: Instant::now(),
-                })
-            };
-            let (state, l) = match check() {
+                l.slot = slot;
+                Ok(l)
+            });
+            let (state, l) = match r {
                 Ok(l) => (WingState::Joining, Some(l)),
                 Err(d) => (WingState::Dropped(d), None),
             };
             wings.push(Wing {
                 sysid: sys,
-                slot: i,
+                slot,
                 state,
                 target: None,
                 off_by: None,
@@ -224,10 +349,34 @@ impl Gcs {
             wingmen: wings,
             sent: 0,
         };
+        let shared = Arc::new(FormationShared::default());
         if joining == 0 {
             status.state = State::Stopped(StopReason::NoWingmen);
-            *self.inner.formation.status.lock().unwrap() = status.clone();
+            *shared.status.lock().unwrap() = status.clone();
+            self.inner
+                .formations
+                .lock()
+                .unwrap()
+                .insert(leader, Formation { shared, run: None });
             return Ok(status);
+        }
+        // Wingmen flying in another formation move to this one.
+        for (other, sh, _) in &others {
+            let st = sh.status.lock().unwrap().clone();
+            for (w, l) in status.wingmen.iter().zip(&live) {
+                if l.is_some()
+                    && st
+                        .wingmen
+                        .iter()
+                        .any(|o| o.sysid == w.sysid && !matches!(o.state, WingState::Dropped(_)))
+                {
+                    log::info!("formation: #{} moves from #{other} to #{leader}", w.sysid);
+                    sh.remove
+                        .lock()
+                        .unwrap()
+                        .insert(w.sysid, Leave::JoinedOther { leader });
+                }
+            }
         }
         // Supersede any fleet command still running on the wingmen; a later
         // command to one of them takes it out of the formation.
@@ -240,9 +389,8 @@ impl Gcs {
                 }
             }
         }
-        *self.inner.formation.settings.lock().unwrap() = settings;
-        self.inner.formation.remove.lock().unwrap().clear();
-        *self.inner.formation.status.lock().unwrap() = status.clone();
+        *shared.settings.lock().unwrap() = settings;
+        *shared.status.lock().unwrap() = status.clone();
         self.op(OpKind::Command {
             command: format!("FORMATION_START #{leader}"),
             params: vec![
@@ -255,32 +403,46 @@ impl Gcs {
         let stop = Arc::new(AtomicBool::new(false));
         let me = self.clone();
         let s = stop.clone();
+        let sh = shared.clone();
         let thread = thread::Builder::new()
             .name(format!("formation-{leader}"))
-            .spawn(move || me.formation_loop(lv, job, n, live, s))
+            .spawn(move || me.formation_loop(&sh, lv, job, n, live, s))
             .map_err(|e| Error::Io(e.to_string()))?;
-        *self.inner.formation_run.lock().unwrap() = Some(FormationRun {
-            stop,
-            thread: Some(thread),
-        });
+        self.inner.formations.lock().unwrap().insert(
+            leader,
+            Formation {
+                shared,
+                run: Some(FormationRun {
+                    stop,
+                    thread: Some(thread),
+                }),
+            },
+        );
+        self.emit(super::CoreEvent::FormationChanged);
         Ok(status)
     }
 
-    fn formation_wing(&self, sys: u8, f: impl FnOnce(&mut Wing)) {
-        let mut st = self.inner.formation.status.lock().unwrap();
+    fn formation_wing(sh: &FormationShared, sys: u8, f: impl FnOnce(&mut Wing)) {
+        let mut st = sh.status.lock().unwrap();
         if let Some(w) = st.wingmen.iter_mut().find(|w| w.sysid == sys) {
             f(w);
         }
     }
 
-    fn formation_drop(&self, live: &mut Option<Live>, sys: u8, why: Leave) {
+    fn formation_drop(&self, sh: &FormationShared, live: &mut Option<Live>, sys: u8, why: Leave) {
         log::info!("formation: #{sys} left: {why:?}");
         *live = None;
-        self.formation_wing(sys, |w| w.state = WingState::Dropped(why));
+        Self::formation_wing(sh, sys, |w| w.state = WingState::Dropped(why));
         self.emit(super::CoreEvent::FormationChanged);
     }
 
-    fn formation_end(&self, leader: u8, live: &mut [Option<Live>], reason: StopReason) {
+    fn formation_end(
+        &self,
+        sh: &FormationShared,
+        leader: u8,
+        live: &mut [Option<Live>],
+        reason: StopReason,
+    ) {
         let hold = !matches!(reason, StopReason::User | StopReason::NoWingmen);
         if hold {
             // Every wingman at once: a hold that waits for each in turn
@@ -297,12 +459,13 @@ impl Gcs {
             params: Vec::new(),
             result: format!("{reason:?}"),
         });
-        self.inner.formation.status.lock().unwrap().state = State::Stopped(reason);
+        sh.status.lock().unwrap().state = State::Stopped(reason);
         self.emit(super::CoreEvent::FormationChanged);
     }
 
     fn formation_loop(
         &self,
+        sh: &FormationShared,
         lv: Target,
         job: u64,
         n: usize,
@@ -348,9 +511,10 @@ impl Gcs {
                     let l = l.as_mut().expect("joining wingman");
                     l.seen_mode = l.v.fw == autopilot::Firmware::ArduPilot;
                     l.joined = Instant::now();
-                    self.formation_wing(sys, |w| w.state = WingState::InSlot);
+                    Self::formation_wing(sh, sys, |w| w.state = WingState::InSlot);
                 }
                 Err(e) => self.formation_drop(
+                    sh,
                     l,
                     sys,
                     Leave::Error {
@@ -365,9 +529,9 @@ impl Gcs {
                 return;
             }
             if live.iter().all(|l| l.is_none()) {
-                return self.formation_end(leader, &mut live, StopReason::NoWingmen);
+                return self.formation_end(sh, leader, &mut live, StopReason::NoWingmen);
             }
-            let settings = *self.inner.formation.settings.lock().unwrap();
+            let settings = *sh.settings.lock().unwrap();
             // The leader: still there, same kind, armed.
             let quiet = |sys: u8| {
                 self.inner
@@ -382,69 +546,69 @@ impl Gcs {
                 .fleet_tel(leader)
                 .filter(|_| quiet(leader).is_some_and(|q| q < VEHICLE_QUIET))
             else {
-                return self.formation_end(leader, &mut live, StopReason::LeaderLost);
+                return self.formation_end(sh, leader, &mut live, StopReason::LeaderLost);
             };
             match self.fleet_target(leader) {
                 Ok(now) if same_vehicle(now.kind, lv.kind) => {}
-                _ => return self.formation_end(leader, &mut live, StopReason::LeaderChanged),
+                _ => return self.formation_end(sh, leader, &mut live, StopReason::LeaderChanged),
             }
             if !ltel.armed {
-                return self.formation_end(leader, &mut live, StopReason::LeaderDisarmed);
+                return self.formation_end(sh, leader, &mut live, StopReason::LeaderDisarmed);
             }
             let waiting = !flying(lv.class, &ltel) || !ltel.has_position;
             {
-                let mut st = self.inner.formation.status.lock().unwrap();
+                let mut st = sh.status.lock().unwrap();
                 if st.running() {
                     st.state = State::Running { waiting };
                 }
             }
-            let removed: HashSet<u8> =
-                std::mem::take(&mut *self.inner.formation.remove.lock().unwrap());
+            let mut removed: HashMap<u8, Leave> = std::mem::take(&mut *sh.remove.lock().unwrap());
             let lp = pose(&ltel);
-            for (i, l) in live.iter_mut().enumerate() {
+            for l in live.iter_mut() {
                 let Some(w) = l.as_mut() else { continue };
+                let i = w.slot;
                 let sys = w.v.sys;
-                if removed.contains(&sys) {
-                    self.formation_drop(l, sys, Leave::Removed);
+                if let Some(why) = removed.remove(&sys) {
+                    self.formation_drop(sh, l, sys, why);
                     continue;
                 }
                 let Some(tel) = self
                     .fleet_tel(sys)
                     .filter(|_| quiet(sys).is_some_and(|q| q < VEHICLE_QUIET))
                 else {
-                    self.formation_drop(l, sys, Leave::VehicleLost);
+                    self.formation_drop(sh, l, sys, Leave::VehicleLost);
                     continue;
                 };
                 match self.fleet_target(sys) {
                     Ok(now) if same_vehicle(now.kind, w.v.kind) => {}
                     _ => {
-                        self.formation_drop(l, sys, Leave::VehicleChanged);
+                        self.formation_drop(sh, l, sys, Leave::VehicleChanged);
                         continue;
                     }
                 }
                 if !self.is_current(job, sys) {
-                    self.formation_drop(l, sys, Leave::OtherCommand);
+                    self.formation_drop(sh, l, sys, Leave::OtherCommand);
                     continue;
                 }
                 if !tel.armed {
-                    self.formation_drop(l, sys, Leave::Disarmed);
+                    self.formation_drop(sh, l, sys, Leave::Disarmed);
                     continue;
                 }
                 if tel.mode.eq_ignore_ascii_case(w.how.mode) {
                     w.seen_mode = true;
                 } else if w.seen_mode || w.joined.elapsed() > MODE_GRACE {
                     let mode = tel.mode.clone();
-                    self.formation_drop(l, sys, Leave::ModeChanged { mode });
+                    self.formation_drop(sh, l, sys, Leave::ModeChanged { mode });
                     continue;
                 }
                 let t = formation::target(&lp, &pose(&tel), i, n, &settings);
                 let off = geo::distance(tel.lat, tel.lon, t.lat, t.lon);
                 if off > formation::MAX_SLOT_GAP {
                     let hold = self.follow_hold(&w.v);
-                    self.formation_drop(l, sys, Leave::SlotJumped { hold });
+                    self.formation_drop(sh, l, sys, Leave::SlotJumped { hold });
                     continue;
                 }
-                self.formation_wing(sys, |wg| wg.off_by = Some(off as f32));
+                Self::formation_wing(sh, sys, |wg| wg.off_by = Some(off as f32));
                 if waiting {
                     continue;
                 }
@@ -468,6 +632,7 @@ impl Gcs {
                 }
                 if let Err(e) = self.follow_send(&w.v, w.how, &tel, &t) {
                     self.formation_drop(
+                        sh,
                         l,
                         sys,
                         Leave::Error {
@@ -477,8 +642,8 @@ impl Gcs {
                     continue;
                 }
                 w.last_sent = Some((Instant::now(), t));
-                self.formation_wing(sys, |wg| wg.target = Some(t));
-                self.inner.formation.status.lock().unwrap().sent += 1;
+                Self::formation_wing(sh, sys, |wg| wg.target = Some(t));
+                sh.status.lock().unwrap().sent += 1;
             }
         }
     }
