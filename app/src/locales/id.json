@@ -2002,6 +2002,7 @@
       "downloadN_one": "Unduh {{count}} log",
       "downloadN_other": "Unduh {{count}} log",
       "none": "Tidak ada log di kendaraan.",
+      "disarmFirst": "ArduPilot hanya menampilkan dan mengirim log-nya saat dalam keadaan disarmed. Log akan muncul di sini setelah kendaraan disarmed.",
       "id": "ID",
       "date": "Tanggal",
       "status": "Status",

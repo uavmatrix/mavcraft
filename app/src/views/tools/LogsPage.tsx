@@ -8,10 +8,13 @@ import { inTauri } from "../../lib/core";
 import { openLog } from "../../lib/review";
 import { fmtBytes, frac, openTools, setAutoLogs, setLogDir, tools, useTools, type LogEntry, type LogSettings } from "../../lib/tools";
 import { Bar, fmtTime, Header, NeedVehicle, useHasVehicle } from "./common";
+import { useVehicle } from "../../lib/store";
 
 export function LogsPage() {
   const { t } = useTranslation();
   const has = useHasVehicle();
+  // ArduPilot ignores log requests while armed: list again once disarmed.
+  const armedAp = useVehicle((v) => v.armed && v.firmware === "ardupilot", false);
   const [list, setList] = useState<LogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
@@ -27,8 +30,8 @@ export function LogsPage() {
   };
 
   useEffect(() => {
-    if (has) void refresh();
-  }, [has]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (has && !armedAp) void refresh();
+  }, [has, armedAp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = async (ids: number[]) => {
     if (!ids.length) return;
@@ -49,7 +52,7 @@ export function LogsPage() {
       <Header title={t("tools.pages.logs")}>
         {has && (
           <>
-            <button className="btn btn-ghost" title={t("tools.files.refresh")} onClick={refresh} disabled={busy}>
+            <button className="btn btn-ghost" title={t("tools.files.refresh")} onClick={refresh} disabled={busy || armedAp}>
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             </button>
             {busy ? (
@@ -58,11 +61,11 @@ export function LogsPage() {
               </button>
             ) : (
               <>
-                <button className="btn" disabled={!list?.length} onClick={() => list?.length && download([list[0].id])}>
+                <button className="btn" disabled={!list?.length || armedAp} onClick={() => list?.length && download([list[0].id])}>
                   <Download size={14} />
                   {t("tools.logs.newest")}
                 </button>
-                <button className="btn btn-primary" disabled={!sel.size} onClick={() => download([...sel])}>
+                <button className="btn btn-primary" disabled={!sel.size || armedAp} onClick={() => download([...sel])}>
                   <Download size={14} />
                   {t("tools.logs.downloadN", { count: sel.size })}
                 </button>
@@ -76,6 +79,8 @@ export function LogsPage() {
 
       {!has ? (
         <NeedVehicle />
+      ) : armedAp ? (
+        <p className="px-3 py-3 text-[12px] text-dim">{t("tools.logs.disarmFirst")}</p>
       ) : list && list.length === 0 ? (
         <p className="px-3 py-3 text-[12px] text-dim">{t("tools.logs.none")}</p>
       ) : list ? (

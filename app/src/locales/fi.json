@@ -2002,6 +2002,7 @@
       "downloadN_one": "Lataa {{count}} loki",
       "downloadN_other": "Lataa {{count}} lokia",
       "none": "Kulkuneuvolla ei ole lokeja.",
+      "disarmFirst": "ArduPilot listaa ja lähettää lokinsa vain disarmattuna. Ne näkyvät täällä, kun kulkuneuvo on disarmattu.",
       "id": "ID",
       "date": "Päivämäärä",
       "status": "Tila",

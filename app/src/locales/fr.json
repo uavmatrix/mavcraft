@@ -2002,6 +2002,7 @@
       "downloadN_one": "Télécharger {{count}} journal",
       "downloadN_other": "Télécharger {{count}} journaux",
       "none": "Aucun journal sur le véhicule.",
+      "disarmFirst": "ArduPilot ne liste et n'envoie ses journaux qu'à l'état désarmé. Ils s'affichent ici une fois le véhicule désarmé.",
       "id": "ID",
       "date": "Date",
       "status": "État",

@@ -1951,6 +1951,7 @@
       "downloadN_one": "下載 {{count}} 個紀錄",
       "downloadN_other": "下載 {{count}} 個紀錄",
       "none": "載具上沒有紀錄。",
+      "disarmFirst": "ArduPilot 僅在已上鎖時列出並傳送紀錄。載具上鎖後，紀錄將顯示於此。",
       "id": "ID",
       "date": "日期",
       "status": "狀態",

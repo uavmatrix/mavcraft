@@ -2090,6 +2090,7 @@
       "downloadN_one": "Download {{count}} log",
       "downloadN_other": "Download {{count}} logs",
       "none": "No logs on the vehicle.",
+      "disarmFirst": "ArduPilot lists and sends its logs only while disarmed. They show here once the vehicle is disarmed.",
       "id": "ID",
       "date": "Date",
       "status": "Status",

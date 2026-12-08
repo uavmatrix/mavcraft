@@ -2002,6 +2002,7 @@
       "downloadN_one": "{{count}} Protokoll herunterladen",
       "downloadN_other": "{{count}} Protokolle herunterladen",
       "none": "Keine Protokolle auf dem Fahrzeug.",
+      "disarmFirst": "ArduPilot listet und sendet seine Protokolle nur im entwaffneten Zustand. Sie werden hier angezeigt, sobald das Fahrzeug entwaffnet ist.",
       "id": "ID",
       "date": "Datum",
       "status": "Status",

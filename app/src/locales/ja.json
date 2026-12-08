@@ -2002,6 +2002,7 @@
       "downloadN_one": "{{count}} 件のログをダウンロード",
       "downloadN_other": "{{count}} 件のログをダウンロード",
       "none": "機体にログがありません。",
+      "disarmFirst": "ArduPilotのログは機体がディスアーム済みの間のみ一覧表示・送信されます。機体がディスアーム済みになると、ここに表示されます。",
       "id": "ID",
       "date": "日付",
       "status": "状態",

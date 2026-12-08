@@ -76,8 +76,19 @@ pub enum Method {
 
 impl Gcs {
     /// List the vehicle's logs, oldest first.
+    /// ArduPilot ignores every log request while armed (it only says
+    /// "Disarm for log download" once), so a list or download would just
+    /// time out: refuse it up front.
+    fn logs_allowed(&self) -> Result<(), Error> {
+        if self.firmware() == Firmware::ArduPilot && self.telemetry().armed {
+            return Err(Error::Armed);
+        }
+        Ok(())
+    }
+
     pub fn log_list(&self) -> Result<Vec<LogEntry>, Error> {
         let (sys, comp) = self.require_vehicle()?;
+        self.logs_allowed()?;
         let sub = self.subscribe();
         let mut entries: Vec<LogEntry> = Vec::new();
         let mut expected: Option<u16> = None;
@@ -133,6 +144,7 @@ impl Gcs {
         progress: Progress,
         cancel: &AtomicBool,
     ) -> Result<Method, Error> {
+        self.logs_allowed()?;
         if self.firmware() == Firmware::ArduPilot {
             let path = format!("/APM/LOGS/{:08}.BIN", entry.id);
             let mut buf = Vec::new();
@@ -246,6 +258,7 @@ impl Gcs {
     /// Erase every log on the vehicle.
     pub fn log_erase_all(&self) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
+        self.logs_allowed()?;
         self.send(&MavMessage::LOG_ERASE(LOG_ERASE_DATA {
             target_system: sys,
             target_component: comp,

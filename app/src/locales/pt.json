@@ -1953,6 +1953,7 @@
       "downloadN_one": "Baixar {{count}} log",
       "downloadN_other": "Baixar {{count}} logs",
       "none": "Nenhum log no veículo.",
+      "disarmFirst": "O ArduPilot lista e envia seus logs somente quando está desarmado. Eles aparecem aqui assim que o veículo é desarmado.",
       "id": "ID",
       "date": "Data",
       "status": "Status",
