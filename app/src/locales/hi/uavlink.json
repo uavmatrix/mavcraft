@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, रेडियो, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "इंटरनेट पर",
-  "cameraLabel": "{{drone}} · कैमरा {{n}}"
+  "cameraLabel": "{{drone}} · कैमरा {{n}}",
+  "add": "ड्रोन जोड़ें",
+  "addHelp": "पहले से जुड़े ड्रोन जुड़े रहते हैं। नया ड्रोन फ़्लीट सूची में दिखता है; अगर उसका सिस्टम ID किसी दूसरे ड्रोन जैसा है, तो Pair से उसे नया ID दें।"
 }

@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Lewat internet",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Tambah drone",
+  "addHelp": "Drone yang sudah terhubung tetap terhubung. Drone baru muncul di daftar Armada; jika system ID-nya sama dengan drone lain, gunakan Pair untuk memberinya ID baru."
 }

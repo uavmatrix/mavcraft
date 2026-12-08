@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Przez internet",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Dodaj drona",
+  "addHelp": "Już połączone drony pozostają połączone. Nowy pojawi się na liście floty; jeśli ma ten sam identyfikator systemu co inny dron, nadaj mu nowy przyciskiem Paruj."
 }

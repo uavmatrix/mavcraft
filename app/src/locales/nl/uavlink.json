@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, wifi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Via internet",
-  "cameraLabel": "{{drone}} · Camera {{n}}"
+  "cameraLabel": "{{drone}} · Camera {{n}}",
+  "add": "Drone toevoegen",
+  "addHelp": "Drones die al verbonden zijn blijven verbonden. De nieuwe verschijnt in de vlootlijst; heeft hij hetzelfde systeem-ID als een andere drone, geef hem dan via Koppelen een nieuw ID."
 }

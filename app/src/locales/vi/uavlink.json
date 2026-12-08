@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Qua internet",
-  "cameraLabel": "{{drone}} · Camera {{n}}"
+  "cameraLabel": "{{drone}} · Camera {{n}}",
+  "add": "Thêm drone",
+  "addHelp": "Các drone đã kết nối vẫn giữ kết nối. Drone mới hiện trong danh sách Đội bay; nếu trùng System ID với drone khác, hãy dùng Ghép nối để đặt ID mới."
 }

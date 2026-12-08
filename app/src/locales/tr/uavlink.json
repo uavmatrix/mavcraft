@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, telsiz, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "İnternet üzerinden",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Drone ekle",
+  "addHelp": "Zaten bağlı olan dronlar bağlı kalır. Yenisi Filo listesinde görünür; başka bir dronla aynı sistem kimliğine sahipse Eşleştir ile ona yeni bir kimlik verin."
 }

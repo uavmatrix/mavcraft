@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Melalui internet",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Tambah dron",
+  "addHelp": "Dron yang sudah disambung kekal disambung. Dron baharu muncul dalam senarai Armada; jika ID sistemnya sama dengan dron lain, gunakan Pasang untuk memberinya ID baharu."
 }

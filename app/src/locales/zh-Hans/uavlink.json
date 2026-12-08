@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB、数传、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "经互联网",
-  "cameraLabel": "{{drone}} · 摄像头 {{n}}"
+  "cameraLabel": "{{drone}} · 摄像头 {{n}}",
+  "add": "添加无人机",
+  "addHelp": "已连接的无人机保持连接。新无人机会显示在机队列表中；如果它与其他无人机的系统 ID 相同，请用配对为它设置新的 ID。"
 }

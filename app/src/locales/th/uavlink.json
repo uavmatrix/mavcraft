@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB วิทยุ Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "ผ่านอินเทอร์เน็ต",
-  "cameraLabel": "{{drone}} · กล้อง {{n}}"
+  "cameraLabel": "{{drone}} · กล้อง {{n}}",
+  "add": "เพิ่มโดรน",
+  "addHelp": "โดรนที่เชื่อมต่ออยู่แล้วจะยังเชื่อมต่ออยู่ โดรนใหม่จะแสดงในรายการฝูง หาก System ID ซ้ำกับโดรนอื่น ให้ใช้การจับคู่เพื่อตั้ง ID ใหม่"
 }

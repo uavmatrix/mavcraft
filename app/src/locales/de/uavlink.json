@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, Funk, WLAN",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Über das Internet",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Drohne hinzufügen",
+  "addHelp": "Bereits verbundene Drohnen bleiben verbunden. Die neue erscheint in der Flottenliste; hat sie dieselbe System-ID wie eine andere Drohne, gib ihr über Koppeln eine neue."
 }

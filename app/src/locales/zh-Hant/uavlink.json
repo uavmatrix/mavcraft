@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB、數傳、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "經網際網路",
-  "cameraLabel": "{{drone}} · 攝影機 {{n}}"
+  "cameraLabel": "{{drone}} · 攝影機 {{n}}",
+  "add": "新增無人機",
+  "addHelp": "已連線的無人機保持連線。新無人機會顯示在機群清單中；如果它與其他無人機的系統 ID 相同，請用配對為它設定新的 ID。"
 }

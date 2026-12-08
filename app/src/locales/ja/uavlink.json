@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB、無線、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "インターネット経由",
-  "cameraLabel": "{{drone}} · カメラ {{n}}"
+  "cameraLabel": "{{drone}} · カメラ {{n}}",
+  "add": "ドローンを追加",
+  "addHelp": "接続中のドローンはそのまま接続されます。新しいドローンはフリート一覧に表示されます。他のドローンと同じシステムIDの場合は、ペアリングで新しいIDを付けてください。"
 }

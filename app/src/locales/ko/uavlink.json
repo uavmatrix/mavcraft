@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, 무선, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "인터넷 경유",
-  "cameraLabel": "{{drone}} · 카메라 {{n}}"
+  "cameraLabel": "{{drone}} · 카메라 {{n}}",
+  "add": "드론 추가",
+  "addHelp": "이미 연결된 드론은 그대로 연결됩니다. 새 드론은 편대 목록에 표시됩니다. 다른 드론과 시스템 ID가 같으면 페어링에서 새 ID를 지정하세요."
 }

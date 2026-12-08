@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Internetin yli",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Lisää drooni",
+  "addHelp": "Jo yhdistetyt droonit pysyvät yhdistettyinä. Uusi näkyy laivastolistassa; jos sillä on sama järjestelmätunnus kuin toisella droonilla, anna sille uusi Yhdistä-painikkeella."
 }

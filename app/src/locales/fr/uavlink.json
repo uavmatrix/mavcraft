@@ -38,5 +38,7 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Par Internet",
-  "cameraLabel": "{{drone}} · Caméra {{n}}"
+  "cameraLabel": "{{drone}} · Caméra {{n}}",
+  "add": "Ajouter un drone",
+  "addHelp": "Les drones déjà connectés le restent. Le nouveau apparaît dans la liste de la flotte ; s'il a le même ID système qu'un autre drone, utilisez Appairer pour lui en donner un nouveau."
 }
