@@ -40,8 +40,12 @@ const fmt = (def: TuneDef, stored: number) => shownValue(def, stored);
 
 /** One line of description from the parameter docs, for a tooltip. */
 function useDocText(name: string): string | undefined {
-  const doc = useParamDocs((s) => docFor(s.params, name));
-  return doc ? [doc.s, doc.l].filter(Boolean).join("\n\n") : undefined;
+  // Select the text, not the doc object: a string compares by value, so the
+  // selector stays stable and the cell does not re-render in a loop.
+  return useParamDocs((s) => {
+    const doc = docFor(s.params, name);
+    return doc ? [doc.s, doc.l].filter(Boolean).join("\n\n") : undefined;
+  });
 }
 
 /** A number field that commits on Enter or blur, in shown units. */

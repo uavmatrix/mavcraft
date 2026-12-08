@@ -109,10 +109,27 @@ const tidy = (x: number) => Number(x.toPrecision(7));
  * (ARMING_CHECK, checks to run; ARMING_SKIPCHK, checks to skip) keeps only
  * the bit names, since the description says the opposite.
  */
+/** Docs built from an alias, per docs table, so a name gets the same object every time. */
+const aliasDocs = new WeakMap<Docs, Map<string, Doc | undefined>>();
+
+/**
+ * The docs for `name`, or for the older or newer name it was renamed from.
+ * Returns the same object for the same docs and name, which store selectors
+ * need: a new object on each call makes React re-render without end.
+ */
 export function docFor(docs: Docs | null | undefined, name: string): Doc | undefined {
   if (!docs) return undefined;
   const own = docs[name];
   if (own) return own;
+  let cache = aliasDocs.get(docs);
+  if (!cache) aliasDocs.set(docs, (cache = new Map()));
+  if (cache.has(name)) return cache.get(name);
+  const doc = aliasDoc(docs, name);
+  cache.set(name, doc);
+  return doc;
+}
+
+function aliasDoc(docs: Docs, name: string): Doc | undefined {
   const a = paramAlias(name);
   const other = a && docs[a.name];
   if (!a || !other) return undefined;

@@ -18,6 +18,13 @@ describe("docFor", () => {
     expect(docFor(docs, "RTL_ALT_M")).toMatchObject({ s: "RTL Altitude", u: "m", min: 0.3, max: 3000, inc: 0.01, via: "RTL_ALT" });
   });
 
+  it("gives the same object for a renamed parameter every time", () => {
+    // Store selectors call this on every render; a new object each time
+    // made the Tuning page re-render until React gave up (error #185).
+    expect(docFor(docs, "RTL_ALT_M")).toBe(docFor(docs, "RTL_ALT_M"));
+    expect(docFor(docs, "NOT_A_PARAM_X")).toBe(docFor(docs, "NOT_A_PARAM_X"));
+  });
+
   it("keeps only bit names across an inverted rename", () => {
     const d = docFor(docs, "ARMING_CHECK");
     expect(d?.s).toBeUndefined();
