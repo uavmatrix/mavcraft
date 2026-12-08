@@ -5,6 +5,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
+import { enumOption } from "../lib/paramDocs";
 
 /**
  * A parameter's value in the unit of `name`, under either ArduPilot release's
@@ -59,10 +60,10 @@ export function ParamSeg({ name, label, help, options }: { name: string; label: 
 export function ParamSelect({ name, label, help, options }: { name: string; label: string; help?: string; options: { v: number; label: string }[] }) {
   const value = useParam(name);
   if (value === undefined) return null;
-  const known = options.some((o) => o.v === value);
+  const known = enumOption(options, value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pr-6 max-w-[300px]" value={value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pr-6 max-w-[300px]" value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>

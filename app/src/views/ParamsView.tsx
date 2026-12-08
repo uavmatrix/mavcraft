@@ -8,7 +8,7 @@ import { useApp } from "../lib/store";
 import { checkValue, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
-import { bitList, docFor, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueList, type Doc, type Docs } from "../lib/paramDocs";
+import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueList, type Doc, type Docs } from "../lib/paramDocs";
 import { parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
@@ -425,10 +425,11 @@ function describe(m?: Doc): string | undefined {
 }
 
 function EnumCell({ meta, value, onPick }: { meta: Doc; value: number; onPick: (v: number) => void }) {
-  const opts = valueList(meta).map((o) => [String(o.v), o.label] as const);
-  const known = opts.some(([k]) => Number(k) === value);
+  const list = valueList(meta);
+  const opts = list.map((o) => [String(o.v), o.label] as const);
+  const known = enumOption(list, value);
   return (
-    <select className="input h-[22px] w-[130px] pr-5 text-[11.5px]" value={value} onChange={(e) => onPick(Number(e.target.value))}>
+    <select className="input h-[22px] w-[130px] pr-5 text-[11.5px]" value={known ? String(known.v) : value} onChange={(e) => onPick(Number(e.target.value))}>
       {!known && <option value={value}>{value}</option>}
       {opts.map(([k, label]) => (
         <option key={k} value={k}>

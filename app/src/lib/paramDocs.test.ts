@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bitList, docFor, hasBit, scaledUnit, valueLabel, valueList, withBit, type Docs } from "./paramDocs";
+import { bitList, docFor, enumOption, hasBit, scaledUnit, valueLabel, valueList, withBit, type Docs } from "./paramDocs";
 
 const docs: Docs = {
   RTL_ALT: { g: "", t: "f", s: "RTL Altitude", u: "cm", min: 30, max: 300000, inc: 1 },
@@ -44,6 +44,15 @@ describe("values and bits", () => {
     expect(valueList(docs.FRAME_CLASS).map((o) => o.v)).toEqual([-1, 1, 2, 10]);
     expect(valueLabel(docs.FRAME_CLASS, 2)).toBe("Hexa");
     expect(valueLabel(docs.FRAME_CLASS, 7)).toBeUndefined();
+  });
+
+  it("matches float32 values to their enum option", () => {
+    // ACRO_RP_EXPO 0.3 arrives as float32 0.30000001192092896.
+    const opts = [{ v: 0, label: "Off" }, { v: 0.2, label: "Low" }, { v: 0.3, label: "Medium" }];
+    expect(enumOption(opts, Math.fround(0.3))?.label).toBe("Medium");
+    expect(enumOption(opts, 0.31)).toBeUndefined();
+    expect(enumOption(opts, 0)?.label).toBe("Off");
+    expect(enumOption([{ v: 100000, label: "Big" }], Math.fround(100000.004))?.label).toBe("Big");
   });
 
   it("sets and clears bits", () => {
