@@ -1810,6 +1810,7 @@
     "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
     "armed": "Not while the vehicle is armed. Disarm it first.",
+    "not_armed": "Arm the vehicle first (slide to arm), then take off.",
     "bad_key": "The signing key must be 64 hex digits, not all zero.",
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
     "not_for_vehicle": "Doesn't apply to this vehicle",

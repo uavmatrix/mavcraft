@@ -1689,6 +1689,7 @@
     "fw_bad_image": "To nie jest poprawne oprogramowanie ({{detail}}).",
     "fw_armed": "Pojazd jest uzbrojony. Przed instalacją oprogramowania rozbrój go.",
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
+    "not_armed": "Najpierw uzbrój pojazd (przesuń, aby uzbroić), a potem wystartuj.",
     "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer.",
     "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie."
   },

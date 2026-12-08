@@ -1695,6 +1695,11 @@ impl Gcs {
                 )
             }
             Some(Takeoff::GuidedNavTakeoff) => {
+                // ArduPilot refuses NAV_TAKEOFF while disarmed and says nothing
+                // about why; tell the user to arm first instead.
+                if !self.telemetry().armed {
+                    return Err(Error::NotArmed);
+                }
                 if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {
                     self.set_mode_on(kind, "GUIDED")?;
                 }

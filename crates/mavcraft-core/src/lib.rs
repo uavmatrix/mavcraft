@@ -104,6 +104,9 @@ pub enum Error {
     SysidClash(u8),
     #[error("not while the vehicle is armed")]
     Armed,
+    /// Takeoff on ArduPilot needs the vehicle armed first.
+    #[error("the vehicle is not armed")]
+    NotArmed,
     /// A serial passthrough on a port that carries MAVLink: the autopilot
     /// would stop MAVLink there, cutting the link that runs over it.
     #[error("the port carries MAVLink")]

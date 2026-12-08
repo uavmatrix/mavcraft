@@ -449,9 +449,31 @@ fn every_vehicle_type_gets_its_own_numbers() {
             }
         }
 
-        // Takeoff.
+        // Takeoff. ArduPilot ignores it while disarmed, so it is refused
+        // before anything is sent; armed, it goes out.
         fake.clear();
+        if !px4_fw && c.takeoff_guided.is_some() {
+            assert!(
+                matches!(gcs.takeoff(10.0), Err(Error::NotArmed)),
+                "{}: takeoff while disarmed",
+                c.name
+            );
+            assert!(
+                fake.got().is_empty(),
+                "{}: takeoff while disarmed sent {:?}",
+                c.name,
+                fake.got()
+            );
+            fake.st.lock().unwrap().armed = true;
+            let t = std::time::Instant::now();
+            while !gcs.telemetry().armed && t.elapsed() < Duration::from_secs(5) {
+                thread::sleep(Duration::from_millis(50));
+            }
+            assert!(gcs.telemetry().armed, "{}: armed", c.name);
+            fake.clear();
+        }
         let r = gcs.takeoff(10.0);
+        fake.st.lock().unwrap().armed = false;
         if px4_fw {
             r.unwrap();
             assert!(fake.sent(MavCmd::MAV_CMD_NAV_TAKEOFF));

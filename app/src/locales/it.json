@@ -1677,6 +1677,7 @@
     "fw_bad_image": "Questo file non è un firmware valido ({{detail}}).",
     "fw_armed": "Il veicolo è armato. Disarmalo prima di installare il firmware.",
     "armed": "Non mentre il veicolo è armato. Disarmalo prima.",
+    "not_armed": "Arma prima il veicolo (scorri per armare), poi decolla.",
     "bad_key": "La chiave di firma deve essere di 64 cifre esadecimali, non tutte zero.",
     "mavlink_port": "Quella porta trasporta MAVLink. Aprirla interromperebbe il collegamento che vi passa."
   },
