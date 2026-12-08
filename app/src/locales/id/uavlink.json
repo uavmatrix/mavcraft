@@ -1,29 +1,29 @@
 {
   "section": "Tautan langsung UAVcast",
   "sectionSummary": "Lewat 4G/5G dengan Connect ID",
-  "help": "Menjangkau drone yang menjalankan UAVcast-Pro lewat 4G/5G atau jaringan lain, tanpa port forwarding atau VPN. Di UAVcast, buka Remote Access, nyalakan, lalu salin Connect ID drone.",
+  "help": "Menjangkau kendaraan yang menjalankan UAVcast-Pro lewat 4G/5G atau jaringan lain, tanpa port forwarding atau VPN. Di UAVcast, buka Remote Access, nyalakan, lalu salin Connect ID kendaraan.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Tempel Connect ID drone",
+  "idPlaceholder": "Tempel Connect ID kendaraan",
   "badId": "Connect ID terdiri dari 64 karakter, 0-9 dan a-f.",
   "name": "Nama",
   "namePlaceholder": "Nama (opsional)",
-  "forget": "Lupakan drone ini",
+  "forget": "Lupakan kendaraan ini",
   "showMyId": "Tampilkan Connect ID komputer ini",
   "myId": "Komputer ini:",
   "copyMyId": "Salin Connect ID komputer ini",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Menjangkau drone…",
+    "reaching": "Menjangkau kendaraan…",
     "pending": "Menunggu persetujuan",
-    "denied": "Diblokir oleh pemilik drone"
+    "denied": "Diblokir oleh pemilik kendaraan"
   },
   "path": {
     "direct": "Langsung",
     "relay": "Relay"
   },
   "viewOnly": "hanya lihat",
-  "pendingHelp": "Drone sudah menjawab. Di UAVcast, pada halaman Remote Access, ketik kode ini pada permintaan dan izinkan. Telemetri dan video kemudian mulai dengan sendirinya.",
-  "deniedHelp": "Pemilik drone memblokir komputer ini. Buka blokirnya di UAVcast pada halaman Remote Access.",
+  "pendingHelp": "Kendaraan sudah menjawab. Di UAVcast, pada halaman Remote Access, ketik kode ini pada permintaan dan izinkan. Telemetri dan video kemudian mulai dengan sendirinya.",
+  "deniedHelp": "Pemilik kendaraan memblokir komputer ini. Buka blokirnya di UAVcast pada halaman Remote Access.",
   "lastError": "Percobaan terakhir: {{error}}",
   "dashboard": "Dasbor UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Lewat internet",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
-  "add": "Tambah drone",
-  "addHelp": "Drone yang sudah terhubung tetap terhubung. Drone baru masuk ke daftar Armada; jika system ID-nya sama dengan drone lain, MavCraft menawarkan ID baru.",
-  "addTitle": "Tambah drone lain",
+  "add": "Tambah kendaraan",
+  "addHelp": "Kendaraan yang sudah terhubung tetap terhubung. Kendaraan baru masuk ke daftar Armada; jika system ID-nya sama dengan kendaraan lain, MavCraft menawarkan ID baru.",
+  "addTitle": "Tambah kendaraan lain",
   "addShort": "Tambah",
-  "addOpenHelp": "Terbangkan beberapa drone sekaligus: hubungkan satu lagi dengan Connect ID, port UDP, alamat TCP atau USB, di samping yang sudah terhubung.",
-  "addLocalHelp": "Setiap drone butuh tautannya sendiri. Drone yang sudah ada tetap terhubung. Drone baru di tautan yang sudah dipakai bergabung lewat Pasangkan.",
+  "addOpenHelp": "Terbangkan beberapa kendaraan sekaligus: hubungkan satu lagi dengan Connect ID, port UDP, alamat TCP atau USB, di samping yang sudah terhubung.",
+  "addLocalHelp": "Setiap kendaraan butuh tautannya sendiri. Kendaraan yang sudah ada tetap terhubung. Kendaraan baru di tautan yang sudah dipakai bergabung lewat Pasangkan.",
   "clash": {
-    "title": "Dua drone memakai ID yang sama",
+    "title": "Dua kendaraan memakai ID yang sama",
     "sub": "{{name}} memiliki system ID {{sysid}}, sama seperti {{other}}.",
     "why": "MAVLink membedakan wahana dari system ID, jadi MavCraft tidak bisa menampilkan atau menerbangkan keduanya sampai salah satunya berubah.",
-    "what": "MavCraft bisa memberi {{name}} ID {{to}}: ID diatur di drone lalu autopilotnya dimulai ulang, sekitar setengah menit. Drone harus dalam keadaan disarm.",
+    "what": "MavCraft bisa memberi {{name}} ID {{to}}: ID diatur di kendaraan lalu autopilotnya dimulai ulang, sekitar setengah menit. Kendaraan harus dalam keadaan disarm.",
     "armed": "{{name}} sedang armed. Daratkan dan disarm dulu.",
     "fix": "Beri ID {{to}}",
     "notNow": "Nanti saja",
     "close": "Tutup",
     "working": "Memberi {{name}} ID {{to}}…",
     "done": "{{name}} kini ID {{to}} dan bergabung ke armada.",
-    "failed": "ID tidak berubah. Coba lagi, atau atur SYSID_THISMAV di drone."
+    "failed": "ID tidak berubah. Coba lagi, atau atur SYSID_THISMAV di kendaraan."
   }
 }

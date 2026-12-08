@@ -1,29 +1,29 @@
 {
   "section": "Ligação direta UAVcast",
   "sectionSummary": "Por 4G/5G com o Connect ID",
-  "help": "Ligue-se a um drone com UAVcast-Pro por 4G/5G ou qualquer outra rede, sem reencaminhamento de portas nem VPN. No UAVcast, abra Estações de Controle Terrestre, ative o Direct link e copie o Connect ID do drone.",
+  "help": "Alcance um veículo com UAVcast-Pro por 4G/5G ou qualquer outra rede, sem reencaminhamento de portas nem VPN. No UAVcast, abra Estações de Controle Terrestre, ative o Direct link e copie o Connect ID do veículo.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Cole o Connect ID do drone",
+  "idPlaceholder": "Cole o Connect ID do veículo",
   "badId": "Um Connect ID tem 64 caracteres, 0-9 e a-f.",
   "name": "Nome",
   "namePlaceholder": "Nome (opcional)",
-  "forget": "Esquecer este drone",
+  "forget": "Esquecer este veículo",
   "showMyId": "Mostrar o Connect ID deste computador",
   "myId": "Este computador:",
   "copyMyId": "Copiar o Connect ID deste computador",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "A procurar o drone…",
+    "reaching": "A procurar o veículo…",
     "pending": "À espera de aprovação",
-    "denied": "Bloqueado pelo dono do drone"
+    "denied": "Bloqueado pelo dono do veículo"
   },
   "path": {
     "direct": "Direta",
     "relay": "Relay"
   },
   "viewOnly": "só ver",
-  "pendingHelp": "O drone respondeu. No UAVcast, em Estações de Controle Terrestre › Direct link, escreva este código no pedido e permita-o. A telemetria e o vídeo começam sozinhos.",
-  "deniedHelp": "O dono do drone bloqueou este computador. Desbloqueie-o no UAVcast, em Estações de Controle Terrestre › Direct link.",
+  "pendingHelp": "O veículo respondeu. No UAVcast, em Estações de Controle Terrestre › Direct link, escreva este código no pedido e permita-o. A telemetria e o vídeo começam sozinhos.",
+  "deniedHelp": "O dono do veículo bloqueou este computador. Desbloqueie-o no UAVcast, em Estações de Controle Terrestre › Direct link.",
   "lastError": "Última tentativa: {{error}}",
   "dashboard": "Painel UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Pela internet",
   "cameraLabel": "{{drone}} · Câmera {{n}}",
-  "add": "Adicionar drone",
-  "addHelp": "Os drones já ligados continuam ligados. O novo junta-se à lista da frota; se tiver o mesmo ID de sistema de outro drone, o MavCraft pergunta se lhe dá um novo.",
-  "addTitle": "Adicionar outro drone",
+  "add": "Adicionar veículo",
+  "addHelp": "Os veículos já ligados continuam ligados. O novo junta-se à lista da frota; se tiver o mesmo ID de sistema de outro veículo, o MavCraft pergunta se lhe dá um novo.",
+  "addTitle": "Adicionar outro veículo",
   "addShort": "Adicionar",
-  "addOpenHelp": "Voe vários drones ao mesmo tempo: ligue mais um pelo Connect ID, porta UDP, endereço TCP ou USB, ao lado dos já ligados.",
-  "addLocalHelp": "Cada drone precisa da sua própria ligação. Os drones já ligados continuam ligados. Um drone novo numa ligação que já usa entra com Emparelhar.",
+  "addOpenHelp": "Voe vários veículos ao mesmo tempo: ligue mais um pelo Connect ID, porta UDP, endereço TCP ou USB, ao lado dos já ligados.",
+  "addLocalHelp": "Cada veículo precisa da sua própria ligação. Os veículos já ligados continuam ligados. Um veículo novo numa ligação que já usa entra com Emparelhar.",
   "clash": {
-    "title": "Dois drones usam o mesmo ID",
+    "title": "Dois veículos usam o mesmo ID",
     "sub": "{{name}} tem o ID de sistema {{sysid}}, como {{other}}.",
     "why": "O MAVLink distingue veículos pelo ID de sistema, por isso o MavCraft não consegue mostrar nem pilotar os dois até um mudar.",
-    "what": "O MavCraft pode dar a {{name}} o ID {{to}}: define o ID no drone e reinicia o piloto automático, o que leva cerca de meio minuto. O drone tem de estar desarmado.",
+    "what": "O MavCraft pode dar a {{name}} o ID {{to}}: define o ID no veículo e reinicia o piloto automático, o que leva cerca de meio minuto. O veículo tem de estar desarmado.",
     "armed": "{{name}} está armado. Aterre e desarme primeiro.",
     "fix": "Dar o ID {{to}}",
     "notNow": "Agora não",
     "close": "Fechar",
     "working": "A dar a {{name}} o ID {{to}}…",
     "done": "{{name}} tem agora o ID {{to}} e junta-se à frota.",
-    "failed": "O ID não mudou. Tente novamente ou defina SYSID_THISMAV no drone."
+    "failed": "O ID não mudou. Tente novamente ou defina SYSID_THISMAV no veículo."
   }
 }

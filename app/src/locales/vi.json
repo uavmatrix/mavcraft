@@ -362,8 +362,8 @@
     "simRocket": "Tên lửa",
     "simRocketHelp": "Chuyến bay tên lửa mô hình mô phỏng lên khoảng 1,7 km, theo thời gian thực",
     "swarm": "Bầy mô phỏng",
-    "swarmHelp": "Khởi động 2 đến 20 copter mô phỏng, mỗi chiếc có kết nối riêng như drone thật. Chọn cách chúng đặt trên mặt đất, rồi thử cất cánh theo nhóm, khởi động cách quãng và đội hình mà không cần phần cứng nào.",
-    "swarmDrones": "Drone",
+    "swarmHelp": "Khởi động 2 đến 20 copter mô phỏng, mỗi chiếc có kết nối riêng như phương tiện thật. Chọn cách chúng đặt trên mặt đất, rồi thử cất cánh theo nhóm, khởi động cách quãng và đội hình mà không cần phần cứng nào.",
+    "swarmDrones": "Copter",
     "swarmLayout": "Bố trí trên mặt đất",
     "layout": {
       "line": "Hàng ngang",
@@ -371,9 +371,9 @@
       "circle": "Vòng tròn"
     },
     "swarmSpacing": "Khoảng cách",
-    "swarmSpacingHelp": "Khoảng cách tính bằng mét giữa các drone liền kề trên mặt đất (3 đến 50)",
-    "swarmStart_one": "Khởi động bầy · 1 drone",
-    "swarmStart_other": "Khởi động bầy · {{count}} drone"
+    "swarmSpacingHelp": "Khoảng cách tính bằng mét giữa các copter liền kề trên mặt đất (3 đến 50)",
+    "swarmStart_one": "Khởi động bầy · 1 copter",
+    "swarmStart_other": "Khởi động bầy · {{count}} copter"
   },
   "terrain": {
     "chip": "Địa hình",

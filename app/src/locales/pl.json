@@ -356,8 +356,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "Symulowany rój",
-    "swarmHelp": "Uruchom od 2 do 20 symulowanych kopterów, każdy z własnym łączem jak prawdziwe drony. Wybierz, jak stoją na ziemi, a potem wypróbuj start grupowy, starty w odstępach i formacje bez żadnego sprzętu.",
-    "swarmDrones": "Drony",
+    "swarmHelp": "Uruchom od 2 do 20 symulowanych kopterów, każdy z własnym łączem jak prawdziwe pojazdy. Wybierz, jak stoją na ziemi, a potem wypróbuj start grupowy, starty w odstępach i formacje bez żadnego sprzętu.",
+    "swarmDrones": "Koptery",
     "swarmLayout": "Układ na ziemi",
     "layout": {
       "line": "Linia",
@@ -365,9 +365,9 @@
       "circle": "Okrąg"
     },
     "swarmSpacing": "Odstęp",
-    "swarmSpacingHelp": "Metry między sąsiednimi dronami na ziemi (od 3 do 50)",
-    "swarmStart_one": "Uruchom rój · 1 dron",
-    "swarmStart_other": "Uruchom rój · {{count}} dronów"
+    "swarmSpacingHelp": "Metry między sąsiednimi kopterami na ziemi (od 3 do 50)",
+    "swarmStart_one": "Uruchom rój · 1 kopter",
+    "swarmStart_other": "Uruchom rój · {{count}} kopterów"
   },
   "map": {
     "base": "Mapa",

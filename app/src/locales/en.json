@@ -362,8 +362,8 @@
     "simRocket": "Rocket",
     "simRocketHelp": "A simulated model rocket flight to about 1.7 km, in real time",
     "swarm": "Simulated swarm",
-    "swarmHelp": "Start 2 to 20 simulated copters, each on its own link like real drones. Pick how they stand on the ground, then try group takeoff, spaced starts and formations without any hardware.",
-    "swarmDrones": "Drones",
+    "swarmHelp": "Start 2 to 20 simulated copters, each on its own link like real vehicles. Pick how they stand on the ground, then try group takeoff, spaced starts and formations without any hardware.",
+    "swarmDrones": "Copters",
     "swarmLayout": "Ground layout",
     "layout": {
       "line": "Line",
@@ -371,9 +371,9 @@
       "circle": "Circle"
     },
     "swarmSpacing": "Spacing",
-    "swarmSpacingHelp": "Metres between neighbouring drones on the ground (3 to 50)",
-    "swarmStart_one": "Start swarm · 1 drone",
-    "swarmStart_other": "Start swarm · {{count}} drones"
+    "swarmSpacingHelp": "Metres between neighbouring copters on the ground (3 to 50)",
+    "swarmStart_one": "Start swarm · 1 copter",
+    "swarmStart_other": "Start swarm · {{count}} copters"
   },
   "terrain": {
     "chip": "Terrain",

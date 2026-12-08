@@ -81,7 +81,7 @@ interface FleetStore {
   jobs: Record<number, Job>;
   dialog: Dialog;
   pairOpen: boolean;
-  /** The Connections drawer's "Add drone" panel is open. */
+  /** The Connections drawer's "Add vehicle" panel is open. */
   addDrone: boolean;
   pairing: PairingState;
   /** A vehicle is becoming active (waiting for the core). */
@@ -154,7 +154,7 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   s.setSettings({ vehicleMeta: { ...s.settings.vehicleMeta, [sysid]: { ...cur, ...p } } });
 }
 
-/** Open the Connections drawer at its "Add drone" panel: one more drone next to those connected. */
+/** Open the Connections drawer at its "Add vehicle" panel: one more vehicle next to those connected. */
 export function openAddDrone() {
   useFleet.getState().set({ addDrone: true });
   useApp.getState().showDrawer("link");

@@ -354,8 +354,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "Gesimuleerde zwerm",
-    "swarmHelp": "Start 2 tot 20 gesimuleerde copters, elk met een eigen verbinding zoals echte drones. Kies hoe ze op de grond staan en probeer dan groepsopstijgen, gespreide starts en formaties zonder enige hardware.",
-    "swarmDrones": "Drones",
+    "swarmHelp": "Start 2 tot 20 gesimuleerde copters, elk met een eigen verbinding zoals echte voertuigen. Kies hoe ze op de grond staan en probeer dan groepsopstijgen, gespreide starts en formaties zonder enige hardware.",
+    "swarmDrones": "Copters",
     "swarmLayout": "Opstelling op de grond",
     "layout": {
       "line": "Lijn",
@@ -363,9 +363,9 @@
       "circle": "Cirkel"
     },
     "swarmSpacing": "Afstand",
-    "swarmSpacingHelp": "Meter tussen naburige drones op de grond (3 tot 50)",
-    "swarmStart_one": "Zwerm starten · 1 drone",
-    "swarmStart_other": "Zwerm starten · {{count}} drones"
+    "swarmSpacingHelp": "Meter tussen naburige copters op de grond (3 tot 50)",
+    "swarmStart_one": "Zwerm starten · 1 copter",
+    "swarmStart_other": "Zwerm starten · {{count}} copters"
   },
   "map": {
     "base": "Kaart",

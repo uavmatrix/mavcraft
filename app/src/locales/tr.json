@@ -354,8 +354,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "Simüle edilmiş sürü",
-    "swarmHelp": "Her biri gerçek dronlar gibi kendi bağlantısına sahip 2 ila 20 simüle kopter başlatın. Yerdeki dizilişlerini seçin, ardından donanım olmadan grup kalkışını, aralıklı başlatmaları ve formasyonları deneyin.",
-    "swarmDrones": "Drone",
+    "swarmHelp": "Her biri gerçek araçlar gibi kendi bağlantısına sahip 2 ila 20 simüle kopter başlatın. Yerdeki dizilişlerini seçin, ardından donanım olmadan grup kalkışını, aralıklı başlatmaları ve formasyonları deneyin.",
+    "swarmDrones": "Kopter",
     "swarmLayout": "Yer düzeni",
     "layout": {
       "line": "Çizgi",
@@ -363,9 +363,9 @@
       "circle": "Daire"
     },
     "swarmSpacing": "Aralık",
-    "swarmSpacingHelp": "Yerdeki komşu dronlar arası metre (3 ila 50)",
-    "swarmStart_one": "Sürüyü başlat · 1 drone",
-    "swarmStart_other": "Sürüyü başlat · {{count}} drone"
+    "swarmSpacingHelp": "Yerdeki komşu kopterler arası metre (3 ila 50)",
+    "swarmStart_one": "Sürüyü başlat · 1 kopter",
+    "swarmStart_other": "Sürüyü başlat · {{count}} kopter"
   },
   "map": {
     "base": "Harita",

@@ -1,29 +1,29 @@
 {
   "section": "UAVcast 直連",
   "sectionSummary": "透過 Connect ID 走 4G/5G",
-  "help": "透過 4G/5G 或其他任何網路連線執行 UAVcast-Pro 的無人機，無需連接埠轉送或 VPN。在 UAVcast 中開啟「地面控制站」，啟用 Direct link 後複製無人機的 Connect ID。",
+  "help": "透過 4G/5G 或其他任何網路連線執行 UAVcast-Pro 的載具，無需連接埠轉送或 VPN。在 UAVcast 中開啟「地面控制站」，啟用 Direct link 後複製載具的 Connect ID。",
   "connectId": "Connect ID",
-  "idPlaceholder": "貼上無人機的 Connect ID",
+  "idPlaceholder": "貼上載具的 Connect ID",
   "badId": "Connect ID 為 64 個字元（0-9 和 a-f）。",
   "name": "名稱",
   "namePlaceholder": "名稱（選填）",
-  "forget": "忘記此無人機",
+  "forget": "忘記此載具",
   "showMyId": "顯示本機的 Connect ID",
   "myId": "本機：",
   "copyMyId": "複製本機的 Connect ID",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "正在連線無人機…",
+    "reaching": "正在連線載具…",
     "pending": "等待核准",
-    "denied": "已被無人機擁有者封鎖"
+    "denied": "已被載具擁有者封鎖"
   },
   "path": {
     "direct": "直連",
     "relay": "中繼"
   },
   "viewOnly": "僅檢視",
-  "pendingHelp": "無人機已回應。在 UAVcast 的「地面控制站」› Direct link 中，於該請求輸入此代碼並允許。遙測與影像隨後會自動開始。",
-  "deniedHelp": "無人機擁有者已封鎖這台電腦。請在 UAVcast 的「地面控制站」› Direct link 中解除封鎖。",
+  "pendingHelp": "載具已回應。在 UAVcast 的「地面控制站」› Direct link 中，於該請求輸入此代碼並允許。遙測與影像隨後會自動開始。",
+  "deniedHelp": "載具擁有者已封鎖這台電腦。請在 UAVcast 的「地面控制站」› Direct link 中解除封鎖。",
   "lastError": "上次嘗試：{{error}}",
   "dashboard": "UAVcast 控制台",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "經網際網路",
   "cameraLabel": "{{drone}} · 攝影機 {{n}}",
-  "add": "新增無人機",
-  "addHelp": "已連線的無人機保持連線。新無人機會加入機群清單；如果它與其他無人機的系統 ID 相同，MavCraft 會詢問是否為它設定新 ID。",
-  "addTitle": "新增另一架無人機",
+  "add": "新增載具",
+  "addHelp": "已連線的載具保持連線。新載具會加入機群清單；如果它與其他載具的系統 ID 相同，MavCraft 會詢問是否為它設定新 ID。",
+  "addTitle": "新增另一台載具",
   "addShort": "新增",
-  "addOpenHelp": "同時飛行多架無人機：在已連線的無人機之外，再透過 Connect ID、UDP 連接埠、TCP 位址或 USB 連線一架。",
-  "addLocalHelp": "每架無人機需要自己的連結。已連線的無人機保持連線。在已使用的連結上發現的新無人機透過「配對」加入。",
+  "addOpenHelp": "同時飛行多台載具：在已連線的載具之外，再透過 Connect ID、UDP 連接埠、TCP 位址或 USB 連線一台。",
+  "addLocalHelp": "每台載具需要自己的連結。已連線的載具保持連線。在已使用的連結上發現的新載具透過「配對」加入。",
   "clash": {
-    "title": "兩架無人機使用相同 ID",
+    "title": "兩台載具使用相同 ID",
     "sub": "{{name}} 的系統 ID 是 {{sysid}}，與 {{other}} 相同。",
     "why": "MAVLink 以系統 ID 區分飛行器，所以在其中一架改 ID 之前，MavCraft 無法同時顯示或操控兩架。",
-    "what": "MavCraft 可以把 {{name}} 的 ID 改為 {{to}}：在無人機上設定 ID 並重新啟動飛控，約需半分鐘。無人機必須處於上鎖狀態。",
+    "what": "MavCraft 可以把 {{name}} 的 ID 改為 {{to}}：在載具上設定 ID 並重新啟動飛控，約需半分鐘。載具必須處於上鎖狀態。",
     "armed": "{{name}} 已解鎖。請先降落並上鎖。",
     "fix": "改為 ID {{to}}",
     "notNow": "稍後",
     "close": "關閉",
     "working": "正在把 {{name}} 改為 ID {{to}}…",
     "done": "{{name}} 現在是 ID {{to}}，已加入機群。",
-    "failed": "ID 未改變。請重試，或在無人機上設定 SYSID_THISMAV。"
+    "failed": "ID 未改變。請重試，或在載具上設定 SYSID_THISMAV。"
   }
 }

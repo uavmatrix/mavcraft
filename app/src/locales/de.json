@@ -362,8 +362,8 @@
     "simRocket": "Rakete",
     "simRocketHelp": "Ein simulierter Modellraketenflug bis etwa 1,7 km, in Echtzeit",
     "swarm": "Simulierter Schwarm",
-    "swarmHelp": "Starte 2 bis 20 simulierte Copter, jeder mit eigener Verbindung wie echte Drohnen. Wähle, wie sie am Boden stehen, und probiere dann Gruppenstart, versetzte Starts und Formationen ganz ohne Hardware aus.",
-    "swarmDrones": "Drohnen",
+    "swarmHelp": "Starte 2 bis 20 simulierte Copter, jeder mit eigener Verbindung wie echte Fahrzeuge. Wähle, wie sie am Boden stehen, und probiere dann Gruppenstart, versetzte Starts und Formationen ganz ohne Hardware aus.",
+    "swarmDrones": "Copter",
     "swarmLayout": "Bodenanordnung",
     "layout": {
       "line": "Linie",
@@ -371,9 +371,9 @@
       "circle": "Kreis"
     },
     "swarmSpacing": "Abstand",
-    "swarmSpacingHelp": "Meter zwischen benachbarten Drohnen am Boden (3 bis 50)",
-    "swarmStart_one": "Schwarm starten · 1 Drohne",
-    "swarmStart_other": "Schwarm starten · {{count}} Drohnen"
+    "swarmSpacingHelp": "Meter zwischen benachbarten Copter am Boden (3 bis 50)",
+    "swarmStart_one": "Schwarm starten · 1 Copter",
+    "swarmStart_other": "Schwarm starten · {{count}} Copter"
   },
   "terrain": {
     "chip": "Gelände",

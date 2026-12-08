@@ -138,9 +138,9 @@ function StatusCard() {
 }
 
 /**
- * "Add drone": one more drone next to the ones connected, by Connect ID or on
+ * "Add vehicle": one more vehicle next to the ones connected, by Connect ID or on
  * its own link (UDP port, TCP or serial). Always in sight under the links, so
- * flying several drones never means hunting through "Switch link".
+ * flying several vehicles never means hunting through "Switch link".
  */
 function AddDrone() {
   const { t } = useTranslation();

@@ -1,29 +1,29 @@
 {
   "section": "UAVcast 直接リンク",
   "sectionSummary": "Connect ID による 4G/5G 経由",
-  "help": "ポート開放や VPN なしで、4G/5G やその他のネットワーク越しに UAVcast-Pro を実行しているドローンへ接続します。UAVcast でリモートアクセスを開き、オンにしてから、ドローンの Connect ID をコピーしてください。",
+  "help": "ポート開放や VPN なしで、4G/5G やその他のネットワーク越しに UAVcast-Pro を実行している機体へ接続します。UAVcast でリモートアクセスを開き、オンにしてから、機体の Connect ID をコピーしてください。",
   "connectId": "Connect ID",
-  "idPlaceholder": "ドローンの Connect ID を貼り付け",
+  "idPlaceholder": "機体の Connect ID を貼り付け",
   "badId": "Connect ID は 64 文字で、0-9 と a-f で構成されます。",
   "name": "名前",
   "namePlaceholder": "名前 (任意)",
-  "forget": "このドローンを削除",
+  "forget": "この機体を削除",
   "showMyId": "このコンピューターの Connect ID を表示",
   "myId": "このコンピューター:",
   "copyMyId": "このコンピューターの Connect ID をコピー",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "ドローンに接続中…",
+    "reaching": "機体に接続中…",
     "pending": "承認待ち",
-    "denied": "ドローンの所有者によりブロックされています"
+    "denied": "機体の所有者によりブロックされています"
   },
   "path": {
     "direct": "直接",
     "relay": "中継"
   },
   "viewOnly": "閲覧のみ",
-  "pendingHelp": "ドローンが応答しました。UAVcast のリモートアクセスのページで、要求に対してこのコードを入力し、許可してください。その後、テレメトリーと映像は自動的に開始します。",
-  "deniedHelp": "ドローンの所有者がこのコンピューターをブロックしています。UAVcast のリモートアクセスのページでブロックを解除してください。",
+  "pendingHelp": "機体が応答しました。UAVcast のリモートアクセスのページで、要求に対してこのコードを入力し、許可してください。その後、テレメトリーと映像は自動的に開始します。",
+  "deniedHelp": "機体の所有者がこのコンピューターをブロックしています。UAVcast のリモートアクセスのページでブロックを解除してください。",
   "lastError": "前回の試行: {{error}}",
   "dashboard": "UAVcast ダッシュボード",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "インターネット経由",
   "cameraLabel": "{{drone}} · カメラ {{n}}",
-  "add": "ドローンを追加",
-  "addHelp": "接続中のドローンはそのまま接続されます。新しいドローンはフリート一覧に加わります。他のドローンと同じシステムIDの場合は、MavCraftが新しいIDを付けるか確認します。",
-  "addTitle": "別のドローンを追加",
+  "add": "機体を追加",
+  "addHelp": "接続中の機体はそのまま接続されます。新しい機体はフリート一覧に加わります。他の機体と同じシステムIDの場合は、MavCraftが新しいIDを付けるか確認します。",
+  "addTitle": "別の機体を追加",
   "addShort": "追加",
-  "addOpenHelp": "複数のドローンを同時に飛ばす: 接続中のドローンに加えて、Connect ID、UDP ポート、TCP アドレス、USB でもう 1 機接続します。",
-  "addLocalHelp": "ドローンごとに専用のリンクが必要です。接続中のドローンは接続されたままです。使用中のリンクで新しく見つかったドローンはペアリングで追加します。",
+  "addOpenHelp": "複数の機体を同時に飛ばす: 接続中の機体に加えて、Connect ID、UDP ポート、TCP アドレス、USB でもう 1 機接続します。",
+  "addLocalHelp": "機体ごとに専用のリンクが必要です。接続中の機体は接続されたままです。使用中のリンクで新しく見つかった機体はペアリングで追加します。",
   "clash": {
-    "title": "2台のドローンが同じIDです",
+    "title": "2台の機体が同じIDです",
     "sub": "{{name}} のシステムIDは {{sysid}} で、{{other}} と同じです。",
     "why": "MAVLinkは機体をシステムIDで区別するため、どちらかを変えるまでMavCraftは両方を表示・操縦できません。",
-    "what": "MavCraftは {{name}} にID {{to}} を付けられます。ドローンにIDを設定してオートパイロットを再起動します（約30秒）。ドローンはディスアーム状態である必要があります。",
+    "what": "MavCraftは {{name}} にID {{to}} を付けられます。機体にIDを設定してオートパイロットを再起動します（約30秒）。機体はディスアーム状態である必要があります。",
     "armed": "{{name}} はアーム中です。先に着陸してディスアームしてください。",
     "fix": "ID {{to}} を付ける",
     "notNow": "後で",
     "close": "閉じる",
     "working": "{{name}} にID {{to}} を設定中…",
     "done": "{{name}} はID {{to}} になり、フリートに加わりました。",
-    "failed": "IDは変わりませんでした。再試行するか、ドローンで SYSID_THISMAV を設定してください。"
+    "failed": "IDは変わりませんでした。再試行するか、機体で SYSID_THISMAV を設定してください。"
   }
 }

@@ -1,29 +1,29 @@
 {
   "section": "UAVcast-Direktverbindung",
   "sectionSummary": "Über 4G/5G per Connect ID",
-  "help": "Erreiche eine Drohne mit UAVcast-Pro über 4G/5G oder ein anderes Netz, ohne Portweiterleitung oder VPN. Öffne in UAVcast den Fernzugriff, schalte ihn ein und kopiere die Connect ID der Drohne.",
+  "help": "Erreiche ein Fahrzeug mit UAVcast-Pro über 4G/5G oder ein anderes Netz, ohne Portweiterleitung oder VPN. Öffne in UAVcast den Fernzugriff, schalte ihn ein und kopiere die Connect ID des Fahrzeugs.",
   "connectId": "Connect ID",
-  "idPlaceholder": "Connect ID der Drohne einfügen",
+  "idPlaceholder": "Connect ID des Fahrzeugs einfügen",
   "badId": "Eine Connect ID hat 64 Zeichen, 0-9 und a-f.",
   "name": "Name",
   "namePlaceholder": "Name (optional)",
-  "forget": "Diese Drohne vergessen",
+  "forget": "Dieses Fahrzeug vergessen",
   "showMyId": "Connect ID dieses Computers anzeigen",
   "myId": "Dieser Computer:",
   "copyMyId": "Connect ID dieses Computers kopieren",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Erreiche die Drohne…",
+    "reaching": "Erreiche das Fahrzeug…",
     "pending": "Warte auf Freigabe",
-    "denied": "Vom Besitzer der Drohne blockiert"
+    "denied": "Vom Besitzer des Fahrzeugs blockiert"
   },
   "path": {
     "direct": "Direkt",
     "relay": "Relais"
   },
   "viewOnly": "nur Ansicht",
-  "pendingHelp": "Die Drohne hat geantwortet. Gib in UAVcast auf der Seite Fernzugriff diesen Code bei der Anfrage ein und erlaube sie. Telemetrie und Video starten dann von selbst.",
-  "deniedHelp": "Der Besitzer der Drohne hat diesen Computer blockiert. Hebe die Blockierung in UAVcast auf der Seite Fernzugriff auf.",
+  "pendingHelp": "Das Fahrzeug hat geantwortet. Gib in UAVcast auf der Seite Fernzugriff diesen Code bei der Anfrage ein und erlaube sie. Telemetrie und Video starten dann von selbst.",
+  "deniedHelp": "Der Besitzer des Fahrzeugs hat diesen Computer blockiert. Hebe die Blockierung in UAVcast auf der Seite Fernzugriff auf.",
   "lastError": "Letzter Versuch: {{error}}",
   "dashboard": "UAVcast-Dashboard",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Über das Internet",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
-  "add": "Drohne hinzufügen",
-  "addHelp": "Bereits verbundene Drohnen bleiben verbunden. Die neue Drohne kommt in die Flottenliste; hat sie dieselbe System-ID wie eine andere, fragt MavCraft, ob sie eine neue bekommen soll.",
-  "addTitle": "Weitere Drohne hinzufügen",
+  "add": "Fahrzeug hinzufügen",
+  "addHelp": "Bereits verbundene Fahrzeuge bleiben verbunden. Das neue Fahrzeug kommt in die Flottenliste; hat es dieselbe System-ID wie ein anderes, fragt MavCraft, ob es eine neue bekommen soll.",
+  "addTitle": "Weiteres Fahrzeug hinzufügen",
   "addShort": "Hinzufügen",
-  "addOpenHelp": "Mehrere Drohnen gleichzeitig fliegen: eine weitere per Connect-ID, UDP-Port, TCP-Adresse oder USB verbinden, zusätzlich zu den bereits verbundenen.",
-  "addLocalHelp": "Jede Drohne braucht eine eigene Verbindung. Bereits verbundene Drohnen bleiben verbunden. Eine neue Drohne auf einer schon genutzten Verbindung kommt über Koppeln dazu.",
+  "addOpenHelp": "Mehrere Fahrzeuge gleichzeitig fliegen: ein weiteres per Connect-ID, UDP-Port, TCP-Adresse oder USB verbinden, zusätzlich zu den bereits verbundenen.",
+  "addLocalHelp": "Jedes Fahrzeug braucht eine eigene Verbindung. Bereits verbundene Fahrzeuge bleiben verbunden. Ein neues Fahrzeug auf einer schon genutzten Verbindung kommt über Koppeln dazu.",
   "clash": {
-    "title": "Zwei Drohnen haben dieselbe ID",
+    "title": "Zwei Fahrzeuge haben dieselbe ID",
     "sub": "{{name}} hat die System-ID {{sysid}}, wie {{other}}.",
     "why": "MAVLink unterscheidet Fahrzeuge an ihrer System-ID, daher kann MavCraft nicht beide anzeigen oder fliegen, bis eine geändert ist.",
-    "what": "MavCraft kann {{name}} die ID {{to}} geben: Die ID wird auf der Drohne gesetzt und ihr Autopilot neu gestartet, das dauert etwa eine halbe Minute. Die Drohne muss entschärft sein.",
+    "what": "MavCraft kann {{name}} die ID {{to}} geben: Die ID wird auf dem Fahrzeug gesetzt und sein Autopilot neu gestartet, das dauert etwa eine halbe Minute. Das Fahrzeug muss entwaffnet sein.",
     "armed": "{{name}} ist scharf. Lande und entschärfe sie zuerst.",
     "fix": "ID {{to}} vergeben",
     "notNow": "Nicht jetzt",
     "close": "Schließen",
     "working": "{{name}} bekommt ID {{to}}…",
     "done": "{{name}} hat jetzt ID {{to}} und kommt in die Flotte.",
-    "failed": "Die ID hat sich nicht geändert. Versuche es erneut oder setze SYSID_THISMAV auf der Drohne."
+    "failed": "Die ID hat sich nicht geändert. Versuche es erneut oder setze SYSID_THISMAV auf dem Fahrzeug."
   }
 }

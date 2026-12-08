@@ -354,8 +354,8 @@
     "simArdu": "ArduCopter",
     "simPx4": "PX4",
     "swarm": "Enjambre simulado",
-    "swarmHelp": "Inicia de 2 a 20 multirrotores simulados, cada uno con su propio enlace como drones reales. Elige cómo se colocan en el suelo y prueba el despegue en grupo, los arranques escalonados y las formaciones sin necesidad de hardware.",
-    "swarmDrones": "Drones",
+    "swarmHelp": "Inicia de 2 a 20 multirrotores simulados, cada uno con su propio enlace como vehículos reales. Elige cómo se colocan en el suelo y prueba el despegue en grupo, los arranques escalonados y las formaciones sin necesidad de hardware.",
+    "swarmDrones": "Multirrotores",
     "swarmLayout": "Disposición en tierra",
     "layout": {
       "line": "Línea",
@@ -363,9 +363,9 @@
       "circle": "Círculo"
     },
     "swarmSpacing": "Separación",
-    "swarmSpacingHelp": "Metros entre drones vecinos en el suelo (de 3 a 50)",
-    "swarmStart_one": "Iniciar enjambre · 1 drone",
-    "swarmStart_other": "Iniciar enjambre · {{count}} drones"
+    "swarmSpacingHelp": "Metros entre multirrotores vecinos en el suelo (de 3 a 50)",
+    "swarmStart_one": "Iniciar enjambre · 1 multirrotor",
+    "swarmStart_other": "Iniciar enjambre · {{count}} multirrotores"
   },
   "map": {
     "base": "Mapa",

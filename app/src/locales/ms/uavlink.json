@@ -1,29 +1,29 @@
 {
   "section": "Pautan terus UAVcast",
   "sectionSummary": "Melalui 4G/5G dengan ID Sambungan",
-  "help": "Capai dron yang menjalankan UAVcast-Pro melalui 4G/5G atau rangkaian lain, tanpa pemajuan port atau VPN. Dalam UAVcast, buka Akses Jauh, hidupkannya dan salin ID Sambungan dron.",
+  "help": "Capai kenderaan yang menjalankan UAVcast-Pro melalui 4G/5G atau rangkaian lain, tanpa pemajuan port atau VPN. Dalam UAVcast, buka Akses Jauh, hidupkannya dan salin ID Sambungan kenderaan.",
   "connectId": "ID Sambungan",
-  "idPlaceholder": "Tampal ID Sambungan dron",
+  "idPlaceholder": "Tampal ID Sambungan kenderaan",
   "badId": "ID Sambungan ialah 64 aksara, 0-9 dan a-f.",
   "name": "Nama",
   "namePlaceholder": "Nama (pilihan)",
-  "forget": "Lupakan dron ini",
+  "forget": "Lupakan kenderaan ini",
   "showMyId": "Tunjuk ID Sambungan komputer ini",
   "myId": "Komputer ini:",
   "copyMyId": "Salin ID Sambungan komputer ini",
   "label": "UAVcast · {{name}}",
   "state": {
-    "reaching": "Mencapai dron…",
+    "reaching": "Mencapai kenderaan…",
     "pending": "Menunggu kelulusan",
-    "denied": "Disekat oleh pemilik dron"
+    "denied": "Disekat oleh pemilik kenderaan"
   },
   "path": {
     "direct": "Terus",
     "relay": "Geganti"
   },
   "viewOnly": "lihat sahaja",
-  "pendingHelp": "Dron telah menjawab. Dalam UAVcast, pada halaman Akses Jauh, taip kod ini pada permintaan dan benarkannya. Telemetri dan video kemudian bermula sendiri.",
-  "deniedHelp": "Pemilik dron telah menyekat komputer ini. Nyahsekatnya dalam UAVcast pada halaman Akses Jauh.",
+  "pendingHelp": "Kenderaan telah menjawab. Dalam UAVcast, pada halaman Akses Jauh, taip kod ini pada permintaan dan benarkannya. Telemetri dan video kemudian bermula sendiri.",
+  "deniedHelp": "Pemilik kenderaan telah menyekat komputer ini. Nyahsekatnya dalam UAVcast pada halaman Akses Jauh.",
   "lastError": "Percubaan terakhir: {{error}}",
   "dashboard": "Papan pemuka UAVcast",
   "dashboardTitle": "UAVcast · {{name}}",
@@ -39,23 +39,23 @@
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Melalui internet",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
-  "add": "Tambah dron",
-  "addHelp": "Dron yang sudah disambung kekal disambung. Dron baharu menyertai senarai Armada; jika ID sistemnya sama dengan dron lain, MavCraft bertanya untuk memberinya ID baharu.",
-  "addTitle": "Tambah dron lain",
+  "add": "Tambah kenderaan",
+  "addHelp": "Kenderaan yang sudah disambung kekal disambung. Kenderaan baharu menyertai senarai Armada; jika ID sistemnya sama dengan kenderaan lain, MavCraft bertanya untuk memberinya ID baharu.",
+  "addTitle": "Tambah kenderaan lain",
   "addShort": "Tambah",
-  "addOpenHelp": "Terbangkan beberapa dron serentak: sambungkan satu lagi dengan Connect ID, port UDP, alamat TCP atau USB, bersama yang sudah disambungkan.",
-  "addLocalHelp": "Setiap dron perlukan pautannya sendiri. Dron yang sedia ada kekal disambungkan. Dron baharu pada pautan yang sudah digunakan menyertai melalui Pasang.",
+  "addOpenHelp": "Terbangkan beberapa kenderaan serentak: sambungkan satu lagi dengan ID Sambungan, port UDP, alamat TCP atau USB, bersama yang sudah disambungkan.",
+  "addLocalHelp": "Setiap kenderaan perlukan pautannya sendiri. Kenderaan yang sedia ada kekal disambungkan. Kenderaan baharu pada pautan yang sudah digunakan menyertai melalui Pasang.",
   "clash": {
-    "title": "Dua dron guna ID yang sama",
+    "title": "Dua kenderaan guna ID yang sama",
     "sub": "{{name}} mempunyai ID sistem {{sysid}}, sama seperti {{other}}.",
     "why": "MAVLink membezakan kenderaan melalui ID sistem, jadi MavCraft tidak boleh papar atau terbangkan kedua-duanya sehingga satu ditukar.",
-    "what": "MavCraft boleh beri {{name}} ID {{to}}: ID ditetapkan pada dron dan autopilotnya dimulakan semula, kira-kira setengah minit. Dron mesti dinyahaktifkan (disarm).",
+    "what": "MavCraft boleh beri {{name}} ID {{to}}: ID ditetapkan pada kenderaan dan autopilotnya dimulakan semula, kira-kira setengah minit. Kenderaan mesti dinyahaktifkan (disarm).",
     "armed": "{{name}} sedang armed. Daratkan dan disarm dahulu.",
     "fix": "Beri ID {{to}}",
     "notNow": "Bukan sekarang",
     "close": "Tutup",
     "working": "Memberi {{name}} ID {{to}}…",
     "done": "{{name}} kini ID {{to}} dan menyertai armada.",
-    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan SYSID_THISMAV pada dron."
+    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan SYSID_THISMAV pada kenderaan."
   }
 }

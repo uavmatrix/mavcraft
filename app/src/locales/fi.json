@@ -362,8 +362,8 @@
     "simRocket": "Raketti",
     "simRocketHelp": "Simuloitu mallirakettilento noin 1,7 km:iin, reaaliajassa",
     "swarm": "Simuloitu parvi",
-    "swarmHelp": "Käynnistä 2–20 simuloitua kopteria, joista jokaisella on oma yhteys kuten oikeilla droneilla. Valitse, miten ne ovat maassa, ja kokeile ryhmälentoonlähtöä, porrastettuja käynnistyksiä ja muodostelmia ilman laitteistoa.",
-    "swarmDrones": "Droonit",
+    "swarmHelp": "Käynnistä 2–20 simuloitua monikopteria, joista jokaisella on oma yhteys kuten oikeilla kulkuneuvoilla. Valitse, miten ne ovat maassa, ja kokeile ryhmälentoonlähtöä, porrastettuja käynnistyksiä ja muodostelmia ilman laitteistoa.",
+    "swarmDrones": "Monikopterit",
     "swarmLayout": "Maa-asettelu",
     "layout": {
       "line": "Rivi",
@@ -371,9 +371,9 @@
       "circle": "Ympyrä"
     },
     "swarmSpacing": "Väli",
-    "swarmSpacingHelp": "Metrit naapuridronien välillä maassa (3–50)",
-    "swarmStart_one": "Käynnistä parvi · 1 drooni",
-    "swarmStart_other": "Käynnistä parvi · {{count}} droonia"
+    "swarmSpacingHelp": "Metrit naapurimonikopterien välillä maassa (3–50)",
+    "swarmStart_one": "Käynnistä parvi · 1 monikopteri",
+    "swarmStart_other": "Käynnistä parvi · {{count}} monikopteria"
   },
   "terrain": {
     "chip": "Maasto",
