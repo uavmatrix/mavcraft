@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
-use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag, MavSeverity};
+use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag, MavSeverity, STATUSTEXT_DATA};
 use serde::Serialize;
 
 use crate::autopilot::{self, Firmware, VehicleClass};
@@ -197,6 +197,7 @@ pub struct VehicleState {
     opened: Instant,
     /// Latest copy of each message type, for gadgets showing any field.
     pub(crate) latest: crate::livefields::LatestMessages,
+    text_chunks: TextJoiner,
 }
 
 impl Default for VehicleState {
@@ -234,6 +235,7 @@ impl VehicleState {
             stats: LinkStats::default(),
             opened: Instant::now(),
             latest: Default::default(),
+            text_chunks: TextJoiner::default(),
         }
     }
 
@@ -505,15 +507,7 @@ impl VehicleState {
                 t.relay_present = r.present;
             }
             MavMessage::STATUSTEXT(s) => {
-                let text = s
-                    .text
-                    .to_str()
-                    .unwrap_or("")
-                    .trim_end_matches('\0')
-                    .to_string();
-                if text.is_empty() {
-                    return None;
-                }
+                let text = self.text_chunks.push(s)?;
                 let st = StatusText {
                     severity: severity_u8(s.severity),
                     text,
@@ -528,6 +522,40 @@ impl VehicleState {
             _ => {}
         }
         None
+    }
+}
+
+/// Puts long STATUSTEXT messages back together. Text longer than 50 characters comes in
+/// chunks sharing an id (PX4 does this); a chunk with a NUL in it is the last one.
+#[derive(Clone, Default)]
+pub(crate) struct TextJoiner {
+    /// (id, next chunk, text so far)
+    pending: Option<(u16, u8, String)>,
+}
+
+impl TextJoiner {
+    /// The whole text once its last chunk is in, trimmed, or None while waiting or when empty.
+    pub(crate) fn push(&mut self, s: &STATUSTEXT_DATA) -> Option<String> {
+        let raw = s.text.to_str().unwrap_or("");
+        let part = raw.trim_end_matches('\0');
+        let last = s.id == 0 || part.len() < 50 || raw.contains('\0');
+        let mut text = match self.pending.take() {
+            Some((id, next, mut so_far)) if s.id != 0 && id == s.id && next == s.chunk_seq => {
+                so_far.push_str(part);
+                so_far
+            }
+            _ => part.to_string(),
+        };
+        if !last {
+            self.pending = Some((s.id, s.chunk_seq.wrapping_add(1), text));
+            return None;
+        }
+        // PX4 puts a tab after the text, followed by an optional longer description.
+        if let Some(tab) = text.find('\t') {
+            text.truncate(tab);
+        }
+        let text = text.trim().to_string();
+        (!text.is_empty()).then_some(text)
     }
 }
 
@@ -555,5 +583,45 @@ mod tests {
         }
         assert_eq!(s.lost, 2);
         assert!((s.loss_pct() - 2.0 * 100.0 / 7.0).abs() < 0.01);
+    }
+
+    fn text(id: u16, chunk_seq: u8, t: &str) -> MavMessage {
+        MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+            severity: MavSeverity::MAV_SEVERITY_CRITICAL,
+            text: t.into(),
+            id,
+            chunk_seq,
+        })
+    }
+
+    #[test]
+    fn long_statustext_is_put_back_together() {
+        let mut v = VehicleState::new();
+        // What PX4 v1.16 sends when arming is refused.
+        assert!(v
+            .apply(
+                0,
+                &text(27, 0, "Arming denied: Resolve system health failures firs")
+            )
+            .is_none());
+        let st = v.apply(1, &text(27, 1, "t\t")).expect("whole message");
+        assert_eq!(
+            st.text,
+            "Arming denied: Resolve system health failures first"
+        );
+        assert_eq!(v.messages.len(), 1);
+        // A single chunk and an id-0 message come out at once, without the tab.
+        assert_eq!(
+            v.apply(2, &text(28, 0, "GCS connection regained\t"))
+                .unwrap()
+                .text,
+            "GCS connection regained"
+        );
+        assert_eq!(
+            v.apply(3, &text(0, 0, "PreArm: Need Position Estimate"))
+                .unwrap()
+                .text,
+            "PreArm: Need Position Estimate"
+        );
     }
 }
