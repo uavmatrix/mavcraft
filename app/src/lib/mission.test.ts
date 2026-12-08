@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, newWaypoint, pathLength, renumber, withCommand } from "./mission";
+import { CMD, isNavWithPosition, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand } from "./mission";
 
 describe("mission helpers", () => {
   it("renumbers items", () => {
@@ -43,5 +43,22 @@ describe("waypoint grid", () => {
     const w = waypointAfter([home, a, b], 1, 30, 3);
     expect(w.x).toBeCloseTo(59.9005, 4);
     expect(w.z).toBe(30);
+  });
+  it("says what PX4's MIS_TKO_LAND_REQ still wants", () => {
+    const home = newWaypoint(0, 47.39, 8.54, 0);
+    const wp = newWaypoint(1, 47.4, 8.54, 60);
+    const takeoff = withCommand(newWaypoint(1, 47.391, 8.54, 40), CMD.NAV_TAKEOFF);
+    const land = withCommand(newWaypoint(3, 47.39, 8.54, 0), CMD.NAV_LAND);
+    expect(px4MissionNeeds(undefined, [home, wp])).toBeNull();
+    expect(px4MissionNeeds(0, [home, wp])).toBeNull();
+    expect(px4MissionNeeds(2, [home])).toBeNull(); // nothing planned yet
+    expect(px4MissionNeeds(2, [home, wp])).toBe("landing"); // fixed-wing default
+    expect(px4MissionNeeds(2, [home, wp, land])).toBeNull();
+    expect(px4MissionNeeds(1, [home, wp])).toBe("takeoff");
+    expect(px4MissionNeeds(3, [home, wp])).toBe("both");
+    expect(px4MissionNeeds(3, [home, takeoff, wp])).toBe("landing");
+    expect(px4MissionNeeds(4, [home, wp])).toBeNull();
+    expect(px4MissionNeeds(4, [home, takeoff, wp])).toBe("landing");
+    expect(px4MissionNeeds(4, [home, takeoff, wp, land])).toBeNull();
   });
 });

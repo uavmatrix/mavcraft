@@ -880,6 +880,12 @@
       "takeoff": "Takeoff",
       "waypoint": "Waypoint"
     },
+    "px4Needs": {
+      "takeoff": "Kailangan ng PX4 ng takeoff sa misyong ito",
+      "landing": "Kailangan ng PX4 ng landing sa misyong ito",
+      "both": "Kailangan ng PX4 ng takeoff at landing sa misyong ito",
+      "hint": "Hindi sisimulan ng PX4 ang misyon kung wala ito (parameter MIS_TKO_LAND_REQ). Magdagdag ng isa gamit ang +Takeoff, +Lumapag o Landing (isang landing pattern)."
+    },
     "command": "Command",
     "distance": "Kabuuang {{d}}",
     "download": "Basahin ang misyon mula sa sasakyan",

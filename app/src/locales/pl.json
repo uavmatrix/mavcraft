@@ -872,6 +872,12 @@
       "takeoff": "Start",
       "waypoint": "Punkt trasy"
     },
+    "px4Needs": {
+      "takeoff": "PX4 wymaga startu w tej misji",
+      "landing": "PX4 wymaga lądowania w tej misji",
+      "both": "PX4 wymaga startu i lądowania w tej misji",
+      "hint": "PX4 nie uruchomi misji bez tego (parametr MIS_TKO_LAND_REQ). Dodaj go przyciskiem +Start, +Lądowanie lub Lądowanie (wzór lądowania)."
+    },
     "command": "Polecenie",
     "distance": "Razem {{d}}",
     "download": "Odczytaj misję z pojazdu",

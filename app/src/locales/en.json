@@ -1126,6 +1126,12 @@
       "IMAGE_STOP_CAPTURE": "Stop photos",
       "VIDEO_START_CAPTURE": "Start recording",
       "VIDEO_STOP_CAPTURE": "Stop recording"
+    },
+    "px4Needs": {
+      "takeoff": "PX4 needs a takeoff in this mission",
+      "landing": "PX4 needs a landing in this mission",
+      "both": "PX4 needs a takeoff and a landing in this mission",
+      "hint": "PX4 won't start the mission without it (parameter MIS_TKO_LAND_REQ). Add one with +Takeoff, +Land or Landing (a landing pattern)."
     }
   },
   "setup": {

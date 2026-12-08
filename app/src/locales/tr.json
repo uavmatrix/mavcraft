@@ -860,6 +860,12 @@
       "takeoff": "Kalkış",
       "waypoint": "Rota noktası"
     },
+    "px4Needs": {
+      "takeoff": "PX4, bu görevde bir kalkış gerektiriyor",
+      "landing": "PX4, bu görevde bir iniş gerektiriyor",
+      "both": "PX4, bu görevde bir kalkış ve bir iniş gerektiriyor",
+      "hint": "PX4, bu olmadan görevi başlatmaz (MIS_TKO_LAND_REQ parametresi). +Kalkış, +İniş veya İniş (bir iniş deseni) ile ekleyin."
+    },
     "command": "Komut",
     "distance": "Toplam {{d}}",
     "download": "Görevi araçtan oku",

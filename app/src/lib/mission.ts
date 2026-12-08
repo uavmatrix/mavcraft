@@ -155,3 +155,31 @@ export function fmtDuration(s: number | null): string {
   const ss = Math.round(s % 60);
   return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${m}:${String(ss).padStart(2, "0")}`;
 }
+
+const TAKEOFF_CMDS = new Set([CMD.NAV_TAKEOFF, 84 /* NAV_VTOL_TAKEOFF */]);
+const LANDING_CMDS = new Set([CMD.NAV_LAND, 85 /* NAV_VTOL_LAND */, 189 /* DO_LAND_START */]);
+
+/**
+ * What PX4 will want added before it starts this mission, from its MIS_TKO_LAND_REQ
+ * (fixed-wing airframes require a landing by default). Without it PX4 only says
+ * "Switching to Mission is currently not available".
+ */
+export function px4MissionNeeds(req: number | undefined, items: MissionItem[]): "takeoff" | "landing" | "both" | null {
+  if (!req || !items.slice(1).some(isNavWithPosition)) return null;
+  const takeoff = items.some((it) => TAKEOFF_CMDS.has(it.command));
+  const landing = items.some((it) => LANDING_CMDS.has(it.command));
+  const need = (t: boolean, l: boolean) => (t && l ? "both" : t ? "takeoff" : l ? "landing" : null);
+  switch (req) {
+    case 1:
+      return need(!takeoff, false);
+    case 2:
+      return need(false, !landing);
+    case 3:
+      return need(!takeoff, !landing);
+    case 4:
+    case 5:
+      return takeoff === landing ? null : need(!takeoff, !landing);
+    default:
+      return null;
+  }
+}
