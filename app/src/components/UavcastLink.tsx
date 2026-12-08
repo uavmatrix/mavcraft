@@ -8,6 +8,7 @@ import { core } from "../lib/core";
 import { connectTo } from "../lib/connectTo";
 import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { useFleet } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
@@ -37,9 +38,26 @@ function CopyCode({ code }: { code: string }) {
 /** "123456" as "123 456", easier to compare by eye. */
 export const formatCode = (code: string) => (code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code);
 
+/**
+ * Connect to a drone. While something is already connected, the drone is added
+ * next to it as one more link, so several drones can fly from one MavCraft.
+ * Each link is its own connection to that one drone, approved on that drone.
+ */
 async function connectDrone(id: string, name: string) {
   rememberDrone(id, name);
-  await connectTo(`${UAVLINK_PREFIX}${id}`);
+  const url = `${UAVLINK_PREFIX}${id}`;
+  const s = useApp.getState();
+  if (s.connected && !s.demo) await run(core.addLink(url));
+  else await connectTo(url);
+}
+
+/** Connect IDs of the drones with a direct link open now. */
+function useOpenDrones(): Set<string> {
+  const s = useApp();
+  const links = useFleet((f) => f.links);
+  if (!s.connected) return new Set();
+  const urls = links.length ? links : s.linkUrl ? [s.linkUrl] : [];
+  return new Set(urls.filter((u) => u.startsWith(UAVLINK_PREFIX)).map((u) => u.slice(UAVLINK_PREFIX.length)));
 }
 
 /** This computer's Connect ID: what the drone's owner sees when approving it. */
@@ -96,8 +114,10 @@ export function UavcastConnect() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const id = parseConnectId(text);
-  const current = s.connected && s.linkUrl?.startsWith(UAVLINK_PREFIX) ? s.linkUrl.slice(UAVLINK_PREFIX.length) : null;
-  const saved = s.settings.uavcastDrones.filter((d) => d.id !== current);
+  const open = useOpenDrones();
+  const adding = s.connected && !s.demo;
+  const saved = s.settings.uavcastDrones.filter((d) => !open.has(d.id));
+  const label = adding ? t("uavlink.add") : t("link.connect");
   return (
     <div className="px-3 pt-1 pb-2">
       <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help")}</p>
@@ -125,9 +145,10 @@ export function UavcastConnect() {
           }}
         >
           <Link2 size={13} />
-          {t("link.connect")}
+          {label}
         </button>
       </div>
+      {adding && <p className="pt-1 text-[10.5px] text-dim">{t("uavlink.addHelp")}</p>}
       {saved.length > 0 && (
         <div className="pt-2">
           {saved.map((d) => (
@@ -141,7 +162,7 @@ export function UavcastConnect() {
                 <Trash2 size={12} />
               </button>
               <button className="btn h-6" onClick={() => void connectDrone(d.id, d.name)}>
-                {t("link.connect")}
+                {label}
               </button>
             </div>
           ))}

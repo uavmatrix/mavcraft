@@ -6,7 +6,7 @@ import { Cable, ChevronRight, Globe, Network, Radio, Search, Usb, X } from "luci
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
-import { guard, guardLinkChange } from "../lib/safety";
+import { guard, guardLinkChange, guarded } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
 import { useApp, type Settings as AppSettings } from "../lib/store";
 import { startDemoMode, startSim } from "../lib/demo";
@@ -118,8 +118,8 @@ function StatusCard() {
                   live
                   sub={on.length ? on.map((v) => `${vehicleName(v.sysid)} · ${t(`firmware.${v.firmware}`)} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`).join(", ") : t("fleet.links.noVehicle")}
                 />
-                {i > 0 && (
-                  <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => run(core.removeLink(u))}>
+                {(i > 0 || shown.length > 1) && (
+                  <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => void guarded({ kind: "disconnect" }, on.some((v) => v.armed), () => run(core.removeLink(u)))}>
                     <X size={12} />
                   </button>
                 )}

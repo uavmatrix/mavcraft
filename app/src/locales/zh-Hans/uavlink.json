@@ -38,5 +38,20 @@
   "tabNearbyHint": "USB、数传、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "经互联网",
-  "cameraLabel": "{{drone}} · 摄像头 {{n}}"
+  "cameraLabel": "{{drone}} · 摄像头 {{n}}",
+  "add": "添加无人机",
+  "addHelp": "已连接的无人机保持连接。新无人机会加入机队列表；如果它与其他无人机的系统 ID 相同，MavCraft 会询问是否为它设置新 ID。",
+  "clash": {
+    "title": "两架无人机使用相同 ID",
+    "sub": "{{name}} 的系统 ID 是 {{sysid}}，与 {{other}} 相同。",
+    "why": "MAVLink 用系统 ID 区分飞行器，所以在其中一架改 ID 之前，MavCraft 无法同时显示或操控两架。",
+    "what": "MavCraft 可以把 {{name}} 的 ID 改为 {{to}}：在无人机上设置 ID 并重启飞控，约需半分钟。无人机必须处于上锁状态。",
+    "armed": "{{name}} 已解锁。请先降落并上锁。",
+    "fix": "改为 ID {{to}}",
+    "notNow": "稍后",
+    "close": "关闭",
+    "working": "正在把 {{name}} 改为 ID {{to}}…",
+    "done": "{{name}} 现在是 ID {{to}}，已加入机队。",
+    "failed": "ID 未改变。请重试，或在无人机上设置 SYSID_THISMAV。"
+  }
 }

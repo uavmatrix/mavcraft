@@ -38,5 +38,20 @@
   "tabNearbyHint": "USB、無線、Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "インターネット経由",
-  "cameraLabel": "{{drone}} · カメラ {{n}}"
+  "cameraLabel": "{{drone}} · カメラ {{n}}",
+  "add": "ドローンを追加",
+  "addHelp": "接続中のドローンはそのまま接続されます。新しいドローンはフリート一覧に加わります。他のドローンと同じシステムIDの場合は、MavCraftが新しいIDを付けるか確認します。",
+  "clash": {
+    "title": "2台のドローンが同じIDです",
+    "sub": "{{name}} のシステムIDは {{sysid}} で、{{other}} と同じです。",
+    "why": "MAVLinkは機体をシステムIDで区別するため、どちらかを変えるまでMavCraftは両方を表示・操縦できません。",
+    "what": "MavCraftは {{name}} にID {{to}} を付けられます。ドローンにIDを設定してオートパイロットを再起動します（約30秒）。ドローンはディスアーム状態である必要があります。",
+    "armed": "{{name}} はアーム中です。先に着陸してディスアームしてください。",
+    "fix": "ID {{to}} を付ける",
+    "notNow": "後で",
+    "close": "閉じる",
+    "working": "{{name}} にID {{to}} を設定中…",
+    "done": "{{name}} はID {{to}} になり、フリートに加わりました。",
+    "failed": "IDは変わりませんでした。再試行するか、ドローンで SYSID_THISMAV を設定してください。"
+  }
 }

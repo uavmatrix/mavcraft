@@ -1820,6 +1820,7 @@ pub fn run() {
             fleet::pairing_state,
             fleet::pair_add,
             fleet::pair_reassign,
+            fleet::link_reassign,
             fleet::unpair,
             fleet::start_demo_fleet,
             demo::start_demo_mode,

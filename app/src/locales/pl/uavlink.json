@@ -38,5 +38,20 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Przez internet",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Dodaj drona",
+  "addHelp": "Już połączone drony pozostają połączone. Nowy dron trafia na listę floty; jeśli ma ten sam identyfikator systemu co inny, MavCraft zapyta o nadanie nowego.",
+  "clash": {
+    "title": "Dwa drony mają ten sam ID",
+    "sub": "{{name}} ma identyfikator systemu {{sysid}}, tak jak {{other}}.",
+    "why": "MAVLink rozróżnia pojazdy po identyfikatorze systemu, więc MavCraft nie pokaże ani nie poprowadzi obu, dopóki jeden się nie zmieni.",
+    "what": "MavCraft może nadać dronowi {{name}} ID {{to}}: ustawia go na dronie i restartuje autopilota, co trwa około pół minuty. Dron musi być rozbrojony.",
+    "armed": "{{name}} jest uzbrojony. Najpierw wyląduj i rozbrój.",
+    "fix": "Nadaj ID {{to}}",
+    "notNow": "Nie teraz",
+    "close": "Zamknij",
+    "working": "Nadawanie {{name}} ID {{to}}…",
+    "done": "{{name}} ma teraz ID {{to}} i dołącza do floty.",
+    "failed": "ID się nie zmienił. Spróbuj ponownie lub ustaw SYSID_THISMAV na dronie."
+  }
 }

@@ -56,6 +56,8 @@ import { ICON_SIZES } from "../lib/iconSize";
 import { planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
+import { LinkClashPrompt } from "./LinkClashPrompt";
+import { POPOUT } from "../lib/popout";
 import { FollowOverlays } from "./FollowPanel";
 import { followingSysid, useFollow } from "../lib/follow";
 import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
@@ -95,6 +97,8 @@ export function FleetOverlays() {
       <FollowOverlays />
       {pairOpen && <PairDialog />}
       {pairOpen && <SwarmAlphaNotice />}
+      {/* Asked once, in the main window. */}
+      {!pairOpen && !POPOUT && <LinkClashPrompt />}
       {dialog?.kind === "preview" && <PreviewDialog key={`${dialog.action}-${dialog.targets.join()}`} action={dialog.action} targets={dialog.targets} opts={dialog.opts} />}
       {dialog?.kind === "job" && <JobDialog id={dialog.id} />}
       {dialog?.kind === "rename" && <RenameDialog sysid={dialog.sysid} />}

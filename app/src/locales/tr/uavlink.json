@@ -38,5 +38,20 @@
   "tabNearbyHint": "USB, telsiz, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "İnternet üzerinden",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Drone ekle",
+  "addHelp": "Zaten bağlı olan dronlar bağlı kalır. Yeni drone Filo listesine katılır; başka bir dronla aynı sistem kimliğine sahipse MavCraft yeni kimlik vermeyi sorar.",
+  "clash": {
+    "title": "İki drone aynı kimliği kullanıyor",
+    "sub": "{{name}} sistem kimliği {{sysid}}, {{other}} ile aynı.",
+    "why": "MAVLink araçları sistem kimliğiyle ayırır; biri değişene kadar MavCraft ikisini birden gösteremez ya da uçuramaz.",
+    "what": "MavCraft {{name}} için {{to}} kimliğini verebilir: kimlik drone'da ayarlanır ve otopilot yeniden başlar, yaklaşık yarım dakika sürer. Drone disarm olmalı.",
+    "armed": "{{name}} arm durumda. Önce indirip disarm edin.",
+    "fix": "{{to}} kimliğini ver",
+    "notNow": "Şimdi değil",
+    "close": "Kapat",
+    "working": "{{name}} için {{to}} kimliği veriliyor…",
+    "done": "{{name}} artık {{to}} kimliğinde ve filoya katıldı.",
+    "failed": "Kimlik değişmedi. Tekrar deneyin ya da drone'da SYSID_THISMAV ayarlayın."
+  }
 }

@@ -38,5 +38,20 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Qua internet",
-  "cameraLabel": "{{drone}} · Camera {{n}}"
+  "cameraLabel": "{{drone}} · Camera {{n}}",
+  "add": "Thêm drone",
+  "addHelp": "Các drone đã kết nối vẫn giữ kết nối. Drone mới vào danh sách Đội bay; nếu trùng System ID với drone khác, MavCraft sẽ hỏi để đặt ID mới.",
+  "clash": {
+    "title": "Hai drone dùng cùng ID",
+    "sub": "{{name}} có System ID {{sysid}}, giống {{other}}.",
+    "why": "MAVLink phân biệt phương tiện theo System ID, nên MavCraft không thể hiển thị hay bay cả hai cho đến khi một chiếc đổi ID.",
+    "what": "MavCraft có thể đặt ID {{to}} cho {{name}}: đặt ID trên drone rồi khởi động lại autopilot, mất khoảng nửa phút. Drone phải đang disarm.",
+    "armed": "{{name}} đang arm. Hãy hạ cánh và disarm trước.",
+    "fix": "Đặt ID {{to}}",
+    "notNow": "Để sau",
+    "close": "Đóng",
+    "working": "Đang đặt ID {{to}} cho {{name}}…",
+    "done": "{{name}} giờ là ID {{to}} và đã vào đội bay.",
+    "failed": "ID không đổi. Thử lại, hoặc đặt SYSID_THISMAV trên drone."
+  }
 }

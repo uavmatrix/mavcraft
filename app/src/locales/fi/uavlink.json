@@ -38,5 +38,20 @@
   "tabNearbyHint": "USB, radio, Wi-Fi",
   "tabUavcast": "UAVcast 4G/5G",
   "tabUavcastHint": "Internetin yli",
-  "cameraLabel": "{{drone}} · Kamera {{n}}"
+  "cameraLabel": "{{drone}} · Kamera {{n}}",
+  "add": "Lisää drooni",
+  "addHelp": "Jo yhdistetyt droonit pysyvät yhdistettyinä. Uusi drooni liittyy laivastolistaan; jos sillä on sama järjestelmätunnus kuin toisella, MavCraft kysyy uuden antamisesta.",
+  "clash": {
+    "title": "Kahdella droonilla on sama tunnus",
+    "sub": "Droonin {{name}} järjestelmätunnus on {{sysid}}, sama kuin {{other}}.",
+    "why": "MAVLink erottaa alukset järjestelmätunnuksesta, joten MavCraft ei voi näyttää tai lentää molempia ennen kuin toinen muuttuu.",
+    "what": "MavCraft voi antaa droonille {{name}} tunnuksen {{to}}: se asetetaan droonille ja autopilotti käynnistetään uudelleen, mikä kestää noin puoli minuuttia. Droonin on oltava aseistamaton.",
+    "armed": "{{name}} on aseistettu. Laskeudu ja pura aseistus ensin.",
+    "fix": "Anna tunnus {{to}}",
+    "notNow": "Ei nyt",
+    "close": "Sulje",
+    "working": "Annetaan droonille {{name}} tunnus {{to}}…",
+    "done": "{{name}} on nyt tunnus {{to}} ja liittyy laivastoon.",
+    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta SYSID_THISMAV droonille."
+  }
 }
