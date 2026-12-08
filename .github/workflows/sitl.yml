@@ -38,6 +38,9 @@ name: ArduPilot SITL
 #             rotor speed controller's output with the motor interlock.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...).
+#   app-smoke: the real app over WebDriver: every view, Setup and Tools page
+#             and drawer on a copter, plane and rover, and a copter flight
+#             through the UI (app/e2e/smoke.py). Not required to merge.
 # Runs on every PR and push to main (required to merge), and nightly, which
 # also keeps the SITL build cache from expiring. The SITL binaries are built
 # once per ArduPilot version and cached, so a run takes about 3-4 minutes
@@ -495,3 +498,100 @@ jobs:
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+
+  # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
+  # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
+  # render without a crash, console error or "NaN"/"undefined" on screen, on a
+  # copter, a plane and a rover; and the copter is flown through the UI
+  # (Guided, slide to arm, Takeoff, mission Write/Read in Plan, Start mission,
+  # Return, landing, onboard log list). Script: app/e2e/smoke.py. Screenshots
+  # are uploaded only when it fails, kept 3 days.
+  app-smoke:
+    name: App UI smoke test (SITL)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      # Plane and Rover come from the plane-rover job's cache when it is there.
+      - name: Cached Plane and Rover SITL
+        id: vehicles
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-Plane-4.6.2-ubuntu-22.04
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: app-smoke
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev pkg-config xvfb webkit2gtk-driver
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build the app (debug, UI from the vite dev server)
+        run: |
+          cargo install tauri-driver --locked
+          pip3 install --user selenium
+          cd app && npm ci && npm run branding && mkdir -p dist
+          cargo build -p mavcraft
+
+      - name: Click through the app against SITL
+        run: |
+          export DISPLAY=:99 WEBKIT_DISABLE_COMPOSITING_MODE=1
+          Xvfb :99 -screen 0 1600x1000x24 &
+          (cd app && npx vite --port 1420 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &)
+          tauri-driver --port 4444 > "$RUNNER_TEMP/tauri-driver.log" 2>&1 &
+          sleep 5
+          HOME_ARG="--home -35.363261,149.165230,584,353"
+          run() { # name kind binary model params [--fly]
+            local name=$1 kind=$2 bin=$3 model=$4 params=$5; shift 5
+            mkdir -p "$RUNNER_TEMP/sitl-$name" && cd "$RUNNER_TEMP/sitl-$name"
+            "$bin" --model "$model" --speedup 1 -w -I0 $HOME_ARG --defaults "$params" > sitl.log 2>&1 &
+            local pid=$!
+            cd "$GITHUB_WORKSPACE"
+            python3 app/e2e/smoke.py --name "$name" --kind "$kind" --out "$RUNNER_TEMP/smoke" "$@" || status=1
+            kill $pid; wait $pid 2>/dev/null || true
+            pkill -f target/debug/mavcraft || true
+            sleep 2
+          }
+          status=0
+          run copter copter "$HOME/sitl/arducopter" quad "$HOME/sitl/copter.parm" --fly
+          if [ -x "$HOME/sitl-vehicles/arduplane" ]; then
+            run plane plane "$HOME/sitl-vehicles/arduplane" plane "$HOME/sitl-vehicles/params/plane.parm"
+            run rover rover "$HOME/sitl-vehicles/ardurover" rover "$HOME/sitl-vehicles/params/rover.parm"
+          fi
+          exit $status
+
+      - name: Screenshots of the failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-smoke
+          path: ${{ runner.temp }}/smoke
+          retention-days: 3
