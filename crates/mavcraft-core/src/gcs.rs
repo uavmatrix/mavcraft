@@ -1494,10 +1494,12 @@ impl Gcs {
         // What the vehicle said lately: repeating chatter is not the reason.
         let recent = self.recent_texts(Duration::from_secs(60));
         let mut said: Vec<(u8, String)> = Vec::new();
-        let hear = |m: &MavMessage, said: &mut Vec<(u8, String)>| {
+        let mut joiner = crate::state::TextJoiner::default();
+        let mut hear = |m: &MavMessage, said: &mut Vec<(u8, String)>| {
             if let MavMessage::STATUSTEXT(t) = m {
-                let text = t.text.to_str().unwrap_or("").trim_end_matches('\0');
-                said.push((t.severity as u8, text.trim().to_string()));
+                if let Some(text) = joiner.push(t) {
+                    said.push((t.severity as u8, text));
+                }
             }
         };
         for attempt in 0..3u8 {
