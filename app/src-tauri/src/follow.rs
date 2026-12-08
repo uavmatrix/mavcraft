@@ -2,6 +2,7 @@
 //! over mavcraft-core.
 
 use mavcraft_core::follow::{self, Settings};
+use mavcraft_core::formation;
 use mavcraft_core::ground::{self, DevicePosition, Source};
 use mavcraft_core::tracker::TrackerView;
 use serde::Serialize;
@@ -93,4 +94,43 @@ pub async fn tracker_set_position(
         g.tracker_set_position(sysid, lat, lon, alt)
     })
     .await
+}
+
+// ------------------------------------------------------------ formation flight
+
+#[tauri::command]
+pub fn formation_status(state: State<'_, AppState>) -> formation::Status {
+    state.gcs.formation_status()
+}
+
+#[tauri::command]
+pub async fn formation_start(
+    state: State<'_, AppState>,
+    leader: u8,
+    wingmen: Vec<u8>,
+    settings: formation::Settings,
+) -> CmdResult<formation::Status> {
+    blocking(&state.gcs, move |g| {
+        g.formation_start(leader, wingmen, settings)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn formation_stop(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| {
+        g.formation_stop();
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn formation_settings(state: State<'_, AppState>, settings: formation::Settings) {
+    state.gcs.formation_settings(settings);
+}
+
+#[tauri::command]
+pub fn formation_remove(state: State<'_, AppState>, sysid: u8) {
+    state.gcs.formation_remove(sysid);
 }

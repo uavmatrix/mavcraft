@@ -1,0 +1,67 @@
+{
+  "button": "Formation",
+  "buttonHelp": "Lumipad nang sabay-sabay ang mga napiling sasakyan sa formation sa paligid ng leader",
+  "title": "Lumipad sa formation",
+  "sub": "Mananatili sa kanilang puwesto ang mga wingman sa paligid ng leader habang pinalilipad mo ito.",
+  "leader": "Leader",
+  "leaderWhy": {
+    "notFlying": "Dapat naka-armed at lumilipad ang leader. Mag-takeoff muna.",
+    "vehicleLost": "Hindi na naririnig ang leader."
+  },
+  "shape": "Hugis",
+  "shapes": {
+    "vee": "Vee",
+    "lineAbreast": "Linya sa tabi-tabi",
+    "column": "Column",
+    "echelonRight": "Echelon pakanan",
+    "echelonLeft": "Echelon pakaliwa",
+    "diamond": "Diamond",
+    "box": "Box",
+    "circle": "Bilog"
+  },
+  "gap": "Pagitan",
+  "gapShort": "Pagitan",
+  "gapHelp": "Metro sa pagitan ng magkatabing puwesto sa hugis (5 hanggang 200)",
+  "altStep": "Mga layer ng taas",
+  "altStepShort": "Mga layer",
+  "altStepHelp": "Ang bawat wingman ay lilipad nang ganito kataas kaysa sa nasa unahan nito, para walang dalawang magkapareho ng taas (0 hanggang 20 m)",
+  "wingmen": "Wingman · {{n}} sa {{total}} ang puwedeng sumali",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Lilipat sa Guided ang mga wingman at susundan ang posisyon at heading ng leader; palipadin ang leader gaya ng dati (sticks, mission o Fly to). Aalis sa formation ang isang wingman kapag nagbago ang mode nito o binigyan mo ito ng ibang command, gaya ng Return. Ihihinto ng Stop ang mga wingman sa kanilang puwesto. Kapag nawala ang leader o na-disarm, hihinto ang lahat ng wingman.",
+  "slide_one": "I-slide para magsimula sa 1 wingman",
+  "slide_other": "I-slide para magsimula sa {{count}} wingman",
+  "release": "Bitawan para magsimula",
+  "barTitle": "{{shape}} formation · leader {{leader}}",
+  "waiting": "Naghihintay na lumipad ang leader. Nananatili sa puwesto ang mga wingman.",
+  "inSlot": "{{n}} sa {{total}} wingman ang nasa puwesto na",
+  "stop": "Stop",
+  "stopHelp": "Ihinto ang formation. Mananatili sa puwesto ang mga wingman hanggang magpadala ka ng command.",
+  "remove": "Alisin sa formation (mananatili ito sa puwesto nito)",
+  "state": {
+    "joining": "Sumasali…",
+    "inSlot": "Nasa puwesto na",
+    "moving": "{{m}} m pa"
+  },
+  "stopped": {
+    "user": "Itinigil.",
+    "leaderLost": "Natapos: nawala ang leader. Pinahinto ang mga wingman.",
+    "leaderDisarmed": "Natapos: na-disarm ang leader. Pinahinto ang mga wingman.",
+    "leaderChanged": "Natapos: ang ID ng leader ay pag-aari na ng ibang sasakyan. Pinahinto ang mga wingman.",
+    "noWingmen": "Natapos: wala nang natirang wingman."
+  },
+  "leave": {
+    "notFlying": "Hindi lumilipad",
+    "cantFollow": "Hindi makalipad sa formation",
+    "noPosition": "Walang puwesto",
+    "tooFar": "{{m}} m mula sa puwesto nito, masyadong malayo",
+    "modeChanged": "Umalis: nagpalit sa {{mode}}",
+    "otherCommand": "Umalis: nakatanggap ng ibang command",
+    "disarmed": "Umalis: na-disarm",
+    "vehicleLost": "Umalis: hindi na naririnig",
+    "vehicleChanged": "Umalis: nagbago ang ID nito ng sasakyan",
+    "slotJumped": "Umalis: lumipat ang puwesto nito, nananatili",
+    "removed": "Inalis, nananatili",
+    "error": "Umalis: {{detail}}"
+  },
+  "notHeard": "Hindi naririnig"
+}

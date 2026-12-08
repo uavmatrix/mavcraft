@@ -62,6 +62,7 @@ import { FollowOverlays } from "./FollowPanel";
 import { followingSysid, useFollow } from "../lib/follow";
 import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
 import { VehicleLabelMenu } from "./VehicleLabelSettings";
+import { FormationOverlay } from "./FormationPanel";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
 export function useMsg() {
@@ -95,6 +96,7 @@ export function FleetOverlays() {
     <>
       {menu && <VehicleMenu key={`${menu.sysid}-${menu.x}-${menu.y}`} x={menu.x} y={menu.y} sysid={menu.sysid} />}
       <FollowOverlays />
+      <FormationOverlay />
       {pairOpen && <PairDialog />}
       {pairOpen && <SwarmAlphaNotice />}
       {/* Asked once, in the main window. */}

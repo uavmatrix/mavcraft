@@ -1,0 +1,67 @@
+{
+  "button": "Formation",
+  "buttonHelp": "Fly the selected vehicles in formation around a leader",
+  "title": "Fly in formation",
+  "sub": "Wingmen keep their place around the leader while you fly it.",
+  "leader": "Leader",
+  "leaderWhy": {
+    "notFlying": "The leader must be armed and flying. Take off first.",
+    "vehicleLost": "The leader is no longer heard."
+  },
+  "shape": "Shape",
+  "shapes": {
+    "vee": "Vee",
+    "lineAbreast": "Line abreast",
+    "column": "Column",
+    "echelonRight": "Echelon right",
+    "echelonLeft": "Echelon left",
+    "diamond": "Diamond",
+    "box": "Box",
+    "circle": "Circle"
+  },
+  "gap": "Spacing",
+  "gapShort": "Spacing",
+  "gapHelp": "Metres between neighbouring places in the shape (5 to 200)",
+  "altStep": "Height layers",
+  "altStepShort": "Layers",
+  "altStepHelp": "Each wingman flies this much higher than the one before it, so no two share a height (0 to 20 m)",
+  "wingmen": "Wingmen · {{n}} of {{total}} can join",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Wingmen switch to Guided and follow the leader's position and heading; fly the leader as usual (sticks, mission or Fly to). A wingman leaves the formation when its mode changes or you send it another command, such as Return. Stop leaves the wingmen holding where they are. If the leader is lost or disarms, every wingman holds.",
+  "slide_one": "Slide to start with 1 wingman",
+  "slide_other": "Slide to start with {{count}} wingmen",
+  "release": "Release to start",
+  "barTitle": "{{shape}} formation · leader {{leader}}",
+  "waiting": "Waiting for the leader to fly. Wingmen hold where they are.",
+  "inSlot": "{{n}} of {{total}} wingmen in place",
+  "stop": "Stop",
+  "stopHelp": "Stop the formation. Wingmen hold where they are until you send them a command.",
+  "remove": "Take out of the formation (it holds where it is)",
+  "state": {
+    "joining": "Joining…",
+    "inSlot": "In place",
+    "moving": "{{m}} m to go"
+  },
+  "stopped": {
+    "user": "Stopped.",
+    "leaderLost": "Ended: the leader was lost. Wingmen were told to hold.",
+    "leaderDisarmed": "Ended: the leader disarmed. Wingmen were told to hold.",
+    "leaderChanged": "Ended: the leader's ID now belongs to another vehicle. Wingmen were told to hold.",
+    "noWingmen": "Ended: no wingmen left."
+  },
+  "leave": {
+    "notFlying": "Not flying",
+    "cantFollow": "Can't fly in formation",
+    "noPosition": "No position",
+    "tooFar": "{{m}} m from its place, too far",
+    "modeChanged": "Left: switched to {{mode}}",
+    "otherCommand": "Left: got another command",
+    "disarmed": "Left: disarmed",
+    "vehicleLost": "Left: not heard",
+    "vehicleChanged": "Left: its ID changed vehicle",
+    "slotJumped": "Left: its place jumped, holding",
+    "removed": "Taken out, holding",
+    "error": "Left: {{detail}}"
+  },
+  "notHeard": "Not heard"
+}

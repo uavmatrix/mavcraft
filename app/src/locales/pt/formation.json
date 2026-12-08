@@ -1,0 +1,67 @@
+{
+  "button": "Formação",
+  "buttonHelp": "Voe com os veículos selecionados em formação ao redor de um líder",
+  "title": "Voar em formação",
+  "sub": "Os wingmen mantêm o seu lugar ao redor do líder enquanto você o pilota.",
+  "leader": "Líder",
+  "leaderWhy": {
+    "notFlying": "O líder precisa estar armado e em voo. Decole primeiro.",
+    "vehicleLost": "O líder não está mais sendo ouvido."
+  },
+  "shape": "Forma",
+  "shapes": {
+    "vee": "Em V",
+    "lineAbreast": "Linha lado a lado",
+    "column": "Coluna",
+    "echelonRight": "Escalão à direita",
+    "echelonLeft": "Escalão à esquerda",
+    "diamond": "Losango",
+    "box": "Caixa",
+    "circle": "Círculo"
+  },
+  "gap": "Espaçamento",
+  "gapShort": "Espaçamento",
+  "gapHelp": "Metros entre posições vizinhas na forma (5 a 200)",
+  "altStep": "Camadas de altura",
+  "altStepShort": "Camadas",
+  "altStepHelp": "Cada wingman voa esta altura acima do anterior, para que nenhum compartilhe a altura (0 a 20 m)",
+  "wingmen": "Wingmen · {{n}} de {{total}} podem entrar",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Os wingmen mudam para Guided e seguem a posição e o rumo do líder; pilote o líder normalmente (manches, missão ou Voar para). Um wingman sai da formação quando o modo dele muda ou você envia outro comando, como Retornar. Parar mantém os wingmen parados onde estão. Se o líder for perdido ou desarmado, todos os wingmen permanecem parados.",
+  "slide_one": "Deslize para iniciar com 1 wingman",
+  "slide_other": "Deslize para iniciar com {{count}} wingmen",
+  "release": "Solte para iniciar",
+  "barTitle": "Formação {{shape}} · líder {{leader}}",
+  "waiting": "Aguardando o líder voar. Os wingmen permanecem onde estão.",
+  "inSlot": "{{n}} de {{total}} wingmen na posição",
+  "stop": "Parar",
+  "stopHelp": "Parar a formação. Os wingmen permanecem parados até você enviar um comando.",
+  "remove": "Retirar da formação (ele permanece parado)",
+  "state": {
+    "joining": "Entrando…",
+    "inSlot": "Na posição",
+    "moving": "faltam {{m}} m"
+  },
+  "stopped": {
+    "user": "Parado.",
+    "leaderLost": "Encerrada: o líder foi perdido. Os wingmen receberam ordem de permanecer parados.",
+    "leaderDisarmed": "Encerrada: o líder foi desarmado. Os wingmen receberam ordem de permanecer parados.",
+    "leaderChanged": "Encerrada: o ID do líder agora pertence a outro veículo. Os wingmen receberam ordem de permanecer parados.",
+    "noWingmen": "Encerrada: não há mais wingmen."
+  },
+  "leave": {
+    "notFlying": "Não está voando",
+    "cantFollow": "Não pode voar em formação",
+    "noPosition": "Sem posição",
+    "tooFar": "A {{m}} m do seu lugar, longe demais",
+    "modeChanged": "Saiu: mudou para {{mode}}",
+    "otherCommand": "Saiu: recebeu outro comando",
+    "disarmed": "Saiu: desarmado",
+    "vehicleLost": "Saiu: não está sendo ouvido",
+    "vehicleChanged": "Saiu: o ID mudou de veículo",
+    "slotJumped": "Saiu: a posição dele mudou, mantendo",
+    "removed": "Retirado, mantendo",
+    "error": "Saiu: {{detail}}"
+  },
+  "notHeard": "Sem sinal"
+}

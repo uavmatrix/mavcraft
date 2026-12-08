@@ -1,0 +1,67 @@
+{
+  "button": "Formación",
+  "buttonHelp": "Volar los vehículos seleccionados en formación alrededor de un líder",
+  "title": "Volar en formación",
+  "sub": "Los escoltas mantienen su lugar alrededor del líder mientras lo vuelas.",
+  "leader": "Líder",
+  "leaderWhy": {
+    "notFlying": "El líder debe estar armado y volando. Despega primero.",
+    "vehicleLost": "Ya no se recibe señal del líder."
+  },
+  "shape": "Forma",
+  "shapes": {
+    "vee": "En V",
+    "lineAbreast": "En línea",
+    "column": "En columna",
+    "echelonRight": "Escalonada a la derecha",
+    "echelonLeft": "Escalonada a la izquierda",
+    "diamond": "Rombo",
+    "box": "Caja",
+    "circle": "Círculo"
+  },
+  "gap": "Separación",
+  "gapShort": "Separación",
+  "gapHelp": "Metros entre posiciones vecinas en la forma (5 a 200)",
+  "altStep": "Capas de altura",
+  "altStepShort": "Capas",
+  "altStepHelp": "Cada escolta vuela esta cantidad más alto que el anterior, para que no compartan altura (0 a 20 m)",
+  "wingmen": "Escoltas · {{n}} de {{total}} pueden unirse",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Los escoltas pasan a Guided y siguen la posición y el rumbo del líder; vuela al líder como siempre (sticks, misión o Volar a). Un escolta sale de la formación cuando cambia su modo o le envías otro comando, como Regresar. Detener deja a los escoltas en su posición. Si se pierde el líder o se desarma, todos los escoltas se mantienen.",
+  "slide_one": "Desliza para empezar con 1 escolta",
+  "slide_other": "Desliza para empezar con {{count}} escoltas",
+  "release": "Suelta para empezar",
+  "barTitle": "Formación {{shape}} · líder {{leader}}",
+  "waiting": "Esperando a que el líder vuele. Los escoltas mantienen su posición.",
+  "inSlot": "{{n}} de {{total}} escoltas en posición",
+  "stop": "Detener",
+  "stopHelp": "Detener la formación. Los escoltas se mantienen en su posición hasta que les envíes un comando.",
+  "remove": "Sacar de la formación (se mantiene en su posición)",
+  "state": {
+    "joining": "Uniéndose…",
+    "inSlot": "En posición",
+    "moving": "Faltan {{m}} m"
+  },
+  "stopped": {
+    "user": "Detenida.",
+    "leaderLost": "Terminada: se perdió el líder. Se ordenó a los escoltas mantenerse.",
+    "leaderDisarmed": "Terminada: el líder se desarmó. Se ordenó a los escoltas mantenerse.",
+    "leaderChanged": "Terminada: el ID del líder ahora pertenece a otro vehículo. Se ordenó a los escoltas mantenerse.",
+    "noWingmen": "Terminada: no quedan escoltas."
+  },
+  "leave": {
+    "notFlying": "No está volando",
+    "cantFollow": "No puede volar en formación",
+    "noPosition": "Sin posición",
+    "tooFar": "A {{m}} m de su posición, demasiado lejos",
+    "modeChanged": "Salió: cambió a {{mode}}",
+    "otherCommand": "Salió: recibió otro comando",
+    "disarmed": "Salió: desarmado",
+    "vehicleLost": "Salió: no se recibe señal",
+    "vehicleChanged": "Salió: su ID cambió de vehículo",
+    "slotJumped": "Salió: su posición saltó, manteniéndose",
+    "removed": "Sacado, manteniéndose",
+    "error": "Salió: {{detail}}"
+  },
+  "notHeard": "Sin señal"
+}

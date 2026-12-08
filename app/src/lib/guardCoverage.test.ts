@@ -13,7 +13,7 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
   eager: true,
 }) as Record<string, string>;
 
-const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart|followStart|cameraFormat|flightRelease)\(|\bscripting\.restart\(/;
+const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|compassMotStart|followStart|formationStart|cameraFormat|flightRelease)\(|\bscripting\.restart\(/;
 
 /**
  * Calls checked another way, each with how. The count must match, so a new
@@ -26,6 +26,8 @@ const REVIEWED: Record<string, { calls: number; why: string }> = {
   "./buttonSend.ts": { calls: 6, why: "guarded() in sendButton" },
   // startFollowing() sends through guarded() with the follow vehicle's armed state.
   "./follow.ts": { calls: 1, why: "guarded() in startFollowing" },
+  // startFormation() runs only from the formation dialog's SlideToConfirm.
+  "./formation.ts": { calls: 1, why: "SlideToConfirm in FormationDialog" },
   // CutdownSection's fire() runs only from its SlideToConfirm.
   "../components/FlightTools.tsx": { calls: 1, why: "SlideToConfirm" },
 };

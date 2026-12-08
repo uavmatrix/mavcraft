@@ -1,0 +1,67 @@
+{
+  "button": "编队",
+  "buttonHelp": "让所选飞行器绕领飞机编队飞行",
+  "title": "编队飞行",
+  "sub": "您驾驶领飞机时，僚机会保持在领飞机周围的位置上。",
+  "leader": "领飞机",
+  "leaderWhy": {
+    "notFlying": "领飞机必须已解锁并处于飞行状态。请先起飞。",
+    "vehicleLost": "已无法收到领飞机的信号。"
+  },
+  "shape": "队形",
+  "shapes": {
+    "vee": "V 形",
+    "lineAbreast": "横队",
+    "column": "纵队",
+    "echelonRight": "右梯队",
+    "echelonLeft": "左梯队",
+    "diamond": "菱形",
+    "box": "方形",
+    "circle": "圆形"
+  },
+  "gap": "间距",
+  "gapShort": "间距",
+  "gapHelp": "队形中相邻位置之间的米数（5 至 200）",
+  "altStep": "高度层",
+  "altStepShort": "层",
+  "altStepHelp": "每架僚机比前一架高出此数值，确保没有两架处于同一高度（0 至 20 m）",
+  "wingmen": "僚机 · {{total}} 架中可加入 {{n}} 架",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "僚机切换到 Guided 模式，跟随领飞机的位置和航向；像平常一样操控领飞机（摇杆、任务或飞往）。当僚机的模式改变或您向其发送其他指令（如返航）时，它会退出编队。停止会让僚机原地悬停。如果领飞机丢失或解除解锁，所有僚机都将悬停。",
+  "slide_one": "滑动以使用 1 架僚机开始",
+  "slide_other": "滑动以使用 {{count}} 架僚机开始",
+  "release": "松开以开始",
+  "barTitle": "{{shape}}编队 · 领飞机 {{leader}}",
+  "waiting": "等待领飞机起飞。僚机保持原位。",
+  "inSlot": "{{total}} 架僚机中已有 {{n}} 架就位",
+  "stop": "停止",
+  "stopHelp": "停止编队。僚机将保持原位，直到您向其发送指令。",
+  "remove": "移出编队（原地保持）",
+  "state": {
+    "joining": "正在加入…",
+    "inSlot": "已就位",
+    "moving": "还需 {{m}} m"
+  },
+  "stopped": {
+    "user": "已停止。",
+    "leaderLost": "已结束：领飞机丢失。已通知僚机保持原位。",
+    "leaderDisarmed": "已结束：领飞机已解除解锁。已通知僚机保持原位。",
+    "leaderChanged": "已结束：领飞机的 ID 现属于其他飞行器。已通知僚机保持原位。",
+    "noWingmen": "已结束：没有剩余僚机。"
+  },
+  "leave": {
+    "notFlying": "未在飞行",
+    "cantFollow": "无法编队飞行",
+    "noPosition": "无位置",
+    "tooFar": "距其位置 {{m}} m，太远",
+    "modeChanged": "已退出：切换到 {{mode}}",
+    "otherCommand": "已退出：收到其他指令",
+    "disarmed": "已退出：已解除解锁",
+    "vehicleLost": "已退出：信号丢失",
+    "vehicleChanged": "已退出：其 ID 转到其他飞行器",
+    "slotJumped": "已退出：其位置发生跳变，保持原位",
+    "removed": "已移出，保持原位",
+    "error": "已退出：{{detail}}"
+  },
+  "notHeard": "未收到"
+}

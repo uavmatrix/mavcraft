@@ -1,0 +1,67 @@
+{
+  "button": "편대",
+  "buttonHelp": "선택한 기체를 리더 주위에서 편대 비행시킵니다",
+  "title": "편대 비행",
+  "sub": "리더를 조종하는 동안 윙맨은 리더 주위의 자기 자리를 유지합니다.",
+  "leader": "리더",
+  "leaderWhy": {
+    "notFlying": "리더는 무장 상태이고 비행 중이어야 합니다. 먼저 이륙하세요.",
+    "vehicleLost": "리더 신호가 더 이상 수신되지 않습니다."
+  },
+  "shape": "대형",
+  "shapes": {
+    "vee": "V자 대형",
+    "lineAbreast": "일렬 횡대",
+    "column": "종대",
+    "echelonRight": "우측 사선 대형",
+    "echelonLeft": "좌측 사선 대형",
+    "diamond": "다이아몬드",
+    "box": "박스",
+    "circle": "원형"
+  },
+  "gap": "간격",
+  "gapShort": "간격",
+  "gapHelp": "대형에서 이웃한 자리 사이의 거리(미터, 5~200)",
+  "altStep": "고도 층",
+  "altStepShort": "층",
+  "altStepHelp": "각 윙맨은 바로 앞 기체보다 이만큼 더 높이 비행하므로 같은 고도를 공유하지 않습니다(0~20 m)",
+  "wingmen": "윙맨 · {{total}}대 중 {{n}}대 합류 가능",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "윙맨은 Guided 모드로 전환해 리더의 위치와 방향을 따라갑니다. 리더는 평소처럼 조종하세요(스틱, 임무 또는 Fly to). 윙맨은 모드가 바뀌거나 Return 같은 다른 명령을 받으면 편대를 이탈합니다. Stop을 누르면 윙맨은 현재 위치에서 대기합니다. 리더를 잃거나 무장이 해제되면 모든 윙맨이 대기합니다.",
+  "slide_one": "1대의 윙맨으로 시작하려면 밀기",
+  "slide_other": "{{count}}대의 윙맨으로 시작하려면 밀기",
+  "release": "놓으면 시작",
+  "barTitle": "{{shape}} 편대 · 리더 {{leader}}",
+  "waiting": "리더가 비행하기를 기다리는 중입니다. 윙맨은 현재 위치에서 대기합니다.",
+  "inSlot": "{{total}}대 중 {{n}}대의 윙맨이 자리에 도착",
+  "stop": "정지",
+  "stopHelp": "편대를 정지합니다. 명령을 보낼 때까지 윙맨은 현재 위치에서 대기합니다.",
+  "remove": "편대에서 제외(현재 위치에서 대기)",
+  "state": {
+    "joining": "합류 중…",
+    "inSlot": "자리 도착",
+    "moving": "{{m}} m 남음"
+  },
+  "stopped": {
+    "user": "정지했습니다.",
+    "leaderLost": "종료됨: 리더를 잃었습니다. 윙맨에게 대기 명령을 보냈습니다.",
+    "leaderDisarmed": "종료됨: 리더의 무장이 해제되었습니다. 윙맨에게 대기 명령을 보냈습니다.",
+    "leaderChanged": "종료됨: 리더의 ID가 이제 다른 기체에 속합니다. 윙맨에게 대기 명령을 보냈습니다.",
+    "noWingmen": "종료됨: 남은 윙맨이 없습니다."
+  },
+  "leave": {
+    "notFlying": "비행 중 아님",
+    "cantFollow": "편대 비행 불가",
+    "noPosition": "위치 없음",
+    "tooFar": "자리에서 {{m}} m 떨어져 있어 너무 멉니다",
+    "modeChanged": "이탈: {{mode}} 모드로 전환됨",
+    "otherCommand": "이탈: 다른 명령을 받음",
+    "disarmed": "이탈: 무장 해제됨",
+    "vehicleLost": "이탈: 신호 없음",
+    "vehicleChanged": "이탈: ID가 다른 기체로 바뀜",
+    "slotJumped": "이탈: 자리가 바뀌어 대기 중",
+    "removed": "제외됨, 대기 중",
+    "error": "이탈: {{detail}}"
+  },
+  "notHeard": "수신 없음"
+}

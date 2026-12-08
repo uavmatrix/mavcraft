@@ -1,0 +1,67 @@
+{
+  "button": "Formacja",
+  "buttonHelp": "Leć wybranymi pojazdami w formacji wokół lidera",
+  "title": "Lot w formacji",
+  "sub": "Skrzydłowi utrzymują swoje miejsca wokół lidera, gdy nim sterujesz.",
+  "leader": "Lider",
+  "leaderWhy": {
+    "notFlying": "Lider musi być uzbrojony i w locie. Najpierw wystartuj.",
+    "vehicleLost": "Lider nie jest już słyszalny."
+  },
+  "shape": "Kształt",
+  "shapes": {
+    "vee": "Klin",
+    "lineAbreast": "Linia",
+    "column": "Kolumna",
+    "echelonRight": "Eszelon w prawo",
+    "echelonLeft": "Eszelon w lewo",
+    "diamond": "Romb",
+    "box": "Prostokąt",
+    "circle": "Okrąg"
+  },
+  "gap": "Odstęp",
+  "gapShort": "Odstęp",
+  "gapHelp": "Metry między sąsiednimi miejscami w kształcie (od 5 do 200)",
+  "altStep": "Warstwy wysokości",
+  "altStepShort": "Warstwy",
+  "altStepHelp": "Każdy skrzydłowy leci o tyle wyżej niż poprzedni, aby żadne dwa nie miały tej samej wysokości (od 0 do 20 m)",
+  "wingmen": "Skrzydłowi · {{n}} z {{total}} mogą dołączyć",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Skrzydłowi przełączają się na Guided i podążają za pozycją oraz kursem lidera; steruj liderem jak zwykle (drążki, misja lub Leć do). Skrzydłowy opuszcza formację, gdy zmieni się jego tryb lub wyślesz mu inne polecenie, np. Powrót. Stop zatrzymuje skrzydłowych na ich miejscach. Jeśli lider zostanie utracony lub rozbrojony, wszyscy skrzydłowi się zatrzymują.",
+  "slide_one": "Przesuń, aby zacząć z 1 skrzydłowym",
+  "slide_other": "Przesuń, aby zacząć z {{count}} skrzydłowymi",
+  "release": "Puść, aby rozpocząć",
+  "barTitle": "Formacja {{shape}} · lider {{leader}}",
+  "waiting": "Czekam, aż lider wystartuje. Skrzydłowi utrzymują pozycje.",
+  "inSlot": "{{n}} z {{total}} skrzydłowych na miejscu",
+  "stop": "Stop",
+  "stopHelp": "Zatrzymaj formację. Skrzydłowi utrzymują pozycje, aż wyślesz im polecenie.",
+  "remove": "Wyjmij z formacji (utrzymuje pozycję)",
+  "state": {
+    "joining": "Dołączanie…",
+    "inSlot": "Na miejscu",
+    "moving": "Pozostało {{m}} m"
+  },
+  "stopped": {
+    "user": "Zatrzymano.",
+    "leaderLost": "Zakończono: utracono lidera. Skrzydłowym nakazano utrzymanie pozycji.",
+    "leaderDisarmed": "Zakończono: lider został rozbrojony. Skrzydłowym nakazano utrzymanie pozycji.",
+    "leaderChanged": "Zakończono: ID lidera należy teraz do innego pojazdu. Skrzydłowym nakazano utrzymanie pozycji.",
+    "noWingmen": "Zakończono: brak skrzydłowych."
+  },
+  "leave": {
+    "notFlying": "Nie leci",
+    "cantFollow": "Nie może lecieć w formacji",
+    "noPosition": "Brak pozycji",
+    "tooFar": "{{m}} m od swojego miejsca, za daleko",
+    "modeChanged": "Opuścił: przełączono na {{mode}}",
+    "otherCommand": "Opuścił: otrzymał inne polecenie",
+    "disarmed": "Opuścił: rozbrojony",
+    "vehicleLost": "Opuścił: nie jest słyszalny",
+    "vehicleChanged": "Opuścił: jego ID zmieniło pojazd",
+    "slotJumped": "Opuścił: jego miejsce się przesunęło, utrzymuje pozycję",
+    "removed": "Wyjęty, utrzymuje pozycję",
+    "error": "Opuścił: {{detail}}"
+  },
+  "notHeard": "Brak sygnału"
+}

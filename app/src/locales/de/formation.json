@@ -1,0 +1,67 @@
+{
+  "button": "Formation",
+  "buttonHelp": "Ausgewählte Fahrzeuge in Formation um einen Leader fliegen",
+  "title": "In Formation fliegen",
+  "sub": "Die Rottenflieger halten ihren Platz um den Leader, während du ihn fliegst.",
+  "leader": "Leitfahrzeug",
+  "leaderWhy": {
+    "notFlying": "Das Leitfahrzeug muss bewaffnet sein und fliegen. Starte zuerst.",
+    "vehicleLost": "Das Leitfahrzeug wird nicht mehr empfangen."
+  },
+  "shape": "Form",
+  "shapes": {
+    "vee": "Keil",
+    "lineAbreast": "Linie nebeneinander",
+    "column": "Kolonne",
+    "echelonRight": "Staffel rechts",
+    "echelonLeft": "Staffel links",
+    "diamond": "Raute",
+    "box": "Box",
+    "circle": "Kreis"
+  },
+  "gap": "Abstand",
+  "gapShort": "Abstand",
+  "gapHelp": "Meter zwischen benachbarten Plätzen in der Form (5 bis 200)",
+  "altStep": "Höhenstufen",
+  "altStepShort": "Stufen",
+  "altStepHelp": "Jeder Rottenflieger fliegt diesen Betrag höher als der vorige, damit keine zwei auf gleicher Höhe sind (0 bis 20 m)",
+  "wingmen": "Rottenflieger · {{n}} von {{total}} können beitreten",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Die Rottenflieger wechseln auf Guided und folgen der Position und dem Kurs des Leitfahrzeugs. Fliege das Leitfahrzeug wie gewohnt (Sticks, Mission oder Fliege zu). Ein Rottenflieger verlässt die Formation, wenn sein Modus wechselt oder du ihm einen anderen Befehl gibst, etwa Rückkehr. Stopp lässt die Rottenflieger an ihrer Stelle halten. Geht das Leitfahrzeug verloren oder wird entwaffnet, halten alle Rottenflieger.",
+  "slide_one": "Zum Starten mit 1 Rottenflieger schieben",
+  "slide_other": "Zum Starten mit {{count}} Rottenfliegern schieben",
+  "release": "Zum Starten loslassen",
+  "barTitle": "Formation {{shape}} · Leitfahrzeug {{leader}}",
+  "waiting": "Warten, bis der Leader fliegt. Die Rottenflieger halten ihre Position.",
+  "inSlot": "{{n}} von {{total}} Rottenfliegern auf Position",
+  "stop": "Stopp",
+  "stopHelp": "Formation anhalten. Die Rottenflieger halten, bis du ihnen einen Befehl gibst.",
+  "remove": "Aus der Formation nehmen (es hält seine Position)",
+  "state": {
+    "joining": "Tritt bei…",
+    "inSlot": "Auf Position",
+    "moving": "noch {{m}} m"
+  },
+  "stopped": {
+    "user": "Gestoppt.",
+    "leaderLost": "Beendet: Das Leitfahrzeug ging verloren. Die Rottenflieger wurden angewiesen zu halten.",
+    "leaderDisarmed": "Beendet: Das Leitfahrzeug wurde entwaffnet. Die Rottenflieger wurden angewiesen zu halten.",
+    "leaderChanged": "Beendet: Die ID des Leitfahrzeugs gehört jetzt zu einem anderen Fahrzeug. Die Rottenflieger wurden angewiesen zu halten.",
+    "noWingmen": "Beendet: keine Rottenflieger mehr."
+  },
+  "leave": {
+    "notFlying": "Fliegt nicht",
+    "cantFollow": "Kann nicht in Formation fliegen",
+    "noPosition": "Keine Position",
+    "tooFar": "{{m}} m von seinem Platz entfernt, zu weit",
+    "modeChanged": "Ausgetreten: auf {{mode}} gewechselt",
+    "otherCommand": "Ausgetreten: anderen Befehl erhalten",
+    "disarmed": "Ausgetreten: entwaffnet",
+    "vehicleLost": "Ausgetreten: nicht mehr empfangen",
+    "vehicleChanged": "Ausgetreten: seine ID gehört jetzt zu einem anderen Fahrzeug",
+    "slotJumped": "Ausgetreten: sein Platz hat gewechselt, hält",
+    "removed": "Herausgenommen, hält",
+    "error": "Ausgetreten: {{detail}}"
+  },
+  "notHeard": "Nicht empfangen"
+}

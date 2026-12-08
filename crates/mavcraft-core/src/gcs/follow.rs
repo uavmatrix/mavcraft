@@ -207,7 +207,7 @@ impl Gcs {
 
     /// Switch `v` to `name` (from its own mode table), up to 3 attempts, and
     /// wait for its HEARTBEAT to agree.
-    fn follow_mode(&self, v: &Target, name: &str) -> Result<(), Error> {
+    pub(super) fn follow_mode(&self, v: &Target, name: &str) -> Result<(), Error> {
         let mode = v
             .kind
             .mode(name)
@@ -244,7 +244,7 @@ impl Gcs {
 
     /// Tell the vehicle to hold (its own Hold mode). Best effort: the loop
     /// stops either way.
-    fn follow_hold(&self, v: &Target) -> Option<String> {
+    pub(super) fn follow_hold(&self, v: &Target) -> Option<String> {
         let hold = v.kind.commands().hold?;
         match self.follow_mode(v, hold) {
             Ok(()) => Some(hold.to_string()),
@@ -385,7 +385,7 @@ impl Gcs {
         }
     }
 
-    fn follow_send(
+    pub(super) fn follow_send(
         &self,
         v: &Target,
         how: Follow,

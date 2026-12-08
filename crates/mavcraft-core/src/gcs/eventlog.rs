@@ -154,6 +154,11 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
             "mavcraft::follow",
             format!("follow-me #{sysid} stopped"),
         ),
+        E::FormationChanged => (
+            Level::Debug,
+            "mavcraft::formation",
+            "formation changed".to_string(),
+        ),
         E::TrackerFound { sysid } => (
             Level::Info,
             "mavcraft::tracker",

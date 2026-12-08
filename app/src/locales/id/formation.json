@@ -1,0 +1,67 @@
+{
+  "button": "Formasi",
+  "buttonHelp": "Terbangkan kendaraan yang dipilih dalam formasi mengelilingi pemimpin",
+  "title": "Terbang dalam formasi",
+  "sub": "Wingman tetap di posisinya mengelilingi pemimpin saat Anda menerbangkannya.",
+  "leader": "Pemimpin",
+  "leaderWhy": {
+    "notFlying": "Pemimpin harus dalam keadaan armed dan terbang. Lepas landas dulu.",
+    "vehicleLost": "Pemimpin tidak terdengar lagi."
+  },
+  "shape": "Bentuk",
+  "shapes": {
+    "vee": "Huruf V",
+    "lineAbreast": "Berjajar",
+    "column": "Kolom",
+    "echelonRight": "Eselon kanan",
+    "echelonLeft": "Eselon kiri",
+    "diamond": "Berlian",
+    "box": "Kotak",
+    "circle": "Lingkaran"
+  },
+  "gap": "Jarak",
+  "gapShort": "Jarak",
+  "gapHelp": "Meter antara posisi yang bersebelahan dalam bentuk (5 sampai 200)",
+  "altStep": "Lapisan ketinggian",
+  "altStepShort": "Lapisan",
+  "altStepHelp": "Setiap wingman terbang setinggi ini lebih tinggi dari wingman sebelumnya, sehingga tidak ada yang berbagi ketinggian (0 sampai 20 m)",
+  "wingmen": "Wingman · {{n}} dari {{total}} dapat bergabung",
+  "layer": "#{{n}} · +{{m}} m",
+  "how": "Wingman beralih ke Guided dan mengikuti posisi serta heading pemimpin; terbangkan pemimpin seperti biasa (stik, misi, atau Terbang ke). Wingman keluar dari formasi saat modenya berubah atau Anda mengirim perintah lain, seperti Kembali. Stop membuat wingman tetap di posisinya. Jika pemimpin hilang atau di-disarm, semua wingman bertahan di posisinya.",
+  "slide_one": "Geser untuk mulai dengan 1 wingman",
+  "slide_other": "Geser untuk mulai dengan {{count}} wingman",
+  "release": "Lepaskan untuk mulai",
+  "barTitle": "Formasi {{shape}} · pemimpin {{leader}}",
+  "waiting": "Menunggu pemimpin terbang. Wingman bertahan di posisinya.",
+  "inSlot": "{{n}} dari {{total}} wingman sudah di posisi",
+  "stop": "Berhenti",
+  "stopHelp": "Hentikan formasi. Wingman bertahan di posisinya sampai Anda mengirim perintah.",
+  "remove": "Keluarkan dari formasi (tetap bertahan di posisinya)",
+  "state": {
+    "joining": "Bergabung…",
+    "inSlot": "Di posisi",
+    "moving": "{{m}} m lagi"
+  },
+  "stopped": {
+    "user": "Dihentikan.",
+    "leaderLost": "Selesai: pemimpin hilang. Wingman diminta bertahan.",
+    "leaderDisarmed": "Selesai: pemimpin di-disarm. Wingman diminta bertahan.",
+    "leaderChanged": "Selesai: ID pemimpin sekarang milik kendaraan lain. Wingman diminta bertahan.",
+    "noWingmen": "Selesai: tidak ada wingman tersisa."
+  },
+  "leave": {
+    "notFlying": "Tidak terbang",
+    "cantFollow": "Tidak bisa terbang dalam formasi",
+    "noPosition": "Tidak ada posisi",
+    "tooFar": "{{m}} m dari posisinya, terlalu jauh",
+    "modeChanged": "Keluar: beralih ke {{mode}}",
+    "otherCommand": "Keluar: menerima perintah lain",
+    "disarmed": "Keluar: di-disarm",
+    "vehicleLost": "Keluar: tidak terdengar",
+    "vehicleChanged": "Keluar: ID-nya pindah ke kendaraan lain",
+    "slotJumped": "Keluar: posisinya berpindah, bertahan",
+    "removed": "Dikeluarkan, bertahan",
+    "error": "Keluar: {{detail}}"
+  },
+  "notHeard": "Tidak terdengar"
+}
