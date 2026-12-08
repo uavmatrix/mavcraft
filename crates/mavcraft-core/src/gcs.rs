@@ -1696,9 +1696,14 @@ impl Gcs {
             }
             Some(Takeoff::GuidedNavTakeoff) => {
                 // ArduPilot refuses NAV_TAKEOFF while disarmed and says nothing
-                // about why; tell the user to arm first instead.
-                if !self.telemetry().armed {
-                    return Err(Error::NotArmed);
+                // about why; tell the user to arm first instead. Right after an
+                // arm command the heartbeat may not show it yet: give it a moment.
+                let t0 = std::time::Instant::now();
+                while !self.telemetry().armed {
+                    if t0.elapsed() > std::time::Duration::from_millis(2500) {
+                        return Err(Error::NotArmed);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
                 }
                 if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {
                     self.set_mode_on(kind, "GUIDED")?;
