@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Camera {{n}}",
   "add": "Magdagdag ng drone",
   "addHelp": "Mananatiling nakakonekta ang mga drone na nakakonekta na. Sasali ang bagong drone sa listahan ng Fleet; kung pareho ang system ID nito sa iba, magtatanong ang MavCraft kung bibigyan ito ng bago.",
+  "addTitle": "Magdagdag ng isa pang drone",
+  "addShort": "Idagdag",
+  "addOpenHelp": "Magpalipad ng ilang drone nang sabay: ikonekta ang isa pa gamit ang Connect ID, UDP port, TCP address o USB, kasama ng mga nakakonekta na.",
+  "addLocalHelp": "Bawat drone ay kailangan ng sariling link. Mananatiling nakakonekta ang mga drone na mayroon ka. Ang bagong drone sa link na gamit mo na ay sumasali sa Pair.",
   "clash": {
     "title": "Dalawang drone ang may parehong ID",
     "sub": "May system ID {{sysid}} ang {{name}}, gaya ng {{other}}.",

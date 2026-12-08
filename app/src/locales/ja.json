@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "フリート",
     "advanced": "詳細設定",
-    "advancedSummary": "追加リンク、システム ID、レート、署名",
+    "advancedSummary": "システム ID、レート、署名",
     "extraLinks": "追加の機体リンク",
     "simBalloon": "気球",
     "simBalloonHelp": "シミュレーションの気象観測気球。高度 30 km まで、実時間の 30 倍速",

@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Kamera {{n}}",
   "add": "Tambah dron",
   "addHelp": "Dron yang sudah disambung kekal disambung. Dron baharu menyertai senarai Armada; jika ID sistemnya sama dengan dron lain, MavCraft bertanya untuk memberinya ID baharu.",
+  "addTitle": "Tambah dron lain",
+  "addShort": "Tambah",
+  "addOpenHelp": "Terbangkan beberapa dron serentak: sambungkan satu lagi dengan Connect ID, port UDP, alamat TCP atau USB, bersama yang sudah disambungkan.",
+  "addLocalHelp": "Setiap dron perlukan pautannya sendiri. Dron yang sedia ada kekal disambungkan. Dron baharu pada pautan yang sudah digunakan menyertai melalui Pasang.",
   "clash": {
     "title": "Dua dron guna ID yang sama",
     "sub": "{{name}} mempunyai ID sistem {{sysid}}, sama seperti {{other}}.",

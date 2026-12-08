@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "Fleet",
     "advanced": "Advanced",
-    "advancedSummary": "Extra links, system ID, rates, signing",
+    "advancedSummary": "System ID, rates, signing",
     "extraLinks": "Extra vehicle links",
     "simBalloon": "Balloon",
     "simBalloonHelp": "A simulated weather balloon to 30 km, 30 times real time",

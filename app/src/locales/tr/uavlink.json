@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Kamera {{n}}",
   "add": "Drone ekle",
   "addHelp": "Zaten bağlı olan dronlar bağlı kalır. Yeni drone Filo listesine katılır; başka bir dronla aynı sistem kimliğine sahipse MavCraft yeni kimlik vermeyi sorar.",
+  "addTitle": "Başka bir drone ekle",
+  "addShort": "Ekle",
+  "addOpenHelp": "Birden çok drone'u aynı anda uçurun: bağlı olanların yanına Connect ID, UDP portu, TCP adresi veya USB ile bir tane daha bağlayın.",
+  "addLocalHelp": "Her drone'un kendi bağlantısı olmalı. Bağlı drone'lar bağlı kalır. Zaten kullandığınız bir bağlantıda duyulan yeni drone Eşleştir ile katılır.",
   "clash": {
     "title": "İki drone aynı kimliği kullanıyor",
     "sub": "{{name}} sistem kimliği {{sysid}}, {{other}} ile aynı.",

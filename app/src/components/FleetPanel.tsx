@@ -9,6 +9,7 @@ import { useApp } from "../lib/store";
 import {
   deleteGroup,
   makeActive,
+  openAddDrone,
   openPreview,
   saveGroup,
   select,
@@ -82,6 +83,10 @@ export function FleetPanel() {
             {t("fleet.all")}
           </button>
         )}
+        <button className="btn h-[22px] px-2 text-[11px] gap-1" title={t("uavlink.addOpenHelp")} onClick={openAddDrone} data-add-drone-button>
+          <Plus size={11} />
+          {t("uavlink.addShort")}
+        </button>
         <PairButton />
       </div>
 

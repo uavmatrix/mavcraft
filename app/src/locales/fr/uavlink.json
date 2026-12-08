@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Caméra {{n}}",
   "add": "Ajouter un drone",
   "addHelp": "Les drones déjà connectés le restent. Le nouveau rejoint la liste de la flotte ; s'il a le même ID système qu'un autre drone, MavCraft propose de lui en donner un nouveau.",
+  "addTitle": "Ajouter un autre drone",
+  "addShort": "Ajouter",
+  "addOpenHelp": "Pilotez plusieurs drones à la fois : connectez-en un de plus par son Connect ID, un port UDP, une adresse TCP ou l'USB, à côté de ceux déjà connectés.",
+  "addLocalHelp": "Chaque drone a besoin de sa propre liaison. Les drones déjà connectés le restent. Un nouveau drone entendu sur une liaison déjà utilisée rejoint la flotte avec Appairer.",
   "clash": {
     "title": "Deux drones ont le même ID",
     "sub": "{{name}} a l'ID système {{sysid}}, comme {{other}}.",

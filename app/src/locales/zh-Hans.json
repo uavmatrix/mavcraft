@@ -348,7 +348,7 @@
     "oneSim": "或启动单个模拟器",
     "simFleet": "机群",
     "advanced": "高级",
-    "advancedSummary": "额外链路、系统 ID、速率、签名",
+    "advancedSummary": "系统 ID、速率、签名",
     "extraLinks": "额外飞行器链路",
     "simArdu": "ArduCopter",
     "simPx4": "PX4"

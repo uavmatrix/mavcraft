@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "편대",
     "advanced": "고급",
-    "advancedSummary": "추가 링크, 시스템 ID, 전송률, 서명",
+    "advancedSummary": "시스템 ID, 전송률, 서명",
     "extraLinks": "추가 기체 링크",
     "simBalloon": "기구",
     "simBalloonHelp": "30 km까지 올라가는 시뮬레이션 기상 기구, 실시간의 30배 속도",

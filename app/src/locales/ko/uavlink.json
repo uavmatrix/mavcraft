@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · 카메라 {{n}}",
   "add": "드론 추가",
   "addHelp": "이미 연결된 드론은 그대로 연결됩니다. 새 드론은 편대 목록에 합류합니다. 다른 드론과 시스템 ID가 같으면 MavCraft가 새 ID를 줄지 묻습니다.",
+  "addTitle": "다른 드론 추가",
+  "addShort": "추가",
+  "addOpenHelp": "여러 드론을 동시에 비행: 이미 연결된 드론 옆에 Connect ID, UDP 포트, TCP 주소 또는 USB로 한 대를 더 연결합니다.",
+  "addLocalHelp": "드론마다 자체 링크가 필요합니다. 연결된 드론은 계속 연결됩니다. 이미 쓰는 링크에서 새로 보이는 드론은 페어링으로 추가합니다.",
   "clash": {
     "title": "두 드론의 ID가 같습니다",
     "sub": "{{name}}의 시스템 ID는 {{sysid}}로 {{other}}와 같습니다.",

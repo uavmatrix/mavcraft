@@ -41,6 +41,10 @@
   "cameraLabel": "{{drone}} · Camera {{n}}",
   "add": "Thêm drone",
   "addHelp": "Các drone đã kết nối vẫn giữ kết nối. Drone mới vào danh sách Đội bay; nếu trùng System ID với drone khác, MavCraft sẽ hỏi để đặt ID mới.",
+  "addTitle": "Thêm một drone khác",
+  "addShort": "Thêm",
+  "addOpenHelp": "Bay nhiều drone cùng lúc: kết nối thêm một chiếc bằng Connect ID, cổng UDP, địa chỉ TCP hoặc USB, bên cạnh các drone đã kết nối.",
+  "addLocalHelp": "Mỗi drone cần liên kết riêng. Các drone đã kết nối vẫn giữ kết nối. Drone mới trên liên kết bạn đang dùng sẽ tham gia qua Ghép nối.",
   "clash": {
     "title": "Hai drone dùng cùng ID",
     "sub": "{{name}} có System ID {{sysid}}, giống {{other}}.",

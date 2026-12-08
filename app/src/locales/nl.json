@@ -349,7 +349,7 @@
     "oneSim": "Of start één simulator",
     "simFleet": "Vloot",
     "advanced": "Geavanceerd",
-    "advancedSummary": "Extra verbindingen, systeem-ID, rates, ondertekening",
+    "advancedSummary": "Systeem-ID, rates, ondertekening",
     "extraLinks": "Extra voertuigverbindingen",
     "simArdu": "ArduCopter",
     "simPx4": "PX4"

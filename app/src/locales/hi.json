@@ -355,7 +355,7 @@
     "simPx4": "PX4",
     "simFleet": "फ़्लीट",
     "advanced": "उन्नत",
-    "advancedSummary": "अतिरिक्त लिंक, सिस्टम ID, रेट, साइनिंग",
+    "advancedSummary": "सिस्टम ID, रेट, साइनिंग",
     "extraLinks": "अतिरिक्त वाहन लिंक",
     "simBalloon": "गुब्बारा",
     "simBalloonHelp": "30 km तक उड़ता सिम्युलेटेड मौसम गुब्बारा, असली समय से 30 गुना तेज़",

@@ -158,3 +158,11 @@ export function tidyLinkVideo(links: UavLink[]) {
   }
   if (Object.keys(patch).length) s.setSettings(patch);
 }
+
+/** The first UDP port from 14551 up that no open link listens on: one port per drone. */
+export function nextUdpPort(links: string[]): string {
+  const used = new Set(links.map((u) => u.match(/^udp\w*:.*:(\d+)$/)?.[1]).filter(Boolean));
+  let p = 14551;
+  while (used.has(String(p))) p++;
+  return String(p);
+}

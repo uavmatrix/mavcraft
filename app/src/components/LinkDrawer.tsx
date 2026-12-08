@@ -2,7 +2,7 @@
 // link settings most people never touch (folded away under Advanced).
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, ChevronRight, Globe, Network, Radio, Search, Usb, X } from "lucide-react";
+import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { run, autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
@@ -16,7 +16,9 @@ import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkDetails, UavlinkLabel } from "./UavcastLink";
-import { isUavlink } from "../lib/uavlink";
+import { isUavlink, nextUdpPort } from "../lib/uavlink";
+
+type ConnectTab = "nearby" | "uavcast";
 
 type LinkKind = "udp" | "tcp" | "serial";
 
@@ -128,6 +130,52 @@ function StatusCard() {
             </div>
           );
         })}
+      {!s.demo && <AddDrone />}
+    </div>
+  );
+}
+
+/**
+ * "Add drone": one more drone next to the ones connected, by Connect ID or on
+ * its own link (UDP port, TCP or serial). Always in sight under the links, so
+ * flying several drones never means hunting through "Switch link".
+ */
+function AddDrone() {
+  const { t } = useTranslation();
+  const open = useFleet((f) => f.addDrone);
+  const links = useFleet((f) => f.links);
+  const lastTab = useApp((s) => s.settings.connectTab);
+  // UAVcast first when a drone is already on the direct link.
+  const [tab, setTab] = useState<ConnectTab>(() => (links.some(isUavlink) ? "uavcast" : lastTab));
+  const close = () => useFleet.getState().set({ addDrone: false });
+  if (!open) {
+    return (
+      <div className="border-t border-line/60 px-3 py-2">
+        <button className="btn w-full h-7 gap-1.5 border-dashed border-primary/60 text-primary hover:bg-primary-soft" title={t("uavlink.addOpenHelp")} onClick={() => useFleet.getState().set({ addDrone: true })}>
+          <Plus size={13} />
+          {t("uavlink.add")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="border-t border-line/60 bg-panel/60" data-add-drone>
+      <div className="flex items-center gap-2 px-3 pt-2 pb-1">
+        <Plus size={13} className="text-primary shrink-0" />
+        <b className="flex-1 text-xs">{t("uavlink.addTitle")}</b>
+        <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={close}>
+          <X size={12} />
+        </button>
+      </div>
+      <ConnectTabs tab={tab} onTab={setTab} />
+      {tab === "uavcast" ? (
+        <UavcastConnect onDone={close} />
+      ) : (
+        <>
+          <p className="px-3 pb-1 text-[10.5px] text-dim">{t("uavlink.addLocalHelp")}</p>
+          <ManualLink add onDone={close} />
+        </>
+      )}
     </div>
   );
 }
@@ -183,13 +231,14 @@ function RecentLinks() {
   );
 }
 
-function ManualLink() {
+/** A link by hand. `add`: opened next to the links already connected instead of replacing them. */
+function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
   const { t } = useTranslation();
   const s = useApp();
-  const init = parseLink(s.settings.lastLink);
+  const init = parseLink(add ? "" : s.settings.lastLink);
   const [kind, setKind] = useState<LinkKind>(init.kind);
   const [host, setHost] = useState(init.kind === "tcp" ? init.host : "127.0.0.1");
-  const [udpPort, setUdpPort] = useState(init.kind === "udp" ? init.port : "14550");
+  const [udpPort, setUdpPort] = useState(add ? nextUdpPort(useFleet.getState().links) : init.kind === "udp" ? init.port : "14550");
   const [tcpPort, setTcpPort] = useState(init.kind === "tcp" ? init.port : "5760");
   const [serial, setSerial] = useState(init.serial);
   const [baud, setBaud] = useState(init.baud);
@@ -256,12 +305,20 @@ function ManualLink() {
           disabled={busy || (kind === "serial" && !serial)}
           onClick={async () => {
             setBusy(true);
-            await connectTo(url);
+            if (add) {
+              try {
+                await core.addLink(url);
+                void refreshLinks();
+                onDone?.();
+              } catch (e) {
+                useApp.getState().toast("error", errorText(e));
+              }
+            } else await connectTo(url);
             setBusy(false);
           }}
         >
-          <Cable size={13} />
-          {t("link.connect")}
+          {add ? <Plus size={13} /> : <Cable size={13} />}
+          {add ? t("uavlink.add") : t("link.connect")}
         </button>
       </div>
     </>
@@ -321,35 +378,6 @@ function Demo() {
 }
 
 // ---------------------------------------------------------------- advanced
-
-/** Extra UDP links for a fleet: one port per vehicle, like Fleet Manager assigns. */
-function ExtraLinks() {
-  const { t } = useTranslation();
-  const [port, setPort] = useState("14551");
-  const [adding, setAdding] = useState(false);
-  return (
-    <>
-      <SectionTitle>{t("link.extraLinks")}</SectionTitle>
-      <div className="px-3 flex gap-2 items-center">
-        <span className="text-xs text-dim">{t("fleet.links.udpPort")}</span>
-        <input className="input w-20 num text-right" value={port} onChange={(e) => setPort(e.target.value)} />
-        <button
-          className="btn flex-1"
-          disabled={adding || !/^\d+$/.test(port)}
-          onClick={async () => {
-            setAdding(true);
-            await run(core.addLink(`udpin:0.0.0.0:${port}`));
-            setPort(String(Number(port) + 1));
-            setAdding(false);
-          }}
-        >
-          {t("fleet.links.add")}
-        </button>
-      </div>
-      <p className="px-3 pt-1 pb-2 text-[10.5px] text-dim">{t("fleet.links.help")}</p>
-    </>
-  );
-}
 
 /** Our MAVLink identity and UDP forwarding. Applied to the core at once. */
 function GroundStationSection() {
@@ -426,10 +454,8 @@ function GroundStationSection() {
 }
 
 function Advanced() {
-  const connected = useApp((s) => s.connected && !s.demo);
   return (
     <>
-      {connected && <ExtraLinks />}
       <GroundStationSection />
       <StreamRatesSection />
       <SigningSection />
@@ -440,9 +466,8 @@ function Advanced() {
 // ---------------------------------------------------------------- drawer
 
 /** Two ways to connect, side by side: a vehicle nearby, or a UAVcast drone anywhere. */
-function ConnectTabs() {
+function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) => void }) {
   const { t } = useTranslation();
-  const tab = useApp((s) => s.settings.connectTab);
   const tabs = [
     { id: "nearby", icon: Usb, label: t("uavlink.tabNearby"), hint: t("uavlink.tabNearbyHint") },
     { id: "uavcast", icon: Globe, label: t("uavlink.tabUavcast"), hint: t("uavlink.tabUavcastHint") },
@@ -457,7 +482,7 @@ function ConnectTabs() {
           className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
             tab === id ? "border-primary bg-primary-soft text-fg" : "border-line bg-panel text-muted hover:bg-raised"
           }`}
-          onClick={() => useApp.getState().setSettings({ connectTab: id })}
+          onClick={() => onTab(id)}
         >
           <Icon size={16} className={tab === id ? "text-primary shrink-0" : "shrink-0"} />
           <span className="min-w-0">
@@ -483,7 +508,7 @@ export function LinkDrawer() {
   const tab = useApp((s) => s.settings.connectTab);
   const connect = (
     <>
-      <ConnectTabs />
+      <ConnectTabs tab={tab} onTab={(id) => useApp.getState().setSettings({ connectTab: id })} />
       {tab === "uavcast" ? (
         <UavcastConnect />
       ) : (
