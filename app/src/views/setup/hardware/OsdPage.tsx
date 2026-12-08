@@ -33,6 +33,7 @@ import { useApp, useVehicle } from "../../../lib/store";
 import { ConfirmButton } from "../../../components/VehicleActions";
 import { Notice } from "./common";
 import { OsdCanvas } from "./OsdCanvas";
+import { enumOption } from "../../../lib/paramDocs";
 
 const GROUP_ORDER: OsdGroup[] = ["flight", "power", "nav", "link", "other"];
 const CHANNELS = [0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
@@ -157,8 +158,8 @@ function OsdEditor() {
     params[pname] === undefined ? null : (
       <label className="flex items-center gap-1.5 text-[12px] text-muted" title={pname}>
         {extra}
-        <select className="input pr-6 h-6" value={val(pname)} onChange={(e) => edit({ [pname]: Number(e.target.value) })}>
-          {!opts.some((o) => o.v === val(pname)) && <option value={val(pname)}>{val(pname)}</option>}
+        <select className="input pr-6 h-6" value={enumOption(opts, val(pname) ?? NaN)?.v ?? val(pname)} onChange={(e) => edit({ [pname]: Number(e.target.value) })}>
+          {!enumOption(opts, val(pname) ?? NaN) && <option value={val(pname)}>{val(pname)}</option>}
           {opts.map((o) => (
             <option key={o.v} value={o.v}>
               {o.label}

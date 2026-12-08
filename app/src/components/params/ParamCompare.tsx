@@ -8,7 +8,7 @@ import { core, type Param } from "../../lib/core";
 import { useApp } from "../../lib/store";
 import { guard } from "../../lib/safety";
 import { countDiff, defaultPicks, diffParams, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
-import type { Doc, Docs } from "../../lib/paramDocs";
+import { valueLabel, type Doc, type Docs } from "../../lib/paramDocs";
 import { checkValue, unitLabel } from "../../lib/px4";
 
 export interface CompareProps {
@@ -222,7 +222,7 @@ function CompareRow({
   const { t } = useTranslation();
   const changed = r.status === "changed";
   const label = (v: number) => {
-    const l = doc?.v?.[String(v)];
+    const l = valueLabel(doc, v);
     return l ? `${fmt(v, r.name)} · ${l}` : fmt(v, r.name);
   };
   return (

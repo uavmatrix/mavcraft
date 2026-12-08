@@ -143,6 +143,12 @@ export function valueList(doc: Doc | undefined): { v: number; label: string }[] 
     .sort((a, b) => a.v - b.v);
 }
 
+/** The enum option a parameter value stands for. Parameters travel as float32,
+ *  so 0.3 arrives as 0.30000001192…: compare with a float32-sized tolerance. */
+export function enumOption<T extends { v: number }>(options: T[], value: number): T | undefined {
+  return options.find((o) => o.v === value) ?? options.find((o) => Math.abs(o.v - value) <= 1e-6 * Math.max(1, Math.abs(o.v)));
+}
+
 /** Bitmask bits sorted by bit number. */
 export function bitList(doc: Doc | undefined): { bit: number; label: string }[] {
   if (!doc?.b) return [];
@@ -169,9 +175,7 @@ export function withBit(value: number, bit: number, on: boolean): number {
 
 /** The label of the value an enum parameter holds, if named. */
 export function valueLabel(doc: Doc | undefined, value: number): string | undefined {
-  if (!doc?.v) return undefined;
-  for (const [k, label] of Object.entries(doc.v)) if (Number(k) === value) return label;
-  return undefined;
+  return enumOption(valueList(doc), value)?.label;
 }
 
 /** Text the parameter filter searches besides the name. */

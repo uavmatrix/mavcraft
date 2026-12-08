@@ -184,10 +184,17 @@ export async function startBridge(secondary = false) {
   }
 }
 
+/** Bumped when a link opens. Event handlers that await something check it
+ *  afterwards, so a slow answer about the old link can't undo the new one
+ *  (connecting while connected sends linkClosed, linkOpened, vehicleFound in
+ *  quick succession). */
+let linkEpoch = 0;
+
 async function handleEvent(e: CoreEvent) {
   const s = useApp.getState();
   switch (e.type) {
     case "linkOpened":
+      linkEpoch++;
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
@@ -203,7 +210,10 @@ async function handleEvent(e: CoreEvent) {
       s.toast("ok", t("link.restored", { url: e.url }));
       break;
     case "linkClosed": {
+      const epoch = linkEpoch;
       const info = await core.linkInfo();
+      // A new link opened meanwhile: its own events have set the state.
+      if (epoch !== linkEpoch) break;
       s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null });
       clearProfile();
       live.t = null;
@@ -231,7 +241,9 @@ async function handleEvent(e: CoreEvent) {
       s.set({ paramProgress: { received: e.received, total: e.total } });
       break;
     case "paramsLoaded": {
+      const epoch = linkEpoch;
       const ps = await core.params();
+      if (epoch !== linkEpoch) break;
       s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])) });
       void loadParamDefaults();
       // Q_ENABLE decides whether a plane is a QuadPlane (its Land, Takeoff and Q modes).
