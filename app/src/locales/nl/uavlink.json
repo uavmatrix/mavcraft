@@ -40,5 +40,18 @@
   "tabUavcastHint": "Via internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",
   "add": "Drone toevoegen",
-  "addHelp": "Drones die al verbonden zijn blijven verbonden. De nieuwe verschijnt in de vlootlijst; heeft hij hetzelfde systeem-ID als een andere drone, geef hem dan via Koppelen een nieuw ID."
+  "addHelp": "Drones die al verbonden zijn blijven verbonden. De nieuwe drone komt in de vlootlijst; heeft hij hetzelfde systeem-ID als een andere, dan vraagt MavCraft of hij een nieuw ID krijgt.",
+  "clash": {
+    "title": "Twee drones gebruiken hetzelfde ID",
+    "sub": "{{name}} heeft systeem-ID {{sysid}}, net als {{other}}.",
+    "why": "MAVLink onderscheidt voertuigen op hun systeem-ID, dus MavCraft kan ze niet allebei tonen of vliegen tot er één verandert.",
+    "what": "MavCraft kan {{name}} ID {{to}} geven: het ID wordt op de drone ingesteld en de autopilot herstart, dat duurt ongeveer een halve minuut. De drone moet ontwapend zijn.",
+    "armed": "{{name}} is gewapend. Land en ontwapen eerst.",
+    "fix": "Geef ID {{to}}",
+    "notNow": "Niet nu",
+    "close": "Sluiten",
+    "working": "{{name}} krijgt ID {{to}}…",
+    "done": "{{name}} heeft nu ID {{to}} en komt in de vloot.",
+    "failed": "Het ID is niet veranderd. Probeer opnieuw of stel SYSID_THISMAV in op de drone."
+  }
 }

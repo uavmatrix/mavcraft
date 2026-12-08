@@ -1,7 +1,7 @@
 //! Several UAVcast drones at once: each over its own direct link, next to each
 //! other in one MavCraft. Each link reaches only its own drone, with its own
-//! approval and its own camera ports; a second drone joins the fleet through
-//! the Pair window like any other new vehicle.
+//! approval and its own camera ports. A drone on a direct link joins the fleet
+//! by itself; one with a taken system id gets a new id on request.
 
 #![cfg(feature = "uavmatrix")]
 
@@ -42,7 +42,7 @@ fn two_drones_over_two_direct_links() {
         .unwrap()
     };
     let _sim_a = sim(fc_a, 1);
-    let _sim_b = sim(fc_b, 2);
+    let _sim_b = sim(fc_b, 1);
     uavlink::add_address_hint(&id_a, vec![addr_a]);
     uavlink::add_address_hint(&id_b, vec![addr_b]);
 
@@ -66,13 +66,33 @@ fn two_drones_over_two_direct_links() {
     let ports: HashSet<_> = links.iter().flat_map(|l| l.video_urls.clone()).collect();
     assert_eq!(ports.len(), 2 * uavlink::CAMERAS);
 
-    // Drone B shows up as a new vehicle on its own link, and joins on Pair.
-    wait_until("drone B heard", Duration::from_secs(20), || {
+    // Drone B has the same system id as A (UAVcast drones often all use 1):
+    // it is not merged with A, MavCraft offers to give it a new id.
+    wait_until("drone B clash", Duration::from_secs(20), || {
         gcs.pairing()
             .candidates
             .iter()
-            .any(|c| c.sysid == 2 && c.link == url_b && !c.clash)
+            .any(|c| c.sysid == 1 && c.link == url_b && c.clash && c.direct && !c.armed)
     });
+    assert_eq!(gcs.fleet().len(), 1);
+    // Only on a direct link, and never to an id in use.
+    assert!(gcs.link_reassign(1, "udpin:0.0.0.0:14550", 2).is_err());
+    assert!(gcs.link_reassign(1, &url_b, 1).is_err());
+    // No Pair window needed: the link reaches only that drone.
+    gcs.link_reassign(1, &url_b, 2).unwrap();
+    wait_until("both in the fleet", Duration::from_secs(30), || {
+        let f = gcs.fleet();
+        f.iter().any(|v| v.sysid == 1 && v.link == url_a)
+            && f.iter().any(|v| v.sysid == 2 && v.link == url_b)
+    });
+    wait_until("old id gone", Duration::from_secs(5), || {
+        gcs.pairing().candidates.is_empty()
+    });
+
+    // A drone the user unpairs stays out until they add it again.
+    gcs.unpair(2).unwrap();
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(gcs.fleet().iter().all(|v| v.sysid != 2));
     gcs.pair_start(60, false).unwrap();
     wait_until("drone B pairable", Duration::from_secs(10), || {
         gcs.pairing()
@@ -81,11 +101,7 @@ fn two_drones_over_two_direct_links() {
             .any(|c| c.sysid == 2 && c.can_add)
     });
     gcs.pair_add(2, &url_b).unwrap();
-    wait_until("both in the fleet", Duration::from_secs(10), || {
-        let f = gcs.fleet();
-        f.iter().any(|v| v.sysid == 1 && v.link == url_a)
-            && f.iter().any(|v| v.sysid == 2 && v.link == url_b)
-    });
+    assert!(gcs.fleet().iter().any(|v| v.sysid == 2 && v.link == url_b));
 
     // Closing one drone's link leaves the other flying.
     gcs.remove_link(&url_b).unwrap();

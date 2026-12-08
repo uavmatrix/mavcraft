@@ -14,6 +14,9 @@
 // Builds without the feature keep the types and stubs, not the machinery.
 #![cfg_attr(not(feature = "uavmatrix"), allow(unused_imports, dead_code))]
 
+/// How a direct link URL starts: `uavlink:<Connect ID>`.
+pub const PREFIX: &str = "uavlink:";
+
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;

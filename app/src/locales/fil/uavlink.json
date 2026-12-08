@@ -40,5 +40,18 @@
   "tabUavcastHint": "Sa internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",
   "add": "Magdagdag ng drone",
-  "addHelp": "Mananatiling nakakonekta ang mga drone na nakakonekta na. Lalabas ang bago sa listahan ng Fleet; kung pareho ang system ID nito sa ibang drone, gamitin ang Pair para bigyan ito ng bago."
+  "addHelp": "Mananatiling nakakonekta ang mga drone na nakakonekta na. Sasali ang bagong drone sa listahan ng Fleet; kung pareho ang system ID nito sa iba, magtatanong ang MavCraft kung bibigyan ito ng bago.",
+  "clash": {
+    "title": "Dalawang drone ang may parehong ID",
+    "sub": "May system ID {{sysid}} ang {{name}}, gaya ng {{other}}.",
+    "why": "Pinag-iiba ng MAVLink ang mga sasakyan ayon sa system ID, kaya hindi maipapakita o mapapalipad ng MavCraft ang dalawa hangga't hindi nagbabago ang isa.",
+    "what": "Mabibigyan ng MavCraft ang {{name}} ng ID {{to}}: itinatakda ito sa drone at nire-restart ang autopilot, mga kalahating minuto. Dapat naka-disarm ang drone.",
+    "armed": "Naka-arm ang {{name}}. I-land at i-disarm muna ito.",
+    "fix": "Bigyan ng ID {{to}}",
+    "notNow": "Hindi muna",
+    "close": "Isara",
+    "working": "Binibigyan ang {{name}} ng ID {{to}}…",
+    "done": "ID {{to}} na ang {{name}} at kasali na sa fleet.",
+    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang SYSID_THISMAV sa drone."
+  }
 }

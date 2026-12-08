@@ -40,5 +40,18 @@
   "tabUavcastHint": "Par Internet",
   "cameraLabel": "{{drone}} · Caméra {{n}}",
   "add": "Ajouter un drone",
-  "addHelp": "Les drones déjà connectés le restent. Le nouveau apparaît dans la liste de la flotte ; s'il a le même ID système qu'un autre drone, utilisez Appairer pour lui en donner un nouveau."
+  "addHelp": "Les drones déjà connectés le restent. Le nouveau rejoint la liste de la flotte ; s'il a le même ID système qu'un autre drone, MavCraft propose de lui en donner un nouveau.",
+  "clash": {
+    "title": "Deux drones ont le même ID",
+    "sub": "{{name}} a l'ID système {{sysid}}, comme {{other}}.",
+    "why": "MAVLink distingue les véhicules par leur ID système : MavCraft ne peut pas afficher ni piloter les deux tant que l'un n'a pas changé.",
+    "what": "MavCraft peut donner l'ID {{to}} à {{name}} : il le règle sur le drone et redémarre son autopilote, ce qui prend environ une demi-minute. Le drone doit être désarmé.",
+    "armed": "{{name}} est armé. Posez-le et désarmez-le d'abord.",
+    "fix": "Lui donner l'ID {{to}}",
+    "notNow": "Pas maintenant",
+    "close": "Fermer",
+    "working": "Attribution de l'ID {{to}} à {{name}}…",
+    "done": "{{name}} a maintenant l'ID {{to}} et rejoint la flotte.",
+    "failed": "L'ID n'a pas changé. Réessayez ou réglez SYSID_THISMAV sur le drone."
+  }
 }

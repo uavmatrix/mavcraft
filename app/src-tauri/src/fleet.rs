@@ -123,6 +123,16 @@ pub fn pair_reassign(
 }
 
 #[tauri::command]
+pub fn link_reassign(
+    state: State<'_, AppState>,
+    sysid: u8,
+    link: String,
+    new_sysid: u8,
+) -> CmdResult<u64> {
+    Ok(state.gcs.link_reassign(sysid, &link, new_sysid)?)
+}
+
+#[tauri::command]
 pub async fn unpair(state: State<'_, AppState>, sysid: u8) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.unpair(sysid)).await
 }

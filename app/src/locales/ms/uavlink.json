@@ -40,5 +40,18 @@
   "tabUavcastHint": "Melalui internet",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
   "add": "Tambah dron",
-  "addHelp": "Dron yang sudah disambung kekal disambung. Dron baharu muncul dalam senarai Armada; jika ID sistemnya sama dengan dron lain, gunakan Pasang untuk memberinya ID baharu."
+  "addHelp": "Dron yang sudah disambung kekal disambung. Dron baharu menyertai senarai Armada; jika ID sistemnya sama dengan dron lain, MavCraft bertanya untuk memberinya ID baharu.",
+  "clash": {
+    "title": "Dua dron guna ID yang sama",
+    "sub": "{{name}} mempunyai ID sistem {{sysid}}, sama seperti {{other}}.",
+    "why": "MAVLink membezakan kenderaan melalui ID sistem, jadi MavCraft tidak boleh papar atau terbangkan kedua-duanya sehingga satu ditukar.",
+    "what": "MavCraft boleh beri {{name}} ID {{to}}: ID ditetapkan pada dron dan autopilotnya dimulakan semula, kira-kira setengah minit. Dron mesti dinyahaktifkan (disarm).",
+    "armed": "{{name}} sedang armed. Daratkan dan disarm dahulu.",
+    "fix": "Beri ID {{to}}",
+    "notNow": "Bukan sekarang",
+    "close": "Tutup",
+    "working": "Memberi {{name}} ID {{to}}…",
+    "done": "{{name}} kini ID {{to}} dan menyertai armada.",
+    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan SYSID_THISMAV pada dron."
+  }
 }

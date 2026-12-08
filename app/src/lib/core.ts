@@ -704,6 +704,10 @@ export interface PairCandidate {
   age_ms: number;
   can_add: boolean;
   clash: boolean;
+  /** Armed: its system id can't be changed now. */
+  armed: boolean;
+  /** Heard on a UAVcast direct link: a clash is fixed without the Pair window. */
+  direct: boolean;
 }
 
 export interface PairingState {
@@ -1031,6 +1035,8 @@ export const core = {
   pairingState: () => invoke<PairingState>("pairing_state"),
   pairAdd: (sysid: number, link: string) => invoke<void>("pair_add", { sysid, link }),
   pairReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("pair_reassign", { sysid, link, newSysid }),
+  /** Fix a system id clash on a UAVcast direct link, without the Pair window. Refused while that drone is armed. */
+  linkReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("link_reassign", { sysid, link, newSysid }),
   unpair: (sysid: number) => invoke<void>("unpair", { sysid }),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),
