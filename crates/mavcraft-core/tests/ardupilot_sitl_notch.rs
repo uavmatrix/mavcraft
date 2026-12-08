@@ -144,14 +144,41 @@ fn db(r: f64) -> f64 {
     20.0 * r.max(1e-12).log10()
 }
 
+/// The logged post-filter spectrum's floor: the batch sampler stores int16
+/// samples, and the rounding noise is all that is left between 35 % and 48 %
+/// of the sample rate, where the 20 Hz gyro filter has taken out everything.
+fn logged_floor(a: &Analysis, post: &[f64]) -> f64 {
+    let fs = a.bin_hz * 2.0 * (post.len() - 1) as f64;
+    let mut v: Vec<f64> = (0..post.len())
+        .filter(|&k| {
+            let f = k as f64 * a.bin_hz;
+            f > fs * 0.35 && f < fs * 0.48
+        })
+        .map(|k| post[k])
+        .collect();
+    v.sort_by(|a, b| a.total_cmp(b));
+    v[v.len() / 2]
+}
+
 /// The estimate of the filters the log flew with must agree with what
 /// ArduPilot logged after its filters, around the motor noise (where the
-/// notch works). Lower down the logged result is a few dB below the
-/// estimate (more filtering than the model has), which only makes the
-/// page's estimate cautious there.
+/// notch works). The log can't record anything below its int16 rounding
+/// noise, so that floor is added to the estimate (as power) before the
+/// two are compared; deep in the notch the estimate is far below it.
 fn check_estimate(a: &Analysis, label: &str, noise_hz: f64) {
     let post = a.post.as_ref().expect("post-filter batches in the log");
-    let (est, real) = (a.logged_est.roll_pitch(), post.roll_pitch());
+    let real = post.roll_pitch();
+    let floor = logged_floor(a, &real);
+    println!(
+        "notch {label}: logged post-filter floor {:.1} dB",
+        db(floor)
+    );
+    let est: Vec<f64> = a
+        .logged_est
+        .roll_pitch()
+        .iter()
+        .map(|e| e.hypot(floor))
+        .collect();
     let pre = a.pre.roll_pitch();
     for (lo, hi) in [(30.0, 100.0), (100.0, 200.0), (200.0, 400.0)] {
         let mut d: Vec<f64> = (0..est.len())

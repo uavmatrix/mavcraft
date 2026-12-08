@@ -20,7 +20,7 @@ use std::f64::consts::PI;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Column, Inner, ReviewLog};
+use super::{Column, Event, Inner, ReviewLog};
 
 /// Below this is the vehicle flying, not motor noise.
 pub const MIN_HZ: f64 = 20.0;
@@ -614,6 +614,42 @@ fn round_to(v: f64, step: f64) -> f64 {
 
 // ---------------------------------------------------------------- reading
 
+/// Stretches in the air as `[t0, t1]`, from ArduPilot's take-off and landing
+/// events (Copter logs them): NOT_LANDED (28) starts one, LAND_COMPLETE_MAYBE
+/// (17), LAND_COMPLETE (18) or a disarm ends it. None when the log has no
+/// take-off event, so callers fall back to armed and throttle.
+fn in_air(log: &ReviewLog) -> Option<Vec<[f64; 2]>> {
+    const NOT_LANDED: u32 = 28;
+    const LAND_COMPLETE_MAYBE: u32 = 17;
+    const LAND_COMPLETE: u32 = 18;
+    let info = log.info();
+    let mut out = Vec::new();
+    let mut since: Option<f64> = None;
+    let mut seen = false;
+    for e in &info.events {
+        match *e {
+            Event::Event { t, id: NOT_LANDED } => {
+                seen = true;
+                since.get_or_insert(t);
+            }
+            Event::Event {
+                t,
+                id: LAND_COMPLETE_MAYBE | LAND_COMPLETE,
+            }
+            | Event::Disarmed { t } => {
+                if let Some(t0) = since.take() {
+                    out.push([t0, t]);
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(t0) = since {
+        out.push([t0, info.duration_s]);
+    }
+    seen.then_some(out)
+}
+
 fn interp_or_at(col: Option<&Column>, t: f64) -> Option<f64> {
     let c = col?;
     c.interp(t).or_else(|| c.at(t))
@@ -795,13 +831,22 @@ impl NotchLog {
             }),
         };
         let armed_known = !log.info().armed.is_empty();
+        let air = in_air(log);
         let mut pre = Vec::new();
         let mut post = Vec::new();
         for (is_post, _, _, t0, xyz) in raw {
-            let mid = t0 + len as f64 / rate / 2.0;
+            let t1 = t0 + len as f64 / rate;
+            let mid = (t0 + t1) / 2.0;
             let ctx = ctx_at(mid);
-            let flying =
-                (!armed_known || log.armed_at(mid)) && ctx.throttle.is_none_or(|t| t > 0.1);
+            // The whole window off the ground: a window across take-off or
+            // touchdown carries the ground's knocks, not the motor noise.
+            let flying = match &air {
+                Some(air) => air.iter().any(|a| t0 >= a[0] && t1 <= a[1]),
+                None => {
+                    (!armed_known || (log.armed_at(t0) && log.armed_at(t1)))
+                        && ctx.throttle.is_none_or(|t| t > 0.1)
+                }
+            };
             let w = Win {
                 t: t0,
                 amp: [0, 1, 2].map(|a| amplitude(&xyz[a][..len])),
