@@ -1965,6 +1965,7 @@
       "downloadN_one": "Pobierz {{count}} log",
       "downloadN_other": "Pobierz logi: {{count}}",
       "none": "Brak logów w pojeździe.",
+      "disarmFirst": "ArduPilot wyświetla i wysyła swoje logi tylko w stanie rozbrojenia. Pojawią się tutaj po rozbrojeniu pojazdu.",
       "id": "ID",
       "date": "Data",
       "status": "Status",

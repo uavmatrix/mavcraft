@@ -2002,6 +2002,7 @@
       "downloadN_one": "Muat turun {{count}} log",
       "downloadN_other": "Muat turun {{count}} log",
       "none": "Tiada log pada kenderaan.",
+      "disarmFirst": "ArduPilot hanya menyenaraikan dan menghantar log-lognya semasa dinyahdiarmkan. Log akan dipaparkan di sini selepas kenderaan dinyahdiarmkan.",
       "id": "ID",
       "date": "Tarikh",
       "status": "Status",

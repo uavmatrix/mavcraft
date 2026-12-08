@@ -1951,6 +1951,7 @@
       "downloadN_one": "下载 {{count}} 个日志",
       "downloadN_other": "下载 {{count}} 个日志",
       "none": "飞行器上没有日志。",
+      "disarmFirst": "ArduPilot 仅在已上锁时列出并发送日志。飞行器上锁后，日志将显示在此处。",
       "id": "ID",
       "date": "日期",
       "status": "状态",

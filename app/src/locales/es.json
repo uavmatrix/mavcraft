@@ -1953,6 +1953,7 @@
       "downloadN_one": "Descargar {{count}} registro",
       "downloadN_other": "Descargar {{count}} registros",
       "none": "No hay registros en el vehículo.",
+      "disarmFirst": "ArduPilot solo muestra y envía sus registros mientras está desarmado. Aparecen aquí una vez que el vehículo está desarmado.",
       "id": "ID",
       "date": "Fecha",
       "status": "Estado",

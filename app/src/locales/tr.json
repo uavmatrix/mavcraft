@@ -1953,6 +1953,7 @@
       "downloadN_one": "{{count}} günlük indir",
       "downloadN_other": "{{count}} günlük indir",
       "none": "Araçta günlük yok.",
+      "disarmFirst": "ArduPilot günlükleri yalnızca araç kilitliyken listeler ve gönderir. Araç kilitlendiğinde burada görünürler.",
       "id": "Kimlik",
       "date": "Tarih",
       "status": "Durum",

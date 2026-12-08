@@ -2002,6 +2002,7 @@
       "downloadN_one": "{{count}} लॉग डाउनलोड करें",
       "downloadN_other": "{{count}} लॉग डाउनलोड करें",
       "none": "वाहन पर कोई लॉग नहीं।",
+      "disarmFirst": "ArduPilot अपने लॉग केवल DISARMED होने पर सूचीबद्ध और भेजता है। वाहन DISARMED होने के बाद वे यहाँ दिखेंगे।",
       "id": "ID",
       "date": "तारीख",
       "status": "स्थिति",

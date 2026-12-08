@@ -1953,6 +1953,7 @@
       "downloadN_one": "{{count}} logboek downloaden",
       "downloadN_other": "{{count}} logboeken downloaden",
       "none": "Geen logboeken op het voertuig.",
+      "disarmFirst": "ArduPilot toont en verzendt zijn logboeken alleen wanneer het voertuig ontwapend is. Ze verschijnen hier zodra het voertuig ontwapend is.",
       "id": "ID",
       "date": "Datum",
       "status": "Status",

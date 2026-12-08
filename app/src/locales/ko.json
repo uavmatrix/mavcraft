@@ -2002,6 +2002,7 @@
       "downloadN_one": "로그 {{count}}개 다운로드",
       "downloadN_other": "로그 {{count}}개 다운로드",
       "none": "기체에 로그가 없습니다.",
+      "disarmFirst": "ArduPilot은 기체가 무장 해제된 상태에서만 로그를 나열하고 전송합니다. 기체가 무장 해제되면 여기에 표시됩니다.",
       "id": "ID",
       "date": "날짜",
       "status": "상태",

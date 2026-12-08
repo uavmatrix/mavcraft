@@ -2002,6 +2002,7 @@
       "downloadN_one": "Tải {{count}} nhật ký",
       "downloadN_other": "Tải {{count}} nhật ký",
       "none": "Không có nhật ký trên phương tiện.",
+      "disarmFirst": "ArduPilot chỉ liệt kê và gửi nhật ký khi đã disarm. Nhật ký sẽ hiển thị ở đây sau khi phương tiện đã disarm.",
       "id": "ID",
       "date": "Ngày",
       "status": "Trạng thái",

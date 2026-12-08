@@ -2002,6 +2002,7 @@
       "downloadN_one": "I-download ang {{count}} log",
       "downloadN_other": "I-download ang {{count}} na log",
       "none": "Walang log sa sasakyan.",
+      "disarmFirst": "Ang ArduPilot ay naglilista at nagpapadala lang ng mga log nito kapag naka-disarm. Lalabas ang mga ito dito kapag naka-disarm na ang sasakyan.",
       "id": "ID",
       "date": "Petsa",
       "status": "Katayuan",

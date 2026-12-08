@@ -154,11 +154,20 @@ fn logs_list_and_download() {
     );
     assert!(*calls.lock().unwrap() >= 2);
 
-    // A flight writes a new log.
+    // A flight writes a new log. ArduPilot ignores log requests while armed,
+    // so they are refused instead of timing out.
     gcs.arm(true, true).unwrap();
-    sleep(Duration::from_millis(300));
+    let t = std::time::Instant::now();
+    while !gcs.telemetry().armed && t.elapsed() < Duration::from_secs(5) {
+        sleep(Duration::from_millis(50));
+    }
+    assert!(gcs.telemetry().armed);
+    assert!(matches!(gcs.log_list(), Err(mavcraft_core::Error::Armed)));
     gcs.arm(false, true).unwrap();
-    sleep(Duration::from_millis(300));
+    let t = std::time::Instant::now();
+    while gcs.telemetry().armed && t.elapsed() < Duration::from_secs(5) {
+        sleep(Duration::from_millis(50));
+    }
     assert_eq!(gcs.log_list().unwrap().len(), 3);
 }
 
