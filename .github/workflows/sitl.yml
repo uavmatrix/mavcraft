@@ -60,8 +60,10 @@ on:
 permissions:
   contents: read
 
+# Superseded PR runs are cancelled. Every push to main gets its own group so
+# it always finishes: a cancelled main run turns the README badge red.
 concurrency:
-  group: sitl-${{ github.ref }}
+  group: sitl-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
