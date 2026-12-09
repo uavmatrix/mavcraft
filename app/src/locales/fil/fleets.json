@@ -37,5 +37,6 @@
   "fileNotJson": "Hindi fleet file ang file na iyon (hindi ito JSON).",
   "fileWrongKind": "Hindi fleet file ang file na iyon.",
   "fileTooNew": "Mas bagong bersyon ang fleet file na iyon. I-update ang app para mabuksan ito.",
-  "fileEmpty": "Walang link ang fleet file na iyon."
+  "fileEmpty": "Walang link ang fleet file na iyon.",
+  "fileTooBig": "Ang fleet file na iyon ay may higit sa {{max}} na link. Hanggang {{max}} lang ang kaya ng isang fleet."
 }

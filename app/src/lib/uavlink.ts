@@ -5,6 +5,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type UavLink } from "./core";
 import { DEFAULT_SETTINGS, useApp, type Settings } from "./store";
+import { dropOpenLink } from "./savedFleets";
 
 export type { UavLink };
 
@@ -44,6 +45,7 @@ export function forgetDrone(id: string) {
     // Never reconnect on startup to a drone the user forgot.
     ...(s.settings.lastLink === `${UAVLINK_PREFIX}${id}` ? { lastLink: DEFAULT_SETTINGS.lastLink } : {}),
   });
+  dropOpenLink(`${UAVLINK_PREFIX}${id}`);
 }
 
 export const useUavlink = create<{ links: UavLink[] }>(() => ({ links: [] }));

@@ -29,5 +29,6 @@
   "fileNotJson": "该文件不是机队文件（不是 JSON）。",
   "fileWrongKind": "该文件不是机队文件。",
   "fileTooNew": "该机队文件来自较新的版本，请更新应用后再打开。",
-  "fileEmpty": "该机队文件中没有连接。"
+  "fileEmpty": "该机队文件中没有连接。",
+  "fileTooBig": "该机队文件包含超过 {{max}} 个连接。一个机队最多 {{max}} 个。"
 }

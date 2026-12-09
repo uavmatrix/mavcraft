@@ -37,5 +37,6 @@
   "fileNotJson": "Diese Datei ist keine Flottendatei (sie ist kein JSON).",
   "fileWrongKind": "Diese Datei ist keine Flottendatei.",
   "fileTooNew": "Diese Flottendatei stammt von einer neueren Version. Aktualisiere die App, um sie zu öffnen.",
-  "fileEmpty": "Diese Flottendatei enthält keine Verbindungen."
+  "fileEmpty": "Diese Flottendatei enthält keine Verbindungen.",
+  "fileTooBig": "Diese Flottendatei hat mehr als {{max}} Verbindungen. Eine Flotte fasst höchstens {{max}}."
 }

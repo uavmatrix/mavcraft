@@ -37,5 +37,6 @@
   "fileNotJson": "Dat bestand is geen vlootbestand (het is geen JSON).",
   "fileWrongKind": "Dat bestand is geen vlootbestand.",
   "fileTooNew": "Dat vlootbestand is van een nieuwere versie. Werk de app bij om het te openen.",
-  "fileEmpty": "Dat vlootbestand bevat geen verbindingen."
+  "fileEmpty": "Dat vlootbestand bevat geen verbindingen.",
+  "fileTooBig": "Dit vlootbestand heeft meer dan {{max}} verbindingen. Een vloot bevat er hoogstens {{max}}."
 }

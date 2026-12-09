@@ -7,19 +7,23 @@ const core = vi.hoisted(() => ({
   linkInfo: vi.fn(),
 }));
 vi.mock("./core", () => ({ core, inTauri: false, isCoreError: () => false, onCoreEvent: vi.fn(), subscribeTelemetry: vi.fn() }));
-// Opening a fleet asks first only while armed; nothing is armed here.
-vi.mock("./safety", () => ({ guardLinkChange: async (f: () => unknown) => (await f(), true) }));
+// Nothing is armed unless a test says so, so leaving links asks nothing.
 
+import * as safety from "./safety";
 import { useApp } from "./store";
+import { useFleet } from "./fleet";
+import { forgetDrone } from "./uavlink";
 import {
   cleanLinks,
   fleetFromFile,
   fleetToFile,
   forgetOpenLinks,
+  holdOpenLinks,
   noteOpenLinks,
   openFleet,
   restoreOtherLinks,
   saveFleet,
+  uniqueFleetName,
   useSavedFleets,
 } from "./savedFleets";
 
@@ -30,6 +34,7 @@ beforeEach(() => {
   useSavedFleets.getState().reset();
   useApp.getState().setSettings({ uavcastDrones: [] });
   useApp.getState().set({ connected: false, demo: false });
+  forgetOpenLinks();
   for (const f of Object.values(core)) f.mockReset();
 });
 
@@ -59,17 +64,42 @@ describe("links open last time", () => {
     core.addLink.mockImplementation(async (u: string) => {
       if (u.includes(b)) throw new Error("unreachable");
     });
-    core.linkInfo.mockResolvedValue({ links: ["udpin:0.0.0.0:14550", `uavlink:${a}`] });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udpin:0.0.0.0:14550", `uavlink:${a}`] });
+    holdOpenLinks(true);
     await restoreOtherLinks("udpin:0.0.0.0:14550", want);
     expect(core.addLink.mock.calls.map((c) => c[0])).toEqual([`uavlink:${a}`, `uavlink:${b}`]);
     expect(useSavedFleets.getState().lastOpen).toEqual(want);
+    // Opening Connections refreshes the list: the drone that was off stays for next start.
+    noteOpenLinks(["udpin:0.0.0.0:14550", `uavlink:${a}`], true, false);
+    expect(useSavedFleets.getState().lastOpen).toEqual(want);
+    // ...until the user disconnects.
+    forgetOpenLinks();
+    noteOpenLinks(["udp:14550"], true, false);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["udp:14550"]);
+  });
+
+  it("stop when the user disconnects in the middle", async () => {
+    useApp.getState().set({ connected: true });
+    core.addLink.mockImplementationOnce(async () => forgetOpenLinks());
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550"] });
+    holdOpenLinks(true);
+    await restoreOtherLinks("udp:14550", ["udp:14550", "udp:14551", "udp:14552"]);
+    expect(core.addLink).toHaveBeenCalledTimes(1);
+    expect(useSavedFleets.getState().lastOpen).toEqual([]);
+  });
+
+  it("forget a drone the user forgot", () => {
+    noteOpenLinks(["udp:14550", `uavlink:${a}`], true, false);
+    forgetDrone(a);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["udp:14550"]);
   });
 
   it("ignores the half-open list while restoring", async () => {
     useApp.getState().set({ connected: true });
     useSavedFleets.getState().set({ lastOpen: ["udp:14550", "udp:14551"] });
     core.addLink.mockImplementation(async () => noteOpenLinks(["udp:14550"], true, false));
-    core.linkInfo.mockResolvedValue({ links: ["udp:14550", "udp:14551"] });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550", "udp:14551"] });
+    holdOpenLinks(true);
     await restoreOtherLinks("udp:14550", ["udp:14550", "udp:14551"]);
     expect(useSavedFleets.getState().lastOpen).toEqual(["udp:14550", "udp:14551"]);
   });
@@ -91,10 +121,11 @@ describe("saved fleets", () => {
     const f = saveFleet("Mission", ["udp:14550", `uavlink:${a}`, `uavlink:${b}`])!;
     core.connect.mockResolvedValue(undefined);
     core.addLink.mockResolvedValue(undefined);
-    core.linkInfo.mockResolvedValue({ links: f.links });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: f.links });
     await openFleet(f);
-    expect(core.connect).toHaveBeenCalledWith("udp:14550");
-    expect(core.addLink.mock.calls.map((c) => c[0])).toEqual([`uavlink:${a}`, `uavlink:${b}`]);
+    // Picked by the user, so vehicles there join the fleet (adopt).
+    expect(core.connect).toHaveBeenCalledWith("udp:14550", true);
+    expect(core.addLink.mock.calls).toEqual([[`uavlink:${a}`, true], [`uavlink:${b}`, true]]);
     expect(useApp.getState().connected).toBe(true);
     expect(useSavedFleets.getState().lastOpen).toEqual(f.links);
   });
@@ -105,10 +136,17 @@ describe("saved fleets", () => {
       if (u.startsWith("serial")) throw new Error("no such port");
     });
     core.addLink.mockResolvedValue(undefined);
-    core.linkInfo.mockResolvedValue({ links: ["udp:14550", "udp:14551"] });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550", "udp:14551"] });
     await openFleet(f);
     expect(core.connect.mock.calls.map((c) => c[0])).toEqual(["serial:COM9:57600", "udp:14550"]);
-    expect(core.addLink).toHaveBeenCalledWith("udp:14551");
+    expect(core.addLink).toHaveBeenCalledWith("udp:14551", true);
+  });
+
+  it("count every armed vehicle of the fleet when leaving the links, not only the active one", () => {
+    expect(safety.anyArmedNow()).toBe(false);
+    useFleet.setState({ vehicles: [{ sysid: 2, armed: true } as never] });
+    expect(safety.anyArmedNow()).toBe(true);
+    useFleet.setState({ vehicles: [] });
   });
 });
 
@@ -130,5 +168,16 @@ describe("fleet files", () => {
     expect(f.links).toEqual([`uavlink:${a}`]);
     expect(f.drones).toEqual([{ id: a, name: "Quad" }]);
     expect(f.name).toMatch(/\d$/);
+  });
+
+  it("refuse a file with more links than a fleet holds", () => {
+    const links = Array.from({ length: 33 }, (_, i) => `udp:${14550 + i}`);
+    expect(() => fleetFromFile(JSON.stringify({ format: "mavcraft-fleet", version: 1, name: "Big", links }))).toThrow();
+  });
+
+  it("name a fleet so it never replaces one already saved", () => {
+    saveFleet("Fleet 1", ["udp:14550"]);
+    expect(uniqueFleetName("fleet 1", useSavedFleets.getState().fleets)).toBe("fleet 1 (2)");
+    expect(uniqueFleetName("Other", useSavedFleets.getState().fleets)).toBe("Other");
   });
 });

@@ -46,49 +46,72 @@ export function cleanLink(url: unknown): string | null {
 }
 
 /** Links without repeats or junk, in order, at most MAX_FLEET_LINKS. */
-export function cleanLinks(urls: unknown): string[] {
+export function cleanLinks(urls: unknown, max = MAX_FLEET_LINKS): string[] {
   if (!Array.isArray(urls)) return [];
   const out: string[] = [];
   for (const u of urls) {
     const c = cleanLink(u);
     if (c && !out.includes(c)) out.push(c);
   }
-  return out.slice(0, MAX_FLEET_LINKS);
+  return out.slice(0, max);
 }
 
 // ---------------------------------------------------------------- last time
 
 /** Set while links are being reopened, so the half-open set isn't saved as "last time". */
 let restoring = false;
+/**
+ * Links from last time that did not open on start (the drone may be off). They
+ * stay on the "last time" list until they open, or the user disconnects or
+ * switches link.
+ */
+let pending: string[] = [];
+/** Bumped whenever the user leaves the current links; a reopen in progress stops at the next step. */
+let session = 0;
+
+/** Stop tracking "last time" while links are being reopened (from before the main link opens). */
+export function holdOpenLinks(on: boolean) {
+  restoring = on;
+}
 
 /** Keep the links open now as the ones to reopen next start. Called whenever the core's list changes. */
 export function noteOpenLinks(links: string[], connected: boolean, demo: boolean) {
   if (restoring || demo || !connected || links.length === 0) return;
-  const clean = cleanLinks(links);
+  pending = pending.filter((u) => !links.includes(u));
+  const clean = cleanLinks([...links, ...pending]);
   const prev = useSavedFleets.getState().lastOpen;
   if (clean.length === prev.length && clean.every((u, i) => u === prev[i])) return;
   useSavedFleets.getState().set({ lastOpen: clean });
 }
 
-/** The user disconnected everything: start with nothing extra next time. */
+/** The user disconnected or switched link: start with nothing extra next time, and stop any reopen. */
 export function forgetOpenLinks() {
+  session++;
+  pending = [];
   useSavedFleets.getState().set({ lastOpen: [] });
+}
+
+/** Drop one link from "last time" (a drone the user forgot). */
+export function dropOpenLink(url: string) {
+  pending = pending.filter((u) => u !== url);
+  const { lastOpen } = useSavedFleets.getState();
+  if (lastOpen.includes(url)) useSavedFleets.getState().set({ lastOpen: lastOpen.filter((u) => u !== url) });
 }
 
 /**
  * After the startup connect opened `main`, add the other links of `want` (the
  * links open last time, read before connecting). Links that fail are reported
- * once and kept for next start.
+ * once and kept for next start. Call with tracking held (holdOpenLinks(true));
+ * this releases it.
  */
 export async function restoreOtherLinks(main: string, want: string[]) {
+  const mine = session;
   // If startup found the vehicle on another link, the rest still comes back.
   const rest = want.filter((u) => u !== main);
-  if (!rest.length) return;
-  restoring = true;
   const failed: string[] = [];
   try {
     for (const u of rest) {
-      if (!useApp.getState().connected) break;
+      if (mine !== session || !useApp.getState().connected) break;
       await core.addLink(u).catch((e) => {
         failed.push(u);
         console.warn("restore link", u, e);
@@ -97,9 +120,12 @@ export async function restoreOtherLinks(main: string, want: string[]) {
   } finally {
     restoring = false;
   }
+  if (mine !== session) return;
   // Keep the failed ones for next start: the drone may just be off now.
-  const links = await core.linkInfo().then((i) => i.links ?? []).catch(() => [] as string[]);
-  if (links.length) useSavedFleets.getState().set({ lastOpen: cleanLinks([...links, ...failed]) });
+  pending = failed;
+  const info = await core.linkInfo().catch(() => null);
+  if (mine !== session) return;
+  if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo);
   const opened = rest.length - failed.length;
   const s = useApp.getState();
   if (opened) s.toast("ok", i18n.t("fleets.restored", { count: opened }));
@@ -117,6 +143,16 @@ export function defaultFleetName(fleets: SavedFleet[]): string {
   }
 }
 
+/** `name`, or "name (2)", "name (3)"… when a fleet already has it. */
+export function uniqueFleetName(name: string, fleets: SavedFleet[]): string {
+  const taken = (n: string) => fleets.some((f) => f.name.toLowerCase() === n.toLowerCase());
+  if (!taken(name)) return name;
+  for (let n = 2; ; n++) {
+    const next = `${name.slice(0, 54)} (${n})`;
+    if (!taken(next)) return next;
+  }
+}
+
 function dronesFor(links: string[]): SavedFleet["drones"] {
   const known = useApp.getState().settings.uavcastDrones;
   return links.filter(isUavlink).map((u) => {
@@ -126,13 +162,13 @@ function dronesFor(links: string[]): SavedFleet["drones"] {
 }
 
 /** Save `links` under `name`; a fleet with the same name is replaced. */
-export function saveFleet(name: string, links: string[]): SavedFleet | null {
+export function saveFleet(name: string, links: string[], drones?: SavedFleet["drones"]): SavedFleet | null {
   const clean = cleanLinks(links);
   const n = name.trim().slice(0, 60);
   if (!clean.length || !n) return null;
   const { fleets } = useSavedFleets.getState();
   const old = fleets.find((f) => f.name.toLowerCase() === n.toLowerCase());
-  const fleet: SavedFleet = { id: old?.id ?? newId(), name: n, links: clean, drones: dronesFor(clean), saved: Date.now() };
+  const fleet: SavedFleet = { id: old?.id ?? newId(), name: n, links: clean, drones: drones ?? dronesFor(clean), saved: Date.now() };
   useSavedFleets.getState().set({ fleets: [fleet, ...fleets.filter((f) => f.id !== fleet.id)] });
   return fleet;
 }
@@ -146,47 +182,62 @@ function newId() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Set while a fleet is opening, so a second Open waits its turn instead of overlapping. */
+let opening = false;
+
 /**
  * Close what is open and open every link of the fleet: the first as the main
- * link, the rest added next to it. Asks first while a vehicle is armed.
+ * link, the rest added next to it. Asks first while any vehicle is armed.
  */
 export async function openFleet(fleet: SavedFleet) {
-  await guardLinkChange(async () => {
-    const s = useApp.getState();
-    for (const d of fleet.drones) if (d.name) rememberDrone(d.id, d.name);
-    if (s.connected) await core.disconnect().catch(() => {});
-    useApp.getState().set({ connected: false });
-    const [main, ...rest] = fleet.links;
-    if (!main) return;
-    const failed: string[] = [];
-    restoring = true;
-    try {
+  if (opening) return;
+  opening = true;
+  try {
+    await guardLinkChange(() => openAll(fleet));
+  } finally {
+    opening = false;
+  }
+}
+
+async function openAll(fleet: SavedFleet) {
+  forgetOpenLinks();
+  const mine = session;
+  for (const d of fleet.drones) if (d.name) rememberDrone(d.id, d.name);
+  if (useApp.getState().connected) await core.disconnect().catch(() => {});
+  useApp.getState().set({ connected: false });
+  const failed: string[] = [];
+  restoring = true;
+  try {
+    for (const u of fleet.links) {
+      if (mine !== session) return;
+      // Picked by the user: vehicles heard there join the fleet by themselves.
+      // With the main link down, the first that opens becomes the main one.
+      const main = !useApp.getState().connected;
       try {
-        await core.connect(main);
-        useApp.getState().set({ connected: true, linkUrl: main, demo: false });
-        rememberLink(main);
+        if (main) {
+          await core.connect(u, true);
+          if (mine !== session) return;
+          useApp.getState().set({ connected: true, linkUrl: u, demo: false });
+          rememberLink(u);
+        } else {
+          await core.addLink(u, true);
+        }
       } catch (e) {
-        failed.push(main);
-        console.warn("open fleet", main, e);
+        failed.push(u);
+        console.warn("open fleet", u, e);
       }
-      for (const u of rest) {
-        // With the main link down, the first that opens becomes the main one.
-        const p = useApp.getState().connected ? core.addLink(u) : core.connect(u).then(() => useApp.getState().set({ connected: true, linkUrl: u, demo: false }));
-        await p.catch((e) => {
-          failed.push(u);
-          console.warn("open fleet", u, e);
-        });
-      }
-    } finally {
-      restoring = false;
     }
-    const links = await core.linkInfo().then((i) => i.links ?? []).catch(() => [] as string[]);
-    noteOpenLinks(links, useApp.getState().connected, false);
-    const st = useApp.getState();
-    if (failed.length === fleet.links.length) st.toast("error", i18n.t("fleets.openFailedAll", { name: fleet.name }));
-    else if (failed.length) st.toast("warn", i18n.t("fleets.openedSome", { name: fleet.name, count: fleet.links.length - failed.length, total: fleet.links.length }));
-    else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: fleet.links.length }));
-  });
+  } finally {
+    restoring = false;
+  }
+  if (mine !== session) return;
+  const info = await core.linkInfo().catch(() => null);
+  if (mine !== session) return;
+  if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo);
+  const st = useApp.getState();
+  if (failed.length === fleet.links.length) st.toast("error", i18n.t("fleets.openFailedAll", { name: fleet.name }));
+  else if (failed.length) st.toast("warn", i18n.t("fleets.openedSome", { name: fleet.name, count: fleet.links.length - failed.length, total: fleet.links.length }));
+  else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: fleet.links.length }));
 }
 
 // ---------------------------------------------------------------- files
@@ -214,8 +265,10 @@ export function fleetFromFile(text: string): Pick<SavedFleet, "name" | "links" |
   const d = doc as Partial<FleetFile> | null;
   if (!d || typeof d !== "object" || d.format !== FLEET_FILE_FORMAT) throw new Error(i18n.t("fleets.fileWrongKind"));
   if (typeof d.version !== "number" || d.version > 1) throw new Error(i18n.t("fleets.fileTooNew"));
-  const links = cleanLinks(d.links);
-  if (!links.length) throw new Error(i18n.t("fleets.fileEmpty"));
+  const all = cleanLinks(d.links, Infinity);
+  if (!all.length) throw new Error(i18n.t("fleets.fileEmpty"));
+  if (all.length > MAX_FLEET_LINKS) throw new Error(i18n.t("fleets.fileTooBig", { max: MAX_FLEET_LINKS }));
+  const links = all;
   const ids = new Set(links.filter(isUavlink).map(uavlinkId));
   const drones = (Array.isArray(d.drones) ? d.drones : [])
     .map((x) => ({ id: parseConnectId(String((x as { id?: unknown })?.id ?? "")), name: String((x as { name?: unknown })?.name ?? "").slice(0, 60) }))
@@ -242,7 +295,7 @@ export async function importFleet(): Promise<SavedFleet | null> {
     if (text == null) return null;
     const f = fleetFromFile(text);
     for (const d of f.drones) if (d.name) rememberDrone(d.id, d.name);
-    const saved = saveFleet(f.name, f.links);
+    const saved = saveFleet(uniqueFleetName(f.name, useSavedFleets.getState().fleets), f.links, f.drones);
     if (saved) useApp.getState().toast("ok", i18n.t("fleets.imported", { name: saved.name, count: saved.links.length }));
     return saved;
   } catch (e) {

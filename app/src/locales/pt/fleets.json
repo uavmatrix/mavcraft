@@ -37,5 +37,6 @@
   "fileNotJson": "Esse arquivo não é um arquivo de frota (não é JSON).",
   "fileWrongKind": "Esse arquivo não é um arquivo de frota.",
   "fileTooNew": "Esse arquivo de frota é de uma versão mais recente. Atualize o app para abri-lo.",
-  "fileEmpty": "Esse arquivo de frota não tem links."
+  "fileEmpty": "Esse arquivo de frota não tem links.",
+  "fileTooBig": "Esse arquivo de frota tem mais de {{max}} ligações. Uma frota comporta no máximo {{max}}."
 }

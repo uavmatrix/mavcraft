@@ -3,7 +3,7 @@ import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
 import { isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp } from "./store";
-import { restoreOtherLinks, useSavedFleets } from "./savedFleets";
+import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
 import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
@@ -294,6 +294,7 @@ export async function autoDetect(opts: { restore?: boolean } = {}) {
   try {
     // Read before connecting: the new link's events overwrite the list.
     const before = opts.restore ? useSavedFleets.getState().lastOpen : [];
+    if (opts.restore) holdOpenLinks(true);
     const last = before[0] || s.settings.lastLink || undefined;
     const r = await core.autoConnect(last);
     useApp.getState().set({ connected: true, linkUrl: r.url, demo: false });
@@ -301,6 +302,7 @@ export async function autoDetect(opts: { restore?: boolean } = {}) {
     useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: r.url }));
     if (opts.restore) void restoreOtherLinks(r.url, before);
   } catch (e) {
+    if (opts.restore) holdOpenLinks(false);
     useApp.getState().toast("error", errorText(e));
   } finally {
     useApp.getState().set({ searching: false });

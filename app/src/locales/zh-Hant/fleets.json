@@ -29,5 +29,6 @@
   "fileNotJson": "此檔案不是機隊檔案（不是 JSON）。",
   "fileWrongKind": "此檔案不是機隊檔案。",
   "fileTooNew": "此機隊檔案來自較新的版本，請更新應用程式後再開啟。",
-  "fileEmpty": "此機隊檔案中沒有任何連線。"
+  "fileEmpty": "此機隊檔案中沒有任何連線。",
+  "fileTooBig": "此機隊檔案包含超過 {{max}} 個連線。一個機隊最多 {{max}} 個。"
 }

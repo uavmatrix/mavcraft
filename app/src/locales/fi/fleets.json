@@ -37,5 +37,6 @@
   "fileNotJson": "Tiedosto ei ole laivuetiedosto (se ei ole JSON).",
   "fileWrongKind": "Tiedosto ei ole laivuetiedosto.",
   "fileTooNew": "Laivuetiedosto on uudemmasta versiosta. Päivitä sovellus avataksesi sen.",
-  "fileEmpty": "Laivuetiedostossa ei ole yhteyksiä."
+  "fileEmpty": "Laivuetiedostossa ei ole yhteyksiä.",
+  "fileTooBig": "Laivastotiedostossa on yli {{max}} yhteyttä. Laivastoon mahtuu enintään {{max}}."
 }

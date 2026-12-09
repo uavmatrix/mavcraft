@@ -29,5 +29,6 @@
   "fileNotJson": "Tệp này không phải tệp đội (không phải JSON).",
   "fileWrongKind": "Tệp này không phải tệp đội.",
   "fileTooNew": "Tệp đội này được tạo bởi phiên bản mới hơn. Hãy cập nhật ứng dụng để mở.",
-  "fileEmpty": "Tệp đội này không có liên kết nào."
+  "fileEmpty": "Tệp đội này không có liên kết nào.",
+  "fileTooBig": "Tệp đội bay này có hơn {{max}} liên kết. Một đội bay chứa tối đa {{max}}."
 }

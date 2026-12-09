@@ -37,5 +37,6 @@
   "fileNotJson": "Bu dosya bir filo dosyası değil (JSON değil).",
   "fileWrongKind": "Bu dosya bir filo dosyası değil.",
   "fileTooNew": "Bu filo dosyası daha yeni bir sürümden. Açmak için uygulamayı güncelleyin.",
-  "fileEmpty": "Bu filo dosyasında hiç bağlantı yok."
+  "fileEmpty": "Bu filo dosyasında hiç bağlantı yok.",
+  "fileTooBig": "Bu filo dosyasında {{max}} bağlantıdan fazlası var. Bir filo en fazla {{max}} bağlantı alır."
 }

@@ -37,5 +37,6 @@
   "fileNotJson": "Ce fichier n'est pas un fichier de flotte (ce n'est pas du JSON).",
   "fileWrongKind": "Ce fichier n'est pas un fichier de flotte.",
   "fileTooNew": "Ce fichier de flotte provient d'une version plus récente. Mettez l'application à jour pour l'ouvrir.",
-  "fileEmpty": "Ce fichier de flotte ne contient aucune liaison."
+  "fileEmpty": "Ce fichier de flotte ne contient aucune liaison.",
+  "fileTooBig": "Ce fichier de flotte contient plus de {{max}} liaisons. Une flotte en contient au plus {{max}}."
 }

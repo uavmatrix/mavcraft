@@ -3,6 +3,7 @@
 // visible form of these rules; other paths ask through `confirmAction`.
 import { create } from "zustand";
 import { useApp } from "./store";
+import { useFleet } from "./fleet";
 
 /**
  * Modes that only make an armed vehicle safer (return, land, hold position).
@@ -166,7 +167,12 @@ export function guard(action: Action, send: () => unknown, confirmed = false): P
   return guarded(action, armedNow(), send, confirmed);
 }
 
-/** Leaving the current link (connect elsewhere, demo, replay): asks first when armed. */
+/** Whether any vehicle on the links is armed: the active one or another of the fleet. */
+export function anyArmedNow(): boolean {
+  return armedNow() || useFleet.getState().vehicles.some((v) => v.armed);
+}
+
+/** Leaving the current links (connect elsewhere, demo, replay): asks first while any vehicle is armed. */
 export function guardLinkChange(send: () => unknown): Promise<boolean> {
-  return guard({ kind: "switchLink" }, send);
+  return guarded({ kind: "switchLink" }, anyArmedNow(), send);
 }

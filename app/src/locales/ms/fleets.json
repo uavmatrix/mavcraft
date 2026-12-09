@@ -29,5 +29,6 @@
   "fileNotJson": "Fail itu bukan fail armada (ia bukan JSON).",
   "fileWrongKind": "Fail itu bukan fail armada.",
   "fileTooNew": "Fail armada itu daripada versi yang lebih baharu. Kemas kini aplikasi untuk membukanya.",
-  "fileEmpty": "Fail armada itu tidak mempunyai pautan."
+  "fileEmpty": "Fail armada itu tidak mempunyai pautan.",
+  "fileTooBig": "Fail armada itu mempunyai lebih daripada {{max}} pautan. Satu armada memuatkan paling banyak {{max}}."
 }

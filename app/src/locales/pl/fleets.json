@@ -53,5 +53,6 @@
   "fileNotJson": "To nie jest plik floty (nie jest w formacie JSON).",
   "fileWrongKind": "To nie jest plik floty.",
   "fileTooNew": "Ten plik floty pochodzi z nowszej wersji. Zaktualizuj aplikację, aby go otworzyć.",
-  "fileEmpty": "Ten plik floty nie zawiera żadnych połączeń."
+  "fileEmpty": "Ten plik floty nie zawiera żadnych połączeń.",
+  "fileTooBig": "Ten plik floty ma więcej niż {{max}} połączeń. Flota mieści najwyżej {{max}}."
 }

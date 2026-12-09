@@ -29,5 +29,6 @@
   "fileNotJson": "File itu bukan file armada (bukan JSON).",
   "fileWrongKind": "File itu bukan file armada.",
   "fileTooNew": "File armada itu berasal dari versi yang lebih baru. Perbarui aplikasi untuk membukanya.",
-  "fileEmpty": "File armada itu tidak berisi tautan."
+  "fileEmpty": "File armada itu tidak berisi tautan.",
+  "fileTooBig": "File armada itu memiliki lebih dari {{max}} tautan. Satu armada paling banyak {{max}}."
 }
