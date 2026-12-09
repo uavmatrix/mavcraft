@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "Klaar om te scherpzetten",
     "prearmBad": "Pre-arm-controles mislukt",
-    "stale": "Geen telemetrie",
+    "stale": "Verbinding verbroken",
     "staleNever": "Wachten op heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1541,7 +1541,7 @@
     "noneFound": "Nog geen video gevonden",
     "enterUrl": "URL invoeren…",
     "fullscreen": "Volledig scherm",
-    "detach": "Openen in een venster",
+    "detach": "Video openen in een venster",
     "detachHud": "HUD openen in een venster",
     "hudWindow": "HUD",
     "record": "Opnemen",

@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Handa nang i-arm",
     "prearmBad": "Bumabagsak ang pre-arm checks",
-    "stale": "Walang telemetry",
+    "stale": "Nadiskonekta",
     "staleNever": "Naghihintay ng heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "Wala pang nakitang video",
     "enterUrl": "Maglagay ng URL…",
     "fullscreen": "Buong screen",
-    "detach": "Buksan sa window",
+    "detach": "Buksan ang video sa window",
     "detachHud": "Buksan ang HUD sa window",
     "closeWindow": "Isara ang window na ito",
     "foundCount": "May {{n}} camera na nakita, wala sa screen. I-click para ipakita",

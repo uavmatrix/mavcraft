@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Bereit zum Scharfschalten",
     "prearmBad": "Vorab-Prüfungen schlagen fehl",
-    "stale": "Keine Telemetrie",
+    "stale": "Getrennt",
     "staleNever": "Warte auf Heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "Noch kein Video gefunden",
     "enterUrl": "URL eingeben…",
     "fullscreen": "Vollbild",
-    "detach": "In einem Fenster öffnen",
+    "detach": "Video in einem Fenster öffnen",
     "detachHud": "HUD in einem Fenster öffnen",
     "closeWindow": "Dieses Fenster schließen",
     "foundCount": "{{n}} Kamera gefunden, nicht auf dem Bildschirm. Zum Anzeigen klicken",

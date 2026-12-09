@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "Готов к армированию",
     "prearmBad": "Ошибки предарм-проверок",
-    "stale": "Нет телеметрии",
+    "stale": "Нет связи",
     "staleNever": "Ожидание heartbeat",
     "staleAge": "{{s}} с"
   },
@@ -1553,7 +1553,7 @@
     "noneFound": "Видео пока не найдено",
     "enterUrl": "Введите URL…",
     "fullscreen": "Полный экран",
-    "detach": "Открыть в окне",
+    "detach": "Открыть видео в окне",
     "detachHud": "Открыть HUD в окне",
     "hudWindow": "HUD",
     "record": "Запись",

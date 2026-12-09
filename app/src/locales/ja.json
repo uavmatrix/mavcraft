@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "アーム準備完了",
     "prearmBad": "プリアーム・チェックに失敗",
-    "stale": "テレメトリーなし",
+    "stale": "切断",
     "staleNever": "ハートビートを待機中",
     "staleAge": "{{s}} 秒"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "まだ映像が見つかりません",
     "enterUrl": "URL を入力…",
     "fullscreen": "全画面",
-    "detach": "別ウィンドウで開く",
+    "detach": "映像を別ウィンドウで開く",
     "detachHud": "HUD を別ウィンドウで開く",
     "closeWindow": "このウィンドウを閉じる",
     "foundCount": "カメラを {{n}} 台検出しましたが、画面に表示されていません。クリックして表示",

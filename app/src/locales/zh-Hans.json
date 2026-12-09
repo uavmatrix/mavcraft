@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "可解锁",
     "prearmBad": "解锁前检查未通过",
-    "stale": "无遥测",
+    "stale": "已断开",
     "staleNever": "等待心跳",
     "staleAge": "{{s}} s"
   },
@@ -1539,7 +1539,7 @@
     "noneFound": "尚未发现视频",
     "enterUrl": "输入地址…",
     "fullscreen": "全屏",
-    "detach": "在窗口中打开",
+    "detach": "在窗口中打开视频",
     "detachHud": "在窗口中打开 HUD",
     "hudWindow": "HUD",
     "record": "录制",

@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "Gotowy do uzbrojenia",
     "prearmBad": "Błędy kontroli przed uzbrojeniem",
-    "stale": "Brak telemetrii",
+    "stale": "Rozłączono",
     "staleNever": "Oczekiwanie na heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1553,7 +1553,7 @@
     "noneFound": "Nie znaleziono jeszcze wideo",
     "enterUrl": "Wpisz adres URL…",
     "fullscreen": "Pełny ekran",
-    "detach": "Otwórz w oknie",
+    "detach": "Otwórz wideo w oknie",
     "detachHud": "Otwórz HUD w oknie",
     "hudWindow": "HUD",
     "record": "Nagrywaj",

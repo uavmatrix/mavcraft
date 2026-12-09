@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Valmis armaamaan",
     "prearmBad": "Lentoonlähtötarkistukset epäonnistuvat",
-    "stale": "Ei telemetriaa",
+    "stale": "Yhteys katkennut",
     "staleNever": "Odotetaan sykettä",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "Videoa ei ole vielä löytynyt",
     "enterUrl": "Anna osoite…",
     "fullscreen": "Koko näyttö",
-    "detach": "Avaa ikkunassa",
+    "detach": "Avaa video ikkunassa",
     "detachHud": "Avaa HUD ikkunassa",
     "closeWindow": "Sulje tämä ikkuna",
     "foundCount": "{{n}} kamera löytyi, ei näytöllä. Näytä napsauttamalla",
