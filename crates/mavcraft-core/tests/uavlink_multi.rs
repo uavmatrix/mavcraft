@@ -78,7 +78,7 @@ fn two_drones_over_two_direct_links() {
     // Only on a direct link, and never to an id in use.
     assert!(gcs.link_reassign(1, "udpin:0.0.0.0:14550", 2).is_err());
     assert!(gcs.link_reassign(1, &url_b, 1).is_err());
-    // No Pair window needed: the link reaches only that drone.
+    // Nothing to approve first: the link reaches only that drone.
     gcs.link_reassign(1, &url_b, 2).unwrap();
     wait_until("both in the fleet", Duration::from_secs(30), || {
         let f = gcs.fleet();
@@ -93,7 +93,6 @@ fn two_drones_over_two_direct_links() {
     gcs.unpair(2).unwrap();
     std::thread::sleep(Duration::from_secs(2));
     assert!(gcs.fleet().iter().all(|v| v.sysid != 2));
-    gcs.pair_start(60, false).unwrap();
     wait_until("drone B pairable", Duration::from_secs(10), || {
         gcs.pairing()
             .candidates

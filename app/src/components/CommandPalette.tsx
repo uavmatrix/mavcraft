@@ -940,8 +940,7 @@ function buildItems(
     { id: "demo-rocket", group: "link", label: t("link.simRocket"), keywords: "sim simulator rocket apogee", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("rocket", 1), "link.demoStarted")) },
     { id: "demo-fleet", group: "link", label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void guardLinkChange(() => startSim(() => core.startDemoFleet(5), "fleet.demoStarted")) },
     { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => run(core.disconnect())) },
-    { id: "add-drone", group: "fleet", label: t("uavlink.addTitle"), keywords: "add drone vehicle swarm fleet multi connect id uavcast link second another", run: () => openAddDrone() },
-    { id: "pair", group: "fleet", label: t("pair.title"), keywords: "pair swarm fleet add vehicle", run: () => useFleet.getState().set({ pairOpen: true }) },
+    { id: "add-drone", group: "fleet", label: t("uavlink.addTitle"), keywords: "add drone vehicle swarm fleet multi connect id uavcast link second another pair", run: () => openAddDrone() },
     { id: "stop-all", group: "fleet", label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", vehicle: true, run: () => void stopAll() },
   );
   for (const v of useFleet.getState().vehicles) {

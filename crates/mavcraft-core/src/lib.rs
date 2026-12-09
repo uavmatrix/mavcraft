@@ -96,10 +96,6 @@ pub enum Error {
     UnknownVehicle(u8),
     #[error("cancelled")]
     Cancelled,
-    #[error("a fleet vehicle is armed")]
-    PairWhileArmed,
-    #[error("the Pair window is closed")]
-    PairClosed,
     #[error("system id {0} is already in the fleet")]
     SysidClash(u8),
     #[error("not while the vehicle is armed")]

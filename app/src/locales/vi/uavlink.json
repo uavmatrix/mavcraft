@@ -44,7 +44,7 @@
   "addTitle": "Thêm một phương tiện khác",
   "addShort": "Thêm",
   "addOpenHelp": "Bay nhiều phương tiện cùng lúc: kết nối thêm một chiếc bằng Connect ID, cổng UDP, địa chỉ TCP hoặc USB, bên cạnh các phương tiện đã kết nối.",
-  "addLocalHelp": "Mỗi phương tiện cần liên kết riêng. Các phương tiện đã kết nối vẫn giữ kết nối. Phương tiện mới trên liên kết bạn đang dùng sẽ tham gia qua Ghép nối.",
+  "addLocalHelp": "Mỗi phương tiện cần một liên kết riêng. Các phương tiện đã kết nối vẫn giữ kết nối, còn phương tiện được nghe thấy trên liên kết mới sẽ tự tham gia. Các phương tiện mới khác hiển thị trong danh sách đội bay để bạn thêm.",
   "clash": {
     "title": "Hai phương tiện dùng cùng ID",
     "sub": "{{name}} có System ID {{sysid}}, giống {{other}}.",

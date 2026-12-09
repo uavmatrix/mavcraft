@@ -44,7 +44,7 @@
   "addTitle": "Nog een voertuig toevoegen",
   "addShort": "Toevoegen",
   "addOpenHelp": "Vlieg met meerdere voertuigen tegelijk: verbind er nog één via de Connect ID, een UDP-poort, TCP-adres of USB, naast de voertuigen die al verbonden zijn.",
-  "addLocalHelp": "Elk voertuig heeft een eigen verbinding nodig. Verbonden voertuigen blijven verbonden. Een nieuw voertuig op een verbinding die je al gebruikt, voeg je toe met Koppelen.",
+  "addLocalHelp": "Elk voertuig heeft een eigen verbinding nodig. Voertuigen die al verbonden zijn blijven verbonden, en het voertuig dat op de nieuwe verbinding wordt gehoord voegt zich vanzelf toe. Andere nieuwe voertuigen verschijnen in de vlootlijst zodat je ze kunt toevoegen.",
   "clash": {
     "title": "Twee voertuigen gebruiken hetzelfde ID",
     "sub": "{{name}} heeft systeem-ID {{sysid}}, net als {{other}}.",
