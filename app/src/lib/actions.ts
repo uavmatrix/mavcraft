@@ -3,6 +3,7 @@ import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
 import { isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp } from "./store";
+import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
 import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
@@ -171,7 +172,8 @@ export async function startBridge(secondary = false) {
   app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
   // Signing must be in place before the first link opens.
   if (!secondary) await applySigning().catch(() => {});
-  if (!secondary && !info.connected && app().settings.autoConnect) void autoDetect();
+  // Start with what was open last time: the main link, then every drone added next to it.
+  if (!secondary && !info.connected && app().settings.autoConnect) void autoDetect({ restore: true });
   // RTP pushed to this computer can be found without a vehicle link.
   if (!secondary) scheduleVideoDetect();
   if (info.connected) {
@@ -281,17 +283,26 @@ async function loadParamDefaults() {
   useApp.getState().set({ paramDefaults: d });
 }
 
-/** Find a vehicle on the usual links and connect; otherwise listen on the last link. */
-export async function autoDetect() {
+/**
+ * Find a vehicle on the usual links and connect; otherwise listen on the last link.
+ * `restore` (app start): also reopen the other links that were open last time.
+ */
+export async function autoDetect(opts: { restore?: boolean } = {}) {
   const s = useApp.getState();
   if (s.searching) return;
   s.set({ searching: true });
   try {
-    const r = await core.autoConnect(s.settings.lastLink || undefined);
+    // Read before connecting: the new link's events overwrite the list.
+    const before = opts.restore ? useSavedFleets.getState().lastOpen : [];
+    if (opts.restore) holdOpenLinks(true);
+    const last = before[0] || s.settings.lastLink || undefined;
+    const r = await core.autoConnect(last);
     useApp.getState().set({ connected: true, linkUrl: r.url, demo: false });
     if (r.found) rememberLink(r.url);
     useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: r.url }));
+    if (opts.restore) void restoreOtherLinks(r.url, before);
   } catch (e) {
+    if (opts.restore) holdOpenLinks(false);
     useApp.getState().toast("error", errorText(e));
   } finally {
     useApp.getState().set({ searching: false });

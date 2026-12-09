@@ -20,6 +20,7 @@ import { YourPositionSection, useYourPositionSummary } from "./YourPositionSecti
 import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
 import { ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, nextUdpPort } from "../lib/uavlink";
+import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 
 type ConnectTab = "nearby" | "uavcast";
 
@@ -103,8 +104,7 @@ function StatusCard() {
       <ConnectionSummary links={shown} />
       {!s.demo && (
         <>
-          {/* Fleet save/load tools go in `tools`, next to Add vehicle. */}
-          <ConnectionToolbar count={shown.length} filter={filter} onFilter={setFilter} />
+          <ConnectionToolbar count={shown.length} filter={filter} onFilter={setFilter} tools={<SaveFleetButton />} />
           <AddDrone />
           {rows.map((u) => (
             <ConnectionRow key={u} url={u} removable={shown.length > 1} />
@@ -525,6 +525,8 @@ export function LinkDrawer() {
   const demo = useFold(!connected);
   const you = useFold(false);
   const youSummary = useYourPositionSummary();
+  const saved = useFold(false);
+  const fleetsSummary = useSavedFleetsSummary();
   const adv = useFold(false);
   const tab = useApp((s) => s.settings.connectTab);
   const connect = (
@@ -556,6 +558,9 @@ export function LinkDrawer() {
           {connect}
         </>
       )}
+      <Fold title={t("fleets.title")} summary={fleetsSummary} {...saved}>
+        <SavedFleetsSection />
+      </Fold>
       <Fold title={t("follow.sectionTitle")} summary={youSummary} {...you}>
         <YourPositionSection />
       </Fold>

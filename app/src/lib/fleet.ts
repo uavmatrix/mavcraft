@@ -17,6 +17,7 @@ import { errorText, loadProfile, popAutopilot, run } from "./actions";
 import { live, useApp } from "./store";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
+import { noteOpenLinks } from "./savedFleets";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -448,7 +449,9 @@ export async function startFleetBridge(secondary = false) {
 export async function refreshLinks() {
   const info = await core.linkInfo().catch(() => null);
   if (!info) return;
-  useFleet.getState().set({ links: info.links ?? (info.url ? [info.url] : []) });
+  const links = info.links ?? (info.url ? [info.url] : []);
+  useFleet.getState().set({ links });
+  noteOpenLinks(links, info.connected, info.demo);
   // Removing the first link promotes another; the connection chip follows it.
   const s = useApp.getState();
   if (info.connected && info.url !== s.linkUrl) s.set({ linkUrl: info.url });

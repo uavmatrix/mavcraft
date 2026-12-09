@@ -65,6 +65,7 @@ import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 import { fromDisplay, unitOf } from "../lib/units";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
+import { forgetOpenLinks } from "../lib/savedFleets";
 import {
   GROUP_ORDER,
   parseCommand,
@@ -939,7 +940,7 @@ function buildItems(
     { id: "demo-balloon", group: "link", label: t("link.simBalloon"), keywords: "sim simulator balloon high altitude hab weather", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("balloon", 30), "link.demoStarted")) },
     { id: "demo-rocket", group: "link", label: t("link.simRocket"), keywords: "sim simulator rocket apogee", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("rocket", 1), "link.demoStarted")) },
     { id: "demo-fleet", group: "link", label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void guardLinkChange(() => startSim(() => core.startDemoFleet(5), "fleet.demoStarted")) },
-    { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => run(core.disconnect())) },
+    { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => { forgetOpenLinks(); return run(core.disconnect()); }) },
     { id: "add-drone", group: "fleet", label: t("uavlink.addTitle"), keywords: "add drone vehicle swarm fleet multi connect id uavcast link second another pair", run: () => openAddDrone() },
     { id: "stop-all", group: "fleet", label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", vehicle: true, run: () => void stopAll() },
   );

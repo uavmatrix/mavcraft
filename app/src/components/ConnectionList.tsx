@@ -14,6 +14,7 @@ import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneName, useUavlink, isUavlink, linkSummary, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { UavlinkDetails } from "./UavcastLink";
+import { forgetOpenLinks } from "../lib/savedFleets";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -92,7 +93,10 @@ export function ConnectionSummary({ links }: { links: string[] }) {
           )
         )}
       </div>
-      <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => run(core.disconnect()))}>
+      <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => {
+          forgetOpenLinks();
+          return run(core.disconnect());
+        })}>
         {many ? t("connections.disconnectAll") : t("link.disconnect")}
       </button>
     </div>
