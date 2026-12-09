@@ -722,8 +722,9 @@ fn spaced_takeoff_starts_vehicles_one_after_another() {
     );
     let r = wait_job(&events, job, 3, Duration::from_secs(30));
     assert!(r.values().all(|s| s == "done"), "{r:?}");
-    // Waiting vehicles said so.
-    let turns: Vec<u8> = events
+    // Waiting vehicles said so. Each vehicle reports from its own thread,
+    // started together, so the two reports can arrive in either order.
+    let mut turns: Vec<u8> = events
         .lock()
         .unwrap()
         .iter()
@@ -735,6 +736,7 @@ fn spaced_takeoff_starts_vehicles_one_after_another() {
             _ => None,
         })
         .collect();
+    turns.sort();
     assert_eq!(turns, vec![2, 3]);
     wait_until("airborne", Duration::from_secs(15), || {
         gcs.fleet().iter().all(|v| v.airborne)
