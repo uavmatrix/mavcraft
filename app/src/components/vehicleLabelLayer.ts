@@ -10,6 +10,7 @@ import { isStale, telemetryAge } from "../lib/staleness";
 import { ICON_R, labelParts, noLinkAge, placeLabels, type LabelBox, type LabelSource, type Placed } from "../lib/vehicleLabel";
 import { ICON_SCALE } from "../lib/iconSize";
 import { vehicleIconSize } from "../lib/fleet";
+import { mapSpot } from "../lib/mapSpot";
 
 interface Entry {
   marker: L.Marker;
@@ -89,14 +90,15 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     }
     // The active vehicle from its own (faster) telemetry; the rest from the fleet.
     const shown: { src: LabelSource; lat: number; lon: number; prio: number; noLink?: number }[] = [];
-    const activeId = tel?.has_position ? tel.sysid : -1;
-    const at = tel?.has_position ? activeAt() : null;
+    const activeId = mapSpot(tel) ? tel!.sysid : -1;
+    const at = activeId >= 0 ? activeAt() : null;
     // The same watchdog as the HUD: silent for longer than the link allows.
     if (tel && at) shown.push({ src: tel, lat: at.lat, lon: at.lng, prio: 0, noLink: isStale(tel, live.at, now) ? telemetryAge(tel, live.at, now) : undefined });
     for (const v of fleet) {
-      if (!v.has_position || v.sysid === activeId || v.active) continue;
+      const spot = mapSpot(v);
+      if (!spot || v.sysid === activeId || v.active) continue;
       const prio = sel.includes(v.sysid) ? 1 : v.health === "ok" ? 2 : v.health === "stale" ? 3 : 4;
-      shown.push({ src: v, lat: v.lat, lon: v.lon, prio });
+      shown.push({ src: v, lat: spot.lat, lon: spot.lon, prio });
     }
     const seen = new Set<number>();
     for (const { src, lat, lon, noLink } of shown) {

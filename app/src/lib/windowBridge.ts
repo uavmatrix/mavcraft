@@ -112,8 +112,7 @@ export function overlayOpen(): boolean {
     m.poiAt ||
     m.measureFrom ||
     f.menu ||
-    f.dialog ||
-    f.pairOpen
+    f.dialog
   );
 }
 

@@ -109,7 +109,6 @@ fn ardupilot_id_clash_sitl() {
             .any(|c| c.sysid == 1 && c.link == url_b && c.clash && !c.armed)
     });
 
-    gcs.pair_start(300, false).unwrap();
     let job = gcs.pair_reassign(1, &url_b, 3).unwrap();
     let end = |steps: &[(u64, FleetStep)]| {
         steps.iter().rev().find_map(|(j, s)| match s {

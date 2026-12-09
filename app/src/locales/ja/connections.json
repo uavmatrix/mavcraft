@@ -1,0 +1,16 @@
+{
+  "ok": "正常 {{count}}",
+  "waiting": "待機 {{count}}",
+  "lost": "喪失 {{count}}",
+  "armed": "アーム {{count}}",
+  "disconnectAll": "すべて切断",
+  "filter": "機体を絞り込む",
+  "noMatch": "一致する機体なし",
+  "cameras": "カメラ",
+  "more": "その他",
+  "copyId": "Connect ID をコピー",
+  "link": "リンク",
+  "route": "経路",
+  "sysid": "システム {{sysid}}",
+  "loss": "損失 {{pct}}%"
+}

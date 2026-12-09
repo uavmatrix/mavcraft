@@ -7,7 +7,8 @@ import { useApp } from "./store";
 export async function connectTo(url: string) {
   await guardLinkChange(async () => {
     if (useApp.getState().connected) await core.disconnect().catch(() => {});
-    const ok = await run(core.connect(url));
+    // Picked by the user: the vehicle heard there joins the fleet by itself.
+    const ok = await run(core.connect(url, true));
     if (ok !== undefined) rememberLink(url);
   });
 }

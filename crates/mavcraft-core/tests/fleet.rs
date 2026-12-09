@@ -164,14 +164,6 @@ fn fleet_flight_with_staggered_rtl() {
     let r = wait_job(&events, job, 3, Duration::from_secs(10));
     assert!(r.values().all(|s| s == "done"), "{r:?}");
     assert!(gcs.fleet().iter().all(|v| v.mode == "BRAKE"));
-
-    // Pairing is refused while the fleet is armed, unless confirmed.
-    assert!(matches!(
-        gcs.pair_start(300, false),
-        Err(Error::PairWhileArmed)
-    ));
-    gcs.pair_start(300, true).unwrap();
-    gcs.pair_stop();
 }
 
 #[test]
@@ -223,7 +215,7 @@ fn switch_active_vehicle_and_forget() {
 }
 
 #[test]
-fn pairing_window_and_id_clash() {
+fn new_vehicles_wait_to_be_added_and_id_clash() {
     let (gcs, _events) = gcs();
     // Vehicle 1 was paired in an earlier session.
     gcs.set_paired([1]);
@@ -236,28 +228,25 @@ fn pairing_window_and_id_clash() {
     let _b = sim(14831, 4, 1);
     // A second vehicle with id 1 on another link: a clash.
     let _c = sim(14832, 1, 2);
-    wait_until("unpaired vehicles seen", Duration::from_secs(5), || {
+    wait_until("new vehicles seen", Duration::from_secs(5), || {
         gcs.pairing().candidates.len() == 2
     });
-    // Outside the Pair window nothing joins and nothing can be added.
+    // Links not added for a vehicle: new ids never join by themselves.
     sleep(Duration::from_millis(500));
     assert_eq!(gcs.fleet().len(), 1);
     let p = gcs.pairing();
-    assert!(!p.open);
-    assert!(p.candidates.iter().all(|c| !c.can_add));
-    assert!(p.candidates.iter().any(|c| c.sysid == 1 && c.clash));
-    assert!(matches!(
-        gcs.pair_add(4, "udpin:127.0.0.1:14831"),
-        Err(Error::PairClosed)
-    ));
+    assert!(p
+        .candidates
+        .iter()
+        .any(|c| c.sysid == 4 && c.can_add && !c.clash));
+    assert!(p
+        .candidates
+        .iter()
+        .any(|c| c.sysid == 1 && c.clash && !c.can_add));
     // Commands never reach unpaired ids: vehicle 4 is not in the fleet.
     assert!(matches!(gcs.set_active(4), Err(Error::UnknownVehicle(4))));
 
-    gcs.pair_start(300, false).unwrap();
-    wait_until("can add", Duration::from_secs(3), || {
-        gcs.pairing().candidates.iter().all(|c| c.can_add)
-    });
-    assert!(gcs.pairing().remaining_s > 290);
+    // The user says yes to vehicle 4.
     gcs.pair_add(4, "udpin:127.0.0.1:14831").unwrap();
     assert_eq!(gcs.fleet().len(), 2);
     assert!(gcs.paired().contains(&4));
@@ -287,6 +276,61 @@ fn pairing_window_and_id_clash() {
     assert_eq!(gcs.fleet().len(), 2);
 }
 
+#[test]
+fn add_vehicle_link_adopts_its_first_vehicle_only() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14860)).unwrap();
+    let _a = sim(14860, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    // Add vehicle on a new port: the vehicle heard there joins by itself.
+    gcs.expect_vehicle_on(&udp(14861).to_url());
+    gcs.add_link(&udp(14861)).unwrap();
+    let _b = sim(14861, 5, 1);
+    wait_until("vehicle 5 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 5)
+    });
+    assert!(gcs.paired().contains(&5));
+    assert!(gcs.pairing().candidates.is_empty());
+
+    // A second, unknown vehicle on that same link is not trusted: it waits.
+    let _c = sim(14861, 6, 2);
+    wait_until("vehicle 6 seen", Duration::from_secs(5), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 6 && c.can_add)
+    });
+    sleep(Duration::from_millis(500));
+    assert!(gcs.fleet().iter().all(|v| v.sysid != 6));
+    assert!(matches!(gcs.set_active(6), Err(Error::UnknownVehicle(6))));
+
+    // A link added for a vehicle whose id is taken: no join, a clash to fix.
+    gcs.expect_vehicle_on(&udp(14862).to_url());
+    gcs.add_link(&udp(14862)).unwrap();
+    let _d = sim(14862, 1, 3);
+    wait_until("clash seen", Duration::from_secs(5), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 1 && c.clash)
+    });
+    assert_eq!(gcs.fleet().iter().filter(|v| v.sysid == 1).count(), 1);
+    assert_eq!(
+        gcs.fleet().iter().find(|v| v.sysid == 1).unwrap().link,
+        udp(14860).to_url()
+    );
+    // Given a free id, it joins by itself: the link still waits for its vehicle.
+    let (_, events) = (0, _events);
+    let job = gcs.pair_reassign(1, &udp(14862).to_url(), 8).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done", "{r:?}");
+    wait_until("vehicle 8 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 8)
+    });
+}
+
 /// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
 /// and its reply already comes from the new id. The clash fix must see that
 /// reply (from either id, on the vehicle's own link) instead of retrying the
@@ -295,32 +339,31 @@ fn pairing_window_and_id_clash() {
 fn id_clash_fix_on_ardupilot_47() {
     let (gcs, events) = gcs();
     gcs.set_paired([1]);
-    gcs.connect(&udp(14860)).unwrap();
-    gcs.add_link(&udp(14861)).unwrap();
+    gcs.connect(&udp(14865)).unwrap();
+    gcs.add_link(&udp(14866)).unwrap();
     let opts = |sysid, index| SimOptions {
         sysid,
         home: fleet_home(index),
         ardupilot_47: true,
         ..Default::default()
     };
-    let _a = Sim::start_with("udpout:127.0.0.1:14860", opts(1, 0)).unwrap();
+    let _a = Sim::start_with("udpout:127.0.0.1:14865", opts(1, 0)).unwrap();
     wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
-    let _b = Sim::start_with("udpout:127.0.0.1:14861", opts(1, 1)).unwrap();
+    let _b = Sim::start_with("udpout:127.0.0.1:14866", opts(1, 1)).unwrap();
     wait_until("clash", Duration::from_secs(5), || {
         gcs.pairing()
             .candidates
             .iter()
             .any(|c| c.sysid == 1 && c.clash)
     });
-    gcs.pair_start(300, false).unwrap();
-    let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14861", 3).unwrap();
+    let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14866", 3).unwrap();
     let r = wait_job(&events, job, 1, Duration::from_secs(30));
     assert_eq!(r[&1], "done", "{r:?}");
     // Vehicle 1 on the first link was never touched.
     assert!(gcs
         .fleet()
         .iter()
-        .any(|v| v.sysid == 1 && v.link == "udpin:127.0.0.1:14860"));
+        .any(|v| v.sysid == 1 && v.link == "udpin:127.0.0.1:14865"));
     wait_until("new id can be added", Duration::from_secs(3), || {
         gcs.pairing()
             .candidates

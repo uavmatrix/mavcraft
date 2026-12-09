@@ -44,7 +44,7 @@
   "addTitle": "Weiteres Fahrzeug hinzufügen",
   "addShort": "Hinzufügen",
   "addOpenHelp": "Mehrere Fahrzeuge gleichzeitig fliegen: ein weiteres per Connect-ID, UDP-Port, TCP-Adresse oder USB verbinden, zusätzlich zu den bereits verbundenen.",
-  "addLocalHelp": "Jedes Fahrzeug braucht eine eigene Verbindung. Bereits verbundene Fahrzeuge bleiben verbunden. Ein neues Fahrzeug auf einer schon genutzten Verbindung kommt über Koppeln dazu.",
+  "addLocalHelp": "Jedes Fahrzeug braucht eine eigene Verbindung. Bereits vorhandene Fahrzeuge bleiben verbunden, und das auf der neuen Verbindung gehörte Fahrzeug tritt von selbst bei. Andere neue Fahrzeuge erscheinen in der Flottenliste, damit du sie hinzufügen kannst.",
   "clash": {
     "title": "Zwei Fahrzeuge haben dieselbe ID",
     "sub": "{{name}} hat die System-ID {{sysid}}, wie {{other}}.",

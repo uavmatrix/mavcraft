@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} ठीक",
+  "waiting": "{{count}} प्रतीक्षा में",
+  "lost": "{{count}} खोए",
+  "armed": "{{count}} आर्म्ड",
+  "disconnectAll": "सभी डिस्कनेक्ट करें",
+  "filter": "वाहन फ़िल्टर करें",
+  "noMatch": "कोई वाहन मेल नहीं खाता",
+  "cameras": "कैमरे",
+  "more": "और",
+  "copyId": "Connect ID कॉपी करें",
+  "link": "लिंक",
+  "route": "मार्ग",
+  "sysid": "सिस्टम {{sysid}}",
+  "loss": "{{pct}}% हानि"
+}

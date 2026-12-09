@@ -1,13 +1,20 @@
-// The fleet in the Fly view: one row per paired vehicle, saved groups, the
-// Pair button and the group command bar. Click selects, Shift/Ctrl-click adds,
+// The fleet in the Fly view: one row per paired vehicle, saved groups, new
+// vehicles waiting to be added, and the group command bar. Click selects, Shift/Ctrl-click adds,
 // double-click makes a vehicle active, right-click opens its menu.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crown, Home, Layers, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, X } from "lucide-react";
-import type { FleetVehicle } from "../lib/core";
+import { Crown, Home, Layers, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
+import { core, type FleetVehicle, type PairCandidate } from "../lib/core";
+import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import {
+  candidateKey,
   deleteGroup,
+  hideCandidate,
+  jobCounts,
+  newVehicles,
+  pairAdd,
+  registerJob,
   makeActive,
   openAddDrone,
   openPreview,
@@ -24,11 +31,10 @@ import { useFollow } from "../lib/follow";
 import { FollowBadge, GroundRows, followLine } from "./FollowPanel";
 import { FormationBars } from "./FormationPanel";
 import { openFormation } from "../lib/formation";
-
-export function fmtCountdown(s: number) {
-  const m = Math.floor(s / 60);
-  return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-}
+import { ConfirmButton } from "./VehicleActions";
+import { HelpTip } from "./HelpTip";
+import { freeSysid } from "./LinkClashPrompt";
+import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 export function HealthDot({ v, size = 7 }: { v: Pick<FleetVehicle, "health" | "age_ms">; size?: number }) {
   const { t } = useTranslation();
@@ -53,11 +59,9 @@ export function FleetPanel() {
   const vehicles = useFleet((f) => f.vehicles);
   const selection = useFleet((f) => f.selection);
   const switching = useFleet((f) => f.switching);
-  const pairing = useFleet((f) => f.pairing);
   const groups = useApp((s) => s.settings.groups);
   const [naming, setNaming] = useState<string | null>(null);
 
-  const unpaired = pairing.candidates.length;
   const present = new Set(vehicles.map((v) => v.sysid));
   const activeGroup = groups.find((g) => {
     const m = g.members.filter((x) => present.has(x));
@@ -89,7 +93,6 @@ export function FleetPanel() {
           <Plus size={11} />
           {t("uavlink.addShort")}
         </button>
-        <PairButton />
       </div>
 
       {(groups.length > 0 || selection.length >= 2) && (
@@ -152,16 +155,7 @@ export function FleetPanel() {
       </div>
       <GroundRows />
 
-      {unpaired > 0 && !pairing.open && (
-        <button
-          className="flex items-center gap-1.5 px-2.5 h-7 text-[11px] text-dim hover:text-fg border-t border-line/70 text-left"
-          onClick={() => useFleet.getState().set({ pairOpen: true })}
-          title={t("pair.seenHelp")}
-        >
-          <Radio size={11} />
-          {t("pair.seen", { count: unpaired })}
-        </button>
-      )}
+      <NewVehicles />
 
       <FormationBars />
       <GroupBar />
@@ -229,18 +223,105 @@ function Battery({ pct, volts }: { pct: number; volts: number }) {
   return <span className={`num text-[10.5px] w-[34px] text-right ${tone}`} title={`${volts.toFixed(1)} V`}>{pct}%</span>;
 }
 
-function PairButton() {
+// ---------------------------------------------------------------- new vehicles
+
+/** How a link reads in a new vehicle row: the drone's name, a UDP port, a TCP address or a serial port. */
+function linkShort(url: string) {
+  if (isUavlink(url)) return droneName(uavlinkId(url));
+  const m: RegExpMatchArray | null = (url as string).match(/^(udpin|udpout|udpbcast|tcpout|tcpin|serial):(.*)$/);
+  if (!m) return url;
+  if (m[1].startsWith("udp")) return `UDP ${m[2].split(":").pop()}`;
+  if (m[1].startsWith("tcp")) return `TCP ${m[2]}`;
+  return m[2].split(":")[0];
+}
+
+/**
+ * Vehicles heard on a link that are not in the fleet. A vehicle on a link the
+ * user added for it joins by itself; any other new system id waits here for
+ * the user to add it, so commands never go to a vehicle nobody picked.
+ */
+function NewVehicles() {
   const { t } = useTranslation();
+  // Select the parts, not a new array each time (zustand would loop).
   const pairing = useFleet((f) => f.pairing);
+  const hidden = useFleet((f) => f.hidden);
+  const list = newVehicles({ pairing, hidden });
+  if (list.length === 0) return null;
   return (
-    <button
-      className={`btn h-[22px] px-2 text-[11px] gap-1 ${pairing.open ? "border-primary text-primary" : ""}`}
-      title={t("pair.buttonHelp")}
-      onClick={() => useFleet.getState().set({ pairOpen: true })}
-    >
-      <Radio size={11} className={pairing.open ? "animate-pulse" : ""} />
-      {pairing.open ? <span className="num">{fmtCountdown(pairing.remaining_s)}</span> : t("pair.button")}
-    </button>
+    <div className="border-t border-line/70 bg-primary-soft/40" data-new-vehicles>
+      <div className="flex items-center gap-1.5 px-2.5 pt-1.5 pb-0.5 text-[11px] font-semibold">
+        <Radio size={11} className="text-primary animate-pulse" />
+        {t("pair.newTitle", { count: list.length })}
+        <HelpTip text={t("pair.newHelp")} />
+      </div>
+      {list.map((c) => (
+        <NewVehicleRow key={candidateKey(c)} c={c} />
+      ))}
+    </div>
+  );
+}
+
+function NewVehicleRow({ c }: { c: PairCandidate }) {
+  const { t } = useTranslation();
+  const vehicles = useFleet((f) => f.vehicles);
+  const candidates = useFleet((f) => f.pairing.candidates);
+  const jobs = useFleet((f) => f.jobs);
+  const [job, setJob] = useState<{ id: number; to: number } | null>(null);
+  const flying = vehicles.some((v) => v.armed);
+  const other = c.clash ? vehicles.find((v) => v.sysid === c.sysid) : undefined;
+  const to = job?.to ?? freeSysid([...vehicles.map((v) => v.sysid), ...candidates.map((x) => x.sysid)]);
+  const counts = job && jobs[job.id] ? jobCounts(jobs[job.id]) : null;
+  const add = () => void pairAdd(c.sysid, c.link);
+  return (
+    <div className="flex items-center gap-2 pl-2.5 pr-2 py-1 min-h-[34px]" data-new-vehicle={c.sysid}>
+      <i className={`w-[7px] h-[7px] rounded-full shrink-0 ${c.age_ms < 2000 ? "bg-ok" : "bg-warn"}`} title={t("pair.heard", { s: Math.round(c.age_ms / 1000) })} />
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="text-[12px] font-semibold truncate">
+          {t(`vehicleClass.${c.class}`)} {c.sysid}
+        </div>
+        <div className="text-[10.5px] text-dim truncate">
+          {t(`firmware.${c.firmware}`)} · {linkShort(c.link)}
+          {other && <span className="text-warn"> · {t("pair.clashWith", { name: vehicleName(other.sysid) })}</span>}
+          {counts && (
+            <span className={counts.failed ? "text-bad" : counts.done ? "text-ok" : ""}>
+              {" · "}
+              {counts.failed ? t("pair.reassignFailed") : counts.done ? t("pair.reassigned", { sysid: to }) : t("pair.reassigning", { sysid: to })}
+            </span>
+          )}
+        </div>
+      </div>
+      {c.clash ? (
+        job && !counts?.done && !counts?.failed ? (
+          <Loader2 size={13} className="animate-spin text-dim" />
+        ) : (
+          <button
+            className="btn h-6 px-2 text-[11px] gap-1"
+            disabled={c.armed}
+            title={c.armed ? t("pair.armedNoId") : t("pair.giveIdHelp", { to })}
+            onClick={async () => {
+              const id = await run(core.pairReassign(c.sysid, c.link, to));
+              if (id === undefined) return;
+              registerJob(id, "reassign", t("pair.reassignLabel", { from: c.sysid, to }), [c.sysid]);
+              setJob({ id, to });
+            }}
+          >
+            <RotateCcw size={11} /> {t("pair.giveId", { to })}
+          </button>
+        )
+      ) : flying ? (
+        // A vehicle in the fleet is armed: a second tap, so nothing joins by a slip.
+        <ConfirmButton className="btn btn-primary h-6 px-2 text-[11px]" confirmText={t("pair.confirmAdd")} onConfirm={add}>
+          <span title={t("pair.armedAdd")}>{t("pair.add")}</span>
+        </ConfirmButton>
+      ) : (
+        <button className="btn btn-primary h-6 px-2 text-[11px]" onClick={add}>
+          {t("pair.add")}
+        </button>
+      )}
+      <button className="btn btn-ghost h-6 w-6 p-0" title={t("pair.hide")} onClick={() => hideCandidate(c)}>
+        <X size={11} />
+      </button>
+    </div>
   );
 }
 
