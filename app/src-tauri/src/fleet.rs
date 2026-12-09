@@ -51,8 +51,16 @@ pub fn fleet_list(state: State<'_, AppState>) -> Vec<FleetVehicle> {
 }
 
 #[tauri::command]
-pub async fn add_link(state: State<'_, AppState>, url: String) -> CmdResult<()> {
+pub async fn add_link(
+    state: State<'_, AppState>,
+    url: String,
+    adopt: Option<bool>,
+) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
+    // Added for a vehicle (Add vehicle): the first one heard there joins by itself.
+    if adopt.unwrap_or(false) {
+        state.gcs.expect_vehicle_on(&cfg.to_url());
+    }
     blocking(&state.gcs, move |g| g.add_link(&cfg)).await
 }
 
@@ -93,16 +101,6 @@ pub async fn fleet_forget(state: State<'_, AppState>, sysid: u8) -> CmdResult<Fo
 #[tauri::command]
 pub fn set_paired(state: State<'_, AppState>, sysids: Vec<u8>) {
     state.gcs.set_paired(sysids);
-}
-
-#[tauri::command]
-pub fn pair_start(state: State<'_, AppState>, secs: u32, allow_armed: bool) -> CmdResult<()> {
-    Ok(state.gcs.pair_start(secs, allow_armed)?)
-}
-
-#[tauri::command]
-pub fn pair_stop(state: State<'_, AppState>) {
-    state.gcs.pair_stop();
 }
 
 #[tauri::command]

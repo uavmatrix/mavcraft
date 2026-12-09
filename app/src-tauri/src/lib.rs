@@ -177,8 +177,17 @@ fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdRes
 }
 
 #[tauri::command]
-async fn connect(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
+async fn connect(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    url: String,
+    adopt: Option<bool>,
+) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
+    // The user picked this link for a vehicle: the first one heard joins by itself.
+    if adopt.unwrap_or(false) {
+        state.gcs.expect_vehicle_on(&cfg.to_url());
+    }
     demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
@@ -1815,8 +1824,6 @@ pub fn run() {
             fleet::fleet_run,
             fleet::fleet_forget,
             fleet::set_paired,
-            fleet::pair_start,
-            fleet::pair_stop,
             fleet::pairing_state,
             fleet::pair_add,
             fleet::pair_reassign,

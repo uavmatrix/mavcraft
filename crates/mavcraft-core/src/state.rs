@@ -64,6 +64,12 @@ pub struct Telemetry {
     pub cog: f32,
     /// A course over ground has been received.
     pub has_cog: bool,
+    /// Where the GPS receiver puts the vehicle (GPS_RAW_INT), fix or not. Many
+    /// receivers keep reporting their last known position without a fix, which
+    /// the map shows as "last known" while the EKF has no position yet.
+    pub gps_lat: f64,
+    pub gps_lon: f64,
+    pub has_gps_pos: bool,
 
     // Battery
     pub battery_voltage: f32,
@@ -346,6 +352,13 @@ impl VehicleState {
             MavMessage::GPS_RAW_INT(g) => {
                 t.gps_fix = g.fix_type as u8;
                 t.gps_sats = g.satellites_visible;
+                let (lat, lon) = (g.lat as f64 / 1e7, g.lon as f64 / 1e7);
+                t.has_gps_pos =
+                    (g.lat != 0 || g.lon != 0) && lat.abs() <= 90.0 && lon.abs() <= 180.0;
+                if t.has_gps_pos {
+                    t.gps_lat = lat;
+                    t.gps_lon = lon;
+                }
                 t.gps_hdop = if g.eph == u16::MAX {
                     99.99
                 } else {
@@ -566,6 +579,7 @@ fn severity_u8(s: MavSeverity) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mavlink::dialects::ardupilotmega::{GpsFixType, GPS_RAW_INT_DATA};
 
     #[test]
     fn haversine_known() {
@@ -623,5 +637,31 @@ mod tests {
                 .text,
             "PreArm: Need Position Estimate"
         );
+    }
+    fn gps_raw(lat: i32, lon: i32, fix: GpsFixType) -> MavMessage {
+        MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
+            lat,
+            lon,
+            fix_type: fix,
+            eph: u16::MAX,
+            cog: u16::MAX,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn gps_position_without_a_fix_is_kept_apart() {
+        let mut v = VehicleState::new();
+        // No fix, but the receiver still knows where it is (u-blox does this).
+        v.apply(
+            0,
+            &gps_raw(599_118_000, 107_509_000, GpsFixType::GPS_FIX_TYPE_NO_FIX),
+        );
+        let t = &v.telemetry;
+        assert!(t.has_gps_pos && !t.has_position);
+        assert!((t.gps_lat - 59.9118).abs() < 1e-9 && (t.gps_lon - 10.7509).abs() < 1e-9);
+        // Nothing at all: 0,0 is not a position, and the last one is dropped.
+        v.apply(1, &gps_raw(0, 0, GpsFixType::GPS_FIX_TYPE_NO_GPS));
+        assert!(!v.telemetry.has_gps_pos);
     }
 }

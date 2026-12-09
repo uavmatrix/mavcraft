@@ -44,7 +44,7 @@
   "addTitle": "Tambah kenderaan lain",
   "addShort": "Tambah",
   "addOpenHelp": "Terbangkan beberapa kenderaan serentak: sambungkan satu lagi dengan ID Sambungan, port UDP, alamat TCP atau USB, bersama yang sudah disambungkan.",
-  "addLocalHelp": "Setiap kenderaan perlukan pautannya sendiri. Kenderaan yang sedia ada kekal disambungkan. Kenderaan baharu pada pautan yang sudah digunakan menyertai melalui Pasang.",
+  "addLocalHelp": "Setiap kenderaan memerlukan pautannya sendiri. Kenderaan sedia ada kekal disambungkan, dan kenderaan yang didengari pada pautan baharu menyertai dengan sendirinya. Kenderaan baharu lain ditunjukkan dalam Senarai Armada untuk anda tambah.",
   "clash": {
     "title": "Dua kenderaan guna ID yang sama",
     "sub": "{{name}} mempunyai ID sistem {{sysid}}, sama seperti {{other}}.",

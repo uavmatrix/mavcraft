@@ -279,7 +279,8 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
             setBusy(true);
             if (add) {
               try {
-                await core.addLink(url);
+                // Added for a vehicle: the first one heard there joins by itself.
+                await core.addLink(url, true);
                 void refreshLinks();
                 onDone?.();
               } catch (e) {
