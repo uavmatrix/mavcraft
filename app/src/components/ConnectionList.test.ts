@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "../i18n";
 import { linkKind, linkMatches, linkText, linkTone } from "./ConnectionList";
-import type { UavLink } from "../lib/uavlink";
+import { linkSummary, type UavLink } from "../lib/uavlink";
 
 const uav = (o: Partial<UavLink> = {}): UavLink => ({
   id: "a".repeat(64),
@@ -42,6 +42,29 @@ describe("connection rows", () => {
     expect(linkTone([{ health: "ok" }], uav({ access: "pending" }), true)).toBe("warn");
     expect(linkTone([], uav({ access: "denied" }), true)).toBe("bad");
     expect(linkTone([{ health: "ok" }], uav(), true)).toBe("ok");
+    expect(linkTone([], uav({ telemetryActive: false }), true)).toBe("warn");
+  });
+
+  it("says when a UAVcast link answers but no telemetry arrives", () => {
+    const quiet = linkSummary(uav({ rttMs: 302, telemetryActive: false }));
+    expect(quiet.noTelemetry).toBe(true);
+    expect(quiet.tone).toBe("warn");
+    expect(quiet.link).toBe("Direct · 302 ms");
+    expect(quiet.text).toBe("Direct · 302 ms · No telemetry");
+
+    const live = linkSummary(uav({ rttMs: 302 }));
+    expect(live.noTelemetry).toBe(false);
+    expect(live.text).toBe("Direct · 302 ms");
+    expect(live.tone).toBe("ok");
+
+    // Still waiting for approval: no telemetry is expected, not news.
+    expect(linkSummary(uav({ access: "pending", telemetryActive: false })).noTelemetry).toBe(false);
+  });
+
+  it("drops the latency once the link to the drone is gone", () => {
+    const gone = linkSummary(uav({ state: "connecting", path: null, rttMs: null, telemetryActive: false }));
+    expect(gone.text).not.toContain("ms");
+    expect(gone.noTelemetry).toBe(false);
   });
 
   it("filters by link and mode", () => {

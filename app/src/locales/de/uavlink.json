@@ -22,6 +22,7 @@
     "relay": "Relais"
   },
   "viewOnly": "nur Ansicht",
+  "noTelemetry": "Keine Telemetrie",
   "pendingHelp": "Das Fahrzeug hat geantwortet. Gib in UAVcast auf der Seite Fernzugriff diesen Code bei der Anfrage ein und erlaube sie. Telemetrie und Video starten dann von selbst.",
   "deniedHelp": "Der Besitzer des Fahrzeugs hat diesen Computer blockiert. Hebe die Blockierung in UAVcast auf der Seite Fernzugriff auf.",
   "lastError": "Letzter Versuch: {{error}}",

@@ -22,6 +22,7 @@
     "relay": "中继"
   },
   "viewOnly": "仅查看",
+  "noTelemetry": "无遥测",
   "pendingHelp": "飞行器已响应。在 UAVcast 的“地面控制站” › Direct link 中，在该请求处输入此代码并允许。遥测和视频随后会自动开始。",
   "deniedHelp": "飞行器所有者已阻止这台电脑。请在 UAVcast 的“地面控制站” › Direct link 中解除阻止。",
   "lastError": "上次尝试：{{error}}",

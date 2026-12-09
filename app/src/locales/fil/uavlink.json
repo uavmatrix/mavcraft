@@ -22,6 +22,7 @@
     "relay": "Relay"
   },
   "viewOnly": "panonood lang",
+  "noTelemetry": "Walang telemetry",
   "pendingHelp": "Sumagot ang sasakyan. Sa UAVcast, sa pahina ng Remote Access, i-type ang code na ito sa request at payagan ito. Kusang magsisimula ang telemetry at video pagkatapos.",
   "deniedHelp": "Hinarang ng may-ari ng sasakyan ang computer na ito. I-unblock ito sa UAVcast, sa pahina ng Remote Access.",
   "lastError": "Huling pagsubok: {{error}}",

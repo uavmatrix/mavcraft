@@ -22,6 +22,7 @@
     "relay": "Przekaźnik"
   },
   "viewOnly": "tylko podgląd",
+  "noTelemetry": "Brak telemetrii",
   "pendingHelp": "Pojazd odpowiedział. W UAVcast, w sekcji Stacje Naziemne › Direct link, wpisz ten kod przy prośbie i zezwól na nią. Telemetria i wideo uruchomią się same.",
   "deniedHelp": "Właściciel pojazdu zablokował ten komputer. Odblokuj go w UAVcast w sekcji Stacje Naziemne › Direct link.",
   "lastError": "Ostatnia próba: {{error}}",

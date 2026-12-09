@@ -22,6 +22,7 @@
     "relay": "中繼"
   },
   "viewOnly": "僅檢視",
+  "noTelemetry": "無遙測",
   "pendingHelp": "載具已回應。在 UAVcast 的「地面控制站」› Direct link 中，於該請求輸入此代碼並允許。遙測與影像隨後會自動開始。",
   "deniedHelp": "載具擁有者已封鎖這台電腦。請在 UAVcast 的「地面控制站」› Direct link 中解除封鎖。",
   "lastError": "上次嘗試：{{error}}",
