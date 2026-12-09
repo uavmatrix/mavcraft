@@ -1103,9 +1103,10 @@ impl Gcs {
     }
 
     /// Give an unpaired vehicle a new system id (to fix a clash): write
-    /// SYSID_THISMAV / MAV_SYS_ID on its own link, reboot it and wait until it
-    /// is heard with the new id. Never while it is armed. Progress arrives as
-    /// `FleetJob` events for the old id.
+    /// SYSID_THISMAV / MAV_SYS_ID on its own link, reboot it (unless it
+    /// already speaks with the new id, as ArduPilot 4.7 does) and wait until
+    /// it is heard with the new id. Never while it is armed. Progress arrives
+    /// as `FleetJob` events for the old id.
     pub fn pair_reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
         self.reassign(sysid, link, new_sysid)
     }
@@ -1227,6 +1228,11 @@ impl Gcs {
         let (name, ptype, current) = (found.name.as_str(), found.ptype, found.value);
         let sub = self.fleet_subscribe();
         let ptype_enum = MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_INT16);
+        // ArduPilot 4.7 uses a new MAV_SYSID at once, without a reboot: its
+        // answer to the write already comes from the new id, and the old id
+        // never answers again. 4.6 and PX4 answer from the old id and take the
+        // new one at the reboot. So listen for both ids, on this link only.
+        let mut live = false;
         let mut ok = false;
         for attempt in 0..3u8 {
             if attempt > 0 {
@@ -1250,22 +1256,25 @@ impl Gcs {
                 }),
             )
             .map_err(|e| Error::Io(e.to_string()))?;
-            let got = wait_fleet(
+            let got = wait_ids(
                 &sub,
-                v.sys,
-                Some(link_id),
+                &[v.sys, new_sysid],
+                link_id,
                 Duration::from_millis(1500),
-                |m| match m {
+                |s, m| match m {
                     MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
-                        Some(params::decode(v.fw, p.param_type as u8, p.param_value))
+                        Some((s, params::decode(v.fw, p.param_type as u8, p.param_value)))
                     }
+                    // A missed answer: the vehicle already speaks with the new id.
+                    MavMessage::HEARTBEAT(_) if s == new_sysid => Some((s, new_sysid as f64)),
                     _ => None,
                 },
             );
-            if let Some(val) = got {
+            if let Some((from, val)) = got {
                 if (val - new_sysid as f64).abs() > 0.5 {
                     return Err(Error::Rejected(format!("{name} stayed {val}")));
                 }
+                live = from == new_sysid;
                 ok = true;
                 break;
             }
@@ -1282,32 +1291,34 @@ impl Gcs {
                 to: new_sysid as f64,
             },
         );
-        // Reboot so the new id takes effect. Some autopilots answer before
-        // rebooting, some don't; either way we wait for the new id.
-        self.step(
-            job,
-            v.sys,
-            FleetStep::Sending {
-                what: "reboot".into(),
-                attempt: 1,
-            },
-        );
-        let _ = self.tx(
-            &*v.conn()?,
-            &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
-                param1: 1.0,
-                param2: 0.0,
-                param3: 0.0,
-                param4: 0.0,
-                param5: 0.0,
-                param6: 0.0,
-                param7: 0.0,
-                command: MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
-                target_system: v.sys,
-                target_component: v.comp,
-                confirmation: 0,
-            }),
-        );
+        if !live {
+            // Reboot so the new id takes effect. Some autopilots answer before
+            // rebooting, some don't; either way we wait for the new id.
+            self.step(
+                job,
+                v.sys,
+                FleetStep::Sending {
+                    what: "reboot".into(),
+                    attempt: 1,
+                },
+            );
+            let _ = self.tx(
+                &*v.conn()?,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: 1.0,
+                    param2: 0.0,
+                    param3: 0.0,
+                    param4: 0.0,
+                    param5: 0.0,
+                    param6: 0.0,
+                    param7: 0.0,
+                    command: MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    confirmation: 0,
+                }),
+            );
+        }
         self.step(
             job,
             v.sys,
@@ -2300,6 +2311,30 @@ fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
 
 fn alt_for(alts: &[(u8, f32)], sys: u8) -> Option<f32> {
     alts.iter().find(|(s, _)| *s == sys).map(|(_, a)| *a)
+}
+
+/// Like `wait_fleet`, for messages from any of `ids` on one link; `f` gets
+/// the sender's id too.
+fn wait_ids<T>(
+    sub: &FleetSub,
+    ids: &[u8],
+    link: u32,
+    timeout: Duration,
+    mut f: impl FnMut(u8, &MavMessage) -> Option<T>,
+) -> Option<T> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let left = deadline.checked_duration_since(Instant::now())?;
+        match sub.0.recv_timeout(left) {
+            Ok((s, l, m)) if l == link && ids.contains(&s) => {
+                if let Some(v) = f(s, &m) {
+                    return Some(v);
+                }
+            }
+            Ok(_) => {}
+            Err(_) => return None,
+        }
+    }
 }
 
 fn wait_fleet<T>(

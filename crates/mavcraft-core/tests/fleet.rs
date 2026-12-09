@@ -331,6 +331,47 @@ fn add_vehicle_link_adopts_its_first_vehicle_only() {
     });
 }
 
+/// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
+/// and its reply already comes from the new id. The clash fix must see that
+/// reply (from either id, on the vehicle's own link) instead of retrying the
+/// old id, which no longer answers.
+#[test]
+fn id_clash_fix_on_ardupilot_47() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14865)).unwrap();
+    gcs.add_link(&udp(14866)).unwrap();
+    let opts = |sysid, index| SimOptions {
+        sysid,
+        home: fleet_home(index),
+        ardupilot_47: true,
+        ..Default::default()
+    };
+    let _a = Sim::start_with("udpout:127.0.0.1:14865", opts(1, 0)).unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let _b = Sim::start_with("udpout:127.0.0.1:14866", opts(1, 1)).unwrap();
+    wait_until("clash", Duration::from_secs(5), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 1 && c.clash)
+    });
+    let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14866", 3).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done", "{r:?}");
+    // Vehicle 1 on the first link was never touched.
+    assert!(gcs
+        .fleet()
+        .iter()
+        .any(|v| v.sysid == 1 && v.link == "udpin:127.0.0.1:14865"));
+    wait_until("new id can be added", Duration::from_secs(3), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 3 && c.can_add && !c.clash)
+    });
+}
+
 /// Distance in metres between two points (small distances).
 fn dist_m(a: (f64, f64), b: (f64, f64)) -> f64 {
     let dn = (b.0 - a.0).to_radians() * 6_371_000.0;
@@ -681,8 +722,9 @@ fn spaced_takeoff_starts_vehicles_one_after_another() {
     );
     let r = wait_job(&events, job, 3, Duration::from_secs(30));
     assert!(r.values().all(|s| s == "done"), "{r:?}");
-    // Waiting vehicles said so.
-    let turns: Vec<u8> = events
+    // Waiting vehicles said so. Each vehicle reports from its own thread,
+    // started together, so the two reports can arrive in either order.
+    let mut turns: Vec<u8> = events
         .lock()
         .unwrap()
         .iter()
@@ -694,6 +736,7 @@ fn spaced_takeoff_starts_vehicles_one_after_another() {
             _ => None,
         })
         .collect();
+    turns.sort();
     assert_eq!(turns, vec![2, 3]);
     wait_until("airborne", Duration::from_secs(15), || {
         gcs.fleet().iter().all(|v| v.airborne)

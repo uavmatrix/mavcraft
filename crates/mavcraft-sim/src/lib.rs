@@ -1414,7 +1414,7 @@ fn rx_loop(
         }
         // Messages addressed to another vehicle (or to a system id that is not ours)
         // are not ours to act on. 0 means broadcast.
-        let sysid = v.lock().unwrap().sysid;
+        let mut sysid = v.lock().unwrap().sysid;
         if let Some(t) = target_system(&msg) {
             if t != 0 && t != sysid {
                 continue;
@@ -1622,6 +1622,13 @@ fn rx_loop(
                             s.param_value
                         };
                         let (name, val, t) = v.params[i].clone();
+                        // ArduPilot 4.7 uses a new MAV_SYSID at once, without a
+                        // reboot, and already answers with it (4.6 and PX4 wait
+                        // for the reboot).
+                        if v.ap47 && name == "SYSID_THISMAV" && (1.0..=250.0).contains(&val) {
+                            v.sysid = val as u8;
+                            sysid = v.sysid;
+                        }
                         replies.push(v.param_value(&name, val, t, i as u16, n));
                     }
                 }
