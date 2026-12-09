@@ -179,7 +179,9 @@ export function PlanView() {
   return (
     <div className="absolute inset-0">
       <div className="absolute start-0 end-0 top-0" style={{ bottom: h }}>
-        <FlyMap editable />
+        <div className="absolute inset-0" dir="ltr">
+          <FlyMap editable />
+        </div>
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
         <ImportPanel />

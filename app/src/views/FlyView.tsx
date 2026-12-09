@@ -54,7 +54,10 @@ export function FlyView() {
     <div ref={root} className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
       <div className="absolute start-0 end-0 top-0" style={{ bottom: logH }}>
-        {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
+        {/* The map, HUD and video stay left to right in every language: their instruments and coordinates do not mirror. */}
+        <div className="absolute inset-0" dir="ltr">
+          {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
+        </div>
         <TrafficBanner />
         <TrafficPanel />
         <FlightCard />
@@ -65,7 +68,7 @@ export function FlyView() {
       <MainPanel bottom={logH} hudGone={mapOut || (s.hudDetached && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
-          <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
+          <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             <MinButton id="mainPanel" />
             <AddCameraButton videoOn={videoOn} />
