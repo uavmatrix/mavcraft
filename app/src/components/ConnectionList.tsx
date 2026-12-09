@@ -116,7 +116,7 @@ export function ConnectionToolbar({ count, filter, onFilter, tools }: { count: n
   const { t } = useTranslation();
   const adding = useFleet((f) => f.addDrone);
   return (
-    <div className="flex items-center gap-1.5 px-3 py-2 border-b border-line">
+    <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-line">
       {count >= FILTER_FROM ? (
         <label className="flex-1 min-w-0 h-7 flex items-center gap-1.5 px-2 rounded-md border border-line bg-bg text-dim">
           <Search size={12} className="shrink-0" />
