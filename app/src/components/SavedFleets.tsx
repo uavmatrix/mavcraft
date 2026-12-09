@@ -53,7 +53,7 @@ export function SaveFleetButton() {
     setName(null);
   };
   return (
-    <div className="basis-full mt-1.5 rounded border border-line bg-panel/60 p-2" data-save-fleet>
+    <div className="basis-full order-last rounded border border-line bg-panel/60 p-2" data-save-fleet>
       <div className="flex items-center gap-1.5">
         <input
           className="input flex-1 min-w-0 h-7"

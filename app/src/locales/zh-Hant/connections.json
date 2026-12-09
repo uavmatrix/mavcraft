@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} 正常",
+  "waiting": "{{count}} 等待中",
+  "lost": "{{count}} 遺失",
+  "armed": "{{count}} 已解鎖",
+  "disconnectAll": "全部中斷",
+  "filter": "篩選飛行器",
+  "noMatch": "沒有符合的飛行器",
+  "cameras": "攝影機",
+  "more": "更多",
+  "copyId": "複製 Connect ID",
+  "link": "鏈路",
+  "route": "路徑",
+  "sysid": "系統 {{sysid}}",
+  "loss": "遺失 {{pct}}%"
+}

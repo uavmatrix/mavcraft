@@ -1,0 +1,16 @@
+{
+  "ok": "정상 {{count}}",
+  "waiting": "대기 {{count}}",
+  "lost": "끊김 {{count}}",
+  "armed": "시동 {{count}}",
+  "disconnectAll": "모두 연결 해제",
+  "filter": "기체 필터",
+  "noMatch": "일치하는 기체 없음",
+  "cameras": "카메라",
+  "more": "더보기",
+  "copyId": "Connect ID 복사",
+  "link": "링크",
+  "route": "경로",
+  "sysid": "시스템 {{sysid}}",
+  "loss": "손실 {{pct}}%"
+}

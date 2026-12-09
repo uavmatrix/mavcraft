@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} bekliyor",
+  "lost": "{{count}} kayıp",
+  "armed": "{{count}} silahlı",
+  "disconnectAll": "Tümünün bağlantısını kes",
+  "filter": "Araçları filtrele",
+  "noMatch": "Eşleşen araç yok",
+  "cameras": "Kameralar",
+  "more": "Daha fazla",
+  "copyId": "Connect ID'yi kopyala",
+  "link": "Bağlantı",
+  "route": "Rota",
+  "sysid": "Sistem {{sysid}}",
+  "loss": "%{{pct}} kayıp"
+}

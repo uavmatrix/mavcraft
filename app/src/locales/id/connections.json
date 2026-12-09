@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} menunggu",
+  "lost": "{{count}} hilang",
+  "armed": "{{count}} armed",
+  "disconnectAll": "Putuskan semua",
+  "filter": "Filter kendaraan",
+  "noMatch": "Tidak ada kendaraan yang cocok",
+  "cameras": "Kamera",
+  "more": "Lainnya",
+  "copyId": "Salin Connect ID",
+  "link": "Tautan",
+  "route": "Rute",
+  "sysid": "Sistem {{sysid}}",
+  "loss": "{{pct}}% hilang"
+}

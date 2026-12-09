@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} naghihintay",
+  "lost": "{{count}} nawala",
+  "armed": "{{count}} armed",
+  "disconnectAll": "Idiskonekta lahat",
+  "filter": "I-filter ang mga sasakyan",
+  "noMatch": "Walang tugmang sasakyan",
+  "cameras": "Mga camera",
+  "more": "Higit pa",
+  "copyId": "Kopyahin ang Connect ID",
+  "link": "Link",
+  "route": "Ruta",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}}% nawala"
+}
