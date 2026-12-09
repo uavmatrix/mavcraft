@@ -7,6 +7,8 @@ import { fleetLive, makeActive, select, useFleet, vehicleColor } from "../lib/fl
 import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
+import { mapSpot, spotNoteKey } from "../lib/mapSpot";
+import i18n from "../i18n";
 import { unwrapDeg } from "../lib/angles";
 import { fixedUpright, frameIcon, vehicleIconSvg } from "./vehicleIcon";
 import { ICON_SCALE, iconPx } from "../lib/iconSize";
@@ -70,9 +72,10 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     }
     // The ring rides with the active vehicle's own (faster) telemetry.
     const tel = live.t;
-    if (tel?.has_position && group.hasLayer(activeRing)) {
+    const ts = mapSpot(tel);
+    if (ts && group.hasLayer(activeRing)) {
       const ll = activeRing.getLatLng();
-      if (ll.lat !== tel.lat || ll.lng !== tel.lon) activeRing.setLatLng([tel.lat, tel.lon]);
+      if (ll.lat !== ts.lat || ll.lng !== ts.lon) activeRing.setLatLng([ts.lat, ts.lon]);
     }
     const cfg = useApp.getState().settings;
     const cfgNow = `${cfg.hlFleet}|${cfg.hlTurn}|${cfg.hlTooltip}|${cfg.hlHeading}|${cfg.hlNav}|${cfg.hlTarget}|${cfg.hlCog}|${cfg.hlLength}|${cfg.vehicleIconStyle}|${cfg.vehicleIconSize}|${map.getZoom()}`;
@@ -94,7 +97,9 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     }
     const seen = new Set<number>();
     for (const v of list) {
-      if (!v.has_position) continue;
+      // Without a position estimate: the GPS's last known spot or home, marked "No GPS".
+      const spot = mapSpot(v);
+      if (!spot) continue;
       const selected = f.selection.includes(v.sysid);
       if (v.active) {
         // The map's own marker draws the active vehicle; add its selection ring.
@@ -103,7 +108,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
           const px = iconPx(40, size);
           const html = `<div class="mvx-fleet-anchor${selected ? " mvx-fleet-active-sel" : ""}" style="width:${px}px;height:${px}px;--ring:${iconPx(44, size)}px"></div>`;
           activeRing.setIcon(L.divIcon({ className: "", html, iconSize: [px, px], iconAnchor: [px / 2, px / 2] }));
-          if (!group.hasLayer(activeRing)) activeRing.setLatLng([v.lat, v.lon]);
+          if (!group.hasLayer(activeRing)) activeRing.setLatLng([spot.lat, spot.lon]);
           if (!group.hasLayer(activeRing)) group.addLayer(activeRing);
         }
         continue;
@@ -112,7 +117,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       const key = `${vehicleColor(v.sysid)}|${selected}|${frameIcon(v.class, v.mav_type, v.vtol)}|${cfg.vehicleIconStyle}|${vehicleIconSize(v.sysid)}`;
       let e = entries.get(v.sysid);
       if (!e) {
-        const marker = L.marker([v.lat, v.lon], { icon: build(v, selected), zIndexOffset: 800, keyboard: false });
+        const marker = L.marker([spot.lat, spot.lon], { icon: build(v, selected), zIndexOffset: 800, keyboard: false });
         marker.on("click", (ev) => select(v.sysid, ev.originalEvent.shiftKey || ev.originalEvent.ctrlKey || ev.originalEvent.metaKey));
         marker.on("dblclick", (ev) => {
           L.DomEvent.stop(ev);
@@ -132,7 +137,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         e.trail.setStyle({ color: vehicleColor(v.sysid) });
         e.key = key;
       }
-      e.marker.setLatLng([v.lat, v.lon]);
+      e.marker.setLatLng([spot.lat, spot.lon]);
       const el = e.marker.getElement();
       const arrowEl = el?.querySelector(".mvx-arrow") as HTMLElement | null;
       if (arrowEl) {
@@ -152,6 +157,9 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
       const silent = v.health !== "ok";
       el?.classList.toggle("mvx-nolink", silent);
       el?.style.setProperty("--veh-k", String(ICON_SCALE[vehicleIconSize(v.sysid)]));
+      const noteKey = spotNoteKey(spot.source);
+      el?.classList.toggle("mvx-nogps", !!noteKey);
+      if (el && noteKey) el.dataset.nogps = i18n.t(noteKey);
       updateLines(el, lines && !silent ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
       const tr = fleetLive.trails[v.sysid] ?? [];
@@ -160,7 +168,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         else e.trail.setLatLngs(tr);
         e.trailLen = tr.length;
       }
-      if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([v.lat, v.lon])) map.panTo([v.lat, v.lon], { animate: true, duration: 0.4 });
+      if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], { animate: true, duration: 0.4 });
     }
     if (!fleet && group.hasLayer(activeRing)) group.removeLayer(activeRing);
     for (const [sysid, e] of entries) {

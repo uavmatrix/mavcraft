@@ -39,6 +39,8 @@ import { HeadingLegend } from "./HeadingLegend";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
+import { mapSpot, spotNoteKey } from "../lib/mapSpot";
+import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
 import { vehicleIconSize } from "../lib/fleet";
@@ -170,7 +172,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const landing = editable ? landingLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
-    let centered = false;
+    // "est": centred on a last known spot without a fix; "fix": on a real fix.
+    let centered: "" | "est" | "fix" = "";
+    let lastNote = "";
     let lastTrailLen = 0;
     let lastLat = NaN;
     let lastLon = NaN;
@@ -210,41 +214,45 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         vehicle.remove();
         home.remove();
         shown = false;
-        centered = false;
+        centered = "";
         lastLat = lastLon = lastHdg = sLat = sLon = sHdg = NaN;
       }
       const tel = live.t;
       proximity?.frame(tel);
-      if (!tel || !tel.has_position) return;
-      const pos: [number, number] = [tel.lat, tel.lon];
+      // Without a position estimate, the GPS's last known spot or home (marked "No GPS").
+      const spot = mapSpot(tel);
+      if (!tel || !spot) return;
+      const pos: [number, number] = [spot.lat, spot.lon];
       // Ease the marker towards each fix (and its heading below) so GPS and
       // compass noise between telemetry updates don't make it shiver.
       const now = performance.now();
       const k = smoothK(now - lastFrame);
       lastFrame = now;
-      if (!Number.isFinite(sLat) || Math.abs(tel.lat - sLat) + Math.abs(tel.lon - sLon) > SNAP_DEG) {
-        sLat = tel.lat;
-        sLon = tel.lon;
+      if (!Number.isFinite(sLat) || Math.abs(pos[0] - sLat) + Math.abs(pos[1] - sLon) > SNAP_DEG) {
+        sLat = pos[0];
+        sLon = pos[1];
       } else {
-        sLat += (tel.lat - sLat) * k;
-        sLon += (tel.lon - sLon) * k;
-        if (Math.abs(tel.lat - sLat) + Math.abs(tel.lon - sLon) < 1e-9) {
-          sLat = tel.lat;
-          sLon = tel.lon;
+        sLat += (pos[0] - sLat) * k;
+        sLon += (pos[1] - sLon) * k;
+        if (Math.abs(pos[0] - sLat) + Math.abs(pos[1] - sLon) < 1e-9) {
+          sLat = pos[0];
+          sLon = pos[1];
         }
       }
       if (sLat !== vehicle.getLatLng().lat || sLon !== vehicle.getLatLng().lng || !shown) vehicle.setLatLng([sLat, sLon]);
-      if (tel.lat !== lastLat || tel.lon !== lastLon) {
-        lastLat = tel.lat;
-        lastLon = tel.lon;
+      if (pos[0] !== lastLat || pos[1] !== lastLon) {
+        lastLat = pos[0];
+        lastLon = pos[1];
         if (!shown) {
           vehicle.addTo(map);
           shown = true;
         }
         // Centre once on the first real GPS fix (2D or better), even if the user
-        // panned around before it arrived.
-        if (!centered && tel.gps_fix >= 2) {
-          centered = true;
+        // panned around before it arrived. Without a fix, centre once on the
+        // last known spot so the vehicle is in view, and again when the fix comes.
+        const live_ = spot.source === "live";
+        if (centered !== "fix" && (live_ ? tel.gps_fix >= 2 : centered === "")) {
+          centered = live_ ? "fix" : "est";
           // A fleet already in view keeps its whole-fleet framing.
           if (!fleet?.fitted()) {
             map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
@@ -283,6 +291,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         el.classList.toggle("mvx-nolink", silent);
         el.style.setProperty("--veh-k", String(ICON_SCALE[size]));
         el.classList.toggle("never", silent && !Number.isFinite(telemetryAge(tel, live.at, now)));
+        // No position estimate: drawn at the GPS's last known spot (or home), faded with a "No GPS" note.
+        const key = editable ? "" : spotNoteKey(spot.source);
+        const note = key ? i18n.t(key) : "";
+        if (note !== lastNote || el.classList.contains("mvx-nogps") !== !!note) {
+          lastNote = note;
+          el.classList.toggle("mvx-nogps", !!note);
+          if (note) el.dataset.nogps = note;
+          else delete el.dataset.nogps;
+        }
       }
       const hdg = fixedUpright(icon) ? 0 : Math.round(sHdg * 10) / 10;
       if (hdg !== lastHdg) {
