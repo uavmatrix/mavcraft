@@ -19,6 +19,8 @@ import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkDetails, UavlinkLabel } from "./UavcastLink";
 import { isUavlink, nextUdpPort } from "../lib/uavlink";
+import { forgetOpenLinks } from "../lib/savedFleets";
+import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 
 type ConnectTab = "nearby" | "uavcast";
 
@@ -107,7 +109,7 @@ function StatusCard() {
             {state ?? t("link.vehicleCount", { count: vehicles.length || 1 })}
           </span>
         </div>
-        <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => run(core.disconnect()))}>
+        <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => { forgetOpenLinks(); return run(core.disconnect()); })}>
           {t("link.disconnect")}
         </button>
       </div>
@@ -152,11 +154,12 @@ function AddDrone() {
   const close = () => useFleet.getState().set({ addDrone: false });
   if (!open) {
     return (
-      <div className="border-t border-line/60 px-3 py-2">
-        <button className="btn w-full h-7 gap-1.5 border-dashed border-primary/60 text-primary hover:bg-primary-soft" title={t("uavlink.addOpenHelp")} onClick={() => useFleet.getState().set({ addDrone: true })}>
+      <div className="border-t border-line/60 px-3 py-2 flex flex-wrap items-center gap-1.5">
+        <button className="btn flex-1 h-7 gap-1.5 border-dashed border-primary/60 text-primary hover:bg-primary-soft" title={t("uavlink.addOpenHelp")} onClick={() => useFleet.getState().set({ addDrone: true })}>
           <Plus size={13} />
           {t("uavlink.add")}
         </button>
+        <SaveFleetButton />
       </div>
     );
   }
@@ -554,6 +557,8 @@ export function LinkDrawer() {
   const demo = useFold(!connected);
   const you = useFold(false);
   const youSummary = useYourPositionSummary();
+  const saved = useFold(false);
+  const fleetsSummary = useSavedFleetsSummary();
   const adv = useFold(false);
   const tab = useApp((s) => s.settings.connectTab);
   const connect = (
@@ -585,6 +590,9 @@ export function LinkDrawer() {
           {connect}
         </>
       )}
+      <Fold title={t("fleets.title")} summary={fleetsSummary} {...saved}>
+        <SavedFleetsSection />
+      </Fold>
       <Fold title={t("follow.sectionTitle")} summary={youSummary} {...you}>
         <YourPositionSection />
       </Fold>
