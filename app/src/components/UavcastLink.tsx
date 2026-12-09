@@ -198,8 +198,8 @@ export function UavlinkLabel({ url, live }: { url: string; live?: boolean }) {
   );
 }
 
-/** Under the status card while linked to a UAVcast drone: approval, dashboard, cameras. */
-export function UavlinkDetails({ url }: { url: string }) {
+/** Under a UAVcast link: approval, errors and, with `buttons`, dashboard and cameras. */
+export function UavlinkDetails({ url, buttons = true }: { url: string; buttons?: boolean }) {
   const { t } = useTranslation();
   const id = url.slice(UAVLINK_PREFIX.length);
   const link = useUavLinkFor(id);
@@ -226,7 +226,7 @@ export function UavlinkDetails({ url }: { url: string }) {
       )}
       {link.access === "denied" && <p className="pb-1.5 text-bad">{t("uavlink.deniedHelp")}</p>}
       {link.state === "connecting" && link.error && <p className="pb-1.5">{t("uavlink.lastError", { error: link.error })}</p>}
-      {link.access === "granted" && (
+      {buttons && link.access === "granted" && (
         <div className="flex flex-wrap gap-1.5">
           {link.dashboardUrl && (
             <button className="btn h-6 gap-1" onClick={() => void run(core.uavlinkOpenDashboard(id, t("uavlink.dashboardTitle", { name: droneName(id) })))}>

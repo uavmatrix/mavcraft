@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} 正常",
+  "waiting": "{{count}} 等待中",
+  "lost": "{{count}} 丢失",
+  "armed": "{{count}} 已解锁",
+  "disconnectAll": "全部断开",
+  "filter": "筛选飞行器",
+  "noMatch": "没有匹配的飞行器",
+  "cameras": "摄像头",
+  "more": "更多",
+  "copyId": "复制 Connect ID",
+  "link": "链路",
+  "route": "路径",
+  "sysid": "系统 {{sysid}}",
+  "loss": "丢包 {{pct}}%"
+}

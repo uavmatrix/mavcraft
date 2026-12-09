@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} menunggu",
+  "lost": "{{count}} hilang",
+  "armed": "{{count}} armed",
+  "disconnectAll": "Putuskan semua",
+  "filter": "Tapis kenderaan",
+  "noMatch": "Tiada kenderaan sepadan",
+  "cameras": "Kamera",
+  "more": "Lagi",
+  "copyId": "Salin Connect ID",
+  "link": "Pautan",
+  "route": "Laluan",
+  "sysid": "Sistem {{sysid}}",
+  "loss": "{{pct}}% hilang"
+}

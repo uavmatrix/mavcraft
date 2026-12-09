@@ -6,18 +6,19 @@ import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Usb, X } from
 import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
 import { definePrefs } from "../lib/prefs";
-import { run, autoDetect, errorText } from "../lib/actions";
+import { autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
-import { guard, guardLinkChange, guarded } from "../lib/safety";
+import { guardLinkChange } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
 import { useApp, type Settings as AppSettings } from "../lib/store";
 import { startDemoMode, startSim } from "../lib/demo";
-import { refreshLinks, useFleet, vehicleName } from "../lib/fleet";
+import { refreshLinks, useFleet } from "../lib/fleet";
 import { Row, SectionTitle } from "./ParamControls";
 import { SigningSection } from "./settings/SigningSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
-import { UavcastConnect, UavlinkDetails, UavlinkLabel } from "./UavcastLink";
+import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
+import { ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, nextUdpPort } from "../lib/uavlink";
 
 type ConnectTab = "nearby" | "uavcast";
@@ -76,12 +77,13 @@ function useFold(initial = false) {
 
 // ---------------------------------------------------------------- status
 
-/** What we are connected to and which vehicles are on it. */
+/** What we are connected to: a summary, the toolbar and one compact row per link. */
 function StatusCard() {
   const { t } = useTranslation();
   const s = useApp();
   const vehicles = useFleet((f) => f.vehicles);
   const links = useFleet((f) => f.links);
+  const [filter, setFilter] = useState("");
   useEffect(() => void refreshLinks(), [s.connected]);
   if (!s.connected) {
     return (
@@ -94,45 +96,22 @@ function StatusCard() {
       </div>
     );
   }
-  const dot = s.reconnecting || s.vehicleLost ? "bg-bad" : s.vehicleSeen ? "bg-ok" : "bg-warn";
-  const state = s.reconnecting ? t("link.reconnectingShort") : !s.vehicleSeen ? t("link.waiting") : null;
   const shown = links.length ? links : s.linkUrl ? [s.linkUrl] : [];
+  const rows = shown.filter((u) => linkMatches(filter, u, vehicles.filter((v) => v.link === u), linkText(u)));
   return (
-    <div className="m-3 rounded-md border border-line bg-raised/40 overflow-hidden">
-      <div className="flex items-center gap-2.5 px-3 py-2.5 border-l-2 border-l-primary">
-        <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-        <div className="flex-1 min-w-0">
-          <b className="block text-sm truncate">{s.demo ? t("link.demo") : t("link.connected")}</b>
-          <span className="block text-[10.5px] text-dim truncate">
-            {state ?? t("link.vehicleCount", { count: vehicles.length || 1 })}
-          </span>
-        </div>
-        <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => run(core.disconnect()))}>
-          {t("link.disconnect")}
-        </button>
-      </div>
-      {!s.demo &&
-        shown.map((u, i) => {
-          const on = vehicles.filter((v) => v.link === u);
-          return (
-            <div key={u} className="border-t border-line/60">
-              <div className="flex items-center gap-2 px-3 py-1.5">
-                <LinkLabel
-                  url={u}
-                  live
-                  sub={on.length ? on.map((v) => `${vehicleName(v.sysid)} · ${t(`firmware.${v.firmware}`)} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`).join(", ") : t("fleet.links.noVehicle")}
-                />
-                {(i > 0 || shown.length > 1) && (
-                  <button className="btn btn-ghost h-6 w-6 p-0" title={t("fleet.links.remove")} onClick={() => void guarded({ kind: "disconnect" }, on.some((v) => v.armed), () => run(core.removeLink(u)))}>
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-              {isUavlink(u) && <UavlinkDetails url={u} />}
-            </div>
-          );
-        })}
-      {!s.demo && <AddDrone />}
+    <div className="m-3 rounded-md border border-line bg-raised/40 overflow-hidden border-l-2 border-l-primary">
+      <ConnectionSummary links={shown} />
+      {!s.demo && (
+        <>
+          {/* Fleet save/load tools go in `tools`, next to Add vehicle. */}
+          <ConnectionToolbar count={shown.length} filter={filter} onFilter={setFilter} />
+          <AddDrone />
+          {rows.map((u) => (
+            <ConnectionRow key={u} url={u} removable={shown.length > 1} />
+          ))}
+          {filter && !rows.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
+        </>
+      )}
     </div>
   );
 }
@@ -150,18 +129,9 @@ function AddDrone() {
   // UAVcast first when a drone is already on the direct link.
   const [tab, setTab] = useState<ConnectTab>(() => (links.some(isUavlink) ? "uavcast" : lastTab));
   const close = () => useFleet.getState().set({ addDrone: false });
-  if (!open) {
-    return (
-      <div className="border-t border-line/60 px-3 py-2">
-        <button className="btn w-full h-7 gap-1.5 border-dashed border-primary/60 text-primary hover:bg-primary-soft" title={t("uavlink.addOpenHelp")} onClick={() => useFleet.getState().set({ addDrone: true })}>
-          <Plus size={13} />
-          {t("uavlink.add")}
-        </button>
-      </div>
-    );
-  }
+  if (!open) return null;
   return (
-    <div className="border-t border-line/60 bg-panel/60" data-add-drone>
+    <div className="border-b border-line/60 bg-panel/60" data-add-drone>
       <div className="flex items-center gap-2 px-3 pt-2 pb-1">
         <Plus size={13} className="text-primary shrink-0" />
         <b className="flex-1 text-xs">{t("uavlink.addTitle")}</b>

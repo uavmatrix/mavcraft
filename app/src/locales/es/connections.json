@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} en espera",
+  "lost": "{{count}} perdidos",
+  "armed": "{{count}} armados",
+  "disconnectAll": "Desconectar todo",
+  "filter": "Filtrar vehículos",
+  "noMatch": "Ningún vehículo coincide",
+  "cameras": "Cámaras",
+  "more": "Más",
+  "copyId": "Copiar Connect ID",
+  "link": "Enlace",
+  "route": "Ruta",
+  "sysid": "Sistema {{sysid}}",
+  "loss": "{{pct}}% de pérdida"
+}

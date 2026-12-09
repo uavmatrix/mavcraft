@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} очікують",
+  "lost": "{{count}} втрачено",
+  "armed": "{{count}} зведено",
+  "disconnectAll": "Відключити все",
+  "filter": "Фільтр апаратів",
+  "noMatch": "Немає збігів",
+  "cameras": "Камери",
+  "more": "Ще",
+  "copyId": "Копіювати Connect ID",
+  "link": "Зв'язок",
+  "route": "Маршрут",
+  "sysid": "Система {{sysid}}",
+  "loss": "втрати {{pct}}%"
+}

@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} đang chờ",
+  "lost": "{{count}} mất",
+  "armed": "{{count}} đã arm",
+  "disconnectAll": "Ngắt tất cả",
+  "filter": "Lọc phương tiện",
+  "noMatch": "Không có phương tiện phù hợp",
+  "cameras": "Camera",
+  "more": "Thêm",
+  "copyId": "Sao chép Connect ID",
+  "link": "Liên kết",
+  "route": "Đường đi",
+  "sysid": "Hệ thống {{sysid}}",
+  "loss": "mất {{pct}}%"
+}
