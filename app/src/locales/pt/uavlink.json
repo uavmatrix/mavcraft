@@ -22,6 +22,7 @@
     "relay": "Relay"
   },
   "viewOnly": "só ver",
+  "noTelemetry": "Sem telemetria",
   "pendingHelp": "O veículo respondeu. No UAVcast, em Estações de Controle Terrestre › Direct link, escreva este código no pedido e permita-o. A telemetria e o vídeo começam sozinhos.",
   "deniedHelp": "O dono do veículo bloqueou este computador. Desbloqueie-o no UAVcast, em Estações de Controle Terrestre › Direct link.",
   "lastError": "Última tentativa: {{error}}",

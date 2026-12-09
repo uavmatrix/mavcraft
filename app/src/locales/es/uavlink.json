@@ -22,6 +22,7 @@
     "relay": "Relé"
   },
   "viewOnly": "solo ver",
+  "noTelemetry": "Sin telemetría",
   "pendingHelp": "El vehículo respondió. En UAVcast, en Control en Tierra › Direct link, escribe este código en la solicitud y permítela. La telemetría y el vídeo empiezan solos.",
   "deniedHelp": "El propietario del vehículo bloqueó este ordenador. Desbloquéalo en UAVcast, en Control en Tierra › Direct link.",
   "lastError": "Último intento: {{error}}",

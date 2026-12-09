@@ -22,6 +22,7 @@
     "relay": "Välittäjä"
   },
   "viewOnly": "vain katselu",
+  "noTelemetry": "Ei telemetriaa",
   "pendingHelp": "Kulkuneuvo vastasi. Kirjoita UAVcastin Etäyhteys-sivulla tämä koodi pyyntöön ja hyväksy se. Telemetria ja video alkavat sitten itsestään.",
   "deniedHelp": "Kulkuneuvon omistaja esti tämän tietokoneen. Poista esto UAVcastin Etäyhteys-sivulla.",
   "lastError": "Viimeisin yritys: {{error}}",

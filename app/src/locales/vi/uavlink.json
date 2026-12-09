@@ -22,6 +22,7 @@
     "relay": "Chuyển tiếp"
   },
   "viewOnly": "chỉ xem",
+  "noTelemetry": "Không có telemetry",
   "pendingHelp": "Phương tiện đã phản hồi. Trong UAVcast, ở trang Truy cập từ xa, nhập mã này tại yêu cầu và cho phép. Telemetry và video sẽ tự bắt đầu.",
   "deniedHelp": "Chủ phương tiện đã chặn máy tính này. Hãy bỏ chặn trong UAVcast ở trang Truy cập từ xa.",
   "lastError": "Lần thử gần nhất: {{error}}",

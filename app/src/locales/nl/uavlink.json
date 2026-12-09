@@ -22,6 +22,7 @@
     "relay": "Relay"
   },
   "viewOnly": "alleen kijken",
+  "noTelemetry": "Geen telemetrie",
   "pendingHelp": "Het voertuig heeft geantwoord. Typ in UAVcast onder Grondcontrolestations › Direct link deze code bij het verzoek en sta het toe. Telemetrie en video starten daarna vanzelf.",
   "deniedHelp": "De eigenaar van het voertuig heeft deze computer geblokkeerd. Deblokkeer hem in UAVcast onder Grondcontrolestations › Direct link.",
   "lastError": "Laatste poging: {{error}}",

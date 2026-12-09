@@ -22,6 +22,7 @@
     "relay": "Relay"
   },
   "viewOnly": "hanya lihat",
+  "noTelemetry": "Tidak ada telemetri",
   "pendingHelp": "Kendaraan sudah menjawab. Di UAVcast, pada halaman Remote Access, ketik kode ini pada permintaan dan izinkan. Telemetri dan video kemudian mulai dengan sendirinya.",
   "deniedHelp": "Pemilik kendaraan memblokir komputer ini. Buka blokirnya di UAVcast pada halaman Remote Access.",
   "lastError": "Percobaan terakhir: {{error}}",

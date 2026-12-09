@@ -22,6 +22,7 @@
     "relay": "Relais"
   },
   "viewOnly": "consultation seule",
+  "noTelemetry": "Pas de télémétrie",
   "pendingHelp": "Le véhicule a répondu. Dans UAVcast, sur la page Accès distant, saisissez ce code dans la demande et autorisez-la. La télémétrie et la vidéo démarrent ensuite d'elles-mêmes.",
   "deniedHelp": "Le propriétaire du véhicule a bloqué cet ordinateur. Débloquez-le dans UAVcast, sur la page Accès distant.",
   "lastError": "Dernière tentative : {{error}}",

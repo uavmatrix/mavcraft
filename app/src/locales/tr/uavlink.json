@@ -22,6 +22,7 @@
     "relay": "Röle"
   },
   "viewOnly": "yalnızca izleme",
+  "noTelemetry": "Telemetri yok",
   "pendingHelp": "Araç yanıt verdi. UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünde bu kodu isteğe yazın ve izin verin. Telemetri ve görüntü kendiliğinden başlar.",
   "deniedHelp": "Aracın sahibi bu bilgisayarı engelledi. Engeli UAVcast'te Yer Kontrol İstasyonları › Direct link bölümünden kaldırın.",
   "lastError": "Son deneme: {{error}}",

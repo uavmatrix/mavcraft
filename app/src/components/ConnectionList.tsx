@@ -12,7 +12,7 @@ import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
-import { UAVLINK_PREFIX, droneName, useUavlink, isUavlink, linkSummary, useUavLinkFor, type UavLink } from "../lib/uavlink";
+import { UAVLINK_PREFIX, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
 
@@ -46,6 +46,7 @@ export function linkTone(on: Pick<FleetVehicle, "health">[], uav: UavLink | unde
   if (isUav) {
     if (!uav || uav.state === "connecting" || uav.access === "pending") return "warn";
     if (uav.access === "denied") return "bad";
+    if (noTelemetry(uav)) return "warn";
   }
   if (on.some((v) => v.health === "lost")) return "bad";
   if (!on.length || on.some((v) => v.health === "stale")) return "warn";
@@ -180,11 +181,13 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const text = linkText(url);
   const lead = on[0];
   const cams = uav?.access === "granted" ? uav.videoUrls.filter((_, i) => uav.camerasActive[i]) : [];
+  const sum = isUav ? linkSummary(uav) : null;
   const state = (() => {
-    if (isUav) {
-      const sum = linkSummary(uav);
+    if (sum) {
       if (sum.tone !== "ok" && (!uav || uav.access !== "granted")) return sum.text;
       if (lead && lead.health !== "ok") return t(`fleet.health.${lead.health}`, { s: Math.round(lead.age_ms / 1000) });
+      // The link answers but the drone sends no MAVLink: say so after the latency.
+      if (sum.noTelemetry) return sum.link;
       return sum.text;
     }
     if (!lead) return t("fleet.links.noVehicle");
@@ -210,6 +213,11 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
             <Icon size={11} className="shrink-0" />
             {on.length > 0 && <span className="text-muted truncate min-w-8">{text}</span>}
             {state && <span className={`shrink-0 max-w-[60%] truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{on.length > 0 && "· "}{state}</span>}
+            {sum?.noTelemetry && !(lead && lead.health !== "ok") && (
+              <span className="shrink-0 text-warn" data-no-telemetry>
+                · {t("uavlink.noTelemetry")}
+              </span>
+            )}
           </span>
         </button>
         <div className="flex items-center shrink-0">

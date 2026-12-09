@@ -22,6 +22,7 @@
     "relay": "Relay"
   },
   "viewOnly": "view only",
+  "noTelemetry": "No telemetry",
   "pendingHelp": "The vehicle answered. In UAVcast, under Ground Control Stations › Direct link, type this code at the request and allow it. Telemetry and video then start on their own.",
   "deniedHelp": "The vehicle's owner blocked this computer. Unblock it in UAVcast under Ground Control Stations › Direct link.",
   "lastError": "Last attempt: {{error}}",

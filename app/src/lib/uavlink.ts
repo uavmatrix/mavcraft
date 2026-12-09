@@ -81,16 +81,32 @@ export function watchUavlinks(active: boolean) {
   }
 }
 
-/** One line on how the link is doing, in plain words. */
-export function linkSummary(l: UavLink | undefined): { text: string; tone: "ok" | "warn" | "bad" } {
+/** The drone answers, but no MAVLink comes from it (no flight controller talking, or telemetry not shared). */
+export const noTelemetry = (l: UavLink | undefined): boolean =>
+  !!l && l.state === "connected" && l.access === "granted" && !l.telemetryActive;
+
+/**
+ * One line on how the link is doing, in plain words. `link` is the path and
+ * latency alone; `text` adds "No telemetry" when the drone sends no MAVLink,
+ * so a live round trip never reads as a working vehicle.
+ */
+export function linkSummary(l: UavLink | undefined): { text: string; tone: "ok" | "warn" | "bad"; link: string; noTelemetry: boolean } {
   const t = i18n.t.bind(i18n);
-  if (!l || l.state === "connecting") return { text: t("uavlink.state.reaching"), tone: "warn" };
-  if (l.access === "denied") return { text: t("uavlink.state.denied"), tone: "bad" };
-  if (l.access === "pending") return { text: t("uavlink.state.pending"), tone: "warn" };
+  const only = (text: string, tone: "warn" | "bad") => ({ text, tone, link: text, noTelemetry: false });
+  if (!l || l.state === "connecting") return only(t("uavlink.state.reaching"), "warn");
+  if (l.access === "denied") return only(t("uavlink.state.denied"), "bad");
+  if (l.access === "pending") return only(t("uavlink.state.pending"), "warn");
   const path = l.path === "relay" ? t("uavlink.path.relay") : t("uavlink.path.direct");
   const rtt = l.rttMs != null ? ` · ${Math.round(l.rttMs)} ms` : "";
   const view = l.viewOnly ? ` · ${t("uavlink.viewOnly")}` : "";
-  return { text: `${path}${rtt}${view}`, tone: l.path === "relay" ? "warn" : "ok" };
+  const link = `${path}${rtt}${view}`;
+  const quiet = noTelemetry(l);
+  return {
+    text: quiet ? `${link} · ${t("uavlink.noTelemetry")}` : link,
+    tone: quiet || l.path === "relay" ? "warn" : "ok",
+    link,
+    noTelemetry: quiet,
+  };
 }
 
 /** Keep the local camera URLs links have used, newest first, so stale ones can be hidden. */
