@@ -1,5 +1,5 @@
 // Fleet overlays: the vehicle menu, the impact preview and progress of fleet
-// commands, the Pair window, and the rename / disconnect / unpair dialogs.
+// commands, and the rename / disconnect / unpair dialogs.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -37,10 +37,7 @@ import {
   jobCounts,
   openFor,
   openPreview,
-  pairAdd,
-  pairStart,
   makeActive,
-  registerJob,
   retryFailed,
   runPlan,
   setVehicleMeta,
@@ -61,7 +58,7 @@ import { LinkClashPrompt } from "./LinkClashPrompt";
 import { POPOUT } from "../lib/popout";
 import { FollowOverlays } from "./FollowPanel";
 import { followingSysid, useFollow } from "../lib/follow";
-import { HealthDot, fleetModes, fmtCountdown } from "./FleetPanel";
+import { HealthDot, fleetModes } from "./FleetPanel";
 import { VehicleLabelMenu } from "./VehicleLabelSettings";
 import { FormationOverlay } from "./FormationPanel";
 import { formationOf, openFormation, useFormation } from "../lib/formation";
@@ -82,14 +79,15 @@ export function useMsg() {
 export function FleetOverlays() {
   const dialog = useFleet((f) => f.dialog);
   const menu = useFleet((f) => f.menu);
-  const pairOpen = useFleet((f) => f.pairOpen);
+  // Adding a vehicle next to one already connected is how multi-vehicle
+  // (swarm) mode starts: say it is alpha.
+  const adding = useFleet((f) => f.addDrone && f.vehicles.length >= 1);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const f = useFleet.getState();
       if (f.menu) f.set({ menu: null });
       else if (f.dialog) f.set({ dialog: null });
-      else if (f.pairOpen) f.set({ pairOpen: false });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -99,10 +97,9 @@ export function FleetOverlays() {
       {menu && <VehicleMenu key={`${menu.sysid}-${menu.x}-${menu.y}`} x={menu.x} y={menu.y} sysid={menu.sysid} />}
       <FollowOverlays />
       <FormationOverlay />
-      {pairOpen && <PairDialog />}
-      {pairOpen && <SwarmAlphaNotice />}
+      {adding && !POPOUT && <SwarmAlphaNotice />}
       {/* Asked once, in the main window. */}
-      {!pairOpen && !POPOUT && <LinkClashPrompt />}
+      {!POPOUT && <LinkClashPrompt />}
       {dialog?.kind === "preview" && <PreviewDialog key={`${dialog.action}-${dialog.targets.join()}`} action={dialog.action} targets={dialog.targets} opts={dialog.opts} />}
       {dialog?.kind === "job" && <JobDialog id={dialog.id} />}
       {dialog?.kind === "rename" && <RenameDialog sysid={dialog.sysid} />}
@@ -898,145 +895,6 @@ function UnpairDialog({ sysid }: { sysid: number }) {
           )}
         </div>
       </div>
-    </Modal>
-  );
-}
-
-// ---------------------------------------------------------------- pairing
-
-function PairDialog() {
-  const { t } = useTranslation();
-  const pairing = useFleet((f) => f.pairing);
-  const vehicles = useFleet((f) => f.vehicles);
-  const jobs = useFleet((f) => f.jobs);
-  const armed = vehicles.filter((v) => v.armed);
-  const [reassign, setReassign] = useState<Record<string, { to: number; job?: number }>>({});
-  const hide = () => useFleet.getState().set({ pairOpen: false });
-  const used = new Set([...vehicles.map((v) => v.sysid), ...pairing.candidates.map((c) => c.sysid)]);
-  const freeId = () => {
-    for (let i = 1; i < 255; i++) if (!used.has(i) && !Object.values(reassign).some((r) => r.to === i)) return i;
-    return 250;
-  };
-  const key = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
-  const total = 300;
-  const pct = pairing.open ? (pairing.remaining_s / total) * 100 : 0;
-
-  return (
-    <Modal
-      title={t("pair.title")}
-      sub={pairing.open ? t("pair.listening") : t("pair.sub")}
-      onClose={hide}
-      width={560}
-      icon={<Radio size={16} className={pairing.open ? "animate-pulse" : ""} />}
-    >
-      {!pairing.open ? (
-        <div className="px-4 py-3 flex flex-col gap-3 text-[12.5px]">
-          <p>{t("pair.intro")}</p>
-          <ul className="text-dim text-[11.5px] list-disc pl-4 flex flex-col gap-0.5">
-            <li>{t("pair.rule1")}</li>
-            <li>{t("pair.rule2")}</li>
-            <li>{t("pair.rule3")}</li>
-          </ul>
-          {armed.length > 0 ? (
-            <>
-              <p className="text-warn flex gap-1.5">
-                <TriangleAlert size={13} className="mt-[2px] shrink-0" />
-                {t("pair.armedWarn", { names: armed.map((v) => vehicleName(v.sysid)).join(", ") })}
-              </p>
-              <SlideToConfirm label={t("pair.slideArmed")} releaseLabel={t("fleet.preview.release")} tone="danger" onConfirm={() => void pairStart(true)} />
-            </>
-          ) : (
-            <button className="btn btn-primary h-[38px]" onClick={() => void pairStart(false)}>
-              <Radio size={14} /> {t("pair.start")}
-            </button>
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="px-4 py-2.5 border-b border-line/70 flex items-center gap-3">
-            <span className="num text-[20px] font-semibold tabular-nums text-primary w-[64px]">{fmtCountdown(pairing.remaining_s)}</span>
-            <div className="flex-1">
-              <div className="h-1.5 rounded-full bg-raised overflow-hidden">
-                <div className="h-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${pct}%` }} />
-              </div>
-              <div className="text-[11px] text-dim mt-1">{t("pair.countdownHelp")}</div>
-            </div>
-            <button className="btn" onClick={() => void run(core.pairStop(), "pair.stopped")}>
-              {t("pair.stop")}
-            </button>
-          </div>
-          <div className="overflow-y-auto flex-1 min-h-[120px]">
-            {pairing.candidates.length === 0 && (
-              <div className="px-4 py-6 text-center text-[12.5px] text-dim flex flex-col items-center gap-2">
-                <Loader2 size={18} className="animate-spin" />
-                {t("pair.waiting")}
-              </div>
-            )}
-            {pairing.candidates.map((c) => {
-              const r = reassign[key(c)];
-              const job = r?.job !== undefined ? jobs[r.job] : undefined;
-              return (
-                <div key={key(c)} className="px-4 py-2.5 border-b border-line/50">
-                  <div className="flex items-center gap-2.5">
-                    <span className={`w-2 h-2 rounded-full ${c.age_ms < 2000 ? "bg-ok" : "bg-warn"}`} title={t("pair.heard", { s: Math.round(c.age_ms / 1000) })} />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[12.5px] font-semibold">
-                        {t(`vehicleClass.${c.class}`)} · {t("top.sysid", { id: c.sysid })}
-                        <span className="text-dim font-normal ml-1.5">{t(`firmware.${c.firmware}`)}</span>
-                      </div>
-                      <div className="text-[10.5px] text-dim num truncate">{c.link}</div>
-                    </div>
-                    {c.clash ? (
-                      <span className="text-[11px] text-warn">{t("pair.clash", { sysid: c.sysid })}</span>
-                    ) : (
-                      <button className="btn btn-primary h-7" disabled={!c.can_add} onClick={() => void pairAdd(c.sysid, c.link)}>
-                        {t("pair.add")}
-                      </button>
-                    )}
-                  </div>
-                  {c.clash && (
-                    <div className="mt-2 ml-[18px] rounded-md bg-raised/60 px-3 py-2 text-[12px] flex flex-col gap-2">
-                      <p className="text-muted">{t("pair.clashHelp", { sysid: c.sysid })}</p>
-                      {!job ? (
-                        <div className="flex items-center gap-2">
-                          {t("pair.newId")}
-                          <input
-                            type="number"
-                            min={1}
-                            max={254}
-                            className="input h-6 w-16 num text-right"
-                            value={r?.to ?? freeId()}
-                            onChange={(e) => setReassign({ ...reassign, [key(c)]: { to: Number(e.target.value) } })}
-                          />
-                          <button
-                            className="btn h-6"
-                            onClick={async () => {
-                              const to = r?.to ?? freeId();
-                              if (used.has(to)) return useApp.getState().toast("error", t("pair.idTaken", { sysid: to }));
-                              const id = await run(core.pairReassign(c.sysid, c.link, to));
-                              if (id === undefined) return;
-                              registerJob(id, "reassign", t("pair.reassignLabel", { from: c.sysid, to }), [c.sysid]);
-                              setReassign({ ...reassign, [key(c)]: { to, job: id } });
-                            }}
-                          >
-                            <RotateCcw size={12} /> {t("pair.reassign")}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="-mx-4 -mb-2">
-                          <JobRows job={job} nameOf={(s) => t("pair.candidate", { sysid: s })} />
-                          {jobCounts(job).done === 1 && <p className="px-4 py-1.5 text-ok">{t("pair.reassigned", { sysid: r!.to })}</p>}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-      <div className="px-4 py-2.5 border-t border-line/70 text-[10.5px] text-dim">{t("pair.signingNote")}</div>
     </Modal>
   );
 }

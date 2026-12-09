@@ -44,7 +44,7 @@
   "addTitle": "Ajouter un autre véhicule",
   "addShort": "Ajouter",
   "addOpenHelp": "Pilotez plusieurs véhicules à la fois : connectez-en un de plus par son Connect ID, un port UDP, une adresse TCP ou l'USB, à côté de ceux déjà connectés.",
-  "addLocalHelp": "Chaque véhicule a besoin de sa propre liaison. Les véhicules déjà connectés le restent. Un nouveau véhicule entendu sur une liaison déjà utilisée rejoint la flotte avec Appairer.",
+  "addLocalHelp": "Chaque véhicule a besoin de sa propre liaison. Les véhicules déjà connectés le restent, et le véhicule entendu sur la nouvelle liaison rejoint de lui-même. Les autres nouveaux véhicules apparaissent dans la liste de la flotte pour que vous les ajoutiez.",
   "clash": {
     "title": "Deux véhicules ont le même ID",
     "sub": "{{name}} a l'ID système {{sysid}}, comme {{other}}.",

@@ -44,7 +44,7 @@
   "addTitle": "Aggiungi un altro veicolo",
   "addShort": "Aggiungi",
   "addOpenHelp": "Fai volare più veicoli insieme: collegane uno in più con il suo Connect ID, una porta UDP, un indirizzo TCP o USB, accanto a quelli già collegati.",
-  "addLocalHelp": "Ogni veicolo ha bisogno del proprio collegamento. I veicoli già collegati restano collegati. Un nuovo veicolo su un collegamento già in uso si aggiunge con Abbina.",
+  "addLocalHelp": "Ogni veicolo ha bisogno del proprio collegamento. I veicoli già presenti restano collegati, e il veicolo sentito sul nuovo collegamento si unisce da solo. Gli altri nuovi veicoli compaiono nell'elenco della flotta, da aggiungere.",
   "clash": {
     "title": "Due veicoli hanno lo stesso ID",
     "sub": "{{name}} ha l'ID di sistema {{sysid}}, come {{other}}.",

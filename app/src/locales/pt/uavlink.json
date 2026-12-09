@@ -44,7 +44,7 @@
   "addTitle": "Adicionar outro veículo",
   "addShort": "Adicionar",
   "addOpenHelp": "Voe vários veículos ao mesmo tempo: ligue mais um pelo Connect ID, porta UDP, endereço TCP ou USB, ao lado dos já ligados.",
-  "addLocalHelp": "Cada veículo precisa da sua própria ligação. Os veículos já ligados continuam ligados. Um veículo novo numa ligação que já usa entra com Emparelhar.",
+  "addLocalHelp": "Cada veículo precisa da sua própria ligação. Os veículos já ligados continuam ligados, e o veículo ouvido na nova ligação entra sozinho. Os outros veículos novos aparecem na lista da frota para você adicionar.",
   "clash": {
     "title": "Dois veículos usam o mesmo ID",
     "sub": "{{name}} tem o ID de sistema {{sysid}}, como {{other}}.",

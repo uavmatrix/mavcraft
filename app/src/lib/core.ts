@@ -702,17 +702,18 @@ export interface PairCandidate {
   class: VehicleClass;
   link: string;
   age_ms: number;
+  /** Its system id is free in the fleet, so it can be added as it is. */
   can_add: boolean;
+  /** A vehicle in the fleet already uses this system id (on another link). */
   clash: boolean;
   /** Armed: its system id can't be changed now. */
   armed: boolean;
-  /** Heard on a UAVcast direct link: a clash is fixed without the Pair window. */
+  /** Heard on a UAVcast direct link (the link reaches only this drone). */
   direct: boolean;
 }
 
+/** New vehicles heard that are not in the fleet: each waits for the user to add it. */
 export interface PairingState {
-  open: boolean;
-  remaining_s: number;
   candidates: PairCandidate[];
 }
 
@@ -1015,7 +1016,8 @@ export const core = {
   uavlinkMyId: () => invoke<string>("uavlink_my_id"),
   uavlinkOpenDashboard: (id: string, title?: string) => invoke<void>("uavlink_open_dashboard", { id, title }),
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
-  connect: (url: string) => invoke<void>("connect", { url }),
+  /** `adopt`: the user picked this link for a vehicle, so the first vehicle heard there joins the fleet by itself. */
+  connect: (url: string, adopt = false) => invoke<void>("connect", { url, adopt }),
   videoDetect: (playing?: string) => invoke<VideoSource[]>("video_detect", { playing }),
   appVersion: () => invoke<{ version: string; git: string }>("app_version"),
   /** Open an https or mailto link outside the app. */
@@ -1051,7 +1053,8 @@ export const core = {
   flightRelease: (release: Release) => invoke<void>("flight_release", { release }),
   /** A simulated balloon or rocket flight, `speed` flight seconds per second. */
   startDemoFlight: (kind: FlightKind, speed: number) => invoke<void>("start_demo_flight", { kind, speed }),
-  addLink: (url: string) => invoke<void>("add_link", { url }),
+  /** `adopt`: added for a vehicle (Add vehicle), so the first vehicle heard there joins the fleet by itself; any later new one waits to be added. */
+  addLink: (url: string, adopt = false) => invoke<void>("add_link", { url, adopt }),
   removeLink: (url: string) => invoke<void>("remove_link", { url }),
   fleetList: () => invoke<FleetVehicle[]>("fleet_list"),
   setActive: (sysid: number) => invoke<void>("set_active", { sysid }),
@@ -1061,8 +1064,6 @@ export const core = {
   fleetRun: (action: FleetAction, targets: number[], gap?: number) => invoke<number>("fleet_run", gap ? { action, targets, gap } : { action, targets }),
   fleetForget: (sysid: number) => invoke<ForgetOutcome>("fleet_forget", { sysid }),
   setPaired: (sysids: number[]) => invoke<void>("set_paired", { sysids }),
-  pairStart: (secs: number, allowArmed: boolean) => invoke<void>("pair_start", { secs, allowArmed }),
-  pairStop: () => invoke<void>("pair_stop"),
   pairingState: () => invoke<PairingState>("pairing_state"),
   pairAdd: (sysid: number, link: string) => invoke<void>("pair_add", { sysid, link }),
   pairReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("pair_reassign", { sysid, link, newSysid }),

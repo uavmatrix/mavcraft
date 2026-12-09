@@ -44,7 +44,7 @@
   "addTitle": "Magdagdag ng isa pang sasakyan",
   "addShort": "Idagdag",
   "addOpenHelp": "Magpalipad ng ilang sasakyan nang sabay: ikonekta ang isa pa gamit ang Connect ID, UDP port, TCP address o USB, kasama ng mga nakakonekta na.",
-  "addLocalHelp": "Bawat sasakyan ay kailangan ng sariling link. Mananatiling nakakonekta ang mga sasakyang mayroon ka. Ang bagong sasakyan sa link na gamit mo na ay sumasali sa Pair.",
+  "addLocalHelp": "Bawat sasakyan ay kailangan ng sariling link. Mananatiling nakakonekta ang mga sasakyang mayroon ka, at ang sasakyang naririnig sa bagong link ay kusang sumasali. Ang iba pang bagong sasakyan ay lalabas sa Fleet list para idagdag mo.",
   "clash": {
     "title": "Dalawang sasakyan ang may parehong ID",
     "sub": "May system ID {{sysid}} ang {{name}}, gaya ng {{other}}.",

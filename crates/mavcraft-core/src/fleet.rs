@@ -63,15 +63,13 @@ pub(crate) struct Candidate {
     link_url: String,
     conn: Arc<Connection>,
     last_seen: Instant,
-    /// Heard while the Pair window was open, so it may be added.
-    seen_while_open: bool,
     /// Armed, by its last HEARTBEAT: its system id is never changed then.
     armed: bool,
 }
 
 /// A UAVcast direct link reaches exactly one drone, chosen by its Connect ID
 /// and approved on that drone, so a vehicle heard there joins the fleet
-/// without the Pair window (unless its id is taken, or it was unpaired).
+/// by itself (unless its id is taken, or it was unpaired).
 fn is_direct_link(url: &str) -> bool {
     url.starts_with(crate::uavlink::PREFIX)
 }
@@ -85,8 +83,10 @@ pub(crate) struct Fleet {
     /// Ids trusted for this session only (the built-in simulators). They are
     /// never remembered and are replaced by the next `pair_trusted`.
     trusted: BTreeSet<u8>,
-    /// The Pair window: new vehicles can be added until then.
-    pair_until: Option<Instant>,
+    /// Links the user just added for a vehicle (Add vehicle, Connect), by
+    /// URL, until when: the first vehicle heard there joins by itself. Any
+    /// later new vehicle on that link waits for the user to add it.
+    adopt: BTreeMap<String, Instant>,
     /// Vehicles unpaired by the user, with the link they were on: a direct
     /// link does not add them back by itself.
     unpaired_on: BTreeSet<(u8, u32)>,
@@ -119,19 +119,20 @@ impl Fleet {
         self.paired.contains(&sysid) || self.trusted.contains(&sysid)
     }
 
-    fn pairing_open(&self) -> bool {
-        self.pair_until.is_some_and(|t| Instant::now() < t)
+    /// The user added this link for a vehicle and it is still waiting for one.
+    fn adopting(&self, url: &str) -> bool {
+        self.adopt.get(url).is_some_and(|t| Instant::now() < *t)
     }
 
-    /// Reset for a new connection; pairings stay.
+    /// Reset for a new connection; pairings (and links just added) stay.
     pub(crate) fn reset(&mut self) {
         let paired = std::mem::take(&mut self.paired);
         let trusted = std::mem::take(&mut self.trusted);
-        let pair_until = self.pair_until;
+        let adopt = std::mem::take(&mut self.adopt);
         *self = Fleet {
             paired,
             trusted,
-            pair_until,
+            adopt,
             ..Default::default()
         };
     }
@@ -363,12 +364,13 @@ pub enum ForgetOutcome {
     Muted,
 }
 
-/// The Pair window and the unpaired vehicles heard.
+/// How long a link the user added waits for its vehicle to join by itself.
+pub const ADOPT_FOR: Duration = Duration::from_secs(600);
+
+/// New vehicles heard that are not in the fleet: each one waits for the user
+/// to add it (or give it a free system id first, on a clash).
 #[derive(Debug, Clone, Serialize)]
 pub struct PairingState {
-    pub open: bool,
-    /// Seconds left in the Pair window.
-    pub remaining_s: u32,
     pub candidates: Vec<PairCandidate>,
 }
 
@@ -379,13 +381,13 @@ pub struct PairCandidate {
     pub class: VehicleClass,
     pub link: String,
     pub age_ms: u64,
-    /// Heard while the Pair window was open: it can be added.
+    /// It can be added as it is (its system id is free in the fleet).
     pub can_add: bool,
     /// A paired vehicle with the same system id is flying on another link.
     pub clash: bool,
     /// Armed: its system id can't be changed now.
     pub armed: bool,
-    /// Heard on a UAVcast direct link: a clash can be fixed without the Pair window.
+    /// Heard on a UAVcast direct link: the link reaches only this drone.
     pub direct: bool,
 }
 
@@ -487,19 +489,22 @@ impl Gcs {
                 if let MavMessage::HEARTBEAT(h) = msg {
                     let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype);
                     // With nothing paired yet, the first vehicle pairs itself
-                    // (single-vehicle use works as before). After that, only
-                    // the Pair window lets new vehicles in.
+                    // (single-vehicle use works as before). After that a new
+                    // vehicle joins by itself only as the first one on a link
+                    // the user just added for it (Add vehicle, Connect) or on
+                    // a UAVcast direct link; any other new id waits for the
+                    // user to add it.
                     let auto = f.paired.is_empty() && f.trusted.is_empty() && f.vehicles.is_empty();
+                    let free = !foreign && !f.vehicles.contains_key(&sysid);
                     let direct = is_direct_link(&src.url)
-                        && !foreign
-                        && !f.vehicles.contains_key(&sysid)
+                        && free
                         && !f.unpaired_on.contains(&(sysid, src.id));
-                    if is_vehicle && (auto || direct) {
+                    let adopted = free && f.adopting(&src.url);
+                    if is_vehicle && (auto || direct || adopted) {
                         f.paired.insert(sysid);
                         paired_now = true;
                     }
                     if is_vehicle && (foreign || !f.is_paired(sysid)) {
-                        let open = f.pairing_open();
                         let fresh = !f.candidates.contains_key(&(sysid, src.id));
                         let c = f.candidates.entry((sysid, src.id)).or_insert(Candidate {
                             firmware: Firmware::from_autopilot(h.autopilot),
@@ -507,17 +512,12 @@ impl Gcs {
                             link_url: src.url.clone(),
                             conn: src.conn.clone(),
                             last_seen: Instant::now(),
-                            seen_while_open: false,
                             armed: false,
                         });
-                        if fresh
-                            || c.last_seen.elapsed() > Duration::from_secs(30)
-                            || c.seen_while_open != open && open
-                        {
+                        if fresh || c.last_seen.elapsed() > Duration::from_secs(30) {
                             new_candidate = true;
                         }
                         c.last_seen = Instant::now();
-                        c.seen_while_open |= open;
                         c.armed = h
                             .base_mode
                             .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
@@ -545,6 +545,10 @@ impl Gcs {
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
+                        // The link has its vehicle: later new ones there wait
+                        // for the user.
+                        f.adopt.remove(&src.url);
+                        f.candidates.remove(&(sysid, src.id));
                     }
                 }
             }
@@ -670,11 +674,8 @@ impl Gcs {
             let before = f.candidates.len();
             f.candidates
                 .retain(|_, c| c.last_seen.elapsed() < Duration::from_secs(30));
-            let closed = f.pair_until.is_some_and(|t| Instant::now() >= t);
-            if closed {
-                f.pair_until = None;
-            }
-            closed || f.candidates.len() != before
+            f.adopt.retain(|_, t| Instant::now() < *t);
+            f.candidates.len() != before
         };
         if pairing_changed {
             events.push(CoreEvent::PairingChanged);
@@ -954,83 +955,43 @@ impl Gcs {
             .collect()
     }
 
-    /// Open the Pair window: vehicles heard in the next `secs` seconds can be
-    /// added. Refused while a fleet vehicle is armed unless `allow_armed`.
-    pub fn pair_start(&self, secs: u32, allow_armed: bool) -> Result<(), Error> {
-        if self.is_replaying() {
-            return Err(Error::Replaying);
-        }
-        if !allow_armed && self.fleet().iter().any(|v| v.armed) {
-            return Err(Error::PairWhileArmed);
-        }
-        {
-            let mut f = self.inner.fleet.lock().unwrap();
-            f.pair_until = Some(Instant::now() + Duration::from_secs(secs as u64));
-            // Vehicles already heard and still sending count as seen now.
-            for c in f.candidates.values_mut() {
-                c.seen_while_open = c.last_seen.elapsed() < STALE_AFTER;
-            }
-        }
-        self.op(OpKind::Command {
-            command: "PAIR_START".into(),
-            params: vec![Some(secs as f32)],
-            result: if allow_armed {
-                "accepted (armed)"
-            } else {
-                "accepted"
-            }
-            .into(),
-        });
-        self.emit(CoreEvent::PairingChanged);
-        Ok(())
-    }
-
-    pub fn pair_stop(&self) {
-        {
-            let mut f = self.inner.fleet.lock().unwrap();
-            f.pair_until = None;
-            for c in f.candidates.values_mut() {
-                c.seen_while_open = false;
-            }
-        }
-        self.emit(CoreEvent::PairingChanged);
+    /// The user is adding a vehicle on this link (Add vehicle, Connect): the
+    /// first vehicle heard there in the next 10 minutes joins the fleet by
+    /// itself, like the first vehicle ever. Call it before opening the link.
+    pub fn expect_vehicle_on(&self, url: &str) {
+        let mut f = self.inner.fleet.lock().unwrap();
+        f.adopt.insert(url.to_string(), Instant::now() + ADOPT_FOR);
     }
 
     pub fn pairing(&self) -> PairingState {
         let f = self.inner.fleet.lock().unwrap();
-        let remaining_s = f
-            .pair_until
-            .and_then(|t| t.checked_duration_since(Instant::now()))
-            .map(|d| d.as_secs_f32().ceil() as u32)
-            .unwrap_or(0);
         PairingState {
-            open: f.pairing_open(),
-            remaining_s,
             candidates: f
                 .candidates
                 .iter()
-                .map(|((sysid, link_id), c)| PairCandidate {
-                    sysid: *sysid,
-                    firmware: c.firmware,
-                    class: c.class,
-                    link: c.link_url.clone(),
-                    age_ms: c.last_seen.elapsed().as_millis() as u64,
-                    can_add: c.seen_while_open && f.pairing_open(),
-                    armed: c.armed,
-                    direct: is_direct_link(&c.link_url),
-                    clash: f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id),
+                .map(|((sysid, link_id), c)| {
+                    let clash = f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id);
+                    PairCandidate {
+                        sysid: *sysid,
+                        firmware: c.firmware,
+                        class: c.class,
+                        link: c.link_url.clone(),
+                        age_ms: c.last_seen.elapsed().as_millis() as u64,
+                        can_add: !clash,
+                        armed: c.armed,
+                        direct: is_direct_link(&c.link_url),
+                        clash,
+                    }
                 })
                 .collect(),
         }
     }
 
-    /// Add a vehicle heard during the Pair window to the fleet.
+    /// Add a new vehicle that was heard (the user said yes to it) to the fleet.
+    /// Only a vehicle still being heard can be added.
     pub fn pair_add(&self, sysid: u8, link: &str) -> Result<(), Error> {
         let (fw, class, url, conn, link_id) = {
             let mut f = self.inner.fleet.lock().unwrap();
-            if !f.pairing_open() {
-                return Err(Error::PairClosed);
-            }
             let key = f
                 .candidates
                 .iter()
@@ -1040,10 +1001,11 @@ impl Gcs {
             if f.vehicles.contains_key(&sysid) {
                 return Err(Error::SysidClash(sysid));
             }
-            let c = f.candidates.remove(&key).unwrap();
-            if !c.seen_while_open {
-                return Err(Error::PairClosed);
+            if f.candidates[&key].last_seen.elapsed() > LOST_AFTER {
+                return Err(Error::UnknownVehicle(sysid));
             }
+            let c = f.candidates.remove(&key).unwrap();
+            f.adopt.remove(&c.link_url);
             f.paired.insert(sysid);
             f.ignored.remove(&sysid);
             f.unpaired_on.remove(&key);
@@ -1135,33 +1097,30 @@ impl Gcs {
 
     /// Give an unpaired vehicle a new system id (to fix a clash): write
     /// SYSID_THISMAV / MAV_SYS_ID on its own link, reboot it and wait until it
-    /// is heard with the new id. Only while the Pair window is open. Progress
-    /// arrives as `FleetJob` events for the old id.
+    /// is heard with the new id. Never while it is armed. Progress arrives as
+    /// `FleetJob` events for the old id.
     pub fn pair_reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
-        self.reassign(sysid, link, new_sysid, false)
+        self.reassign(sysid, link, new_sysid)
     }
 
     /// Fix a clash on a UAVcast direct link: the drone there has the same
-    /// system id as a vehicle already in the fleet. Like `pair_reassign`, but
-    /// without the Pair window, since the link reaches only that one drone
-    /// (the user picked it by Connect ID and it approved this computer).
-    /// Refused while that drone is armed.
+    /// system id as a vehicle already in the fleet. Like `pair_reassign`, for
+    /// direct links only (the link reaches only that one drone: the user
+    /// picked it by Connect ID and it approved this computer). Refused while
+    /// that drone is armed.
     pub fn link_reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
         if !is_direct_link(link) {
             return Err(Error::Rejected(format!("{link} is not a direct link")));
         }
-        self.reassign(sysid, link, new_sysid, true)
+        self.reassign(sysid, link, new_sysid)
     }
 
-    fn reassign(&self, sysid: u8, link: &str, new_sysid: u8, direct: bool) -> Result<u64, Error> {
+    fn reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
         if new_sysid == 0 || new_sysid == GCS_SYSID {
             return Err(Error::Rejected(format!("system id {new_sysid}")));
         }
         let (target, link_id) = {
             let f = self.inner.fleet.lock().unwrap();
-            if !direct && !f.pairing_open() {
-                return Err(Error::PairClosed);
-            }
             if f.is_paired(new_sysid)
                 || f.vehicles.contains_key(&new_sysid)
                 || f.candidates.keys().any(|(s, _)| *s == new_sysid)

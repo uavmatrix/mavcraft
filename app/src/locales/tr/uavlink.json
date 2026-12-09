@@ -44,7 +44,7 @@
   "addTitle": "Başka bir araç ekle",
   "addShort": "Ekle",
   "addOpenHelp": "Birden çok aracı aynı anda uçurun: bağlı olanların yanına Connect ID, UDP portu, TCP adresi veya USB ile bir tane daha bağlayın.",
-  "addLocalHelp": "Her aracın kendi bağlantısı olmalı. Bağlı araçlar bağlı kalır. Zaten kullandığınız bir bağlantıda duyulan yeni araç Eşleştir ile katılır.",
+  "addLocalHelp": "Her aracın kendi bağlantısı olmalı. Zaten bağlı araçlar bağlı kalır ve yeni bağlantıda duyulan araç kendiliğinden katılır. Diğer yeni araçlar, eklemeniz için Filo listesinde görünür.",
   "clash": {
     "title": "İki araç aynı kimliği kullanıyor",
     "sub": "{{name}} sistem kimliği {{sysid}}, {{other}} ile aynı.",

@@ -44,7 +44,7 @@
   "addTitle": "Lisää toinen kulkuneuvo",
   "addShort": "Lisää",
   "addOpenHelp": "Lennä useita kulkuneuvoja kerralla: yhdistä yksi lisää Connect ID:llä, UDP-portilla, TCP-osoitteella tai USB:llä jo yhdistettyjen rinnalle.",
-  "addLocalHelp": "Jokainen kulkuneuvo tarvitsee oman yhteyden. Yhdistetyt kulkuneuvot pysyvät yhdistettyinä. Jo käytössä olevalla yhteydellä kuuluva uusi kulkuneuvo liitetään Parita-toiminnolla.",
+  "addLocalHelp": "Jokainen kulkuneuvo tarvitsee oman yhteyden. Olemassa olevat kulkuneuvot pysyvät yhdistettyinä, ja uudella linkillä kuultu kulkuneuvo liittyy itsestään. Muut uudet kulkuneuvot näkyvät laivastoluettelossa, josta voit lisätä ne.",
   "clash": {
     "title": "Kahdella kulkuneuvolla on sama tunnus",
     "sub": "Droonin {{name}} järjestelmätunnus on {{sysid}}, sama kuin {{other}}.",

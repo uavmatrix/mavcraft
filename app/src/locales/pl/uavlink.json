@@ -44,7 +44,7 @@
   "addTitle": "Dodaj kolejny pojazd",
   "addShort": "Dodaj",
   "addOpenHelp": "Lataj kilkoma pojazdami naraz: podłącz kolejny przez Connect ID, port UDP, adres TCP lub USB, obok już połączonych.",
-  "addLocalHelp": "Każdy pojazd potrzebuje własnego łącza. Połączone pojazdy pozostają połączone. Nowy pojazd na łączu, którego już używasz, dołącza przez Paruj.",
+  "addLocalHelp": "Każdy pojazd potrzebuje własnego łącza. Połączone pojazdy pozostają połączone, a pojazd słyszany na nowym łączu dołącza sam. Inne nowe pojazdy pojawiają się na liście floty, abyś mógł je dodać.",
   "clash": {
     "title": "Dwa pojazdy mają ten sam ID",
     "sub": "{{name}} ma identyfikator systemu {{sysid}}, tak jak {{other}}.",

@@ -1,5 +1,5 @@
 // The fleet in the UI: every paired vehicle, the selection and groups, fleet
-// commands with their per-vehicle progress, and the Pair window.
+// commands with their per-vehicle progress, and new vehicles waiting to be added.
 import { create } from "zustand";
 import { useFollow } from "./follow";
 import i18n from "../i18n";
@@ -24,7 +24,6 @@ const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 /** Distinct, readable on the dark map; the active vehicle keeps the app orange. */
 export const PALETTE = ["#ff8a3d", "#5ab0ff", "#b98cff", "#4fcf86", "#e5e070", "#ff6b9a", "#4dd4d4", "#d9a066", "#9fb4ff", "#c0c0c0"];
 
-export const PAIR_SECONDS = 300;
 
 export type RowState = "pending" | "sending" | "waiting" | "done" | "skipped" | "failed";
 
@@ -80,10 +79,12 @@ interface FleetStore {
   modes: Record<number, string[]>;
   jobs: Record<number, Job>;
   dialog: Dialog;
-  pairOpen: boolean;
   /** The Connections drawer's "Add vehicle" panel is open. */
   addDrone: boolean;
+  /** New vehicles heard that are not in the fleet, waiting for the user to add them. */
   pairing: PairingState;
+  /** New vehicles the user hid ("Not mine"), by `sysid@link`, for this session. */
+  hidden: string[];
   /** A vehicle is becoming active (waiting for the core). */
   switching: number | null;
   /** Open links, the primary first. */
@@ -100,9 +101,9 @@ export const useFleet = create<FleetStore>((set) => ({
   modes: {},
   jobs: {},
   dialog: null,
-  pairOpen: false,
   addDrone: false,
-  pairing: { open: false, remaining_s: 0, candidates: [] },
+  pairing: { candidates: [] },
+  hidden: [],
   switching: null,
   links: [],
   set: (p) => set(p),
@@ -160,9 +161,9 @@ export function openAddDrone() {
   useApp.getState().showDrawer("link");
 }
 
-/** True when the fleet UI is worth showing: two vehicles, or pairing going on. */
+/** True when the fleet UI is worth showing: two vehicles, or a new vehicle to add. */
 export function useFleetShown() {
-  const fleet = useFleet((f) => f.vehicles.length >= 2 || f.pairOpen || f.pairing.open || f.pairing.candidates.length > 0);
+  const fleet = useFleet((f) => f.vehicles.length >= 2 || newVehicles(f).length > 0);
   // One vehicle and your position or a tracker: the list shows them together.
   const one = useFleet((f) => f.vehicles.length >= 1);
   const ground = useFollow((s) => s.o.ground.state !== "off" || s.o.trackers.length > 0);
@@ -388,9 +389,20 @@ export async function refreshPairing() {
   if (p) useFleet.getState().set({ pairing: p });
 }
 
-export async function pairStart(allowArmed: boolean) {
-  const ok = await run(core.pairStart(PAIR_SECONDS, allowArmed));
-  if (ok !== undefined) await refreshPairing();
+export const candidateKey = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
+
+/**
+ * New vehicles to offer in the Fleet list: heard, not in the fleet, not hidden.
+ * A clash on a UAVcast direct link has its own prompt (LinkClashPrompt).
+ */
+export function newVehicles(f: Pick<FleetStore, "pairing" | "hidden">) {
+  return f.pairing.candidates.filter((c) => !(c.direct && c.clash) && !f.hidden.includes(candidateKey(c)));
+}
+
+/** "Not mine": stop offering this vehicle until MavCraft restarts. */
+export function hideCandidate(c: { sysid: number; link: string }) {
+  const f = useFleet.getState();
+  f.set({ hidden: [...f.hidden, candidateKey(c)] });
 }
 
 export async function pairAdd(sysid: number, link: string) {
@@ -409,7 +421,6 @@ function rememberPaired(sysid: number, on: boolean) {
 // ------------------------------------------------------------------ bridge
 
 let started = false;
-let pairTimer = 0;
 const modesKind: Record<number, string> = {};
 let activeTurn = 0;
 
@@ -534,16 +545,6 @@ async function onEvent(e: CoreEvent) {
       break;
     case "pairingChanged":
       await refreshPairing();
-      // Count down without asking the core every second.
-      window.clearInterval(pairTimer);
-      if (useFleet.getState().pairing.open) {
-        pairTimer = window.setInterval(() => {
-          const p = useFleet.getState().pairing;
-          if (!p.open) return window.clearInterval(pairTimer);
-          useFleet.getState().set({ pairing: { ...p, remaining_s: Math.max(0, p.remaining_s - 1) } });
-          if (p.remaining_s % 5 === 0) void refreshPairing();
-        }, 1000);
-      }
       break;
     case "linkAdded":
       s.toast("ok", t("fleet.linkAdded", { url: e.url }));
