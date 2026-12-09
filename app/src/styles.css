@@ -251,6 +251,15 @@ input, select, textarea { user-select: text; }
   background: #f5a524; animation: mvx-breathe 2s ease-in-out infinite; pointer-events: none;
 }
 .mvx-nolink.never::after { background: rgba(255, 255, 255, 0.55); animation: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+/* No GPS position: drawn at the GPS's last known spot (or home), faded inside a dashed
+   circle with a small note under it, so it can't pass for a live fix. */
+.mvx-nogps .mvx-veh { opacity: 0.6; border-radius: 50%; outline: calc(1.5px * var(--veh-k, 1)) dashed rgba(255, 255, 255, 0.75); outline-offset: calc(1px * var(--veh-k, 1)); }
+.mvx-nogps .mvx-hl { opacity: 0.35; }
+.mvx-nogps::before {
+  content: attr(data-nogps); position: absolute; left: 50%; top: calc(100% + 3px); transform: translateX(-50%);
+  white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: rgba(10, 10, 10, 0.78); color: #f5a524;
+  font: 600 10px Inter, sans-serif; pointer-events: none; box-shadow: 0 0 0 1px rgba(245, 165, 36, 0.35);
+}
 /* Points of interest and the distance measure on the Fly map. */
 .mvx-poi { position: relative; width: 18px; height: 18px; }
 .mvx-poi span {

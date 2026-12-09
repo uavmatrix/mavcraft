@@ -386,6 +386,8 @@
     }
   },
   "map": {
+    "noGpsLastKnown": "No GPS · last known",
+    "noGpsAtHome": "No GPS · at home",
     "base": "Map",
     "provider": "Provider",
     "type": "Type",

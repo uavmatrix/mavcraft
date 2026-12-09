@@ -197,6 +197,10 @@ export interface Telemetry {
   lon: number;
   alt_rel: number;
   has_position: boolean;
+  /** The GPS receiver's own position, fix or not (GPS_RAW_INT). */
+  gps_lat: number;
+  gps_lon: number;
+  has_gps_pos: boolean;
   gps_fix: number;
   gps_sats: number;
   gps_hdop: number;
@@ -640,6 +644,10 @@ export interface FleetVehicle {
   lat: number;
   lon: number;
   has_position: boolean;
+  /** The GPS receiver's own position, fix or not (GPS_RAW_INT). */
+  gps_lat: number;
+  gps_lon: number;
+  has_gps_pos: boolean;
   alt_rel: number;
   heading: number;
   groundspeed: number;
