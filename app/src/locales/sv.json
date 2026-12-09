@@ -1,0 +1,171 @@
+{
+  "common": {
+    "close": "Stäng",
+    "delete": "Ta bort",
+    "off": "Av",
+    "on": "På",
+    "soon": "Snart",
+    "cancel": "Avbryt",
+    "save": "Spara",
+    "retry": "Försök igen"
+  },
+  "app": {
+    "about": "Om",
+    "appearance": "Utseende",
+    "language": "Språk",
+    "shortcuts": "Tangentbordsgenvägar",
+    "theme": "Tema",
+    "themes": {
+      "dark": "Mörkt",
+      "light": "Ljust"
+    },
+    "searchLanguages": "Sök språk",
+    "noLanguageMatch": "Inget språk matchar"
+  },
+  "top": {
+    "gps": "GPS",
+    "notConnected": "Inte ansluten",
+    "waitingVehicle": "Väntar på farkost",
+    "changeMode": "Byt flygläge",
+    "moreActions": "Armera, starta, RTL och landa",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alfa-programvara: räkna med fel och behåll ett sätt att ta manuell kontroll."
+  },
+  "nav": {
+    "fly": "Flyg",
+    "plan": "Planera",
+    "tools": "Verktyg"
+  },
+  "actions": {
+    "title": "Åtgärder",
+    "arm": "Armera",
+    "armed": "Armerad",
+    "disarm": "Avarmera",
+    "disarmed": "Avarmerad",
+    "confirm": "Tryck igen för att bekräfta",
+    "land": "Landa",
+    "modes": "Flygläge",
+    "noModes": "Inga lägen ännu",
+    "reboot": "Starta om farkost",
+    "rebooting": "Startar om farkosten",
+    "rtl": "RTL",
+    "startMission": "Starta uppdrag",
+    "missionStarted": "Uppdraget har startat",
+    "takeoff": "Starta {{alt}} m",
+    "takeoffAlt": "Starthöjd",
+    "takingOff": "Startar till {{alt}} m"
+  },
+  "drawer": {
+    "settings": "Inställningar",
+    "pin": "Fäst panelen",
+    "unpin": "Lösgör panelen",
+    "vehicle": "Farkost",
+    "outputs": "Utgångar",
+    "safety": "Säkerhet",
+    "alerts": "Meddelanden och varningar",
+    "video": "Video",
+    "link": "Anslutningar",
+    "map": "Karta",
+    "app": "App",
+    "logs": "Loggar",
+    "preflight": "Förflygning",
+    "help": "Hjälp",
+    "status": "Status"
+  },
+  "link": {
+    "connect": "Anslut",
+    "disconnect": "Koppla från",
+    "host": "Värd",
+    "port": "Port",
+    "title": "Anslutningar",
+    "demo": "Demo",
+    "startDemo": "Starta demo",
+    "connected": "Ansluten",
+    "notConnected": "Inte ansluten",
+    "offline": "Offline",
+    "type": "Typ",
+    "searching": "Söker efter farkost…",
+    "recent": "Senaste",
+    "manual": "Manuell anslutning",
+    "advanced": "Avancerat"
+  },
+  "hud": {
+    "armed": "Armerad",
+    "disarmed": "Avarmerad",
+    "battery": "Bat",
+    "gps": "GPS",
+    "home": "Hem",
+    "noVehicle": "Ingen farkost",
+    "stale": "Frånkopplad",
+    "staleNever": "Väntar på heartbeat"
+  },
+  "tele": {
+    "alt": "Höjd",
+    "gs": "GS",
+    "hdg": "Kurs",
+    "home": "Hem",
+    "thr": "Gas",
+    "vs": "VS",
+    "wp": "WP",
+    "chip": "Telemetri",
+    "expand": "Visa telemetri",
+    "minimize": "Minimera"
+  },
+  "health": {
+    "title": "Hälsa",
+    "cpu": "CPU-belastning",
+    "link": "Länk",
+    "vibe": "Vibrationer"
+  },
+  "gps": {
+    "fix": [
+      "Ingen",
+      "Ingen fix",
+      "2D",
+      "3D",
+      "DGPS",
+      "RTK float",
+      "RTK fixed",
+      "Statisk",
+      "PPP"
+    ]
+  },
+  "firmware": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "generic": "MAVLink"
+  },
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Flygplan",
+    "rover": "Rover",
+    "boat": "Båt",
+    "sub": "Ubåt",
+    "other": "Farkost"
+  },
+  "messages": {
+    "none": "Inga meddelanden",
+    "title_one": "{{count}} meddelande",
+    "title_other": "{{count}} meddelanden",
+    "all": "Alla",
+    "allVehicles": "Alla farkoster",
+    "filter": "Filtrera text",
+    "noMatch": "Inga meddelanden matchar filtret",
+    "markRead": "Markera alla som lästa",
+    "settings": "Meddelandeinställningar",
+    "copy": "Kopiera",
+    "mute": "Tysta",
+    "unmute": "Avtysta",
+    "allClear": "Inget behöver uppmärksamhet",
+    "openInMessages": "Öppna i Meddelanden"
+  },
+  "demo": {
+    "button": "Demo",
+    "start": "Starta demoläge",
+    "stop": "Stoppa demo",
+    "stopShort": "Stoppa",
+    "stopped": "Demo stoppad",
+    "started": "Demo startad. Allt du ser är simulerat.",
+    "badge": "DEMO"
+  }
+}

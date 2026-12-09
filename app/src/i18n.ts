@@ -10,6 +10,9 @@ import hi from "./locales/hi.json";
 import id from "./locales/id.json";
 import ja from "./locales/ja.json";
 import ko from "./locales/ko.json";
+import sv from "./locales/sv.json";
+import da from "./locales/da.json";
+import cs from "./locales/cs.json";
 import ms from "./locales/ms.json";
 import th from "./locales/th.json";
 import uk from "./locales/uk.json";
@@ -51,6 +54,9 @@ const roots: Record<LangCode, Record<string, unknown>> = {
   fil,
   ja,
   ko,
+  sv,
+  da,
+  cs,
   "zh-Hans": zhHans,
   "zh-Hant": zhHant,
 };

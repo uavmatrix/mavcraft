@@ -22,6 +22,9 @@ export const LANGUAGES = [
   { code: "fil", name: "Filipino", native: "Filipino" },
   { code: "ja", name: "Japanese", native: "日本語" },
   { code: "ko", name: "Korean", native: "한국어" },
+  { code: "sv", name: "Swedish", native: "Svenska" },
+  { code: "da", name: "Danish", native: "Dansk" },
+  { code: "cs", name: "Czech", native: "Čeština" },
   { code: "zh-Hans", name: "Chinese (Simplified)", native: "简体中文" },
   { code: "zh-Hant", name: "Chinese (Traditional)", native: "繁體中文" },
 ] as const;

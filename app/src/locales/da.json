@@ -1,0 +1,171 @@
+{
+  "common": {
+    "close": "Luk",
+    "delete": "Slet",
+    "off": "Fra",
+    "on": "Til",
+    "soon": "Snart",
+    "cancel": "Annuller",
+    "save": "Gem",
+    "retry": "Prøv igen"
+  },
+  "app": {
+    "about": "Om",
+    "appearance": "Udseende",
+    "language": "Sprog",
+    "shortcuts": "Tastaturgenveje",
+    "theme": "Tema",
+    "themes": {
+      "dark": "Mørk",
+      "light": "Lys"
+    },
+    "searchLanguages": "Søg sprog",
+    "noLanguageMatch": "Intet sprog matcher"
+  },
+  "top": {
+    "gps": "GPS",
+    "notConnected": "Ikke forbundet",
+    "waitingVehicle": "Venter på køretøj",
+    "changeMode": "Skift flyvetilstand",
+    "moreActions": "Arm, start, RTL og landing",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alpha-software: forvent fejl, og behold en måde at overtage manuel styring på."
+  },
+  "nav": {
+    "fly": "Flyv",
+    "plan": "Planlæg",
+    "tools": "Værktøjer"
+  },
+  "actions": {
+    "title": "Handlinger",
+    "arm": "Arm",
+    "armed": "Armeret",
+    "disarm": "Afarm",
+    "disarmed": "Afarmeret",
+    "confirm": "Tryk igen for at bekræfte",
+    "land": "Land",
+    "modes": "Flyvetilstande",
+    "noModes": "Ingen tilstande endnu",
+    "reboot": "Genstart køretøj",
+    "rebooting": "Genstarter køretøj",
+    "rtl": "RTL",
+    "startMission": "Start mission",
+    "missionStarted": "Mission startet",
+    "takeoff": "Start {{alt}} m",
+    "takeoffAlt": "Starthøjde",
+    "takingOff": "Starter til {{alt}} m"
+  },
+  "drawer": {
+    "settings": "Indstillinger",
+    "pin": "Fastgør panel",
+    "unpin": "Løsn panel",
+    "vehicle": "Køretøj",
+    "outputs": "Udgange",
+    "safety": "Sikkerhed",
+    "alerts": "Beskeder og advarsler",
+    "video": "Video",
+    "link": "Forbindelser",
+    "map": "Kort",
+    "app": "App",
+    "logs": "Logs",
+    "preflight": "Preflight",
+    "help": "Hjælp",
+    "status": "Status"
+  },
+  "link": {
+    "connect": "Forbind",
+    "disconnect": "Afbryd",
+    "host": "Vært",
+    "port": "Port",
+    "title": "Forbindelser",
+    "demo": "Demo",
+    "startDemo": "Start demo",
+    "connected": "Forbundet",
+    "notConnected": "Ikke forbundet",
+    "offline": "Offline",
+    "type": "Type",
+    "searching": "Søger efter køretøj…",
+    "recent": "Seneste",
+    "manual": "Manuel forbindelse",
+    "advanced": "Avanceret"
+  },
+  "hud": {
+    "armed": "Armeret",
+    "disarmed": "Afarmeret",
+    "battery": "Bat",
+    "gps": "GPS",
+    "home": "Hjem",
+    "noVehicle": "Intet køretøj",
+    "stale": "Afbrudt",
+    "staleNever": "Venter på heartbeat"
+  },
+  "tele": {
+    "alt": "Højde",
+    "gs": "GS",
+    "hdg": "Kurs",
+    "home": "Hjem",
+    "thr": "Gas",
+    "vs": "VS",
+    "wp": "WP",
+    "chip": "Telemetri",
+    "expand": "Vis telemetri",
+    "minimize": "Minimer"
+  },
+  "health": {
+    "title": "Sundhed",
+    "cpu": "CPU-belastning",
+    "link": "Forbindelse",
+    "vibe": "Vibration"
+  },
+  "gps": {
+    "fix": [
+      "Ingen",
+      "Ingen fix",
+      "2D",
+      "3D",
+      "DGPS",
+      "RTK float",
+      "RTK fixed",
+      "Statisk",
+      "PPP"
+    ]
+  },
+  "firmware": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "generic": "MAVLink"
+  },
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Fly",
+    "rover": "Rover",
+    "boat": "Båd",
+    "sub": "Ubåd",
+    "other": "Køretøj"
+  },
+  "messages": {
+    "none": "Ingen beskeder",
+    "title_one": "{{count}} besked",
+    "title_other": "{{count}} beskeder",
+    "all": "Alle",
+    "allVehicles": "Alle køretøjer",
+    "filter": "Filtrer tekst",
+    "noMatch": "Ingen beskeder matcher filteret",
+    "markRead": "Markér alle som læst",
+    "settings": "Beskedindstillinger",
+    "copy": "Kopiér",
+    "mute": "Slå lyd fra",
+    "unmute": "Slå lyd til",
+    "allClear": "Intet kræver opmærksomhed",
+    "openInMessages": "Åbn i Beskeder"
+  },
+  "demo": {
+    "button": "Demo",
+    "start": "Start demotilstand",
+    "stop": "Stop demo",
+    "stopShort": "Stop",
+    "stopped": "Demo stoppet",
+    "started": "Demo startet. Alt du ser er simuleret.",
+    "badge": "DEMO"
+  }
+}
