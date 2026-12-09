@@ -1,7 +1,8 @@
-// A stream in its own window (opened from "Open in a window"): the video with
-// the HUD over it, and a small toolbar in a strip above it. Right-click opens the same video menu as in the main window. H shows or
-// hides the HUD here, F or a double-click toggles full screen.
-import { useCallback, useState } from "react";
+// A stream in its own window (opened from "Open video in a window"): just the
+// video, and a small toolbar in a strip above it. Right-click opens the same
+// video menu as in the main window. H or the eye button shows the HUD over it
+// (remembered for the next video window), F or a double-click toggles full screen.
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleDot, Eye, EyeOff, Maximize, Square } from "lucide-react";
 import { useApp } from "../lib/store";
@@ -14,12 +15,14 @@ export function DetachedVideo({ url }: { url: string }) {
   const hud = useApp((s) => s.settings.hudOverVideo);
   const setSettings = useApp((s) => s.setSettings);
   const recording = useApp((s) => !!s.recording[url]);
-  const [hudOn, setHudOn] = useState(hud !== "off");
+  const hudOn = useApp((s) => s.settings.videoWindowHud);
+  const setHudOn = (on: boolean) => setSettings({ videoWindowHud: on });
 
-  // H is this window's HUD, not the main window's HUD setting.
+  // H is the video window's HUD, not the main window's HUD setting.
   const claimKey = useCallback((e: KeyboardEvent) => {
     if (e.key !== "h" && e.key !== "H") return false;
-    setHudOn((v) => !v);
+    const st = useApp.getState();
+    st.setSettings({ videoWindowHud: !st.settings.videoWindowHud });
     return true;
   }, []);
 
@@ -39,10 +42,7 @@ export function DetachedVideo({ url }: { url: string }) {
         <button
           className={btn}
           title={t("video.toggleHud")}
-          onClick={() => {
-            setHudOn(!hudOn);
-            if (!hudOn && hud === "off") setSettings({ hudOverVideo: "full" });
-          }}
+          onClick={() => setHudOn(!hudOn)}
         >
           {hudOn ? <Eye size={13} /> : <EyeOff size={13} />}
         </button>
