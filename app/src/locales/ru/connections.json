@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} ждут",
+  "lost": "{{count}} потеряно",
+  "armed": "{{count}} взведено",
+  "disconnectAll": "Отключить все",
+  "filter": "Фильтр аппаратов",
+  "noMatch": "Нет совпадений",
+  "cameras": "Камеры",
+  "more": "Ещё",
+  "copyId": "Копировать Connect ID",
+  "link": "Связь",
+  "route": "Маршрут",
+  "sysid": "Система {{sysid}}",
+  "loss": "потери {{pct}}%"
+}

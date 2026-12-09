@@ -1,0 +1,16 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} wachtend",
+  "lost": "{{count}} verloren",
+  "armed": "{{count}} gewapend",
+  "disconnectAll": "Alles verbreken",
+  "filter": "Voertuigen filteren",
+  "noMatch": "Geen voertuig gevonden",
+  "cameras": "Camera's",
+  "more": "Meer",
+  "copyId": "Connect ID kopiëren",
+  "link": "Verbinding",
+  "route": "Route",
+  "sysid": "Systeem {{sysid}}",
+  "loss": "{{pct}}% verlies"
+}
