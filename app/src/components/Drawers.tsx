@@ -84,7 +84,7 @@ export function DrawerTabs() {
       data-side="right"
       data-open={drawer ? "" : undefined}
       style={{ bottom: replayBarH }}
-      className="drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 right-0 pl-[18px]"
+      className="drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 end-0 ps-[18px]"
     >
       {/* Centred when it fits; scrolls instead of clipping on short windows. */}
       <div className="drawer-rail pointer-events-auto my-auto shrink-0">
@@ -217,7 +217,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       data-side={side}
       style={{ bottom: replayBarH, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
-        left ? "left-[52px] border-r shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "right-(--rail-w) border-l shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
+        left ? "start-[52px] border-e shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "end-(--rail-w) border-s shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}
     >
       {/* Drag the inner edge to resize. Double-click resets; arrow keys step it. */}
@@ -230,7 +230,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         aria-valuenow={width}
         tabIndex={0}
         title={t("drawer.resize")}
-        className={`group absolute top-0 bottom-0 w-2 cursor-col-resize z-10 hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-hidden ${left ? "right-0 mr-[-4px]" : "left-0 ml-[-4px]"}`}
+        className={`group absolute top-0 bottom-0 w-2 cursor-col-resize z-10 hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-hidden ${left ? "end-0 me-[-4px]" : "start-0 ms-[-4px]"}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, w: width, last: width };
@@ -259,7 +259,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         }}
       >
         {/* Grip dots: subtle at rest, brighter on hover or focus. */}
-        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col gap-[3px] opacity-35 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+        <span className="pointer-events-none absolute start-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col gap-[3px] opacity-35 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
           {[0, 1, 2, 3, 4].map((i) => (
             <span key={i} className="block w-[3px] h-[3px] rounded-full bg-dim group-hover:bg-primary" />
           ))}
@@ -458,7 +458,7 @@ function VideoDrawer() {
       </Row>
       <Row label={t("video.maxStorage")}>
         <input
-          className="input w-20 num text-right"
+          className="input w-20 num text-end"
           type="number"
           min={1}
           step={1}
@@ -541,7 +541,7 @@ function AspectRow({ url }: { url: string }) {
         ))}
       </div>
       <input
-        className="input w-20 num text-right"
+        className="input w-20 num text-end"
         value={text}
         placeholder={t("video.aspectCustom")}
         onChange={(e) => setText(e.target.value)}
@@ -631,7 +631,7 @@ export function AdsbSettings() {
             <CommitInput className="input w-36 num" value={st.adsbHost} onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })} />
           </Row>
           <Row label={t("adsb.port")}>
-            <CommitInput className="input w-20 num text-right" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
+            <CommitInput className="input w-20 num text-end" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
           </Row>
         </>
       )}
@@ -644,7 +644,7 @@ export function AdsbSettings() {
             </span>
           </div>
           <Row label={t("adsb.net.radius")} help={t("adsb.net.radiusHelp")}>
-            <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbRadiusKm)} onCommit={(v) => setSettings({ adsbRadiusKm: num(v, 2, 460, st.adsbRadiusKm) })} />
+            <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbRadiusKm)} onCommit={(v) => setSettings({ adsbRadiusKm: num(v, 2, 460, st.adsbRadiusKm) })} />
             <span className="text-xs text-dim">km</span>
           </Row>
         </>
@@ -669,15 +669,15 @@ export function AdsbSettings() {
       )}
       <SectionTitle>{t("adsb.proximity")}</SectionTitle>
       <Row label={t("adsb.warnWithin")}>
-        <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />
+        <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />
         <span className="text-xs text-dim">m</span>
-        <CommitInput className="input w-14 num text-right" numeric value={String(st.adsbWarnAlt)} onCommit={(v) => setSettings({ adsbWarnAlt: num(v, 10, 10_000, st.adsbWarnAlt) })} />
+        <CommitInput className="input w-14 num text-end" numeric value={String(st.adsbWarnAlt)} onCommit={(v) => setSettings({ adsbWarnAlt: num(v, 10, 10_000, st.adsbWarnAlt) })} />
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
       <Row label={t("adsb.advWithin")} help={t("adsb.proximityHelp")}>
-        <CommitInput className="input w-16 num text-right" numeric value={String(st.adsbAdvDist)} onCommit={(v) => setSettings({ adsbAdvDist: num(v, 50, 100_000, st.adsbAdvDist) })} />
+        <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbAdvDist)} onCommit={(v) => setSettings({ adsbAdvDist: num(v, 50, 100_000, st.adsbAdvDist) })} />
         <span className="text-xs text-dim">m</span>
-        <CommitInput className="input w-14 num text-right" numeric value={String(st.adsbAdvAlt)} onCommit={(v) => setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })} />
+        <CommitInput className="input w-14 num text-end" numeric value={String(st.adsbAdvAlt)} onCommit={(v) => setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })} />
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
     </>

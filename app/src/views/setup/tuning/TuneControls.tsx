@@ -84,7 +84,7 @@ export function TuneInput({
   };
   return (
     <input
-      className={`input h-6 w-[76px] text-right num ${className}`}
+      className={`input h-6 w-[76px] text-end num ${className}`}
       value={text}
       inputMode="decimal"
       onChange={(e) => setText(e.target.value)}
@@ -235,7 +235,7 @@ export function TuneRow({ def }: { def: TuneDef }) {
 
   return (
     <div
-      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 items-center px-3 py-1.5 border-b border-line/60 border-l-2 ${edited ? "border-l-primary bg-primary-soft/40" : "border-l-transparent"}`}
+      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 items-center px-3 py-1.5 border-b border-line/60 border-s-2 ${edited ? "border-l-primary bg-primary-soft/40" : "border-l-transparent"}`}
     >
       <div className="min-w-0" title={tip}>
         <div className="text-sm flex items-baseline gap-2">
@@ -267,7 +267,7 @@ export function TuneRow({ def }: { def: TuneDef }) {
           </span>
           <FlagNote def={def} flags={flags} />
           <button
-            className="ml-auto text-dim hover:text-fg flex items-center gap-1"
+            className="ms-auto text-dim hover:text-fg flex items-center gap-1"
             onClick={() => discard(def.name)}
           >
             <RotateCcw size={11} aria-hidden /> {t("tuning.revert")}
@@ -297,7 +297,7 @@ export function PendingBar() {
           <span className="text-[12px]">
             {t("tuning.pending", { count: n })}
           </span>
-          <button className="btn ml-auto" onClick={() => discard()}>
+          <button className="btn ms-auto" onClick={() => discard()}>
             {t("tuning.discard")}
           </button>
           <button className="btn btn-primary" onClick={openReview}>
@@ -309,7 +309,7 @@ export function PendingBar() {
       )}
       {hasLast && (
         <button
-          className={`btn ${n ? "" : "ml-auto"} flex items-center gap-1`}
+          className={`btn ${n ? "" : "ms-auto"} flex items-center gap-1`}
           onClick={reviewUndo}
           title={t("tuning.undoHelp")}
         >
@@ -377,16 +377,16 @@ export function ReviewDialog() {
           <table className="w-full text-[12px]">
             <thead className="sticky top-0 bg-panel">
               <tr className="text-[10px] uppercase tracking-wider text-dim">
-                <th className="text-left font-semibold px-4 py-1">
+                <th className="text-start font-semibold px-4 py-1">
                   {t("tuning.review.param")}
                 </th>
-                <th className="text-right font-semibold px-2 py-1">
+                <th className="text-end font-semibold px-2 py-1">
                   {t("tuning.review.from")}
                 </th>
-                <th className="text-right font-semibold px-2 py-1">
+                <th className="text-end font-semibold px-2 py-1">
                   {t("tuning.review.to")}
                 </th>
-                <th className="text-right font-semibold px-4 py-1">
+                <th className="text-end font-semibold px-4 py-1">
                   {t("tuning.review.change")}
                 </th>
               </tr>
@@ -400,11 +400,11 @@ export function ReviewDialog() {
         </div>
         <div className="flex items-center justify-end gap-2 px-4 py-3">
           {isBlocked ? (
-            <span className="text-[11px] text-bad mr-auto">
+            <span className="text-[11px] text-bad me-auto">
               {t("tuning.review.blocked")}
             </span>
           ) : warned ? (
-            <span className="text-[11px] text-warn mr-auto">
+            <span className="text-[11px] text-warn me-auto">
               {t("tuning.review.warned")}
             </span>
           ) : null}
@@ -452,14 +452,14 @@ function ReviewLine({ c }: { c: Change }) {
           </div>
         ))}
       </td>
-      <td className="px-2 py-1.5 text-right num text-muted whitespace-nowrap">
+      <td className="px-2 py-1.5 text-end num text-muted whitespace-nowrap">
         {fmt(c.def, c.from)} {unit}
       </td>
-      <td className="px-2 py-1.5 text-right num font-semibold whitespace-nowrap">
+      <td className="px-2 py-1.5 text-end num font-semibold whitespace-nowrap">
         {fmt(c.def, c.to)} {unit}
       </td>
       <td
-        className={`px-4 py-1.5 text-right num whitespace-nowrap ${c.flags.includes("jump") ? "text-warn" : "text-dim"}`}
+        className={`px-4 py-1.5 text-end num whitespace-nowrap ${c.flags.includes("jump") ? "text-warn" : "text-dim"}`}
       >
         {p === undefined || c.def.options || c.def.bits
           ? "–"

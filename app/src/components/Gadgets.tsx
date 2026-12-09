@@ -352,7 +352,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       </div>
       {/* hover chrome: drag handle, settings, remove, resize */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 -top-2.5 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${g.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`absolute start-1/2 -translate-x-1/2 -top-2.5 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${g.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => start(e, "move")}
         title={g.locked ? t("gadget.locked") : t("gadget.drag")}
       >
@@ -376,7 +376,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       </div>
       {!g.locked && (
         <div
-          className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
+          className="absolute end-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
           style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
           onPointerDown={(e) => start(e, "size")}
         />
@@ -591,12 +591,12 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
             {shortLabel(t, f.key)}
           </span>
         )}
-        <span ref={value} className="num normal-case text-fg font-semibold ml-auto" style={{ fontSize: 12 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
+        <span ref={value} className="num normal-case text-fg font-semibold ms-auto" style={{ fontSize: 12 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
           —
         </span>
       </div>
       <div className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
-        <div ref={fill} className="absolute inset-y-0 left-0 rounded-full" style={{ width: 0 }} />
+        <div ref={fill} className="absolute inset-y-0 start-0 rounded-full" style={{ width: 0 }} />
         {[warn, crit].map((x, i) => x !== undefined && <div key={i} className="absolute inset-y-0 w-px bg-black/60" style={{ left: `${pct(x)}%` }} />)}
       </div>
     </div>
@@ -911,8 +911,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
             {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
           </span>
         )}
-        <span ref={stats} className="ml-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look) }} title={t("gadget.minMax")} />
-        <span ref={value} className={`num normal-case tracking-normal font-semibold ${g.w < 210 || !(g.look?.label ?? true) ? "ml-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
+        <span ref={stats} className="ms-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look) }} title={t("gadget.minMax")} />
+        <span ref={value} className={`num normal-case tracking-normal font-semibold ${g.w < 210 || !(g.look?.label ?? true) ? "ms-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
           —
         </span>
       </div>
@@ -937,7 +937,7 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
     <label className="flex items-center justify-between gap-2">
       <span className="text-dim">{t(`gadget.${k}`)}</span>
       <input
-        className="input h-6 w-20 num text-right text-xs"
+        className="input h-6 w-20 num text-end text-xs"
         type="number"
         key={`${k}-${g.kind}-${g.field}`}
         defaultValue={graph && (k === "min" || k === "max") ? (g[k] ?? "") : (r[k] ?? "")}
@@ -1019,15 +1019,15 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
   return (
-    <div ref={ref} className={`absolute top-2.5 z-640 ${beside ? "right-[48px]" : "right-2.5"}`}>
+    <div ref={ref} className={`absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
-        <Gauge size={14} /> <Plus size={12} className="-ml-1" />
+        <Gauge size={14} /> <Plus size={12} className="-ms-1" />
         {t("gadget.add")}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1.5 w-[250px] panel py-1 text-[12.5px]">
+        <div className="absolute end-0 top-full mt-1.5 w-[250px] panel py-1 text-[12.5px]">
           <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-left hover:bg-raised"
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
             onClick={() => {
               addButtonPanel();
               setOpen(false);
@@ -1040,7 +1040,7 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
             </span>
           </button>
           <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-left hover:bg-raised"
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
             onClick={() => {
               addPayloadPanel();
               setOpen(false);
@@ -1053,7 +1053,7 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
             </span>
           </button>
           <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-left hover:bg-raised"
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
             onClick={() => {
               addProximityRadar();
               setOpen(false);
@@ -1076,14 +1076,14 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
           {PRESETS.map((p) => (
             <button
               key={`${p.kind}-${p.field}`}
-              className="w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised"
+              className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised"
               onClick={() => {
                 addGadget(p.kind, p.field);
                 setOpen(false);
               }}
             >
               {t(`field.${p.field}`)}
-              <span className="ml-auto text-[10.5px] text-dim">{t(`gadget.kind.${p.kind}`)}</span>
+              <span className="ms-auto text-[10.5px] text-dim">{t(`gadget.kind.${p.kind}`)}</span>
             </button>
           ))}
           <div className="my-1 h-px bg-line" />

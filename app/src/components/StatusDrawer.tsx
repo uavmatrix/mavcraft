@@ -173,7 +173,7 @@ export function StatusDrawer() {
         onClick={() => !searching && !pinnedOnly && toggleGroup(it.group)}
       >
         <ChevronRight size={12} className={`shrink-0 transition-transform ${open ? "rotate-90" : ""} ${searching || pinnedOnly ? "opacity-0" : ""}`} />
-        <span className="flex-1 text-left">{groupName(it.group)}</span>
+        <span className="flex-1 text-start">{groupName(it.group)}</span>
         <span className="num text-[10px] text-dim">{it.count}</span>
       </button>
     );
@@ -183,9 +183,9 @@ export function StatusDrawer() {
     <div className="h-full flex flex-col">
       <div className="px-3 pt-2.5 pb-2 flex items-center gap-1.5 border-b border-line/60">
         <label className="relative flex-1 min-w-0">
-          <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-dim pointer-events-none" />
+          <Search size={12} className="absolute start-2 top-1/2 -translate-y-1/2 text-dim pointer-events-none" />
           <input
-            className="input h-7 w-full pl-7 pr-6 text-[12px]"
+            className="input h-7 w-full ps-7 pe-6 text-[12px]"
             placeholder={t("status.search")}
             aria-label={t("status.search")}
             value={q}
@@ -193,7 +193,7 @@ export function StatusDrawer() {
             onKeyDown={(e) => e.key === "Escape" && q && (e.stopPropagation(), setQ(""))}
           />
           {q && (
-            <button className="absolute right-1.5 top-1/2 -translate-y-1/2 text-dim hover:text-fg" onClick={() => setQ("")} title={t("status.clear")}>
+            <button className="absolute end-1.5 top-1/2 -translate-y-1/2 text-dim hover:text-fg" onClick={() => setQ("")} title={t("status.clear")}>
               <X size={12} />
             </button>
           )}
@@ -258,7 +258,7 @@ export function StatusDrawer() {
       <div className="px-3 h-7 flex items-center gap-2 border-t border-line/60 text-[10.5px] text-dim">
         <span className="num">{t("status.count", { count: shown.length })}</span>
         {messages > 0 && <span className="num">· {t("status.messages", { count: messages })}</span>}
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ms-auto flex items-center gap-1">
           <Star size={10} />
           {t("status.pinHint")}
         </span>

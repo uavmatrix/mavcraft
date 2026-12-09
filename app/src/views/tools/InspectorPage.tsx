@@ -66,8 +66,8 @@ export function InspectorPage() {
       <Header title={t("tools.pages.inspector")}>
         <span className="text-[11px] text-dim num">{t("tools.inspector.total", { count, hz: total.toFixed(0) })}</span>
         <div className="relative">
-          <Search size={12} className="absolute left-2 top-2 text-dim" />
-          <input className="input pl-6 w-52" placeholder={t("tools.inspector.filter")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search size={12} className="absolute start-2 top-2 text-dim" />
+          <input className="input ps-6 w-52" placeholder={t("tools.inspector.filter")} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <label className="flex items-center gap-1.5 text-[11.5px] text-muted" title={t("tools.inspector.showGcsHelp", { app: branding.shortName })}>
           <input type="checkbox" className="accent-(--primary)" checked={prefs.showGcs} onChange={(e) => prefs.set({ showGcs: e.target.checked })} />
@@ -79,11 +79,11 @@ export function InspectorPage() {
       </Header>
       <table className="w-full text-[12px]">
         <thead>
-          <tr className="text-[10.5px] text-dim text-left border-b border-line">
+          <tr className="text-[10.5px] text-dim text-start border-b border-line">
             <th className="font-normal px-3 py-1">{t("tools.inspector.message")}</th>
-            <th className="font-normal py-1 w-14 text-right">{t("tools.inspector.id")}</th>
-            <th className="font-normal py-1 w-20 text-right">{t("tools.inspector.rate")}</th>
-            <th className="font-normal py-1 w-24 text-right pr-3">{t("tools.inspector.count")}</th>
+            <th className="font-normal py-1 w-14 text-end">{t("tools.inspector.id")}</th>
+            <th className="font-normal py-1 w-20 text-end">{t("tools.inspector.rate")}</th>
+            <th className="font-normal py-1 w-24 text-end pe-3">{t("tools.inspector.count")}</th>
           </tr>
         </thead>
         {groups.map((g) => {
@@ -146,8 +146,8 @@ function GroupRow({ g, collapsed, kind, toggle }: { g: MsgGroup; collapsed: bool
           )}
         </span>
       </td>
-      <td className="py-1 text-right num text-muted">{hz >= 10 ? hz.toFixed(0) : hz.toFixed(1)} Hz</td>
-      <td className="py-1 text-right num pr-3 text-dim">{t("tools.inspector.types", { count: g.messages.length })}</td>
+      <td className="py-1 text-end num text-muted">{hz >= 10 ? hz.toFixed(0) : hz.toFixed(1)} Hz</td>
+      <td className="py-1 text-end num pe-3 text-dim">{t("tools.inspector.types", { count: g.messages.length })}</td>
     </tr>
   );
 }
@@ -157,20 +157,20 @@ function Row({ s, out, canAsk, isOpen, stale, toggle }: { s: MsgStat; out: boole
   return (
     <>
       <tr className={`border-b border-line/50 hover:bg-raised/50 cursor-default ${stale ? "text-dim" : ""}`} onClick={toggle}>
-        <td className="pl-7 pr-3 py-0.5">
+        <td className="ps-7 pe-3 py-0.5">
           <span className="flex items-center gap-1 num">
             {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} className="text-dim" />}
             {s.name}
             {out && <ArrowUpRight size={11} className="text-primary" aria-label={t("tools.inspector.sent")} />}
           </span>
         </td>
-        <td className="py-0.5 text-right num text-dim">{s.id}</td>
-        <td className="py-0.5 text-right num">{s.hz >= 10 ? s.hz.toFixed(0) : s.hz.toFixed(1)} Hz</td>
-        <td className="py-0.5 text-right num pr-3 text-muted">{s.count}</td>
+        <td className="py-0.5 text-end num text-dim">{s.id}</td>
+        <td className="py-0.5 text-end num">{s.hz >= 10 ? s.hz.toFixed(0) : s.hz.toFixed(1)} Hz</td>
+        <td className="py-0.5 text-end num pe-3 text-muted">{s.count}</td>
       </tr>
       {isOpen && (
         <tr className="border-b border-line/50 bg-raised/30">
-          <td colSpan={4} className="pl-7 pr-3 py-1.5">
+          <td colSpan={4} className="ps-7 pe-3 py-1.5">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 gap-y-0.5 text-[11.5px]">
               {s.fields &&
                 Object.entries(flatten(s.fields)).map(([k, v]) => (

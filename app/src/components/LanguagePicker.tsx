@@ -52,7 +52,7 @@ export function LanguagePicker() {
     <div ref={root} className="relative w-full">
       <button
         type="button"
-        className="input h-7 w-full text-xs flex items-center justify-between gap-2 text-left"
+        className="input h-7 w-full text-xs flex items-center justify-between gap-2 text-start"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -61,7 +61,7 @@ export function LanguagePicker() {
         <span className="text-muted">{current.name}</span>
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-1 w-full min-w-56 rounded border border-line bg-panel shadow-lg">
+        <div className="absolute end-0 z-50 mt-1 w-full min-w-56 rounded border border-line bg-panel shadow-lg">
           <input
             ref={input}
             className="input h-7 w-full text-xs rounded-b-none border-0 border-b border-line"

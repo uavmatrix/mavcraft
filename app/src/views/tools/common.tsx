@@ -11,7 +11,7 @@ export function Bar({ value, label, onCancel }: { value: number; label?: string;
       <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden min-w-[80px]">
         <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${Math.round(value * 100)}%` }} />
       </div>
-      <span className="num text-dim w-9 text-right">{Math.round(value * 100)}%</span>
+      <span className="num text-dim w-9 text-end">{Math.round(value * 100)}%</span>
       {onCancel && (
         <button className="btn btn-ghost h-5 px-1.5 text-[11px]" onClick={onCancel}>
           {t("common.cancel")}
@@ -25,7 +25,7 @@ export function Bar({ value, label, onCancel }: { value: number; label?: string;
 export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-3 h-10 border-b border-line sticky top-0 bg-bg z-10">
-      <h2 className="text-[13px] font-semibold mr-auto">{title}</h2>
+      <h2 className="text-[13px] font-semibold me-auto">{title}</h2>
       {children}
     </div>
   );

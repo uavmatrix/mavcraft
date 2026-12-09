@@ -211,7 +211,7 @@ function SwashDiagram({ servos }: { servos: SwashServo[] }) {
   });
   const R = 46;
   return (
-    <svg viewBox="-80 -80 160 160" className="w-[150px] h-[150px] shrink-0 ml-3 mt-1" role="img" aria-label={t("heli.swash.diagram")}>
+    <svg viewBox="-80 -80 160 160" className="w-[150px] h-[150px] shrink-0 ms-3 mt-1" role="img" aria-label={t("heli.swash.diagram")}>
       <path d="M0 -76 L6 -66 L-6 -66 Z" className="fill-primary" />
       <text y={-56} textAnchor="middle" className="fill-dim text-[9px]">
         {t("heli.swash.nose")}
@@ -310,18 +310,18 @@ function CollectiveGauge() {
   return (
     <div className="mx-3 mb-2 rounded-lg border border-line bg-panel px-3 pt-2 pb-1.5">
       <div className="relative h-2.5 rounded-sm bg-raised">
-        <i className="absolute inset-y-0 left-0 right-0 rounded-sm bg-gradient-to-r from-primary/5 to-primary/30" />
+        <i className="absolute inset-y-0 start-0 end-0 rounded-sm bg-gradient-to-r from-primary/5 to-primary/30" />
         {marks.map((m) =>
           m.pwm === null ? null : (
-            <i key={m.key} className={`absolute -top-1 -bottom-1 w-[2px] -ml-px ${m.tone}`} style={{ left: at(m.pwm) }} title={t(`heli.col.mark.${m.key}`)} />
+            <i key={m.key} className={`absolute -top-1 -bottom-1 w-[2px] -ms-px ${m.tone}`} style={{ left: at(m.pwm) }} title={t(`heli.col.mark.${m.key}`)} />
           ),
         )}
       </div>
       <div className="relative h-4 mt-1 text-[10px] num text-dim">
-        <span className="absolute left-0">
+        <span className="absolute start-0">
           {a0.toFixed(1)}° · {Math.round(lo)}
         </span>
-        <span className="absolute right-0">
+        <span className="absolute end-0">
           {a1.toFixed(1)}° · {Math.round(hi)}
         </span>
       </div>
@@ -438,7 +438,7 @@ function CurvePoint({ name, label }: { name: string; label: string }) {
     <label className="flex flex-col items-center gap-0.5" title={name}>
       <span className="text-[10px] text-dim">{t("heli.rsc.atCollective", { pct: label })}</span>
       <input
-        className="input h-6 w-[52px] text-right num"
+        className="input h-6 w-[52px] text-end num"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}

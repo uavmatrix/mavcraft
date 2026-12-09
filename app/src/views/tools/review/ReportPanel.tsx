@@ -107,7 +107,7 @@ export function Events({ compact }: { compact?: boolean }) {
           {list.map((e, i) => {
             const sev = eventSeverity(e);
             return (
-              <button key={i} className="w-full flex items-start gap-2 px-2 py-[3px] text-left hover:bg-raised/60" onClick={() => go(e.t)}>
+              <button key={i} className="w-full flex items-start gap-2 px-2 py-[3px] text-start hover:bg-raised/60" onClick={() => go(e.t)}>
                 <span className="num text-dim w-14 shrink-0">{fmtLogTime(e.t)}</span>
                 <span className={`flex-1 min-w-0 ${sev === 2 ? "text-bad" : sev === 1 ? "text-warn" : "text-muted"}`}>{eventText(e)}</span>
               </button>

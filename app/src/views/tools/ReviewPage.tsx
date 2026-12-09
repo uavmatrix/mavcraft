@@ -55,7 +55,7 @@ export function ReviewPage() {
     <div className="absolute inset-0 flex flex-col">
       <Header title={t("review.title")}>
         {info && (
-          <div className="flex items-center gap-2 min-w-0 mr-auto ml-2 text-[11.5px]">
+          <div className="flex items-center gap-2 min-w-0 me-auto ms-2 text-[11.5px]">
             <span className="font-medium truncate max-w-[260px]" title={info.path}>
               {info.name}
             </span>
@@ -65,7 +65,7 @@ export function ReviewPage() {
           </div>
         )}
         {info && (
-          <div className="seg mr-2">
+          <div className="seg me-2">
             {TABS.map((x) => (
               <button key={x} data-on={tab === x} onClick={() => set({ tab: x })} className="flex items-center gap-1">
                 {t(`review.tabs.${x}`)}
@@ -107,13 +107,13 @@ export function ReviewPage() {
             <LogGraph />
             <Timeline />
           </div>
-          <div className="w-[34%] max-w-[520px] min-w-[260px] shrink-0 border-l border-line flex flex-col">
+          <div className="w-[34%] max-w-[520px] min-w-[260px] shrink-0 border-s border-line flex flex-col">
             <div className="relative flex-[3] min-h-0">
               <ReviewMap />
             </div>
             <div className="flex-[2] min-h-0 overflow-y-auto border-t border-line">
               {report && (
-                <button className="w-full flex items-center gap-2 px-2 py-1.5 border-b border-line text-left text-[11.5px] hover:bg-raised/60" onClick={() => set({ tab: "report" })}>
+                <button className="w-full flex items-center gap-2 px-2 py-1.5 border-b border-line text-start text-[11.5px] hover:bg-raised/60" onClick={() => set({ tab: "report" })}>
                   <StatusPill s={report.overall} />
                   <span className="text-muted">{t(`review.overall.${report.overall}`)}</span>
                 </button>
@@ -152,9 +152,9 @@ function Empty() {
           <div className="flex flex-col gap-0.5 pt-2">
             <span className="label">{t("review.empty.recent")}</span>
             {recent.map((p) => (
-              <button key={p} className="text-left truncate text-muted hover:text-fg num text-[11.5px]" title={p} onClick={() => void openLog(p)}>
+              <button key={p} className="text-start truncate text-muted hover:text-fg num text-[11.5px]" title={p} onClick={() => void openLog(p)}>
                 {p.split(/[\\/]/).pop()}
-                <span className="text-dim ml-2">{p.slice(0, Math.max(0, p.length - (p.split(/[\\/]/).pop()?.length ?? 0) - 1))}</span>
+                <span className="text-dim ms-2">{p.slice(0, Math.max(0, p.length - (p.split(/[\\/]/).pop()?.length ?? 0) - 1))}</span>
               </button>
             ))}
           </div>

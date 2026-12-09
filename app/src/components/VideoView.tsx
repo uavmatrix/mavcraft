@@ -219,7 +219,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       <RecBadge url={url} />
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {playing && !compact && !isMjpeg && (
-        <div className="absolute left-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
+        <div className="absolute start-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
       )}
     </div>
   );
@@ -241,7 +241,7 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
   const [open, setOpen] = useState(false);
   const label = t("video.senders.notice", { count: senders.sources.length, port: senders.port });
   return (
-    <div className="absolute right-2 bottom-2 flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]" onContextMenu={(e) => e.stopPropagation()}>
+    <div className="absolute end-2 bottom-2 flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]" onContextMenu={(e) => e.stopPropagation()}>
       {open && (
         <div className="rounded-sm bg-black/80 border border-white/10 py-1 min-w-[170px]" role="menu">
           <div className="px-2 pb-1 text-white/60">{t("video.senders.pick")}</div>
@@ -250,7 +250,7 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
               key={s}
               role="menuitemradio"
               aria-checked={s === senders.shown}
-              className="w-full flex items-center gap-1.5 px-2 py-0.5 text-left num text-white hover:bg-white/10"
+              className="w-full flex items-center gap-1.5 px-2 py-0.5 text-start num text-white hover:bg-white/10"
               onClick={() => {
                 setVideoSource(url, s);
                 setOpen(false);
@@ -290,7 +290,7 @@ function RecBadge({ url }: { url: string }) {
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 bottom-2 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      className="absolute start-1/2 -translate-x-1/2 bottom-2 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
       title={rec.path}
     >
       <span className="h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />

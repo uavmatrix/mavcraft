@@ -83,7 +83,7 @@ export function Px4AirframePage() {
                 <button
                   key={a.id}
                   onClick={() => setPick(isCurrent ? null : a)}
-                  className={`text-left rounded-md border p-1.5 flex gap-2 items-center ${
+                  className={`text-start rounded-md border p-1.5 flex gap-2 items-center ${
                     on ? "border-primary bg-primary-soft" : isCurrent ? "border-ok/60" : "border-line hover:border-dim"
                   }`}
                 >

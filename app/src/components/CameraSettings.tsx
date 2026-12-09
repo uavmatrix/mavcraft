@@ -27,7 +27,7 @@ export function CameraSettings({ c }: { c: CameraView }) {
         {card && <StorageChip s={card} />}
         {(hasDef || card) && (
           <button
-            className={`btn h-6 px-2 ml-auto text-[11px] gap-1 ${open ? "border-primary/60 text-primary" : ""}`}
+            className={`btn h-6 px-2 ms-auto text-[11px] gap-1 ${open ? "border-primary/60 text-primary" : ""}`}
             aria-expanded={open}
             title={t("payload.settingsHint")}
             onClick={() => setOpen(!open)}
@@ -68,7 +68,7 @@ export function CameraSettings({ c }: { c: CameraView }) {
           )}
           {view?.status === "ready" && (
             <div className="border-t border-line/60 px-2 py-1 flex">
-              <button className="btn h-5 px-1.5 text-[10.5px] ml-auto" title={t("payload.settingsResetHint")} onClick={() => void send(() => core.cameraResetSettings(ref))}>
+              <button className="btn h-5 px-1.5 text-[10.5px] ms-auto" title={t("payload.settingsResetHint")} onClick={() => void send(() => core.cameraResetSettings(ref))}>
                 <RotateCcw size={10} /> {t("payload.settingsReset")}
               </button>
             </div>
@@ -108,7 +108,7 @@ function Storage({ s, part }: { s: CameraStorage; part: PartRef }) {
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-0.5">
       <span className="text-[10.5px] truncate">
         {name}
-        <span className="num text-dim ml-1.5">{s.status === "ready" ? t("payload.storageFree", { free: fmtSize(s.available), total: fmtSize(s.total) }) : s.status === "empty" ? t("payload.storageEmpty") : t("payload.storageUnformatted")}</span>
+        <span className="num text-dim ms-1.5">{s.status === "ready" ? t("payload.storageFree", { free: fmtSize(s.available), total: fmtSize(s.total) }) : s.status === "empty" ? t("payload.storageEmpty") : t("payload.storageUnformatted")}</span>
       </span>
       <button
         className="btn h-5 px-1.5 text-[10.5px] row-span-2 hover:text-bad"
@@ -155,7 +155,7 @@ function Control({ s, value, write }: { s: CameraSetting; value: CameraValue | n
       return (
         <label className="relative flex items-center w-full">
           <select
-            className="w-full appearance-none h-[22px] rounded border border-line bg-raised/70 pl-1.5 pr-5 text-[11px] truncate cursor-pointer outline-hidden focus-visible:border-primary"
+            className="w-full appearance-none h-[22px] rounded border border-line bg-raised/70 ps-1.5 pe-5 text-[11px] truncate cursor-pointer outline-hidden focus-visible:border-primary"
             aria-label={s.label}
             value={i < 0 ? "" : String(i)}
             onChange={(e) => {
@@ -170,7 +170,7 @@ function Control({ s, value, write }: { s: CameraSetting; value: CameraValue | n
               </option>
             ))}
           </select>
-          <ChevronDown size={10} className="absolute right-1.5 pointer-events-none text-dim" />
+          <ChevronDown size={10} className="absolute end-1.5 pointer-events-none text-dim" />
         </label>
       );
     }
@@ -216,7 +216,7 @@ function SliderControl({ s, value, write }: { s: CameraSetting; value: number | 
         onKeyUp={commit}
         onBlur={commit}
       />
-      <span className="num text-[11px] w-9 text-right">{showValue(s, shown)}</span>
+      <span className="num text-[11px] w-9 text-end">{showValue(s, shown)}</span>
     </div>
   );
 }

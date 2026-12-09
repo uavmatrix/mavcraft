@@ -119,7 +119,7 @@ function Bar() {
 
   return (
     <div
-      className="absolute left-[52px] right-(--rail-w) bottom-0 bg-panel border-t border-line z-30 flex flex-col select-none"
+      className="absolute start-[52px] end-(--rail-w) bottom-0 bg-panel border-t border-line z-30 flex flex-col select-none"
       style={{ height: REPLAY_BAR_H }}
     >
       <div className="flex items-center gap-1.5 px-2 h-[30px]">
@@ -133,20 +133,20 @@ function Bar() {
         <button className="btn btn-ghost h-6 w-6 p-0" title={t("replay.nextBookmark")} onClick={() => jumpBookmark(1)}>
           <ChevronRight size={14} />
         </button>
-        <span className="num text-[12.5px] min-w-[64px] text-right" ref={clock} />
+        <span className="num text-[12.5px] min-w-[64px] text-end" ref={clock} />
         <span className="num text-[12.5px] text-dim">/ {fmtDur(dur)}</span>
-        <span className="num text-[11px] text-muted ml-1" ref={wall} title={t("replay.wallClock")} />
-        <div className="seg ml-2" title={t("replay.speedHint")}>
+        <span className="num text-[11px] text-muted ms-1" ref={wall} title={t("replay.wallClock")} />
+        <div className="seg ms-2" title={t("replay.speedHint")}>
           {SPEEDS.map((s) => (
             <button key={s} data-on={!!st && Math.abs(st.speed - s) < 1e-6} onClick={() => void replayControl({ speed: s })}>
               {s === 0.25 ? "¼" : s === 0.5 ? "½" : s}×
             </button>
           ))}
         </div>
-        <button className="btn h-6 ml-1" title={t("replay.bookmarkHint")} onClick={() => void addBookmark()}>
+        <button className="btn h-6 ms-1" title={t("replay.bookmarkHint")} onClick={() => void addBookmark()}>
           <Bookmark size={12} /> <span className="text-xs">{t("replay.bookmark")}</span>
         </button>
-        <span className="flex-1 min-w-0 truncate text-[11.5px] text-muted text-right num" title={replay.path}>
+        <span className="flex-1 min-w-0 truncate text-[11.5px] text-muted text-end num" title={replay.path}>
           {replay.name}
         </span>
         <div className="relative">
@@ -178,7 +178,7 @@ export function ExportMenu({ path, up = false, onClose }: { path: string; up?: b
           {formats.map((f) => (
             <button
               key={f}
-              className="w-full text-left px-3 py-1 hover:bg-raised"
+              className="w-full text-start px-3 py-1 hover:bg-raised"
               onClick={() => {
                 onClose();
                 void exportLog(path, f);
@@ -303,7 +303,7 @@ function Timeline() {
         {segments.map((s) => (
           <div
             key={s.t_us}
-            className="absolute top-0 bottom-0 overflow-hidden text-[9.5px] leading-[20px] pl-1 text-white/85 whitespace-nowrap border-l border-black/30"
+            className="absolute top-0 bottom-0 overflow-hidden text-[9.5px] leading-[20px] ps-1 text-white/85 whitespace-nowrap border-s border-black/30"
             style={{ left: pct(s.t_us), width: `calc(${pct(s.end)} - ${pct(s.t_us)})`, background: modeColor(s.mode) }}
           >
             {s.mode}
@@ -328,8 +328,8 @@ function Timeline() {
         {marks.map((m, i) => (
           <MarkTick key={i} m={m} left={pct(m.t)} />
         ))}
-        <div ref={head} className="absolute top-[-3px] bottom-[-3px] w-[2px] -ml-px bg-primary shadow-[0_0_0_1px_rgba(0,0,0,.5)] pointer-events-none">
-          <i className="absolute top-[-3px] left-[-4px] w-[10px] h-[6px] bg-primary [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+        <div ref={head} className="absolute top-[-3px] bottom-[-3px] w-[2px] -ms-px bg-primary shadow-[0_0_0_1px_rgba(0,0,0,.5)] pointer-events-none">
+          <i className="absolute top-[-3px] start-[-4px] w-[10px] h-[6px] bg-primary [clip-path:polygon(0_0,100%_0,50%_100%)]" />
         </div>
         {hover && (
           <div
@@ -337,7 +337,7 @@ function Timeline() {
             style={{ left: Math.max(60, Math.min(hover.x, (el.current?.clientWidth ?? 0) - 60)) }}
           >
             <b className="num">{fmtDur(hover.t - start, true)}</b> <span className="text-dim num">{fmtClock(hover.t)}</span>
-            {modeAt && <span className="ml-1.5 text-muted">{modeAt.mode}{modeAt.armed ? "" : ` · ${t("hud.disarmed")}`}</span>}
+            {modeAt && <span className="ms-1.5 text-muted">{modeAt.mode}{modeAt.armed ? "" : ` · ${t("hud.disarmed")}`}</span>}
             {near && <div className={near.kind === "error" ? "text-bad" : near.kind === "bookmark" ? "text-primary" : "text-muted"}>{near.text}</div>}
           </div>
         )}
@@ -348,9 +348,9 @@ function Timeline() {
 
 function MarkTick({ m, left }: { m: Mark; left: string }) {
   if (m.kind === "bookmark")
-    return <i className="absolute top-[-2px] w-[8px] h-[9px] ml-[-4px] bg-primary [clip-path:polygon(0_0,100%_0,100%_100%,50%_70%,0_100%)] pointer-events-none" style={{ left }} />;
+    return <i className="absolute top-[-2px] w-[8px] h-[9px] ms-[-4px] bg-primary [clip-path:polygon(0_0,100%_0,100%_100%,50%_70%,0_100%)] pointer-events-none" style={{ left }} />;
   const cls = m.kind === "error" ? "bg-bad h-full" : m.kind === "warn" ? "bg-warn h-1/2 top-1/4" : "bg-white/70 h-[6px] bottom-0";
-  return <i className={`absolute w-[2px] -ml-px pointer-events-none ${cls}`} style={{ left }} />;
+  return <i className={`absolute w-[2px] -ms-px pointer-events-none ${cls}`} style={{ left }} />;
 }
 
 function nearest(marks: Mark[], t: number, within: number): Mark | null {

@@ -32,7 +32,7 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
   const range = doc && (doc.min !== undefined || doc.max !== undefined) ? `${doc.min ?? "−∞"} … ${doc.max ?? "∞"}${unit ? ` ${unit}` : ""}` : null;
 
   return (
-    <aside className="w-[320px] shrink-0 border-l border-line flex flex-col min-h-0 bg-bg">
+    <aside className="w-[320px] shrink-0 border-s border-line flex flex-col min-h-0 bg-bg">
       <div className="flex items-start gap-2 px-3 pt-2.5 pb-2 border-b border-line">
         <div className="flex-1 min-w-0">
           <div className="num text-[13px] text-fg select-text break-all">{param.name}</div>
@@ -94,9 +94,9 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
                     key={o.v}
                     disabled={!canWrite || ro || on}
                     onClick={() => onWrite(o.v)}
-                    className={`w-full flex gap-2 px-1.5 py-[3px] rounded-sm text-left ${on ? "bg-primary/15 text-fg" : "text-muted hover:bg-raised hover:text-fg disabled:hover:bg-transparent disabled:hover:text-muted"}`}
+                    className={`w-full flex gap-2 px-1.5 py-[3px] rounded-sm text-start ${on ? "bg-primary/15 text-fg" : "text-muted hover:bg-raised hover:text-fg disabled:hover:bg-transparent disabled:hover:text-muted"}`}
                   >
-                    <span className="num w-9 text-right text-dim shrink-0">{o.v}</span>
+                    <span className="num w-9 text-end text-dim shrink-0">{o.v}</span>
                     <span className="min-w-0">{o.label}</span>
                   </button>
                 );
@@ -120,7 +120,7 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
                     checked={hasBit(mask, b.bit)}
                     onChange={(e) => setMask(withBit(mask, b.bit, e.target.checked))}
                   />
-                  <span className="num w-5 text-right text-dim shrink-0">{b.bit}</span>
+                  <span className="num w-5 text-end text-dim shrink-0">{b.bit}</span>
                   <span className={hasBit(mask, b.bit) ? "text-fg" : "text-muted"}>{b.label}</span>
                 </label>
               ))}

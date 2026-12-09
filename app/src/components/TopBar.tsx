@@ -68,9 +68,9 @@ export function TopBar() {
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header
-      className={`h-[38px] flex items-center gap-2 px-2.5 pl-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
-      {s.demo && <i className="absolute left-0 right-0 top-0 h-[2px] bg-warn pointer-events-none" />}
+      {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       <Wordmark className="text-[15px] shrink-0" />
       <span
         className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
@@ -84,7 +84,7 @@ export function TopBar() {
           <span className="font-semibold text-sm inline-flex items-center gap-1.5">
             {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
             {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
-            <small className="text-muted font-normal ml-1.5">
+            <small className="text-muted font-normal ms-1.5">
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
@@ -233,7 +233,7 @@ function DemoBadge() {
   return (
     <span className="inline-flex items-center h-[22px] rounded-[5px] bg-warn text-[#1a1200] text-xs font-bold overflow-hidden" title={t("demo.badgeHelp")}>
       <span className="px-2 tracking-wider">{t("demo.badge")}</span>
-      {rate != null && <span className="pr-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
+      {rate != null && <span className="pe-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
       <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("demo.stop")} onClick={() => void stopDemoMode()}>
         <Square size={9} fill="currentColor" />
         {t("demo.stopShort")}
@@ -292,7 +292,7 @@ function ModePicker({ mode }: { mode: string }) {
         <ChevronDown size={12} className={open ? "rotate-180" : ""} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 w-[300px] panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50">
+        <div className="absolute start-0 top-full mt-1.5 w-[300px] panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-1 pb-1.5">{t("actions.modes")}</div>
           {modes.length === 0 && <p className="px-1 text-xs text-dim">{t("actions.noModes")}</p>}
           <div className="grid grid-cols-3 gap-1">
@@ -310,7 +310,7 @@ function ModePicker({ mode }: { mode: string }) {
             ))}
           </div>
           <button
-            className="mt-2 w-full text-left px-1 text-[11.5px] text-muted hover:text-fg"
+            className="mt-2 w-full text-start px-1 text-[11.5px] text-muted hover:text-fg"
             onClick={() => {
               setOpen(false);
               openDrawer("vehicle");

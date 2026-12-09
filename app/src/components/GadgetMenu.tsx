@@ -92,7 +92,7 @@ export function GadgetMenu({
       <Sep />
       <Item icon={Trash2} danger onClick={run(actions.remove)}>
         {t("gadget.remove")}
-        <span className="kbd ml-auto">Del</span>
+        <span className="kbd ms-auto">Del</span>
       </Item>
     </MenuBox>
   );
@@ -188,7 +188,7 @@ export function Item({ icon: Icon, children, onClick, disabled, danger }: { icon
       tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised focus:bg-raised outline-hidden disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "hover:text-bad focus:text-bad" : ""}`}
+      className={`w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised focus:bg-raised outline-hidden disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "hover:text-bad focus:text-bad" : ""}`}
     >
       <Icon size={13} className={`shrink-0 ${danger ? "" : "text-muted"}`} />
       {children}

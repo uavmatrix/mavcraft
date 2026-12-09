@@ -70,7 +70,7 @@ export const LuaEditor = forwardRef<LuaEditorHandle, Props>(function LuaEditor({
   return (
     <div ref={scroller} className="h-full overflow-auto bg-panel font-mono text-[12px]" style={{ lineHeight: `${LINE_H}px`, fontVariantLigatures: "none" }}>
       <div className="flex min-h-full min-w-max">
-        <div className="sticky left-0 z-10 select-none text-right text-dim/70 bg-panel border-r border-line px-2 min-w-[42px]" style={{ paddingTop: PAD_Y, paddingBottom: PAD_Y }} aria-hidden>
+        <div className="sticky start-0 z-10 select-none text-end text-dim/70 bg-panel border-e border-line px-2 min-w-[42px]" style={{ paddingTop: PAD_Y, paddingBottom: PAD_Y }} aria-hidden>
           {Array.from({ length: lines }, (_, i) => (
             <div key={i} className={i + 1 === errorLine ? "text-bad font-semibold" : undefined}>
               {i + 1}
@@ -78,7 +78,7 @@ export const LuaEditor = forwardRef<LuaEditorHandle, Props>(function LuaEditor({
           ))}
         </div>
         <div className="relative grid flex-1">
-          {errorLine ? <div className="absolute left-0 right-0 bg-bad/10 border-y border-bad/30 pointer-events-none" style={{ top: PAD_Y + (errorLine - 1) * LINE_H, height: LINE_H }} /> : null}
+          {errorLine ? <div className="absolute start-0 end-0 bg-bad/10 border-y border-bad/30 pointer-events-none" style={{ top: PAD_Y + (errorLine - 1) * LINE_H, height: LINE_H }} /> : null}
           <pre aria-hidden className="relative [grid-area:1/1] m-0 px-3 whitespace-pre pointer-events-none" style={{ paddingTop: PAD_Y, paddingBottom: PAD_Y }}>
             {tokens.map((t, i) =>
               TOKEN_CLASS[t.kind] ? (

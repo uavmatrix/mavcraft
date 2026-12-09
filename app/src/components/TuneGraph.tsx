@@ -505,7 +505,7 @@ export function TuneGraph({
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <select
-          className="input h-6 pr-6 text-[12px]"
+          className="input h-6 pe-6 text-[12px]"
           value={preset?.id ?? ""}
           onChange={(e) => prefs.set({ preset: e.target.value })}
           aria-label={t("tuning.graph.preset")}
@@ -567,7 +567,7 @@ export function TuneGraph({
           >
             {t("tuning.graph.rate")}
             <select
-              className="input h-6 pr-6 text-[12px]"
+              className="input h-6 pe-6 text-[12px]"
               value={prefs.hz}
               onChange={(e) => prefs.set({ hz: Number(e.target.value) })}
             >
@@ -580,7 +580,7 @@ export function TuneGraph({
           </label>
         )}
         <button
-          className="btn h-6 w-6 p-0 grid place-items-center ml-auto"
+          className="btn h-6 w-6 p-0 grid place-items-center ms-auto"
           onClick={clear}
           title={t("tuning.graph.clear")}
           aria-label={t("tuning.graph.clear")}
@@ -596,7 +596,7 @@ export function TuneGraph({
             })}
           </span>
           <button
-            className="btn h-6 ml-auto"
+            className="btn h-6 ms-auto"
             onClick={() =>
               void run(
                 core.setParam("GCS_PID_MASK", Math.round(mask!) | (1 << bit)),
@@ -637,7 +637,7 @@ export function TuneGraph({
                 }}
                 className="num text-fg min-w-[3.5em]"
               />
-              {s.unit && <span className="text-dim -ml-1">{s.unit}</span>}
+              {s.unit && <span className="text-dim -ms-1">{s.unit}</span>}
               {custom && (
                 <button
                   className="text-dim hover:text-fg"
@@ -656,7 +656,7 @@ export function TuneGraph({
         })}
         <span
           ref={rmsEl}
-          className="ml-auto text-dim num"
+          className="ms-auto text-dim num"
           title={t("tuning.graph.rmsHelp")}
         />
       </div>
@@ -728,7 +728,7 @@ function FieldPickerPopover({
   return (
     <div
       ref={box}
-      className="absolute z-50 left-0 top-7 w-[320px] panel bg-panel shadow-2xl p-1.5"
+      className="absolute z-50 start-0 top-7 w-[320px] panel bg-panel shadow-2xl p-1.5"
     >
       <input
         autoFocus
@@ -750,7 +750,7 @@ function FieldPickerPopover({
           rows.slice(0, 300).map((k) => (
             <button
               key={k}
-              className="block w-full text-left px-2 py-0.5 rounded font-mono text-[11px] text-muted hover:bg-raised hover:text-fg"
+              className="block w-full text-start px-2 py-0.5 rounded font-mono text-[11px] text-muted hover:bg-raised hover:text-fg"
               onClick={() => onPick(k)}
             >
               {k}

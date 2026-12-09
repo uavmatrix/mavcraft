@@ -131,7 +131,7 @@ function Tile({
       style={{ left: placed.x, top: placed.y, width: placed.w }}
     >
       <div
-        className="flex items-center gap-1 pl-2 pr-1 border-b border-line/60 cursor-grab active:cursor-grabbing select-none touch-none"
+        className="flex items-center gap-1 ps-2 pe-1 border-b border-line/60 cursor-grab active:cursor-grabbing select-none touch-none"
         style={{ height: BAR_H }}
         onPointerDown={onDrag}
         onDoubleClick={() => !demo && makeMain(tile.url)}
@@ -170,7 +170,7 @@ function Tile({
       <div className="relative" style={{ height: (placed.w * 9) / 16 }}>
         <VideoView url={tile.url} hud="off" compact primary={false} />
         <div
-          className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
+          className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
           title={t("video.resize")}
           onPointerDown={onResize}
           style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.35) 50%)" }}

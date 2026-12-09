@@ -31,7 +31,7 @@ export function NumField({
   return (
     <>
       <input
-        className="input w-16 num text-right"
+        className="input w-16 num text-end"
         type="number"
         step={step}
         min={min}

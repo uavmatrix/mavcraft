@@ -317,7 +317,7 @@ function Inputs({ api, profile, update, label }: { api: LiveApi; profile: Profil
           </button>
         )}
         {phase !== "idle" && (
-          <button className="btn btn-ghost h-6 px-1.5 ml-1" onClick={() => setPhase("idle")} title={t("common.cancel")}>
+          <button className="btn btn-ghost h-6 px-1.5 ms-1" onClick={() => setPhase("idle")} title={t("common.cancel")}>
             <X size={12} />
           </button>
         )}
@@ -335,7 +335,7 @@ function Inputs({ api, profile, update, label }: { api: LiveApi; profile: Profil
                 }}
                 className="absolute -top-0.5 -bottom-0.5 border-x border-ok hidden"
               />
-              <div className="absolute top-0 bottom-0 left-1/2 w-px bg-line" />
+              <div className="absolute top-0 bottom-0 start-1/2 w-px bg-line" />
               <div
                 ref={(el) => {
                   bars.current[a.id] = el;
@@ -347,7 +347,7 @@ function Inputs({ api, profile, update, label }: { api: LiveApi; profile: Profil
               ref={(el) => {
                 nums.current[a.id] = el;
               }}
-              className="text-[10.5px] num text-right text-muted"
+              className="text-[10.5px] num text-end text-muted"
             />
           </div>
         ))}
@@ -502,7 +502,7 @@ function Channels({ api, profile, update, label }: { api: LiveApi; profile: Prof
             ) : (
               <>
                 <div className="relative h-2 rounded-xs bg-raised">
-                  <div className="absolute top-0 bottom-0 left-1/2 w-px bg-line" />
+                  <div className="absolute top-0 bottom-0 start-1/2 w-px bg-line" />
                   <div
                     ref={(el) => {
                       bars.current[i] = el;
@@ -514,7 +514,7 @@ function Channels({ api, profile, update, label }: { api: LiveApi; profile: Prof
                   ref={(el) => {
                     vals.current[i] = el;
                   }}
-                  className="text-[10.5px] num text-right"
+                  className="text-[10.5px] num text-end"
                 />
               </>
             )}
@@ -550,7 +550,7 @@ function ButtonsSource({ source, ids, label, onChange }: { source: Extract<Sourc
     </select>
   );
   return (
-    <div className="flex items-center gap-2 pl-[96px] pr-2.5 pb-1 text-[10.5px] text-muted">
+    <div className="flex items-center gap-2 ps-[96px] pe-2.5 pb-1 text-[10.5px] text-muted">
       {t("joystick.btnHigh")} {pick(source.up, (v) => ({ ...source, up: v }))}
       {t("joystick.btnLow")} {pick(source.down, (v) => ({ ...source, down: v }))}
       <label className="flex items-center gap-1" title={t("joystick.latchHelp")}>

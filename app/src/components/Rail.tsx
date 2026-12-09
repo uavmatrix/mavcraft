@@ -20,7 +20,7 @@ export function Rail() {
   const { t } = useTranslation();
   const view = useApp((s) => s.view);
   return (
-    <nav className="absolute left-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-r border-line flex flex-col items-center gap-1.5 z-30">
+    <nav className="absolute start-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-e border-line flex flex-col items-center gap-1.5 z-30">
       <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
         <LogoMark size={30} />
       </span>
@@ -73,10 +73,10 @@ function AppTabs() {
             aria-pressed={on}
             className={`relative h-10 grid place-items-center text-[9.5px] leading-tight ${tone} ${
               // The open tab joins its drawer: drawer surface, square on the drawer side, over the nav border.
-              on ? "w-[calc(100%+7px)] ml-px mr-[-8px] rounded-l-lg bg-panel z-10" : "w-10 rounded-lg"
+              on ? "w-[calc(100%+7px)] ms-px me-[-8px] rounded-l-lg bg-panel z-10" : "w-10 rounded-lg"
             }`}
           >
-            {on && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-sm bg-primary" />}
+            {on && <span className="absolute start-0 top-2 bottom-2 w-0.5 rounded-sm bg-primary" />}
             {level && <i className="drawer-chip-badge" data-level={level}>!</i>}
             <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
               <Icon size={17} strokeWidth={1.8} />

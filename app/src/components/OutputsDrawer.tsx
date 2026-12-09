@@ -81,7 +81,7 @@ function Servos() {
   const hidden = 16 - channels.length;
   return (
     <>
-      <div className="flex items-center pr-2">
+      <div className="flex items-center pe-2">
         <div className="flex-1">
           <SectionTitle>{t("outputs.servos")}</SectionTitle>
         </div>
@@ -167,8 +167,8 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
         )}
         {editing ? (
           <span className="flex items-center gap-1">
-            <input className="input h-6 w-[52px] px-1 num text-xs text-right" inputMode="numeric" defaultValue={low} aria-label={t("outputs.lowFor", { n: ch })} title={t("outputs.lowHelp", { min: PWM_MIN, max: PWM_MAX })} onBlur={(e) => setLimit("low", e.target.value)} />
-            <input className="input h-6 w-[52px] px-1 num text-xs text-right" inputMode="numeric" defaultValue={high} aria-label={t("outputs.highFor", { n: ch })} title={t("outputs.highHelp", { min: PWM_MIN, max: PWM_MAX })} onBlur={(e) => setLimit("high", e.target.value)} />
+            <input className="input h-6 w-[52px] px-1 num text-xs text-end" inputMode="numeric" defaultValue={low} aria-label={t("outputs.lowFor", { n: ch })} title={t("outputs.lowHelp", { min: PWM_MIN, max: PWM_MAX })} onBlur={(e) => setLimit("low", e.target.value)} />
+            <input className="input h-6 w-[52px] px-1 num text-xs text-end" inputMode="numeric" defaultValue={high} aria-label={t("outputs.highFor", { n: ch })} title={t("outputs.highHelp", { min: PWM_MIN, max: PWM_MAX })} onBlur={(e) => setLimit("high", e.target.value)} />
           </span>
         ) : (
           <span className="seg">
@@ -226,7 +226,7 @@ function Relays() {
   });
   return (
     <>
-      <div className="flex items-center pr-2">
+      <div className="flex items-center pe-2">
         <div className="flex-1">
           <SectionTitle>{t("outputs.relays")}</SectionTitle>
         </div>
@@ -310,7 +310,7 @@ function AuxFunctions() {
     update((c) => ({ ...c, aux: fn === null ? c.aux.filter((_, j) => j !== i) : c.aux.map((v, j) => (j === i ? fn : v)) }));
   return (
     <>
-      <div className="flex items-center pr-2">
+      <div className="flex items-center pe-2">
         <div className="flex-1">
           <SectionTitle>{t("outputs.aux")}</SectionTitle>
         </div>

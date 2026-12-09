@@ -95,7 +95,7 @@ export function QuickPanel({
             return (
               <div
                 key={k}
-                className={`quick-tile min-w-0 flex flex-col justify-center px-3 ${lastCol ? "" : "border-r"} ${lastRow ? "" : "border-b"} border-line/50`}
+                className={`quick-tile min-w-0 flex flex-col justify-center px-3 ${lastCol ? "" : "border-e"} ${lastRow ? "" : "border-b"} border-line/50`}
                 title={isMav(k) ? k.slice(4) : undefined}
                 onContextMenu={(e) => openAt(e, i)}
               >
@@ -185,7 +185,7 @@ function QuickMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at: Q
       <Sep />
       <Item icon={Trash2} danger onClick={run(frame.remove)}>
         {t("status.quick.remove")}
-        <span className="kbd ml-auto">Del</span>
+        <span className="kbd ms-auto">Del</span>
       </Item>
     </MenuBox>
   );

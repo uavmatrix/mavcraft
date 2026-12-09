@@ -84,7 +84,7 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
     >
       <div className="flex items-center gap-2 mb-0.5">
         <span className="font-semibold text-[12.5px]">{t("gadgetLook.title")}</span>
-        <button className="ml-auto text-dim hover:text-fg" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
+        <button className="ms-auto text-dim hover:text-fg" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
           <X size={13} />
         </button>
       </div>
@@ -173,7 +173,7 @@ function slider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) =
         {label}
       </span>
       <input type="range" className="w-full accent-(--primary)" min={min} max={max} step={step} value={v} aria-label={label} onChange={(e) => save({ [k]: Number(e.target.value) })} />
-      <span className="num text-right text-dim" aria-hidden>
+      <span className="num text-end text-dim" aria-hidden>
         {t("gadgetLook.unit", { v: +v.toFixed(1), unit })}
       </span>
     </label>

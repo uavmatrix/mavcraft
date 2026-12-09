@@ -132,7 +132,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
 
   return (
     <div className="shrink-0 border-b border-line flex text-[10.5px]" style={{ height: H }}>
-      <div className="w-[150px] shrink-0 border-r border-line px-2 py-1.5 flex flex-col gap-1">
+      <div className="w-[150px] shrink-0 border-e border-line px-2 py-1.5 flex flex-col gap-1">
         <b className="text-xs">{t("profile.title")}</b>
         <div className="flex rounded border border-line overflow-hidden">
           {FRAMES.map((f) => (
@@ -149,7 +149,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
         <label className="flex items-center gap-1 text-dim" title={t("profile.minClearanceHint")}>
           {t("profile.minClearance")}
           <input
-            className="input h-5 w-10 px-1 num text-right text-[10.5px]"
+            className="input h-5 w-10 px-1 num text-end text-[10.5px]"
             type="number"
             min={0}
             value={Math.round(toDisplay("alt", minClearance))}
@@ -161,7 +161,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
           {unitOf("alt")}
         </label>
         {profile && profile.warnings.length > 0 ? (
-          <button className="flex items-center gap-1 text-bad text-left" onClick={() => onSelect(profile.warnings[0].seq)} title={t("profile.warnHint")}>
+          <button className="flex items-center gap-1 text-bad text-start" onClick={() => onSelect(profile.warnings[0].seq)} title={t("profile.warnHint")}>
             <AlertTriangle size={11} className="shrink-0" />
             {t("profile.warn", { count: profile.warnings.length, clearance: fmtNum("alt", Math.min(...profile.warnings.map((x) => x.clearance)), 0), unit: unitOf("alt") })}
           </button>
@@ -214,7 +214,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
           </svg>
         )}
         {hv !== null && (
-          <div className="absolute top-1 right-2 px-2 py-0.5 rounded bg-panel/90 border border-line num pointer-events-none flex gap-2">
+          <div className="absolute top-1 end-2 px-2 py-0.5 rounded bg-panel/90 border border-line num pointer-events-none flex gap-2">
             <span>{fmtDistance(profile!.samples[hv].d)}</span>
             <span className="text-dim">{t("profile.ground")}</span>
             <span>{hg !== null ? `${fmtNum("alt", hg, 0)} ${unitOf("alt")}` : "—"}</span>

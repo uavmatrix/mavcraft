@@ -34,7 +34,7 @@ function Px4Needs() {
   const need = px4MissionNeeds(req, useApp((s) => s.mission));
   if (!need) return null;
   return (
-    <span className="text-warn mr-2" title={t("plan.px4Needs.hint")}>
+    <span className="text-warn me-2" title={t("plan.px4Needs.hint")}>
       {t(`plan.px4Needs.${need}`)}
     </span>
   );
@@ -178,13 +178,13 @@ export function PlanView() {
 
   return (
     <div className="absolute inset-0">
-      <div className="absolute left-0 right-0 top-0" style={{ bottom: h }}>
+      <div className="absolute start-0 end-0 top-0" style={{ bottom: h }}>
         <FlyMap editable />
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
         <ImportPanel />
       </div>
-      <section className="absolute left-0 right-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
+      <section className="absolute start-0 end-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
         {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
         {/* toolbar */}
         <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs">
@@ -196,7 +196,7 @@ export function PlanView() {
             <GeoToolbar layer={layer} />
           ) : (
             <>
-          {s.missionDirty && <span className="text-warn mr-2">{t("plan.unsaved")}</span>}
+          {s.missionDirty && <span className="text-warn me-2">{t("plan.unsaved")}</span>}
           <Px4Needs />
           <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
             <Download size={13} /> {t("plan.read")}
@@ -246,7 +246,7 @@ export function PlanView() {
             <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
             {unitOf("alt")}
           </label>
-          <select className="input h-6 px-1 text-xs" value={s.settings.defaultFrame} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+          <select className="input h-6 px-1 text-xs shrink-0" value={s.settings.defaultFrame} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
             {FRAMES.map((f) => (
               <option key={f.id} value={f.id}>
                 {t(f.key)}
@@ -262,7 +262,7 @@ export function PlanView() {
           <span className="num text-muted">
             {t("plan.items", { count: Math.max(0, items.length - 1) })} · {fmtDistance(total)} · {fmtDuration(lastEta)}
           </span>
-          <button className="btn btn-ghost h-6 w-6 p-0 text-bad ml-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
+          <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
             <Trash2 size={13} />
           </button>
             </>
@@ -289,20 +289,20 @@ export function PlanView() {
                   <span>#</span>
                   <span>{t("plan.command")}</span>
                   {[0, 1, 2, 3].map((k) => (
-                    <span key={k} className="text-right truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
+                    <span key={k} className="text-end truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
                       {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
                     </span>
                   ))}
-                  <span className="text-right">{t("plan.lat")}</span>
-                  <span className="text-right">{t("plan.lon")}</span>
-                  <span className="text-right">
+                  <span className="text-end">{t("plan.lat")}</span>
+                  <span className="text-end">{t("plan.lon")}</span>
+                  <span className="text-end">
                     {t("plan.alt")} ({unitOf("alt")})
                   </span>
                   <span>{t("plan.frameCol")}</span>
-                  <span className="text-right">{t("plan.dist")}</span>
-                  <span className="text-right">{t("plan.grad")}</span>
-                  <span className="text-right">{t("plan.az")}</span>
-                  <span className="text-right">{t("plan.eta")}</span>
+                  <span className="text-end">{t("plan.dist")}</span>
+                  <span className="text-end">{t("plan.grad")}</span>
+                  <span className="text-end">{t("plan.az")}</span>
+                  <span className="text-end">{t("plan.eta")}</span>
                   <span />
                 </div>
                 {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
@@ -350,7 +350,7 @@ function OverlaysButton() {
         <span className="num">{overlays.length}</span>
       </button>
       {open && (
-        <div className="absolute left-0 bottom-7 z-800 w-[240px] panel bg-panel shadow-xl py-1" onMouseLeave={() => setOpen(false)}>
+        <div className="absolute start-0 bottom-7 z-800 w-[240px] panel bg-panel shadow-xl py-1" onMouseLeave={() => setOpen(false)}>
           <div className="px-2 pb-1 text-dim">{t("planImport.overlays")}</div>
           {overlays.map((o) => (
             <div key={o.id} className="flex items-center gap-1.5 px-2 py-0.5 hover:bg-raised/50">
@@ -395,7 +395,7 @@ function ResizeHandle({ height, onChange }: { height: number; onChange: (h: numb
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  return <div className="absolute left-0 right-0 -top-1 h-2 cursor-ns-resize z-20 hover:bg-primary/40" onPointerDown={onDown} />;
+  return <div className="absolute start-0 end-0 -top-1 h-2 cursor-ns-resize z-20 hover:bg-primary/40" onPointerDown={onDown} />;
 }
 
 /** A number field that commits on Enter or blur, so typing doesn't thrash the map. */
@@ -425,7 +425,7 @@ export function NumInput({
   useEffect(() => setText(shown), [shown]);
   return (
     <input
-      className={`input h-6 px-1 num text-right text-xs ${className}`}
+      className={`input h-6 px-1 num text-end text-xs ${className}`}
       value={disabled ? "" : text}
       disabled={disabled}
       title={title}
@@ -547,10 +547,10 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
       ) : (
         <span />
       )}
-      <span className="num text-right text-muted">{leg.dist !== null ? fmtDistance(leg.dist) : ""}</span>
-      <span className={`num text-right ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? `${leg.grad.toFixed(0)}%` : ""}</span>
-      <span className="num text-right text-muted">{leg.az !== null ? `${leg.az.toFixed(0)}°` : ""}</span>
-      <span className="num text-right text-muted">{fmtDuration(leg.eta)}</span>
+      <span className="num text-end text-muted">{leg.dist !== null ? fmtDistance(leg.dist) : ""}</span>
+      <span className={`num text-end ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? `${leg.grad.toFixed(0)}%` : ""}</span>
+      <span className="num text-end text-muted">{leg.az !== null ? `${leg.az.toFixed(0)}°` : ""}</span>
+      <span className="num text-end text-muted">{fmtDuration(leg.eta)}</span>
       <span className="flex justify-end gap-0.5">
         <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
           <Plus size={13} />
@@ -574,9 +574,9 @@ function HomeRow({ it, onInsert }: { it: MissionItem; onInsert: () => void }) {
       <span />
       <span />
       <span />
-      <span className="num text-right">{it.x ? it.x.toFixed(7) : "—"}</span>
-      <span className="num text-right">{it.y ? it.y.toFixed(7) : "—"}</span>
-      <span className="num text-right">{it.z.toFixed(1)}</span>
+      <span className="num text-end">{it.x ? it.x.toFixed(7) : "—"}</span>
+      <span className="num text-end">{it.y ? it.y.toFixed(7) : "—"}</span>
+      <span className="num text-end">{it.z.toFixed(1)}</span>
       <span>{t("plan.frame.absolute")}</span>
       <span />
       <span />
@@ -607,7 +607,7 @@ function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel:
       <button className="btn h-6 px-2" onClick={() => apply((it) => (usesAlt(it) ? { ...it, z: alt } : it))}>
         {t("plan.applyAlt")}
       </button>
-      <span className="text-dim ml-2">{t("plan.frameCol")}</span>
+      <span className="text-dim ms-2">{t("plan.frameCol")}</span>
       <select className="input h-6 px-1 text-xs" value="" onChange={(e) => e.target.value !== "" && apply((it) => (usesAlt(it) ? { ...it, frame: Number(e.target.value) } : it))}>
         <option value="">—</option>
         {FRAMES.map((f) => (
@@ -616,7 +616,7 @@ function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel:
           </option>
         ))}
       </select>
-      <span className="text-dim ml-2">{t("plan.command")}</span>
+      <span className="text-dim ms-2">{t("plan.command")}</span>
       <CommandSelect value={first?.command ?? CMD.NAV_WAYPOINT} onChange={(c) => apply((it, i) => withCommand(it, c, prevPos(items, i)))} className="w-44" />
       <span className="flex-1" />
       <button className="btn h-6 px-2 text-bad" onClick={onDelete}>

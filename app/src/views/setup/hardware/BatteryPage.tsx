@@ -86,7 +86,7 @@ function ApBatteryPage() {
         <>
           <SectionTitle>{t("hardware.battery.sensor")}</SectionTitle>
           <Row label={t("hardware.battery.preset")} help={t("hardware.battery.presetHelp")}>
-            <select className="input pr-6 max-w-[300px]" value={preset} disabled={armed} onChange={(e) => applyPreset(e.target.value)}>
+            <select className="input pe-6 max-w-[300px]" value={preset} disabled={armed} onChange={(e) => applyPreset(e.target.value)}>
               <option value="">{t("hardware.battery.custom")}</option>
               {POWER_MODULES.map((p) => (
                 <option key={p.id} value={p.id}>

@@ -19,7 +19,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
       <div className="px-3 pt-1.5 pb-1 flex items-center text-[10px] font-semibold uppercase tracking-wider text-dim">
         {t("gadget.cockpits")}
         <button
-          className="ml-auto normal-case tracking-normal font-normal text-[11px] inline-flex items-center gap-1 hover:text-fg"
+          className="ms-auto normal-case tracking-normal font-normal text-[11px] inline-flex items-center gap-1 hover:text-fg"
           title={t("gadget.importCockpit")}
           onClick={() =>
             void importCockpit()
@@ -48,9 +48,9 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
             </button>
           </form>
         ) : (
-          <div key={c.id} className="group/row flex items-center gap-1 pl-3 pr-2 h-7 hover:bg-raised">
+          <div key={c.id} className="group/row flex items-center gap-1 ps-3 pe-2 h-7 hover:bg-raised">
             <button
-              className="flex-1 flex items-center gap-2 text-left min-w-0"
+              className="flex-1 flex items-center gap-2 text-start min-w-0"
               title={t("gadget.openCockpit")}
               onClick={() => {
                 void openCockpit(c.id);
@@ -87,7 +87,7 @@ export function CockpitBar() {
   const value = name ?? active?.name ?? "";
   return (
     <form
-      className="absolute left-2.5 top-2.5 z-640 flex items-center gap-1"
+      className="absolute start-2.5 top-2.5 z-640 flex items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
         void saveCockpit(value);

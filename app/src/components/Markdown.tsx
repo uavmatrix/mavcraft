@@ -56,7 +56,7 @@ function block(b: MdBlock, i: number): React.ReactNode {
     case "list": {
       const Tag = b.ordered ? "ol" : "ul";
       return (
-        <Tag key={i} className={`${b.ordered ? "list-decimal" : "list-disc"} pl-5 space-y-0.5 marker:text-dim`}>
+        <Tag key={i} className={`${b.ordered ? "list-decimal" : "list-disc"} ps-5 space-y-0.5 marker:text-dim`}>
           {b.items.map((it, j) => (
             <li key={j}>{inline(parseInline(it))}</li>
           ))}
@@ -74,9 +74,9 @@ function block(b: MdBlock, i: number): React.ReactNode {
         <div key={i} className="overflow-x-auto">
           <table className="w-full text-[11.5px]">
             <thead>
-              <tr className="text-left text-dim border-b border-line">
+              <tr className="text-start text-dim border-b border-line">
                 {b.head.map((h, j) => (
-                  <th key={j} className="font-normal py-1 pr-4">
+                  <th key={j} className="font-normal py-1 pe-4">
                     {inline(parseInline(h))}
                   </th>
                 ))}
@@ -86,7 +86,7 @@ function block(b: MdBlock, i: number): React.ReactNode {
               {b.rows.map((r, j) => (
                 <tr key={j} className="border-b border-line/60">
                   {r.map((c, k) => (
-                    <td key={k} className="py-1 pr-4 align-top">
+                    <td key={k} className="py-1 pe-4 align-top">
                       {inline(parseInline(c))}
                     </td>
                   ))}

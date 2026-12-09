@@ -325,7 +325,7 @@ export function LogGraph() {
       {plotted.length === 0 ? (
         <div className="absolute inset-0 flex items-center justify-center text-[12px] text-dim pointer-events-none">{t("review.graph.empty")}</div>
       ) : (
-        <div className="absolute left-[60px] top-3 flex flex-col gap-0.5 max-w-[60%] pointer-events-none">
+        <div className="absolute start-[60px] top-3 flex flex-col gap-0.5 max-w-[60%] pointer-events-none">
           {plotted.map((p) => {
             const v = cursor === null ? null : valueAt(data.current.get(sid(p)), cursor);
             const unit = units.get(sid(p));

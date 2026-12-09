@@ -18,7 +18,7 @@ export function TrafficBanner() {
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div ref={box} className="absolute left-1/2 -translate-x-1/2 top-2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div ref={box} className="absolute start-1/2 -translate-x-1/2 top-2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
       {th && (
         <div
           role="alert"
@@ -41,7 +41,7 @@ export function TrafficBanner() {
         </div>
       )}
       {demo && (
-        <div className="pointer-events-auto flex items-center gap-2 h-6 pl-2.5 pr-1 rounded-full bg-[#7c3aed] text-white text-[11px] font-semibold shadow-[0_6px_20px_rgba(0,0,0,.45)]">
+        <div className="pointer-events-auto flex items-center gap-2 h-6 ps-2.5 pe-1 rounded-full bg-[#7c3aed] text-white text-[11px] font-semibold shadow-[0_6px_20px_rgba(0,0,0,.45)]">
           <FlaskConical size={12} />
           <span className="tracking-wide">{t("adsb.demo.banner")}</span>
           <button className="h-4.5 px-1.5 rounded-full bg-white/20 hover:bg-white/30 flex items-center gap-1 text-[10.5px]" onClick={() => void toggleDemo()}>

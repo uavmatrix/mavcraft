@@ -118,8 +118,8 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
           ))}
         </div>
         <div className="relative w-[200px]">
-          <Search size={13} className="absolute left-2 top-[7px] text-dim" />
-          <input className="input w-full pl-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search size={13} className="absolute start-2 top-[7px] text-dim" />
+          <input className="input w-full ps-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <label className="flex items-center gap-1.5 text-[11.5px] text-muted cursor-pointer" title={t("paramDocs.includeHeldHint")}>
           <input
@@ -169,8 +169,8 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
         <div className="flex-1 overflow-y-auto">
           <table className="w-full border-collapse text-[11.5px]">
             <thead className="sticky top-0 bg-bg z-10">
-              <tr className="text-left text-[10.5px] text-dim">
-                <th className="font-medium pl-3 py-1.5 border-b border-line w-[30px]">
+              <tr className="text-start text-[10.5px] text-dim">
+                <th className="font-medium ps-3 py-1.5 border-b border-line w-[30px]">
                   <input
                     type="checkbox"
                     className="accent-(--primary) align-middle"
@@ -185,7 +185,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
                   />
                 </th>
                 <th className="font-medium px-3 py-1.5 border-b border-line w-[220px]">{t("params.name")}</th>
-                <th className="font-medium px-3 py-1.5 border-b border-line w-[120px] text-right">{t("paramDocs.onVehicle")}</th>
+                <th className="font-medium px-3 py-1.5 border-b border-line w-[120px] text-end">{t("paramDocs.onVehicle")}</th>
                 <th className="border-b border-line w-[20px]" />
                 <th className="font-medium px-3 py-1.5 border-b border-line w-[120px]">{t("paramDocs.inFile")}</th>
                 <th className="font-medium px-3 py-1.5 border-b border-line w-[60px]">{t("params.unit")}</th>
@@ -227,7 +227,7 @@ function CompareRow({
   };
   return (
     <tr className={changed && picked ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-raised/60"} style={{ contentVisibility: "auto", containIntrinsicSize: "24px" }}>
-      <td className="pl-3 py-0.5 border-b border-line/40">
+      <td className="ps-3 py-0.5 border-b border-line/40">
         <input type="checkbox" className="accent-(--primary) align-middle" disabled={!writable} checked={picked && writable} onChange={() => onToggle(r.name)} />
       </td>
       <td className="px-3 py-0.5 border-b border-line/40 num select-text">
@@ -245,13 +245,13 @@ function CompareRow({
           </span>
         )}
       </td>
-      <td className="px-3 py-0.5 border-b border-line/40 num text-right text-muted truncate max-w-[120px]">{r.vehicle === undefined ? "—" : label(r.vehicle)}</td>
+      <td className="px-3 py-0.5 border-b border-line/40 num text-end text-muted truncate max-w-[120px]">{r.vehicle === undefined ? "—" : label(r.vehicle)}</td>
       <td className="border-b border-line/40 text-dim">{changed && <ArrowRight size={11} />}</td>
       <td className={`px-3 py-0.5 border-b border-line/40 num truncate max-w-[120px] ${changed ? "text-warn" : "text-muted"}`}>{r.file === undefined ? "—" : label(r.file)}</td>
       <td className="px-3 py-0.5 border-b border-line/40 text-dim">{unitLabel(doc?.u)}</td>
       <td className="px-3 py-0.5 border-b border-line/40 text-muted max-w-0 truncate" title={doc?.l ?? doc?.s}>
-        {r.hold && <span className="mr-1.5 px-1 rounded-sm bg-raised text-dim text-[10.5px]">{t(`paramDocs.hold.${r.hold}`)}</span>}
-        {r.status === "fileOnly" && <span className="mr-1.5 text-dim">{t("paramDocs.notOnVehicle")}</span>}
+        {r.hold && <span className="me-1.5 px-1 rounded-sm bg-raised text-dim text-[10.5px]">{t(`paramDocs.hold.${r.hold}`)}</span>}
+        {r.status === "fileOnly" && <span className="me-1.5 text-dim">{t("paramDocs.notOnVehicle")}</span>}
         {doc?.s ?? ""}
         {doc?.r ? <span className="text-warn"> · {t("params.reboot")}</span> : null}
       </td>

@@ -95,13 +95,13 @@ export function LandingPanel() {
 
   return (
     <div
-      className="absolute right-3 top-3 z-600 w-[290px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
+      className="absolute end-3 top-3 z-600 w-[290px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-1 px-2 h-8 border-b border-line sticky top-0 bg-panel z-10">
-        <PlaneLanding size={13} className="text-primary mr-0.5" />
+        <PlaneLanding size={13} className="text-primary me-0.5" />
         {(["fixedwing", "vtol"] as LandingKind[]).map((k) => {
           const Icon = KIND_ICON[k];
           const ok = kinds.includes(k);
@@ -168,7 +168,7 @@ export function LandingPanel() {
         <div className="flex flex-col gap-1">
           <Check label={t("landing.loiter")} title={t("landing.loiterHelp")} value={p.loiter} onChange={(x) => set({ loiter: x })} />
           {p.loiter && (
-            <div className="flex gap-1 pl-5">
+            <div className="flex gap-1 ps-5">
               <button className={`btn h-6 px-2 flex-1 ${!p.ccw ? "btn-primary" : ""}`} onClick={() => set({ ccw: false })} title={t("landing.cw")}>
                 <RotateCw size={12} /> {t("landing.cwShort")}
               </button>

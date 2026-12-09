@@ -62,7 +62,7 @@ export function CompassPage() {
               <span className="kbd">Esc</span>
             </>
           )}
-          <label className="flex items-center gap-1.5 text-[11.5px] text-muted ml-1">
+          <label className="flex items-center gap-1.5 text-[11.5px] text-muted ms-1">
             <input
               type="checkbox"
               checked={mag.autosave}
@@ -72,7 +72,7 @@ export function CompassPage() {
             {t("setup.compass.autosave")}
           </label>
           {needsAccept && (
-            <button className="btn btn-primary ml-auto" onClick={() => run(core.magCalAccept(0), "setup.compass.saved")}>
+            <button className="btn btn-primary ms-auto" onClick={() => run(core.magCalAccept(0), "setup.compass.saved")}>
               {t("setup.compass.accept")}
             </button>
           )}
@@ -109,12 +109,12 @@ export function CompassPage() {
       <SectionTitle>{t("setup.compass.large")}</SectionTitle>
       <Lead>{t("setup.compass.largeHelp")}</Lead>
       <div className="px-3 flex items-center gap-1.5">
-        <input className="input w-20 num text-right" placeholder="0–359" value={yaw} onChange={(e) => setYaw(e.target.value)} />
+        <input className="input w-20 num text-end" placeholder="0–359" value={yaw} onChange={(e) => setYaw(e.target.value)} />
         <span className="text-xs text-dim">°</span>
         <button className="btn btn-ghost" onClick={() => setYaw(String(Math.round(heading) % 360))}>
           {t("setup.compass.useHeading", { hdg: Math.round(heading) })}
         </button>
-        <button className="btn ml-auto" disabled={armed || busy || mag.running} onClick={fixedYaw}>
+        <button className="btn ms-auto" disabled={armed || busy || mag.running} onClick={fixedYaw}>
           {busy ? t("setup.working") : t("setup.calibrate")}
         </button>
       </div>
@@ -152,7 +152,7 @@ function CompassRow({ id, progress, report, running }: { id: number; progress?: 
                     ? t("setup.compass.waiting")
                     : ""}
           </span>
-          <span className="ml-auto num text-[11px]">{pctDone}%</span>
+          <span className="ms-auto num text-[11px]">{pctDone}%</span>
         </div>
         <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
           <div
@@ -166,7 +166,7 @@ function CompassRow({ id, progress, report, running }: { id: number; progress?: 
           </div>
         )}
       </div>
-      <div className="text-right w-[76px]">
+      <div className="text-end w-[76px]">
         {grade && (
           <>
             <b className={`block text-[12px] ${grade === "good" ? "text-ok" : grade === "ok" ? "text-warn" : "text-bad"}`}>

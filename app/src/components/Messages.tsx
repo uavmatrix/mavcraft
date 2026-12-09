@@ -101,9 +101,9 @@ export function Messages() {
 
   return (
     // Full width: runs under the drawer tab rail to the window edge, like the map above it.
-    <div className="absolute left-0 -right-(--rail-w) bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col" style={{ height }} data-messages>
+    <div className="absolute start-0 -end-(--rail-w) bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col" style={{ height }} data-messages>
       {open && <ResizeHandle />}
-      <div className="flex items-center gap-2 text-[10.5px] text-dim pl-3 pr-2 h-[25px] shrink-0 border-b border-line/60">
+      <div className="flex items-center gap-2 text-[10.5px] text-dim ps-3 pe-2 h-[25px] shrink-0 border-b border-line/60">
         <button className="flex items-center gap-2 min-w-0 h-full" onClick={() => setSettings({ logOpen: !open })} title={t(open ? "messages.collapse" : "messages.expand")}>
           <span className="font-semibold uppercase tracking-wider shrink-0">{t("messages.title", { count: total })}</span>
           {unread.length > 0 && (
@@ -120,7 +120,7 @@ export function Messages() {
         </button>
         {open && (
           <>
-            <div className="seg ml-2 shrink-0" role="group" aria-label={t("messages.levelFilter")}>
+            <div className="seg ms-2 shrink-0" role="group" aria-label={t("messages.levelFilter")}>
               <button data-on={level === "all"} onClick={() => setLevel("all")}>
                 {t("messages.all")} <span className="num opacity-70">{total}</span>
               </button>
@@ -210,8 +210,8 @@ function logRow(t: TFunction, r: LogRow, f: RowFlags) {
   const bg = f.flash ? "bg-primary/20" : f.open ? (lv === "critical" ? "bg-bad/8" : lv === "warning" ? "bg-warn/6" : "bg-raised/60") : "hover:bg-raised/50";
   const edge = f.open || f.unread ? (lv === "critical" ? "border-bad" : lv === "warning" ? "border-warn" : "border-line") : "border-transparent";
   return (
-    <div key={r.key} data-row={r.key} className={`border-l-2 ${edge} ${bg} transition-colors duration-700 ${f.muted ? "opacity-55" : ""}`}>
-      <div className={`grid ${cols} items-center gap-x-2 pl-2.5 pr-3 min-h-[1.9em] cursor-default`} onClick={f.toggle}>
+    <div key={r.key} data-row={r.key} className={`border-s-2 ${edge} ${bg} transition-colors duration-700 ${f.muted ? "opacity-55" : ""}`}>
+      <div className={`grid ${cols} items-center gap-x-2 ps-2.5 pe-3 min-h-[1.9em] cursor-default`} onClick={f.toggle}>
         <span className="num text-dim text-[0.92em]">{fmtClock(r.last)}</span>
         {levelIcon(lv, 12)}
         {f.manyVehicles && <span className="truncate text-muted">{r.item.sysid !== null ? vehicleName(r.item.sysid) : "—"}</span>}
@@ -224,7 +224,7 @@ function logRow(t: TFunction, r: LogRow, f: RowFlags) {
         </span>
       </div>
       {f.open && (
-        <div className={`grid ${cols} gap-x-2 pl-2.5 pr-3`}>
+        <div className={`grid ${cols} gap-x-2 ps-2.5 pe-3`}>
           <div style={{ gridColumn: `${f.manyVehicles ? 5 : 4} / -1` }}>{details(t, r, f)}</div>
         </div>
       )}
@@ -275,12 +275,12 @@ function ActiveNow({ rows, onPick }: { rows: LogRow[]; onPick: (r: LogRow) => vo
   const active = activeRows(rows, now).slice(0, 8);
   const noGps = gpsFix !== null && gpsFix < 3;
   return (
-    <div className="w-60 shrink-0 border-r border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">
+    <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-0.5">{t("messages.activeNow")}</div>
       {linkLost && activeCard("critical", t("messages.live.linkLost"), t("messages.live.linkLostHelp"))}
       {noGps && activeCard("warning", t("messages.live.noGps"), t("messages.live.noGpsHelp", { sats: gpsSats }))}
       {active.map((r) => (
-        <button key={r.key} className="text-left" onClick={() => onPick(r)}>
+        <button key={r.key} className="text-start" onClick={() => onPick(r)}>
           {activeCard(levelOf(r.item.severity), r.item.text, r.count > 1 && r.every !== null ? t("messages.activeRepeat", { count: r.count, s: fmtEvery(r.every) }) : fmtClock(r.last), r.item.sysid)}
         </button>
       ))}
@@ -297,7 +297,7 @@ function activeCard(level: Level, title: string, sub: string, sysid: number | nu
         <span className="mt-px">{levelIcon(level, 12)}</span>
         <span className="line-clamp-2 break-words">{title}</span>
       </div>
-      <div className="text-[10.5px] text-muted mt-0.5 pl-[18px] truncate">
+      <div className="text-[10.5px] text-muted mt-0.5 ps-[18px] truncate">
         {sysid !== null && `${vehicleName(sysid)} · `}
         {sub}
       </div>
@@ -331,7 +331,7 @@ function ResizeHandle() {
   };
   return (
     <div
-      className="absolute left-0 right-0 top-[-3px] h-[7px] cursor-ns-resize z-10 group touch-none"
+      className="absolute start-0 end-0 top-[-3px] h-[7px] cursor-ns-resize z-10 group touch-none"
       title={t("messages.resize")}
       onPointerDown={onDown}
       onDoubleClick={() => setSettings({ logH: 132 })}

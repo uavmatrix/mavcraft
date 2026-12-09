@@ -36,7 +36,7 @@ export function FieldPicker({ value, onChange, className = "" }: { value: string
       <button
         ref={btn}
         type="button"
-        className={`input h-6 text-xs flex items-center gap-1 text-left min-w-0 ${className}`}
+        className={`input h-6 text-xs flex items-center gap-1 text-start min-w-0 ${className}`}
         onClick={() => setOpen(!open)}
         title={fieldLabel(t, value)}
       >
@@ -174,7 +174,7 @@ export function PickerPanel({
       <button
         key={r.key}
         data-i={i}
-        className={`w-full grid grid-cols-[1fr_auto] items-center gap-3 pl-6 pr-2.5 h-[22px] text-left text-[11.5px] hover:bg-raised ${i === active ? "bg-raised" : ""} ${r.key === value ? "text-primary" : ""}`}
+        className={`w-full grid grid-cols-[1fr_auto] items-center gap-3 ps-6 pe-2.5 h-[22px] text-start text-[11.5px] hover:bg-raised ${i === active ? "bg-raised" : ""} ${r.key === value ? "text-primary" : ""}`}
         onMouseEnter={() => setActive(i)}
         onClick={() => onPick(r.key, r.value)}
       >
@@ -195,10 +195,10 @@ export function PickerPanel({
       onMouseDown={(e) => e.stopPropagation()}
     >
       <div className="relative p-1.5 border-b border-line">
-        <Search size={12} className="absolute left-3.5 top-3.5 text-dim" />
+        <Search size={12} className="absolute start-3.5 top-3.5 text-dim" />
         <input
           autoFocus
-          className="input h-7 w-full pl-6 text-xs"
+          className="input h-7 w-full ps-6 text-xs"
           placeholder={t("gadget.searchFields")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -225,12 +225,12 @@ function Header({ name, msg, open, toggle, searching }: { name: string; msg?: Ms
   const stale = msg.age_ms > 3000;
   return (
     <button
-      className={`w-full flex items-center gap-1 px-2.5 h-[22px] text-left text-[11.5px] font-semibold hover:bg-raised ${stale ? "text-dim" : ""}`}
+      className={`w-full flex items-center gap-1 px-2.5 h-[22px] text-start text-[11.5px] font-semibold hover:bg-raised ${stale ? "text-dim" : ""}`}
       onClick={() => !searching && toggle(name)}
     >
       {open ? <ChevronDown size={11} className="shrink-0 text-dim" /> : <ChevronRight size={11} className="shrink-0 text-dim" />}
       {label}
-      <span className="ml-auto num text-[10px] font-normal text-dim whitespace-nowrap">
+      <span className="ms-auto num text-[10px] font-normal text-dim whitespace-nowrap">
         {msg.fields.length} · {msg.hz >= 10 ? msg.hz.toFixed(0) : msg.hz.toFixed(1)} Hz
       </span>
     </button>

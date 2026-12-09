@@ -49,11 +49,11 @@ export function DemoCamera({ compact = false, label = true, clip = 1 }: { compac
         />
       )}
       {label && (
-        <div className={`absolute left-2 bottom-2 rounded-sm bg-black/50 px-1.5 py-0.5 num text-white/85 pointer-events-none ${compact ? "text-[9px]" : "text-[10.5px]"}`}>
+        <div className={`absolute start-2 bottom-2 rounded-sm bg-black/50 px-1.5 py-0.5 num text-white/85 pointer-events-none ${compact ? "text-[9px]" : "text-[10.5px]"}`}>
           {t(failed ? "demo.cameraSimulated" : "demo.camera")}
         </div>
       )}
-      {!failed && !compact && <div className="absolute right-1.5 bottom-1 text-[9px] text-white/45 pointer-events-none">{t("demo.footageCredit")}</div>}
+      {!failed && !compact && <div className="absolute end-1.5 bottom-1 text-[9px] text-white/45 pointer-events-none">{t("demo.footageCredit")}</div>}
     </>
   );
 }

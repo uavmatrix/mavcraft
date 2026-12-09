@@ -49,7 +49,7 @@ export function SurveyMenu() {
         +{t("survey.button")} <ChevronDown size={11} />
       </button>
       {open && (
-        <div className="absolute bottom-full mb-1 left-0 z-50 min-w-[210px] rounded-md border border-line bg-panel shadow-xl py-1 text-xs">
+        <div className="absolute bottom-full mb-1 start-0 z-50 min-w-[210px] rounded-md border border-line bg-panel shadow-xl py-1 text-xs">
           {(["grid", "corridor", "structure"] as SurveyKind[]).map((k) => {
             const Icon = KIND_ICON[k];
             const ok = kinds.includes(k);
@@ -57,7 +57,7 @@ export function SurveyMenu() {
               <button
                 key={k}
                 disabled={!ok}
-                className="w-full flex items-start gap-2 px-2.5 py-1.5 text-left hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent"
+                className="w-full flex items-start gap-2 px-2.5 py-1.5 text-start hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent"
                 onClick={() => {
                   startSurvey(k);
                   setOpen(false);
@@ -121,7 +121,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
 
   return (
     <div
-      className="absolute right-3 top-3 z-600 w-[300px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
+      className="absolute end-3 top-3 z-600 w-[300px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
@@ -381,7 +381,7 @@ export function NumBox({ value: si, onCommit, digits, dim }: { value: number; on
   useEffect(() => setText(shown), [shown]);
   return (
     <input
-      className="input h-6 px-1 num text-right text-xs w-full min-w-0"
+      className="input h-6 px-1 num text-end text-xs w-full min-w-0"
       value={text}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}

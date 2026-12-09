@@ -61,7 +61,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
   };
 
   return (
-    <div className="absolute left-3 top-3 z-700 w-[340px] max-h-[calc(100%-24px)] panel bg-panel shadow-2xl flex flex-col text-xs">
+    <div className="absolute start-3 top-3 z-700 w-[340px] max-h-[calc(100%-24px)] panel bg-panel shadow-2xl flex flex-col text-xs">
       <div className="flex items-center gap-2 px-3 h-9 border-b border-line shrink-0">
         <Layers size={14} className="text-primary" />
         <b className="text-sm truncate flex-1" title={name}>
@@ -117,7 +117,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
           <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center mt-1">
             <span className="text-dim">{t("plan.alt")}</span>
             <span className="flex items-center gap-1">
-              <input className="input h-6 w-16 px-1 num text-right" type="number" value={+toDisplay("alt", alt).toFixed(1)} onChange={(e) => isFinite(+e.target.value) && setAlt(fromDisplay("alt", +e.target.value))} disabled={fileAlt && hasAlt} />
+              <input className="input h-6 w-16 px-1 num text-end" type="number" value={+toDisplay("alt", alt).toFixed(1)} onChange={(e) => isFinite(+e.target.value) && setAlt(fromDisplay("alt", +e.target.value))} disabled={fileAlt && hasAlt} />
               {unitOf("alt")}
               <select className="input h-6 px-1" value={frame} onChange={(e) => setFrame(Number(e.target.value))}>
                 {FRAMES.map((f) => (
@@ -140,8 +140,8 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
               {t("planImport.simplify")}
             </span>
             <span className="flex items-center gap-1">
-              <input className="input h-6 w-16 px-1 num text-right" type="number" min={0} value={tol} onChange={(e) => setTol(Math.max(0, +e.target.value || 0))} />m
-              <span className="text-dim ml-1">{t("planImport.wpCount", { count: wpCount })}</span>
+              <input className="input h-6 w-16 px-1 num text-end" type="number" min={0} value={tol} onChange={(e) => setTol(Math.max(0, +e.target.value || 0))} />m
+              <span className="text-dim ms-1">{t("planImport.wpCount", { count: wpCount })}</span>
             </span>
             <span />
             <label className="flex items-center gap-1.5">

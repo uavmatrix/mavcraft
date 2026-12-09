@@ -100,16 +100,16 @@ export function FleetPanel() {
           {groups.map((g) => (
             <span
               key={g.id}
-              className={`group inline-flex items-center h-[22px] pl-2 pr-1 rounded-full text-[11px] border cursor-pointer ${
+              className={`group inline-flex items-center h-[22px] ps-2 pe-1 rounded-full text-[11px] border cursor-pointer ${
                 activeGroup?.id === g.id ? "border-primary bg-primary-soft text-fg" : "border-line text-muted hover:text-fg hover:bg-raised"
               }`}
               title={g.members.map((m) => vehicleName(m)).join(", ")}
               onClick={() => selectGroup(g.id)}
             >
               {g.name}
-              <span className="num text-dim ml-1">{g.members.filter((m) => present.has(m)).length}</span>
+              <span className="num text-dim ms-1">{g.members.filter((m) => present.has(m)).length}</span>
               <button
-                className="ml-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-raised"
+                className="ms-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-raised"
                 title={t("fleet.deleteGroup")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -172,7 +172,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
     <div
       role="button"
       tabIndex={0}
-      className={`relative flex items-center gap-2 pl-2.5 pr-2 h-[38px] border-b border-line/50 last:border-b-0 cursor-pointer select-none ${
+      className={`relative flex items-center gap-2 ps-2.5 pe-2 h-[38px] border-b border-line/50 last:border-b-0 cursor-pointer select-none ${
         selected ? "bg-primary-soft" : "hover:bg-raised/70"
       } ${lost ? "opacity-70" : ""}`}
       onClick={(e) => select(v.sysid, e.shiftKey || e.ctrlKey || e.metaKey)}
@@ -183,7 +183,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
         if (e.key === " ") (e.preventDefault(), select(v.sysid, true));
       }}
     >
-      {selected && <span className="absolute left-0 inset-y-0 w-[3px] bg-primary" />}
+      {selected && <span className="absolute start-0 inset-y-0 w-[3px] bg-primary" />}
       <span className="w-[18px] h-[18px] rounded-full grid place-items-center shrink-0" style={{ background: lost ? "var(--dim)" : color }}>
         <Navigation size={10} className="text-black" style={{ transform: `rotate(${v.heading - 45}deg)` }} fill="currentColor" />
       </span>
@@ -218,9 +218,9 @@ function fmtShort(d: number) {
 }
 
 function Battery({ pct, volts }: { pct: number; volts: number }) {
-  if (pct < 0) return <span className="num text-[10.5px] text-dim w-[34px] text-right">{volts.toFixed(1)}V</span>;
+  if (pct < 0) return <span className="num text-[10.5px] text-dim w-[34px] text-end">{volts.toFixed(1)}V</span>;
   const tone = pct < 20 ? "text-bad" : pct < 35 ? "text-warn" : "text-muted";
-  return <span className={`num text-[10.5px] w-[34px] text-right ${tone}`} title={`${volts.toFixed(1)} V`}>{pct}%</span>;
+  return <span className={`num text-[10.5px] w-[34px] text-end ${tone}`} title={`${volts.toFixed(1)} V`}>{pct}%</span>;
 }
 
 // ---------------------------------------------------------------- new vehicles
@@ -273,7 +273,7 @@ function NewVehicleRow({ c }: { c: PairCandidate }) {
   const counts = job && jobs[job.id] ? jobCounts(jobs[job.id]) : null;
   const add = () => void pairAdd(c.sysid, c.link);
   return (
-    <div className="flex items-center gap-2 pl-2.5 pr-2 py-1 min-h-[34px]" data-new-vehicle={c.sysid}>
+    <div className="flex items-center gap-2 ps-2.5 pe-2 py-1 min-h-[34px]" data-new-vehicle={c.sysid}>
       <i className={`w-[7px] h-[7px] rounded-full shrink-0 ${c.age_ms < 2000 ? "bg-ok" : "bg-warn"}`} title={t("pair.heard", { s: Math.round(c.age_ms / 1000) })} />
       <div className="min-w-0 flex-1 leading-tight">
         <div className="text-[12px] font-semibold truncate">
@@ -353,7 +353,7 @@ function GroupBar() {
     <div className="border-t border-line/70 px-2 py-2 flex flex-col gap-1.5 bg-raised/30">
       <div className="flex items-center text-[10.5px] text-dim">
         <span className="uppercase tracking-wider font-semibold">{t("fleet.commandTo")}</span>
-        <span className="ml-1.5 num">{selection.length ? t("fleet.toSelected", { n: targets.length }) : t("fleet.toAll", { count: targets.length })}</span>
+        <span className="ms-1.5 num">{selection.length ? t("fleet.toSelected", { n: targets.length }) : t("fleet.toAll", { count: targets.length })}</span>
       </div>
       <div className="grid grid-cols-7 gap-1">
         {ACTIONS.slice(0, 3).map((a) => (
@@ -431,7 +431,7 @@ function ModeMenu({ at, targets, onClose }: { at: DOMRect; targets: number[]; on
         {common.map((m) => (
           <button
             key={m}
-            className="w-full text-left px-3 h-7 hover:bg-raised"
+            className="w-full text-start px-3 h-7 hover:bg-raised"
             onClick={() => {
               onClose();
               openPreview("mode", targets, { mode: m });
@@ -444,7 +444,7 @@ function ModeMenu({ at, targets, onClose }: { at: DOMRect; targets: number[]; on
         {partial.map((m) => (
           <button
             key={m}
-            className="w-full text-left px-3 h-7 hover:bg-raised text-muted"
+            className="w-full text-start px-3 h-7 hover:bg-raised text-muted"
             onClick={() => {
               onClose();
               openPreview("mode", targets, { mode: m });
@@ -496,7 +496,7 @@ function HoldToStop({ disabled }: { disabled: boolean }) {
       onPointerLeave={cancel}
       onKeyDown={(e) => e.key === "Enter" && !disabled && void stopAll()}
     >
-      <span className="absolute inset-y-0 left-0 bg-bad/35" style={{ width: `${p * 100}%` }} />
+      <span className="absolute inset-y-0 start-0 bg-bad/35" style={{ width: `${p * 100}%` }} />
       <span className="relative inline-flex items-center gap-1.5">
         <OctagonX size={14} />
         {p > 0 ? t("fleet.stopAllHolding") : t("fleet.stopAll")}

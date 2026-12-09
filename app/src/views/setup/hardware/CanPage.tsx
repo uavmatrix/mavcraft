@@ -117,7 +117,7 @@ export function CanPage() {
             className={`btn h-6 ${panel === "ports" ? "ring-1 ring-primary/60" : ""}`}
             onClick={() => set({ ports: !showPorts, selected: showPorts ? selected : null })}
           >
-            <Settings2 size={12} className="inline -mt-px mr-1" />
+            <Settings2 size={12} className="inline -mt-px me-1" />
             {t("dronecan.portSettings")}
           </button>
         </div>
@@ -140,7 +140,7 @@ export function CanPage() {
         {buses.length > 0 && <TrafficView />}
       </div>
       {panel && (
-        <aside className="w-[400px] shrink-0 border-l border-line bg-panel overflow-y-auto">
+        <aside className="w-[400px] shrink-0 border-s border-line bg-panel overflow-y-auto">
           {panel === "ports" ? <PortsPanel /> : node && <NodePanel key={`${node.bus}:${node.id}`} node={node} />}
         </aside>
       )}
@@ -178,23 +178,23 @@ function BusLane({ bus, port, nodes }: { bus: number; port: number | undefined; 
       <div className="relative">
         {/* The bus line, with a drop to each node card. */}
         <div
-          className={`absolute left-0 right-0 top-[10px] h-[3px] rounded ${live ? "bg-gradient-to-r from-primary/70 via-primary/40 to-primary/10" : "bg-line"}`}
+          className={`absolute start-0 end-0 top-[10px] h-[3px] rounded ${live ? "bg-gradient-to-r from-primary/70 via-primary/40 to-primary/10" : "bg-line"}`}
         />
         {nodes.length === 0 ? (
           <p className="pt-7 text-[11.5px] text-dim">{live ? t("dronecan.listening") : t("dronecan.notSeen")}</p>
         ) : (
-          <div className="flex gap-2.5 flex-wrap pl-4 relative">
+          <div className="flex gap-2.5 flex-wrap ps-4 relative">
             {nodes.map((n) => {
               const on = selected?.bus === n.bus && selected.id === n.id;
               return (
                 <button
                   key={n.id}
                   onClick={() => selectNode(on ? null : { bus: n.bus, id: n.id })}
-                  className={`relative mt-[24px] w-[156px] text-left rounded-lg border bg-panel px-2.5 py-2 transition-colors ${
+                  className={`relative mt-[24px] w-[156px] text-start rounded-lg border bg-panel px-2.5 py-2 transition-colors ${
                     on ? "border-primary ring-2 ring-primary/25" : "border-line hover:border-muted"
                   } ${n.online ? "" : "opacity-55 border-dashed"}`}
                 >
-                  <span className={`absolute left-1/2 -top-[12px] w-px h-[11px] ${live ? "bg-primary/50" : "bg-line"}`} />
+                  <span className={`absolute start-1/2 -top-[12px] w-px h-[11px] ${live ? "bg-primary/50" : "bg-line"}`} />
                   <span className="flex items-center gap-1.5">
                     {dot(n)}
                     <span className="num text-[11px] text-dim">#{n.id}</span>
@@ -254,12 +254,12 @@ function TrafficView() {
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.seq} className="border-b border-line/50">
-                    <td className="px-3 py-0.5 text-dim w-[76px] text-right">{(r.t_ms / 1000).toFixed(3)}</td>
-                    <td className="px-2 w-[70px] text-right whitespace-nowrap">
+                    <td className="px-3 py-0.5 text-dim w-[76px] text-end">{(r.t_ms / 1000).toFixed(3)}</td>
+                    <td className="px-2 w-[70px] text-end whitespace-nowrap">
                       {r.source || "–"}
                       {r.dest !== null && <span className="text-dim"> → {r.dest}</span>}
                     </td>
-                    <td className="px-2 w-[44px] text-dim text-right">{r.type_id}</td>
+                    <td className="px-2 w-[44px] text-dim text-end">{r.type_id}</td>
                     <td className="px-2 w-[230px] truncate max-w-[230px]" title={r.name ?? undefined}>
                       {typeLabel(r.name, r.type_id)}
                       {r.kind !== "msg" && <span className="text-dim"> {t(`dronecan.kind.${r.kind}`)}</span>}
@@ -439,7 +439,7 @@ function NodeParams({ node }: { node: CanNode }) {
                   <td className="px-3 py-1 font-mono text-[11.5px] truncate max-w-[180px]" title={p.name}>
                     {p.name}
                   </td>
-                  <td className="px-1 py-1 text-right w-[110px]">
+                  <td className="px-1 py-1 text-end w-[110px]">
                     {p.value.type === "bool" ? (
                       <input
                         type="checkbox"
@@ -453,7 +453,7 @@ function NodeParams({ node }: { node: CanNode }) {
                       />
                     ) : (
                       <input
-                        className={`input h-6 w-[100px] text-right num ${parsed && !parsed.ok ? "border-bad bg-bad/10" : changed ? "border-primary bg-primary-soft" : ""}`}
+                        className={`input h-6 w-[100px] text-end num ${parsed && !parsed.ok ? "border-bad bg-bad/10" : changed ? "border-primary bg-primary-soft" : ""}`}
                         value={text}
                         title={
                           parsed && !parsed.ok
@@ -487,7 +487,7 @@ function NodeParams({ node }: { node: CanNode }) {
       )}
       <div className="flex flex-wrap gap-2 px-3 py-2.5">
         <button className="btn h-6" disabled={busy || !list} onClick={() => void save()} title={t("dronecan.saveHelp")}>
-          <Save size={12} className="inline -mt-px mr-1" />
+          <Save size={12} className="inline -mt-px me-1" />
           {t("dronecan.save")}
         </button>
         <button className="btn h-6" disabled={busy || armed} onClick={() => void restart()} title={armed ? t("errors.armed") : undefined}>

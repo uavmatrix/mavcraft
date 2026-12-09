@@ -131,7 +131,7 @@ function DemoTag() {
   const demo = useApp((s) => s.demo);
   if (!demo) return null;
   return (
-    <span className="absolute left-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
+    <span className="absolute start-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
       {t("demo.hudTag")}
     </span>
   );

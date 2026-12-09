@@ -52,7 +52,7 @@ export function Px4ModesPage() {
             }}
             className="relative data-[on=true]:bg-primary-soft [&>div]:data-[on=true]:border-l-primary"
           >
-            <div className="border-l-2 border-l-transparent">
+            <div className="border-s-2 border-l-transparent">
               <ParamSelect name={`COM_FLTMODE${n}`} label={t("setup.px4.modes.slot", { n })} options={opts} />
             </div>
           </div>

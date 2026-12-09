@@ -87,7 +87,7 @@ function NumberField({ label, help, value, range, onChange }: { label: string; h
       <HelpTip text={help} />
       <span className="flex-1" />
       <input
-        className="input w-16 h-7 num text-right"
+        className="input w-16 h-7 num text-end"
         type="number"
         min={range.min}
         max={range.max}
@@ -266,7 +266,7 @@ function FormationBar({ status, many }: { status: FormationStatus; many: boolean
       <div className="flex items-center gap-1.5 text-[11.5px]">
         <Shapes size={13} className="text-primary shrink-0" />
         <i className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(leader) }} />
-        <button className="flex items-center gap-1 min-w-0 text-left" aria-expanded={editing} title={t("formation.editHelp")} onClick={() => setOpen(!editing)}>
+        <button className="flex items-center gap-1 min-w-0 text-start" aria-expanded={editing} title={t("formation.editHelp")} onClick={() => setOpen(!editing)}>
           <b className="truncate">{t("formation.barTitle", { shape: t(`formation.shapes.${shape}`), leader: vehicleName(leader) })}</b>
           {running && <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${editing ? "rotate-90" : ""}`} />}
         </button>
@@ -304,7 +304,7 @@ function FormationBar({ status, many }: { status: FormationStatus; many: boolean
         <div key={w.sysid} className="flex items-center gap-1.5 h-5 text-[11px]">
           <i className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: vehicleColor(w.sysid) }} />
           <span className={`truncate ${w.state === "dropped" ? "text-dim" : ""}`}>{vehicleName(w.sysid)}</span>
-          <span className={`flex-1 truncate text-right ${w.state === "dropped" ? "text-warn" : "text-dim"}`}>{wingText(w, t)}</span>
+          <span className={`flex-1 truncate text-end ${w.state === "dropped" ? "text-warn" : "text-dim"}`}>{wingText(w, t)}</span>
           {running && w.state !== "dropped" && (
             <button className="text-dim hover:text-fg" title={t("formation.remove")} onClick={() => removeWingman(leader, w.sysid)}>
               <X size={11} />

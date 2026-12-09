@@ -121,7 +121,7 @@ export function SerialPage() {
           <b className="text-fg font-medium">
             {busy ? t("serial.finding") : failed ? t("serial.notFound") : gcs && gcs.ports.length ? gcs.ports.map(portName).join(", ") : t("serial.notFound")}
           </b>
-          {gcs && !busy && <span className="ml-1">· {t(`serial.found.${gcs.found}`)}</span>}
+          {gcs && !busy && <span className="ms-1">· {t(`serial.found.${gcs.found}`)}</span>}
         </span>
         <button className="btn h-5 px-2 text-[10.5px]" disabled={busy} onClick={() => void findLinkPort(who)}>
           {t("serial.checkAgain")}
@@ -218,7 +218,7 @@ function PortLine({ row, name, role, channel, pending, unlocked, setUnlocked, op
       <div className="leading-tight min-w-0">
         <div className="num font-medium">
           SERIAL{row.n}
-          {pending && <span className="ml-1 text-primary" title={t("serial.pendingOne")}>●</span>}
+          {pending && <span className="ms-1 text-primary" title={t("serial.pendingOne")}>●</span>}
         </div>
         <div className="text-[10px] text-dim truncate">
           {name?.uart || " "}
@@ -227,7 +227,7 @@ function PortLine({ row, name, role, channel, pending, unlocked, setUnlocked, op
       </div>
       <div>{name?.connector ? <span className="px-1.5 py-px rounded bg-raised text-[10.5px] font-medium">{name.connector}</span> : <span className="text-dim">–</span>}</div>
       <select
-        className="input pr-6 min-w-0 disabled:opacity-70"
+        className="input pe-6 min-w-0 disabled:opacity-70"
         value={row.protocol}
         disabled={locked}
         onChange={(e) => write({ n: row.n, field: "protocol", value: Number(e.target.value) })}
@@ -242,7 +242,7 @@ function PortLine({ row, name, role, channel, pending, unlocked, setUnlocked, op
         <span className="text-dim">–</span>
       ) : (
         <select
-          className={`input pr-6 min-w-0 num disabled:opacity-70 ${autoBaud ? "opacity-60" : ""}`}
+          className={`input pe-6 min-w-0 num disabled:opacity-70 ${autoBaud ? "opacity-60" : ""}`}
           value={row.baud}
           disabled={locked}
           title={autoBaud ? t("serial.autoBaud") : undefined}
@@ -260,7 +260,7 @@ function PortLine({ row, name, role, channel, pending, unlocked, setUnlocked, op
         <span className="text-dim">–</span>
       ) : (
         <button
-          className={`text-left truncate rounded px-1.5 h-6 border ${optionsOpen ? "border-primary" : "border-line"} hover:border-muted`}
+          className={`text-start truncate rounded px-1.5 h-6 border ${optionsOpen ? "border-primary" : "border-line"} hover:border-muted`}
           title={set.join(", ") || t("serial.noOptions")}
           onClick={toggleOptions}
         >
@@ -297,7 +297,7 @@ function OptionsEditor({ value, bits, locked, onChange }: { value: number; bits:
         {bits.map((b) => (
           <label key={b.bit} className="flex items-center gap-1.5 text-[11.5px] min-w-0" title={b.label}>
             <input type="checkbox" disabled={locked} checked={hasBit(value, b.bit)} onChange={(e) => onChange(withBit(value, b.bit, e.target.checked))} />
-            <span className="num text-dim w-4 text-right">{b.bit}</span>
+            <span className="num text-dim w-4 text-end">{b.bit}</span>
             <span className="truncate">{b.label}</span>
           </label>
         ))}

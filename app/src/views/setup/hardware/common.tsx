@@ -82,7 +82,7 @@ export function CalibrateRow({
       name={param}
     >
       <input
-        className="input h-6 w-[72px] text-right num"
+        className="input h-6 w-[72px] text-end num"
         placeholder={fmt(reported, 2)}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -112,7 +112,7 @@ export function ChannelSelect({
 }) {
   const { t } = useTranslation();
   return (
-    <select className="input pr-6 max-w-[200px]" value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
+    <select className="input pe-6 max-w-[200px]" value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
       <option value={0}>{t("hardware.none")}</option>
       {channels.map((n) => (
         <option key={n} value={n}>

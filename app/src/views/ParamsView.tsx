@@ -186,7 +186,7 @@ export function ParamsView() {
         />
       ) : (
         <>
-          <div className="w-[200px] border-r border-line overflow-y-auto py-2">
+          <div className="w-[200px] border-e border-line overflow-y-auto py-2">
             <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("params.groups")}</h5>
             <GroupItem label={t("params.all")} count={all.length} on={!group} onClick={() => setGroup(null)} />
             <GroupItem label={t("params.modified")} count={modifiedCount} on={group === MODIFIED} onClick={() => setGroup(MODIFIED)} tone="warn" />
@@ -198,8 +198,8 @@ export function ParamsView() {
           <div className="flex-1 flex flex-col min-w-0">
             <div className="flex items-center gap-2 px-3 py-2 border-b border-line whitespace-nowrap [&_.btn]:shrink-0">
               <div className="relative w-[280px] min-w-[150px] shrink">
-                <Search size={13} className="absolute left-2 top-[7px] text-dim" />
-                <input className="input w-full pl-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+                <Search size={13} className="absolute start-2 top-[7px] text-dim" />
+                <input className="input w-full ps-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
               </div>
               <span className="text-xs text-dim num">{t("params.shown", { shown: rows.length, total: all.length })}</span>
               {docsLabel && (
@@ -254,8 +254,8 @@ export function ParamsView() {
               <div className="flex-1 overflow-y-auto">
                 <table className="w-full border-collapse text-[11.5px]">
                   <thead className="sticky top-0 bg-bg z-10">
-                    <tr className="text-left text-[10.5px] text-dim">
-                      <th className="font-medium pl-3 py-1.5 border-b border-line w-[30px]">
+                    <tr className="text-start text-[10.5px] text-dim">
+                      <th className="font-medium ps-3 py-1.5 border-b border-line w-[30px]">
                         <input
                           type="checkbox"
                           className="accent-(--primary) align-middle"
@@ -302,7 +302,7 @@ export function ParamsView() {
                             containIntrinsicSize: "24px",
                           }}
                         >
-                          <td className={`pl-3 py-0.5 border-b border-line/40 ${mod ? "shadow-[inset_2px_0_0_var(--warn)]" : ""}`}>
+                          <td className={`ps-3 py-0.5 border-b border-line/40 ${mod ? "shadow-[inset_2px_0_0_var(--warn)]" : ""}`}>
                             <input type="checkbox" className="accent-(--primary) align-middle" checked={selected.has(p.name)} onChange={() => toggle(p.name)} />
                           </td>
                           <td
@@ -313,12 +313,12 @@ export function ParamsView() {
                           </td>
                           <td className="px-3 py-0.5 border-b border-line/40">
                             {m?.ro ? (
-                              <span className="num text-muted inline-block w-[130px] text-right pr-2">{fmtParam(p)}</span>
+                              <span className="num text-muted inline-block w-[130px] text-end pe-2">{fmtParam(p)}</span>
                             ) : m?.v && !m.b ? (
                               <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
                             ) : (
                               <input
-                                className={`input h-[22px] w-[130px] num text-right ${edited ? "border-warn text-warn" : ""}`}
+                                className={`input h-[22px] w-[130px] num text-end ${edited ? "border-warn text-warn" : ""}`}
                                 value={edits[p.name] ?? fmtParam(p)}
                                 onChange={(e) =>
                                   setEdits({
@@ -346,7 +346,7 @@ export function ParamsView() {
                           </td>
                           <td className="px-3 py-0.5 border-b border-line/40 num text-dim">
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="w-[86px] text-right">{def === undefined ? "—" : fmtParam({ ...p, value: def })}</span>
+                              <span className="w-[86px] text-end">{def === undefined ? "—" : fmtParam({ ...p, value: def })}</span>
                               {canReset && (
                                 <button
                                   className="h-5 w-5 grid place-items-center rounded-sm text-muted hover:text-fg hover:bg-raised disabled:opacity-40"
@@ -429,7 +429,7 @@ function EnumCell({ meta, value, onPick }: { meta: Doc; value: number; onPick: (
   const opts = list.map((o) => [String(o.v), o.label] as const);
   const known = enumOption(list, value);
   return (
-    <select className="input h-[22px] w-[130px] pr-5 text-[11.5px]" value={known ? String(known.v) : value} onChange={(e) => onPick(Number(e.target.value))}>
+    <select className="input h-[22px] w-[130px] pe-5 text-[11.5px]" value={known ? String(known.v) : value} onChange={(e) => onPick(Number(e.target.value))}>
       {!known && <option value={value}>{value}</option>}
       {opts.map(([k, label]) => (
         <option key={k} value={k}>

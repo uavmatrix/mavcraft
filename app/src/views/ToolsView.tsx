@@ -41,7 +41,7 @@ export function ToolsView() {
 
   return (
     <div className="absolute inset-0 flex bg-bg">
-      <nav className="w-[200px] border-r border-line py-2 overflow-y-auto shrink-0">
+      <nav className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
         {TOOLS_PAGES.map((p) => {
           const Icon = ICONS[p];
@@ -49,7 +49,7 @@ export function ToolsView() {
             <button
               key={p}
               onClick={() => set({ page: p })}
-              className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-left px-2 py-1 rounded text-[12px] ${
+              className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${
                 page === p ? "bg-raised text-fg" : "text-muted hover:text-fg"
               }`}
             >

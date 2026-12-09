@@ -20,7 +20,7 @@ export function PanelTemplateList({ onOpen }: { onOpen: (t: PanelTemplate) => vo
       <div className="px-3 pt-1.5 pb-1 flex items-center text-[10px] font-semibold uppercase tracking-wider text-dim">
         {t("gadget.btn.tpl.title")}
         <button
-          className="ml-auto normal-case tracking-normal font-normal text-[11px] inline-flex items-center gap-1 hover:text-fg"
+          className="ms-auto normal-case tracking-normal font-normal text-[11px] inline-flex items-center gap-1 hover:text-fg"
           title={t("gadget.btn.tpl.importHelp")}
           onClick={() =>
             void importTemplate()
@@ -58,9 +58,9 @@ export function PanelTemplateList({ onOpen }: { onOpen: (t: PanelTemplate) => vo
               </button>
             </form>
           ) : (
-            <div key={tpl.id} className="group/row flex items-center gap-1 pl-3 pr-2 h-7 hover:bg-raised">
+            <div key={tpl.id} className="group/row flex items-center gap-1 ps-3 pe-2 h-7 hover:bg-raised">
               <button
-                className="flex-1 flex items-center gap-2 text-left min-w-0 disabled:cursor-default"
+                className="flex-1 flex items-center gap-2 text-start min-w-0 disabled:cursor-default"
                 title={tpl.open ? t("gadget.btn.tpl.isOpen") : t("gadget.btn.tpl.open")}
                 disabled={tpl.open}
                 onClick={() => onOpen(tpl)}
@@ -68,7 +68,7 @@ export function PanelTemplateList({ onOpen }: { onOpen: (t: PanelTemplate) => vo
                 <LayoutGrid size={12} className={tpl.open ? "text-primary shrink-0" : "text-muted shrink-0"} />
                 <span className={`truncate ${tpl.open ? "text-muted" : ""}`}>{tpl.name}</span>
                 {tpl.open && <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-label={t("gadget.btn.tpl.isOpen")} />}
-                <span className="ml-auto text-[10px] text-dim shrink-0 num">{tpl.buttons.length}</span>
+                <span className="ms-auto text-[10px] text-dim shrink-0 num">{tpl.buttons.length}</span>
               </button>
               <span className="flex opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">
                 <button className={icon} title={t("gadget.rename")} onClick={() => setEditing({ id: tpl.id, name: tpl.name })}>

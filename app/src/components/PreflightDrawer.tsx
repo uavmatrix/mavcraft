@@ -58,7 +58,7 @@ export function PreflightDrawer() {
                 onClick={() => set({ override: p === detected ? null : p })}
               >
                 {t(`preflight.profile.${p}`)}
-                {p === detected && !override && <span className="ml-0.5 opacity-70">•</span>}
+                {p === detected && !override && <span className="ms-0.5 opacity-70">•</span>}
               </button>
             ))}
           </div>
@@ -121,14 +121,14 @@ function AutoRow({ r }: { r: ItemState }) {
       <i className={`w-2 h-2 rounded-full shrink-0 ${DOT[res.level]}`} />
       <span className={`flex-1 min-w-0 truncate text-[12px] ${res.level === "bad" ? "text-bad" : ""}`}>{r.label}</span>
       <b className={`num font-medium text-[11.5px] whitespace-nowrap ${TEXT[res.level]}`}>{res.value}</b>
-      <span className="num text-[10px] text-dim w-[58px] text-right whitespace-nowrap">{res.rule}</span>
+      <span className="num text-[10px] text-dim w-[58px] text-end whitespace-nowrap">{res.rule}</span>
     </div>
   );
 }
 
 function ManualRow({ r }: { r: ItemState }) {
   return (
-    <button className="w-full flex items-center gap-2 px-3 h-[26px] border-b border-line/40 hover:bg-raised text-left" onClick={() => toggleTick(r.item.id)}>
+    <button className="w-full flex items-center gap-2 px-3 h-[26px] border-b border-line/40 hover:bg-raised text-start" onClick={() => toggleTick(r.item.id)}>
       <span
         className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center ${r.passed ? "bg-ok border-ok text-bg" : "border-line bg-bg"}`}
       >
@@ -248,7 +248,7 @@ function EditRow({
       {th && (
         <>
           <input
-            className="input h-6 w-16 num text-right text-[11px]"
+            className="input h-6 w-16 num text-end text-[11px]"
             type="number"
             step={th.step}
             min={th.min}

@@ -135,7 +135,7 @@ export function Px4ActuatorsPage() {
           <span>{t("setup.px4.act.output")}</span>
           <span>{t("setup.px4.act.function")}</span>
           <span>{t("setup.px4.act.live")}</span>
-          <span className="text-right">µs</span>
+          <span className="text-end">µs</span>
         </div>
         {outputs.length === 0 && <p className="px-2 py-1.5 text-[11.5px] text-dim">{t("setup.px4.act.noOutputs")}</p>}
         {outputs.map((n) => {
@@ -144,7 +144,7 @@ export function Px4ActuatorsPage() {
           return (
             <div key={n} className="grid grid-cols-[52px_1fr_110px_42px] gap-2 items-center px-2 h-[26px] border-b border-line/40 last:border-0">
               <span className="text-[11px] num text-muted">MAIN {n}</span>
-              <select className="input h-[22px] pr-6 text-[11.5px]" value={v} onChange={(e) => run(core.setParam(name, Number(e.target.value)))}>
+              <select className="input h-[22px] pe-6 text-[11.5px]" value={v} onChange={(e) => run(core.setParam(name, Number(e.target.value)))}>
                 {funcLabels ? (
                   <>
                     {!funcLabels[String(v)] && <option value={v}>{v}</option>}
@@ -163,14 +163,14 @@ export function Px4ActuatorsPage() {
                   ref={(el) => {
                     bars.current[n] = el;
                   }}
-                  className={`absolute inset-y-0 left-0 ${v >= MOTOR1 && v < MOTOR1 + 12 ? "bg-primary" : "bg-muted"}`}
+                  className={`absolute inset-y-0 start-0 ${v >= MOTOR1 && v < MOTOR1 + 12 ? "bg-primary" : "bg-muted"}`}
                 />
               </div>
               <span
                 ref={(el) => {
                   vals.current[n] = el;
                 }}
-                className="text-[11px] num text-right"
+                className="text-[11px] num text-end"
               >
                 –
               </span>

@@ -116,7 +116,7 @@ export function SetupView() {
       {wizOn ? (
         <WizardNav m={wiz} page={page} />
       ) : (
-      <nav className="w-[200px] border-r border-line py-2 overflow-y-auto">
+      <nav className="w-[200px] border-e border-line py-2 overflow-y-auto">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("setup.title")}</h5>
         {wiz.steps.length > 0 && (
           <button data-testid="wizard-open" className="mx-3 mb-2 w-[calc(100%-24px)] btn h-[24px] text-[11.5px] justify-center" onClick={() => openWizard(wiz)}>
@@ -130,7 +130,7 @@ export function SetupView() {
               <button
                 key={p}
                 onClick={() => set({ setupPage: p })}
-                className={`w-[calc(100%-12px)] mx-1.5 flex items-center text-left px-2 py-1 rounded text-[12px] ${
+                className={`w-[calc(100%-12px)] mx-1.5 flex items-center text-start px-2 py-1 rounded text-[12px] ${
                   page === p ? "bg-raised text-fg" : "text-muted hover:text-fg"
                 }`}
               >
@@ -265,7 +265,7 @@ function FramePage() {
           options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
         />
         <Lead>{t("heli.frameLead")}</Lead>
-        <button className="btn ml-3" onClick={() => useApp.getState().set({ setupPage: "heliSwash" })}>
+        <button className="btn ms-3" onClick={() => useApp.getState().set({ setupPage: "heliSwash" })}>
           {t("heli.openSetup")}
         </button>
       </div>
@@ -295,7 +295,7 @@ function FramePage() {
             <div className="px-3">
               <FrameLegend />
             </div>
-            <button className="btn self-start ml-3" onClick={() => useApp.getState().set({ setupPage: "motors" })}>
+            <button className="btn self-start ms-3" onClick={() => useApp.getState().set({ setupPage: "motors" })}>
               {t("setup.frame.testMotors")}
             </button>
           </div>
@@ -362,7 +362,7 @@ function ModesPage() {
           }}
           className="relative data-[on=true]:bg-primary-soft [&>div]:data-[on=true]:border-l-primary"
         >
-          <div className="border-l-2 border-l-transparent">
+          <div className="border-s-2 border-l-transparent">
             <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />
           </div>
         </div>

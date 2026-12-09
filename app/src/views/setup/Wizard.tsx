@@ -90,7 +90,7 @@ export function WizardNav({ m, page }: { m: Model; page: string }) {
   const review = useWizardUi((s) => s.review);
   const { done, total } = progress(m.steps, m.firmware, m.params, m.rec);
   return (
-    <nav data-testid="wizard-nav" className="w-[200px] border-r border-line py-2 overflow-y-auto flex flex-col">
+    <nav data-testid="wizard-nav" className="w-[200px] border-e border-line py-2 overflow-y-auto flex flex-col">
       <h5 className="px-3 pb-1 flex justify-between text-[10.5px] font-semibold text-dim uppercase tracking-wider">
         <span>{t("wizard.title")}</span>
         <span className="num text-primary" data-testid="wizard-progress">
@@ -111,7 +111,7 @@ export function WizardNav({ m, page }: { m: Model; page: string }) {
             data-step={s}
             data-state={st}
             onClick={() => go(s)}
-            className={`mx-1.5 flex items-center gap-2 text-left px-2 py-1 rounded text-[12px] ${now ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
+            className={`mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${now ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
           >
             <span className={`w-4 h-4 shrink-0 rounded-full grid place-items-center text-[10px] font-semibold num ${DOT[now ? "now" : st]}`}>
               {st === "done" && !now ? "✓" : st === "needed" && !now ? "!" : st === "skipped" && !now ? "–" : i + 1}
@@ -123,7 +123,7 @@ export function WizardNav({ m, page }: { m: Model; page: string }) {
       })}
       <button
         onClick={() => go("review")}
-        className={`mx-1.5 mt-1.5 pt-1.5 border-t border-line flex items-center gap-2 text-left px-2 py-1 text-[12px] ${review ? "text-fg" : "text-muted hover:text-fg"}`}
+        className={`mx-1.5 mt-1.5 pt-1.5 border-t border-line flex items-center gap-2 text-start px-2 py-1 text-[12px] ${review ? "text-fg" : "text-muted hover:text-fg"}`}
       >
         <span className={`w-4 h-4 shrink-0 rounded-full grid place-items-center text-[10px] ${review ? DOT.now : DOT.todo}`}>★</span>
         {t("wizard.review")}

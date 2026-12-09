@@ -13,6 +13,7 @@ import ko from "./locales/ko.json";
 import sv from "./locales/sv.json";
 import da from "./locales/da.json";
 import cs from "./locales/cs.json";
+import he from "./locales/he.json";
 import ms from "./locales/ms.json";
 import th from "./locales/th.json";
 import uk from "./locales/uk.json";
@@ -26,7 +27,7 @@ import ru from "./locales/ru.json";
 import tr from "./locales/tr.json";
 import zhHans from "./locales/zh-Hans.json";
 import zhHant from "./locales/zh-Hant.json";
-import { LANGUAGE_KEY, LANGUAGES, initialLanguage, isLangCode, type LangCode } from "./lib/language";
+import { LANGUAGE_KEY, LANGUAGES, initialLanguage, isLangCode, isRtl, type LangCode } from "./lib/language";
 
 // Settings areas keep their strings in their own file, locales/<lang>/<area>.json,
 // reached as t("<area>.<key>"). That keeps one big file from collecting every
@@ -57,6 +58,7 @@ const roots: Record<LangCode, Record<string, unknown>> = {
   sv,
   da,
   cs,
+  he,
   "zh-Hans": zhHans,
   "zh-Hant": zhHant,
 };
@@ -93,7 +95,9 @@ void i18n.use(initReactI18next).init({
 setHtmlLang(startLang);
 
 function setHtmlLang(code: LangCode) {
-  if (typeof document !== "undefined") document.documentElement.lang = code;
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = code;
+  document.documentElement.dir = isRtl(code) ? "rtl" : "ltr";
 }
 
 /** Switch the UI language and remember the choice for next time. */

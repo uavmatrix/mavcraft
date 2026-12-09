@@ -77,7 +77,7 @@ export function ReplayVideo({ rec, hud, compact = false }: { rec: Recording; hud
         </div>
       )}
       {!compact && (
-        <div className="absolute left-2 bottom-2 flex items-center gap-1 rounded-sm bg-black/55 px-1 py-0.5 text-[10.5px] num text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute start-2 bottom-2 flex items-center gap-1 rounded-sm bg-black/55 px-1 py-0.5 text-[10.5px] num text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
           <span className="px-1" title={rec.path}>
             {t("replay.videoSync")}
           </span>
