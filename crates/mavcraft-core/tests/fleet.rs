@@ -287,6 +287,48 @@ fn pairing_window_and_id_clash() {
     assert_eq!(gcs.fleet().len(), 2);
 }
 
+/// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
+/// and its reply already comes from the new id. The clash fix must see that
+/// reply (from either id, on the vehicle's own link) instead of retrying the
+/// old id, which no longer answers.
+#[test]
+fn id_clash_fix_on_ardupilot_47() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14860)).unwrap();
+    gcs.add_link(&udp(14861)).unwrap();
+    let opts = |sysid, index| SimOptions {
+        sysid,
+        home: fleet_home(index),
+        ardupilot_47: true,
+        ..Default::default()
+    };
+    let _a = Sim::start_with("udpout:127.0.0.1:14860", opts(1, 0)).unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let _b = Sim::start_with("udpout:127.0.0.1:14861", opts(1, 1)).unwrap();
+    wait_until("clash", Duration::from_secs(5), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 1 && c.clash)
+    });
+    gcs.pair_start(300, false).unwrap();
+    let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14861", 3).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done", "{r:?}");
+    // Vehicle 1 on the first link was never touched.
+    assert!(gcs
+        .fleet()
+        .iter()
+        .any(|v| v.sysid == 1 && v.link == "udpin:127.0.0.1:14860"));
+    wait_until("new id can be added", Duration::from_secs(3), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 3 && c.can_add && !c.clash)
+    });
+}
+
 /// Distance in metres between two points (small distances).
 fn dist_m(a: (f64, f64), b: (f64, f64)) -> f64 {
     let dn = (b.0 - a.0).to_radians() * 6_371_000.0;
