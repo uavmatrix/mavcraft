@@ -3,7 +3,7 @@
   "summary_one": "{{count}} saved",
   "summary_other": "{{count}} saved",
   "summaryNone": "Save drones to open them together",
-  "empty": "No saved fleets yet. Connect your drones, then press the save button next to Add drone.",
+  "empty": "No saved fleets yet. Connect your drones, then press the save button next to Add vehicle.",
   "defaultName": "Fleet",
   "save": "Save as fleet",
   "saveHelp": "Save the drones connected now as a fleet, to open them all again later",
