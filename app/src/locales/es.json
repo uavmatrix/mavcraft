@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "Listo para armar",
     "prearmBad": "Fallan las comprobaciones previas al armado",
-    "stale": "Sin telemetría",
+    "stale": "Desconectado",
     "staleNever": "Esperando heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1541,7 +1541,7 @@
     "noneFound": "Aún no se encontró vídeo",
     "enterUrl": "Introduce la URL…",
     "fullscreen": "Pantalla completa",
-    "detach": "Abrir en una ventana",
+    "detach": "Abrir vídeo en una ventana",
     "detachHud": "Abrir HUD en una ventana",
     "hudWindow": "HUD",
     "record": "Grabar",

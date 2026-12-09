@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Sẵn sàng arm",
     "prearmBad": "Kiểm tra trước khi arm không đạt",
-    "stale": "Không có telemetry",
+    "stale": "Mất kết nối",
     "staleNever": "Đang chờ heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "Chưa tìm thấy video",
     "enterUrl": "Nhập URL…",
     "fullscreen": "Toàn màn hình",
-    "detach": "Mở trong cửa sổ",
+    "detach": "Mở video trong cửa sổ",
     "detachHud": "Mở HUD trong cửa sổ",
     "closeWindow": "Đóng cửa sổ này",
     "foundCount": "Tìm thấy {{n}} camera, chưa hiển thị. Nhấp để hiện",

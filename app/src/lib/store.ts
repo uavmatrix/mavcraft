@@ -131,6 +131,8 @@ export interface Settings {
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
   videoLowLatency: boolean;
+  /** A stream in its own window shows the HUD over it (off: just the video; the eye button or H turns it on). */
+  videoWindowHud: boolean;
   /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
   videoAspect: Record<string, number>;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
@@ -291,6 +293,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hud: DEFAULT_HUD,
   videoDecoder: "auto",
   videoLowLatency: true,
+  videoWindowHud: false,
   videoAspect: {},
   videoSource: {},
   recordFormat: "mp4",

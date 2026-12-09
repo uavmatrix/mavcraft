@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "可以解鎖",
     "prearmBad": "解鎖前檢查未通過",
-    "stale": "無遙測",
+    "stale": "已中斷連線",
     "staleNever": "等待心跳",
     "staleAge": "{{s}} 秒"
   },
@@ -1539,7 +1539,7 @@
     "noneFound": "尚未找到影片",
     "enterUrl": "輸入網址…",
     "fullscreen": "全螢幕",
-    "detach": "在獨立視窗開啟",
+    "detach": "在獨立視窗開啟視訊",
     "detachHud": "在獨立視窗開啟 HUD",
     "hudWindow": "HUD",
     "record": "錄影",

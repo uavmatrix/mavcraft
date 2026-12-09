@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Ready to arm",
     "prearmBad": "Pre-arm checks failing",
-    "stale": "No telemetry",
+    "stale": "Disconnected",
     "staleNever": "Waiting for heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1661,7 +1661,7 @@
     "noneFound": "No video found yet",
     "enterUrl": "Enter URL…",
     "fullscreen": "Full screen",
-    "detach": "Open in a window",
+    "detach": "Open video in a window",
     "detachHud": "Open HUD in a window",
     "closeWindow": "Close this window",
     "foundCount": "{{n}} camera found, not on screen. Click to show",

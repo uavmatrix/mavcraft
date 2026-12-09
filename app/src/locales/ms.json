@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Sedia untuk ARM",
     "prearmBad": "Semakan pra-ARM gagal",
-    "stale": "Tiada telemetri",
+    "stale": "Terputus",
     "staleNever": "Menunggu heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "Belum jumpa video",
     "enterUrl": "Masukkan URL…",
     "fullscreen": "Skrin penuh",
-    "detach": "Buka dalam tetingkap",
+    "detach": "Buka video dalam tetingkap",
     "detachHud": "Buka HUD dalam tetingkap",
     "closeWindow": "Tutup tetingkap ini",
     "foundCount": "{{n}} kamera dijumpai, tidak di skrin. Klik untuk tunjuk",

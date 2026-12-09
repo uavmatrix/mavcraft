@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "Pronto ad armare",
     "prearmBad": "Controlli pre-armo non superati",
-    "stale": "Nessuna telemetria",
+    "stale": "Disconnesso",
     "staleNever": "In attesa di heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1541,7 +1541,7 @@
     "noneFound": "Nessun video trovato per ora",
     "enterUrl": "Inserisci URL…",
     "fullscreen": "Schermo intero",
-    "detach": "Apri in una finestra",
+    "detach": "Apri video in una finestra",
     "detachHud": "Apri HUD in una finestra",
     "hudWindow": "HUD",
     "record": "Registra",

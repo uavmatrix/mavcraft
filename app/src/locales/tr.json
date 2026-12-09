@@ -284,7 +284,7 @@
     "xtrack": "XTE",
     "prearmOk": "Kilit açmaya hazır",
     "prearmBad": "Kilit açma öncesi kontroller başarısız",
-    "stale": "Telemetri yok",
+    "stale": "Bağlantı kesildi",
     "staleNever": "Heartbeat bekleniyor",
     "staleAge": "{{s}} sn"
   },
@@ -1541,7 +1541,7 @@
     "noneFound": "Henüz video bulunamadı",
     "enterUrl": "URL girin…",
     "fullscreen": "Tam ekran",
-    "detach": "Pencerede aç",
+    "detach": "Videoyu pencerede aç",
     "detachHud": "HUD'u pencerede aç",
     "hudWindow": "HUD",
     "record": "Kaydet",

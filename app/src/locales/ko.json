@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "무장 준비 완료",
     "prearmBad": "사전 무장 점검 실패",
-    "stale": "텔레메트리 없음",
+    "stale": "연결 끊김",
     "staleNever": "하트비트 대기 중",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "아직 영상을 찾지 못했습니다",
     "enterUrl": "URL 입력…",
     "fullscreen": "전체 화면",
-    "detach": "별도 창에서 열기",
+    "detach": "영상을 별도 창에서 열기",
     "detachHud": "HUD를 별도 창에서 열기",
     "closeWindow": "이 창 닫기",
     "foundCount": "카메라 {{n}}대를 찾았지만 화면에 없습니다. 클릭하여 표시",

@@ -104,8 +104,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
         stepHudSmooth(sm, { roll: tel.roll, pitch: tel.pitch, heading: tel.heading, alt, spd }, k);
       }
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
-      // Old data is never drawn as live: grey it out and say how old it is.
-      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, transparent, labels.current);
+      // Old data is never drawn as live: a red badge says so and how old it is.
+      if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, labels.current);
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -144,34 +144,21 @@ type Smooth = {
   alt: number;
   spd: number;
 };
-const AMBER = "#f5a524";
+const STALE_RED = "#e5484d";
+const STALE_TEXT = "#ff8a8d";
 
 /**
- * No telemetry: the HUD is greyed and dimmed so its values can't pass for
- * live ones, and a small pill under the heading box says why and for how long.
+ * No telemetry: a dark pill with a red outline under the heading box says why
+ * and for how long. Nothing else is dimmed or covered, so live video behind
+ * the HUD stays fully visible when only the telemetry link is down.
  */
-function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, now: number, transparent: boolean, L: Labels) {
-  const s = Math.min(w / 560, h / 360);
-  c.save();
-  if (transparent) {
-    // Over video: fade the HUD lines only, the picture may still be live.
-    c.globalCompositeOperation = "destination-in";
-    c.fillStyle = "rgba(0,0,0,0.45)";
-    c.fillRect(0, 0, w, h);
-    c.globalCompositeOperation = "source-over";
-  } else {
-    c.globalCompositeOperation = "saturation";
-    c.fillStyle = "#808080";
-    c.fillRect(0, 0, w, h);
-    c.globalCompositeOperation = "source-over";
-    c.fillStyle = "rgba(12,12,14,0.38)";
-    c.fillRect(0, 0, w, h);
-  }
-
+function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, now: number, L: Labels) {
+  const s = Math.min(w / 560, h / 360) * 1.1;
   const age = staleAge(ageMs, L.staleAge);
   const main = age ? L.stale : L.staleNever;
   const sans = `600 ${Math.round(10.5 * s * 10) / 10}px Inter, system-ui, sans-serif`;
   const mono = `500 ${Math.round(10 * s * 10) / 10}px "JetBrains Mono", ui-monospace, monospace`;
+  c.save();
   c.font = sans;
   const mw = c.measureText(main).width;
   c.font = mono;
@@ -179,35 +166,35 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   const ph = 18 * s;
   const pw = 29 * s + mw + aw;
   const x = w / 2 - pw / 2;
-  const y = 40 * s;
+  const y = (40 * s) / 1.1;
   const mid = y + ph / 2;
-  c.fillStyle = "rgba(14,14,16,0.8)";
-  c.strokeStyle = age ? "rgba(245,165,36,0.45)" : "rgba(255,255,255,0.18)";
+  c.fillStyle = "rgba(14,14,16,0.78)";
+  c.strokeStyle = STALE_RED;
   c.lineWidth = 1;
+  c.shadowColor = "rgba(0,0,0,0.5)";
+  c.shadowBlur = 6;
   c.beginPath();
   c.roundRect(x, y, pw, ph, ph / 2);
   c.fill();
+  c.shadowBlur = 0;
   c.stroke();
-  // Status dot: amber with a slow breathing halo once data has stopped, grey while waiting.
-  c.fillStyle = age ? AMBER : "rgba(255,255,255,0.45)";
-  if (age) {
-    c.globalAlpha = 0.18 + 0.17 * (0.5 + 0.5 * Math.sin(now / 320));
-    c.beginPath();
-    c.arc(x + 10 * s, mid, 5.5 * s, 0, Math.PI * 2);
-    c.fill();
-    c.globalAlpha = 1;
-  }
+  // Red status dot with a slow breathing halo.
+  c.fillStyle = STALE_RED;
+  c.globalAlpha = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(now / 320));
+  c.beginPath();
+  c.arc(x + 10 * s, mid, 5.5 * s, 0, Math.PI * 2);
+  c.fill();
+  c.globalAlpha = 1;
   c.beginPath();
   c.arc(x + 10 * s, mid, 3 * s, 0, Math.PI * 2);
   c.fill();
   c.textAlign = "left";
   c.textBaseline = "middle";
   c.font = sans;
-  c.fillStyle = "rgba(255,255,255,0.88)";
+  c.fillStyle = STALE_TEXT;
   c.fillText(main, x + 19 * s, mid + 0.5);
   if (age) {
     c.font = mono;
-    c.fillStyle = AMBER;
     c.fillText(age, x + 19 * s + mw + 8 * s, mid + 0.5);
   }
   c.restore();

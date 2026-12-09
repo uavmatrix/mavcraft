@@ -288,7 +288,7 @@
     "xtrack": "XTE",
     "prearmOk": "Prêt à armer",
     "prearmBad": "Contrôles pré-armement en échec",
-    "stale": "Pas de télémétrie",
+    "stale": "Déconnecté",
     "staleNever": "En attente du heartbeat",
     "staleAge": "{{s}} s"
   },
@@ -1580,7 +1580,7 @@
     "noneFound": "Aucune vidéo trouvée pour l'instant",
     "enterUrl": "Saisir une URL…",
     "fullscreen": "Plein écran",
-    "detach": "Ouvrir dans une fenêtre",
+    "detach": "Ouvrir la vidéo dans une fenêtre",
     "detachHud": "Ouvrir le HUD dans une fenêtre",
     "closeWindow": "Fermer cette fenêtre",
     "foundCount": "{{n}} caméra trouvée, hors écran. Cliquer pour afficher",
