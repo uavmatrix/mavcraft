@@ -339,7 +339,7 @@ function Palette() {
               {t(`palette.scope.${sc}`)}
             </button>
           ))}
-          <span className="ml-auto text-[11px] text-dim flex items-center gap-1.5">
+          <span className="ms-auto text-[11px] text-dim flex items-center gap-1.5">
             <span className="kbd">Tab</span>
             {t("palette.foot.scope")}
           </span>
@@ -347,16 +347,16 @@ function Palette() {
 
         <div className="flex flex-1 min-h-0">
           {/* Results */}
-          <div ref={listRef} className="w-[52%] min-w-0 border-r border-line overflow-y-auto py-1.5">
+          <div ref={listRef} className="w-[52%] min-w-0 border-e border-line overflow-y-auto py-1.5">
             {!q.trim() && recents.queries.length > 0 && (
               <div className="px-4 pt-1.5 pb-2 flex flex-wrap items-center gap-1.5">
-                <History size={13} className="text-dim mr-0.5" aria-label={t("palette.recentSearches")} />
+                <History size={13} className="text-dim me-0.5" aria-label={t("palette.recentSearches")} />
                 {recents.queries.map((rq) => (
                   <button key={rq} className="h-6 px-2.5 rounded-full border border-line bg-raised text-[11.5px] text-muted hover:text-fg" onClick={() => (setQ(rq), input.current?.focus())}>
                     {rq}
                   </button>
                 ))}
-                <button className="text-[11px] text-dim hover:text-muted ml-1" onClick={() => recents.set({ queries: [], items: [] })}>
+                <button className="text-[11px] text-dim hover:text-muted ms-1" onClick={() => recents.set({ queries: [], items: [] })}>
                   {t("palette.clearRecent")}
                 </button>
               </div>
@@ -369,8 +369,8 @@ function Palette() {
                   <div className="flex items-center gap-1.5 px-4 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[.06em] text-dim">
                     <Icon size={13} />
                     {t(`palette.group.${sec.group}`)}
-                    {sec.group !== "suggested" && sec.group !== "recent" && <span className="ml-auto font-normal normal-case tracking-normal num">{sec.total}</span>}
-                    {sec.group === "suggested" && <span className="ml-auto font-normal normal-case tracking-normal">{stateLabel(t)}</span>}
+                    {sec.group !== "suggested" && sec.group !== "recent" && <span className="ms-auto font-normal normal-case tracking-normal num">{sec.total}</span>}
+                    {sec.group === "suggested" && <span className="ms-auto font-normal normal-case tracking-normal">{stateLabel(t)}</span>}
                   </div>
                   {sec.hits.map((hit) => {
                     rowIndex++;
@@ -387,7 +387,7 @@ function Palette() {
                           data-row={idx}
                           onMouseMove={() => idx !== sel && setSel(idx)}
                           onClick={() => activate(rows[idx])}
-                          className={`relative flex items-center h-7 pl-10 pr-4 text-[11.5px] text-dim cursor-default ${idx === sel ? "bg-primary/8" : ""}`}
+                          className={`relative flex items-center h-7 ps-10 pe-4 text-[11.5px] text-dim cursor-default ${idx === sel ? "bg-primary/8" : ""}`}
                         >
                           {t("palette.more", { count: sec.total - sec.hits.length })}
                         </div>
@@ -425,7 +425,7 @@ function Palette() {
               {t("palette.foot.pin")}
             </span>
           )}
-          <span className="ml-auto flex items-center gap-1">
+          <span className="ms-auto flex items-center gap-1">
             <span className="kbd">Esc</span>
             {t("palette.foot.close")}
           </span>
@@ -466,11 +466,11 @@ function resultRow(hit: Hit, on: boolean, idx: number, hover: () => void, click:
       onClick={click}
       className={`relative flex items-center gap-2.5 h-8 px-4 text-[12.5px] cursor-default ${on ? "bg-primary/8" : ""}`}
     >
-      {on && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-primary" />}
+      {on && <span className="absolute start-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-primary" />}
       <Icon size={14} className={`shrink-0 ${on ? "text-primary" : "text-dim"}`} />
       <span className="flex-1 min-w-0 truncate">
         <span className={i.param ? "num text-[12px]" : ""}>{highlight(i.label, hit.ranges)}</span>
-        {i.crumb && <span className="text-dim text-[11.5px] ml-1.5">{i.crumb}</span>}
+        {i.crumb && <span className="text-dim text-[11.5px] ms-1.5">{i.crumb}</span>}
       </span>
       {i.vehicle && <span className="text-[9.5px] font-bold tracking-wide uppercase px-1.5 rounded-sm text-warn bg-warn/12 border border-warn/35">{t("palette.vehicleTag")}</span>}
       {i.live && <span ref={cellRef(i.live)} data-cell="row" className="num text-[12px] text-fg whitespace-nowrap" />}
@@ -591,7 +591,7 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
         <div className="flex items-baseline gap-1.5">
           <span ref={cellRef(key)} data-cell="big" className="num text-[44px] leading-none font-semibold tracking-tight" />
           <span className="text-dim text-[16px]">{unit}</span>
-          <span data-rate className="ml-auto num text-[11.5px] text-muted" />
+          <span data-rate className="ms-auto num text-[11.5px] text-muted" />
         </div>
         <div className="bg-raised rounded-lg p-2.5">
           <svg viewBox="0 0 300 64" className="w-full h-16" preserveAspectRatio="none">
@@ -701,7 +701,7 @@ function paramPreview(
       {def !== undefined && (
         <div className="text-[11.5px] text-dim num">
           {t("palette.preview.default", { value: +def.toPrecision(7) })}
-          {Math.abs(def - value) > 1e-6 * Math.max(1, Math.abs(def)) && <span className="ml-2 text-primary">●</span>}
+          {Math.abs(def - value) > 1e-6 * Math.max(1, Math.abs(def)) && <span className="ms-2 text-primary">●</span>}
         </div>
       )}
       {m?.s && <div className="text-muted leading-relaxed">{m.s}</div>}
@@ -714,7 +714,7 @@ function paramPreview(
               <button
                 key={v}
                 onClick={() => write(Number(v))}
-                className={`flex items-center gap-2.5 h-[26px] px-2.5 rounded-md text-left ${on ? "bg-primary-soft text-fg shadow-[inset_2px_0_0_var(--primary)]" : "text-muted hover:bg-raised"}`}
+                className={`flex items-center gap-2.5 h-[26px] px-2.5 rounded-md text-start ${on ? "bg-primary-soft text-fg shadow-[inset_2px_0_0_var(--primary)]" : "text-muted hover:bg-raised"}`}
               >
                 <span className="num w-5 text-dim">{v}</span>
                 <span className="flex-1 truncate">{label}</span>
@@ -732,13 +732,13 @@ function paramPreview(
             write(Number(el.value.replace(",", ".")));
           }}
         >
-          <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-right" aria-label={name} />
+          <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />
           {unit && <span className="text-dim">{unit}</span>}
           <button className="btn" type="submit">
             {t("palette.preview.set")}
           </button>
           {m && (m.min !== undefined || m.max !== undefined) && (
-            <span className="text-[11px] text-dim num ml-auto">
+            <span className="text-[11px] text-dim num ms-auto">
               {m.min ?? "…"} – {m.max ?? "…"}
             </span>
           )}

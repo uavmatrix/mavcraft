@@ -25,9 +25,17 @@ export const LANGUAGES = [
   { code: "sv", name: "Swedish", native: "Svenska" },
   { code: "da", name: "Danish", native: "Dansk" },
   { code: "cs", name: "Czech", native: "Čeština" },
+  { code: "he", name: "Hebrew", native: "עברית" },
   { code: "zh-Hans", name: "Chinese (Simplified)", native: "简体中文" },
   { code: "zh-Hant", name: "Chinese (Traditional)", native: "繁體中文" },
 ] as const;
+
+/** Languages written right to left: the document direction is set to rtl for them. */
+export const RTL_LANGUAGES: readonly LangCode[] = ["he"];
+
+export function isRtl(code: string): boolean {
+  return (RTL_LANGUAGES as readonly string[]).includes(code);
+}
 
 export type LangCode = (typeof LANGUAGES)[number]["code"];
 

@@ -126,7 +126,7 @@ export function ScriptsPage() {
         <h2 className="text-[13px] font-semibold">{t("tools.pages.scripts")}</h2>
         <span className="text-line">|</span>
         <EngineStatus />
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-1.5">
           <RestartButton />
           <button className={`btn ${settingsOpen ? "bg-raised" : ""}`} onClick={() => set({ settingsOpen: !settingsOpen })}>
             <Cpu size={14} />
@@ -136,7 +136,7 @@ export function ScriptsPage() {
       </div>
       {enable === 0 && <EnableBanner />}
       <div className="flex-1 min-h-0 flex">
-        <aside className="w-[260px] border-r border-line flex flex-col shrink-0">
+        <aside className="w-[260px] border-e border-line flex flex-col shrink-0">
           <div className="p-2">
             <div className="seg w-full">
               <button className="flex-1" data-on={tab === "vehicle"} onClick={() => set({ tab: "vehicle" })}>
@@ -318,14 +318,14 @@ function ScriptList() {
 function ScriptRow({ name, path, size, status, note, active, dirty }: { name: string; path: string; size: number | null; status: ScriptStatus; note: string; active: boolean; dirty: boolean }) {
   const { t } = useTranslation();
   return (
-    <button onClick={() => void openScript(path, name)} className={`w-full text-left px-3 py-1.5 border-l-2 ${active ? "border-primary bg-raised" : "border-transparent hover:bg-raised/50"}`}>
+    <button onClick={() => void openScript(path, name)} className={`w-full text-start px-3 py-1.5 border-s-2 ${active ? "border-primary bg-raised" : "border-transparent hover:bg-raised/50"}`}>
       <div className="flex items-center gap-2 text-[12px]">
         <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[status]}`} title={t(`scripts.status.${status}`)} />
         <span className="num truncate flex-1">{name}</span>
         {dirty && <i className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" title={t("scripts.edited")} />}
         {size !== null && <span className="num text-dim text-[10.5px]">{fmtBytes(size)}</span>}
       </div>
-      {note && <div className={`pl-3.5 text-[10.5px] truncate ${status === "error" ? "text-bad" : status === "pending" ? "text-warn" : "text-dim"}`}>{note}</div>}
+      {note && <div className={`ps-3.5 text-[10.5px] truncate ${status === "error" ? "text-bad" : status === "pending" ? "text-warn" : "text-dim"}`}>{note}</div>}
     </button>
   );
 }
@@ -369,7 +369,7 @@ function Workbench() {
                 {err.error?.line ? t("scripts.errorAt", { line: err.error.line }) : t("scripts.status.error")}
               </button>
             )}
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               {dirty && !buffer.isNew && (
                 <button className="btn btn-ghost h-6 text-[11px]" onClick={() => useScripts.getState().set({ buffers: { ...useScripts.getState().buffers, [buffer.path]: { ...buffer, text: buffer.saved } } })}>
                   {t("scripts.revert")}
@@ -454,7 +454,7 @@ function Output({ onJump }: { onJump: (l: ConsoleLine) => void }) {
       <div className="flex items-center gap-2 px-3 h-8 border-b border-line text-[11.5px] shrink-0">
         <Terminal size={13} className="text-dim" />
         <span className="font-semibold">{t("scripts.output")}</span>
-        <div className="seg ml-2">
+        <div className="seg ms-2">
           <button data-on={filter === "all"} onClick={() => set({ filter: "all" })}>
             {t("scripts.filter.all")}
           </button>
@@ -465,7 +465,7 @@ function Output({ onJump }: { onJump: (l: ConsoleLine) => void }) {
             {t("scripts.filter.errors")}
           </button>
         </div>
-        <button className="btn btn-ghost h-6 ml-auto text-[11px]" onClick={() => set({ lines: [] })}>
+        <button className="btn btn-ghost h-6 ms-auto text-[11px]" onClick={() => set({ lines: [] })}>
           {t("scripts.clear")}
         </button>
       </div>
@@ -557,13 +557,13 @@ function AppletList() {
           </div>
         )}
         {list.map((a) => (
-          <button key={a.file} onClick={() => set({ applet: a.file })} className={`w-full text-left px-3 py-1.5 border-l-2 ${selected === a.file ? "border-primary bg-raised" : "border-transparent hover:bg-raised/50"}`}>
+          <button key={a.file} onClick={() => set({ applet: a.file })} className={`w-full text-start px-3 py-1.5 border-s-2 ${selected === a.file ? "border-primary bg-raised" : "border-transparent hover:bg-raised/50"}`}>
             <div className="text-[12px] flex items-center gap-2">
               <LibraryBig size={12} className="text-dim shrink-0" />
               <span className="truncate flex-1">{a.title}</span>
               {have.has(a.file) && <span className="text-[10px] text-ok shrink-0">{t("scripts.installed")}</span>}
             </div>
-            {a.summary && <div className="pl-5 text-[10.5px] text-dim truncate">{a.summary}</div>}
+            {a.summary && <div className="ps-5 text-[10.5px] text-dim truncate">{a.summary}</div>}
           </button>
         ))}
         {index && list.length === 0 && <p className="px-3 py-2 text-[11.5px] text-dim">{t("scripts.noApplets")}</p>}
@@ -608,7 +608,7 @@ function AppletView() {
             {applet.vehicles.length > 0 && <> · {applet.vehicles.map((v) => t(`scripts.vehicles.${v}`)).join(", ")}</>}
           </p>
         </div>
-        <div className="ml-auto flex gap-1.5 shrink-0 items-center">
+        <div className="ms-auto flex gap-1.5 shrink-0 items-center">
           <div className="seg">
             <button data-on={view === "doc"} onClick={() => setView("doc")}>
               {t("scripts.description")}
@@ -675,7 +675,7 @@ function SettingsPanel() {
     { bit: 4, key: "noPrearm" },
   ];
   return (
-    <aside className="w-[340px] border-l border-line bg-panel flex flex-col shrink-0">
+    <aside className="w-[340px] border-s border-line bg-panel flex flex-col shrink-0">
       <div className="flex items-center gap-2 px-3 h-9 border-b border-line">
         <Cpu size={13} className="text-primary" />
         <span className="text-[12.5px] font-semibold flex-1">{t("scripts.settings.title")}</span>

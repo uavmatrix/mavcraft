@@ -119,7 +119,7 @@ function SectionHead({ icon: Icon, title, parts, current, choose, badge, childre
       {parts.length > 1 && (
         <label className="relative flex items-center min-w-0">
           <select
-            className="appearance-none bg-transparent text-[11px] pr-3.5 truncate cursor-pointer outline-hidden focus-visible:text-primary"
+            className="appearance-none bg-transparent text-[11px] pe-3.5 truncate cursor-pointer outline-hidden focus-visible:text-primary"
             aria-label={t("payload.choose", { what: title })}
             value={`${current.comp}:${current.device}`}
             onChange={(e) => {
@@ -133,10 +133,10 @@ function SectionHead({ icon: Icon, title, parts, current, choose, badge, childre
               </option>
             ))}
           </select>
-          <ChevronDown size={10} className="absolute right-0 pointer-events-none text-dim" />
+          <ChevronDown size={10} className="absolute end-0 pointer-events-none text-dim" />
         </label>
       )}
-      <span className="ml-auto flex items-center gap-1.5">
+      <span className="ms-auto flex items-center gap-1.5">
         {children}
         <span className="text-[9px] font-semibold uppercase tracking-wider text-muted border border-line rounded px-1 leading-[14px]" title={t(`payload.protocol.${badge}`)}>
           {badge}
@@ -190,7 +190,7 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
         {g.has_pitch && <Slider vertical label={t("payload.pitch")} min={g.pitch_min} max={g.pitch_max} value={pitch} live={g.pitch} onDrag={(v) => aim(v, yaw, false)} onCommit={(v) => aim(v, yaw, true)} />}
       </div>
       {g.has_yaw && (
-        <div className="px-2.5 pt-1.5 pr-[38px]">
+        <div className="px-2.5 pt-1.5 pe-[38px]">
           <Slider label={t("payload.yaw")} min={g.yaw_min} max={g.yaw_max} value={yaw} live={g.yaw} onDrag={(v) => aim(pitch, v, false)} onCommit={(v) => aim(pitch, v, true)} />
         </div>
       )}
@@ -198,7 +198,7 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
         <Readout label={t("payload.pitchShort")} v={g.pitch} />
         {g.has_yaw && <Readout label={t("payload.yawShort")} v={g.yaw} />}
         {g.can_lock && g.has_yaw && (
-          <div className="seg ml-auto h-6" role="group" aria-label={t("payload.yawMode")}>
+          <div className="seg ms-auto h-6" role="group" aria-label={t("payload.yawMode")}>
             <button data-on={!lock} title={t("payload.followHint")} onClick={() => lock && void send(() => core.gimbalPoint(ref, g.pitch ?? 0, g.yaw ?? 0, false, true))}>
               {t("payload.follow")}
             </button>
@@ -335,19 +335,19 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
     >
       {/* grid */}
       <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)", backgroundSize: "25% 25%" }} />
-      <div className="absolute left-0 right-0 h-px bg-muted/60" style={{ top: `${zeroY * 100}%` }} />
+      <div className="absolute start-0 end-0 h-px bg-muted/60" style={{ top: `${zeroY * 100}%` }} />
       {g.has_yaw && <div className="absolute top-0 bottom-0 w-px bg-muted/60" style={{ left: `${zeroX * 100}%` }} />}
       {/* where it points */}
       {spot && (
-        <div className="absolute size-3 -ml-1.5 -mt-1.5 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary),transparent_70%),0_0_12px_var(--primary)] transition-[left,top] duration-100 ease-linear" style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }} />
+        <div className="absolute size-3 -ms-1.5 -mt-1.5 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary),transparent_70%),0_0_12px_var(--primary)] transition-[left,top] duration-100 ease-linear" style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }} />
       )}
       {/* joystick */}
-      <div className="absolute left-1/2 top-1/2 size-[64px] -ml-[32px] -mt-[32px] rounded-full border border-dashed border-muted/50 pointer-events-none" />
+      <div className="absolute start-1/2 top-1/2 size-[64px] -ms-[32px] -mt-[32px] rounded-full border border-dashed border-muted/50 pointer-events-none" />
       <div
-        className={`absolute left-1/2 top-1/2 size-5 -ml-2.5 -mt-2.5 rounded-full border-2 pointer-events-none ${knob ? "border-primary bg-primary/25" : "border-muted/70 bg-raised/60"}`}
+        className={`absolute start-1/2 top-1/2 size-5 -ms-2.5 -mt-2.5 rounded-full border-2 pointer-events-none ${knob ? "border-primary bg-primary/25" : "border-muted/70 bg-raised/60"}`}
         style={knob ? { transform: `translate(${knob.x * 40}px, ${-knob.y * 40}px)` } : { transition: "transform .15s" }}
       />
-      <span className="absolute left-1.5 bottom-1 text-[9px] text-dim pointer-events-none">{t("payload.padLabel")}</span>
+      <span className="absolute start-1.5 bottom-1 text-[9px] text-dim pointer-events-none">{t("payload.padLabel")}</span>
     </div>
   );
 }
@@ -412,8 +412,8 @@ function Slider({ label, min, max, value, live: actual, vertical, onDrag, onComm
       onPointerDown={start}
       onKeyDown={key}
     >
-      <div className={`absolute rounded-full bg-line ${vertical ? "left-1/2 -ml-[2px] w-[4px] top-1 bottom-1" : "top-1/2 -mt-[2px] h-[4px] left-1 right-1"}`} />
-      {a !== null && <div className={`absolute bg-fg/70 ${vertical ? "left-1 right-1 h-[2px]" : "top-1 bottom-1 w-[2px]"}`} style={vertical ? { bottom: `calc(${a * 100}% - 1px)` } : { left: `calc(${a * 100}% - 1px)` }} />}
+      <div className={`absolute rounded-full bg-line ${vertical ? "start-1/2 -ms-[2px] w-[4px] top-1 bottom-1" : "top-1/2 -mt-[2px] h-[4px] start-1 end-1"}`} />
+      {a !== null && <div className={`absolute bg-fg/70 ${vertical ? "start-1 end-1 h-[2px]" : "top-1 bottom-1 w-[2px]"}`} style={vertical ? { bottom: `calc(${a * 100}% - 1px)` } : { left: `calc(${a * 100}% - 1px)` }} />}
       <div
         className="absolute size-3.5 rounded-full bg-primary border-2 border-[var(--panel)] shadow"
         style={vertical ? { left: "50%", marginLeft: -7, bottom: `calc(${f * 100}% - 7px)` } : { top: "50%", marginTop: -7, left: `calc(${f * 100}% - 7px)` }}
@@ -490,7 +490,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
                 <span className="flex-1" />
               )}
               <Hold icon={Plus} label={t("payload.zoomIn")} on={() => void core.cameraZoom(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraZoom(ref, { type: "step", value: 0 }).catch(() => {})} />
-              <span className="num w-8 text-right text-[11px] text-muted">{c.zoom === null ? "" : `${Math.round(zoomDrag ?? c.zoom)}%`}</span>
+              <span className="num w-8 text-end text-[11px] text-muted">{c.zoom === null ? "" : `${Math.round(zoomDrag ?? c.zoom)}%`}</span>
             </div>
           )}
           {c.can_focus && (
@@ -570,7 +570,7 @@ function PayloadMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at:
       <Sep />
       <Item icon={Trash2} danger onClick={run(frame.remove)}>
         {t("payload.remove")}
-        <span className="kbd ml-auto">Del</span>
+        <span className="kbd ms-auto">Del</span>
       </Item>
     </MenuBox>
   );

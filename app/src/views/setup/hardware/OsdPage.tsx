@@ -55,7 +55,7 @@ function OsdOff() {
       <p className="px-3 pb-3 text-[12px] text-muted">{t("osd.offLead")}</p>
       <div className="mx-3 rounded-lg border border-line bg-panel p-3 flex flex-wrap items-center gap-2">
         <span className="text-sm">{t("osd.type")}</span>
-        <select className="input pr-6" value={type} onChange={(e) => setType(Number(e.target.value))} disabled={sent}>
+        <select className="input pe-6" value={type} onChange={(e) => setType(Number(e.target.value))} disabled={sent}>
           {OSD_TYPES.filter(([v]) => v !== 0).map(([v]) => (
             <option key={v} value={v}>
               {t(`osd.types.${v}`)}
@@ -158,7 +158,7 @@ function OsdEditor() {
     params[pname] === undefined ? null : (
       <label className="flex items-center gap-1.5 text-[12px] text-muted" title={pname}>
         {extra}
-        <select className="input pr-6 h-6" value={enumOption(opts, val(pname) ?? NaN)?.v ?? val(pname)} onChange={(e) => edit({ [pname]: Number(e.target.value) })}>
+        <select className="input pe-6 h-6" value={enumOption(opts, val(pname) ?? NaN)?.v ?? val(pname)} onChange={(e) => edit({ [pname]: Number(e.target.value) })}>
           {!enumOption(opts, val(pname) ?? NaN) && <option value={val(pname)}>{val(pname)}</option>}
           {opts.map((o) => (
             <option key={o.v} value={o.v}>
@@ -174,7 +174,7 @@ function OsdEditor() {
         <span className="text-muted">{label}</span>
         <input
           type="number"
-          className="input h-6 w-[78px] text-right num"
+          className="input h-6 w-[78px] text-end num"
           min={min}
           max={max}
           step={step}
@@ -283,7 +283,7 @@ function OsdEditor() {
                       type="number"
                       min={0}
                       max={21}
-                      className="input h-6 w-[52px] text-right num"
+                      className="input h-6 w-[52px] text-end num"
                       value={val(`OSD${screen}_FONT`)}
                       onChange={(e) => e.target.value !== "" && edit({ [`OSD${screen}_FONT`]: Math.min(21, Math.max(0, Number(e.target.value))) })}
                     />
@@ -292,7 +292,7 @@ function OsdEditor() {
               : params.OSD_FONT !== undefined && (
                   <label className="flex items-center gap-1.5 text-[12px] text-muted" title="OSD_FONT">
                     {t("osd.font")}
-                    <select className="input pr-6 h-6" value={val("OSD_FONT")} onChange={(e) => edit({ OSD_FONT: Number(e.target.value) })}>
+                    <select className="input pe-6 h-6" value={val("OSD_FONT")} onChange={(e) => edit({ OSD_FONT: Number(e.target.value) })}>
                       {[0, 1, 2, 3, 4].map((f) => (
                         <option key={f} value={f}>
                           {t(`osd.fonts.${f}`, { defaultValue: String(f) })}
@@ -343,7 +343,7 @@ function OsdEditor() {
                 <label className="flex items-center justify-between gap-2 text-[12px]">
                   <span className="text-muted">{t("osd.copyTo")}</span>
                   <select
-                    className="input pr-6 h-6"
+                    className="input pe-6 h-6"
                     value=""
                     onChange={(e) => {
                       const to = Number(e.target.value) as ScreenNo;
@@ -371,7 +371,7 @@ function OsdEditor() {
                   params[p] === undefined ? null : (
                     <label key={p} className="flex items-center justify-between gap-2 text-[12px]" title={p}>
                       <span className="text-muted">{t(`osd.auto.${p}`)}</span>
-                      <select className="input pr-6 h-6" value={val(p)} onChange={(e) => edit({ [p]: Number(e.target.value) })}>
+                      <select className="input pe-6 h-6" value={val(p)} onChange={(e) => edit({ [p]: Number(e.target.value) })}>
                         {[0, 1, 2, 3, 4].map((n) => (
                           <option key={n} value={n}>
                             {n === 0 ? t("osd.noChange") : t("osd.screen", { n })}
@@ -437,7 +437,7 @@ function OsdEditor() {
                           toggle(it);
                         }}
                       >
-                        <i className={`absolute top-[1.5px] w-[8px] h-[8px] rounded-full ${it.en ? "left-[12px] bg-white" : "left-[2px] bg-dim"}`} />
+                        <i className={`absolute top-[1.5px] w-[8px] h-[8px] rounded-full ${it.en ? "start-[12px] bg-white" : "start-[2px] bg-dim"}`} />
                       </button>
                       <span className={`flex-1 truncate ${it.en ? "" : "text-dim"} ${clash.has(it.key) ? "text-warn" : ""}`}>{name(it.key)}</span>
                       {it.en && (

@@ -54,7 +54,7 @@ export function MessagesSection() {
             />
           ))}
         </div>
-        <span className="text-xs text-muted w-24 text-right">{t(`messages.settingsPane.pos.${p.position}`)}</span>
+        <span className="text-xs text-muted w-24 text-end">{t(`messages.settingsPane.pos.${p.position}`)}</span>
       </Row>
       <Row label={t("messages.settingsPane.textSize")} help={t("messages.settingsPane.textSizeHelp")}>
         {seg(p.textSize, SIZES, (v) => v.toUpperCase(), (v) => p.set({ textSize: v }))}

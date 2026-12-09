@@ -98,7 +98,7 @@ export function GeotagPanel() {
 
   return (
     <div className="flex-1 flex min-h-0">
-      <div className="w-[520px] shrink-0 border-r border-line flex flex-col min-h-0">
+      <div className="w-[520px] shrink-0 border-e border-line flex flex-col min-h-0">
         <div className="p-3 flex flex-col gap-2.5 border-b border-line text-[12px]">
           <div className="flex items-center gap-2">
             <button className="btn h-7" disabled={busy} onClick={async () => {
@@ -120,7 +120,7 @@ export function GeotagPanel() {
                 <span className="label w-16">{t("review.geo.match")}</span>
                 <div className="seg">
                   <button data-on={mode.kind === "triggers"} disabled={!preview?.triggers} onClick={() => setMode({ kind: "triggers", skip: 0 })}>
-                    <Camera size={11} className="inline -mt-px mr-1" />
+                    <Camera size={11} className="inline -mt-px me-1" />
                     {t("review.geo.byTrigger", { count: preview?.triggers ?? 0 })}
                   </button>
                   <button data-on={mode.kind === "time"} onClick={() => setOffset(offsetText)}>
@@ -190,12 +190,12 @@ export function GeotagPanel() {
                 const p = photos?.find((x) => x.path === m.path);
                 return (
                   <tr key={m.path} className={`border-b border-line/50 cursor-pointer ${sel?.path === m.path ? "bg-primary-soft" : "hover:bg-raised/50"}`} onClick={() => setSel(m)}>
-                    <td className="pl-3 py-1 num text-dim w-8">{i + 1}</td>
+                    <td className="ps-3 py-1 num text-dim w-8">{i + 1}</td>
                     <td className="py-1 truncate max-w-[150px]" title={m.name}>
                       {m.name}
                     </td>
                     <td className="py-1 num text-muted">{p?.taken_us != null ? fmtCamera(p.taken_us) : "–"}</td>
-                    <td className="py-1 pr-3 text-right">
+                    <td className="py-1 pe-3 text-end">
                       {m.status === "ok" ? (
                         <span className="num text-muted" title={`${m.lat.toFixed(7)}, ${m.lon.toFixed(7)}, ${m.alt.toFixed(1)} m`}>
                           {m.trigger !== null ? `#${m.trigger + 1} · ` : ""}
@@ -215,7 +215,7 @@ export function GeotagPanel() {
       <div className="relative flex-1 min-w-0">
         <ReviewMap photos={rows} selected={sel?.path ?? null} onPhoto={setSel} />
         {sel && (
-          <div className="absolute top-2 left-2 z-[500] w-[220px] rounded-lg border border-line bg-panel/95 shadow-lg p-2 text-[11px]">
+          <div className="absolute top-2 start-2 z-[500] w-[220px] rounded-lg border border-line bg-panel/95 shadow-lg p-2 text-[11px]">
             {thumb ? <img src={thumb} alt="" className="w-full rounded mb-1.5" /> : null}
             <div className="font-medium truncate">{sel.name}</div>
             {sel.status === "ok" ? (

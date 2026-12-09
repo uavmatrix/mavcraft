@@ -50,7 +50,7 @@ export function ProximityRadar({ g, frame, menu, setMenu, returnFocus }: { g: Ga
         {state && (
           <span
             data-avoid-state={state}
-            className={`ml-auto rounded px-1.5 leading-[16px] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${TONE[tone]} ${state === "holding" ? "animate-pulse" : ""}`}
+            className={`ms-auto rounded px-1.5 leading-[16px] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${TONE[tone]} ${state === "holding" ? "animate-pulse" : ""}`}
             title={a?.margin != null ? t(`proximity.avoidHelp.${a.behaviour}`, { margin: fmtUnit("dist", a.margin) }) : undefined}
           >
             {t(`proximity.state.${state}`)}
@@ -167,7 +167,7 @@ function Footer({ v }: { v: ProximityView | null }) {
       ) : (
         <span className="text-dim">{hasData(v) ? t("proximity.clear") : "–"}</span>
       )}
-      <span className="ml-auto flex items-center gap-2 text-dim num">
+      <span className="ms-auto flex items-center gap-2 text-dim num">
         {v?.up != null && (
           <span className="flex items-center gap-0.5" title={t("proximity.up")}>
             <ArrowUp size={10} />
@@ -201,7 +201,7 @@ function RadarMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at: R
       {RANGES.map((r) => (
         <Item key={r} icon={Ruler} onClick={run(() => frame.update({ max: r || undefined }))}>
           {r ? t("proximity.rangeFixed", { range: fmtUnit("dist", r, 0) }) : t("proximity.rangeAuto")}
-          {(g.max ?? 0) === r && <span className="ml-auto text-primary">✓</span>}
+          {(g.max ?? 0) === r && <span className="ms-auto text-primary">✓</span>}
         </Item>
       ))}
       <Sep />
@@ -219,7 +219,7 @@ function RadarMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at: R
       <Sep />
       <Item icon={Trash2} danger onClick={run(frame.remove)}>
         {t("proximity.remove")}
-        <span className="kbd ml-auto">Del</span>
+        <span className="kbd ms-auto">Del</span>
       </Item>
     </MenuBox>
   );

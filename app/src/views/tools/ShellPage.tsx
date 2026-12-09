@@ -330,13 +330,13 @@ export function ShellPage() {
 
       <div className="relative border-t border-line bg-panel px-3 py-2 flex flex-col gap-1.5">
         {suggestions.length > 0 && (
-          <div className="absolute bottom-full left-3 mb-1 w-[min(420px,calc(100%-24px))] bg-panel border border-line rounded-lg shadow-xl p-1 z-20" role="listbox">
+          <div className="absolute bottom-full start-3 mb-1 w-[min(420px,calc(100%-24px))] bg-panel border border-line rounded-lg shadow-xl p-1 z-20" role="listbox">
             {suggestions.map((s, i) => (
               <button
                 key={s.text}
                 role="option"
                 aria-selected={i === sel}
-                className={`w-full flex items-center justify-between gap-3 px-2 py-1 rounded text-left text-[12px] ${i === sel ? "bg-raised" : "hover:bg-raised"}`}
+                className={`w-full flex items-center justify-between gap-3 px-2 py-1 rounded text-start text-[12px] ${i === sel ? "bg-raised" : "hover:bg-raised"}`}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   void run(s.text);
@@ -388,9 +388,9 @@ export function ShellPage() {
               </button>
             ))}
           {port && <span className="text-[11px] text-dim">{t("tools.shell.portNote")}</span>}
-          <span className="ml-auto text-[11px] text-dim whitespace-nowrap">
+          <span className="ms-auto text-[11px] text-dim whitespace-nowrap">
             {t("tools.shell.keys")}
-            <span className="num ml-3">
+            <span className="num ms-3">
               {t("tools.shell.traffic", { rx: fmtK(rx), tx: fmtK(tx) })}
             </span>
           </span>

@@ -143,7 +143,7 @@ const NO_MODES: string[] = [];
 function Item({ icon, label, hint, onClick, disabled, danger, chevron, open }: { icon: React.ReactNode; label: string; hint?: string; onClick?: () => void; disabled?: boolean; danger?: boolean; chevron?: boolean; open?: boolean }) {
   return (
     <button
-      className={`w-full text-left flex items-start gap-2.5 px-3 py-[5px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`}
+      className={`w-full text-start flex items-start gap-2.5 px-3 py-[5px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -328,11 +328,11 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
           onClick={() => setSub(sub === "icon" ? null : "icon")}
         />
         {sub === "icon" && (
-          <div className="pl-8 pr-2 pb-1">
+          <div className="ps-8 pe-2 pb-1">
             {(["outline", "solid"] as const).map((m) => (
               <button
                 key={m}
-                className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === iconStyle ? "text-primary" : ""}`}
+                className={`w-full text-start h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === iconStyle ? "text-primary" : ""}`}
                 onClick={() => useApp.getState().setSettings({ vehicleIconStyle: m })}
               >
                 <span className="w-3">{m === iconStyle && <Check size={12} />}</span>
@@ -343,7 +343,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             {([undefined, ...ICON_SIZES] as const).map((m) => (
               <button
                 key={m ?? "default"}
-                className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === ownIconSize ? "text-primary" : ""}`}
+                className={`w-full text-start h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === ownIconSize ? "text-primary" : ""}`}
                 onClick={() => setVehicleMeta(sysid, { iconSize: m })}
               >
                 <span className="w-3">{m === ownIconSize && <Check size={12} />}</span>
@@ -363,7 +363,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
         {sub === "label" && <VehicleLabelMenu />}
         <Item icon={<Radio size={13} />} label={t("fleet.menu.group")} hint={groupHint(groups, sysid, t)} chevron open={sub === "group"} onClick={() => setSub(sub === "group" ? null : "group")} />
         {sub === "group" && (
-          <div className="pl-8 pr-2 pb-1">
+          <div className="ps-8 pe-2 pb-1">
             {groups.map((g) => (
               <button key={g.id} className="w-full flex items-center gap-2 h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised" onClick={() => toggleInGroup(g.id, sysid)}>
                 <span className="w-3">{g.members.includes(sysid) && <Check size={12} className="text-primary" />}</span>
@@ -371,7 +371,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
               </button>
             ))}
             {newGroup === null ? (
-              <button className="w-full text-left h-6 px-1.5 rounded-sm text-[12px] text-dim hover:text-fg hover:bg-raised" onClick={() => setNewGroup("")}>
+              <button className="w-full text-start h-6 px-1.5 rounded-sm text-[12px] text-dim hover:text-fg hover:bg-raised" onClick={() => setNewGroup("")}>
                 + {t("fleet.newGroup")}
               </button>
             ) : (
@@ -390,12 +390,12 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
         <Sep />
         <Item icon={<Play size={13} />} label={t("fleet.menu.mode")} hint={t(`mode.${v.mode}`, { defaultValue: v.mode })} chevron open={sub === "mode"} onClick={() => setSub(sub === "mode" ? null : "mode")} />
         {sub === "mode" && (
-          <div className="pl-8 pr-2 pb-1 max-h-[200px] overflow-y-auto">
+          <div className="ps-8 pe-2 pb-1 max-h-[200px] overflow-y-auto">
             {modes.length === 0 && <div className="text-[11px] text-dim px-1.5 py-1">{t("fleet.noModes")}</div>}
             {modes.map((m) => (
               <button
                 key={m}
-                className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === v.mode ? "text-primary" : ""}`}
+                className={`w-full text-start h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${m === v.mode ? "text-primary" : ""}`}
                 disabled={m === v.mode}
                 onClick={() => act("mode", { mode: m })}
               >
@@ -482,7 +482,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     <span className="inline-flex items-center gap-1">
       <input
         type="number"
-        className="input h-6 w-16 num text-right text-[12px]"
+        className="input h-6 w-16 num text-end text-[12px]"
         value={v}
         min={0}
         max={max}
@@ -611,7 +611,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
                 <div className="flex items-center gap-1.5">
                   <ChevronRight size={12} className="text-primary shrink-0" />
                   <span>{tm(r.impact)}</span>
-                  {plan.gap > 0 && <span className="ml-auto shrink-0 text-[11px] text-dim num">{r.delay ? t("fleet.preview.after", { s: r.delay }) : t("fleet.preview.first")}</span>}
+                  {plan.gap > 0 && <span className="ms-auto shrink-0 text-[11px] text-dim num">{r.delay ? t("fleet.preview.after", { s: r.delay }) : t("fleet.preview.first")}</span>}
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 text-muted">

@@ -144,7 +144,7 @@ export function VideoMenu() {
       >
         {target ? t(isTile ? "video.closeTile" : "video.stop") : t("video.show")}
         {!isTile && !ownWindow && (
-          <span className="ml-auto text-[10.5px] text-dim truncate max-w-[150px]" title={t(s.videoState, { codec: s.videoDetail })}>
+          <span className="ms-auto text-[10.5px] text-dim truncate max-w-[150px]" title={t(s.videoState, { codec: s.videoDetail })}>
             {t(s.videoState, { codec: s.videoDetail })}
           </span>
         )}
@@ -155,7 +155,7 @@ export function VideoMenu() {
         onClick={() => (target && void toggleRecordingAnywhere(target), close())}
       >
         {recording ? t("video.stopRecord") : t("video.record")}
-        {recording && <span className="ml-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
+        {recording && <span className="ms-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
       </Item>
       {ownWindow ? (
         <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>
@@ -187,14 +187,14 @@ export function VideoMenu() {
         {s.videoSources.map((v) => (
           <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)}>
             <SourceName url={v.url} className="text-[11.5px]" />
-            <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
+            <span className="ms-auto ps-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
             <AddBtn hidden={shown.includes(v.url) || full || !on} onClick={() => (addVideoTile(v.url), close())} />
           </Item>
         ))}
         {recent.map((u) => (
           <Item key={u} icon={shown.includes(u) ? Check : Circle} onClick={() => pick(u)}>
             <SourceName url={u} className="text-[11.5px]" />
-            <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">
+            <span className="ms-auto ps-2 text-[10px] text-dim shrink-0">
               {t(u === current ? "video.kind.current" : shown.includes(u) ? "video.kind.tile" : "video.kind.recent")}
             </span>
             <AddBtn hidden={shown.includes(u) || full || !on} onClick={() => (addVideoTile(u), close())} />
@@ -244,7 +244,7 @@ export function VideoMenu() {
         {FIELDS.map((f) => (
           <Item key={f.key} icon={hud.user.includes(f.key) ? Check : Circle} onClick={() => setHud({ user: toggleIn(hud.user, f.key) })}>
             {fieldLabel(t, f.key)}
-            {f.unit && <span className="ml-auto text-[10.5px] text-dim">{f.unit}</span>}
+            {f.unit && <span className="ms-auto text-[10.5px] text-dim">{f.unit}</span>}
           </Item>
         ))}
       </Sub>
@@ -264,7 +264,7 @@ export function VideoMenu() {
       </Sub>
       <Item icon={hud.icons ? Eye : EyeOff} onClick={() => setHud({ icons: !hud.icons })}>
         {t("hudMenu.showIcons")}
-        {hud.icons && <Check size={13} className="ml-auto text-muted" />}
+        {hud.icons && <Check size={13} className="ms-auto text-muted" />}
       </Item>
       <Sub icon={Gauge} label={t("hudMenu.tapes")}>
         {(["ground", "air"] as const).map((v) => (
@@ -310,7 +310,7 @@ export function VideoMenu() {
       <Sep />
       <Item icon={ArrowLeftRight} disabled={!on} onClick={() => (s.setSettings({ mainView: s.settings.mainView === "video" ? "map" : "video" }), close())}>
         {t("video.swap")}
-        <span className="kbd ml-auto">V</span>
+        <span className="kbd ms-auto">V</span>
       </Item>
       <Item
         icon={Maximize}
@@ -378,11 +378,11 @@ function Sub({ icon: Icon, label, children, disabled }: { icon: typeof Play; lab
       <button
         disabled={disabled}
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${open ? "bg-raised" : ""}`}
+        className={`w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${open ? "bg-raised" : ""}`}
       >
         <Icon size={13} className="shrink-0 text-muted" />
         {label}
-        <ChevronRight size={13} className="ml-auto text-dim" />
+        <ChevronRight size={13} className="ms-auto text-dim" />
       </button>
       {open && (
         <div
@@ -416,7 +416,7 @@ function ColorItem({ label, value, fallback, set }: { label: string; value: stri
         <span
           role="button"
           title={t("hudMenu.resetColor")}
-          className="ml-auto w-5 h-5 grid place-items-center rounded-sm text-muted hover:text-fg hover:bg-line"
+          className="ms-auto w-5 h-5 grid place-items-center rounded-sm text-muted hover:text-fg hover:bg-line"
           onClick={(e) => {
             e.preventDefault();
             set(null);
@@ -456,7 +456,7 @@ function Item({
     <button
       disabled={disabled}
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${mono ? "num text-[11.5px]" : ""}`}
+      className={`w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${mono ? "num text-[11.5px]" : ""}`}
     >
       <Icon size={13} className={`shrink-0 text-muted ${spin ? "animate-spin" : ""}`} />
       {children}

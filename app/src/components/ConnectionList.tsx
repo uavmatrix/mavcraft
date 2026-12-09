@@ -194,15 +194,15 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const tint = tone === "bad" ? "bg-bad/[0.07]" : needsYou ? "bg-warn/[0.07]" : "";
   return (
     <div className={`border-b border-line/60 ${tint}`} data-conn-row={url}>
-      <div className="flex items-center gap-2 pl-2 pr-1.5 py-1.5">
+      <div className="flex items-center gap-2 ps-2 pe-1.5 py-1.5">
         <i className="w-[3px] self-stretch rounded-sm shrink-0" style={{ background: lead ? vehicleColor(lead.sysid) : "var(--color-line)" }} />
-        <button className="flex-1 min-w-0 text-left" aria-expanded={expanded} onClick={() => setOpen((o) => !o)}>
+        <button className="flex-1 min-w-0 text-start" aria-expanded={expanded} onClick={() => setOpen((o) => !o)}>
           <span className="flex items-center gap-1.5 min-w-0 text-[12.5px] font-semibold">
             <span className="truncate">{on.length ? on.map((v) => vehicleName(v.sysid)).join(", ") : text}</span>
             {on.some((v) => v.armed) && <span className="text-[9px] leading-none px-1 py-[2px] rounded-sm bg-bad text-white font-bold tracking-wide shrink-0">{t("fleet.armedShort")}</span>}
             {lead && <span className="text-[11px] font-normal text-muted truncate">{t(`mode.${lead.mode}`, { defaultValue: lead.mode })}</span>}
             {lead && lead.battery_remaining >= 0 && (
-              <span className={`ml-auto pl-1 num text-[11px] font-normal shrink-0 ${lead.battery_remaining < 30 ? "text-bad" : lead.battery_remaining < 50 ? "text-warn" : "text-muted"}`}>{lead.battery_remaining}%</span>
+              <span className={`ms-auto ps-1 num text-[11px] font-normal shrink-0 ${lead.battery_remaining < 30 ? "text-bad" : lead.battery_remaining < 50 ? "text-warn" : "text-muted"}`}>{lead.battery_remaining}%</span>
             )}
           </span>
           <span className="flex items-center gap-1.5 min-w-0 pt-0.5 text-[10.5px] text-dim whitespace-nowrap">
@@ -247,11 +247,11 @@ function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
         {cams.length > 1 && <span className="text-[9px] font-semibold">{cams.length}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
+        <div className="absolute end-0 top-full mt-1 z-20 min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
           {cams.map((u) => (
             <button
               key={u}
-              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-left hover:bg-raised"
+              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
               onClick={() => {
                 makeMain(u);
                 setOpen(false);
@@ -280,11 +280,11 @@ function RowMenu({ url, id, removable, armed }: { url: string; id: string | null
         <MoreHorizontal size={13} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
+        <div role="menu" className="absolute end-0 top-full mt-1 z-20 min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
           {id && (
             <button
               role="menuitem"
-              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-left hover:bg-raised"
+              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
               onClick={() => {
                 void navigator.clipboard?.writeText(id).then(() => {
                   setCopied(true);
@@ -302,7 +302,7 @@ function RowMenu({ url, id, removable, armed }: { url: string; id: string | null
           {removable && (
             <button
               role="menuitem"
-              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-left text-bad hover:bg-raised"
+              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start text-bad hover:bg-raised"
               onClick={() => {
                 setOpen(false);
                 void guarded({ kind: "disconnect" }, armed, () => run(core.removeLink(url)));
@@ -322,7 +322,7 @@ function RowMenu({ url, id, removable, armed }: { url: string; id: string | null
 function RowDetails({ url, id, uav, on }: { url: string; id: string | null; uav: UavLink | undefined; on: FleetVehicle[] }) {
   const { t } = useTranslation();
   return (
-    <div className="pl-[17px] pr-3 pb-2 text-[10.5px]">
+    <div className="ps-[17px] pe-3 pb-2 text-[10.5px]">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-muted">
         {id && (
           <>

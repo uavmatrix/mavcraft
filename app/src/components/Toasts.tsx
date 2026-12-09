@@ -14,10 +14,10 @@ const DOT = { info: "bg-dim", ok: "bg-ok", warn: "bg-warn", error: "bg-bad" };
 /** Where the stack sits for each Position setting; the side ones keep clear of the rails and open drawers. */
 const PLACE: Record<ToastPos, string> = {
   "top-left": "top-[50px] items-start",
-  top: "top-[50px] left-1/2 -translate-x-1/2 items-center",
+  top: "top-[50px] start-1/2 -translate-x-1/2 items-center",
   "top-right": "top-[50px] items-end",
   "bottom-left": "bottom-3 items-start",
-  bottom: "bottom-3 left-1/2 -translate-x-1/2 items-center",
+  bottom: "bottom-3 start-1/2 -translate-x-1/2 items-center",
   "bottom-right": "bottom-3 items-end",
 };
 export const TOAST_PX: Record<TextSize, number> = { s: 11, m: 12, l: 14, xl: 16 };

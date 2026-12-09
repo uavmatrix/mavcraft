@@ -82,7 +82,7 @@ export function MapOverlays() {
 function Item({ icon, label, hint, onClick, disabled, chevron, open, on }: { icon: React.ReactNode; label: string; hint?: string; onClick?: () => void; disabled?: boolean; chevron?: boolean; open?: boolean; on?: boolean }) {
   const { t } = useTranslation();
   return (
-    <button className={`w-full text-left flex items-start gap-2.5 px-3 py-[4px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"}`} disabled={disabled} onClick={onClick}>
+    <button className={`w-full text-start flex items-start gap-2.5 px-3 py-[4px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"}`} disabled={disabled} onClick={onClick}>
       <span className={`mt-[2px] w-[14px] shrink-0 ${on ? "text-primary" : "text-muted"}`}>{icon}</span>
       <span className="flex-1 min-w-0">
         <span className="block text-[12.5px]">{label}</span>
@@ -96,7 +96,7 @@ function Item({ icon, label, hint, onClick, disabled, chevron, open, on }: { ico
 
 function SubItem({ label, hint, onClick, disabled, danger }: { label: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return (
-    <button className={`w-full text-left px-1.5 py-[3px] rounded-sm text-[12px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`} disabled={disabled} onClick={onClick}>
+    <button className={`w-full text-start px-1.5 py-[3px] rounded-sm text-[12px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`} disabled={disabled} onClick={onClick}>
       <span className="block">{label}</span>
       {hint && <span className="block text-[10.5px] text-dim leading-tight truncate">{hint}</span>}
     </button>
@@ -108,7 +108,7 @@ function Sep() {
 }
 
 function Group({ children }: { children: React.ReactNode }) {
-  return <div className="pl-8 pr-2 pb-1 max-h-[220px] overflow-y-auto">{children}</div>;
+  return <div className="ps-8 pe-2 pb-1 max-h-[220px] overflow-y-auto">{children}</div>;
 }
 
 function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: number }) {
@@ -206,9 +206,9 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
             <SubItem label={footprintOn ? t("mapMenu.footprintOff") : t("mapMenu.footprintOn")} onClick={() => set({ footprint: !footprintOn })} />
             <div className="flex items-center gap-1.5 px-1.5 py-1 text-[11.5px] text-muted">
               {t("mapMenu.fov")}
-              <input type="number" className="input h-6 w-14 num text-right text-[12px]" value={hfov} min={1} max={179} onChange={(e) => Number(e.target.value) > 0 && set({ hfov: Number(e.target.value) })} />
+              <input type="number" className="input h-6 w-14 num text-end text-[12px]" value={hfov} min={1} max={179} onChange={(e) => Number(e.target.value) > 0 && set({ hfov: Number(e.target.value) })} />
               ×
-              <input type="number" className="input h-6 w-14 num text-right text-[12px]" value={vfov} min={1} max={179} onChange={(e) => Number(e.target.value) > 0 && set({ vfov: Number(e.target.value) })} />°
+              <input type="number" className="input h-6 w-14 num text-end text-[12px]" value={vfov} min={1} max={179} onChange={(e) => Number(e.target.value) > 0 && set({ vfov: Number(e.target.value) })} />°
             </div>
             <SubItem label={t("mapMenu.footprintClear")} disabled={useMapTools.getState().footprints.length === 0} onClick={() => set({ footprints: [] })} />
           </Group>
@@ -314,7 +314,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
           {kind === "flyTo" && (
             <label className="flex items-center gap-2">
               <span className="text-muted">{t("fleet.preview.alt")}</span>
-              <input type="number" className="input h-7 w-20 num text-right" value={alt} min={0} onChange={(e) => setAlt(e.target.value)} />
+              <input type="number" className="input h-7 w-20 num text-end" value={alt} min={0} onChange={(e) => setAlt(e.target.value)} />
               <span className="text-dim">{t("mapMenu.aboveHome")}</span>
             </label>
           )}

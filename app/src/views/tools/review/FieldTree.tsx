@@ -27,7 +27,7 @@ export function FieldTree() {
   const count = (key: string) => plotted.filter((p) => p.key === key).length;
 
   return (
-    <div className="w-[230px] shrink-0 border-r border-line flex flex-col min-h-0">
+    <div className="w-[230px] shrink-0 border-e border-line flex flex-col min-h-0">
       <div className="p-2 border-b border-line flex flex-col gap-1.5">
         <div className="flex flex-wrap gap-1">
           {presets.map((id) => (
@@ -46,8 +46,8 @@ export function FieldTree() {
           )}
         </div>
         <label className="relative">
-          <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-dim" />
-          <input className="input w-full h-6 pl-6 text-[11.5px]" placeholder={t("review.graph.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search size={12} className="absolute start-2 top-1/2 -translate-y-1/2 text-dim" />
+          <input className="input w-full h-6 ps-6 text-[11.5px]" placeholder={t("review.graph.search")} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
       </div>
       <div className="flex-1 overflow-y-auto py-1 text-[11.5px]">
@@ -57,7 +57,7 @@ export function FieldTree() {
           return (
             <div key={m.key}>
               <button
-                className="w-full flex items-center gap-1 px-2 py-[3px] text-left hover:bg-raised/60"
+                className="w-full flex items-center gap-1 px-2 py-[3px] text-start hover:bg-raised/60"
                 onClick={() =>
                   setOpen((s) => {
                     const x = new Set(s);
@@ -76,7 +76,7 @@ export function FieldTree() {
                 fields.map((f) => {
                   const c = color(m.key, f.name);
                   return (
-                    <button key={f.name} className="w-full flex items-center gap-1.5 pl-6 pr-2 py-[2px] text-left hover:bg-raised/60" onClick={() => toggleField(m.key, f.name)}>
+                    <button key={f.name} className="w-full flex items-center gap-1.5 ps-6 pe-2 py-[2px] text-start hover:bg-raised/60" onClick={() => toggleField(m.key, f.name)}>
                       <i className="w-2 h-2 rounded-sm shrink-0 border" style={{ background: c ?? "transparent", borderColor: c ?? "var(--line)" }} />
                       <span className={`flex-1 truncate ${c ? "text-fg" : "text-muted"}`}>{f.name}</span>
                       {f.unit && <span className="text-[10px] text-dim">{f.unit}</span>}

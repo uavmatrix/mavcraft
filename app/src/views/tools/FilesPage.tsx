@@ -150,9 +150,9 @@ export function FilesPage() {
       {entries && entries.length > 0 && (
         <table className="w-full text-[12px]">
           <thead>
-            <tr className="text-[10.5px] text-dim text-left border-b border-line">
+            <tr className="text-[10.5px] text-dim text-start border-b border-line">
               <th className="font-normal px-3 py-1">{t("tools.files.name")}</th>
-              <th className="font-normal px-3 py-1 text-right w-24">{t("tools.files.size")}</th>
+              <th className="font-normal px-3 py-1 text-end w-24">{t("tools.files.size")}</th>
               <th className="w-32" />
             </tr>
           </thead>
@@ -162,12 +162,12 @@ export function FilesPage() {
               return (
                 <tr key={e.name} className="group border-b border-line/50 hover:bg-raised/50">
                   <td className="px-3 py-1">
-                    <button className="flex items-center gap-2 text-left w-full" onClick={() => (e.dir ? load(full) : undefined)} onDoubleClick={() => !e.dir && run(tools.ftpDownload(full))}>
+                    <button className="flex items-center gap-2 text-start w-full" onClick={() => (e.dir ? load(full) : undefined)} onDoubleClick={() => !e.dir && run(tools.ftpDownload(full))}>
                       {e.dir ? <Folder size={13} className="text-primary shrink-0" /> : <File size={13} className="text-dim shrink-0" />}
                       <span className={`num truncate ${e.dir ? "text-fg" : ""}`}>{e.name}</span>
                     </button>
                   </td>
-                  <td className="px-3 py-1 text-right num text-muted">{e.dir ? "" : fmtBytes(e.size)}</td>
+                  <td className="px-3 py-1 text-end num text-muted">{e.dir ? "" : fmtBytes(e.size)}</td>
                   <td className="px-2 py-0.5">
                     <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                       {!e.dir && (

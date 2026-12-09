@@ -154,7 +154,7 @@ function NtripForm() {
       <Row label={t("rtk.caster")}>
         <input className="input w-36 num" placeholder="rtk2go.com" value={p.host} onChange={(e) => p.set({ host: e.target.value })} />
         <input
-          className="input w-16 num text-right"
+          className="input w-16 num text-end"
           value={p.port}
           onChange={(e) => p.set({ port: Number(e.target.value.replace(/\D/g, "")) || 0 })}
           title={t("link.port")}
@@ -200,7 +200,7 @@ function NtripForm() {
           {sorted.map((m) => (
             <button
               key={m.name}
-              className={`w-full text-left px-2 py-1 border-b border-line/60 last:border-b-0 hover:bg-raised ${m.name === p.mountpoint ? "bg-primary/10" : ""}`}
+              className={`w-full text-start px-2 py-1 border-b border-line/60 last:border-b-0 hover:bg-raised ${m.name === p.mountpoint ? "bg-primary/10" : ""}`}
               onClick={() => {
                 p.set({ mountpoint: m.name, sendPosition: m.nmea || m.networkSolution || p.sendPosition });
                 setTable(null);
@@ -210,7 +210,7 @@ function NtripForm() {
                 <b className="text-xs num truncate">{m.name}</b>
                 {m.networkSolution && <span className="text-[9.5px] px-1 rounded-sm border border-line text-muted">{t("rtk.vrs")}</span>}
                 {m.fee && <span className="text-[9.5px] px-1 rounded-sm border border-warn/40 text-warn">{t("rtk.fee")}</span>}
-                <span className="ml-auto text-[10.5px] text-dim num">{m.distM !== null ? `${(m.distM / 1000).toFixed(m.distM < 10_000 ? 1 : 0)} km` : ""}</span>
+                <span className="ms-auto text-[10.5px] text-dim num">{m.distM !== null ? `${(m.distM / 1000).toFixed(m.distM < 10_000 ? 1 : 0)} km` : ""}</span>
               </span>
               <span className="block text-[10.5px] text-dim truncate">{[m.identifier, m.format, m.navSystem, m.country].filter(Boolean).join(" · ")}</span>
             </button>
@@ -251,7 +251,7 @@ export function NumberInput({ value, onChange, step, className }: { value: numbe
   };
   return (
     <input
-      className={`input num text-right ${className ?? "w-24"}`}
+      className={`input num text-end ${className ?? "w-24"}`}
       inputMode="decimal"
       step={step}
       value={draft}
@@ -350,7 +350,7 @@ function RtkRunning({ s }: { s: RtkStatus }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="mx-3 my-1.5 rounded-md border border-line bg-raised/40 overflow-hidden">
-      <div className="flex items-center gap-2.5 px-3 py-2 border-l-2 border-l-primary">
+      <div className="flex items-center gap-2.5 px-3 py-2 border-s-2 border-l-primary">
         <i className={`w-2 h-2 rounded-full shrink-0 ${stateDot(s)}`} />
         <div className="flex-1 min-w-0">
           <b className="block text-sm truncate">{stateText(t, s)}</b>
@@ -392,7 +392,7 @@ function RtkRunning({ s }: { s: RtkStatus }) {
           );
         })}
       </div>
-      <button className="w-full px-3 h-6 text-left text-[10.5px] text-muted border-t border-line/60 hover:bg-raised/60" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+      <button className="w-full px-3 h-6 text-start text-[10.5px] text-muted border-t border-line/60 hover:bg-raised/60" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
         {details ? t("rtk.hideDetails") : t("rtk.showDetails", { count: s.messages.length })}
       </button>
       {details && <Details s={s} />}
@@ -402,7 +402,7 @@ function RtkRunning({ s }: { s: RtkStatus }) {
 
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="py-1.5 border-l border-line/60 first:border-l-0">
+    <div className="py-1.5 border-s border-line/60 first:border-s-0">
       <b className={`block text-sm num ${warn ? "text-warn" : ""}`}>{value}</b>
       <span className="block text-[10px] text-dim uppercase tracking-wider">{label}</span>
     </div>
@@ -421,7 +421,7 @@ function SurveyIn({ s }: { s: RtkStatus }) {
     <div className="px-3 py-1.5 border-t border-line/60">
       <div className="flex items-center text-[10.5px]">
         <span className={sv.valid ? "text-ok font-semibold" : "text-muted"}>{sv.valid ? t("rtk.surveyDone") : sv.active ? t("rtk.surveying") : t("rtk.surveyIdle")}</span>
-        <span className="ml-auto text-dim num">
+        <span className="ms-auto text-dim num">
           {Math.floor(sv.durationS / 60)}:{String(sv.durationS % 60).padStart(2, "0")} · {sv.accuracyM.toFixed(2)} m
         </span>
       </div>
@@ -478,10 +478,10 @@ function Details({ s }: { s: RtkStatus }) {
             const k = rtcmKind(m.msgType);
             return (
               <tr key={m.msgType} className="text-muted">
-                <td className="pl-3 pr-2 w-12 text-fg num">{m.msgType}</td>
+                <td className="ps-3 pe-2 w-12 text-fg num">{m.msgType}</td>
                 <td className="truncate max-w-0 w-full">{k.key === "msm" ? t("rtk.msg.msm", { gnss: t(`rtk.gnss.${k.gnss}`), n: k.msm }) : t(`rtk.msg.${k.key}`)}</td>
-                <td className="text-right px-2 whitespace-nowrap num">{m.rateHz >= 0.95 ? `${m.rateHz.toFixed(0)} Hz` : m.rateHz > 0 ? `${(1 / m.rateHz).toFixed(0)} s` : "–"}</td>
-                <td className="text-right pr-3 text-dim num">{m.count}</td>
+                <td className="text-end px-2 whitespace-nowrap num">{m.rateHz >= 0.95 ? `${m.rateHz.toFixed(0)} Hz` : m.rateHz > 0 ? `${(1 / m.rateHz).toFixed(0)} s` : "–"}</td>
+                <td className="text-end pe-3 text-dim num">{m.count}</td>
               </tr>
             );
           })}

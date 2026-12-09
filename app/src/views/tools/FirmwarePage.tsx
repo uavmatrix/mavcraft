@@ -194,7 +194,7 @@ export function FirmwarePage() {
         <section className="mx-3 mb-3 border border-line rounded-lg">
           <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
             <Cpu size={14} className="text-primary" />
-            <h3 className="text-[12px] font-semibold mr-auto">{t("tools.fw.board")}</h3>
+            <h3 className="text-[12px] font-semibold me-auto">{t("tools.fw.board")}</h3>
             {board ? (
               <button className="btn btn-ghost h-6 text-[11px]" onClick={() => void tools.fwCancel().then(() => setBoard(null))}>
                 {t("tools.fw.leaveBootloader")}
@@ -290,8 +290,8 @@ export function FirmwarePage() {
             )}
             <span className="flex-1" />
             <div className="relative">
-              <Search size={12} className="absolute left-2 top-2 text-dim" />
-              <input className="input pl-6 w-36" placeholder={t("tools.fw.filter")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+              <Search size={12} className="absolute start-2 top-2 text-dim" />
+              <input className="input ps-6 w-36" placeholder={t("tools.fw.filter")} value={filter} onChange={(e) => setFilter(e.target.value)} />
             </div>
             <button
               className="btn"
@@ -345,7 +345,7 @@ export function FirmwarePage() {
                         <td className={`py-1 num ${fit === "sameId" && recommended ? "text-muted" : ""}`}>{c.platform}</td>
                         <td className="py-1 text-muted">{ap === "ardupilot" ? t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle }) : ""}</td>
                         <td className="py-1 num">{c.version}</td>
-                        <td className="py-1 pr-3 text-right">
+                        <td className="py-1 pe-3 text-end">
                           {fit !== "other" && (
                             <span className={`text-[10px] ${fit === "recommended" ? "text-ok font-semibold" : "text-dim"}`}>{fitLabel[fit]}</span>
                           )}

@@ -61,10 +61,10 @@ function LinkLabel({ url, sub, live }: { url: string; sub?: ReactNode; live?: bo
 function Fold({ title, summary, open, onToggle, children }: { title: string; summary?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
     <div className="border-t border-line">
-      <button className="w-full flex items-center gap-1.5 px-3 h-8 text-left hover:bg-raised/60" aria-expanded={open} onClick={onToggle}>
+      <button className="w-full flex items-center gap-1.5 px-3 h-8 text-start hover:bg-raised/60" aria-expanded={open} onClick={onToggle}>
         <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${open ? "rotate-90" : ""}`} />
         <span className="text-[10.5px] font-semibold uppercase tracking-wider text-muted">{title}</span>
-        {summary && !open && <span className="ml-auto text-[10.5px] text-dim truncate pl-2">{summary}</span>}
+        {summary && !open && <span className="ms-auto text-[10.5px] text-dim truncate ps-2">{summary}</span>}
       </button>
       {open && <div className="pb-1">{children}</div>}
     </div>
@@ -100,7 +100,7 @@ function StatusCard() {
   const shown = links.length ? links : s.linkUrl ? [s.linkUrl] : [];
   const rows = shown.filter((u) => linkMatches(filter, u, vehicles.filter((v) => v.link === u), linkText(u)));
   return (
-    <div className="m-3 rounded-md border border-line bg-raised/40 overflow-hidden border-l-2 border-l-primary">
+    <div className="m-3 rounded-md border border-line bg-raised/40 overflow-hidden border-s-2 border-l-primary">
       <ConnectionSummary links={shown} />
       {!s.demo && (
         <>
@@ -237,7 +237,7 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
       </Row>
       {kind === "udp" && (
         <Row label={t("link.listenPort")} help={t("link.udpHelp")}>
-          <input className="input w-24 num text-right" value={udpPort} onChange={(e) => setUdpPort(e.target.value)} />
+          <input className="input w-24 num text-end" value={udpPort} onChange={(e) => setUdpPort(e.target.value)} />
         </Row>
       )}
       {kind === "tcp" && (
@@ -246,7 +246,7 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
             <input className="input w-40 num" value={host} onChange={(e) => setHost(e.target.value)} />
           </Row>
           <Row label={t("link.port")} help={t("link.tcpHelp")}>
-            <input className="input w-24 num text-right" value={tcpPort} onChange={(e) => setTcpPort(e.target.value)} />
+            <input className="input w-24 num text-end" value={tcpPort} onChange={(e) => setTcpPort(e.target.value)} />
           </Row>
         </>
       )}
@@ -319,7 +319,7 @@ function DraftNumber({ value, range, onChange }: { value: number; range: { min: 
   return (
     <input
       type="number"
-      className="input h-7 w-12 num text-right px-1"
+      className="input h-7 w-12 num text-end px-1"
       min={range.min}
       max={range.max}
       value={draft}
@@ -429,7 +429,7 @@ function GroundStationSection() {
       <SectionTitle>{t("groundStation.title")}</SectionTitle>
       <Row label={t("groundStation.sysid")} help={t("groundStation.sysidHelp")}>
         <input
-          className="input w-20 num text-right"
+          className="input w-20 num text-end"
           type="number"
           min={1}
           max={255}
@@ -500,7 +500,7 @@ function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) =
           key={id}
           role="tab"
           aria-selected={tab === id}
-          className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
+          className={`flex items-center gap-2 rounded-md border px-2.5 py-2 text-start transition-colors ${
             tab === id ? "border-primary bg-primary-soft text-fg" : "border-line bg-panel text-muted hover:bg-raised"
           }`}
           onClick={() => onTab(id)}

@@ -64,7 +64,7 @@ function YouRow({ g }: { g: GroundStatus }) {
     <div
       role="button"
       tabIndex={0}
-      className="flex items-center gap-2 pl-2.5 pr-2 h-[38px] border-t border-line/50 cursor-pointer hover:bg-raised/70"
+      className="flex items-center gap-2 ps-2.5 pe-2 h-[38px] border-t border-line/50 cursor-pointer hover:bg-raised/70"
       title={t("follow.youHelp")}
       onClick={() => openDrawer("link")}
     >
@@ -100,7 +100,7 @@ function TrackerRow({ tr }: { tr: TrackerView }) {
       role="button"
       tabIndex={0}
       data-tracker-row={tr.sysid}
-      className="flex items-center gap-2 pl-2.5 pr-2 h-[38px] border-t border-line/50 cursor-pointer hover:bg-raised/70"
+      className="flex items-center gap-2 ps-2.5 pe-2 h-[38px] border-t border-line/50 cursor-pointer hover:bg-raised/70"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         useFollow.getState().set({ trackerPop: { sysid: tr.sysid, x: r.right + 8, y: r.top } });
@@ -239,7 +239,7 @@ function Slider({ label, value, min, max, step, unit, onChange }: { label: strin
     <label className="flex items-center gap-2 h-7">
       <span className="text-[12px] text-muted w-[72px] shrink-0">{label}</span>
       <input type="range" className="flex-1 accent-primary" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <span className="num text-[12px] w-[46px] text-right">
+      <span className="num text-[12px] w-[46px] text-end">
         {value} {unit}
       </span>
     </label>

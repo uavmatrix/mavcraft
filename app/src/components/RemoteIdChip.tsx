@@ -45,7 +45,7 @@ export function RemoteIdChip() {
         <i className={`w-1.5 h-1.5 rounded-full ${DOT[chip.tone]}`} />
       </button>
       {open && (
-        <div className="absolute right-0 top-[28px] w-[320px] rounded-lg border border-line bg-panel shadow-xl z-50 p-2.5 text-xs" role="dialog" aria-label={t("remoteId.title")}>
+        <div className="absolute end-0 top-[28px] w-[320px] rounded-lg border border-line bg-panel shadow-xl z-50 p-2.5 text-xs" role="dialog" aria-label={t("remoteId.title")}>
           <div className="flex items-baseline justify-between mb-1.5">
             <b className="text-sm">{t("remoteId.title")}</b>
             <span className={`text-[11px] font-semibold ${TEXT[chip.tone]}`}>{t(`remoteId.tone.${chip.tone}`)}</span>

@@ -73,7 +73,7 @@ export function NotchPage() {
 
   return (
     <div>
-      <div className="flex items-start gap-2 pr-3">
+      <div className="flex items-start gap-2 pe-3">
         <div className="flex-1 min-w-0">
           <SectionTitle>{t("setup.pages.tuningNotch")}</SectionTitle>
           <Lead>{t("notch.lead")}</Lead>
@@ -603,7 +603,7 @@ function TrackCard({ a }: { a: Analysis }) {
           <span className="inline-block size-2 rounded-full bg-fg/70" /> {t("notch.trackPeak")}
           {curve.length > 0 && (
             <>
-              <span className="inline-block w-3.5 h-[2px] bg-primary ml-2" /> {t("notch.trackNotch")}
+              <span className="inline-block w-3.5 h-[2px] bg-primary ms-2" /> {t("notch.trackNotch")}
             </>
           )}
         </span>
@@ -768,9 +768,9 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
       <table className="w-full mt-2 text-[12px]">
         <thead>
           <tr className="text-[10.5px] text-dim">
-            <th className="text-left font-medium" />
-            <th className="text-right font-medium pr-2">{t("notch.vehicle")}</th>
-            <th className="text-right font-medium w-[104px]">{t("notch.new")}</th>
+            <th className="text-start font-medium" />
+            <th className="text-end font-medium pe-2">{t("notch.vehicle")}</th>
+            <th className="text-end font-medium w-[104px]">{t("notch.new")}</th>
           </tr>
         </thead>
         <tbody>
@@ -783,10 +783,10 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
                 <td className="text-muted">
                   {t(`tuning.p.notch${f === "HMNCS" ? "Harmonics" : f === "FREQ" ? "Freq" : f === "BW" ? "Bw" : f === "ATT" ? "Att" : f === "REF" ? "Ref" : "Mode"}`)}
                 </td>
-                <td className="text-right pr-2 num text-dim">
+                <td className="text-end pe-2 num text-dim">
                   {cur === undefined || !veh?.enable ? "–" : shownVal(t, f, cur)}
                 </td>
-                <td className={`text-right ${changed ? "text-primary" : ""}`}>
+                <td className={`text-end ${changed ? "text-primary" : ""}`}>
                   <FieldInput f={f} v={v} onChange={(x) => setField(f, x)} />
                 </td>
               </tr>
@@ -845,7 +845,7 @@ function FieldInput({ f, v, onChange }: { f: NotchField; v: number; onChange: (v
   if (f === "MODE")
     return (
       <select
-        className="h-[22px] w-full rounded border border-line bg-raised px-1 text-[12px] text-right"
+        className="h-[22px] w-full rounded border border-line bg-raised px-1 text-[12px] text-end"
         value={v}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={t("tuning.p.notchMode")}
@@ -885,14 +885,14 @@ function FieldInput({ f, v, onChange }: { f: NotchField; v: number; onChange: (v
   return (
     <span className="inline-flex items-center gap-1 justify-end">
       <input
-        className="h-[22px] w-[60px] rounded border border-line bg-raised px-1.5 text-right num text-[12px]"
+        className="h-[22px] w-[60px] rounded border border-line bg-raised px-1.5 text-end num text-[12px]"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && commit()}
         inputMode="decimal"
       />
-      <span className="w-[18px] text-left text-[10.5px] text-dim">{f === "ATT" ? "dB" : f === "REF" ? "" : "Hz"}</span>
+      <span className="w-[18px] text-start text-[10.5px] text-dim">{f === "ATT" ? "dB" : f === "REF" ? "" : "Hz"}</span>
     </span>
   );
 }

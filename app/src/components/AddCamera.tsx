@@ -90,13 +90,13 @@ export function AddCameraMenu() {
           <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("video.sources")}</div>
           {cams.length === 0 && <p className="px-3 pb-1 text-xs text-dim">{detecting ? t("video.detecting") : t("video.noneFound")}</p>}
           {cams.map((c) => (
-            <button key={c.url} className="w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised" onClick={() => add(c.url)}>
+            <button key={c.url} className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised" onClick={() => add(c.url)}>
               <Plus size={12} className="text-muted shrink-0" />
               <SourceName url={c.url} className="text-[11.5px]" />
-              <span className="ml-auto pl-2 text-[10px] text-dim shrink-0">{t(`video.kind.${c.kind}`)}</span>
+              <span className="ms-auto ps-2 text-[10px] text-dim shrink-0">{t(`video.kind.${c.kind}`)}</span>
             </button>
           ))}
-          <button className="w-full flex items-center gap-2 px-3 h-7 text-left hover:bg-raised disabled:opacity-50" disabled={detecting} onClick={() => void detectVideo(false)}>
+          <button className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised disabled:opacity-50" disabled={detecting} onClick={() => void detectVideo(false)}>
             {detecting ? <Loader2 size={12} className="animate-spin text-muted" /> : <Radar size={12} className="text-muted" />}
             {detecting ? t("video.detecting") : t("video.detect")}
           </button>
@@ -138,7 +138,7 @@ export function AddCameraButton({ videoOn }: { videoOn: boolean }) {
     >
       <CirclePlus size={12} />
       {found > 0 && (
-        <span className="absolute -right-1 -top-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-primary text-primary-fg text-[9px] font-bold num grid place-items-center">
+        <span className="absolute -end-1 -top-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-primary text-primary-fg text-[9px] font-bold num grid place-items-center">
           {found}
         </span>
       )}

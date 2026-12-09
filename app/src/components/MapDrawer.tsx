@@ -49,7 +49,7 @@ function NumberSetting({ value, onSave, min, max }: { value: number; onSave: (v:
   };
   return (
     <input
-      className="input w-20 num text-right"
+      className="input w-20 num text-end"
       inputMode="numeric"
       value={v}
       onChange={(e) => setV(e.target.value)}

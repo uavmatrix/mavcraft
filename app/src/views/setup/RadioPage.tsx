@@ -132,7 +132,7 @@ export function RadioPage() {
                 ref={(el) => {
                   vals.current[i] = el;
                 }}
-                className="text-[11px] num text-right"
+                className="text-[11px] num text-end"
               >
                 –
               </span>

@@ -248,7 +248,7 @@ function RadioCard({ side, name, fw, rssi, noise, history, pick, pickNoise, miss
         <Icon size={14} className="text-primary shrink-0" />
         <span className="text-[12.5px] font-semibold">{t(`sik.${side}`)}</span>
         <span className="text-[11px] text-dim truncate">{name}</span>
-        <span className="ml-auto text-[10.5px] text-dim num shrink-0">{fw}</span>
+        <span className="ms-auto text-[10.5px] text-dim num shrink-0">{fw}</span>
       </div>
       {missing ? (
         <p className="text-[11px] text-warn mt-2.5 h-[34px]">{missing}</p>
@@ -257,7 +257,7 @@ function RadioCard({ side, name, fw, rssi, noise, history, pick, pickNoise, miss
           <Stat k={t("sik.rssi")} v={has ? `${Math.round(dbm(rssi!))} dBm` : "–"} tone={has ? tone(dbm(rssi!), dbm(noise!)) : undefined} />
           <Stat k={t("sik.noise")} v={has ? `${Math.round(dbm(noise!))} dBm` : "–"} />
           <Stat k={t("sik.margin")} v={has ? `${Math.round(dbm(rssi!) - dbm(noise!))} dB` : "–"} />
-          <svg viewBox="0 0 150 34" preserveAspectRatio="none" className="ml-auto h-[34px] flex-1 min-w-0 max-w-[150px]">
+          <svg viewBox="0 0 150 34" preserveAspectRatio="none" className="ms-auto h-[34px] flex-1 min-w-0 max-w-[150px]">
             <Spark data={history} pick={pick} w={150} h={34} color="var(--ok)" fill />
             <Spark data={history} pick={pickNoise} w={150} h={34} color="var(--dim)" />
           </svg>
@@ -353,7 +353,7 @@ function Editor({ name, spec, value, changed, warn, max, freq, onChange }: { nam
     <div className="relative">
       <input
         key={value}
-        className={`${cls} pr-10`}
+        className={`${cls} pe-10`}
         defaultValue={isFreq ? (value / 1000).toFixed(3) : value}
         inputMode="decimal"
         onBlur={(e) => {
@@ -366,7 +366,7 @@ function Editor({ name, spec, value, changed, warn, max, freq, onChange }: { nam
         }}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />
-      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10.5px] text-dim pointer-events-none">{unitOf(name, spec)}</span>
+      <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[10.5px] text-dim pointer-events-none">{unitOf(name, spec)}</span>
     </div>
   );
 }
@@ -441,7 +441,7 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
           <div className="mt-3 rounded-md border border-warn/50 bg-warn/10 px-3 py-1.5 text-[11.5px] flex items-center gap-2">
             <AlertTriangle size={13} className="text-warn shrink-0" />
             <span>{t("sik.differ", { list: diff.map((n) => label(t, n)).join(", ") })}</span>
-            <button className="btn h-6 text-[11px] ml-auto shrink-0" disabled={!diff.some((n) => n !== "SERIAL_SPEED")} onClick={() => setDraft(groundOnBoth(r, d))} title={t("sik.useGroundHelp")}>
+            <button className="btn h-6 text-[11px] ms-auto shrink-0" disabled={!diff.some((n) => n !== "SERIAL_SPEED")} onClick={() => setDraft(groundOnBoth(r, d))} title={t("sik.useGroundHelp")}>
               {t("sik.useGround")}
             </button>
           </div>
@@ -520,7 +520,7 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
           <span className="text-[12px] truncate">
             <b className="text-primary">{t("sik.changes", { count: rows.length })}</b> <span className="text-dim">· {rows.slice(0, 2).map((x) => rowSummary(t, x)).join(" · ")}</span>
           </span>
-          <button className="btn btn-ghost h-7 text-[12px] ml-auto" onClick={() => setDraft(emptyDraft())}>
+          <button className="btn btn-ghost h-7 text-[12px] ms-auto" onClick={() => setDraft(emptyDraft())}>
             <RotateCcw size={12} />
             {t("sik.discard")}
           </button>
@@ -582,10 +582,10 @@ function ReviewPanel({ rows, setError }: { rows: ReviewRow[]; setError: (e: stri
 
   const stepIdx = st.step ? STEPS.indexOf(st.step as (typeof STEPS)[number]) : -1;
   return (
-    <aside className="w-[340px] shrink-0 border-l border-line bg-panel flex flex-col">
+    <aside className="w-[340px] shrink-0 border-s border-line bg-panel flex flex-col">
       <div className="px-3 h-10 flex items-center border-b border-line text-[12.5px] font-semibold">
         {t("sik.reviewTitle")}
-        <button className="btn btn-ghost h-6 w-6 p-0 ml-auto" disabled={writing} onClick={() => st.set({ reviewing: false })} aria-label={t("common.close")}>
+        <button className="btn btn-ghost h-6 w-6 p-0 ms-auto" disabled={writing} onClick={() => st.set({ reviewing: false })} aria-label={t("common.close")}>
           <X size={13} />
         </button>
       </div>
@@ -696,10 +696,10 @@ function FirmwarePanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <aside className="w-[340px] shrink-0 border-l border-line bg-panel flex flex-col">
+    <aside className="w-[340px] shrink-0 border-s border-line bg-panel flex flex-col">
       <div className="px-3 h-10 flex items-center border-b border-line text-[12.5px] font-semibold">
         {t("sik.fw.title")}
-        <button className="btn btn-ghost h-6 w-6 p-0 ml-auto" disabled={flashing} onClick={onClose} aria-label={t("common.close")}>
+        <button className="btn btn-ghost h-6 w-6 p-0 ms-auto" disabled={flashing} onClick={onClose} aria-label={t("common.close")}>
           <X size={13} />
         </button>
       </div>

@@ -53,8 +53,11 @@ export function FlyView() {
   return (
     <div ref={root} className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
-      <div className="absolute left-0 right-0 top-0" style={{ bottom: logH }}>
-        {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
+      <div className="absolute start-0 end-0 top-0" style={{ bottom: logH }}>
+        {/* The map, HUD and video stay left to right in every language: their instruments and coordinates do not mirror. */}
+        <div className="absolute inset-0" dir="ltr">
+          {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
+        </div>
         <TrafficBanner />
         <TrafficPanel />
         <FlightCard />
@@ -65,7 +68,7 @@ export function FlyView() {
       <MainPanel bottom={logH} hudGone={mapOut || (s.hudDetached && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
-          <div className="absolute inset-x-0 bottom-0 top-7">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
+          <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             <MinButton id="mainPanel" />
             <AddCameraButton videoOn={videoOn} />
@@ -155,7 +158,7 @@ function HudInPlace({ inset }: { inset: number }) {
   return (
     <div className="absolute inset-0 bg-black">
       {/* Clear of the fleet list on the left and the corner buttons on top, so nothing covers a tape or readout. */}
-      <div className="absolute top-12 bottom-0 right-0" style={{ left: inset }}>
+      <div className="absolute top-12 bottom-0 end-0" style={{ left: inset }}>
         <Hud mode="full" />
       </div>
     </div>
@@ -195,7 +198,7 @@ function MapWindowButton() {
   return (
     <button
       ref={box}
-      className={`btn absolute right-2.5 top-2.5 z-640 w-7 h-7 p-0 shadow-[0_4px_14px_rgba(0,0,0,.35)] ${out ? "text-primary" : ""}`}
+      className={`btn absolute end-2.5 top-2.5 z-640 w-7 h-7 p-0 shadow-[0_4px_14px_rgba(0,0,0,.35)] ${out ? "text-primary" : ""}`}
       title={title}
       aria-label={title}
       onClick={() => void (out ? attachMap() : detachMap())}
@@ -305,7 +308,7 @@ function MainPanel({
       style={{ left: p.x, top: p.y, width: p.w, maxHeight: `calc(100% - ${bottom + 20}px)` }}
     >
       <div
-        className="absolute left-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
+        className="absolute start-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
         title={t("video.panelDrag")}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w))}
         onDoubleClick={() => setSettings({ [which]: null })}
@@ -315,7 +318,7 @@ function MainPanel({
       {/* The small map or HUD inside the panel is not part of the view's layout. */}
       <PlacementScope.Provider value={false}>{children}</PlacementScope.Provider>
       <div
-        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
+        className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
         title={t("video.resize")}
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect)))}
@@ -395,7 +398,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   return (
     <div ref={card} className={`absolute z-600 panel flex items-stretch select-none${moving}`} style={style}>
       <div
-        className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-r border-line/60 touch-none"
+        className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-e border-line/60 touch-none"
         title={t("tele.drag")}
         onPointerDown={onDown}
         onDoubleClick={() => setSettings({ teleCard: null })}
@@ -415,13 +418,13 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
             <span className={`block ${sz.label} text-dim leading-tight`}>{label}</span>
             <b className={`num font-medium ${sz.value} whitespace-nowrap`}>
               {value}
-              {unit && <small className="text-[10px] text-muted ml-0.5">{unit}</small>}
+              {unit && <small className="text-[10px] text-muted ms-0.5">{unit}</small>}
             </b>
           </div>
         ))}
       </div>
       <button
-        className="w-5 flex items-center justify-center text-dim hover:text-fg border-l border-line/60"
+        className="w-5 flex items-center justify-center text-dim hover:text-fg border-s border-line/60"
         title={t("tele.minimize")}
         onClick={() => setMinimized("telemetry", true)}
       >
@@ -431,7 +434,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
         <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
           <div className="absolute panel py-1 w-[190px] text-[12.5px]" style={{ left: menu.x, top: menu.y - 4, transform: "translateY(-100%)" }} onMouseDown={(e) => e.stopPropagation()}>
             <button
-              className="w-full text-left px-3 h-7 hover:bg-raised"
+              className="w-full text-start px-3 h-7 hover:bg-raised"
               onClick={() => {
                 setSettings({ teleFields: fields.filter((k) => k !== menu.field) });
                 setMenu(null);
@@ -443,7 +446,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
             {(["dial", "readout", "bar", "spark"] as const).map((k) => (
               <button
                 key={k}
-                className="w-full text-left px-3 h-7 hover:bg-raised"
+                className="w-full text-start px-3 h-7 hover:bg-raised"
                 onClick={() => {
                   addGadget(k, menu.field);
                   setMenu(null);

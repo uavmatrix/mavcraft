@@ -96,7 +96,7 @@ export function HeadingLinesSection() {
           onChange={(e) => setSettings({ hlLength: Number(e.target.value) })}
           className="w-24 accent-(--primary)"
         />
-        <span className="text-xs text-dim num w-12 text-right">{s.hlLength} px</span>
+        <span className="text-xs text-dim num w-12 text-end">{s.hlLength} px</span>
       </Row>
       <Row label={t("map.lines.fleet")} help={t("map.lines.fleetHelp")}>
         <div className="seg">

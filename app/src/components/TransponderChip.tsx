@@ -180,7 +180,7 @@ function Popover({ close }: { close: () => void }) {
   const status = view?.status && !view.status.stale ? view.status : null;
 
   return (
-    <div className="absolute right-0 top-full mt-1.5 w-[280px] panel p-3 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50" role="dialog" aria-label={t("transponder.title")}>
+    <div className="absolute end-0 top-full mt-1.5 w-[280px] panel p-3 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50" role="dialog" aria-label={t("transponder.title")}>
       <div className="flex items-center justify-between mb-2">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("transponder.squawk")}</span>
         <span className={`text-[11px] ${statusLine.tone}`}>● {statusLine.text}</span>
@@ -244,7 +244,7 @@ function Popover({ close }: { close: () => void }) {
       {emergencyOpen && (
         <div className="mb-2.5 rounded-md border border-bad/40 bg-bad/5 p-1 grid gap-0.5">
           {EMERGENCIES.map((e) => (
-            <button key={e} className="h-[26px] rounded-[5px] text-[11.5px] text-left px-2 flex items-center gap-2 hover:bg-bad/15" onClick={() => void declare(e)}>
+            <button key={e} className="h-[26px] rounded-[5px] text-[11.5px] text-start px-2 flex items-center gap-2 hover:bg-bad/15" onClick={() => void declare(e)}>
               <b className="font-mono text-bad w-9 shrink-0">{squawkFor(e) !== null ? fmtSquawk(squawkFor(e)!) : ""}</b>
               <span className="truncate">{t(`transponder.emergency.${e}`)}</span>
             </button>

@@ -240,7 +240,7 @@ export function NumberRow({
     <label className="flex items-center gap-2" title={help}>
       <span className="text-muted flex-1">{label}</span>
       <input
-        className="input h-6 w-20 text-right num"
+        className="input h-6 w-20 text-end num"
         value={shownText}
         placeholder={placeholder}
         onChange={(e) => setText(e.target.value)}

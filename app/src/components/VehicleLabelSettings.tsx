@@ -65,13 +65,13 @@ export function VehicleLabelMenu() {
   const show = useApp((x) => x.settings.vehicleLabel);
   const fields = useApp((x) => x.settings.vehicleLabelFields);
   const item = (on: boolean, label: string, onClick: () => void, key: string) => (
-    <button key={key} className={`w-full text-left h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${on ? "text-primary" : ""}`} onClick={onClick}>
+    <button key={key} className={`w-full text-start h-6 px-1.5 rounded-sm text-[12px] hover:bg-raised flex items-center gap-2 ${on ? "text-primary" : ""}`} onClick={onClick}>
       <span className="w-3">{on && <Check size={12} />}</span>
       {label}
     </button>
   );
   return (
-    <div className="pl-8 pr-2 pb-1">
+    <div className="ps-8 pe-2 pb-1">
       {LABEL_SHOW.map((m) => item(show === m, t(`vehicleLabel.modes.${m}`), () => useApp.getState().setSettings({ vehicleLabel: m }), m))}
       <div className="my-1 border-t border-line/50" />
       <div className="grid grid-cols-2">{LABEL_FIELDS.map((f) => item(fields.includes(f), t(`vehicleLabel.field.${f}`), () => toggleLabelField(f), f))}</div>

@@ -40,11 +40,11 @@ export function LayerSwitch() {
     rally: rallyDirty,
   };
   return (
-    <div className="seg mr-1" role="tablist">
+    <div className="seg me-1" role="tablist">
       {(["mission", "fence", "rally"] as const).map((l) => (
         <button key={l} role="tab" data-on={layer === l} aria-selected={layer === l} onClick={() => set({ layer: l, sel: null })} title={t(`geofence.layerHint.${l}`)}>
           {t(`geofence.layer.${l}`)}
-          {marks[l] && <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-warn align-middle" title={t("plan.unsaved")} />}
+          {marks[l] && <span className="ms-1 inline-block w-1.5 h-1.5 rounded-full bg-warn align-middle" title={t("plan.unsaved")} />}
         </button>
       ))}
     </div>
@@ -111,7 +111,7 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
 
   return (
     <>
-      {dirty && <span className="text-warn mr-2">{t("plan.unsaved")}</span>}
+      {dirty && <span className="text-warn me-2">{t("plan.unsaved")}</span>}
       <button className="btn h-6 px-2" onClick={read} disabled={!vehicleSeen} title={t(fence ? "geofence.readFence" : "geofence.readRally")}>
         <Download size={13} /> {t("plan.read")}
       </button>
@@ -148,7 +148,7 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
       )}
       <span className="flex-1" />
       <span className="num text-muted">{fence ? t("geofence.zones", { count }) : t("geofence.points", { count })}</span>
-      <button className="btn btn-ghost h-6 w-6 p-0 text-bad ml-1" title={t("plan.clearLocal")} onClick={clear} disabled={!count}>
+      <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={clear} disabled={!count}>
         <Trash2 size={13} />
       </button>
     </>
@@ -189,7 +189,7 @@ function FenceList() {
             <Note>
               {t("geofence.polygonBitOff")}
               <button
-                className="btn h-5 px-1.5 ml-2"
+                className="btn h-5 px-1.5 ms-2"
                 onClick={() => run(core.setParam("FENCE_TYPE", (fenceType ?? 0) | 4), "params.saved", { name: "FENCE_TYPE", value: (fenceType ?? 0) | 4 })}
               >
                 {t("geofence.turnOn")}
@@ -215,7 +215,7 @@ function FenceList() {
             <span className="truncate">
               {t(z.kind === "circle" ? "geofence.circle" : "geofence.polygon")}
               {problem && (
-                <span className="ml-2 text-warn inline-flex items-center gap-1">
+                <span className="ms-2 text-warn inline-flex items-center gap-1">
                   <TriangleAlert size={12} /> {t(`geofence.problem.${problem.key}`, { n: i + 1 })}
                 </span>
               )}
@@ -236,7 +236,7 @@ function FenceList() {
             ) : (
               <span className="text-dim">{t("geofence.corners", { count: z.points.length })}</span>
             )}
-            <span className="num text-muted text-right">{fmtArea(z.kind === "circle" ? Math.PI * z.radius * z.radius : polygonArea(z.points), imperial)}</span>
+            <span className="num text-muted text-end">{fmtArea(z.kind === "circle" ? Math.PI * z.radius * z.radius : polygonArea(z.points), imperial)}</span>
             <button
               className="btn btn-ghost h-6 w-6 p-0 text-bad"
               title={t("common.delete")}

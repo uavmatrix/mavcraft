@@ -19,10 +19,10 @@ const FIELDS = ["total", "prev", "home", "pos", "ground", "rel"] as const;
 type Field = (typeof FIELDS)[number];
 
 const CORNER: Record<Exclude<Pos, "follow">, string> = {
-  tl: "left-2.5 top-2.5",
-  tr: "right-2.5 top-2.5",
-  bl: "left-2.5 bottom-[58px]",
-  br: "right-[52px] bottom-[28px]",
+  tl: "start-2.5 top-2.5",
+  tr: "end-2.5 top-2.5",
+  bl: "start-2.5 bottom-[58px]",
+  br: "end-[52px] bottom-[28px]",
 };
 
 /** Home for distances: the mission's home row, else the vehicle's home. */
@@ -157,7 +157,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
   }, [on, pos, fmt, units, mapRef]);
 
   if (!on) return null;
-  const place = pos === "follow" ? "left-0 top-0" : CORNER[pos];
+  const place = pos === "follow" ? "start-0 top-0" : CORNER[pos];
   const line = (f: Field, label: string) => (
     <>
       <span className="text-dim">{label}</span>

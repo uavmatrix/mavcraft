@@ -92,7 +92,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <Row label={t("actions.takeoffAlt")}>
           <input
-            className="input w-16 num text-right"
+            className="input w-16 num text-end"
             type="number"
             value={alt}
             onChange={(e) => {

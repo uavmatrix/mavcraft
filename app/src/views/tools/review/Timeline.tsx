@@ -86,7 +86,7 @@ export function Timeline() {
         return (
           <div
             key={i}
-            className="absolute top-[25px] w-[3px] h-[13px] -ml-[1px] rounded-sm hover:scale-y-125"
+            className="absolute top-[25px] w-[3px] h-[13px] -ms-[1px] rounded-sm hover:scale-y-125"
             style={{ left: x(e.t), background: SEV[sev], opacity: sev ? 1 : 0.55 }}
             onMouseEnter={() => setHover(e)}
             onMouseLeave={() => setHover(null)}
@@ -105,7 +105,7 @@ export function Timeline() {
           className="absolute bottom-[44px] z-20 max-w-[360px] px-2 py-1 rounded-md border border-line bg-panel text-[11px] shadow-lg pointer-events-none"
           style={{ left: Math.min(Math.max(0, x(hover.t) - 60), Math.max(0, w - 360)) }}
         >
-          <span className="num text-dim mr-1.5">{fmtLogTime(hover.t, true)}</span>
+          <span className="num text-dim me-1.5">{fmtLogTime(hover.t, true)}</span>
           {eventText(hover)}
         </div>
       )}

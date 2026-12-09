@@ -131,7 +131,7 @@ export function LogsDrawer() {
 
       <div className="px-3 py-2 flex gap-2">
         <button className="btn flex-1" onClick={() => void addBookmark()} disabled={!replay && !status?.path} title={t("replay.bookmarkHint")}>
-          <Bookmark size={12} /> {t("logs.addBookmark")} <span className="kbd ml-1">B</span>
+          <Bookmark size={12} /> {t("logs.addBookmark")} <span className="kbd ms-1">B</span>
         </button>
       </div>
 
@@ -156,12 +156,12 @@ export function LogsDrawer() {
             <div className="flex-1 min-w-0">
               <div className="text-[12.5px] truncate" title={f.path}>
                 {f.start_us ? fmtDate(f.start_us) : f.name}
-                {current && <span className="ml-1.5 text-[10px] text-[#ef4444] font-semibold">● {t("logs.live")}</span>}
+                {current && <span className="ms-1.5 text-[10px] text-[#ef4444] font-semibold">● {t("logs.live")}</span>}
               </div>
               <div className="text-[10.5px] text-dim num">
                 {fmtDur(f.end_us - f.start_us)} · {fmtSize(f.size)}
                 {f.bookmarks > 0 && (
-                  <span className="text-primary ml-1.5">
+                  <span className="text-primary ms-1.5">
                     <Bookmark size={9} className="inline -mt-px" /> {f.bookmarks}
                   </span>
                 )}
@@ -192,7 +192,7 @@ function OpList({ ops, seekable }: { ops: OpEntry[]; seekable: boolean }) {
           key={`${o.t_us}-${i}`}
           disabled={!seekable}
           onClick={() => void replayControl({ seekUs: o.t_us })}
-          className={`w-full text-left flex gap-2 px-3 py-[3px] text-[11.5px] leading-snug ${seekable ? "hover:bg-raised" : "cursor-default"}`}
+          className={`w-full text-start flex gap-2 px-3 py-[3px] text-[11.5px] leading-snug ${seekable ? "hover:bg-raised" : "cursor-default"}`}
         >
           <span className="num text-dim shrink-0">{fmtClock(o.t_us)}</span>
           <span className={opTone(o)}>{opText(o)}</span>

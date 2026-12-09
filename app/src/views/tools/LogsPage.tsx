@@ -87,13 +87,13 @@ export function LogsPage() {
         <>
           <table className="w-full text-[12px]">
             <thead>
-              <tr className="text-[10.5px] text-dim text-left border-b border-line">
+              <tr className="text-[10.5px] text-dim text-start border-b border-line">
                 <th className="w-8 px-3 py-1">
                   <input type="checkbox" className="accent-(--primary)" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(list.map((l) => l.id)))} />
                 </th>
                 <th className="font-normal py-1 w-14">{t("tools.logs.id")}</th>
                 <th className="font-normal py-1 w-40">{t("tools.logs.date")}</th>
-                <th className="font-normal py-1 text-right w-20 pr-3">{t("tools.files.size")}</th>
+                <th className="font-normal py-1 text-end w-20 pe-3">{t("tools.files.size")}</th>
                 <th className="font-normal py-1 px-3">{t("tools.logs.status")}</th>
               </tr>
             </thead>
@@ -107,7 +107,7 @@ export function LogsPage() {
                     </td>
                     <td className="py-1 num">{l.id}</td>
                     <td className="py-1 num text-muted">{fmtTime(l.time_utc)}</td>
-                    <td className="py-1 num text-right pr-3">{fmtBytes(l.size)}</td>
+                    <td className="py-1 num text-end pe-3">{fmtBytes(l.size)}</td>
                     <td className="py-1 px-3" onClick={(e) => e.stopPropagation()}>
                       {p?.path ? (
                         <span className="flex items-center gap-3">

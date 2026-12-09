@@ -242,7 +242,7 @@ export function EscPage() {
               {pending ? (
                 <div className="flex items-center gap-2">
                   <span className="text-[11.5px] text-warn">{t("setup.esc.pending")}</span>
-                  <button className="btn btn-ghost ml-auto" onClick={() => run(core.setParam("ESC_CALIBRATION", 0), "setup.esc.cancelled")}>
+                  <button className="btn btn-ghost ms-auto" onClick={() => run(core.setParam("ESC_CALIBRATION", 0), "setup.esc.cancelled")}>
                     {t("common.cancel")}
                   </button>
                 </div>

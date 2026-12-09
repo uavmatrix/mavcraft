@@ -105,7 +105,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             />
           </div>
         )}
-        <div className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/15 p-0.5 pl-2.5">
+        <div className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/15 p-0.5 ps-2.5">
           <span className={`text-[11px] font-semibold ${sending ? "text-primary" : "text-white/75"}`}>
             {sending ? t("vjoy.inControl") : otherSending ? t("vjoy.otherInUse") : t("vjoy.title")}
           </span>
@@ -204,7 +204,7 @@ function Stick({
       onDoubleClick={() => holdY && place(pos.current.x, 0)}
     >
       <div className={`absolute inset-[22%] rounded-full border-2 pointer-events-none ${active ? "border-primary/60" : "border-white/45"}`} />
-      {holdY && <div className="absolute left-[30%] right-[30%] top-1/2 h-px bg-white/40 pointer-events-none" />}
+      {holdY && <div className="absolute start-[30%] end-[30%] top-1/2 h-px bg-white/40 pointer-events-none" />}
       <div
         ref={knob}
         className={`absolute rounded-full border pointer-events-none ${active ? "bg-primary border-white/80" : "bg-white/85 border-black/30"} shadow-md`}

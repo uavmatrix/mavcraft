@@ -70,10 +70,10 @@ export function ServoTable({ chans, disabled, labels }: { chans: number[]; disab
         <span>#</span>
         <span>{t("hardware.servos.function")}</span>
         <span>{t("hardware.servos.output")}</span>
-        <span className="text-right normal-case">µs</span>
-        <span className="text-right">{t("hardware.servos.min")}</span>
-        <span className="text-right">{t("hardware.servos.trim")}</span>
-        <span className="text-right">{t("hardware.servos.max")}</span>
+        <span className="text-end normal-case">µs</span>
+        <span className="text-end">{t("hardware.servos.min")}</span>
+        <span className="text-end">{t("hardware.servos.trim")}</span>
+        <span className="text-end">{t("hardware.servos.max")}</span>
         <span className="text-center" title={t("hardware.servos.reverse")}>
           {t("hardware.servos.rev")}
         </span>
@@ -134,7 +134,7 @@ function ServoRow({
         {critical && <i className="w-1.5 h-1.5 rounded-full bg-primary" title={t("hardware.servos.critical")} />}
       </span>
       <select
-        className="input h-6 pr-6 text-[11.5px] min-w-0"
+        className="input h-6 pe-6 text-[11.5px] min-w-0"
         value={fn}
         disabled={disabled}
         onChange={(e) =>
@@ -157,9 +157,9 @@ function ServoRow({
           }}
         />
         <i className="absolute top-0 bottom-0 w-px bg-dim" style={{ left: `${barPct(mid)}%` }} />
-        <i ref={needle} className="absolute -top-0.5 -bottom-0.5 w-[3px] -ml-px rounded-sm bg-primary opacity-0" />
+        <i ref={needle} className="absolute -top-0.5 -bottom-0.5 w-[3px] -ms-px rounded-sm bg-primary opacity-0" />
       </div>
-      <span ref={value} className="num text-[11px] text-right">
+      <span ref={value} className="num text-[11px] text-end">
         –
       </span>
       <PwmCell name={`SERVO${n}_MIN`} value={min} disabled={disabled} check={(v) => check("min", v)} />
@@ -196,7 +196,7 @@ function PwmCell({ name, value, disabled, check }: { name: string; value: number
   };
   return (
     <input
-      className="input h-6 w-full text-right num text-[11.5px] px-1"
+      className="input h-6 w-full text-end num text-[11.5px] px-1"
       value={text}
       title={name}
       disabled={disabled}

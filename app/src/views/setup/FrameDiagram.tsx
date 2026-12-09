@@ -89,11 +89,11 @@ export function FrameLegend() {
   return (
     <div className="flex gap-3 text-[10.5px] text-dim">
       <span>
-        <i className="inline-block w-2 h-2 rounded-full border border-ok mr-1" />
+        <i className="inline-block w-2 h-2 rounded-full border border-ok me-1" />
         {t("setup.frame.cw")}
       </span>
       <span>
-        <i className="inline-block w-2 h-2 rounded-full border border-warn mr-1" />
+        <i className="inline-block w-2 h-2 rounded-full border border-warn me-1" />
         {t("setup.frame.ccw")}
       </span>
       <span>{t("setup.frame.legend")}</span>

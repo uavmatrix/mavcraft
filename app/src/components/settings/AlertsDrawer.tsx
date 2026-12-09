@@ -43,7 +43,7 @@ export function NumField({ value, onCommit, unit, step = 1, min = 0, max, digits
   return (
     <>
       <input
-        className="input w-16 num text-right"
+        className="input w-16 num text-end"
         type="number"
         step={step}
         min={min}
@@ -78,13 +78,13 @@ export function AlertsDrawer() {
       </Row>
       <Row label={t("alerts.volume")}>
         <input type="range" className="w-32 accent-(--primary)" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
-        <span className="num text-xs text-muted w-9 text-right">{Math.round(a.volume * 100)}%</span>
+        <span className="num text-xs text-muted w-9 text-end">{Math.round(a.volume * 100)}%</span>
       </Row>
       {canSpeak && (
         <>
           <Row label={t("alerts.rate")}>
             <input type="range" className="w-32 accent-(--primary)" min={0.6} max={1.8} step={0.05} value={a.rate} onChange={(e) => a.set({ rate: Number(e.target.value) })} />
-            <span className="num text-xs text-muted w-9 text-right">{a.rate.toFixed(2)}×</span>
+            <span className="num text-xs text-muted w-9 text-end">{a.rate.toFixed(2)}×</span>
           </Row>
           <Row label={t("alerts.voiceName")}>
             <select className="input w-44" value={a.voice} onChange={(e) => a.set({ voice: e.target.value })}>

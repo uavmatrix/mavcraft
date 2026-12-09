@@ -88,7 +88,7 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
         <div className="shrink-0 grid place-items-center w-[170px] h-[170px] rounded-md bg-bg relative">
           <Pose3D pose={SIDE_POSE[next]} size={150} />
           {running && kind === "mag" && cal.current && (
-            <span className="absolute bottom-1.5 left-2 right-2 h-1 rounded-sm bg-raised overflow-hidden">
+            <span className="absolute bottom-1.5 start-2 end-2 h-1 rounded-sm bg-raised overflow-hidden">
               <i className="block h-full bg-primary transition-[width]" style={{ width: `${cal.sidePct}%` }} />
             </span>
           )}
@@ -256,7 +256,7 @@ export function Px4CompassPage() {
       <SectionTitle>{t("setup.compass.large")}</SectionTitle>
       <Lead>{t("setup.px4.cal.fixedYawHelp")}</Lead>
       <div className="px-3 flex items-center gap-2">
-        <input className="input h-7 w-[80px] num text-right" type="number" min={0} max={359} value={yaw} onChange={(e) => setYaw(Number(e.target.value))} />
+        <input className="input h-7 w-[80px] num text-end" type="number" min={0} max={359} value={yaw} onChange={(e) => setYaw(Number(e.target.value))} />
         <span className="text-xs text-dim">°</span>
         <button
           className="btn"

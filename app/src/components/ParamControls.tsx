@@ -63,7 +63,7 @@ export function ParamSelect({ name, label, help, options }: { name: string; labe
   const known = enumOption(options, value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pr-6 max-w-[300px]" value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pe-6 max-w-[300px]" value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>
@@ -123,7 +123,7 @@ export function ParamNumber({
         −
       </button>
       <input
-        className="input h-6 w-[72px] text-right num"
+        className="input h-6 w-[72px] text-end num"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}

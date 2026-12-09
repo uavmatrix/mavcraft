@@ -24,8 +24,8 @@ export function ParamsPanel() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="p-2 border-b border-line flex items-center gap-3">
         <label className="relative w-[260px]">
-          <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-dim" />
-          <input className="input w-full h-6 pl-6 text-[11.5px]" placeholder={t("review.params.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search size={12} className="absolute start-2 top-1/2 -translate-y-1/2 text-dim" />
+          <input className="input w-full h-6 ps-6 text-[11.5px]" placeholder={t("review.params.search")} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <span className="text-[11px] text-dim">{t("review.params.count", { count: list.length })}</span>
       </div>

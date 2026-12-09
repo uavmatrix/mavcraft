@@ -65,7 +65,7 @@ function Header({
   graph?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-2 pr-3">
+    <div className="flex items-start gap-2 pe-3">
       <div className="flex-1 min-w-0">
         <SectionTitle>{title}</SectionTitle>
         <Lead>{lead}</Lead>
@@ -159,7 +159,7 @@ export function ExtendedTuningPage() {
               <table className="text-[12px] border-separate border-spacing-x-1 border-spacing-y-0.5">
                 <thead>
                   <tr className="text-[10px] text-dim">
-                    <th className="text-left font-semibold w-[150px]" />
+                    <th className="text-start font-semibold w-[150px]" />
                     {terms.map((term) => (
                       <th
                         key={term}
@@ -174,12 +174,12 @@ export function ExtendedTuningPage() {
                 <tbody>
                   {tb.rows.map((row) => (
                     <tr key={`${row.prefix}${row.key}`}>
-                      <td className="text-left pr-2 whitespace-nowrap">
+                      <td className="text-start pe-2 whitespace-nowrap">
                         <span className="text-[12px]">
                           {t(`tuning.row.${row.key}`)}
                         </span>
                         {row.prefix && (
-                          <span className="ml-1.5 text-[10px] text-dim font-mono">
+                          <span className="ms-1.5 text-[10px] text-dim font-mono">
                             {row.prefix}
                           </span>
                         )}
@@ -199,7 +199,7 @@ export function ExtendedTuningPage() {
       })}
       {extra.map((s) => (
         <section key={s.id}>
-          <div className="flex items-center gap-2 pr-3">
+          <div className="flex items-center gap-2 pe-3">
             <div className="flex-1">
               <SectionTitle>{t(`tuning.section.${s.id}`)}</SectionTitle>
             </div>
@@ -231,7 +231,7 @@ function Cell({ name, term }: { name: string | undefined; term: Term }) {
 export function TuningGraphPage() {
   const { t } = useTranslation();
   return (
-    <div className="pr-3">
+    <div className="pe-3">
       <SectionTitle>{t("setup.pages.tuningGraph")}</SectionTitle>
       <Lead>{t("tuning.graphLead")}</Lead>
       <div className="px-3">
