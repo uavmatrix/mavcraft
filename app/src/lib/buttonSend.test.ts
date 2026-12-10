@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { Firmware, Telemetry, VehicleClass, VehicleCommands, VehicleProfile, Vtol } from "./core";
 import type { ActionButton } from "./actionButtons";
-import { sendButton } from "./buttonSend";
+import { condText, runningStep, sendButton, stopSequence } from "./buttonSend";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
 import table from "./vehicleCommands.fixture.json";
@@ -133,5 +133,94 @@ describe("sendButton goes through the guard", () => {
     expect(useConfirm.getState().pending).toMatchObject({ key: "disarm", danger: true });
     answer(true);
     expect(await p).toBe(true);
+  });
+});
+
+describe("toggles, sequences and rules", () => {
+  const COPTER = profile("ardupilot", "copter");
+  const GRIPPER = { SERVO9_FUNCTION: 0 };
+  const servoAt = (pwm: number) => {
+    const servo = Array.from({ length: 16 }, () => 0);
+    servo[8] = pwm;
+    useApp.setState((s) => ({ t: { ...s.t!, servo } }));
+  };
+  const toggle: ActionButton = {
+    id: "tg",
+    action: { type: "servo", channel: 9, pwm: 1900 },
+    toggle: { action: { type: "servo", channel: 9, pwm: 1100 } },
+    for: "ardupilot/copter",
+  };
+
+  it("sends the other half of a toggle while the vehicle reports the first", async () => {
+    vehicle(COPTER, false, GRIPPER);
+    servoAt(1100);
+    expect(await sendButton(toggle, "none")).toBe(true);
+    servoAt(1900);
+    expect(await sendButton(toggle, "none")).toBe(true);
+    expect(sent()).toEqual([
+      ["set_servo", { channel: 9, pwm: 1900 }],
+      ["set_servo", { channel: 9, pwm: 1100 }],
+    ]);
+  });
+
+  it("refuses while an off-when rule holds, and says why", async () => {
+    vehicle(COPTER, false, GRIPPER);
+    servoAt(1100);
+    expect(await sendButton({ ...toggle, offWhen: [{ v: "armed", op: "eq", x: 0 }] }, "none")).toBe(false);
+    expect(sent()).toEqual([]);
+    expect(useApp.getState().toasts.at(-1)?.text).toMatch(/not armed/);
+  });
+
+  it("runs a sequence in order with its waits, and stops when a rule starts to hold", async () => {
+    vi.useFakeTimers();
+    try {
+      vehicle(COPTER, false, GRIPPER);
+      servoAt(1100);
+      const drop: ActionButton = {
+        id: "seq",
+        action: { type: "servo", channel: 9, pwm: 1900 },
+        steps: [
+          { action: { type: "servo", channel: 9, pwm: 1100 }, wait: 2 },
+          { action: { type: "servo", channel: 9, pwm: 1500 }, wait: 1 },
+        ],
+        offWhen: [{ v: "armed", op: "eq", x: 1 }],
+        for: "ardupilot/copter",
+      };
+      const run = sendButton(drop, "none");
+      await vi.advanceTimersByTimeAsync(10);
+      expect(runningStep("seq")).toBe(1);
+      expect(sent()).toEqual([["set_servo", { channel: 9, pwm: 1900 }]]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(sent()).toHaveLength(2);
+      // Armed during the last wait: the rule now holds and the last step isn't sent.
+      useApp.setState((s) => ({ t: { ...s.t!, armed: true } }));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await run).toBe(false);
+      expect(sent()).toHaveLength(2);
+      expect(runningStep("seq")).toBe(-1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops a sequence before its next step when asked", async () => {
+    vi.useFakeTimers();
+    try {
+      vehicle(COPTER, false, GRIPPER);
+      const b: ActionButton = { id: "s2", action: { type: "servo", channel: 9, pwm: 1900 }, steps: [{ action: { type: "servo", channel: 9, pwm: 1100 }, wait: 5 }], for: "ardupilot/copter" };
+      const run = sendButton(b, "none");
+      await vi.advanceTimersByTimeAsync(10);
+      stopSequence("s2");
+      expect(await run).toBe(false);
+      expect(sent()).toEqual([["set_servo", { channel: 9, pwm: 1900 }]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("describes rules in words", () => {
+    expect(condText({ v: "servo:9", op: "gt", x: 1800 })).toBe("Servo 9 > 1800 µs");
+    expect(condText({ v: "armed", op: "eq", x: 0 })).toBe("not armed");
+    expect(condText({ v: "relay:2", op: "eq", x: 1 })).toBe("relay 2 is on");
   });
 });

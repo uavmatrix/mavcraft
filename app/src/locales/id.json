@@ -1842,7 +1842,8 @@
       "confirmOpt": {
         "none": "Langsung",
         "click": "Klik dua kali",
-        "slide": "Geser"
+        "slide": "Geser",
+        "hold": "Tahan"
       },
       "confirmFloor": "Aksi ini selalu memerlukan minimal: {{min}}",
       "armedRaises": "Saat armed, mungkin meminta lebih",
@@ -1927,7 +1928,9 @@
         "servoInUse": "Output {{n}} dikendalikan autopilot dan tidak bisa diatur manual",
         "auxMissing": "{{name}} bukan fungsi aux pada kendaraan ini",
         "unbound": "Belum diatur untuk kendaraan",
-        "otherVehicle": "Diatur untuk {{was}}, bukan {{now}} ini"
+        "otherVehicle": "Diatur untuk {{was}}, bukan {{now}} ini",
+        "rule": "Mati saat {{rule}}",
+        "ruleUnknown": "Mati: {{rule}} tidak dapat diperiksa sampai kendaraan melaporkannya"
       },
       "remap": "Klik untuk memetakan ulang",
       "remapHint": "Diatur untuk {{was}}. Periksa pengaturan, lalu tekan Selesai untuk memakainya di {{now}} ini.",
@@ -1943,6 +1946,94 @@
         "notTemplate": "File ini bukan panel kontrol",
         "name": "Disimpan sebagai",
         "nameHelp": "Nama di panel tersimpan pada menu Gadget"
+      },
+      "confirmHelp": {
+        "none": "Terkirim pada klik pertama",
+        "click": "Klik, lalu klik lagi dalam 3 d",
+        "hold": "Tekan dan tahan sampai tombol penuh",
+        "slide": "Geser untuk mengirim"
+      },
+      "holding": "Terus tahan…",
+      "tab": {
+        "action": "Aksi",
+        "look": "Tampilan",
+        "rules": "Aturan"
+      },
+      "press": "Tekan",
+      "pressOpt": {
+        "once": "Sekali",
+        "toggle": "Ganti",
+        "steps": "Urutan"
+      },
+      "pressHelp": {
+        "once": "Setiap tekan mengirim aksi",
+        "toggle": "Tekanan bergantian antara dua aksi, seperti Release dan Close",
+        "steps": "Satu tekan mengirim beberapa aksi berurutan, dengan jeda di antaranya"
+      },
+      "toggleThen": "Tekan selang-seling",
+      "toggleFollows": "Tombol mengikuti yang dilaporkan kendaraan: saat aksi pertama berlaku, tombol menampilkan dan mengirim aksi ini.",
+      "toggleRemembers": "Kendaraan tidak melaporkan aksi ini, jadi tombol bergantian sesuai tekanan Anda.",
+      "seq": {
+        "step": "Langkah {{n}}",
+        "after": "setelah",
+        "s": "d",
+        "wait": "Tunggu dalam detik",
+        "remove": "Hapus langkah",
+        "add": "Tambah langkah",
+        "running": "Langkah {{n}} dari {{of}}…",
+        "clickToStop": "Berjalan. Klik untuk berhenti sebelum langkah berikutnya",
+        "stopped": "Urutan dihentikan sebelum langkah {{n}}",
+        "failed": "Urutan dihentikan di langkah {{n}}: {{why}}"
+      },
+      "key": "Tombol",
+      "keyNone": "Tidak ada",
+      "keyListen": "Tekan tombol…",
+      "keyClear": "Hapus tombol",
+      "keyBad": "Gunakan huruf, angka, atau F1–F12, dengan Ctrl, Alt, atau Shift jika mau",
+      "keyTaken": "{{key}} sudah menjadi pintasan aplikasi",
+      "keyClash": "Juga ditekan oleh: {{names}}",
+      "litWhen": "Menyala saat",
+      "litWhenToggle": "Aksi pertama berlaku saat",
+      "lit": {
+        "servo": "Menyala saat output {{n}} melaporkan {{pwm}} µs (±{{tol}})",
+        "relay": "Menyala saat relai {{n}} aktif",
+        "armed": "Menyala saat armed",
+        "mode": "Menyala saat kendaraan dalam mode ini",
+        "none": "Kendaraan tidak melaporkan aksi ini: tambahkan aturan agar menyala"
+      },
+      "offWhen": "Mati saat",
+      "offHelp": "Tombol mati selama ada aturan yang berlaku, atau selama nilai aturan tidak dapat dibaca. Arahkan kursor ke tombol untuk melihat yang mana.",
+      "rule": {
+        "custom": "Aturan",
+        "add": "Tambah aturan",
+        "remove": "Hapus aturan",
+        "value": "Nilai",
+        "number": "Nomor",
+        "op": "Bandingkan",
+        "than": "Nilai pembanding",
+        "is": "adalah",
+        "isNot": "bukan",
+        "isArmed": "Armed",
+        "isNotArmed": "Tidak armed",
+        "src": {
+          "armed": "Armed",
+          "mode": "Mode terbang",
+          "servo": "Output servo",
+          "rc": "Input RC",
+          "relay": "Relai",
+          "field": "Nilai apa pun"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relai {{n}}"
+        },
+        "armed": "armed",
+        "notArmed": "tidak armed",
+        "relayOn": "relai {{n}} aktif",
+        "relayOff": "relai {{n}} mati",
+        "modeIs": "mode adalah {{mode}}",
+        "modeIsNot": "mode bukan {{mode}}"
       }
     }
   },

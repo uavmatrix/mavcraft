@@ -1793,7 +1793,8 @@
       "confirmOpt": {
         "none": "Direct",
         "click": "Twee keer klikken",
-        "slide": "Schuiven"
+        "slide": "Schuiven",
+        "hold": "Ingedrukt houden"
       },
       "confirmFloor": "Deze actie vereist altijd minstens: {{min}}",
       "armedRaises": "Terwijl gearmd kan er om meer bevestiging worden gevraagd",
@@ -1878,7 +1879,9 @@
         "servoInUse": "Uitgang {{n}} wordt door de autopiloot aangestuurd en kan niet met de hand worden ingesteld",
         "auxMissing": "{{name}} is geen aux-functie op dit voertuig",
         "unbound": "Nog niet ingesteld voor een voertuig",
-        "otherVehicle": "Ingesteld voor {{was}}, niet voor deze {{now}}"
+        "otherVehicle": "Ingesteld voor {{was}}, niet voor deze {{now}}",
+        "rule": "Uit terwijl {{rule}}",
+        "ruleUnknown": "Uit: {{rule}} kan niet worden gecontroleerd totdat het voertuig het meldt"
       },
       "remap": "Klik om opnieuw toe te wijzen",
       "remapHint": "Ingesteld voor {{was}}. Controleer de instellingen en druk op Klaar om hem op deze {{now}} te gebruiken.",
@@ -1894,6 +1897,94 @@
         "notTemplate": "Dit bestand is geen bedieningspaneel",
         "name": "Opgeslagen als",
         "nameHelp": "De naam bij de opgeslagen panelen in het Gadget-menu"
+      },
+      "confirmHelp": {
+        "none": "Verstuurt bij de eerste klik",
+        "click": "Klik, en klik dan binnen 3 s opnieuw",
+        "hold": "Ingedrukt houden tot de knop gevuld is",
+        "slide": "Schuif om te verzenden"
+      },
+      "holding": "Blijf ingedrukt houden…",
+      "tab": {
+        "action": "Actie",
+        "look": "Uiterlijk",
+        "rules": "Regels"
+      },
+      "press": "Indrukken",
+      "pressOpt": {
+        "once": "Eén keer",
+        "toggle": "Wisselen",
+        "steps": "Reeks"
+      },
+      "pressHelp": {
+        "once": "Elke druk verstuurt de actie",
+        "toggle": "Drukken wisselt af tussen twee acties, zoals Release en Close",
+        "steps": "Eén druk verstuurt meerdere acties na elkaar, met een wachttijd ertussen"
+      },
+      "toggleThen": "Elke tweede druk",
+      "toggleFollows": "De knop volgt wat het voertuig meldt: zolang de eerste actie van kracht is, toont en verstuurt de knop deze.",
+      "toggleRemembers": "Het voertuig meldt deze actie niet, dus de knop wisselt bij elke druk van je.",
+      "seq": {
+        "step": "Stap {{n}}",
+        "after": "na",
+        "s": "s",
+        "wait": "Wachten in seconden",
+        "remove": "Stap verwijderen",
+        "add": "Stap toevoegen",
+        "running": "Stap {{n}} van {{of}}…",
+        "clickToStop": "Bezig. Klik om te stoppen vóór de volgende stap",
+        "stopped": "Reeks gestopt vóór stap {{n}}",
+        "failed": "Reeks gestopt bij stap {{n}}: {{why}}"
+      },
+      "key": "Toets",
+      "keyNone": "Geen",
+      "keyListen": "Druk op een toets…",
+      "keyClear": "Toets verwijderen",
+      "keyBad": "Gebruik een letter, een cijfer of F1–F12, eventueel met Ctrl, Alt of Shift",
+      "keyTaken": "{{key}} is al een sneltoets van de app",
+      "keyClash": "Ook ingedrukt door: {{names}}",
+      "litWhen": "Brandt wanneer",
+      "litWhenToggle": "Eerste actie van kracht wanneer",
+      "lit": {
+        "servo": "Brandt terwijl uitgang {{n}} {{pwm}} µs (±{{tol}}) meldt",
+        "relay": "Brandt terwijl relais {{n}} aan staat",
+        "armed": "Brandt terwijl gearmd",
+        "mode": "Brandt terwijl het voertuig in deze modus is",
+        "none": "Het voertuig meldt deze actie niet: voeg een regel toe om hem te laten branden"
+      },
+      "offWhen": "Uit wanneer",
+      "offHelp": "De knop is uit zolang een regel geldt, of zolang de waarde van een regel niet gelezen kan worden. Houd de muis op de knop om te zien welke.",
+      "rule": {
+        "custom": "Regel",
+        "add": "Regel toevoegen",
+        "remove": "Regel verwijderen",
+        "value": "Waarde",
+        "number": "Nummer",
+        "op": "Vergelijk",
+        "than": "Waarde om mee te vergelijken",
+        "is": "is",
+        "isNot": "is niet",
+        "isArmed": "Gearmd",
+        "isNotArmed": "Niet gearmd",
+        "src": {
+          "armed": "Gearmd",
+          "mode": "Vluchtmodus",
+          "servo": "Servo-uitgang",
+          "rc": "RC-ingang",
+          "relay": "Relais",
+          "field": "Elke waarde"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relais {{n}}"
+        },
+        "armed": "gearmd",
+        "notArmed": "niet gearmd",
+        "relayOn": "relais {{n}} staat aan",
+        "relayOff": "relais {{n}} staat uit",
+        "modeIs": "de modus is {{mode}}",
+        "modeIsNot": "de modus is niet {{mode}}"
       }
     }
   },
