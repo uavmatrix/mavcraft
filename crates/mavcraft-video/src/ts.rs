@@ -320,13 +320,22 @@ fn parse_pes(b: &[u8]) -> Option<(Option<u64>, &[u8])> {
     let flags = b[7];
     let hdr = 9 + b[8] as usize;
     let es = b.get(hdr..)?;
-    let pts = (flags & 0x80 != 0 && b.len() >= 14).then(|| {
-        (u64::from(b[9] >> 1 & 0x07) << 30)
-            | (u64::from(b[10]) << 22)
-            | (u64::from(b[11] >> 1) << 15)
-            | (u64::from(b[12]) << 7)
-            | u64::from(b[13] >> 1)
-    });
+    // The PTS is the first optional field: 5 bytes inside the header, with
+    // marker bits set (prefix 0010 or 0011, and bit 0 of bytes 9, 11, 13).
+    let p = &b[9..hdr.min(b.len())];
+    let pts = (flags & 0x80 != 0
+        && p.len() >= 5
+        && p[0] >> 4 & 0x0e == 0x02
+        && p[0] & 1 == 1
+        && p[2] & 1 == 1
+        && p[4] & 1 == 1)
+        .then(|| {
+            (u64::from(p[0] >> 1 & 0x07) << 30)
+                | (u64::from(p[1]) << 22)
+                | (u64::from(p[2] >> 1) << 15)
+                | (u64::from(p[3]) << 7)
+                | u64::from(p[4] >> 1)
+        });
     Some((pts, es))
 }
 
@@ -485,6 +494,27 @@ pub(crate) mod tests {
         assert_eq!(rtp_ts_payload(&rtp), Some(&psi[..]));
         rtp[1] = 96;
         assert_eq!(rtp_ts_payload(&rtp), None);
+    }
+
+    #[test]
+    fn pts_only_from_a_valid_header() {
+        let pts: u64 = 0x1_2345_6789;
+        let mut pes = vec![0, 0, 1, 0xe0, 0, 0, 0x80, 0x80, 5];
+        pes.push(0x21 | ((pts >> 29) as u8 & 0x0e));
+        pes.push((pts >> 22) as u8);
+        pes.push(((pts >> 14) as u8 & 0xfe) | 1);
+        pes.push((pts >> 7) as u8);
+        pes.push(((pts << 1) as u8 & 0xfe) | 1);
+        pes.push(0x65);
+        assert_eq!(parse_pes(&pes), Some((Some(pts), &[0x65u8][..])));
+        // Header data too short to hold a PTS: none, and the ES starts after it.
+        let mut short = pes.clone();
+        short[8] = 2;
+        assert_eq!(parse_pes(&short).map(|r| r.0), Some(None));
+        // Marker bits missing: no PTS.
+        let mut bad = pes.clone();
+        bad[13] &= 0xfe;
+        assert_eq!(parse_pes(&bad).map(|r| r.0), Some(None));
     }
 
     #[test]

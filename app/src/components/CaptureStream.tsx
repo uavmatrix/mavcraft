@@ -111,9 +111,12 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox }: Props) 
     if (!el) return;
     let frames = 0;
     let handle = 0;
+    let alive = true;
     let acc: StreamStats | null = null;
     const rvfc: boolean = typeof el.requestVideoFrameCallback === "function";
     const onFrame = () => {
+      // A callback already queued when the view went away must not queue another.
+      if (!alive) return;
       frames++;
       handle = el.requestVideoFrameCallback(onFrame);
     };
@@ -153,6 +156,7 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox }: Props) 
       }
     }, 1000);
     return () => {
+      alive = false;
       clearInterval(timer);
       el.removeEventListener("playing", onPlaying);
       if (rvfc) el.cancelVideoFrameCallback(handle);
