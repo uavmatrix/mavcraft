@@ -2794,7 +2794,9 @@
       "setOrigin": "设置 EKF 原点",
       "gimbal": "云台瞄准",
       "missionCurrent": "从项目继续任务",
-      "jumpTag": "跳转到标签"
+      "jumpTag": "跳转到标签",
+      "uploadMission": "上传任务",
+      "flyMission": "执行任务"
     },
     "impact": {
       "arm": "以 {{mode}} 解锁",
@@ -2836,7 +2838,8 @@
       "notFlying": "未在飞行",
       "disarmed": "已上锁",
       "noPosition": "无位置",
-      "atItem": "已位于该项目"
+      "atItem": "已位于该项目",
+      "noMission": "此飞行器没有任务"
     },
     "warn": {
       "linkLost": "链路已丢失 {{s}} s;指令可能无法送达",
@@ -2933,7 +2936,9 @@
       "origin": "EKF 原点",
       "gimbal": "云台",
       "missionItem": "任务项目",
-      "jumpTag": "跳转"
+      "jumpTag": "跳转",
+      "upload": "任务上传",
+      "start": "任务开始"
     },
     "fail": {
       "rejected": "被拒绝{{detail}}",
