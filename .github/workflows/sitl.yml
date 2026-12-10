@@ -184,6 +184,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
 
   # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS
@@ -398,6 +399,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
 

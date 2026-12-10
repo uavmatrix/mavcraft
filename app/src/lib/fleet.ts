@@ -20,6 +20,7 @@ import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
 import { linkName } from "./linkNames";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+import { fmtUnit } from "./units";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -251,7 +252,9 @@ export function openPreview(action: ActionKind, targets: number[], opts: PlanOpt
 }
 
 export function jobLabel(action: FleetAction) {
-  return action.kind === "mode" ? t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) }) : t(`fleet.action.${action.kind}`);
+  if (action.kind === "mode") return t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) });
+  if (action.kind === "changeSpeed") return t("fleet.action.changeSpeedTo", { speed: fmtUnit("speed", action.speed) });
+  return t(`fleet.action.${action.kind}`);
 }
 
 /** Send a planned command; opens the progress view unless `quiet` (a toast reports it). */
@@ -282,7 +285,8 @@ export async function retryFailed(job: Job) {
   if (!failed.length) return;
   const vs = useFleet.getState().vehicles.filter((v) => failed.includes(v.sysid));
   const a = job.action;
-  const plan = planAction(job.kind as ActionKind, vs, a.kind === "mode" ? { mode: a.mode, modes: useFleet.getState().modes } : {});
+  const opts: PlanOptions = a.kind === "mode" ? { mode: a.mode, modes: useFleet.getState().modes } : a.kind === "changeSpeed" ? { speed: a.speed } : {};
+  const plan = planAction(job.kind as ActionKind, vs, opts);
   // Send the same values as the first time, and say so in the rows.
   const alts = "alts" in a && a.alts ? new Map(a.alts) : null;
   for (const r of plan.rows) {

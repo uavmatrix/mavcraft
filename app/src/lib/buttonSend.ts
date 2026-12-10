@@ -6,6 +6,8 @@ import { core } from "./core";
 import { run } from "./actions";
 import { guard } from "./safety";
 import { useApp } from "./store";
+import { runPlan, useFleet } from "./fleet";
+import { planAction } from "./fleetPlan";
 import {
   availability,
   buttonAvailability,
@@ -71,6 +73,7 @@ export function buttonCtx(s = useApp.getState()): ButtonCtx {
     seen: s.vehicleSeen,
     profile: s.profile,
     armed: s.t?.armed ?? false,
+    speeds: s.t,
     servoFn: (ch) => s.params[`SERVO${ch}_FUNCTION`]?.value,
   };
 }
@@ -96,6 +99,12 @@ function command(a: ButtonAction): Promise<boolean> {
       return sent(run(core.startMission().then(ok), "actions.missionStarted"));
     case "takeoff":
       return sent(run(core.takeoff(a.alt).then(ok), "actions.takingOff", { alt: a.alt }));
+    case "speed": {
+      // Only the active vehicle: a button acts on the vehicle on the link.
+      // Sent as a fleet job so the result (accepted or refused) is reported.
+      const plan = planAction("changeSpeed", useFleet.getState().vehicles.filter((x) => x.sysid === s.t?.sysid), { speed: a.speed });
+      return plan.sends ? runPlan(plan, true).then(() => true) : Promise.resolve(false);
+    }
     case "arm":
       return sent(run(core.arm(true).then(ok), "actions.armed"));
     case "disarm":
