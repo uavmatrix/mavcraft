@@ -266,6 +266,10 @@ export interface Telemetry {
   rc_rssi: number;
   link_msgs_per_s: number;
   link_loss_pct: number;
+  /** Heard only over a high latency (satellite) link now: values come every few seconds, attitude is old. */
+  high_latency: boolean;
+  /** HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2. */
+  hl_failures: number;
   /** RC input PWM per channel (µs, 0 = no signal). */
   rc: number[];
   rc_count: number;
@@ -657,7 +661,22 @@ export interface LinkInfo {
 
 export type LinkHealth = "ok" | "stale" | "lost";
 
-/** One vehicle of the fleet, about 4 times a second. */
+/** A link marked high latency (satellite), with what went over it this session. */
+export interface HighLatencyLink {
+  url: string;
+  open: boolean;
+  rx_bytes: number;
+  tx_bytes: number;
+  rx_msgs: number;
+  tx_msgs: number;
+  /** Messages kept off the link (streams, downloads). */
+  held: number;
+  rx_age_ms: number | null;
+  hl2_age_ms: number | null;
+  /** The vehicle is sending HIGH_LATENCY2 on it. */
+  active: boolean;
+}
+
 /** A value a Lua script or companion computer sends by name. */
 export interface NamedValue {
   name: string;
@@ -666,6 +685,7 @@ export interface NamedValue {
   int?: boolean;
 }
 
+/** One vehicle of the fleet, about 4 times a second. */
 export interface FleetVehicle {
   sysid: number;
   compid: number;
@@ -678,6 +698,8 @@ export interface FleetVehicle {
   active: boolean;
   link: string;
   health: LinkHealth;
+  /** Heard only over a high latency (satellite) link now. */
+  high_latency: boolean;
   age_ms: number;
   mode: string;
   armed: boolean;
@@ -690,6 +712,8 @@ export interface FleetVehicle {
   gps_lon: number;
   has_gps_pos: boolean;
   alt_rel: number;
+  /** Altitude above mean sea level (m). */
+  alt_msl: number;
   heading: number;
   groundspeed: number;
   climb: number;
@@ -699,6 +723,8 @@ export interface FleetVehicle {
   gps_sats: number;
   home_lat: number;
   home_lon: number;
+  /** Home above sea level, m. */
+  home_alt: number;
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
@@ -735,7 +761,11 @@ export type FleetAction =
   | { kind: "missionCurrent"; seq: number }
   | { kind: "jumpTag"; tag: number }
   /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
-  | { kind: "changeSpeed"; speed: number };
+  | { kind: "changeSpeed"; speed: number }
+  /** Each vehicle's own flight plan (home first), by sysid. */
+  | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
+  /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */
+  | { kind: "flyMission"; alt: number; alts?: [number, number][] };
 
 export type FleetStep =
   | { step: "started" }
@@ -1127,6 +1157,9 @@ export const core = {
   unpair: (sysid: number) => invoke<void>("unpair", { sysid }),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),
+  setHighLatencyLinks: (urls: string[]) => invoke<void>("set_high_latency_links", { urls }),
+  highLatencyLinks: () => invoke<HighLatencyLink[]>("high_latency_links"),
+  resetHighLatencyCounters: (url: string) => invoke<void>("reset_high_latency_counters", { url }),
   statusMessages: () => invoke<StatusText[]>("status_messages"),
   arm: (arm: boolean, force = false) => invoke<void>("arm", { arm, force }),
   flightModes: () => invoke<FlightMode[]>("flight_modes"),

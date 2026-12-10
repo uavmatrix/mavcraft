@@ -2837,7 +2837,9 @@
       "setOrigin": "Aseta EKF-origo",
       "gimbal": "Suuntaa gimbal",
       "missionCurrent": "Jatka tehtävää kohteesta",
-      "jumpTag": "Hyppää tunnisteeseen"
+      "jumpTag": "Hyppää tunnisteeseen",
+      "uploadMission": "Lähetä tehtävä",
+      "flyMission": "Lennä tehtävä"
     },
     "impact": {
       "arm": "Lukituksen poisto tilassa {{mode}}",
@@ -2886,7 +2888,8 @@
       "atItem": "Jo tuossa kohteessa",
       "unsupported": "Kulkuneuvon tyyppi ei vielä tiedossa: vain lukitus on sallittu",
       "notForVehicle": "Ei koske tätä kulkuneuvoa",
-      "noTakeoff": "Ei nouse komennosta (käytä tehtävää tai TAKEOFF-tilaa)"
+      "noTakeoff": "Ei nouse komennosta (käytä tehtävää tai TAKEOFF-tilaa)",
+      "noMission": "Tälle kulkuneuvolle ei ole tehtävää"
     },
     "warn": {
       "linkLost": "Yhteys katkesi {{s}} s sitten; komento ei ehkä saavu",
@@ -2983,7 +2986,9 @@
       "origin": "EKF-origo",
       "gimbal": "gimbal",
       "missionItem": "tehtävän kohta",
-      "jumpTag": "hyppy"
+      "jumpTag": "hyppy",
+      "upload": "tehtävän lähetys",
+      "start": "tehtävän käynnistys"
     },
     "fail": {
       "rejected": "Evätty{{detail}}",

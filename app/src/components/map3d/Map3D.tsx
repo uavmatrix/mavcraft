@@ -1,0 +1,298 @@
+// The 3D view: the map you use draped over terrain, with the vehicle, fleet,
+// trail, traffic and mission in 3D. Loaded only when 3D is switched on, so
+// CesiumJS costs nothing otherwise. Fly: camera modes follow the vehicle.
+// Plan: drag pins up or down for altitude, and see where the route comes too
+// close to the ground or buildings, with a one-click fix.
+import "@cesium/engine/Source/Widget/CesiumWidget.css";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AlertTriangle, KeyRound, Minus, Mountain, Plus } from "lucide-react";
+import { Scene3D, type SourceProblem } from "./scene";
+import type { MissionItem } from "../../lib/core";
+import { resolveMap } from "../../lib/maps";
+import { groundElevation, importedSets, useOffline } from "../../lib/offline";
+import { live, useApp } from "../../lib/store";
+import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage } from "../../lib/map3d";
+import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { legClearance, samplesKey, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
+import { activeVehicleColor, fleetLive, useFleet, vehicleColor, vehicleIconSize, vehicleName } from "../../lib/fleet";
+import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
+import { iconPx } from "../../lib/iconSize";
+import { addWaypointAt } from "../../lib/planClick";
+import { fmtNum, unitOf } from "../../lib/units";
+
+const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
+
+export default function Map3D({ editable }: { editable: boolean }) {
+  const { t } = useTranslation();
+  const el = useRef<HTMLDivElement>(null);
+  const credits = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<Scene3D | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<SourceProblem>(null);
+  const [cam, setCam] = useState({ heading: 0, pitch: -0.7 });
+  const [legs, setLegs] = useState<LegClearance[]>([]);
+  /** The building surface in the scene (Scene3D.surfaceKey); clearance remeasures when it changes. */
+  const [surface, setSurface] = useState("none#0");
+  const prefs = useMap3d();
+  const keys = useKeys((s) => s.keys);
+  const keysLoaded = useKeys((s) => s.loaded);
+  const mapKey = useApp((s) => {
+    const m = s.settings;
+    return JSON.stringify([m.mapProvider, m.mapType, m.mapDark, m.mapTokens, m.mapboxAccount, m.mapboxStyle, m.customTileUrl, m.customTileAttribution]);
+  });
+  const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
+  const mission = useApp((s) => s.mission);
+  const selected = useApp((s) => s.selectedWp);
+  const provider = useApp((s) => s.settings.elevationProvider);
+  const minClearance = useProfilePrefs((p) => p.minClearance);
+  const adsbShow = useApp((s) => s.settings.adsbShow);
+  const usage = currentUsage(useUsage());
+
+  // Create the scene once.
+  useEffect(() => {
+    void loadKeys();
+    let scene: Scene3D;
+    try {
+      scene = new Scene3D(el.current!, {
+        editable,
+        credits: credits.current!,
+        onMoveWp: (seq, ch) => {
+          const s = useApp.getState();
+          const items = s.mission.map((x, i) =>
+            i !== seq ? x : ch.dz !== undefined ? { ...x, z: Math.round((x.z + ch.dz) * 10) / 10 } : { ...x, x: ch.lat ?? x.x, y: ch.lon ?? x.y },
+          );
+          s.set({ mission: items, missionDirty: true, selectedWp: seq });
+        },
+        onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
+        onClickGround: (lat, lon) => void addWaypointAt(lat, lon),
+        onCamera: (heading, pitch) => setCam({ heading, pitch }),
+        onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
+      });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    sceneRef.current = scene;
+    scene.setCamera(editable ? "free" : useMap3d.getState().camera);
+    // Start where the 2D map was looking (or the vehicle).
+    const tel = live.t;
+    const c = tel?.has_position ? { lat: tel.lat, lon: tel.lon } : live.mapCenter ? { lat: live.mapCenter[0], lon: live.mapCenter[1] } : null;
+    // On the Plan map the route is framed instead, once it is drawn.
+    if (c && !(editable && useApp.getState().mission.length > 1)) void groundElevation(c.lat, c.lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute([c], g ?? 0));
+
+    let raf = 0;
+    let last = 0;
+    let lastFleet = -1;
+    let lastTraffic = -1;
+    let groundAt = 0;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      // At most 30 updates a second; the scene renders only when something moved.
+      if (now - last < 33) return;
+      last = now;
+      const t = live.t;
+      const app = useApp.getState();
+      if (!editable) {
+        const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
+        const tag = t ? `${vehicleName(t.sysid)}  ${alt(t.alt_rel)} · ${fmtNum("speed", t.groundspeed, 1)} ${unitOf("speed")}` : "";
+        scene.updateVehicle(t, icon, tag);
+        if (fleetLive.rev !== lastFleet) {
+          lastFleet = fleetLive.rev;
+          scene.updateFleet(
+            useFleet.getState().vehicles,
+            t?.sysid ?? null,
+            (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
+            (v) => vehicleName(v.sysid),
+          );
+        }
+        if (live.trafficRev !== lastTraffic) {
+          lastTraffic = live.trafficRev;
+          scene.updateTraffic(live.traffic, app.settings.adsbShow, () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"));
+        }
+      }
+      // Ground under the vehicle (for the drop line), now and then.
+      if (t?.has_position && now - groundAt > 1000) {
+        groundAt = now;
+        const at = { lat: t.lat, lon: t.lon };
+        void groundElevation(at.lat, at.lon).then((g) => scene.setGroundUnderVehicle(g));
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      scene.destroy();
+      sceneRef.current = null;
+      if (editable) useLowLegs.setState({ legs: [] });
+    };
+  }, [editable]);
+
+  // Imagery follows the map settings.
+  useEffect(() => {
+    sceneRef.current?.setImagery(resolveMap(useApp.getState().settings, JSON.parse(importedKey)));
+  }, [mapKey, importedKey, failed]);
+
+  // Terrain and buildings.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !keysLoaded) return;
+    let gone = false;
+    void scene
+      .setSources({ terrain: prefs.terrain, buildings: prefs.buildings, exaggeration: prefs.exaggeration, cesiumKey: keys.cesium, googleKey: keys.google })
+      .then((p) => {
+        if (gone) return;
+        setProblem(p);
+        // Buildings appeared, went or changed: measure again.
+        setSurface(scene.surfaceKey);
+      });
+    return () => {
+      gone = true;
+    };
+  }, [prefs.terrain, prefs.buildings, prefs.exaggeration, keys.cesium, keys.google, keysLoaded]);
+
+  useEffect(() => {
+    if (!editable) sceneRef.current?.setCamera(prefs.camera);
+  }, [prefs.camera, editable]);
+
+  useEffect(() => {
+    if (!adsbShow) sceneRef.current?.updateTraffic([], false, () => "");
+  }, [adsbShow]);
+
+  // Trail starts over when the 2D trail does (a new link, a replay jump).
+  useEffect(() => {
+    let rev = live.trailRev;
+    const id = window.setInterval(() => {
+      if (live.trailRev !== rev) {
+        rev = live.trailRev;
+        sceneRef.current?.clearTrail();
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // The mission: profile, building tops (when buildings are on), clearance.
+  const turn = useRef(0);
+  useEffect(() => {
+    const my = ++turn.current;
+    const timer = window.setTimeout(async () => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const items: MissionItem[] = mission;
+      const p: Profile | null = items.length > 1 ? await computeProfile(items, minClearance, groundElevation).catch(() => null) : null;
+      if (my !== turn.current) return;
+      const zOf = (seq: number) => items[seq]?.z ?? 0;
+      let tops: (number | null)[] | null = null;
+      // Draw at once with what is known; buildings follow when measured.
+      const draw = () => {
+        const l = p ? legClearance(p, tops, minClearance, zOf) : [];
+        scene.setMission(items, p, l, selected, minClearance, tops);
+        setLegs(l);
+        if (editable) useLowLegs.setState({ legs: l });
+      };
+      draw();
+      if (p && surface.split("#")[0] !== "none") {
+        const st = useBuildingTops.getState();
+        const key = samplesKey(p.samples);
+        tops = st.key === key && st.surface === surface ? st.tops : await scene.buildingTops(p.samples);
+        if (my !== turn.current) return;
+        if (tops) {
+          useBuildingTops.setState({ key, surface, tops });
+          draw();
+        }
+      }
+    }, editable ? 150 : 400);
+    return () => window.clearTimeout(timer);
+  }, [mission, selected, minClearance, provider, surface, editable]);
+
+  // Warn once per session when Google use passes 80 % of the user's budget.
+  const googleNear = prefs.buildings === "google" && prefs.warnUsage && nearLimit(usage.google, prefs.googleMonthlyLimit);
+
+  if (failed)
+    return (
+      <div className="absolute inset-0 z-[450] grid place-items-center bg-bg text-sm text-muted">
+        <div className="flex flex-col items-center gap-3">
+          <span>{t("map3d.noWebgl")}</span>
+          <button className="btn" onClick={() => useMap3d.getState().set(editable ? { plan: false } : { fly: false })}>
+            {t("map3d.back2d")}
+          </button>
+        </div>
+      </div>
+    );
+
+  const worst = legs.length ? legs.reduce((a, b) => (b.clearance < a.clearance ? b : a)) : null;
+  const openDrawer = () => useApp.getState().set({ drawer: "map" });
+  return (
+    <div className="absolute inset-0 z-[450] bg-[#1c2420]">
+      <div ref={el} className="mvx-3d absolute inset-0" />
+      {/* Source chip, top middle. */}
+      <button
+        className="absolute start-1/2 -translate-x-1/2 top-2.5 z-10 h-7 px-2.5 rounded-md bg-panel/85 border border-line text-[11.5px] num flex items-center gap-1.5 hover:border-primary"
+        onClick={openDrawer}
+        title={t("map3d.layersTitle")}
+      >
+        <Mountain size={12} className="text-muted" />
+        {t("map3d.chip", { x: prefs.exaggeration.toFixed(1), b: t(`map3d.buildingsShort.${prefs.buildings}`) })}
+      </button>
+      {problem && (
+        <button className="btn absolute start-1/2 -translate-x-1/2 top-11 z-10 shadow-lg text-xs" onClick={openDrawer}>
+          <KeyRound size={13} className="text-warn" />
+          {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
+        </button>
+      )}
+      {googleNear && (
+        <button className="btn absolute start-1/2 -translate-x-1/2 top-[84px] z-10 shadow-lg text-xs" onClick={openDrawer}>
+          <AlertTriangle size={13} className="text-warn" />
+          {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
+        </button>
+      )}
+      {/* Compass, zoom and tilt, right side under the map buttons. */}
+      <div className="absolute end-2.5 top-[88px] z-10 flex flex-col items-center gap-1.5">
+        <button
+          className="w-[46px] h-[46px] rounded-full bg-panel/85 border border-line grid place-items-center hover:border-primary"
+          title={t("map3d.north")}
+          aria-label={t("map3d.north")}
+          onClick={() => sceneRef.current?.north()}
+        >
+          <svg width="30" height="30" viewBox="-15 -15 30 30" style={{ transform: `rotate(${(-cam.heading * 180) / Math.PI}deg)` }}>
+            <text x="0" y="-8" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--color-primary, #f97316)">
+              N
+            </text>
+            <path d="M0,-5 L3.5,6 L0,3.5 L-3.5,6 Z" fill="#f97316" />
+          </svg>
+        </button>
+        <div className="flex flex-col rounded-md bg-panel/85 border border-line overflow-hidden">
+          <button className="w-[30px] h-[28px] grid place-items-center hover:text-primary" title={t("map3d.zoomIn")} aria-label={t("map3d.zoomIn")} onClick={() => sceneRef.current?.zoom(true)}>
+            <Plus size={14} />
+          </button>
+          <button className="w-[30px] h-[28px] grid place-items-center hover:text-primary border-t border-line" title={t("map3d.zoomOut")} aria-label={t("map3d.zoomOut")} onClick={() => sceneRef.current?.zoom(false)}>
+            <Minus size={14} />
+          </button>
+        </div>
+        <span className="px-1.5 py-0.5 rounded bg-panel/85 border border-line text-[10.5px] num text-muted">{t("map3d.tilt", { v: tiltDeg(cam.pitch) })}</span>
+      </div>
+      {/* Plan: the worst leg, with its fix. */}
+      {editable && worst && (
+        <div className="absolute start-2.5 bottom-[28px] z-10 max-w-[calc(100%-80px)] rounded-md bg-[#2a1210]/95 border border-bad/60 px-3 py-1.5 text-[12.5px] flex items-center gap-2 shadow-lg">
+          <AlertTriangle size={14} className="text-bad shrink-0" />
+          <span>
+            {t("map3d.leg", { from: worst.fromSeq, to: worst.seq, clear: alt(worst.clearance), what: t(`map3d.what.${worst.by}`), min: alt(minClearance) })}
+          </span>
+          {worst.fix && (
+            <button
+              className="text-primary font-semibold hover:underline whitespace-nowrap"
+              onClick={() => {
+                const s = useApp.getState();
+                const f = worst.fix!;
+                s.set({ mission: s.mission.map((x, i) => (i === f.seq ? { ...x, z: f.z } : x)), missionDirty: true, selectedWp: f.seq });
+              }}
+            >
+              {t("map3d.fix", { seq: worst.fix.seq, z: alt(worst.fix.z) })}
+            </button>
+          )}
+          {legs.length > 1 && <span className="text-dim whitespace-nowrap">{t("map3d.more", { count: legs.length - 1 })}</span>}
+        </div>
+      )}
+      <div ref={credits} className="mvx-3d-credits absolute end-2.5 bottom-1 z-10 max-w-[70%] whitespace-nowrap overflow-hidden text-end text-[10px] text-white/70" />
+    </div>
+  );
+}

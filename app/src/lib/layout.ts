@@ -1,6 +1,7 @@
 // The layout the app was closed with, opened again on the next start: the
 // view, the open (or pinned) drawer on each side, the Setup and Tools pages, and the
-// windows popped out of the main one (streams, the HUD and the map). The size and place
+// windows popped out of the main one (streams, the HUD, the map and Setup,
+// Tools and Parameters pages). The size and place
 // of every window, on whichever monitor, is kept by the window-state plugin on
 // the Rust side; panel positions, tiles and gadgets live in the settings.
 import { inTauri } from "./core";
@@ -8,6 +9,7 @@ import { drawerSide, useApp, type DrawerId, type View } from "./store";
 import { TOOLS_PAGES, useTools, type ToolsPage } from "./tools";
 import { detachHud, detachVideo, HUD_LABEL, videoWindowUrl } from "./video";
 import { detachMap, MAP_LABEL } from "./mapWindow";
+import { openPageWindow, pageOfLabel, parsePageKey, usePageWindows, type PageKey } from "./pageWindows";
 import { isStaleLinkVideo, tidyLinkVideo } from "./uavlink";
 
 const KEY = "mavcraft.layout";
@@ -32,6 +34,8 @@ export interface Layout {
   hudWindow: boolean;
   /** The Fly map has its own window. */
   mapWindow: boolean;
+  /** Setup, Tools and Parameters pages in their own windows ("setup:tuning", "tools:inspector", "params"). */
+  pageWindows: PageKey[];
 }
 
 /** A saved layout, with anything missing or unknown left out. */
@@ -74,6 +78,7 @@ export function parseLayout(raw: string | null): Partial<Layout> {
   if (Array.isArray(d.videoWindows)) out.videoWindows = [...new Set(d.videoWindows.filter((u): u is string => typeof u === "string" && !!u))];
   if (typeof d.hudWindow === "boolean") out.hudWindow = d.hudWindow;
   if (typeof d.mapWindow === "boolean") out.mapWindow = d.mapWindow;
+  if (Array.isArray(d.pageWindows)) out.pageWindows = [...new Set(d.pageWindows.filter((k): k is string => !!parsePageKey(k)))];
   return out;
 }
 
@@ -154,10 +159,11 @@ export function startLayout() {
  */
 export async function restoreWindows() {
   if (!inTauri) return;
-  const { videoWindows = [], hudWindow = false, mapWindow = false } = saved;
+  const { videoWindows = [], hudWindow = false, mapWindow = false, pageWindows = [] } = saved;
   for (const url of videoWindows.filter((u) => !isStaleLinkVideo(u))) await detachVideo(url).catch(() => {});
   if (hudWindow) await detachHud().catch(() => {});
   if (mapWindow) await detachMap().catch(() => {});
+  for (const key of pageWindows) await openPageWindow(key).catch(() => {});
 
   const { getAllWebviewWindows } = await import("@tauri-apps/api/webviewWindow");
   const poll = async () => {
@@ -167,6 +173,7 @@ export async function restoreWindows() {
         videoWindows: labels.map(videoWindowUrl).filter((u): u is string => !!u),
         hudWindow: labels.includes(HUD_LABEL),
         mapWindow: labels.includes(MAP_LABEL),
+        pageWindows: labels.map(pageOfLabel).filter((k): k is PageKey => !!k),
       });
     } catch {
       /* keep the last list */
@@ -176,6 +183,9 @@ export async function restoreWindows() {
   // windows opened elsewhere (the HUD or a stream from a pop-out's menu).
   useApp.subscribe((s, p) => {
     if (s.detached !== p.detached || s.mapDetached !== p.mapDetached) void poll();
+  });
+  usePageWindows.subscribe((s, p) => {
+    if (s.open !== p.open) void poll();
   });
   setInterval(poll, WINDOW_POLL_MS);
 }

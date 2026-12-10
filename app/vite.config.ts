@@ -1,9 +1,42 @@
-import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
+import { dirname, extname, join, normalize } from "node:path";
+import { createRequire } from "node:module";
+
+// The 3D view (CesiumJS) loads its web workers, wasm decoders and a few
+// textures at run time from /cesium/. Serve them from the package in dev and
+// copy them into dist on build. Stars, the moon and the ICRF tables are left
+// out: the 3D view has no space view.
+const CESIUM_DIRS = ["Workers", "ThirdParty", "Assets/approximateTerrainHeights.json", "Assets/Images", "Assets/Textures/maki", "Assets/Textures/waterNormalsSmall.jpg"];
+const TYPES: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
+
+function cesiumAssets(): Plugin {
+  const root = join(dirname(createRequire(import.meta.url).resolve("@cesium/engine/package.json")), "Build");
+  let outDir = "dist";
+  return {
+    name: "cesium-assets",
+    configResolved(c) {
+      outDir = c.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use("/cesium", (req, res, next) => {
+        const rel = normalize(decodeURIComponent((req.url ?? "/").split("?")[0])).replace(/^([/\\])+/, "");
+        const file = join(root, rel);
+        if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return next();
+        res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+        createReadStream(file).pipe(res);
+      });
+    },
+    closeBundle() {
+      for (const d of CESIUM_DIRS) cpSync(join(root, d), join(outDir, "cesium", d), { recursive: true });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), cesiumAssets()],
   clearScreen: false,
   server: {
     port: 1420,

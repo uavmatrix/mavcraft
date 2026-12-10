@@ -1,14 +1,15 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
-import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lucide-react";
+import { Box, Crosshair, Gamepad2, KeyRound, Layers, Maximize, Maximize2, Minimize, Move3d } from "lucide-react";
+import { CAMERAS, useMap3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
-import { CMD, isNavWithPosition, newWaypoint } from "../lib/mission";
+import { CMD, isNavWithPosition } from "../lib/mission";
+import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { addTrafficLayer } from "./trafficLayer";
@@ -29,11 +30,9 @@ import { groundLayer } from "./groundLayer";
 import { formationLayer } from "./formationLayer";
 import { proximityLayer } from "./proximityLayer";
 import { flightLayer } from "./flightLayer";
-import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
-import { useLanding } from "../lib/landingState";
-import { useSurvey } from "../lib/surveyState";
+import { fleetMissionLayer } from "./fleetMissionLayer";
 import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
@@ -115,6 +114,9 @@ interface Props {
   windowed?: boolean;
 }
 
+// CesiumJS loads only when 3D is switched on.
+const Map3D = lazy(() => import("./map3d/Map3D"));
+
 export function FlyMap({ editable = false, windowed = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -174,6 +176,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
+    const fleetMission = editable ? fleetMissionLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     // "est": centred on a last known spot without a fix; "fix": on a real fix.
@@ -365,6 +368,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       tools?.remove();
       survey?.();
       landing?.();
+      fleetMission?.();
       overlays.remove();
       uncached.remove();
       ro.disconnect();
@@ -567,18 +571,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => {
     const map = mapRef.current!;
     if (!editable) return;
-    const onClick = (e: L.LeafletMouseEvent) => {
-      // Fence and rally editing take the map's clicks (geofenceLayer).
-      if (useGeo.getState().layer !== "mission") return;
-      // While a survey area is being shaped, clicks belong to it.
-      if (useSurvey.getState().shape) return;
-      if (useLanding.getState().pattern) return;
-      const s = useApp.getState();
-      const items = s.mission.length ? [...s.mission] : [homeItem()];
-      items.push(withPlannerDefaults(newWaypoint(items.length, e.latlng.lat, e.latlng.lng, s.settings.defaultWpAlt, s.settings.defaultFrame)));
-      s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
-      void verifyHeight(items.length - 1);
-    };
+    const onClick = (e: L.LeafletMouseEvent) => void addWaypointAt(e.latlng.lat, e.latlng.lng);
     map.on("click", onClick);
     el.current!.style.cursor = "crosshair";
     return () => {
@@ -630,10 +623,17 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
   }, [mission, selected, editable]);
 
+  const in3d = useMap3d((p) => (editable ? p.plan : p.fly));
   return (
-    <div className="absolute inset-0">
+    <div className={`absolute inset-0 ${in3d ? "mvx-3d-on" : ""}`}>
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
       <div ref={el} className={`fly-map absolute start-0 top-0 bottom-0 ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
+      {in3d && (
+        <Suspense fallback={<div className="absolute inset-0 z-[450] grid place-items-center bg-bg text-sm text-muted">{t("map3d.loading")}</div>}>
+          <Map3D editable={editable} />
+        </Suspense>
+      )}
+      <View3DBar editable={editable} windowed={windowed} />
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute start-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
@@ -646,10 +646,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         <span className="text-muted" />
         <b className="text-fg font-semibold" />
       </div>
-      <HeadingLegend />
+      {!in3d && <HeadingLegend />}
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
-      <div ref={buttons} className="absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5">
+      <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d ? "hidden" : ""}`}>
         <button
           className={`btn w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
           title={t("map.follow")}
@@ -665,6 +665,52 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         {!editable && !windowed && <VirtualSticksToggle />}
         {!editable && <FitFleetButton />}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The 2D/3D switch, and in 3D the camera modes (Fly) and the Layers button.
+ * Fly: top right, beside the pop-out and add-gadget buttons. Plan: top left.
+ */
+function View3DBar({ editable, windowed }: { editable: boolean; windowed: boolean }) {
+  const { t } = useTranslation();
+  const on = useMap3d((p) => (editable ? p.plan : p.fly));
+  const camera = useMap3d((p) => p.camera);
+  const box = useRef<HTMLDivElement>(null);
+  useBlocker(editable ? "view3dPlan" : "view3d", box);
+  const set = (v: boolean) => useMap3d.getState().set(editable ? { plan: v } : { fly: v });
+  // Fly: a row under the pop-out and add-gadget buttons. Plan: top left.
+  const pos = editable ? "start-2.5 top-2.5" : windowed ? "end-[48px] top-2.5" : "end-2.5 top-[46px]";
+  return (
+    <div ref={box} className={`absolute ${pos} z-640 flex items-center gap-1.5`} dir="ltr">
+      <div className="seg h-7 shadow-[0_4px_14px_rgba(0,0,0,.35)]" title={t("map3d.switchTitle")}>
+        <button data-on={!on} onClick={() => set(false)} className="px-2.5">
+          2D
+        </button>
+        <button data-on={on} onClick={() => set(true)} className="px-2.5 flex items-center gap-1">
+          <Box size={12} /> 3D
+        </button>
+      </div>
+      {on && !editable && (
+        <div className="seg h-7 shadow-[0_4px_14px_rgba(0,0,0,.35)]">
+          {CAMERAS.map((c) => (
+            <button key={c} data-on={camera === c} onClick={() => useMap3d.getState().set({ camera: c })} title={t(`map3d.cameraHelp.${c}`)}>
+              {t(`map3d.camera.${c}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {on && (
+        <button className="btn h-7 px-2 text-xs shadow-[0_4px_14px_rgba(0,0,0,.35)]" title={t("map3d.layersTitle")} onClick={() => useApp.getState().set({ drawer: "map" })}>
+          <Layers size={13} /> {t("map3d.layers")}
+        </button>
+      )}
+      {on && editable && (
+        <span className="h-7 px-2 rounded-md bg-panel/85 border border-line text-[11px] text-muted flex items-center gap-1.5">
+          <Move3d size={12} /> {t("map3d.dragHint")}
+        </span>
+      )}
     </div>
   );
 }
@@ -757,20 +803,4 @@ function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
     crossOrigin: true,
     ...opts,
   });
-}
-
-function homeItem(): MissionItem {
-  const t = live.t;
-  return {
-    seq: 0,
-    frame: 0,
-    command: CMD.NAV_WAYPOINT,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    x: t?.has_home ? t.home_lat : (t?.lat ?? 0),
-    y: t?.has_home ? t.home_lon : (t?.lon ?? 0),
-    z: 0,
-  };
 }

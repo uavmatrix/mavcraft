@@ -7,6 +7,8 @@ describe("which window this is", () => {
     expect(windowFor("#hud")).toEqual({ kind: "hud" });
     expect(windowFor("#map")).toEqual({ kind: "map" });
     expect(windowFor("#gadgets=1")).toEqual({ kind: "gadgets" });
+    expect(windowFor("#page=setup:tuning")).toEqual({ kind: "page", page: "setup:tuning" });
+    expect(windowFor("#page=params")).toEqual({ kind: "page", page: "params" });
     expect(windowFor(`#video=${encodeURIComponent("rtsp://10.0.0.5:8554/cam?a=1")}`)).toEqual({ kind: "video", url: "rtsp://10.0.0.5:8554/cam?a=1" });
   });
 

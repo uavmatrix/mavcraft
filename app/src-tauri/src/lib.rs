@@ -31,6 +31,7 @@ mod flight;
 mod follow;
 mod joystick;
 mod logs;
+mod map3d;
 mod maps;
 mod notch;
 mod review;
@@ -443,6 +444,24 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
         demo: state.sim.lock().unwrap().is_some() || !state.fleet_sims.lock().unwrap().is_empty(),
         vehicle: state.gcs.target().0 != 0,
     }
+}
+
+/// The links (by URL) the user marked as high latency (satellite). The
+/// whole list each time; links not in it are normal links.
+#[tauri::command]
+fn set_high_latency_links(state: State<'_, AppState>, urls: Vec<String>) {
+    state.gcs.set_high_latency_links(&urls);
+}
+
+/// High latency links with their byte counters.
+#[tauri::command]
+fn high_latency_links(state: State<'_, AppState>) -> Vec<mavcraft_core::gcs::HighLatencyLink> {
+    state.gcs.high_latency_links()
+}
+
+#[tauri::command]
+fn reset_high_latency_counters(state: State<'_, AppState>, url: String) {
+    state.gcs.reset_high_latency_counters(&url);
 }
 
 // ------------------------------------------------------------------ telemetry
@@ -1880,6 +1899,9 @@ pub fn run() {
             fleet::start_demo_fleet,
             demo::start_demo_mode,
             link_info,
+            set_high_latency_links,
+            high_latency_links,
+            reset_high_latency_counters,
             subscribe_telemetry,
             subscribe_traffic,
             adsb_sbs,
@@ -2058,6 +2080,8 @@ pub fn run() {
             rtk::rtk_status,
             rtk::rtk_set_password,
             rtk::rtk_has_password,
+            map3d::map3d_key_get,
+            map3d::map3d_key_set,
             rtk::rtk_sourcetable,
             tools::ftp_list,
             tools::ftp_download,
@@ -2092,6 +2116,11 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            tools::dfu_present,
+            tools::dfu_find,
+            tools::dfu_list,
+            tools::dfu_pick_file,
+            tools::dfu_flash,
             maps::tiles_configure,
             maps::tiles_register,
             maps::tiles_stats,

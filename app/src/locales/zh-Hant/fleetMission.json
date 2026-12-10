@@ -1,0 +1,58 @@
+{
+  "button": "發送到機群",
+  "buttonTitle": "將此計畫發送給多台載具，每台走自己的航線",
+  "needTwo": "機群中需要兩台或以上載具",
+  "title": "發送到機群",
+  "help": "每台載具都會獲得此計畫的獨立副本：與航線之間留有間距並排飛行，或分擔航點（測繪航線）。每台可以比前一台飛得更高，並依序起飛。發送前會依時間檢查各航線之間的衝突。",
+  "vehicles": "載具",
+  "include": "發送到此載具",
+  "leaveOut": "排除此載具",
+  "pattern": {
+    "offset": "並排飛行",
+    "split": "分配航線"
+  },
+  "patternHelp": {
+    "offset": "每台載具飛行完整計畫，相對下一台橫向偏移",
+    "split": "航點分配：每台載具飛自己的那組航線"
+  },
+  "side": "航線間距",
+  "spread": "航線方向",
+  "spreadOpt": {
+    "centre": "環繞計畫",
+    "right": "向右",
+    "left": "向左"
+  },
+  "altStep": "高度錯開",
+  "gap": "起飛間隔",
+  "minSep": "保持間距",
+  "pickVehicles": "選擇要接收此計畫的載具。",
+  "closest": "最近距離：{{a}} 與 {{b}} 之間為 {{dist}}，起飛後 {{time}}",
+  "tooClose": "{{a}} 與 {{b}} 在起飛後 {{time}} 時將相距 {{dist}} 以內（保持間距 {{min}}）。請加大間距，或增加高度錯開或起飛間隔。",
+  "mapTooClose": "{{a}} 與 {{b}}：{{dist}}",
+  "trailHint": "間距小於保持間距的航線，只能依靠高度錯開或起飛間隔來確保安全。",
+  "upload": "上傳到 {{count}} 台載具",
+  "uploadAnyway": "仍要上傳到 {{count}} 台載具",
+  "armedHint": "請先上鎖載具：機群計畫只能在地面發送。",
+  "changed": "發送後計畫已變更。起飛前請重新上傳。",
+  "slideStart": "滑動以啟動 {{count}} 台載具",
+  "releaseStart": "放開以啟動",
+  "stopAll": "全部停止",
+  "offsetNote": "載具依目前位置由左至右對應航線，因此起飛時不會互相交叉。每台載具從所在位置起飛。",
+  "splitNote": "每台載具會先執行起飛與設定，再執行其負責的航線，之後是後續列（返航或降落）。",
+  "check": {
+    "unsupported": "未知載具類型：不會分配任何內容",
+    "noMission": "此載具無法執行任務",
+    "linkLost": "連線中斷",
+    "linkStale": "連線緩慢",
+    "noGps": "尚無 GPS 定位",
+    "lowBattery": "電量 {{pct}} %",
+    "inMission": "正在執行任務：此計畫將取代它",
+    "groundTakeoff": "計畫包含起飛；此載具將在地面行駛",
+    "needsVtol": "計畫包含 VTOL 項目；此載具不是 VTOL",
+    "planeNoTakeoff": "固定翼飛機需要計畫中包含起飛項目",
+    "outsideFence": "第 {{n}} 列超出圍欄範圍",
+    "noPosition": "尚無位置"
+  },
+  "partial": "並非每台載具都收到了任務，而起飛間隔和間距檢查是以全部載具計算的。請重新上傳，或排除失敗的載具後上傳新計畫。",
+  "speedNote": "每項任務在起飛後都會切換到計畫速度，使載具依照此處檢查過的時間飛行。"
+}

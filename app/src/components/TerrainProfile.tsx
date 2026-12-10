@@ -10,6 +10,8 @@ import { groundElevation } from "../lib/offline";
 import { computeProfile, inFrame, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
+import { legClearance, lowSamples, topsFor, useBuildingTops, useLowLegs } from "../lib/clearance";
+import { useMap3d } from "../lib/map3d";
 
 const H = 118;
 const PAD = { l: 44, r: 10, t: 8, b: 16 };
@@ -52,11 +54,25 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
 
   useEffect(() => () => useProfileCursor.setState({ at: null }), []);
 
+  // Building tops, when the 3D view measured them for this route.
+  const buildings = useMap3d((s) => s.buildings);
+  const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
+  const legs = useMemo(() => (profile ? legClearance(profile, tops, minClearance, (seq) => items[seq]?.z ?? 0) : []), [profile, tops, minClearance, items]);
+  useEffect(() => useLowLegs.setState({ legs }), [legs]);
+  useEffect(() => () => useLowLegs.setState({ legs: [] }), []);
+
   const chart = useMemo(() => {
     if (!profile || profile.total <= 0) return null;
     const v = inFrame(profile, frame);
-    const all = [...v.ground, ...v.planned].filter((x): x is number => x !== null);
-    if (!all.length) return { v, sx: () => 0, sy: () => 0, ticks: [] as number[], ground: "", plan: "", bad: [] as string[] };
+    // Building tops in the same frame as the ground (only where they stand above it).
+    const bTop = profile.ground.map((g, i) => {
+      const b = tops?.[i] ?? null;
+      if (b === null || g === null || b <= g + 0.5) return null;
+      const vg = v.ground[i];
+      return vg === null ? null : vg + (b - g);
+    });
+    const all = [...v.ground, ...v.planned, ...bTop].filter((x): x is number => x !== null);
+    if (!all.length) return { v, sx: () => 0, sy: () => 0, ticks: [] as number[], ground: "", plan: "", bad: [] as string[], bld: "" };
     let lo = Math.min(...all);
     let hi = Math.max(...all);
     const span = Math.max(10, hi - lo);
@@ -80,7 +96,18 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
       else run.push(`${sx(p.d).toFixed(1)},${sy(g).toFixed(1)}`);
     });
     flush(s[s.length - 1].d);
+    // Buildings: bars from the ground up to their tops.
+    let bld = "";
+    s.forEach((p, i) => {
+      const b = bTop[i];
+      const g = v.ground[i];
+      if (b === null || g === null) return;
+      const x0 = sx(Math.max(0, p.d - profile.total / 600));
+      const x1 = sx(Math.min(profile.total, p.d + profile.total / 600));
+      bld += `M${x0.toFixed(1)},${sy(g).toFixed(1)}V${sy(b).toFixed(1)}H${x1.toFixed(1)}V${sy(g).toFixed(1)}Z`;
+    });
     // Planned path, and the stretches under the minimum clearance.
+    const low = lowSamples(profile, tops, minClearance);
     let plan = "";
     let pen = false;
     const bad: string[] = [];
@@ -94,10 +121,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
       const pt = `${sx(p.d).toFixed(1)},${sy(a).toFixed(1)}`;
       plan += `${pen ? "L" : "M"}${pt}`;
       pen = true;
-      const pg = profile.planned[i];
-      const gg = profile.ground[i];
-      const low = pg !== null && gg !== null && pg - gg < minClearance && profile.warnings.some((x) => profile.vertices[p.to]?.seq === x.seq);
-      if (low) badRun += `${badRun ? "L" : "M"}${pt}`;
+      if (low[i]) badRun += `${badRun ? "L" : "M"}${pt}`;
       else if (badRun) {
         bad.push(badRun + `L${pt}`);
         badRun = "";
@@ -107,8 +131,8 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
     const step = niceStep((hi - lo) / 3);
     const ticks: number[] = [];
     for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) ticks.push(y);
-    return { v, sx, sy, ticks, ground, plan, bad };
-  }, [profile, frame, w, minClearance]);
+    return { v, sx, sy, ticks, ground, plan, bad, bld };
+  }, [profile, frame, w, minClearance, tops]);
 
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!profile || !chart) return;
@@ -160,10 +184,10 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
           />
           {unitOf("alt")}
         </label>
-        {profile && profile.warnings.length > 0 ? (
-          <button className="flex items-center gap-1 text-bad text-start" onClick={() => onSelect(profile.warnings[0].seq)} title={t("profile.warnHint")}>
+        {profile && legs.length > 0 ? (
+          <button className="flex items-center gap-1 text-bad text-start" onClick={() => onSelect(legs[0].seq)} title={t("profile.warnHint")}>
             <AlertTriangle size={11} className="shrink-0" />
-            {t("profile.warn", { count: profile.warnings.length, clearance: fmtNum("alt", Math.min(...profile.warnings.map((x) => x.clearance)), 0), unit: unitOf("alt") })}
+            {t("profile.warn", { count: legs.length, clearance: fmtNum("alt", Math.min(...legs.map((x) => x.clearance)), 0), unit: unitOf("alt") })}
           </button>
         ) : (
           profile && <span className="text-ok">{t("profile.clear")}</span>
@@ -185,6 +209,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
               </g>
             ))}
             <path d={chart.ground} fill="color-mix(in oklab, var(--muted) 28%, transparent)" stroke="var(--muted)" strokeWidth={1} />
+            {chart.bld && <path d={chart.bld} fill="color-mix(in oklab, var(--muted) 55%, transparent)" />}
             <path d={chart.plan} fill="none" stroke="var(--route)" strokeWidth={1.8} />
             {chart.bad.map((d, i) => (
               <path key={i} d={d} fill="none" stroke="var(--bad)" strokeWidth={3} strokeLinecap="round" />
