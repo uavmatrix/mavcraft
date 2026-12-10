@@ -84,6 +84,16 @@ export const DEFAULT_HUD: HudPrefs = { sky: null, ground: null, cells: 0, icons:
 /** The HUD preferences with defaults for anything an older save lacks. */
 export const hudPrefs = (s: { hud?: Partial<HudPrefs> }): HudPrefs => ({ ...DEFAULT_HUD, ...s.hud });
 
+/** Tap to aim on one stream: the vehicle, gimbal and camera it shows, and its field of view. */
+export interface TapAimBinding {
+  sysid: number;
+  /** null: the vehicle's first gimbal / camera, picked at the first tap. */
+  gimbal: { comp: number; device: number } | null;
+  camera: { comp: number; device: number } | null;
+  /** Horizontal field of view, degrees; null: the camera's own, else 70°. */
+  fov: number | null;
+}
+
 export interface Settings {
   theme: "dark" | "light";
   lastLink: string;
@@ -137,6 +147,8 @@ export interface Settings {
   videoAspect: Record<string, number>;
   /** Streams (by URL) that show the live stats overlay: fps, resolution, bitrate, loss and so on. Off by default. */
   videoStats: string[];
+  /** Streams (by URL) where a click aims a gimbal at that spot, and which vehicle, gimbal and camera they show. Off by default. */
+  videoTapAim: Record<string, TapAimBinding>;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
   videoSource: Record<string, string>;
   /** Container for new recordings. */
@@ -303,6 +315,7 @@ export const DEFAULT_SETTINGS: Settings = {
   videoWindowHud: false,
   videoAspect: {},
   videoStats: [],
+  videoTapAim: {},
   videoSource: {},
   recordFormat: "mp4",
   recordAutoDelete: false,

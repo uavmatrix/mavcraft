@@ -122,6 +122,35 @@ fn finds_and_aims_the_gimbal() {
 }
 
 #[test]
+fn aims_at_a_spot_in_the_picture() {
+    let (_sim, gcs) = setup(14694);
+    let (g, _) = found(&gcs);
+    // The camera's field of view: from CAMERA_FOV_STATUS, a 16:9 picture.
+    wait_until("field of view", Duration::from_secs(4), || {
+        let c = &gcs.payload().cameras[0];
+        c.hfov.is_some_and(|h| (h - 71.3).abs() < 0.5)
+            && c.vfov.is_some_and(|v| (v - 44.0).abs() < 0.5)
+    });
+    gcs.gimbal_point(g, -30.0, 0.0, false, true).unwrap();
+    wait_until("start", Duration::from_secs(4), || {
+        gimbal_at(&gcs, -30.0, 0.0)
+    });
+    // The right edge, halfway up, of a 60° x 40° picture.
+    gcs.gimbal_aim_image(g, 1.0, -0.5, 60.0, 40.0).unwrap();
+    wait_until("aimed", Duration::from_secs(4), || {
+        let v = &gcs.payload().gimbals[0];
+        v.yaw.is_some_and(|y| y > 25.0 && y < 40.0)
+            && v.pitch.is_some_and(|p| p > -30.0 && p < -15.0)
+    });
+    // Nonsense is refused.
+    assert!(gcs.gimbal_aim_image(g, 2.0, 0.0, 60.0, 40.0).is_err());
+    assert!(gcs.gimbal_aim_image(g, 0.0, 0.0, 0.0, 40.0).is_err());
+    assert!(gcs.gimbal_aim_image(g, 0.0, 0.0, 60.0, 180.0).is_err());
+    // A narrow zoomed view is fine.
+    gcs.gimbal_aim_image(g, 0.0, 0.0, 1.2, 0.7).unwrap();
+}
+
+#[test]
 fn drives_the_camera() {
     let (_sim, gcs) = setup(14692);
     let (_, c) = found(&gcs);

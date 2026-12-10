@@ -203,6 +203,26 @@ impl Payload {
         })
     }
 
+    /// Field of view of a 16:9 picture from the 4.3 mm lens, narrowed by
+    /// zoom (0..100 % is 1x..10x).
+    fn fov_status(&self) -> MavMessage {
+        let mag = 1.0 + 9.0 * self.zoom.clamp(0.0, 100.0) / 100.0;
+        let fov = |half_mm: f32| 2.0 * (half_mm / (4.3 * mag)).atan().to_degrees();
+        MavMessage::CAMERA_FOV_STATUS(CAMERA_FOV_STATUS_DATA {
+            lat_camera: i32::MAX,
+            lon_camera: i32::MAX,
+            alt_camera: i32::MAX,
+            lat_image: i32::MAX,
+            lon_image: i32::MAX,
+            alt_image: i32::MAX,
+            q: [f32::NAN; 4],
+            hfov: fov(6.17 / 2.0),
+            vfov: fov(6.17 * 9.0 / 16.0 / 2.0),
+            camera_device_id: 1,
+            ..Default::default()
+        })
+    }
+
     fn settings(&self) -> MavMessage {
         MavMessage::CAMERA_SETTINGS(CAMERA_SETTINGS_DATA {
             mode_id: if self.video_mode {
@@ -324,6 +344,7 @@ impl Payload {
                     259 => self.camera_info(),
                     260 => self.settings(),
                     262 => self.capture_status(clock),
+                    271 => self.fov_status(),
                     _ => return None,
                 };
                 out.push(m);

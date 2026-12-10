@@ -1846,7 +1846,8 @@
       "confirmOpt": {
         "none": "즉시",
         "click": "두 번 클릭",
-        "slide": "밀기"
+        "slide": "밀기",
+        "hold": "길게 누르기"
       },
       "confirmFloor": "이 동작은 항상 다음 이상이 필요합니다: {{min}}",
       "armedRaises": "무장 중에는 더 많은 확인을 요구할 수 있습니다",
@@ -1931,7 +1932,10 @@
         "servoInUse": "출력 {{n}}은 오토파일럿이 구동하므로 직접 설정할 수 없습니다",
         "auxMissing": "{{name}}은(는) 이 기체의 보조 기능이 아닙니다",
         "unbound": "아직 기체에 맞게 설정되지 않았습니다",
-        "otherVehicle": "{{was}}용으로 설정되어 있으며, 지금의 {{now}}용이 아닙니다"
+        "otherVehicle": "{{was}}용으로 설정되어 있으며, 지금의 {{now}}용이 아닙니다",
+        "rule": "{{rule}} 동안 꺼짐",
+        "ruleUnknown": "꺼짐: 기체가 보고하기 전까지 {{rule}} 조건을 확인할 수 없음",
+        "vehicleChanged": "이제 다른 기체가 활성 상태입니다"
       },
       "remap": "클릭하여 다시 매핑",
       "remapHint": "{{was}}용으로 설정되어 있습니다. 설정을 확인한 뒤 완료를 눌러 지금의 {{now}}에서 사용하세요.",
@@ -1947,7 +1951,97 @@
         "notTemplate": "이 파일은 조작 패널이 아닙니다",
         "name": "저장 이름",
         "nameHelp": "게이지 메뉴의 저장된 패널에 표시되는 이름"
-      }
+      },
+      "confirmHelp": {
+        "none": "첫 번째 클릭에 전송",
+        "click": "클릭한 뒤 3초 안에 다시 클릭",
+        "hold": "버튼이 채워질 때까지 누르고 있기",
+        "slide": "밀어서 전송"
+      },
+      "holding": "계속 누르세요…",
+      "tab": {
+        "action": "동작",
+        "look": "모양",
+        "rules": "규칙"
+      },
+      "press": "누르기",
+      "pressOpt": {
+        "once": "한 번",
+        "toggle": "전환",
+        "steps": "순서"
+      },
+      "pressHelp": {
+        "once": "누를 때마다 동작을 보냅니다",
+        "toggle": "누를 때마다 두 동작을 번갈아 보냅니다(예: Release, Close)",
+        "steps": "한 번 누르면 여러 동작을 순서대로 보내며, 사이에 대기 시간을 둡니다"
+      },
+      "toggleThen": "한 번씩 건너서",
+      "toggleFollows": "버튼은 기체가 보고하는 상태를 따릅니다. 첫 번째 동작이 적용되는 동안에는 이 동작을 표시하고 보냅니다.",
+      "toggleRemembers": "기체가 이 동작을 보고하지 않으므로, 버튼은 누를 때마다 번갈아 바뀝니다.",
+      "seq": {
+        "step": "{{n}}단계",
+        "after": "후",
+        "s": "초",
+        "wait": "대기 시간(초)",
+        "remove": "단계 삭제",
+        "add": "단계 추가",
+        "running": "{{of}}단계 중 {{n}}단계…",
+        "clickToStop": "실행 중. 클릭하면 다음 단계 전에 멈춥니다",
+        "stopped": "{{n}}단계 전에 순서가 멈췄습니다",
+        "failed": "{{n}}단계에서 순서가 멈췄습니다: {{why}}",
+        "stoppedShort": "시퀀스가 중지됨"
+      },
+      "key": "키",
+      "keyNone": "없음",
+      "keyListen": "키를 누르세요…",
+      "keyClear": "키 삭제",
+      "keyBad": "문자, 숫자 또는 F1–F12를 사용하세요. 원하면 Ctrl, Alt, Shift와 함께 쓸 수 있습니다",
+      "keyTaken": "{{key}}은(는) 이미 앱 단축키로 사용 중입니다",
+      "keyClash": "같은 키를 누르는 항목: {{names}}",
+      "litWhen": "다음일 때 켜짐",
+      "litWhenToggle": "다음일 때 첫 번째 동작 적용 중",
+      "lit": {
+        "servo": "출력 {{n}}번이 {{pwm}} µs(±{{tol}})를 보고하는 동안 켜짐",
+        "relay": "릴레이 {{n}}번이 켜져 있는 동안 켜짐",
+        "armed": "armed 상태인 동안 켜짐",
+        "mode": "기체가 이 모드에 있는 동안 켜짐",
+        "none": "기체가 이 동작을 보고하지 않습니다: 켜지게 하려면 규칙을 추가하세요"
+      },
+      "offWhen": "다음일 때 꺼짐",
+      "offHelp": "규칙 중 하나라도 참이거나 규칙 값을 읽을 수 없으면 버튼이 꺼집니다. 버튼 위에 마우스를 올리면 어떤 규칙인지 볼 수 있습니다.",
+      "rule": {
+        "custom": "규칙",
+        "add": "규칙 추가",
+        "remove": "규칙 삭제",
+        "value": "값",
+        "number": "번호",
+        "op": "비교",
+        "than": "비교할 값",
+        "is": "같음",
+        "isNot": "같지 않음",
+        "isArmed": "Armed",
+        "isNotArmed": "Not armed",
+        "src": {
+          "armed": "Armed",
+          "mode": "비행 모드",
+          "servo": "서보 출력",
+          "rc": "RC 입력",
+          "relay": "릴레이",
+          "field": "모든 값"
+        },
+        "of": {
+          "servo": "서보 {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "릴레이 {{n}}"
+        },
+        "armed": "armed 상태",
+        "notArmed": "not armed 상태",
+        "relayOn": "릴레이 {{n}}번이 켜져 있음",
+        "relayOff": "릴레이 {{n}}번이 꺼져 있음",
+        "modeIs": "모드가 {{mode}}임",
+        "modeIsNot": "모드가 {{mode}}이(가) 아님"
+      },
+      "notSent": "보내지 않음"
     }
   },
   "tools": {

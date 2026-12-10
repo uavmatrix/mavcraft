@@ -5,7 +5,10 @@ name: Release
 #   1. sets the app version from the release tag (v0.2.0 -> 0.2.0),
 #   2. builds signed installers for Windows, macOS and Linux, attaches them
 #      to the release, and uploads the update files to the UAVmatrix Store,
-#   3. publishes the Store update with the release's notes.
+#   3. publishes each platform in the Store, with the release's notes, as
+#      soon as that platform's files are uploaded. A slow or failed build
+#      never holds back the others: that platform keeps its previous version
+#      on the download page and in the update feed.
 # A pre-release, or a tag like v0.2.0-beta.1, goes to the beta channel.
 # Pushes and PRs never build installers, and pull requests (forks included)
 # can't start this workflow or read its secrets. Nothing is kept as a
@@ -310,25 +313,24 @@ jobs:
                 echo "::warning::macOS .dmg not uploaded to the Store (needs the Store with darwin-universal-dmg support)"
               ;;
           esac
-
-  publish:
-    needs: [prepare, build]
-    if: needs.prepare.outputs.store == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish the Store update
+      - name: Publish this platform in the Store
+        if: needs.prepare.outputs.store == 'true'
+        shell: bash
         env:
-          MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-          CHANNEL: ${{ needs.prepare.outputs.channel }}
           NOTES: ${{ github.event.release.body }}
         run: |
+          # Only this build's own platforms, so the others go live on their own.
+          case "${{ matrix.name }}" in
+            linux-x64) platforms='["linux-x86_64-appimage","linux-x86_64-deb"]' ;;
+            windows-x64) platforms='["windows-x86_64"]' ;;
+            macos-universal) platforms='["darwin-universal","darwin-universal-dmg"]' ;;
+          esac
           # The app shows the same notes as the GitHub Release.
-          jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$NOTES" \
-            '{version: $v, channel: $c, notes: $n}' > body.json
-          curl --fail-with-body -sS -X POST \
+          jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$NOTES" --argjson p "$platforms" \
+            '{version: $v, channel: $c, notes: $n, platforms: $p}' > publish.json
+          curl --fail-with-body -sS --retry 3 --retry-all-errors --retry-delay 10 -X POST \
             -H "Authorization: Bearer $MAVCRAFT_STORE_UPLOAD_TOKEN" \
             -H "Content-Type: application/json" \
-            --data @body.json \
+            --data @publish.json \
             "$STORE_URL/api/updates/mavcraft/publish"
           echo

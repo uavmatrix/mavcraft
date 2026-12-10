@@ -1846,7 +1846,8 @@
       "confirmOpt": {
         "none": "Heti",
         "click": "Kaksi napsautusta",
-        "slide": "Liu'uta"
+        "slide": "Liu'uta",
+        "hold": "Pidä painettuna"
       },
       "confirmFloor": "Tämä toiminto vaatii aina vähintään: {{min}}",
       "armedRaises": "Lukitsemattomana se voi vaatia enemmän",
@@ -1931,7 +1932,10 @@
         "servoInUse": "Lähtö {{n}} on autopilotin ohjaama, eikä sitä voi asettaa käsin",
         "auxMissing": "{{name}} ei ole apetoiminto tällä kulkuneuvolla",
         "unbound": "Ei vielä määritetty kulkuneuvolle",
-        "otherVehicle": "Määritetty kohteelle {{was}}, ei tälle {{now}}"
+        "otherVehicle": "Määritetty kohteelle {{was}}, ei tälle {{now}}",
+        "rule": "Pois päältä, kun {{rule}}",
+        "ruleUnknown": "Pois päältä: {{rule}} ei voi tarkistaa ennen kuin ajoneuvo ilmoittaa sen",
+        "vehicleChanged": "Nyt aktiivisena on toinen kulkuneuvo"
       },
       "remap": "Napsauta muuttaaksesi sen kohdistusta",
       "remapHint": "Määritetty kohteelle {{was}}. Tarkista asetukset ja paina Valmis käyttääksesi sitä tällä {{now}}.",
@@ -1947,7 +1951,97 @@
         "notTemplate": "Tämä tiedosto ei ole ohjauspaneeli",
         "name": "Tallennettu nimellä",
         "nameHelp": "Nimi mittari-valikon tallennetuissa paneeleissa"
-      }
+      },
+      "confirmHelp": {
+        "none": "Lähettää ensimmäisellä napsautuksella",
+        "click": "Napsauta, ja napsauta uudelleen 3 s:n sisällä",
+        "hold": "Pidä painettuna, kunnes painike täyttyy",
+        "slide": "Lähetä liu'uttamalla"
+      },
+      "holding": "Pidä painettuna…",
+      "tab": {
+        "action": "Toiminto",
+        "look": "Ulkoasu",
+        "rules": "Säännöt"
+      },
+      "press": "Painallus",
+      "pressOpt": {
+        "once": "Kerran",
+        "toggle": "Vaihda",
+        "steps": "Sarja"
+      },
+      "pressHelp": {
+        "once": "Jokainen painallus lähettää toiminnon",
+        "toggle": "Painallukset vaihtelevat kahden toiminnon välillä, esim. Release ja Close",
+        "steps": "Yksi painallus lähettää useita toimintoja järjestyksessä, niiden välissä on odotus"
+      },
+      "toggleThen": "Joka toinen painallus",
+      "toggleFollows": "Painike seuraa ajoneuvon ilmoittamaa tilaa: kun ensimmäinen toiminto on voimassa, se näyttää ja lähettää tämän.",
+      "toggleRemembers": "Ajoneuvo ei ilmoita tätä toimintoa, joten painike vaihtelee painalluksillasi.",
+      "seq": {
+        "step": "Vaihe {{n}}",
+        "after": "jälkeen",
+        "s": "s",
+        "wait": "Odotus sekunneissa",
+        "remove": "Poista vaihe",
+        "add": "Lisää vaihe",
+        "running": "Vaihe {{n}} / {{of}}…",
+        "clickToStop": "Käynnissä. Napsauta pysäyttääksesi ennen seuraavaa vaihetta",
+        "stopped": "Sarja pysäytettiin ennen vaihetta {{n}}",
+        "failed": "Sarja pysäytettiin vaiheessa {{n}}: {{why}}",
+        "stoppedShort": "sarja pysäytettiin"
+      },
+      "key": "Näppäin",
+      "keyNone": "Ei mitään",
+      "keyListen": "Paina näppäintä…",
+      "keyClear": "Poista näppäin",
+      "keyBad": "Käytä kirjainta, numeroa tai F1–F12, tarvittaessa Ctrl-, Alt- tai Shift-näppäimen kanssa",
+      "keyTaken": "{{key}} on jo sovelluksen pikanäppäin",
+      "keyClash": "Myös näiden painama: {{names}}",
+      "litWhen": "Syttyy, kun",
+      "litWhenToggle": "Ensimmäinen toiminto on voimassa, kun",
+      "lit": {
+        "servo": "Syttyy, kun lähtö {{n}} ilmoittaa {{pwm}} µs (±{{tol}})",
+        "relay": "Syttyy, kun rele {{n}} on päällä",
+        "armed": "Syttyy, kun aseistettu",
+        "mode": "Syttyy, kun ajoneuvo on tässä tilassa",
+        "none": "Ajoneuvo ei ilmoita tätä toimintoa: lisää sääntö, jolla se syttyy"
+      },
+      "offWhen": "Pois, kun",
+      "offHelp": "Painike on pois päältä, kun jokin sääntö pätee tai kun säännön arvoa ei voi lukea. Näytä, mikä, viemällä hiiri painikkeen päälle.",
+      "rule": {
+        "custom": "Sääntö",
+        "add": "Lisää sääntö",
+        "remove": "Poista sääntö",
+        "value": "Arvo",
+        "number": "Numero",
+        "op": "Vertaa",
+        "than": "Vertailtava arvo",
+        "is": "on",
+        "isNot": "ei ole",
+        "isArmed": "Aseistettu",
+        "isNotArmed": "Ei aseistettu",
+        "src": {
+          "armed": "Aseistettu",
+          "mode": "Lentotila",
+          "servo": "Servolähtö",
+          "rc": "RC-tulo",
+          "relay": "Rele",
+          "field": "Mikä tahansa arvo"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Rele {{n}}"
+        },
+        "armed": "aseistettu",
+        "notArmed": "ei aseistettu",
+        "relayOn": "rele {{n}} on päällä",
+        "relayOff": "rele {{n}} on pois päältä",
+        "modeIs": "tila on {{mode}}",
+        "modeIsNot": "tila ei ole {{mode}}"
+      },
+      "notSent": "Ei lähetetty"
     }
   },
   "tools": {

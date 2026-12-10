@@ -48,6 +48,8 @@ const camera = (over: Partial<CameraView> = {}): CameraView => ({
   images: -1,
   settings: "none",
   storage: [],
+  hfov: null,
+  vfov: null,
   ...over,
 });
 

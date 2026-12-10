@@ -24,6 +24,8 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
+  /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
+  go_around: boolean;
 }
 
 /** The active vehicle's kind, modes and command meanings, read together. */
@@ -82,6 +84,9 @@ export interface CameraView extends PartRef {
   settings: CameraDefStatus;
   /** Its storage (SD cards), when it reports any. */
   storage: CameraStorage[];
+  /** Field of view now in degrees, when the camera reports it. */
+  hfov: number | null;
+  vfov: number | null;
 }
 
 export type CameraDefStatus = "none" | "loading" | "ready" | "failed";
@@ -216,6 +221,8 @@ export interface Telemetry {
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
+  /** MAV_CMD of the mission item being flown, 0 = not known. */
+  nav_command: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -1096,6 +1103,8 @@ export const core = {
   takeoff: (alt: number) => invoke<void>("takeoff", { alt }),
   rtl: () => invoke<void>("rtl"),
   land: () => invoke<void>("land"),
+  /** Abort landing: climb to `climbTo` m above home (0 = the landing's own abort altitude) and fly it again. */
+  goAround: (climbTo = 0) => invoke<void>("go_around", { climbTo }),
   startMission: () => invoke<void>("start_mission"),
   reboot: () => invoke<void>("reboot"),
   params: () => invoke<Param[]>("params"),
@@ -1170,6 +1179,8 @@ export const core = {
   proximity: () => invoke<ProximityView>("proximity_state"),
   /** `wait`: confirmed by the vehicle (a button); else sent at once (a slider being dragged). */
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
+  /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */
+  gimbalAimImage: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<void>("gimbal_aim_image", { part, x, y, hfov, vfov }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),

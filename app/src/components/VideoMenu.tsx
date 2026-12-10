@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Circle,
   CircleDot,
+  Crosshair,
   ExternalLink,
   LogIn,
   Eye,
@@ -51,6 +52,9 @@ import {
   MAX_STREAMS,
   recentSources,
 } from "../lib/video";
+import { DEFAULT_HFOV, FOV_CHOICES, setTapAim, setTapAimBinding } from "../lib/tapAim";
+import { usePayload, sameRef, refOf } from "../lib/payload";
+import { vehicleName } from "../lib/fleet";
 import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
 
@@ -123,6 +127,7 @@ export function VideoMenu() {
   const aspect = target ? s.settings.videoAspect[target] : undefined;
   const senders = target ? s.videoSenders[target] : undefined;
   const statsShown = !!target && s.settings.videoStats.includes(target);
+  const aim = target ? s.settings.videoTapAim[target] : undefined;
 
   return (
     <div
@@ -239,6 +244,12 @@ export function VideoMenu() {
         {t("video.stats.menu")}
         {statsShown && <Check size={13} className="ms-auto text-muted" />}
       </Item>
+      <Item icon={Crosshair} disabled={!target} onClick={() => (target && setTapAim(target, !aim), close())}>
+        {t("video.tapAim.menu")}
+        {aim && <span className="ms-auto text-[10.5px] text-dim truncate max-w-[90px]">{vehicleName(aim.sysid)}</span>}
+        {aim && <Check size={13} className="shrink-0 text-muted" />}
+      </Item>
+      {target && aim && <TapAimSub url={target} />}
       <Sub icon={RectangleHorizontal} label={t("video.aspect")} disabled={!target}>
         <Item icon={!aspect ? Check : Circle} onClick={() => target && setAspect(target, null)}>
           {t("video.aspectAuto")}
@@ -339,6 +350,50 @@ export function VideoMenu() {
         {t("video.fullscreen")}
       </Item>
     </div>
+  );
+}
+
+/** Tap to aim on one stream: its field of view, and its gimbal and camera when the vehicle has several. */
+function TapAimSub({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const aim = useApp((s) => s.settings.videoTapAim[url]);
+  const view = usePayload((s) => s.view);
+  if (!aim) return null;
+  const here = view?.sysid === aim.sysid ? view : null;
+  const set = (p: Parameters<typeof setTapAimBinding>[1]) => setTapAimBinding(url, p);
+  return (
+    <Sub icon={Crosshair} label={t("video.tapAim.fov")}>
+      <Item icon={aim.fov === null ? Check : Circle} onClick={() => set({ fov: null })}>
+        {t("video.tapAim.fovAuto", { deg: DEFAULT_HFOV })}
+      </Item>
+      {FOV_CHOICES.map((d) => (
+        <Item key={d} icon={aim.fov === d ? Check : Circle} onClick={() => set({ fov: d })}>
+          {t("video.tapAim.fovDeg", { deg: d })}
+        </Item>
+      ))}
+      {here && here.gimbals.length > 1 && (
+        <>
+          <Head>{t("video.tapAim.gimbal")}</Head>
+          {here.gimbals.map((g, i) => (
+            <Item key={`g${g.comp}.${g.device}`} icon={sameRef(g, aim.gimbal ?? here.gimbals[0]) ? Check : Circle} onClick={() => set({ gimbal: refOf(g) })}>
+              {t("video.tapAim.gimbalN", { n: i + 1 })}
+              <span className="ms-auto text-[10px] text-dim num">{`${g.comp}.${g.device}`}</span>
+            </Item>
+          ))}
+        </>
+      )}
+      {here && here.cameras.length > 1 && (
+        <>
+          <Head>{t("video.tapAim.camera")}</Head>
+          {here.cameras.map((c, i) => (
+            <Item key={`c${c.comp}.${c.device}`} icon={sameRef(c, aim.camera ?? here.cameras[0]) ? Check : Circle} onClick={() => set({ camera: refOf(c) })}>
+              {c.name || t("video.tapAim.cameraN", { n: i + 1 })}
+              <span className="ms-auto text-[10px] text-dim num">{`${c.comp}.${c.device}`}</span>
+            </Item>
+          ))}
+        </>
+      )}
+    </Sub>
   );
 }
 
