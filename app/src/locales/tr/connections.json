@@ -12,5 +12,7 @@
   "link": "Bağlantı",
   "route": "Rota",
   "sysid": "Sistem {{sysid}}",
-  "loss": "%{{pct}} kayıp"
+  "loss": "%{{pct}} kayıp",
+  "rename": "Yeniden adlandır",
+  "renameHint": "Yeniden adlandırmak için çift tıklayın"
 }

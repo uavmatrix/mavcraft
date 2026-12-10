@@ -12,5 +12,7 @@
   "link": "Ligação",
   "route": "Rota",
   "sysid": "Sistema {{sysid}}",
-  "loss": "{{pct}}% de perda"
+  "loss": "{{pct}}% de perda",
+  "rename": "Mudar o nome",
+  "renameHint": "Clique duas vezes para mudar o nome"
 }

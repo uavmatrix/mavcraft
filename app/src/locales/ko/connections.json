@@ -12,5 +12,7 @@
   "link": "링크",
   "route": "경로",
   "sysid": "시스템 {{sysid}}",
-  "loss": "손실 {{pct}}%"
+  "loss": "손실 {{pct}}%",
+  "rename": "이름 바꾸기",
+  "renameHint": "두 번 클릭하여 이름 바꾸기"
 }

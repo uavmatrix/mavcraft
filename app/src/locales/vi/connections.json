@@ -12,5 +12,7 @@
   "link": "Liên kết",
   "route": "Đường đi",
   "sysid": "Hệ thống {{sysid}}",
-  "loss": "mất {{pct}}%"
+  "loss": "mất {{pct}}%",
+  "rename": "Đổi tên",
+  "renameHint": "Nhấp đúp để đổi tên"
 }

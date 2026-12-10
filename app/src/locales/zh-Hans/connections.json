@@ -12,5 +12,7 @@
   "link": "链路",
   "route": "路径",
   "sysid": "系统 {{sysid}}",
-  "loss": "丢包 {{pct}}%"
+  "loss": "丢包 {{pct}}%",
+  "rename": "重命名",
+  "renameHint": "双击重命名"
 }

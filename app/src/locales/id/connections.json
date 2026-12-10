@@ -12,5 +12,7 @@
   "link": "Tautan",
   "route": "Rute",
   "sysid": "Sistem {{sysid}}",
-  "loss": "{{pct}}% hilang"
+  "loss": "{{pct}}% hilang",
+  "rename": "Ganti nama",
+  "renameHint": "Klik dua kali untuk mengganti nama"
 }

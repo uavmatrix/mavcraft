@@ -12,5 +12,7 @@
   "link": "Verbinding",
   "route": "Route",
   "sysid": "Systeem {{sysid}}",
-  "loss": "{{pct}}% verlies"
+  "loss": "{{pct}}% verlies",
+  "rename": "Naam wijzigen",
+  "renameHint": "Dubbelklik om de naam te wijzigen"
 }

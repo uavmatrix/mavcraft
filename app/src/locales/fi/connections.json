@@ -12,5 +12,7 @@
   "link": "Yhteys",
   "route": "Reitti",
   "sysid": "Järjestelmä {{sysid}}",
-  "loss": "{{pct}} % hävikki"
+  "loss": "{{pct}} % hävikki",
+  "rename": "Nimeä uudelleen",
+  "renameHint": "Nimeä uudelleen kaksoisnapsauttamalla"
 }

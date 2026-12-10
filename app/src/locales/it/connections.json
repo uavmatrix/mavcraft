@@ -12,5 +12,7 @@
   "link": "Collegamento",
   "route": "Percorso",
   "sysid": "Sistema {{sysid}}",
-  "loss": "{{pct}}% di perdita"
+  "loss": "{{pct}}% di perdita",
+  "rename": "Rinomina",
+  "renameHint": "Doppio clic per rinominare"
 }

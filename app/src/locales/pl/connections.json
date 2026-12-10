@@ -12,5 +12,7 @@
   "link": "Łącze",
   "route": "Trasa",
   "sysid": "System {{sysid}}",
-  "loss": "{{pct}}% strat"
+  "loss": "{{pct}}% strat",
+  "rename": "Zmień nazwę",
+  "renameHint": "Kliknij dwukrotnie, aby zmienić nazwę"
 }
