@@ -55,7 +55,7 @@ export function paramAlias(name: string): Alias | undefined {
   return ALIASES.get(name);
 }
 
-type Params = Record<string, { value: number } | undefined>;
+export type Params = Record<string, { value: number } | undefined>;
 
 /**
  * Which parameter the vehicle holds for `name`: the name itself, or (not on

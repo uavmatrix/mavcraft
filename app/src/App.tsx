@@ -24,6 +24,7 @@ import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
+import { startEnergyLearning } from "./lib/energyLearn";
 import { startWarnRules } from "./lib/warnRulesBridge";
 import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
@@ -60,6 +61,7 @@ export function App() {
   // Remote ID: the operator's setup goes to the core, which sends it to vehicles.
   useEffect(() => startRemoteIdBridge(), []);
   useEffect(() => startAlerts(), []);
+  useEffect(() => void startEnergyLearning(), []);
   useEffect(() => startWarnRules(), []);
   // The battery logbook notes every smart pack seen and counts its flights.
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
