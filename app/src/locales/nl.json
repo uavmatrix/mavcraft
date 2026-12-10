@@ -2787,7 +2787,9 @@
       "setOrigin": "EKF-oorsprong instellen",
       "gimbal": "Gimbal richten",
       "missionCurrent": "Missie voortzetten vanaf item",
-      "jumpTag": "Spring naar tag"
+      "jumpTag": "Spring naar tag",
+      "uploadMission": "Missie uploaden",
+      "flyMission": "Missie vliegen"
     },
     "impact": {
       "arm": "Scherpt in {{mode}}",
@@ -2829,7 +2831,8 @@
       "notFlying": "Vliegt niet",
       "disarmed": "Ontwapend",
       "noPosition": "Geen positie",
-      "atItem": "Al bij dat item"
+      "atItem": "Al bij dat item",
+      "noMission": "Geen missie voor dit voertuig"
     },
     "warn": {
       "linkLost": "Verbinding {{s}} s geleden verloren; de opdracht komt mogelijk niet aan",
@@ -2926,7 +2929,9 @@
       "origin": "EKF-oorsprong",
       "gimbal": "gimbal",
       "missionItem": "missie-item",
-      "jumpTag": "springen"
+      "jumpTag": "springen",
+      "upload": "missie-upload",
+      "start": "missiestart"
     },
     "fail": {
       "rejected": "Geweigerd{{detail}}",

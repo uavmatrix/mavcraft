@@ -700,6 +700,8 @@ export interface FleetVehicle {
   gps_sats: number;
   home_lat: number;
   home_lon: number;
+  /** Home above sea level, m. */
+  home_alt: number;
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
@@ -736,7 +738,11 @@ export type FleetAction =
   | { kind: "missionCurrent"; seq: number }
   | { kind: "jumpTag"; tag: number }
   /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
-  | { kind: "changeSpeed"; speed: number };
+  | { kind: "changeSpeed"; speed: number }
+  /** Each vehicle's own flight plan (home first), by sysid. */
+  | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
+  /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */
+  | { kind: "flyMission"; alt: number; alts?: [number, number][] };
 
 export type FleetStep =
   | { step: "started" }

@@ -3121,7 +3121,9 @@
       "missionCurrent": "Continue mission from item",
       "jumpTag": "Jump to tag",
       "changeSpeed": "Change speed",
-      "changeSpeedTo": "Speed {{speed}}"
+      "changeSpeedTo": "Speed {{speed}}",
+      "uploadMission": "Upload mission",
+      "flyMission": "Fly mission"
     },
     "impact": {
       "arm": "Arms in {{mode}}",
@@ -3173,7 +3175,8 @@
       "unsupported": "Vehicle type not known yet: only disarm is allowed",
       "notForVehicle": "Doesn't apply to this vehicle",
       "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)",
-      "badSpeed": "Speed out of range"
+      "badSpeed": "Speed out of range",
+      "noMission": "No mission for this vehicle"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -3272,7 +3275,9 @@
       "gimbal": "gimbal",
       "missionItem": "mission item",
       "jumpTag": "jump",
-      "speed": "speed change"
+      "speed": "speed change",
+      "upload": "mission upload",
+      "start": "mission start"
     },
     "fail": {
       "rejected": "Refused{{detail}}",

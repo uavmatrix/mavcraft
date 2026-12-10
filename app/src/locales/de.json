@@ -2837,7 +2837,9 @@
       "setOrigin": "EKF-Ursprung setzen",
       "gimbal": "Gimbal ausrichten",
       "missionCurrent": "Mission ab Element fortsetzen",
-      "jumpTag": "Zu Marke springen"
+      "jumpTag": "Zu Marke springen",
+      "uploadMission": "Mission hochladen",
+      "flyMission": "Mission fliegen"
     },
     "impact": {
       "arm": "Wird in {{mode}} scharf geschaltet",
@@ -2886,7 +2888,8 @@
       "atItem": "Bereits bei diesem Element",
       "unsupported": "Fahrzeugtyp noch nicht bekannt: nur Entwaffnen ist erlaubt",
       "notForVehicle": "Gilt nicht für dieses Fahrzeug",
-      "noTakeoff": "Startet nicht auf Befehl (Mission oder Modus TAKEOFF nutzen)"
+      "noTakeoff": "Startet nicht auf Befehl (Mission oder Modus TAKEOFF nutzen)",
+      "noMission": "Keine Mission für dieses Fahrzeug"
     },
     "warn": {
       "linkLost": "Verbindung vor {{s}} s verloren; der Befehl kommt eventuell nicht an",
@@ -2983,7 +2986,9 @@
       "origin": "EKF-Ursprung",
       "gimbal": "Gimbal",
       "missionItem": "Missionselement",
-      "jumpTag": "Sprung"
+      "jumpTag": "Sprung",
+      "upload": "Missionsupload",
+      "start": "Missionsstart"
     },
     "fail": {
       "rejected": "Abgelehnt{{detail}}",

@@ -2787,7 +2787,9 @@
       "setOrigin": "EKF orijinini ayarla",
       "gimbal": "Gimbal'i yönlendir",
       "missionCurrent": "Görevi şu öğeden devam ettir",
-      "jumpTag": "Etikete atla"
+      "jumpTag": "Etikete atla",
+      "uploadMission": "Görevi yükle",
+      "flyMission": "Görevi uçur"
     },
     "impact": {
       "arm": "{{mode}} modunda kilidi açar",
@@ -2829,7 +2831,8 @@
       "notFlying": "Uçmuyor",
       "disarmed": "Kilitli",
       "noPosition": "Konum yok",
-      "atItem": "Zaten bu öğede"
+      "atItem": "Zaten bu öğede",
+      "noMission": "Bu araç için görev yok"
     },
     "warn": {
       "linkLost": "Bağlantı {{s}} sn önce kayboldu; komut ulaşmayabilir",
@@ -2926,7 +2929,9 @@
       "origin": "EKF orijini",
       "gimbal": "gimbal",
       "missionItem": "görev öğesi",
-      "jumpTag": "atlama"
+      "jumpTag": "atlama",
+      "upload": "görev yükleme",
+      "start": "görev başlatma"
     },
     "fail": {
       "rejected": "Reddedildi{{detail}}",
