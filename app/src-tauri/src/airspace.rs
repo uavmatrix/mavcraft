@@ -212,6 +212,18 @@ fn start_fetch(app: &AppHandle, st: &AirspaceState, d: &Arc<AirspaceDb>, bbox: &
     }
     let (app, d) = (app.clone(), d.clone());
     std::thread::spawn(move || {
+        // Clears `fetching` and tells the UI on every way out, a panic included.
+        struct Done(AppHandle);
+        impl Drop for Done {
+            fn drop(&mut self) {
+                self.0
+                    .state::<AirspaceState>()
+                    .fetching
+                    .store(false, Ordering::SeqCst);
+                let _ = self.0.emit(EVENT, ());
+            }
+        }
+        let _done = Done(app.clone());
         let st = app.state::<AirspaceState>();
         let agent = agent(&st, 60);
         for k in cells {
@@ -234,8 +246,6 @@ fn start_fetch(app: &AppHandle, st: &AirspaceState, d: &Arc<AirspaceDb>, bbox: &
                 }
             }
         }
-        st.fetching.store(false, Ordering::SeqCst);
-        let _ = app.emit(EVENT, ());
     });
 }
 

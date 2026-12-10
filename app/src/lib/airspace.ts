@@ -222,6 +222,9 @@ export interface NearAirport {
 /** Height to compare with a limit, or null when unknown. */
 const heightFor = (l: Limit, p: { amsl: number | null; agl: number | null }) => (l.datum === "gnd" ? (p.agl === null ? null : Math.max(0, p.agl)) : p.amsl);
 
+/** Rounding slack at floors and ceilings (unit conversions, interpolation), metres. */
+const EPS_M = 0.5;
+
 /** Spacing of the samples along each leg, metres. */
 const STEP_M = 50;
 
@@ -257,7 +260,7 @@ export function checkMission(path: PathPoint[], airspace: Airspace[], include: (
       const lo = heightFor(a.lower, p);
       const hi = heightFor(a.upper, p);
       // Unknown heights count as inside: a warning too many beats one too few.
-      const inside = (lo === null || lo >= a.lower.m - 0.5) && (hi === null || hi <= a.upper.m);
+      const inside = (lo === null || lo >= a.lower.m - EPS_M) && (hi === null || hi <= a.upper.m + EPS_M);
       if (!inside) continue;
       const known = lo !== null && hi !== null;
       const c = found.get(a.id);

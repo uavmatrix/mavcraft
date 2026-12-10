@@ -298,8 +298,17 @@ impl AirspaceDb {
         let g = self.inner.read().unwrap();
         let mut seen = HashSet::new();
         let mut out = Vec::new();
-        for k in cells_for(bbox, usize::MAX) {
-            if let Some(c) = g.cells.get(&k) {
+        // Only cells that are kept can hold anything, so walk those rather
+        // than every cell under a (possibly huge) box.
+        let (a, z) = (cell_of(bbox[0], bbox[1]), cell_of(bbox[2], bbox[3]));
+        let mut keys: Vec<_> = g
+            .cells
+            .keys()
+            .filter(|k| (a.0..=z.0).contains(&k.0) && (a.1..=z.1).contains(&k.1))
+            .collect();
+        keys.sort();
+        for k in keys {
+            if let Some(c) = g.cells.get(k) {
                 for a in &c.items {
                     if a.touches(bbox) && seen.insert(a.id.as_str()) {
                         out.push(a.clone());

@@ -120,6 +120,14 @@ mod tests {
     }
 
     #[test]
+    fn reads_crlf_files() {
+        let a = parse(&SAMPLE.replace('\n', "\r\n")).unwrap();
+        assert_eq!(a.len(), 2);
+        assert_eq!(a[1].country, "US");
+        assert_eq!(a[0].elev_m, parse(SAMPLE).unwrap()[0].elev_m);
+    }
+
+    #[test]
     fn rejects_other_files() {
         assert!(parse("a,b,c\n1,2,3\n").is_err());
     }
