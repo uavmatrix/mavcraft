@@ -11,6 +11,7 @@ import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
+import { abortLanding, canAbortLanding } from "../lib/abortLanding";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -84,6 +85,11 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
           {t("actions.land")}
         </button>
+        {canAbortLanding(cmds, tel) && (
+          <button className="btn col-span-2 border-warn/60 text-warn bg-warn/10" title={t("actions.abortLandingTip")} onClick={() => void abortLanding()}>
+            {t("actions.abortLanding")}
+          </button>
+        )}
         {armed && (
           <ConfirmButton className="btn btn-danger" confirmText={t("actions.forceConfirm")} onConfirm={() => run(core.arm(false, true), "actions.disarmed")}>
             {t("actions.forceDisarm")}

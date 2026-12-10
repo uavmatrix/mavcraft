@@ -12,6 +12,7 @@ import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import { VideoStats } from "./VideoStats";
+import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -66,6 +67,7 @@ function DemoStream({ url, hud, compact = false }: Props) {
           <Hud mode={hud} transparent />
         </div>
       )}
+      {url !== DEMO_CAMERA_2 && <TapAim url={url} />}
     </div>
   );
 }
@@ -238,6 +240,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
           <Hud mode={hud} transparent />
         </div>
       )}
+      {playing && <TapAim url={url} />}
       <RecBadge url={url} />
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (

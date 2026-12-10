@@ -1842,7 +1842,8 @@
       "confirmOpt": {
         "none": "Serta-merta",
         "click": "Klik dua kali",
-        "slide": "Luncur"
+        "slide": "Luncur",
+        "hold": "Tahan"
       },
       "confirmFloor": "Tindakan ini sentiasa memerlukan sekurang-kurangnya: {{min}}",
       "armedRaises": "Semasa diarmkan ia mungkin meminta lebih",
@@ -1927,7 +1928,10 @@
         "servoInUse": "Output {{n}} dipacu oleh autopilot dan tidak boleh ditetapkan secara manual",
         "auxMissing": "{{name}} bukan fungsi aux pada kenderaan ini",
         "unbound": "Belum disediakan untuk kenderaan",
-        "otherVehicle": "Disediakan untuk {{was}}, bukan {{now}} ini"
+        "otherVehicle": "Disediakan untuk {{was}}, bukan {{now}} ini",
+        "rule": "Mati semasa {{rule}}",
+        "ruleUnknown": "Mati: {{rule}} tidak dapat disemak sehingga kenderaan melaporkannya",
+        "vehicleChanged": "Kenderaan lain aktif sekarang"
       },
       "remap": "Klik untuk memetakannya semula",
       "remapHint": "Disediakan untuk {{was}}. Semak tetapan, kemudian tekan Selesai untuk menggunakannya pada {{now}} ini.",
@@ -1943,7 +1947,97 @@
         "notTemplate": "Fail ini bukan panel kawalan",
         "name": "Disimpan sebagai",
         "nameHelp": "Nama dalam panel disimpan pada menu Gajet"
-      }
+      },
+      "confirmHelp": {
+        "none": "Dihantar pada klik pertama",
+        "click": "Klik, kemudian klik lagi dalam masa 3 s",
+        "hold": "Tekan dan tahan sehingga butang penuh",
+        "slide": "Leret untuk menghantar"
+      },
+      "holding": "Terus tahan…",
+      "tab": {
+        "action": "Tindakan",
+        "look": "Rupa",
+        "rules": "Peraturan"
+      },
+      "press": "Tekan",
+      "pressOpt": {
+        "once": "Sekali",
+        "toggle": "Togol",
+        "steps": "Urutan"
+      },
+      "pressHelp": {
+        "once": "Setiap tekanan menghantar tindakan",
+        "toggle": "Tekanan bergilir antara dua tindakan, seperti Release dan Close",
+        "steps": "Satu tekanan menghantar beberapa tindakan mengikut turutan, dengan jeda antaranya"
+      },
+      "toggleThen": "Setiap tekanan kedua",
+      "toggleFollows": "Butang mengikut apa yang dilaporkan kenderaan: semasa tindakan pertama berkuat kuasa, ia menunjukkan dan menghantar yang ini.",
+      "toggleRemembers": "Kenderaan tidak melaporkan tindakan ini, jadi butang bergilir mengikut tekanan anda.",
+      "seq": {
+        "step": "Langkah {{n}}",
+        "after": "selepas",
+        "s": "s",
+        "wait": "Tunggu dalam saat",
+        "remove": "Alih keluar langkah",
+        "add": "Tambah langkah",
+        "running": "Langkah {{n}} daripada {{of}}…",
+        "clickToStop": "Sedang berjalan. Klik untuk berhenti sebelum langkah seterusnya",
+        "stopped": "Urutan dihentikan sebelum langkah {{n}}",
+        "failed": "Urutan dihentikan pada langkah {{n}}: {{why}}",
+        "stoppedShort": "urutan telah dihentikan"
+      },
+      "key": "Kekunci",
+      "keyNone": "Tiada",
+      "keyListen": "Tekan kekunci…",
+      "keyClear": "Alih keluar kekunci",
+      "keyBad": "Guna huruf, digit atau F1–F12, dengan Ctrl, Alt atau Shift jika mahu",
+      "keyTaken": "{{key}} sudah menjadi pintasan apl",
+      "keyClash": "Turut ditekan oleh: {{names}}",
+      "litWhen": "Menyala apabila",
+      "litWhenToggle": "Tindakan pertama berkuat kuasa apabila",
+      "lit": {
+        "servo": "Menyala semasa output {{n}} melaporkan {{pwm}} µs (±{{tol}})",
+        "relay": "Menyala semasa geganti {{n}} dihidupkan",
+        "armed": "Menyala semasa armed",
+        "mode": "Menyala semasa kenderaan berada dalam mod ini",
+        "none": "Kenderaan tidak melaporkan tindakan ini: tambah peraturan untuk menyalakannya"
+      },
+      "offWhen": "Mati apabila",
+      "offHelp": "Butang mati selagi mana-mana peraturan berlaku, atau selagi nilai peraturan tidak dapat dibaca. Alihkan kursor ke butang untuk lihat yang mana.",
+      "rule": {
+        "custom": "Peraturan",
+        "add": "Tambah peraturan",
+        "remove": "Alih keluar peraturan",
+        "value": "Nilai",
+        "number": "Nombor",
+        "op": "Bandingkan",
+        "than": "Nilai untuk dibandingkan",
+        "is": "ialah",
+        "isNot": "bukan",
+        "isArmed": "Armed",
+        "isNotArmed": "Tidak armed",
+        "src": {
+          "armed": "Armed",
+          "mode": "Mod penerbangan",
+          "servo": "Output servo",
+          "rc": "Input RC",
+          "relay": "Geganti",
+          "field": "Mana-mana nilai"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Geganti {{n}}"
+        },
+        "armed": "armed",
+        "notArmed": "tidak armed",
+        "relayOn": "geganti {{n}} dihidupkan",
+        "relayOff": "geganti {{n}} dimatikan",
+        "modeIs": "mod ialah {{mode}}",
+        "modeIsNot": "mod bukan {{mode}}"
+      },
+      "notSent": "Tidak dihantar"
     }
   },
   "tools": {

@@ -1793,7 +1793,8 @@
       "confirmOpt": {
         "none": "Immediata",
         "click": "Doppio clic",
-        "slide": "Scorrimento"
+        "slide": "Scorrimento",
+        "hold": "Tieni premuto"
       },
       "confirmFloor": "Questa azione richiede sempre almeno: {{min}}",
       "armedRaises": "Da armato può chiedere ulteriori conferme",
@@ -1878,7 +1879,10 @@
         "servoInUse": "L'uscita {{n}} è gestita dal pilota automatico e non può essere impostata a mano",
         "auxMissing": "{{name}} non è una funzione aux su questo veicolo",
         "unbound": "Non ancora configurato per un veicolo",
-        "otherVehicle": "Configurato per {{was}}, non per questo {{now}}"
+        "otherVehicle": "Configurato per {{was}}, non per questo {{now}}",
+        "rule": "Spento mentre {{rule}}",
+        "ruleUnknown": "Spento: {{rule}} non può essere verificato finché il veicolo non lo segnala",
+        "vehicleChanged": "Ora è attivo un altro veicolo"
       },
       "remap": "Clicca per riassegnarlo",
       "remapHint": "Configurato per {{was}}. Controlla le impostazioni, poi premi Fatto per usarlo su questo {{now}}.",
@@ -1894,7 +1898,97 @@
         "notTemplate": "Questo file non è un pannello di controllo",
         "name": "Salvato come",
         "nameHelp": "Il nome nei pannelli salvati del menu Gadget"
-      }
+      },
+      "confirmHelp": {
+        "none": "Invia al primo clic",
+        "click": "Clic, poi clicca di nuovo entro 3 s",
+        "hold": "Tieni premuto finché il pulsante non si riempie",
+        "slide": "Scorri per inviare"
+      },
+      "holding": "Continua a tenere premuto…",
+      "tab": {
+        "action": "Azione",
+        "look": "Aspetto",
+        "rules": "Regole"
+      },
+      "press": "Pressione",
+      "pressOpt": {
+        "once": "Una volta",
+        "toggle": "Alterna",
+        "steps": "Sequenza"
+      },
+      "pressHelp": {
+        "once": "Ogni pressione invia l'azione",
+        "toggle": "Le pressioni alternano due azioni, come Release e Close",
+        "steps": "Una pressione invia più azioni in ordine, con un'attesa tra una e l'altra"
+      },
+      "toggleThen": "Una pressione sì, una no",
+      "toggleFollows": "Il pulsante segue ciò che segnala il veicolo: mentre la prima azione è attiva, mostra e invia questa.",
+      "toggleRemembers": "Il veicolo non segnala questa azione, quindi il pulsante alterna con le tue pressioni.",
+      "seq": {
+        "step": "Passo {{n}}",
+        "after": "dopo",
+        "s": "s",
+        "wait": "Attesa in secondi",
+        "remove": "Rimuovi passo",
+        "add": "Aggiungi passo",
+        "running": "Passo {{n}} di {{of}}…",
+        "clickToStop": "In esecuzione. Clicca per fermare prima del passo successivo",
+        "stopped": "Sequenza interrotta prima del passo {{n}}",
+        "failed": "Sequenza interrotta al passo {{n}}: {{why}}",
+        "stoppedShort": "la sequenza è stata fermata"
+      },
+      "key": "Tasto",
+      "keyNone": "Nessuno",
+      "keyListen": "Premi un tasto…",
+      "keyClear": "Rimuovi tasto",
+      "keyBad": "Usa una lettera, una cifra o F1–F12, con Ctrl, Alt o Shift se vuoi",
+      "keyTaken": "{{key}} è già una scorciatoia dell'app",
+      "keyClash": "Premuto anche da: {{names}}",
+      "litWhen": "Acceso quando",
+      "litWhenToggle": "Prima azione attiva quando",
+      "lit": {
+        "servo": "Acceso mentre l'uscita {{n}} segnala {{pwm}} µs (±{{tol}})",
+        "relay": "Acceso mentre il relè {{n}} è attivo",
+        "armed": "Acceso mentre armato",
+        "mode": "Acceso mentre il veicolo è in questa modalità",
+        "none": "Il veicolo non segnala questa azione: aggiungi una regola per accenderlo"
+      },
+      "offWhen": "Spento quando",
+      "offHelp": "Il pulsante è spento mentre una regola è vera o mentre il valore di una regola non può essere letto. Passa il mouse sul pulsante per vedere quale.",
+      "rule": {
+        "custom": "Regola",
+        "add": "Aggiungi regola",
+        "remove": "Rimuovi regola",
+        "value": "Valore",
+        "number": "Numero",
+        "op": "Confronta",
+        "than": "Valore di confronto",
+        "is": "è",
+        "isNot": "non è",
+        "isArmed": "Armato",
+        "isNotArmed": "Non armato",
+        "src": {
+          "armed": "Armato",
+          "mode": "Modalità di volo",
+          "servo": "Uscita servo",
+          "rc": "Ingresso RC",
+          "relay": "Relè",
+          "field": "Qualsiasi valore"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relè {{n}}"
+        },
+        "armed": "armato",
+        "notArmed": "non armato",
+        "relayOn": "il relè {{n}} è attivo",
+        "relayOff": "il relè {{n}} è spento",
+        "modeIs": "la modalità è {{mode}}",
+        "modeIsNot": "la modalità non è {{mode}}"
+      },
+      "notSent": "Non inviato"
     }
   },
   "tools": {

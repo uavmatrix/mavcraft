@@ -191,7 +191,9 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
 export function GadgetLayer() {
   const all = useApp((s) => s.settings.gadgets);
   const gadgets = all.filter((g) => g.board === BOARD);
-  const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? [])]).filter(isMav))].sort().join("\n");
+  // Raw values gadgets show, and those control panel button rules read.
+  const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
+  const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]).filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
   return (

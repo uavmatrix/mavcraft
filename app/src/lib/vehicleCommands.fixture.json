@@ -8,6 +8,7 @@
         "method": "position_target",
         "mode": "GUIDED"
       },
+      "go_around": false,
       "hold": "BRAKE",
       "land": {
         "mode": "LAND",
@@ -65,6 +66,7 @@
         "method": "reposition",
         "mode": "GUIDED"
       },
+      "go_around": true,
       "hold": "LOITER",
       "land": {
         "mode": "QLAND",
@@ -119,6 +121,7 @@
         "method": "reposition",
         "mode": "GUIDED"
       },
+      "go_around": true,
       "hold": "LOITER",
       "land": {
         "type": "land_start"
@@ -164,6 +167,7 @@
         "method": "reposition",
         "mode": "GUIDED"
       },
+      "go_around": true,
       "hold": "LOITER",
       "land": null,
       "mission": "AUTO",
@@ -215,6 +219,7 @@
         "method": "position_target",
         "mode": "GUIDED"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "HOLD",
@@ -261,6 +266,7 @@
         "method": "position_target",
         "mode": "GUIDED"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "HOLD",
@@ -303,6 +309,7 @@
     "commands": {
       "aux_functions": true,
       "follow": null,
+      "go_around": false,
       "hold": "POSHOLD",
       "land": {
         "mode": "SURFACE",
@@ -334,6 +341,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -356,6 +364,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -399,6 +408,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -442,6 +452,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -485,6 +496,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -524,6 +536,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
@@ -560,6 +573,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
@@ -596,6 +610,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -614,6 +629,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -632,6 +648,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -650,6 +667,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -668,6 +686,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -686,6 +705,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -704,6 +724,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -722,6 +743,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -740,6 +762,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -758,6 +781,7 @@
     "commands": {
       "aux_functions": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,

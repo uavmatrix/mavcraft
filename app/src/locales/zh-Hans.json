@@ -1801,7 +1801,8 @@
       "confirmOpt": {
         "none": "立即执行",
         "click": "点击两次",
-        "slide": "滑动"
+        "slide": "滑动",
+        "hold": "长按"
       },
       "confirmFloor": "此动作至少需要：{{min}}",
       "armedRaises": "解锁后可能会要求更多确认",
@@ -1886,7 +1887,10 @@
         "servoInUse": "输出 {{n}} 由自动驾驶仪控制，无法手动设置",
         "auxMissing": "{{name}} 不是此飞行器的辅助功能",
         "unbound": "尚未为飞行器设置",
-        "otherVehicle": "为 {{was}} 设置，而非当前的 {{now}}"
+        "otherVehicle": "为 {{was}} 设置，而非当前的 {{now}}",
+        "rule": "{{rule}}时关闭",
+        "ruleUnknown": "关闭：在飞行器报告 {{rule}} 之前无法检查",
+        "vehicleChanged": "现在激活的是另一架飞行器"
       },
       "remap": "点击重新映射",
       "remapHint": "为 {{was}} 设置。请检查设置，然后按“完成”以在当前 {{now}} 上使用。",
@@ -1902,7 +1906,97 @@
         "notTemplate": "此文件不是控制面板",
         "name": "保存名称",
         "nameHelp": "在“仪表”菜单已保存面板中显示的名称"
-      }
+      },
+      "confirmHelp": {
+        "none": "第一次点击即发送",
+        "click": "点击后，3 秒内再次点击",
+        "hold": "按住直到按钮填满",
+        "slide": "滑动发送"
+      },
+      "holding": "继续按住…",
+      "tab": {
+        "action": "动作",
+        "look": "外观",
+        "rules": "规则"
+      },
+      "press": "按下",
+      "pressOpt": {
+        "once": "单次",
+        "toggle": "切换",
+        "steps": "序列"
+      },
+      "pressHelp": {
+        "once": "每次按下发送一个动作",
+        "toggle": "每次按下在两个动作之间交替，例如 Release 和 Close",
+        "steps": "一次按下按顺序发送多个动作，动作之间有等待"
+      },
+      "toggleThen": "每隔一次",
+      "toggleFollows": "按钮会跟随飞行器的报告：当第一个动作生效时，按钮显示并发送此动作。",
+      "toggleRemembers": "飞行器不报告此动作，因此按钮会随你的按下而交替。",
+      "seq": {
+        "step": "第 {{n}} 步",
+        "after": "之后",
+        "s": "秒",
+        "wait": "等待秒数",
+        "remove": "删除步骤",
+        "add": "添加步骤",
+        "running": "第 {{n}} 步，共 {{of}} 步…",
+        "clickToStop": "正在运行。点击可在下一步之前停止",
+        "stopped": "序列在第 {{n}} 步之前已停止",
+        "failed": "序列在第 {{n}} 步停止：{{why}}",
+        "stoppedShort": "序列已停止"
+      },
+      "key": "按键",
+      "keyNone": "无",
+      "keyListen": "请按一个键…",
+      "keyClear": "移除按键",
+      "keyBad": "请使用字母、数字或 F1–F12，可选配 Ctrl、Alt 或 Shift",
+      "keyTaken": "{{key}} 已是应用快捷键",
+      "keyClash": "同时被以下项目使用：{{names}}",
+      "litWhen": "点亮条件",
+      "litWhenToggle": "第一个动作生效时",
+      "lit": {
+        "servo": "输出 {{n}} 报告 {{pwm}} µs（±{{tol}}）时点亮",
+        "relay": "继电器 {{n}} 开启时点亮",
+        "armed": "解锁时点亮",
+        "mode": "飞行器处于此模式时点亮",
+        "none": "飞行器不报告此动作：添加规则以使其点亮"
+      },
+      "offWhen": "关闭条件",
+      "offHelp": "任一规则成立时，或规则的值无法读取时，按钮处于关闭状态。将鼠标悬停在按钮上可查看是哪条规则。",
+      "rule": {
+        "custom": "规则",
+        "add": "添加规则",
+        "remove": "删除规则",
+        "value": "值",
+        "number": "编号",
+        "op": "比较",
+        "than": "比较值",
+        "is": "等于",
+        "isNot": "不等于",
+        "isArmed": "已解锁",
+        "isNotArmed": "未解锁",
+        "src": {
+          "armed": "已解锁",
+          "mode": "飞行模式",
+          "servo": "舵机输出",
+          "rc": "RC 输入",
+          "relay": "继电器",
+          "field": "任意值"
+        },
+        "of": {
+          "servo": "舵机 {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "继电器 {{n}}"
+        },
+        "armed": "已解锁",
+        "notArmed": "未解锁",
+        "relayOn": "继电器 {{n}} 开启",
+        "relayOff": "继电器 {{n}} 关闭",
+        "modeIs": "模式为 {{mode}}",
+        "modeIsNot": "模式不是 {{mode}}"
+      },
+      "notSent": "未发送"
     }
   },
   "tools": {

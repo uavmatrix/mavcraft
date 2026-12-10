@@ -41,6 +41,8 @@ export type Action =
   | { kind: "safetyOff" }
   | { kind: "rtl" }
   | { kind: "land" }
+  /** Abort landing: climb out and fly the landing again. */
+  | { kind: "goAround" }
   | { kind: "hold" }
   | { kind: "camera" }
   /** Compass-motor calibration: the vehicle runs its motors from the pilot's throttle. */
@@ -97,9 +99,10 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return armed ? { key: "switchLinkArmed", danger: true } : null;
     case "safetyOff":
       return { key: "safetyOff", danger: false };
-    // Return, land and hold only make a vehicle safer; a picture changes nothing.
+    // Return, land, go-around and hold only make a vehicle safer; a picture changes nothing.
     case "rtl":
     case "land":
+    case "goAround":
     case "hold":
     case "camera":
       return null;

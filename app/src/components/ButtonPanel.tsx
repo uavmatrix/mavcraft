@@ -3,7 +3,7 @@
 // action and how it is confirmed. What a button may do on the vehicle on the
 // link, and how it is confirmed, comes from lib/actionButtons.ts; sending goes
 // through lib/buttonSend.ts and guard().
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -11,6 +11,7 @@ import {
   Anchor,
   ArrowLeft,
   ArrowRight,
+  ArrowRightLeft,
   Bell,
   Camera,
   Check,
@@ -22,7 +23,10 @@ import {
   Fan,
   Gauge,
   Flag,
+  Hourglass,
   House,
+  Keyboard,
+  ListOrdered,
   LayoutGrid,
   Lightbulb,
   Lock,
@@ -61,29 +65,40 @@ import {
   COLORS,
   CONFIRMS,
   DEFAULT_ICON,
+  HOLD_MS,
   ICONS,
-  availability,
+  MAX_STEPS,
+  MAX_WAIT,
+  SERVO_TOLERANCE,
+  buttonAvailability,
+  buttonFloor,
   confirmAtLeast,
   cssColor,
-  effectiveConfirm,
-  floorConfirm,
   gridOf,
-  isActive,
   isIcon,
+  isLit,
+  isSpecific,
+  keyName,
   kindKey,
   minConfirm,
   needsRemap,
   newAction,
   newButtonId,
+  nextAction,
   panelSize,
-  SPECIFIC,
+  pressActions,
+  pressConfirm,
+  reservedKey,
   type ActionButton,
   type ActionType,
-    type ButtonAction,
+  type ButtonAction,
   type ButtonCtx,
+  type Confirm,
   type IconName,
 } from "../lib/actionButtons";
-import { buttonCtx, kindName, sendButton, whyText } from "../lib/buttonSend";
+import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, whyText } from "../lib/buttonSend";
+import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
+import { FieldPicker } from "./FieldPicker";
 import { renameTemplate } from "../lib/panelTemplates";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
@@ -139,7 +154,17 @@ const modeName = (t: TFunction, m: string) => t(`mode.${m}`, { defaultValue: m }
 /** The button's own label, or its action's name. */
 export function buttonLabel(t: TFunction, b: ActionButton): string {
   if (b.label?.trim()) return b.label.trim();
-  const a = b.action;
+  return actionLabel(t, b.action);
+}
+
+/** What the next press is called: a toggle's second label (or action) while its first is in effect. */
+export function faceLabel(t: TFunction, b: ActionButton, on: boolean): string {
+  if (b.toggle && nextAction(b, on).second) return b.toggle.label?.trim() || actionLabel(t, b.toggle.action);
+  return buttonLabel(t, b);
+}
+
+/** An action's own name. */
+export function actionLabel(t: TFunction, a: ButtonAction): string {
   switch (a.type) {
     case "mode":
       return modeName(t, a.mode);
@@ -204,16 +229,46 @@ function setButtons(g: GadgetCfg, f: (bs: ActionButton[]) => ActionButton[], gro
 }
 
 /** The rules' view of the vehicle, kept in React state only where it changes. */
-function useCtx(): { ctx: ButtonCtx; mode: string | undefined; relayOn: number } {
+function useCtx(): ButtonCtx {
   const seen = useApp((s) => s.vehicleSeen);
   const profile = useApp((s) => s.profile);
   const armed = useApp((s) => s.t?.armed ?? false);
-  const mode = useApp((s) => s.t?.mode);
-  const relayOn = useApp((s) => s.t?.relay_on ?? 0);
   const params = useApp((s) => s.params);
-  const ctx = useMemo<ButtonCtx>(() => ({ seen, profile, armed, servoFn: (ch) => params[`SERVO${ch}_FUNCTION`]?.value }), [seen, profile, armed, params]);
-  return { ctx, mode, relayOn };
+  return useMemo<ButtonCtx>(() => ({ seen, profile, armed, servoFn: (ch) => params[`SERVO${ch}_FUNCTION`]?.value }), [seen, profile, armed, params]);
 }
+
+/** Each button's state now: what the next press does, whether it can and whether it is lit. */
+interface BtnState {
+  on: boolean;
+  av: ReturnType<typeof buttonAvailability>;
+  lit: boolean;
+}
+function buttonState(b: ActionButton, ctx: ButtonCtx, s = useApp.getState()): BtnState {
+  const on = buttonOn(b, s);
+  const av = buttonAvailability(b, ctx, s.t, on);
+  return { on, av, lit: av.ok && isLit(b, ctx.profile, s.t, lastPress(b.id)) };
+}
+
+/**
+ * Re-render the panel only when a button's state changes, not on every
+ * telemetry message: the selector returns one short string.
+ */
+function useButtonStates(buttons: ActionButton[]) {
+  useApp((s) => {
+    const ctx = buttonCtx(s);
+    let sig = "";
+    for (const b of buttons) {
+      const st = buttonState(b, ctx, s);
+      // The blocking rule too, so the reason shown follows when another rule takes over.
+      sig += `${st.on ? 1 : 0}${st.lit ? 1 : 0}${st.av.ok ? "" : `${st.av.why}${st.av.vars?.cond ? JSON.stringify(st.av.vars.cond) : ""}`}|`;
+    }
+    return sig;
+  });
+  // Running sequences (their step shows on the button).
+  useSyncExternalStore(onRunning, () => buttons.map((b) => runningStep(b.id)).join(","));
+}
+
+const inField = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
 /** Whether a slide for this action reads as a danger (red). */
 function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
@@ -256,9 +311,14 @@ export function ButtonPanel({
   returnFocus: () => void;
 }) {
   const { t } = useTranslation();
-  const { ctx, mode, relayOn } = useCtx();
+  const ctx = useCtx();
   const buttons = g.buttons ?? [];
+  useButtonStates(buttons);
   const [pending, setPending] = useState<string | null>(null);
+  const [holding, setHolding] = useState<string | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The button whose hold just sent: the click its release makes must not count as a press (it would stop a sequence). */
+  const heldDone = useRef<{ id: string; at: number } | null>(null);
   const [slide, setSlide] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLButtonElement>());
@@ -277,11 +337,28 @@ export function ButtonPanel({
     timer.current = null;
     setPending(null);
   };
-  useEffect(() => () => clearPending(), []);
+  const endHold = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    setHolding(null);
+  };
+  useEffect(() => {
+    // A hold ends when the window loses focus (the key or button may be released elsewhere).
+    const lost = () => endHold();
+    const hidden = () => document.hidden && endHold();
+    window.addEventListener("blur", lost);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("blur", lost);
+      document.removeEventListener("visibilitychange", hidden);
+      clearPending();
+      endHold();
+    };
+  }, []);
 
   const sliding = buttons.find((b) => b.id === slide);
   // The vehicle changed under an open slide: close it rather than send something else.
-  const slideOk = sliding ? availability(sliding.action, ctx, sliding.for).ok : false;
+  const slideOk = sliding ? buttonState(sliding, ctx).av.ok : false;
   useEffect(() => {
     if (slide && !slideOk) setSlide(null);
   }, [slide, slideOk]);
@@ -296,10 +373,44 @@ export function ButtonPanel({
     };
   }, [slide]);
 
-  const press = (b: ActionButton) => {
-    const now = buttonCtx();
-    if (!availability(b.action, now, b.for).ok) return;
-    const need = effectiveConfirm(b, now);
+  /** What a press needs now; null when the button can't be pressed (says why when `tell`). */
+  const needNow = (b: ActionButton, tell = false): Confirm | null => {
+    const s = useApp.getState();
+    const now = buttonCtx(s);
+    const on = buttonOn(b, s);
+    const av = buttonAvailability(b, now, s.t, on);
+    if (!av.ok) {
+      if (tell) s.toast("warn", `${buttonLabel(t, b)}: ${whyText(av)}`);
+      return null;
+    }
+    return pressConfirm(b, now, on);
+  };
+
+  /** Hold to press: sends once held for HOLD_MS. */
+  const startHold = (b: ActionButton, tell = false) => {
+    if (runningStep(b.id) >= 0 || needNow(b, tell) !== "hold") return;
+    clearPending();
+    endHold();
+    setHolding(b.id);
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      setHolding(null);
+      heldDone.current = { id: b.id, at: Date.now() };
+      void sendButton(b, "hold");
+    }, HOLD_MS);
+  };
+
+  const press = (b: ActionButton, tell = false) => {
+    // The click from releasing a hold that just sent.
+    const held = heldDone.current;
+    if (held?.id === b.id && Date.now() - held.at < 1000) {
+      heldDone.current = null;
+      return;
+    }
+    // A press on a running sequence stops it.
+    if (runningStep(b.id) >= 0) return stopSequence(b.id);
+    const need = needNow(b, tell);
+    if (need === null || need === "hold") return;
     if (need === "slide") {
       clearPending();
       setSlide(b.id);
@@ -317,6 +428,33 @@ export function ButtonPanel({
       void sendButton(b, "none");
     }
   };
+
+  // Keyboard keys bound to buttons. A key goes through the same confirmation as a click.
+  const latest = useRef({ press, startHold, endHold });
+  latest.current = { press, startHold, endHold };
+  const keyed = buttons.filter((b) => b.key);
+  const keySig = keyed.map((b) => `${b.id}:${b.key}`).join(",");
+  useEffect(() => {
+    if (!keyed.length) return;
+    const down = (e: KeyboardEvent) => {
+      if (e.repeat || e.defaultPrevented || inField(e.target) || document.querySelector("[role=dialog]")) return;
+      const k = keyName(e);
+      const b = k && keyed.find((x) => x.key === k);
+      if (!b) return;
+      e.preventDefault();
+      // A running sequence stops on its key, whatever confirmation started it.
+      if (runningStep(b.id) < 0 && needNow(b) === "hold") latest.current.startHold(b, true);
+      else latest.current.press(b, true);
+    };
+    const up = () => latest.current.endHold();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keySig, g.buttons]);
 
   const openMenu = (e: React.MouseEvent, button?: string) => {
     e.preventDefault();
@@ -361,8 +499,11 @@ export function ButtonPanel({
       ) : (
         <div className="flex-1 grid gap-1.5 min-h-0" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
           {buttons.map((b) => {
-            const av = availability(b.action, ctx, b.for);
+            const { on, av, lit } = buttonState(b, ctx);
             const remap = needsRemap(av);
+            const label = faceLabel(t, b, on);
+            const step = runningStep(b.id);
+            const nSteps = pressActions(b, on).length;
             return (
               <PanelButton
                 key={b.id}
@@ -371,14 +512,25 @@ export function ButtonPanel({
                   if (el) refs.current.set(b.id, el);
                   else refs.current.delete(b.id);
                 }}
-                label={buttonLabel(t, b)}
-                tip={av.ok ? `${buttonLabel(t, b)}: ${describe(t, b.action, ctx)}` : `${buttonLabel(t, b)}: ${whyText(av)}${remap ? `. ${t("gadget.btn.remap")}` : ""}`}
-                ok={av.ok}
+                label={step >= 0 ? t("gadget.btn.seq.running", { n: step + 1, of: nSteps }) : label}
+                tip={
+                  step >= 0
+                    ? t("gadget.btn.seq.clickToStop")
+                    : av.ok
+                      ? `${label}: ${pressActions(b, on)
+                          .map((a) => describe(t, a, ctx))
+                          .join(" → ")}${b.key ? ` (${b.key})` : ""}`
+                      : `${label}: ${whyText(av)}${remap ? `. ${t("gadget.btn.remap")}` : ""}`
+                }
+                ok={av.ok || step >= 0}
                 remap={remap}
-                active={av.ok && isActive(b.action, ctx.profile, mode, ctx.armed, relayOn)}
+                active={lit}
                 pending={pending === b.id}
+                holding={holding === b.id}
+                progress={step >= 0 ? (step + 1) / nSteps : null}
                 layout={layout}
                 onPress={() => (remap ? setEditing(b.id) : press(b))}
+                onHold={(down) => (down ? !remap && startHold(b) : endHold())}
                 onMenu={(e) => openMenu(e, b.id)}
               />
             );
@@ -390,9 +542,9 @@ export function ButtonPanel({
         <div className="absolute inset-0 z-10 flex items-center gap-1.5 px-2 rounded-xl bg-panel" onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}>
           <div className="flex-1 min-w-0">
             <SlideToConfirm
-              label={t("gadget.btn.slide", { what: buttonLabel(t, sliding) })}
-              releaseLabel={t("gadget.btn.release", { what: buttonLabel(t, sliding) })}
-              tone={dangerous(sliding.action, ctx) ? "danger" : "primary"}
+              label={t("gadget.btn.slide", { what: faceLabel(t, sliding, buttonOn(sliding)) })}
+              releaseLabel={t("gadget.btn.release", { what: faceLabel(t, sliding, buttonOn(sliding)) })}
+              tone={pressActions(sliding, buttonOn(sliding)).some((a) => dangerous(a, ctx)) ? "danger" : "primary"}
               onConfirm={() => {
                 setSlide(null);
                 void sendButton(sliding, "slide");
@@ -468,8 +620,11 @@ function PanelButton({
   remap,
   active,
   pending,
+  holding,
+  progress,
   layout,
   onPress,
+  onHold,
   onMenu,
 }: {
   b: ActionButton;
@@ -481,8 +636,13 @@ function PanelButton({
   remap: boolean;
   active: boolean;
   pending: boolean;
+  holding: boolean;
+  /** Share of a running sequence's steps sent or under way, or null. */
+  progress: number | null;
   layout: "stack" | "row" | "icon";
   onPress: () => void;
+  /** Pointer down (true) or up (false), for hold-to-press. */
+  onHold: (down: boolean) => void;
   onMenu: (e: React.MouseEvent) => void;
 }) {
   const { t } = useTranslation();
@@ -499,15 +659,38 @@ function PanelButton({
       data-pending={pending}
       data-off={!ok}
       data-remap={remap}
+      data-holding={holding}
+      data-running={progress !== null}
       className="ab-btn"
-      style={{ "--c": c } as React.CSSProperties}
+      style={{ "--c": c, "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
       onClick={() => (ok || remap) && onPress()}
+      onPointerDown={(e) => e.button === 0 && ok && onHold(true)}
+      onPointerUp={() => onHold(false)}
+      onPointerLeave={() => onHold(false)}
+      onPointerCancel={() => onHold(false)}
+      // Space or Enter on a focused button holds it too (hold-to-press buttons).
+      onKeyDown={(e) => (e.key === " " || e.key === "Enter") && !e.repeat && ok && onHold(true)}
+      onKeyUp={(e) => (e.key === " " || e.key === "Enter") && onHold(false)}
+      onBlur={() => onHold(false)}
       onContextMenu={onMenu}
     >
+      <span className="ab-fill" aria-hidden />
       {remap && <span className="ab-remap" aria-hidden />}
+      {layout !== "icon" && (b.toggle || b.steps?.length || b.key) && (
+        <span className="ab-mark" aria-hidden>
+          {b.toggle && <ArrowRightLeft size={9} strokeWidth={2.4} />}
+          {!b.toggle && !!b.steps?.length && <ListOrdered size={9} strokeWidth={2.4} />}
+          {b.key && <span className="ab-key">{b.key}</span>}
+        </span>
+      )}
+      {progress !== null && (
+        <span className="ab-steps" aria-hidden>
+          <i style={{ width: `${progress * 100}%` }} />
+        </span>
+      )}
       <span className={`ab-face ${layout === "stack" ? "flex-col gap-1" : "gap-1.5"}`}>
         <Icon size={layout === "stack" ? 17 : 14} strokeWidth={2.1} className="ab-icon shrink-0" />
-        {layout !== "icon" && <span className="truncate max-w-full leading-tight">{pending ? t("gadget.btn.confirmClick") : label}</span>}
+        {layout !== "icon" && <span className="truncate max-w-full leading-tight">{pending ? t("gadget.btn.confirmClick") : holding ? t("gadget.btn.holding") : label}</span>}
       </span>
     </button>
   );
@@ -573,11 +756,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+type EditorTab = "action" | "look" | "rules";
+
 function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionButton; anchor: () => Element | null; ctx: ButtonCtx; onClose: () => void }) {
   const { t } = useTranslation();
   const { box, style } = usePopover(anchor, onClose);
+  const [tab, setTab] = useState<EditorTab>("action");
   // Any change made with a vehicle on the link sets the button up for that vehicle.
-  const set = (p: Partial<ActionButton>) => setButtons(g, (bs) => bs.map((x) => (x.id === b.id ? bindTo({ ...x, ...p }) : x)));
+  const set = (p: Partial<ActionButton>) => setButtons(g, (bs) => bs.map((x) => (x.id === b.id ? bindTo(dropEmpty({ ...x, ...p })) : x)));
   const setAction = (a: ButtonAction) => set({ action: a });
   const done = () => {
     set({});
@@ -585,31 +771,30 @@ function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionB
   };
   const a = b.action;
   const here = kindKey(ctx.profile);
+  const st = useApp.getState();
+  const on = buttonOn(b, st);
   // Shown as it will be once remapped here.
-  const av = availability(a, ctx, SPECIFIC.has(a.type) ? (here ?? b.for) : undefined);
-  const movedFrom = SPECIFIC.has(a.type) && here && b.for && b.for !== here ? b.for : null;
-  const floor = floorConfirm(a);
-  const now = effectiveConfirm(b, ctx);
-  const custom = b.color && !(b.color in COLORS) ? b.color : null;
+  const av = buttonAvailability({ ...b, for: isSpecific(b) ? (here ?? b.for) : undefined }, ctx, st.t, on);
+  const movedFrom = isSpecific(b) && here && b.for && b.for !== here ? b.for : null;
   const Icon = iconOf(b);
-  const takeoffAlt = useApp((s) => s.settings.takeoffAlt);
+  const nRules = (b.litWhen ? 1 : 0) + (b.offWhen?.length ?? 0);
 
   return createPortal(
     <div
       ref={box}
       role="dialog"
       aria-label={t("gadget.btn.editButton")}
-      className="fixed z-[2200] w-[300px] panel p-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
+      className="fixed z-[2200] w-[320px] max-h-[calc(100vh-16px)] overflow-y-auto panel p-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
       style={style}
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}
     >
       {/* Preview and label */}
       <div className="flex items-center gap-2.5">
-        <span className="ab-btn w-[64px] h-[46px] pointer-events-none shrink-0" style={{ "--c": cssColor(b.color, a) } as React.CSSProperties}>
+        <span className="ab-btn w-[64px] h-[46px] pointer-events-none shrink-0" data-active={av.ok && isLit(b, ctx.profile, st.t, lastPress(b.id))} style={{ "--c": cssColor(b.color, a) } as React.CSSProperties}>
           <span className="ab-face flex-col gap-0.5">
             <Icon size={16} strokeWidth={2.1} className="ab-icon" />
-            <span className="truncate max-w-full text-[10px]">{buttonLabel(t, b)}</span>
+            <span className="truncate max-w-full text-[10px]">{faceLabel(t, b, on)}</span>
           </span>
         </span>
         <input
@@ -623,8 +808,211 @@ function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionB
         />
       </div>
 
+      <div className="seg w-full" role="tablist">
+        {(["action", "look", "rules"] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} className="flex-1" data-on={tab === k} onClick={() => setTab(k)}>
+            {t(`gadget.btn.tab.${k}`)}
+            {k === "rules" && nRules > 0 ? ` · ${nRules}` : ""}
+          </button>
+        ))}
+      </div>
+
+      {tab === "action" && <ActionTab b={b} ctx={ctx} set={set} setAction={setAction} />}
+      {tab === "look" && <LookTab b={b} set={set} />}
+      {tab === "rules" && <RulesTab b={b} ctx={ctx} set={set} />}
+
+      <div className={`flex items-start gap-1.5 rounded-md px-2 py-1.5 ${av.ok ? "bg-ok/10" : "bg-warn/10"}`}>
+        {av.ok ? <Check size={13} className="text-ok mt-px shrink-0" /> : <TriangleAlert size={13} className="text-warn mt-px shrink-0" />}
+        <span className="leading-snug">
+          <span className="text-dim">{t("gadget.btn.onVehicle")}: </span>
+          {av.ok
+            ? pressActions(b, on)
+                .map((x) => describe(t, x, ctx))
+                .join(" → ")
+            : whyText(av)}
+        </span>
+      </div>
+
+      {movedFrom && <p className="-mt-1 text-[10.5px] text-warn leading-snug">{t("gadget.btn.remapHint", { was: kindName(movedFrom), now: kindName(here!) })}</p>}
+
+      <button className="btn btn-primary h-7" onClick={done}>
+        {t("gadget.btn.done")}
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
+/** Drops empty optional parts, so a stored button carries only what it uses. */
+function dropEmpty(b: ActionButton): ActionButton {
+  const out = { ...b };
+  if (!out.steps?.length) delete out.steps;
+  if (!out.offWhen?.length) delete out.offWhen;
+  if (!out.toggle) delete out.toggle;
+  if (!out.litWhen) delete out.litWhen;
+  if (!out.key) delete out.key;
+  return out;
+}
+
+/** A sensible other half for a toggle or a sequence's next step: the servo's other end, the relay off, arm and disarm... */
+export function oppositeOf(a: ButtonAction, holdMode?: string): ButtonAction {
+  switch (a.type) {
+    case "servo":
+      return { ...a, pwm: a.pwm > 1500 ? 1100 : 1900 };
+    case "relay":
+      return { ...a, state: a.state === "on" ? "off" : "on" };
+    case "aux":
+      return { ...a, position: a.position === 2 ? 0 : 2 };
+    case "arm":
+      return { type: "disarm" };
+    case "disarm":
+      return { type: "arm" };
+    case "mode":
+    case "rtl":
+    case "land":
+    case "mission":
+    case "takeoff":
+      return holdMode ? { type: "hold" } : { type: "mode", mode: "LOITER" };
+    default:
+      return a;
+  }
+}
+
+type Press = "once" | "toggle" | "steps";
+
+function ActionTab({ b, ctx, set, setAction }: { b: ActionButton; ctx: ButtonCtx; set: (p: Partial<ActionButton>) => void; setAction: (a: ButtonAction) => void }) {
+  const { t } = useTranslation();
+  const pressKind: Press = b.toggle ? "toggle" : b.steps?.length ? "steps" : "once";
+  const holdMode = ctx.profile?.commands.hold ?? undefined;
+  const setPress = (k: Press) => {
+    if (k === pressKind) return;
+    const other = oppositeOf(b.action, holdMode);
+    if (k === "once") set({ toggle: undefined, steps: undefined });
+    else if (k === "toggle") set({ steps: undefined, toggle: { action: other } });
+    else set({ toggle: undefined, steps: [{ action: other, wait: 2 }] });
+  };
+  const steps = b.steps ?? [];
+  const setStep = (i: number, p: Partial<(typeof steps)[number]>) => set({ steps: steps.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+  const floor = buttonFloor(b);
+  // Strongest of what the press needs now (armed raises outputs and modes).
+  const now = pressActions(b, buttonOn(b)).reduce<Confirm>((m, x) => (confirmAtLeast(m, minConfirm(x, ctx)) ? m : minConfirm(x, ctx)), "none");
+  const chosen = b.confirm ?? "none";
+
+  return (
+    <>
+      <ActionPicker a={b.action} ctx={ctx} onChange={setAction} />
+
+      <Field label={t("gadget.btn.press")}>
+        <span className="seg w-full">
+          {(["once", "toggle", "steps"] as const).map((k) => (
+            <button key={k} className="flex-1" data-on={pressKind === k} title={t(`gadget.btn.pressHelp.${k}`)} onClick={() => setPress(k)}>
+              {t(`gadget.btn.pressOpt.${k}`)}
+            </button>
+          ))}
+        </span>
+      </Field>
+
+      {b.toggle && (
+        <div className="grid gap-2 rounded-md border border-line p-2">
+          <div className="flex items-center gap-1.5 text-dim">
+            <ArrowRightLeft size={12} />
+            {t("gadget.btn.toggleThen")}
+          </div>
+          <Field label={t("gadget.btn.label")}>
+            <input
+              className="input h-7"
+              placeholder={actionLabel(t, b.toggle.action)}
+              value={b.toggle.label ?? ""}
+              maxLength={40}
+              onChange={(e) => set({ toggle: { ...b.toggle!, label: e.target.value || undefined } })}
+            />
+          </Field>
+          <ActionPicker a={b.toggle.action} ctx={ctx} onChange={(x) => set({ toggle: { ...b.toggle!, action: x } })} />
+          <p className="text-[10.5px] text-dim leading-snug">{t(feedbackOf(b.action) ? "gadget.btn.toggleFollows" : "gadget.btn.toggleRemembers")}</p>
+        </div>
+      )}
+
+      {!b.toggle &&
+        steps.map((stp, i) => (
+          <div key={i} className="grid gap-2 rounded-md border border-line p-2">
+            <div className="flex items-center gap-1.5 text-dim">
+              <Hourglass size={12} />
+              <span>{t("gadget.btn.seq.step", { n: i + 2 })}</span>
+              <span className="ms-auto flex items-center gap-1">
+                {t("gadget.btn.seq.after")}
+                <input
+                  key={stp.wait}
+                  className="input h-6 num w-14"
+                  type="number"
+                  min={0}
+                  max={MAX_WAIT}
+                  step={0.5}
+                  aria-label={t("gadget.btn.seq.wait")}
+                  defaultValue={stp.wait}
+                  onBlur={(e) => {
+                    const v = Number(e.target.value);
+                    if (v >= 0 && v <= MAX_WAIT) setStep(i, { wait: Math.round(v * 10) / 10 });
+                  }}
+                />
+                {t("gadget.btn.seq.s")}
+              </span>
+              <button className="h-6 w-6 grid place-items-center rounded hover:bg-raised" title={t("gadget.btn.seq.remove")} aria-label={t("gadget.btn.seq.remove")} onClick={() => set({ steps: steps.filter((_, j) => j !== i) })}>
+                <X size={12} />
+              </button>
+            </div>
+            <ActionPicker a={stp.action} ctx={ctx} onChange={(x) => setStep(i, { action: x })} />
+          </div>
+        ))}
+      {pressKind === "steps" && steps.length < MAX_STEPS && (
+        <button className="btn h-7 flex items-center justify-center gap-1.5" onClick={() => set({ steps: [...steps, { action: oppositeOf(steps[steps.length - 1]?.action ?? b.action, holdMode), wait: 2 }] })}>
+          <Plus size={12} />
+          {t("gadget.btn.seq.add")}
+        </button>
+      )}
+
+      <div>
+        <div className="text-dim mb-1">{t("gadget.btn.confirm")}</div>
+        <div className="seg w-full">
+          {CONFIRMS.map((c) => {
+            const below = !confirmAtLeast(c, floor);
+            return (
+              <button
+                key={c}
+                className="flex-1 disabled:opacity-35 disabled:hover:bg-transparent"
+                data-on={chosen === c || (below && c === floor)}
+                disabled={below}
+                title={below ? t("gadget.btn.confirmFloor", { min: t(`gadget.btn.confirmOpt.${floor}`) }) : t(`gadget.btn.confirmHelp.${c}`)}
+                onClick={() => set({ confirm: c === "none" ? undefined : c })}
+              >
+                {t(`gadget.btn.confirmOpt.${c}`)}
+              </button>
+            );
+          })}
+        </div>
+        {floor !== "none" && <p className="mt-1 text-[10.5px] text-dim">{t("gadget.btn.confirmFloor", { min: t(`gadget.btn.confirmOpt.${floor}`) })}</p>}
+        {floor !== "slide" && !confirmAtLeast(chosen, now) && <p className="mt-0.5 text-[10.5px] text-warn">{t("gadget.btn.armedRaises")}</p>}
+      </div>
+
+      <Field label={t("gadget.btn.key")}>
+        <KeyInput b={b} onChange={(key) => set({ key })} />
+      </Field>
+    </>
+  );
+}
+
+/** Whether the vehicle reports this action's effect (so a toggle can follow it). */
+function feedbackOf(a: ButtonAction): boolean {
+  return ["servo", "arm", "disarm", "mode", "rtl", "hold", "mission", "land"].includes(a.type) || (a.type === "relay" && a.state !== "toggle");
+}
+
+/** The action menu and its parameters. */
+function ActionPicker({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; onChange: (a: ButtonAction) => void }) {
+  const { t } = useTranslation();
+  const takeoffAlt = useApp((s) => s.settings.takeoffAlt);
+  return (
+    <>
       <Field label={t("gadget.btn.action")}>
-        <select className="input h-7" value={a.type} onChange={(e) => setAction(newAction(e.target.value as ActionType, takeoffAlt))}>
+        <select className="input h-7" value={a.type} onChange={(e) => onChange(newAction(e.target.value as ActionType, takeoffAlt))}>
           {ACTION_GROUPS.map((grp) => (
             <optgroup key={grp.key} label={t(`gadget.btn.group.${grp.key}`)}>
               {grp.types.map((ty) => (
@@ -636,8 +1024,71 @@ function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionB
           ))}
         </select>
       </Field>
-      <ActionParams a={a} ctx={ctx} onChange={setAction} />
+      <ActionParams a={a} ctx={ctx} onChange={onChange} />
+    </>
+  );
+}
 
+/** Press a key to bind it; Backspace or × clears. Keys the app already uses are refused. */
+function KeyInput({ b, onChange }: { b: ActionButton; onChange: (key: string | undefined) => void }) {
+  const { t } = useTranslation();
+  const [listening, setListening] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  // Other buttons on any panel with the same key: both would fire.
+  const clash = useApp((s) =>
+    b.key
+      ? s.settings.gadgets
+          .flatMap((g) => g.buttons ?? [])
+          .filter((x) => x.id !== b.id && x.key === b.key)
+          .map((x) => buttonLabel(t, x))
+          .join(", ")
+      : "",
+  );
+  return (
+    <span className="grid gap-1">
+      <span className="flex items-center gap-1.5">
+        <button
+          className={`input h-7 flex-1 min-w-0 flex items-center gap-1.5 text-start ${listening ? "border-primary" : ""}`}
+          onClick={() => (setListening(true), setRefused(null))}
+          onBlur={() => setListening(false)}
+          onKeyDown={(e) => {
+            if (!listening) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.key === "Escape") return setListening(false);
+            if (e.key === "Backspace" || e.key === "Delete") {
+              onChange(undefined);
+              return setListening(false);
+            }
+            if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+            const k = keyName(e);
+            if (!k) return setRefused(t("gadget.btn.keyBad"));
+            if (reservedKey(k)) return setRefused(t("gadget.btn.keyTaken", { key: k }));
+            onChange(k);
+            setListening(false);
+          }}
+        >
+          <Keyboard size={12} className="text-dim shrink-0" />
+          {listening ? <span className="text-primary">{t("gadget.btn.keyListen")}</span> : b.key ? <span className="kbd">{b.key}</span> : <span className="text-dim">{t("gadget.btn.keyNone")}</span>}
+        </button>
+        {b.key && (
+          <button className="h-7 w-7 grid place-items-center rounded hover:bg-raised" title={t("gadget.btn.keyClear")} aria-label={t("gadget.btn.keyClear")} onClick={() => onChange(undefined)}>
+            <X size={12} />
+          </button>
+        )}
+      </span>
+      {refused && <span className="text-[10.5px] text-warn">{refused}</span>}
+      {clash && <span className="text-[10.5px] text-warn">{t("gadget.btn.keyClash", { names: clash })}</span>}
+    </span>
+  );
+}
+
+function LookTab({ b, set }: { b: ActionButton; set: (p: Partial<ActionButton>) => void }) {
+  const { t } = useTranslation();
+  const a = b.action;
+  const custom = b.color && !(b.color in COLORS) ? b.color : null;
+  return (
+    <>
       <div>
         <div className="text-dim mb-1">{t("gadget.btn.icon")}</div>
         <div className="grid grid-cols-8 gap-1">
@@ -684,45 +1135,165 @@ function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionB
           </label>
         </div>
       </div>
+    </>
+  );
+}
 
-      <div>
-        <div className="text-dim mb-1">{t("gadget.btn.confirm")}</div>
-        <div className="seg w-full">
-          {CONFIRMS.map((c) => {
-            const below = !confirmAtLeast(c, floor);
-            return (
-              <button
-                key={c}
-                className="flex-1 disabled:opacity-35 disabled:hover:bg-transparent"
-                data-on={(b.confirm ?? "none") === c || (below && c === floor)}
-                disabled={below}
-                title={below ? t("gadget.btn.confirmFloor", { min: t(`gadget.btn.confirmOpt.${floor}`) }) : undefined}
-                onClick={() => set({ confirm: c === "none" ? undefined : c })}
-              >
-                {t(`gadget.btn.confirmOpt.${c}`)}
-              </button>
-            );
-          })}
+/** What lights the button on its own, in words. */
+function autoLitText(t: TFunction, b: ActionButton): string {
+  const a = b.action;
+  switch (a.type) {
+    case "servo":
+      return t("gadget.btn.lit.servo", { n: a.channel, pwm: a.pwm, tol: SERVO_TOLERANCE });
+    case "relay":
+      return a.state === "off" ? t("gadget.btn.lit.none") : t("gadget.btn.lit.relay", { n: a.instance + 1 });
+    case "arm":
+      return t("gadget.btn.lit.armed");
+    case "mode":
+    case "rtl":
+    case "hold":
+    case "mission":
+    case "land":
+      return t("gadget.btn.lit.mode");
+    default:
+      return t("gadget.btn.lit.none");
+  }
+}
+
+function RulesTab({ b, ctx, set }: { b: ActionButton; ctx: ButtonCtx; set: (p: Partial<ActionButton>) => void }) {
+  const { t } = useTranslation();
+  const rules = b.offWhen ?? [];
+  const firstMode = ctx.profile?.modes[0]?.name;
+  return (
+    <>
+      <div className="grid gap-1.5">
+        <div className="flex items-center gap-2">
+          <span className="text-dim flex-1">{t(b.toggle ? "gadget.btn.litWhenToggle" : "gadget.btn.litWhen")}</span>
+          <span className="seg">
+            <button data-on={!b.litWhen} onClick={() => set({ litWhen: undefined })}>
+              {t("gadget.btn.auto")}
+            </button>
+            <button data-on={!!b.litWhen} onClick={() => !b.litWhen && set({ litWhen: defaultLit(b) })}>
+              {t("gadget.btn.rule.custom")}
+            </button>
+          </span>
         </div>
-        {floor !== "none" && <p className="mt-1 text-[10.5px] text-dim">{t("gadget.btn.confirmFloor", { min: t(`gadget.btn.confirmOpt.${floor}`) })}</p>}
-        {floor !== "slide" && now !== (b.confirm ?? "none") && !confirmAtLeast(b.confirm ?? "none", now) && <p className="mt-0.5 text-[10.5px] text-warn">{t("gadget.btn.armedRaises")}</p>}
+        {b.litWhen ? <RuleRow c={b.litWhen} modes={ctx.profile?.modes.map((m) => m.name) ?? []} onChange={(c) => set({ litWhen: c })} /> : <p className="text-[10.5px] text-dim leading-snug">{autoLitText(t, b)}</p>}
       </div>
 
-      <div className={`flex items-start gap-1.5 rounded-md px-2 py-1.5 ${av.ok ? "bg-ok/10" : "bg-warn/10"}`}>
-        {av.ok ? <Check size={13} className="text-ok mt-px shrink-0" /> : <TriangleAlert size={13} className="text-warn mt-px shrink-0" />}
-        <span className="leading-snug">
-          <span className="text-dim">{t("gadget.btn.onVehicle")}: </span>
-          {av.ok ? describe(t, a, ctx) : whyText(av)}
-        </span>
+      <div className="grid gap-1.5">
+        <div className="text-dim">{t("gadget.btn.offWhen")}</div>
+        {rules.map((c, i) => (
+          <RuleRow
+            key={i}
+            c={c}
+            modes={ctx.profile?.modes.map((m) => m.name) ?? []}
+            onChange={(x) => set({ offWhen: rules.map((r, j) => (j === i ? x : r)) })}
+            onRemove={() => set({ offWhen: rules.filter((_, j) => j !== i) })}
+          />
+        ))}
+        {rules.length < MAX_RULES && (
+          <button className="btn h-7 flex items-center justify-center gap-1.5" onClick={() => set({ offWhen: [...rules, newCond(rules.length ? "field" : "armed", firstMode)] })}>
+            <Plus size={12} />
+            {t("gadget.btn.rule.add")}
+          </button>
+        )}
+        <p className="text-[10.5px] text-dim leading-snug">{t("gadget.btn.offHelp")}</p>
       </div>
+    </>
+  );
+}
 
-      {movedFrom && <p className="-mt-1 text-[10.5px] text-warn leading-snug">{t("gadget.btn.remapHint", { was: kindName(movedFrom), now: kindName(here!) })}</p>}
+/** A custom "lit when" to start from: the button's own output at its value. */
+function defaultLit(b: ActionButton): Cond {
+  const a = b.action;
+  // Holds at the button's own PWM: above the middle for a high end, below it for a low one.
+  if (a.type === "servo") return a.pwm > 1500 ? { v: `servo:${a.channel}`, op: "gt", x: Math.max(1500, a.pwm - 100) } : { v: `servo:${a.channel}`, op: "lt", x: Math.min(1500, a.pwm + 100) };
+  if (a.type === "relay") return { v: `relay:${a.instance + 1}`, op: "eq", x: 1 };
+  return { v: "armed", op: "eq", x: 1 };
+}
 
-      <button className="btn btn-primary h-7" onClick={done}>
-        {t("gadget.btn.done")}
-      </button>
-    </div>,
-    document.body,
+function RuleRow({ c, modes, onChange, onRemove }: { c: Cond; modes: string[]; onChange: (c: Cond) => void; onRemove?: () => void }) {
+  const { t } = useTranslation();
+  const kind = sourceKind(c.v);
+  const n = kind === "servo" || kind === "rc" || kind === "relay" ? sourceIndex(c.v) : 0;
+  const count = kind === "rc" ? 18 : 16;
+  const ops = opsFor(c.v);
+  return (
+    <div className="grid gap-1.5 rounded-md border border-line p-1.5" title={condText(c)}>
+      <div className="flex items-center gap-1.5">
+        <select className="input h-7 flex-1 min-w-0" aria-label={t("gadget.btn.rule.value")} value={kind} onChange={(e) => onChange(newCond(e.target.value as SourceKind, modes[0]))}>
+          {SOURCE_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {t(`gadget.btn.rule.src.${k}`)}
+            </option>
+          ))}
+        </select>
+        {n > 0 && (
+          <select className="input h-7 w-16" aria-label={t("gadget.btn.rule.number")} value={n} onChange={(e) => onChange({ ...c, v: `${kind}:${e.target.value}` })}>
+            {Array.from({ length: count }, (_, i) => i + 1).map((i) => (
+              <option key={i} value={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        )}
+        {kind === "field" && <FieldPicker className="h-7 flex-1 min-w-0" value={c.v} onChange={(k, sample) => onChange({ v: k, op: c.op, x: fromSample(k, Math.round(sample * 10) / 10) })} />}
+        {onRemove && (
+          <button className="h-7 w-7 shrink-0 grid place-items-center rounded hover:bg-raised" title={t("gadget.btn.rule.remove")} aria-label={t("gadget.btn.rule.remove")} onClick={onRemove}>
+            <X size={12} />
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
+        {kind === "armed" || kind === "relay" ? (
+          <span className="seg">
+            {[1, 0].map((x) => (
+              <button key={x} data-on={(c.op === "eq") === (c.x === x)} onClick={() => onChange({ ...c, op: "eq", x })}>
+                {t(kind === "armed" ? (x ? "gadget.btn.rule.isArmed" : "gadget.btn.rule.isNotArmed") : x ? "gadget.btn.on" : "gadget.btn.off")}
+              </button>
+            ))}
+          </span>
+        ) : (
+          <>
+            <select className="input h-7 w-[72px]" aria-label={t("gadget.btn.rule.op")} value={c.op} onChange={(e) => onChange({ ...c, op: e.target.value as Cond["op"] })}>
+              {ops.map((o) => (
+                <option key={o} value={o}>
+                  {kind === "mode" ? t(`gadget.btn.rule.${o === "eq" ? "is" : "isNot"}`) : OP_SIGN[o]}
+                </option>
+              ))}
+            </select>
+            {kind === "mode" ? (
+              <select className="input h-7 flex-1 min-w-0" aria-label={t("gadget.btn.mode")} value={String(c.x)} onChange={(e) => onChange({ ...c, x: e.target.value })}>
+                {!modes.includes(String(c.x)) && <option value={String(c.x)}>{String(c.x)}</option>}
+                {modes.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`mode.${m}`, { defaultValue: m })}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <input
+                  key={`${c.v}:${c.x}`}
+                  className="input h-7 num w-20"
+                  type="number"
+                  aria-label={t("gadget.btn.rule.than")}
+                  // Shown and typed in the user's units; kept in the value's own (SI) units.
+                  defaultValue={kind === "field" ? +toShown(c.v, Number(c.x)).toFixed(2) : Number(c.x)}
+                  onBlur={(e) => {
+                    const v = Number(e.target.value);
+                    if (e.target.value !== "" && Number.isFinite(v)) onChange({ ...c, x: kind === "field" ? fromShown(c.v, v) : v });
+                  }}
+                  onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                />
+                <span className="text-dim truncate">{kind === "servo" || kind === "rc" ? "µs" : shownUnit(c.v)}</span>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -746,7 +1317,7 @@ function TemplateName({ id }: { id: string | undefined }) {
 
 /** Vehicle-specific buttons take the kind of the vehicle on the link; the rest carry none. */
 function bindTo(b: ActionButton): ActionButton {
-  if (!SPECIFIC.has(b.action.type)) {
+  if (!isSpecific(b)) {
     const { for: _f, ...rest } = b;
     return rest;
   }

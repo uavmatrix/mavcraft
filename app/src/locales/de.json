@@ -1842,7 +1842,8 @@
       "confirmOpt": {
         "none": "Sofort",
         "click": "Zweimal tippen",
-        "slide": "Schieben"
+        "slide": "Schieben",
+        "hold": "Halten"
       },
       "confirmFloor": "Diese Aktion braucht immer mindestens: {{min}}",
       "armedRaises": "Im scharfen Zustand kann mehr verlangt werden",
@@ -1927,7 +1928,10 @@
         "servoInUse": "Ausgang {{n}} wird vom Autopiloten gesteuert und kann nicht manuell gesetzt werden",
         "auxMissing": "{{name}} ist auf diesem Fahrzeug keine Hilfsfunktion",
         "unbound": "Noch nicht für ein Fahrzeug eingerichtet",
-        "otherVehicle": "Eingerichtet für {{was}}, nicht für dieses {{now}}"
+        "otherVehicle": "Eingerichtet für {{was}}, nicht für dieses {{now}}",
+        "rule": "Aus, während {{rule}}",
+        "ruleUnknown": "Aus: {{rule}} kann nicht geprüft werden, bis das Fahrzeug es meldet",
+        "vehicleChanged": "Jetzt ist ein anderes Fahrzeug aktiv"
       },
       "remap": "Zum Neuzuordnen klicken",
       "remapHint": "Eingerichtet für {{was}}. Prüfe die Einstellungen und drücke Fertig, um sie auf diesem {{now}} zu verwenden.",
@@ -1943,7 +1947,97 @@
         "notTemplate": "Diese Datei ist kein Bedienfeld",
         "name": "Gespeichert als",
         "nameHelp": "Der Name im Menü Gadget unter gespeicherten Feldern"
-      }
+      },
+      "confirmHelp": {
+        "none": "Sendet beim ersten Klick",
+        "click": "Klicken, dann innerhalb von 3 s erneut klicken",
+        "hold": "Gedrückt halten, bis die Schaltfläche voll ist",
+        "slide": "Zum Senden wischen"
+      },
+      "holding": "Weiter halten…",
+      "tab": {
+        "action": "Aktion",
+        "look": "Optik",
+        "rules": "Regeln"
+      },
+      "press": "Drücken",
+      "pressOpt": {
+        "once": "Einmal",
+        "toggle": "Wechseln",
+        "steps": "Folge"
+      },
+      "pressHelp": {
+        "once": "Jeder Druck sendet die Aktion",
+        "toggle": "Jeder Druck wechselt zwischen zwei Aktionen, z. B. Release und Close",
+        "steps": "Ein Druck sendet mehrere Aktionen nacheinander, mit einer Wartezeit dazwischen"
+      },
+      "toggleThen": "Jeder zweite Druck",
+      "toggleFollows": "Die Schaltfläche folgt dem, was das Fahrzeug meldet: Solange die erste Aktion wirkt, zeigt und sendet sie diese hier.",
+      "toggleRemembers": "Das Fahrzeug meldet diese Aktion nicht, daher wechselt die Schaltfläche bei jedem Drücken.",
+      "seq": {
+        "step": "Schritt {{n}}",
+        "after": "nach",
+        "s": "s",
+        "wait": "Wartezeit in Sekunden",
+        "remove": "Schritt entfernen",
+        "add": "Schritt hinzufügen",
+        "running": "Schritt {{n}} von {{of}}…",
+        "clickToStop": "Läuft. Klicken, um vor dem nächsten Schritt zu stoppen",
+        "stopped": "Ablauf vor Schritt {{n}} gestoppt",
+        "failed": "Ablauf bei Schritt {{n}} gestoppt: {{why}}",
+        "stoppedShort": "die Folge wurde gestoppt"
+      },
+      "key": "Taste",
+      "keyNone": "Keine",
+      "keyListen": "Taste drücken…",
+      "keyClear": "Taste entfernen",
+      "keyBad": "Buchstabe, Ziffer oder F1–F12, optional mit Ctrl, Alt oder Shift",
+      "keyTaken": "{{key}} ist bereits ein App-Kurzbefehl",
+      "keyClash": "Wird auch gedrückt von: {{names}}",
+      "litWhen": "Leuchtet, wenn",
+      "litWhenToggle": "Erste Aktion wirkt, wenn",
+      "lit": {
+        "servo": "Leuchtet, solange Ausgang {{n}} {{pwm}} µs meldet (±{{tol}})",
+        "relay": "Leuchtet, solange Relais {{n}} an ist",
+        "armed": "Leuchtet, solange scharfgeschaltet",
+        "mode": "Leuchtet, solange das Fahrzeug in diesem Modus ist",
+        "none": "Das Fahrzeug meldet diese Aktion nicht: eine Regel hinzufügen, damit sie leuchtet"
+      },
+      "offWhen": "Aus, wenn",
+      "offHelp": "Die Schaltfläche ist aus, solange eine Regel zutrifft oder der Wert einer Regel nicht gelesen werden kann. Der Hinweis über der Schaltfläche zeigt, welche.",
+      "rule": {
+        "custom": "Regel",
+        "add": "Regel hinzufügen",
+        "remove": "Regel entfernen",
+        "value": "Wert",
+        "number": "Nummer",
+        "op": "Vergleich",
+        "than": "Vergleichswert",
+        "is": "ist",
+        "isNot": "ist nicht",
+        "isArmed": "Scharf",
+        "isNotArmed": "Nicht scharf",
+        "src": {
+          "armed": "Scharf",
+          "mode": "Flugmodus",
+          "servo": "Servoausgang",
+          "rc": "RC-Eingang",
+          "relay": "Relais",
+          "field": "Beliebiger Wert"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relais {{n}}"
+        },
+        "armed": "scharfgeschaltet",
+        "notArmed": "nicht scharfgeschaltet",
+        "relayOn": "Relais {{n}} ist an",
+        "relayOff": "Relais {{n}} ist aus",
+        "modeIs": "der Modus ist {{mode}}",
+        "modeIsNot": "der Modus ist nicht {{mode}}"
+      },
+      "notSent": "Nicht gesendet"
     }
   },
   "tools": {
