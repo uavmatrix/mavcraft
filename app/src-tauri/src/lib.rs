@@ -720,6 +720,24 @@ async fn mission_upload(
 }
 
 #[tauri::command]
+async fn mission_resume(
+    state: State<'_, AppState>,
+    from: u16,
+) -> CmdResult<mavcraft_core::mission_resume::Resumed> {
+    blocking(&state.gcs, move |g| g.mission_resume(from)).await
+}
+
+#[tauri::command]
+async fn mission_start_now(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.mission_start_now()).await
+}
+
+#[tauri::command]
+async fn mission_continue_at(state: State<'_, AppState>, seq: u16) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.mission_continue_at(seq)).await
+}
+
+#[tauri::command]
 async fn mission_clear(state: State<'_, AppState>, kind: Option<MissionType>) -> CmdResult<()> {
     let kind = kind.unwrap_or_default();
     blocking(&state.gcs, move |g| g.mission_clear_of(kind)).await
@@ -1866,6 +1884,9 @@ pub fn run() {
             mission_download,
             mission_upload,
             mission_clear,
+            mission_resume,
+            mission_continue_at,
+            mission_start_now,
             mission_save,
             mission_load,
             plan_save,

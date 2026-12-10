@@ -123,6 +123,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_notch -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached
@@ -503,6 +504,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)

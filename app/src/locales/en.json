@@ -4046,5 +4046,30 @@
       "left": "left",
       "frontLeft": "front left"
     }
+  },
+  "resume": {
+    "title": "Resume mission",
+    "doneTitle": "Mission complete",
+    "dismiss": "Dismiss",
+    "wp": "WP {{n}}",
+    "by": "for {{mode}}",
+    "byDisarm": "when it disarmed",
+    "leftAt": "Left the mission at WP {{n}} {{why}}.",
+    "continueAt": "Continue at",
+    "continue": "Continue mission at WP {{n}}",
+    "continued": "Mission continues at WP {{n}}",
+    "stoppedAt": "Stopped at WP {{n}} of {{total}} {{why}}.",
+    "nothingFlown": "No waypoint was reached yet, so there is nothing to skip. Start mission flies it from the start.",
+    "from": "Resume from",
+    "plan": "Keeps the takeoff and the speed and camera settings, skips {{skipped}} waypoints already flown. {{left}} left to fly.",
+    "rebuild": "Upload mission from WP {{n}}",
+    "rebuilt": "Mission rebuilt from WP {{n}} and uploaded",
+    "ready": "Mission on the vehicle: takeoff, then WP {{n}}.",
+    "armFirst": "Arm the vehicle, then start the mission.",
+    "remove": "Remove mission from vehicle",
+    "removeShort": "Remove",
+    "removed": "Mission removed from the vehicle",
+    "done": "Landed after the last waypoint. Remove the mission from the vehicle?",
+    "keep": "Keep"
   }
 }

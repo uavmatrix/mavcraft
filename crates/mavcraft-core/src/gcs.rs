@@ -2020,6 +2020,78 @@ impl Gcs {
         Ok(items)
     }
 
+    /// Resume an interrupted mission on the ground (after an RTL, a battery
+    /// swap or a landing part way): download the vehicle's mission, rebuild it
+    /// to start again at item `from` (home, takeoff, the last speed/camera
+    /// settings, then `from` on; see `mission_resume`), upload it and read it
+    /// back. Refused while armed: a flying vehicle resumes with
+    /// `mission_continue_at` instead, without swapping its mission mid-air.
+    pub fn mission_resume(&self, from: u16) -> Result<crate::mission_resume::Resumed, Error> {
+        self.require_disarmed()?;
+        let kind = self.require_kind()?;
+        autopilot::auto_mode(kind.firmware, kind.class)
+            .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        let items = self.mission_download()?;
+        let px4 = self.firmware() == Firmware::Px4;
+        let r = crate::mission_resume::rebuild(&items, from, u16::from(px4))
+            .map_err(|e| Error::Rejected(e.to_string()))?;
+        self.mission_upload(&r.items)?;
+        let back = self.mission_download()?;
+        if back.len() != r.items.len() {
+            return Err(Error::Rejected(format!(
+                "the vehicle kept {} items, not {}",
+                back.len(),
+                r.items.len()
+            )));
+        }
+        Ok(r)
+    }
+
+    /// Start the mission now, also from the ground: switch to the mission mode
+    /// and, on ArduPilot, send MISSION_START, without which an armed copter
+    /// sits on the ground in AUTO until the throttle stick is raised. A
+    /// mission that is already running is left alone.
+    pub fn mission_start_now(&self) -> Result<(), Error> {
+        self.start_mission()?;
+        if self.firmware() == Firmware::ArduPilot && self.telemetry().armed {
+            self.command_long(
+                MavCmd::MAV_CMD_MISSION_START,
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Continue the mission at item `seq` (UI numbering, home = 0) in the
+    /// air: make it the current item, then switch to the mission mode.
+    pub fn mission_continue_at(&self, seq: u16) -> Result<(), Error> {
+        let kind = self.require_kind()?;
+        autopilot::auto_mode(kind.firmware, kind.class)
+            .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        // PX4 missions have no home item: the app's item n is PX4's n - 1.
+        let target = if kind.firmware == Firmware::Px4 {
+            seq.saturating_sub(1)
+        } else {
+            seq
+        };
+        match self.command_long(
+            MavCmd::MAV_CMD_DO_SET_MISSION_CURRENT,
+            [target as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        ) {
+            Ok(()) => {}
+            Err(Error::Rejected(why)) if why.contains("UNSUPPORTED") => {
+                let (sys, comp) = self.require_vehicle()?;
+                self.send(&MavMessage::MISSION_SET_CURRENT(MISSION_SET_CURRENT_DATA {
+                    seq: target,
+                    target_system: sys,
+                    target_component: comp,
+                }))?;
+            }
+            Err(e) => return Err(e),
+        }
+        self.start_mission()
+    }
+
     /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
     pub(crate) fn mission_upload_inner(
         &self,
