@@ -171,7 +171,8 @@ export interface Settings {
   /** Most recent first, at most 5. */
   recentLinks: string[];
   /** UAVcast drones reached by Connect ID, with the name the user gave each. */
-  uavcastDrones: { id: string; name: string }[];
+  /** `name`: what the user called it here. `boardName`: what the drone calls itself (UAVcast board name), last heard. */
+  uavcastDrones: { id: string; name: string; boardName?: string }[];
   /** Names the user gave other links (UDP, TCP, serial), by link URL. UAVcast drones keep theirs in uavcastDrones. */
   linkNames: Record<string, string>;
   /** Camera URLs a direct link has used (local ports), so old ones are not offered as recent. */

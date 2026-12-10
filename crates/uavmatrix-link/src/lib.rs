@@ -43,7 +43,9 @@ pub const ALPN: &[u8] = b"uavmatrix/link/0";
 pub const CH_MAVLINK: u8 = 0;
 /// Video RTP, drone -> GCS. Camera N uses `CH_VIDEO + N`.
 pub const CH_VIDEO: u8 = 1;
-/// GCS -> drone: this device's display name (UTF-8), shown in the approval list.
+/// A display name (UTF-8). GCS -> drone: this device's name, shown in the
+/// approval list. Drone -> GCS: the board name the owner set in UAVcast, sent
+/// only once this device is approved.
 pub const CH_HELLO: u8 = 0x7d;
 /// Drone -> GCS: the device's current [`LinkAccess`], then 1 if it is view
 /// only, then 1 if the web dashboard is shared with it, then (while pending)
@@ -356,8 +358,24 @@ pub struct LinkStatus {
     /// Where to open the drone's web dashboard on this machine, while the drone
     /// shares it with this device.
     pub dashboard_url: Option<String>,
+    /// The board name the drone's owner set in UAVcast ("DF1"), once the drone
+    /// has sent it. Older drones never do. A label chosen on the drone, not
+    /// proof of which drone this is: the Connect ID is.
+    pub drone_name: Option<String>,
     /// Why the last attempt or connection ended.
     pub error: Option<String>,
+}
+
+/// The drone's board name from a hello frame: one line of text, no control
+/// characters, at most 64 characters. `None` when nothing is left.
+fn drone_name(raw: &[u8]) -> Option<String> {
+    let name: String = String::from_utf8_lossy(raw)
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(64)
+        .collect();
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// A running ground-side link. Reconnects until stopped or dropped.
@@ -589,6 +607,15 @@ async fn run_connection(
                             // Drones from before the tunnel send no third byte.
                             let shared = access == LinkAccess::Granted && payload.get(2) == Some(&1);
                             s.dashboard_url = dashboard.filter(|_| shared).map(str::to_string);
+                        }
+                        Some((CH_HELLO, payload)) => {
+                            let mut s = status.lock().unwrap();
+                            // Only approved links get it; ignore one out of order.
+                            if s.access == LinkAccess::Granted {
+                                if let Some(name) = drone_name(payload) {
+                                    s.drone_name = Some(name);
+                                }
+                            }
                         }
                         Some((channel, payload)) => {
                             {

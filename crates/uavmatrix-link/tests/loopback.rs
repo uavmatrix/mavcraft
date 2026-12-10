@@ -62,6 +62,9 @@ async fn approval_mavlink_and_video() {
                 .into(),
         )
         .unwrap();
+        // A board name while pending (a real drone never sends one then): ignored.
+        conn.send_datagram([&[CH_HELLO][..], b"too early"].concat().into())
+            .unwrap();
         let reader = conn.clone();
         tokio::spawn(async move {
             while let Ok(d) = reader.read_datagram().await {
@@ -80,6 +83,7 @@ async fn approval_mavlink_and_video() {
         conn.send_datagram([CH_CTRL, LinkAccess::Granted as u8, 0, 0].to_vec().into())
             .unwrap();
         loop {
+            let _ = conn.send_datagram([&[CH_HELLO][..], b" DF2\n"].concat().into());
             let _ = conn.send_datagram([&[CH_MAVLINK][..], b"from-drone"].concat().into());
             let _ = conn.send_datagram([&[CH_VIDEO + 1][..], b"rtp-cam-2"].concat().into());
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -113,8 +117,17 @@ async fn approval_mavlink_and_video() {
         s.approval_code.as_deref() == Some("123456")
     })
     .await;
+    assert_eq!(
+        link.status().drone_name,
+        None,
+        "no board name before approval"
+    );
     approve_tx.send(()).unwrap();
     wait_for(&link, "approval", |s| s.access == LinkAccess::Granted).await;
+    wait_for(&link, "board name", |s| {
+        s.drone_name.as_deref() == Some("DF2")
+    })
+    .await;
     assert_eq!(
         link.status().approval_code,
         None,
