@@ -273,9 +273,12 @@ pub struct TileStore {
     inserts: AtomicU32,
     /// Per tile server: skip it until this time after a network error.
     offline_until: Mutex<HashMap<String, i64>>,
-    /// When a tile server last answered, and when one last could not be reached.
-    last_ok: AtomicI64,
-    last_fail: AtomicI64,
+    /// The latest tile server outcome: 0 none yet, `t` answered at time t,
+    /// `-t` could not be reached at time t.
+    net: AtomicI64,
+    /// Bumped whenever tiles are stored or removed, so the UI knows when
+    /// coverage it worked out may be out of date.
+    rev: AtomicU64,
 }
 
 /// For this long after a tile server can't be reached (and none has answered
@@ -350,8 +353,8 @@ impl TileStore {
             cache_bytes: AtomicI64::new(bytes),
             inserts: AtomicU32::new(0),
             offline_until: Default::default(),
-            last_ok: AtomicI64::new(0),
-            last_fail: AtomicI64::new(0),
+            net: AtomicI64::new(0),
+            rev: AtomicU64::new(0),
         })
     }
 
@@ -540,6 +543,7 @@ impl TileStore {
                 etag
             ],
         )?;
+        self.rev.fetch_add(1, Ordering::Relaxed);
         Ok(db.query_row(
             "SELECT id FROM tiles WHERE layer = ?1 AND z = ?2 AND x = ?3 AND y = ?4",
             params![id.layer, id.z, id.x, id.y],
@@ -561,11 +565,11 @@ impl TileStore {
                     .lock()
                     .unwrap()
                     .insert(host(url).to_string(), now() + 20);
-                self.last_fail.store(now(), Ordering::Relaxed);
+                self.net.store(-now(), Ordering::Relaxed);
                 return Fetch::Failed;
             }
         };
-        self.last_ok.store(now(), Ordering::Relaxed);
+        self.net.store(now(), Ordering::Relaxed);
         let status = resp.status().as_u16();
         let header = |k: &str| {
             resp.headers()
@@ -619,6 +623,7 @@ impl TileStore {
                 }
                 for (id, size) in batch {
                     db.execute("DELETE FROM tiles WHERE id = ?1", [id])?;
+                    self.rev.fetch_add(1, Ordering::Relaxed);
                     bytes -= size;
                     if bytes <= target {
                         break;
@@ -657,19 +662,20 @@ impl TileStore {
         }
         self.mem.lock().unwrap().clear();
         self.cache_bytes.store(0, Ordering::Relaxed);
+        self.rev.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }
 
-    /// Whether tile servers can be reached: `Some(false)` when the last
-    /// request failed at the network level (and none answered since) within
-    /// the last 90 s, `Some(true)` once one has answered, `None` before any
+    /// Whether tile servers can be reached: `Some(false)` when the latest
+    /// request failed at the network level within the last 90 s, `Some(true)` once one has answered, `None` before any
     /// request.
     pub fn network(&self) -> Option<bool> {
-        net_state(
-            self.last_ok.load(Ordering::Relaxed),
-            self.last_fail.load(Ordering::Relaxed),
-            now(),
-        )
+        net_state(self.net.load(Ordering::Relaxed), now())
+    }
+
+    /// Changes whenever tiles are stored or removed.
+    pub fn revision(&self) -> u64 {
+        self.rev.load(Ordering::Relaxed)
     }
 
     /// How much of `spec`'s area and zooms is in the store, per tile and
@@ -1178,13 +1184,12 @@ fn import_mbtiles(db: &Connection, file_name: &str) -> Result<i64> {
     Ok(id)
 }
 
-fn net_state(last_ok: i64, last_fail: i64, now: i64) -> Option<bool> {
-    if last_fail > last_ok && now - last_fail < OFFLINE_HOLD {
-        Some(false)
-    } else if last_ok > 0 {
-        Some(true)
-    } else {
-        None
+fn net_state(latest: i64, now: i64) -> Option<bool> {
+    match latest {
+        0 => None,
+        t if t > 0 => Some(true),
+        t if now + t < OFFLINE_HOLD => Some(false),
+        _ => None,
     }
 }
 
@@ -1359,13 +1364,13 @@ mod tests {
 
     #[test]
     fn network_state() {
-        assert_eq!(net_state(0, 0, 1000), None);
-        assert_eq!(net_state(900, 0, 1000), Some(true));
-        assert_eq!(net_state(900, 950, 1000), Some(false));
+        assert_eq!(net_state(0, 1000), None);
+        assert_eq!(net_state(900, 1000), Some(true));
+        // The latest outcome wins, even within the same second as an answer.
+        assert_eq!(net_state(-1000, 1000), Some(false));
+        assert_eq!(net_state(-950, 1000), Some(false));
         // A failure long ago no longer counts.
-        assert_eq!(net_state(0, 1000 - OFFLINE_HOLD - 1, 1000), None);
-        // Answered again after the failure.
-        assert_eq!(net_state(990, 950, 1000), Some(true));
+        assert_eq!(net_state(-(1000 - OFFLINE_HOLD - 1), 1000), None);
     }
 
     #[test]

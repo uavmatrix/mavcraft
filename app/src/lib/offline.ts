@@ -131,8 +131,8 @@ export const tiles = {
   coverage: (spec: SetSpec) => invoke<Coverage>("tiles_coverage", { spec }),
   /** Stored tiles of one layer and zoom in an x/y range, as [x, y]. */
   stored: (layer: string, z: number, x0: number, x1: number, y0: number, y1: number) => invoke<[number, number][]>("tiles_stored", { layer, z, x0, x1, y0, y1 }),
-  /** False right after a tile server could not be reached; null before any request. */
-  network: () => invoke<boolean | null>("tiles_network"),
+  /** Tile servers answering (false right after one could not be reached, null before any request), and a counter that changes whenever tiles are stored or removed. */
+  status: () => invoke<{ online: boolean | null; rev: number }>("tiles_status"),
 };
 
 // ------------------------------------------------------------ network
@@ -140,9 +140,11 @@ export const tiles = {
 interface NetStore {
   /** False when the computer has no network, or tile servers stopped answering. */
   online: boolean;
+  /** The tile store's revision: changes when tiles are stored or removed (browsing, trimming, clearing). */
+  rev: number;
 }
 
-export const useNet = create<NetStore>(() => ({ online: true }));
+export const useNet = create<NetStore>(() => ({ online: true, rev: 0 }));
 
 /** Online unless the browser says there is no network or the tile store saw servers fail. */
 export function isOnline(browserOnline: boolean, tileServers: boolean | null): boolean {
@@ -152,11 +154,13 @@ export function isOnline(browserOnline: boolean, tileServers: boolean | null): b
 if (inTauri) {
   const poll = () => {
     void tiles
-      .network()
+      .status()
       .catch(() => null)
-      .then((n) => {
-        const online = isOnline(navigator.onLine, n);
-        if (online !== useNet.getState().online) useNet.setState({ online });
+      .then((st) => {
+        const online = isOnline(navigator.onLine, st?.online ?? null);
+        const rev = st?.rev ?? useNet.getState().rev;
+        const cur = useNet.getState();
+        if (online !== cur.online || rev !== cur.rev) useNet.setState({ online, rev });
       });
   };
   window.addEventListener("online", poll);

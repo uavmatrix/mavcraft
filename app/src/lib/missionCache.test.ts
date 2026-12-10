@@ -5,7 +5,8 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { MissionItem } from "./core";
 import { countTiles, ELEVATION_SET_LAYER, type Bounds } from "./maps";
-import { CACHED_SHARE, cacheLevel, contains, fitMaxZoom, missionBounds, offlineMapLayers, setCovers } from "./missionCache";
+import { CACHED_SHARE, cacheLevel, contains, fitMaxZoom, mapCheckLayers, missionBounds, offlineMapLayers, setCovers } from "./missionCache";
+import { PROVIDERS, type MapType } from "./maps";
 import { isOnline, type TileSet } from "./offline";
 import { evaluate } from "./preflight";
 import { useApp } from "./store";
@@ -84,6 +85,25 @@ describe("coverage from sets", () => {
     expect(kv.allowed).toBe(true);
     expect(kv.layers.length).toBeGreaterThan(0);
     expect(offlineMapLayers({ ...s, mapProvider: "imported:3" }, []).imported).toBe(true);
+  });
+});
+
+describe("layers checked for the mission", () => {
+  const s = useApp.getState().settings;
+  it("checks the labels overlay too on a map that can only be browsed", () => {
+    const p = PROVIDERS.find((x) => !x.offline && Object.values(x.types).some((t) => t?.overlay))!;
+    const type = (Object.keys(p.types) as MapType[]).find((t) => p.types[t]?.overlay)!;
+    const tokens = { mapbox: "k", esri: "k", maptiler: "k", vworld: "k" };
+    const m = mapCheckLayers({ ...s, mapProvider: p.id, mapType: type, mapTokens: tokens }, []);
+    expect(m.allowed).toBe(false);
+    expect(m.layers.length).toBe(2);
+  });
+
+  it("checks an imported file's own tiles within its zooms", () => {
+    const imp = set({ id: 7, provider: "imported", layers: [{ key: "mbt-7", zoom_offset: 0, max_zoom: 14 }], min_zoom: 12, max_zoom: 14 });
+    const m = mapCheckLayers({ ...s, mapProvider: "imported:7" }, [imp]);
+    expect(m.layers.map((l) => l.key)).toEqual(["mbt-7"]);
+    expect([m.min, m.max]).toEqual([12, 14]);
   });
 });
 

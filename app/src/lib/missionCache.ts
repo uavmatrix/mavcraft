@@ -142,6 +142,25 @@ async function share(c: CovSpec, sets: TileSet[]): Promise<number> {
   return cov.total ? cov.stored / cov.total : 1;
 }
 
+/** The map layers to check for the mission, with the zooms to check them at. */
+export function mapCheckLayers(s: MapSettings, sets: TileSet[]): { layers: SetLayer[]; min: number; max: number; allowed: boolean } {
+  const imp = importedSets(sets);
+  const r = resolveMap(s, imp);
+  if (s.mapProvider.startsWith("imported:")) {
+    // An imported file may cover another place or have gaps: check its own tiles, within its zooms.
+    const set = imp.find((i) => `imported:${i.id}` === s.mapProvider);
+    if (!set) return { layers: [], min: MISSION_MIN_ZOOM, max: CHECK_MAX_ZOOM, allowed: true };
+    const max = Math.min(CHECK_MAX_ZOOM, set.maxZoom);
+    const min = Math.min(max, Math.max(MISSION_MIN_ZOOM, set.minZoom));
+    return { layers: [{ key: set.key, zoom_offset: 0, max_zoom: set.maxZoom }], min, max, allowed: true };
+  }
+  const { layers, allowed } = offlineMapLayers(s, sets);
+  if (allowed) return { layers, min: MISSION_MIN_ZOOM, max: CHECK_MAX_ZOOM, allowed };
+  // Not allowed to download: judge the map (and its labels overlay) by what browsing left in the cache.
+  const browsed = r.base && !r.problem ? [setLayer(r.base), ...(r.overlay ? [setLayer(r.overlay)] : [])] : [];
+  return { layers: browsed, min: MISSION_MIN_ZOOM, max: CHECK_MAX_ZOOM, allowed };
+}
+
 /** Work out how much of the mission's area is cached. */
 export async function computeMissionCache(): Promise<MissionCache> {
   const app = useApp.getState();
@@ -149,18 +168,16 @@ export async function computeMissionCache(): Promise<MissionCache> {
   if (!b) return NO_MISSION;
   const sets = useOffline.getState().sets;
   const s = app.settings;
-  const { layers, allowed, imported } = offlineMapLayers(s, sets);
-  const r = resolveMap(s, importedSets(sets));
-  // Not allowed to download: judge the map by what browsing left in the cache.
-  const mapLayers = imported ? [] : allowed ? layers : r.base && !r.problem ? [setLayer(r.base)] : [];
+  const m = mapCheckLayers(s, sets);
   const [map, elevation] = await Promise.all([
-    mapLayers.length ? share({ bounds: b, layers: mapLayers, min: MISSION_MIN_ZOOM, max: CHECK_MAX_ZOOM }, sets) : Promise.resolve(null),
+    m.layers.length ? share({ bounds: b, layers: m.layers, min: m.min, max: m.max }, sets) : Promise.resolve(null),
     s.elevationProvider !== "off" ? share({ bounds: b, layers: [ELEVATION_SET_LAYER], min: MISSION_MIN_ZOOM, max: CHECK_MAX_ZOOM }, sets) : Promise.resolve(null),
   ]);
-  return { level: cacheLevel(map, elevation), map, elevation, mapNotAllowed: !allowed };
+  return { level: cacheLevel(map, elevation), map, elevation, mapNotAllowed: !m.allowed };
 }
 
-// Keep the mission's coverage up to date as the mission, map, sets and network change.
+// Keep the mission's coverage up to date as the mission, the map's layers,
+// sets, the network and the stored tiles (browsing, trimming, clearing) change.
 if (inTauri) {
   let timer = 0;
   let seq = 0;
@@ -176,14 +193,27 @@ if (inTauri) {
         .catch(() => {});
     }, 600);
   };
-  const watchKey = () => {
-    const a = useApp.getState();
-    const s = a.settings;
-    const o = useOffline.getState();
-    return JSON.stringify([missionBounds(a.mission), s.mapProvider, s.mapType, s.mapDark, s.elevationProvider, o.sets.map((x) => [x.id, x.tiles, x.complete, x.downloading]), useNet.getState().online]);
-  };
+  // The app store changes with every telemetry update: only rework the parts whose inputs changed.
+  let lastMission: unknown = null;
+  let lastSettings: unknown = null;
+  let lastSets: unknown = null;
+  let missionKey = "";
+  let layerKey = "";
   const check = () => {
-    const k = watchKey();
+    const a = useApp.getState();
+    const o = useOffline.getState();
+    if (a.mission !== lastMission) {
+      lastMission = a.mission;
+      missionKey = JSON.stringify(missionBounds(a.mission));
+    }
+    if (a.settings !== lastSettings || o.sets !== lastSets) {
+      lastSettings = a.settings;
+      lastSets = o.sets;
+      const m = mapCheckLayers(a.settings, o.sets);
+      layerKey = JSON.stringify([m, a.settings.elevationProvider, o.sets.map((x) => [x.id, x.tiles, x.complete, x.downloading])]);
+    }
+    const n = useNet.getState();
+    const k = `${missionKey}|${layerKey}|${n.online}|${n.rev}`;
     if (k === key) return;
     key = k;
     refresh();

@@ -6,7 +6,7 @@ import L from "leaflet";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { importedSets, tiles, useNet, useOffline } from "../lib/offline";
 import { useApp } from "../lib/store";
-import { storedTileFor } from "../lib/uncached";
+import { storedTilesFor, type TileRange } from "../lib/uncached";
 
 interface Pending {
   coords: L.Coords;
@@ -30,16 +30,16 @@ function hatch(c: HTMLCanvasElement) {
   g.stroke();
 }
 
-/** The layer whose tiles are checked: the base map, or none when nothing is fetched (imported sets are all local). */
-function checkedLayer(): ResolvedLayer | null {
+/** The layers whose tiles are checked: the base map and its labels overlay (imported files too: they may have gaps). */
+function checkedLayers(): ResolvedLayer[] {
   const s = useApp.getState().settings;
-  if (s.mapProvider.startsWith("imported:")) return null;
   const m = resolveMap(s, importedSets(useOffline.getState().sets));
-  return m.base && !m.problem ? m.base : null;
+  if (!m.base || m.problem) return [];
+  return [m.base, ...(m.overlay ? [m.overlay] : [])];
 }
 
 export function uncachedLayer(map: L.Map) {
-  let base: ResolvedLayer | null = null;
+  let layers: ResolvedLayer[] = [];
   let queue: Pending[] = [];
   let scheduled = false;
 
@@ -47,37 +47,55 @@ export function uncachedLayer(map: L.Map) {
     scheduled = false;
     const batch = queue;
     queue = [];
-    const l = base;
-    if (!l) {
+    const ls = layers;
+    if (!ls.length) {
       for (const p of batch) p.done(undefined, p.canvas);
       return;
     }
-    // Group by the layer's own zoom, then ask once for the whole x/y range.
-    const groups = new Map<number, { p: Pending; x: number; y: number }[]>();
-    for (const p of batch) {
-      const t = storedTileFor(p.coords, l);
-      if (!t) {
-        p.done(undefined, p.canvas);
-        continue;
+    // Per layer and zoom, ask once for the x/y range of every tile in the batch.
+    // A grid tile is hatched when any tile it draws, of any layer, is missing.
+    const missing = new Set<Pending>();
+    const ranges = new Map<Pending, TileRange[]>();
+    const jobs: Promise<void>[] = [];
+    for (const l of ls) {
+      const groups = new Map<number, { p: Pending; r: TileRange }[]>();
+      for (const p of batch) {
+        const r = storedTilesFor(p.coords, l);
+        if (!r) continue;
+        (ranges.get(p) ?? ranges.set(p, []).get(p)!).push(r);
+        const g = groups.get(r.z) ?? [];
+        g.push({ p, r });
+        groups.set(r.z, g);
       }
-      const g = groups.get(t.z) ?? [];
-      g.push({ p, x: t.x, y: t.y });
-      groups.set(t.z, g);
+      for (const [z, g] of groups) {
+        const x0 = Math.min(...g.map((e) => e.r.x0));
+        const x1 = Math.max(...g.map((e) => e.r.x1));
+        const y0 = Math.min(...g.map((e) => e.r.y0));
+        const y1 = Math.max(...g.map((e) => e.r.y1));
+        jobs.push(
+          tiles
+            .stored(l.key, z, x0, x1, y0, y1)
+            .then((have) => {
+              const set = new Set(have.map(([x, y]) => `${x}/${y}`));
+              for (const { p, r } of g) {
+                outer: for (let x = r.x0; x <= r.x1; x++)
+                  for (let y = r.y0; y <= r.y1; y++)
+                    if (!set.has(`${x}/${y}`)) {
+                      missing.add(p);
+                      break outer;
+                    }
+              }
+            })
+            .catch(() => {}),
+        );
+      }
     }
-    for (const [z, g] of groups) {
-      const xs = g.map((e) => e.x);
-      const ys = g.map((e) => e.y);
-      void tiles
-        .stored(l.key, z, Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys))
-        .then((have) => new Set(have.map(([x, y]) => `${x}/${y}`)))
-        .catch(() => null)
-        .then((have) => {
-          for (const e of g) {
-            if (have && !have.has(`${e.x}/${e.y}`)) hatch(e.p.canvas);
-            e.p.done(undefined, e.p.canvas);
-          }
-        });
-    }
+    void Promise.all(jobs).then(() => {
+      for (const p of batch) {
+        if (missing.has(p)) hatch(p.canvas);
+        p.done(undefined, p.canvas);
+      }
+    });
   };
 
   const Grid = L.GridLayer.extend({
@@ -108,8 +126,8 @@ export function uncachedLayer(map: L.Map) {
     lastOnline = online;
     const mode = settings.mapShadeUncached;
     const want = mode === "always" || (mode === "offline" && !online);
-    base = want ? checkedLayer() : null;
-    const key = base ? `${base.key}|${base.tileSize}|${base.maxNativeZoom}` : "";
+    layers = want ? checkedLayers() : [];
+    const key = layers.map((l) => `${l.key}|${l.tileSize}|${l.minNativeZoom}|${l.maxNativeZoom}`).join(",");
     if (key === shownKey) return;
     shownKey = key;
     if (!key) grid.remove();
@@ -132,11 +150,29 @@ export function uncachedLayer(map: L.Map) {
     sync();
     if (shownKey) grid.redraw();
   };
-  const unsubs = [useApp.subscribe(sync), useNet.subscribe(sync), useOffline.subscribe(onSets)];
+  // Tiles stored or removed (browsing, trimming, clearing the cache): redraw,
+  // at most every 15 s so browsing online with "Always" doesn't flicker.
+  let lastRev = useNet.getState().rev;
+  let redrawAt = 0;
+  let revTimer = 0;
+  const onRev = () => {
+    const rev = useNet.getState().rev;
+    if (rev === lastRev) return;
+    lastRev = rev;
+    if (!shownKey || revTimer) return;
+    const wait = Math.max(0, redrawAt + 15_000 - Date.now());
+    revTimer = window.setTimeout(() => {
+      revTimer = 0;
+      redrawAt = Date.now();
+      if (shownKey) grid.redraw();
+    }, wait);
+  };
+  const unsubs = [useApp.subscribe(sync), useNet.subscribe(sync), useNet.subscribe(onRev), useOffline.subscribe(onSets)];
   sync();
   return {
     remove() {
       unsubs.forEach((u) => u());
+      clearTimeout(revTimer);
       grid.remove();
     },
   };

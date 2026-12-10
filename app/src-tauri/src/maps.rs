@@ -182,11 +182,21 @@ pub async fn tiles_stored(
     blocking(move || s.stored_in(&layer, z, (x0, x1), (y0, y1))).await
 }
 
-/// Whether tile servers answer: false right after one could not be reached,
-/// null before any request.
+#[derive(Serialize)]
+pub struct TilesStatus {
+    /// Whether tile servers answer: false right after one could not be
+    /// reached, null before any request.
+    online: Option<bool>,
+    /// Changes whenever tiles are stored or removed.
+    rev: u64,
+}
+
 #[tauri::command]
-pub fn tiles_network(maps: State<'_, Maps>) -> Option<bool> {
-    maps.store.network()
+pub fn tiles_status(maps: State<'_, Maps>) -> TilesStatus {
+    TilesStatus {
+        online: maps.store.network(),
+        rev: maps.store.revision(),
+    }
 }
 
 /// Create a set and start downloading it.
