@@ -20,8 +20,9 @@ name: ArduPilot SITL
 #             a test transmitter, arming checks), and the first-run setup
 #             wizard on a never-set-up board (frame, accel and compass
 #             calibration, radio, modes, failsafe), checked by the UI's
-#             step logic, and the proximity radar: a simulated obstacle
-#             sensor sees a wall, and the copter flown at it in LOITER must
+#             step logic, compass priority order (swap, a missing
+#             compass, Remove; each with a reboot), and the proximity
+#             radar: a simulated obstacle sensor sees a wall, and the copter flown at it in LOITER must
 #             stop short (avoidance) with the radar showing it.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
@@ -174,6 +175,8 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+          MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
+          (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
@@ -506,6 +509,8 @@ jobs:
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+          MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
+          (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
 
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
