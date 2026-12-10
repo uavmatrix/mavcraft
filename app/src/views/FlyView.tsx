@@ -20,6 +20,7 @@ import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
+import { FlightStrip } from "../components/FlightStrip";
 import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
@@ -132,6 +133,7 @@ export function FlyView() {
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <MapWindowButton />
+      {!replaying && <FlightStrip />}
       <AddGadgetButton beside />
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}

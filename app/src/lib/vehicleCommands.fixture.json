@@ -3,6 +3,7 @@
     "class": "copter",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": false,
         "method": "position_target",
@@ -14,6 +15,10 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "pause_in": [
+        "AUTO",
+        "GUIDED"
+      ],
       "rtl": "RTL",
       "supported": true,
       "takeoff": "guided_nav_takeoff"
@@ -52,6 +57,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -63,6 +69,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": "guided_nav_takeoff"
@@ -100,6 +107,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -110,6 +118,7 @@
         "type": "land_start"
       },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -139,6 +148,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -147,6 +157,7 @@
       "hold": "LOITER",
       "land": null,
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -184,6 +195,7 @@
     "class": "rover",
     "commands": {
       "aux_functions": true,
+      "change_alt": false,
       "follow": {
         "circles": false,
         "method": "position_target",
@@ -195,6 +207,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -221,6 +234,7 @@
     "class": "boat",
     "commands": {
       "aux_functions": true,
+      "change_alt": false,
       "follow": {
         "circles": false,
         "method": "position_target",
@@ -232,6 +246,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -258,6 +273,7 @@
     "class": "sub",
     "commands": {
       "aux_functions": true,
+      "change_alt": false,
       "follow": null,
       "hold": "POSHOLD",
       "land": {
@@ -265,6 +281,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "SURFACE",
       "supported": true,
       "takeoff": null
@@ -287,10 +304,12 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -303,6 +322,7 @@
     "class": "copter",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": false,
         "method": "reposition",
@@ -314,6 +334,7 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -344,6 +365,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -355,6 +377,7 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -385,6 +408,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -396,6 +420,7 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -426,6 +451,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -437,6 +463,7 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -467,10 +494,12 @@
     "class": "rover",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -501,10 +530,12 @@
     "class": "boat",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -535,10 +566,12 @@
     "class": "sub",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -551,10 +584,12 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -567,10 +602,12 @@
     "class": "copter",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -583,10 +620,12 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -599,10 +638,12 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -615,10 +656,12 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -631,10 +674,12 @@
     "class": "rover",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -647,10 +692,12 @@
     "class": "boat",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -663,10 +710,12 @@
     "class": "sub",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -679,10 +728,12 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "hold": null,
       "land": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "supported": false,
       "takeoff": null

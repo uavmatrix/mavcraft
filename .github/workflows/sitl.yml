@@ -178,6 +178,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
@@ -398,6 +399,7 @@ jobs:
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
 
   # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
   # next to plane-rover (same cached binaries), so the run doesn't get longer.

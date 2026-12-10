@@ -54,6 +54,26 @@ pub(crate) struct Entry {
     pub(crate) params: Option<ParamStore>,
     /// Latest warning or error text (severity <= 4) and when it came.
     pub(crate) warning: Option<(Instant, String)>,
+    /// Paused by our Pause while flying a mission: how, and the mode it shows
+    /// while paused. Forgotten once the mode changes (see [`Entry::paused_now`]).
+    pub(crate) paused: Option<(PauseHow, String)>,
+}
+
+impl Entry {
+    /// How the vehicle was paused, while it is still paused: in the same
+    /// mode as right after the pause, and armed. Anything else (the pilot or
+    /// a failsafe changed mode) forgets it, so Continue never restarts a
+    /// mission someone else stopped.
+    fn paused_now(&mut self, t: &Telemetry) -> Option<PauseHow> {
+        match &self.paused {
+            Some((how, mode)) if t.armed && t.mode.eq_ignore_ascii_case(mode) => Some(*how),
+            Some(_) => {
+                self.paused = None;
+                None
+            }
+            None => None,
+        }
+    }
 }
 
 /// A vehicle heard that is not paired (or a paired id heard on another link).
@@ -200,6 +220,8 @@ pub struct FleetVehicle {
     pub link_loss_pct: f32,
     /// Latest warning text from the vehicle, for 30 s.
     pub warning: Option<String>,
+    /// Paused in its mission by Pause (and still paused): Continue resumes it.
+    pub paused: Option<PauseHow>,
 }
 
 /// Armed and above 1 m or moving: flying (or driving). Used to refuse a
@@ -236,6 +258,17 @@ pub enum FleetAction {
     StartMission,
     /// Stop and hold position: Brake or Loiter (copter), Loiter (plane), Hold (rover, PX4).
     Hold,
+    /// Pause: in a mission, MAV_CMD_DO_PAUSE_CONTINUE where the autopilot
+    /// does it (ArduPilot), else the hold mode; Continue resumes the mission.
+    /// Outside a mission it is Hold.
+    Pause,
+    /// Resume a mission paused by Pause.
+    Continue,
+    /// Climb or descend to `alt` m above home and hold there: Guided (or
+    /// PX4 Hold) at the vehicle's own position, as Fly To does.
+    ChangeAlt {
+        alt: f32,
+    },
     /// Fly to a point and hold there (Guided). `alt` is metres above home;
     /// `points` gives a vehicle its own point (sysid, lat, lon, alt), so a
     /// group keeps its formation instead of meeting at one spot.
@@ -297,6 +330,9 @@ impl FleetAction {
             FleetAction::Land => "LAND".into(),
             FleetAction::StartMission => "START_MISSION".into(),
             FleetAction::Hold => "HOLD".into(),
+            FleetAction::Pause => "PAUSE".into(),
+            FleetAction::Continue => "CONTINUE".into(),
+            FleetAction::ChangeAlt { alt } => format!("CHANGE_ALT {alt}"),
             FleetAction::FlyTo { .. } => "FLY_TO".into(),
             FleetAction::Roi { .. } => "ROI".into(),
             FleetAction::RoiNone => "ROI_NONE".into(),
@@ -424,6 +460,17 @@ enum Outcome {
 /// Mode used to stop and hold position (`None`: no such mode on this vehicle).
 pub use autopilot::hold_mode;
 
+/// How Pause stopped a vehicle in its mission, which decides how Continue
+/// resumes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PauseHow {
+    /// MAV_CMD_DO_PAUSE_CONTINUE: still in its mission mode, stopped.
+    Command,
+    /// Switched to its hold mode; Continue switches back to the mission mode.
+    Mode,
+}
+
 /// A parameter as a fleet member holds it, found by [`Gcs::find_param_on`].
 struct FoundParam {
     /// The name the vehicle uses.
@@ -546,6 +593,7 @@ impl Gcs {
                                 health: LinkHealth::Ok,
                                 params: None,
                                 warning: None,
+                                paused: None,
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
@@ -750,6 +798,7 @@ impl Gcs {
             .map(|(sys, e)| {
                 let t = e.state.snapshot();
                 let kind = entry_kind(e, t.mav_type);
+                let paused = e.paused_now(&t);
                 FleetVehicle {
                     sysid: *sys,
                     compid: e.compid,
@@ -792,6 +841,7 @@ impl Gcs {
                     has_cog: t.has_cog,
                     roll: t.roll,
                     link_loss_pct: t.link_loss_pct,
+                    paused,
                     warning: e
                         .warning
                         .as_ref()
@@ -1030,6 +1080,7 @@ impl Gcs {
                     health: LinkHealth::Ok,
                     params: None,
                     warning: None,
+                    paused: None,
                 },
             );
             (c.firmware, c.class, c.link_url, c.conn, key.1)
@@ -1654,6 +1705,94 @@ impl Gcs {
                 }
                 self.mode_to(job, &v, m)?;
             }
+            FleetAction::Pause => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                let hold =
+                    hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
+                let pause = autopilot::pause_method(v.kind, &tel.mode)
+                    .ok_or_else(|| Error::NotForVehicle("pause".into()))?;
+                if self.fleet_paused(sys).is_some() {
+                    return Ok(Outcome::Skipped("alreadyPaused"));
+                }
+                let how = match pause {
+                    autopilot::Pause::Command => {
+                        match self.command_to(
+                            job,
+                            &v,
+                            MavCmd::MAV_CMD_DO_PAUSE_CONTINUE,
+                            [0.0; 7],
+                            "pause",
+                        ) {
+                            Ok(()) => Some(PauseHow::Command),
+                            // This firmware or this mission item can't pause
+                            // in place: hold instead, as Continue can undo.
+                            Err(Error::Rejected(_)) => {
+                                self.mode_to(job, &v, hold)?;
+                                Some(PauseHow::Mode)
+                            }
+                            Err(e) => return Err(e),
+                        }
+                    }
+                    autopilot::Pause::HoldMode { resumable } => {
+                        if tel.mode.eq_ignore_ascii_case(hold) {
+                            return Ok(Outcome::Skipped("alreadyInMode"));
+                        }
+                        self.mode_to(job, &v, hold)?;
+                        resumable.then_some(PauseHow::Mode)
+                    }
+                };
+                if let Some(how) = how {
+                    let shows = match how {
+                        PauseHow::Command => tel.mode.clone(),
+                        PauseHow::Mode => hold.to_string(),
+                    };
+                    if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                        e.paused = Some((how, shows));
+                    }
+                }
+            }
+            FleetAction::Continue => {
+                let Some(how) = self.fleet_paused(sys) else {
+                    return Ok(Outcome::Skipped("notPaused"));
+                };
+                match how {
+                    PauseHow::Command => self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_DO_PAUSE_CONTINUE,
+                        [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                        "continue",
+                    )?,
+                    PauseHow::Mode => {
+                        let m = autopilot::auto_mode(v.fw, v.class)
+                            .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+                        self.mode_to(job, &v, m)?;
+                    }
+                }
+                if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                    e.paused = None;
+                }
+            }
+            FleetAction::ChangeAlt { alt } => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                if !autopilot::changes_altitude(v.kind) {
+                    return Err(Error::NotForVehicle("changeAlt".into()));
+                }
+                if !airborne(&tel) {
+                    return Ok(Outcome::Skipped("notFlying"));
+                }
+                if !tel.has_position {
+                    return Ok(Outcome::Skipped("noPosition"));
+                }
+                self.fly_to(job, &v, &tel, tel.lat, tel.lon, *alt)?;
+                if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                    e.paused = None;
+                }
+            }
             FleetAction::FlyTo {
                 lat,
                 lon,
@@ -2034,6 +2173,14 @@ impl Gcs {
             thread::sleep(Duration::from_millis(50));
         }
         false
+    }
+
+    /// How a fleet member was paused, if it still is.
+    fn fleet_paused(&self, sys: u8) -> Option<PauseHow> {
+        let mut f = self.inner.fleet.lock().unwrap();
+        let e = f.vehicles.get_mut(&sys)?;
+        let t = e.state.snapshot();
+        e.paused_now(&t)
     }
 
     fn mode_to(&self, job: u64, v: &Target, name: &str) -> Result<(), Error> {

@@ -2916,7 +2916,13 @@
       "setOrigin": "Set EKF origin",
       "gimbal": "Aim gimbal",
       "missionCurrent": "Continue mission from item",
-      "jumpTag": "Jump to tag"
+      "jumpTag": "Jump to tag",
+      "pause": "Pause",
+      "continue": "Continue",
+      "changeAlt": "Change altitude",
+      "pauseShort": "Pause",
+      "continueShort": "Continue",
+      "changeAltShort": "Altitude"
     },
     "impact": {
       "arm": "Arms in {{mode}}",
@@ -2950,7 +2956,13 @@
       "landStart": "Flies the mission's landing sequence",
       "landPlaneCheck": "Checks whether it is a QuadPlane, then lands vertically or flies the landing sequence",
       "takeoffPlaneCheck": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)"
+      "takeoffPlaneCheckArmed": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)",
+      "pauseInPlace": "Stops where it is and stays in {{mode}}; Continue flies on",
+      "pauseMission": "{{from}} → {{to}}: stops; Continue resumes the mission",
+      "continueInPlace": "Flies on in {{mode}}",
+      "continueMode": "{{from}} → {{to}}: resumes the mission at item {{n}}",
+      "climbTo": "Climbs from {{from}} m to {{alt}} m here, then holds",
+      "descendTo": "Descends from {{from}} m to {{alt}} m here, then holds"
     },
     "skip": {
       "alreadyArmed": "Already armed",
@@ -2965,7 +2977,9 @@
       "atItem": "Already at that item",
       "unsupported": "Vehicle type not known yet: only disarm is allowed",
       "notForVehicle": "Doesn't apply to this vehicle",
-      "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)"
+      "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)",
+      "alreadyPaused": "Already paused",
+      "notPaused": "Not paused by Pause"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -2983,7 +2997,10 @@
       "sameSpot": "{{n}} vehicles go to the same spot; turn on Keep formation to spread them",
       "roiYaw": "Flying: the vehicle turns to face the point",
       "homeArmed": "Armed: Return to launch will come here",
-      "originWithGps": "Has a GPS fix; the EKF usually sets its own origin"
+      "originWithGps": "Has a GPS fix; the EKF usually sets its own origin",
+      "toHold": "Switches from {{mode}} to Hold",
+      "leavesMission": "Leaves its mission ({{mode}} → Guided); Start mission picks it up again",
+      "lowAlt": "Only {{alt}} m above home"
     },
     "preview": {
       "sub": "Check what happens to each vehicle before you send it.",
@@ -3062,7 +3079,9 @@
       "origin": "EKF origin",
       "gimbal": "gimbal",
       "missionItem": "mission item",
-      "jumpTag": "jump"
+      "jumpTag": "jump",
+      "pause": "pause",
+      "continue": "continue"
     },
     "fail": {
       "rejected": "Refused{{detail}}",
@@ -4046,5 +4065,21 @@
       "left": "left",
       "frontLeft": "front left"
     }
+  },
+  "flightStrip": {
+    "label": "Flight controls",
+    "pause": "Pause",
+    "pauseHelp": "Stop where it is. In a mission, Continue picks it up again",
+    "continue": "Continue",
+    "continueHelp": "Resume the paused mission",
+    "alt": "Altitude",
+    "altHelp": "Climb or descend where it is, then hold",
+    "altTitle": "Change altitude",
+    "altNow": "Now {{alt}}",
+    "altAbove": "Above home",
+    "altApply": "Go to {{alt}}",
+    "altSame": "Already at that altitude",
+    "paused": "Paused",
+    "noTargets": "No vehicle to command"
   }
 }

@@ -470,6 +470,8 @@ impl Kind {
             takeoff: takeoff_method(*self),
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
             follow: follow_method(*self),
+            pause_in: pause_command_modes(*self),
+            change_alt: changes_altitude(*self),
         }
     }
 }
@@ -572,6 +574,13 @@ pub struct Commands {
     pub aux_functions: bool,
     /// How follow-me steers this vehicle, or `None` when it can't follow.
     pub follow: Option<Follow>,
+    /// Modes in which Pause stops the vehicle in place with
+    /// MAV_CMD_DO_PAUSE_CONTINUE (it stays in the mode). In any other mode
+    /// Pause switches to `hold`.
+    pub pause_in: &'static [&'static str],
+    /// Change altitude works (flying vehicles: Guided, or PX4 Hold, at the
+    /// vehicle's position and the new height).
+    pub change_alt: bool,
 }
 
 /// How follow-me sends the ground station's position to a vehicle.
@@ -668,6 +677,50 @@ pub fn hold_mode(fw: Firmware, class: VehicleClass) -> Option<&'static str> {
         (_, VehicleClass::Sub) => "POSHOLD",
         _ => "BRAKE",
     })
+}
+
+/// How Pause stops a vehicle (see [`pause_method`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pause {
+    /// MAV_CMD_DO_PAUSE_CONTINUE param1 0: stops on the spot and stays in
+    /// its mode; param1 1 resumes. If the autopilot refuses (ArduCopter
+    /// only pauses while flying to a waypoint), the hold mode is used.
+    Command,
+    /// Switch to the hold mode. `resumable`: it was flying its mission, so
+    /// Continue switches back to the mission mode.
+    HoldMode { resumable: bool },
+}
+
+/// Modes in which the autopilot pauses in place on MAV_CMD_DO_PAUSE_CONTINUE.
+/// ArduCopter does it in Auto and Guided (4.1 and later); ArduPlane and Rover
+/// 4.6 answer UNSUPPORTED, and PX4 holds through its Hold mode.
+pub fn pause_command_modes(k: Kind) -> &'static [&'static str] {
+    match (k.firmware, k.class) {
+        (Firmware::ArduPilot, VehicleClass::Copter) if k.supported() => &["AUTO", "GUIDED"],
+        _ => &[],
+    }
+}
+
+/// How Pause stops this vehicle in `mode`, or `None` when it has no way to
+/// hold position.
+pub fn pause_method(k: Kind, mode: &str) -> Option<Pause> {
+    hold_mode(k.firmware, k.class)?;
+    if pause_command_modes(k)
+        .iter()
+        .any(|m| m.eq_ignore_ascii_case(mode))
+    {
+        return Some(Pause::Command);
+    }
+    let in_mission = auto_mode(k.firmware, k.class).is_some_and(|m| m.eq_ignore_ascii_case(mode));
+    Some(Pause::HoldMode {
+        resumable: in_mission,
+    })
+}
+
+/// Whether Change altitude applies: vehicles that fly (Guided or PX4 Hold
+/// at a new height). Not ground or water vehicles, and not unknown ones.
+pub fn changes_altitude(k: Kind) -> bool {
+    k.supported() && matches!(k.class, VehicleClass::Copter | VehicleClass::Plane)
 }
 
 /// Name of the mode that executes the uploaded mission.
@@ -1179,6 +1232,63 @@ mod tests {
             kind(AP, VehicleClass::Plane, Vtol::Yes),
             plane
         ));
+    }
+
+    #[test]
+    fn pause_per_vehicle() {
+        let copter = kind(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No);
+        assert_eq!(pause_method(copter, "AUTO"), Some(Pause::Command));
+        assert_eq!(pause_method(copter, "GUIDED"), Some(Pause::Command));
+        assert_eq!(
+            pause_method(copter, "LOITER"),
+            Some(Pause::HoldMode { resumable: false })
+        );
+        // ArduPlane and Rover don't pause in place: Loiter/Hold, and Continue
+        // goes back to Auto.
+        for class in [VehicleClass::Plane, VehicleClass::Rover] {
+            let k = kind(Firmware::ArduPilot, class, Vtol::No);
+            assert_eq!(
+                pause_method(k, "AUTO"),
+                Some(Pause::HoldMode { resumable: true })
+            );
+            assert_eq!(
+                pause_method(k, "GUIDED"),
+                Some(Pause::HoldMode { resumable: false })
+            );
+        }
+        let px4 = kind(Firmware::Px4, VehicleClass::Copter, Vtol::No);
+        assert_eq!(
+            pause_method(px4, "MISSION"),
+            Some(Pause::HoldMode { resumable: true })
+        );
+        assert!(pause_command_modes(px4).is_empty());
+        // Nothing for vehicles we can't command.
+        let gen = kind(Firmware::Generic, VehicleClass::Copter, Vtol::No);
+        assert_eq!(pause_method(gen, "AUTO"), None);
+        assert_eq!(
+            pause_method(kind(Firmware::Px4, VehicleClass::Sub, Vtol::No), "MISSION"),
+            None
+        );
+    }
+
+    #[test]
+    fn change_altitude_only_for_flying_vehicles() {
+        for (fw, class, yes) in [
+            (Firmware::ArduPilot, VehicleClass::Copter, true),
+            (Firmware::ArduPilot, VehicleClass::Plane, true),
+            (Firmware::Px4, VehicleClass::Copter, true),
+            (Firmware::Px4, VehicleClass::Plane, true),
+            (Firmware::ArduPilot, VehicleClass::Rover, false),
+            (Firmware::ArduPilot, VehicleClass::Boat, false),
+            (Firmware::ArduPilot, VehicleClass::Sub, false),
+            (Firmware::Generic, VehicleClass::Copter, false),
+        ] {
+            assert_eq!(
+                changes_altitude(kind(fw, class, Vtol::No)),
+                yes,
+                "{fw:?} {class:?}"
+            );
+        }
     }
 
     /// The UI previews fleet commands from `Commands`; its tests use this
