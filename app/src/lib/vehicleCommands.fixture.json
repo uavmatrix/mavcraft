@@ -9,6 +9,7 @@
         "method": "position_target",
         "mode": "GUIDED"
       },
+      "go_around": false,
       "hold": "BRAKE",
       "land": {
         "mode": "LAND",
@@ -63,6 +64,7 @@
         "method": "reposition",
         "mode": "GUIDED"
       },
+      "go_around": true,
       "hold": "LOITER",
       "land": {
         "mode": "QLAND",
@@ -113,6 +115,7 @@
         "method": "reposition",
         "mode": "GUIDED"
       },
+      "go_around": true,
       "hold": "LOITER",
       "land": {
         "type": "land_start"
@@ -154,6 +157,7 @@
         "method": "reposition",
         "mode": "GUIDED"
       },
+      "go_around": true,
       "hold": "LOITER",
       "land": null,
       "mission": "AUTO",
@@ -201,6 +205,7 @@
         "method": "position_target",
         "mode": "GUIDED"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "HOLD",
@@ -240,6 +245,7 @@
         "method": "position_target",
         "mode": "GUIDED"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "HOLD",
@@ -275,6 +281,7 @@
       "aux_functions": true,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": "POSHOLD",
       "land": {
         "mode": "SURFACE",
@@ -306,6 +313,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -328,6 +336,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -371,6 +380,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -414,6 +424,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -457,6 +468,7 @@
         "method": "reposition",
         "mode": "HOLD"
       },
+      "go_around": false,
       "hold": "HOLD",
       "land": {
         "mode": "LAND",
@@ -496,6 +508,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
@@ -532,6 +545,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
@@ -568,6 +582,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -586,6 +601,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -604,6 +620,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -622,6 +639,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -640,6 +658,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -658,6 +677,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -676,6 +696,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -694,6 +715,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -712,6 +734,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,
@@ -730,6 +753,7 @@
       "aux_functions": false,
       "change_alt": false,
       "follow": null,
+      "go_around": false,
       "hold": null,
       "land": null,
       "mission": null,

@@ -8,13 +8,15 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, Minus, Pause, Play, Plus, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, Minus, Pause, PlaneTakeoff, Play, Plus, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
 import { openPreview, useFleet } from "../lib/fleet";
 import { mapCommand, mapTargets } from "../lib/mapTools";
 import { useBlocker } from "../lib/placement";
+import { live, useApp } from "../lib/store";
+import { abortLanding, canAbortLanding } from "../lib/abortLanding";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 
 /** What a control sees: the vehicles it would command (never empty). */
@@ -64,6 +66,18 @@ export const FLIGHT_STRIP: StripItem[] = [
     shown: (c) => c.targets.some((v) => v.paused),
     on: () => true,
     run: (c) => openPreview("continue", ids(c), {}, "strip"),
+  },
+  {
+    // Go-around: only while the active vehicle flies a mission landing item
+    // (lib/abortLanding.ts); it makes the vehicle safer, so no slide.
+    id: "abortLanding",
+    icon: () => PlaneTakeoff,
+    label: () => "actions.abortLanding",
+    help: () => "actions.abortLandingTip",
+    shown: () => canAbortLanding(useApp.getState().profile?.commands, live.t),
+    enabled: () => true,
+    on: () => true,
+    run: () => void abortLanding(),
   },
   {
     id: "alt",

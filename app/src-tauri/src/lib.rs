@@ -613,6 +613,12 @@ async fn land(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, |g| g.land()).await
 }
 
+/// Abort landing (go-around); `climb_to` m above home, 0 = the landing's own.
+#[tauri::command]
+async fn go_around(state: State<'_, AppState>, climb_to: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.go_around(climb_to)).await
+}
+
 #[tauri::command]
 async fn start_mission(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, |g| g.start_mission()).await
@@ -1150,6 +1156,21 @@ async fn gimbal_point(
 ) -> CmdResult<()> {
     blocking(&state.gcs, move |g| {
         g.gimbal_point(part, pitch, yaw, lock, wait)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn gimbal_aim_image(
+    state: State<'_, AppState>,
+    part: PartRef,
+    x: f32,
+    y: f32,
+    hfov: f32,
+    vfov: f32,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.gimbal_aim_image(part, x, y, hfov, vfov)
     })
     .await
 }
@@ -1855,6 +1876,7 @@ pub fn run() {
             takeoff,
             rtl,
             land,
+            go_around,
             start_mission,
             reboot,
             params,
@@ -1948,6 +1970,7 @@ pub fn run() {
             remote_id_state,
             remote_id_configure,
             gimbal_point,
+            gimbal_aim_image,
             gimbal_rate,
             gimbal_mode,
             gimbal_take_control,

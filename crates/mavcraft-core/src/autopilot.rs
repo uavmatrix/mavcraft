@@ -472,6 +472,7 @@ impl Kind {
             follow: follow_method(*self),
             pause_in: pause_command_modes(*self),
             change_alt: changes_altitude(*self),
+            go_around: go_around(*self),
         }
     }
 }
@@ -581,6 +582,9 @@ pub struct Commands {
     /// Change altitude works (flying vehicles: Guided, or PX4 Hold, at the
     /// vehicle's position and the new height).
     pub change_alt: bool,
+    /// Abort landing (MAV_CMD_DO_GO_AROUND) works on this vehicle while it
+    /// flies a mission landing item. See [`go_around`].
+    pub go_around: bool,
 }
 
 /// How follow-me sends the ground station's position to a vehicle.
@@ -663,6 +667,23 @@ pub fn land_action(k: Kind) -> Option<Land> {
         _ => Land::Mode("LAND"),
     })
 }
+
+/// Whether Abort landing (MAV_CMD_DO_GO_AROUND) applies: ArduPlane, fixed-wing
+/// or QuadPlane. In AUTO on a NAV_LAND it climbs out (to the command's
+/// altitude, else the landing's abort altitude) and flies the landing again;
+/// on a QuadPlane's NAV_VTOL_LAND descent it climbs back up and repeats it.
+/// Copters have no go-around (ArduCopter ignores it; switch mode instead) and
+/// PX4 isn't checked against a simulator, so neither gets the button.
+pub fn go_around(k: Kind) -> bool {
+    k.supported() && k.firmware == Firmware::ArduPilot && k.class == VehicleClass::Plane
+}
+
+/// MAV_CMDs during which ArduPlane accepts MAV_CMD_DO_GO_AROUND (in AUTO).
+pub const GO_AROUND_ITEMS: [u16; 3] = [
+    21, // NAV_LAND
+    85, // NAV_VTOL_LAND
+    94, // NAV_PAYLOAD_PLACE
+];
 
 /// Mode used to stop and hold position.
 pub fn hold_mode(fw: Firmware, class: VehicleClass) -> Option<&'static str> {
@@ -1212,6 +1233,25 @@ mod tests {
         ] {
             assert!(!safe_without_kind(c, 0.0), "{c:?}");
         }
+    }
+
+    #[test]
+    fn go_around_only_on_arduplane() {
+        assert!(go_around(kind(AP, VehicleClass::Plane, Vtol::No)));
+        assert!(go_around(kind(AP, VehicleClass::Plane, Vtol::Yes)));
+        assert!(go_around(kind(AP, VehicleClass::Plane, Vtol::Unknown)));
+        assert!(!go_around(kind(AP, VehicleClass::Copter, Vtol::No)));
+        assert!(!go_around(kind(AP, VehicleClass::Rover, Vtol::No)));
+        assert!(!go_around(kind(
+            Firmware::Px4,
+            VehicleClass::Plane,
+            Vtol::No
+        )));
+        assert!(
+            !kind(AP, VehicleClass::Copter, Vtol::No)
+                .commands()
+                .go_around
+        );
     }
 
     #[test]

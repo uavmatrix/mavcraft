@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Upload one signed update file to the UAVmatrix Store (unpublished until
-# the release workflow's publish step).
+# the release workflow publishes this platform).
 #
 #   scripts/publish-update.sh <platform> <file> <version> <channel>
 #
