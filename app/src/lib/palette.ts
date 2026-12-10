@@ -232,6 +232,7 @@ export type Command =
   | { kind: "mode"; mode: string }
   | { kind: "takeoff"; alt: number }
   | { kind: "alt"; alt: number }
+  | { kind: "speed"; speed: number }
   | { kind: "wp"; seq: number }
   | { kind: "param"; name: string; value: number }
   | { kind: "pin"; query: string };
@@ -257,6 +258,10 @@ export function parseCommand(q: string, modes: readonly string[], hasParam: (nam
   if ((m = /^(?:alt|altitude|climb) (\S+)$/i.exec(s))) {
     const alt = num(m[1]);
     return alt >= 0 && alt <= 10000 ? { kind: "alt", alt } : null;
+  }
+  if ((m = /^(?:speed|spd|airspeed|groundspeed|gs|as) (\S+)$/i.exec(s))) {
+    const speed = num(m[1]);
+    return speed > 0 && speed <= 1000 ? { kind: "speed", speed } : null;
   }
   if ((m = /^(?:wp|waypoint|goto wp|go to wp) (\d+)$/i.exec(s))) return { kind: "wp", seq: Number(m[1]) };
   if ((m = /^pin (.+)$/i.exec(s))) return { kind: "pin", query: m[1] };

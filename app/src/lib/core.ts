@@ -24,9 +24,15 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
+  /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */
+  speed: SpeedType | null;
+  /** Modes in which the vehicle acts on Change speed; empty: any mode. */
+  speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
 }
+
+export type SpeedType = "air" | "ground";
 
 /** The active vehicle's kind, modes and command meanings, read together. */
 export interface VehicleProfile {
@@ -735,7 +741,9 @@ export type FleetAction =
   | { kind: "setOrigin"; lat: number; lon: number; alt: number | null }
   | { kind: "gimbal"; pitch: number; yaw: number }
   | { kind: "missionCurrent"; seq: number }
-  | { kind: "jumpTag"; tag: number };
+  | { kind: "jumpTag"; tag: number }
+  /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
+  | { kind: "changeSpeed"; speed: number };
 
 export type FleetStep =
   | { step: "started" }

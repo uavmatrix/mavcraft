@@ -38,6 +38,16 @@ describe("askFor", () => {
   });
 });
 
+describe("change speed", () => {
+  it("goes at once, but asks about a big jump up while armed", () => {
+    expect(askFor({ kind: "speed", to: 8, now: 6 }, true)).toBeNull();
+    expect(askFor({ kind: "speed", to: 3, now: 15 }, true)).toBeNull();
+    expect(askFor({ kind: "speed", to: 25, now: 5 }, true)?.key).toBe("speedJump");
+    expect(askFor({ kind: "speed", to: 25, now: 5 }, false)).toBeNull();
+    expect(askFor({ kind: "speed", to: 25, now: null }, true)).toBeNull();
+  });
+});
+
 describe("guarded", () => {
   it("sends only after confirmation", async () => {
     let sent = 0;
