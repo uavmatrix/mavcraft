@@ -40,7 +40,7 @@ Rust core, Tauri shell, React interface.
 
 Click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera feed and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
 
-Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html) or [PX4 SITL](https://docs.px4.io/main/en/simulation/): connect to `udp:14550` (or `tcp:5760`) in **Connections**.
+Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html) or [PX4 SITL](https://docs.px4.io/main/en/simulation/): open **Connections** and add a link of type **UDP** with port `14550`, or **TCP** with host `127.0.0.1` and port `5760`.
 
 ## Why MavCraft?
 
