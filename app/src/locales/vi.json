@@ -1153,6 +1153,7 @@
       "tuningExt": "Chỉnh nâng cao",
       "tuningGraph": "Đồ thị chỉnh",
       "tuningNotch": "Bộ lọc notch",
+      "tuningInitial": "Tinh chỉnh ban đầu",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

@@ -1153,6 +1153,7 @@
       "tuningExt": "Tuning lanjutan",
       "tuningGraph": "Grafik tuning",
       "tuningNotch": "Filter notch",
+      "tuningInitial": "Penyetelan awal",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

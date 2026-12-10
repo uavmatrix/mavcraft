@@ -1,0 +1,116 @@
+{
+  "lead": "Pervane boyutu ve bataryaya göre yeni bir multikopter için başlangıç değerleri: jiroskop ve oran filtreleri, ivme sınırları, itki eğrisi ve batarya gerilimleri. Bunları ilk askıdan önce ayarlayın, ardından autotune uçuşu yapın. Değiştirmek istediklerinizi işaretleyin; gözden geçirip yazana kadar hiçbir şey gönderilmez.",
+  "leadQuadPlane": "Pervane boyutu ve bataryaya göre bir QuadPlane'in kaldırma motorları için başlangıç değerleri (Q_A_ ve Q_M_ değerleri). Bunları ilk VTOL askıdan önce ayarlayın. Değiştirmek istediklerinizi işaretleyin; gözden geçirip yazana kadar hiçbir şey gönderilmez.",
+  "notMulti": "Başlangıç ayarı ArduPilot multikopterleri ve QuadPlane'ler içindir. Bu araçta, bu ayarın belirlediği değerlerin hiçbiri yok.",
+  "inch": "in",
+  "in": {
+    "prop": "Pervane boyutu",
+    "cells": "Batarya hücreleri",
+    "chemistry": "Batarya türü",
+    "cellVolts": "Hücre dolu / boş",
+    "cellMax": "Dolu hücre gerilimi",
+    "cellMin": "Boş hücre gerilimi",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "doğrusal itki, PWM 1100–1940 µs",
+    "safety": "Batarya failsafe ve temel çit de ayarlansın"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Özel"
+  },
+  "err": {
+    "prop": "Pervane boyutu 1 ile 80 inç arasında olmalıdır.",
+    "cells": "Hücre sayısı 1 ile 24 arasında tam sayı olmalıdır.",
+    "cellMax": "Dolu hücre gerilimi 3,5 ile 4,5 V arasında olmalıdır.",
+    "cellMin": "Boş hücre gerilimi 2,5 ile 3,8 V arasında olmalıdır.",
+    "cellOrder": "Boş hücre gerilimi, dolu hücre geriliminden düşük olmalıdır.",
+    "cellGap": "Dolu ve boş hücre gerilimleri birbirine çok yakın: silahlandırma gerilimi dolu bir paketin üzerinde olurdu."
+  },
+  "col": {
+    "param": "Değer",
+    "vehicle": "Araç",
+    "suggested": "Önerilen",
+    "change": "Değişiklik"
+  },
+  "group": {
+    "filters": "Filtreler",
+    "accel": "İvme sınırları",
+    "motors": "Motorlar ve itki",
+    "battery": "Batarya",
+    "safety": "Failsafe ve çit"
+  },
+  "p": {
+    "gyroFilter": "Jiroskop filtresi",
+    "accelFilter": "İvmeölçer filtresi",
+    "rollFltt": "Yalpa oranı hedef filtresi",
+    "rollFltd": "Yalpa oranı D terimi filtresi",
+    "rollFlte": "Yalpa oranı hata filtresi",
+    "pitchFltt": "Yunuslama oranı hedef filtresi",
+    "pitchFltd": "Yunuslama oranı D terimi filtresi",
+    "pitchFlte": "Yunuslama oranı hata filtresi",
+    "yawFltt": "Sapma oranı hedef filtresi",
+    "yawFltd": "Sapma oranı D terimi filtresi",
+    "yawFlte": "Sapma oranı hata filtresi",
+    "rollFilt": "Yalpa oranı filtresi",
+    "pitchFilt": "Yunuslama oranı filtresi",
+    "yawFilt": "Sapma oranı filtresi",
+    "accelRoll": "Maksimum yalpa ivmesi",
+    "accelPitch": "Maksimum yunuslama ivmesi",
+    "accelYaw": "Maksimum sapma ivmesi",
+    "acroYawP": "Acro sapma oranı kazancı",
+    "acroYRate": "Acro sapma oranı",
+    "thrMixMan": "Manuel modlarda gaz karışımı",
+    "thrustExpo": "İtki eğrisi üssel katsayısı",
+    "thrustHover": "Askı itkisi",
+    "pwmMin": "Motor PWM min",
+    "pwmMax": "Motor PWM maks",
+    "batVoltMax": "Tam itki ölçeklemesi için batarya gerilimi (maks)",
+    "batVoltMin": "İtki ölçeklemesi için batarya gerilimi (min)",
+    "battArm": "Silahlanma için minimum gerilim",
+    "battLow": "Düşük batarya gerilimi",
+    "battCrit": "Kritik batarya gerilimi",
+    "fsLowAct": "Düşük batarya eylemi",
+    "fsCrtAct": "Kritik batarya eylemi",
+    "fenceEnable": "Çit",
+    "fenceType": "Çit türleri",
+    "fenceAction": "Çit ihlali eylemi",
+    "fenceAltMax": "Çit maksimum irtifası",
+    "fenceRadius": "Çit yarıçapı",
+    "acczP": "Dikey ivme P",
+    "acczI": "Dikey ivme I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "İniş"
+    },
+    "fenceEnable": {
+      "1": "açık"
+    },
+    "fenceType": {
+      "7": "irtifa, daire, çokgen"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, yoksa RTL, yoksa iniş"
+    }
+  },
+  "already": "Zaten ayarlı",
+  "allSet": "Araçta bu değerler zaten var.",
+  "picked_one": "{{total}} değişiklikten {{count}} tanesi işaretli",
+  "picked_other": "{{total}} değişiklikten {{count}} tanesi işaretli",
+  "reviewWrite_one": "{{count}} değeri gözden geçir ve yaz",
+  "reviewWrite_other": "{{count}} değeri gözden geçir ve yaz",
+  "next": "Yazdıktan sonra",
+  "step1": "Aracın askı itkisini öğrenmesi için AltHold veya Loiter modunda bir dakika askıda kalın (Stabilize bunu öğrenmez). Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
+  "step1Q": "Aracın VTOL askı itkisini öğrenmesi için QHOVER veya QLOITER modunda bir dakika askıda kalın. Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
+  "step2": "İniş yapıp disarm edin, ardından gaz karışımını 0,5'e çıkarın ve dikey ivme denetleyicisini öğrenilen askı itkisine göre ayarlayın.",
+  "hoverNow": "Öğrenilen askı itkisi: {{value}}",
+  "step3": "Bir uçuş kaydından harmonik çentik filtresini ayarlayın:",
+  "step4": "Her eksende autotune uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
+  "step4Q": "Kaldırma denetleyicisini ayarlamak için her eksende QAUTOTUNE uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
+  "source": "ArduPilot ayar kılavuzundan (Setting the Aircraft Up for Tuning). Bunlar tipik bir gövde için başlangıç noktalarıdır; uçmadan önce her değeri kontrol edin."
+}

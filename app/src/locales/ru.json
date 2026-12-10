@@ -1142,6 +1142,7 @@
       "tuningExt": "Расширенная настройка",
       "tuningGraph": "График настройки",
       "tuningNotch": "Режекторный фильтр",
+      "tuningInitial": "Начальная настройка",
       "transponder": "Транспондер ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

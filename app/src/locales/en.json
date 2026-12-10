@@ -1237,6 +1237,7 @@
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
       "tuningNotch": "Notch filter",
+      "tuningInitial": "Initial tune",
       "transponder": "ADS-B transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

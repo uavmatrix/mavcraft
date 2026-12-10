@@ -1128,6 +1128,7 @@
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
       "tuningNotch": "陷波濾波器",
+      "tuningInitial": "初始調參",
       "transponder": "ADS-B 應答機",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

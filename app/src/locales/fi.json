@@ -1153,6 +1153,7 @@
       "tuningExt": "Laajennettu viritys",
       "tuningGraph": "Viritysgraafi",
       "tuningNotch": "Notch-suodatin",
+      "tuningInitial": "Alkuviritys",
       "transponder": "ADS-B-transponderi",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
