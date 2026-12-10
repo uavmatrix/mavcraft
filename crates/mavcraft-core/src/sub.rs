@@ -782,7 +782,10 @@ mod tests {
         let later = 21_000 + LEAK_HOLD_MS + 5_000;
         s.apply(SUB, later, &text("Leak Detected"));
         assert!(s.leak);
-        assert_eq!(s.leak_since_ms, later, "a muted old leak must not mute this one");
+        assert_eq!(
+            s.leak_since_ms, later,
+            "a muted old leak must not mute this one"
+        );
     }
 
     #[test]
