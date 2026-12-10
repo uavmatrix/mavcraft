@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{
-    MavMessage, MavMissionType, MavModeFlag, MavSeverity, STATUSTEXT_DATA,
+    MavMessage, MavMissionType, MavModeFlag, MavSeverity, HIGH_LATENCY2_DATA, STATUSTEXT_DATA,
 };
 use serde::Serialize;
 
@@ -160,6 +160,12 @@ pub struct Telemetry {
     pub link_msgs_per_s: f32,
     /// Percentage of packets lost, estimated from sequence gaps.
     pub link_loss_pct: f32,
+    /// The vehicle is heard only over a high latency (satellite) link now:
+    /// a HIGH_LATENCY2 every few seconds, so attitude and other fields it
+    /// doesn't carry are old.
+    pub high_latency: bool,
+    /// HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2.
+    pub hl_failures: u16,
 
     /// Increments every time a message updates the state.
     pub seq: u64,
@@ -398,6 +404,16 @@ impl VehicleState {
         fin(&mut t.link_msgs_per_s);
         fin(&mut t.link_loss_pct);
         t
+    }
+
+    /// Apply a HIGH_LATENCY2 that arrived while the vehicle is on its high
+    /// latency link (its HEARTBEAT part goes through `apply`).
+    pub(crate) fn apply_high_latency(&mut self, h: &HIGH_LATENCY2_DATA) {
+        self.latest.insert(&MavMessage::HIGH_LATENCY2(h.clone()));
+        self.latest
+            .insert(&MavMessage::WIND(crate::high_latency::wind_from(h)));
+        crate::high_latency::apply(&mut self.telemetry, h);
+        self.telemetry.seq += 1;
     }
 
     /// Apply one message from the vehicle. Returns a new status text if there is one.

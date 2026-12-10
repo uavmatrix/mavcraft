@@ -55,3 +55,12 @@ describe("stale age on the HUD", () => {
     expect(staleAge(3_600_000, "\u0001 s")).toBe("60:00");
   });
 });
+
+describe("high latency (satellite) link", () => {
+  it("keeps an update every 5 s current, then goes stale", () => {
+    expect(isStale({ heartbeat_age_ms: 6000, high_latency: true }, 0, 0)).toBe(false);
+    expect(isStale({ heartbeat_age_ms: 14_000, high_latency: true }, 0, 0)).toBe(false);
+    expect(isStale({ heartbeat_age_ms: 16_000, high_latency: true }, 0, 0)).toBe(true);
+    expect(isStale({ heartbeat_age_ms: 6000, high_latency: false }, 0, 0)).toBe(true);
+  });
+});

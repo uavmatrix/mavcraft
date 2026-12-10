@@ -2837,7 +2837,9 @@
       "setOrigin": "EKF ऑरिजिन सेट करें",
       "gimbal": "गिंबल साधें",
       "missionCurrent": "इस आइटम से मिशन जारी रखें",
-      "jumpTag": "टैग पर जाएँ"
+      "jumpTag": "टैग पर जाएँ",
+      "uploadMission": "मिशन अपलोड करें",
+      "flyMission": "मिशन उड़ाएं"
     },
     "impact": {
       "arm": "{{mode}} में ARM होगा",
@@ -2886,7 +2888,8 @@
       "atItem": "पहले से उस आइटम पर",
       "unsupported": "वाहन प्रकार अभी ज्ञात नहीं: केवल DISARM अनुमत है",
       "notForVehicle": "इस वाहन पर लागू नहीं",
-      "noTakeoff": "कमांड पर टेकऑफ़ नहीं करता (मिशन या TAKEOFF मोड उपयोग करें)"
+      "noTakeoff": "कमांड पर टेकऑफ़ नहीं करता (मिशन या TAKEOFF मोड उपयोग करें)",
+      "noMission": "इस वाहन के लिए कोई मिशन नहीं"
     },
     "warn": {
       "linkLost": "लिंक {{s}} s पहले टूटा; कमांड शायद न पहुँचे",
@@ -2983,7 +2986,9 @@
       "origin": "EKF ऑरिजिन",
       "gimbal": "गिंबल",
       "missionItem": "मिशन आइटम",
-      "jumpTag": "जंप"
+      "jumpTag": "जंप",
+      "upload": "मिशन अपलोड",
+      "start": "मिशन शुरू"
     },
     "fail": {
       "rejected": "अस्वीकार{{detail}}",

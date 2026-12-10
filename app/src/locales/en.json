@@ -3103,7 +3103,9 @@
       "missionCurrent": "Continue mission from item",
       "jumpTag": "Jump to tag",
       "changeSpeed": "Change speed",
-      "changeSpeedTo": "Speed {{speed}}"
+      "changeSpeedTo": "Speed {{speed}}",
+      "uploadMission": "Upload mission",
+      "flyMission": "Fly mission"
     },
     "impact": {
       "arm": "Arms in {{mode}}",
@@ -3155,7 +3157,8 @@
       "unsupported": "Vehicle type not known yet: only disarm is allowed",
       "notForVehicle": "Doesn't apply to this vehicle",
       "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)",
-      "badSpeed": "Speed out of range"
+      "badSpeed": "Speed out of range",
+      "noMission": "No mission for this vehicle"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -3254,7 +3257,9 @@
       "gimbal": "gimbal",
       "missionItem": "mission item",
       "jumpTag": "jump",
-      "speed": "speed change"
+      "speed": "speed change",
+      "upload": "mission upload",
+      "start": "mission start"
     },
     "fail": {
       "rejected": "Refused{{detail}}",
@@ -3750,6 +3755,12 @@
       "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
       "ok": "Follow me"
     },
+    "satellite": {
+      "title": "Send over the satellite link?",
+      "body": "The vehicle is heard only over its satellite link. The answer can take up to a minute, and you see the result in the next update.",
+      "ok": "Send"
+    },
+    "satelliteNote": "This goes over the satellite link: the answer can take up to a minute.",
     "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now."
   },
   "licences": {
@@ -4257,6 +4268,28 @@
       "left": "left",
       "frontLeft": "front left"
     }
+  },
+  "highLatency": {
+    "menu": "High latency link (satellite)",
+    "menuHint": "For a satellite modem or a slow backup link: only commands go out on it, and the vehicle sends a short update every few seconds while its main link is lost.",
+    "row": {
+      "active_one": "Satellite · {{names}} · {{s}} s ago",
+      "active_other": "Satellite · {{count}} vehicles · {{s}} s ago",
+      "standby": "Satellite · standby, used if the main link is lost"
+    },
+    "viaSatellite": "Over satellite · {{s}} s ago",
+    "bytesHint": "Bytes sent and received on this link since the app started",
+    "traffic": "Traffic",
+    "trafficValue": "{{rx}} in · {{tx}} out · {{msgs}} messages",
+    "reset": "Reset the counter",
+    "held": "Kept off",
+    "heldValue_one": "{{count}} message (streams, downloads)",
+    "heldValue_other": "{{count}} messages (streams, downloads)",
+    "chip": "SAT {{s}} s",
+    "chipHint": "Main link lost: the vehicle is heard over its satellite link, a short update every few seconds. Attitude and some values are old. {{bytes}} so far.",
+    "hud": "Satellite link · attitude not live",
+    "toastOn": "Main link lost: now on the satellite link. Updates come every few seconds; commands are slow.",
+    "toastOff": "Main link back: off the satellite link."
   },
   "speed": {
     "title": "Speed",
