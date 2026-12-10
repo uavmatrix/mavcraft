@@ -191,6 +191,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
 

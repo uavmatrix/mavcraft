@@ -25,6 +25,10 @@ use crate::params::ParamStore;
 use crate::state::{Telemetry, VehicleState};
 use crate::Error;
 
+/// Replay uses a HIGH_LATENCY2 once the vehicle's own heartbeats have been
+/// missing this long (log time).
+const HL_REPLAY_AFTER_US: u64 = 5_000_000;
+
 #[derive(Default)]
 pub(super) struct Logs {
     live: Mutex<LiveLog>,
@@ -42,6 +46,10 @@ pub struct Replay {
     info: Mutex<ReplayInfo>,
     /// Log time of the vehicle's latest heartbeat, for the link-age display.
     last_hb_us: AtomicU64,
+    /// Log time of its latest real HEARTBEAT (not one from a HIGH_LATENCY2).
+    real_hb_us: AtomicU64,
+    /// It is heard only through HIGH_LATENCY2 at this point of the log.
+    on_hl: AtomicBool,
 }
 
 impl Replay {
@@ -142,6 +150,10 @@ impl Gcs {
         conn: &Connection,
         msg: &MavMessage,
     ) -> Result<usize, mavlink::error::MessageWriteError> {
+        // A high latency link carries commands only.
+        if !self.hl_may_send(conn, msg) {
+            return Ok(0);
+        }
         {
             let mut live = self.inner.logs.live.lock().unwrap();
             if live.status().path.is_some() {
@@ -150,7 +162,9 @@ impl Gcs {
         }
         self.inner.tap.tx(conn, msg);
         use mavlink::MavConnection;
-        conn.send(&header(), msg)
+        let n = conn.send(&header(), msg)?;
+        self.hl_count_tx(conn, n);
+        Ok(n)
     }
 
     pub(crate) fn op(&self, kind: OpKind) {
@@ -396,6 +410,8 @@ impl Gcs {
             log,
             info: Mutex::new(info.clone()),
             last_hb_us: AtomicU64::new(0),
+            real_hb_us: AtomicU64::new(0),
+            on_hl: AtomicBool::new(false),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let url = format!("replay:{}", path.display());
@@ -453,6 +469,7 @@ impl Gcs {
     /// a paused replay doesn't look like a lost link.
     pub(super) fn patch_replay_telemetry(&self, t: &mut Telemetry) {
         if let Some(r) = self.replay() {
+            t.high_latency = r.on_hl.load(Ordering::Relaxed);
             let hb = r.last_hb_us.load(Ordering::Relaxed);
             t.heartbeat_age_ms = if hb == 0 {
                 u64::MAX
@@ -473,8 +490,31 @@ impl Gcs {
         let Some((hdr, msg)) = r.log.decode(f) else {
             return;
         };
-        if f.msgid == 0 && f.sysid == r.info.lock().unwrap().sysid {
-            r.last_hb_us.store(f.t_us, Ordering::Relaxed);
+        let sysid = r.info.lock().unwrap().sysid;
+        self.replay_message(r, f.t_us, sysid, hdr, msg);
+    }
+
+    /// Play one message of the log. A HIGH_LATENCY2 stands in for the
+    /// heartbeat and telemetry while the vehicle's normal messages are
+    /// missing (it was heard only over a high latency link then).
+    fn replay_message(&self, r: &Replay, t_us: u64, sysid: u8, hdr: MavHeader, msg: MavMessage) {
+        if hdr.system_id as u8 == sysid {
+            match &msg {
+                MavMessage::HEARTBEAT(_) => {
+                    r.last_hb_us.store(t_us, Ordering::Relaxed);
+                    r.real_hb_us.store(t_us, Ordering::Relaxed);
+                    r.on_hl.store(false, Ordering::Relaxed);
+                }
+                MavMessage::HIGH_LATENCY2(h) => {
+                    let real = r.real_hb_us.load(Ordering::Relaxed);
+                    if real == 0 || t_us.saturating_sub(real) > HL_REPLAY_AFTER_US {
+                        r.last_hb_us.store(t_us, Ordering::Relaxed);
+                        r.on_hl.store(true, Ordering::Relaxed);
+                        self.replay_high_latency(hdr, h);
+                    }
+                }
+                _ => {}
+            }
         }
         self.on_message(hdr, msg, None);
     }
@@ -498,6 +538,8 @@ impl Gcs {
         self.inner.logs.muted.store(true, Ordering::Relaxed);
         *self.inner.state.lock().unwrap() = VehicleState::new();
         r.last_hb_us.store(0, Ordering::Relaxed);
+        r.real_hb_us.store(0, Ordering::Relaxed);
+        r.on_hl.store(false, Ordering::Relaxed);
         // Feed the plan with consecutive sequence numbers so the link-loss
         // estimate doesn't count the frames we skipped.
         for (n, i) in replay::seek_plan(&r.log, next, sysid)
@@ -507,10 +549,7 @@ impl Gcs {
             let f = &r.log.frames[i];
             if let Some((mut hdr, msg)) = r.log.decode(f) {
                 hdr.sequence = n as u8;
-                if f.msgid == 0 && f.sysid == sysid {
-                    r.last_hb_us.store(f.t_us, Ordering::Relaxed);
-                }
-                self.on_message(hdr, msg, None);
+                self.replay_message(r, f.t_us, sysid, hdr, msg);
             }
         }
         self.inner.logs.muted.store(false, Ordering::Relaxed);
@@ -584,7 +623,7 @@ fn result_text(r: &Result<(), Error>) -> String {
     }
 }
 
-fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
+pub(super) fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
     match raw {
         MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
         MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
