@@ -1153,6 +1153,7 @@
       "tuningExt": "Pelarasan lanjutan",
       "tuningGraph": "Graf pelarasan",
       "tuningNotch": "Penapis notch",
+      "tuningInitial": "Penalaan awal",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

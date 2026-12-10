@@ -1,0 +1,113 @@
+{
+  "lead": "Startwaarden voor een nieuwe multicopter, op basis van propellergrootte en accu: gyro- en ratefilters, acceleratielimieten, stuwkrachtcurve en accuspanningen. Stel deze in vóór de eerste zweef en vlieg daarna autotune. Vink de waarden aan die je wilt wijzigen; er wordt niets verzonden tot je hebt nagekeken en geschreven.",
+  "leadQuadPlane": "Startwaarden voor de liftmotoren van een QuadPlane (Q_A_- en Q_M_-waarden), op basis van propellergrootte en accu. Stel deze in vóór de eerste VTOL-zweef. Vink de waarden aan die je wilt wijzigen; er wordt niets verzonden tot je hebt nagekeken en geschreven.",
+  "notMulti": "De initiële afstelling is voor ArduPilot-multicopters en QuadPlanes. Dit voertuig heeft geen van de waarden die deze instelt.",
+  "inch": "in",
+  "in": {
+    "prop": "Propellergrootte",
+    "cells": "Accucellen",
+    "chemistry": "Accutype",
+    "cellVolts": "Cel vol / leeg",
+    "cellMax": "Celspanning bij vol",
+    "cellMin": "Celspanning bij leeg",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineaire stuwkracht, PWM 1100–1940 µs",
+    "safety": "Stel ook accufailsafe en een basis-geofence in"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Aangepast"
+  },
+  "err": {
+    "prop": "De propellergrootte moet tussen 1 en 80 inch liggen.",
+    "cells": "Het aantal cellen moet een geheel getal van 1 tot 24 zijn.",
+    "cellMax": "De celspanning bij vol moet tussen 3,5 en 4,5 V liggen.",
+    "cellMin": "De celspanning bij leeg moet tussen 2,5 en 3,8 V liggen.",
+    "cellOrder": "De celspanning bij leeg moet lager zijn dan die bij vol."
+  },
+  "col": {
+    "param": "Waarde",
+    "vehicle": "Voertuig",
+    "suggested": "Voorgesteld",
+    "change": "Wijziging"
+  },
+  "group": {
+    "filters": "Filters",
+    "accel": "Acceleratielimieten",
+    "motors": "Motoren en stuwkracht",
+    "battery": "Accu",
+    "safety": "Failsafe en geofence"
+  },
+  "p": {
+    "gyroFilter": "Gyrofilter",
+    "accelFilter": "Accelerometerfilter",
+    "rollFltt": "Doelfilter rollrate",
+    "rollFltd": "D-termfilter rollrate",
+    "rollFlte": "Foutfilter rollrate",
+    "pitchFltt": "Doelfilter pitchrate",
+    "pitchFltd": "D-termfilter pitchrate",
+    "pitchFlte": "Foutfilter pitchrate",
+    "yawFltt": "Doelfilter gierrate",
+    "yawFltd": "D-termfilter gierrate",
+    "yawFlte": "Foutfilter gierrate",
+    "rollFilt": "Rollratefilter",
+    "pitchFilt": "Pitchratefilter",
+    "yawFilt": "Gierratefilter",
+    "accelRoll": "Maximale acceleratie roll",
+    "accelPitch": "Maximale acceleratie pitch",
+    "accelYaw": "Maximale acceleratie gieren",
+    "acroYawP": "Acro-gierratewinst",
+    "acroYRate": "Acro-gierrate",
+    "thrMixMan": "Gasmix in handmatige modi",
+    "thrustExpo": "Expo van stuwkrachtcurve",
+    "thrustHover": "Zweefstuwkracht",
+    "pwmMin": "Motor-PWM min",
+    "pwmMax": "Motor-PWM max",
+    "batVoltMax": "Accuspanning voor schaling van volledige stuwkracht (max)",
+    "batVoltMin": "Accuspanning voor stuwkrachtschaling (min)",
+    "battArm": "Minimale spanning om te armeren",
+    "battLow": "Lage accuspanning",
+    "battCrit": "Kritieke accuspanning",
+    "fsLowAct": "Actie bij lage accu",
+    "fsCrtAct": "Actie bij kritieke accu",
+    "fenceEnable": "Geofence",
+    "fenceType": "Geofencetypen",
+    "fenceAction": "Actie bij overschrijden geofence",
+    "fenceAltMax": "Maximale hoogte geofence",
+    "fenceRadius": "Straal geofence",
+    "acczP": "Verticale acceleratie P",
+    "acczI": "Verticale acceleratie I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Landen"
+    },
+    "fenceEnable": {
+      "1": "aan"
+    },
+    "fenceType": {
+      "7": "hoogte, cirkel, veelhoek"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, anders RTL, anders landen"
+    }
+  },
+  "already": "Al ingesteld",
+  "allSet": "Het voertuig heeft deze waarden al.",
+  "picked_one": "{{count}} van {{total}} wijziging aangevinkt",
+  "picked_other": "{{count}} van {{total}} wijzigingen aangevinkt",
+  "reviewWrite_one": "{{count}} waarde nakijken en schrijven",
+  "reviewWrite_other": "{{count}} waarden nakijken en schrijven",
+  "next": "Na het schrijven",
+  "step1": "Zweef een minuut in AltHold of Stabilize zodat het voertuig zijn zweefstuwkracht leert. Let op trillingen en land als het schudt.",
+  "step2": "Land en disarm, zet de gasmix daarna op 0,5 en stel de regelaar voor verticale acceleratie in op basis van de geleerde zweefstuwkracht.",
+  "hoverNow": "Geleerde zweefstuwkracht: {{value}}",
+  "step3": "Stel de harmonische notch in op basis van een vluchtlog:",
+  "step4": "Vlieg autotune op elke as en controleer daarna het resultaat in de afstellingsgrafiek.",
+  "source": "Uit de ArduPilot-afstellingsgids (Setting the Aircraft Up for Tuning). Dit zijn startpunten voor een gangbaar frame; controleer elke waarde voordat je vliegt."
+}

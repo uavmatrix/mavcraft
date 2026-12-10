@@ -1,0 +1,113 @@
+{
+  "lead": "Valori iniziali per un nuovo multirotore, in base alle dimensioni dell'elica e alla batteria: filtri di giroscopio e di rate, limiti di accelerazione, curva di spinta e tensioni della batteria. Impostali prima del primo hover, poi vola con l'autotune. Seleziona quelli da modificare; non viene inviato nulla finché non hai verificato e scritto.",
+  "leadQuadPlane": "Valori iniziali per i motori di sollevamento di un QuadPlane (valori Q_A_ e Q_M_), in base alle dimensioni dell'elica e alla batteria. Impostali prima del primo hover VTOL. Seleziona quelli da modificare; non viene inviato nulla finché non hai verificato e scritto.",
+  "notMulti": "La taratura iniziale è per multirotori e QuadPlane ArduPilot. Questo veicolo non ha nessuno dei valori che imposta.",
+  "inch": "in",
+  "in": {
+    "prop": "Dimensione dell'elica",
+    "cells": "Celle della batteria",
+    "chemistry": "Tipo di batteria",
+    "cellVolts": "Cella carica / scarica",
+    "cellMax": "Tensione della cella carica",
+    "cellMin": "Tensione della cella scarica",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "spinta lineare, PWM 1100–1940 µs",
+    "safety": "Imposta anche il failsafe batteria e una geofence di base"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Personalizzata"
+  },
+  "err": {
+    "prop": "La dimensione dell'elica deve essere compresa tra 1 e 80 pollici.",
+    "cells": "Le celle devono essere un numero intero da 1 a 24.",
+    "cellMax": "La tensione della cella carica deve essere compresa tra 3,5 e 4,5 V.",
+    "cellMin": "La tensione della cella scarica deve essere compresa tra 2,5 e 3,8 V.",
+    "cellOrder": "La tensione della cella scarica deve essere inferiore a quella della cella carica."
+  },
+  "col": {
+    "param": "Valore",
+    "vehicle": "Veicolo",
+    "suggested": "Suggerito",
+    "change": "Modifica"
+  },
+  "group": {
+    "filters": "Filtri",
+    "accel": "Limiti di accelerazione",
+    "motors": "Motori e spinta",
+    "battery": "Batteria",
+    "safety": "Failsafe e geofence"
+  },
+  "p": {
+    "gyroFilter": "Filtro del giroscopio",
+    "accelFilter": "Filtro dell'accelerometro",
+    "rollFltt": "Filtro del target di rate di rollio",
+    "rollFltd": "Filtro del termine D del rate di rollio",
+    "rollFlte": "Filtro dell'errore di rate di rollio",
+    "pitchFltt": "Filtro del target di rate di beccheggio",
+    "pitchFltd": "Filtro del termine D del rate di beccheggio",
+    "pitchFlte": "Filtro dell'errore di rate di beccheggio",
+    "yawFltt": "Filtro del target di rate di imbardata",
+    "yawFltd": "Filtro del termine D del rate di imbardata",
+    "yawFlte": "Filtro dell'errore di rate di imbardata",
+    "rollFilt": "Filtro del rate di rollio",
+    "pitchFilt": "Filtro del rate di beccheggio",
+    "yawFilt": "Filtro del rate di imbardata",
+    "accelRoll": "Accelerazione massima di rollio",
+    "accelPitch": "Accelerazione massima di beccheggio",
+    "accelYaw": "Accelerazione massima di imbardata",
+    "acroYawP": "Guadagno del rate di imbardata in acro",
+    "acroYRate": "Rate di imbardata in acro",
+    "thrMixMan": "Miscela del gas nei modi manuali",
+    "thrustExpo": "Esponenziale della curva di spinta",
+    "thrustHover": "Spinta in hover",
+    "pwmMin": "PWM motore min",
+    "pwmMax": "PWM motore max",
+    "batVoltMax": "Tensione batteria per la scala della spinta piena (max)",
+    "batVoltMin": "Tensione batteria per la scala della spinta (min)",
+    "battArm": "Tensione minima per l'armamento",
+    "battLow": "Tensione batteria bassa",
+    "battCrit": "Tensione batteria critica",
+    "fsLowAct": "Azione con batteria bassa",
+    "fsCrtAct": "Azione con batteria critica",
+    "fenceEnable": "Geofence",
+    "fenceType": "Tipi di geofence",
+    "fenceAction": "Azione in caso di violazione della geofence",
+    "fenceAltMax": "Quota massima della geofence",
+    "fenceRadius": "Raggio della geofence",
+    "acczP": "P dell'accelerazione verticale",
+    "acczI": "I dell'accelerazione verticale"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Atterraggio"
+    },
+    "fenceEnable": {
+      "1": "attiva"
+    },
+    "fenceType": {
+      "7": "quota, cerchio, poligono"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, altrimenti RTL, altrimenti atterraggio"
+    }
+  },
+  "already": "Già impostato",
+  "allSet": "Il veicolo ha già questi valori.",
+  "picked_one": "{{count}} modifica su {{total}} selezionata",
+  "picked_other": "{{count}} modifiche su {{total}} selezionate",
+  "reviewWrite_one": "Verifica e scrivi {{count}} valore",
+  "reviewWrite_other": "Verifica e scrivi {{count}} valori",
+  "next": "Dopo la scrittura",
+  "step1": "Fai hover in AltHold o Stabilize per un minuto, così il veicolo impara la sua spinta in hover. Controlla le oscillazioni e atterra se trema.",
+  "step2": "Atterra e disarma, poi porta la miscela del gas a 0,5 e imposta il controllore di accelerazione verticale in base alla spinta in hover appresa.",
+  "hoverNow": "Spinta in hover appresa: {{value}}",
+  "step3": "Imposta il notch armonico da un log di volo:",
+  "step4": "Vola con l'autotune su ogni asse, poi verifica il risultato nel grafico di taratura.",
+  "source": "Dalla guida alla taratura di ArduPilot (Setting the Aircraft Up for Tuning). Sono valori di partenza per un telaio tipico; verifica ogni valore prima di volare."
+}

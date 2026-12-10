@@ -1,0 +1,113 @@
+{
+  "lead": "Nilai permulaan untuk multikopter baharu, berdasarkan saiz baling-baling dan bateri: penapis gyro dan kadar, had pecutan, lengkung tujahan, dan voltan bateri. Tetapkan nilai ini sebelum layang pertama, kemudian terbangkan autotune. Tandakan yang hendak ditukar; tiada apa-apa dihantar sehingga anda menyemak dan menulis.",
+  "leadQuadPlane": "Nilai permulaan untuk motor angkat QuadPlane (nilai Q_A_ dan Q_M_), berdasarkan saiz baling-baling dan bateri. Tetapkan nilai ini sebelum layang VTOL pertama. Tandakan yang hendak ditukar; tiada apa-apa dihantar sehingga anda menyemak dan menulis.",
+  "notMulti": "Penalaan awal ialah untuk multikopter dan QuadPlane ArduPilot. Kenderaan ini tidak mempunyai mana-mana nilai yang ditetapkannya.",
+  "inch": "in",
+  "in": {
+    "prop": "Saiz baling-baling",
+    "cells": "Sel bateri",
+    "chemistry": "Jenis bateri",
+    "cellVolts": "Sel penuh / kosong",
+    "cellMax": "Voltan sel apabila penuh",
+    "cellMin": "Voltan sel apabila kosong",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "tujahan linear, PWM 1100–1940 µs",
+    "safety": "Tetapkan juga failsafe bateri dan pagar asas"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Tersuai"
+  },
+  "err": {
+    "prop": "Saiz baling-baling mesti antara 1 dan 80 inci.",
+    "cells": "Bilangan sel mestilah nombor bulat dari 1 hingga 24.",
+    "cellMax": "Voltan sel penuh mestilah antara 3.5 dan 4.5 V.",
+    "cellMin": "Voltan sel kosong mestilah antara 2.5 dan 3.8 V.",
+    "cellOrder": "Voltan sel kosong mestilah lebih rendah daripada sel penuh."
+  },
+  "col": {
+    "param": "Nilai",
+    "vehicle": "Kenderaan",
+    "suggested": "Dicadangkan",
+    "change": "Perubahan"
+  },
+  "group": {
+    "filters": "Penapis",
+    "accel": "Had pecutan",
+    "motors": "Motor dan tujahan",
+    "battery": "Bateri",
+    "safety": "Failsafe dan pagar"
+  },
+  "p": {
+    "gyroFilter": "Penapis gyro",
+    "accelFilter": "Penapis pecutan",
+    "rollFltt": "Penapis sasaran kadar guling",
+    "rollFltd": "Penapis terma D kadar guling",
+    "rollFlte": "Penapis ralat kadar guling",
+    "pitchFltt": "Penapis sasaran kadar anggukan",
+    "pitchFltd": "Penapis terma D kadar anggukan",
+    "pitchFlte": "Penapis ralat kadar anggukan",
+    "yawFltt": "Penapis sasaran kadar tolehan",
+    "yawFltd": "Penapis terma D kadar tolehan",
+    "yawFlte": "Penapis ralat kadar tolehan",
+    "rollFilt": "Penapis kadar guling",
+    "pitchFilt": "Penapis kadar anggukan",
+    "yawFilt": "Penapis kadar tolehan",
+    "accelRoll": "Pecutan guling maks",
+    "accelPitch": "Pecutan anggukan maks",
+    "accelYaw": "Pecutan tolehan maks",
+    "acroYawP": "Gandaan kadar tolehan acro",
+    "acroYRate": "Kadar tolehan acro",
+    "thrMixMan": "Campuran pendikit dalam mod manual",
+    "thrustExpo": "Expo lengkung tujahan",
+    "thrustHover": "Tujahan layang",
+    "pwmMin": "PWM motor min",
+    "pwmMax": "PWM motor maks",
+    "batVoltMax": "Voltan bateri untuk penskalaan tujahan penuh (maks)",
+    "batVoltMin": "Voltan bateri untuk penskalaan tujahan (min)",
+    "battArm": "Voltan minimum untuk arming",
+    "battLow": "Voltan bateri rendah",
+    "battCrit": "Voltan bateri kritikal",
+    "fsLowAct": "Tindakan bateri rendah",
+    "fsCrtAct": "Tindakan bateri kritikal",
+    "fenceEnable": "Pagar",
+    "fenceType": "Jenis pagar",
+    "fenceAction": "Tindakan apabila pagar dilanggar",
+    "fenceAltMax": "Ketinggian maks pagar",
+    "fenceRadius": "Jejari pagar",
+    "acczP": "P pecutan menegak",
+    "acczI": "I pecutan menegak"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Mendarat"
+    },
+    "fenceEnable": {
+      "1": "hidup"
+    },
+    "fenceType": {
+      "7": "ketinggian, bulatan, poligon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, jika tidak RTL, jika tidak mendarat"
+    }
+  },
+  "already": "Sudah ditetapkan",
+  "allSet": "Kenderaan sudah mempunyai nilai ini.",
+  "picked_one": "{{count}} daripada {{total}} perubahan ditandakan",
+  "picked_other": "{{count}} daripada {{total}} perubahan ditandakan",
+  "reviewWrite_one": "Semak dan tulis {{count}} nilai",
+  "reviewWrite_other": "Semak dan tulis {{count}} nilai",
+  "next": "Selepas menulis",
+  "step1": "Layang dalam AltHold atau Stabilize selama seminit supaya kenderaan mempelajari tujahan layangnya. Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
+  "step2": "Mendarat dan nyahsenjata, kemudian naikkan campuran pendikit kepada 0.5 dan tetapkan pengawal pecutan menegak daripada tujahan layang yang dipelajari.",
+  "hoverNow": "Tujahan layang yang dipelajari: {{value}}",
+  "step3": "Tetapkan notch harmonik daripada log penerbangan:",
+  "step4": "Terbangkan autotune pada setiap paksi, kemudian semak keputusan pada graf penalaan.",
+  "source": "Daripada panduan penalaan ArduPilot (Setting the Aircraft Up for Tuning). Ini ialah titik permulaan untuk rangka biasa; semak setiap nilai sebelum terbang."
+}

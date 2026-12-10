@@ -1153,6 +1153,7 @@
       "tuningExt": "विस्तृत ट्यूनिंग",
       "tuningGraph": "ट्यूनिंग ग्राफ़",
       "tuningNotch": "नॉच फ़िल्टर",
+      "tuningInitial": "प्रारंभिक ट्यून",
       "transponder": "ADS-B ट्रांसपोंडर",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

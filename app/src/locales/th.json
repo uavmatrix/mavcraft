@@ -1153,6 +1153,7 @@
       "tuningExt": "การปรับแต่งขั้นสูง",
       "tuningGraph": "กราฟการปรับแต่ง",
       "tuningNotch": "ฟิลเตอร์โนตช์",
+      "tuningInitial": "การปรับจูนเริ่มต้น",
       "transponder": "ทรานสปอนเดอร์ ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

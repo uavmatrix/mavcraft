@@ -1,0 +1,113 @@
+{
+  "lead": "Startwerte für einen neuen Multicopter, abhängig von Propellergröße und Akku: Gyro- und Ratenfilter, Beschleunigungsgrenzen, Schubkurve und Akkuspannungen. Setze diese vor dem ersten Schweben und fliege danach AutoTune. Markiere die Werte, die du ändern willst. Nichts wird gesendet, bis du geprüft und geschrieben hast.",
+  "leadQuadPlane": "Startwerte für die Hubmotoren eines QuadPlanes (Q_A_- und Q_M_-Werte), abhängig von Propellergröße und Akku. Setze diese vor dem ersten VTOL-Schweben. Markiere die Werte, die du ändern willst. Nichts wird gesendet, bis du geprüft und geschrieben hast.",
+  "notMulti": "Die Erstabstimmung gilt für ArduPilot-Multicopter und QuadPlanes. Dieses Fahrzeug hat keine der Werte, die sie setzt.",
+  "inch": "in",
+  "in": {
+    "prop": "Propellergröße",
+    "cells": "Akkuzellen",
+    "chemistry": "Akkutyp",
+    "cellVolts": "Zelle voll / leer",
+    "cellMax": "Zellspannung voll",
+    "cellMin": "Zellspannung leer",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineare Schubkurve, PWM 1100–1940 µs",
+    "safety": "Außerdem Akku-Failsafe und einen Grundzaun setzen"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Benutzerdefiniert"
+  },
+  "err": {
+    "prop": "Die Propellergröße muss zwischen 1 und 80 Zoll liegen.",
+    "cells": "Die Zellenzahl muss eine ganze Zahl von 1 bis 24 sein.",
+    "cellMax": "Die Spannung der vollen Zelle muss zwischen 3,5 und 4,5 V liegen.",
+    "cellMin": "Die Spannung der leeren Zelle muss zwischen 2,5 und 3,8 V liegen.",
+    "cellOrder": "Die Spannung der leeren Zelle muss unter der der vollen Zelle liegen."
+  },
+  "col": {
+    "param": "Wert",
+    "vehicle": "Fahrzeug",
+    "suggested": "Vorschlag",
+    "change": "Änderung"
+  },
+  "group": {
+    "filters": "Filter",
+    "accel": "Beschleunigungsgrenzen",
+    "motors": "Motoren und Schub",
+    "battery": "Akku",
+    "safety": "Failsafe und Zaun"
+  },
+  "p": {
+    "gyroFilter": "Gyro-Filter",
+    "accelFilter": "Beschleunigungsfilter",
+    "rollFltt": "Rollraten-Sollwertfilter",
+    "rollFltd": "Rollraten-D-Term-Filter",
+    "rollFlte": "Rollraten-Fehlerfilter",
+    "pitchFltt": "Nickraten-Sollwertfilter",
+    "pitchFltd": "Nickraten-D-Term-Filter",
+    "pitchFlte": "Nickraten-Fehlerfilter",
+    "yawFltt": "Gierraten-Sollwertfilter",
+    "yawFltd": "Gierraten-D-Term-Filter",
+    "yawFlte": "Gierraten-Fehlerfilter",
+    "rollFilt": "Rollraten-Filter",
+    "pitchFilt": "Nickraten-Filter",
+    "yawFilt": "Gierraten-Filter",
+    "accelRoll": "Max. Rollbeschleunigung",
+    "accelPitch": "Max. Nickbeschleunigung",
+    "accelYaw": "Max. Gierbeschleunigung",
+    "acroYawP": "Acro-Gierraten-Verstärkung",
+    "acroYRate": "Acro-Gierrate",
+    "thrMixMan": "Gasmischung in manuellen Modi",
+    "thrustExpo": "Expo der Schubkurve",
+    "thrustHover": "Schweb-Schub",
+    "pwmMin": "Motor-PWM min",
+    "pwmMax": "Motor-PWM max",
+    "batVoltMax": "Akkuspannung für volle Schubskalierung (max)",
+    "batVoltMin": "Akkuspannung für Schubskalierung (min)",
+    "battArm": "Mindestspannung zum Scharfschalten",
+    "battLow": "Niedrige Akkuspannung",
+    "battCrit": "Kritische Akkuspannung",
+    "fsLowAct": "Aktion bei niedriger Akkuspannung",
+    "fsCrtAct": "Aktion bei kritischer Akkuspannung",
+    "fenceEnable": "Zaun",
+    "fenceType": "Zauntypen",
+    "fenceAction": "Aktion bei Zaunverletzung",
+    "fenceAltMax": "Max. Zaunhöhe",
+    "fenceRadius": "Zaunradius",
+    "acczP": "Vertikalbeschleunigung P",
+    "acczI": "Vertikalbeschleunigung I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Landen"
+    },
+    "fenceEnable": {
+      "1": "an"
+    },
+    "fenceType": {
+      "7": "Höhe, Kreis, Polygon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, sonst RTL, sonst Landen"
+    }
+  },
+  "already": "Bereits gesetzt",
+  "allSet": "Das Fahrzeug hat diese Werte bereits.",
+  "picked_one": "{{count}} von {{total}} Änderungen markiert",
+  "picked_other": "{{count}} von {{total}} Änderungen markiert",
+  "reviewWrite_one": "{{count}} Wert prüfen und schreiben",
+  "reviewWrite_other": "{{count}} Werte prüfen und schreiben",
+  "next": "Nach dem Schreiben",
+  "step1": "Schwebe eine Minute im Modus AltHold oder Stabilize, damit das Fahrzeug seinen Schweb-Schub lernt. Achte auf Schwingungen und lande, wenn es zittert.",
+  "step2": "Lande und entwaffne, dann erhöhe die Gasmischung auf 0,5 und setze den Regler für die vertikale Beschleunigung anhand des gelernten Schweb-Schubs.",
+  "hoverNow": "Gelernter Schweb-Schub: {{value}}",
+  "step3": "Richte die harmonische Kerbe anhand eines Flugprotokolls ein:",
+  "step4": "Fliege AutoTune für jede Achse und prüfe das Ergebnis dann im Abstimmungsgraphen.",
+  "source": "Aus dem ArduPilot-Abstimmungsleitfaden (Setting the Aircraft Up for Tuning). Dies sind Startwerte für einen typischen Rahmen. Prüfe jeden Wert, bevor du fliegst."
+}

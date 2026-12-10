@@ -1130,6 +1130,7 @@
       "tuningExt": "Taratura avanzata",
       "tuningGraph": "Grafico di taratura",
       "tuningNotch": "Filtro notch",
+      "tuningInitial": "Taratura iniziale",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

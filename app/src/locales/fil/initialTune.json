@@ -1,0 +1,113 @@
+{
+  "lead": "Mga panimulang value para sa bagong multicopter, batay sa laki ng propeller at baterya: gyro at rate filter, acceleration limit, thrust curve, at boltahe ng baterya. Itakda ang mga ito bago ang unang hover, saka mag-autotune. Lagyan ng tsek ang mga babaguhin; walang ipapadala hangga't hindi mo nirerepaso at isinusulat.",
+  "leadQuadPlane": "Mga panimulang value para sa lift motor ng QuadPlane (mga value na Q_A_ at Q_M_), batay sa laki ng propeller at baterya. Itakda ang mga ito bago ang unang VTOL hover. Lagyan ng tsek ang mga babaguhin; walang ipapadala hangga't hindi mo nirerepaso at isinusulat.",
+  "notMulti": "Para sa mga ArduPilot multicopter at QuadPlane ang initial tune. Walang value na itinatakda nito ang sasakyang ito.",
+  "inch": "in",
+  "in": {
+    "prop": "Laki ng propeller",
+    "cells": "Mga cell ng baterya",
+    "chemistry": "Uri ng baterya",
+    "cellVolts": "Cell na puno / walang laman",
+    "cellMax": "Boltahe ng cell kapag puno",
+    "cellMin": "Boltahe ng cell kapag walang laman",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "linear thrust, PWM 1100–1940 µs",
+    "safety": "Itakda rin ang battery failsafe at pangunahing fence"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Custom"
+  },
+  "err": {
+    "prop": "Dapat nasa pagitan ng 1 at 80 pulgada ang laki ng propeller.",
+    "cells": "Dapat buong numero mula 1 hanggang 24 ang bilang ng cell.",
+    "cellMax": "Dapat nasa pagitan ng 3.5 at 4.5 V ang boltahe ng punong cell.",
+    "cellMin": "Dapat nasa pagitan ng 2.5 at 3.8 V ang boltahe ng walang lamang cell.",
+    "cellOrder": "Dapat mas mababa sa puno ang boltahe ng walang lamang cell."
+  },
+  "col": {
+    "param": "Value",
+    "vehicle": "Sasakyan",
+    "suggested": "Mungkahi",
+    "change": "Pagbabago"
+  },
+  "group": {
+    "filters": "Mga filter",
+    "accel": "Acceleration limit",
+    "motors": "Mga motor at thrust",
+    "battery": "Baterya",
+    "safety": "Failsafe at fence"
+  },
+  "p": {
+    "gyroFilter": "Gyro filter",
+    "accelFilter": "Accel filter",
+    "rollFltt": "Roll rate target filter",
+    "rollFltd": "Roll rate D-term filter",
+    "rollFlte": "Roll rate error filter",
+    "pitchFltt": "Pitch rate target filter",
+    "pitchFltd": "Pitch rate D-term filter",
+    "pitchFlte": "Pitch rate error filter",
+    "yawFltt": "Yaw rate target filter",
+    "yawFltd": "Yaw rate D-term filter",
+    "yawFlte": "Yaw rate error filter",
+    "rollFilt": "Roll rate filter",
+    "pitchFilt": "Pitch rate filter",
+    "yawFilt": "Yaw rate filter",
+    "accelRoll": "Pinakamataas na roll acceleration",
+    "accelPitch": "Pinakamataas na pitch acceleration",
+    "accelYaw": "Pinakamataas na yaw acceleration",
+    "acroYawP": "Acro yaw rate gain",
+    "acroYRate": "Acro yaw rate",
+    "thrMixMan": "Throttle mix sa manual mode",
+    "thrustExpo": "Expo ng thrust curve",
+    "thrustHover": "Hover thrust",
+    "pwmMin": "Pinakamababang PWM ng motor",
+    "pwmMax": "Pinakamataas na PWM ng motor",
+    "batVoltMax": "Boltahe ng baterya para sa full thrust scaling (max)",
+    "batVoltMin": "Boltahe ng baterya para sa thrust scaling (min)",
+    "battArm": "Pinakamababang boltahe para ma-arm",
+    "battLow": "Mababang boltahe ng baterya",
+    "battCrit": "Kritikal na boltahe ng baterya",
+    "fsLowAct": "Aksyon kapag mababa ang baterya",
+    "fsCrtAct": "Aksyon kapag kritikal ang baterya",
+    "fenceEnable": "Fence",
+    "fenceType": "Mga uri ng fence",
+    "fenceAction": "Aksyon kapag lumabag sa fence",
+    "fenceAltMax": "Pinakamataas na altitude ng fence",
+    "fenceRadius": "Radius ng fence",
+    "acczP": "Vertical accel P",
+    "acczI": "Vertical accel I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Land"
+    },
+    "fenceEnable": {
+      "1": "on"
+    },
+    "fenceType": {
+      "7": "altitude, circle, polygon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, else RTL, else Land"
+    }
+  },
+  "already": "Nakatakda na",
+  "allSet": "Nakatakda na ng sasakyan ang mga value na ito.",
+  "picked_one": "{{count}} sa {{total}} na pagbabago ang may tsek",
+  "picked_other": "{{count}} sa {{total}} na pagbabago ang may tsek",
+  "reviewWrite_one": "Repasuhin at isulat ang {{count}} value",
+  "reviewWrite_other": "Repasuhin at isulat ang {{count}} na value",
+  "next": "Pagkatapos isulat",
+  "step1": "Mag-hover sa AltHold o Stabilize nang isang minuto para matutunan ng sasakyan ang hover thrust nito. Bantayan ang oscillation at mag-land kung nanginginig ito.",
+  "step2": "Mag-land at mag-disarm, saka itaas ang throttle mix sa 0.5 at itakda ang vertical acceleration controller base sa natutunang hover thrust.",
+  "hoverNow": "Natutunang hover thrust: {{value}}",
+  "step3": "Itakda ang harmonic notch mula sa flight log:",
+  "step4": "Mag-autotune sa bawat axis, saka suriin ang resulta sa tuning graph.",
+  "source": "Mula sa ArduPilot tuning guide (Setting the Aircraft Up for Tuning). Panimulang punto ito para sa karaniwang frame; suriin ang bawat value bago lumipad."
+}

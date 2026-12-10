@@ -23,7 +23,7 @@ import {
 import { Lead } from "../common";
 import { PendingBar, ReviewDialog, TuneCell, TuneRow } from "./TuneControls";
 
-export const TUNING_PAGES = ["tuning", "tuningExt", "tuningGraph", "tuningNotch"] as const;
+export const TUNING_PAGES = ["tuningInitial", "tuning", "tuningExt", "tuningGraph", "tuningNotch"] as const;
 export type TuningPage = (typeof TUNING_PAGES)[number];
 
 const usePagePrefs = definePrefs("tuningPages", {

@@ -1,0 +1,113 @@
+{
+  "lead": "Lähtöarvot uudelle monikopterille potkurin koon ja akun perusteella: gyro- ja nopeussuodattimet, kiihtyvyysrajat, työntövoimakäyrä ja akkujännitteet. Aseta ne ennen ensimmäistä leijuntaa ja lennä sen jälkeen autotune. Valitse muutettavat kohdat; mitään ei lähetetä ennen kuin olet tarkistanut ja kirjoittanut.",
+  "leadQuadPlane": "Lähtöarvot QuadPlanen nostomoottoreille (Q_A_- ja Q_M_-arvot) potkurin koon ja akun perusteella. Aseta ne ennen ensimmäistä VTOL-leijuntaa. Valitse muutettavat kohdat; mitään ei lähetetä ennen kuin olet tarkistanut ja kirjoittanut.",
+  "notMulti": "Alkuviritys on tarkoitettu ArduPilot-monikopterteille ja QuadPlaneille. Tällä ajoneuvolla ei ole yhtään sen asettamaa arvoa.",
+  "inch": "in",
+  "in": {
+    "prop": "Potkurin koko",
+    "cells": "Akkukennot",
+    "chemistry": "Akun tyyppi",
+    "cellVolts": "Kenno täynnä / tyhjä",
+    "cellMax": "Kennojännite täynnä",
+    "cellMin": "Kennojännite tyhjänä",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineaarinen työntö, PWM 1100–1940 µs",
+    "safety": "Aseta myös akun failsafe ja perusgeofence"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Mukautettu"
+  },
+  "err": {
+    "prop": "Potkurin koon on oltava 1–80 tuumaa.",
+    "cells": "Kennojen määrän on oltava kokonaisluku väliltä 1–24.",
+    "cellMax": "Täyden kennon jännitteen on oltava 3,5–4,5 V.",
+    "cellMin": "Tyhjän kennon jännitteen on oltava 2,5–3,8 V.",
+    "cellOrder": "Tyhjän kennon jännitteen on oltava pienempi kuin täyden kennon."
+  },
+  "col": {
+    "param": "Arvo",
+    "vehicle": "Ajoneuvo",
+    "suggested": "Ehdotus",
+    "change": "Muutos"
+  },
+  "group": {
+    "filters": "Suodattimet",
+    "accel": "Kiihtyvyysrajat",
+    "motors": "Moottorit ja työntö",
+    "battery": "Akku",
+    "safety": "Failsafe ja geofence"
+  },
+  "p": {
+    "gyroFilter": "Gyrosuodatin",
+    "accelFilter": "Kiihtyvyysanturin suodatin",
+    "rollFltt": "Kallistusnopeuden tavoitesuodatin",
+    "rollFltd": "Kallistusnopeuden D-termin suodatin",
+    "rollFlte": "Kallistusnopeuden virhesuodatin",
+    "pitchFltt": "Nousukulman nopeuden tavoitesuodatin",
+    "pitchFltd": "Nousukulman nopeuden D-termin suodatin",
+    "pitchFlte": "Nousukulman nopeuden virhesuodatin",
+    "yawFltt": "Kääntönopeuden tavoitesuodatin",
+    "yawFltd": "Kääntönopeuden D-termin suodatin",
+    "yawFlte": "Kääntönopeuden virhesuodatin",
+    "rollFilt": "Kallistusnopeuden suodatin",
+    "pitchFilt": "Nousukulman nopeuden suodatin",
+    "yawFilt": "Kääntönopeuden suodatin",
+    "accelRoll": "Kallistuksen enimmäiskiihtyvyys",
+    "accelPitch": "Nousukulman enimmäiskiihtyvyys",
+    "accelYaw": "Kääntymisen enimmäiskiihtyvyys",
+    "acroYawP": "Acro-kääntönopeuden vahvistus",
+    "acroYRate": "Acro-kääntönopeus",
+    "thrMixMan": "Kaasun sekoitus manuaalitiloissa",
+    "thrustExpo": "Työntövoimakäyrän expo",
+    "thrustHover": "Leijuntatyöntö",
+    "pwmMin": "Moottorin PWM min",
+    "pwmMax": "Moottorin PWM max",
+    "batVoltMax": "Akkujännite täyden työnnön skaalaukseen (max)",
+    "batVoltMin": "Akkujännite työnnön skaalaukseen (min)",
+    "battArm": "Vähimmäisjännite aseistukseen",
+    "battLow": "Akun matala jännite",
+    "battCrit": "Akun kriittinen jännite",
+    "fsLowAct": "Toiminto akun ollessa matala",
+    "fsCrtAct": "Toiminto akun ollessa kriittinen",
+    "fenceEnable": "Geofence",
+    "fenceType": "Geofence-tyypit",
+    "fenceAction": "Geofencen rikkomisen toiminto",
+    "fenceAltMax": "Geofencen enimmäiskorkeus",
+    "fenceRadius": "Geofencen säde",
+    "acczP": "Pystykiihtyvyyden P",
+    "acczI": "Pystykiihtyvyyden I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Lasku"
+    },
+    "fenceEnable": {
+      "1": "päällä"
+    },
+    "fenceType": {
+      "7": "korkeus, ympyrä, monikulmio"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, muuten RTL, muuten lasku"
+    }
+  },
+  "already": "Jo asetettu",
+  "allSet": "Ajoneuvolla on jo nämä arvot.",
+  "picked_one": "{{count}} / {{total}} muutos valittu",
+  "picked_other": "{{count}} / {{total}} muutosta valittu",
+  "reviewWrite_one": "Tarkista ja kirjoita {{count}} arvo",
+  "reviewWrite_other": "Tarkista ja kirjoita {{count}} arvoa",
+  "next": "Kirjoittamisen jälkeen",
+  "step1": "Leiju AltHold- tai Stabilize-tilassa minuutin ajan, jotta ajoneuvo oppii leijuntatyönnön. Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
+  "step2": "Laskeudu ja poista aseistus, nosta kaasun sekoitus arvoon 0,5 ja aseta pystykiihtyvyyden säädin opitun leijuntatyönnön mukaan.",
+  "hoverNow": "Opittu leijuntatyöntö: {{value}}",
+  "step3": "Aseta harmoninen notch lentolokin perusteella:",
+  "step4": "Lennä autotune jokaisella akselilla ja tarkista sitten tulos viritysgraafista.",
+  "source": "ArduPilotin viritysohjeesta (Setting the Aircraft Up for Tuning). Nämä ovat tyypillisen rungon lähtöarvoja; tarkista jokainen arvo ennen lentoa."
+}

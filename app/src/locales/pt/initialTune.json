@@ -1,0 +1,113 @@
+{
+  "lead": "Valores iniciais para um novo multirrotor, conforme o tamanho da hélice e a bateria: filtros de giroscópio e de taxa, limites de aceleração, curva de empuxo e tensões da bateria. Defina-os antes do primeiro voo estacionário e depois faça o autotune. Marque o que deseja alterar; nada é enviado até você revisar e gravar.",
+  "leadQuadPlane": "Valores iniciais para os motores de sustentação de um QuadPlane (valores Q_A_ e Q_M_), conforme o tamanho da hélice e a bateria. Defina-os antes do primeiro voo estacionário VTOL. Marque o que deseja alterar; nada é enviado até você revisar e gravar.",
+  "notMulti": "O ajuste inicial é para multirrotores e QuadPlanes ArduPilot. Este veículo não tem nenhum dos valores que ele define.",
+  "inch": "in",
+  "in": {
+    "prop": "Tamanho da hélice",
+    "cells": "Células da bateria",
+    "chemistry": "Tipo de bateria",
+    "cellVolts": "Célula cheia / vazia",
+    "cellMax": "Tensão da célula cheia",
+    "cellMin": "Tensão da célula vazia",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "empuxo linear, PWM 1100–1940 µs",
+    "safety": "Definir também o failsafe da bateria e uma cerca básica"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Personalizada"
+  },
+  "err": {
+    "prop": "O tamanho da hélice deve estar entre 1 e 80 polegadas.",
+    "cells": "O número de células deve ser um inteiro de 1 a 24.",
+    "cellMax": "A tensão da célula cheia deve estar entre 3,5 e 4,5 V.",
+    "cellMin": "A tensão da célula vazia deve estar entre 2,5 e 3,8 V.",
+    "cellOrder": "A tensão da célula vazia deve ser menor que a da célula cheia."
+  },
+  "col": {
+    "param": "Valor",
+    "vehicle": "Veículo",
+    "suggested": "Sugerido",
+    "change": "Alteração"
+  },
+  "group": {
+    "filters": "Filtros",
+    "accel": "Limites de aceleração",
+    "motors": "Motores e empuxo",
+    "battery": "Bateria",
+    "safety": "Failsafe e cerca"
+  },
+  "p": {
+    "gyroFilter": "Filtro do giroscópio",
+    "accelFilter": "Filtro do acelerômetro",
+    "rollFltt": "Filtro do alvo de taxa de rolagem",
+    "rollFltd": "Filtro do termo D da taxa de rolagem",
+    "rollFlte": "Filtro do erro da taxa de rolagem",
+    "pitchFltt": "Filtro do alvo de taxa de arfagem",
+    "pitchFltd": "Filtro do termo D da taxa de arfagem",
+    "pitchFlte": "Filtro do erro da taxa de arfagem",
+    "yawFltt": "Filtro do alvo de taxa de guinada",
+    "yawFltd": "Filtro do termo D da taxa de guinada",
+    "yawFlte": "Filtro do erro da taxa de guinada",
+    "rollFilt": "Filtro da taxa de rolagem",
+    "pitchFilt": "Filtro da taxa de arfagem",
+    "yawFilt": "Filtro da taxa de guinada",
+    "accelRoll": "Aceleração máxima de rolagem",
+    "accelPitch": "Aceleração máxima de arfagem",
+    "accelYaw": "Aceleração máxima de guinada",
+    "acroYawP": "Ganho da taxa de guinada em acro",
+    "acroYRate": "Taxa de guinada em acro",
+    "thrMixMan": "Mistura do acelerador nos modos manuais",
+    "thrustExpo": "Expo da curva de empuxo",
+    "thrustHover": "Empuxo de voo estacionário",
+    "pwmMin": "PWM mínimo do motor",
+    "pwmMax": "PWM máximo do motor",
+    "batVoltMax": "Tensão da bateria para escala de empuxo total (máx.)",
+    "batVoltMin": "Tensão da bateria para escala de empuxo (mín.)",
+    "battArm": "Tensão mínima para armar",
+    "battLow": "Tensão baixa da bateria",
+    "battCrit": "Tensão crítica da bateria",
+    "fsLowAct": "Ação com bateria baixa",
+    "fsCrtAct": "Ação com bateria crítica",
+    "fenceEnable": "Cerca",
+    "fenceType": "Tipos de cerca",
+    "fenceAction": "Ação ao violar a cerca",
+    "fenceAltMax": "Altitude máxima da cerca",
+    "fenceRadius": "Raio da cerca",
+    "acczP": "P da aceleração vertical",
+    "acczI": "I da aceleração vertical"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Pousar"
+    },
+    "fenceEnable": {
+      "1": "ligada"
+    },
+    "fenceType": {
+      "7": "altitude, círculo, polígono"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, senão RTL, senão pousar"
+    }
+  },
+  "already": "Já definido",
+  "allSet": "O veículo já tem estes valores.",
+  "picked_one": "{{count}} de {{total}} alteração marcada",
+  "picked_other": "{{count}} de {{total}} alterações marcadas",
+  "reviewWrite_one": "Revisar e gravar {{count}} valor",
+  "reviewWrite_other": "Revisar e gravar {{count}} valores",
+  "next": "Após gravar",
+  "step1": "Faça voo estacionário em AltHold ou Stabilize por um minuto para que o veículo aprenda seu empuxo de voo estacionário. Observe as oscilações e pouse se ele tremer.",
+  "step2": "Pouse e desarme, depois eleve a mistura do acelerador para 0,5 e configure o controlador de aceleração vertical com base no empuxo de voo estacionário aprendido.",
+  "hoverNow": "Empuxo de voo estacionário aprendido: {{value}}",
+  "step3": "Configure o notch harmônico a partir de um log de voo:",
+  "step4": "Faça o autotune em cada eixo e depois verifique o resultado no gráfico de ajuste.",
+  "source": "Do guia de ajuste do ArduPilot (Setting the Aircraft Up for Tuning). São pontos de partida para um quadro típico; confira cada valor antes de voar."
+}

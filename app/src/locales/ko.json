@@ -1153,6 +1153,7 @@
       "tuningExt": "확장 튜닝",
       "tuningGraph": "튜닝 그래프",
       "tuningNotch": "노치 필터",
+      "tuningInitial": "초기 튜닝",
       "transponder": "ADS-B 트랜스폰더",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

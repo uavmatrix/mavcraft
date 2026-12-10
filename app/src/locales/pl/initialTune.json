@@ -1,0 +1,117 @@
+{
+  "lead": "Wartości startowe dla nowego multikoptera, zależne od rozmiaru śmigła i akumulatora: filtry żyroskopu i prędkości kątowej, limity przyspieszenia, krzywa ciągu i napięcia akumulatora. Ustaw je przed pierwszym zawisem, a następnie wykonaj autotune. Zaznacz wartości do zmiany; nic nie zostanie wysłane, dopóki ich nie sprawdzisz i nie zapiszesz.",
+  "leadQuadPlane": "Wartości startowe dla silników nośnych QuadPlane (wartości Q_A_ i Q_M_), zależne od rozmiaru śmigła i akumulatora. Ustaw je przed pierwszym zawisem VTOL. Zaznacz wartości do zmiany; nic nie zostanie wysłane, dopóki ich nie sprawdzisz i nie zapiszesz.",
+  "notMulti": "Wstępne strojenie dotyczy multikopterów i QuadPlane z ArduPilotem. Ten pojazd nie ma żadnej z wartości, które ustawia.",
+  "inch": "in",
+  "in": {
+    "prop": "Rozmiar śmigła",
+    "cells": "Ogniwa akumulatora",
+    "chemistry": "Typ akumulatora",
+    "cellVolts": "Ogniwo naładowane / rozładowane",
+    "cellMax": "Napięcie ogniwa naładowanego",
+    "cellMin": "Napięcie ogniwa rozładowanego",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "liniowy ciąg, PWM 1100–1940 µs",
+    "safety": "Ustaw też failsafe akumulatora i podstawowe ogrodzenie"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Własny"
+  },
+  "err": {
+    "prop": "Rozmiar śmigła musi mieścić się w zakresie 1–80 cali.",
+    "cells": "Liczba ogniw musi być liczbą całkowitą z zakresu 1–24.",
+    "cellMax": "Napięcie ogniwa naładowanego musi mieścić się w zakresie 3,5–4,5 V.",
+    "cellMin": "Napięcie ogniwa rozładowanego musi mieścić się w zakresie 2,5–3,8 V.",
+    "cellOrder": "Napięcie ogniwa rozładowanego musi być niższe niż naładowanego."
+  },
+  "col": {
+    "param": "Wartość",
+    "vehicle": "Pojazd",
+    "suggested": "Sugerowana",
+    "change": "Zmiana"
+  },
+  "group": {
+    "filters": "Filtry",
+    "accel": "Limity przyspieszenia",
+    "motors": "Silniki i ciąg",
+    "battery": "Akumulator",
+    "safety": "Failsafe i ogrodzenie"
+  },
+  "p": {
+    "gyroFilter": "Filtr żyroskopu",
+    "accelFilter": "Filtr akcelerometru",
+    "rollFltt": "Filtr wartości zadanej prędkości przechyłu",
+    "rollFltd": "Filtr członu D prędkości przechyłu",
+    "rollFlte": "Filtr uchybu prędkości przechyłu",
+    "pitchFltt": "Filtr wartości zadanej prędkości pochylenia",
+    "pitchFltd": "Filtr członu D prędkości pochylenia",
+    "pitchFlte": "Filtr uchybu prędkości pochylenia",
+    "yawFltt": "Filtr wartości zadanej prędkości odchylania",
+    "yawFltd": "Filtr członu D prędkości odchylania",
+    "yawFlte": "Filtr uchybu prędkości odchylania",
+    "rollFilt": "Filtr prędkości przechyłu",
+    "pitchFilt": "Filtr prędkości pochylenia",
+    "yawFilt": "Filtr prędkości odchylania",
+    "accelRoll": "Maks. przyspieszenie przechyłu",
+    "accelPitch": "Maks. przyspieszenie pochylenia",
+    "accelYaw": "Maks. przyspieszenie odchylania",
+    "acroYawP": "Wzmocnienie prędkości odchylania w trybie acro",
+    "acroYRate": "Prędkość odchylania w trybie acro",
+    "thrMixMan": "Mieszanie przepustnicy w trybach ręcznych",
+    "thrustExpo": "Wykładnik krzywej ciągu",
+    "thrustHover": "Ciąg w zawisie",
+    "pwmMin": "PWM silnika min",
+    "pwmMax": "PWM silnika max",
+    "batVoltMax": "Napięcie akumulatora do skalowania pełnego ciągu (max)",
+    "batVoltMin": "Napięcie akumulatora do skalowania ciągu (min)",
+    "battArm": "Minimalne napięcie do uzbrojenia",
+    "battLow": "Niskie napięcie akumulatora",
+    "battCrit": "Krytyczne napięcie akumulatora",
+    "fsLowAct": "Działanie przy niskim napięciu akumulatora",
+    "fsCrtAct": "Działanie przy krytycznym napięciu akumulatora",
+    "fenceEnable": "Ogrodzenie",
+    "fenceType": "Typy ogrodzenia",
+    "fenceAction": "Działanie po przekroczeniu ogrodzenia",
+    "fenceAltMax": "Maks. wysokość ogrodzenia",
+    "fenceRadius": "Promień ogrodzenia",
+    "acczP": "P przyspieszenia pionowego",
+    "acczI": "I przyspieszenia pionowego"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Lądowanie"
+    },
+    "fenceEnable": {
+      "1": "włączone"
+    },
+    "fenceType": {
+      "7": "wysokość, okrąg, wielokąt"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, potem RTL, potem lądowanie"
+    }
+  },
+  "already": "Już ustawione",
+  "allSet": "Pojazd ma już te wartości.",
+  "picked_one": "Zaznaczono {{count}} z {{total}} zmiany",
+  "picked_few": "Zaznaczono {{count}} z {{total}} zmian",
+  "picked_many": "Zaznaczono {{count}} z {{total}} zmian",
+  "picked_other": "Zaznaczono {{count}} z {{total}} zmian",
+  "reviewWrite_one": "Sprawdź i zapisz {{count}} wartość",
+  "reviewWrite_few": "Sprawdź i zapisz {{count}} wartości",
+  "reviewWrite_many": "Sprawdź i zapisz {{count}} wartości",
+  "reviewWrite_other": "Sprawdź i zapisz {{count}} wartości",
+  "next": "Po zapisie",
+  "step1": "Zawisaj przez minutę w trybie AltHold lub Stabilize, aby pojazd nauczył się ciągu zawisu. Obserwuj oscylacje i wylądować, jeśli pojazd się trzęsie.",
+  "step2": "Wylądować i rozbroić, następnie podnieść mieszanie przepustnicy do 0,5 i ustawić regulator przyspieszenia pionowego na podstawie wyuczonego ciągu zawisu.",
+  "hoverNow": "Wyuczony ciąg zawisu: {{value}}",
+  "step3": "Ustaw harmoniczny filtr wycinający na podstawie logu lotu:",
+  "step4": "Wykonaj autotune na każdej osi, a następnie sprawdź wynik na wykresie strojenia.",
+  "source": "Z przewodnika ArduPilot po strojeniu (Setting the Aircraft Up for Tuning). To wartości startowe dla typowej ramy; sprawdź każdą wartość przed lotem."
+}

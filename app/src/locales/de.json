@@ -1153,6 +1153,7 @@
       "tuningExt": "Erweiterte Abstimmung",
       "tuningGraph": "Abstimmungsgraph",
       "tuningNotch": "Notch-Filter",
+      "tuningInitial": "Erstabstimmung",
       "transponder": "ADS-B-Transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",

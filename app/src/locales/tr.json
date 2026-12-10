@@ -1130,6 +1130,7 @@
       "tuningExt": "Gelişmiş ayar",
       "tuningGraph": "Ayar grafiği",
       "tuningNotch": "Çentik filtresi",
+      "tuningInitial": "İlk ayar",
       "transponder": "ADS-B transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
