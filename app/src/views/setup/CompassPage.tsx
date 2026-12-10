@@ -9,6 +9,8 @@ import { useApp, useVehicle } from "../../lib/store";
 import { ParamSeg, ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
 import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
+import { compassOrder } from "../../lib/compassPriority";
+import { CompassOrder } from "./CompassOrder";
 
 const COMPASSES = [
   { id: 0, use: "COMPASS_USE", ofs: "COMPASS_OFS", orient: "COMPASS_ORIENT", ext: "COMPASS_EXTERNAL" },
@@ -26,6 +28,8 @@ export function CompassPage() {
   const [yaw, setYaw] = useState("");
   const [busy, setBusy] = useState(false);
   const present = COMPASSES.filter((c) => params[c.use] !== undefined);
+  // With a priority list, Use is switched there, next to the compass it belongs to.
+  const hasOrder = compassOrder(params) !== null;
   const ids = Array.from(new Set([...present.map((c) => c.id), ...Object.keys(mag.progress).map(Number)])).sort();
   const reports = Object.values(mag.reports);
   const needsAccept = !mag.running && reports.length > 0 && reports.every((r) => r.status === MAG_SUCCESS) && reports.some((r) => !r.autosaved);
@@ -46,6 +50,7 @@ export function CompassPage() {
 
   return (
     <div>
+      <CompassOrder />
       <SectionTitle>{t("setup.compass.title")}</SectionTitle>
       <Lead>{t("setup.compass.lead")}</Lead>
       <div className="mx-3 rounded-lg border border-line bg-panel p-3">
@@ -89,6 +94,7 @@ export function CompassPage() {
       <SectionTitle>{t("setup.compass.compasses")}</SectionTitle>
       {present.map((c) => (
         <div key={c.id}>
+          {!hasOrder && (
           <ParamSeg
             name={c.use}
             label={t("setup.compass.useN", { n: c.id + 1 })}
@@ -98,9 +104,11 @@ export function CompassPage() {
               { v: 0, label: t("setup.off") },
             ]}
           />
+          )}
           <ParamSelect
             name={c.orient}
             label={t("setup.compass.orientN", { n: c.id + 1 })}
+            help={hasOrder ? offsetText(params, c.ofs) : undefined}
             options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
           />
         </div>

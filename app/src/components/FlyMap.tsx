@@ -23,6 +23,7 @@ import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
 import { wrap180 } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
+import { uncachedLayer } from "./uncachedLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
 import { formationLayer } from "./formationLayer";
@@ -165,6 +166,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
+    const uncached = uncachedLayer(map);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
     const formation = editable ? null : formationLayer(map);
@@ -364,6 +366,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       survey?.();
       landing?.();
       overlays.remove();
+      uncached.remove();
       ro.disconnect();
       traffic.current?.remove();
       traffic.current = null;

@@ -17,7 +17,7 @@ import {
   setLayer,
   type SetLayer,
 } from "../lib/maps";
-import { importedSets, refreshOffline, tiles, useOffline } from "../lib/offline";
+import { TERRAIN_ONLY, importedSets, refreshOffline, tiles, useOffline } from "../lib/offline";
 import { useApp } from "../lib/store";
 
 const ZOOMS = Array.from({ length: 21 }, (_, i) => i);
@@ -32,7 +32,7 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
   const imported = editing?.provider === "imported";
   const m = resolveMap(settings, importedSets(sets));
   const pid = editing?.provider ?? m.provider?.id ?? "";
-  const providerName = pid === "custom" ? t("map.customProvider") : pid === "imported" ? t("map.offline.imported") : (providerById(pid)?.name ?? pid);
+  const providerName = pid === "custom" ? t("map.customProvider") : pid === "imported" ? t("map.offline.imported") : pid === TERRAIN_ONLY ? t("map.offline.terrainOnly") : (providerById(pid)?.name ?? pid);
 
   // A new set takes the layers on screen; an existing one keeps its own.
   let layers: SetLayer[] = editing?.layers ?? [];
@@ -40,9 +40,12 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
     layers = [setLayer(m.base), ...(m.overlay ? [setLayer(m.overlay)] : [])];
     if (draft.elevation) layers.push(ELEVATION_SET_LAYER);
   }
+  const notAllowed = !editing && (!m.offline || !!m.problem || !m.base || settings.mapProvider.startsWith("imported:"));
+  // The map may not be kept offline, but the elevation may: offer that alone.
+  const terrainOnly = notAllowed && draft.elevation;
+  if (terrainOnly) layers = [ELEVATION_SET_LAYER];
   const n = countTiles(draft.bounds, draft.minZoom, draft.maxZoom, layers);
   const bytes = estimateBytes(draft.bounds, draft.minZoom, draft.maxZoom, layers);
-  const notAllowed = !editing && (!m.offline || !!m.problem || !m.base || settings.mapProvider.startsWith("imported:"));
   const tooBig = !imported && n > MAX_SET_TILES;
   const patch = (p: Partial<typeof draft>) => useOffline.getState().set({ draft: { ...draft, ...p } });
   const close = () => useOffline.getState().set({ draft: null });
@@ -51,8 +54,8 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
     setBusy(true);
     const spec = {
       name: draft.name.trim() || t("map.offline.untitled"),
-      provider: editing?.provider ?? settings.mapProvider,
-      map_type: editing?.map_type ?? m.type,
+      provider: editing?.provider ?? (terrainOnly ? TERRAIN_ONLY : settings.mapProvider),
+      map_type: editing?.map_type ?? (terrainOnly ? "elevation" : m.type),
       layers,
       bounds: draft.bounds,
       min_zoom: Math.min(draft.minZoom, draft.maxZoom),
@@ -118,6 +121,7 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
         )}
       </div>
       {notAllowed && <p className="text-[11px] text-warn">{t(m.problem ?? "map.offline.notAllowed")}</p>}
+      {terrainOnly && <p className="text-[11px] text-muted">{t("map.offline.terrainOnlyHelp")}</p>}
       {tooBig && <p className="text-[11px] text-warn">{t("map.offline.tooBig", { max: MAX_SET_TILES.toLocaleString() })}</p>}
       {!editing && !notAllowed && settings.mapProvider === "custom" && <p className="text-[10.5px] text-dim">{t("map.notes.custom")}</p>}
       <p className="text-[10.5px] text-dim">{t("map.offline.dragHint")}</p>
@@ -125,9 +129,9 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
         <button className="btn flex-1" onClick={close}>
           {t("common.cancel")}
         </button>
-        <button className="btn btn-primary flex-1" disabled={busy || notAllowed || tooBig || n === 0} onClick={() => void save()}>
+        <button className="btn btn-primary flex-1" disabled={busy || (notAllowed && !terrainOnly) || tooBig || n === 0} onClick={() => void save()}>
           <Download size={13} />
-          {editing ? t("map.offline.saveArea") : t("map.offline.download")}
+          {editing ? t("map.offline.saveArea") : terrainOnly ? t("map.offline.downloadTerrain") : t("map.offline.download")}
         </button>
       </div>
     </div>

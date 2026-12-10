@@ -303,6 +303,20 @@ export interface Param {
   index: number;
 }
 
+/** A mission rebuilt to resume part way (the core's `mission_resume::Resumed`). */
+export interface Resumed {
+  items: MissionItem[];
+  from: number;
+  resume_at: number;
+  has_takeoff: boolean;
+  skipped: number;
+  carried: number;
+  dropped_jumps: number;
+  fingerprint: string;
+  /** Read back and matched; false when only the upload's acknowledgement confirms it. */
+  verified: boolean;
+}
+
 /** Which list a mission transfer is about: the flight plan, the geofence or the rally points. */
 export type MissionKind = "mission" | "fence" | "rally";
 
@@ -1149,6 +1163,14 @@ export const core = {
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
   missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<void>("mission_upload", { items, kind }),
   missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
+  /** Rebuild the vehicle's mission to resume at item `from` and upload it (disarmed only). */
+  missionResume: (from: number, expect: string | null) => invoke<Resumed>("mission_resume", { from, expect }),
+  /** Fingerprint of a mission read from a vehicle (home left out), to tell whether it is still the same mission. */
+  missionFingerprint: (items: MissionItem[]) => invoke<string>("mission_fingerprint", { items }),
+  /** In the air: make item `seq` current and switch to the mission mode. */
+  missionContinueAt: (seq: number) => invoke<void>("mission_continue_at", { seq }),
+  /** Start the mission now, from the ground too (ArduPilot: AUTO + MISSION_START). */
+  missionStartNow: () => invoke<void>("mission_start_now"),
   missionSave: (items: MissionItem[], kind: MissionKind = "mission") => invoke<boolean>("mission_save", { items, kind }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
   /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */

@@ -4,9 +4,10 @@
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, Eye, EyeOff, FolderOpen, GripVertical, Layers, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, EyeOff, FolderOpen, GripVertical, Layers, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
-import { core, type MissionItem } from "../lib/core";
+import { core, inTauri, type MissionItem } from "../lib/core";
+import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
 import { run } from "../lib/actions";
 import { fmtDistance } from "../lib/geo";
 import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
@@ -217,6 +218,7 @@ export function PlanView() {
             <Mountain size={13} />
           </button>
           <OverlaysButton />
+          <MissionCacheButton />
           <Sep />
           <button className="btn btn-ghost h-6 px-1.5" onClick={addTakeoff}>
             +{t("plan.cmd.takeoff")}
@@ -336,6 +338,27 @@ export function PlanView() {
         )}
       </section>
     </div>
+  );
+}
+
+/** "Cache this mission": an offline area over the mission, ready to download. The dot shows how much is cached. */
+function MissionCacheButton() {
+  const { t } = useTranslation();
+  const cache = useMissionCache();
+  const mission = useApp((s) => s.mission);
+  const has = missionBounds(mission) !== null;
+  const dot = cache.level === "cached" ? "bg-ok" : cache.level === "partial" ? "bg-warn" : "";
+  const title = [t("plan.cacheMission.hint"), cache.level !== "none" ? t(`map.offline.missionLevel.${cache.level}`) : ""].filter(Boolean).join("\n");
+  return (
+    <button
+      className="btn btn-ghost h-6 px-1.5 relative"
+      disabled={!has || !inTauri}
+      title={title}
+      onClick={() => draftMissionArea(useApp.getState().mission, t("plan.cacheMission.name", { count: Math.max(0, mission.length - 1) }))}
+    >
+      <CloudDownload size={13} />
+      {dot && <i className={`absolute top-0.5 end-0.5 w-1.5 h-1.5 rounded-full ${dot}`} />}
+    </button>
   );
 }
 
