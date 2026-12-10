@@ -598,3 +598,24 @@ input, select, textarea { user-select: text; }
   to { transform: scale(1.4); opacity: 0; }
 }
 .tap-aim-ring { animation: tap-aim-ring 650ms ease-out forwards; }
+
+/* 3D view (components/map3d): the 2D map's controls hide under it; Cesium's credits sit small at the bottom right. */
+.mvx-3d-on .leaflet-control-container {
+  display: none;
+}
+.mvx-3d .cesium-widget,
+.mvx-3d .cesium-widget canvas {
+  width: 100%;
+  height: 100%;
+}
+.mvx-3d-credits .cesium-credit-textContainer,
+.mvx-3d-credits .cesium-credit-logoContainer {
+  display: inline;
+}
+.mvx-3d-credits .cesium-credit-logoContainer img {
+  height: 14px;
+  vertical-align: middle;
+}
+.mvx-3d-credits a {
+  color: inherit;
+}

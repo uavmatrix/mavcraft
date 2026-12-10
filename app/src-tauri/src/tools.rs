@@ -14,6 +14,8 @@ use mavcraft_core::logs::{LandingWatch, LogEntry};
 use mavcraft_core::scripting::{self, AppletIndex, ScriptsListing};
 use mavcraft_core::{Gcs, LinkConfig};
 use mavcraft_firmware::bootloader::Bootloader;
+use mavcraft_firmware::dfu::DfuBoard;
+use mavcraft_firmware::flash_image::{FlashImage, FlashImageInfo};
 use mavcraft_firmware::image::ImageInfo;
 use mavcraft_firmware::manifest::{self, FirmwareChoice};
 use mavcraft_firmware::{FirmwareImage, Stage};
@@ -736,12 +738,15 @@ fn find_board(
     cancel: &AtomicBool,
     wait: Duration,
     closed_link: &Mutex<Option<String>>,
+    passive: bool,
 ) -> Result<SerialBl, mavcraft_firmware::Error> {
     let url = g.link_url();
     let serial = url
         .as_deref()
         .is_some_and(|u| matches!(LinkConfig::parse(u), Ok(LinkConfig::Serial { .. })));
-    if serial {
+    // Passive: only look (a board just flashed in DFU mode starts its new
+    // bootloader by itself); never restart or drop the connected vehicle.
+    if serial && !passive {
         let reboot = g.target().0 != 0;
         // Never restart a flying vehicle.
         if reboot && g.telemetry().armed {
@@ -829,7 +834,12 @@ fn reconnect(g: &Gcs, app: &AppHandle, closed_link: &Mutex<Option<String>>) {
 /// connected over USB it is rebooted into the bootloader first; otherwise
 /// the user plugs the board in within `wait_s` seconds.
 #[tauri::command]
-pub async fn fw_detect(state: State<'_, ToolsState>, wait_s: u64) -> CmdResult<DetectedBoard> {
+pub async fn fw_detect(
+    state: State<'_, ToolsState>,
+    wait_s: u64,
+    passive: Option<bool>,
+) -> CmdResult<DetectedBoard> {
+    let passive = passive.unwrap_or(false);
     let (g, app, cancel, held, closed) = (
         state.gcs.clone(),
         state.app.clone(),
@@ -850,6 +860,7 @@ pub async fn fw_detect(state: State<'_, ToolsState>, wait_s: u64) -> CmdResult<D
             &cancel,
             Duration::from_secs(wait_s.clamp(1, 120)),
             &closed,
+            passive,
         )
         .map_err(fw_err)
     })
@@ -950,7 +961,7 @@ pub async fn fw_flash(
                 } else {
                     wait.max(Duration::from_secs(60))
                 };
-                find_board(&g, &app, &cancel, w, &closed)
+                find_board(&g, &app, &cancel, w, &closed, false)
             },
             &|stage, done, total| emit(&app, ToolsEvent::Fw { stage, done, total }),
             &|attempt, e| {
@@ -1031,6 +1042,252 @@ pub fn fw_cancel(state: State<'_, ToolsState>) {
         );
         std::thread::spawn(move || reconnect(&g, &app, &closed));
     }
+}
+
+// ------------------------------------------------------------------ DFU
+
+/// A board seen in DFU mode, without opening it: lets the page say "found,
+/// but Windows has no driver for it" before the user presses anything.
+#[derive(Serialize)]
+pub struct DfuSeen {
+    vendor_id: u16,
+    product_id: u16,
+    /// The Windows driver bound to it ("WinUSB" works), when the OS says.
+    driver: Option<String>,
+}
+
+#[tauri::command]
+pub async fn dfu_present() -> CmdResult<Option<DfuSeen>> {
+    blocking(|| {
+        Ok(
+            mavcraft_firmware::dfu::usb::present().map(|(vendor_id, product_id, driver)| DfuSeen {
+                vendor_id,
+                product_id,
+                driver,
+            }),
+        )
+    })
+    .await
+}
+
+fn dfu_tick(app: &AppHandle) -> impl Fn(Duration) + '_ {
+    move |left| {
+        emit(
+            app,
+            ToolsEvent::FwPhase {
+                phase: "search",
+                left_s: Some(left.as_secs()),
+                attempt: None,
+                detail: None,
+            },
+        )
+    }
+}
+
+/// Wait up to `wait_s` for a board in DFU mode and read what it is.
+#[tauri::command]
+pub async fn dfu_find(state: State<'_, ToolsState>, wait_s: u64) -> CmdResult<DfuBoard> {
+    let (app, cancel) = (state.app.clone(), state.cancel_fw.clone());
+    cancel.store(false, Ordering::SeqCst);
+    blocking(move || {
+        emit(&app, ToolsEvent::FwSearching);
+        let tick = dfu_tick(&app);
+        let (_dfu, board) = mavcraft_firmware::dfu::usb::find(
+            Duration::from_secs(wait_s.clamp(1, 120)),
+            None,
+            &cancel,
+            &tick,
+        )
+        .map_err(fw_err)?;
+        phase(&app, "found");
+        Ok(board)
+    })
+    .await
+}
+
+/// ArduPilot builds with the bootloader included, for every board.
+#[tauri::command]
+pub async fn dfu_list(state: State<'_, ToolsState>) -> CmdResult<Vec<FirmwareChoice>> {
+    let app = state.app.clone();
+    let cache = app
+        .path()
+        .app_cache_dir()
+        .unwrap_or_else(|_| std::env::temp_dir());
+    blocking(move || {
+        manifest::ardupilot_with_bootloader(&cache, &|done, total| {
+            emit(&app, ToolsEvent::FwDownload { done, total })
+        })
+        .map_err(fw_err)
+    })
+    .await
+}
+
+/// Pick a local .hex or .bin for DFU. A .bin goes to the start of flash.
+#[tauri::command]
+pub async fn dfu_pick_file() -> CmdResult<Option<(String, FlashImageInfo)>> {
+    let Some(f) = rfd::AsyncFileDialog::new()
+        .add_filter("Flash image", &["hex", "bin"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let bytes = f.read().await;
+    let (img, format) = local_image(&f.path().to_string_lossy(), &bytes).map_err(fw_err)?;
+    Ok(Some((
+        f.path().to_string_lossy().to_string(),
+        img.info(format),
+    )))
+}
+
+/// A local DFU image: the extension decides (.hex or .bin), else the content.
+fn local_image(
+    path: &str,
+    bytes: &[u8],
+) -> Result<(FlashImage, &'static str), mavcraft_firmware::Error> {
+    let ext = std::path::Path::new(path)
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase());
+    let hex = match ext.as_deref() {
+        Some("hex" | "ihx") => true,
+        Some("bin") => false,
+        _ => FlashImage::looks_like_hex(bytes),
+    };
+    if hex {
+        Ok((FlashImage::from_hex(bytes)?, "hex"))
+    } else {
+        Ok((FlashImage::from_bin(bytes, DFU_FLASH_START)?, "bin"))
+    }
+}
+
+/// Where STM32 and AT32 flash starts (a .bin has no address of its own).
+const DFU_FLASH_START: u32 = 0x0800_0000;
+
+fn download_retry(
+    app: &AppHandle,
+    cancel: &AtomicBool,
+    urls: &[String],
+) -> Result<Vec<u8>, mavcraft_firmware::Error> {
+    let mut last = None;
+    for u in urls {
+        for attempt in 1..=3u64 {
+            match manifest::download(u, &|done, total| {
+                emit(app, ToolsEvent::FwDownload { done, total })
+            }) {
+                Ok(b) => return Ok(b),
+                Err(e) => {
+                    log::warn!("download {u} attempt {attempt}: {e}");
+                    // A missing file won't appear on retry: try the next URL.
+                    let missing = e.to_string().contains("404");
+                    last = Some(e);
+                    if cancel.load(Ordering::SeqCst) {
+                        return Err(mavcraft_firmware::Error::Cancelled);
+                    }
+                    if missing {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_secs(attempt));
+                }
+            }
+        }
+    }
+    Err(last.unwrap_or(mavcraft_firmware::Error::Download(
+        "nothing to download".into(),
+    )))
+}
+
+/// Write a board in DFU mode: an ArduPilot build with its bootloader (`url`
+/// to a `*_with_bl.hex`), the ArduPilot bootloader alone for
+/// `bootloader` (a board target; the whole flash is erased so it waits for
+/// firmware), or a local `.hex`/`.bin`. Downloads first, then waits for the
+/// board, erases, writes, reads back, and starts the new code.
+#[tauri::command]
+pub async fn dfu_flash(
+    state: State<'_, ToolsState>,
+    url: Option<String>,
+    file: Option<String>,
+    bootloader: Option<String>,
+    device: Option<String>,
+    wait_s: Option<u64>,
+) -> CmdResult<FlashImageInfo> {
+    let (app, cancel) = (state.app.clone(), state.cancel_fw.clone());
+    cancel.store(false, Ordering::SeqCst);
+    let wait = Duration::from_secs(wait_s.unwrap_or(30).clamp(1, 120));
+    blocking(move || {
+        phase(&app, "download");
+        // A .bin is a whole-flash image (a bootloader): erase everything so
+        // the bootloader finds no stale firmware. A .hex keeps what it
+        // doesn't cover (ArduPilot parameters).
+        let (img, format) = match (url, file, bootloader) {
+            (Some(u), _, _) => {
+                let b = download_retry(&app, &cancel, &[u]).map_err(fw_err)?;
+                (FlashImage::from_hex(&b).map_err(fw_err)?, "hex")
+            }
+            (None, Some(f), _) => {
+                let b = std::fs::read(&f).map_err(io_err)?;
+                local_image(&f, &b).map_err(fw_err)?
+            }
+            (None, None, Some(p)) => {
+                let b = download_retry(&app, &cancel, &manifest::bootloader_urls(&p))
+                    .map_err(fw_err)?;
+                (
+                    FlashImage::from_bin(&b, DFU_FLASH_START).map_err(fw_err)?,
+                    "bin",
+                )
+            }
+            _ => return Err(io_err("no firmware given")),
+        };
+        let erase_all = format == "bin";
+        if cancel.load(Ordering::SeqCst) {
+            return Err(fw_err(mavcraft_firmware::Error::Cancelled));
+        }
+        emit(&app, ToolsEvent::FwSearching);
+        let tick = dfu_tick(&app);
+        let (mut dfu, board) =
+            mavcraft_firmware::dfu::usb::find(wait, device.as_deref(), &cancel, &tick)
+                .map_err(fw_err)?;
+        phase(&app, "found");
+        log::info!(
+            "DFU: {:04x}:{:04x} {} ({}), writing {} bytes at 0x{:08x}{}",
+            board.vendor_id,
+            board.product_id,
+            board.layout,
+            board.sectors,
+            img.size(),
+            img.start(),
+            if erase_all {
+                ", whole flash erased"
+            } else {
+                ""
+            }
+        );
+        dfu.flash(
+            &img,
+            erase_all,
+            &|stage, done, total| emit(&app, ToolsEvent::Fw { stage, done, total }),
+            &cancel,
+        )
+        .map_err(fw_err)?;
+        emit(
+            &app,
+            ToolsEvent::Fw {
+                stage: Stage::Reboot,
+                done: 0,
+                total: 1,
+            },
+        );
+        dfu.leave();
+        emit(
+            &app,
+            ToolsEvent::Fw {
+                stage: Stage::Reboot,
+                done: 1,
+                total: 1,
+            },
+        );
+        Ok(img.info(format))
+    })
+    .await
 }
 
 /// The firmware the connected vehicle runs, for the firmware page.

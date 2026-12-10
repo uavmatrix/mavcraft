@@ -12,6 +12,7 @@ import { applyGroundStation } from "./lib/groundStation";
 import { startFollowBridge } from "./lib/follow";
 import { startRemoteIdBridge } from "./lib/remoteId";
 import { startSigning } from "./lib/signing";
+import { startHighLatency } from "./lib/highLatency";
 import { startStreamRates } from "./lib/streamRates";
 import { useApp } from "./lib/store";
 import { FlyView } from "./views/FlyView";
@@ -37,6 +38,7 @@ export function App() {
       void applyGroundStation().catch(() => {});
       startSigning();
       startStreamRates();
+      startHighLatency();
     }
     startPreflight();
   }, []);

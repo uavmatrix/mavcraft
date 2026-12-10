@@ -75,6 +75,21 @@ export interface Ask {
   danger: boolean;
   /** i18n key under `safety.` for the button that says no (default "Cancel"). */
   no?: string;
+  /** It goes over the satellite link: the dialog says the answer is slow. */
+  satellite?: boolean;
+}
+
+/** Leaving the links, or writing parameters: not a command over the satellite link. */
+const NOT_SENT: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "params"]);
+
+/**
+ * `askFor`, for a vehicle heard only over a high latency (satellite) link:
+ * every command is confirmed, saying the answer can take a while.
+ */
+export function askForSatellite(action: Action, armed: boolean): Ask | null {
+  const q = askFor(action, armed);
+  if (NOT_SENT.has(action.kind)) return q;
+  return q ? { ...q, satellite: true } : { key: "satellite", danger: false, satellite: true };
 }
 
 /**
@@ -178,6 +193,14 @@ export function armedNow(): boolean {
 
 /** `guarded` for the active vehicle: the usual way UI code sends a command. */
 export function guard(action: Action, send: () => unknown, confirmed = false): Promise<boolean> {
+  if (useApp.getState().t?.high_latency && !confirmed) {
+    return (async () => {
+      const q = askForSatellite(action, armedNow());
+      if (q && !(await ask(q))) return false;
+      await send();
+      return true;
+    })();
+  }
   return guarded(action, armedNow(), send, confirmed);
 }
 

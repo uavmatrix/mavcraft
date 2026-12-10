@@ -48,10 +48,14 @@ export const STALE_SLOW_MS = 6000;
 /** Below this many messages a second the link counts as slow. */
 export const SLOW_LINK_MSGS = 5;
 
-type StaleTel = Pick<Telemetry, "heartbeat_age_ms"> & Partial<Pick<Telemetry, "link_msgs_per_s">>;
+/** Over a high latency (satellite) link an update comes every 5 s or so: this old is still current. */
+export const STALE_HL_MS = 15000;
+
+type StaleTel = Pick<Telemetry, "heartbeat_age_ms"> & Partial<Pick<Telemetry, "link_msgs_per_s" | "high_latency">>;
 
 /** How old data may get before it is shown as stale, for this link. */
 export function staleAfter(tel: StaleTel | null): number {
+  if (tel?.high_latency) return STALE_HL_MS;
   const rate = tel?.link_msgs_per_s ?? 0;
   return rate > 0 && rate < SLOW_LINK_MSGS ? STALE_SLOW_MS : STALE_MS;
 }

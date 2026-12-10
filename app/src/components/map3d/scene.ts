@@ -1,0 +1,921 @@
+// The 3D view's Cesium scene, driven imperatively like the 2D map, so
+// telemetry never causes React renders. One instance per 3D map on screen.
+import "./cesiumBase";
+import {
+  BillboardCollection,
+  CesiumWidget,
+  ColorMaterialProperty,
+  ConstantPositionProperty,
+  ConstantProperty,
+  Credit,
+  type Entity,
+  HorizontalOrigin,
+  KeyboardEventModifier,
+  ImageryLayer,
+  Ion,
+  LabelCollection,
+  LabelStyle,
+  PolylineCollection,
+  PolylineDashMaterialProperty,
+  Material,
+  ScreenSpaceEventHandler,
+  ScreenSpaceEventType,
+  SkyAtmosphere,
+  UrlTemplateImageryProvider,
+  VerticalOrigin,
+  createGooglePhotorealistic3DTileset,
+  createOsmBuildingsAsync,
+  createWorldTerrainAsync,
+  type Cesium3DTileset,
+  type TerrainProvider,
+  type Billboard,
+  type Label,
+  type Polyline,
+} from "@cesium/engine";
+import {
+  BoundingSphere,
+  Cartesian2,
+  Cartesian3,
+  Cartographic,
+  Color,
+  HeadingPitchRange,
+  Math as CMath,
+  Matrix4,
+  NearFarScalar,
+  Rectangle,
+} from "@cesium/core";
+import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../lib/core";
+import { inTauri } from "../../lib/core";
+import type { ResolvedLayer, ResolvedMap } from "../../lib/maps";
+import { tileBase } from "../../lib/offline";
+import { cameraOffset, countUse, pilotView, replacesTerrain, type Buildings3D, type Camera3D, type Terrain3D } from "../../lib/map3d";
+import type { Profile } from "../../lib/terrainProfile";
+import { lowSamples, type LegClearance } from "../../lib/clearance";
+import { awsTerrain } from "./awsTerrain";
+import { fmtNum, unitOf } from "../../lib/units";
+import i18n from "../../i18n";
+import { geoidHeight } from "./geoid";
+import { dragMetres, drawHeight, frame } from "./terrainMath";
+
+export interface SceneOptions {
+  /** Plan map: pins can be dragged, clicks add waypoints. */
+  editable: boolean;
+  credits: HTMLElement;
+  /** A pin was dragged: up/down to `z` (metres, the row's own frame), or along the ground. */
+  onMoveWp: (seq: number, change: { dz?: number; lat?: number; lon?: number }) => void;
+  onSelectWp: (seq: number) => void;
+  onClickGround: (lat: number, lon: number) => void;
+  /** The camera moved (for the compass and tilt read-outs). */
+  onCamera: (heading: number, pitch: number) => void;
+  /** The user took over the camera (drag or wheel) in a mode that steers it. */
+  onUserCamera: () => void;
+}
+
+export interface Sources {
+  terrain: Terrain3D;
+  buildings: Buildings3D;
+  exaggeration: number;
+  cesiumKey?: string;
+  googleKey?: string;
+}
+
+/** Why a source didn't load, for the chip over the view. */
+export type SourceProblem = { what: "terrain" | "buildings"; why: "key" | "failed" } | null;
+
+const MAGENTA = Color.fromCssColorString("#e040fb");
+const RED = Color.fromCssColorString("#ef4b45");
+const ORANGE = Color.fromCssColorString("#f97316");
+const STEM = Color.WHITE.withAlpha(0.55);
+
+/** Numbered round pin, drawn once per look. */
+const pinCache = new Map<string, HTMLCanvasElement>();
+function pin(text: string, fill: string, selected: boolean): HTMLCanvasElement {
+  const k = `${text}|${fill}|${selected}`;
+  const hit = pinCache.get(k);
+  if (hit) return hit;
+  const s = 2;
+  const c = document.createElement("canvas");
+  c.width = c.height = 28 * s;
+  const g = c.getContext("2d")!;
+  g.scale(s, s);
+  g.beginPath();
+  g.arc(14, 14, selected ? 12.5 : 11, 0, Math.PI * 2);
+  g.fillStyle = fill;
+  g.fill();
+  g.lineWidth = selected ? 3 : 2;
+  g.strokeStyle = selected ? "#ffffff" : "rgba(255,255,255,.9)";
+  g.stroke();
+  g.fillStyle = "#fff";
+  g.font = "700 11px Inter, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 14, 14.5);
+  pinCache.set(k, c);
+  return c;
+}
+
+function homePin(): HTMLCanvasElement {
+  const k = "home";
+  const hit = pinCache.get(k);
+  if (hit) return hit;
+  const s = 2;
+  const c = document.createElement("canvas");
+  c.width = c.height = 26 * s;
+  const g = c.getContext("2d")!;
+  g.scale(s, s);
+  g.beginPath();
+  g.arc(13, 13, 10, 0, Math.PI * 2);
+  g.fillStyle = "rgba(10,10,10,.85)";
+  g.fill();
+  g.lineWidth = 2;
+  g.strokeStyle = "#3fb67a";
+  g.stroke();
+  g.fillStyle = "#3fb67a";
+  g.font = "800 10px Inter, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("H", 13, 13.5);
+  pinCache.set(k, c);
+  return c;
+}
+
+/** Vehicle icon (the 2D map's SVG) as an image, cached by its markup. */
+const svgCache = new Map<string, HTMLImageElement>();
+function svgImage(svg: string): HTMLImageElement {
+  let img = svgCache.get(svg);
+  if (!img) {
+    img = new Image();
+    // As a file of its own the markup needs its namespace.
+    const doc = svg.includes("xmlns=") ? svg : svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}`;
+    svgCache.set(svg, img);
+    if (svgCache.size > 64) svgCache.delete(svgCache.keys().next().value!);
+  }
+  return img;
+}
+
+const LABEL_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
+const LABEL_BG = new Color(0.04, 0.04, 0.04, 0.78);
+
+/** What a waypoint pin entity carries, for picking. */
+interface PinTag {
+  wp: number;
+}
+
+export class Scene3D {
+  readonly widget: CesiumWidget;
+  private opts: SceneOptions;
+  private sources: Sources = { terrain: "aws", buildings: "none", exaggeration: 1 };
+  private tileset: Cesium3DTileset | null = null;
+  private sourceRev = 0;
+  /** Bumped when what heights draw at changes (exaggeration), so cached live positions are redrawn. */
+  private heightRev = 0;
+  private drawnRev = -1;
+  /** Bumped when a building/3D surface finishes loading (or goes away). */
+  private surfaceRev = 0;
+  private handler: ScreenSpaceEventHandler;
+  // Live things, as primitives (cheap to move every frame).
+  private bbs: BillboardCollection;
+  private labels: LabelCollection;
+  private lines: PolylineCollection;
+  private vehicle: Billboard;
+  private vehicleTag: Label;
+  private vehicleIcon = "";
+  private drop: Polyline;
+  private trail: Polyline;
+  private trailPts: Cartesian3[] = [];
+  private trailLast: { lat: number; lon: number; alt: number } | null = null;
+  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string }>();
+  private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
+  private home: Billboard;
+  // Mission, as entities (changes only on edits).
+  private missionEntities: Entity[] = [];
+  private pins = new Map<number, Entity>();
+  private profile: Profile | null = null;
+  private camera: Camera3D = "follow";
+  private steering = false;
+  private lastVeh: { lat: number; lon: number; alt: number; hdg: number } | null = null;
+  private groundUnderVehicle: number | null = null;
+  private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
+  private destroyed = false;
+  private framed = false;
+
+  constructor(el: HTMLElement, opts: SceneOptions) {
+    this.opts = opts;
+    Ion.defaultAccessToken = "";
+    this.widget = new CesiumWidget(el, {
+      baseLayer: false,
+      terrainProvider: awsTerrain(),
+      skyBox: false,
+      skyAtmosphere: new SkyAtmosphere(),
+      scene3DOnly: true,
+      requestRenderMode: true,
+      maximumRenderTimeChange: Infinity,
+      targetFrameRate: 30,
+      creditContainer: opts.credits,
+      showRenderLoopErrors: false,
+      msaaSamples: 4,
+    });
+    const scene = this.widget.scene;
+    scene.globe.depthTestAgainstTerrain = true;
+    scene.globe.baseColor = Color.fromCssColorString("#1c2420");
+    scene.globe.showGroundAtmosphere = true;
+    scene.fog.enabled = true;
+    scene.fog.density = 0.00018;
+    scene.globe.maximumScreenSpaceError = 1.6;
+    scene.screenSpaceCameraController.minimumZoomDistance = 15;
+    // Keep the camera above ground: collision with terrain and tiles.
+    scene.screenSpaceCameraController.enableCollisionDetection = true;
+    this.bbs = scene.primitives.add(new BillboardCollection({ scene }));
+    this.labels = scene.primitives.add(new LabelCollection({ scene }));
+    this.lines = scene.primitives.add(new PolylineCollection());
+    this.trail = this.lines.add({ positions: [], width: 2, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.8) }) });
+    this.drop = this.lines.add({ positions: [], width: 1, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.7) }), show: false });
+    this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 26, height: 26 });
+    this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: 48, height: 48, disableDepthTestDistance: Number.POSITIVE_INFINITY });
+    this.vehicleTag = this.labels.add({
+      position: Cartesian3.ZERO,
+      show: false,
+      font: LABEL_FONT,
+      showBackground: true,
+      backgroundColor: LABEL_BG,
+      fillColor: Color.WHITE,
+      pixelOffset: new Cartesian2(0, -34),
+      verticalOrigin: VerticalOrigin.BOTTOM,
+      horizontalOrigin: HorizontalOrigin.CENTER,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    });
+
+    this.handler = new ScreenSpaceEventHandler(scene.canvas);
+    this.wireInput();
+    scene.camera.changed.addEventListener(() => this.opts.onCamera(scene.camera.heading, scene.camera.pitch));
+    scene.camera.percentageChanged = 0.01;
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.handler.destroy();
+    this.widget.destroy();
+  }
+
+  // ---------------------------------------------------------------- sources
+
+  /** Map imagery: the base map the user picked on the 2D map, from the tile store. */
+  setImagery(m: ResolvedMap) {
+    const layers = this.widget.imageryLayers;
+    layers.removeAll();
+    if (!m.base || m.problem) return;
+    const add = (l: ResolvedLayer, credit: string) => {
+      const url = inTauri ? `${tileBase}${l.key}/{z}/{x}/{y}` : l.url.replace("{zoom}", "{z}");
+      if (!url) return;
+      const p = new UrlTemplateImageryProvider({
+        url,
+        maximumLevel: l.maxNativeZoom,
+        // No minimumLevel: Cesium would cover the whole globe with tiles of
+        // that level (millions for an offline set starting at zoom 12) and
+        // stall. Zooms the source lacks just fail and show the plain globe.
+        tileWidth: l.tileSize,
+        tileHeight: l.tileSize,
+        credit: credit ? new Credit(credit, false) : undefined,
+      });
+      // Missing tiles are normal (zooms or areas the source lacks); a listener
+      // keeps Cesium from logging each one.
+      p.errorEvent.addEventListener(() => undefined);
+      const layer = new ImageryLayer(p);
+      if (m.filterDark) {
+        layer.brightness = 0.55;
+        layer.saturation = 0.5;
+      }
+      layers.add(layer);
+    };
+    add(m.base, m.attribution);
+    if (m.overlay) add(m.overlay, "");
+    this.widget.scene.requestRender();
+  }
+
+  /** Terrain and buildings. Resolves with what didn't load, if anything. */
+  async setSources(s: Sources): Promise<SourceProblem> {
+    const prev = this.sources;
+    this.sources = s;
+    const rev = ++this.sourceRev;
+    const scene = this.widget.scene;
+    if (prev.exaggeration !== s.exaggeration) {
+      scene.verticalExaggeration = s.exaggeration;
+      this.heightRev++;
+      this.trailPts = [];
+      this.trailLast = null;
+    }
+    let problem: SourceProblem = null;
+    if (s.cesiumKey) Ion.defaultAccessToken = s.cesiumKey;
+    // Every source here is above the WGS84 ellipsoid (the app's own terrain
+    // adds the EGM96 geoid to its sea-level heights), so they line up with
+    // each other and with what we draw at amsl + geoid.
+    if (prev.terrain !== s.terrain || (s.terrain === "cesium" && prev.cesiumKey !== s.cesiumKey)) {
+      let t: TerrainProvider | null = null;
+      try {
+        if (s.terrain === "cesium") {
+          if (!s.cesiumKey) problem = { what: "terrain", why: "key" };
+          else {
+            t = await createWorldTerrainAsync({ requestVertexNormals: true });
+            countUse("ion");
+          }
+        }
+      } catch {
+        problem = { what: "terrain", why: "failed" };
+        t = null;
+      }
+      if (rev !== this.sourceRev || this.destroyed) return problem;
+      scene.terrainProvider = t ?? awsTerrain();
+      scene.globe.enableLighting = false;
+    }
+    const keyChanged = s.buildings === "osm" ? prev.cesiumKey !== s.cesiumKey : s.buildings === "google" ? prev.googleKey !== s.googleKey : false;
+    if (prev.buildings !== s.buildings || keyChanged || (!this.tileset && s.buildings !== "none")) {
+      if (this.tileset) {
+        scene.primitives.remove(this.tileset);
+        this.tileset = null;
+        this.surfaceRev++;
+      }
+      // Kept local until we know this load is still the one wanted: an older
+      // load that finishes late must not replace or drop a newer tileset.
+      let loaded: Cesium3DTileset | null = null;
+      try {
+        if (s.buildings === "osm") {
+          if (!s.cesiumKey) problem ??= { what: "buildings", why: "key" };
+          else {
+            loaded = await createOsmBuildingsAsync();
+            countUse("ion");
+          }
+        } else if (s.buildings === "google") {
+          if (!s.googleKey) problem ??= { what: "buildings", why: "key" };
+          else {
+            loaded = await createGooglePhotorealistic3DTileset({ key: s.googleKey }, { maximumScreenSpaceError: 8 });
+            // Each root request starts a billed session (up to 3 h).
+            countUse("google");
+          }
+        }
+      } catch {
+        problem ??= { what: "buildings", why: "failed" };
+        loaded = null;
+      }
+      if (rev !== this.sourceRev || this.destroyed) {
+        if (loaded && !loaded.isDestroyed()) loaded.destroy();
+        return problem;
+      }
+      if (this.tileset) scene.primitives.remove(this.tileset);
+      this.tileset = loaded;
+      if (loaded) {
+        loaded.tileLoad.addEventListener(() => scene.requestRender());
+        scene.primitives.add(loaded);
+      }
+      this.surfaceRev++;
+    }
+    // Google's tiles carry their own ground: no globe under them.
+    scene.globe.show = !(replacesTerrain(s.buildings) && this.tileset);
+    this.redrawMission();
+    scene.requestRender();
+    return problem;
+  }
+
+  /** Changes whenever the building surface appears, goes or is swapped. */
+  get surfaceKey(): string {
+    return `${this.tileset ? this.sources.buildings : "none"}#${this.surfaceRev}`;
+  }
+
+  /** Drawn (ellipsoidal, exaggerated) height of a sea-level height at a place. */
+  private H(amsl: number, lat: number, lon: number) {
+    return drawHeight(amsl, geoidHeight(lat, lon), this.sources.exaggeration);
+  }
+
+  private pos(lat: number, lon: number, amsl: number) {
+    return Cartesian3.fromDegrees(lon, lat, this.H(amsl, lat, lon));
+  }
+
+  // ---------------------------------------------------------------- building tops
+
+  /** Building tops (m AMSL) under these points, or null where none. Only when buildings are on. */
+  async buildingTops(points: { lat: number; lon: number }[]): Promise<(number | null)[] | null> {
+    if (!this.tileset || !points.length) return null;
+    const scene = this.widget.scene;
+    if (!scene.sampleHeightSupported) return null;
+    const cs = points.map((p) => Cartographic.fromDegrees(p.lon, p.lat));
+    try {
+      const exclude = [...this.widget.entities.values, this.bbs, this.labels, this.lines];
+      const got = await scene.sampleHeightMostDetailed(cs, exclude as never);
+      const k = this.sources.exaggeration || 1;
+      // Undo exaggeration, then ellipsoid → sea level.
+      return got.map((c, i) => (c && c.height !== undefined && Number.isFinite(c.height) ? c.height / k - geoidHeight(points[i].lat, points[i].lon) : null));
+    } catch {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------- mission
+
+  /** Draw the route from its terrain profile: pins with height over ground,
+   *  the path, a curtain down to the ground, and red where it comes too close. */
+  setMission(items: MissionItem[], profile: Profile | null, legs: LegClearance[], selected: number | null, minClearance: number, tops: (number | null)[] | null) {
+    this.mission = { items, legs, selected, minClearance, tops };
+    this.profile = profile;
+    this.redrawMission();
+  }
+
+  private mission: { items: MissionItem[]; legs: LegClearance[]; selected: number | null; minClearance: number; tops: (number | null)[] | null } = {
+    items: [],
+    legs: [],
+    selected: null,
+    minClearance: 0,
+    tops: null,
+  };
+
+  private redrawMission() {
+    if (this.destroyed) return;
+    const ents = this.widget.entities;
+    ents.suspendEvents();
+    for (const e of this.missionEntities) ents.remove(e);
+    this.missionEntities = [];
+    this.pins.clear();
+    const p = this.profile;
+    const { items, legs, selected, minClearance, tops } = this.mission;
+    if (p && p.samples.length > 1) {
+      // Path, broken where heights are unknown.
+      const low = lowSamples(p, tops, minClearance);
+      let run: Cartesian3[] = [];
+      let wall: number[] = [];
+      let floor: number[] = [];
+      let bad: Cartesian3[] = [];
+      const flush = () => {
+        if (run.length > 1) {
+          this.missionEntities.push(
+            ents.add({
+              polyline: {
+                positions: run,
+                width: this.opts.editable ? 3 : 2.5,
+                material: this.opts.editable ? new ColorMaterialProperty(MAGENTA) : new PolylineDashMaterialProperty({ color: MAGENTA, dashLength: 14 }),
+                arcType: 0,
+              },
+            }),
+          );
+          this.missionEntities.push(
+            ents.add({
+              wall: {
+                positions: Cartesian3.fromDegreesArrayHeights(wall),
+                minimumHeights: floor,
+                material: MAGENTA.withAlpha(0.13),
+                outline: false,
+              },
+            }),
+          );
+        }
+        run = [];
+        wall = [];
+        floor = [];
+      };
+      const flushBad = () => {
+        if (bad.length > 1) this.missionEntities.push(ents.add({ polyline: { positions: bad, width: 5, material: new ColorMaterialProperty(RED), arcType: 0 } }));
+        bad = [];
+      };
+      p.samples.forEach((s, i) => {
+        const a = p.planned[i];
+        const g = p.ground[i];
+        if (a === null || g === null) {
+          flush();
+          flushBad();
+          return;
+        }
+        const c = this.pos(s.lat, s.lon, a);
+        run.push(c);
+        wall.push(s.lon, s.lat, this.H(a, s.lat, s.lon));
+        floor.push(this.H(g, s.lat, s.lon));
+        if (low[i]) bad.push(c);
+        else {
+          if (bad.length) bad.push(c);
+          flushBad();
+        }
+      });
+      flush();
+      flushBad();
+      // Home, on the ground (the Fly view moves it with the vehicle's home).
+      const h0 = p.vertices[0];
+      if (h0?.seq === 0 && p.homeGround !== null && this.opts.editable) {
+        this.missionEntities.push(
+          ents.add({ position: this.pos(h0.lat, h0.lon, p.homeGround), billboard: { image: homePin(), width: 26, height: 26, disableDepthTestDistance: Number.POSITIVE_INFINITY } }),
+        );
+      }
+      // Pins and stems.
+      for (const v of p.vertices) {
+        if (v.seq === 0 || v.amsl === null) continue;
+        const k = p.samples.findIndex((s) => Math.abs(s.d - v.d) < 1e-6);
+        const g = k >= 0 ? p.ground[k] : null;
+        const it = items[v.seq];
+        const at = this.pos(v.lat, v.lon, v.amsl);
+        if (g !== null) {
+          this.missionEntities.push(
+            ents.add({ polyline: { positions: [at, this.pos(v.lat, v.lon, g)], width: 1, material: new ColorMaterialProperty(STEM), arcType: 0 } }),
+          );
+        }
+        const kind = it?.command === 22 ? "#16a34a" : it?.command === 21 || it?.command === 85 ? "#f97316" : "#e040fb";
+        const agl = g === null ? null : v.amsl - g;
+        const e = ents.add({
+          position: at,
+          billboard: { image: pin(String(v.seq), kind, selected === v.seq), width: 24, height: 24, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          label: {
+            text: agl === null ? "" : aglText(agl),
+            font: LABEL_FONT,
+            showBackground: true,
+            backgroundColor: LABEL_BG,
+            fillColor: Color.WHITE,
+            pixelOffset: new Cartesian2(16, 0),
+            horizontalOrigin: HorizontalOrigin.LEFT,
+            verticalOrigin: VerticalOrigin.CENTER,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            scaleByDistance: new NearFarScalar(500, 1, 20000, 0.7),
+          },
+        });
+        (e as unknown as { tag: PinTag }).tag = { wp: v.seq };
+        this.pins.set(v.seq, e);
+        this.missionEntities.push(e);
+      }
+      // Warning flags at the worst point of each low leg.
+      for (const l of legs) {
+        const k = p.samples.findIndex((s) => Math.abs(s.d - l.d) < 1e-6);
+        const a = k >= 0 ? p.planned[k] : null;
+        if (a === null) continue;
+        this.missionEntities.push(
+          ents.add({
+            position: this.pos(l.lat, l.lon, a),
+            label: {
+              text: `⚠ ${clearText(l.clearance)}`,
+              font: "600 12px Inter, sans-serif",
+              showBackground: true,
+              backgroundColor: new Color(0.35, 0.05, 0.05, 0.9),
+              fillColor: Color.fromCssColorString("#ffd0ce"),
+              pixelOffset: new Cartesian2(0, -18),
+              verticalOrigin: VerticalOrigin.BOTTOM,
+              style: LabelStyle.FILL,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            },
+          }),
+        );
+      }
+    }
+    ents.resumeEvents();
+    this.widget.scene.requestRender();
+    if (!this.framed && this.opts.editable && p && p.vertices.length > 1) this.frameRoute();
+  }
+
+  /** Point the camera at the whole route, or at `points` standing on ground `ground` (m AMSL), tilted. */
+  frameRoute(points?: { lat: number; lon: number }[], ground?: number) {
+    const pts = points ?? this.profile?.vertices ?? [];
+    const f = frame(pts);
+    if (!f) return;
+    if (!points) this.framed = true;
+    const cam = this.widget.scene.camera;
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    const r = Rectangle.fromDegrees(f.west, f.south, f.east, f.north);
+    const centre = Rectangle.center(r);
+    const g = ground ?? this.profile?.homeGround ?? this.groundUnderVehicle ?? 0;
+    const cLat = CMath.toDegrees(centre.latitude);
+    const cLon = CMath.toDegrees(centre.longitude);
+    const target = Cartesian3.fromDegrees(cLon, cLat, this.H(g, cLat, cLon));
+    const span = Math.max(Cartesian3.distance(Cartesian3.fromDegrees(f.west, f.south), Cartesian3.fromDegrees(f.east, f.north)), 300);
+    cam.lookAt(target, new HeadingPitchRange(0, CMath.toRadians(-42), span * 1.1));
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    this.widget.scene.requestRender();
+  }
+
+  // ---------------------------------------------------------------- live
+
+  setCamera(mode: Camera3D) {
+    if (mode === this.camera) return;
+    this.camera = mode;
+    const ctl = this.widget.scene.screenSpaceCameraController;
+    ctl.enableInputs = mode !== "pilot";
+    if (mode === "free") this.widget.scene.camera.lookAtTransform(Matrix4.IDENTITY);
+    this.steering = false;
+    this.vehicle.show = mode !== "pilot" && !!this.lastVeh;
+    this.widget.scene.requestRender();
+  }
+
+  /** Ground under the vehicle (m AMSL), looked up now and then by the caller. */
+  setGroundUnderVehicle(g: number | null) {
+    this.groundUnderVehicle = g;
+  }
+
+  /** Move the active vehicle, its trail and the camera. Cheap when nothing changed. */
+  updateVehicle(t: Telemetry | null, icon: string, tag: string) {
+    const scene = this.widget.scene;
+    if (!t || !t.has_position) {
+      if (this.vehicle.show) {
+        this.vehicle.show = false;
+        this.vehicleTag.show = false;
+        this.drop.show = false;
+        scene.requestRender();
+      }
+      return;
+    }
+    const v = { lat: t.lat, lon: t.lon, alt: t.alt_msl, hdg: t.heading };
+    // Also redraw when heights draw differently (exaggeration changed).
+    const moved =
+      !this.lastVeh || this.lastVeh.lat !== v.lat || this.lastVeh.lon !== v.lon || this.lastVeh.alt !== v.alt || this.lastVeh.hdg !== v.hdg || this.drawnRev !== this.heightRev;
+    this.drawnRev = this.heightRev;
+    if (icon !== this.vehicleIcon) {
+      this.vehicleIcon = icon;
+      this.vehicle.image = svgImage(icon).src;
+    }
+    const at = this.pos(v.lat, v.lon, v.alt);
+    if (moved) {
+      this.vehicle.position = at;
+      this.vehicleTag.position = at;
+      this.vehicleTag.text = tag;
+      if (this.groundUnderVehicle !== null) {
+        this.drop.positions = [at, this.pos(v.lat, v.lon, this.groundUnderVehicle)];
+        this.drop.show = this.camera !== "pilot";
+      }
+      // Trail: a point every few metres.
+      const last = this.trailLast;
+      if (!last || Math.abs(last.lat - v.lat) + Math.abs(last.lon - v.lon) > 2e-5 || Math.abs(last.alt - v.alt) > 2) {
+        this.trailLast = { lat: v.lat, lon: v.lon, alt: v.alt };
+        this.trailPts.push(at);
+        if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
+        this.trail.positions = this.trailPts;
+      }
+      if (t.has_home) {
+        this.home.position = this.pos(t.home_lat, t.home_lon, t.home_alt);
+        this.home.show = true;
+      }
+    }
+    if (!this.vehicle.show && this.camera !== "pilot") {
+      this.vehicle.show = true;
+      this.vehicleTag.show = true;
+    }
+    // The icon points along the heading as seen on screen.
+    this.vehicle.rotation = -CMath.toRadians(v.hdg) + scene.camera.heading;
+    this.lastVeh = v;
+    this.steer(t, at);
+    if (moved) scene.requestRender();
+  }
+
+  private steer(t: Telemetry, at: Cartesian3) {
+    const cam = this.widget.scene.camera;
+    const mode = this.camera;
+    if (mode === "free") return;
+    if (mode === "pilot") {
+      // Telemetry pitch is in radians; pilotView works in degrees.
+      const pv = pilotView(t.heading, CMath.toDegrees(t.pitch));
+      cam.lookAtTransform(Matrix4.IDENTITY);
+      cam.setView({ destination: this.pos(t.lat, t.lon, t.alt_msl + 0.5), orientation: { heading: CMath.toRadians(pv.heading), pitch: CMath.toRadians(pv.pitch), roll: 0 } });
+      return;
+    }
+    const fixed = cameraOffset(mode, t.heading, t.groundspeed);
+    if (fixed) {
+      cam.lookAt(at, new HeadingPitchRange(CMath.toRadians(fixed.heading), CMath.toRadians(fixed.pitch), fixed.range));
+      return;
+    }
+    // Follow: keep the user's angle and distance, move with the vehicle.
+    if (!this.steering || cam.transform.equals(Matrix4.IDENTITY)) {
+      this.steering = true;
+      cam.lookAt(at, new HeadingPitchRange(cam.heading, CMath.toRadians(-30), 900));
+      return;
+    }
+    const range = Cartesian3.magnitude(cam.position);
+    cam.lookAt(at, new HeadingPitchRange(cam.heading, cam.pitch, range));
+  }
+
+  updateFleet(vs: FleetVehicle[], active: number | null, iconOf: (v: FleetVehicle) => string, labelOf: (v: FleetVehicle) => string) {
+    const seen = new Set<number>();
+    let changed = false;
+    for (const v of vs) {
+      if (v.sysid === active || !v.has_position) continue;
+      seen.add(v.sysid);
+      let e = this.fleetB.get(v.sysid);
+      if (!e) {
+        e = {
+          b: this.bbs.add({ position: Cartesian3.ZERO, width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }),
+          l: this.labels.add({
+            position: Cartesian3.ZERO,
+            font: LABEL_FONT,
+            showBackground: true,
+            backgroundColor: LABEL_BG,
+            fillColor: Color.WHITE,
+            pixelOffset: new Cartesian2(0, -28),
+            verticalOrigin: VerticalOrigin.BOTTOM,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          }),
+          icon: "",
+        };
+        this.fleetB.set(v.sysid, e);
+      }
+      const at = this.pos(v.lat, v.lon, v.alt_msl);
+      const icon = iconOf(v);
+      if (icon !== e.icon) {
+        e.icon = icon;
+        e.b.image = svgImage(icon).src;
+      }
+      if (!e.b.position.equals(at)) {
+        e.b.position = at;
+        e.l.position = at;
+        changed = true;
+      }
+      e.b.rotation = -CMath.toRadians(v.heading) + this.widget.scene.camera.heading;
+      e.l.text = labelOf(v);
+    }
+    for (const [id, e] of this.fleetB) {
+      if (seen.has(id)) continue;
+      this.bbs.remove(e.b);
+      this.labels.remove(e.l);
+      this.fleetB.delete(id);
+      changed = true;
+    }
+    if (changed) this.widget.scene.requestRender();
+  }
+
+  updateTraffic(ts: TrafficTarget[], show: boolean, icon: (t: TrafficTarget) => string) {
+    const seen = new Set<string>();
+    if (show) {
+      for (const t of ts) {
+        if (t.alt === null || t.on_ground) continue;
+        seen.add(t.icao);
+        let e = this.trafficB.get(t.icao);
+        if (!e) {
+          e = {
+            b: this.bbs.add({ position: Cartesian3.ZERO, width: 22, height: 22, disableDepthTestDistance: Number.POSITIVE_INFINITY }),
+            l: this.labels.add({
+              position: Cartesian3.ZERO,
+              font: "500 11px Inter, sans-serif",
+              showBackground: true,
+              backgroundColor: LABEL_BG,
+              fillColor: Color.fromCssColorString("#5ab0ff"),
+              pixelOffset: new Cartesian2(14, 0),
+              horizontalOrigin: HorizontalOrigin.LEFT,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            }),
+            icon: "",
+          };
+          this.trafficB.set(t.icao, e);
+        }
+        const at = this.pos(t.lat, t.lon, t.alt);
+        e.b.position = at;
+        e.l.position = at;
+        const ic = icon(t);
+        if (ic !== e.icon) {
+          e.icon = ic;
+          e.b.image = svgImage(ic).src;
+        }
+        e.b.rotation = -CMath.toRadians(t.track ?? 0) + this.widget.scene.camera.heading;
+        e.l.text = `${t.callsign || t.icao} ${Math.round(t.alt)} m`;
+      }
+    }
+    for (const [id, e] of this.trafficB) {
+      if (seen.has(id)) continue;
+      this.bbs.remove(e.b);
+      this.labels.remove(e.l);
+      this.trafficB.delete(id);
+    }
+    this.widget.scene.requestRender();
+  }
+
+  clearTrail() {
+    this.trailPts = [];
+    this.trailLast = null;
+    this.trail.positions = [];
+    this.widget.scene.requestRender();
+  }
+
+  /** Point north, keep the tilt. */
+  north() {
+    const cam = this.widget.scene.camera;
+    if (this.camera === "follow" && !cam.transform.equals(Matrix4.IDENTITY)) {
+      cam.lookAt(Matrix4.getTranslation(cam.transform, new Cartesian3()), new HeadingPitchRange(0, cam.pitch, Cartesian3.magnitude(cam.position)));
+    } else {
+      const c = this.centre();
+      if (c) {
+        const range = Cartesian3.distance(cam.positionWC, c);
+        cam.lookAt(c, new HeadingPitchRange(0, cam.pitch, range));
+        cam.lookAtTransform(Matrix4.IDENTITY);
+      }
+    }
+    this.widget.scene.requestRender();
+  }
+
+  zoom(inwards: boolean) {
+    const cam = this.widget.scene.camera;
+    const c = this.centre();
+    const d = c ? Cartesian3.distance(cam.positionWC, c) : 500;
+    if (inwards) cam.zoomIn(d * 0.35);
+    else cam.zoomOut(d * 0.5);
+    this.widget.scene.requestRender();
+  }
+
+  /** What the camera looks at: the ground in the middle of the view. */
+  private centre(): Cartesian3 | undefined {
+    const scene = this.widget.scene;
+    const c = new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
+    const ray = scene.camera.getPickRay(c);
+    if (!ray) return undefined;
+    return scene.globe.show ? scene.globe.pick(ray, scene) : scene.pickPosition(c);
+  }
+
+  // ---------------------------------------------------------------- input
+
+  private pickPin(pos: Cartesian2): number | null {
+    const picked = this.widget.scene.pick(pos);
+    const id = picked?.id as (Entity & { tag?: PinTag }) | undefined;
+    return id?.tag?.wp ?? null;
+  }
+
+  private groundAt(pos: Cartesian2): { lat: number; lon: number } | null {
+    const scene = this.widget.scene;
+    let c: Cartesian3 | undefined;
+    if (scene.globe.show) {
+      const ray = scene.camera.getPickRay(pos);
+      c = ray ? scene.globe.pick(ray, scene) : undefined;
+    } else if (scene.pickPositionSupported) c = scene.pickPosition(pos);
+    if (!c) return null;
+    const g = Cartographic.fromCartesian(c);
+    return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude) };
+  }
+
+  private wireInput() {
+    const h = this.handler;
+    const scene = this.widget.scene;
+    const userMoved = () => {
+      if (this.camera === "chase" || this.camera === "top") this.opts.onUserCamera();
+    };
+    h.setInputAction(userMoved, ScreenSpaceEventType.WHEEL);
+    h.setInputAction(userMoved, ScreenSpaceEventType.RIGHT_DOWN);
+    h.setInputAction((e: { position: Cartesian2 }) => {
+      // Dragging the view in a steered mode hands the camera to the user.
+      if (!this.opts.editable) return userMoved();
+      const seq = this.pickPin(e.position);
+      if (seq === null) return;
+      const ent = this.pins.get(seq);
+      const p = ent?.position?.getValue(undefined as never);
+      // Metres per CSS pixel at the pin's distance.
+      const mpp = p ? scene.camera.getPixelSize(new BoundingSphere(p, 1), scene.drawingBufferWidth, scene.drawingBufferHeight) * (scene.drawingBufferHeight / Math.max(1, scene.canvas.clientHeight)) : 1;
+      this.drag = { seq, startY: e.position.y, mpp, shift: false, moved: false, dz: 0 };
+      scene.screenSpaceCameraController.enableInputs = false;
+    }, ScreenSpaceEventType.LEFT_DOWN);
+    const startShift = (e: { position: Cartesian2 }) => {
+      if (!this.opts.editable) return;
+      const seq = this.pickPin(e.position);
+      if (seq === null) return;
+      this.drag = { seq, startY: e.position.y, mpp: 1, shift: true, moved: false, dz: 0 };
+      scene.screenSpaceCameraController.enableInputs = false;
+    };
+    h.setInputAction(startShift, ScreenSpaceEventType.LEFT_DOWN, KeyboardEventModifier.SHIFT);
+    const move = (e: { endPosition: Cartesian2 }) => {
+      const d = this.drag;
+      if (!d) {
+        if (this.opts.editable) scene.canvas.style.cursor = this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
+        return;
+      }
+      d.moved = true;
+      const ent = this.pins.get(d.seq);
+      if (!ent) return;
+      if (d.shift) {
+        const g = this.groundAt(e.endPosition);
+        if (!g) return;
+        d.at = g;
+        const v = this.profile?.vertices.find((x) => x.seq === d.seq);
+        if (v?.amsl != null) ent.position = new ConstantPositionProperty(this.pos(g.lat, g.lon, v.amsl));
+      } else {
+        d.dz = dragMetres(d.startY - e.endPosition.y, d.mpp, this.sources.exaggeration);
+        const v = this.profile?.vertices.find((x) => x.seq === d.seq);
+        if (v?.amsl != null) {
+          ent.position = new ConstantPositionProperty(this.pos(v.lat, v.lon, v.amsl + d.dz));
+          if (ent.label) ent.label.text = new ConstantProperty(dragText(d.dz));
+        }
+      }
+      scene.requestRender();
+    };
+    h.setInputAction(move, ScreenSpaceEventType.MOUSE_MOVE);
+    // Cesium reports moves with Shift held as their own event.
+    h.setInputAction(move, ScreenSpaceEventType.MOUSE_MOVE, KeyboardEventModifier.SHIFT);
+    const end = () => {
+      const d = this.drag;
+      this.drag = null;
+      scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot";
+      if (!d) return;
+      if (!d.moved) {
+        this.opts.onSelectWp(d.seq);
+        return;
+      }
+      if (d.shift && d.at) this.opts.onMoveWp(d.seq, { lat: d.at.lat, lon: d.at.lon });
+      else if (!d.shift && d.dz !== 0) this.opts.onMoveWp(d.seq, { dz: d.dz });
+      else this.redrawMission();
+    };
+    h.setInputAction(end, ScreenSpaceEventType.LEFT_UP);
+    h.setInputAction(end, ScreenSpaceEventType.LEFT_UP, KeyboardEventModifier.SHIFT);
+    h.setInputAction((e: { position: Cartesian2 }) => {
+      if (!this.opts.editable) return;
+      if (this.pickPin(e.position) !== null) return;
+      const g = this.groundAt(e.position);
+      if (g) this.opts.onClickGround(g.lat, g.lon);
+    }, ScreenSpaceEventType.LEFT_CLICK);
+  }
+}
+
+const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
+const aglText = (m: number) => i18n.t("map3d.agl", { v: alt(m) });
+const clearText = (m: number) => alt(m);
+const dragText = (dz: number) => `${dz >= 0 ? "+" : "−"}${alt(Math.abs(dz))}`;

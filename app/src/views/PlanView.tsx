@@ -10,7 +10,7 @@ import { core, inTauri, type MissionItem } from "../lib/core";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
 import { run } from "../lib/actions";
 import { fmtDistance } from "../lib/geo";
-import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
+import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
@@ -18,6 +18,7 @@ import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
+import { useLowLegs } from "../lib/clearance";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
@@ -514,6 +515,8 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
   const hasPos = def ? def.pos : it.frame !== 2;
   const hasAlt = usesAlt(it);
   const pkeys = ["param1", "param2", "param3", "param4"] as const;
+  // The leg into this row comes too close to the ground or buildings.
+  const low = useLowLegs((s) => s.legs.find((l) => l.seq === i));
   return (
     <div
       onMouseDown={(e) => {
@@ -547,7 +550,14 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
         <GripVertical size={12} />
       </span>
       <span className="num text-muted">{i}</span>
-      <CommandSelect value={it.command} onChange={onCommand} />
+      <div className="relative min-w-0">
+        <CommandSelect className="w-full" value={it.command} onChange={onCommand} />
+        {low && (
+          <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
+            {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
+          </span>
+        )}
+      </div>
       {pkeys.map((k, n) => {
         const p = def?.params[n];
         return (
