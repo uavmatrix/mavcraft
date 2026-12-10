@@ -285,7 +285,8 @@ export async function retryFailed(job: Job) {
   if (!failed.length) return;
   const vs = useFleet.getState().vehicles.filter((v) => failed.includes(v.sysid));
   const a = job.action;
-  const plan = planAction(job.kind as ActionKind, vs, a.kind === "mode" ? { mode: a.mode, modes: useFleet.getState().modes } : {});
+  const opts: PlanOptions = a.kind === "mode" ? { mode: a.mode, modes: useFleet.getState().modes } : a.kind === "changeSpeed" ? { speed: a.speed } : {};
+  const plan = planAction(job.kind as ActionKind, vs, opts);
   // Send the same values as the first time, and say so in the rows.
   const alts = "alts" in a && a.alts ? new Map(a.alts) : null;
   for (const r of plan.rows) {

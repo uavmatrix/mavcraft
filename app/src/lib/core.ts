@@ -26,6 +26,8 @@ export interface VehicleCommands {
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
   /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */
   speed: SpeedType | null;
+  /** Modes in which the vehicle acts on Change speed; empty: any mode. */
+  speed_modes: string[];
 }
 
 export type SpeedType = "air" | "ground";

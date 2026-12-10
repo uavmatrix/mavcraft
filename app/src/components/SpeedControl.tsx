@@ -17,7 +17,7 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
   const type = useApp((s) => s.profile?.commands.speed ?? null);
   const supported = useApp((s) => s.profile?.commands.supported ?? false);
   const armed = useApp((s) => s.t?.armed ?? false);
-  const firmware = useApp((s) => s.profile?.kind.firmware);
+  const modes = useApp((s) => s.profile?.commands.speed_modes);
   const mode = useApp((s) => s.t?.mode);
   // Rounded so the row redraws once per 0.1 of a unit, not on every telemetry frame.
   const now = useApp((s) => {
@@ -44,7 +44,10 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
   const nudge = (d: number) => {
     const base = Number.isFinite(value) ? value : 0;
     const step = STEP[unit] ?? 1;
-    setText(String(Math.max(step, Math.round((base + d * step) / step) * step)));
+    const next = Math.round((base + d * step) / step) * step;
+    // Slower never goes up (a speed below one step stays as it is) or to zero.
+    if (d < 0 && !(next > 0 && next < base)) return;
+    setText(String(Math.max(step, next)));
   };
   const send = async () => {
     if (off) return;
@@ -87,7 +90,7 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
         </button>
       </div>
       {why && <div className="text-[10.5px] text-dim">{why}</div>}
-      {!why && !speedTakesEffect(firmware, mode) && <div className="text-[10.5px] text-warn">{t("speed.modeHint", { mode: t(`mode.${mode}`, { defaultValue: mode }) })}</div>}
+      {!why && !speedTakesEffect(modes, mode) && <div className="text-[10.5px] text-warn">{t("speed.modeHint", { mode: t(`mode.${mode}`, { defaultValue: mode }) })}</div>}
     </div>
   );
 }

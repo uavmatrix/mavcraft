@@ -561,10 +561,13 @@ impl Vehicle {
             );
             return false;
         }
+        // A new destination in the same mode keeps the speed; a mode change resets it.
+        if mode != self.mode {
+            self.speed = None;
+        }
         self.mode = mode;
         self.target_alt = None;
         self.guided = None;
-        self.speed = None;
         if mode == AUTO {
             // Like ArduPilot with MIS_RESTART = 0 (and PX4): an airborne
             // vehicle resumes its mission at the current item. It starts over
@@ -2084,7 +2087,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
         }
         // Ground speed or airspeed: the simulated vehicle has no wind, so both are the same.
         MavCmd::MAV_CMD_DO_CHANGE_SPEED => {
-            if !(c.param2 > 0.0 && c.param2 <= 50.0) {
+            if !(c.param2 > 0.0 && c.param2 <= 100.0) {
                 return MAV_RESULT_DENIED;
             }
             v.speed = Some(c.param2);

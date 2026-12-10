@@ -307,5 +307,10 @@ describe("change speed", () => {
     expect(row(1).warnings.map((w) => w.key)).toContain("fleet.warn.speedMode");
     const guided = planAction("changeSpeed", [veh(1, { armed: true, mode: "GUIDED" })], { speed: 8 });
     expect(guided.rows[0].warnings).toEqual([]);
+    // The core's list per vehicle: a copter or rover in RTL takes it, a plane in LOITER doesn't.
+    for (const v of [veh(1, { armed: true, mode: "RTL" }), veh(2, { class: "rover", armed: true, mode: "SMART_RTL" })])
+      expect(planAction("changeSpeed", [v], { speed: 8 }).rows[0].warnings).toEqual([]);
+    const plane = planAction("changeSpeed", [veh(3, { class: "plane", armed: true, mode: "RTL" })], { speed: 18 });
+    expect(plane.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.speedMode");
   });
 });

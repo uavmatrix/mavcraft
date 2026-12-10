@@ -471,6 +471,7 @@ impl Kind {
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
             follow: follow_method(*self),
             speed: speed_type(*self),
+            speed_modes: speed_modes(*self),
         }
     }
 }
@@ -576,6 +577,9 @@ pub struct Commands {
     /// Which speed "Change speed" (MAV_CMD_DO_CHANGE_SPEED) sets, or `None`
     /// when the vehicle doesn't take it.
     pub speed: Option<SpeedType>,
+    /// The modes in which the vehicle acts on Change speed; empty means any
+    /// mode (PX4 keeps it for its mission and hold).
+    pub speed_modes: &'static [&'static str],
 }
 
 /// The speed MAV_CMD_DO_CHANGE_SPEED changes (its param1).
@@ -611,6 +615,24 @@ pub fn speed_type(k: Kind) -> Option<SpeedType> {
             Some(SpeedType::Ground)
         }
         _ => None,
+    }
+}
+
+/// The modes in which ArduPilot acts on DO_CHANGE_SPEED (ArduPilot 4.6
+/// sources): ArduPlane refuses it outside Guided and Auto, ArduCopter takes
+/// it in Auto, Guided (and modes built on it) and RTL, Rover also in Circle,
+/// Smart RTL and Follow. Empty: any mode, or no speed change at all.
+pub fn speed_modes(k: Kind) -> &'static [&'static str] {
+    if speed_type(k).is_none() || k.firmware != Firmware::ArduPilot {
+        return &[];
+    }
+    match k.class {
+        VehicleClass::Plane => &["AUTO", "GUIDED", "AVOID_ADSB"],
+        VehicleClass::Copter => &["AUTO", "GUIDED", "RTL", "FOLLOW", "AVOID_ADSB"],
+        VehicleClass::Rover | VehicleClass::Boat => {
+            &["AUTO", "GUIDED", "RTL", "SMART_RTL", "CIRCLE", "FOLLOW"]
+        }
+        _ => &[],
     }
 }
 
@@ -1246,6 +1268,15 @@ mod tests {
         assert_eq!(speed_type(kind(Firmware::ArduPilot, Sub, Vtol::No)), None);
         assert_eq!(speed_type(kind(Firmware::Generic, Copter, Vtol::No)), None);
         assert_eq!(speed_type(Kind::UNKNOWN), None);
+        // Every mode named is in that vehicle's own table.
+        for class in [Copter, Plane, Rover, Boat] {
+            let k = kind(Firmware::ArduPilot, class, Vtol::No);
+            assert!(!speed_modes(k).is_empty());
+            for m in speed_modes(k) {
+                assert!(k.mode(m).is_some(), "{class:?} {m}");
+            }
+        }
+        assert!(speed_modes(kind(Firmware::Px4, Copter, Vtol::No)).is_empty());
         assert_eq!(SpeedType::Air.param(), 0.0);
         assert_eq!(SpeedType::Ground.param(), 1.0);
     }

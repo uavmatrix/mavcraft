@@ -307,7 +307,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else if (!validSpeed(o.speed ?? 0)) skip("fleet.skip.badSpeed");
         else {
           row.impact = m(type === "air" ? "fleet.impact.speedAir" : "fleet.impact.speedGround", { to: fmtUnit("speed", o.speed!) });
-          if (!speedTakesEffect(v.firmware, v.mode)) warnings.push(m("fleet.warn.speedMode", { mode: v.mode }));
+          if (!speedTakesEffect(v.commands.speed_modes, v.mode)) warnings.push(m("fleet.warn.speedMode", { mode: v.mode }));
         }
         break;
       }

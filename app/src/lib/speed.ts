@@ -26,12 +26,11 @@ export function bigJump(to: number, now: number | null): boolean {
 }
 
 /**
- * Whether ArduPilot acts on a speed change in `mode`: only Auto and Guided
- * take it (ArduPlane refuses it anywhere else; a copter in Loiter ignores it).
- * PX4 keeps it for its mission and hold.
+ * Whether the vehicle acts on a speed change in `mode`. `modes` is the core's
+ * list for that vehicle (`VehicleCommands.speed_modes`); empty means any mode.
  */
-export function speedTakesEffect(firmware: string | undefined, mode: string | undefined): boolean {
-  return firmware !== "ardupilot" || mode === "AUTO" || mode === "GUIDED";
+export function speedTakesEffect(modes: readonly string[] | undefined, mode: string | undefined): boolean {
+  return !modes?.length || (!!mode && modes.includes(mode));
 }
 
 /** The i18n key naming the speed a vehicle sets ("Airspeed", "Ground speed"). */
