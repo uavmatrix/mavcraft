@@ -8,6 +8,7 @@
 // full-screen video and a HUD window alike.
 import type { Telemetry, VehicleClass, Vtol } from "./core";
 import { frameIcon } from "../components/vehicleIcon";
+import { baseField } from "./fields";
 import { hudPrefs, live, useApp, type HudItem, type Settings } from "./store";
 
 export const HUD_VEHICLES = ["copter", "heli", "plane", "vtol", "rover", "boat", "sub", "other"] as const;
@@ -120,7 +121,16 @@ export const HUD_COLORS = ["#ffffff", "#f97316", "#facc15", "#4ade80", "#22d3ee"
 /** The layout used for `v`: its own, or (never edited) the defaults with the right-click hidden items. */
 export function layoutFor(s: Pick<Settings, "hud" | "hudLayouts">, v: HudVehicle): HudLayout {
   if (draft && draft.vehicle === v) return draft.layout;
-  return s.hudLayouts?.[v] ?? { els: {}, hidden: [...hudPrefs(s).hidden], values: [] };
+  return s.hudLayouts?.[v] ?? defaultLayout(hudPrefs(s).hidden);
+}
+
+// The default layout, kept while the right-click hidden list stays the same:
+// the HUD asks for its layout every frame, and its boxes are cached by `values`.
+const NO_VALUES: string[] = [];
+let defaultCache: { hidden: string[]; layout: HudLayout } | null = null;
+function defaultLayout(hidden: string[]): HudLayout {
+  if (defaultCache?.hidden !== hidden) defaultCache = { hidden, layout: { els: {}, hidden: [...hidden], values: NO_VALUES } };
+  return defaultCache.layout;
 }
 
 /** Whether `v` has a layout of its own. */
@@ -282,7 +292,7 @@ export function cleanLayout(raw: unknown): HudLayout | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const els: Record<string, HudElStyle> = {};
-  const ok = (id: string) => (HUD_ELEMENTS as readonly string[]).includes(id) || (isValueEl(id) && valueKey(id).length > 0 && valueKey(id).length < 120);
+  const ok = (id: string) => (HUD_ELEMENTS as readonly string[]).includes(id) || (isValueEl(id) && knownValue(valueKey(id)));
   if (r.els && typeof r.els === "object" && !Array.isArray(r.els)) {
     for (const [id, v] of Object.entries(r.els as Record<string, unknown>)) {
       if (!ok(id) || !v || typeof v !== "object") continue;
@@ -301,12 +311,16 @@ export function cleanLayout(raw: unknown): HudLayout | null {
     }
   }
   const strings = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string" && s.length > 0 && s.length < 120) : []);
-  const values = [...new Set(strings(r.values))].slice(0, 24);
+  // Only values the HUD can show: a field from lib/fields.ts or a raw MAVLink field.
+  const values = [...new Set(strings(r.values))].filter(knownValue).slice(0, 24);
   // Styles of values no longer on the HUD go with them.
   for (const id of Object.keys(els)) if (isValueEl(id) && !values.includes(valueKey(id))) delete els[id];
   const hidden = [...new Set(strings(r.hidden))];
   return { els, hidden, values };
 }
+
+/** Whether `key` names a value (field() shows the first field for a key it does not know). */
+const knownValue = (key: string) => key.length > 0 && key.length < 120 && baseField(key) !== null;
 
 /** The style of one element with `p` merged in; keys set to undefined go back to the default. */
 export function withStyle(l: HudLayout, id: string, p: Partial<HudElStyle>): HudLayout {

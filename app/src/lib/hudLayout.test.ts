@@ -162,3 +162,16 @@ describe("geometry", () => {
     expect(y * 200 + 15).toBeGreaterThanOrEqual(10);
   });
 });
+
+describe("values", () => {
+  it("drops value keys the HUD cannot show", () => {
+    const l = cleanLayout({ els: { "val:bogus": { k: 2 }, "val:mav:VFR_HUD.throttle": { k: 2 } }, hidden: [], values: ["bogus", "throttle", "mav:VFR_HUD.throttle"] });
+    expect(l?.values).toEqual(["throttle", "mav:VFR_HUD.throttle"]);
+    expect(Object.keys(l?.els ?? {})).toEqual(["val:mav:VFR_HUD.throttle"]);
+  });
+
+  it("keeps the default layout object while nothing changes", () => {
+    const s = useApp.getState().settings;
+    expect(layoutFor(s, "rover")).toBe(layoutFor(s, "rover"));
+  });
+});

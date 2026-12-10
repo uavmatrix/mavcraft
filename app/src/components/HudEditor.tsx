@@ -150,8 +150,13 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
     hist.current = { back: [], fwd: [] };
   };
 
+  // The layout as last previewed, so a pointer-up saves the final spot even
+  // before React has rendered it.
+  const latest = useRef(lay);
+  latest.current = lay;
   /** Show a change while dragging: every HUD draws it, nothing is saved yet. */
   const preview = (next: HudLayout) => {
+    latest.current = next;
     setDraft({ vehicle, layout: next });
     setLay(next);
   };
@@ -160,45 +165,48 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
   const placed = (id: string) => (boxes[id] ? place(boxes[id], lay.els[id], size.w, size.h) : null);
 
   // Keys: arrows move, Delete hides, Ctrl+Z undoes, Escape lets go of the element, then closes.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const inField = !!(e.target as HTMLElement | null)?.closest?.("input, select, textarea");
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        e.stopPropagation();
-        return e.shiftKey ? redo() : undo();
-      }
-      if (mod && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        e.stopPropagation();
-        return redo();
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        return sel ? setSel(null) : close();
-      }
-      if (inField || !sel) return;
-      if (e.key === "Delete" || e.key === "Backspace") {
-        e.preventDefault();
-        e.stopPropagation();
-        commit(setHidden(lay, sel, true));
-        return setSel(null);
-      }
-      const step = e.shiftKey ? 1 : 0.25;
-      const d = { ArrowLeft: [-step / GRID_X, 0], ArrowRight: [step / GRID_X, 0], ArrowUp: [0, -step / GRID_Y], ArrowDown: [0, step / GRID_Y] }[e.key];
-      const p = placed(sel);
-      if (!d || !p || FIXED.includes(sel)) return;
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    const inField = !!(e.target as HTMLElement | null)?.closest?.("input, select, textarea");
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       e.stopPropagation();
-      const [fx, fy] = keepOn((p.box.x + p.box.w / 2) / size.w + d[0], (p.box.y + p.box.h / 2) / size.h + d[1], p.box.w, p.box.h, size.w, size.h);
-      commit(withStyle(lay, sel, { x: +fx.toFixed(4), y: +fy.toFixed(4) }));
-    };
+      return e.shiftKey ? redo() : undo();
+    }
+    if (mod && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      e.stopPropagation();
+      return redo();
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      return sel ? setSel(null) : close();
+    }
+    if (inField || !sel) return;
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      e.stopPropagation();
+      commit(setHidden(lay, sel, true));
+      return setSel(null);
+    }
+    const step = e.shiftKey ? 1 : 0.25;
+    const d = { ArrowLeft: [-step / GRID_X, 0], ArrowRight: [step / GRID_X, 0], ArrowUp: [0, -step / GRID_Y], ArrowDown: [0, step / GRID_Y] }[e.key];
+    const p = placed(sel);
+    if (!d || !p || FIXED.includes(sel)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const [fx, fy] = keepOn((p.box.x + p.box.w / 2) / size.w + d[0], (p.box.y + p.box.h / 2) / size.h + d[1], p.box.w, p.box.h, size.w, size.h);
+    commit(withStyle(lay, sel, { x: +fx.toFixed(4), y: +fy.toFixed(4) }));
+  };
+  useEffect(() => {
+    // The handler above sees this render's state; the listener stays the same.
+    const onKey = (e: KeyboardEvent) => keyRef.current(e);
     // Capture: before the window's own shortcuts (V, H and so on).
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  });
+  }, []);
 
   // Never leave a half-done drag drawn on other HUDs.
   useEffect(() => () => setDraft(null), []);
@@ -256,7 +264,7 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
-    if (d && (d.kind === "size" || d.moved)) commit(lay);
+    if (d && (d.kind === "size" || d.moved)) commit(latest.current);
   };
 
   const els = [...HUD_ELEMENTS, ...lay.values.map((k) => VALUE_PREFIX + k)];
@@ -347,6 +355,7 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
         redo={redo}
         commit={commit}
         preview={preview}
+        latest={latest}
         pickVehicle={pickVehicle}
         reset={() => {
           hist.current.back = [...hist.current.back.slice(-49), lay];
@@ -381,6 +390,8 @@ interface SideProps {
   commit: (l: HudLayout) => void;
   /** Show a change without saving it (a slider being dragged); commit saves it. */
   preview: (l: HudLayout) => void;
+  /** The last previewed layout (what a slider release saves). */
+  latest: React.RefObject<HudLayout>;
   pickVehicle: (v: HudVehicle) => void;
   reset: () => void;
   close: () => void;
@@ -496,7 +507,7 @@ function ElementPanel(p: SideProps & { id: string }) {
   const fixed = FIXED.includes(id);
   const set = (q: Partial<HudElStyle>) => commit(withStyle(lay, id, q));
   const slide = (q: Partial<HudElStyle>) => p.preview(withStyle(lay, id, q));
-  const done = () => commit(lay);
+  const done = () => commit(p.latest.current);
   const parts = EL_PARTS[id as HudElement] ?? [];
   const color = st.color;
   return (

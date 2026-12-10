@@ -239,7 +239,8 @@ function perCell(v: number, cells: number): [number, number] | null {
 }
 
 // The element being drawn by draw(): begin() places and styles it, end() undoes that.
-const cur: { c: CanvasRenderingContext2D | null; lay: HudLayout | null; boxes: Record<string, { x: number; y: number; w: number; h: number }> | null; w: number; h: number; s: number } = {
+const cur: { c: CanvasRenderingContext2D | null; lay: HudLayout | null; boxes: Record<string, { x: number; y: number; w: number; h: number }> | null; w: number; h: number; s: number; depth: number } = {
+  depth: 0,
   c: null,
   lay: null,
   boxes: null,
@@ -257,6 +258,7 @@ function begin(id: string): boolean {
   const { c, lay, boxes, w, h, s } = cur;
   if (!c || !lay || lay.hidden.includes(id)) return false;
   c.save();
+  cur.depth++;
   const st = lay.els[id];
   if (!st) return true;
   const def = boxes?.[id];
@@ -285,12 +287,34 @@ function begin(id: string): boolean {
 }
 
 function end() {
-  cur.c?.restore();
+  if (cur.depth > 0) {
+    cur.c?.restore();
+    cur.depth--;
+  }
   WHITE = WHITE_0;
   SOFT = SOFT_0;
 }
 
+// Several HUDs (panel, over video, the editor) share `cur`, WHITE and SOFT, but
+// each frame of each HUD is drawn in one synchronous draw() call, so they never
+// interleave. draw() sets them all at its start and puts the colours back at
+// its end, also when a frame throws.
 function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle) {
+  WHITE = WHITE_0;
+  SOFT = SOFT_0;
+  try {
+    drawFrame(c, w, h, tel, sm, mode, transparent, L, vehicle);
+  } finally {
+    // A frame that threw half way through an element leaves no saved state behind.
+    for (; cur.depth > 0; cur.depth--) c.restore();
+    WHITE = WHITE_0;
+    SOFT = SOFT_0;
+    cur.c = null;
+    cur.lay = null;
+  }
+}
+
+function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle) {
   c.clearRect(0, 0, w, h);
   const settings = useApp.getState().settings;
   const P: HudPrefs = hudPrefs(settings);
