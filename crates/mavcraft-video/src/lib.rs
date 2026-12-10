@@ -15,6 +15,7 @@ mod mkv;
 pub mod playback;
 pub mod record;
 mod rtp;
+pub mod stats;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -246,6 +247,20 @@ async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
         .await;
 
     let mut configured = false;
+    let mut stats = stats::LinkStats::new(
+        if transport == "udp" {
+            "rtsp/udp"
+        } else {
+            "rtsp/tcp"
+        },
+        std::time::Instant::now(),
+    );
+    if let Some(h) = url.host_str() {
+        stats.from(match url.port() {
+            Some(p) => format!("{h}:{p}"),
+            None => h.to_string(),
+        });
+    }
     let send_config = |p: Option<ParametersRef<'_>>| -> Option<VideoEvent> {
         if let Some(ParametersRef::Video(v)) = p {
             let (w, h) = v.pixel_dimensions();
@@ -280,6 +295,19 @@ async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
             }
             let ts = f.timestamp();
             let us = ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64;
+            let now = std::time::Instant::now();
+            stats.frame(
+                f.data().len(),
+                f.loss(),
+                ts.timestamp() as u32,
+                ts.clock_rate().get(),
+                now,
+            );
+            if let Some(ev) = stats.take(now) {
+                if tx.send(ev).await.is_err() {
+                    return Ok(());
+                }
+            }
             let ev = VideoEvent::Frame {
                 key: f.is_random_access_point(),
                 timestamp_us: us,

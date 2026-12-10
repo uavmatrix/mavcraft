@@ -628,6 +628,7 @@ pub async fn run_udp(
         None => pick.borrow_and_update().clone(),
     };
     let mut playing = false;
+    let mut stats = crate::stats::LinkStats::new("udp", Instant::now());
     loop {
         let (from, pkt) = match rx.recv().await {
             Ok(Heard::Packet(from, pkt)) => (from, pkt),
@@ -667,8 +668,20 @@ pub async fn run_udp(
         }
         match verdict {
             Verdict::Drop => continue,
-            Verdict::Switched => d = H264Depacketizer::new(),
+            Verdict::Switched => {
+                d = H264Depacketizer::new();
+                stats.restart();
+            }
             Verdict::Take => {}
+        }
+        stats.from(from.to_string());
+        let seq = u16::from_be_bytes([pkt[2], pkt[3]]);
+        let ts = u32::from_be_bytes([pkt[4], pkt[5], pkt[6], pkt[7]]);
+        stats.packet(pkt.len(), seq, ts, now);
+        if let Some(ev) = stats.take(now) {
+            if tx.send(ev).await.is_err() {
+                return Ok(());
+            }
         }
         for ev in d.push(pkt) {
             if !playing && matches!(ev, VideoEvent::Frame { .. }) {

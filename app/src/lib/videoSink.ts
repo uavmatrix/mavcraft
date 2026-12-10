@@ -13,10 +13,70 @@ export interface VideoSink {
   close(): void;
   /** Frames drawn since the last call. */
   takeFrameCount(): number;
+  /** What the decoder saw since the last call (for the stats overlay). */
+  takeStats(): DecodeStats;
+}
+
+/** Decoder-side numbers for one interval; see `takeStats`. */
+export interface DecodeStats {
+  /** Encoded frames that arrived from the core. */
+  received: number;
+  /** Frames drawn. */
+  drawn: number;
+  /** Frames skipped: to catch up when the decoder fell behind, or while waiting for a keyframe. */
+  skipped: number;
+  keyframes: number;
+  /** Encoded bytes received. */
+  bytes: number;
+  /** Mean and worst time from handing a frame to the decoder to drawing it, ms. */
+  decodeMs: number | null;
+  decodeMaxMs: number | null;
+  /** Frames between the last two keyframes (the GOP length). */
+  gop: number | null;
+  /** Decoder errors. */
+  errors: number;
+  codec: string | null;
+  width: number;
+  height: number;
+  /** Hardware decoder in use; null before the decoder is set up. */
+  hardware: boolean | null;
+}
+
+/** Status the core sends about once a second with what the network delivered (see `parseNetStats`). */
+export const STATS = "video.stats";
+
+/** The `video.stats` report from the core (mavcraft-video `stats::Report`). */
+export interface NetStats {
+  transport: string;
+  from?: string;
+  secs: number;
+  /** RTP packets received (UDP only). */
+  packets?: number;
+  lost: number;
+  bytes: number;
+  jitterMs?: number;
+}
+
+export function parseNetStats(detail?: string | null): NetStats | null {
+  try {
+    const v = JSON.parse(detail ?? "");
+    if (typeof v?.transport !== "string" || !(Number(v.secs) > 0)) return null;
+    return {
+      transport: v.transport,
+      from: typeof v.from === "string" ? v.from : undefined,
+      secs: Number(v.secs),
+      packets: typeof v.packets === "number" ? v.packets : undefined,
+      lost: Number(v.lost) || 0,
+      bytes: Number(v.bytes) || 0,
+      jitterMs: typeof v.jitterMs === "number" ? v.jitterMs : undefined,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** Statuses that are news beside the picture, not a change of its state. */
-const passesThrough = (code: unknown) => String(code).startsWith("video.record") || code === SOURCES;
+const passesThrough = (code: unknown) => String(code).startsWith("video.record") || code === SOURCES || code === STATS;
 
 /** Several senders push RTP to a UDP stream's port; the detail lists them (see `parseSources`). */
 export const SOURCES = "video.sources";
@@ -139,6 +199,13 @@ export function createVideoSink(
   let needKey = true;
   let frames = 0;
   let playing = false;
+  // Stats overlay counters (reset by takeStats).
+  const st = { received: 0, drawn: 0, skipped: 0, keyframes: 0, bytes: 0, decodeSum: 0, decodeN: 0, decodeMax: 0, errors: 0 };
+  let sinceKey = 0;
+  let gop: number | null = null;
+  let size = { w: 0, h: 0 };
+  // When each frame went to the decoder, by timestamp, to time the decode.
+  const sentAt = new Map<number, number>();
   // Config can arrive while an async support check is still running.
   let configId = 0;
   // Once closed, frames the old decoder still delivers must not reach this canvas.
@@ -156,8 +223,18 @@ export function createVideoSink(
           canvas.height = frame.displayHeight;
         }
         ctx.drawImage(frame, 0, 0);
+        const at = sentAt.get(frame.timestamp);
+        if (at !== undefined) {
+          sentAt.delete(frame.timestamp);
+          const ms = performance.now() - at;
+          st.decodeSum += ms;
+          st.decodeN++;
+          if (ms > st.decodeMax) st.decodeMax = ms;
+        }
+        size = { w: frame.displayWidth, h: frame.displayHeight };
         frame.close();
         frames++;
+        st.drawn++;
         failsInARow = 0;
         if (!playing) {
           playing = true;
@@ -168,6 +245,7 @@ export function createVideoSink(
         if (closed) return;
         playing = false;
         needKey = true;
+        st.errors++;
         const how = usingHw ? "hardware" : "software";
         opts.onLog?.(`video: ${how} decoder failed (${e.message}); setting it up again`);
         if (fallBack(e.message)) return;
@@ -238,13 +316,23 @@ export function createVideoSink(
         failsInARow = 0;
         void configure(JSON.parse(td.decode(b.subarray(1))));
       } else if (kind === 1) {
-        if (!decoder || decoder.state !== "configured") return;
         const key = b[1] === 1;
+        st.received++;
+        st.bytes += b.length - 10;
+        if (key) {
+          st.keyframes++;
+          if (sinceKey > 0) gop = sinceKey;
+          sinceKey = 1;
+        } else if (sinceKey > 0) sinceKey++;
+        if (!decoder || decoder.state !== "configured") return void st.skipped++;
         // Keep latency low: if the decoder falls behind, skip to the next keyframe.
         if (dropLate() && decoder.decodeQueueSize > 3 && !key) needKey = true;
-        if (needKey && !key) return;
+        if (needKey && !key) return void st.skipped++;
         needKey = false;
         const ts = Number(new DataView(buf, b.byteOffset).getBigInt64(2, true));
+        // Bounded: frames a failed decoder never returns must not pile up.
+        if (sentAt.size > 120) sentAt.clear();
+        sentAt.set(ts, performance.now());
         decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: ts, data: b.subarray(10) }));
       } else {
         const st = JSON.parse(td.decode(b.subarray(1)));
@@ -274,8 +362,44 @@ export function createVideoSink(
       frames = 0;
       return n;
     },
+    takeStats() {
+      const out: DecodeStats = {
+        received: st.received,
+        drawn: st.drawn,
+        skipped: st.skipped,
+        keyframes: st.keyframes,
+        bytes: st.bytes,
+        decodeMs: st.decodeN ? st.decodeSum / st.decodeN : null,
+        decodeMaxMs: st.decodeN ? st.decodeMax : null,
+        gop,
+        errors: st.errors,
+        codec: lastCfg?.codec ?? null,
+        width: size.w || lastCfg?.width || 0,
+        height: size.h || lastCfg?.height || 0,
+        hardware: decoder && decoder.state === "configured" ? usingHw : null,
+      };
+      Object.assign(st, { received: 0, drawn: 0, skipped: 0, keyframes: 0, bytes: 0, decodeSum: 0, decodeN: 0, decodeMax: 0, errors: 0 });
+      return out;
+    },
   };
 }
+
+/** Stats with nothing measured (no decoder on this system). */
+export const emptyDecodeStats = (): DecodeStats => ({
+  received: 0,
+  drawn: 0,
+  skipped: 0,
+  keyframes: 0,
+  bytes: 0,
+  decodeMs: null,
+  decodeMaxMs: null,
+  gop: null,
+  errors: 0,
+  codec: null,
+  width: 0,
+  height: 0,
+  hardware: null,
+});
 
 /** For systems without WebCodecs: passes on only recording problems. */
 export function statusOnlySink(onStatus: (s: VideoStatus) => void): VideoSink {
@@ -290,5 +414,6 @@ export function statusOnlySink(onStatus: (s: VideoStatus) => void): VideoSink {
     reconfigure() {},
     close() {},
     takeFrameCount: () => 0,
+    takeStats: emptyDecodeStats,
   };
 }

@@ -9,7 +9,9 @@ import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
 import { attachVideo, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
-import { createVideoSink, hasWebCodecs, parseSources, SOURCES, statusOnlySink, type VideoSources } from "../lib/videoSink";
+import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type NetStats, type VideoSources } from "../lib/videoSink";
+import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
+import { VideoStats } from "./VideoStats";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -87,10 +89,15 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
   const senders = useApp((s) => s.videoSenders[url] ?? null);
   const picked = useApp((s) => s.settings.videoSource[url] ?? null);
   const idRef = useRef<number | undefined>(undefined);
+  // Live stats overlay, when turned on for this stream.
+  const statsOn = useApp((s) => s.settings.videoStats.includes(url));
+  const [stats, setStats] = useState<StreamStats | null>(null);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
     let alive = true;
+    const net: { r: NetStats | null; at: number } = { r: null, at: 0 };
+    let acc: StreamStats | null = null;
     const setSenders = (v: VideoSources | null) => {
       const { [url]: _, ...rest } = useApp.getState().videoSenders;
       useApp.getState().set({ videoSenders: v ? { ...rest, [url]: v } : rest });
@@ -98,6 +105,11 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     const onStatus = (st: { code: string; detail?: string | null }) => {
       if (!alive) return;
       if (st.code === SOURCES) return setSenders(parseSources(st.detail));
+      if (st.code === STATS) {
+        net.r = parseNetStats(st.detail);
+        net.at = performance.now();
+        return;
+      }
       if (st.code.startsWith("video.record")) return recordingFailed(url, st.detail);
       setStatus(st);
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
@@ -119,6 +131,15 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     const fpsTimer = setInterval(() => {
       const n = sink.takeFrameCount();
       setFps(n);
+      // Stats cost nothing while the overlay is off: they're only gathered here.
+      const dec = sink.takeStats();
+      if (useApp.getState().settings.videoStats.includes(url)) {
+        acc = addSample(acc ?? emptyStreamStats(), dec, net.r, net.r ? (performance.now() - net.at) / 1000 : Infinity);
+        setStats(acc);
+      } else if (acc) {
+        acc = null;
+        setStats(null);
+      }
       if (!primary) return;
       const st = useApp.getState();
       idle = n > 0 ? 0 : idle + 1;
@@ -143,6 +164,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       idRef.current = undefined;
       setSenders(null);
       clearInterval(fpsTimer);
+      setStats(null);
       streamEnding(url, streamId);
       // Stop only this stream: a newer one may already have started. Stop it
       // now when its id is known, so a view taking over the same port (the
@@ -218,7 +240,9 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       )}
       <RecBadge url={url} />
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
-      {playing && !compact && !isMjpeg && (
+      {statsOn && stats && !isMjpeg ? (
+        <VideoStats url={url} stats={stats} compact={compact} />
+      ) : playing && !compact && !isMjpeg && (
         <div className="absolute start-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
       )}
     </div>
