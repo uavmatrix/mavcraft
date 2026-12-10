@@ -23,6 +23,7 @@ import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
 import { POPOUT, WINDOW } from "./lib/popout";
 import { startWindowBridge } from "./lib/windowBridge";
+import { senderOf } from "./lib/video";
 
 startUiScale();
 
@@ -32,7 +33,8 @@ const videoUrl = WINDOW.kind === "video" ? (WINDOW.url ?? null) : null;
 const HUD = WINDOW.kind === "hud";
 const MAP = WINDOW.kind === "map";
 
-document.title = videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
+const oneSender = videoUrl ? senderOf(videoUrl) : null;
+document.title = oneSender ? i18n.t("video.senders.named", oneSender) : videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 // The main window opens on the view and drawer it was closed with.
 if (!POPOUT) {
   startLayout();

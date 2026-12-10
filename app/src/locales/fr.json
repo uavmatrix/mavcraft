@@ -1661,7 +1661,6 @@
       "pick": "Afficher quel émetteur",
       "help": "Chaque émetteur est une caméra qui envoie sa vidéo sur ce port. Affichage de {{shown}}.",
       "title": "{{count}} flux vidéo sur le port {{port}}",
-      "body": "Plusieurs caméras envoient de la vidéo sur le port {{port}}, donc une seule peut être affichée dans cette vue. Choisissez celle à afficher ci-dessous. Pour les voir toutes, donnez à chaque véhicule son propre port (par exemple {{port}} et {{next}}) et ajoutez l'autre comme flux distinct.",
       "dontShow": "Ne plus afficher",
       "ok": "OK",
       "menu": "Émetteur vidéo (port {{port}})"

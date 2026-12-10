@@ -1616,7 +1616,6 @@
       "pick": "Elegir qué emisor mostrar",
       "help": "Cada emisor es una cámara que envía vídeo a este puerto. Se muestra {{shown}}.",
       "title": "{{count}} flujos de vídeo en el puerto {{port}}",
-      "body": "Más de una cámara envía vídeo al puerto {{port}}, así que esta vista solo puede mostrar una. Elige cuál abajo. Para verlas todas, asigna a cada vehículo su propio puerto (por ejemplo {{port}} y {{next}}) y añade la otra como flujo aparte.",
       "dontShow": "No volver a mostrar",
       "ok": "Aceptar",
       "menu": "Emisor de vídeo (puerto {{port}})"

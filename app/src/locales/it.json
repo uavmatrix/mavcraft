@@ -1616,7 +1616,6 @@
       "pick": "Scegli quale mittente mostrare",
       "help": "Ogni mittente è una telecamera che invia video a questa porta. Mostrato: {{shown}}.",
       "title": "{{count}} flussi video sulla porta {{port}}",
-      "body": "Più di una telecamera invia video alla porta {{port}}, quindi questa vista può mostrarne solo una. Scegli quale qui sotto. Per vederle tutte, assegna a ogni veicolo una porta diversa (ad esempio {{port}} e {{next}}) e aggiungi l'altra come flusso separato.",
       "dontShow": "Non mostrare più",
       "ok": "OK",
       "menu": "Mittente video (porta {{port}})"

@@ -1616,7 +1616,6 @@
       "pick": "Escolher qual emissor mostrar",
       "help": "Cada emissor é uma câmera enviando vídeo para esta porta. Mostrando {{shown}}.",
       "title": "{{count}} fluxos de vídeo na porta {{port}}",
-      "body": "Mais de uma câmera está enviando vídeo para a porta {{port}}, então esta visualização só pode mostrar uma. Escolha qual abaixo. Para ver todas, dê a cada veículo sua própria porta (por exemplo {{port}} e {{next}}) e adicione a outra como um fluxo separado.",
       "dontShow": "Não mostrar novamente",
       "ok": "OK",
       "menu": "Emissor de vídeo (porta {{port}})"
