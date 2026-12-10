@@ -2787,7 +2787,9 @@
       "setOrigin": "Fijar origen EKF",
       "gimbal": "Orientar gimbal",
       "missionCurrent": "Continuar misión desde el elemento",
-      "jumpTag": "Saltar a la etiqueta"
+      "jumpTag": "Saltar a la etiqueta",
+      "uploadMission": "Subir misión",
+      "flyMission": "Volar misión"
     },
     "impact": {
       "arm": "Se arma en {{mode}}",
@@ -2829,7 +2831,8 @@
       "notFlying": "No está volando",
       "disarmed": "Desarmado",
       "noPosition": "Sin posición",
-      "atItem": "Ya está en ese elemento"
+      "atItem": "Ya está en ese elemento",
+      "noMission": "Sin misión para este vehículo"
     },
     "warn": {
       "linkLost": "Enlace perdido hace {{s}} s; el comando puede no llegar",
@@ -2926,7 +2929,9 @@
       "origin": "origen EKF",
       "gimbal": "gimbal",
       "missionItem": "elemento de misión",
-      "jumpTag": "salto"
+      "jumpTag": "salto",
+      "upload": "subida de misión",
+      "start": "inicio de misión"
     },
     "fail": {
       "rejected": "Rechazado{{detail}}",

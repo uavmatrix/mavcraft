@@ -1,0 +1,58 @@
+{
+  "button": "Filoya",
+  "buttonTitle": "Bu planı birden fazla araca gönder, her biri kendi rotasında",
+  "needTwo": "Filoda iki veya daha fazla araç gerekli",
+  "title": "Filoya gönder",
+  "help": "Her araç bu planın kendi kopyasını alır: rotalar arasında boşlukla yan yana, ya da waypoint'lerin kendi payı (tarama hatları) ile. Her biri bir öncekinden daha yükseğe uçabilir ve birer birer kalkarlar. Rotalar gönderilmeden önce zaman içinde birbirine göre kontrol edilir.",
+  "vehicles": "Araçlar",
+  "include": "Bu araca gönder",
+  "leaveOut": "Bu aracı dışarıda bırak",
+  "pattern": {
+    "offset": "Yan yana",
+    "split": "Hatları böl"
+  },
+  "patternHelp": {
+    "offset": "Her araç tüm planı uçar, bir sonrakinden yana kaydırılmış olarak",
+    "split": "Waypoint'ler paylaştırılır: her araç kendi hat dizisini uçar"
+  },
+  "side": "Rotalar arası boşluk",
+  "spread": "Rotalar",
+  "spreadOpt": {
+    "centre": "Planın etrafında",
+    "right": "Sağa",
+    "left": "Sola"
+  },
+  "altStep": "Yükseklik adımı",
+  "gap": "Başlangıç aralığı",
+  "minSep": "Mesafeyi koru",
+  "pickVehicles": "Bu planı alacak araçları seçin.",
+  "closest": "En yakın: {{a}} ile {{b}} arasında {{dist}}, başlangıçtan {{time}} sonra",
+  "tooClose": "{{a}} ve {{b}}, başlangıçtan {{time}} sonra birbirine {{dist}} mesafeye yaklaşıyor (mesafeyi koru {{min}}). Aralığı artırın, bir yükseklik adımı veya başlangıç aralığı ekleyin.",
+  "mapTooClose": "{{a}} ve {{b}}: {{dist}}",
+  "trailHint": "Koruma mesafesinden daha yakın rotalar yalnızca yükseklik adımı veya başlangıç aralığı ile güvende kalır.",
+  "upload": "{{count}} araca yükle",
+  "uploadAnyway": "Yine de {{count}} araca yükle",
+  "armedHint": "Önce araçları kilitleyin: filo planı yalnızca yerdeyken gönderilir.",
+  "changed": "Plan gönderildikten sonra değişti. Başlatmadan önce yeniden yükleyin.",
+  "slideStart": "{{count}} aracı başlatmak için kaydırın",
+  "releaseStart": "Başlatmak için bırakın",
+  "stopAll": "Tümünü durdur",
+  "offsetNote": "Araçlar, bulundukları konuma göre soldan sağa rotalarla eşleştirilir, böylece başlangıçta kimse kesişmez. Her biri bulunduğu yerden kalkar.",
+  "splitNote": "Her araç, waypoint'lerden önce kalkış ve ayarları, kendi hat dizisini ve sonrasındaki satırları (dönüş veya iniş) alır.",
+  "check": {
+    "unsupported": "Bilinmeyen araç türü: hiçbir şey almaz",
+    "noMission": "Bu araç görev uçuramaz",
+    "linkLost": "Bağlantı koptu",
+    "linkStale": "Bağlantı yavaş",
+    "noGps": "Henüz GPS kilidi yok",
+    "lowBattery": "Pil {{pct}} %",
+    "inMission": "Şu anda görev uçuyor: bu onun yerine geçer",
+    "groundTakeoff": "Planda kalkış var; bu araç yerde ilerler",
+    "needsVtol": "Planda VTOL öğeleri var; bu araç VTOL değil",
+    "planeNoTakeoff": "Uçak için planda bir kalkış öğesi gerekir",
+    "outsideFence": "{{n}}. satır çitin dışında",
+    "noPosition": "Henüz konum yok"
+  },
+  "partial": "Her araç görevini almadı; başlangıç aralıkları ve ayrılık kontrolü hepsine göre hesaplanıyor. Yeniden yükleyin ya da başarısız olanları çıkarıp yeni planı yükleyin.",
+  "speedNote": "Her göreve kalkıştan sonra plan hızına bir hız değişikliği eklenir; böylece araçlar burada kontrol edilen zamanlamayla uçar."
+}

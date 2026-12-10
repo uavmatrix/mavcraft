@@ -32,6 +32,7 @@ import { flightLayer } from "./flightLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
+import { fleetMissionLayer } from "./fleetMissionLayer";
 import { useLanding } from "../lib/landingState";
 import { useSurvey } from "../lib/surveyState";
 import { useMapTools } from "../lib/mapTools";
@@ -174,6 +175,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
+    const fleetMission = editable ? fleetMissionLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     // "est": centred on a last known spot without a fix; "fix": on a real fix.
@@ -365,6 +367,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       tools?.remove();
       survey?.();
       landing?.();
+      fleetMission?.();
       overlays.remove();
       uncached.remove();
       ro.disconnect();
