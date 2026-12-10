@@ -1756,6 +1756,21 @@
       "fixPort": "Or give one drone its own port: in its UAVcast-Pro, open Ground stations, click ⋯ on this computer's row, choose Edit and set the video port to {{next}}. Then add udp://0.0.0.0:{{next}} here as a camera view.",
       "fixLink": "Or connect that drone with Direct link (Connections › UAVcast 4G/5G) and turn off video on its IP row for this computer. Direct link video always gets a port of its own."
     },
+    "tapAim": {
+      "menu": "Tap to aim gimbal",
+      "help": "Click a spot to turn the gimbal to it",
+      "fov": "Camera field of view",
+      "fovAuto": "From camera, else {{deg}}°",
+      "fovDeg": "{{deg}}° wide",
+      "notReady": "Tap to aim waits for this video's vehicle and its gimbal",
+      "noGimbal": "Tap to aim: no gimbal found on {{name}}",
+      "otherVehicle": "Tap to aim: this video is tied to {{name}}. Make it the active vehicle to aim its gimbal.",
+      "noAttitude": "Tap to aim: the gimbal doesn't report where it points yet",
+      "gimbal": "Gimbal",
+      "gimbalN": "Gimbal {{n}}",
+      "camera": "Camera",
+      "cameraN": "Camera {{n}}"
+    },
     "stats": {
       "menu": "Stream stats",
       "title": "Stream",

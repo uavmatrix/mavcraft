@@ -30,6 +30,7 @@ use crate::Error;
 const MSG_CAMERA_INFORMATION: f32 = 259.0;
 const MSG_CAMERA_SETTINGS: f32 = 260.0;
 const MSG_CAMERA_CAPTURE_STATUS: f32 = 262.0;
+const MSG_CAMERA_FOV_STATUS: f32 = 271.0;
 const MSG_GIMBAL_MANAGER_INFORMATION: f32 = 280.0;
 const MSG_GIMBAL_MANAGER_STATUS: f32 = 281.0;
 const MSG_GIMBAL_DEVICE_ATTITUDE_STATUS: f32 = 285.0;
@@ -122,6 +123,10 @@ pub struct CameraView {
     pub settings: crate::camera_settings::DefStatus,
     /// Its storage (SD cards...), when it reports any.
     pub storage: Vec<crate::camera_settings::StorageView>,
+    /// Field of view now, degrees (horizontal, vertical), when the camera
+    /// reports it (CAMERA_FOV_STATUS, else its sensor size and focal length).
+    pub hfov: Option<f32>,
+    pub vfov: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -166,6 +171,9 @@ pub enum CameraModeName {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Attitude {
+    /// Kept so the picture's orientation is known past nadir (pitch -100° is
+    /// pitch -80°, yaw 180°, roll 180°).
+    roll: f32,
     pitch: f32,
     yaw: f32,
     /// Yaw is relative to north (else to the nose).
@@ -203,6 +211,10 @@ pub(crate) struct CameraState {
     recording_ms: u32,
     status_at: Instant,
     images: i32,
+    /// CAMERA_FOV_STATUS, degrees.
+    fov: Option<(f32, f32)>,
+    /// From CAMERA_INFORMATION's sensor size and focal length, degrees.
+    lens_fov: Option<(f32, f32)>,
 }
 
 /// Payload state of the active vehicle.
@@ -278,7 +290,7 @@ impl Store {
                 }
             }
             MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(m) => {
-                let Some((pitch, yaw)) = pitch_yaw(m.q) else {
+                let Some((roll, pitch, yaw)) = euler(m.q) else {
                     return;
                 };
                 let f = m.flags.bits();
@@ -297,6 +309,7 @@ impl Store {
                 self.set_attitude(
                     id,
                     Attitude {
+                        roll,
                         pitch,
                         yaw,
                         earth,
@@ -309,6 +322,7 @@ impl Store {
                 self.set_attitude(
                     1,
                     Attitude {
+                        roll: m.pointing_b as f32 / 100.0,
                         pitch: m.pointing_a as f32 / 100.0,
                         yaw: m.pointing_c as f32 / 100.0,
                         earth: false,
@@ -337,6 +351,8 @@ impl Store {
                     recording_ms: 0,
                     status_at: now,
                     images: -1,
+                    fov: None,
+                    lens_fov: lens_fov(m.sensor_size_h, m.sensor_size_v, m.focal_length),
                 };
                 match self
                     .cameras
@@ -346,6 +362,7 @@ impl Store {
                     Some(x) => {
                         x.flags = c.flags;
                         x.name = c.name;
+                        x.lens_fov = c.lens_fov;
                         // Another file (or version of it): load it again.
                         if x.uri != c.uri || x.def_version != c.def_version {
                             x.uri = c.uri;
@@ -363,6 +380,12 @@ impl Store {
                         .zoomLevel
                         .is_finite()
                         .then_some(m.zoomLevel.clamp(0.0, 100.0));
+                }
+            }
+            MavMessage::CAMERA_FOV_STATUS(m) => {
+                let ok = |v: f32| v.is_finite() && v > 0.5 && v < 179.5;
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.fov = (ok(m.hfov) && ok(m.vfov)).then_some((m.hfov, m.vfov));
                 }
             }
             MavMessage::CAMERA_CAPTURE_STATUS(m) => {
@@ -533,6 +556,8 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
                 images: c.images,
                 settings: c.def.status_for(&c.uri),
                 storage: c.def.storage.clone(),
+                hfov: c.fov.or(c.lens_fov).map(|f| f.0),
+                vfov: c.fov.or(c.lens_fov).map(|f| f.1),
             }
         })
         .collect();
@@ -554,6 +579,8 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
             images: -1,
             settings: Default::default(),
             storage: Vec::new(),
+            hfov: None,
+            vfov: None,
         });
     }
     PayloadView {
@@ -568,6 +595,63 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
 fn nose_yaw(a: Attitude, heading: f32) -> f32 {
     let y = if a.earth { a.yaw - heading } else { a.yaw };
     wrap180(y)
+}
+
+/// A gimbal with only a tilt axis: the pitch that brings a spot `y` (-1..1,
+/// down positive) to the picture's centre line.
+pub(crate) fn tilt_from_image(pitch: f32, y: f32, vfov: f32) -> f32 {
+    let b = y as f64 * (vfov.to_radians() as f64 / 2.0).tan();
+    pitch - b.atan().to_degrees() as f32
+}
+
+/// Field of view from a sensor size and focal length (mm), degrees.
+fn lens_fov(w: f32, h: f32, focal: f32) -> Option<(f32, f32)> {
+    let ok = |v: f32| v.is_finite() && v > 0.0;
+    if !ok(w) || !ok(h) || !ok(focal) {
+        return None;
+    }
+    let f = |s: f32| 2.0 * (s / (2.0 * focal)).atan().to_degrees();
+    Some((f(w), f(h)))
+}
+
+/// Where a gimbal must point so the spot at `x`, `y` in its picture (-1..1,
+/// right and down positive) comes to the centre. It now points at `roll`,
+/// `pitch` (up positive) and `yaw`, degrees. The ray through the spot is
+/// turned with the camera's whole attitude and its pitch and yaw read back,
+/// so it also holds looking straight down and past it, where adding angles
+/// goes wrong.
+pub(crate) fn aim_from_image(
+    roll: f32,
+    pitch: f32,
+    yaw: f32,
+    x: f32,
+    y: f32,
+    hfov: f32,
+    vfov: f32,
+) -> (f32, f32) {
+    let (p, w) = (pitch.to_radians() as f64, yaw.to_radians() as f64);
+    let a = x as f64 * (hfov.to_radians() as f64 / 2.0).tan();
+    let b = y as f64 * (vfov.to_radians() as f64 / 2.0).tan();
+    // The camera's forward, right and down axes (turned by yaw, pitch, then
+    // roll) in a north-east-down frame turned with the vehicle's yaw.
+    let rl = roll.to_radians() as f64;
+    let (sr, cr) = (rl.sin(), rl.cos());
+    let (sp, cp, sw, cw) = (p.sin(), p.cos(), w.sin(), w.cos());
+    let fwd = [cp * cw, cp * sw, -sp];
+    let right = [sr * sp * cw - cr * sw, sr * sp * sw + cr * cw, sr * cp];
+    let down = [cr * sp * cw + sr * sw, cr * sp * sw - sr * cw, cr * cp];
+    let r: Vec<f64> = (0..3)
+        .map(|i| fwd[i] + a * right[i] + b * down[i])
+        .collect();
+    let flat = r[0].hypot(r[1]);
+    let new_pitch = (-r[2]).atan2(flat).to_degrees() as f32;
+    // Straight up or down, the yaw is free: keep it.
+    let new_yaw = if flat < 1e-6 {
+        yaw
+    } else {
+        wrap180(r[1].atan2(r[0]).to_degrees() as f32)
+    };
+    (new_pitch, new_yaw)
 }
 
 pub(crate) fn wrap180(d: f32) -> f32 {
@@ -589,14 +673,21 @@ fn deg_or(rad: f32, default: f32) -> f32 {
 }
 
 /// Pitch and yaw in degrees from an attitude quaternion (w, x, y, z).
+#[cfg(test)]
 pub(crate) fn pitch_yaw(q: [f32; 4]) -> Option<(f32, f32)> {
+    euler(q).map(|(_, p, y)| (p, y))
+}
+
+/// Roll, pitch and yaw in degrees from a quaternion (w, x, y, z).
+pub(crate) fn euler(q: [f32; 4]) -> Option<(f32, f32, f32)> {
     if q.iter().any(|v| !v.is_finite()) || q.iter().all(|v| *v == 0.0) {
         return None;
     }
     let [w, x, y, z] = q;
+    let roll = (2.0 * (w * x + y * z)).atan2(1.0 - 2.0 * (x * x + y * y));
     let pitch = (2.0 * (w * y - z * x)).clamp(-1.0, 1.0).asin();
     let yaw = (2.0 * (w * z + x * y)).atan2(1.0 - 2.0 * (y * y + z * z));
-    Some((pitch.to_degrees(), yaw.to_degrees()))
+    Some((roll.to_degrees(), pitch.to_degrees(), yaw.to_degrees()))
 }
 
 fn text(b: &[u8]) -> String {
@@ -615,6 +706,7 @@ impl Gcs {
                 | MavMessage::CAMERA_INFORMATION(_)
                 | MavMessage::CAMERA_SETTINGS(_)
                 | MavMessage::CAMERA_CAPTURE_STATUS(_)
+                | MavMessage::CAMERA_FOV_STATUS(_)
                 | MavMessage::PARAM_EXT_VALUE(_)
                 | MavMessage::PARAM_EXT_ACK(_)
                 | MavMessage::STORAGE_INFORMATION(_)
@@ -737,6 +829,7 @@ impl Gcs {
             for comp in cameras {
                 me.request_message(comp, MSG_CAMERA_SETTINGS);
                 me.request_message(comp, MSG_CAMERA_CAPTURE_STATUS);
+                me.request_message(comp, MSG_CAMERA_FOV_STATUS);
                 me.request_storage(comp);
             }
         });
@@ -924,6 +1017,61 @@ impl Gcs {
         }
     }
 
+    /// Point a gimbal at a spot in its camera's picture: `x` and `y` from -1
+    /// (left, top) to 1 (right, bottom), the centre 0, 0. `hfov` and `vfov`
+    /// are the camera's field of view in degrees. The new pitch and yaw come
+    /// from where the gimbal points now; it keeps its yaw lock.
+    pub fn gimbal_aim_image(
+        &self,
+        r: PartRef,
+        x: f32,
+        y: f32,
+        hfov: f32,
+        vfov: f32,
+    ) -> Result<(), Error> {
+        let g = self.find_gimbal(r)?;
+        let spot = |v: f32| v.is_finite() && (-1.0..=1.0).contains(&v);
+        // Any real field of view; 0° and 180° have no tangent.
+        let fov = |v: f32| v.is_finite() && v > 0.0 && v < 180.0;
+        if !spot(x) || !spot(y) || !fov(hfov) || !fov(vfov) {
+            return Err(Error::Rejected("out of range".into()));
+        }
+        // Where it points now, roll included (the view's yaw is already
+        // relative to the nose); with the mount protocol and no
+        // MOUNT_STATUS, where it was last sent.
+        let (roll, v1) = {
+            let s = self.inner.payload.lock().unwrap();
+            let id = if g.protocol == Protocol::V1 {
+                1
+            } else {
+                g.device
+            };
+            (
+                s.attitude(id, Instant::now()).map_or(0.0, |a| a.roll),
+                s.v1_target,
+            )
+        };
+        let (pitch, yaw) = match (g.pitch, g.yaw) {
+            (Some(p), y) => (p, y.unwrap_or(0.0)),
+            _ => match v1 {
+                Some(t) if g.protocol == Protocol::V1 => t,
+                _ => return Err(Error::Rejected("gimbal attitude unknown".into())),
+            },
+        };
+        let (p, y) = if g.has_yaw {
+            aim_from_image(roll, pitch, yaw, x, y, hfov, vfov)
+        } else {
+            // Tilt only: the yaw can't follow, so only the up-down offset counts.
+            (tilt_from_image(pitch, y, vfov), yaw)
+        };
+        if g.locked {
+            let heading = self.telemetry().heading;
+            self.gimbal_point(r, p, wrap180(y + heading), true, true)
+        } else {
+            self.gimbal_point(r, p, y, false, true)
+        }
+    }
+
     /// Move a gimbal at a rate, degrees per second (pitch up and yaw right
     /// positive); 0, 0 stops it. Sent at most every 80 ms, so a joystick can
     /// call it every tick. The mount protocol has no rates: the target angle
@@ -1082,6 +1230,10 @@ impl Gcs {
         if c.protocol == Protocol::V2 {
             self.request_message(c.comp, MSG_CAMERA_SETTINGS);
             self.request_message(c.comp, MSG_CAMERA_CAPTURE_STATUS);
+            // Zoom changes the field of view.
+            if c.can_zoom {
+                self.request_message(c.comp, MSG_CAMERA_FOV_STATUS);
+            }
         }
     }
 
@@ -1544,5 +1696,110 @@ mod tests {
         assert!((p + 90.0).abs() < 0.1 && y.abs() < 1.0);
         assert_eq!(pitch_yaw([f32::NAN; 4]), None);
         assert_eq!(pitch_yaw([0.0; 4]), None);
+    }
+
+    fn near(a: (f32, f32), b: (f32, f32)) {
+        assert!(
+            (a.0 - b.0).abs() < 0.05 && (a.1 - b.1).abs() < 0.05,
+            "{a:?} != {b:?}"
+        );
+    }
+
+    #[test]
+    fn aim_from_image_centre_stays() {
+        near(
+            aim_from_image(0.0, -20.0, 30.0, 0.0, 0.0, 60.0, 40.0),
+            (-20.0, 30.0),
+        );
+    }
+
+    #[test]
+    fn aim_from_image_level_edges_are_half_the_fov() {
+        // Level: the right edge is half the horizontal FOV to the right, the
+        // top edge half the vertical FOV up.
+        near(
+            aim_from_image(0.0, 0.0, 0.0, 1.0, 0.0, 60.0, 40.0),
+            (0.0, 30.0),
+        );
+        near(
+            aim_from_image(0.0, 0.0, 0.0, 0.0, -1.0, 60.0, 40.0),
+            (20.0, 0.0),
+        );
+        // Bottom-left corner of a 90° x 90° view: 45° left, down atan(1/√2).
+        let down = (1.0f32 / 2f32.sqrt()).atan().to_degrees();
+        near(
+            aim_from_image(0.0, 0.0, 10.0, -1.0, 1.0, 90.0, 90.0),
+            (-down, -35.0),
+        );
+    }
+
+    #[test]
+    fn aim_from_image_looking_down() {
+        // Straight down, a spot towards the top of the picture is ahead.
+        near(
+            aim_from_image(0.0, -90.0, 0.0, 0.0, -1.0, 60.0, 40.0),
+            (-70.0, 0.0),
+        );
+        // Below the centre is behind: the gimbal turns round.
+        near(
+            aim_from_image(0.0, -90.0, 0.0, 0.0, 1.0, 60.0, 40.0),
+            (-70.0, 180.0),
+        );
+        // To the right is to the right.
+        let (p, y) = aim_from_image(0.0, -90.0, 0.0, 1.0, 0.0, 60.0, 40.0);
+        near((p, y), (-60.0, 90.0));
+    }
+
+    #[test]
+    fn aim_from_image_past_nadir_keeps_the_picture_upright() {
+        // Pitched to -100° the gimbal reports pitch -80°, yaw 180°, roll 180°:
+        // the top of the picture still looks ahead. A tap there comes forward.
+        let q = quat_rpy(0.0, -100.0, 0.0);
+        let (r, p, y) = euler(q).unwrap();
+        assert!((p + 80.0).abs() < 0.1 && r.abs() > 179.0 && y.abs() > 179.0);
+        near(aim_from_image(r, p, y, 0.0, -1.0, 60.0, 40.0), (-80.0, 0.0));
+        // Without the roll it would turn the wrong way.
+        let wrong = aim_from_image(0.0, p, y, 0.0, -1.0, 60.0, 40.0);
+        assert!((wrong.0 + 60.0).abs() < 0.5, "{wrong:?}");
+    }
+
+    #[test]
+    fn tilt_only_gimbals_tilt_by_the_vertical_offset() {
+        // Straight down, a tap below the centre asks for more than -90°
+        // (the limits clamp it); above the centre tilts up.
+        assert!((tilt_from_image(-90.0, 1.0, 40.0) + 110.0).abs() < 0.05);
+        assert!((tilt_from_image(-90.0, -1.0, 40.0) + 70.0).abs() < 0.05);
+        assert!((tilt_from_image(-30.0, 0.0, 40.0) + 30.0).abs() < 0.05);
+    }
+
+    /// A quaternion (w, x, y, z) from roll, pitch and yaw in degrees.
+    fn quat_rpy(roll: f32, pitch: f32, yaw: f32) -> [f32; 4] {
+        let (r, p, y) = (
+            roll.to_radians() / 2.0,
+            pitch.to_radians() / 2.0,
+            yaw.to_radians() / 2.0,
+        );
+        let (sr, cr, sp, cp, sy, cy) = (r.sin(), r.cos(), p.sin(), p.cos(), y.sin(), y.cos());
+        [
+            cr * cp * cy + sr * sp * sy,
+            sr * cp * cy - cr * sp * sy,
+            cr * sp * cy + sr * cp * sy,
+            cr * cp * sy - sr * sp * cy,
+        ]
+    }
+
+    #[test]
+    fn aim_from_image_wraps_yaw() {
+        let (_, y) = aim_from_image(0.0, 0.0, 170.0, 1.0, 0.0, 60.0, 40.0);
+        assert!((y - -160.0).abs() < 0.05, "{y}");
+    }
+
+    #[test]
+    fn lens_fov_from_sensor() {
+        // 6.17 x 4.55 mm sensor (1/2.3") behind a 4.5 mm lens.
+        let (h, v) = lens_fov(6.17, 4.55, 4.5).unwrap();
+        assert!((h - 68.9).abs() < 0.2 && (v - 53.6).abs() < 0.2, "{h} {v}");
+        assert!(lens_fov(0.0, 4.0, 4.0).is_none());
+        assert!(lens_fov(f32::NAN, 4.0, 4.0).is_none());
     }
 }

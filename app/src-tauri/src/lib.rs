@@ -1155,6 +1155,21 @@ async fn gimbal_point(
 }
 
 #[tauri::command]
+async fn gimbal_aim_image(
+    state: State<'_, AppState>,
+    part: PartRef,
+    x: f32,
+    y: f32,
+    hfov: f32,
+    vfov: f32,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| {
+        g.gimbal_aim_image(part, x, y, hfov, vfov)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn gimbal_rate(
     state: State<'_, AppState>,
     part: PartRef,
@@ -1948,6 +1963,7 @@ pub fn run() {
             remote_id_state,
             remote_id_configure,
             gimbal_point,
+            gimbal_aim_image,
             gimbal_rate,
             gimbal_mode,
             gimbal_take_control,

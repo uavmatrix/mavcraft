@@ -82,6 +82,9 @@ export interface CameraView extends PartRef {
   settings: CameraDefStatus;
   /** Its storage (SD cards), when it reports any. */
   storage: CameraStorage[];
+  /** Field of view now in degrees, when the camera reports it. */
+  hfov: number | null;
+  vfov: number | null;
 }
 
 export type CameraDefStatus = "none" | "loading" | "ready" | "failed";
@@ -1164,6 +1167,8 @@ export const core = {
   proximity: () => invoke<ProximityView>("proximity_state"),
   /** `wait`: confirmed by the vehicle (a button); else sent at once (a slider being dragged). */
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
+  /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */
+  gimbalAimImage: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<void>("gimbal_aim_image", { part, x, y, hfov, vfov }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),
