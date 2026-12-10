@@ -53,6 +53,21 @@ fn said(gcs: &Gcs, from: usize, text: &str) -> bool {
         .any(|m| m.text == text)
 }
 
+/// Whether a release ref like `Copter-4.7.3` is at least `major.minor`.
+fn release_at_least(r: &str, major: u32, minor: u32) -> bool {
+    let v = r.rsplit('-').next().unwrap_or("");
+    let mut it = v.split('.').map(|x| x.parse::<u32>().unwrap_or(0));
+    let (a, b) = (it.next().unwrap_or(0), it.next().unwrap_or(0));
+    (a, b) >= (major, minor)
+}
+
+#[test]
+fn release_versions() {
+    assert!(release_at_least("Copter-4.7.3", 4, 7));
+    assert!(release_at_least("Copter-5.0.0", 4, 7));
+    assert!(!release_at_least("Copter-4.6.2", 4, 7));
+}
+
 #[test]
 fn ardupilot_lua_scripting_sitl() {
     let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
@@ -165,6 +180,60 @@ fn ardupilot_lua_scripting_sitl() {
     sleep(Duration::from_secs(1));
     assert!(error_for(&gcs, from, "mavcraft_bad.lua").is_none());
 
+    // Values a script sends by name are each kept under their own name, not
+    // only the last one (Mission Planner's MAV_ items).
+    let named = "local n = 0\nlocal function update()\n  n = n + 1\n  gcs:send_named_float('mc_temp', 20 + n * 0.5)\n  gcs:send_named_float('mc_rpm', 1500)\n  pcall(function() gcs:send_named_int('mc_count', n) end)\n  return update, 200\nend\nreturn update, 200\n";
+    gcs.script_write(&list.dir, "mavcraft_named.lua", named.as_bytes(), &NO)
+        .unwrap();
+    gcs.scripting_restart().unwrap();
+    let keys: Vec<String> = [
+        "NAMED_VALUE_FLOAT#mc_temp.value",
+        "NAMED_VALUE_FLOAT#mc_rpm.value",
+        "NAMED_VALUE_INT#mc_count.value",
+    ]
+    .map(String::from)
+    .to_vec();
+    // gcs:send_named_int comes with ArduPilot 4.8; 4.6 and 4.7 send only floats.
+    wait_until("the named floats", Duration::from_secs(20), || {
+        gcs.field_values(&keys[..2]).iter().all(|v| v.is_some())
+    });
+    sleep(Duration::from_secs(2));
+    let v = gcs.field_values(&keys);
+    println!("named values: {v:?}");
+    assert!(v[0].unwrap() > 20.0);
+    assert_eq!(v[1], Some(1500.0));
+    // The release from the banner ("Copter-4.7.3"): gcs:send_named_int is in
+    // ArduPilot master (4.8), not 4.6 or 4.7; from 4.8 the int must arrive.
+    let has_int = release_at_least(&refs[0], 4, 8);
+    if has_int {
+        wait_until("the named int", Duration::from_secs(10), || {
+            gcs.field_values(&keys[2..]).iter().all(|v| v.is_some())
+        });
+        let n = gcs.field_values(&keys[2..])[0].unwrap();
+        assert!(n >= 1.0, "mc_count {n}");
+    } else {
+        println!("{}: no gcs:send_named_int, int check skipped", refs[0]);
+    }
+    let cat = gcs.field_catalog();
+    let temp = cat
+        .iter()
+        .find(|m| m.name == "NAMED_VALUE_FLOAT#mc_temp")
+        .expect("mc_temp in the catalog");
+    assert_eq!(temp.fields.len(), 1, "{:?}", temp.fields);
+    assert_eq!(temp.fields[0].0, "value");
+    let me = gcs
+        .fleet()
+        .into_iter()
+        .find(|f| f.sysid == 1)
+        .expect("vehicle in the fleet list");
+    let names: Vec<&str> = me.named.iter().map(|n| n.name.as_str()).collect();
+    if has_int {
+        assert_eq!(names, ["mc_count", "mc_rpm", "mc_temp"]);
+        assert!(me.named[0].int);
+    } else {
+        assert_eq!(names, ["mc_rpm", "mc_temp"]);
+    }
+
     // An applet from ArduPilot's repository for this release installs and loads
     // without errors. Needs the network; skipped when GitHub can't be reached.
     match scripting::fetch_applet(&refs[0], "copter_terrain_brake.lua", &scripting::fetch_url) {
@@ -186,6 +255,7 @@ fn ardupilot_lua_scripting_sitl() {
     for f in [
         "mavcraft_good.lua",
         "mavcraft_bad.lua",
+        "mavcraft_named.lua",
         "copter_terrain_brake.lua",
     ] {
         let _ = gcs.ftp_remove(&format!("{}/{f}", list.dir));

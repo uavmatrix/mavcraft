@@ -1128,6 +1128,7 @@
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
       "tuningNotch": "陷波濾波器",
+      "tuningInitial": "初始調參",
       "transponder": "ADS-B 應答機",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -1716,6 +1717,7 @@
     "link_loss": "連線遺失"
   },
   "gadget": {
+    "scriptValues": "腳本數值",
     "add": "儀表",
     "addTitle": "在地圖上新增儀表或數值顯示",
     "suggested": "建議",
@@ -1801,7 +1803,8 @@
       "confirmOpt": {
         "none": "立即執行",
         "click": "點擊兩次",
-        "slide": "滑動"
+        "slide": "滑動",
+        "hold": "長按"
       },
       "confirmFloor": "此動作至少需要：{{min}}",
       "armedRaises": "解鎖後可能會要求更多確認",
@@ -1886,7 +1889,10 @@
         "servoInUse": "輸出 {{n}} 由自動駕駛控制，無法手動設定",
         "auxMissing": "{{name}} 不是此載具的輔助功能",
         "unbound": "尚未為載具設定",
-        "otherVehicle": "為 {{was}} 設定，而非目前的 {{now}}"
+        "otherVehicle": "為 {{was}} 設定，而非目前的 {{now}}",
+        "rule": "{{rule}}時關閉",
+        "ruleUnknown": "關閉：在載具回報 {{rule}} 之前無法檢查",
+        "vehicleChanged": "現在啟用的是另一架飛行器"
       },
       "remap": "點擊重新對應",
       "remapHint": "為 {{was}} 設定。請檢查設定，然後按「完成」以在目前的 {{now}} 上使用。",
@@ -1902,7 +1908,97 @@
         "notTemplate": "此檔案不是控制面板",
         "name": "儲存名稱",
         "nameHelp": "在「儀表」選單已儲存面板中顯示的名稱"
-      }
+      },
+      "confirmHelp": {
+        "none": "第一次點擊即送出",
+        "click": "點擊後，3 秒內再次點擊",
+        "hold": "按住直到按鈕填滿",
+        "slide": "滑動送出"
+      },
+      "holding": "繼續按住…",
+      "tab": {
+        "action": "動作",
+        "look": "外觀",
+        "rules": "規則"
+      },
+      "press": "按下",
+      "pressOpt": {
+        "once": "單次",
+        "toggle": "切換",
+        "steps": "序列"
+      },
+      "pressHelp": {
+        "once": "每次按下送出一個動作",
+        "toggle": "每次按下在兩個動作之間交替，例如 Release 和 Close",
+        "steps": "一次按下依序送出多個動作，動作之間有等待"
+      },
+      "toggleThen": "每隔一次",
+      "toggleFollows": "按鈕會跟隨載具的回報：當第一個動作生效時，按鈕顯示並送出此動作。",
+      "toggleRemembers": "載具不回報此動作，因此按鈕會隨你的按下而交替。",
+      "seq": {
+        "step": "第 {{n}} 步",
+        "after": "之後",
+        "s": "秒",
+        "wait": "等待秒數",
+        "remove": "刪除步驟",
+        "add": "新增步驟",
+        "running": "第 {{n}} 步，共 {{of}} 步…",
+        "clickToStop": "執行中。點擊可在下一步之前停止",
+        "stopped": "序列在第 {{n}} 步之前已停止",
+        "failed": "序列在第 {{n}} 步停止：{{why}}",
+        "stoppedShort": "序列已停止"
+      },
+      "key": "按鍵",
+      "keyNone": "無",
+      "keyListen": "請按一個鍵…",
+      "keyClear": "移除按鍵",
+      "keyBad": "請使用字母、數字或 F1–F12，可選配 Ctrl、Alt 或 Shift",
+      "keyTaken": "{{key}} 已是應用程式快捷鍵",
+      "keyClash": "同時被以下項目使用：{{names}}",
+      "litWhen": "點亮條件",
+      "litWhenToggle": "第一個動作生效時",
+      "lit": {
+        "servo": "輸出 {{n}} 回報 {{pwm}} µs（±{{tol}}）時點亮",
+        "relay": "繼電器 {{n}} 開啟時點亮",
+        "armed": "解鎖時點亮",
+        "mode": "載具處於此模式時點亮",
+        "none": "載具不回報此動作：新增規則以使其點亮"
+      },
+      "offWhen": "關閉條件",
+      "offHelp": "任一規則成立時，或規則的值無法讀取時，按鈕處於關閉狀態。將滑鼠移到按鈕上可查看是哪條規則。",
+      "rule": {
+        "custom": "規則",
+        "add": "新增規則",
+        "remove": "刪除規則",
+        "value": "值",
+        "number": "編號",
+        "op": "比較",
+        "than": "比較值",
+        "is": "等於",
+        "isNot": "不等於",
+        "isArmed": "已解鎖",
+        "isNotArmed": "未解鎖",
+        "src": {
+          "armed": "已解鎖",
+          "mode": "飛行模式",
+          "servo": "伺服輸出",
+          "rc": "RC 輸入",
+          "relay": "繼電器",
+          "field": "任意值"
+        },
+        "of": {
+          "servo": "伺服 {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "繼電器 {{n}}"
+        },
+        "armed": "已解鎖",
+        "notArmed": "未解鎖",
+        "relayOn": "繼電器 {{n}} 開啟",
+        "relayOff": "繼電器 {{n}} 關閉",
+        "modeIs": "模式為 {{mode}}",
+        "modeIsNot": "模式不是 {{mode}}"
+      },
+      "notSent": "未傳送"
     }
   },
   "tools": {

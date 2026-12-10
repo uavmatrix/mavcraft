@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { FIELDS, field, fieldLabel, fmtValue, isMav, mavKey, MAV } from "../lib/fields";
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
+import { namedValueName } from "../lib/status";
 import { live } from "../lib/store";
 
 /** Rows shown at most while searching, to keep typing instant. */
@@ -115,6 +116,7 @@ export function PickerPanel({
   const terms = useMemo(() => q.trim().toLowerCase().split(/\s+/).filter(Boolean), [q]);
   const searching = terms.length > 0;
   const common = t("gadget.common");
+  const scripts = t("gadget.scriptValues");
 
   // Visible rows, flattened, with the message headers between them.
   const { rows, headers, total } = useMemo(() => {
@@ -126,9 +128,22 @@ export function PickerPanel({
       headers.push({ name: common, at: rows.length });
       for (const f of commonRows) rows.push({ key: f.key, label: t(`field.${f.key}`), value: tl ? field(f.key).get(tl) : NaN, group: common });
     }
+    // Values scripts send by name, under their own header like the common ones.
+    const named = (cat ?? []).flatMap((m) => {
+      const name = namedValueName(m.name);
+      const v = m.fields.find(([k]) => k === "value");
+      return name !== undefined && v ? [{ name, msg: m.name, value: v[1] }] : [];
+    });
+    named.sort((a, b) => a.name.localeCompare(b.name));
+    const namedRows = named.filter((n) => !searching || matches(`${n.name} ${scripts} ${n.msg}`.toLowerCase(), terms));
+    if (namedRows.length) {
+      headers.push({ name: scripts, at: rows.length });
+      for (const n of namedRows) rows.push({ key: mavKey(n.msg, "value"), label: n.name, value: n.value, group: scripts });
+    }
     let total = 0;
     for (const m of cat ?? []) {
       total += m.fields.length;
+      if (namedValueName(m.name) !== undefined) continue;
       if (rows.length >= MAX_ROWS) continue;
       const lname = m.name.toLowerCase();
       const hit = searching ? m.fields.filter(([k]) => matches(`${lname}.${k.toLowerCase()}`, terms)) : m.fields;
@@ -139,7 +154,7 @@ export function PickerPanel({
     }
     return { rows, headers, total };
     // `tick` refreshes the common values along with the catalog.
-  }, [cat, terms, searching, expanded, tick, common, t]);
+  }, [cat, terms, searching, expanded, tick, common, scripts, t]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {

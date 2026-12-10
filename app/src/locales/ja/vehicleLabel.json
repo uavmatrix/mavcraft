@@ -1,4 +1,5 @@
 {
+  "scriptValues": "スクリプトの値",
   "title": "機体のラベル",
   "show": "表示",
   "modes": { "off": "オフ", "fleet": "フリート", "always": "常に" },

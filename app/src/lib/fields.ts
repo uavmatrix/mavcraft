@@ -125,6 +125,16 @@ export function field(k: string): Field {
   return shown(m);
 }
 
+/**
+ * A value as it is kept, in its own units (SI for values with a `dim`), not the
+ * user's display units; null for a key that names no value. For rules that
+ * must mean the same whatever units are shown.
+ */
+export function baseField(k: string): Field | null {
+  if (isMav(k)) field(k); // registers a raw field
+  return BY_KEY.get(k) ?? null;
+}
+
 /** A raw MAVLink value in the field's unit (SI for fields with a `dim`); NaN when it means "none". */
 export function scaleRaw(f: Pick<Field, "scale" | "invalid">, raw: number): number {
   if (!isFinite(raw) || f.invalid?.includes(raw)) return NaN;

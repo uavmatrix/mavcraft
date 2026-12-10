@@ -222,6 +222,10 @@ pub struct FleetVehicle {
     pub warning: Option<String>,
     /// Paused in its mission by Pause (and still paused): Continue resumes it.
     pub paused: Option<PauseHow>,
+    /// Values its Lua scripts (or a companion computer) send by name
+    /// (NAMED_VALUE_FLOAT/INT), heard in the last few seconds.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub named: Vec<crate::livefields::NamedValue>,
 }
 
 /// Armed and above 1 m or moving: flying (or driving). Used to refuse a
@@ -632,6 +636,16 @@ impl Gcs {
                         let t = e.state.snapshot();
                         e.paused_now(&t);
                     }
+                } else if e.link_id == src.id
+                    && matches!(
+                        msg,
+                        MavMessage::NAMED_VALUE_FLOAT(_) | MavMessage::NAMED_VALUE_INT(_)
+                    )
+                {
+                    // A companion computer's named values belong to the
+                    // vehicle too; its state and link health stay the
+                    // autopilot's.
+                    e.state.latest.insert(msg);
                 }
             }
         }
@@ -800,6 +814,7 @@ impl Gcs {
     /// Every vehicle, for the fleet list and the map.
     pub fn fleet(&self) -> Vec<FleetVehicle> {
         let active = self.inner.target_sys.load(Ordering::SeqCst);
+        let named_age = self.latest_max_age();
         let mut f = self.inner.fleet.lock().unwrap();
         f.vehicles
             .iter_mut()
@@ -855,6 +870,7 @@ impl Gcs {
                         .as_ref()
                         .filter(|w| w.0.elapsed() < Duration::from_secs(30))
                         .map(|w| w.1.clone()),
+                    named: e.state.latest.named_values(named_age),
                 }
             })
             .collect()

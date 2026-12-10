@@ -400,6 +400,29 @@ impl DataFlash {
                         });
                     }
                 }
+                // A text instance (NVF/NVI keep each named value under its
+                // Name): one group per text, `NVF[batt_temp]`.
+                Some(ii) if f.offsets.len() > ii => {
+                    let w = size_of(f.format[ii]).unwrap_or(0);
+                    let mut by: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+                    for &o in offs {
+                        let at = o as usize + f.offsets[ii];
+                        let name = data.get(at..at + w).map(text).unwrap_or_default();
+                        by.entry(name).or_default().push(o);
+                    }
+                    for (name, o) in by {
+                        self.groups.push(Group {
+                            key: if name.is_empty() {
+                                f.name.clone()
+                            } else {
+                                format!("{}[{name}]", f.name)
+                            },
+                            typ: t as u8,
+                            instance: None,
+                            offsets: o,
+                        });
+                    }
+                }
                 _ => self.groups.push(Group {
                     key: f.name.clone(),
                     typ: t as u8,
@@ -998,5 +1021,28 @@ mod tests {
         assert!((v.v[9] - 15.1).abs() < 1e-4);
         assert!((v.t[9] - 0.9).abs() < 1e-9);
         assert!((b0.rate_hz - 10.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn named_values_split_by_name() {
+        // NVF as ArduPilot logs what scripts send with gcs:send_named_float.
+        let mut w = Writer::new();
+        w.fmt(130, "FMTU", "QBNN", "TimeUS,FmtType,UnitIds,MultIds");
+        w.fmt(131, "NVF", "QNf", "TimeUS,Name,Value");
+        w.msg(
+            "FMTU",
+            &[V::U(1_000_000), V::U(131), V::S("s#-"), V::S("F--")],
+        );
+        for i in 0..5u64 {
+            let t = 1_000_000 + i * 100_000;
+            w.msg("NVF", &[V::U(t), V::S("batt_temp"), V::F(30.0 + i as f64)]);
+            w.msg("NVF", &[V::U(t), V::S("rpm"), V::F(1000.0)]);
+        }
+        let df = DataFlash::index(&w.buf).unwrap();
+        let keys: Vec<String> = df.messages(&w.buf).into_iter().map(|m| m.key).collect();
+        assert!(keys.contains(&"NVF[batt_temp]".to_string()), "{keys:?}");
+        assert!(keys.contains(&"NVF[rpm]".to_string()), "{keys:?}");
+        let v = df.column(&w.buf, "NVF[batt_temp]", "Value").unwrap();
+        assert_eq!(v.v, vec![30.0, 31.0, 32.0, 33.0, 34.0]);
     }
 }

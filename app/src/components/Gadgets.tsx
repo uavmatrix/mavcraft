@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plus, Radar, Settings2, X } from "lucide-react";
-import { field, fieldLabel, fmtValue, guessRange, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
+import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
@@ -191,7 +191,9 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
 export function GadgetLayer() {
   const all = useApp((s) => s.settings.gadgets);
   const gadgets = all.filter((g) => g.board === BOARD);
-  const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? [])]).filter(isMav))].sort().join("\n");
+  // Raw values gadgets show, and those control panel button rules read.
+  const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
+  const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]).filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
   return (
@@ -440,7 +442,7 @@ const range = (g: GadgetCfg, f: Field) => ({
 
 const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
 /** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
-const shortLabel = (t: TFunction, k: string) => (isMav(k) ? k.slice(k.indexOf(".") + 1) : fieldLabel(t, k));
+const shortLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.lastIndexOf(".") + 1) : fieldLabel(t, k));
 
 // ---------------------------------------------------------------- dial
 
