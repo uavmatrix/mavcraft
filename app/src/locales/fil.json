@@ -1756,6 +1756,7 @@
     "link_loss": "Pagkawala ng link"
   },
   "gadget": {
+    "scriptValues": "Mga value ng script",
     "add": "Gadget",
     "addTitle": "Magdagdag ng gauge o readout sa mapa",
     "suggested": "Iminumungkahi",
@@ -3522,6 +3523,7 @@
       "uninitialized": "hindi sinimulan"
     },
     "g": {
+      "script": "Mga value ng script",
       "flight": "Paglipad",
       "attitude": "Attitude",
       "nav": "Navigation",

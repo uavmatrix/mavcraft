@@ -12,6 +12,7 @@ use serde::Serialize;
 use super::oplog::{self, OpEntry};
 use super::tlog::Tlog;
 use crate::autopilot::{self, Firmware, VehicleClass};
+use crate::livefields::{named_value_name, NAMED_MAX};
 
 pub const MIN_SPEED: f64 = 0.25;
 pub const MAX_SPEED: f64 = 20.0;
@@ -300,9 +301,11 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
 /// The frames to apply, in order, to rebuild the vehicle state at frame
 /// `target` without replaying everything before it: the latest of each
 /// message type (most state is "last value wins"), the last 200 status
-/// texts and every parameter value. Fast enough to run on every scrub.
+/// texts, every parameter value and the latest of each named value (by name).
+/// Fast enough to run on every scrub.
 pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
     let mut latest: HashMap<u32, usize> = HashMap::new();
+    let mut named: HashMap<(u32, String), usize> = HashMap::new();
     let mut texts = 0;
     let mut out = Vec::new();
     for i in (0..target.min(log.frames.len())).rev() {
@@ -312,6 +315,23 @@ pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
         }
         match f.msgid {
             22 => out.push(i), // PARAM_VALUE
+            // NAMED_VALUE_FLOAT, NAMED_VALUE_INT: one per name.
+            251 | 252 => {
+                let name = log.decode(f).and_then(|(_, m)| match m {
+                    MavMessage::NAMED_VALUE_FLOAT(n) => named_value_name(n.name.as_ref()),
+                    MavMessage::NAMED_VALUE_INT(n) => named_value_name(n.name.as_ref()),
+                    _ => None,
+                });
+                match name {
+                    Some(n) if named.len() < 2 * NAMED_MAX => {
+                        named.entry((f.msgid, n)).or_insert(i);
+                    }
+                    Some(_) => {}
+                    None => {
+                        latest.entry(f.msgid).or_insert(i);
+                    }
+                }
+            }
             253 => {
                 if texts < 200 {
                     texts += 1;
@@ -324,6 +344,7 @@ pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
         }
     }
     out.extend(latest.into_values());
+    out.extend(named.into_values());
     out.sort_unstable();
     out
 }
@@ -407,6 +428,33 @@ pub(crate) mod tests {
         let plan = seek_plan(&log, log.frames.len(), 1);
         assert_eq!(plan.len(), 2);
         assert_eq!(plan, vec![12, 13]);
+    }
+
+    fn nvf(name: &str, value: f32) -> MavMessage {
+        let mut n = [0u8; 10];
+        n[..name.len()].copy_from_slice(name.as_bytes());
+        MavMessage::NAMED_VALUE_FLOAT(NAMED_VALUE_FLOAT_DATA {
+            time_boot_ms: 0,
+            value,
+            name: n.into(),
+        })
+    }
+
+    #[test]
+    fn seek_keeps_each_named_value() {
+        let t0 = 1_764_850_000_000_000u64;
+        let mut d = Vec::new();
+        frame(&mut d, t0, 0, hb(0, false));
+        for i in 0..3u64 {
+            let t = t0 + 100_000 * (i + 1);
+            frame(&mut d, t, 1 + 3 * i as u8, nvf("temp", i as f32));
+            frame(&mut d, t, 2 + 3 * i as u8, nvf("rpm", 1000.0 + i as f32));
+            frame(&mut d, t, 3 + 3 * i as u8, nvf("tank", 9.0 - i as f32));
+        }
+        let log = Tlog::from_bytes(d);
+        let plan = seek_plan(&log, log.frames.len(), 1);
+        // The heartbeat and the last of each of the three names.
+        assert_eq!(plan, vec![0, 7, 8, 9]);
     }
 
     #[test]

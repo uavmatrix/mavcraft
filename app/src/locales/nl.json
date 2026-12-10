@@ -1708,6 +1708,7 @@
     "link_loss": "Verbindingsverlies"
   },
   "gadget": {
+    "scriptValues": "Scriptwaarden",
     "add": "Gadget",
     "addTitle": "Een meter of uitlezing aan de kaart toevoegen",
     "suggested": "Voorgesteld",

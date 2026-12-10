@@ -1756,6 +1756,7 @@
     "link_loss": "링크 손실"
   },
   "gadget": {
+    "scriptValues": "스크립트 값",
     "add": "게이지",
     "addTitle": "지도에 계기나 표시기를 추가",
     "suggested": "추천",
@@ -3521,6 +3522,7 @@
       "uninitialized": "초기화되지 않음"
     },
     "g": {
+      "script": "스크립트 값",
       "flight": "비행",
       "attitude": "자세",
       "nav": "항법",

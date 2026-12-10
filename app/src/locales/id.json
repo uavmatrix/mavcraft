@@ -1756,6 +1756,7 @@
     "link_loss": "Kehilangan tautan"
   },
   "gadget": {
+    "scriptValues": "Nilai skrip",
     "add": "Gadget",
     "addTitle": "Tambahkan pengukur atau tampilan ke peta",
     "suggested": "Disarankan",
@@ -3521,6 +3522,7 @@
       "uninitialized": "belum diinisialisasi"
     },
     "g": {
+      "script": "Nilai skrip",
       "flight": "Penerbangan",
       "attitude": "Sikap",
       "nav": "Navigasi",

@@ -1,4 +1,7 @@
 {
+  "scriptValues": "Skriptwerte",
+  "scriptValueHelp": "{{name}}, von einem Lua-Skript auf dem Fahrzeug gesendet. Wird angezeigt, solange das Fahrzeug es sendet.",
+  "noScriptValues": "Werte, die deine Lua-Skripte mit gcs:send_named_float senden, erscheinen hier.",
   "title": "Fahrzeugbeschriftungen",
   "show": "Anzeigen",
   "modes": { "off": "Aus", "fleet": "Flotte", "always": "Immer" },

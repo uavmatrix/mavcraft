@@ -1716,6 +1716,7 @@
     "link_loss": "連線遺失"
   },
   "gadget": {
+    "scriptValues": "腳本數值",
     "add": "儀表",
     "addTitle": "在地圖上新增儀表或數值顯示",
     "suggested": "建議",

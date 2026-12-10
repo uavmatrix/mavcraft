@@ -10,7 +10,7 @@ import type { Telemetry } from "./core";
 import type { Field } from "./fields";
 import { heartbeatAge } from "./staleness";
 
-export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "mavlink"] as const;
+export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "script", "mavlink"] as const;
 export type StatusGroup = (typeof GROUPS)[number];
 
 const DEG = 180 / Math.PI;
@@ -318,16 +318,36 @@ function baroField(msg: string, f: string): Known | undefined {
   if (f === "temperature") return k("sensors", "baroTemp", "°C", { vars: { n }, scale: 0.01, dim: "temp", decimals: 1 });
 }
 
+/**
+ * A value a Lua script (or a companion computer) sends by name: NAMED_VALUE_FLOAT
+ * or NAMED_VALUE_INT, kept by the core as `NAMED_VALUE_FLOAT#name`. Shown by
+ * its name, like Mission Planner's `MAV_name` items.
+ */
+function namedField(msg: string, f: string): Known | undefined {
+  const name = namedValueName(msg);
+  if (name === undefined || f !== "value") return;
+  return k("script", "named", "", { vars: { name } });
+}
+
+const NAMED_RE = /^NAMED_VALUE_(?:FLOAT|INT)#(.+)$/;
+/** The name in a named value's message key (`NAMED_VALUE_FLOAT#batt_temp` → `batt_temp`). */
+export function namedValueName(msg: string): string | undefined {
+  return NAMED_RE.exec(msg)?.[1];
+}
+/** The gadget key of a named value. */
+export const namedValueKey = (name: string, int = false) => `mav:NAMED_VALUE_${int ? "INT" : "FLOAT"}#${name}.value`;
+
 const cache = new Map<string, Known | null>();
 
 /** The meaning of a raw `MESSAGE.field`, or undefined for one we don't name. */
 export function knownMav(path: string): Known | undefined {
   let r = cache.get(path);
   if (r === undefined) {
-    const dot = path.indexOf(".");
+    // At the last dot: a named value's name may hold one.
+    const dot = path.lastIndexOf(".");
     const msg = path.slice(0, dot);
     const f = path.slice(dot + 1);
-    r = FIXED[msg]?.[f] ?? imuField(msg, f) ?? batteryField(msg, f) ?? escField(msg, f) ?? baroField(msg, f) ?? null;
+    r = namedField(msg, f) ?? FIXED[msg]?.[f] ?? imuField(msg, f) ?? batteryField(msg, f) ?? escField(msg, f) ?? baroField(msg, f) ?? null;
     cache.set(path, r);
   }
   return r ?? undefined;

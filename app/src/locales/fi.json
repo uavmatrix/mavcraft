@@ -1756,6 +1756,7 @@
     "link_loss": "Yhteyden katkeaminen"
   },
   "gadget": {
+    "scriptValues": "Skriptin arvot",
     "add": "Mittari",
     "addTitle": "Lisää kartalle mittari tai näyttö",
     "suggested": "Ehdotetut",
@@ -3522,6 +3523,7 @@
       "uninitialized": "alustamaton"
     },
     "g": {
+      "script": "Skriptin arvot",
       "flight": "Lento",
       "attitude": "Asento",
       "nav": "Navigointi",

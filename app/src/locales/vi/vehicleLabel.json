@@ -1,4 +1,5 @@
 {
+  "scriptValues": "Giá trị script",
   "title": "Nhãn phương tiện",
   "show": "Hiện",
   "modes": { "off": "Tắt", "fleet": "Đội bay", "always": "Luôn luôn" },

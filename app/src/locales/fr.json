@@ -1756,6 +1756,7 @@
     "link_loss": "Perte de liaison"
   },
   "gadget": {
+    "scriptValues": "Valeurs de script",
     "add": "Gadget",
     "addTitle": "Ajouter un cadran ou un affichage à la carte",
     "suggested": "Suggérés",
@@ -3522,6 +3523,7 @@
       "uninitialized": "non initialisé"
     },
     "g": {
+      "script": "Valeurs de script",
       "flight": "Vol",
       "attitude": "Attitude",
       "nav": "Navigation",

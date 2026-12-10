@@ -1922,6 +1922,7 @@
     "link_loss": "Link loss"
   },
   "gadget": {
+    "scriptValues": "Script values",
     "add": "Gadget",
     "addTitle": "Add a gauge or readout to the map",
     "suggested": "Suggested",
@@ -3719,6 +3720,7 @@
       "uninitialized": "uninitialised"
     },
     "g": {
+      "script": "Script values",
       "flight": "Flight",
       "attitude": "Attitude",
       "nav": "Navigation",
@@ -3736,6 +3738,7 @@
       "mavlink": "Other MAVLink"
     },
     "f": {
+      "named": "{{name}}",
       "yaw": "Yaw",
       "rollRate": "Roll rate",
       "pitchRate": "Pitch rate",

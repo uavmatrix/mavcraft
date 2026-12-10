@@ -8,7 +8,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
-import { DEFAULT_LABEL_FIELDS, type LabelField, type LabelShow } from "./vehicleLabel";
+import { DEFAULT_LABEL_FIELDS, type LabelChoice, type LabelShow } from "./vehicleLabel";
 import { DEFAULT_TELE_FIELDS } from "./teleStrip";
 import type { IconSize } from "./iconSize";
 
@@ -252,8 +252,8 @@ export interface Settings {
   vehicleIconSize: IconSize;
   /** Label above each vehicle on the map: never, with a fleet (or a named vehicle), or always. */
   vehicleLabel: LabelShow;
-  /** What the label shows, in LABEL_FIELDS order. */
-  vehicleLabelFields: LabelField[];
+  /** What the label shows, in LABEL_FIELDS order, then script values (`nv:name`). */
+  vehicleLabelFields: LabelChoice[];
   hlHeading: boolean;
   hlNav: boolean;
   hlTarget: boolean;

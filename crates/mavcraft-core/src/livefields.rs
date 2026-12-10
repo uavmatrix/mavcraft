@@ -6,7 +6,15 @@
 //!
 //! A key is `MESSAGE.field`, or `MESSAGE.field[i]` for an array element,
 //! e.g. `SERVO_OUTPUT_RAW.servo3_raw`, `EKF_STATUS_REPORT.velocity_variance`.
+//! The message part may itself hold a dot (a named value's name), so split a
+//! key at its last dot.
+//!
+//! Named values (NAMED_VALUE_FLOAT / NAMED_VALUE_INT, what Lua scripts and
+//! companion computers send with `gcs:send_named_float`) are kept per name,
+//! as `NAMED_VALUE_FLOAT#name` with the one field `value`, like Mission
+//! Planner's `MAV_name` items.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -32,7 +40,9 @@ struct Latest {
 /// The latest message of each type from the vehicle.
 #[derive(Default, Clone)]
 pub struct LatestMessages {
-    by_name: HashMap<&'static str, Latest>,
+    by_name: HashMap<Cow<'static, str>, Latest>,
+    /// How many distinct named values are kept (capped at [`NAMED_MAX`]).
+    named: usize,
     /// High-rate capture for the tuning graph, while it is open.
     pub(crate) scope: Option<Scope>,
 }
@@ -42,9 +52,9 @@ impl LatestMessages {
         let now = Instant::now();
         let name = key_name(msg);
         if let Some(s) = &mut self.scope {
-            s.capture(name, msg, now);
+            s.capture(&name, msg, now);
         }
-        match self.by_name.get_mut(name) {
+        match self.by_name.get_mut(name.as_ref()) {
             Some(e) => {
                 let dt = now.duration_since(e.at).as_secs_f32();
                 e.dt = if e.dt == 0.0 {
@@ -56,6 +66,14 @@ impl LatestMessages {
                 e.msg = msg.clone();
             }
             None => {
+                if is_named(&name) {
+                    // A script that makes up a new name each time must not
+                    // grow this map without end.
+                    if self.named >= NAMED_MAX {
+                        return;
+                    }
+                    self.named += 1;
+                }
                 self.by_name.insert(
                     name,
                     Latest {
@@ -102,11 +120,33 @@ const PID_NAMES: [&str; 14] = [
     "PID_TUNING#13",
 ];
 
+/// Distinct named values kept per vehicle.
+pub const NAMED_MAX: usize = 64;
+const NVF: &str = "NAMED_VALUE_FLOAT#";
+const NVI: &str = "NAMED_VALUE_INT#";
+
+fn is_named(key: &str) -> bool {
+    key.starts_with(NVF) || key.starts_with(NVI)
+}
+
+/// A named value's name as sent: up to 10 characters, NUL padded. Control
+/// characters become `_`; an empty name gives `None`.
+pub fn named_value_name(raw: &[u8]) -> Option<String> {
+    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
+    let s: String = String::from_utf8_lossy(&raw[..end])
+        .chars()
+        .map(|c| if c.is_control() { '_' } else { c })
+        .collect();
+    let s = s.trim();
+    (!s.is_empty()).then(|| s.to_string())
+}
+
 /// The name a message is kept under. Every battery keeps its own BATTERY_STATUS
 /// (the first one under the plain name), so cells and temperatures of battery 2
-/// don't overwrite battery 1's. PID_TUNING is kept per axis the same way.
-fn key_name(msg: &MavMessage) -> &'static str {
-    match msg {
+/// don't overwrite battery 1's. PID_TUNING is kept per axis the same way, and
+/// each named value under its name.
+fn key_name(msg: &MavMessage) -> Cow<'static, str> {
+    Cow::Borrowed(match msg {
         MavMessage::BATTERY_STATUS(b) => BATTERY_NAMES
             .get(b.id as usize)
             .copied()
@@ -115,7 +155,56 @@ fn key_name(msg: &MavMessage) -> &'static str {
             .get(p.axis as usize)
             .copied()
             .unwrap_or("PID_TUNING"),
+        MavMessage::NAMED_VALUE_FLOAT(n) => match named_value_name(n.name.as_ref()) {
+            Some(name) => return Cow::Owned(format!("{NVF}{name}")),
+            None => msg.message_name(),
+        },
+        MavMessage::NAMED_VALUE_INT(n) => match named_value_name(n.name.as_ref()) {
+            Some(name) => return Cow::Owned(format!("{NVI}{name}")),
+            None => msg.message_name(),
+        },
         _ => msg.message_name(),
+    })
+}
+
+/// One named value, for the fleet list (vehicle labels).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct NamedValue {
+    pub name: String,
+    pub value: f64,
+    /// Sent as NAMED_VALUE_INT.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub int: bool,
+}
+
+impl LatestMessages {
+    /// Every named value heard within `max_age` (all of them without one),
+    /// sorted by name.
+    pub(crate) fn named_values(&self, max_age: Option<Duration>) -> Vec<NamedValue> {
+        if self.named == 0 {
+            return Vec::new();
+        }
+        let mut out: Vec<NamedValue> = self
+            .by_name
+            .iter()
+            .filter(|(_, e)| max_age.is_none_or(|a| e.at.elapsed() <= a))
+            .filter_map(|(k, e)| {
+                let (name, value, int) = match &e.msg {
+                    MavMessage::NAMED_VALUE_FLOAT(n) => {
+                        (k.strip_prefix(NVF)?, n.value as f64, false)
+                    }
+                    MavMessage::NAMED_VALUE_INT(n) => (k.strip_prefix(NVI)?, n.value as f64, true),
+                    _ => return None,
+                };
+                value.is_finite().then(|| NamedValue {
+                    name: name.to_string(),
+                    value,
+                    int,
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| a.name.cmp(&b.name).then(a.int.cmp(&b.int)));
+        out
     }
 }
 
@@ -147,7 +236,7 @@ impl Scope {
     pub fn new(keys: &[String]) -> Self {
         let mut watch: HashMap<String, Vec<(String, usize)>> = HashMap::new();
         for (i, k) in keys.iter().enumerate() {
-            if let Some((m, f)) = k.split_once('.') {
+            if let Some((m, f)) = k.rsplit_once('.') {
                 watch
                     .entry(m.to_string())
                     .or_default()
@@ -279,23 +368,33 @@ impl Gcs {
         }
     }
 
-    fn latest_max_age(&self) -> Option<Duration> {
+    pub(crate) fn latest_max_age(&self) -> Option<Duration> {
         (!self.is_replaying()).then_some(STALE)
     }
 
     /// Every message type seen from the vehicle with its numeric fields, sorted by name.
     pub fn field_catalog(&self) -> Vec<MsgFields> {
         // Copy out under the lock, serialise outside it.
-        let msgs: Vec<(&'static str, u32, f32, Duration, MavMessage)> = self.with_latest(|l| {
+        let msgs: Vec<(String, u32, f32, Duration, MavMessage)> = self.with_latest(|l| {
             l.by_name
                 .iter()
-                .map(|(n, e)| (*n, e.id, e.dt, e.at.elapsed(), e.msg.clone()))
+                .map(|(n, e)| (n.to_string(), e.id, e.dt, e.at.elapsed(), e.msg.clone()))
                 .collect()
         });
         let mut out: Vec<MsgFields> = msgs
             .into_iter()
             .map(|(name, id, dt, age, msg)| MsgFields {
-                name: name.to_string(),
+                fields: serde_json::to_value(&msg)
+                    .map(|v| {
+                        let mut f = numeric_fields(&v);
+                        // A named value is just its value.
+                        if is_named(&name) {
+                            f.retain(|(k, _)| k == "value");
+                        }
+                        f
+                    })
+                    .unwrap_or_default(),
+                name,
                 id,
                 hz: if dt > 0.0 && age < STALE {
                     1.0 / dt
@@ -303,9 +402,6 @@ impl Gcs {
                     0.0
                 },
                 age_ms: age.as_millis() as u64,
-                fields: serde_json::to_value(&msg)
-                    .map(|v| numeric_fields(&v))
-                    .unwrap_or_default(),
             })
             .filter(|m| !m.fields.is_empty())
             .collect();
@@ -317,13 +413,13 @@ impl Gcs {
     /// not arrived (or went stale) or has no such numeric field.
     pub fn field_values(&self, keys: &[String]) -> Vec<Option<f64>> {
         let max_age = self.latest_max_age();
-        let split: Vec<Option<(&str, &str)>> = keys.iter().map(|k| k.split_once('.')).collect();
+        let split: Vec<Option<(&str, &str)>> = keys.iter().map(|k| k.rsplit_once('.')).collect();
         let msgs: HashMap<&str, MavMessage> = self.with_latest(|l| {
             split
                 .iter()
                 .flatten()
                 .filter_map(|(m, _)| {
-                    let e = l.by_name.get(m)?;
+                    let e = l.by_name.get(*m)?;
                     if max_age.is_some_and(|a| e.at.elapsed() > a) {
                         return None;
                     }
@@ -465,6 +561,79 @@ mod tests {
             s.capture("SERVO_OUTPUT_RAW", &servo(), Instant::now());
         }
         assert!(s.drain().series[0].len() <= SCOPE_CAP * 2);
+    }
+
+    fn nvf(name: &str, value: f32) -> MavMessage {
+        let mut n = [0u8; 10];
+        n[..name.len()].copy_from_slice(name.as_bytes());
+        MavMessage::NAMED_VALUE_FLOAT(NAMED_VALUE_FLOAT_DATA {
+            time_boot_ms: 1,
+            value,
+            name: n.into(),
+        })
+    }
+
+    #[test]
+    fn named_values_kept_per_name() {
+        let mut l = LatestMessages::default();
+        l.insert(&nvf("batt_temp", 31.5));
+        l.insert(&nvf("rpm.main", 1200.0));
+        l.insert(&nvf("batt_temp", 32.0));
+        l.insert(&MavMessage::NAMED_VALUE_INT(NAMED_VALUE_INT_DATA {
+            time_boot_ms: 1,
+            value: -7,
+            name: (*b"count\0\0\0\0\0").into(),
+        }));
+        // No name: kept under the plain message name, not as a named value.
+        l.insert(&nvf("", 1.0));
+        let v = |n: &str| serde_json::to_value(&l.by_name[n].msg).unwrap();
+        assert_eq!(pick(&v("NAMED_VALUE_FLOAT#batt_temp"), "value"), Some(32.0));
+        assert_eq!(
+            pick(&v("NAMED_VALUE_FLOAT#rpm.main"), "value"),
+            Some(1200.0)
+        );
+        assert_eq!(pick(&v("NAMED_VALUE_INT#count"), "value"), Some(-7.0));
+        assert!(l.by_name.contains_key("NAMED_VALUE_FLOAT"));
+        let named = l.named_values(None);
+        let names: Vec<&str> = named.iter().map(|n| n.name.as_str()).collect();
+        assert_eq!(names, ["batt_temp", "count", "rpm.main"]);
+        assert!(named[1].int && !named[0].int);
+    }
+
+    #[test]
+    fn named_values_are_capped() {
+        let mut l = LatestMessages::default();
+        for i in 0..(NAMED_MAX + 20) {
+            l.insert(&nvf(&format!("v{i}"), i as f32));
+        }
+        assert_eq!(l.named_values(None).len(), NAMED_MAX);
+        // Known names still update.
+        l.insert(&nvf("v0", 99.0));
+        assert!(l
+            .named_values(None)
+            .iter()
+            .any(|n| n.name == "v0" && n.value == 99.0));
+    }
+
+    #[test]
+    fn named_value_names() {
+        assert_eq!(named_value_name(b"abc\0\0"), Some("abc".into()));
+        assert_eq!(named_value_name(b"0123456789"), Some("0123456789".into()));
+        assert_eq!(named_value_name(b"a\x01b"), Some("a_b".into()));
+        assert_eq!(named_value_name(b"\0\0"), None);
+        assert_eq!(named_value_name(b"  "), None);
+    }
+
+    #[test]
+    fn scope_watches_a_name_with_a_dot() {
+        let mut l = LatestMessages {
+            scope: Some(Scope::new(&["NAMED_VALUE_FLOAT#rpm.main.value".into()])),
+            ..Default::default()
+        };
+        l.insert(&nvf("rpm.main", 5.0));
+        let d = l.scope.as_mut().unwrap().drain();
+        assert_eq!(d.series[0].len(), 2);
+        assert_eq!(d.series[0][1], 5.0);
     }
 
     #[test]

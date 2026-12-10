@@ -1756,6 +1756,7 @@
     "link_loss": "Mất kết nối"
   },
   "gadget": {
+    "scriptValues": "Giá trị script",
     "add": "Tiện ích",
     "addTitle": "Thêm đồng hồ hoặc chỉ số lên bản đồ",
     "suggested": "Gợi ý",
@@ -3521,6 +3522,7 @@
       "uninitialized": "chưa khởi tạo"
     },
     "g": {
+      "script": "Giá trị script",
       "flight": "Bay",
       "attitude": "Thái độ",
       "nav": "Dẫn đường",

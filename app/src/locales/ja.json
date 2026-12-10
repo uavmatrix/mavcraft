@@ -1756,6 +1756,7 @@
     "link_loss": "リンク損失"
   },
   "gadget": {
+    "scriptValues": "スクリプトの値",
     "add": "ガジェット",
     "addTitle": "地図にゲージや表示を追加",
     "suggested": "おすすめ",
@@ -3521,6 +3522,7 @@
       "uninitialized": "未初期化"
     },
     "g": {
+      "script": "スクリプトの値",
       "flight": "飛行",
       "attitude": "姿勢",
       "nav": "航法",
