@@ -220,12 +220,15 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
   }, [url, isMjpeg, away, primary]);
 
   // The HUD output draws the main stream's picture under its HUD.
+  // Only while it plays: a stalled or reconnecting stream keeps its last
+  // picture on the canvas, which must not go out as live. MJPEG comes from
+  // another origin and can't be read back, so the output sends the HUD alone.
+  const playingRef = useRef(false);
+  playingRef.current = status.code === "video.playing";
   useEffect(() => {
-    if (!primary || away) return;
-    setHudVideoSource(url, () => (isMjpeg ? mjpeg.img.current : canvas.current));
+    if (!primary || away || isMjpeg) return;
+    setHudVideoSource(url, () => (playingRef.current ? canvas.current : null));
     return () => setHudVideoSource(url, null);
-    // mjpeg.img is a stable ref.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, primary, away, isMjpeg]);
 
   // A sender picked here or in another window switches the running stream.

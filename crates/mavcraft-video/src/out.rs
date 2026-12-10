@@ -303,6 +303,8 @@ pub struct OutputStats {
     pub height: u32,
     pub codec: Option<String>,
     pub recording: Option<String>,
+    /// Why recording stopped, if it failed.
+    pub error: Option<String>,
 }
 
 /// A running output. Feed it with [`Output::event`]; drop it to stop.
@@ -320,6 +322,7 @@ pub struct Output {
     /// Names the next recording file; `None` when not recording.
     record_name: Option<Box<dyn Fn() -> PathBuf + Send>>,
     saved: Vec<PathBuf>,
+    error: Option<String>,
 }
 
 impl Output {
@@ -390,6 +393,7 @@ impl Output {
             recorder: None,
             record_name,
             saved: Vec::new(),
+            error: None,
         })
     }
 
@@ -441,6 +445,7 @@ impl Output {
             }
             Err(e) => {
                 self.record_name = None;
+                self.error = Some(e.to_string());
                 Err(e)
             }
         }
@@ -480,6 +485,7 @@ impl Output {
             if let Err(e) = r.push(key, ts_us, data) {
                 self.close_recording();
                 self.record_name = None;
+                self.error = Some(e.to_string());
                 return Err(e);
             }
         }
@@ -498,6 +504,7 @@ impl Output {
                 .recorder
                 .as_ref()
                 .map(|r| r.path().display().to_string()),
+            error: self.error.clone(),
         }
     }
 
@@ -616,10 +623,9 @@ async fn read_requests(
             rd.read_exact(&mut skip).await?;
             continue;
         }
-        let mut line = String::new();
-        if rd.read_line(&mut line).await? == 0 {
+        let Some(line) = read_line_bounded(&mut rd).await? else {
             return Ok(());
-        }
+        };
         let line = line.trim();
         if line.is_empty() {
             continue;
@@ -632,16 +638,15 @@ async fn read_requests(
         };
         let mut body = 0usize;
         loop {
-            let mut h = String::new();
-            if rd.read_line(&mut h).await? == 0 {
+            let Some(h) = read_line_bounded(&mut rd).await? else {
                 return Ok(());
-            }
+            };
             let h = h.trim_end();
             if h.is_empty() {
                 break;
             }
-            if req.headers.len() > 64 || h.len() > 4096 {
-                return Err(std::io::Error::other("request too big"));
+            if req.headers.len() >= 64 {
+                return Err(std::io::Error::other("too many headers"));
             }
             if let Some((k, v)) = h.split_once(':') {
                 let (k, v) = (k.trim().to_string(), v.trim().to_string());
@@ -659,6 +664,45 @@ async fn read_requests(
             return Ok(());
         }
     }
+}
+
+/// Longest request or header line accepted. Reading stops there, so a
+/// client that never sends a newline can't grow the buffer.
+const MAX_LINE: u64 = 4096;
+
+/// One line (with its newline), at most [`MAX_LINE`] bytes; `None` at the end.
+async fn read_line_bounded(
+    rd: &mut BufReader<tokio::net::tcp::OwnedReadHalf>,
+) -> std::io::Result<Option<String>> {
+    let mut buf = Vec::new();
+    let n = (&mut *rd)
+        .take(MAX_LINE + 1)
+        .read_until(b'\n', &mut buf)
+        .await?;
+    if n == 0 {
+        return Ok(None);
+    }
+    if !buf.ends_with(b"\n") {
+        return Err(std::io::Error::other(if n as u64 > MAX_LINE {
+            "request line too long"
+        } else {
+            "connection closed mid-line"
+        }));
+    }
+    Ok(Some(String::from_utf8_lossy(&buf).into_owned()))
+}
+
+/// A viewer that stops reading for this long is dropped, so a stalled TCP
+/// connection can't hold its session open.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(3);
+
+async fn write_all_timeout(
+    wr: &mut tokio::net::tcp::OwnedWriteHalf,
+    b: &[u8],
+) -> std::io::Result<()> {
+    tokio::time::timeout(WRITE_TIMEOUT, wr.write_all(b))
+        .await
+        .map_err(|_| std::io::Error::other("viewer stopped reading"))?
 }
 
 enum Transport {
@@ -738,6 +782,8 @@ async fn client(
                             .ok()
                             .and_then(|r| r.ok().map(|t| t.clone()))
                             .flatten();
+                        // Remember what this viewer was told: a later change ends its session.
+                        track.borrow_and_update();
                         match t {
                             Some(t) => {
                                 body = t.sdp(&local.ip().to_string(), 0, Some("trackID=0"));
@@ -805,8 +851,15 @@ async fn client(
                 }
                 resp += "\r\n";
                 resp += &body;
-                wr.write_all(resp.as_bytes()).await?;
+                write_all_timeout(&mut wr, resp.as_bytes()).await?;
                 if close {
+                    return Ok(());
+                }
+            }
+            // A new codec or parameter sets: this viewer's SDP no longer fits.
+            // Close so the player connects again and gets the new one.
+            r = track.changed(), if playing.is_some() => {
+                if r.is_err() || track.borrow_and_update().is_some() {
                     return Ok(());
                 }
             }
@@ -838,7 +891,7 @@ async fn client(
                             buf.extend_from_slice(&(p.len() as u16).to_be_bytes());
                             buf.extend_from_slice(p);
                         }
-                        wr.write_all(&buf).await?;
+                        write_all_timeout(&mut wr, &buf).await?;
                     }
                     Some(Transport::Udp { sock, to }) => {
                         for p in &au.packets {
@@ -863,6 +916,7 @@ impl Drop for AbortHandle {
 mod tests {
     use super::*;
     use crate::rtp::H264Depacketizer;
+    use tokio::io::AsyncReadExt;
 
     // From x264, 320x240 baseline.
     const SPS: [u8; 24] = [
@@ -1020,6 +1074,78 @@ mod tests {
         let out = feeder.await.unwrap();
         assert!(got, "retina got a keyframe from the RTSP output");
         assert_eq!(out.stats().frames, 200);
+    }
+
+    async fn rtsp_out(port: u16) -> Output {
+        let opts = OutputOptions {
+            udp: None,
+            rtsp: Some(RtspOptions {
+                port,
+                lan: false,
+                path: "/hud".into(),
+            }),
+        };
+        Output::start(&opts, None).await.unwrap()
+    }
+
+    fn free_port() -> u16 {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    }
+
+    /// A request line with no end is cut off, not buffered without limit.
+    #[tokio::test]
+    async fn endless_request_line_is_dropped() {
+        let port = free_port();
+        let _out = rtsp_out(port).await;
+        let mut s = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        let junk = vec![b'A'; 64 * 1024];
+        let _ = s.write_all(&junk).await;
+        let mut buf = [0u8; 64];
+        let n = tokio::time::timeout(Duration::from_secs(3), s.read(&mut buf))
+            .await
+            .expect("server closed the connection");
+        assert!(matches!(n, Ok(0) | Err(_)), "{n:?}");
+    }
+
+    /// A playing viewer is disconnected when the codec changes, so it can
+    /// fetch the new SDP.
+    #[tokio::test]
+    async fn codec_change_ends_rtsp_sessions() {
+        let port = free_port();
+        let mut out = rtsp_out(port).await;
+        let t = track();
+        out.config(&t.codec, &t.config, 320, 240).unwrap();
+        let mut s = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        let url = format!("rtsp://127.0.0.1:{port}/hud");
+        let reqs = [
+            format!("DESCRIBE {url} RTSP/1.0\r\nCSeq: 1\r\n\r\n"),
+            format!("SETUP {url}/trackID=0 RTSP/1.0\r\nCSeq: 2\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n\r\n"),
+            format!("PLAY {url} RTSP/1.0\r\nCSeq: 3\r\n\r\n"),
+        ];
+        let mut buf = vec![0u8; 4096];
+        for r in reqs {
+            s.write_all(r.as_bytes()).await.unwrap();
+            let n = s.read(&mut buf).await.unwrap();
+            assert!(
+                buf[..n].starts_with(b"RTSP/1.0 200"),
+                "{}",
+                String::from_utf8_lossy(&buf[..n])
+            );
+        }
+        // Same SPS/PPS but a different size: a new track.
+        out.config(&t.codec, &t.config, 640, 480).unwrap();
+        let closed = tokio::time::timeout(Duration::from_secs(3), async {
+            loop {
+                match s.read(&mut buf).await {
+                    Ok(0) | Err(_) => return true,
+                    Ok(_) => {}
+                }
+            }
+        })
+        .await
+        .unwrap_or(false);
+        assert!(closed);
     }
 
     /// The UDP output plays in our own UDP receiver.

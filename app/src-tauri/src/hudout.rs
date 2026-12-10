@@ -75,9 +75,12 @@ pub(crate) async fn hud_out_start(
             let stem = format!("{product}-HUD");
             first = Some(dir.join(recording_name(&stem, &ext)).display().to_string());
             Some(Box::new(move || {
+                // H.265 is always written as MKV whatever was picked, so
+                // check that name too, or a quick restart could overwrite it.
+                let taken = |p: &std::path::Path| p.exists() || p.with_extension("mkv").exists();
                 let mut p = dir.join(recording_name(&stem, &ext));
                 let mut n = 2;
-                while p.exists() {
+                while taken(&p) {
                     let base = recording_name(&stem, &ext).replace(&format!(".{ext}"), "");
                     p = dir.join(format!("{base}-{n}.{ext}"));
                     n += 1;
@@ -93,15 +96,20 @@ pub(crate) async fn hud_out_start(
             code: "hudOut.startFailed".into(),
             detail: Some(e.to_string()),
         })?;
-    // Video only, mid-stream: start from the stream's current config.
+    let mut slot = OUT.lock().unwrap();
+    // Video only, mid-stream: start from the stream's current config. The
+    // slot stays locked from here until the output is in it, so a config the
+    // stream sends meanwhile waits in `tap` and reaches the output after this.
     if let Some(url) = &opts.tap {
-        let cfg = state
-            .video
-            .lock()
-            .unwrap()
-            .values()
-            .filter(|s| &s.url == url)
-            .find_map(|s| s.ctl.lock().unwrap().config.clone());
+        let streams = state.video.lock().unwrap();
+        let mut running = streams.values().filter(|s| &s.url == url).peekable();
+        if running.peek().is_none() {
+            return Err(CmdError {
+                code: "hudOut.noStream".into(),
+                detail: Some(url.clone()),
+            });
+        }
+        let cfg = running.find_map(|s| s.ctl.lock().unwrap().config.clone());
         if let Some((codec, desc, w, h)) = cfg {
             out.config(&codec, &desc, w, h).map_err(io_err)?;
         }
@@ -113,7 +121,7 @@ pub(crate) async fn hud_out_start(
         opts.record,
         opts.tap
     );
-    *OUT.lock().unwrap() = Some(Running { out, tap: opts.tap });
+    *slot = Some(Running { out, tap: opts.tap });
     Ok(first)
 }
 

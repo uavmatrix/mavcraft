@@ -50,7 +50,9 @@
   "badgeTitle_other": "HUD output is on, {{count}} RTSP viewers",
   "nothingOn": "Turn on RTSP, RTP/UDP or Record first.",
   "badTarget": "Send to needs a host and port, such as 127.0.0.1:5700.",
-  "videoOnlyNeedsStream": "Video only needs an RTSP or RTP/UDP stream in the main view.",
+  "videoOnlyNeedsStream": "Video only needs an RTSP or RTP/UDP stream playing in the main view.",
   "noEncoder": "This computer has no H.264 encoder the app can use.",
-  "failed": "HUD output stopped: {{error}}"
+  "failed": "HUD output stopped: {{error}}",
+  "noVideo": "No video in the main view right now (or it is MJPEG): sending the HUD alone.",
+  "videoClosed": "the main video closed. Video only sends the stream shown in the main view."
 }

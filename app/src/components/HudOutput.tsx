@@ -175,6 +175,7 @@ function LiveLine() {
       {parts.map((p) => (
         <span key={p}>{p}</span>
       ))}
+      {rt.noVideo && <span className="basis-full text-warn">{t("hudOut.noVideo")}</span>}
       {st?.recording && (
         <span className="basis-full truncate text-dim" title={st.recording}>
           {t("hudOut.recordingTo", { path: st.recording })}
