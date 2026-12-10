@@ -286,6 +286,8 @@
     "noVehicle": "Kein Fahrzeug",
     "battery2": "Akku2",
     "xtrack": "XTE",
+    "wind": "Wind",
+    "windCalm": "still",
     "prearmOk": "Bereit zum Scharfschalten",
     "prearmBad": "Vorab-Prüfungen schlagen fehl",
     "stale": "Getrennt",
@@ -520,6 +522,8 @@
       "turnHelp": "Cyan: der Bogen, den es mit der aktuellen Geschwindigkeit und Querlage fliegt (Kurvenradius). Wird ab 3 m/s und 3° Querlage angezeigt.",
       "tooltip": "Details beim Überfahren",
       "tooltipHelp": "Fahrzeug überfahren für Modus, Höhe, Geschwindigkeit, Akku und GPS.",
+      "wind": "Windpfeil",
+      "windHelp": "Windrichtung und -stärke neben dem Fahrzeug, aus seiner eigenen Windschätzung. Der Pfeil zeigt, wohin der Wind weht.",
       "iconStyle": "Fahrzeugsymbol",
       "iconStyleHelp": "Umriss auf dunklem Glas oder eine gefüllte Silhouette in der Fahrzeugfarbe.",
       "iconStyles": {
@@ -3158,6 +3162,7 @@
       "vibe": "Vibration",
       "prearm": "Vorab-Status",
       "aoa": "Anstellwinkel",
+      "wind": "Wind",
       "clock": "Uhr",
       "messages": "Autopilot-Meldungen"
     }

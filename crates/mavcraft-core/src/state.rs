@@ -106,6 +106,13 @@ pub struct Telemetry {
     /// NAV_CONTROLLER_OUTPUT has been received (nav and target bearing are real).
     pub has_nav: bool,
 
+    // Wind estimate: WIND (ArduPilot) or WIND_COV (PX4).
+    pub has_wind: bool,
+    /// Direction the wind blows from, degrees 0..360 (meteorological, like a METAR).
+    pub wind_dir: f32,
+    /// Horizontal wind speed, m/s.
+    pub wind_speed: f32,
+
     // Health
     pub ekf_flags: u32,
     pub ekf_vel_var: f32,
@@ -216,6 +223,16 @@ fn fin(v: &mut f32) {
     if !v.is_finite() {
         *v = 0.0;
     }
+}
+
+/// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
+/// sends it): the direction it blows from, degrees 0..360, and its speed.
+pub fn wind_from_ned(north: f32, east: f32) -> (f32, f32) {
+    let speed = north.hypot(east);
+    if speed < 1e-3 {
+        return (0.0, 0.0);
+    }
+    ((-east).atan2(-north).to_degrees().rem_euclid(360.0), speed)
 }
 
 /// Great-circle distance in metres.
@@ -431,6 +448,17 @@ impl VehicleState {
                     b.current_battery as f32 / 100.0
                 };
             }
+            MavMessage::WIND(w) if w.speed.is_finite() && w.direction.is_finite() => {
+                t.has_wind = true;
+                t.wind_speed = w.speed.max(0.0);
+                t.wind_dir = w.direction.rem_euclid(360.0);
+            }
+            MavMessage::WIND_COV(w) if w.wind_x.is_finite() && w.wind_y.is_finite() => {
+                let (dir, speed) = wind_from_ned(w.wind_x, w.wind_y);
+                t.has_wind = true;
+                t.wind_speed = speed;
+                t.wind_dir = dir;
+            }
             MavMessage::AOA_SSA(a) => {
                 t.has_aoa = true;
                 t.aoa = a.AOA;
@@ -586,6 +614,60 @@ mod tests {
         // Oslo to Bergen is about 305 km.
         let d = haversine_m(59.9139, 10.7522, 60.3913, 5.3221);
         assert!((d - 305_000.0).abs() < 5_000.0, "{d}");
+    }
+
+    #[test]
+    fn wind_from_px4_ned() {
+        // Air moving south comes from the north.
+        let (d, s) = wind_from_ned(-5.0, 0.0);
+        assert!((d - 0.0).abs() < 0.01 || (d - 360.0).abs() < 0.01, "{d}");
+        assert!((s - 5.0).abs() < 1e-4);
+        // Air moving north-east comes from the south-west.
+        let (d, _) = wind_from_ned(3.0, 3.0);
+        assert!((d - 225.0).abs() < 0.01, "{d}");
+        // Air moving west comes from the east.
+        let (d, _) = wind_from_ned(0.0, -2.0);
+        assert!((d - 90.0).abs() < 0.01, "{d}");
+        assert_eq!(wind_from_ned(0.0, 0.0), (0.0, 0.0));
+    }
+
+    #[test]
+    fn wind_messages_fill_telemetry() {
+        use mavlink::dialects::ardupilotmega::{WIND_COV_DATA, WIND_DATA};
+        let mut v = VehicleState::new();
+        assert!(!v.telemetry.has_wind);
+        // ArduPilot sends -180..180.
+        v.apply(
+            0,
+            &MavMessage::WIND(WIND_DATA {
+                direction: -90.0,
+                speed: 4.5,
+                speed_z: 0.1,
+            }),
+        );
+        assert!(v.telemetry.has_wind);
+        assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
+        assert!((v.telemetry.wind_speed - 4.5).abs() < 1e-3);
+        // PX4: NaN means unknown and is ignored.
+        v.apply(
+            1,
+            &MavMessage::WIND_COV(WIND_COV_DATA {
+                wind_x: f32::NAN,
+                wind_y: 1.0,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.wind_speed - 4.5).abs() < 1e-3);
+        v.apply(
+            2,
+            &MavMessage::WIND_COV(WIND_COV_DATA {
+                wind_x: 0.0,
+                wind_y: 6.0,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
+        assert!((v.telemetry.wind_speed - 6.0).abs() < 1e-3);
     }
 
     #[test]

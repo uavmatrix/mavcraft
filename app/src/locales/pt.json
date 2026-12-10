@@ -282,6 +282,8 @@
     "noVehicle": "Nenhum veículo",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Vento",
+    "windCalm": "calmo",
     "prearmOk": "Pronto para armar",
     "prearmBad": "Verificações de pré-armamento falhando",
     "stale": "Desconectado",
@@ -500,6 +502,8 @@
       "turnHelp": "Ciano: o arco que ele faz na velocidade e inclinação atuais (raio de curva). Mostrado acima de 3 m/s e 3° de inclinação.",
       "tooltip": "Detalhes ao passar o mouse",
       "tooltipHelp": "Passe o mouse sobre um veículo para ver modo, altitude, velocidade, bateria e GPS.",
+      "wind": "Seta do vento",
+      "windHelp": "Direção e velocidade do vento ao lado do veículo, pela sua própria estimativa. A seta aponta para onde o vento sopra.",
       "iconStyle": "Ícone do veículo",
       "iconStyleHelp": "Contorno sobre vidro escuro ou silhueta preenchida na cor do veículo.",
       "iconStyles": {
@@ -3097,6 +3101,7 @@
       "vibe": "Vibração",
       "prearm": "Status do pré-armamento",
       "aoa": "Ângulo de ataque",
+      "wind": "Vento",
       "clock": "Relógio",
       "messages": "Mensagens do autopiloto"
     }
