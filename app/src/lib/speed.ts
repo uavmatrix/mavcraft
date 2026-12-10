@@ -25,5 +25,14 @@ export function bigJump(to: number, now: number | null): boolean {
   return to > Math.max(now, 1) * 2 && to - now >= 5;
 }
 
+/**
+ * Whether ArduPilot acts on a speed change in `mode`: only Auto and Guided
+ * take it (ArduPlane refuses it anywhere else; a copter in Loiter ignores it).
+ * PX4 keeps it for its mission and hold.
+ */
+export function speedTakesEffect(firmware: string | undefined, mode: string | undefined): boolean {
+  return firmware !== "ardupilot" || mode === "AUTO" || mode === "GUIDED";
+}
+
 /** The i18n key naming the speed a vehicle sets ("Airspeed", "Ground speed"). */
 export const speedLabelKey = (type: SpeedType | null | undefined) => (type === "air" ? "speed.air" : type === "ground" ? "speed.ground" : "speed.title");

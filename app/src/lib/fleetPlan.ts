@@ -1,7 +1,7 @@
 // What a fleet command will do to each vehicle, worked out before it is sent,
 // so the confirmation shows its impact per vehicle. Pure functions (tested).
 import type { FleetAction, FleetVehicle } from "./core";
-import { validSpeed } from "./speed";
+import { speedTakesEffect, validSpeed } from "./speed";
 import { fmtUnit } from "./units";
 
 export type ActionKind = FleetAction["kind"];
@@ -305,7 +305,10 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         if (!type) skip("fleet.skip.notForVehicle");
         else if (!v.armed) skip("fleet.skip.disarmed");
         else if (!validSpeed(o.speed ?? 0)) skip("fleet.skip.badSpeed");
-        else row.impact = m(type === "air" ? "fleet.impact.speedAir" : "fleet.impact.speedGround", { to: fmtUnit("speed", o.speed!) });
+        else {
+          row.impact = m(type === "air" ? "fleet.impact.speedAir" : "fleet.impact.speedGround", { to: fmtUnit("speed", o.speed!) });
+          if (!speedTakesEffect(v.firmware, v.mode)) warnings.push(m("fleet.warn.speedMode", { mode: v.mode }));
+        }
         break;
       }
     }

@@ -4,7 +4,7 @@
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { speedLabelKey, speedNow } from "../lib/speed";
+import { speedLabelKey, speedNow, speedTakesEffect } from "../lib/speed";
 import { changeSpeed, useSpeedUi } from "../lib/speedControl";
 import { useApp } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
@@ -17,6 +17,8 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
   const type = useApp((s) => s.profile?.commands.speed ?? null);
   const supported = useApp((s) => s.profile?.commands.supported ?? false);
   const armed = useApp((s) => s.t?.armed ?? false);
+  const firmware = useApp((s) => s.profile?.kind.firmware);
+  const mode = useApp((s) => s.t?.mode);
   // Rounded so the row redraws once per 0.1 of a unit, not on every telemetry frame.
   const now = useApp((s) => {
     const v = speedNow(type, s.t);
@@ -85,6 +87,7 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
         </button>
       </div>
       {why && <div className="text-[10.5px] text-dim">{why}</div>}
+      {!why && !speedTakesEffect(firmware, mode) && <div className="text-[10.5px] text-warn">{t("speed.modeHint", { mode: t(`mode.${mode}`, { defaultValue: mode }) })}</div>}
     </div>
   );
 }

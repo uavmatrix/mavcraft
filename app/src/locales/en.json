@@ -2996,7 +2996,8 @@
       "sameSpot": "{{n}} vehicles go to the same spot; turn on Keep formation to spread them",
       "roiYaw": "Flying: the vehicle turns to face the point",
       "homeArmed": "Armed: Return to launch will come here",
-      "originWithGps": "Has a GPS fix; the EKF usually sets its own origin"
+      "originWithGps": "Has a GPS fix; the EKF usually sets its own origin",
+      "speedMode": "Only takes effect in Auto and Guided (now {{mode}})"
     },
     "preview": {
       "sub": "Check what happens to each vehicle before you send it.",
@@ -4071,10 +4072,11 @@
     "set": "Set",
     "slower": "Slower",
     "faster": "Faster",
-    "help": "Sets the cruise speed in Auto, Guided and RTL. Throttle is left as it is.",
-    "helpAir": "Sets the target airspeed. Throttle is left as it is.",
+    "help": "Sets the cruise speed in Auto and Guided. Throttle is left as it is.",
+    "helpAir": "Sets the target airspeed in Auto and Guided. Throttle is left as it is.",
     "notArmed": "Arm the vehicle to change its speed",
     "notForVehicle": "This vehicle can't change speed from here",
-    "bad": "Enter a speed above 0 and up to {{max}}"
+    "bad": "Enter a speed above 0 and up to {{max}}",
+    "modeHint": "Takes effect in Auto and Guided, not in {{mode}}"
   }
 }

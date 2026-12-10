@@ -4,8 +4,9 @@
 //!
 //! - ArduCopter (`ARDUPILOT_SITL`): flying to a far point in Guided, it
 //!   slows to 3 m/s ground speed and speeds up to 9 m/s when told.
-//! - ArduPlane (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_DEFAULTS`): loitering
-//!   after takeoff, its airspeed follows the set airspeed down and up.
+//! - ArduPlane (`ARDUPILOT_SITL_PLANE`, `ARDUPILOT_DEFAULTS`): it refuses
+//!   in TAKEOFF mode (only Auto and Guided take it); circling in Guided, its
+//!   airspeed follows the set airspeed down and up.
 //!
 //! Each part skips when its binary isn't set.
 
@@ -180,6 +181,7 @@ fn ardupilot_copter_change_speed_sitl() {
         FleetStep::Failed { .. }
     ));
 
+    gcs.set_mode("GUIDED").unwrap();
     arm(&gcs);
     gcs.takeoff(10.0).unwrap();
     wait_until("climb to 9 m", Duration::from_secs(60), || {
@@ -248,6 +250,14 @@ fn ardupilot_plane_change_speed_sitl() {
     gcs.set_mode("TAKEOFF").unwrap();
     wait_until("climbing out", Duration::from_secs(90), || {
         gcs.telemetry().alt_rel > 50.0
+    });
+
+    // ArduPlane takes a speed change only in Auto and Guided: refused here.
+    let done = change_speed(&gcs, &jobs, 16.0);
+    assert!(matches!(done, FleetStep::Failed { .. }), "{done:?}");
+    gcs.set_mode("GUIDED").unwrap();
+    wait_until("guided", Duration::from_secs(10), || {
+        gcs.telemetry().mode == "GUIDED"
     });
 
     let done = change_speed(&gcs, &jobs, 16.0);

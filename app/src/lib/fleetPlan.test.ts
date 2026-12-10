@@ -303,5 +303,9 @@ describe("change speed", () => {
     expect(p.sends).toBe(3);
     expect(p.risky).toBe(false);
     expect(planAction("changeSpeed", vs, { speed: 0 }).sends).toBe(0);
+    // Mode LOITER: ArduPilot only takes it in Auto and Guided.
+    expect(row(1).warnings.map((w) => w.key)).toContain("fleet.warn.speedMode");
+    const guided = planAction("changeSpeed", [veh(1, { armed: true, mode: "GUIDED" })], { speed: 8 });
+    expect(guided.rows[0].warnings).toEqual([]);
   });
 });
