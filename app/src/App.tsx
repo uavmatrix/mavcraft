@@ -25,6 +25,7 @@ import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
 import { startEnergyLearning } from "./lib/energyLearn";
 import { startWarnRules } from "./lib/warnRulesBridge";
+import { startMissionResume } from "./lib/missionResumeBridge";
 import { BetaNotice } from "./components/BetaNotice";
 
 export function App() {
@@ -59,6 +60,7 @@ export function App() {
   useEffect(() => startAlerts(), []);
   useEffect(() => void startEnergyLearning(), []);
   useEffect(() => startWarnRules(), []);
+  useEffect(() => startMissionResume(), []);
 
   return (
     <div className="h-full relative">

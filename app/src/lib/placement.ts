@@ -33,6 +33,7 @@ export const ORDER = {
   videoTile: 30,
   teleStrip: 50,
   headingLegend: 55,
+  resumeCard: 58,
   flightCard: 60,
   gadget: 70,
   stickBar: 90,
