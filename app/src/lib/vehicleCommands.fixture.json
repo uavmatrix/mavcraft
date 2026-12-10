@@ -429,7 +429,7 @@
       "orbit": {
         "method": "do_orbit",
         "mode": "HOLD",
-        "speed": true
+        "speed": false
       },
       "rtl": "RTL",
       "supported": true,
@@ -475,7 +475,7 @@
       "orbit": {
         "method": "do_orbit",
         "mode": "HOLD",
-        "speed": true
+        "speed": false
       },
       "rtl": "RTL",
       "supported": true,

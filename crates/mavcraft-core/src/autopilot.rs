@@ -584,7 +584,7 @@ pub struct Orbit {
     /// The mode the vehicle is in while it orbits. Any other mode means the
     /// orbit ended (the pilot, a failsafe or another command took over).
     pub mode: &'static str,
-    /// The orbit speed can be set. ArduPlane flies its own airspeed.
+    /// The orbit speed can be set. ArduPlane and PX4 fixed-wing fly their own airspeed.
     pub speed: bool,
 }
 
@@ -613,8 +613,10 @@ pub fn orbit_method(k: Kind) -> Option<Orbit> {
         (Firmware::ArduPilot, VehicleClass::Copter) => (OrbitMethod::CircleMode, "CIRCLE", true),
         (Firmware::ArduPilot, VehicleClass::Plane) => (OrbitMethod::Reposition, "GUIDED", false),
         (Firmware::Px4, VehicleClass::Copter) => (OrbitMethod::DoOrbit, "ORBIT", true),
+        // PX4 fixed-wing takes DO_ORBIT as a loiter at its own cruise speed:
+        // param2 (speed) is ignored.
         (Firmware::Px4, VehicleClass::Plane) if k.vtol != Vtol::Yes => {
-            (OrbitMethod::DoOrbit, hold_mode(k.firmware, k.class)?, true)
+            (OrbitMethod::DoOrbit, hold_mode(k.firmware, k.class)?, false)
         }
         _ => return None,
     };
@@ -810,7 +812,10 @@ mod tests {
         let o = orbit_method(k(Firmware::Px4, VehicleClass::Copter, Vtol::No)).unwrap();
         assert_eq!((o.method, o.mode), (OrbitMethod::DoOrbit, "ORBIT"));
         let o = orbit_method(k(Firmware::Px4, VehicleClass::Plane, Vtol::No)).unwrap();
-        assert_eq!((o.method, o.mode), (OrbitMethod::DoOrbit, "HOLD"));
+        assert_eq!(
+            (o.method, o.mode, o.speed),
+            (OrbitMethod::DoOrbit, "HOLD", false)
+        );
         for (fw, class, vtol) in [
             (Firmware::Px4, VehicleClass::Plane, Vtol::Yes),
             (Firmware::ArduPilot, VehicleClass::Rover, Vtol::No),

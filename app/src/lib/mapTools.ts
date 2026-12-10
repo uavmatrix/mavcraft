@@ -7,7 +7,7 @@ import i18n from "../i18n";
 import { core } from "./core";
 import { openPreview, runPlan, useFleet } from "./fleet";
 import { MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS, planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
-import { guard } from "./safety";
+import { guarded } from "./safety";
 import { live, useApp } from "./store";
 
 const t = i18n.t.bind(i18n);
@@ -363,5 +363,6 @@ export async function adjustOrbit(sysid: number, radius: number): Promise<boolea
   const r = clampRadius(radius);
   const plan = planAction("orbit", [v], { point: { lat: o.lat, lon: o.lon }, flyAlt: o.alt, orbit: { radius: r, clockwise: o.clockwise, speed: o.speed, adjust: true } });
   if (!plan.sends) return false;
-  return guard({ kind: "orbit", radius: r }, () => runPlan(plan, true));
+  // Ask by this vehicle's own armed state, not the active vehicle's.
+  return guarded({ kind: "orbit", radius: r }, v.armed, () => runPlan(plan, true));
 }

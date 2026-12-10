@@ -875,4 +875,23 @@ fn orbit_here_copter_and_px4() {
     wait_until("PX4 on the 30 m circle", Duration::from_secs(30), || {
         (dist_m((v(2).lat, v(2).lon), centre) - 30.0).abs() < 3.0
     });
+
+    // The pilot ends the copter's orbit: a late radius change is refused,
+    // not turned into a new orbit.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "LOITER".into(),
+            },
+            vec![1],
+        )
+        .unwrap();
+    assert_eq!(
+        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        "done"
+    );
+    let (job, _) = orbit(1, 40.0, true, true);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert!(r[&1].starts_with("failed:rejected"), "{r:?}");
+    assert_eq!(v(1).mode, "LOITER");
 }

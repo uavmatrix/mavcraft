@@ -1948,6 +1948,14 @@ impl Gcs {
         o: Orbit,
         r: &OrbitRequest,
     ) -> Result<(), Error> {
+        // A radius change for an orbit the pilot (or a failsafe) has ended
+        // must not start a new one.
+        if r.adjust && !tel.mode.eq_ignore_ascii_case(o.mode) {
+            return Err(Error::Rejected(format!(
+                "no longer orbiting ({})",
+                tel.mode
+            )));
+        }
         match o.method {
             OrbitMethod::DoOrbit => {
                 // PX4: radius negative for counter-clockwise; NaN speed and
@@ -2032,7 +2040,8 @@ impl Gcs {
                 .filter(|x| *x > 0.0)
                 .unwrap_or(20.0)
         };
-        let rate = mag.clamp(1.0, 90.0) * if r.clockwise { 1.0 } else { -1.0 };
+        // Only the upper limit: a slow orbit on a wide circle needs well under 1°/s.
+        let rate = mag.clamp(0.01, 90.0) * if r.clockwise { 1.0 } else { -1.0 };
         if !self.write_param_on(job, v, "CIRCLE_RADIUS", 100.0, r.radius as f64)? {
             return Err(missing());
         }
@@ -2078,20 +2087,85 @@ impl Gcs {
             thread::sleep(Duration::from_millis(100));
         }
 
-        let at_centre = options & 4 == 0;
-        if at_centre {
-            self.write_param_on(job, v, "CIRCLE_OPTIONS", 1.0, (options | 4) as f64)?;
+        if options & 4 != 0 {
+            // The operator already starts circles at the centre.
+            return self.mode_to(job, v, "CIRCLE");
         }
-        let res = self.mode_to(job, v, "CIRCLE");
-        if at_centre {
-            // Put the operator's setting back even when the switch failed.
-            let back = self.write_param_on(job, v, "CIRCLE_OPTIONS", 1.0, options as f64);
-            res?;
-            back?;
-        } else {
-            res?;
+        let temp = options | 4;
+        let res = self
+            .write_param_on(job, v, "CIRCLE_OPTIONS", 1.0, temp as f64)
+            .and_then(|_| self.mode_to(job, v, "CIRCLE"));
+        // Put the operator's setting back on every way out: a refused switch,
+        // a timeout, or a newer command (Hold, RTL) cancelling this one.
+        let back = self.restore_param(v, "CIRCLE_OPTIONS", temp as f64, options as f64);
+        res?;
+        back
+    }
+
+    /// Put a parameter this job changed for a moment back to `original`,
+    /// whether or not the job was cancelled since: only if the vehicle on
+    /// this id is still the same kind and still holds our `temp` value (so a
+    /// newer edit by someone else stays). Bounded: a few attempts.
+    fn restore_param(&self, v: &Target, name: &str, temp: f64, original: f64) -> Result<(), Error> {
+        match self.fleet_target(v.sys) {
+            Ok(now) if same_vehicle(now.kind, v.kind) => {}
+            Ok(_) => return Err(Error::VehicleChanged),
+            Err(e) => return Err(e),
         }
-        Ok(())
+        let Some(found) = self.find_param_on(v, name) else {
+            return Err(Error::Timeout("parameter read"));
+        };
+        if (found.value - temp).abs() > 0.5 {
+            // Never applied, or changed again since: leave it.
+            return Ok(());
+        }
+        let name = found.name.clone();
+        let sub = self.fleet_subscribe();
+        let ptype =
+            MavParamType::from_u8(found.ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+        for _ in 0..3 {
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                    param_value: params::encode(v.fw, found.ptype, found.to_vehicle(original)),
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    param_id: name.as_str().into(),
+                    param_type: ptype,
+                }),
+            )
+            .map_err(|e| Error::Io(e.to_string()))?;
+            let got = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1500),
+                |m| match m {
+                    MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                        Some(found.in_asked_unit(params::decode(
+                            v.fw,
+                            p.param_type as u8,
+                            p.param_value,
+                        )))
+                    }
+                    _ => None,
+                },
+            );
+            if let Some(val) = got {
+                self.op(OpKind::Param {
+                    name: format!("#{}:{name}", v.sys),
+                    old: Some(temp),
+                    new: val,
+                    ok: (val - original).abs() < 0.5,
+                });
+                return if (val - original).abs() < 0.5 {
+                    Ok(())
+                } else {
+                    Err(Error::Rejected(format!("{name} stayed {val}")))
+                };
+            }
+        }
+        Err(Error::Timeout("parameter write"))
     }
 
     /// COMMAND_INT to one fleet member (a position at full precision), with up
@@ -2523,6 +2597,11 @@ impl Gcs {
                         to: val / scale,
                     },
                 );
+                // The vehicle echoed another value (out of range, read-only):
+                // don't carry on as if it took ours.
+                if (val - want).abs() >= tol {
+                    return Err(Error::Rejected(format!("{name} = {}", val / scale)));
+                }
                 return Ok(true);
             }
         }
