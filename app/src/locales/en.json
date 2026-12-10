@@ -1365,7 +1365,9 @@
           "can": "DroneCAN node {{node}}",
           "canSensor": "DroneCAN node {{node}} · sensor {{sensor}}",
           "port": "{{bus}} {{n}}"
-        }
+        },
+        "rebooting": "Rebooting, then reading the settings again…",
+        "notBack": "The autopilot didn't come back after the reboot. Check the link, then read the parameters again."
       }
     },
     "radio": {
