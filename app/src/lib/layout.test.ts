@@ -29,6 +29,11 @@ describe("saved layout", () => {
     });
   });
 
+  it("keeps the pages open in their own windows, once each, and drops unknown ones", () => {
+    const raw = JSON.stringify({ pageWindows: ["setup:tuning", "tools:inspector", "params", "setup:tuning", "tools:nope", "setup:nope", "fly", 3] });
+    expect(parseLayout(raw)).toEqual({ pageWindows: ["setup:tuning", "tools:inspector", "params"] });
+  });
+
   it("drops a map window flag that isn't true or false", () => {
     expect(parseLayout(JSON.stringify({ mapWindow: "yes" }))).toEqual({});
     expect(parseLayout(JSON.stringify({ mapWindow: false }))).toEqual({ mapWindow: false });

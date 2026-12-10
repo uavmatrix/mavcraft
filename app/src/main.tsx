@@ -8,6 +8,7 @@ import "./styles.css";
 import { App } from "./App";
 import { DetachedHud } from "./components/DetachedHud";
 import { DetachedMap } from "./components/DetachedMap";
+import { DetachedPage } from "./components/DetachedPage";
 import { DetachedVideo } from "./components/DetachedVideo";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GadgetBoard } from "./components/GadgetBoard";
@@ -22,19 +23,21 @@ import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
 import { POPOUT, WINDOW } from "./lib/popout";
+import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 
 startUiScale();
 
 // Which window this is comes from the URL hash it was opened with (lib/popout.ts):
-// `#video=<url>`, `#hud`, `#map`, `#gadgets=<id>`, or none for the main window.
+// `#video=<url>`, `#hud`, `#map`, `#gadgets=<id>`, `#page=<view>:<page>`, or none for the main window.
 const videoUrl = WINDOW.kind === "video" ? (WINDOW.url ?? null) : null;
 const HUD = WINDOW.kind === "hud";
 const MAP = WINDOW.kind === "map";
+const PAGE = WINDOW.kind === "page" ? parsePageKey(WINDOW.page) : null;
 
 const oneSender = videoUrl ? senderOf(videoUrl) : null;
-document.title = oneSender ? i18n.t("video.senders.named", oneSender) : videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
+document.title = PAGE ? pageWindowTitle(PAGE) : oneSender ? i18n.t("video.senders.named", oneSender) : videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
 // The main window opens on the view and drawer it was closed with.
 if (!POPOUT) {
   startLayout();
@@ -73,7 +76,7 @@ createRoot(document.getElementById("root")!).render(
         </div>
       )}
     >
-      {videoUrl ? <DetachedVideo url={videoUrl} /> : HUD ? <DetachedHud /> : MAP ? <DetachedMap /> : BOARD ? <GadgetBoard /> : <App />}
+      {videoUrl ? <DetachedVideo url={videoUrl} /> : HUD ? <DetachedHud /> : MAP ? <DetachedMap /> : PAGE ? <DetachedPage page={PAGE} /> : BOARD ? <GadgetBoard /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 );
