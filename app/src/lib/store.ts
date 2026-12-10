@@ -59,7 +59,7 @@ export interface VideoTile {
 export type VideoDecoderPref = "auto" | "software" | "hardware";
 
 /** Parts of the HUD that can be hidden from its right-click menu. */
-export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa", "clock", "messages"] as const;
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa", "wind", "clock", "messages"] as const;
 export type HudItem = (typeof HUD_ITEMS)[number];
 
 export interface HudPrefs {
@@ -248,6 +248,8 @@ export interface Settings {
   hlTurn: boolean;
   /** Hover a vehicle on the map for mode, altitude, speed, battery and GPS. */
   hlTooltip: boolean;
+  /** Wind arrow and speed beside the active vehicle on the map. */
+  mapWind: boolean;
   /** Vehicle icons on the map: coloured outline on dark glass, or filled silhouette. */
   vehicleIconStyle: VehicleIconStyle;
   /** Size of vehicle icons on the map, unless the vehicle has its own (vehicleMeta). */
@@ -369,6 +371,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startGap: 0,
   hlTurn: true,
   hlTooltip: true,
+  mapWind: true,
   vehicleIconStyle: "outline",
   vehicleIconSize: "m",
   vehicleLabel: "fleet",

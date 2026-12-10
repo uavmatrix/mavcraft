@@ -286,6 +286,8 @@
     "noVehicle": "Tidak ada kendaraan",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Angin",
+    "windCalm": "tenang",
     "prearmOk": "Siap arm",
     "prearmBad": "Pemeriksaan pra-arm gagal",
     "stale": "Terputus",
@@ -520,6 +522,8 @@
       "turnHelp": "Cyan: busur yang dilalui pada kecepatan dan kemiringan saat ini (radius belok). Tampil di atas 3 m/dtk dan kemiringan 3°.",
       "tooltip": "Detail saat kursor di atas",
       "tooltipHelp": "Arahkan kursor ke kendaraan untuk melihat mode, ketinggian, kecepatan, baterai, dan GPS.",
+      "wind": "Panah angin",
+      "windHelp": "Arah dan kecepatan angin di samping wahana, dari perkiraan anginnya sendiri. Panah menunjuk ke arah angin bertiup.",
       "iconStyle": "Ikon kendaraan",
       "iconStyleHelp": "Garis luar pada kaca gelap, atau siluet terisi dengan warna kendaraan.",
       "iconStyles": {
@@ -3253,6 +3257,7 @@
       "vibe": "Getaran",
       "prearm": "Status pra-arm",
       "aoa": "Sudut serang",
+      "wind": "Angin",
       "clock": "Jam",
       "messages": "Pesan autopilot"
     }

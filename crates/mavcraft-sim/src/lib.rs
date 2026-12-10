@@ -1225,6 +1225,27 @@ fn tx_loop(
                     flags: EkfStatusFlags::from_bits_truncate(0x3ff),
                     ..Default::default()
                 }));
+                // A light westerly that veers and gusts a little, so the wind
+                // arrow on the HUD and map has something to show.
+                let ws = start.elapsed().as_secs_f32();
+                let from = (265.0 + 20.0 * (ws / 47.0).sin()).rem_euclid(360.0);
+                let speed = 4.2 + 1.3 * (ws / 9.0).sin() + 0.4 * (ws / 2.3).sin();
+                if v.px4 {
+                    // WIND_COV is where the air goes, NED.
+                    let to = (from + 180.0).to_radians();
+                    out.push(MavMessage::WIND_COV(WIND_COV_DATA {
+                        wind_x: speed * to.cos(),
+                        wind_y: speed * to.sin(),
+                        wind_z: 0.0,
+                        ..Default::default()
+                    }));
+                } else {
+                    out.push(MavMessage::WIND(WIND_DATA {
+                        direction: if from > 180.0 { from - 360.0 } else { from },
+                        speed,
+                        speed_z: 0.0,
+                    }));
+                }
                 let vib = if v.armed { 8.0 } else { 0.5 };
                 out.push(MavMessage::VIBRATION(VIBRATION_DATA {
                     vibration_x: vib,
