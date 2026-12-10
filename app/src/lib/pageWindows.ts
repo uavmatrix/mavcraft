@@ -1,0 +1,115 @@
+// Setup, Tools and Parameters pages in windows of their own, so a tuning
+// graph, the inspector or the parameter list can sit on another monitor next
+// to the Fly view. Right-click a page in the Setup or Tools list (or Setup,
+// Params or Tools in the navigation) and pick "Open in new window". Any
+// number can be open, one window per page; opening a page that already has a
+// window brings that window to the front.
+//
+// Each window is `page-<view>-<page>` showing `index.html#page=<view>:<page>`,
+// so the window-state plugin keeps each page's own monitor, size and place,
+// and layout.ts opens the same pages again on the next start.
+import { create } from "zustand";
+import i18n from "../i18n";
+import branding from "../branding.json";
+import { mainOnly } from "./popout";
+import { useApp } from "./store";
+import { TOOLS_PAGES, type ToolsPage } from "./tools";
+
+/** "setup:<page>", "tools:<page>" or "params". */
+export type PageKey = string;
+
+export type PageRef = { view: "setup"; page: string } | { view: "tools"; page: ToolsPage } | { view: "params" };
+
+/** What a page key names, or null for one that is not (or no longer) a page. */
+export function parsePageKey(key: unknown): PageRef | null {
+  if (typeof key !== "string") return null;
+  if (key === "params") return { view: "params" };
+  const m = /^(setup|tools):([A-Za-z]+)$/.exec(key);
+  if (!m) return null;
+  if (m[1] === "tools") return (TOOLS_PAGES as readonly string[]).includes(m[2]) ? { view: "tools", page: m[2] as ToolsPage } : null;
+  // Setup's page list lives with its view; every page there has a name here.
+  return i18n.exists(`setup.pages.${m[2]}`) ? { view: "setup", page: m[2] } : null;
+}
+
+export function pageKey(r: PageRef): PageKey {
+  return r.view === "params" ? "params" : `${r.view}:${r.page}`;
+}
+
+const LABEL_PREFIX = "page-";
+
+/** The window a page opens in. */
+export const pageWindowLabel = (key: PageKey) => LABEL_PREFIX + key.replace(":", "-");
+
+/** The page a window label shows, or null for any other window. */
+export function pageOfLabel(label: string): PageKey | null {
+  if (!label.startsWith(LABEL_PREFIX)) return null;
+  const rest = label.slice(LABEL_PREFIX.length);
+  const key = rest === "params" ? rest : rest.replace("-", ":");
+  return parsePageKey(key) ? key : null;
+}
+
+/** The page's name, as the navigation shows it. */
+export function pageTitle(r: PageRef): string {
+  if (r.view === "params") return i18n.t("nav.params");
+  if (r.view === "tools") return i18n.t(`tools.pages.${r.page}`);
+  const fw = useApp.getState().t?.firmware;
+  const name = i18n.t(`setup.pages.${r.page}`);
+  return fw === "px4" ? i18n.t(`setup.px4.pages.${r.page}`, { defaultValue: name }) : name;
+}
+
+/** The window's title bar: the page, then the app. */
+export const pageWindowTitle = (r: PageRef) => `${pageTitle(r)} · ${branding.name}`;
+
+/** Open a page in its own window, or bring its window to the front. The main window opens it. */
+export const openPageWindow = mainOnly("openPageWindow", openPageWindowHere);
+
+async function openPageWindowHere(key: PageKey) {
+  const r = parsePageKey(key);
+  if (!r) return;
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const label = pageWindowLabel(key);
+  const open = await WebviewWindow.getByLabel(label);
+  if (open) {
+    await open.unminimize().catch(() => {});
+    return void (await open.setFocus().catch(() => {}));
+  }
+  const w = new WebviewWindow(label, {
+    url: `index.html#page=${key}`,
+    title: pageWindowTitle(r),
+    width: r.view === "params" ? 1100 : 980,
+    height: 760,
+    minWidth: 480,
+    minHeight: 320,
+  });
+  usePageWindows.getState().opened(key);
+  void w.once("tauri://destroyed", () => usePageWindows.getState().closed(key));
+  void w.once("tauri://error", (e) => {
+    usePageWindows.getState().closed(key);
+    useApp.getState().toast("error", String(e.payload));
+  });
+}
+
+interface PageWindowsStore {
+  /** Main window: pages open in their own window (layout.ts saves them). */
+  open: PageKey[];
+  /** The right-click menu: where, and for which page. */
+  menu: { x: number; y: number; key: PageKey } | null;
+  opened: (key: PageKey) => void;
+  closed: (key: PageKey) => void;
+}
+
+export const usePageWindows = create<PageWindowsStore>((set) => ({
+  open: [],
+  menu: null,
+  opened: (key) => set((s) => (s.open.includes(key) ? s : { open: [...s.open, key] })),
+  closed: (key) => set((s) => ({ open: s.open.filter((k) => k !== key) })),
+}));
+
+/** onContextMenu for a page in a list: offers "Open in new window". */
+export function openPageMenu(e: { preventDefault(): void; stopPropagation(): void; clientX: number; clientY: number }, key: PageKey) {
+  e.preventDefault();
+  e.stopPropagation();
+  usePageWindows.setState({ menu: { x: e.clientX, y: e.clientY, key } });
+}
+
+export const closePageMenu = () => usePageWindows.setState({ menu: null });
