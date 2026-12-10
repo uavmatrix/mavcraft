@@ -89,7 +89,8 @@ export function firingText(r: WarnRule, vehicle: string | null): string {
   return vehicle ? `${vehicle}: ${text}` : text;
 }
 
-function fire(f: Firing) {
+/** Speak, beep and post one firing (exported for tests). */
+export function fire(f: Firing) {
   const r = f.rule;
   const fleet = fleetLive.vehicles.length > 1 || r.vehicle !== "active";
   const text = firingText(r, fleet ? vehicleName(f.sysid) : null);
