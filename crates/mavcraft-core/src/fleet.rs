@@ -856,6 +856,8 @@ impl Gcs {
         // Running parameter downloads for the old vehicle give up within 250 ms.
         self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
         let tx = self.inner.tx_lock.lock().unwrap();
+        // Its health report and events metadata are the old vehicle's.
+        self.events_reset();
         let (compid, fw, class, need_params, lost, old_comp) = {
             let mut f = self.inner.fleet.lock().unwrap();
             let old_comp = self.inner.target_comp.load(Ordering::SeqCst);

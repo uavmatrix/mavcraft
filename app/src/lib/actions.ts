@@ -1,7 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
-import { isMuted, logItemFor, useMessagePrefs } from "./messageLog";
+import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
@@ -179,6 +179,10 @@ export async function startBridge(secondary = false) {
   if (!secondary) scheduleVideoDetect();
   if (info.connected) {
     app().set({ messages: await core.statusMessages() });
+    void core.healthStatus().then(
+      (status) => useHealth.setState({ status }),
+      () => {},
+    );
     void loadProfile();
     const ps = await core.params();
     app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
@@ -242,6 +246,17 @@ async function handleEvent(e: CoreEvent) {
       noteAutopilotText(e.text);
       s.set({ messages: [...s.messages.slice(-199), m] });
       popAutopilot(m);
+      break;
+    }
+    case "statusTextUpdated": {
+      const u = e.message;
+      let i = s.messages.length - 1;
+      while (i >= 0 && !(s.messages[i].t_ms === u.t_ms && s.messages[i].text === e.old_text)) i--;
+      if (i < 0) break;
+      const m: StatusText = { severity: u.severity, text: u.text, t_ms: u.t_ms, ...(u.detail ? { detail: u.detail } : {}) };
+      carryLogItem(s.messages[i], m);
+      noteAutopilotText(u.text);
+      s.set({ messages: s.messages.map((x, j) => (j === i ? m : x)) });
       break;
     }
     case "healthChecks": {

@@ -112,6 +112,11 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
                 h.report.as_ref().map_or(0, |r| r.checks.len())
             ),
         ),
+        E::StatusTextUpdated { message, .. } => (
+            severity_level(message.severity),
+            VEHICLE,
+            format!("says (in full): {}", message.text),
+        ),
         E::StatusText(s) => (
             severity_level(s.severity),
             VEHICLE,

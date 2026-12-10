@@ -821,6 +821,8 @@ export type CoreEvent =
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | { type: "vehicleLost"; sysid: number }
   | ({ type: "statusText" } & StatusText)
+  /** An earlier text was replaced by a richer copy of the same news (PX4 event after its STATUSTEXT). */
+  | { type: "statusTextUpdated"; old_text: string; message: StatusText }
   | ({ type: "healthChecks" } & HealthStatus)
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; count: number }

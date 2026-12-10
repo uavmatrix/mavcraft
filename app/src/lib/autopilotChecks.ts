@@ -74,7 +74,7 @@ function group(items: ChecksItem[]): ChecksGroup[] {
   const rank = (g: ChecksGroup) => {
     const worst = Math.min(...g.items.map((i) => RANK[i.level]));
     const o = ORDER.indexOf(g.component);
-    return worst * 100 + (o < 0 ? 50 : o) + (g.component === "other" ? 60 : 0);
+    return worst * 1000 + (o < 0 ? 50 : o) + (g.component === "other" ? 60 : 0);
   };
   return [...by.entries()]
     .map(([component, list]) => ({ component, fix: FIX_PAGE[component], items: list.sort((a, b) => RANK[a.level] - RANK[b.level]) }))

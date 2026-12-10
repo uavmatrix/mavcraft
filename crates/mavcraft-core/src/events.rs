@@ -557,7 +557,6 @@ pub enum SeqAction {
 pub struct SeqTracker {
     latest: Option<u16>,
     current: Option<u16>,
-    last_time_ms: u32,
     /// Events given up on (the vehicle no longer had them).
     pub lost: u32,
 }
@@ -578,13 +577,10 @@ impl SeqTracker {
         *self = SeqTracker::default();
     }
 
-    /// An EVENT arrived.
-    pub fn on_event(&mut self, seq: u16, time_ms: u32) -> SeqAction {
-        // The vehicle rebooted: start over.
-        if time_ms + 5000 < self.last_time_ms {
-            self.latest = None;
-            self.current = None;
-        }
+    /// An EVENT arrived. A reboot is not guessed from its timestamp (events
+    /// sent again keep the time they first happened): CURRENT_EVENT_SEQUENCE's
+    /// reset flag says when the vehicle started over.
+    pub fn on_event(&mut self, seq: u16) -> SeqAction {
         let latest = *self.latest.get_or_insert(seq.wrapping_sub(1));
         let expected = latest.wrapping_add(1);
         match cmp_seq(expected, seq) {
@@ -593,7 +589,6 @@ impl SeqTracker {
             _ => {}
         }
         self.latest = Some(seq);
-        self.last_time_ms = time_ms;
         SeqAction::Deliver
     }
 
@@ -603,10 +598,16 @@ impl SeqTracker {
         (cmp_seq(latest, current) == 1).then(|| latest.wrapping_add(1))
     }
 
-    /// A CURRENT_EVENT_SEQUENCE arrived (`reset`: the vehicle restarted its sequence).
+    /// A CURRENT_EVENT_SEQUENCE arrived (`reset`: the vehicle restarted its
+    /// sequence). PX4 sets the flag only while it has sent nothing yet, so a
+    /// vehicle whose latest sequence is behind what was already delivered has
+    /// rebooted too: start again from its first event (0).
     pub fn on_current(&mut self, seq: u16, reset: bool) -> SeqAction {
         if reset {
             self.latest = None;
+        }
+        if self.latest.is_some_and(|l| cmp_seq(l, seq) == -1) {
+            self.latest = Some(u16::MAX);
         }
         let latest = *self.latest.get_or_insert(seq);
         self.current = Some(seq);
@@ -1154,31 +1155,39 @@ mod tests {
     #[test]
     fn sequence_tracking() {
         let mut s = SeqTracker::default();
-        assert_eq!(s.on_event(10, 1000), SeqAction::Deliver);
-        assert_eq!(s.on_event(11, 1001), SeqAction::Deliver);
-        assert_eq!(s.on_event(11, 1001), SeqAction::Ignore, "duplicate");
-        assert_eq!(s.on_event(14, 1002), SeqAction::Request(12), "gap");
-        assert_eq!(s.on_event(12, 1002), SeqAction::Deliver);
+        assert_eq!(s.on_event(10), SeqAction::Deliver);
+        assert_eq!(s.on_event(11), SeqAction::Deliver);
+        assert_eq!(s.on_event(11), SeqAction::Ignore, "duplicate");
+        // A late copy of an older one (re-sent events keep their old time): ignored.
+        assert_eq!(s.on_event(10), SeqAction::Ignore);
+        assert_eq!(s.on_event(14), SeqAction::Request(12), "gap");
+        assert_eq!(s.on_event(12), SeqAction::Deliver);
         // The vehicle says it is at 15: ask for 13.
         assert_eq!(s.on_current(15, false), SeqAction::Request(13));
         assert_eq!(s.behind(), Some(13));
         // 13 is gone, oldest is 14.
         assert_eq!(s.on_error(13, 14), SeqAction::Request(14));
         assert_eq!(s.lost, 1);
-        assert_eq!(s.on_event(14, 1003), SeqAction::Deliver);
-        assert_eq!(s.on_event(15, 1003), SeqAction::Deliver);
+        assert_eq!(s.on_event(14), SeqAction::Deliver);
+        assert_eq!(s.on_event(15), SeqAction::Deliver);
         assert_eq!(s.behind(), None);
         // Wraps around.
         let mut s = SeqTracker::default();
-        s.on_event(u16::MAX, 5);
-        assert_eq!(s.on_event(0, 6), SeqAction::Deliver);
-        let mut s = SeqTracker::default();
-        s.on_event(5, 100_000);
-        // Reboot (time went back): starts over.
-        assert_eq!(s.on_event(0, 300), SeqAction::Deliver);
-        // A reset flag forgets the old sequence.
+        s.on_event(u16::MAX);
+        assert_eq!(s.on_event(0), SeqAction::Deliver);
+        // A reset flag (the vehicle rebooted) forgets the old sequence.
         assert_eq!(s.on_current(50, true), SeqAction::Ignore);
-        assert_eq!(s.on_event(51, 400), SeqAction::Deliver);
+        assert_eq!(s.on_event(51), SeqAction::Deliver);
+        // Rebooted without the flag: its latest is behind ours. Start from 0.
+        let mut s = SeqTracker::default();
+        s.on_event(500);
+        assert_eq!(
+            s.on_event(3),
+            SeqAction::Ignore,
+            "looks old until the vehicle says"
+        );
+        assert_eq!(s.on_current(4, false), SeqAction::Request(0));
+        assert_eq!(s.on_event(0), SeqAction::Deliver);
     }
 
     #[test]

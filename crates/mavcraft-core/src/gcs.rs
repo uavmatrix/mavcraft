@@ -153,6 +153,12 @@ pub enum CoreEvent {
         sysid: u8,
     },
     StatusText(StatusText),
+    /// A message already sent was replaced by a fuller copy of the same news
+    /// (PX4's event after its STATUSTEXT); `message` keeps the first one's `t_ms`.
+    StatusTextUpdated {
+        old_text: String,
+        message: StatusText,
+    },
     ParamProgress {
         received: usize,
         total: usize,
@@ -598,6 +604,7 @@ impl Gcs {
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.active_lost.store(false, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        self.events_reset();
         let link = self.open_link(cfg).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
         })?;
@@ -611,6 +618,7 @@ impl Gcs {
     pub fn disconnect(&self) {
         // Stops a reconnect loop; the UI still needs to hear the link closed.
         self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
+        self.events_reset();
         if let Some(url) = self.inner.reconnecting.lock().unwrap().take() {
             self.emit(CoreEvent::LinkClosed { url, reason: None });
         }

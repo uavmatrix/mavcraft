@@ -497,6 +497,9 @@ impl Gcs {
         }
         self.inner.logs.muted.store(true, Ordering::Relaxed);
         *self.inner.state.lock().unwrap() = VehicleState::new();
+        // The health report is rebuilt from the next complete round in the
+        // log; one from another point in the flight would be wrong here.
+        self.events_reset();
         r.last_hb_us.store(0, Ordering::Relaxed);
         // Feed the plan with consecutive sequence numbers so the link-loss
         // estimate doesn't count the frames we skipped.

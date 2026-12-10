@@ -14,7 +14,7 @@ use serde::Serialize;
 use super::{our_sysid, wait_for, CoreEvent, Gcs, GCS_COMPID};
 use crate::autopilot::Firmware;
 use crate::events::{self, HealthChecks, HealthReport, Metadata, SeqAction, SeqTracker};
-use crate::state::StatusText;
+use crate::state::{Pushed, StatusText};
 use crate::Error;
 
 /// Events kept while the metadata loads (PX4 sends a burst at boot).
@@ -47,6 +47,9 @@ pub struct HealthStatus {
 
 #[derive(Default)]
 pub(crate) struct EventsState {
+    /// Bumped on every reset, so a metadata load for an earlier link or
+    /// vehicle doesn't land on this one.
+    epoch: u64,
     sysid: u8,
     comp: u8,
     seq: SeqTracker,
@@ -64,6 +67,17 @@ fn cache() -> &'static Mutex<HashMap<u32, Arc<Metadata>>> {
 }
 
 impl Gcs {
+    /// Forget the events state: a new link, another active vehicle, a replay
+    /// seek. The metadata cache (by CRC) stays.
+    pub(crate) fn events_reset(&self) {
+        let mut st = self.inner.events.lock().unwrap();
+        let epoch = st.epoch + 1;
+        *st = EventsState {
+            epoch,
+            ..Default::default()
+        };
+    }
+
     pub(crate) fn events_on_message(&self, hdr: &MavHeader, msg: &MavMessage) {
         if !matches!(
             msg,
@@ -76,7 +90,9 @@ impl Gcs {
         let (sys, comp) = (hdr.system_id as u8, hdr.component_id);
         let mut st = self.inner.events.lock().unwrap();
         if st.sysid != sys || st.comp != comp {
+            let epoch = st.epoch + 1;
             *st = EventsState {
+                epoch,
                 sysid: sys,
                 comp,
                 ..Default::default()
@@ -85,7 +101,7 @@ impl Gcs {
         let mut request = None;
         let mut deliver = None;
         match msg {
-            MavMessage::EVENT(e) => match st.seq.on_event(e.sequence, e.event_time_boot_ms) {
+            MavMessage::EVENT(e) => match st.seq.on_event(e.sequence) {
                 SeqAction::Deliver => {
                     let ours = (e.destination_system == 0 || e.destination_system == our_sysid())
                         && (e.destination_component == 0 || e.destination_component == GCS_COMPID);
@@ -125,6 +141,7 @@ impl Gcs {
         if start {
             st.source = MetaSource::Loading;
         }
+        let epoch = st.epoch;
         let mut out = Vec::new();
         if let Some(e) = deliver {
             match st.meta.clone() {
@@ -156,7 +173,7 @@ impl Gcs {
         self.events_publish(out);
         if start {
             let me = self.clone();
-            thread::spawn(move || me.events_load(sys, comp));
+            thread::spawn(move || me.events_load(epoch, comp));
         }
     }
 
@@ -192,7 +209,7 @@ impl Gcs {
                     text,
                     detail,
                 } => {
-                    let added = {
+                    let pushed = {
                         let mut state = self.inner.state.lock().unwrap();
                         let st = StatusText {
                             severity,
@@ -203,8 +220,12 @@ impl Gcs {
                         };
                         state.push_text(st)
                     };
-                    if let Some(st) = added {
-                        self.emit(CoreEvent::StatusText(st));
+                    match pushed {
+                        Pushed::Added(st) => self.emit(CoreEvent::StatusText(st)),
+                        Pushed::Upgraded { old_text, message } => {
+                            self.emit(CoreEvent::StatusTextUpdated { old_text, message })
+                        }
+                        Pushed::Dropped => {}
                     }
                 }
             }
@@ -239,7 +260,15 @@ impl Gcs {
     /// from its last report. Empty without a report.
     pub(crate) fn failing_checks_now(&self) -> Vec<String> {
         let mode = self.inner.state.lock().unwrap().telemetry.custom_mode;
+        let active = self
+            .inner
+            .target_sys
+            .load(std::sync::atomic::Ordering::SeqCst);
         let st = self.inner.events.lock().unwrap();
+        // A report from the vehicle that was active before is not this one's.
+        if st.sysid != active {
+            return Vec::new();
+        }
         let (Some(meta), Some(report)) = (st.meta.as_ref(), st.health.report()) else {
             return Vec::new();
         };
@@ -267,7 +296,7 @@ impl Gcs {
         }))
     }
 
-    fn events_load(&self, sys: u8, comp: u8) {
+    fn events_load(&self, epoch: u64, comp: u8) {
         let (meta, source) = match self.events_fetch(comp) {
             Ok(m) => (Some(m), MetaSource::Vehicle),
             Err(e) => {
@@ -292,8 +321,8 @@ impl Gcs {
         let mut out = Vec::new();
         {
             let mut st = self.inner.events.lock().unwrap();
-            if st.sysid != sys || st.comp != comp {
-                return; // another vehicle meanwhile
+            if st.epoch != epoch {
+                return; // another link or vehicle meanwhile
             }
             st.source = source;
             st.meta = meta.clone();
