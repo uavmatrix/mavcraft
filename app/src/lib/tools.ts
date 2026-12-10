@@ -219,7 +219,7 @@ export const tools = {
   boardInfo: () => invoke<VehicleBoard>("board_info"),
   setSafety: (on: boolean) => invoke<void>("set_safety", { on }),
   fwList: (autopilot: "ardupilot" | "px4", boardId: number) => invoke<FirmwareChoice[]>("fw_list", { autopilot, boardId }),
-  fwDetect: (waitS: number) => invoke<BootloaderBoard>("fw_detect", { waitS }),
+  fwDetect: (waitS: number, passive = false) => invoke<BootloaderBoard>("fw_detect", { waitS, passive }),
   fwPickFile: () => invoke<[string, ImageInfo] | null>("fw_pick_file"),
   fwFlash: (src: { url?: string; file?: string; waitS?: number }) => invoke<ImageInfo>("fw_flash", src),
   fwCancel: () => invoke<void>("fw_cancel"),
