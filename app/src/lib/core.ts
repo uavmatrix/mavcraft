@@ -237,6 +237,12 @@ export interface Telemetry {
   ssa: number;
   /** NAV_CONTROLLER_OUTPUT received: nav_bearing and target_bearing are real. */
   has_nav: boolean;
+  /** A wind estimate arrived (WIND on ArduPilot, WIND_COV on PX4). */
+  has_wind: boolean;
+  /** Direction the wind blows from, degrees 0..360. */
+  wind_dir: number;
+  /** Horizontal wind speed, m/s. */
+  wind_speed: number;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;
@@ -635,7 +641,6 @@ export interface LinkInfo {
 
 export type LinkHealth = "ok" | "stale" | "lost";
 
-/** One vehicle of the fleet, about 4 times a second. */
 /** A link marked high latency (satellite), with what went over it this session. */
 export interface HighLatencyLink {
   url: string;
@@ -652,6 +657,15 @@ export interface HighLatencyLink {
   active: boolean;
 }
 
+/** A value a Lua script or companion computer sends by name. */
+export interface NamedValue {
+  name: string;
+  value: number;
+  /** Sent as NAMED_VALUE_INT. */
+  int?: boolean;
+}
+
+/** One vehicle of the fleet, about 4 times a second. */
 export interface FleetVehicle {
   sysid: number;
   compid: number;
@@ -700,6 +714,8 @@ export interface FleetVehicle {
   roll: number;
   link_loss_pct: number;
   warning: string | null;
+  /** Values its scripts send by name (NAMED_VALUE_FLOAT/INT), heard in the last few seconds. Left out when none. */
+  named?: NamedValue[];
 }
 
 export type FleetAction =

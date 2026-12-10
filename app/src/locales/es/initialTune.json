@@ -1,0 +1,116 @@
+{
+  "lead": "Valores iniciales para un multirrotor nuevo, según el tamaño de la hélice y la batería: filtros de giroscopio y de tasa, límites de aceleración, curva de empuje y tensiones de batería. Configúralos antes del primer vuelo estacionario y luego vuela AutoTune. Marca los que quieras cambiar; no se envía nada hasta que revises y escribas.",
+  "leadQuadPlane": "Valores iniciales para los motores de elevación de un QuadPlane (valores Q_A_ y Q_M_), según el tamaño de la hélice y la batería. Configúralos antes del primer vuelo estacionario VTOL. Marca los que quieras cambiar; no se envía nada hasta que revises y escribas.",
+  "notMulti": "El ajuste inicial es para multirrotores y QuadPlanes de ArduPilot. Este vehículo no tiene ninguno de los valores que configura.",
+  "inch": "in",
+  "in": {
+    "prop": "Tamaño de la hélice",
+    "cells": "Celdas de la batería",
+    "chemistry": "Tipo de batería",
+    "cellVolts": "Celda llena / vacía",
+    "cellMax": "Tensión de celda llena",
+    "cellMin": "Tensión de celda vacía",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "empuje lineal, PWM 1100–1940 µs",
+    "safety": "Configurar también el failsafe de batería y una geovalla básica"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Personalizada"
+  },
+  "err": {
+    "prop": "El tamaño de la hélice debe estar entre 1 y 80 pulgadas.",
+    "cells": "Las celdas deben ser un número entero de 1 a 24.",
+    "cellMax": "La tensión de celda llena debe estar entre 3,5 y 4,5 V.",
+    "cellMin": "La tensión de celda vacía debe estar entre 2,5 y 3,8 V.",
+    "cellOrder": "La tensión de celda vacía debe ser menor que la de celda llena.",
+    "cellGap": "Las tensiones de celda llena y vacía están demasiado cerca: la tensión de armado quedaría por encima de la de una batería llena."
+  },
+  "col": {
+    "param": "Valor",
+    "vehicle": "Vehículo",
+    "suggested": "Sugerido",
+    "change": "Cambio"
+  },
+  "group": {
+    "filters": "Filtros",
+    "accel": "Límites de aceleración",
+    "motors": "Motores y empuje",
+    "battery": "Batería",
+    "safety": "Failsafe y geovalla"
+  },
+  "p": {
+    "gyroFilter": "Filtro del giroscopio",
+    "accelFilter": "Filtro del acelerómetro",
+    "rollFltt": "Filtro del objetivo de tasa de alabeo",
+    "rollFltd": "Filtro del término D de tasa de alabeo",
+    "rollFlte": "Filtro del error de tasa de alabeo",
+    "pitchFltt": "Filtro del objetivo de tasa de cabeceo",
+    "pitchFltd": "Filtro del término D de tasa de cabeceo",
+    "pitchFlte": "Filtro del error de tasa de cabeceo",
+    "yawFltt": "Filtro del objetivo de tasa de guiñada",
+    "yawFltd": "Filtro del término D de tasa de guiñada",
+    "yawFlte": "Filtro del error de tasa de guiñada",
+    "rollFilt": "Filtro de tasa de alabeo",
+    "pitchFilt": "Filtro de tasa de cabeceo",
+    "yawFilt": "Filtro de tasa de guiñada",
+    "accelRoll": "Aceleración máxima de alabeo",
+    "accelPitch": "Aceleración máxima de cabeceo",
+    "accelYaw": "Aceleración máxima de guiñada",
+    "acroYawP": "Ganancia de tasa de guiñada en acro",
+    "acroYRate": "Tasa de guiñada en acro",
+    "thrMixMan": "Mezcla de gas en modos manuales",
+    "thrustExpo": "Exponencial de la curva de empuje",
+    "thrustHover": "Empuje de vuelo estacionario",
+    "pwmMin": "PWM mínimo del motor",
+    "pwmMax": "PWM máximo del motor",
+    "batVoltMax": "Tensión de batería para escalar el empuje máximo",
+    "batVoltMin": "Tensión de batería para escalar el empuje (mín.)",
+    "battArm": "Tensión mínima para armar",
+    "battLow": "Tensión de batería baja",
+    "battCrit": "Tensión de batería crítica",
+    "fsLowAct": "Acción con batería baja",
+    "fsCrtAct": "Acción con batería crítica",
+    "fenceEnable": "Geovalla",
+    "fenceType": "Tipos de geovalla",
+    "fenceAction": "Acción al salir de la geovalla",
+    "fenceAltMax": "Altitud máxima de la geovalla",
+    "fenceRadius": "Radio de la geovalla",
+    "acczP": "P de aceleración vertical",
+    "acczI": "I de aceleración vertical"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Aterrizar"
+    },
+    "fenceEnable": {
+      "1": "activada"
+    },
+    "fenceType": {
+      "7": "altitud, círculo, polígono"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, si no RTL, si no aterrizar"
+    }
+  },
+  "already": "Ya configurado",
+  "allSet": "El vehículo ya tiene estos valores.",
+  "picked_one": "{{count}} de {{total}} cambios marcados",
+  "picked_other": "{{count}} de {{total}} cambios marcados",
+  "reviewWrite_one": "Revisar y escribir {{count}} valor",
+  "reviewWrite_other": "Revisar y escribir {{count}} valores",
+  "next": "Después de escribir",
+  "step1": "Mantén el vuelo estacionario en AltHold o Loiter durante un minuto para que el vehículo aprenda su empuje de vuelo estacionario (Stabilize no lo aprende). Vigila las oscilaciones y aterriza si vibra.",
+  "step1Q": "Mantén el vuelo estacionario en QHOVER o QLOITER durante un minuto para que el vehículo aprenda su empuje de vuelo estacionario VTOL. Vigila las oscilaciones y aterriza si vibra.",
+  "step2": "Aterriza y desarma, luego sube la mezcla de gas a 0,5 y configura el controlador de aceleración vertical con el empuje de vuelo estacionario aprendido.",
+  "hoverNow": "Empuje de vuelo estacionario aprendido: {{value}}",
+  "step3": "Configura el notch armónico a partir de un registro de vuelo:",
+  "step4": "Vuela AutoTune en cada eje y luego revisa el resultado en la gráfica de ajuste.",
+  "step4Q": "Vuela QAUTOTUNE en cada eje para ajustar el controlador de elevación y luego revisa el resultado en la gráfica de ajuste.",
+  "source": "De la guía de ajuste de ArduPilot (Setting the Aircraft Up for Tuning). Son puntos de partida para un chasis típico; revisa cada valor antes de volar."
+}

@@ -1,0 +1,116 @@
+{
+  "lead": "프로펠러 크기와 배터리에 따른 새 멀티콥터의 시작 값입니다. 자이로 및 레이트 필터, 가속도 제한, 추력 곡선, 배터리 전압이 포함됩니다. 첫 호버링 전에 설정한 뒤 오토튠을 실행하세요. 변경할 항목에 체크하세요. 검토하고 기록하기 전까지는 아무것도 전송되지 않습니다.",
+  "leadQuadPlane": "프로펠러 크기와 배터리에 따른 QuadPlane 양력 모터의 시작 값(Q_A_ 및 Q_M_ 값)입니다. 첫 VTOL 호버링 전에 설정하세요. 변경할 항목에 체크하세요. 검토하고 기록하기 전까지는 아무것도 전송되지 않습니다.",
+  "notMulti": "초기 튜닝은 ArduPilot 멀티콥터와 QuadPlane용입니다. 이 기체에는 이 튜닝이 설정하는 값이 없습니다.",
+  "inch": "in",
+  "in": {
+    "prop": "프로펠러 크기",
+    "cells": "배터리 셀 수",
+    "chemistry": "배터리 종류",
+    "cellVolts": "셀 완충 / 방전",
+    "cellMax": "완충 시 셀 전압",
+    "cellMin": "방전 시 셀 전압",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "선형 추력, PWM 1100–1940 µs",
+    "safety": "배터리 페일세이프와 기본 펜스도 함께 설정"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "사용자 지정"
+  },
+  "err": {
+    "prop": "프로펠러 크기는 1~80인치 사이여야 합니다.",
+    "cells": "셀 수는 1~24 사이의 정수여야 합니다.",
+    "cellMax": "완충 시 셀 전압은 3.5~4.5V 사이여야 합니다.",
+    "cellMin": "방전 시 셀 전압은 2.5~3.8V 사이여야 합니다.",
+    "cellOrder": "방전 시 셀 전압은 완충 시 셀 전압보다 낮아야 합니다.",
+    "cellGap": "완충 시와 방전 시 셀 전압이 너무 가깝습니다. 아밍 전압이 완충된 팩보다 높아지게 됩니다."
+  },
+  "col": {
+    "param": "값",
+    "vehicle": "기체",
+    "suggested": "권장",
+    "change": "변경"
+  },
+  "group": {
+    "filters": "필터",
+    "accel": "가속도 제한",
+    "motors": "모터 및 추력",
+    "battery": "배터리",
+    "safety": "페일세이프 및 펜스"
+  },
+  "p": {
+    "gyroFilter": "자이로 필터",
+    "accelFilter": "가속도계 필터",
+    "rollFltt": "롤 레이트 목표 필터",
+    "rollFltd": "롤 레이트 D항 필터",
+    "rollFlte": "롤 레이트 오차 필터",
+    "pitchFltt": "피치 레이트 목표 필터",
+    "pitchFltd": "피치 레이트 D항 필터",
+    "pitchFlte": "피치 레이트 오차 필터",
+    "yawFltt": "요 레이트 목표 필터",
+    "yawFltd": "요 레이트 D항 필터",
+    "yawFlte": "요 레이트 오차 필터",
+    "rollFilt": "롤 레이트 필터",
+    "pitchFilt": "피치 레이트 필터",
+    "yawFilt": "요 레이트 필터",
+    "accelRoll": "롤 최대 가속도",
+    "accelPitch": "피치 최대 가속도",
+    "accelYaw": "요 최대 가속도",
+    "acroYawP": "아크로 요 레이트 게인",
+    "acroYRate": "아크로 요 레이트",
+    "thrMixMan": "수동 모드에서의 스로틀 믹스",
+    "thrustExpo": "추력 곡선 익스포",
+    "thrustHover": "호버 추력",
+    "pwmMin": "모터 PWM 최소",
+    "pwmMax": "모터 PWM 최대",
+    "batVoltMax": "최대 추력 스케일링용 배터리 전압(최대)",
+    "batVoltMin": "추력 스케일링용 배터리 전압(최소)",
+    "battArm": "arm에 필요한 최소 전압",
+    "battLow": "배터리 저전압",
+    "battCrit": "배터리 위험 전압",
+    "fsLowAct": "배터리 저전압 시 동작",
+    "fsCrtAct": "배터리 위험 전압 시 동작",
+    "fenceEnable": "펜스",
+    "fenceType": "펜스 유형",
+    "fenceAction": "펜스 이탈 시 동작",
+    "fenceAltMax": "펜스 최대 고도",
+    "fenceRadius": "펜스 반경",
+    "acczP": "수직 가속도 P",
+    "acczI": "수직 가속도 I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "착륙"
+    },
+    "fenceEnable": {
+      "1": "켜짐"
+    },
+    "fenceType": {
+      "7": "고도, 원, 다각형"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, 불가 시 RTL, 불가 시 착륙"
+    }
+  },
+  "already": "이미 설정됨",
+  "allSet": "이 기체에는 이미 이 값들이 설정되어 있습니다.",
+  "picked_one": "{{total}}개 변경 중 {{count}}개 체크됨",
+  "picked_other": "{{total}}개 변경 중 {{count}}개 체크됨",
+  "reviewWrite_one": "{{count}}개 값을 검토하고 기록",
+  "reviewWrite_other": "{{count}}개 값을 검토하고 기록",
+  "next": "기록 후",
+  "step1": "기체가 호버 추력을 학습하도록 AltHold 또는 Loiter에서 1분 동안 호버링하세요(Stabilize에서는 학습되지 않습니다). 진동을 살피고, 흔들리면 착륙하세요.",
+  "step1Q": "기체가 VTOL 호버 추력을 학습하도록 QHOVER 또는 QLOITER에서 1분 동안 호버링하세요. 진동을 살피고, 흔들리면 착륙하세요.",
+  "step2": "착륙하고 디스암한 뒤, 스로틀 믹스를 0.5로 올리고 학습된 호버 추력을 기준으로 수직 가속도 컨트롤러를 설정하세요.",
+  "hoverNow": "학습된 호버 추력: {{value}}",
+  "step3": "비행 로그에서 하모닉 노치를 설정하세요:",
+  "step4": "각 축에서 오토튠을 실행한 뒤, 튜닝 그래프에서 결과를 확인하세요.",
+  "step4Q": "리프트 컨트롤러를 튜닝하도록 각 축에서 QAUTOTUNE을 실행한 뒤, 튜닝 그래프에서 결과를 확인하세요.",
+  "source": "ArduPilot 튜닝 가이드(Setting the Aircraft Up for Tuning)에서 발췌했습니다. 일반적인 기체를 위한 출발점이므로, 비행 전에 모든 값을 확인하세요."
+}

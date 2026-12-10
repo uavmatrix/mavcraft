@@ -282,6 +282,8 @@
     "noVehicle": "Araç yok",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Rüzgar",
+    "windCalm": "sakin",
     "prearmOk": "Kilit açmaya hazır",
     "prearmBad": "Kilit açma öncesi kontroller başarısız",
     "stale": "Bağlantı kesildi",
@@ -500,6 +502,8 @@
       "turnHelp": "Turkuaz: mevcut hızında ve yatışında uçacağı yay (dönüş yarıçapı). 3 m/s ve 3° yatış üzerinde gösterilir.",
       "tooltip": "Üzerine gelince ayrıntılar",
       "tooltipHelp": "Mod, irtifa, hız, batarya ve GPS için bir araç üzerine gelin.",
+      "wind": "Rüzgar oku",
+      "windHelp": "Aracın kendi rüzgar tahmininden, aracın yanında rüzgar yönü ve hızı. Ok rüzgarın estiği yönü gösterir.",
       "iconStyle": "Araç simgesi",
       "iconStyleHelp": "Koyu cam üzerinde kontur ya da araç renginde dolu siluet.",
       "iconStyles": {
@@ -1130,6 +1134,7 @@
       "tuningExt": "Gelişmiş ayar",
       "tuningGraph": "Ayar grafiği",
       "tuningNotch": "Çentik filtresi",
+      "tuningInitial": "İlk ayar",
       "transponder": "ADS-B transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -1708,6 +1713,7 @@
     "link_loss": "Bağlantı kaybı"
   },
   "gadget": {
+    "scriptValues": "Betik değerleri",
     "add": "Gadget",
     "addTitle": "Haritaya gösterge veya okuma ekle",
     "suggested": "Önerilen",
@@ -3191,6 +3197,7 @@
       "vibe": "Titreşim",
       "prearm": "Kilit açma öncesi durumu",
       "aoa": "Hücum açısı",
+      "wind": "Rüzgar",
       "clock": "Saat",
       "messages": "Otopilot mesajları"
     }

@@ -25,6 +25,8 @@ import { px4CalBusy, usePx4Cal } from "../lib/px4";
 import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
 import { BasicTuningPage, ExtendedTuningPage, TUNING_PAGES, TuningGraphPage } from "./setup/tuning/TuningPages";
 import { NotchPage } from "./setup/tuning/NotchPage";
+import { InitialTunePage } from "./setup/tuning/InitialTunePage";
+import { tunePrefix } from "../lib/initialTune";
 import { BatteryPage } from "./setup/hardware/BatteryPage";
 import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
@@ -90,7 +92,9 @@ export function SetupView() {
   const applies = (p: SetupPage) =>
     p === "tuningNotch"
       ? fw !== "px4"
-      : isHeli(p)
+      : p === "tuningInitial"
+        ? tunePrefix(params, fw) !== null
+        : isHeli(p)
         ? heliPageApplies(p, fw, params)
         : heli && (p === "motors" || p === "esc")
           ? false
@@ -162,7 +166,7 @@ export function SetupView() {
       ) : (
         <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-y-auto">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
@@ -186,6 +190,7 @@ export function SetupView() {
             )
           ) : isTuning(page) ? (
             <>
+              {page === "tuningInitial" && <InitialTunePage />}
               {page === "tuning" && <BasicTuningPage />}
               {page === "tuningExt" && <ExtendedTuningPage />}
               {page === "tuningGraph" && <TuningGraphPage />}

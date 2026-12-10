@@ -282,6 +282,8 @@
     "noVehicle": "Geen voertuig",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Wind",
+    "windCalm": "windstil",
     "prearmOk": "Klaar om te scherpzetten",
     "prearmBad": "Pre-arm-controles mislukt",
     "stale": "Verbinding verbroken",
@@ -500,6 +502,8 @@
       "turnHelp": "Cyaan: de boog die het vliegt bij de huidige snelheid en helling (draaistraal). Wordt getoond boven 3 m/s en 3° helling.",
       "tooltip": "Details bij aanwijzen",
       "tooltipHelp": "Wijs een voertuig aan voor modus, hoogte, snelheid, batterij en GPS.",
+      "wind": "Windpijl",
+      "windHelp": "Windrichting en -snelheid naast het voertuig, uit zijn eigen windschatting. De pijl wijst waar de wind heen waait.",
       "iconStyle": "Voertuigpictogram",
       "iconStyleHelp": "Omtrek op donker glas, of een gevuld silhouet in de kleur van het voertuig.",
       "iconStyles": {
@@ -1130,6 +1134,7 @@
       "tuningExt": "Uitgebreide afstemming",
       "tuningGraph": "Afstemgrafiek",
       "tuningNotch": "Notchfilter",
+      "tuningInitial": "Initiële afstelling",
       "transponder": "ADS-B-transponder",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -1708,6 +1713,7 @@
     "link_loss": "Verbindingsverlies"
   },
   "gadget": {
+    "scriptValues": "Scriptwaarden",
     "add": "Gadget",
     "addTitle": "Een meter of uitlezing aan de kaart toevoegen",
     "suggested": "Voorgesteld",
@@ -3191,6 +3197,7 @@
       "vibe": "Trillingen",
       "prearm": "Prearm-status",
       "aoa": "Invalshoek",
+      "wind": "Wind",
       "clock": "Klok",
       "messages": "Autopilot-berichten"
     }

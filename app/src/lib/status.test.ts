@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Telemetry } from "./core";
 import { FIELDS } from "./fields";
-import { STATUS_FIELDS, buildRows, ekfFlagNames, filterRows, knownMav, rawValues, shapeOf, type Snapshot } from "./status";
+import { STATUS_FIELDS, buildRows, ekfFlagNames, filterRows, knownMav, namedValueKey, namedValueName, rawValues, shapeOf, type Snapshot } from "./status";
 
 const tel = (p: Partial<Telemetry> = {}) =>
   ({
@@ -86,5 +86,23 @@ describe("known MAVLink fields", () => {
   it("EKF flag names", () => {
     expect(ekfFlagNames(0b101)).toEqual(["attitude", "velVert"]);
     expect(ekfFlagNames(0)).toEqual([]);
+  });
+});
+
+describe("script values (NAMED_VALUE_FLOAT/INT)", () => {
+  it("names each one by its name, in the Script values group", () => {
+    expect(knownMav("NAMED_VALUE_FLOAT#batt_temp.value")).toMatchObject({ group: "script", label: ["status.f.named", { name: "batt_temp" }] });
+    expect(knownMav("NAMED_VALUE_INT#count.value")?.group).toBe("script");
+    // A name with a dot in it.
+    expect(knownMav("NAMED_VALUE_FLOAT#rpm.main.value")?.label?.[1]).toEqual({ name: "rpm.main" });
+    expect(knownMav("NAMED_VALUE_FLOAT#x.time_boot_ms")).toBeUndefined();
+    expect(knownMav("NAMED_VALUE_FLOAT.value")).toBeUndefined();
+  });
+
+  it("round-trips a name through its key", () => {
+    expect(namedValueKey("a.b")).toBe("mav:NAMED_VALUE_FLOAT#a.b.value");
+    expect(namedValueKey("n", true)).toBe("mav:NAMED_VALUE_INT#n.value");
+    expect(namedValueName("NAMED_VALUE_INT#n")).toBe("n");
+    expect(namedValueName("BATTERY_STATUS#2")).toBeUndefined();
   });
 });

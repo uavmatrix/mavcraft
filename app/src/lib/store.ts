@@ -8,7 +8,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
-import { DEFAULT_LABEL_FIELDS, type LabelField, type LabelShow } from "./vehicleLabel";
+import { DEFAULT_LABEL_FIELDS, type LabelChoice, type LabelShow } from "./vehicleLabel";
 import { DEFAULT_TELE_FIELDS } from "./teleStrip";
 import type { IconSize } from "./iconSize";
 
@@ -59,7 +59,7 @@ export interface VideoTile {
 export type VideoDecoderPref = "auto" | "software" | "hardware";
 
 /** Parts of the HUD that can be hidden from its right-click menu. */
-export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa", "clock", "messages"] as const;
+export const HUD_ITEMS = ["heading", "speed", "alt", "connection", "xtrack", "rollpitch", "gps", "battery", "battery2", "ekf", "vibe", "prearm", "aoa", "wind", "clock", "messages"] as const;
 export type HudItem = (typeof HUD_ITEMS)[number];
 
 export interface HudPrefs {
@@ -248,14 +248,16 @@ export interface Settings {
   hlTurn: boolean;
   /** Hover a vehicle on the map for mode, altitude, speed, battery and GPS. */
   hlTooltip: boolean;
+  /** Wind arrow and speed beside the active vehicle on the map. */
+  mapWind: boolean;
   /** Vehicle icons on the map: coloured outline on dark glass, or filled silhouette. */
   vehicleIconStyle: VehicleIconStyle;
   /** Size of vehicle icons on the map, unless the vehicle has its own (vehicleMeta). */
   vehicleIconSize: IconSize;
   /** Label above each vehicle on the map: never, with a fleet (or a named vehicle), or always. */
   vehicleLabel: LabelShow;
-  /** What the label shows, in LABEL_FIELDS order. */
-  vehicleLabelFields: LabelField[];
+  /** What the label shows, in LABEL_FIELDS order, then script values (`nv:name`). */
+  vehicleLabelFields: LabelChoice[];
   hlHeading: boolean;
   hlNav: boolean;
   hlTarget: boolean;
@@ -369,6 +371,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startGap: 0,
   hlTurn: true,
   hlTooltip: true,
+  mapWind: true,
   vehicleIconStyle: "outline",
   vehicleIconSize: "m",
   vehicleLabel: "fleet",

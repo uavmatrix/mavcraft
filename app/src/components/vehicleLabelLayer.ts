@@ -20,6 +20,8 @@ interface Entry {
   wc: number;
   measured: boolean;
   place: string;
+  /** Where it was put, relative to the vehicle, px; null while hidden. */
+  box: { x: number; y: number; w: number; h: number } | null;
 }
 
 const PANE = "mvxVehicleLabels";
@@ -55,6 +57,7 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     p.style.pointerEvents = "none";
   }
   const entries = new Map<number, Entry>();
+  let activeId = -1;
   let lastText = 0;
   let lastPlace = 0;
   let cfgKey = "";
@@ -75,6 +78,7 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     const many = fleet.length >= 2;
     const show = s.vehicleLabel === "always" || (s.vehicleLabel === "fleet" && (many || (!!tel && hasVehicleName(tel.sysid))));
     if (!show || s.vehicleLabelFields.length === 0) {
+      activeId = -1;
       for (const id of [...entries.keys()]) drop(id);
       return;
     }
@@ -90,10 +94,12 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     }
     // The active vehicle from its own (faster) telemetry; the rest from the fleet.
     const shown: { src: LabelSource; lat: number; lon: number; prio: number; noLink?: number }[] = [];
-    const activeId = mapSpot(tel) ? tel!.sysid : -1;
+    activeId = mapSpot(tel) ? tel!.sysid : -1;
     const at = activeId >= 0 ? activeAt() : null;
     // The same watchdog as the HUD: silent for longer than the link allows.
-    if (tel && at) shown.push({ src: tel, lat: at.lat, lon: at.lng, prio: 0, noLink: isStale(tel, live.at, now) ? telemetryAge(tel, live.at, now) : undefined });
+    // Script values come with the fleet list, for the active vehicle too.
+    const activeNamed = tel ? fleet.find((v) => v.sysid === tel.sysid)?.named : undefined;
+    if (tel && at) shown.push({ src: activeNamed ? { ...tel, named: activeNamed } : tel, lat: at.lat, lon: at.lng, prio: 0, noLink: isStale(tel, live.at, now) ? telemetryAge(tel, live.at, now) : undefined });
     for (const v of fleet) {
       const spot = mapSpot(v);
       if (!spot || v.sysid === activeId || v.active) continue;
@@ -111,7 +117,7 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
           keyboard: false,
           icon: L.divIcon({ className: "mvx-vlabel-anchor", html: `<div class="mvx-vlabel" style="visibility:hidden"></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
         }).addTo(map);
-        e = { marker, html: "", w: 0, h: 0, wc: 0, measured: false, place: "" };
+        e = { marker, html: "", w: 0, h: 0, wc: 0, measured: false, place: "", box: null };
         entries.set(src.sysid, e);
         moved = true;
       }
@@ -165,6 +171,8 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
 
   return {
     frame,
+    /** The active vehicle's label box relative to its icon centre, px, or null when it has none on screen. */
+    activeBox: () => entries.get(activeId)?.box ?? null,
     remove: () => {
       map.off("move zoomend resize", onMove);
       for (const id of [...entries.keys()]) drop(id);
@@ -177,6 +185,7 @@ function labelEl(e: Entry): HTMLElement | null {
 }
 
 function apply(e: Entry, p: Placed) {
+  e.box = p.hidden ? null : { x: p.dx, y: p.dy, w: p.compact ? e.wc : e.w, h: e.h };
   const key = p.hidden ? "hidden" : `${Math.round(p.dx)},${Math.round(p.dy)},${p.compact}`;
   if (key === e.place) return;
   e.place = key;

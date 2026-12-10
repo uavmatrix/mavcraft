@@ -17,6 +17,7 @@ import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
 import { activeMenu, fleetLayer } from "./fleetLayer";
 import { vehicleLabelLayer } from "./vehicleLabelLayer";
+import { windLayer } from "./windLayer";
 import { isStale, telemetryAge } from "../lib/staleness";
 import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
 import { wrap180 } from "../lib/angles";
@@ -161,6 +162,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
+    const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);
@@ -329,6 +331,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       step();
       // After the marker moved, so the active vehicle's label moves with it.
       labels?.frame();
+      wind?.frame();
     };
     raf = requestAnimationFrame(frame);
     map.on("dragstart", () => {
@@ -356,6 +359,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       flight?.();
       fleet?.remove();
       labels?.remove();
+      wind?.remove();
       tools?.remove();
       survey?.();
       landing?.();

@@ -1,4 +1,5 @@
 {
+  "scriptValues": "Mga value ng script",
   "title": "Mga label ng sasakyan",
   "show": "Ipakita",
   "modes": { "off": "Off", "fleet": "Fleet", "always": "Palagi" },

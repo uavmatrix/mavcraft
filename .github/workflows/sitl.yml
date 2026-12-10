@@ -122,6 +122,7 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" MAVCRAFT_PYMAVLINK=1
           cargo test -p mavcraft-core --test ardupilot_sitl -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_notch -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_wind copter -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
@@ -399,6 +400,7 @@ jobs:
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
 
   # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
   # next to plane-rover (same cached binaries), so the run doesn't get longer.

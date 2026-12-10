@@ -10,6 +10,7 @@ import { core, inTauri } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
+import { namedValueName } from "../lib/status";
 import {
   envelope,
   feed,
@@ -76,7 +77,11 @@ function customLabel(
   key: string,
   t: (k: string, o: { defaultValue: string }) => string,
 ) {
-  const [msg, field] = key.split(".");
+  const dot = key.lastIndexOf(".");
+  const msg = key.slice(0, dot);
+  const field = key.slice(dot + 1);
+  const named = namedValueName(msg);
+  if (named !== undefined) return named;
   const m = /^PID_TUNING#(\d+)$/.exec(msg);
   if (m)
     return `${t(`tuning.graph.axis.${m[1]}`, { defaultValue: `PID ${m[1]}` })} · ${field}`;
@@ -779,7 +784,7 @@ function fakeSource() {
           (1 - Math.exp(-((x % 7) * 6))) +
         Math.sin(x * 37) * 1.2;
       series.forEach((s, i) => {
-        const f = s.key.split(".")[1] ?? "";
+        const f = s.key.slice(s.key.lastIndexOf(".") + 1);
         const raw =
           s.target || f === "desired"
             ? want

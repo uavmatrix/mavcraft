@@ -28,7 +28,7 @@ export interface QuickFrame {
 }
 
 /** On a tile a raw field we don't name shows just its field; the message is in the tooltip. */
-const tileLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.indexOf(".") + 1) : fieldLabel(t, k));
+const tileLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.lastIndexOf(".") + 1) : fieldLabel(t, k));
 
 export function QuickPanel({
   g,

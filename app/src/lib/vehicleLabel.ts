@@ -2,6 +2,8 @@
 // show, how they read, and where each label goes so that labels in a fleet
 // never sit on top of each other or on another vehicle's icon.
 import type { TFunction } from "i18next";
+import type { NamedValue } from "./core";
+import { fmtValue } from "./fields";
 import { staleAge } from "./staleness";
 import { fmtDist, fmtNum, prefs, unitOf } from "./units";
 
@@ -11,6 +13,13 @@ export type LabelField = (typeof LABEL_FIELDS)[number];
 export type LabelShow = "off" | "fleet" | "always";
 
 export const DEFAULT_LABEL_FIELDS: LabelField[] = ["name", "mode", "battery", "alt"];
+
+/** A value a Lua script sends by name, `nv:batt_temp`; shown after the fixed fields. */
+export type NamedLabel = `nv:${string}`;
+export type LabelChoice = LabelField | NamedLabel;
+export const NV = "nv:";
+export const namedLabel = (name: string): NamedLabel => `nv:${name}`;
+export const isNamedLabel = (f: string): f is NamedLabel => f.startsWith(NV) && f.length > NV.length;
 
 /** What a label reads; the active vehicle's telemetry and a fleet entry both fit. */
 export interface LabelSource {
@@ -31,18 +40,21 @@ export interface LabelSource {
   /** Fleet entries only. */
   health?: string;
   age_ms?: number;
+  /** Values scripts send by name. */
+  named?: NamedValue[];
 }
 
 export type Tone = "" | "warn" | "crit" | "ok" | "nolink" | "never";
 export interface LabelPart {
-  f: LabelField;
+  f: LabelChoice;
   text: string;
   tone: Tone;
 }
 
-/** Fields in their fixed reading order, unknown ones dropped. */
-export function orderFields(fields: readonly string[]): LabelField[] {
-  return LABEL_FIELDS.filter((f) => fields.includes(f));
+/** Fields in their fixed reading order, then named values as picked; unknown ones dropped. */
+export function orderFields(fields: readonly string[]): LabelChoice[] {
+  const named = [...new Set(fields.filter(isNamedLabel))];
+  return [...LABEL_FIELDS.filter((f) => fields.includes(f)), ...named];
 }
 
 /**
@@ -69,6 +81,13 @@ export function labelParts(v: LabelSource, fields: readonly string[], t: TFuncti
     return [age ? { f: "link", text: `${t("vehicleLabel.noLink")} ${age}`, tone: "nolink" } : { f: "link", text: t("hud.staleNever"), tone: "never" }];
   }
   for (const f of orderFields(fields)) {
+    if (isNamedLabel(f)) {
+      // Only while the vehicle sends it: an old value would read as live.
+      const name = f.slice(NV.length);
+      const nv = v.named?.find((n) => n.name === name);
+      if (nv) out.push({ f, text: `${name} ${fmtValue(nv.value, -1)}`, tone: "" });
+      continue;
+    }
     switch (f) {
       case "mode":
         if (v.mode) out.push({ f, text: t(`mode.${v.mode}`, { defaultValue: v.mode }), tone: "" });

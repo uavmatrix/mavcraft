@@ -156,6 +156,10 @@ pub fn apply(t: &mut Telemetry, h: &HIGH_LATENCY2_DATA) {
     t.sensors_enabled |= mask;
     t.sensors_health = (t.sensors_health & !mask) | (mask & !failed);
     t.hl_failures = h.failure_flags.bits();
+    let w = wind_from(h);
+    t.has_wind = true;
+    t.wind_dir = w.direction;
+    t.wind_speed = w.speed;
 }
 
 /// The wind in a HIGH_LATENCY2 as a WIND message, for whatever reads wind
@@ -311,6 +315,8 @@ mod tests {
         assert_eq!(t.sensors_health & gps, 0, "GPS failed");
         assert_eq!(t.sensors_health & gyro, gyro, "gyro fine");
         assert_eq!(t.hl_failures, HlFailureFlag::HL_FAILURE_FLAG_GPS.bits());
+        assert!(t.has_wind);
+        assert_eq!((t.wind_dir, t.wind_speed), (270.0, 4.0));
         let w = wind_from(&sample());
         assert_eq!((w.direction, w.speed), (270.0, 4.0));
     }
