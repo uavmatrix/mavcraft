@@ -445,6 +445,24 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
     }
 }
 
+/// The links (by URL) the user marked as high latency (satellite). The
+/// whole list each time; links not in it are normal links.
+#[tauri::command]
+fn set_high_latency_links(state: State<'_, AppState>, urls: Vec<String>) {
+    state.gcs.set_high_latency_links(&urls);
+}
+
+/// High latency links with their byte counters.
+#[tauri::command]
+fn high_latency_links(state: State<'_, AppState>) -> Vec<mavcraft_core::gcs::HighLatencyLink> {
+    state.gcs.high_latency_links()
+}
+
+#[tauri::command]
+fn reset_high_latency_counters(state: State<'_, AppState>, url: String) {
+    state.gcs.reset_high_latency_counters(&url);
+}
+
 // ------------------------------------------------------------------ telemetry
 
 #[tauri::command]
@@ -1853,6 +1871,9 @@ pub fn run() {
             fleet::start_demo_fleet,
             demo::start_demo_mode,
             link_info,
+            set_high_latency_links,
+            high_latency_links,
+            reset_high_latency_counters,
             subscribe_telemetry,
             subscribe_traffic,
             adsb_sbs,

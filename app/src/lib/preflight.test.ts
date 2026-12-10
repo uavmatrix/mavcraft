@@ -15,7 +15,7 @@ const good: Telemetry = {
   wp_dist: 0, nav_bearing: 0, target_bearing: 0, has_nav: false, relay_on: 0, relay_present: 0, xtrack_error: 0, has_battery2: false, battery2_voltage: 0, battery2_current: 0, battery2_remaining: 0, has_aoa: false, aoa: 0, ssa: 0, cog: 0, has_cog: false, alt_error: 0, ekf_flags: 0x1ff, ekf_vel_var: 0.1, ekf_pos_var: 0.05,
   ekf_hgt_var: 0.1, ekf_compass_var: 0.05, vibe_x: 5, vibe_y: 5, vibe_z: 5, sensors_present: 0x10010000,
   sensors_enabled: 0x10010000, sensors_health: 0x10010000, cpu_load: 20, rssi: 200, remrssi: 190, rc_rssi: 255,
-  link_msgs_per_s: 40, link_loss_pct: 1, rc: [1500, 1500, 1000, 1500], rc_count: 8, servo: [], seq: 1,
+  link_msgs_per_s: 40, link_loss_pct: 1, high_latency: false, hl_failures: 0, rc: [1500, 1500, 1000, 1500], rc_count: 8, servo: [], seq: 1,
 };
 const param = (name: string, value: number): Param => ({ name, value, ptype: 9, index: 0 });
 const ctx = { params: {}, linkAgeOk: true, now: 1000 };

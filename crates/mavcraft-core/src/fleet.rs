@@ -54,6 +54,59 @@ pub(crate) struct Entry {
     pub(crate) params: Option<ParamStore>,
     /// Latest warning or error text (severity <= 4) and when it came.
     pub(crate) warning: Option<(Instant, String)>,
+    /// Its own link is a high latency (satellite) link: slower health limits.
+    pub(crate) hl_primary: bool,
+    /// A high latency link that also reaches it, taken over when its own
+    /// link is lost.
+    pub(crate) hl: Option<HlRoute>,
+}
+
+/// The backup high latency link of a vehicle.
+pub(crate) struct HlRoute {
+    pub(crate) link_id: u32,
+    pub(crate) url: String,
+    pub(crate) conn: Arc<Connection>,
+    /// Last message from the vehicle over it.
+    pub(crate) last_seen: Instant,
+}
+
+impl Entry {
+    /// Heard over its high latency link now: its own link is a high latency
+    /// one, or its own link is lost and the backup is not.
+    pub(crate) fn on_hl(&self) -> bool {
+        self.hl_primary || self.hl_takeover()
+    }
+
+    /// Its own link is lost and the backup high latency link is heard.
+    pub(crate) fn hl_takeover(&self) -> bool {
+        self.hl.as_ref().is_some_and(|r| {
+            self.last_seen.elapsed() > LOST_AFTER
+                && r.last_seen.elapsed() < crate::high_latency::LOST_AFTER
+        })
+    }
+
+    /// Whether a message from `link_id` is this vehicle on a link it is
+    /// using now (its own, or the backup during a takeover).
+    pub(crate) fn heard_on(&self, link_id: u32) -> bool {
+        self.link_id == link_id
+            || (self.hl_takeover() && self.hl.as_ref().is_some_and(|r| r.link_id == link_id))
+    }
+
+    /// Time since the vehicle was last heard on the link it is using.
+    fn route_age(&self) -> Duration {
+        match &self.hl {
+            Some(r) if self.hl_takeover() => r.last_seen.elapsed(),
+            _ => self.last_seen.elapsed(),
+        }
+    }
+
+    /// The connection commands go out on.
+    fn route_conn(&self) -> Arc<Connection> {
+        match &self.hl {
+            Some(r) if self.hl_takeover() => r.conn.clone(),
+            _ => self.conn.clone(),
+        }
+    }
 }
 
 /// A vehicle heard that is not paired (or a paired id heard on another link).
@@ -137,8 +190,23 @@ impl Fleet {
         };
     }
 
+    /// The connection to reach a vehicle on: its own link, or its high
+    /// latency link while that has taken over.
     pub(crate) fn conn_of(&self, sysid: u8) -> Option<Arc<Connection>> {
-        self.vehicles.get(&sysid).map(|e| e.conn.clone())
+        self.vehicles.get(&sysid).map(Entry::route_conn)
+    }
+
+    /// The vehicle is heard over a high latency link now.
+    pub(crate) fn on_hl(&self, sysid: u8) -> bool {
+        self.vehicles.get(&sysid).is_some_and(Entry::on_hl)
+    }
+
+    /// A message from `sysid` on `link_id` comes over a link the vehicle is
+    /// using (unknown vehicles: any link).
+    pub(crate) fn heard_on(&self, sysid: u8, link_id: u32) -> bool {
+        self.vehicles
+            .get(&sysid)
+            .is_none_or(|e| e.heard_on(link_id))
     }
 }
 
@@ -160,6 +228,8 @@ pub struct FleetVehicle {
     /// The link it is heard on (URL).
     pub link: String,
     pub health: LinkHealth,
+    /// Heard only over a high latency (satellite) link now.
+    pub high_latency: bool,
     /// ms since the last message.
     pub age_ms: u64,
     pub mode: String,
@@ -488,7 +558,9 @@ impl Gcs {
             }
             // A paired id heard on a different link than its own is not trusted:
             // it may be another vehicle with the same id. It shows as a candidate.
-            let foreign = f.vehicles.get(&sysid).is_some_and(|e| e.link_id != src.id);
+            let foreign = f.vehicles.get(&sysid).is_some_and(|e| {
+                e.link_id != src.id && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+            });
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
                     let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype);
@@ -546,6 +618,8 @@ impl Gcs {
                                 health: LinkHealth::Ok,
                                 params: None,
                                 warning: None,
+                                hl_primary: self.is_hl_link(&src.url),
+                                hl: None,
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
@@ -557,9 +631,18 @@ impl Gcs {
                 }
             }
             if let Some(e) = f.vehicles.get_mut(&sysid) {
-                if hdr.component_id == e.compid && e.link_id == src.id {
+                if hdr.component_id == e.compid && e.link_id != src.id {
+                    // Its backup high latency link: keeps that route alive;
+                    // the state follows it only while it has taken over.
+                    if let Some(r) = e.hl.as_mut().filter(|r| r.link_id == src.id) {
+                        r.last_seen = Instant::now();
+                    }
+                }
+                if hdr.component_id == e.compid && e.heard_on(src.id) {
                     let now = Instant::now();
-                    e.last_seen = now;
+                    if e.link_id == src.id {
+                        e.last_seen = now;
+                    }
                     // Keep the type current: the same id can come back as
                     // another vehicle (a swapped airframe on the same radio).
                     if let MavMessage::HEARTBEAT(h) = msg {
@@ -652,10 +735,18 @@ impl Gcs {
         {
             let mut f = self.inner.fleet.lock().unwrap();
             for (sys, e) in f.vehicles.iter_mut() {
-                let age = e.last_seen.elapsed();
-                let h = if age > LOST_AFTER {
+                let age = e.route_age();
+                let (stale, lost) = if e.on_hl() {
+                    (
+                        crate::high_latency::STALE_AFTER,
+                        crate::high_latency::LOST_AFTER,
+                    )
+                } else {
+                    (STALE_AFTER, LOST_AFTER)
+                };
+                let h = if age > lost {
                     LinkHealth::Lost
-                } else if age > STALE_AFTER {
+                } else if age > stale {
                     LinkHealth::Stale
                 } else {
                     LinkHealth::Ok
@@ -761,7 +852,8 @@ impl Gcs {
                     active: *sys == active,
                     link: e.link_url.clone(),
                     health: e.health,
-                    age_ms: e.last_seen.elapsed().as_millis() as u64,
+                    age_ms: e.route_age().as_millis() as u64,
+                    high_latency: e.on_hl(),
                     airborne: airborne(&t),
                     mode: t.mode,
                     armed: t.armed,
@@ -1030,6 +1122,8 @@ impl Gcs {
                     health: LinkHealth::Ok,
                     params: None,
                     warning: None,
+                    hl_primary: self.is_hl_link(&c.link_url),
+                    hl: None,
                 },
             );
             (c.firmware, c.class, c.link_url, c.conn, key.1)

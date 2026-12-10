@@ -142,6 +142,10 @@ impl Gcs {
         conn: &Connection,
         msg: &MavMessage,
     ) -> Result<usize, mavlink::error::MessageWriteError> {
+        // A high latency link carries commands only.
+        if !self.hl_may_send(conn, msg) {
+            return Ok(0);
+        }
         {
             let mut live = self.inner.logs.live.lock().unwrap();
             if live.status().path.is_some() {
@@ -150,7 +154,9 @@ impl Gcs {
         }
         self.inner.tap.tx(conn, msg);
         use mavlink::MavConnection;
-        conn.send(&header(), msg)
+        let n = conn.send(&header(), msg)?;
+        self.hl_count_tx(conn, n);
+        Ok(n)
     }
 
     pub(crate) fn op(&self, kind: OpKind) {
@@ -584,7 +590,7 @@ fn result_text(r: &Result<(), Error>) -> String {
     }
 }
 
-fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
+pub(super) fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
     match raw {
         MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
         MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
