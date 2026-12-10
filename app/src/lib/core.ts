@@ -24,6 +24,8 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
+  /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
+  go_around: boolean;
 }
 
 /** The active vehicle's kind, modes and command meanings, read together. */
@@ -219,6 +221,8 @@ export interface Telemetry {
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
+  /** MAV_CMD of the mission item being flown, 0 = not known. */
+  nav_command: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -1093,6 +1097,8 @@ export const core = {
   takeoff: (alt: number) => invoke<void>("takeoff", { alt }),
   rtl: () => invoke<void>("rtl"),
   land: () => invoke<void>("land"),
+  /** Abort landing: climb to `climbTo` m above home (0 = the landing's own abort altitude) and fly it again. */
+  goAround: (climbTo = 0) => invoke<void>("go_around", { climbTo }),
   startMission: () => invoke<void>("start_mission"),
   reboot: () => invoke<void>("reboot"),
   params: () => invoke<Param[]>("params"),

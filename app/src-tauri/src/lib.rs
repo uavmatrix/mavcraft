@@ -613,6 +613,12 @@ async fn land(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, |g| g.land()).await
 }
 
+/// Abort landing (go-around); `climb_to` m above home, 0 = the landing's own.
+#[tauri::command]
+async fn go_around(state: State<'_, AppState>, climb_to: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.go_around(climb_to)).await
+}
+
 #[tauri::command]
 async fn start_mission(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, |g| g.start_mission()).await
@@ -1870,6 +1876,7 @@ pub fn run() {
             takeoff,
             rtl,
             land,
+            go_around,
             start_mission,
             reboot,
             params,
