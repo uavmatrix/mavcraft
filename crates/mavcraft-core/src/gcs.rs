@@ -315,6 +315,9 @@ pub(crate) struct Inner {
     pub(crate) terrain: crate::terrain::Server,
     /// Copies traffic both ways to the MAVLink inspector while it is open.
     pub(crate) tap: Arc<crate::inspector::Tap>,
+    /// Last time the supervisor asked the vehicle for the item it is flying
+    /// (see `nav_command_tick`), and which seq.
+    pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -377,6 +380,7 @@ impl Gcs {
                 flight: Default::default(),
                 terrain: Default::default(),
                 tap: Default::default(),
+                nav_ask: Mutex::new(None),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -922,6 +926,14 @@ impl Gcs {
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
                 MavMessage::STATUSTEXT(_) => {}
+                // A companion computer's named values: kept with the
+                // vehicle's, without touching its state or link health.
+                MavMessage::NAMED_VALUE_FLOAT(_) | MavMessage::NAMED_VALUE_INT(_) => {
+                    if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                        self.inner.state.lock().unwrap().latest.insert(&msg);
+                    }
+                    return;
+                }
                 // Camera components announce their streams, and answer the
                 // commands sent to them; pass these to waiters only.
                 // Their file servers answer too (camera definition files).
@@ -1735,6 +1747,62 @@ impl Gcs {
         }
     }
 
+    /// Abort landing: MAV_CMD_DO_GO_AROUND. ArduPlane in AUTO on a landing
+    /// item climbs out and flies the landing again (a QuadPlane's VTOL
+    /// descent climbs back up first). `climb_to_m` above home, 0 = the
+    /// landing's own abort altitude (NAV_LAND param1, else 30 m). The vehicle
+    /// refuses it anywhere else.
+    pub fn go_around(&self, climb_to_m: f32) -> Result<(), Error> {
+        let kind = self.require_kind()?;
+        if !autopilot::go_around(kind) {
+            return Err(Error::NotForVehicle("go_around".into()));
+        }
+        self.command_long(
+            MavCmd::MAV_CMD_DO_GO_AROUND,
+            [climb_to_m.max(0.0), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        )
+    }
+
+    /// Learn (or confirm) which command the vehicle is flying: an ArduPilot
+    /// vehicle in AUTO is asked for that one item (MISSION_REQUEST_INT,
+    /// answered outside a transfer) when it is unknown, on each new item and
+    /// every 10 s, since another link may have replaced the plan with one of
+    /// the same length. At most every 2 s, never during our own transfer.
+    fn nav_command_tick(&self) {
+        let (sys, comp) = self.target();
+        if sys == 0 || self.is_replaying() {
+            return;
+        }
+        let t = {
+            let st = self.inner.state.lock().unwrap();
+            if !st.nav_command_needs_check() {
+                return;
+            }
+            st.telemetry.clone()
+        };
+        if t.firmware != Some(Firmware::ArduPilot) || t.mode != "AUTO" || t.wp_current == 0 {
+            return;
+        }
+        {
+            let mut ask = self.inner.nav_ask.lock().unwrap();
+            if let Some((s, seq, at)) = *ask {
+                if s == sys && seq == t.wp_current && at.elapsed() < Duration::from_secs(2) {
+                    return;
+                }
+            }
+            *ask = Some((sys, t.wp_current, Instant::now()));
+        }
+        let Ok(_tx) = self.inner.tx_lock.try_lock() else {
+            return;
+        };
+        let _ = self.send(&MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
+            seq: t.wp_current,
+            target_system: sys,
+            target_component: comp,
+            mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
+        }));
+    }
+
     pub fn start_mission(&self) -> Result<(), Error> {
         let kind = self.require_kind()?;
         let m = autopilot::auto_mode(kind.firmware, kind.class)
@@ -2181,6 +2249,11 @@ impl Gcs {
                 MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
                     return match a.mavtype {
                         MavMissionResult::MAV_MISSION_ACCEPTED => {
+                            if kind == MissionType::Mission && self.firmware() != Firmware::Px4 {
+                                self.inner.state.lock().unwrap().set_mission_commands(
+                                    items.iter().map(|i| i.command).collect(),
+                                );
+                            }
                             self.emit(CoreEvent::MissionProgress {
                                 kind: kind.as_str(),
                                 op: "upload",
@@ -2266,6 +2339,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 10 == 8 {
             g.remote_id_tick();
+        }
+        if tick % 10 == 3 {
+            g.nav_command_tick();
         }
         tick = tick.wrapping_add(1);
     }

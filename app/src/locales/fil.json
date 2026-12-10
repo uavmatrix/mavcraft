@@ -1756,6 +1756,7 @@
     "link_loss": "Pagkawala ng link"
   },
   "gadget": {
+    "scriptValues": "Mga value ng script",
     "add": "Gadget",
     "addTitle": "Magdagdag ng gauge o readout sa mapa",
     "suggested": "Iminumungkahi",
@@ -1842,7 +1843,8 @@
       "confirmOpt": {
         "none": "Agad",
         "click": "I-click nang dalawang beses",
-        "slide": "I-slide"
+        "slide": "I-slide",
+        "hold": "I-hold"
       },
       "confirmFloor": "Ang aksyong ito ay laging nangangailangan ng hindi bababa sa: {{min}}",
       "armedRaises": "Habang naka-arm, maaari itong humingi ng higit pa",
@@ -1927,7 +1929,10 @@
         "servoInUse": "Pinapatakbo ng autopilot ang output {{n}} at hindi ito mabibigyan ng manual na value",
         "auxMissing": "Hindi aux function ang {{name}} sa sasakyang ito",
         "unbound": "Hindi pa naka-set up para sa sasakyan",
-        "otherVehicle": "Naka-set up para sa {{was}}, hindi para sa {{now}} na ito"
+        "otherVehicle": "Naka-set up para sa {{was}}, hindi para sa {{now}} na ito",
+        "rule": "Naka-off habang {{rule}}",
+        "ruleUnknown": "Naka-off: Hindi ma-check ang {{rule}} hangga't hindi ito iniuulat ng sasakyan",
+        "vehicleChanged": "Ibang sasakyan na ang aktibo ngayon"
       },
       "remap": "I-click para palitan ang mapping",
       "remapHint": "Naka-set up para sa {{was}}. Suriin ang mga setting, saka pindutin ang Done para magamit sa {{now}} na ito.",
@@ -1943,7 +1948,97 @@
         "notTemplate": "Hindi control panel ang file na ito",
         "name": "Na-save bilang",
         "nameHelp": "Ang pangalan sa mga naka-save na panel ng Gadget menu"
-      }
+      },
+      "confirmHelp": {
+        "none": "Ipinapadala sa unang click",
+        "click": "I-click, tapos i-click ulit sa loob ng 3 s",
+        "hold": "Pindutin nang matagal hanggang mapuno ang button",
+        "slide": "I-slide para ipadala"
+      },
+      "holding": "Patuloy na i-hold…",
+      "tab": {
+        "action": "Aksyon",
+        "look": "Itsura",
+        "rules": "Panuntunan"
+      },
+      "press": "Pindot",
+      "pressOpt": {
+        "once": "Minsan",
+        "toggle": "Palit",
+        "steps": "Serye"
+      },
+      "pressHelp": {
+        "once": "Bawat pindot ay nagpapadala ng aksyon",
+        "toggle": "Nagpapalit-palit ang mga pindot sa pagitan ng dalawang aksyon, tulad ng Release at Close",
+        "steps": "Isang pindot ay nagpapadala ng ilang aksyon nang sunod-sunod, may paghihintay sa pagitan"
+      },
+      "toggleThen": "Bawat ikalawang pindot",
+      "toggleFollows": "Sinusundan ng button ang iniuulat ng sasakyan: habang may bisa ang unang aksyon, ipinapakita at ipinapadala nito ang isang ito.",
+      "toggleRemembers": "Hindi iniuulat ng sasakyan ang aksyong ito, kaya nagpapalit-palit ang button sa mga pindot mo.",
+      "seq": {
+        "step": "Hakbang {{n}}",
+        "after": "pagkatapos",
+        "s": "s",
+        "wait": "Maghintay sa segundo",
+        "remove": "Alisin ang hakbang",
+        "add": "Magdagdag ng hakbang",
+        "running": "Hakbang {{n}} ng {{of}}…",
+        "clickToStop": "Tumatakbo. I-click para ihinto bago ang susunod na hakbang",
+        "stopped": "Huminto ang serye bago ang hakbang {{n}}",
+        "failed": "Huminto ang serye sa hakbang {{n}}: {{why}}",
+        "stoppedShort": "itinigil ang sequence"
+      },
+      "key": "Susi",
+      "keyNone": "Wala",
+      "keyListen": "Pindutin ang susi…",
+      "keyClear": "Alisin ang susi",
+      "keyBad": "Gumamit ng letra, digit, o F1–F12, may Ctrl, Alt, o Shift kung gusto",
+      "keyTaken": "Shortcut na ng app ang {{key}}",
+      "keyClash": "Pinindot din ng: {{names}}",
+      "litWhen": "Naiilawan kapag",
+      "litWhenToggle": "Unang aksyon ang may bisa kapag",
+      "lit": {
+        "servo": "Naiilawan habang iniuulat ng output {{n}} ang {{pwm}} µs (±{{tol}})",
+        "relay": "Naiilawan habang nakabukas ang relay {{n}}",
+        "armed": "Naiilawan habang armed",
+        "mode": "Naiilawan habang nasa mode na ito ang sasakyan",
+        "none": "Hindi iniuulat ng sasakyan ang aksyong ito: magdagdag ng panuntunan para ito mailawan"
+      },
+      "offWhen": "Naka-off kapag",
+      "offHelp": "Naka-off ang button habang may panuntunang totoo, o habang hindi mabasa ang halaga ng panuntunan. I-hover ang button para makita kung alin.",
+      "rule": {
+        "custom": "Panuntunan",
+        "add": "Magdagdag ng panuntunan",
+        "remove": "Alisin ang panuntunan",
+        "value": "Halaga",
+        "number": "Numero",
+        "op": "Ihambing",
+        "than": "Halagang ihahambing",
+        "is": "ay",
+        "isNot": "ay hindi",
+        "isArmed": "Armed",
+        "isNotArmed": "Hindi armed",
+        "src": {
+          "armed": "Armed",
+          "mode": "Flight mode",
+          "servo": "Servo output",
+          "rc": "RC input",
+          "relay": "Relay",
+          "field": "Anumang halaga"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relay {{n}}"
+        },
+        "armed": "armed",
+        "notArmed": "hindi armed",
+        "relayOn": "nakabukas ang relay {{n}}",
+        "relayOff": "nakapatay ang relay {{n}}",
+        "modeIs": "ang mode ay {{mode}}",
+        "modeIsNot": "ang mode ay hindi {{mode}}"
+      },
+      "notSent": "Hindi naipadala"
     }
   },
   "tools": {
@@ -3428,6 +3523,7 @@
       "uninitialized": "hindi sinimulan"
     },
     "g": {
+      "script": "Mga value ng script",
       "flight": "Paglipad",
       "attitude": "Attitude",
       "nav": "Navigation",

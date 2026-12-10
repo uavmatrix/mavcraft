@@ -1,4 +1,5 @@
 {
+  "scriptValues": "Valeurs de script",
   "title": "Étiquettes des véhicules",
   "show": "Afficher",
   "modes": { "off": "Arrêt", "fleet": "Flotte", "always": "Toujours" },

@@ -1756,6 +1756,7 @@
     "link_loss": "Perte de liaison"
   },
   "gadget": {
+    "scriptValues": "Valeurs de script",
     "add": "Gadget",
     "addTitle": "Ajouter un cadran ou un affichage à la carte",
     "suggested": "Suggérés",
@@ -1842,7 +1843,8 @@
       "confirmOpt": {
         "none": "Immédiate",
         "click": "Double clic",
-        "slide": "Glisser"
+        "slide": "Glisser",
+        "hold": "Maintien"
       },
       "confirmFloor": "Cette action exige toujours au minimum : {{min}}",
       "armedRaises": "Armé, elle peut en demander davantage",
@@ -1927,7 +1929,10 @@
         "servoInUse": "La sortie {{n}} est pilotée par le pilote automatique et ne peut pas être réglée à la main",
         "auxMissing": "{{name}} n'est pas une fonction auxiliaire sur ce véhicule",
         "unbound": "Pas encore configuré pour un véhicule",
-        "otherVehicle": "Configuré pour {{was}}, pas pour ce {{now}}"
+        "otherVehicle": "Configuré pour {{was}}, pas pour ce {{now}}",
+        "rule": "Éteint pendant que {{rule}}",
+        "ruleUnknown": "Éteint : {{rule}} ne peut pas être vérifié tant que le véhicule ne le signale pas",
+        "vehicleChanged": "Un autre véhicule est actif maintenant"
       },
       "remap": "Cliquer pour le réaffecter",
       "remapHint": "Configuré pour {{was}}. Vérifiez les réglages, puis appuyez sur Terminé pour l'utiliser sur ce {{now}}.",
@@ -1943,7 +1948,97 @@
         "notTemplate": "Ce fichier n'est pas un panneau de commande",
         "name": "Enregistré sous",
         "nameHelp": "Le nom dans les panneaux enregistrés du menu Gadget"
-      }
+      },
+      "confirmHelp": {
+        "none": "Envoi au premier clic",
+        "click": "Cliquer, puis cliquer à nouveau dans les 3 s",
+        "hold": "Maintenir enfoncé jusqu'au remplissage du bouton",
+        "slide": "Glisser pour envoyer"
+      },
+      "holding": "Continuer à maintenir…",
+      "tab": {
+        "action": "Action",
+        "look": "Apparence",
+        "rules": "Règles"
+      },
+      "press": "Appui",
+      "pressOpt": {
+        "once": "Une fois",
+        "toggle": "Bascule",
+        "steps": "Séquence"
+      },
+      "pressHelp": {
+        "once": "Chaque appui envoie l'action",
+        "toggle": "Les appuis alternent entre deux actions, comme Release et Close",
+        "steps": "Un appui envoie plusieurs actions dans l'ordre, avec une attente entre elles"
+      },
+      "toggleThen": "Un appui sur deux",
+      "toggleFollows": "Le bouton suit ce que signale le véhicule : tant que la première action est active, il affiche et envoie celle-ci.",
+      "toggleRemembers": "Le véhicule ne signale pas cette action, donc le bouton alterne à chacun de vos appuis.",
+      "seq": {
+        "step": "Étape {{n}}",
+        "after": "après",
+        "s": "s",
+        "wait": "Attente en secondes",
+        "remove": "Supprimer l'étape",
+        "add": "Ajouter une étape",
+        "running": "Étape {{n}} sur {{of}}…",
+        "clickToStop": "En cours. Cliquer pour arrêter avant l'étape suivante",
+        "stopped": "Séquence arrêtée avant l'étape {{n}}",
+        "failed": "Séquence arrêtée à l'étape {{n}} : {{why}}",
+        "stoppedShort": "la séquence a été arrêtée"
+      },
+      "key": "Touche",
+      "keyNone": "Aucune",
+      "keyListen": "Appuyez sur une touche…",
+      "keyClear": "Supprimer la touche",
+      "keyBad": "Utilisez une lettre, un chiffre ou F1–F12, avec Ctrl, Alt ou Shift si vous le souhaitez",
+      "keyTaken": "{{key}} est déjà un raccourci de l'application",
+      "keyClash": "Aussi utilisée par : {{names}}",
+      "litWhen": "Allumé quand",
+      "litWhenToggle": "Première action active quand",
+      "lit": {
+        "servo": "Allumé pendant que la sortie {{n}} signale {{pwm}} µs (±{{tol}})",
+        "relay": "Allumé pendant que le relais {{n}} est activé",
+        "armed": "Allumé pendant l'armement",
+        "mode": "Allumé pendant que le véhicule est dans ce mode",
+        "none": "Le véhicule ne signale pas cette action : ajoutez une règle pour l'allumer"
+      },
+      "offWhen": "Éteint quand",
+      "offHelp": "Le bouton est éteint tant qu'une règle est vraie, ou tant que la valeur d'une règle ne peut pas être lue. Survolez le bouton pour voir laquelle.",
+      "rule": {
+        "custom": "Règle",
+        "add": "Ajouter une règle",
+        "remove": "Supprimer la règle",
+        "value": "Valeur",
+        "number": "Numéro",
+        "op": "Comparer",
+        "than": "Valeur à comparer",
+        "is": "est",
+        "isNot": "n'est pas",
+        "isArmed": "Armé",
+        "isNotArmed": "Non armé",
+        "src": {
+          "armed": "Armé",
+          "mode": "Mode de vol",
+          "servo": "Sortie servo",
+          "rc": "Entrée RC",
+          "relay": "Relais",
+          "field": "Toute valeur"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relais {{n}}"
+        },
+        "armed": "armé",
+        "notArmed": "non armé",
+        "relayOn": "le relais {{n}} est activé",
+        "relayOff": "le relais {{n}} est désactivé",
+        "modeIs": "le mode est {{mode}}",
+        "modeIsNot": "le mode n'est pas {{mode}}"
+      },
+      "notSent": "Non envoyé"
     }
   },
   "tools": {
@@ -3428,6 +3523,7 @@
       "uninitialized": "non initialisé"
     },
     "g": {
+      "script": "Valeurs de script",
       "flight": "Vol",
       "attitude": "Attitude",
       "nav": "Navigation",

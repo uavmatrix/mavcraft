@@ -1708,6 +1708,7 @@
     "link_loss": "Bağlantı kaybı"
   },
   "gadget": {
+    "scriptValues": "Betik değerleri",
     "add": "Gadget",
     "addTitle": "Haritaya gösterge veya okuma ekle",
     "suggested": "Önerilen",
@@ -1793,7 +1794,8 @@
       "confirmOpt": {
         "none": "Anında",
         "click": "İki kez tıkla",
-        "slide": "Kaydır"
+        "slide": "Kaydır",
+        "hold": "Basılı tut"
       },
       "confirmFloor": "Bu eylem her zaman en az şunu gerektirir: {{min}}",
       "armedRaises": "Silahlıyken daha fazla onay isteyebilir",
@@ -1878,7 +1880,10 @@
         "servoInUse": "{{n}} çıkışı otopilot tarafından sürülüyor, elle ayarlanamaz",
         "auxMissing": "{{name}} bu araçta bir yardımcı işlev değil",
         "unbound": "Henüz bir araç için ayarlanmadı",
-        "otherVehicle": "{{was}} için ayarlandı, bu {{now}} için değil"
+        "otherVehicle": "{{was}} için ayarlandı, bu {{now}} için değil",
+        "rule": "{{rule}} iken kapalı",
+        "ruleUnknown": "Kapalı: araç {{rule}} bilgisini bildirene kadar kontrol edilemiyor",
+        "vehicleChanged": "Şimdi başka bir araç etkin"
       },
       "remap": "Yeniden eşlemek için tıklayın",
       "remapHint": "{{was}} için ayarlandı. Ayarları kontrol edin, ardından bu {{now}} üzerinde kullanmak için Tamam'a basın.",
@@ -1894,7 +1899,97 @@
         "notTemplate": "Bu dosya bir kontrol paneli değil",
         "name": "Kayıt adı",
         "nameHelp": "Gadget menüsündeki kayıtlı panellerde görünen ad"
-      }
+      },
+      "confirmHelp": {
+        "none": "İlk tıklamada gönderilir",
+        "click": "Tıkla, sonra 3 sn içinde tekrar tıkla",
+        "hold": "Düğme dolana kadar basılı tut",
+        "slide": "Göndermek için kaydır"
+      },
+      "holding": "Basılı tutmaya devam et…",
+      "tab": {
+        "action": "Eylem",
+        "look": "Görünüm",
+        "rules": "Kurallar"
+      },
+      "press": "Basma",
+      "pressOpt": {
+        "once": "Tek sefer",
+        "toggle": "Değiştir",
+        "steps": "Sıra"
+      },
+      "pressHelp": {
+        "once": "Her basış eylemi gönderir",
+        "toggle": "Basışlar iki eylem arasında geçiş yapar, örneğin Release ve Close",
+        "steps": "Tek basışta birkaç eylem sırayla gönderilir, aralarında bekleme olur"
+      },
+      "toggleThen": "Her ikinci basış",
+      "toggleFollows": "Düğme aracın bildirdiğini izler: ilk eylem etkin olduğunda bu eylemi gösterir ve gönderir.",
+      "toggleRemembers": "Araç bu eylemi bildirmez, bu yüzden düğme basışlarınızla değişir.",
+      "seq": {
+        "step": "Adım {{n}}",
+        "after": "sonra",
+        "s": "sn",
+        "wait": "Saniye cinsinden bekle",
+        "remove": "Adımı kaldır",
+        "add": "Adım ekle",
+        "running": "Adım {{n}} / {{of}}…",
+        "clickToStop": "Çalışıyor. Sonraki adımdan önce durdurmak için tıkla",
+        "stopped": "Sıra {{n}}. adımdan önce durduruldu",
+        "failed": "Sıra {{n}}. adımda durduruldu: {{why}}",
+        "stoppedShort": "dizi durduruldu"
+      },
+      "key": "Tuş",
+      "keyNone": "Yok",
+      "keyListen": "Bir tuşa bas…",
+      "keyClear": "Tuşu kaldır",
+      "keyBad": "Bir harf, rakam veya F1–F12 kullan; istersen Ctrl, Alt ya da Shift ile",
+      "keyTaken": "{{key}} zaten bir uygulama kısayolu",
+      "keyClash": "Ayrıca şunlar tarafından basılıyor: {{names}}",
+      "litWhen": "Şu durumda yanar:",
+      "litWhenToggle": "İlk eylem şu durumda etkin olduğunda:",
+      "lit": {
+        "servo": "Çıkış {{n}} {{pwm}} µs (±{{tol}}) bildirirken yanar",
+        "relay": "Röle {{n}} açıkken yanar",
+        "armed": "Armed iken yanar",
+        "mode": "Araç bu moddayken yanar",
+        "none": "Araç bu eylemi bildirmiyor: yanması için bir kural ekle"
+      },
+      "offWhen": "Şu durumda kapanır:",
+      "offHelp": "Düğme, herhangi bir kural geçerliyken ya da bir kuralın değeri okunamadığında kapalıdır. Hangisi olduğunu görmek için düğmenin üzerine gel.",
+      "rule": {
+        "custom": "Kural",
+        "add": "Kural ekle",
+        "remove": "Kuralı kaldır",
+        "value": "Değer",
+        "number": "Numara",
+        "op": "Karşılaştır",
+        "than": "Karşılaştırılacak değer",
+        "is": "eşit",
+        "isNot": "eşit değil",
+        "isArmed": "Armed",
+        "isNotArmed": "Not armed",
+        "src": {
+          "armed": "Armed",
+          "mode": "Uçuş modu",
+          "servo": "Servo çıkışı",
+          "rc": "RC girişi",
+          "relay": "Röle",
+          "field": "Herhangi bir değer"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Röle {{n}}"
+        },
+        "armed": "armed",
+        "notArmed": "not armed",
+        "relayOn": "röle {{n}} açık",
+        "relayOff": "röle {{n}} kapalı",
+        "modeIs": "mod {{mode}}",
+        "modeIsNot": "mod {{mode}} değil"
+      },
+      "notSent": "Gönderilmedi"
     }
   },
   "tools": {
