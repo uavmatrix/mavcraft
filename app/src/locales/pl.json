@@ -1893,7 +1893,8 @@
         "unbound": "Jeszcze nie skonfigurowany dla pojazdu",
         "otherVehicle": "Skonfigurowany dla {{was}}, nie dla tego {{now}}",
         "rule": "Wyłączony, gdy {{rule}}",
-        "ruleUnknown": "Wyłączony: {{rule}} nie może zostać sprawdzone, dopóki pojazd tego nie zgłosi"
+        "ruleUnknown": "Wyłączony: {{rule}} nie może zostać sprawdzone, dopóki pojazd tego nie zgłosi",
+        "vehicleChanged": "Aktywny jest teraz inny pojazd"
       },
       "remap": "Kliknij, aby przypisać ponownie",
       "remapHint": "Skonfigurowany dla {{was}}. Sprawdź ustawienia i naciśnij Gotowe, aby używać go na tym {{now}}.",
@@ -1946,7 +1947,8 @@
         "running": "Krok {{n}} z {{of}}…",
         "clickToStop": "Trwa. Kliknij, aby zatrzymać przed następnym krokiem",
         "stopped": "Sekwencja zatrzymana przed krokiem {{n}}",
-        "failed": "Sekwencja zatrzymana na kroku {{n}}: {{why}}"
+        "failed": "Sekwencja zatrzymana na kroku {{n}}: {{why}}",
+        "stoppedShort": "sekwencja została zatrzymana"
       },
       "key": "Klawisz",
       "keyNone": "Brak",
@@ -1997,7 +1999,8 @@
         "relayOff": "przekaźnik {{n}} jest wyłączony",
         "modeIs": "tryb to {{mode}}",
         "modeIsNot": "tryb nie jest {{mode}}"
-      }
+      },
+      "notSent": "Nie wysłano"
     }
   },
   "tools": {

@@ -1930,7 +1930,8 @@
         "unbound": "Chưa thiết lập cho phương tiện nào",
         "otherVehicle": "Được thiết lập cho {{was}}, không phải {{now}} này",
         "rule": "Tắt khi {{rule}}",
-        "ruleUnknown": "Tắt: chưa thể kiểm tra {{rule}} cho đến khi phương tiện báo cáo"
+        "ruleUnknown": "Tắt: chưa thể kiểm tra {{rule}} cho đến khi phương tiện báo cáo",
+        "vehicleChanged": "Hiện một phương tiện khác đang hoạt động"
       },
       "remap": "Nhấp để gán lại",
       "remapHint": "Được thiết lập cho {{was}}. Kiểm tra cài đặt rồi nhấn Xong để dùng trên {{now}} này.",
@@ -1983,7 +1984,8 @@
         "running": "Bước {{n}} / {{of}}…",
         "clickToStop": "Đang chạy. Nhấp để dừng trước bước tiếp theo",
         "stopped": "Chuỗi đã dừng trước bước {{n}}",
-        "failed": "Chuỗi đã dừng ở bước {{n}}: {{why}}"
+        "failed": "Chuỗi đã dừng ở bước {{n}}: {{why}}",
+        "stoppedShort": "chuỗi đã bị dừng"
       },
       "key": "Phím",
       "keyNone": "Không có",
@@ -2034,7 +2036,8 @@
         "relayOff": "rơle {{n}} đang tắt",
         "modeIs": "chế độ là {{mode}}",
         "modeIsNot": "chế độ không phải {{mode}}"
-      }
+      },
+      "notSent": "Chưa gửi"
     }
   },
   "tools": {

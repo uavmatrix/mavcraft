@@ -1930,7 +1930,8 @@
         "unbound": "Belum diatur untuk kendaraan",
         "otherVehicle": "Diatur untuk {{was}}, bukan {{now}} ini",
         "rule": "Mati saat {{rule}}",
-        "ruleUnknown": "Mati: {{rule}} tidak dapat diperiksa sampai kendaraan melaporkannya"
+        "ruleUnknown": "Mati: {{rule}} tidak dapat diperiksa sampai kendaraan melaporkannya",
+        "vehicleChanged": "Kendaraan lain sedang aktif sekarang"
       },
       "remap": "Klik untuk memetakan ulang",
       "remapHint": "Diatur untuk {{was}}. Periksa pengaturan, lalu tekan Selesai untuk memakainya di {{now}} ini.",
@@ -1983,7 +1984,8 @@
         "running": "Langkah {{n}} dari {{of}}…",
         "clickToStop": "Berjalan. Klik untuk berhenti sebelum langkah berikutnya",
         "stopped": "Urutan dihentikan sebelum langkah {{n}}",
-        "failed": "Urutan dihentikan di langkah {{n}}: {{why}}"
+        "failed": "Urutan dihentikan di langkah {{n}}: {{why}}",
+        "stoppedShort": "urutan dihentikan"
       },
       "key": "Tombol",
       "keyNone": "Tidak ada",
@@ -2034,7 +2036,8 @@
         "relayOff": "relai {{n}} mati",
         "modeIs": "mode adalah {{mode}}",
         "modeIsNot": "mode bukan {{mode}}"
-      }
+      },
+      "notSent": "Tidak dikirim"
     }
   },
   "tools": {

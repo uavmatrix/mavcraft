@@ -1889,7 +1889,8 @@
         "unbound": "尚未为飞行器设置",
         "otherVehicle": "为 {{was}} 设置，而非当前的 {{now}}",
         "rule": "{{rule}}时关闭",
-        "ruleUnknown": "关闭：在飞行器报告 {{rule}} 之前无法检查"
+        "ruleUnknown": "关闭：在飞行器报告 {{rule}} 之前无法检查",
+        "vehicleChanged": "现在激活的是另一架飞行器"
       },
       "remap": "点击重新映射",
       "remapHint": "为 {{was}} 设置。请检查设置，然后按“完成”以在当前 {{now}} 上使用。",
@@ -1942,7 +1943,8 @@
         "running": "第 {{n}} 步，共 {{of}} 步…",
         "clickToStop": "正在运行。点击可在下一步之前停止",
         "stopped": "序列在第 {{n}} 步之前已停止",
-        "failed": "序列在第 {{n}} 步停止：{{why}}"
+        "failed": "序列在第 {{n}} 步停止：{{why}}",
+        "stoppedShort": "序列已停止"
       },
       "key": "按键",
       "keyNone": "无",
@@ -1993,7 +1995,8 @@
         "relayOff": "继电器 {{n}} 关闭",
         "modeIs": "模式为 {{mode}}",
         "modeIsNot": "模式不是 {{mode}}"
-      }
+      },
+      "notSent": "未发送"
     }
   },
   "tools": {

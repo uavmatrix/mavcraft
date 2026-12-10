@@ -1930,7 +1930,8 @@
         "unbound": "Noch nicht für ein Fahrzeug eingerichtet",
         "otherVehicle": "Eingerichtet für {{was}}, nicht für dieses {{now}}",
         "rule": "Aus, während {{rule}}",
-        "ruleUnknown": "Aus: {{rule}} kann nicht geprüft werden, bis das Fahrzeug es meldet"
+        "ruleUnknown": "Aus: {{rule}} kann nicht geprüft werden, bis das Fahrzeug es meldet",
+        "vehicleChanged": "Jetzt ist ein anderes Fahrzeug aktiv"
       },
       "remap": "Zum Neuzuordnen klicken",
       "remapHint": "Eingerichtet für {{was}}. Prüfe die Einstellungen und drücke Fertig, um sie auf diesem {{now}} zu verwenden.",
@@ -1983,7 +1984,8 @@
         "running": "Schritt {{n}} von {{of}}…",
         "clickToStop": "Läuft. Klicken, um vor dem nächsten Schritt zu stoppen",
         "stopped": "Ablauf vor Schritt {{n}} gestoppt",
-        "failed": "Ablauf bei Schritt {{n}} gestoppt: {{why}}"
+        "failed": "Ablauf bei Schritt {{n}} gestoppt: {{why}}",
+        "stoppedShort": "die Folge wurde gestoppt"
       },
       "key": "Taste",
       "keyNone": "Keine",
@@ -2034,7 +2036,8 @@
         "relayOff": "Relais {{n}} ist aus",
         "modeIs": "der Modus ist {{mode}}",
         "modeIsNot": "der Modus ist nicht {{mode}}"
-      }
+      },
+      "notSent": "Nicht gesendet"
     }
   },
   "tools": {

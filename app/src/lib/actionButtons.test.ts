@@ -403,6 +403,13 @@ describe("feedback, toggles, sequences and rules", () => {
     expect(effectiveConfirm({ action: { type: "camera" }, confirm: "hold" }, ctx(COPTER))).toBe("hold");
   });
 
+  it("lets Arm, wait, Disarm start: a later step's arming state is checked when it is sent", () => {
+    const b: ActionButton = { id: "ad", action: { type: "arm" }, steps: [{ action: { type: "disarm" }, wait: 5 }] };
+    expect(buttonAvailability(b, ctx(COPTER), tele(), false).ok).toBe(true);
+    // The first step's own state still counts.
+    expect(buttonAvailability(b, ctx(COPTER, true), tele({ armed: true }), false)).toMatchObject({ ok: false, why: "alreadyArmed" });
+  });
+
   it("binds a button to the vehicle when any of its actions is vehicle-specific", () => {
     expect(isSpecific({ action: { type: "camera" }, steps: [{ action: { type: "servo", channel: 9, pwm: 1100 }, wait: 1 }] })).toBe(true);
     expect(isSpecific({ action: { type: "rtl" }, toggle: { action: { type: "land" } } })).toBe(false);

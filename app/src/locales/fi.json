@@ -1930,7 +1930,8 @@
         "unbound": "Ei vielä määritetty kulkuneuvolle",
         "otherVehicle": "Määritetty kohteelle {{was}}, ei tälle {{now}}",
         "rule": "Pois päältä, kun {{rule}}",
-        "ruleUnknown": "Pois päältä: {{rule}} ei voi tarkistaa ennen kuin ajoneuvo ilmoittaa sen"
+        "ruleUnknown": "Pois päältä: {{rule}} ei voi tarkistaa ennen kuin ajoneuvo ilmoittaa sen",
+        "vehicleChanged": "Nyt aktiivisena on toinen kulkuneuvo"
       },
       "remap": "Napsauta muuttaaksesi sen kohdistusta",
       "remapHint": "Määritetty kohteelle {{was}}. Tarkista asetukset ja paina Valmis käyttääksesi sitä tällä {{now}}.",
@@ -1983,7 +1984,8 @@
         "running": "Vaihe {{n}} / {{of}}…",
         "clickToStop": "Käynnissä. Napsauta pysäyttääksesi ennen seuraavaa vaihetta",
         "stopped": "Sarja pysäytettiin ennen vaihetta {{n}}",
-        "failed": "Sarja pysäytettiin vaiheessa {{n}}: {{why}}"
+        "failed": "Sarja pysäytettiin vaiheessa {{n}}: {{why}}",
+        "stoppedShort": "sarja pysäytettiin"
       },
       "key": "Näppäin",
       "keyNone": "Ei mitään",
@@ -2034,7 +2036,8 @@
         "relayOff": "rele {{n}} on pois päältä",
         "modeIs": "tila on {{mode}}",
         "modeIsNot": "tila ei ole {{mode}}"
-      }
+      },
+      "notSent": "Ei lähetetty"
     }
   },
   "tools": {

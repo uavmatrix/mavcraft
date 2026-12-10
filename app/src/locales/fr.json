@@ -1930,7 +1930,8 @@
         "unbound": "Pas encore configuré pour un véhicule",
         "otherVehicle": "Configuré pour {{was}}, pas pour ce {{now}}",
         "rule": "Éteint pendant que {{rule}}",
-        "ruleUnknown": "Éteint : {{rule}} ne peut pas être vérifié tant que le véhicule ne le signale pas"
+        "ruleUnknown": "Éteint : {{rule}} ne peut pas être vérifié tant que le véhicule ne le signale pas",
+        "vehicleChanged": "Un autre véhicule est actif maintenant"
       },
       "remap": "Cliquer pour le réaffecter",
       "remapHint": "Configuré pour {{was}}. Vérifiez les réglages, puis appuyez sur Terminé pour l'utiliser sur ce {{now}}.",
@@ -1983,7 +1984,8 @@
         "running": "Étape {{n}} sur {{of}}…",
         "clickToStop": "En cours. Cliquer pour arrêter avant l'étape suivante",
         "stopped": "Séquence arrêtée avant l'étape {{n}}",
-        "failed": "Séquence arrêtée à l'étape {{n}} : {{why}}"
+        "failed": "Séquence arrêtée à l'étape {{n}} : {{why}}",
+        "stoppedShort": "la séquence a été arrêtée"
       },
       "key": "Touche",
       "keyNone": "Aucune",
@@ -2034,7 +2036,8 @@
         "relayOff": "le relais {{n}} est désactivé",
         "modeIs": "le mode est {{mode}}",
         "modeIsNot": "le mode n'est pas {{mode}}"
-      }
+      },
+      "notSent": "Non envoyé"
     }
   },
   "tools": {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Telemetry } from "./core";
-import { blockingRule, cleanCond, cleanConds, newCond, opsFor, rulesSig, SOURCE_KINDS, sourceKind, test, valueOf, type Cond } from "./buttonRules";
+import { useUnits, UNIT_PRESETS } from "./units";
+import { blockingRule, fromShown, toShown, cleanCond, cleanConds, newCond, opsFor, rulesSig, SOURCE_KINDS, sourceKind, test, valueOf, type Cond } from "./buttonRules";
 
 const servo = Array.from({ length: 16 }, () => 0);
 servo[8] = 1900;
@@ -78,5 +79,29 @@ describe("stored rules", () => {
     expect(cleanCond({ v: "alt_rel", op: "lt", x: Infinity })).toBeNull();
     expect(cleanConds([newCond("armed"), null, newCond("rc"), newCond("servo"), newCond("relay")])).toHaveLength(3);
     expect(cleanConds([])).toBeUndefined();
+  });
+});
+
+describe("review fixes", () => {
+  it("never reads another value for a key that names none", () => {
+    expect(valueOf("no_such_value", T)).toBeUndefined();
+    expect(cleanCond({ v: "mav:POWER_STATUS.Vcc", op: "lt", x: 4.8 })).not.toBeNull();
+  });
+
+  it("treats relays as unknown until RELAY_STATUS says they exist", () => {
+    expect(valueOf("relay:1", { ...T, relay_present: 0 })).toBeUndefined();
+  });
+
+  it("keeps thresholds in their own units when the display units change", () => {
+    const c: Cond = { v: "alt_rel", op: "lt", x: 5 };
+    useUnits.setState(UNIT_PRESETS.imperial);
+    try {
+      // 12.4 m is still above 5 m, though it shows as about 40.7 ft.
+      expect(test(c, T)).toBe(false);
+      expect(toShown("alt_rel", 5)).toBeCloseTo(16.4, 1);
+      expect(fromShown("alt_rel", 16.404)).toBeCloseTo(5, 2);
+    } finally {
+      useUnits.setState(UNIT_PRESETS.metric);
+    }
   });
 });

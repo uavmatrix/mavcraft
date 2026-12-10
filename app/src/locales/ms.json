@@ -1930,7 +1930,8 @@
         "unbound": "Belum disediakan untuk kenderaan",
         "otherVehicle": "Disediakan untuk {{was}}, bukan {{now}} ini",
         "rule": "Mati semasa {{rule}}",
-        "ruleUnknown": "Mati: {{rule}} tidak dapat disemak sehingga kenderaan melaporkannya"
+        "ruleUnknown": "Mati: {{rule}} tidak dapat disemak sehingga kenderaan melaporkannya",
+        "vehicleChanged": "Kenderaan lain aktif sekarang"
       },
       "remap": "Klik untuk memetakannya semula",
       "remapHint": "Disediakan untuk {{was}}. Semak tetapan, kemudian tekan Selesai untuk menggunakannya pada {{now}} ini.",
@@ -1983,7 +1984,8 @@
         "running": "Langkah {{n}} daripada {{of}}…",
         "clickToStop": "Sedang berjalan. Klik untuk berhenti sebelum langkah seterusnya",
         "stopped": "Urutan dihentikan sebelum langkah {{n}}",
-        "failed": "Urutan dihentikan pada langkah {{n}}: {{why}}"
+        "failed": "Urutan dihentikan pada langkah {{n}}: {{why}}",
+        "stoppedShort": "urutan telah dihentikan"
       },
       "key": "Kekunci",
       "keyNone": "Tiada",
@@ -2034,7 +2036,8 @@
         "relayOff": "geganti {{n}} dimatikan",
         "modeIs": "mod ialah {{mode}}",
         "modeIsNot": "mod bukan {{mode}}"
-      }
+      },
+      "notSent": "Tidak dihantar"
     }
   },
   "tools": {

@@ -96,9 +96,8 @@ import {
   type IconName,
 } from "../lib/actionButtons";
 import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, whyText } from "../lib/buttonSend";
-import { MAX_RULES, OP_SIGN, SOURCE_KINDS, newCond, opsFor, sourceIndex, sourceKind, type Cond, type SourceKind } from "../lib/buttonRules";
+import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
-import { field } from "../lib/fields";
 import { renameTemplate } from "../lib/panelTemplates";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
@@ -252,7 +251,8 @@ function useButtonStates(buttons: ActionButton[]) {
     let sig = "";
     for (const b of buttons) {
       const st = buttonState(b, ctx, s);
-      sig += `${st.on ? 1 : 0}${st.lit ? 1 : 0}${st.av.ok ? "" : st.av.why}|`;
+      // The blocking rule too, so the reason shown follows when another rule takes over.
+      sig += `${st.on ? 1 : 0}${st.lit ? 1 : 0}${st.av.ok ? "" : `${st.av.why}${st.av.vars?.cond ? JSON.stringify(st.av.vars.cond) : ""}`}|`;
     }
     return sig;
   });
@@ -309,6 +309,8 @@ export function ButtonPanel({
   const [pending, setPending] = useState<string | null>(null);
   const [holding, setHolding] = useState<string | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The button whose hold just sent: the click its release makes must not count as a press (it would stop a sequence). */
+  const heldDone = useRef<{ id: string; at: number } | null>(null);
   const [slide, setSlide] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLButtonElement>());
@@ -332,13 +334,19 @@ export function ButtonPanel({
     holdTimer.current = null;
     setHolding(null);
   };
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // A hold ends when the window loses focus (the key or button may be released elsewhere).
+    const lost = () => endHold();
+    const hidden = () => document.hidden && endHold();
+    window.addEventListener("blur", lost);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("blur", lost);
+      document.removeEventListener("visibilitychange", hidden);
       clearPending();
       endHold();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const sliding = buttons.find((b) => b.id === slide);
   // The vehicle changed under an open slide: close it rather than send something else.
@@ -379,11 +387,18 @@ export function ButtonPanel({
     holdTimer.current = setTimeout(() => {
       holdTimer.current = null;
       setHolding(null);
+      heldDone.current = { id: b.id, at: Date.now() };
       void sendButton(b, "hold");
     }, HOLD_MS);
   };
 
   const press = (b: ActionButton, tell = false) => {
+    // The click from releasing a hold that just sent.
+    const held = heldDone.current;
+    if (held?.id === b.id && Date.now() - held.at < 1000) {
+      heldDone.current = null;
+      return;
+    }
     // A press on a running sequence stops it.
     if (runningStep(b.id) >= 0) return stopSequence(b.id);
     const need = needNow(b, tell);
@@ -419,7 +434,8 @@ export function ButtonPanel({
       const b = k && keyed.find((x) => x.key === k);
       if (!b) return;
       e.preventDefault();
-      if (needNow(b) === "hold") latest.current.startHold(b, true);
+      // A running sequence stops on its key, whatever confirmation started it.
+      if (runningStep(b.id) < 0 && needNow(b) === "hold") latest.current.startHold(b, true);
       else latest.current.press(b, true);
     };
     const up = () => latest.current.endHold();
@@ -644,6 +660,10 @@ function PanelButton({
       onPointerUp={() => onHold(false)}
       onPointerLeave={() => onHold(false)}
       onPointerCancel={() => onHold(false)}
+      // Space or Enter on a focused button holds it too (hold-to-press buttons).
+      onKeyDown={(e) => (e.key === " " || e.key === "Enter") && !e.repeat && ok && onHold(true)}
+      onKeyUp={(e) => (e.key === " " || e.key === "Enter") && onHold(false)}
+      onBlur={() => onHold(false)}
       onContextMenu={onMenu}
     >
       <span className="ab-fill" aria-hidden />
@@ -1179,7 +1199,8 @@ function RulesTab({ b, ctx, set }: { b: ActionButton; ctx: ButtonCtx; set: (p: P
 /** A custom "lit when" to start from: the button's own output at its value. */
 function defaultLit(b: ActionButton): Cond {
   const a = b.action;
-  if (a.type === "servo") return { v: `servo:${a.channel}`, op: "gt", x: a.pwm > 1500 ? 1800 : 1200 };
+  // Holds at the button's own PWM: above the middle for a high end, below it for a low one.
+  if (a.type === "servo") return a.pwm > 1500 ? { v: `servo:${a.channel}`, op: "gt", x: Math.max(1500, a.pwm - 100) } : { v: `servo:${a.channel}`, op: "lt", x: Math.min(1500, a.pwm + 100) };
   if (a.type === "relay") return { v: `relay:${a.instance + 1}`, op: "eq", x: 1 };
   return { v: "armed", op: "eq", x: 1 };
 }
@@ -1209,7 +1230,7 @@ function RuleRow({ c, modes, onChange, onRemove }: { c: Cond; modes: string[]; o
             ))}
           </select>
         )}
-        {kind === "field" && <FieldPicker className="h-7 flex-1 min-w-0" value={c.v} onChange={(k, sample) => onChange({ v: k, op: c.op, x: Number.isFinite(sample) ? Math.round(sample * 10) / 10 : 0 })} />}
+        {kind === "field" && <FieldPicker className="h-7 flex-1 min-w-0" value={c.v} onChange={(k, sample) => onChange({ v: k, op: c.op, x: fromSample(k, Math.round(sample * 10) / 10) })} />}
         {onRemove && (
           <button className="h-7 w-7 shrink-0 grid place-items-center rounded hover:bg-raised" title={t("gadget.btn.rule.remove")} aria-label={t("gadget.btn.rule.remove")} onClick={onRemove}>
             <X size={12} />
@@ -1250,14 +1271,15 @@ function RuleRow({ c, modes, onChange, onRemove }: { c: Cond; modes: string[]; o
                   className="input h-7 num w-20"
                   type="number"
                   aria-label={t("gadget.btn.rule.than")}
-                  defaultValue={Number(c.x)}
+                  // Shown and typed in the user's units; kept in the value's own (SI) units.
+                  defaultValue={kind === "field" ? +toShown(c.v, Number(c.x)).toFixed(2) : Number(c.x)}
                   onBlur={(e) => {
                     const v = Number(e.target.value);
-                    if (e.target.value !== "" && Number.isFinite(v)) onChange({ ...c, x: v });
+                    if (e.target.value !== "" && Number.isFinite(v)) onChange({ ...c, x: kind === "field" ? fromShown(c.v, v) : v });
                   }}
                   onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
                 />
-                <span className="text-dim truncate">{kind === "servo" || kind === "rc" ? "µs" : field(c.v).unit}</span>
+                <span className="text-dim truncate">{kind === "servo" || kind === "rc" ? "µs" : shownUnit(c.v)}</span>
               </>
             )}
           </>

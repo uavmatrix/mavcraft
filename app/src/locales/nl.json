@@ -1881,7 +1881,8 @@
         "unbound": "Nog niet ingesteld voor een voertuig",
         "otherVehicle": "Ingesteld voor {{was}}, niet voor deze {{now}}",
         "rule": "Uit terwijl {{rule}}",
-        "ruleUnknown": "Uit: {{rule}} kan niet worden gecontroleerd totdat het voertuig het meldt"
+        "ruleUnknown": "Uit: {{rule}} kan niet worden gecontroleerd totdat het voertuig het meldt",
+        "vehicleChanged": "Er is nu een ander voertuig actief"
       },
       "remap": "Klik om opnieuw toe te wijzen",
       "remapHint": "Ingesteld voor {{was}}. Controleer de instellingen en druk op Klaar om hem op deze {{now}} te gebruiken.",
@@ -1934,7 +1935,8 @@
         "running": "Stap {{n}} van {{of}}…",
         "clickToStop": "Bezig. Klik om te stoppen vóór de volgende stap",
         "stopped": "Reeks gestopt vóór stap {{n}}",
-        "failed": "Reeks gestopt bij stap {{n}}: {{why}}"
+        "failed": "Reeks gestopt bij stap {{n}}: {{why}}",
+        "stoppedShort": "de reeks is gestopt"
       },
       "key": "Toets",
       "keyNone": "Geen",
@@ -1985,7 +1987,8 @@
         "relayOff": "relais {{n}} staat uit",
         "modeIs": "de modus is {{mode}}",
         "modeIsNot": "de modus is niet {{mode}}"
-      }
+      },
+      "notSent": "Niet verzonden"
     }
   },
   "tools": {

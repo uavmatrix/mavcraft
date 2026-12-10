@@ -7,9 +7,12 @@
 // - "armed" (1 armed, 0 not), "mode" (the flight mode's name)
 // - "servo:N" output PWM and "rc:N" RC input PWM, µs (N from 1)
 // - "relay:N" relay N on (1) or off (0), N from 1
-// - any gadget value (lib/fields.ts: "alt_rel", "battery_remaining", "mav:MSG.field"), in the user's units
+// - any gadget value (lib/fields.ts: "alt_rel", "battery_remaining", "mav:MSG.field"), kept in
+//   its own units (SI: metres, m/s), not the display units, so a rule means the
+//   same thing after the user switches to feet. The editor shows and takes display units.
 import type { Telemetry } from "./core";
-import { field } from "./fields";
+import { baseField, field, scaleRaw, isMav } from "./fields";
+import { fromDisplay, toDisplay } from "./units";
 
 export type Op = "lt" | "gt" | "eq" | "ne";
 export const OPS: Op[] = ["lt", "gt", "eq", "ne"];
@@ -77,12 +80,14 @@ export function valueOf(v: string, t: Telemetry | null | undefined): number | st
     }
     case "relay": {
       const bit = 1 << (sourceIndex(v) - 1);
-      // Only relays the vehicle says it has: an unconfigured relay is unknown, not off.
-      if (t.relay_present && !(t.relay_present & bit)) return undefined;
+      // Only relays the vehicle says it has (RELAY_STATUS): before it reports, or for an unconfigured relay, unknown, not off.
+      if (!(t.relay_present & bit)) return undefined;
       return t.relay_on & bit ? 1 : 0;
     }
     case "field": {
-      const n = field(v).get(t);
+      // A key that names no value (misspelt, from an old file) is unknown, never another value.
+      const f = baseField(v);
+      const n = f ? f.get(t) : NaN;
       return Number.isFinite(n) ? n : undefined;
     }
   }
@@ -124,7 +129,7 @@ export function blockingRule(rules: Cond[] | undefined, t: Telemetry | null | un
 
 // ------------------------------------------------------------ stored data
 
-const KEY = /^(armed|mode|(servo|rc):([1-9]|[1-2][0-9]|3[0-2])|relay:([1-9]|1[0-6])|[a-z][a-z0-9_]{0,40}|mav:[A-Z0-9_]{1,50}\.[a-z0-9_]{1,40}(\[\d{1,2}\])?)$/;
+const KEY = /^(armed|mode|(servo|rc):([1-9]|[1-2][0-9]|3[0-2])|relay:([1-9]|1[0-6])|[a-z][a-z0-9_]{0,40}|mav:[A-Z0-9_]{1,50}\.[A-Za-z0-9_]{1,40}(\[\d{1,2}\])?)$/;
 
 /** A rule from a file or old settings, or null when it can't be one. */
 export function cleanCond(x: unknown): Cond | null {
@@ -141,6 +146,26 @@ export function cleanConds(x: unknown): Cond[] | undefined {
   const out = x.map(cleanCond).filter((c): c is Cond => !!c).slice(0, MAX_RULES);
   return out.length ? out : undefined;
 }
+
+/** A "field" rule's threshold as the editor shows it, in the user's units. */
+export function toShown(v: string, x: number): number {
+  const f = baseField(v);
+  return f?.dim ? toDisplay(f.dim, x) : x;
+}
+/** A threshold typed in the user's units, as the rule keeps it. */
+export function fromShown(v: string, x: number): number {
+  const f = baseField(v);
+  return f?.dim ? fromDisplay(f.dim, x) : x;
+}
+/** A sample the value picker gives (display units; raw for MAVLink fields) as the rule keeps it. */
+export function fromSample(v: string, sample: number): number {
+  const f = baseField(v);
+  if (!f || !Number.isFinite(sample)) return 0;
+  const x = isMav(v) ? scaleRaw(f, sample) : fromShown(v, sample);
+  return Number.isFinite(x) ? x : 0;
+}
+/** The unit a rule's value is shown in. */
+export const shownUnit = (v: string) => (baseField(v) ? field(v).unit : "");
 
 /** Telemetry values the rules of these buttons read, as one string: changes only when a result changes (cheap re-render check). */
 export function rulesSig(conds: (Cond | undefined)[], t: Telemetry | null | undefined): string {

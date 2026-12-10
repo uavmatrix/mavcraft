@@ -1889,7 +1889,8 @@
         "unbound": "尚未為載具設定",
         "otherVehicle": "為 {{was}} 設定，而非目前的 {{now}}",
         "rule": "{{rule}}時關閉",
-        "ruleUnknown": "關閉：在載具回報 {{rule}} 之前無法檢查"
+        "ruleUnknown": "關閉：在載具回報 {{rule}} 之前無法檢查",
+        "vehicleChanged": "現在啟用的是另一架飛行器"
       },
       "remap": "點擊重新對應",
       "remapHint": "為 {{was}} 設定。請檢查設定，然後按「完成」以在目前的 {{now}} 上使用。",
@@ -1942,7 +1943,8 @@
         "running": "第 {{n}} 步，共 {{of}} 步…",
         "clickToStop": "執行中。點擊可在下一步之前停止",
         "stopped": "序列在第 {{n}} 步之前已停止",
-        "failed": "序列在第 {{n}} 步停止：{{why}}"
+        "failed": "序列在第 {{n}} 步停止：{{why}}",
+        "stoppedShort": "序列已停止"
       },
       "key": "按鍵",
       "keyNone": "無",
@@ -1993,7 +1995,8 @@
         "relayOff": "繼電器 {{n}} 關閉",
         "modeIs": "模式為 {{mode}}",
         "modeIsNot": "模式不是 {{mode}}"
-      }
+      },
+      "notSent": "未傳送"
     }
   },
   "tools": {

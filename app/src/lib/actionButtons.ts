@@ -387,7 +387,8 @@ export function reportsDone(a: ButtonAction, p: VehicleProfile | null, t: Teleme
       return servoAt(a, t.servo);
     case "relay": {
       const bit = 1 << a.instance;
-      if (a.state === "toggle" || (t.relay_present && !(t.relay_present & bit))) return undefined;
+      // Before RELAY_STATUS (no presence bits) or for a relay the vehicle doesn't have: unknown.
+      if (a.state === "toggle" || !(t.relay_present & bit)) return undefined;
       return ((t.relay_on & bit) !== 0) === (a.state === "on");
     }
     case "arm":
@@ -443,13 +444,19 @@ export function buttonAvailability(b: ActionButton, c: ButtonCtx, t: Telemetry |
   const sends = pressActions(b, on);
   for (const a of b.toggle ? [...sends, nextAction(b, !on).action] : sends) {
     const av = availability(a, c, b.for);
-    if (!av.ok && (sends.includes(a) || needsRemap(av))) return av;
+    if (av.ok) continue;
+    // A later step's arming state is checked when it is sent: Arm, wait, Disarm must be able to start.
+    if (a !== sends[0] && sends.includes(a) && ARMING_STATE.has(av.why)) continue;
+    if (sends.includes(a) || needsRemap(av)) return av;
   }
   // Disarm stays possible on a rule's value we can't read: it is the way out.
   const r = c.seen ? blockingRule(b.offWhen, t) : null;
   if (r && !(r.unknown && sends.every((a) => a.type === "disarm"))) return no(r.unknown ? "ruleUnknown" : "rule", { cond: r.cond });
   return OK;
 }
+
+/** Reasons that only say the vehicle is (not) armed now. */
+const ARMING_STATE: ReadonlySet<string> = new Set(["notArmed", "alreadyArmed"]);
 
 /** What one press asks for: the strongest confirmation of the actions it sends. */
 export function pressConfirm(b: ActionButton, c: Pick<ButtonCtx, "armed" | "servoFn">, on: boolean): Confirm {

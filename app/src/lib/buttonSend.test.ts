@@ -218,6 +218,48 @@ describe("toggles, sequences and rules", () => {
     }
   });
 
+  it("stops a sequence when the vehicle refuses a step", async () => {
+    vehicle(COPTER, false, GRIPPER);
+    invoke.mockImplementation(async (cmd: unknown) => {
+      if (cmd === "set_servo") throw { code: "rejected", detail: "MAV_RESULT_DENIED" };
+      return undefined;
+    });
+    try {
+      const b: ActionButton = { id: "rf", action: { type: "servo", channel: 9, pwm: 1900 }, steps: [{ action: { type: "servo", channel: 9, pwm: 1100 }, wait: 0 }], for: "ardupilot/copter" };
+      expect(await sendButton(b, "none")).toBe(false);
+      expect(sent().filter(([c]) => c === "set_servo")).toHaveLength(1);
+    } finally {
+      invoke.mockImplementation(async () => undefined);
+    }
+  });
+
+  it("stops a sequence when another vehicle becomes active during a wait", async () => {
+    vi.useFakeTimers();
+    try {
+      vehicle(COPTER, false, GRIPPER);
+      const b: ActionButton = { id: "vc", action: { type: "servo", channel: 9, pwm: 1900 }, steps: [{ action: { type: "servo", channel: 9, pwm: 1100 }, wait: 2 }], for: "ardupilot/copter" };
+      const run = sendButton(b, "none");
+      await vi.advanceTimersByTimeAsync(10);
+      useApp.setState((s) => ({ t: { ...s.t!, sysid: 8 } }));
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await run).toBe(false);
+      expect(sent()).toEqual([["set_servo", { channel: 9, pwm: 1900 }]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("doesn't send when a rule starts to hold while the safety dialog asks", async () => {
+    vehicle(COPTER, true, GRIPPER);
+    const b: ActionButton = { id: "dlg", action: { type: "mode", mode: "AUTO" }, offWhen: [{ v: "mode", op: "eq", x: "RTL" }], for: "ardupilot/copter" };
+    const p = sendButton(b, "none");
+    await vi.waitFor(() => expect(useConfirm.getState().pending).not.toBeNull());
+    useApp.setState((s) => ({ t: { ...s.t!, mode: "RTL" } }));
+    answer(true);
+    await p;
+    expect(sent().filter(([c]) => c === "set_mode")).toEqual([]);
+  });
+
   it("describes rules in words", () => {
     expect(condText({ v: "servo:9", op: "gt", x: 1800 })).toBe("Servo 9 > 1800 µs");
     expect(condText({ v: "armed", op: "eq", x: 0 })).toBe("not armed");

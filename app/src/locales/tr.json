@@ -1881,7 +1881,8 @@
         "unbound": "Henüz bir araç için ayarlanmadı",
         "otherVehicle": "{{was}} için ayarlandı, bu {{now}} için değil",
         "rule": "{{rule}} iken kapalı",
-        "ruleUnknown": "Kapalı: araç {{rule}} bilgisini bildirene kadar kontrol edilemiyor"
+        "ruleUnknown": "Kapalı: araç {{rule}} bilgisini bildirene kadar kontrol edilemiyor",
+        "vehicleChanged": "Şimdi başka bir araç etkin"
       },
       "remap": "Yeniden eşlemek için tıklayın",
       "remapHint": "{{was}} için ayarlandı. Ayarları kontrol edin, ardından bu {{now}} üzerinde kullanmak için Tamam'a basın.",
@@ -1934,7 +1935,8 @@
         "running": "Adım {{n}} / {{of}}…",
         "clickToStop": "Çalışıyor. Sonraki adımdan önce durdurmak için tıkla",
         "stopped": "Sıra {{n}}. adımdan önce durduruldu",
-        "failed": "Sıra {{n}}. adımda durduruldu: {{why}}"
+        "failed": "Sıra {{n}}. adımda durduruldu: {{why}}",
+        "stoppedShort": "dizi durduruldu"
       },
       "key": "Tuş",
       "keyNone": "Yok",
@@ -1985,7 +1987,8 @@
         "relayOff": "röle {{n}} kapalı",
         "modeIs": "mod {{mode}}",
         "modeIsNot": "mod {{mode}} değil"
-      }
+      },
+      "notSent": "Gönderilmedi"
     }
   },
   "tools": {

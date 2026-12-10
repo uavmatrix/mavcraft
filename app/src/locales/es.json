@@ -1881,7 +1881,8 @@
         "unbound": "Aún no está configurado para un vehículo",
         "otherVehicle": "Configurado para {{was}}, no para este {{now}}",
         "rule": "Apagado mientras {{rule}}",
-        "ruleUnknown": "Apagado: {{rule}} no se puede comprobar hasta que el vehículo lo informe"
+        "ruleUnknown": "Apagado: {{rule}} no se puede comprobar hasta que el vehículo lo informe",
+        "vehicleChanged": "Ahora hay otro vehículo activo"
       },
       "remap": "Haz clic para reasignarlo",
       "remapHint": "Configurado para {{was}}. Revisa los ajustes y pulsa Listo para usarlo en este {{now}}.",
@@ -1934,7 +1935,8 @@
         "running": "Paso {{n}} de {{of}}…",
         "clickToStop": "En curso. Haz clic para detener antes del siguiente paso",
         "stopped": "Secuencia detenida antes del paso {{n}}",
-        "failed": "Secuencia detenida en el paso {{n}}: {{why}}"
+        "failed": "Secuencia detenida en el paso {{n}}: {{why}}",
+        "stoppedShort": "se detuvo la secuencia"
       },
       "key": "Tecla",
       "keyNone": "Ninguna",
@@ -1985,7 +1987,8 @@
         "relayOff": "el relé {{n}} está apagado",
         "modeIs": "el modo es {{mode}}",
         "modeIsNot": "el modo no es {{mode}}"
-      }
+      },
+      "notSent": "No enviado"
     }
   },
   "tools": {

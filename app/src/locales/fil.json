@@ -1930,7 +1930,8 @@
         "unbound": "Hindi pa naka-set up para sa sasakyan",
         "otherVehicle": "Naka-set up para sa {{was}}, hindi para sa {{now}} na ito",
         "rule": "Naka-off habang {{rule}}",
-        "ruleUnknown": "Naka-off: Hindi ma-check ang {{rule}} hangga't hindi ito iniuulat ng sasakyan"
+        "ruleUnknown": "Naka-off: Hindi ma-check ang {{rule}} hangga't hindi ito iniuulat ng sasakyan",
+        "vehicleChanged": "Ibang sasakyan na ang aktibo ngayon"
       },
       "remap": "I-click para palitan ang mapping",
       "remapHint": "Naka-set up para sa {{was}}. Suriin ang mga setting, saka pindutin ang Done para magamit sa {{now}} na ito.",
@@ -1983,7 +1984,8 @@
         "running": "Hakbang {{n}} ng {{of}}…",
         "clickToStop": "Tumatakbo. I-click para ihinto bago ang susunod na hakbang",
         "stopped": "Huminto ang serye bago ang hakbang {{n}}",
-        "failed": "Huminto ang serye sa hakbang {{n}}: {{why}}"
+        "failed": "Huminto ang serye sa hakbang {{n}}: {{why}}",
+        "stoppedShort": "itinigil ang sequence"
       },
       "key": "Susi",
       "keyNone": "Wala",
@@ -2034,7 +2036,8 @@
         "relayOff": "nakapatay ang relay {{n}}",
         "modeIs": "ang mode ay {{mode}}",
         "modeIsNot": "ang mode ay hindi {{mode}}"
-      }
+      },
+      "notSent": "Hindi naipadala"
     }
   },
   "tools": {
