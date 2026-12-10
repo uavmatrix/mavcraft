@@ -1,0 +1,130 @@
+// Clearance of the planned route over terrain and buildings, and the
+// one-click fix for a leg that comes too close: how much to raise one end of
+// the leg so every point of it clears the minimum again.
+//
+// Works on a terrain profile (lib/terrainProfile.ts). Building heights come
+// from the 3D view when buildings are on: the top of whatever stands under
+// each sample of the route, in metres above sea level, or null where nothing
+// is known.
+import { create } from "zustand";
+import { hash } from "./maps";
+import type { Profile, Sample } from "./terrainProfile";
+
+export type Obstacle = "terrain" | "building";
+
+export interface LegClearance {
+  /** Mission row the leg leads to. */
+  seq: number;
+  /** Mission row the leg starts at (0 is home). */
+  fromSeq: number;
+  /** Least clearance on the leg, metres (negative: the route goes through it). */
+  clearance: number;
+  /** Where along the route, metres, and on the map. */
+  d: number;
+  lat: number;
+  lon: number;
+  by: Obstacle;
+  /** Raise this row to this altitude (in the row's own frame) to clear the minimum; null if no end can be raised. */
+  fix: { seq: number; z: number } | null;
+}
+
+/** The higher of ground and building under each sample. */
+export function obstacles(p: Profile, buildings: (number | null)[] | null): { h: (number | null)[]; by: Obstacle[] } {
+  const h: (number | null)[] = [];
+  const by: Obstacle[] = [];
+  p.ground.forEach((g, i) => {
+    const b = buildings?.[i] ?? null;
+    if (b !== null && (g === null || b > g + 0.5)) {
+      h.push(b);
+      by.push("building");
+    } else {
+      h.push(g);
+      by.push("terrain");
+    }
+  });
+  return { h, by };
+}
+
+/** Samples closer than the minimum, by the same rules as the terrain profile:
+ *  not the climb out of home and not the descent into a landing. */
+export function lowSamples(p: Profile, buildings: (number | null)[] | null, minClearance: number): boolean[] {
+  const { h } = obstacles(p, buildings);
+  const firstAir = p.vertices[0]?.seq === 0 ? 2 : 1;
+  return p.samples.map((s, i) => {
+    const pl = p.planned[i];
+    const o = h[i];
+    if (s.to < firstAir || p.vertices[s.to]?.land || pl === null || o === null) return false;
+    return pl - o < minClearance;
+  });
+}
+
+/** Fraction of the way along its leg. */
+function along(p: Profile, s: Sample): number {
+  const a = p.vertices[s.to - 1];
+  const b = p.vertices[s.to];
+  const len = b.d - a.d;
+  return len > 0 ? Math.min(1, Math.max(0, (s.d - a.d) / len)) : 1;
+}
+
+/** Every leg that comes closer than the minimum, worst point first within the leg,
+ *  with the smallest single raise that fixes it. `zOf(seq)` is the row's altitude now. */
+export function legClearance(p: Profile, buildings: (number | null)[] | null, minClearance: number, zOf: (seq: number) => number): LegClearance[] {
+  const { h, by } = obstacles(p, buildings);
+  const low = lowSamples(p, buildings, minClearance);
+  const out: LegClearance[] = [];
+  const byLeg = new Map<number, number[]>();
+  low.forEach((l, i) => {
+    if (!l) return;
+    const to = p.samples[i].to;
+    const arr = byLeg.get(to) ?? [];
+    arr.push(i);
+    byLeg.set(to, arr);
+  });
+  for (const [to, idx] of [...byLeg].sort((a, b) => a[0] - b[0])) {
+    let worst = idx[0];
+    for (const i of idx) if (p.planned[i]! - h[i]! < p.planned[worst]! - h[worst]!) worst = i;
+    // A raise of the end by D lifts a point at fraction f by f·D (heights are
+    // blended linearly along a leg, in every frame); the start lifts it by (1−f)·D.
+    let needEnd = 0;
+    let needStart = 0;
+    let endOk = true;
+    let startOk = p.vertices[to - 1].seq !== 0;
+    for (const i of p.samples.map((_, k) => k).filter((k) => p.samples[k].to === to)) {
+      const need = minClearance - (p.planned[i]! - (h[i] ?? -Infinity));
+      if (!(need > 0)) continue;
+      const f = along(p, p.samples[i]);
+      if (f < 0.02) endOk = false;
+      else needEnd = Math.max(needEnd, need / f);
+      if (f > 0.98) startOk = false;
+      else needStart = Math.max(needStart, need / (1 - f));
+    }
+    const endSeq = p.vertices[to].seq;
+    const startSeq = p.vertices[to - 1].seq;
+    let fix: LegClearance["fix"] = null;
+    const pick = (seq: number, need: number) => ({ seq, z: Math.ceil(zOf(seq) + need) });
+    if (endOk && (!startOk || needEnd <= needStart)) fix = pick(endSeq, needEnd);
+    else if (startOk) fix = pick(startSeq, needStart);
+    const s = p.samples[worst];
+    out.push({ seq: endSeq, fromSeq: startSeq, clearance: p.planned[worst]! - h[worst]!, d: s.d, lat: s.lat, lon: s.lon, by: by[worst], fix });
+  }
+  return out;
+}
+
+/** Building tops under the route, from the 3D view, for the profile strip.
+ *  `key` ties them to the samples they were measured at. */
+export const useBuildingTops = create<{ key: string; tops: (number | null)[] | null }>(() => ({ key: "", tops: null }));
+
+/** Identifies a set of samples (same route, same spacing). */
+export function samplesKey(samples: Sample[]): string {
+  if (!samples.length) return "";
+  return `${samples.length}|${hash(samples.map((s) => `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`).join(";"))}`;
+}
+
+/** Building tops for this profile, if the 3D view measured them for it. */
+export function topsFor(p: Profile | null, st: { key: string; tops: (number | null)[] | null }): (number | null)[] | null {
+  return p && st.tops && st.key === samplesKey(p.samples) ? st.tops : null;
+}
+
+/** The legs that are too low, for the Plan table's badges. Set by whoever
+ *  measured them last (the 3D Plan view or the profile strip). */
+export const useLowLegs = create<{ legs: LegClearance[] }>(() => ({ legs: [] }));
