@@ -7,7 +7,7 @@ import { Download, FileDown, FileUp, Locate, Pencil, Plus, Trash2, X } from "luc
 import { run } from "../lib/actions";
 import { inTauri } from "../lib/core";
 import { ELEVATION_PROVIDERS, PROVIDERS, TOKENS, fmtBytes, providerById, providerTypes, resolveMap, type MapType } from "../lib/maps";
-import { clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, useOffline, type TileSet } from "../lib/offline";
+import { TERRAIN_ONLY, clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, useOffline, type TileSet } from "../lib/offline";
 import { useApp } from "../lib/store";
 import { TELE_FIELDS } from "../lib/teleStrip";
 import { Row, SectionTitle } from "./ParamControls";
@@ -213,6 +213,7 @@ function OfflineSection() {
   const { t } = useTranslation();
   const sets = useOffline((x) => x.sets);
   const stats = useOffline((x) => x.stats);
+  const shade = useApp((x) => x.settings.mapShadeUncached);
   const [picking, setPicking] = useState<Set<number> | null>(null);
   const addArea = () => {
     startDraft(t("map.offline.defaultName", { n: sets.length + 1 }));
@@ -242,6 +243,15 @@ function OfflineSection() {
         >
           {t("map.offline.clear")}
         </button>
+      </Row>
+      <Row label={t("map.offline.shade")} help={t("map.offline.shadeHelp")}>
+        <div className="seg">
+          {(["offline", "always", "never"] as const).map((v) => (
+            <button key={v} data-on={shade === v} onClick={() => useApp.getState().setSettings({ mapShadeUncached: v })}>
+              {t(`map.offline.shadeWhen.${v}`)}
+            </button>
+          ))}
+        </div>
       </Row>
       {sets.map((x) => (
         <SetRow key={x.id} set={x} picking={picking} setPicking={setPicking} />
@@ -290,7 +300,7 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
   // While downloading, count what is done so far.
   const have = running && progress ? Math.max(set.tiles, progress.done) : set.tiles;
   const pct = running && progress ? Math.floor(((progress.done + progress.failed) / Math.max(1, progress.total)) * 100) : null;
-  const provider = imported ? t("map.offline.imported") : (providerById(set.provider)?.name ?? set.provider);
+  const provider = imported ? t("map.offline.imported") : set.provider === TERRAIN_ONLY ? t("map.offline.terrainOnly") : (providerById(set.provider)?.name ?? set.provider);
   const off = useOffline.getState();
   return (
     <div className="px-3 py-1.5 border-b border-line/60">

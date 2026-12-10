@@ -8,12 +8,14 @@ import { invoke } from "@tauri-apps/api/core";
 import i18n from "../i18n";
 import type { Param, StatusText, Telemetry } from "./core";
 import { useApp } from "./store";
+import { useMissionCache, type MissionCache } from "./missionCache";
+import { useNet } from "./offline";
 
 export type Profile = "copter" | "plane" | "vtol" | "rover";
 export const PROFILES: Profile[] = ["copter", "plane", "vtol", "rover"];
 
-export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc";
-export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc"];
+export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc" | "mapCache";
+export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache"];
 
 export interface ChecklistItem {
   id: string;
@@ -55,7 +57,7 @@ export const THRESHOLDS: Partial<Record<AutoCheck, { def: number; unit: string; 
 
 const auto = (check: AutoCheck): ChecklistItem => ({ id: `a.${check}`, kind: "auto", check });
 const manual = (key: string): ChecklistItem => ({ id: `m.${key}`, kind: "manual", key: `preflight.item.${key}` });
-const COMMON_AUTO: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc"];
+const COMMON_AUTO: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache"];
 
 const DEFAULT_MANUAL: Record<Profile, string[]> = {
   copter: ["props", "motors", "frame", "battery", "gpsMast", "payload", "area"],
@@ -199,11 +201,29 @@ export interface CheckContext {
   params: Record<string, Param>;
   linkAgeOk: boolean;
   now?: number;
+  /** How much of the mission's map and elevation is stored. */
+  mapCache?: MissionCache;
+  /** Internet reachable (tile servers answer). */
+  online?: boolean;
+}
+
+const pct = (v: number) => `${Math.floor(v * 100)} %`;
+
+/** Map and elevation stored for the mission's area. Not cached only fails while offline: online, the map still loads. */
+function mapCheck(c: MissionCache | undefined, online: boolean): CheckResult {
+  const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
+  if (!c || c.level === "none") return { level: "unknown", value: tr("preflight.value.noMission"), rule: "" };
+  if (c.level === "cached") return { level: "ok", value: tr("preflight.value.cached"), rule: "" };
+  const parts = [c.map !== null ? tr("preflight.value.mapShare", { pct: pct(c.map) }) : "", c.elevation !== null ? tr("preflight.value.terrainShare", { pct: pct(c.elevation) }) : ""];
+  const least = Math.min(c.map ?? 1, c.elevation ?? 1);
+  const detail = `${parts.filter(Boolean).join(" · ")}. ${tr(c.mapNotAllowed ? "preflight.mapCacheBrowsed" : "preflight.mapCacheHow")}`;
+  return { level: online ? "unknown" : "bad", value: tr("preflight.value.stored", { pct: pct(least) }), rule: "", detail };
 }
 
 export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: number | undefined, ctx: CheckContext): CheckResult {
   const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
   const lim = threshold ?? THRESHOLDS[check]?.def ?? 0;
+  if (check === "mapCache") return mapCheck(ctx.mapCache, ctx.online ?? true);
   if (!t) return { level: "unknown", value: "—", rule: "" };
   switch (check) {
     case "gps":
@@ -321,8 +341,10 @@ export function useChecklist(): ChecklistState {
   const params = useApp((s) => s.params);
   const vehicleLost = useApp((s) => s.vehicleLost);
   const { settings, override, ticked } = usePreflight();
+  const mapCache = useMissionCache();
+  const online = useNet((n) => n.online);
   const profile = override ?? profileOf(t, params);
-  return computeChecklist(profile, itemsFor(profile, settings), t, ticked, { params, linkAgeOk: !!t && !vehicleLost && t.heartbeat_age_ms < 3000 });
+  return computeChecklist(profile, itemsFor(profile, settings), t, ticked, { params, linkAgeOk: !!t && !vehicleLost && t.heartbeat_age_ms < 3000, mapCache, online });
 }
 
 /** The checklist outside React. */
@@ -333,6 +355,8 @@ export function checklistNow(): ChecklistState {
   return computeChecklist(profile, itemsFor(profile, p.settings), a.t, p.ticked, {
     params: a.params,
     linkAgeOk: !!a.t && !a.vehicleLost && a.t.heartbeat_age_ms < 3000,
+    mapCache: useMissionCache.getState(),
+    online: useNet.getState().online,
   });
 }
 
