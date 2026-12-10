@@ -286,6 +286,8 @@
     "noVehicle": "Tiada kenderaan",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Angin",
+    "windCalm": "tenang",
     "prearmOk": "Sedia untuk ARM",
     "prearmBad": "Semakan pra-ARM gagal",
     "stale": "Terputus",
@@ -520,6 +522,8 @@
       "turnHelp": "Sian: lengkok yang diterbangnya pada kelajuan dan senget semasa (jejari pusingan). Ditunjuk melebihi 3 m/s dan senget 3°.",
       "tooltip": "Butiran semasa kursor",
       "tooltipHelp": "Letakkan kursor pada kenderaan untuk mod, ketinggian, kelajuan, bateri dan GPS.",
+      "wind": "Anak panah angin",
+      "windHelp": "Arah dan kelajuan angin di sebelah kenderaan, daripada anggaran anginnya sendiri. Anak panah menunjuk ke arah angin bertiup.",
       "iconStyle": "Ikon kenderaan",
       "iconStyleHelp": "Garis luar pada kaca gelap, atau siluet penuh dalam warna kenderaan.",
       "iconStyles": {
@@ -1153,6 +1157,7 @@
       "tuningExt": "Pelarasan lanjutan",
       "tuningGraph": "Graf pelarasan",
       "tuningNotch": "Penapis notch",
+      "tuningInitial": "Penalaan awal",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -3252,6 +3257,7 @@
       "vibe": "Getaran",
       "prearm": "Status pra-ARM",
       "aoa": "Sudut serang",
+      "wind": "Angin",
       "clock": "Jam",
       "messages": "Mesej autopilot"
     }

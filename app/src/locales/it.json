@@ -282,6 +282,8 @@
     "noVehicle": "Nessun veicolo",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Vento",
+    "windCalm": "calma",
     "prearmOk": "Pronto ad armare",
     "prearmBad": "Controlli pre-armo non superati",
     "stale": "Disconnesso",
@@ -500,6 +502,8 @@
       "turnHelp": "Ciano: l'arco che percorre alla velocità e all'inclinazione attuali (raggio di virata). Mostrato sopra 3 m/s e 3° di inclinazione.",
       "tooltip": "Dettagli al passaggio",
       "tooltipHelp": "Passa sopra un veicolo per vedere modalità, quota, velocità, batteria e GPS.",
+      "wind": "Freccia del vento",
+      "windHelp": "Direzione e velocità del vento accanto al veicolo, dalla sua stima del vento. La freccia indica dove soffia il vento.",
       "iconStyle": "Icona del veicolo",
       "iconStyleHelp": "Contorno su vetro scuro o sagoma piena nel colore del veicolo.",
       "iconStyles": {
@@ -1130,6 +1134,7 @@
       "tuningExt": "Taratura avanzata",
       "tuningGraph": "Grafico di taratura",
       "tuningNotch": "Filtro notch",
+      "tuningInitial": "Taratura iniziale",
       "transponder": "Transponder ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -3192,6 +3197,7 @@
       "vibe": "Vibrazioni",
       "prearm": "Stato pre-armo",
       "aoa": "Angolo d'attacco",
+      "wind": "Vento",
       "clock": "Orologio",
       "messages": "Messaggi dell'autopilota"
     }

@@ -282,6 +282,8 @@
     "noVehicle": "無載具",
     "battery2": "電池2",
     "xtrack": "XTE",
+    "wind": "風",
+    "windCalm": "無風",
     "prearmOk": "可以解鎖",
     "prearmBad": "解鎖前檢查未通過",
     "stale": "已中斷連線",
@@ -499,6 +501,8 @@
       "turnHelp": "青色：以目前速度與傾斜角飛行的弧線（轉彎半徑）。速度高於 3 m/s 且傾斜角 3° 以上時顯示。",
       "tooltip": "懸停詳細資料",
       "tooltipHelp": "將游標移到載具上，即可查看模式、高度、速度、電池與 GPS。",
+      "wind": "風向箭頭",
+      "windHelp": "在飛行器旁顯示其自身估算的風向和風速。箭頭指向風吹去的方向。",
       "iconStyle": "載具圖示",
       "iconStyleHelp": "深色玻璃底上的輪廓，或填滿載具顏色的剪影。",
       "iconStyles": {
@@ -1128,6 +1132,7 @@
       "tuningExt": "進階調參",
       "tuningGraph": "調參曲線",
       "tuningNotch": "陷波濾波器",
+      "tuningInitial": "初始調參",
       "transponder": "ADS-B 應答機",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -3198,6 +3203,7 @@
       "vibe": "振動",
       "prearm": "解鎖前狀態",
       "aoa": "攻角",
+      "wind": "風",
       "clock": "時鐘",
       "messages": "飛控訊息"
     }

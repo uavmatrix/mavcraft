@@ -286,6 +286,8 @@
     "noVehicle": "Aucun véhicule",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Vent",
+    "windCalm": "calme",
     "prearmOk": "Prêt à armer",
     "prearmBad": "Contrôles pré-armement en échec",
     "stale": "Déconnecté",
@@ -520,6 +522,8 @@
       "turnHelp": "Cyan : l'arc parcouru à sa vitesse et son inclinaison actuelles (rayon de virage). Affiché au-dessus de 3 m/s et 3° d'inclinaison.",
       "tooltip": "Détails au survol",
       "tooltipHelp": "Survolez un véhicule pour voir le mode, l'altitude, la vitesse, la batterie et le GPS.",
+      "wind": "Flèche de vent",
+      "windHelp": "Direction et vitesse du vent à côté du véhicule, d'après sa propre estimation. La flèche indique où souffle le vent.",
       "iconStyle": "Icône du véhicule",
       "iconStyleHelp": "Contour sur verre sombre, ou silhouette pleine à la couleur du véhicule.",
       "iconStyles": {
@@ -1153,6 +1157,7 @@
       "tuningExt": "Réglage avancé",
       "tuningGraph": "Graphe de réglage",
       "tuningNotch": "Filtre coupe-bande",
+      "tuningInitial": "Réglage initial",
       "transponder": "Transpondeur ADS-B",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -3253,6 +3258,7 @@
       "vibe": "Vibrations",
       "prearm": "État pré-armement",
       "aoa": "Angle d'attaque",
+      "wind": "Vent",
       "clock": "Horloge",
       "messages": "Messages du pilote automatique"
     }
