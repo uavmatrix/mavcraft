@@ -1,0 +1,56 @@
+{
+  "button": "Zur Flotte",
+  "buttonTitle": "Diesen Plan an mehrere Fahrzeuge senden, jedes auf eigener Route",
+  "needTwo": "Braucht zwei oder mehr Fahrzeuge in der Flotte",
+  "title": "An Flotte senden",
+  "help": "Jedes Fahrzeug bekommt eine eigene Kopie dieses Plans: nebeneinander mit Abstand zwischen den Routen oder mit eigenem Anteil an den Wegpunkten (Suchbahnen). Jedes kann höher fliegen als das vorherige, und sie starten nacheinander. Die Routen werden vor dem Senden zeitlich gegeneinander geprüft.",
+  "vehicles": "Fahrzeuge",
+  "include": "An dieses Fahrzeug senden",
+  "leaveOut": "Dieses Fahrzeug auslassen",
+  "pattern": {
+    "offset": "Nebeneinander",
+    "split": "Bahnen aufteilen"
+  },
+  "patternHelp": {
+    "offset": "Jedes Fahrzeug fliegt den ganzen Plan, seitlich versetzt zum nächsten",
+    "split": "Die Wegpunkte werden aufgeteilt: Jedes Fahrzeug fliegt seine eigene Reihe von Bahnen"
+  },
+  "side": "Abstand zwischen Routen",
+  "spread": "Routen verlaufen",
+  "spreadOpt": {
+    "centre": "Um den Plan herum",
+    "right": "Nach rechts",
+    "left": "Nach links"
+  },
+  "altStep": "Höhenstufe",
+  "gap": "Startabstand",
+  "minSep": "Mindestabstand",
+  "pickVehicles": "Wähle die Fahrzeuge aus, die diesen Plan erhalten.",
+  "closest": "Am nächsten: {{dist}} zwischen {{a}} und {{b}}, {{time}} nach dem Start",
+  "tooClose": "{{a}} und {{b}} kommen {{time}} nach dem Start auf {{dist}} nahe (Mindestabstand {{min}}). Vergrößere den Abstand oder füge eine Höhenstufe bzw. einen Startabstand hinzu.",
+  "mapTooClose": "{{a}} und {{b}}: {{dist}}",
+  "trailHint": "Routen, die näher als der Mindestabstand liegen, bleiben nur durch Höhenstufe oder Startabstand frei.",
+  "upload": "An {{count}} Fahrzeuge hochladen",
+  "uploadAnyway": "Trotzdem an {{count}} Fahrzeuge hochladen",
+  "armedHint": "Entwaffne die Fahrzeuge zuerst: Ein Flottenplan wird nur am Boden gesendet.",
+  "changed": "Der Plan wurde nach dem Senden geändert. Vor dem Start erneut hochladen.",
+  "slideStart": "Schieben, um {{count}} Fahrzeuge zu starten",
+  "releaseStart": "Loslassen zum Starten",
+  "stopAll": "Alle stoppen",
+  "offsetNote": "Fahrzeuge werden den Routen von links nach rechts in ihrer aktuellen Anordnung zugeordnet, damit sich beim Start niemand kreuzt. Jedes hebt dort ab, wo es steht.",
+  "splitNote": "Jedes Fahrzeug bekommt Start und Einstellungen vor den Wegpunkten, seine eigene Reihe von Bahnen und die Zeilen danach (Rückkehr oder Landung).",
+  "check": {
+    "unsupported": "Unbekannter Fahrzeugtyp: Es bekommt nichts",
+    "noMission": "Dieses Fahrzeug kann keine Missionen fliegen",
+    "linkLost": "Verbindung verloren",
+    "linkStale": "Verbindung ist langsam",
+    "noGps": "Noch kein GPS-Fix",
+    "lowBattery": "Akku {{pct}} %",
+    "inMission": "Fliegt gerade eine Mission: Diese ersetzt sie",
+    "groundTakeoff": "Der Plan hat einen Start; dieses Fahrzeug fährt",
+    "needsVtol": "Der Plan hat VTOL-Elemente; dieses Fahrzeug ist kein VTOL",
+    "planeNoTakeoff": "Ein Flugzeug braucht ein Startelement im Plan",
+    "outsideFence": "Zeile {{n}} liegt außerhalb des Geofence",
+    "noPosition": "Noch keine Position"
+  }
+}

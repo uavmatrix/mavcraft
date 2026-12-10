@@ -1,0 +1,56 @@
+{
+  "button": "Alla flotta",
+  "buttonTitle": "Invia questo piano a più veicoli, ognuno sul proprio percorso",
+  "needTwo": "Servono due o più veicoli nella flotta",
+  "title": "Invia alla flotta",
+  "help": "Ogni veicolo riceve una propria copia di questo piano: affiancati con una distanza tra i percorsi, oppure con la loro parte dei waypoint (linee di rilievo). Ognuno può volare più in alto del precedente e partono uno dopo l'altro. I percorsi vengono verificati tra loro nel tempo prima dell'invio.",
+  "vehicles": "Veicoli",
+  "include": "Invia a questo veicolo",
+  "leaveOut": "Escludi questo veicolo",
+  "pattern": {
+    "offset": "Affiancati",
+    "split": "Dividi le linee"
+  },
+  "patternHelp": {
+    "offset": "Ogni veicolo vola l'intero piano, spostato lateralmente rispetto al successivo",
+    "split": "I waypoint vengono ripartiti: ogni veicolo vola la propria serie di linee"
+  },
+  "side": "Distanza tra percorsi",
+  "spread": "I percorsi vanno",
+  "spreadOpt": {
+    "centre": "Attorno al piano",
+    "right": "A destra",
+    "left": "A sinistra"
+  },
+  "altStep": "Gradino di quota",
+  "gap": "Ritardo di partenza",
+  "minSep": "Mantieni distanza",
+  "pickVehicles": "Scegli i veicoli che riceveranno questo piano.",
+  "closest": "Più vicini: {{dist}} tra {{a}} e {{b}}, {{time}} dopo la partenza",
+  "tooClose": "{{a}} e {{b}} si avvicinano a meno di {{dist}} {{time}} dopo la partenza (mantieni distanza {{min}}). Allarga la distanza, aggiungi un gradino di quota o un ritardo di partenza.",
+  "mapTooClose": "{{a}} e {{b}}: {{dist}}",
+  "trailHint": "I percorsi più vicini della distanza di sicurezza restano liberi solo grazie al gradino di quota o al ritardo di partenza.",
+  "upload": "Carica su {{count}} veicoli",
+  "uploadAnyway": "Carica comunque su {{count}} veicoli",
+  "armedHint": "Disarma prima i veicoli: un piano di flotta viene inviato solo a terra.",
+  "changed": "Il piano è cambiato dopo l'invio. Caricalo di nuovo prima di avviare.",
+  "slideStart": "Scorri per avviare {{count}} veicoli",
+  "releaseStart": "Rilascia per avviare",
+  "stopAll": "Ferma tutti",
+  "offsetNote": "I veicoli vengono abbinati ai percorsi da sinistra a destra nella posizione in cui si trovano, così nessuno incrocia gli altri alla partenza. Ognuno decolla dal punto in cui si trova.",
+  "splitNote": "Ogni veicolo riceve decollo e impostazioni prima dei waypoint, la propria serie di linee e le righe successive (rientro o atterraggio).",
+  "check": {
+    "unsupported": "Tipo di veicolo sconosciuto: non riceve nulla",
+    "noMission": "Questo veicolo non può volare missioni",
+    "linkLost": "Collegamento perso",
+    "linkStale": "Collegamento lento",
+    "noGps": "Nessun fix GPS ancora",
+    "lowBattery": "Batteria {{pct}} %",
+    "inMission": "Sta volando una missione: questo la sostituisce",
+    "groundTakeoff": "Il piano ha un decollo; questo veicolo si muove a terra",
+    "needsVtol": "Il piano ha elementi VTOL; questo veicolo non è un VTOL",
+    "planeNoTakeoff": "Un aereo richiede un elemento di decollo nel piano",
+    "outsideFence": "La riga {{n}} è fuori dal geofence",
+    "noPosition": "Nessuna posizione ancora"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "button": "Ke armada",
+  "buttonTitle": "Kirim rencana ini ke beberapa kendaraan, masing-masing di rutenya sendiri",
+  "needTwo": "Perlu dua kendaraan atau lebih di armada",
+  "title": "Kirim ke armada",
+  "help": "Setiap kendaraan mendapat salinan rencana ini sendiri: berdampingan dengan jarak antar rute, atau bagiannya sendiri dari waypoint (jalur survei). Masing-masing bisa terbang lebih tinggi dari yang sebelumnya, dan mereka mulai satu per satu. Rute diperiksa satu sama lain menurut waktu sebelum dikirim.",
+  "vehicles": "Kendaraan",
+  "include": "Kirim ke kendaraan ini",
+  "leaveOut": "Tinggalkan kendaraan ini",
+  "pattern": {
+    "offset": "Berdampingan",
+    "split": "Bagi jalur"
+  },
+  "patternHelp": {
+    "offset": "Setiap kendaraan terbang seluruh rencana, digeser ke samping dari yang berikutnya",
+    "split": "Waypoint dibagi: setiap kendaraan terbang rangkaian jalurnya sendiri"
+  },
+  "side": "Jarak antar rute",
+  "spread": "Rute bergerak",
+  "spreadOpt": {
+    "centre": "Mengelilingi rencana",
+    "right": "Ke kanan",
+    "left": "Ke kiri"
+  },
+  "altStep": "Selisih ketinggian",
+  "gap": "Jeda mulai",
+  "minSep": "Jaga jarak",
+  "pickVehicles": "Pilih kendaraan yang akan menerima rencana ini.",
+  "closest": "Terdekat: {{dist}} antara {{a}} dan {{b}}, {{time}} setelah mulai",
+  "tooClose": "{{a}} dan {{b}} berada dalam jarak {{dist}} satu sama lain {{time}} setelah mulai (jaga jarak {{min}}). Perlebar jarak, tambah selisih ketinggian, atau jeda mulai.",
+  "mapTooClose": "{{a}} dan {{b}}: {{dist}}",
+  "trailHint": "Rute yang lebih dekat dari jarak aman hanya tetap aman melalui selisih ketinggian atau jeda mulai.",
+  "upload": "Unggah ke {{count}} kendaraan",
+  "uploadAnyway": "Tetap unggah ke {{count}} kendaraan",
+  "armedHint": "Disarm kendaraan dulu: rencana armada hanya dikirim saat di darat.",
+  "changed": "Rencana berubah setelah dikirim. Unggah lagi sebelum memulai.",
+  "slideStart": "Geser untuk memulai {{count}} kendaraan",
+  "releaseStart": "Lepas untuk memulai",
+  "stopAll": "Hentikan semua",
+  "offsetNote": "Kendaraan dicocokkan ke rute dari kiri ke kanan sesuai posisinya, sehingga tidak ada yang saling silang saat mulai. Masing-masing lepas landas dari posisinya.",
+  "splitNote": "Setiap kendaraan mendapat lepas landas dan pengaturan sebelum waypoint, rangkaian jalurnya sendiri, dan baris setelahnya (kembali atau mendarat).",
+  "check": {
+    "unsupported": "Tipe kendaraan tidak dikenal: tidak mendapat apa pun",
+    "noMission": "Kendaraan ini tidak bisa terbang misi",
+    "linkLost": "Tautan hilang",
+    "linkStale": "Tautan lambat",
+    "noGps": "Belum ada fix GPS",
+    "lowBattery": "Baterai {{pct}} %",
+    "inMission": "Sedang terbang misi: ini akan menggantikannya",
+    "groundTakeoff": "Rencana punya lepas landas; kendaraan ini berjalan di darat",
+    "needsVtol": "Rencana punya item VTOL; kendaraan ini bukan VTOL",
+    "planeNoTakeoff": "Pesawat butuh item lepas landas di rencana",
+    "outsideFence": "Baris {{n}} di luar fence",
+    "noPosition": "Belum ada posisi"
+  }
+}

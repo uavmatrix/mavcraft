@@ -36,6 +36,9 @@ name: ArduPilot SITL
 #             four copters: a spaced takeoff (4 s apart), formation flight
 #             (Vee and column around a leader), a second formation at the
 #             same time that takes a wingman over, and leaving on Return.
+#             Then one plan sent to three copters (Send to fleet): each its
+#             own offset route in one upload, a spaced start, every copter
+#             reaches its own waypoints and they stay 10 m or more apart.
 #   heli:     traditional helicopter setup on ArduCopter heli SITL: the
 #             swashplate servo test, collective range and direction, and the
 #             rotor speed controller's output with the motor interlock.
@@ -300,6 +303,7 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl-tracker/arducopter" ARDUPILOT_SITL_TRACKER="$HOME/sitl-tracker/antennatracker" ARDUPILOT_PARAMS="$HOME/sitl-tracker/copter.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_follow -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_formation -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_fleet_mission -- --nocapture
 
   # Traditional helicopter setup (tests/ardupilot_sitl_heli.rs) on the heli
   # build of ArduCopter, a separate binary (./waf heli), cached on its own.

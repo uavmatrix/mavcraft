@@ -1,0 +1,56 @@
+{
+  "button": "À la flotte",
+  "buttonTitle": "Envoyer ce plan à plusieurs véhicules, chacun sur sa propre route",
+  "needTwo": "Il faut deux véhicules ou plus dans la flotte",
+  "title": "Envoyer à la flotte",
+  "help": "Chaque véhicule reçoit sa propre copie de ce plan : côte à côte avec un écart entre les routes, ou sa part des waypoints (lignes de relevé). Chacun peut voler plus haut que le précédent, et ils décollent les uns après les autres. Les routes sont vérifiées entre elles dans le temps avant l'envoi.",
+  "vehicles": "Véhicules",
+  "include": "Envoyer à ce véhicule",
+  "leaveOut": "Exclure ce véhicule",
+  "pattern": {
+    "offset": "Côte à côte",
+    "split": "Répartir les lignes"
+  },
+  "patternHelp": {
+    "offset": "Chaque véhicule vole tout le plan, décalé latéralement par rapport au suivant",
+    "split": "Les waypoints sont répartis : chaque véhicule vole sa propre série de lignes"
+  },
+  "side": "Écart entre routes",
+  "spread": "Les routes vont",
+  "spreadOpt": {
+    "centre": "Autour du plan",
+    "right": "À droite",
+    "left": "À gauche"
+  },
+  "altStep": "Décalage d'altitude",
+  "gap": "Écart de départ",
+  "minSep": "Distance minimale",
+  "pickVehicles": "Choisissez les véhicules qui recevront ce plan.",
+  "closest": "Le plus proche : {{dist}} entre {{a}} et {{b}}, {{time}} après le départ",
+  "tooClose": "{{a}} et {{b}} passent à {{dist}} l'un de l'autre {{time}} après le départ (distance minimale {{min}}). Élargissez l'écart, ajoutez un décalage d'altitude ou un écart de départ.",
+  "mapTooClose": "{{a}} et {{b}} : {{dist}}",
+  "trailHint": "Les routes plus proches que la distance minimale ne restent séparées que grâce au décalage d'altitude ou à l'écart de départ.",
+  "upload": "Envoyer à {{count}} véhicules",
+  "uploadAnyway": "Envoyer quand même à {{count}} véhicules",
+  "armedHint": "Désarmez d'abord les véhicules : un plan de flotte n'est envoyé qu'au sol.",
+  "changed": "Le plan a changé après l'envoi. Renvoyez-le avant le départ.",
+  "slideStart": "Glisser pour lancer {{count}} véhicules",
+  "releaseStart": "Relâcher pour lancer",
+  "stopAll": "Tout arrêter",
+  "offsetNote": "Les véhicules sont associés aux routes de gauche à droite selon leur position, pour que personne ne se croise au départ. Chacun décolle là où il se trouve.",
+  "splitNote": "Chaque véhicule reçoit le décollage et les réglages avant les waypoints, sa propre série de lignes et les lignes suivantes (retour ou atterrissage).",
+  "check": {
+    "unsupported": "Type de véhicule inconnu : il ne reçoit rien",
+    "noMission": "Ce véhicule ne peut pas voler de missions",
+    "linkLost": "Liaison perdue",
+    "linkStale": "Liaison lente",
+    "noGps": "Pas encore de fix GPS",
+    "lowBattery": "Batterie {{pct}} %",
+    "inMission": "Vol de mission en cours : ceci le remplace",
+    "groundTakeoff": "Le plan contient un décollage ; ce véhicule roule",
+    "needsVtol": "Le plan contient des éléments VTOL ; ce véhicule n'est pas un VTOL",
+    "planeNoTakeoff": "Un avion a besoin d'un élément de décollage dans le plan",
+    "outsideFence": "La ligne {{n}} est hors de la géoclôture",
+    "noPosition": "Pas encore de position"
+  }
+}

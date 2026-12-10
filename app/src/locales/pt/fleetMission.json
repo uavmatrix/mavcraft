@@ -1,0 +1,56 @@
+{
+  "button": "Para a frota",
+  "buttonTitle": "Envie este plano para vários veículos, cada um na sua própria rota",
+  "needTwo": "É preciso ter dois ou mais veículos na frota",
+  "title": "Enviar para a frota",
+  "help": "Cada veículo recebe a sua própria cópia deste plano: lado a lado com uma folga entre as rotas, ou com a sua parte dos waypoints (linhas de levantamento). Cada um pode voar mais alto do que o anterior, e eles começam um após o outro. As rotas são verificadas entre si ao longo do tempo antes de qualquer envio.",
+  "vehicles": "Veículos",
+  "include": "Enviar para este veículo",
+  "leaveOut": "Deixar este veículo de fora",
+  "pattern": {
+    "offset": "Lado a lado",
+    "split": "Dividir as linhas"
+  },
+  "patternHelp": {
+    "offset": "Cada veículo voa o plano inteiro, deslocado lateralmente em relação ao seguinte",
+    "split": "Os waypoints são distribuídos: cada veículo voa a sua própria sequência de linhas"
+  },
+  "side": "Folga entre rotas",
+  "spread": "As rotas vão",
+  "spreadOpt": {
+    "centre": "Em volta do plano",
+    "right": "Para a direita",
+    "left": "Para a esquerda"
+  },
+  "altStep": "Degrau de altura",
+  "gap": "Atraso de início",
+  "minSep": "Manter afastado",
+  "pickVehicles": "Escolha os veículos que receberão este plano.",
+  "closest": "Mais próximo: {{dist}} entre {{a}} e {{b}}, {{time}} após o início",
+  "tooClose": "{{a}} e {{b}} ficam a menos de {{dist}} um do outro {{time}} após o início (manter afastado {{min}}). Aumente a folga, adicione um degrau de altura ou um atraso de início.",
+  "mapTooClose": "{{a}} e {{b}}: {{dist}}",
+  "trailHint": "Rotas mais próximas do que a distância mínima só ficam livres com o degrau de altura ou o atraso de início.",
+  "upload": "Enviar para {{count}} veículos",
+  "uploadAnyway": "Enviar mesmo assim para {{count}} veículos",
+  "armedHint": "Desarme os veículos primeiro: um plano de frota só é enviado no solo.",
+  "changed": "O plano mudou depois de enviado. Envie novamente antes de iniciar.",
+  "slideStart": "Deslize para iniciar {{count}} veículos",
+  "releaseStart": "Solte para iniciar",
+  "stopAll": "Parar tudo",
+  "offsetNote": "Os veículos são associados às rotas da esquerda para a direita conforme estão, para que ninguém cruze no início. Cada um decola de onde está.",
+  "splitNote": "Cada veículo recebe a decolagem e as configurações antes dos waypoints, a sua própria sequência de linhas e as linhas depois (retorno ou pouso).",
+  "check": {
+    "unsupported": "Tipo de veículo desconhecido: não recebe nada",
+    "noMission": "Este veículo não pode voar missões",
+    "linkLost": "Link perdido",
+    "linkStale": "Link lento",
+    "noGps": "Sem fixação GPS ainda",
+    "lowBattery": "Bateria {{pct}} %",
+    "inMission": "Voando uma missão agora: isto a substitui",
+    "groundTakeoff": "O plano tem decolagem; este veículo se desloca no solo",
+    "needsVtol": "O plano tem itens VTOL; este veículo não é VTOL",
+    "planeNoTakeoff": "Um avião precisa de um item de decolagem no plano",
+    "outsideFence": "A linha {{n}} está fora da cerca",
+    "noPosition": "Sem posição ainda"
+  }
+}

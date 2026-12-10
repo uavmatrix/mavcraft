@@ -1,0 +1,56 @@
+{
+  "button": "Laivastolle",
+  "buttonTitle": "Lähetä tämä suunnitelma useille kulkuneuvoille, kullakin oma reittinsä",
+  "needTwo": "Laivastossa on oltava vähintään kaksi kulkuneuvoa",
+  "title": "Lähetä laivastolle",
+  "help": "Jokainen kulkuneuvo saa oman kopion tästä suunnitelmasta: rinnakkain reittien välillä välimatkan kanssa tai oman osuuden välipisteistä (mittauslinjat). Jokainen voi lentää korkeammalla kuin edellinen, ja ne lähtevät peräkkäin. Reitit tarkistetaan keskenään ajan suhteen ennen lähetystä.",
+  "vehicles": "Kulkuneuvot",
+  "include": "Lähetä tälle kulkuneuvolle",
+  "leaveOut": "Jätä tämä kulkuneuvo pois",
+  "pattern": {
+    "offset": "Rinnakkain",
+    "split": "Jaa linjat"
+  },
+  "patternHelp": {
+    "offset": "Jokainen kulkuneuvo lentää koko suunnitelman, siirrettynä sivulle seuraavasta",
+    "split": "Välipisteet jaetaan: jokainen kulkuneuvo lentää oman linjaosuutensa"
+  },
+  "side": "Väli reittien välillä",
+  "spread": "Reitit kulkevat",
+  "spreadOpt": {
+    "centre": "Suunnitelman ympärillä",
+    "right": "Oikealle",
+    "left": "Vasemmalle"
+  },
+  "altStep": "Korkeusporras",
+  "gap": "Lähtöväli",
+  "minSep": "Pidä erillään",
+  "pickVehicles": "Valitse kulkuneuvot, jotka saavat tämän suunnitelman.",
+  "closest": "Lähimpänä: {{dist}} kulkuneuvojen {{a}} ja {{b}} välillä, {{time}} lähdöstä",
+  "tooClose": "{{a}} ja {{b}} tulevat {{time}} lähdöstä kohdassa {{dist}} päähän toisistaan (pidä erillään {{min}}). Lisää väliä, korkeusportaita tai lähtöväliä.",
+  "mapTooClose": "{{a}} ja {{b}}: {{dist}}",
+  "trailHint": "Reitit, jotka ovat lähempänä kuin erillään pidon etäisyys, pysyvät erillään vain korkeusportaan tai lähtövälin avulla.",
+  "upload": "Lähetä {{count}} kulkuneuvolle",
+  "uploadAnyway": "Lähetä silti {{count}} kulkuneuvolle",
+  "armedHint": "Poista kulkuneuvojen lukitus ensin: laivastosuunnitelma lähetetään vain maassa.",
+  "changed": "Suunnitelma muuttui lähetyksen jälkeen. Lähetä uudelleen ennen käynnistystä.",
+  "slideStart": "Liu'uta käynnistääksesi {{count}} kulkuneuvoa",
+  "releaseStart": "Vapauta käynnistääksesi",
+  "stopAll": "Pysäytä kaikki",
+  "offsetNote": "Kulkuneuvot liitetään reitteihin vasemmalta oikealle nykyisten paikkojen mukaan, joten kukaan ei ylitä toista lähdössä. Jokainen nousee siitä, missä on.",
+  "splitNote": "Jokainen kulkuneuvo saa nousun ja asetukset ennen välipisteitä, oman linjaosuutensa ja sen jälkeiset rivit (paluu tai lasku).",
+  "check": {
+    "unsupported": "Tuntematon kulkuneuvotyyppi: ei saa mitään",
+    "noMission": "Tämä kulkuneuvo ei voi lentää tehtäviä",
+    "linkLost": "Yhteys katkesi",
+    "linkStale": "Yhteys on hidas",
+    "noGps": "Ei GPS-paikannusta vielä",
+    "lowBattery": "Akku {{pct}} %",
+    "inMission": "Lentää parhaillaan tehtävää: tämä korvaa sen",
+    "groundTakeoff": "Suunnitelmassa on nousu; tämä kulkuneuvo ajaa",
+    "needsVtol": "Suunnitelmassa on VTOL-kohteita; tämä kulkuneuvo ei ole VTOL",
+    "planeNoTakeoff": "Lentokone tarvitsee suunnitelmaan nousukohteen",
+    "outsideFence": "Rivi {{n}} on aidan ulkopuolella",
+    "noPosition": "Ei vielä sijaintia"
+  }
+}

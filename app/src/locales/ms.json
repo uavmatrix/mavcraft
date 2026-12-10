@@ -2837,7 +2837,9 @@
       "setOrigin": "Tetapkan asal EKF",
       "gimbal": "Halakan gimbal",
       "missionCurrent": "Teruskan misi dari item",
-      "jumpTag": "Lompat ke tag"
+      "jumpTag": "Lompat ke tag",
+      "uploadMission": "Muat naik misi",
+      "flyMission": "Terbang misi"
     },
     "impact": {
       "arm": "ARM dalam {{mode}}",
@@ -2886,7 +2888,8 @@
       "atItem": "Sudah di item itu",
       "unsupported": "Jenis kenderaan belum diketahui: hanya nyahdiarm dibenarkan",
       "notForVehicle": "Tidak terpakai untuk kenderaan ini",
-      "noTakeoff": "Tidak berlepas atas arahan (guna misi atau mod TAKEOFF)"
+      "noTakeoff": "Tidak berlepas atas arahan (guna misi atau mod TAKEOFF)",
+      "noMission": "Tiada misi untuk kenderaan ini"
     },
     "warn": {
       "linkLost": "Pautan hilang {{s}} s lalu; arahan mungkin tidak sampai",
@@ -2983,7 +2986,9 @@
       "origin": "asal EKF",
       "gimbal": "gimbal",
       "missionItem": "item misi",
-      "jumpTag": "lompat"
+      "jumpTag": "lompat",
+      "upload": "muat naik misi",
+      "start": "permulaan misi"
     },
     "fail": {
       "rejected": "Ditolak{{detail}}",

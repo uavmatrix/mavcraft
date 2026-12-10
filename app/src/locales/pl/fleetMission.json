@@ -1,0 +1,56 @@
+{
+  "button": "Do floty",
+  "buttonTitle": "Wyślij ten plan do kilku pojazdów, każdego na własnej trasie",
+  "needTwo": "Potrzebne są dwa lub więcej pojazdy we flocie",
+  "title": "Wyślij do floty",
+  "help": "Każdy pojazd dostaje własną kopię tego planu: obok siebie z odstępem między trasami albo swoją część punktów drogi (pasy przeglądu). Każdy może lecieć wyżej niż poprzedni, a startują jeden po drugim. Trasy są sprawdzane względem siebie w czasie, zanim cokolwiek zostanie wysłane.",
+  "vehicles": "Pojazdy",
+  "include": "Wyślij do tego pojazdu",
+  "leaveOut": "Pomiń ten pojazd",
+  "pattern": {
+    "offset": "Obok siebie",
+    "split": "Podziel pasy"
+  },
+  "patternHelp": {
+    "offset": "Każdy pojazd leci cały plan, przesunięty w bok względem następnego",
+    "split": "Punkty drogi są rozdzielone: każdy pojazd leci własnym zestawem pasów"
+  },
+  "side": "Odstęp między trasami",
+  "spread": "Trasy idą",
+  "spreadOpt": {
+    "centre": "Dookoła planu",
+    "right": "W prawo",
+    "left": "W lewo"
+  },
+  "altStep": "Skok wysokości",
+  "gap": "Odstęp startu",
+  "minSep": "Zachowaj odstęp",
+  "pickVehicles": "Wybierz pojazdy, które otrzymają ten plan.",
+  "closest": "Najbliżej: {{dist}} między {{a}} a {{b}}, {{time}} po starcie",
+  "tooClose": "{{a}} i {{b}} zbliżają się na {{dist}} {{time}} po starcie (zachowaj odstęp {{min}}). Zwiększ odstęp albo dodaj skok wysokości lub odstęp startu.",
+  "mapTooClose": "{{a}} i {{b}}: {{dist}}",
+  "trailHint": "Trasy bliżej niż odstęp bezpieczny pozostają rozdzielone tylko dzięki skokowi wysokości lub odstępowi startu.",
+  "upload": "Wyślij do {{count}} pojazdów",
+  "uploadAnyway": "Wyślij mimo to do {{count}} pojazdów",
+  "armedHint": "Najpierw rozbrój pojazdy: plan floty wysyła się tylko na ziemi.",
+  "changed": "Plan zmienił się po wysłaniu. Wyślij ponownie przed startem.",
+  "slideStart": "Przesuń, aby uruchomić {{count}} pojazdy",
+  "releaseStart": "Puść, aby uruchomić",
+  "stopAll": "Zatrzymaj wszystkie",
+  "offsetNote": "Pojazdy są przypisywane do tras od lewej do prawej, zgodnie z ich aktualnym położeniem, więc nikt nie przecina innych na starcie. Każdy startuje z miejsca, w którym stoi.",
+  "splitNote": "Każdy pojazd dostaje start i ustawienia przed punktami drogi, swój zestaw pasów oraz wiersze po nich (powrót lub lądowanie).",
+  "check": {
+    "unsupported": "Nieznany typ pojazdu: nie dostaje nic",
+    "noMission": "Ten pojazd nie może wykonywać misji",
+    "linkLost": "Utracono łącze",
+    "linkStale": "Łącze wolne",
+    "noGps": "Brak jeszcze poprawki GPS",
+    "lowBattery": "Bateria {{pct}} %",
+    "inMission": "Teraz leci misją: to ją zastąpi",
+    "groundTakeoff": "Plan ma start; ten pojazd jedzie",
+    "needsVtol": "Plan ma elementy VTOL; ten pojazd nie jest VTOL",
+    "planeNoTakeoff": "Samolot potrzebuje elementu startu w planie",
+    "outsideFence": "Wiersz {{n}} jest poza ogrodzeniem",
+    "noPosition": "Brak jeszcze pozycji"
+  }
+}

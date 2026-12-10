@@ -1,0 +1,159 @@
+// "Send to fleet" in the Plan view: which vehicles get the plan, the pattern
+// options (kept between sessions), the computed plan the card and the map
+// layer share, and sending it: one upload job, then one spaced start.
+import { create } from "zustand";
+import i18n from "../i18n";
+import { core, type FleetAction } from "./core";
+import { definePrefs } from "./prefs";
+import { useApp } from "./store";
+import { registerJob, useFleet } from "./fleet";
+import { useGeo } from "./geofence";
+import { CMD } from "./mission";
+import { MAX_GAP } from "./fleetPlan";
+import { SYNC_DEFAULTS, planSync, type SyncOptions, type SyncPlan } from "./missionSync";
+import { errorText } from "./actions";
+import { useSurvey } from "./surveyState";
+import { useLanding } from "./landingState";
+
+type Saved = Omit<SyncOptions, "speed">;
+const SAVED_DEFAULTS: Saved = { pattern: SYNC_DEFAULTS.pattern, side: SYNC_DEFAULTS.side, spread: SYNC_DEFAULTS.spread, altStep: SYNC_DEFAULTS.altStep, gap: SYNC_DEFAULTS.gap, minSep: SYNC_DEFAULTS.minSep };
+export const useSyncPrefs = definePrefs<Saved>("fleetMission", SAVED_DEFAULTS);
+
+interface FleetMissionState {
+  open: boolean;
+  /** Vehicles picked to get the plan. */
+  targets: number[];
+  plan: SyncPlan | null;
+  /** The upload job, then the start job (fleet job ids). */
+  uploadJob: number | null;
+  startJob: number | null;
+  /** The plan the upload carried, so a later edit shows it needs sending again. */
+  sent: string | null;
+  set: (p: Partial<Omit<FleetMissionState, "set">>) => void;
+}
+
+export const useFleetMission = create<FleetMissionState>()((set) => ({
+  open: false,
+  targets: [],
+  plan: null,
+  uploadJob: null,
+  startJob: null,
+  sent: null,
+  set: (p) => set(p),
+}));
+
+export function openFleetMission() {
+  const f = useFleet.getState();
+  // Start with the selected vehicles, else all of them.
+  const targets = f.selection.length > 1 ? f.selection : f.vehicles.map((v) => v.sysid);
+  useFleetMission.getState().set({ open: true, targets, uploadJob: null, startJob: null, sent: null });
+  recompute();
+}
+
+export function closeFleetMission() {
+  useFleetMission.getState().set({ open: false, plan: null });
+}
+
+/** Options with the plan speed from the Plan toolbar. */
+export function syncOptions(): SyncOptions {
+  const p = useSyncPrefs.getState();
+  const saved = Object.fromEntries(Object.keys(SAVED_DEFAULTS).map((k) => [k, p[k as keyof Saved]])) as Saved;
+  return { ...saved, speed: useApp.getState().settings.planSpeed };
+}
+
+// Vehicles move a little all the time; only a real change of where they
+// stand (or of anything else) recomputes the plan.
+let lastKey = "";
+export function recompute(force = false) {
+  const st = useFleetMission.getState();
+  if (!st.open) return;
+  const vs = useFleet.getState().vehicles.filter((v) => st.targets.includes(v.sysid));
+  const mission = useApp.getState().mission;
+  const zones = useGeo.getState().zones;
+  const o = syncOptions();
+  const key = JSON.stringify([
+    mission,
+    zones,
+    o,
+    vs.map((v) => [v.sysid, v.lat.toFixed(5), v.lon.toFixed(5), v.has_position, v.health, v.armed, v.mode, v.gps_fix, Math.round(v.battery_remaining / 5), v.home_lat.toFixed(5), v.home_lon.toFixed(5)]),
+  ]);
+  if (!force && key === lastKey && st.plan) return;
+  lastKey = key;
+  st.set({ plan: planSync(mission, vs, o, zones) });
+}
+
+useApp.subscribe((s, p) => (s.mission !== p.mission || s.settings.planSpeed !== p.settings.planSpeed) && recompute());
+useFleet.subscribe((s, p) => s.vehicles !== p.vehicles && recompute());
+useGeo.subscribe((s, p) => s.zones !== p.zones && recompute());
+useSyncPrefs.subscribe(() => recompute());
+
+/** A fingerprint of what would be uploaded now. */
+export function planKey(plan: SyncPlan | null) {
+  return plan ? JSON.stringify(plan.rows.map((r) => [r.sysid, r.items.map((i) => [i.command, i.x, i.y, i.z, i.param1, i.param2, i.param3, i.param4, i.frame])])) : "";
+}
+
+/** Vehicles that will be sent the plan: those with nothing blocking them. */
+export function sendable(plan: SyncPlan | null) {
+  return plan ? plan.rows.filter((r) => !r.check.blocks.length) : [];
+}
+
+/** Write each vehicle's own mission, all at once. */
+export async function uploadAll() {
+  const plan = useFleetMission.getState().plan;
+  const rows = sendable(plan);
+  if (!rows.length) return;
+  const action: FleetAction = { kind: "uploadMission", missions: rows.map((r) => [r.sysid, r.items]) };
+  try {
+    const id = await core.fleetRun(action, rows.map((r) => r.sysid));
+    registerJob(id, "uploadMission", i18nLabel("uploadMission"), rows.map((r) => r.sysid), action);
+    useFleetMission.getState().set({ uploadJob: id, startJob: null, sent: planKey(plan) });
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+  }
+}
+
+/** Vehicles whose upload finished, in start order. */
+export function uploaded(): number[] {
+  const st = useFleetMission.getState();
+  const job = st.uploadJob !== null ? useFleet.getState().jobs[st.uploadJob] : undefined;
+  if (!job || !st.plan) return [];
+  return st.plan.rows.filter((r) => job.rows[r.sysid]?.state === "done").map((r) => r.sysid);
+}
+
+/**
+ * Start every vehicle that got its mission, one after another with the gap
+ * between them: take off to the mission's takeoff height, then fly it.
+ * Only from the card's slide-to-confirm.
+ */
+export async function startAll() {
+  const st = useFleetMission.getState();
+  const targets = uploaded();
+  if (!targets.length || !st.plan) return;
+  const fallback = useApp.getState().settings.takeoffAlt;
+  const alts: [number, number][] = targets.map((s) => {
+    const items = st.plan!.rows.find((r) => r.sysid === s)!.items;
+    const tk = items.find((it) => it.command === CMD.NAV_TAKEOFF);
+    return [s, tk && tk.z > 0 ? tk.z : fallback];
+  });
+  const action: FleetAction = { kind: "flyMission", alt: fallback, alts };
+  const gap = Math.min(MAX_GAP, Math.max(0, syncOptions().gap));
+  try {
+    const id = await core.fleetRun(action, targets, targets.length > 1 && gap > 0 ? gap : undefined);
+    registerJob(id, "flyMission", i18nLabel("flyMission"), targets, action);
+    // Show each vehicle's wait for its turn.
+    const job = useFleet.getState().jobs[id];
+    targets.forEach((s, i) => job.rows[s] && i > 0 && gap > 0 && (job.rows[s] = { ...job.rows[s], delay: Math.round(i * gap * 10) / 10 }));
+    useFleet.getState().set({ jobs: { ...useFleet.getState().jobs } });
+    useFleetMission.getState().set({ startJob: id });
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+  }
+}
+
+function i18nLabel(kind: "uploadMission" | "flyMission") {
+  return i18n.t(`fleet.action.${kind}`);
+}
+
+// One tool on the Plan map at a time: a survey or landing being drawn closes this card.
+useSurvey.subscribe((s, p) => s.shape && !p.shape && closeFleetMission());
+useLanding.subscribe((s, p) => s.pattern && !p.pattern && closeFleetMission());

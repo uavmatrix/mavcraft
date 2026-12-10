@@ -1,0 +1,56 @@
+{
+  "button": "发送到机队",
+  "buttonTitle": "将此计划发送给多架飞行器，每架走自己的航线",
+  "needTwo": "机队中需要两架或以上飞行器",
+  "title": "发送到机队",
+  "help": "每架飞行器都会获得此计划的独立副本：与航线之间留有间隔并排飞行，或分担航点（测绘航线）。每架可以比前一架飞得更高，并依次起飞。发送前会按时间检查各航线之间的冲突。",
+  "vehicles": "飞行器",
+  "include": "发送到此飞行器",
+  "leaveOut": "排除此飞行器",
+  "pattern": {
+    "offset": "并排飞行",
+    "split": "分配航线"
+  },
+  "patternHelp": {
+    "offset": "每架飞行器飞行完整计划，相对下一架横向偏移",
+    "split": "航点分配：每架飞行器飞自己的那组航线"
+  },
+  "side": "航线间距",
+  "spread": "航线方向",
+  "spreadOpt": {
+    "centre": "围绕计划",
+    "right": "向右",
+    "left": "向左"
+  },
+  "altStep": "高度错开",
+  "gap": "起飞间隔",
+  "minSep": "保持间距",
+  "pickVehicles": "选择要接收此计划的飞行器。",
+  "closest": "最近距离：{{a}} 与 {{b}} 之间为 {{dist}}，起飞后 {{time}}",
+  "tooClose": "{{a}} 与 {{b}} 在起飞后 {{time}} 时将相距 {{dist}} 以内（保持间距 {{min}}）。请加大间距，或增加高度错开或起飞间隔。",
+  "mapTooClose": "{{a}} 与 {{b}}：{{dist}}",
+  "trailHint": "间距小于保持间距的航线，只能依靠高度错开或起飞间隔来保证安全。",
+  "upload": "上传到 {{count}} 架飞行器",
+  "uploadAnyway": "仍要上传到 {{count}} 架飞行器",
+  "armedHint": "请先上锁飞行器：机队计划只能在地面发送。",
+  "changed": "发送后计划已更改。起飞前请重新上传。",
+  "slideStart": "滑动以启动 {{count}} 架飞行器",
+  "releaseStart": "松开以启动",
+  "stopAll": "全部停止",
+  "offsetNote": "飞行器按当前位置从左到右匹配航线，因此起飞时不会互相交叉。每架飞行器从所在位置起飞。",
+  "splitNote": "每架飞行器会先执行起飞和设置，再执行其负责的航线，之后是后续行（返航或降落）。",
+  "check": {
+    "unsupported": "未知飞行器类型：不会分配任何内容",
+    "noMission": "此飞行器无法执行任务",
+    "linkLost": "链路丢失",
+    "linkStale": "链路缓慢",
+    "noGps": "尚无 GPS 定位",
+    "lowBattery": "电量 {{pct}} %",
+    "inMission": "正在执行任务：此计划将替代它",
+    "groundTakeoff": "计划包含起飞；此飞行器将在地面行驶",
+    "needsVtol": "计划包含 VTOL 项目；此飞行器不是 VTOL",
+    "planeNoTakeoff": "固定翼飞机需要计划中包含起飞项目",
+    "outsideFence": "第 {{n}} 行超出围栏范围",
+    "noPosition": "尚无位置"
+  }
+}
