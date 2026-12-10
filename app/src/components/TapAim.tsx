@@ -5,22 +5,25 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
 import { usePayload, watchPayload } from "../lib/payload";
-import { aimAt, imagePoint, pictureOf } from "../lib/tapAim";
+import { aimAt, aimParts, imagePoint, pictureOf } from "../lib/tapAim";
 
 /** How long the ring at a clicked spot shows, ms. */
 const RING_MS = 650;
 
 export function TapAim({ url }: { url: string }) {
-  const on = useApp((s) => s.settings.videoTapAim.includes(url));
+  const on = useApp((s) => !!s.settings.videoTapAim[url]);
   if (!on) return null;
-  return <TapAimLayer />;
+  return <TapAimLayer url={url} />;
 }
 
-function TapAimLayer() {
+function TapAimLayer({ url }: { url: string }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const [ring, setRing] = useState<{ x: number; y: number; n: number } | null>(null);
-  const ready = usePayload((s) => !!s.view?.gimbals.length);
+  const binding = useApp((s) => s.settings.videoTapAim[url]);
+  const view = usePayload((s) => s.view);
+  // Dimmed while this stream's vehicle isn't the active one or has no gimbal.
+  const ready = aimParts(binding, view).ok;
 
   // The gimbal's attitude is needed to aim from: keep it fresh while on.
   useEffect(() => watchPayload(), []);
@@ -38,7 +41,7 @@ function TapAimLayer() {
     if (!pic || !p) return;
     const r = area.getBoundingClientRect();
     setRing({ x: e.clientX - r.left, y: e.clientY - r.top, n: (ring?.n ?? 0) + 1 });
-    void aimAt(p.x, p.y, pic.width / pic.height);
+    void aimAt(url, p.x, p.y, pic.width / pic.height);
   };
 
   const line = ready ? "bg-white/55" : "bg-white/25";
@@ -46,7 +49,7 @@ function TapAimLayer() {
     <div
       ref={box}
       className="absolute inset-0 cursor-crosshair"
-      title={ready ? t("video.tapAim.help") : t("video.tapAim.noGimbal")}
+      title={t(ready ? "video.tapAim.help" : "video.tapAim.notReady")}
       aria-label={t("video.tapAim.menu")}
       data-tap-aim
       onClick={onClick}

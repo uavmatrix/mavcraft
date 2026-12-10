@@ -7,7 +7,8 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 import type { CameraView, GimbalView, PayloadView } from "./core";
 import { usePayload } from "./payload";
 import { useApp } from "./store";
-import { aimAt, contentBox, fovFor, imagePoint, setTapAim, vfovFrom } from "./tapAim";
+import { useFleet } from "./fleet";
+import { aimAt, aimParts, contentBox, fovFor, imagePoint, setTapAim, setTapAimBinding, vfovFrom } from "./tapAim";
 
 const gimbal = (over: Partial<GimbalView> = {}): GimbalView => ({
   comp: 1,
@@ -56,7 +57,9 @@ const view = (gimbals: GimbalView[], cameras: CameraView[] = []): PayloadView =>
 
 beforeEach(() => {
   invoke.mockClear();
-  useApp.getState().setSettings({ videoTapAim: [], tapAimFov: null });
+  useApp.getState().setSettings({ videoTapAim: {} });
+  usePayload.setState({ view: null });
+  useFleet.setState({ vehicles: [] });
 });
 
 describe("contentBox", () => {
@@ -104,28 +107,71 @@ describe("field of view", () => {
   });
 });
 
+const URL = "rtsp://cam";
+const on = (sysid = 1) => {
+  usePayload.setState({ view: { ...view([]), sysid } });
+  setTapAim(URL, true);
+};
+
 describe("aimAt", () => {
-  it("sends the spot and field of view to the core", async () => {
+  it("sends the spot and the camera's field of view to the core, and keeps the pick", async () => {
+    on();
     usePayload.setState({ view: view([gimbal()], [camera({ hfov: 60, vfov: 40 })]) });
-    await aimAt(0.5, -0.25, 1.5);
+    await aimAt(URL, 0.5, -0.25, 1.5);
     expect(invoke).toHaveBeenCalledWith("gimbal_aim_image", { part: { comp: 1, device: 1 }, x: 0.5, y: -0.25, hfov: 60, vfov: 40 });
+    expect(useApp.getState().settings.videoTapAim[URL]).toMatchObject({ sysid: 1, gimbal: { comp: 1, device: 1 }, camera: { comp: 100, device: 0 } });
+  });
+  it("uses the stream's own field of view", async () => {
+    on();
+    setTapAimBinding(URL, { fov: 90 });
+    usePayload.setState({ view: view([gimbal()], [camera({ hfov: 60, vfov: 40 })]) });
+    await aimAt(URL, 0, 0, 1);
+    expect(invoke).toHaveBeenCalledWith("gimbal_aim_image", expect.objectContaining({ hfov: 90 }));
+  });
+  it("never moves another vehicle's gimbal", async () => {
+    on(1);
+    const toast = vi.spyOn(useApp.getState(), "toast");
+    usePayload.setState({ view: { ...view([gimbal()]), sysid: 2 } });
+    expect(await aimAt(URL, 0, 0, 1)).toBe(false);
+    expect(invoke).not.toHaveBeenCalledWith("gimbal_aim_image", expect.anything());
+    expect(toast).toHaveBeenCalledTimes(1);
   });
   it("refuses without a gimbal or its attitude, and says why", async () => {
+    on();
     const toast = vi.spyOn(useApp.getState(), "toast");
     usePayload.setState({ view: view([]) });
-    expect(await aimAt(0, 0, 1)).toBe(false);
+    expect(await aimAt(URL, 0, 0, 1)).toBe(false);
     usePayload.setState({ view: view([gimbal({ pitch: null })]) });
-    expect(await aimAt(0, 0, 1)).toBe(false);
+    expect(await aimAt(URL, 0, 0, 1)).toBe(false);
     expect(invoke).not.toHaveBeenCalledWith("gimbal_aim_image", expect.anything());
     expect(toast).toHaveBeenCalledTimes(2);
+  });
+  it("does nothing on a stream where it is off", async () => {
+    usePayload.setState({ view: view([gimbal()]) });
+    expect(await aimAt(URL, 0, 0, 1)).toBe(false);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("aimParts", () => {
+  const b = { sysid: 1, gimbal: { comp: 1, device: 2 }, camera: null, fov: null };
+  it("needs the gimbal picked for the stream", () => {
+    expect(aimParts(b, view([gimbal()]))).toEqual({ ok: false, why: "noGimbal" });
+    const g2 = gimbal({ device: 2 });
+    expect(aimParts(b, view([gimbal(), g2]))).toMatchObject({ ok: true, gimbal: g2 });
   });
 });
 
 describe("setTapAim", () => {
-  it("turns it on and off per stream", () => {
+  it("ties a stream to the active vehicle, and turns it off again", () => {
+    useFleet.setState({ vehicles: [{ sysid: 7, active: true } as never] });
     setTapAim("rtsp://a", true);
     setTapAim("udp://b", true);
     setTapAim("rtsp://a", false);
-    expect(useApp.getState().settings.videoTapAim).toEqual(["udp://b"]);
+    expect(useApp.getState().settings.videoTapAim).toEqual({ "udp://b": { sysid: 7, gimbal: null, camera: null, fov: null } });
+  });
+  it("stays off without a vehicle", () => {
+    setTapAim("rtsp://a", true);
+    expect(useApp.getState().settings.videoTapAim).toEqual({});
   });
 });

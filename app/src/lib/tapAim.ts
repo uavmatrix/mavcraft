@@ -4,20 +4,38 @@
 // that and the camera's field of view into a new pitch and yaw from where the
 // gimbal points now.
 import i18n from "../i18n";
-import { core, type CameraView, type GimbalView } from "./core";
-import { usePayload, send } from "./payload";
-import { useApp } from "./store";
+import { core, type CameraView, type GimbalView, type PartRef, type PayloadView } from "./core";
+import { usePayload, send, sameRef, refOf } from "./payload";
+import { useApp, type TapAimBinding } from "./store";
+import { useFleet, vehicleName } from "./fleet";
 
 /** Horizontal field of view used when the camera doesn't report one, degrees. */
 export const DEFAULT_HFOV = 70;
 /** Field of view choices in the menu, degrees (horizontal). */
 export const FOV_CHOICES = [30, 45, 60, 70, 80, 90, 110];
 
-/** Turn tap to aim on or off for stream `url`. */
+/** The vehicle the app works with now: the fleet's active one, else the one the payload state is for. */
+export function activeSysid(): number | null {
+  return useFleet.getState().vehicles.find((v) => v.active)?.sysid ?? usePayload.getState().view?.sysid ?? null;
+}
+
+/**
+ * Turn tap to aim on or off for stream `url`. Turning it on ties the stream
+ * to the active vehicle: a tap never moves another vehicle's gimbal.
+ */
 export function setTapAim(url: string, on: boolean) {
   const s = useApp.getState();
-  const rest = s.settings.videoTapAim.filter((u) => u !== url);
-  s.setSettings({ videoTapAim: on ? [...rest, url] : rest });
+  const { [url]: _, ...rest } = s.settings.videoTapAim;
+  const sysid = activeSysid();
+  if (!on || sysid === null) return s.setSettings({ videoTapAim: rest });
+  s.setSettings({ videoTapAim: { ...rest, [url]: { sysid, gimbal: null, camera: null, fov: null } } });
+}
+
+/** Change what stream `url` aims with: its gimbal, camera or field of view. */
+export function setTapAimBinding(url: string, p: Partial<TapAimBinding>) {
+  const s = useApp.getState();
+  const b = s.settings.videoTapAim[url];
+  if (b) s.setSettings({ videoTapAim: { ...s.settings.videoTapAim, [url]: { ...b, ...p } } });
 }
 
 export interface Box {
@@ -80,23 +98,39 @@ export function pictureOf(area: HTMLElement): Box | null {
   return contentBox({ left: r.left, top: r.top, width: r.width, height: r.height }, w, h, getComputedStyle(el).objectFit);
 }
 
-/** The gimbal and camera tap to aim drives: the first of each found on the active vehicle. */
-export function aimParts(): { gimbal: GimbalView | null; camera: CameraView | null } {
-  const v = usePayload.getState().view;
-  return { gimbal: v?.gimbals[0] ?? null, camera: v?.cameras[0] ?? null };
+export type AimParts =
+  | { ok: true; gimbal: GimbalView; camera: CameraView | null }
+  | { ok: false; why: "off" | "otherVehicle" | "noGimbal" };
+
+/**
+ * The gimbal and camera a stream's taps drive. Only on the vehicle the stream
+ * was tied to, and only while that vehicle's payload is what the core shows;
+ * a gimbal or camera picked for the stream must still be there. Unpicked, the
+ * vehicle's first ones.
+ */
+export function aimParts(b: TapAimBinding | undefined, view: PayloadView | null): AimParts {
+  if (!b) return { ok: false, why: "off" };
+  if (!view || view.sysid !== b.sysid) return { ok: false, why: "otherVehicle" };
+  const gimbal = b.gimbal ? view.gimbals.find((g) => sameRef(g, b.gimbal)) : view.gimbals[0];
+  if (!gimbal) return { ok: false, why: "noGimbal" };
+  const camera = (b.camera ? view.cameras.find((c) => sameRef(c, b.camera)) : view.cameras[0]) ?? null;
+  return { ok: true, gimbal, camera };
 }
 
-/** Aim at spot `x`, `y` (-1..1) of a picture of aspect `aspect`. Says why in a toast when it can't. */
-export async function aimAt(x: number, y: number, aspect: number): Promise<boolean> {
-  const { gimbal, camera } = aimParts();
-  if (!gimbal) {
-    useApp.getState().toast("warn", i18n.t("video.tapAim.noGimbal"));
-    return false;
+/** Aim stream `url`'s gimbal at spot `x`, `y` (-1..1) of a picture of aspect `aspect`. Says why in a toast when it can't. */
+export async function aimAt(url: string, x: number, y: number, aspect: number): Promise<boolean> {
+  const b = useApp.getState().settings.videoTapAim[url];
+  const parts = aimParts(b, usePayload.getState().view);
+  const warn = (key: string, o?: Record<string, string>) => (useApp.getState().toast("warn", i18n.t(key, { ...o })), false);
+  if (!parts.ok) {
+    if (parts.why === "off" || !b) return false;
+    return warn(`video.tapAim.${parts.why}`, { name: vehicleName(b.sysid) });
   }
-  if (gimbal.pitch === null && gimbal.protocol === "v2") {
-    useApp.getState().toast("warn", i18n.t("video.tapAim.noAttitude"));
-    return false;
-  }
-  const { hfov, vfov } = fovFor(camera, useApp.getState().settings.tapAimFov, aspect);
-  return send(() => core.gimbalAimImage({ comp: gimbal.comp, device: gimbal.device }, x, y, hfov, vfov));
+  const { gimbal, camera } = parts;
+  if (gimbal.pitch === null && gimbal.protocol === "v2") return warn("video.tapAim.noAttitude");
+  // Keep the pick, so the stream stays with this gimbal and camera.
+  if (!b.gimbal || (!b.camera && camera)) setTapAimBinding(url, { gimbal: refOf(gimbal), camera: camera ? refOf(camera) : null });
+  const { hfov, vfov } = fovFor(camera, b.fov, aspect);
+  const part: PartRef = refOf(gimbal);
+  return send(() => core.gimbalAimImage(part, x, y, hfov, vfov));
 }

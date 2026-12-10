@@ -1762,8 +1762,14 @@
       "fov": "Camera field of view",
       "fovAuto": "From camera, else {{deg}}°",
       "fovDeg": "{{deg}}° wide",
-      "noGimbal": "Tap to aim: no gimbal found on this vehicle",
-      "noAttitude": "Tap to aim: the gimbal doesn't report where it points yet"
+      "notReady": "Tap to aim waits for this video's vehicle and its gimbal",
+      "noGimbal": "Tap to aim: no gimbal found on {{name}}",
+      "otherVehicle": "Tap to aim: this video is tied to {{name}}. Make it the active vehicle to aim its gimbal.",
+      "noAttitude": "Tap to aim: the gimbal doesn't report where it points yet",
+      "gimbal": "Gimbal",
+      "gimbalN": "Gimbal {{n}}",
+      "camera": "Camera",
+      "cameraN": "Camera {{n}}"
     },
     "stats": {
       "menu": "Stream stats",

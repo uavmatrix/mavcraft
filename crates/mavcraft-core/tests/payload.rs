@@ -145,6 +145,9 @@ fn aims_at_a_spot_in_the_picture() {
     // Nonsense is refused.
     assert!(gcs.gimbal_aim_image(g, 2.0, 0.0, 60.0, 40.0).is_err());
     assert!(gcs.gimbal_aim_image(g, 0.0, 0.0, 0.0, 40.0).is_err());
+    assert!(gcs.gimbal_aim_image(g, 0.0, 0.0, 60.0, 180.0).is_err());
+    // A narrow zoomed view is fine.
+    gcs.gimbal_aim_image(g, 0.0, 0.0, 1.2, 0.7).unwrap();
 }
 
 #[test]
