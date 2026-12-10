@@ -476,7 +476,23 @@
       "complete": "Complete",
       "incomplete": "Incomplete",
       "failed_one": "{{count}} failed",
-      "failed_other": "{{count}} failed"
+      "failed_other": "{{count}} failed",
+      "terrainOnly": "Terrain only",
+      "terrainOnlyHelp": "Only the elevation is downloaded. Map tiles you have already looked at stay in the browsing cache.",
+      "downloadTerrain": "Download terrain",
+      "shade": "Shade uncached areas",
+      "shadeHelp": "Hatch the parts of the map that have no stored tiles, so you can see what will be blank without internet.",
+      "shadeWhen": {
+        "offline": "Offline",
+        "always": "Always",
+        "never": "Never"
+      },
+      "noInternet": "No internet",
+      "noInternetHelp": "Tile servers can't be reached. The map shows stored tiles only; hatched areas have none.",
+      "missionLevel": {
+        "cached": "Map and terrain for this mission are stored.",
+        "partial": "Map or terrain for this mission is not fully stored."
+      }
     },
     "tokens": "API keys",
     "tokensHelp": "Unlock more providers. Keys stay on this computer.",
@@ -1144,6 +1160,11 @@
       "landing": "PX4 needs a landing in this mission",
       "both": "PX4 needs a takeoff and a landing in this mission",
       "hint": "PX4 won't start the mission without it (parameter MIS_TKO_LAND_REQ). Add one with +Takeoff, +Land or Landing (a landing pattern)."
+    },
+    "cacheMission": {
+      "hint": "Cache this mission: download the map and terrain around it for flying without internet",
+      "name_one": "Mission ({{count}} item)",
+      "name_other": "Mission ({{count}} items)"
     }
   },
   "setup": {
@@ -1337,6 +1358,44 @@
         "good": "Good fit",
         "ok": "Acceptable",
         "poor": "Poor fit"
+      },
+      "prio": {
+        "title": "Priority order",
+        "lead": "The first compass is the one the autopilot flies on; the others back it up. Drag to reorder. The new order applies after a reboot.",
+        "use": "Use for heading",
+        "primary": "Primary",
+        "ok": "Backup",
+        "off": "Off",
+        "missing": "Not found",
+        "notUsed": "Not used",
+        "uncalibrated": "Not calibrated",
+        "notUsedBelow": "Found but not used: the autopilot uses the first {{n}}",
+        "external": "external",
+        "internal": "internal",
+        "dronecan": "DroneCAN compass",
+        "unknown": "Compass",
+        "devId": "Device ID",
+        "remove": "Remove",
+        "removeHelp": "Take this compass out of the list. Its place goes to the next one.",
+        "up": "Move up",
+        "down": "Move down",
+        "undo": "Undo",
+        "save": "Save order",
+        "unsaved_one": "{{count}} change not saved",
+        "unsaved_other": "{{count}} changes not saved",
+        "saved": "Compass order saved. Reboot to apply it.",
+        "rebootNeeded": "Reboot the autopilot to apply the new order.",
+        "reboot": "Reboot",
+        "rebootConfirm": "Click again to reboot",
+        "bus": {
+          "i2c": "{{bus}} bus {{n}} · {{addr}}",
+          "other": "{{bus}} bus {{n}} · device {{dev}}",
+          "can": "DroneCAN node {{node}}",
+          "canSensor": "DroneCAN node {{node}} · sensor {{sensor}}",
+          "port": "{{bus}} {{n}}"
+        },
+        "rebooting": "Rebooting, then reading the settings again…",
+        "notBack": "The autopilot didn't come back after the reboot. Check the link, then read the parameters again."
       }
     },
     "radio": {
@@ -3385,7 +3444,8 @@
       "alt": "Altitude near ground",
       "ekf": "EKF healthy",
       "prearm": "Pre-arm checks",
-      "rc": "RC link (no failsafe)"
+      "rc": "RC link (no failsafe)",
+      "mapCache": "Offline map for mission"
     },
     "thresholdHelp": {
       "gps": "Lowest fix type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -3405,7 +3465,12 @@
       "noReport": "No report",
       "rcOk": "OK",
       "rcFailsafe": "Failsafe",
-      "noRc": "No RC"
+      "noRc": "No RC",
+      "noMission": "No mission",
+      "cached": "Cached",
+      "mapShare": "Map {{pct}}",
+      "terrainShare": "terrain {{pct}}",
+      "stored": "{{pct}} stored"
     },
     "rule": {
       "known": "known"
@@ -3434,7 +3499,9 @@
       "title_other": "{{count}} preflight items not passed",
       "open": "Open checklist",
       "armAnyway": "Arm anyway"
-    }
+    },
+    "mapCacheHow": "Plan › Cache this mission downloads what is missing.",
+    "mapCacheBrowsed": "This map's terms don't allow downloads: only tiles you have looked at are kept. Pan over the mission area at the zooms you need, or pick Kartverket, USGS or a custom server."
   },
   "hudMenu": {
     "userItems": "User items",
@@ -4282,5 +4349,30 @@
       "forget": "Forget this pack",
       "hint": "Kept on this computer only."
     }
+  },
+  "resume": {
+    "title": "Resume mission",
+    "doneTitle": "Mission complete",
+    "dismiss": "Dismiss",
+    "wp": "WP {{n}}",
+    "by": "for {{mode}}",
+    "byDisarm": "when it disarmed",
+    "leftAt": "Left the mission at WP {{n}} {{why}}.",
+    "continueAt": "Continue at",
+    "continue": "Continue mission at WP {{n}}",
+    "continued": "Mission continues at WP {{n}}",
+    "stoppedAt": "Stopped at WP {{n}} of {{total}} {{why}}.",
+    "nothingFlown": "No waypoint was reached yet, so there is nothing to skip. Start mission flies it from the start.",
+    "from": "Resume from",
+    "plan": "Keeps the takeoff and the speed and camera settings, skips {{skipped}} waypoints already flown. {{left}} left to fly.",
+    "rebuild": "Upload mission from WP {{n}}",
+    "rebuilt": "Mission rebuilt from WP {{n}} and uploaded",
+    "ready": "Mission on the vehicle: takeoff, then WP {{n}}.",
+    "armFirst": "Arm the vehicle, then start the mission.",
+    "remove": "Remove mission from vehicle",
+    "removeShort": "Remove",
+    "removed": "Mission removed from the vehicle",
+    "done": "Landed after the last waypoint. Remove the mission from the vehicle?",
+    "keep": "Keep"
   }
 }
