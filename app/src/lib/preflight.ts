@@ -6,7 +6,8 @@ import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import i18n from "../i18n";
-import type { Param, StatusText, Telemetry } from "./core";
+import type { FlightMode, HealthStatus, Param, StatusText, Telemetry } from "./core";
+import { fromPx4, useHealth } from "./autopilotChecks";
 import { useApp } from "./store";
 
 export type Profile = "copter" | "plane" | "vtol" | "rover";
@@ -199,6 +200,8 @@ export interface CheckContext {
   params: Record<string, Param>;
   linkAgeOk: boolean;
   now?: number;
+  /** PX4's own arming verdict for the mode it is in (health and arming events), and its first reason. */
+  px4Arm?: { canArm: boolean; detail?: string } | null;
 }
 
 export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: number | undefined, ctx: CheckContext): CheckResult {
@@ -255,6 +258,11 @@ export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: numbe
     case "prearm": {
       const now = ctx.now ?? performance.now();
       const fresh = lastPrearm && now - lastPrearm.at < PREARM_FRESH_MS ? lastPrearm.text : undefined;
+      // PX4 with a health and arming report: its own verdict, for the mode it is in.
+      if (ctx.px4Arm) {
+        const ok = ctx.px4Arm.canArm;
+        return { level: ok ? "ok" : "bad", value: tr(ok ? "preflight.value.passed" : "preflight.value.failing"), rule: "", detail: ok ? undefined : ctx.px4Arm.detail };
+      }
       if (t.sensors_present & SENSOR_PREARM) {
         const ok = (t.sensors_health & SENSOR_PREARM) !== 0;
         return { level: ok ? "ok" : "bad", value: tr(ok ? "preflight.value.passed" : "preflight.value.failing"), rule: "", detail: ok ? undefined : fresh };
@@ -319,10 +327,24 @@ export function computeChecklist(
 export function useChecklist(): ChecklistState {
   const t = useApp((s) => s.t);
   const params = useApp((s) => s.params);
+  const modes = useApp((s) => s.modes);
   const vehicleLost = useApp((s) => s.vehicleLost);
+  const health = useHealth((h) => h.status);
   const { settings, override, ticked } = usePreflight();
   const profile = override ?? profileOf(t, params);
-  return computeChecklist(profile, itemsFor(profile, settings), t, ticked, { params, linkAgeOk: !!t && !vehicleLost && t.heartbeat_age_ms < 3000 });
+  return computeChecklist(profile, itemsFor(profile, settings), t, ticked, {
+    params,
+    linkAgeOk: !!t && !vehicleLost && t.heartbeat_age_ms < 3000,
+    px4Arm: px4Arm(health, t, modes),
+  });
+}
+
+/** PX4's verdict for the preflight "Pre-arm checks" row. */
+function px4Arm(health: HealthStatus | null, t: Telemetry | null, modes: FlightMode[]): CheckContext["px4Arm"] {
+  if (!t || t.firmware !== "px4") return null;
+  const v = fromPx4(health, t.custom_mode, modes);
+  if (!v || v.canArm === null) return null;
+  return { canArm: v.canArm, detail: v.groups[0]?.items[0]?.text };
 }
 
 /** The checklist outside React. */
@@ -333,6 +355,7 @@ export function checklistNow(): ChecklistState {
   return computeChecklist(profile, itemsFor(profile, p.settings), a.t, p.ticked, {
     params: a.params,
     linkAgeOk: !!a.t && !a.vehicleLost && a.t.heartbeat_age_ms < 3000,
+    px4Arm: px4Arm(useHealth.getState().status, a.t, a.modes),
   });
 }
 

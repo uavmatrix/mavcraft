@@ -23,6 +23,7 @@ use crate::Error;
 
 mod dronecan;
 mod eventlog;
+mod events;
 mod flight;
 mod follow;
 mod formation;
@@ -33,6 +34,7 @@ mod terrain;
 mod tracker;
 
 pub use dronecan::{CanBusView, CanState};
+pub use events::{HealthStatus, MetaSource};
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -205,6 +207,9 @@ pub enum CoreEvent {
         sysid: u8,
         event: crate::flight::Event,
     },
+    /// The active vehicle's health and arming report changed (PX4 events), or
+    /// its events metadata finished loading.
+    HealthChecks(HealthStatus),
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -318,6 +323,8 @@ pub(crate) struct Inner {
     /// Last time the supervisor asked the vehicle for the item it is flying
     /// (see `nav_command_tick`), and which seq.
     pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
+    /// The events protocol with the active vehicle (see `gcs/events.rs`).
+    pub(crate) events: Mutex<events::EventsState>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -381,6 +388,7 @@ impl Gcs {
                 terrain: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
+                events: Mutex::new(Default::default()),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -997,6 +1005,7 @@ impl Gcs {
             self.emit(CoreEvent::StatusText(st));
         }
         self.calibration_event(&msg);
+        self.events_on_message(&hdr, &msg);
         self.px4_cal_event(&msg);
         if let MavMessage::PARAM_VALUE(p) = &msg {
             // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
@@ -1599,10 +1608,23 @@ impl Gcs {
 
     pub fn arm(&self, arm: bool, force: bool) -> Result<(), Error> {
         let magic = if force { 21196.0 } else { 0.0 };
-        self.command_long(
+        let r = self.command_long(
             MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
             [arm as u8 as f32, magic, 0.0, 0.0, 0.0, 0.0, 0.0],
-        )
+        );
+        // PX4 only says "resolve system health failures": name them, from its
+        // health and arming report for the mode it is in.
+        match r {
+            Err(Error::Rejected(why)) if arm => {
+                let fails = self.failing_checks_now();
+                if fails.is_empty() || fails.iter().any(|f| why.contains(f.as_str())) {
+                    Err(Error::Rejected(why))
+                } else {
+                    Err(Error::Rejected(format!("{why}: {}", fails.join(", "))))
+                }
+            }
+            r => r,
+        }
     }
 
     /// The active vehicle's kind (firmware, class, VTOL), read from one

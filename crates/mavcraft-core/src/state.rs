@@ -11,13 +11,19 @@ use serde::Serialize;
 use crate::autopilot::{self, Firmware, VehicleClass};
 
 /// A status message from the vehicle.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Default)]
 pub struct StatusText {
     /// 0 = emergency … 7 = debug (MAV_SEVERITY).
     pub severity: u8,
     pub text: String,
     /// Milliseconds since the link opened.
     pub t_ms: u64,
+    /// Longer explanation (decoded PX4 events carry one).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Came as a decoded event rather than a STATUSTEXT.
+    #[serde(skip)]
+    pub event: bool,
 }
 
 /// Everything the UI shows about one vehicle. Units are SI unless stated: m, m/s, rad, V, A.
@@ -390,6 +396,25 @@ impl VehicleState {
     }
 
     /// Apply one message from the vehicle. Returns a new status text if there is one.
+    /// Add a message to the list, unless the same news came within the last
+    /// two seconds by the other route (PX4 sends many as both STATUSTEXT and
+    /// an event; the event's text may have more appended). Returns it if added.
+    pub fn push_text(&mut self, st: StatusText) -> Option<StatusText> {
+        let dup = self.messages.iter().rev().take(10).any(|m| {
+            st.t_ms.saturating_sub(m.t_ms) <= 2000
+                && (m.text.starts_with(&st.text) || st.text.starts_with(&m.text))
+                && m.event != st.event
+        });
+        if dup {
+            return None;
+        }
+        if self.messages.len() >= 200 {
+            self.messages.pop_front();
+        }
+        self.messages.push_back(st.clone());
+        Some(st)
+    }
+
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
         self.stats.on_packet(seq, now);
@@ -672,12 +697,10 @@ impl VehicleState {
                     severity: severity_u8(s.severity),
                     text,
                     t_ms: self.elapsed_ms(),
+                    detail: None,
+                    event: false,
                 };
-                if self.messages.len() >= 200 {
-                    self.messages.pop_front();
-                }
-                self.messages.push_back(st.clone());
-                return Some(st);
+                return self.push_text(st);
             }
             _ => {}
         }
@@ -742,6 +765,50 @@ mod tests {
             command,
             ..Default::default()
         })
+    }
+
+    #[test]
+    fn same_news_by_statustext_and_event_is_listed_once() {
+        let mut v = VehicleState::new();
+        let st = |text: &str, t_ms, event| StatusText {
+            severity: 4,
+            text: text.into(),
+            t_ms,
+            detail: None,
+            event,
+        };
+        assert!(v
+            .push_text(st(
+                "Arming denied: Resolve system health failures first",
+                1000,
+                false
+            ))
+            .is_some());
+        // The event with more text appended, a moment later: dropped.
+        assert!(v
+            .push_text(st(
+                "Arming denied: Resolve system health failures first Compass",
+                1500,
+                true
+            ))
+            .is_none());
+        // The same route again is real repetition: kept.
+        assert!(v
+            .push_text(st(
+                "Arming denied: Resolve system health failures first",
+                1600,
+                false
+            ))
+            .is_some());
+        // Too late to be the same news.
+        assert!(v
+            .push_text(st(
+                "Arming denied: Resolve system health failures first",
+                5000,
+                true
+            ))
+            .is_some());
+        assert_eq!(v.messages.len(), 3);
     }
 
     #[test]

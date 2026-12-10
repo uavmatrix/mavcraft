@@ -32,6 +32,15 @@ describe("preflight checks", () => {
     for (const k of ["gps", "sats", "battV", "mode", "link"] as const) expect(evaluate(k, zero, undefined, ctx).level).toBe("bad");
   });
 
+  it("takes PX4's own arming verdict when it has a health report", () => {
+    const px4 = { ...good, firmware: "px4" as const };
+    const bad = evaluate("prearm", px4, undefined, { ...ctx, px4Arm: { canArm: false, detail: "GPS fix too low" } });
+    expect(bad.level).toBe("bad");
+    expect(bad.detail).toBe("GPS fix too low");
+    expect(evaluate("prearm", px4, undefined, { ...ctx, px4Arm: { canArm: true } }).level).toBe("ok");
+    expect(evaluate("prearm", { ...px4, sensors_present: 0 }, undefined, ctx).level).toBe("unknown");
+  });
+
   it("uses thresholds", () => {
     expect(evaluate("sats", { ...good, gps_sats: 9 }, 10, ctx).level).toBe("bad");
     expect(evaluate("gps", good, 6, ctx).level).toBe("bad");

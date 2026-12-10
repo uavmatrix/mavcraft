@@ -10,6 +10,7 @@ import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
 import { alertText, startTrafficBridge } from "./traffic";
 import { fmtAltitude, isHighAlt } from "./flight";
+import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -201,6 +202,8 @@ async function handleEvent(e: CoreEvent) {
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
       s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      useHealth.setState({ status: null });
+      clearAutopilotTexts();
       break;
     case "linkReconnecting":
       // The vehicle, parameters and mission stay; only the transport is reopened.
@@ -224,6 +227,7 @@ async function handleEvent(e: CoreEvent) {
     }
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false });
+      void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
       s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
@@ -234,9 +238,15 @@ async function handleEvent(e: CoreEvent) {
       s.toast("warn", t("link.vehicleLost"));
       break;
     case "statusText": {
-      const m = { severity: e.severity, text: e.text, t_ms: e.t_ms };
+      const m: StatusText = { severity: e.severity, text: e.text, t_ms: e.t_ms, ...(e.detail ? { detail: e.detail } : {}) };
+      noteAutopilotText(e.text);
       s.set({ messages: [...s.messages.slice(-199), m] });
       popAutopilot(m);
+      break;
+    }
+    case "healthChecks": {
+      const { type: _type, ...status } = e;
+      useHealth.setState({ status });
       break;
     }
     case "paramProgress":

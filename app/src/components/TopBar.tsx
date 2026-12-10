@@ -14,6 +14,7 @@ import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName 
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
+import { ArmChecksChip } from "./AutopilotChecks";
 import { RemoteIdChip } from "./RemoteIdChip";
 import { useRtkStatus, useRtkSummary } from "./RtkSection";
 import { rtkChip } from "../lib/rtk";
@@ -106,6 +107,7 @@ export function TopBar() {
             {tel.battery_voltage.toFixed(1)} V{tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}
           </Chip>
           <SetupChip />
+          <ArmChecksChip />
         </>
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
