@@ -587,7 +587,16 @@ impl Gcs {
                     }
                 }
                 if !self.is_current(job, sys) {
-                    self.formation_drop(sh, l, sys, Leave::OtherCommand);
+                    // Another formation takes a wingman by marking it here
+                    // first and then superseding its job; if the job changed
+                    // after `removed` was taken, that mark says why.
+                    let why = sh
+                        .remove
+                        .lock()
+                        .unwrap()
+                        .remove(&sys)
+                        .unwrap_or(Leave::OtherCommand);
+                    self.formation_drop(sh, l, sys, why);
                     continue;
                 }
                 if !tel.armed {
