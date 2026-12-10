@@ -29,9 +29,15 @@ pub struct Found {
     pub from: Option<String>,
 }
 
-/// True if `b` looks like an RTP packet with a dynamic (video) payload type.
+/// True if `b` looks like an RTP packet with a dynamic (video) payload type,
+/// or MPEG-TS in RTP (payload type 33).
 pub fn looks_like_rtp(b: &[u8]) -> bool {
-    b.len() >= 12 && b[0] >> 6 == 2 && (96..=127).contains(&(b[1] & 0x7f))
+    b.len() >= 12 && b[0] >> 6 == 2 && matches!(b[1] & 0x7f, 33 | 96..=127)
+}
+
+/// True if `b` looks like video: RTP, or a datagram of MPEG-TS packets.
+pub fn looks_like_video(b: &[u8]) -> bool {
+    looks_like_rtp(b) || crate::ts::is_ts(b)
 }
 
 /// Probe for `wait`; returns what answered, UDP first. `hosts` are vehicle
@@ -84,14 +90,14 @@ pub async fn detect(hosts: Vec<IpAddr>, skip_ports: Vec<u16>, wait: Duration) ->
 
 async fn probe_udp(port: u16, wait: Duration) -> Option<(u16, IpAddr)> {
     let sock = UdpSocket::bind(("0.0.0.0", port)).await.ok()?;
-    let mut buf = vec![0u8; 2048];
+    let mut buf = vec![0u8; 65536];
     let end = tokio::time::Instant::now() + wait;
     loop {
         let (n, from) = tokio::time::timeout_at(end, sock.recv_from(&mut buf))
             .await
             .ok()?
             .ok()?;
-        if looks_like_rtp(&buf[..n]) {
+        if looks_like_video(&buf[..n]) {
             return Some((port, from.ip()));
         }
     }
@@ -141,6 +147,14 @@ mod tests {
         p[1] = 0; // PCMU audio
         assert!(!looks_like_rtp(&p));
         assert!(!looks_like_rtp(&[0xfd, 9, 0, 0]));
+        p[1] = 33; // MPEG-TS in RTP
+        assert!(looks_like_rtp(&p));
+        let mut ts = vec![0xffu8; 188 * 7];
+        for c in ts.chunks_mut(188) {
+            c[0] = 0x47;
+        }
+        assert!(looks_like_video(&ts));
+        assert!(!looks_like_video(&ts[..200]));
     }
 
     #[tokio::test]

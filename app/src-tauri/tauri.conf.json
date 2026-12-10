@@ -55,6 +55,9 @@
         "sidebarImage": "installer/nsis-sidebar.bmp",
         "installerHooks": "installer/hooks.nsh"
       }
+    },
+    "macOS": {
+      "entitlements": "Entitlements.plist"
     }
   },
   "plugins": {

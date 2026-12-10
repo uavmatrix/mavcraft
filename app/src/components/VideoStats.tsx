@@ -81,11 +81,16 @@ export const VideoStats = memo(function VideoStats({ url, stats, compact = false
           {fps}
           <span className="text-white/55 ms-0.5">{t("video.stats.fpsUnit")}</span>
         </span>
-        {sep}
-        <span>
-          {rate.value}
-          <span className="text-white/55 ms-0.5">{rate.unit}</span>
-        </span>
+        {/* A capture device hands over pictures, not a bitstream: no bit rate. */}
+        {stats.transport !== "capture" && (
+          <>
+            {sep}
+            <span>
+              {rate.value}
+              <span className="text-white/55 ms-0.5">{rate.unit}</span>
+            </span>
+          </>
+        )}
         {!compact && loss !== null && loss >= 0.1 && (
           <>
             {sep}

@@ -40,6 +40,8 @@ export interface AlertPrefs {
   /** Battery warning and critical levels, pack volts (0 = off). */
   battLowV: number;
   battCritV: number;
+  /** Warn when the first battery's cells drift this far apart, V (0 = off). */
+  cellSpreadV: number;
   /** Radio signal warning, % (0 = off). */
   rssiLow: number;
   /** Link quality warning: lost packets, % (0 = off). */
@@ -71,6 +73,7 @@ export const ALERT_DEFAULTS: AlertPrefs = {
   battCritPct: 15,
   battLowV: 0,
   battCritV: 0,
+  cellSpreadV: 0.3,
   rssiLow: 0,
   linkLossPct: 20,
   altMax: 0,
@@ -114,6 +117,7 @@ export interface AlertState {
   armed: boolean | null;
   wp: number;
   battery: Level;
+  cellSpread: boolean;
   gpsOk: boolean | null;
   rssiLow: boolean;
   linkPoor: boolean;
@@ -131,6 +135,7 @@ export const initialState = (): AlertState => ({
   armed: null,
   wp: 0,
   battery: "ok",
+  cellSpread: false,
   gpsOk: null,
   rssiLow: false,
   linkPoor: false,
@@ -179,6 +184,16 @@ export function evaluate(s: AlertState, t: Telemetry, p: AlertPrefs, now: number
     if (p.sayBattery || bat === "crit") out.push({ id: "battery", level: bat, key: `battery${bat === "crit" ? "Crit" : "Low"}${batKey}`, vars: batVars, toast: rank[bat] > rank[s.battery] });
   }
   s.battery = bat;
+
+  // cells drifting apart (a weak or damaged cell), with 20 mV of hysteresis
+  if (p.cellSpreadV > 0 && t.has_cells) {
+    const wide = s.cellSpread ? t.battery_cell_spread > p.cellSpreadV - 0.02 : t.battery_cell_spread > p.cellSpreadV;
+    if (wide && (!s.cellSpread || (t.armed && repeat("cellSpread", REPEAT_CRIT_MS)))) {
+      s.last.cellSpread = now;
+      if (p.sayBattery) out.push({ id: "cellSpread", level: "warn", key: "cellSpread", vars: { mv: Math.round(t.battery_cell_spread * 1000) }, toast: !s.cellSpread });
+    }
+    s.cellSpread = wide;
+  } else s.cellSpread = false;
 
   // GPS fix lost and back
   const gpsOk = t.gps_fix >= 3;

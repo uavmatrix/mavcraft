@@ -36,3 +36,7 @@ tauri-plugin-window-state = "2"
 # The NTRIP caster password lives in the OS keychain.
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same version Tauri uses: turns on camera access in the webview (capture devices).
+webkit2gtk = "3.1"

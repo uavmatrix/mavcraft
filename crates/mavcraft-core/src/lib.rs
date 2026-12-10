@@ -7,6 +7,7 @@ pub mod adsb;
 pub mod adsb_net;
 pub mod autopilot;
 pub mod aux_functions;
+pub mod battery;
 pub mod calibration;
 pub mod camera_def;
 pub mod camera_settings;
@@ -22,6 +23,7 @@ pub mod gcs;
 pub mod geo;
 pub mod geofile;
 pub mod ground;
+pub mod high_latency;
 pub mod inspector;
 pub mod link;
 pub mod livefields;
@@ -65,6 +67,10 @@ pub enum Error {
     BadAddress(String),
     #[error("could not open {0}: {1}")]
     Open(String, String),
+    /// Parameters, missions and other downloads don't go over a high
+    /// latency (satellite) link.
+    #[error("not over the high latency link")]
+    HighLatency,
     #[error("not connected")]
     NotConnected,
     #[error("no vehicle on the link yet")]
