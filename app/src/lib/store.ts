@@ -135,6 +135,8 @@ export interface Settings {
   videoWindowHud: boolean;
   /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
   videoAspect: Record<string, number>;
+  /** Streams (by URL) that show the live stats overlay: fps, resolution, bitrate, loss and so on. Off by default. */
+  videoStats: string[];
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
   videoSource: Record<string, string>;
   /** Container for new recordings. */
@@ -298,6 +300,7 @@ export const DEFAULT_SETTINGS: Settings = {
   videoLowLatency: true,
   videoWindowHud: false,
   videoAspect: {},
+  videoStats: [],
   videoSource: {},
   recordFormat: "mp4",
   recordAutoDelete: false,

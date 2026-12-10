@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
+  Activity,
   Antenna,
   ArrowLeftRight,
   BatteryMedium,
@@ -41,6 +42,7 @@ import {
   detectVideo,
   makeMain,
   setAspect,
+  setVideoStats,
   openSenderWindow,
   setVideoSource,
   shownStreams,
@@ -120,6 +122,7 @@ export function VideoMenu() {
   const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const aspect = target ? s.settings.videoAspect[target] : undefined;
   const senders = target ? s.videoSenders[target] : undefined;
+  const statsShown = !!target && s.settings.videoStats.includes(target);
 
   return (
     <div
@@ -232,6 +235,10 @@ export function VideoMenu() {
           ))}
         </Sub>
       )}
+      <Item icon={Activity} disabled={!target || /^(https?:|demo:)/i.test(target)} onClick={() => (target && setVideoStats(target, !statsShown), close())}>
+        {t("video.stats.menu")}
+        {statsShown && <Check size={13} className="ms-auto text-muted" />}
+      </Item>
       <Sub icon={RectangleHorizontal} label={t("video.aspect")} disabled={!target}>
         <Item icon={!aspect ? Check : Circle} onClick={() => target && setAspect(target, null)}>
           {t("video.aspectAuto")}

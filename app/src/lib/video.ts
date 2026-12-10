@@ -194,6 +194,13 @@ export const ASPECTS = [
 ];
 
 /** Set stream `url`'s aspect ratio, or null to use the stream's own. */
+/** Show or hide the live stats overlay on one stream. */
+export function setVideoStats(url: string, on: boolean) {
+  const s = useApp.getState();
+  const rest = s.settings.videoStats.filter((u) => u !== url);
+  s.setSettings({ videoStats: on ? [...rest, url] : rest });
+}
+
 export function setAspect(url: string, r: number | null) {
   const s = useApp.getState();
   const { [url]: _, ...rest } = s.settings.videoAspect;
