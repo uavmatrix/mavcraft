@@ -29,6 +29,7 @@ pub mod livefields;
 pub mod logging;
 pub mod logs;
 pub mod mission;
+pub mod mission_resume;
 pub mod nmea;
 pub mod param_docs;
 pub mod param_names;

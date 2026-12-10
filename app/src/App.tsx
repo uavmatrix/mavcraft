@@ -25,6 +25,7 @@ import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
 import { startWarnRules } from "./lib/warnRulesBridge";
+import { startMissionResume } from "./lib/missionResumeBridge";
 import { BetaNotice } from "./components/BetaNotice";
 
 export function App() {
@@ -59,6 +60,7 @@ export function App() {
   useEffect(() => startRemoteIdBridge(), []);
   useEffect(() => startAlerts(), []);
   useEffect(() => startWarnRules(), []);
+  useEffect(() => startMissionResume(), []);
 
   return (
     <div className="h-full relative">

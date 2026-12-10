@@ -2837,7 +2837,9 @@
       "setOrigin": "Atur origin EKF",
       "gimbal": "Arahkan gimbal",
       "missionCurrent": "Lanjutkan misi dari item",
-      "jumpTag": "Lompat ke tag"
+      "jumpTag": "Lompat ke tag",
+      "uploadMission": "Unggah misi",
+      "flyMission": "Terbangkan misi"
     },
     "impact": {
       "arm": "Arm dalam {{mode}}",
@@ -2886,7 +2888,8 @@
       "atItem": "Sudah di item itu",
       "unsupported": "Jenis kendaraan belum diketahui: hanya disarm yang diizinkan",
       "notForVehicle": "Tidak berlaku untuk kendaraan ini",
-      "noTakeoff": "Tidak lepas landas atas perintah (gunakan misi atau mode TAKEOFF)"
+      "noTakeoff": "Tidak lepas landas atas perintah (gunakan misi atau mode TAKEOFF)",
+      "noMission": "Tidak ada misi untuk kendaraan ini"
     },
     "warn": {
       "linkLost": "Tautan hilang {{s}} dtk lalu; perintah mungkin tidak sampai",
@@ -2983,7 +2986,9 @@
       "origin": "origin EKF",
       "gimbal": "gimbal",
       "missionItem": "item misi",
-      "jumpTag": "lompat"
+      "jumpTag": "lompat",
+      "upload": "unggah misi",
+      "start": "mulai misi"
     },
     "fail": {
       "rejected": "Ditolak{{detail}}",
