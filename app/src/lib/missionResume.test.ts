@@ -33,6 +33,19 @@ describe("resume tracking", () => {
     expect(r).toMatchObject({ stoppedAt: 7, stoppedBy: "" });
   });
 
+  it("starts afresh from a record older than the expiry", () => {
+    const old = { ...EMPTY, wp: 5, active: true, at: 1 };
+    // Reopened a day later, disarmed: no stale offer.
+    expect(track(old, T("LAND", 0, false), "AUTO", 1 + MAX_AGE_MS + 1)).toBe(EMPTY);
+  });
+
+  it("a rebuilt mission stays ready until it is past the takeoff", () => {
+    const ready = { ...EMPTY, readyAt: 3, fp: "abc", at: 1 };
+    // Armed in AUTO on the ground, still on the takeoff item.
+    expect(track(ready, T("AUTO", 1), "AUTO", 2)).toBe(ready);
+    expect(track(ready, T("AUTO", 3), "AUTO", 3)).toMatchObject({ active: true, readyAt: null, fp: null });
+  });
+
   it("does nothing for a vehicle with no mission mode", () => {
     expect(track(EMPTY, T("AUTO", 3), null, 1)).toBe(EMPTY);
   });
@@ -59,6 +72,14 @@ describe("what to offer", () => {
     expect(stepFrom(mission, 4, -1)).toBe(4);
     expect(stepFrom(mission, 4, 1)).toBe(5);
     expect(stepFrom(mission, 6, 1)).toBe(6);
+  });
+
+  it("an ROI is not a waypoint to resume at", () => {
+    // home, takeoff, A, B, ROI (195, with a position), C, RTL
+    const roi: MissionItem[] = [mission[0], mission[1], wp(1), wp(2), item(195, 59.5, 10), wp(3), item(20, 0, 0, 2)].map((it, i) => ({ ...it, seq: i }));
+    expect(resumable(roi)).toEqual([3, 5]);
+    expect(defaultFrom(roi, 5)).toBe(3);
+    expect(skippedBefore(roi, 5)).toBe(2);
   });
 
   it("knows a finished mission", () => {

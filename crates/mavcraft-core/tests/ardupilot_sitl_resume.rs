@@ -152,14 +152,17 @@ fn copter_resumes_after_rtl() {
     gcs.mission_upload(&items).unwrap();
 
     // A mission with nothing flown yet has nothing to skip.
-    assert!(matches!(gcs.mission_resume(3), Err(Error::Rejected(_))));
+    assert!(matches!(
+        gcs.mission_resume(3, None),
+        Err(Error::Rejected(_))
+    ));
 
     // Fly it from the ground: arm, then start it (AUTO + MISSION_START).
     arm(&gcs);
     gcs.mission_start_now().unwrap();
     assert_eq!(gcs.telemetry().mode, "AUTO");
     // Rebuilding the mission of an armed vehicle is refused.
-    assert!(matches!(gcs.mission_resume(4), Err(Error::Armed)));
+    assert!(matches!(gcs.mission_resume(4, None), Err(Error::Armed)));
     wait_until("flying to C", Duration::from_secs(120), || {
         gcs.telemetry().wp_current >= 5
     });
@@ -177,7 +180,15 @@ fn copter_resumes_after_rtl() {
         from, 4,
         "resume offered at {from} (was flying to {interrupted})"
     );
-    let r = gcs.mission_resume(from).unwrap();
+    let fp = mavcraft_core::mission_resume::fingerprint(&current);
+    let r = gcs.mission_resume(from, Some(&fp)).unwrap();
+    assert!(r.verified);
+    // The same offer again finds the rebuilt mission, not the one it was
+    // made for, and changes nothing.
+    assert!(matches!(
+        gcs.mission_resume(from, Some(&fp)),
+        Err(Error::Rejected(_))
+    ));
     assert_eq!(r.skipped, 1);
     assert_eq!(r.carried, 1);
     assert!(r.has_takeoff);

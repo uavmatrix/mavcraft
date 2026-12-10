@@ -26,11 +26,19 @@ export interface ResumeRecord {
   stoppedBy: string;
   /** The rebuilt mission is on the vehicle: it resumes at this item (new numbering). */
   readyAt: number | null;
+  /**
+   * Fingerprint of the mission on the vehicle when it stopped (the core's
+   * `mission_resume::fingerprint`), or of the rebuilt one once it is ready.
+   * An offer is only kept, and a rebuild only runs, while the vehicle still
+   * has that mission: not after a new plan, a second rebuild, or on another
+   * vehicle that uses the same system id.
+   */
+  fp: string | null;
   /** Wall-clock time of the last change, ms. */
   at: number;
 }
 
-export const EMPTY: ResumeRecord = { wp: 0, active: false, stoppedAt: null, stoppedBy: "", readyAt: null, at: 0 };
+export const EMPTY: ResumeRecord = { wp: 0, active: false, stoppedAt: null, stoppedBy: "", readyAt: null, fp: null, at: 0 };
 
 /** An offer older than this is forgotten (a mission from yesterday is no use). */
 export const MAX_AGE_MS = 12 * 3600_000;
@@ -46,16 +54,22 @@ type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current">;
  */
 export function track(rec: ResumeRecord, t: Tel, missionMode: string | null, now: number): ResumeRecord {
   if (!missionMode) return rec;
+  // A record from long ago (the app was closed mid-mission) starts afresh.
+  if (rec !== EMPTY && now - rec.at > MAX_AGE_MS) rec = EMPTY;
   const inMission = t.armed && t.mode === missionMode;
   if (inMission) {
+    // A rebuilt mission armed in the mission mode still needs its start
+    // (ArduCopter waits on the ground for MISSION_START): it stays ready
+    // until it is past the takeoff.
+    if (rec.readyAt !== null && t.wp_current <= 1) return rec;
     if (t.wp_current > 0 && (t.wp_current !== rec.wp || !rec.active || rec.stoppedAt !== null || rec.readyAt !== null)) {
-      return { wp: t.wp_current, active: true, stoppedAt: null, stoppedBy: "", readyAt: null, at: now };
+      return { wp: t.wp_current, active: true, stoppedAt: null, stoppedBy: "", readyAt: null, fp: null, at: now };
     }
     return rec;
   }
   if (rec.active) {
     // Left the mission: by a mode change, or disarmed in the mission mode (landed at its end, or a crash).
-    return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, at: now };
+    return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, fp: null, at: now };
   }
   return rec;
 }
@@ -70,9 +84,14 @@ function isTakeoff(c: number) {
   return c === NAV_TAKEOFF || c === NAV_VTOL_TAKEOFF;
 }
 
+/** A navigation item with a position: a place the vehicle flies to (MAV_CMD 16-95, like the core). Not an ROI or a home setting. */
+export function isWaypoint(it: MissionItem) {
+  return it.command >= 16 && it.command <= 95 && isNavWithPosition(it);
+}
+
 /** Waypoints still to fly from `cur` on (landing and return items don't count). */
 export function remaining(items: MissionItem[], cur: number): number {
-  return items.slice(Math.max(cur, 1)).filter((it) => isNavWithPosition(it) && !isTakeoff(it.command) && it.command !== NAV_LAND && it.command !== NAV_VTOL_LAND).length;
+  return items.slice(Math.max(cur, 1)).filter((it) => isWaypoint(it) && !isTakeoff(it.command) && it.command !== NAV_LAND && it.command !== NAV_VTOL_LAND).length;
 }
 
 /** The mission was flown to its end (or only its landing was left). */
@@ -85,7 +104,7 @@ export function resumable(items: MissionItem[]): number[] {
   const takeoff = items.findIndex((it) => isTakeoff(it.command));
   const out: number[] = [];
   items.forEach((it, i) => {
-    if (i > Math.max(takeoff, 0) && isNavWithPosition(it) && !isTakeoff(it.command) && it.command !== NAV_RETURN_TO_LAUNCH) out.push(i);
+    if (i > Math.max(takeoff, 0) && isWaypoint(it) && !isTakeoff(it.command) && it.command !== NAV_RETURN_TO_LAUNCH) out.push(i);
   });
   // Resuming at the first waypoint after the takeoff skips nothing: not offered.
   return out.slice(1);
@@ -106,7 +125,7 @@ export function defaultFrom(items: MissionItem[], stoppedAt: number): number | n
 
 /** Waypoints the rebuilt mission leaves out when it resumes at `from`. */
 export function skippedBefore(items: MissionItem[], from: number): number {
-  return items.slice(1, from).filter((it) => isNavWithPosition(it) && !isTakeoff(it.command)).length;
+  return items.slice(1, from).filter((it) => isWaypoint(it) && !isTakeoff(it.command)).length;
 }
 
 /** Step `from` to the previous or next item one can resume at. */

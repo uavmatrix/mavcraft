@@ -58,29 +58,46 @@ export function ResumeCard() {
   const rec = current(records[String(sysid)], Date.now());
   const [items, setItems] = useState<MissionItem[] | null>(null);
   const [from, setFrom] = useState<number | null>(null);
-  const [at, setAt] = useState(0);
+  // The item to continue at in the air; null: where it stopped.
+  const [pick, setPick] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  // The vehicle's mission, read again whenever where it stopped changes.
+  // On the ground, the vehicle's mission, read again whenever where it
+  // stopped changes. Not in the air: a download holds the link's transaction
+  // lock and would delay a Land or Return pressed meanwhile.
   const stoppedAt = rec?.stoppedAt ?? null;
+  const key = String(sysid);
   useEffect(() => {
     setItems(null);
-    if (stoppedAt === null || !seen || replay) return;
+    setPick(null);
+    if (stoppedAt === null || armed || !seen || replay) return;
     let live = true;
-    core
-      .missionDownload()
-      .then((m) => {
+    void (async () => {
+      try {
+        const m = await core.missionDownload();
+        const fp = await core.missionFingerprint(m);
         if (!live) return;
+        const store = useResume.getState();
+        const r = store.records[key];
+        if (!r || r.stoppedAt !== stoppedAt) return;
+        if (r.fp !== null && r.fp !== fp) {
+          // Not the mission it stopped with any more (a new plan, or another
+          // vehicle on this id): the offer goes.
+          store.set({ records: { ...store.records, [key]: { ...r, stoppedAt: null, readyAt: null, at: Date.now() } } });
+          return;
+        }
+        if (r.fp === null) store.set({ records: { ...store.records, [key]: { ...r, fp } } });
         setItems(m);
         setFrom(defaultFrom(m, stoppedAt));
-        setAt(stoppedAt);
-      })
-      .catch(() => live && setItems(null));
+      } catch {
+        /* no mission read: nothing offered */
+      }
+    })();
     return () => {
       live = false;
     };
-  }, [sysid, stoppedAt, seen, replay]);
+  }, [key, stoppedAt, armed, seen, replay]);
 
   const phase = seen && !replay && missionMode ? phaseOf(rec, armed, items) : null;
   const anchor = { right: 60, top: 140 };
@@ -90,6 +107,7 @@ export function ResumeCard() {
   const update = (p: Partial<ResumeRecord>) => setRecords({ records: { ...records, [String(sysid)]: { ...rec, ...p, at: Date.now() } } });
   const dismiss = () => update({ stoppedAt: null, readyAt: null });
   const total = items ? items.length - 1 : 0;
+  const at = pick ?? rec.stoppedAt ?? 1;
   const busyRun = async <T,>(p: () => Promise<T | undefined>) => {
     setBusy(true);
     try {
@@ -101,10 +119,11 @@ export function ResumeCard() {
 
   const rebuild = (n: number) =>
     busyRun(async () => {
-      const r = await run(core.missionResume(n), "resume.rebuilt", { n });
+      // The core refuses when the vehicle no longer has the mission this offer is for.
+      const r = await run(core.missionResume(n, rec.fp), "resume.rebuilt", { n });
       if (r) {
         useApp.getState().set({ mission: r.items, missionDirty: false, selectedWp: null });
-        update({ stoppedAt: null, readyAt: r.resume_at });
+        update({ stoppedAt: null, readyAt: r.resume_at, fp: r.fingerprint });
       }
       return r;
     });
@@ -140,7 +159,7 @@ export function ResumeCard() {
         {phase === "continue" && (
           <>
             <div className="text-muted">{t("resume.leftAt", { n: rec.stoppedAt, why })}</div>
-            <Stepper label={t("resume.continueAt")} value={at} onStep={(d) => setAt(Math.max(1, Math.min(total || at + 1, at + d)))} />
+            <Stepper label={t("resume.continueAt")} value={at} onStep={(d) => setPick(Math.max(1, at + d))} />
             <button
               className="btn btn-primary"
               data-resume-continue
@@ -178,7 +197,7 @@ export function ResumeCard() {
               className="btn btn-primary"
               data-resume-start
               disabled={busy || !armed}
-              onClick={() => void guard({ kind: "mission" }, () => busyRun(() => run(core.missionStartNow(), "actions.missionStarted")))}
+              onClick={() => void guard({ kind: "mission" }, () => busyRun(async () => (await run(core.missionStartNow().then(() => true), "actions.missionStarted")) && update({ readyAt: null })))}
             >
               {t("actions.startMission")}
             </button>

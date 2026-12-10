@@ -289,6 +289,9 @@ export interface Resumed {
   skipped: number;
   carried: number;
   dropped_jumps: number;
+  fingerprint: string;
+  /** Read back and matched; false when only the upload's acknowledgement confirms it. */
+  verified: boolean;
 }
 
 /** Which list a mission transfer is about: the flight plan, the geofence or the rally points. */
@@ -1119,7 +1122,9 @@ export const core = {
   missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<void>("mission_upload", { items, kind }),
   missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
   /** Rebuild the vehicle's mission to resume at item `from` and upload it (disarmed only). */
-  missionResume: (from: number) => invoke<Resumed>("mission_resume", { from }),
+  missionResume: (from: number, expect: string | null) => invoke<Resumed>("mission_resume", { from, expect }),
+  /** Fingerprint of a mission read from a vehicle (home left out), to tell whether it is still the same mission. */
+  missionFingerprint: (items: MissionItem[]) => invoke<string>("mission_fingerprint", { items }),
   /** In the air: make item `seq` current and switch to the mission mode. */
   missionContinueAt: (seq: number) => invoke<void>("mission_continue_at", { seq }),
   /** Start the mission now, from the ground too (ArduPilot: AUTO + MISSION_START). */

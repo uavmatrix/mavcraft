@@ -2024,26 +2024,58 @@ impl Gcs {
     /// swap or a landing part way): download the vehicle's mission, rebuild it
     /// to start again at item `from` (home, takeoff, the last speed/camera
     /// settings, then `from` on; see `mission_resume`), upload it and read it
-    /// back. Refused while armed: a flying vehicle resumes with
-    /// `mission_continue_at` instead, without swapping its mission mid-air.
-    pub fn mission_resume(&self, from: u16) -> Result<crate::mission_resume::Resumed, Error> {
+    /// back. `expect` is the `mission_resume::fingerprint` of the mission the
+    /// offer was made for: a different mission on the vehicle (replaced,
+    /// already rebuilt, another vehicle on the same id) is refused, so a cut is
+    /// never applied twice or to the wrong plan.
+    ///
+    /// Refused while armed, checked again right before the upload; a flying
+    /// vehicle resumes with `mission_continue_at` instead. Stops if the active
+    /// vehicle changes during the download.
+    pub fn mission_resume(
+        &self,
+        from: u16,
+        expect: Option<&str>,
+    ) -> Result<crate::mission_resume::Resumed, Error> {
+        use crate::mission_resume as mr;
         self.require_disarmed()?;
         let kind = self.require_kind()?;
         autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let target = self.require_vehicle()?;
         let items = self.mission_download()?;
-        let px4 = self.firmware() == Firmware::Px4;
-        let r = crate::mission_resume::rebuild(&items, from, u16::from(px4))
-            .map_err(|e| Error::Rejected(e.to_string()))?;
-        self.mission_upload(&r.items)?;
-        let back = self.mission_download()?;
-        if back.len() != r.items.len() {
-            return Err(Error::Rejected(format!(
-                "the vehicle kept {} items, not {}",
-                back.len(),
-                r.items.len()
-            )));
+        if let Some(fp) = expect {
+            if mr::fingerprint(&items) != fp {
+                return Err(Error::Rejected(
+                    "the mission on the vehicle changed since it stopped".into(),
+                ));
+            }
         }
+        let mut r = mr::rebuild(&items, from, u16::from(kind.firmware == Firmware::Px4))
+            .map_err(|e| Error::Rejected(e.to_string()))?;
+        // Still the same vehicle, still on the ground.
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
+            return Err(Error::VehicleChanged);
+        }
+        if self.vehicle_kind() != kind {
+            return Err(Error::VehicleChanged);
+        }
+        self.require_disarmed()?;
+        self.mission_upload(&r.items)?;
+        // The vehicle accepted the mission (MISSION_ACK); reading it back is
+        // a check, and a failed read doesn't undo the upload.
+        r.verified = match self.mission_download() {
+            Ok(back) if back.len() == r.items.len() => true,
+            Ok(back) => {
+                return Err(Error::Rejected(format!(
+                    "the vehicle kept {} items, not {}",
+                    back.len(),
+                    r.items.len()
+                )))
+            }
+            Err(_) => false,
+        };
         Ok(r)
     }
 

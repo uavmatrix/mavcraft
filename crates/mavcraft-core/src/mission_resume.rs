@@ -75,8 +75,9 @@ fn state_key(it: &MissionItem) -> Option<(u16, i32)> {
         }
         DO_MOUNT_CONTROL | DO_GIMBAL_MANAGER_PITCHYAW => (DO_MOUNT_CONTROL, 0),
         DO_SET_CAM_TRIGG_DIST | DO_SET_CAM_TRIGG_INTERVAL => (DO_SET_CAM_TRIGG_DIST, 0),
-        IMAGE_START_CAPTURE | IMAGE_STOP_CAPTURE => (IMAGE_START_CAPTURE, 0),
-        VIDEO_START_CAPTURE | VIDEO_STOP_CAPTURE => (VIDEO_START_CAPTURE, 0),
+        // Per camera (image) and per stream (video), both in param1.
+        IMAGE_START_CAPTURE | IMAGE_STOP_CAPTURE => (IMAGE_START_CAPTURE, p1),
+        VIDEO_START_CAPTURE | VIDEO_STOP_CAPTURE => (VIDEO_START_CAPTURE, p1),
         DO_DIGICAM_CONFIGURE
         | DO_SET_REVERSE
         | DO_FENCE_ENABLE
@@ -102,6 +103,41 @@ pub struct Resumed {
     pub carried: u16,
     /// DO_JUMPs into the part left out, dropped.
     pub dropped_jumps: u16,
+    /// `fingerprint` of the rebuilt mission.
+    pub fingerprint: String,
+    /// The vehicle's copy was read back and matched. False when the upload
+    /// was accepted but the read-back failed: the vehicle has the new mission
+    /// all the same (its MISSION_ACK said so).
+    pub verified: bool,
+}
+
+/// A short id of a mission's content (every item but home, which the vehicle
+/// moves), to tell whether the mission on a vehicle is still the one a resume
+/// offer was made for. Compare fingerprints of missions read from vehicles.
+pub fn fingerprint(items: &[MissionItem]) -> String {
+    // FNV-1a, 64 bit.
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut eat = |v: i64| {
+        for b in v.to_le_bytes() {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    eat(items.len() as i64);
+    for it in items.iter().skip(1) {
+        eat(i64::from(it.command));
+        for p in [it.param1, it.param2, it.param3, it.param4] {
+            eat(if p.is_nan() {
+                i64::MIN
+            } else {
+                (f64::from(p) * 1e4).round() as i64
+            });
+        }
+        eat((it.x * 1e7).round() as i64);
+        eat((it.y * 1e7).round() as i64);
+        eat((f64::from(it.z) * 100.0).round() as i64);
+    }
+    format!("{h:016x}")
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -258,6 +294,8 @@ pub fn rebuild(items: &[MissionItem], from: u16, jump_offset: u16) -> Result<Res
     }
     renumber(&mut out);
     Ok(Resumed {
+        fingerprint: fingerprint(&out),
+        verified: false,
         items: out,
         from,
         resume_at: base as u16,
@@ -412,6 +450,37 @@ mod tests {
         let r = rebuild(&m, 9, 0).unwrap();
         let cmds: Vec<u16> = r.items.iter().map(|i| i.command).collect();
         assert_eq!(&cmds[..5], &[16, rc::DO_SET_SERVO, 22, 206, 178]);
+    }
+
+    #[test]
+    fn video_streams_are_kept_apart() {
+        let mut m = mission();
+        m.insert(3, do_cmd(rc::VIDEO_START_CAPTURE, 1.0));
+        m.insert(4, do_cmd(rc::VIDEO_START_CAPTURE, 2.0));
+        m.insert(5, do_cmd(rc::VIDEO_STOP_CAPTURE, 2.0));
+        renumber(&mut m);
+        let r = rebuild(&m, 10, 0).unwrap();
+        let video: Vec<(u16, f32)> = r
+            .items
+            .iter()
+            .filter(|i| i.command >= 2500)
+            .map(|i| (i.command, i.param1))
+            .collect();
+        assert_eq!(video, vec![(2500, 1.0), (2501, 2.0)]);
+    }
+
+    #[test]
+    fn fingerprint_ignores_home_only() {
+        let m = mission();
+        let mut moved = m.clone();
+        moved[0].x += 0.01;
+        assert_eq!(fingerprint(&m), fingerprint(&moved));
+        let mut other = m.clone();
+        other[5].x += 1e-5;
+        assert_ne!(fingerprint(&m), fingerprint(&other));
+        assert_ne!(fingerprint(&m), fingerprint(&m[..m.len() - 1]));
+        let r = rebuild(&m, 7, 0).unwrap();
+        assert_eq!(r.fingerprint, fingerprint(&r.items));
     }
 
     #[test]

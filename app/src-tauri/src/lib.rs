@@ -723,8 +723,17 @@ async fn mission_upload(
 async fn mission_resume(
     state: State<'_, AppState>,
     from: u16,
+    expect: Option<String>,
 ) -> CmdResult<mavcraft_core::mission_resume::Resumed> {
-    blocking(&state.gcs, move |g| g.mission_resume(from)).await
+    blocking(&state.gcs, move |g| {
+        g.mission_resume(from, expect.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+fn mission_fingerprint(items: Vec<MissionItem>) -> String {
+    mavcraft_core::mission_resume::fingerprint(&items)
 }
 
 #[tauri::command]
@@ -1885,6 +1894,7 @@ pub fn run() {
             mission_upload,
             mission_clear,
             mission_resume,
+            mission_fingerprint,
             mission_continue_at,
             mission_start_now,
             mission_save,
