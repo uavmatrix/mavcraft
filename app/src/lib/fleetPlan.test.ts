@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { fmtDist, holdMode, landMode, planAction, rtlMode } from "./fleetPlan";
+import { fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -175,6 +175,35 @@ describe("map commands", () => {
     expect(plan.action.points!.every((p) => p[1] === pt.lat && p[2] === pt.lon)).toBe(true);
   });
 
+  it("orbit: how each vehicle circles, with a slide", () => {
+    const orbit = { radius: 40, clockwise: true, speed: 5 };
+    const near = { lat: 59.901, lon: 10.7 };
+    const plan = planAction("orbit", [flying(1, { mode: "LOITER" }), veh(2), veh(3, { class: "rover", armed: true, airborne: true })], { point: near, flyAlt: null, orbit });
+    expect(plan.rows.map((r) => r.skip?.key ?? r.impact?.key)).toEqual(["fleet.impact.orbitCw", "fleet.skip.disarmed", "fleet.skip.notForVehicle"]);
+    expect(plan.rows[0].warnings.map((w) => w.key)).toEqual(["fleet.warn.orbitCentre", "fleet.warn.circleThrottle", "fleet.warn.toGuided"]);
+    expect(plan.risky).toBe(true);
+    expect(plan.action).toEqual({ kind: "orbit", lat: near.lat, lon: near.lon, radius: 40, clockwise: true, speed: 5, alt: null, adjust: false });
+    // PX4 takes DO_ORBIT: no trip to the centre first.
+    const px4 = planAction("orbit", [flying(1, { firmware: "px4", mode: "HOLD" })], { point: near, flyAlt: 30, orbit: { ...orbit, clockwise: false } });
+    expect(px4.rows[0].impact?.key).toBe("fleet.impact.orbitCcw");
+    expect(px4.rows[0].warnings).toEqual([]);
+    expect(px4.action).toMatchObject({ alt: 30, clockwise: false });
+    // ArduPlane flies its own airspeed.
+    const plane = planAction("orbit", [flying(1, { class: "plane", vtol: "no", mode: "AUTO" })], { point: near, orbit });
+    expect(plane.rows[0].impact?.key).toBe("fleet.impact.orbitCwOwn");
+    // ArduCopter's CIRCLE_RATE tops out at 90°/s.
+    const fast = planAction("orbit", [flying(1)], { point: near, orbit: { radius: 5, clockwise: true, speed: 20 } });
+    expect(fast.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.orbitCapped");
+    expect(fast.rows[0].impact?.vars?.speed).toBeCloseTo(maxCircleSpeed(5), 1);
+    // Several vehicles on one circle would collide.
+    const two = planAction("orbit", [flying(1), flying(2)], { point: near, orbit });
+    expect(two.rows.every((r) => r.warnings.some((w) => w.key === "fleet.warn.sameCircle"))).toBe(true);
+    // A dragged radius only changes the radius.
+    const adj = planAction("orbit", [flying(1, { mode: "CIRCLE" })], { point: near, orbit: { ...orbit, radius: 60, adjust: true } });
+    expect(adj.rows[0].impact?.key).toBe("fleet.impact.orbitRadius");
+    expect(adj.rows[0].warnings).toEqual([]);
+  });
+
   it("home, ROI and mission jumps need a slide only while armed", () => {
     expect(planAction("setHome", [veh(1)], { point: pt }).risky).toBe(false);
     expect(planAction("setHome", [flying(1)], { point: pt }).risky).toBe(true);
@@ -199,7 +228,7 @@ describe("a mixed fleet: every vehicle gets its own meaning", () => {
   const row = (p: ReturnType<typeof planAction>, s: number) => p.rows.find((r) => r.sysid === s)!;
 
   it("refuses everything but disarm on a vehicle of unknown type", () => {
-    for (const kind of ["arm", "takeoff", "rtl", "land", "hold", "startMission", "flyTo", "roi", "triggerCamera", "gimbal", "setHome"] as const) {
+    for (const kind of ["arm", "takeoff", "rtl", "land", "hold", "startMission", "flyTo", "orbit", "roi", "triggerCamera", "gimbal", "setHome"] as const) {
       const r = row(planAction(kind, mixed(), { mode: "RTL", point: { lat: 59.91, lon: 10.71 } }), 7);
       expect(r.skip?.key, kind).toBe("fleet.skip.unsupported");
       expect(r.impact).toBe(null);

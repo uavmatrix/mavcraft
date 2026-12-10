@@ -24,6 +24,8 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
+  /** How "Orbit here" circles a point (`mode`: the mode it is in while orbiting; `speed`: the speed can be set), or null. */
+  orbit: { method: "do_orbit" | "circle_mode" | "reposition"; mode: string; speed: boolean } | null;
 }
 
 /** The active vehicle's kind, modes and command meanings, read together. */
@@ -683,6 +685,7 @@ export type FleetAction =
   | { kind: "startMission" }
   | { kind: "hold" }
   | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
+  | { kind: "orbit"; lat: number; lon: number; radius: number; clockwise: boolean; speed: number; alt: number | null; adjust?: boolean }
   | { kind: "roi"; lat: number; lon: number; alt: number }
   | { kind: "roiNone" }
   | { kind: "triggerCamera" }

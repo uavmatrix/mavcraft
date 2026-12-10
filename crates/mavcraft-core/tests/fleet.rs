@@ -764,3 +764,115 @@ fn spaced_takeoff_starts_vehicles_one_after_another() {
         "AUTO"
     );
 }
+
+/// Orbit here: the simulated ArduCopter flies to the centre and switches to
+/// CIRCLE; the simulated PX4 takes DO_ORBIT. Both then fly the circle, and a
+/// dragged radius on the copter changes only CIRCLE_RADIUS.
+#[test]
+fn orbit_here_copter_and_px4() {
+    let (gcs, events) = gcs();
+    gcs.pair_trusted(&[1, 2]);
+    gcs.connect(&udp(14895)).unwrap();
+    gcs.add_link(&udp(14896)).unwrap();
+    let _ap = sim(14895, 1, 0);
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:14896",
+        SimOptions {
+            sysid: 2,
+            home: fleet_home(1),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+
+    // On the ground it is skipped.
+    let here = gcs.fleet().into_iter().find(|v| v.sysid == 1).unwrap();
+    let orbit = |sysid: u8, radius: f32, clockwise: bool, adjust: bool| {
+        let v = gcs.fleet().into_iter().find(|v| v.sysid == sysid).unwrap();
+        // The centre 25 m north of where the vehicle is.
+        let lat = v.lat + 25.0 / 111_320.0;
+        let job = gcs
+            .fleet_run(
+                FleetAction::Orbit {
+                    lat,
+                    lon: v.lon,
+                    radius,
+                    clockwise,
+                    speed: 5.0,
+                    alt: Some(15.0),
+                    adjust,
+                },
+                vec![sysid],
+            )
+            .unwrap();
+        (job, (lat, v.lon))
+    };
+    let (job, _) = orbit(1, 20.0, true, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "skipped:disarmed", "{here:?}");
+
+    let job = gcs
+        .fleet_run(
+            FleetAction::Takeoff {
+                alt: 15.0,
+                alts: Vec::new(),
+            },
+            vec![1, 2],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(25));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    wait_until("airborne", Duration::from_secs(15), || {
+        gcs.fleet().iter().all(|v| v.airborne && v.alt_rel > 12.0)
+    });
+
+    // A radius outside the limits is refused.
+    let (job, _) = orbit(1, 1.0, true, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert!(r[&1].starts_with("failed:"), "{r:?}");
+
+    // ArduCopter: to the centre, then CIRCLE, out to 20 m.
+    let (job, centre) = orbit(1, 20.0, true, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(40));
+    assert_eq!(r[&1], "done");
+    let v = |s: u8| gcs.fleet().into_iter().find(|v| v.sysid == s).unwrap();
+    assert_eq!(v(1).mode, "CIRCLE");
+    wait_until("copter on the 20 m circle", Duration::from_secs(20), || {
+        (dist_m((v(1).lat, v(1).lon), centre) - 20.0).abs() < 3.0
+    });
+
+    // Dragged to 35 m: only the radius changes, it stays in CIRCLE.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Orbit {
+                lat: centre.0,
+                lon: centre.1,
+                radius: 35.0,
+                clockwise: true,
+                speed: 5.0,
+                alt: Some(15.0),
+                adjust: true,
+            },
+            vec![1],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&1], "done");
+    wait_until("copter on the 35 m circle", Duration::from_secs(20), || {
+        (dist_m((v(1).lat, v(1).lon), centre) - 35.0).abs() < 3.0
+    });
+    assert_eq!(v(1).mode, "CIRCLE");
+
+    // PX4: DO_ORBIT, Orbit mode, out to 30 m counter-clockwise.
+    let (job, centre) = orbit(2, 30.0, false, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&2], "done");
+    assert_eq!(v(2).mode, "ORBIT");
+    wait_until("PX4 on the 30 m circle", Duration::from_secs(30), || {
+        (dist_m((v(2).lat, v(2).lon), centre) - 30.0).abs() < 3.0
+    });
+}

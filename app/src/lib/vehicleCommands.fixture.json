@@ -14,6 +14,11 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "orbit": {
+        "method": "circle_mode",
+        "mode": "CIRCLE",
+        "speed": true
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": "guided_nav_takeoff"
@@ -63,6 +68,11 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": "guided_nav_takeoff"
@@ -110,6 +120,11 @@
         "type": "land_start"
       },
       "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -147,6 +162,11 @@
       "hold": "LOITER",
       "land": null,
       "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -195,6 +215,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "orbit": null,
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -232,6 +253,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "orbit": null,
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -265,6 +287,7 @@
         "type": "mode"
       },
       "mission": "AUTO",
+      "orbit": null,
       "rtl": "SURFACE",
       "supported": true,
       "takeoff": null
@@ -291,6 +314,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -314,6 +338,11 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "ORBIT",
+        "speed": true
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -355,6 +384,7 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "orbit": null,
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -396,6 +426,11 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "HOLD",
+        "speed": true
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -437,6 +472,11 @@
         "type": "mode"
       },
       "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "HOLD",
+        "speed": true
+      },
       "rtl": "RTL",
       "supported": true,
       "takeoff": "px4_nav_takeoff"
@@ -471,6 +511,7 @@
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
+      "orbit": null,
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -505,6 +546,7 @@
       "hold": "HOLD",
       "land": null,
       "mission": "MISSION",
+      "orbit": null,
       "rtl": "RTL",
       "supported": true,
       "takeoff": null
@@ -539,6 +581,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -555,6 +598,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -571,6 +615,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -587,6 +632,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -603,6 +649,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -619,6 +666,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -635,6 +683,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -651,6 +700,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -667,6 +717,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null
@@ -683,6 +734,7 @@
       "hold": null,
       "land": null,
       "mission": null,
+      "orbit": null,
       "rtl": null,
       "supported": false,
       "takeoff": null

@@ -2909,6 +2909,7 @@
       "startMissionHelp": "Start each vehicle’s own mission (preview first)",
       "holdHelp": "Stop and hold position",
       "flyTo": "Fly to",
+      "orbit": "Orbit",
       "roi": "Point camera",
       "roiNone": "Stop pointing",
       "triggerCamera": "Take picture",
@@ -2936,6 +2937,11 @@
       "rtlHere": "Over home: lands at its own RTL altitude",
       "flyTo": "Flies {{dist}} to the point at {{alt}} m, then holds",
       "driveTo": "Drives {{dist}} to the point, then holds",
+      "orbitCw": "Circles the point {{dist}} away clockwise: {{radius}} radius at {{speed}} m/s",
+      "orbitCcw": "Circles the point {{dist}} away counter-clockwise: {{radius}} radius at {{speed}} m/s",
+      "orbitCwOwn": "Circles the point {{dist}} away clockwise: {{radius}} radius at its own speed",
+      "orbitCcwOwn": "Circles the point {{dist}} away counter-clockwise: {{radius}} radius at its own speed",
+      "orbitRadius": "Orbit radius changes to {{radius}}",
       "roi": "Turns to point at the location ({{dist}} away)",
       "roiNone": "Stops pointing at a location",
       "triggerCamera": "Takes a picture",
@@ -2981,6 +2987,10 @@
       "far": "More than 1 km away",
       "toGuided": "Switches from {{mode}} to Guided",
       "sameSpot": "{{n}} vehicles go to the same spot; turn on Keep formation to spread them",
+      "sameCircle": "{{n}} vehicles would fly the same circle",
+      "orbitCentre": "Flies to the centre in Guided first, then out to the circle",
+      "circleThrottle": "In Circle mode the throttle stick still climbs and descends: keep it centred",
+      "orbitCapped": "Too fast for this radius: circles at {{speed}} m/s",
       "roiYaw": "Flying: the vehicle turns to face the point",
       "homeArmed": "Armed: Return to launch will come here",
       "originWithGps": "Has a GPS fix; the EKF usually sets its own origin"
@@ -3056,6 +3066,8 @@
       "mission": "mission start",
       "hold": "hold",
       "flyTo": "fly to",
+      "orbit": "orbit",
+      "orbitCentre": "arrival at the centre",
       "roi": "camera point",
       "camera": "picture",
       "home": "home",
@@ -3078,6 +3090,7 @@
     "note": {
       "rtlAlt": "Return altitude {{from}} → {{to}} m",
       "sysid": "{{name}} {{from}} → {{to}}",
+      "param": "{{name}} {{from}} → {{to}}",
       "noAltParam": "No return altitude parameter; uses its own setting",
       "noAck": "Sent; this message has no acknowledgement"
     },
@@ -3511,6 +3524,11 @@
       "title": "Stop sending Remote ID?",
       "body": "The vehicle is armed. It stops broadcasting where you are, which the rules may require for the whole flight.",
       "ok": "Stop sending"
+    },
+    "orbitRadius": {
+      "title": "Change the orbit radius to {{r}} m?",
+      "body": "The vehicle is flying. It moves in or out to the new circle straight away.",
+      "ok": "Change radius"
     },
     "xpdrTx": {
       "title": "Turn on ADS-B transmit?",

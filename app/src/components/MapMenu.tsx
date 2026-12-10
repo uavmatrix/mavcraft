@@ -16,7 +16,10 @@ import {
   ListOrdered,
   MapPin,
   Navigation,
+  Orbit,
   PlaneTakeoff,
+  RotateCcw,
+  RotateCw,
   Ruler,
   ScanLine,
   ShieldAlert,
@@ -40,10 +43,12 @@ import {
   nearestPoi,
   parseLatLon,
   savePois,
+  sendOrbit,
+  clampRadius,
   useMapTools,
   type CoordsFor,
 } from "../lib/mapTools";
-import { fmtDist } from "../lib/fleetPlan";
+import { fmtDist, maxCircleSpeed, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { live, useApp } from "../lib/store";
 
 const JUMP_TAG = 600;
@@ -54,11 +59,13 @@ export function MapOverlays() {
   const menu = useMapTools((s) => s.menu);
   const coords = useMapTools((s) => s.coords);
   const poiAt = useMapTools((s) => s.poiAt);
+  const orbitAt = useMapTools((s) => s.orbitAt);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const s = useMapTools.getState();
       if (s.menu) s.set({ menu: null });
+      else if (s.orbitAt) s.set({ orbitAt: null });
       else if (s.coords) s.set({ coords: null });
       else if (s.poiAt) s.set({ poiAt: null });
       else if (s.measureFrom) s.set({ measureFrom: null });
@@ -72,6 +79,7 @@ export function MapOverlays() {
       {menu && <MapMenu key={`${menu.x}-${menu.y}`} {...menu} />}
       {coords && <CoordsDialog key={coords.kind} kind={coords.kind} lat={coords.lat} lon={coords.lon} />}
       {poiAt && <PoiDialog lat={poiAt.lat} lon={poiAt.lon} />}
+      {orbitAt && <OrbitCard key={`${orbitAt.lat}-${orbitAt.lon}`} {...orbitAt} />}
     </>
   );
 }
@@ -152,6 +160,8 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
   };
   const toggle = (s: Sub) => setSub(sub === s ? null : s);
   const noVehicle = none ? t("mapMenu.noVehicle") : undefined;
+  const orbitHow = tv.length === 1 ? (tv[0].commands?.orbit ?? null) : null;
+  const orbitHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.orbitOne") : !orbitHow ? t("mapMenu.orbitNot") : flying ? t("mapMenu.orbitHint") : t("mapMenu.needsFlying"));
 
   // Mission items to jump to: everything after home, and JUMP_TAG items by tag.
   const jumpItems = mission.map((it, i) => ({ it, i })).filter(({ it, i }) => i > 0 && (isNavWithPosition(it) || it.command === JUMP_TAG));
@@ -179,6 +189,7 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHere")} hint={noVehicle ?? (flying ? t("mapMenu.flyHereHint") : t("mapMenu.needsFlying"))} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHereAlt")} hint={noVehicle} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: Math.round(tv[0]?.alt_rel || defaultAlt) || defaultAlt }, true))} />
         <Item icon={<Crosshair size={13} />} label={t("mapMenu.flyCoords")} hint={noVehicle} disabled={none} onClick={cmd(() => set({ coords: { kind: "flyTo", lat, lon } }))} />
+        <Item icon={<Orbit size={13} />} label={t("mapMenu.orbit")} hint={orbitHint} disabled={!orbitHow} onClick={cmd(() => set({ orbitAt: { lat, lon, x, y } }))} />
         <Item icon={<PlaneTakeoff size={13} />} label={t("mapMenu.takeoff")} hint={noVehicle ?? t("mapMenu.takeoffHint")} disabled={none} onClick={cmd(() => mapCommand("takeoff", {}, true))} />
         <Sep />
 
@@ -329,6 +340,155 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
         </div>
       </form>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- orbit card
+
+/**
+ * Orbit here: radius, direction, speed and altitude. Not modal, so the map
+ * stays live: it draws the circle with a handle that drags the radius, and
+ * this card follows. Next opens the per-vehicle preview with its slide.
+ */
+function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y: number }) {
+  const { t } = useTranslation();
+  const set = useMapTools((s) => s.set);
+  const radius = useMapTools((s) => s.orbitRadius);
+  const speed = useMapTools((s) => s.orbitSpeed);
+  const cw = useMapTools((s) => s.orbitCw);
+  const defaultAlt = useApp((s) => s.settings.defaultWpAlt);
+  const vehicles = useFleet((f) => f.vehicles);
+  const [alt, setAlt] = useState<number | null>(null);
+  const [radiusText, setRadiusText] = useState(String(radius));
+  const ref = useRef<HTMLFormElement>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  const target = vehicles.find((v) => mapTargets().includes(v.sysid));
+  const how = target?.commands?.orbit ?? null;
+  const maxSpeed = how?.method === "circle_mode" ? maxCircleSpeed(radius) : Infinity;
+  const close = () => set({ orbitAt: null });
+
+  // The map's handle changes the radius: show it here too, unless typing.
+  useEffect(() => {
+    if (Number(radiusText) !== radius) setRadiusText(String(radius));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [radius]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setPos({ left: Math.max(8, Math.min(x + 16, window.innerWidth - r.width - 8)), top: Math.max(8, Math.min(y - 20, window.innerHeight - r.height - 8)) });
+  }, [x, y]);
+
+  const radiusOk = Number(radiusText) >= MIN_ORBIT_RADIUS && Number(radiusText) <= MAX_ORBIT_RADIUS;
+  const ok = !!how && radiusOk && (alt === null || (Number.isFinite(alt) && alt >= 0));
+  return (
+    <form
+      ref={ref}
+      role="dialog"
+      aria-label={t("mapMenu.orbitCard.title")}
+      data-orbit-card
+      className="fixed z-1900 panel bg-panel shadow-2xl w-[300px] text-[12px]"
+      style={pos}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ok) sendOrbit(alt);
+      }}
+    >
+      <div className="flex items-center gap-2.5 px-3.5 pt-3 pb-2 border-b border-line/70">
+        <Orbit size={15} className="text-primary" />
+        <div className="flex-1 min-w-0 leading-tight">
+          <div className="text-[13.5px] font-semibold">{t("mapMenu.orbitCard.title")}</div>
+          <div className="text-[10.5px] text-dim num truncate">
+            {target ? vehicleName(target.sysid) : t("mapMenu.noVehicle")} · {fmtLatLon(lat, lon).replace(/(\.\d{6})\d/g, "$1")}
+          </div>
+        </div>
+        <button type="button" className="text-dim hover:text-fg" onClick={close} aria-label={t("common.cancel")}>
+          <X size={15} />
+        </button>
+      </div>
+      <div className="px-3.5 py-2.5 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+        <span className="text-muted">{t("mapMenu.orbitCard.radius")}</span>
+        <span className="flex items-center gap-1.5">
+          <input
+            autoFocus
+            data-orbit-radius
+            type="number"
+            className={`input h-7 w-20 num text-end ${radiusOk ? "" : "border-bad"}`}
+            value={radiusText}
+            min={MIN_ORBIT_RADIUS}
+            max={MAX_ORBIT_RADIUS}
+            onChange={(e) => {
+              setRadiusText(e.target.value);
+              const n = Number(e.target.value);
+              if (n >= MIN_ORBIT_RADIUS && n <= MAX_ORBIT_RADIUS) set({ orbitRadius: clampRadius(n) });
+            }}
+            onFocus={(e) => e.target.select()}
+          />
+          <span className="text-dim">m</span>
+        </span>
+        <span className="text-muted">{t("mapMenu.orbitCard.direction")}</span>
+        <span className="seg w-fit">
+          <button type="button" data-on={cw} onClick={() => set({ orbitCw: true })} title={t("mapMenu.orbitCard.cw")}>
+            <RotateCw size={12} className="inline -mt-0.5 me-1" />
+            {t("mapMenu.orbitCard.cw")}
+          </button>
+          <button type="button" data-on={!cw} onClick={() => set({ orbitCw: false })} title={t("mapMenu.orbitCard.ccw")}>
+            <RotateCcw size={12} className="inline -mt-0.5 me-1" />
+            {t("mapMenu.orbitCard.ccw")}
+          </button>
+        </span>
+        <span className="text-muted">{t("mapMenu.orbitCard.speed")}</span>
+        {how && !how.speed ? (
+          <span className="text-dim">{t("mapMenu.orbitCard.ownSpeed")}</span>
+        ) : (
+          <span className="flex items-center gap-1.5">
+            <input
+              type="number"
+              className="input h-7 w-20 num text-end"
+              value={speed}
+              min={0.5}
+              max={30}
+              step={0.5}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (Number.isFinite(n) && n > 0) set({ orbitSpeed: Math.min(30, n) });
+              }}
+            />
+            <span className="text-dim">m/s</span>
+            {speed > maxSpeed && <span className="text-warn text-[10.5px] leading-tight">{t("mapMenu.orbitCard.maxSpeed", { v: Math.round(maxSpeed * 10) / 10 })}</span>}
+          </span>
+        )}
+        <span className="text-muted">{t("mapMenu.orbitCard.alt")}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="seg">
+            <button type="button" data-on={alt === null} onClick={() => setAlt(null)}>
+              {t("fleet.preview.keepAlt")}
+            </button>
+            <button type="button" data-on={alt !== null} onClick={() => setAlt(alt ?? Math.round(target?.alt_rel || defaultAlt))}>
+              {t("fleet.preview.setAlt")}
+            </button>
+          </span>
+          {alt !== null && (
+            <>
+              <input type="number" className="input h-7 w-16 num text-end" value={alt} min={0} onChange={(e) => setAlt(Number(e.target.value))} />
+              <span className="text-dim">m</span>
+            </>
+          )}
+        </span>
+      </div>
+      <div className="px-3.5 pb-1 text-[10.5px] text-dim leading-snug">
+        {t("mapMenu.orbitCard.drag")}
+        {how?.method === "circle_mode" && ` ${t("mapMenu.orbitCard.centre")}`}
+      </div>
+      <div className="px-3.5 pt-1.5 pb-3 flex justify-end gap-2">
+        <button type="button" className="btn h-8 px-3" onClick={close}>
+          {t("common.cancel")}
+        </button>
+        <button className="btn btn-primary h-8 px-4" disabled={!ok}>
+          {t("mapMenu.orbitCard.next")}
+        </button>
+      </div>
+    </form>
   );
 }
 

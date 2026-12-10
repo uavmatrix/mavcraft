@@ -19,7 +19,7 @@ import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
 import { linkName } from "./linkNames";
-import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+import { MOVES, planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -91,7 +91,21 @@ interface FleetStore {
   switching: number | null;
   /** Open links, the primary first. */
   links: string[];
+  /** Orbits sent from the map, by sysid; shown while the vehicle is in its orbit mode. */
+  orbits: Record<number, ActiveOrbit>;
   set: (p: Partial<FleetStore>) => void;
+}
+
+/** An orbit the operator sent: the circle the map draws (and lets you drag). */
+export interface ActiveOrbit {
+  lat: number;
+  lon: number;
+  radius: number;
+  clockwise: boolean;
+  speed: number;
+  alt: number | null;
+  /** The vehicle's mode while it orbits (from the core). */
+  mode: string;
 }
 
 export const useFleet = create<FleetStore>((set) => ({
@@ -108,6 +122,7 @@ export const useFleet = create<FleetStore>((set) => ({
   hidden: [],
   switching: null,
   links: [],
+  orbits: {},
   set: (p) => set(p),
 }));
 
@@ -261,6 +276,7 @@ export async function runPlan(plan: Plan, quiet = false) {
   try {
     const id = await core.fleetRun(plan.action, targets, plan.gap || undefined);
     registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action);
+    noteOrbits(plan.action, targets);
     // Skipped vehicles are shown too, so nobody wonders why they didn't move.
     const job = useFleet.getState().jobs[id];
     for (const r of plan.rows) {
@@ -271,6 +287,21 @@ export async function runPlan(plan: Plan, quiet = false) {
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
   }
+}
+
+/**
+ * Keep the map's orbit circles in step with what was sent: an orbit adds one,
+ * and anything else that moves a vehicle replaces it.
+ */
+function noteOrbits(a: FleetAction, targets: number[]) {
+  const f = useFleet.getState();
+  const orbits = { ...f.orbits };
+  for (const s of targets) {
+    const v = f.vehicles.find((x) => x.sysid === s);
+    if (a.kind === "orbit" && v?.commands?.orbit) orbits[s] = { lat: a.lat, lon: a.lon, radius: a.radius, clockwise: a.clockwise, speed: a.speed, alt: a.alt, mode: v.commands.orbit.mode };
+    else if (MOVES.includes(a.kind) || a.kind === "hold") delete orbits[s];
+  }
+  f.set({ orbits });
 }
 
 /** Run the same command again on the vehicles that failed. */
@@ -339,9 +370,12 @@ function applyJobEvent(e: FleetJobEvent) {
       row.state = "waiting";
       row.text = e.what === "turn" ? { key: "fleet.step.turn", vars: { s: row.delay ?? "?" } } : { key: "fleet.step.waiting", vars: { what: what(e.what) } };
       break;
-    case "param":
-      row.notes.push({ key: e.name.includes("SYS") ? "fleet.note.sysid" : "fleet.note.rtlAlt", vars: { from: e.from === null ? "?" : Math.round(e.from), to: Math.round(e.to), name: e.name } });
+    case "param": {
+      const key = e.name.includes("SYS") ? "fleet.note.sysid" : e.name.startsWith("CIRCLE_") ? "fleet.note.param" : "fleet.note.rtlAlt";
+      const r = (x: number) => Math.round(x * 10) / 10;
+      row.notes.push({ key, vars: { from: e.from === null ? "?" : key === "fleet.note.param" ? r(e.from) : Math.round(e.from), to: key === "fleet.note.param" ? r(e.to) : Math.round(e.to), name: e.name } });
       break;
+    }
     case "note":
       row.notes.push({ key: `fleet.note.${e.code}` });
       break;
@@ -359,6 +393,12 @@ function applyJobEvent(e: FleetJobEvent) {
     case "failed":
       row.state = "failed";
       row.ended = Date.now();
+      // A new orbit that failed isn't flown: drop its circle (a failed radius change keeps the old one).
+      if (job.action?.kind === "orbit" && !job.action.adjust && f.orbits[e.sysid]) {
+        const orbits = { ...f.orbits };
+        delete orbits[e.sysid];
+        f.set({ orbits });
+      }
       row.text = { key: `fleet.fail.${e.reason}`, vars: { detail: e.detail ? `: ${e.detail}` : "" } };
       break;
   }

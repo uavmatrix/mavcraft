@@ -82,6 +82,27 @@ export interface PlanOptions {
   /** Jump to: the mission item (app numbering, 0 = home) or a JUMP_TAG tag. */
   seq?: number;
   tag?: number;
+  /** Orbit here: radius (m), direction, speed (m/s; 0 = the vehicle's own), and
+   * `adjust` when only the radius of a running orbit changes. Altitude is `flyAlt`. */
+  orbit?: OrbitOptions;
+}
+
+export interface OrbitOptions {
+  radius: number;
+  clockwise: boolean;
+  speed: number;
+  adjust?: boolean;
+}
+
+/** Orbit radius limits, m (the core refuses anything outside). */
+export const MIN_ORBIT_RADIUS = 5;
+export const MAX_ORBIT_RADIUS = 2000;
+/** ArduCopter's CIRCLE_RATE limit, deg/s. */
+const MAX_CIRCLE_RATE = 90;
+
+/** The fastest an ArduCopter can circle at `radius` m (CIRCLE_RATE ≤ 90°/s), m/s. */
+export function maxCircleSpeed(radius: number) {
+  return (MAX_CIRCLE_RATE * Math.PI * radius) / 180;
 }
 
 /** Commands that can start vehicles one after another (spaced start). */
@@ -90,7 +111,7 @@ export const SPACED: ActionKind[] = ["takeoff", "startMission"];
 export const MAX_GAP = 120;
 
 /** Commands that send a vehicle somewhere (they need a slide while armed). */
-export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "flyTo", "setHome", "missionCurrent", "jumpTag", "roi"];
+export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "flyTo", "orbit", "setHome", "missionCurrent", "jumpTag", "roi"];
 
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
@@ -262,6 +283,30 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         break;
       }
+      case "orbit": {
+        const how = v.commands?.orbit;
+        const oo = o.orbit;
+        if (!how || !oo) skip("fleet.skip.notForVehicle");
+        else if (!v.armed) skip("fleet.skip.disarmed");
+        else if (!v.airborne) skip("fleet.skip.notFlying");
+        else if (!v.has_position) skip("fleet.skip.noPosition");
+        else {
+          const d = haversine([v.lat, v.lon], [pt.lat, pt.lon]);
+          const dir = oo.clockwise ? "Cw" : "Ccw";
+          const speed = how.speed && oo.speed > 0 ? Math.min(oo.speed, how.method === "circle_mode" ? maxCircleSpeed(oo.radius) : Infinity) : 0;
+          const vars = { radius: fmtDist(oo.radius), dist: fmtDist(d), speed: Math.round(speed * 10) / 10 };
+          if (oo.adjust) row.impact = m("fleet.impact.orbitRadius", vars);
+          else row.impact = m(`fleet.impact.orbit${dir}${speed > 0 ? "" : "Own"}`, vars);
+          if (o.flyAlt != null) row.alt = o.flyAlt;
+          if (!oo.adjust) {
+            if (d > 1000) warnings.push(m("fleet.warn.far"));
+            if (how.method === "circle_mode") warnings.push(m("fleet.warn.orbitCentre"), m("fleet.warn.circleThrottle"));
+            if (how.method === "circle_mode" && oo.speed > maxCircleSpeed(oo.radius)) warnings.push(m("fleet.warn.orbitCapped", { speed: Math.round(maxCircleSpeed(oo.radius) * 10) / 10 }));
+            if (how.method !== "do_orbit" && v.mode !== "GUIDED" && v.mode !== how.mode) warnings.push(m("fleet.warn.toGuided", { mode: v.mode }));
+          }
+        }
+        break;
+      }
       case "roi":
         if (!v.has_position) row.impact = m("fleet.impact.roi", { dist: "?" });
         else row.impact = m("fleet.impact.roi", { dist: fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) });
@@ -318,6 +363,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   const sending = rows.filter((r) => r.impact);
   const gap = SPACED.includes(kind) && sending.length > 1 ? Math.min(MAX_GAP, Math.max(0, o.gap ?? 0)) : 0;
   if (gap > 0) sending.forEach((r, i) => i > 0 && (r.delay = Math.round(i * gap * 10) / 10));
+  if (kind === "orbit" && sending.length > 1) {
+    for (const r of sending) r.warnings.push(m("fleet.warn.sameCircle", { n: sending.length }));
+  }
   if (kind === "flyTo" && o.formation === false && sending.length > 1) {
     for (const r of sending) r.warnings.push(m("fleet.warn.sameSpot", { n: sending.length }));
   }
@@ -341,6 +389,11 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         points: sending.map((r) => [r.sysid, ...(flyPoints.get(r.sysid) ?? [pt.lat, pt.lon, o.flyAlt ?? 0])] as [number, number, number, number]),
       };
       break;
+    case "orbit": {
+      const oo = o.orbit ?? { radius: 0, clockwise: true, speed: 0 };
+      action = { kind, lat: pt.lat, lon: pt.lon, radius: oo.radius, clockwise: oo.clockwise, speed: oo.speed, alt: o.flyAlt ?? null, adjust: oo.adjust ?? false };
+      break;
+    }
     case "roi":
       action = { kind, lat: pt.lat, lon: pt.lon, alt: 0 };
       break;

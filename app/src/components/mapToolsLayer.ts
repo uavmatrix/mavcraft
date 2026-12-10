@@ -8,6 +8,7 @@ import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";
 import { distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
+import { orbitLayer } from "./orbitLayer";
 
 const poiIcon = (name: string) =>
   L.divIcon({
@@ -20,6 +21,7 @@ const poiIcon = (name: string) =>
 /** Attach the tools layer; `frame` runs every animation frame. */
 export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   const group = L.layerGroup().addTo(map);
+  const orbits = orbitLayer(map);
   const poiLayer = L.layerGroup().addTo(group);
   const stamps = L.layerGroup().addTo(group);
   const liveFoot = L.polygon([], { color: "#22d3ee", weight: 1.5, opacity: 0.9, fillOpacity: 0.08, interactive: false });
@@ -131,6 +133,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   let footKey = "";
   let fenceKey = "";
   const frame = () => {
+    orbits.frame();
     const s = useMapTools.getState();
     const tel = live.t;
     // Live footprint under the active vehicle.
@@ -169,6 +172,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
       map.off("mousemove", onMove);
       map.off("click", onClick);
       measureTip.remove();
+      orbits.remove();
       group.remove();
     },
   };

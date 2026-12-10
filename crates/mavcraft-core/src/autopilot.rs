@@ -470,6 +470,7 @@ impl Kind {
             takeoff: takeoff_method(*self),
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
             follow: follow_method(*self),
+            orbit: orbit_method(*self),
         }
     }
 }
@@ -572,6 +573,58 @@ pub struct Commands {
     pub aux_functions: bool,
     /// How follow-me steers this vehicle, or `None` when it can't follow.
     pub follow: Option<Follow>,
+    /// How "Orbit here" circles a point, or `None` when it can't.
+    pub orbit: Option<Orbit>,
+}
+
+/// How "Orbit here" makes a vehicle circle a point.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Orbit {
+    pub method: OrbitMethod,
+    /// The mode the vehicle is in while it orbits. Any other mode means the
+    /// orbit ended (the pilot, a failsafe or another command took over).
+    pub mode: &'static str,
+    /// The orbit speed can be set. ArduPlane flies its own airspeed.
+    pub speed: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OrbitMethod {
+    /// MAV_CMD_DO_ORBIT (PX4): centre, signed radius, speed and altitude in
+    /// one command. Multicopters switch to Orbit, fixed-wing to Hold.
+    DoOrbit,
+    /// ArduCopter has no DO_ORBIT: fly to the centre in GUIDED, set
+    /// CIRCLE_RADIUS and CIRCLE_RATE, then switch to CIRCLE with "start at
+    /// centre" (CIRCLE_OPTIONS bit 2) set for the switch only.
+    CircleMode,
+    /// ArduPlane: MAV_CMD_DO_REPOSITION in GUIDED with a loiter radius
+    /// (param3) and direction (param4: 0 clockwise, otherwise counter-clockwise).
+    Reposition,
+}
+
+/// How "Orbit here" works on this vehicle, if at all. Rovers, boats, subs,
+/// PX4 VTOLs (whose behaviour depends on the phase) and unknown vehicles can't.
+pub fn orbit_method(k: Kind) -> Option<Orbit> {
+    if !k.supported() {
+        return None;
+    }
+    let (method, mode, speed) = match (k.firmware, k.class) {
+        (Firmware::ArduPilot, VehicleClass::Copter) => (OrbitMethod::CircleMode, "CIRCLE", true),
+        (Firmware::ArduPilot, VehicleClass::Plane) => (OrbitMethod::Reposition, "GUIDED", false),
+        (Firmware::Px4, VehicleClass::Copter) => (OrbitMethod::DoOrbit, "ORBIT", true),
+        (Firmware::Px4, VehicleClass::Plane) if k.vtol != Vtol::Yes => {
+            (OrbitMethod::DoOrbit, hold_mode(k.firmware, k.class)?, true)
+        }
+        _ => return None,
+    };
+    // The mode must be in this vehicle's own table: never a guess.
+    k.mode(mode)?;
+    Some(Orbit {
+        method,
+        mode,
+        speed,
+    })
 }
 
 /// How follow-me sends the ground station's position to a vehicle.
@@ -735,6 +788,41 @@ mod tests {
             VehicleClass::Copter,
             Vtol::No
         )));
+    }
+
+    #[test]
+    fn orbit_per_vehicle() {
+        let k = |firmware, class, vtol| Kind {
+            firmware,
+            class,
+            vtol,
+        };
+        let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No)).unwrap();
+        assert_eq!(
+            (o.method, o.mode, o.speed),
+            (OrbitMethod::CircleMode, "CIRCLE", true)
+        );
+        let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Plane, Vtol::Yes)).unwrap();
+        assert_eq!(
+            (o.method, o.mode, o.speed),
+            (OrbitMethod::Reposition, "GUIDED", false)
+        );
+        let o = orbit_method(k(Firmware::Px4, VehicleClass::Copter, Vtol::No)).unwrap();
+        assert_eq!((o.method, o.mode), (OrbitMethod::DoOrbit, "ORBIT"));
+        let o = orbit_method(k(Firmware::Px4, VehicleClass::Plane, Vtol::No)).unwrap();
+        assert_eq!((o.method, o.mode), (OrbitMethod::DoOrbit, "HOLD"));
+        for (fw, class, vtol) in [
+            (Firmware::Px4, VehicleClass::Plane, Vtol::Yes),
+            (Firmware::ArduPilot, VehicleClass::Rover, Vtol::No),
+            (Firmware::ArduPilot, VehicleClass::Boat, Vtol::No),
+            (Firmware::ArduPilot, VehicleClass::Sub, Vtol::No),
+            (Firmware::Generic, VehicleClass::Copter, Vtol::No),
+        ] {
+            assert!(
+                orbit_method(k(fw, class, vtol)).is_none(),
+                "{fw:?} {class:?}"
+            );
+        }
     }
 
     #[test]
