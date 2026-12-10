@@ -23,6 +23,7 @@ import {
   ListPlus,
   Loader2,
   Maximize,
+  Mountain,
   Palette,
   Play,
   Plus,
@@ -64,6 +65,8 @@ import { usePayload, sameRef, refOf } from "../lib/payload";
 import { vehicleName } from "../lib/fleet";
 import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
+import { isSynthView, SYNTH_VIEW, useSynth } from "../lib/synthView";
+import { revealSetting } from "../lib/settingsIndex";
 
 /** The format a capture device is asked for: its best up to 1080p30, or a fixed one. */
 function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
@@ -160,6 +163,8 @@ export function VideoMenu() {
   const senders = target ? s.videoSenders[target] : undefined;
   const statsShown = !!target && s.settings.videoStats.includes(target);
   const aim = target ? s.settings.videoTapAim[target] : undefined;
+  const synth = useSynth();
+  const synthShown = shown.includes(SYNTH_VIEW);
 
   return (
     <div
@@ -241,6 +246,13 @@ export function VideoMenu() {
             <AddBtn hidden={shown.includes(u) || full || !on} onClick={() => (addVideoTile(u), close())} />
           </Item>
         ))}
+        {!recent.includes(SYNTH_VIEW) && (
+          <Item icon={synthShown ? Check : Mountain} onClick={() => pick(SYNTH_VIEW)}>
+            {t("synth.name")}
+            <span className="ms-auto ps-2 text-[10px] text-dim shrink-0">{t("synth.kind")}</span>
+            <AddBtn hidden={synthShown || full || !on} onClick={() => (addVideoTile(SYNTH_VIEW), close())} />
+          </Item>
+        )}
         <Item icon={s.videoDetecting ? Loader2 : Radar} spin={s.videoDetecting} onClick={() => void detectVideo(false)}>
           {s.videoDetecting ? t("video.detecting") : t("video.detect")}
         </Item>
@@ -275,11 +287,11 @@ export function VideoMenu() {
           ))}
         </Sub>
       )}
-      <Item icon={Activity} disabled={!target || /^(https?:|demo:)/i.test(target)} onClick={() => (target && setVideoStats(target, !statsShown), close())}>
+      <Item icon={Activity} disabled={!target || /^(https?:|demo:|synthetic:)/i.test(target)} onClick={() => (target && setVideoStats(target, !statsShown), close())}>
         {t("video.stats.menu")}
         {statsShown && <Check size={13} className="ms-auto text-muted" />}
       </Item>
-      <Item icon={Crosshair} disabled={!target} onClick={() => (target && setTapAim(target, !aim), close())}>
+      <Item icon={Crosshair} disabled={!target || isSynthView(target)} onClick={() => (target && setTapAim(target, !aim), close())}>
         {t("video.tapAim.menu")}
         {aim && <span className="ms-auto text-[10.5px] text-dim truncate max-w-[90px]">{vehicleName(aim.sysid)}</span>}
         {aim && <Check size={13} className="shrink-0 text-muted" />}
@@ -331,6 +343,24 @@ export function VideoMenu() {
             {n === 0 ? t("common.off") : n === -1 ? t("hudMenu.cellsAuto") : `${n}S`}
           </Item>
         ))}
+      </Sub>
+      <Sub icon={Mountain} label={t("synth.title")}>
+        <Item icon={synth.behindHud ? Check : Circle} onClick={() => synth.set({ behindHud: !synth.behindHud })}>
+          {t("synth.behindHud")}
+        </Item>
+        <Item icon={synthShown ? Check : Plus} disabled={synthShown || full} onClick={() => (addVideoTile(SYNTH_VIEW), close())}>
+          {t("synth.show")}
+        </Item>
+        <Item
+          icon={Link2}
+          onClick={() => {
+            s.set({ drawer: "map" });
+            revealSetting(t("synth.title"));
+            close();
+          }}
+        >
+          {t("synth.settings")}
+        </Item>
       </Sub>
       <Item icon={hud.icons ? Eye : EyeOff} onClick={() => setHud({ icons: !hud.icons })}>
         {t("hudMenu.showIcons")}

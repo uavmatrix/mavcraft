@@ -38,10 +38,12 @@ import {
   Cartesian3,
   Cartographic,
   Color,
+  FixedFrameTransforms,
   HeadingPitchRange,
   Math as CMath,
   Matrix4,
   NearFarScalar,
+  PerspectiveFrustum,
   Rectangle,
 } from "@cesium/core";
 import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../lib/core";
@@ -56,6 +58,7 @@ import { fmtNum, unitOf } from "../../lib/units";
 import i18n from "../../i18n";
 import { geoidHeight } from "./geoid";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
+import type { Vec3 } from "../../lib/synthView";
 
 export interface SceneOptions {
   /** Plan map: pins can be dragged, clicks add waypoints. */
@@ -69,6 +72,8 @@ export interface SceneOptions {
   onCamera: (heading: number, pitch: number) => void;
   /** The user took over the camera (drag or wheel) in a mode that steers it. */
   onUserCamera: () => void;
+  /** Synthetic vision: the camera rides on the vehicle and is set by fpvView(); no own icon, trail or input. */
+  fpv?: boolean;
 }
 
 export interface Sources {
@@ -211,7 +216,8 @@ export class Scene3D {
       scene3DOnly: true,
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
-      targetFrameRate: 30,
+      // Seen from the vehicle the whole picture moves with it: display rate.
+      targetFrameRate: opts.fpv ? 60 : 30,
       creditContainer: opts.credits,
       showRenderLoopErrors: false,
       msaaSamples: 4,
@@ -248,6 +254,12 @@ export class Scene3D {
 
     this.handler = new ScreenSpaceEventHandler(scene.canvas);
     this.wireInput();
+    if (opts.fpv) {
+      scene.screenSpaceCameraController.enableInputs = false;
+      this.trail.show = false;
+      // Closer near plane: the ground right under a landed vehicle stays drawn.
+      (scene.camera.frustum as PerspectiveFrustum).near = 0.5;
+    }
     scene.camera.changed.addEventListener(() => this.opts.onCamera(scene.camera.heading, scene.camera.pitch));
     scene.camera.percentageChanged = 0.01;
   }
@@ -629,7 +641,7 @@ export class Scene3D {
       this.vehicleTag.text = tag;
       if (this.groundUnderVehicle !== null) {
         this.drop.positions = [at, this.pos(v.lat, v.lon, this.groundUnderVehicle)];
-        this.drop.show = this.camera !== "pilot";
+        this.drop.show = this.camera !== "pilot" && !this.opts.fpv;
       }
       // Trail: a point every few metres.
       const last = this.trailLast;
@@ -644,14 +656,14 @@ export class Scene3D {
         this.home.show = true;
       }
     }
-    if (!this.vehicle.show && this.camera !== "pilot") {
+    if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) {
       this.vehicle.show = true;
       this.vehicleTag.show = true;
     }
     // The icon points along the heading as seen on screen.
     this.vehicle.rotation = -CMath.toRadians(v.hdg) + scene.camera.heading;
     this.lastVeh = v;
-    this.steer(t, at);
+    if (!this.opts.fpv) this.steer(t, at);
     if (moved) scene.requestRender();
   }
 
@@ -679,6 +691,42 @@ export class Scene3D {
     }
     const range = Cartesian3.magnitude(cam.position);
     cam.lookAt(at, new HeadingPitchRange(cam.heading, cam.pitch, range));
+  }
+
+  private fpvLast = "";
+  private fpvM = new Matrix4();
+  private fpvDir = new Cartesian3();
+  private fpvUp = new Cartesian3();
+
+  /**
+   * Synthetic vision: the camera at the vehicle (`amsl`, kept above the ground
+   * under it), looking along `forward` with `up` (east-north-up), with this
+   * vertical field of view in degrees. Renders only when something changed.
+   */
+  fpvView(lat: number, lon: number, amsl: number, forward: Vec3, up: Vec3, vfovDeg: number) {
+    const scene = this.widget.scene;
+    const w = scene.canvas.clientWidth;
+    const h = scene.canvas.clientHeight;
+    if (w < 2 || h < 2) return;
+    const g = this.groundUnderVehicle;
+    // On the ground the eye sits a little up, never inside the terrain.
+    const eye = g !== null ? Math.max(amsl + 0.3, g + 1.5) : amsl;
+    const key = `${lat.toFixed(7)},${lon.toFixed(7)},${eye.toFixed(2)},${forward.map((v) => v.toFixed(5))},${up.map((v) => v.toFixed(5))},${vfovDeg.toFixed(2)},${w}x${h}`;
+    if (key === this.fpvLast) return;
+    this.fpvLast = key;
+    const at = this.pos(lat, lon, eye);
+    FixedFrameTransforms.eastNorthUpToFixedFrame(at, undefined, this.fpvM);
+    const dir = Matrix4.multiplyByPointAsVector(this.fpvM, Cartesian3.fromArray(forward, 0, this.fpvDir), this.fpvDir);
+    const upv = Matrix4.multiplyByPointAsVector(this.fpvM, Cartesian3.fromArray(up, 0, this.fpvUp), this.fpvUp);
+    const cam = scene.camera;
+    const fr = cam.frustum as PerspectiveFrustum;
+    // Cesium's fov is across the wider side.
+    const aspect = w / h;
+    const v = CMath.toRadians(Math.min(170, Math.max(1, vfovDeg)));
+    fr.fov = aspect >= 1 ? Math.min(CMath.toRadians(175), 2 * Math.atan(Math.tan(v / 2) * aspect)) : v;
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    cam.setView({ destination: at, orientation: { direction: dir, up: upv } });
+    scene.requestRender();
   }
 
   updateFleet(vs: FleetVehicle[], active: number | null, iconOf: (v: FleetVehicle) => string, labelOf: (v: FleetVehicle) => string) {
@@ -894,7 +942,7 @@ export class Scene3D {
     const end = () => {
       const d = this.drag;
       this.drag = null;
-      scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot";
+      scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot" && !this.opts.fpv;
       if (!d) return;
       if (!d.moved) {
         this.opts.onSelectWp(d.seq);
