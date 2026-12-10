@@ -181,7 +181,7 @@ pub async fn bind(key: SecretKey, accept: bool) -> Result<Endpoint> {
 
 /// TLS for the link: aws-lc-rs with the post-quantum hybrid X25519MLKEM768
 /// offered first. Drones on iroh 1.7+ offer it too (ring ML-KEM); an older
-/// drone (iroh <= 1.6 on plain ring) falls back to a classical group.
+/// drone (iroh 1.6 and earlier, plain ring) falls back to a classical group.
 pub fn crypto_provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
