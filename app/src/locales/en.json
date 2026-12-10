@@ -4483,5 +4483,61 @@
     "removed": "Mission removed from the vehicle",
     "done": "Landed after the last waypoint. Remove the mission from the vehicle?",
     "keep": "Keep"
+  },
+  "missionStats": {
+    "show": "Show mission stats",
+    "hide": "Hide mission stats",
+    "empty": "Add waypoints to see flight time, distance and battery use.",
+    "time": "Flight time",
+    "total": "Total",
+    "cruise": "Cruise",
+    "climb": "Climb",
+    "descent": "Descent",
+    "hold": "Holds and delays",
+    "return": "Return home",
+    "endless": "A jump repeats forever: this is one pass.",
+    "openHint": "Includes a loiter the planner can't time (unlimited, to an altitude, or an RTL that never lands).",
+    "route": "Route",
+    "distance": "Distance",
+    "returnDistance": "Of it, flying home",
+    "maxFromHome": "Max from home",
+    "maxAlt": "Max height over home",
+    "minAgl": "Min over ground",
+    "maxAgl": "Max over ground",
+    "aglHint": "From the terrain elevation in Map settings. The climb out and the landing are left out of the minimum.",
+    "battery": "Battery",
+    "used": "Used",
+    "leftAtEnd": "Left at landing",
+    "start": "Start",
+    "noCapacity": "Set the battery capacity (Setup > Battery) to see what is left.",
+    "under": {
+      "low": "Under the low battery failsafe at landing.",
+      "crit": "Under the critical battery failsafe at landing."
+    },
+    "underDefault": {
+      "low": "Less than 20 % left at landing.",
+      "crit": "Less than 10 % left at landing."
+    },
+    "noCurrent": "Fly this vehicle once (over a minute) to learn its current draw, or type an average current.",
+    "amps": "Avg current",
+    "ampsLearned_one": "Avg current ({{count}} flight)",
+    "ampsLearned_other": "Avg current ({{count}} flights)",
+    "ampsHint": "Average battery current in flight. Learned from this vehicle's last flights; type a value to use your own, clear it to go back.",
+    "more": "Other",
+    "photos": "Photos",
+    "ends": "Ends with",
+    "end": {
+      "rtl": "Return and land",
+      "land": "Landing",
+      "loiter": "Loiter",
+      "air": "In the air"
+    },
+    "rates": "Climb / descent",
+    "defaults": "Defaults",
+    "ratesVehicle": "From the vehicle's parameters.",
+    "ratesDefault": "Default copter rates: connect a vehicle to use its own.",
+    "useVehicleSpeed": "Use vehicle speed ({{speed}})",
+    "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter.",
+    "terrainGuessed": "No elevation data for the terrain-frame heights yet: they are counted as heights over home."
   }
 }
