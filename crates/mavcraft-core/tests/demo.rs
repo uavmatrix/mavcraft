@@ -55,6 +55,10 @@ fn demo_swarm_boots_and_flies_itself() {
     wait_until("four vehicles", Duration::from_secs(5), || {
         gcs.fleet().len() == 4
     });
+    // The first heartbeat heard claims the active slot, and that can be a
+    // wingman's. The app's Demo button then hands it to the lead (see
+    // `launch_fleet_on`); do the same here.
+    gcs.set_active(1).unwrap();
     wait_until("the lead active", Duration::from_secs(5), || {
         gcs.target().0 == 1
     });
