@@ -11,12 +11,12 @@ import { create } from "zustand";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
 
-export type Terrain3D = "aws" | "cesium" | "maptiler";
+export type Terrain3D = "aws" | "cesium";
 export type Buildings3D = "none" | "osm" | "google";
 export type Camera3D = "free" | "follow" | "chase" | "pilot" | "top";
 export type KeyId = "cesium" | "google";
 
-export const TERRAINS: Terrain3D[] = ["aws", "cesium", "maptiler"];
+export const TERRAINS: Terrain3D[] = ["aws", "cesium"];
 export const BUILDINGS: Buildings3D[] = ["none", "osm", "google"];
 export const CAMERAS: Camera3D[] = ["free", "follow", "chase", "pilot", "top"];
 export const KEY_IDS: KeyId[] = ["cesium", "google"];
@@ -38,26 +38,14 @@ export const useMap3d = definePrefs("map3d", {
 });
 
 /** What a terrain or buildings source needs. */
-export function needsKey(src: Terrain3D | Buildings3D): KeyId | "maptiler" | null {
+export function needsKey(src: Terrain3D | Buildings3D): KeyId | null {
   if (src === "cesium" || src === "osm") return "cesium";
   if (src === "google") return "google";
-  if (src === "maptiler") return "maptiler";
   return null;
 }
 
 /** Google's tiles carry their own terrain: the globe is hidden under them. */
 export const replacesTerrain = (b: Buildings3D) => b === "google";
-
-/** Heights from Cesium ion and Google are above the ellipsoid, the app's are above
- *  sea level. The difference (the geoid) is found once near the vehicle by
- *  comparing both sources at the same spot; null when either is unknown or the
- *  pair is clearly not the same ground (more than 150 m apart: no place on
- *  Earth has a geoid that far from the ellipsoid). */
-export function geoidOffset(ellipsoidal: number | null | undefined, amsl: number | null | undefined): number | null {
-  if (ellipsoidal == null || amsl == null || !Number.isFinite(ellipsoidal) || !Number.isFinite(amsl)) return null;
-  const d = ellipsoidal - amsl;
-  return Math.abs(d) > 150 ? null : d;
-}
 
 // ------------------------------------------------------------ keys
 
@@ -71,8 +59,12 @@ export const useKeys = create<{ keys: Partial<Record<KeyId, string>>; loaded: bo
 /** Outside the app (a plain browser while developing) keys live for this tab only. */
 const memory: Partial<Record<KeyId, string>> = {};
 
-export async function loadKeys() {
-  if (useKeys.getState().loaded) return;
+/** Changed (to a new number, never the key) whenever a key is saved or removed,
+ *  so every open window reads the keychain again. */
+const KEYS_REV = "mavcraft.map3dKeysRev";
+
+export async function loadKeys(force = false) {
+  if (useKeys.getState().loaded && !force) return;
   const keys: Partial<Record<KeyId, string>> = {};
   for (const id of KEY_IDS) {
     const v = inTauri ? await invoke<string | null>("map3d_key_get", { id }).catch(() => null) : (memory[id] ?? null);
@@ -93,7 +85,17 @@ export async function saveKey(id: KeyId, value: string) {
   if (v) keys[id] = v;
   else delete keys[id];
   useKeys.setState({ keys, stored: { ...st.stored, [id]: where } });
+  try {
+    localStorage.setItem(KEYS_REV, String(Date.now()));
+  } catch {
+    /* storage unavailable: other windows pick it up when reopened */
+  }
 }
+
+// Another window (the map pop-out, say) saved or removed a key.
+globalThis.addEventListener?.("storage", (e: StorageEvent) => {
+  if (e.key === KEYS_REV) void loadKeys(true);
+});
 
 /** Shown in place of a saved key: the start and the end, the rest dotted out. */
 export function maskKey(k: string): string {

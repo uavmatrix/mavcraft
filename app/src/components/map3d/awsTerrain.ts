@@ -11,6 +11,7 @@ import {
 import { inTauri } from "../../lib/core";
 import { ELEVATION_ATTRIBUTION, ELEVATION_LAYER, terrarium } from "../../lib/maps";
 import { tileBase } from "../../lib/offline";
+import { geoidHeight } from "./geoid";
 import { mercatorTile, terrainZoom } from "./terrainMath";
 
 const SIZE = 33;
@@ -48,6 +49,12 @@ function tile(z: number, x: number, y: number): Promise<Float32Array | null> {
     tiles.delete(k);
   } else {
     p = decode(z, x, y).catch(() => null);
+    // A failed fetch (offline, server error) must not stick: forget it so a
+    // later request can try again.
+    const mine = p;
+    void mine.then((d) => {
+      if (d === null && tiles.get(k) === mine) tiles.delete(k);
+    });
   }
   tiles.set(k, p);
   if (tiles.size > KEEP) tiles.delete(tiles.keys().next().value!);
@@ -79,7 +86,7 @@ async function heights(x: number, y: number, level: number): Promise<Float32Arra
   const out = new Float32Array(SIZE * SIZE);
   // The few mercator tiles this one needs, fetched once each.
   const need = new Map<string, Promise<Float32Array | null>>();
-  const where: { k: string; fx: number; fy: number }[] = [];
+  const where: { k: string; fx: number; fy: number; n: number }[] = [];
   for (let j = 0; j < SIZE; j++) {
     const lat = north - ((north - south) * j) / (SIZE - 1);
     for (let i = 0; i < SIZE; i++) {
@@ -87,15 +94,17 @@ async function heights(x: number, y: number, level: number): Promise<Float32Arra
       const m = mercatorTile(lat, lon, z);
       const k = `${z}/${m.x}/${m.y}`;
       if (!need.has(k)) need.set(k, tile(z, m.x, m.y));
-      where.push({ k, fx: m.fx, fy: m.fy });
+      // Cesium's world is above the ellipsoid; the tiles are above sea level.
+      where.push({ k, fx: m.fx, fy: m.fy, n: geoidHeight(lat, lon) });
     }
   }
   const got = new Map<string, Float32Array | null>();
   await Promise.all([...need].map(async ([k, p]) => got.set(k, await p)));
+  // A tile that didn't load fails this request instead of drawing flat 0 m
+  // ground: Cesium keeps showing the parent tile and asks again later.
+  if ([...got.values()].some((d) => d === null)) throw new Error("elevation tile unavailable");
   where.forEach((w, i) => {
-    const d = got.get(w.k);
-    // Sea and missing tiles read as 0 m.
-    out[i] = d ? Math.max(-500, sample(d, w.fx, w.fy)) : 0;
+    out[i] = Math.max(-500, sample(got.get(w.k)!, w.fx, w.fy)) + w.n;
   });
   return out;
 }

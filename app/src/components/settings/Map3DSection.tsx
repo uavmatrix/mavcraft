@@ -19,7 +19,6 @@ import {
   type KeyId,
   type KeyTest,
 } from "../../lib/map3d";
-import { useApp } from "../../lib/store";
 import { Row, SectionTitle } from "../ParamControls";
 
 function Radio<T extends string>({ value, on, onPick, name, note, keyed, tag }: { value: T; on: boolean; onPick: (v: T) => void; name: string; note: string; keyed?: boolean; tag?: { text: string; tone: "ok" | "warn" } }) {
@@ -41,7 +40,6 @@ function Radio<T extends string>({ value, on, onPick, name, note, keyed, tag }: 
 export function Map3DSection() {
   const { t } = useTranslation();
   const p = useMap3d();
-  const maptiler = useApp((s) => !!s.settings.mapTokens.maptiler?.trim());
   const usage = currentUsage(useUsage());
   useEffect(() => {
     void loadKeys();
@@ -59,7 +57,7 @@ export function Map3DSection() {
           onPick={(v) => p.set({ terrain: v })}
           name={t(`map3d.terrainName.${x}`)}
           note={t(`map3d.terrainNote.${x}`)}
-          keyed={!!needsKey(x) && !(x === "maptiler" && maptiler)}
+          keyed={!!needsKey(x)}
         />
       ))}
       <Row label={t("map3d.exaggeration")} help={t("map3d.exaggerationHelp")}>

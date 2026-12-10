@@ -58,14 +58,6 @@ export function lowSamples(p: Profile, buildings: (number | null)[] | null, minC
   });
 }
 
-/** Fraction of the way along its leg. */
-function along(p: Profile, s: Sample): number {
-  const a = p.vertices[s.to - 1];
-  const b = p.vertices[s.to];
-  const len = b.d - a.d;
-  return len > 0 ? Math.min(1, Math.max(0, (s.d - a.d) / len)) : 1;
-}
-
 /** Every leg that comes closer than the minimum, worst point first within the leg,
  *  with the smallest single raise that fixes it. `zOf(seq)` is the row's altitude now. */
 export function legClearance(p: Profile, buildings: (number | null)[] | null, minClearance: number, zOf: (seq: number) => number): LegClearance[] {
@@ -89,10 +81,18 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     let needStart = 0;
     let endOk = true;
     let startOk = p.vertices[to - 1].seq !== 0;
-    for (const i of p.samples.map((_, k) => k).filter((k) => p.samples[k].to === to)) {
-      const need = minClearance - (p.planned[i]! - (h[i] ?? -Infinity));
+    // This leg's samples, plus its starting waypoint: that one is sampled as
+    // the last point of the leg before, but a fix must clear it too.
+    const legIdx = p.samples.map((_, k) => k).filter((k) => p.samples[k].to === to);
+    const before = legIdx[0] - 1;
+    if (before >= 0 && p.samples[before].to === to - 1) legIdx.unshift(before);
+    const a = p.vertices[to - 1];
+    const len = p.vertices[to].d - a.d;
+    for (const i of legIdx) {
+      if (p.planned[i] === null || h[i] === null) continue;
+      const need = minClearance - (p.planned[i]! - h[i]!);
       if (!(need > 0)) continue;
-      const f = along(p, p.samples[i]);
+      const f = len > 0 ? Math.min(1, Math.max(0, (p.samples[i].d - a.d) / len)) : 1;
       if (f < 0.02) endOk = false;
       else needEnd = Math.max(needEnd, need / f);
       if (f > 0.98) startOk = false;
@@ -112,7 +112,15 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
 
 /** Building tops under the route, from the 3D view, for the profile strip.
  *  `key` ties them to the samples they were measured at. */
-export const useBuildingTops = create<{ key: string; tops: (number | null)[] | null }>(() => ({ key: "", tops: null }));
+export interface BuildingTops {
+  /** samplesKey of the route they were measured along. */
+  key: string;
+  /** What they were measured on: the building source and which load of it ("osm#2"). */
+  surface: string;
+  tops: (number | null)[] | null;
+}
+
+export const useBuildingTops = create<BuildingTops>(() => ({ key: "", surface: "", tops: null }));
 
 /** Identifies a set of samples (same route, same spacing). */
 export function samplesKey(samples: Sample[]): string {
@@ -120,9 +128,11 @@ export function samplesKey(samples: Sample[]): string {
   return `${samples.length}|${hash(samples.map((s) => `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`).join(";"))}`;
 }
 
-/** Building tops for this profile, if the 3D view measured them for it. */
-export function topsFor(p: Profile | null, st: { key: string; tops: (number | null)[] | null }): (number | null)[] | null {
-  return p && st.tops && st.key === samplesKey(p.samples) ? st.tops : null;
+/** Building tops for this profile, if the 3D view measured them for it on
+ *  the building source now picked (`buildings`, e.g. "osm"). */
+export function topsFor(p: Profile | null, st: BuildingTops, buildings: string): (number | null)[] | null {
+  if (!p || !st.tops || buildings === "none" || st.surface.split("#")[0] !== buildings) return null;
+  return st.key === samplesKey(p.samples) ? st.tops : null;
 }
 
 /** The legs that are too low, for the Plan table's badges. Set by whoever

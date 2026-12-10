@@ -20,10 +20,11 @@ export function mercatorTile(lat: number, lon: number, z: number): { x: number; 
   return { x, y, fx: Math.min(1, Math.max(0, X - x)), fy: Math.min(1, Math.max(0, Y - y)) };
 }
 
-/** Height the 3D view draws something at: metres above sea level, moved onto
- *  the terrain source's datum and stretched like the terrain is. */
-export function drawHeight(amsl: number, datumOffset: number, exaggeration: number): number {
-  return (amsl + datumOffset) * exaggeration;
+/** Height the 3D view draws something at: metres above sea level, lifted by
+ *  the geoid height there onto the WGS84 ellipsoid, and stretched like the
+ *  terrain is. */
+export function drawHeight(amsl: number, geoid: number, exaggeration: number): number {
+  return (amsl + geoid) * exaggeration;
 }
 
 /** Metres a waypoint moves for a drag of `dy` pixels (up is positive) at

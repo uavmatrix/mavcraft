@@ -3,7 +3,6 @@
 import "./cesiumBase";
 import {
   BillboardCollection,
-  CesiumTerrainProvider,
   CesiumWidget,
   ColorMaterialProperty,
   ConstantPositionProperty,
@@ -27,7 +26,6 @@ import {
   createGooglePhotorealistic3DTileset,
   createOsmBuildingsAsync,
   createWorldTerrainAsync,
-  sampleTerrainMostDetailed,
   type Cesium3DTileset,
   type TerrainProvider,
   type Billboard,
@@ -50,12 +48,13 @@ import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../
 import { inTauri } from "../../lib/core";
 import type { ResolvedLayer, ResolvedMap } from "../../lib/maps";
 import { tileBase } from "../../lib/offline";
-import { cameraOffset, countUse, geoidOffset, pilotView, replacesTerrain, type Buildings3D, type Camera3D, type Terrain3D } from "../../lib/map3d";
+import { cameraOffset, countUse, pilotView, replacesTerrain, type Buildings3D, type Camera3D, type Terrain3D } from "../../lib/map3d";
 import type { Profile } from "../../lib/terrainProfile";
 import { lowSamples, type LegClearance } from "../../lib/clearance";
 import { awsTerrain } from "./awsTerrain";
 import { fmtNum, unitOf } from "../../lib/units";
 import i18n from "../../i18n";
+import { geoidHeight } from "./geoid";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
 
 export interface SceneOptions {
@@ -78,7 +77,6 @@ export interface Sources {
   exaggeration: number;
   cesiumKey?: string;
   googleKey?: string;
-  maptilerKey?: string;
 }
 
 /** Why a source didn't load, for the chip over the view. */
@@ -170,9 +168,11 @@ export class Scene3D {
   private sources: Sources = { terrain: "aws", buildings: "none", exaggeration: 1 };
   private tileset: Cesium3DTileset | null = null;
   private sourceRev = 0;
-  /** Height of the 3D source's datum over sea level near the vehicle (the geoid); 0 for the app's own terrain. */
-  private offset = 0;
-  private offsetFor: string = "";
+  /** Bumped when what heights draw at changes (exaggeration), so cached live positions are redrawn. */
+  private heightRev = 0;
+  private drawnRev = -1;
+  /** Bumped when a building/3D surface finishes loading (or goes away). */
+  private surfaceRev = 0;
   private handler: ScreenSpaceEventHandler;
   // Live things, as primitives (cheap to move every frame).
   private bbs: BillboardCollection;
@@ -271,11 +271,16 @@ export class Scene3D {
       const p = new UrlTemplateImageryProvider({
         url,
         maximumLevel: l.maxNativeZoom,
-        minimumLevel: l.minNativeZoom,
+        // No minimumLevel: Cesium would cover the whole globe with tiles of
+        // that level (millions for an offline set starting at zoom 12) and
+        // stall. Zooms the source lacks just fail and show the plain globe.
         tileWidth: l.tileSize,
         tileHeight: l.tileSize,
         credit: credit ? new Credit(credit, false) : undefined,
       });
+      // Missing tiles are normal (zooms or areas the source lacks); a listener
+      // keeps Cesium from logging each one.
+      p.errorEvent.addEventListener(() => undefined);
       const layer = new ImageryLayer(p);
       if (m.filterDark) {
         layer.brightness = 0.55;
@@ -294,10 +299,18 @@ export class Scene3D {
     this.sources = s;
     const rev = ++this.sourceRev;
     const scene = this.widget.scene;
-    scene.verticalExaggeration = s.exaggeration;
+    if (prev.exaggeration !== s.exaggeration) {
+      scene.verticalExaggeration = s.exaggeration;
+      this.heightRev++;
+      this.trailPts = [];
+      this.trailLast = null;
+    }
     let problem: SourceProblem = null;
     if (s.cesiumKey) Ion.defaultAccessToken = s.cesiumKey;
-    if (prev.terrain !== s.terrain || prev.cesiumKey !== s.cesiumKey || prev.maptilerKey !== s.maptilerKey || !this.offsetFor) {
+    // Every source here is above the WGS84 ellipsoid (the app's own terrain
+    // adds the EGM96 geoid to its sea-level heights), so they line up with
+    // each other and with what we draw at amsl + geoid.
+    if (prev.terrain !== s.terrain || (s.terrain === "cesium" && prev.cesiumKey !== s.cesiumKey)) {
       let t: TerrainProvider | null = null;
       try {
         if (s.terrain === "cesium") {
@@ -306,13 +319,6 @@ export class Scene3D {
             t = await createWorldTerrainAsync({ requestVertexNormals: true });
             countUse("ion");
           }
-        } else if (s.terrain === "maptiler") {
-          if (!s.maptilerKey) problem = { what: "terrain", why: "key" };
-          else
-            t = await CesiumTerrainProvider.fromUrl(`https://api.maptiler.com/tiles/terrain-quantized-mesh-v2/?key=${encodeURIComponent(s.maptilerKey)}`, {
-              requestVertexNormals: true,
-              credit: new Credit('<a href="https://www.maptiler.com/copyright/">© MapTiler</a> © OpenStreetMap contributors', false),
-            });
         }
       } catch {
         problem = { what: "terrain", why: "failed" };
@@ -321,42 +327,47 @@ export class Scene3D {
       if (rev !== this.sourceRev || this.destroyed) return problem;
       scene.terrainProvider = t ?? awsTerrain();
       scene.globe.enableLighting = false;
-      this.offsetFor = "";
     }
-    if (prev.buildings !== s.buildings || prev.cesiumKey !== s.cesiumKey || prev.googleKey !== s.googleKey || (!this.tileset && s.buildings !== "none")) {
+    const keyChanged = s.buildings === "osm" ? prev.cesiumKey !== s.cesiumKey : s.buildings === "google" ? prev.googleKey !== s.googleKey : false;
+    if (prev.buildings !== s.buildings || keyChanged || (!this.tileset && s.buildings !== "none")) {
       if (this.tileset) {
         scene.primitives.remove(this.tileset);
         this.tileset = null;
+        this.surfaceRev++;
       }
+      // Kept local until we know this load is still the one wanted: an older
+      // load that finishes late must not replace or drop a newer tileset.
+      let loaded: Cesium3DTileset | null = null;
       try {
         if (s.buildings === "osm") {
           if (!s.cesiumKey) problem ??= { what: "buildings", why: "key" };
           else {
-            this.tileset = await createOsmBuildingsAsync();
+            loaded = await createOsmBuildingsAsync();
             countUse("ion");
           }
         } else if (s.buildings === "google") {
           if (!s.googleKey) problem ??= { what: "buildings", why: "key" };
           else {
-            this.tileset = await createGooglePhotorealistic3DTileset({ key: s.googleKey }, { maximumScreenSpaceError: 8 });
+            loaded = await createGooglePhotorealistic3DTileset({ key: s.googleKey }, { maximumScreenSpaceError: 8 });
             // Each root request starts a billed session (up to 3 h).
             countUse("google");
           }
         }
       } catch {
         problem ??= { what: "buildings", why: "failed" };
-        this.tileset = null;
+        loaded = null;
       }
       if (rev !== this.sourceRev || this.destroyed) {
-        if (this.tileset && !this.tileset.isDestroyed()) this.tileset.destroy();
-        this.tileset = null;
+        if (loaded && !loaded.isDestroyed()) loaded.destroy();
         return problem;
       }
-      if (this.tileset) {
-        this.tileset.tileLoad.addEventListener(() => scene.requestRender());
-        scene.primitives.add(this.tileset);
+      if (this.tileset) scene.primitives.remove(this.tileset);
+      this.tileset = loaded;
+      if (loaded) {
+        loaded.tileLoad.addEventListener(() => scene.requestRender());
+        scene.primitives.add(loaded);
       }
-      this.offsetFor = "";
+      this.surfaceRev++;
     }
     // Google's tiles carry their own ground: no globe under them.
     scene.globe.show = !(replacesTerrain(s.buildings) && this.tileset);
@@ -365,56 +376,18 @@ export class Scene3D {
     return problem;
   }
 
-  /** The app's heights are above sea level; Cesium ion and Google heights are
-   *  above the ellipsoid. Measure the difference once near `at`. */
-  async calibrate(at: { lat: number; lon: number }, amsl: number | null) {
-    const usesOwn = this.sources.terrain === "aws" && !(replacesTerrain(this.sources.buildings) && this.tileset);
-    const key = `${this.sourceRev}|${usesOwn}`;
-    if (this.offsetFor === key) return;
-    this.offsetFor = key;
-    if (usesOwn) {
-      this.setOffset(0);
-      return;
-    }
-    if (amsl === null) return;
-    const scene = this.widget.scene;
-    const c = Cartographic.fromDegrees(at.lon, at.lat);
-    let h: number | undefined;
-    try {
-      if (replacesTerrain(this.sources.buildings) && this.tileset) {
-        const [r] = await scene.sampleHeightMostDetailed([c]);
-        h = r?.height;
-      } else {
-        const [r] = await sampleTerrainMostDetailed(scene.terrainProvider, [c]);
-        h = r?.height;
-      }
-    } catch {
-      h = undefined;
-    }
-    if (this.destroyed || this.offsetFor !== key) return;
-    const off = geoidOffset(h, amsl);
-    if (off === null) {
-      // Try again on the next call.
-      this.offsetFor = "";
-      return;
-    }
-    this.setOffset(off);
+  /** Changes whenever the building surface appears, goes or is swapped. */
+  get surfaceKey(): string {
+    return `${this.tileset ? this.sources.buildings : "none"}#${this.surfaceRev}`;
   }
 
-  private setOffset(v: number) {
-    if (Math.abs(v - this.offset) < 0.05) return;
-    this.offset = v;
-    this.trailPts = [];
-    this.trailLast = null;
-    this.redrawMission();
-  }
-
-  private H(amsl: number) {
-    return drawHeight(amsl, this.offset, this.sources.exaggeration);
+  /** Drawn (ellipsoidal, exaggerated) height of a sea-level height at a place. */
+  private H(amsl: number, lat: number, lon: number) {
+    return drawHeight(amsl, geoidHeight(lat, lon), this.sources.exaggeration);
   }
 
   private pos(lat: number, lon: number, amsl: number) {
-    return Cartesian3.fromDegrees(lon, lat, this.H(amsl));
+    return Cartesian3.fromDegrees(lon, lat, this.H(amsl, lat, lon));
   }
 
   // ---------------------------------------------------------------- building tops
@@ -429,7 +402,8 @@ export class Scene3D {
       const exclude = [...this.widget.entities.values, this.bbs, this.labels, this.lines];
       const got = await scene.sampleHeightMostDetailed(cs, exclude as never);
       const k = this.sources.exaggeration || 1;
-      return got.map((c) => (c && c.height !== undefined && Number.isFinite(c.height) ? c.height / k - this.offset : null));
+      // Undo exaggeration, then ellipsoid → sea level.
+      return got.map((c, i) => (c && c.height !== undefined && Number.isFinite(c.height) ? c.height / k - geoidHeight(points[i].lat, points[i].lon) : null));
     } catch {
       return null;
     }
@@ -510,8 +484,8 @@ export class Scene3D {
         }
         const c = this.pos(s.lat, s.lon, a);
         run.push(c);
-        wall.push(s.lon, s.lat, this.H(a));
-        floor.push(this.H(g));
+        wall.push(s.lon, s.lat, this.H(a, s.lat, s.lon));
+        floor.push(this.H(g, s.lat, s.lon));
         if (low[i]) bad.push(c);
         else {
           if (bad.length) bad.push(c);
@@ -600,7 +574,9 @@ export class Scene3D {
     const r = Rectangle.fromDegrees(f.west, f.south, f.east, f.north);
     const centre = Rectangle.center(r);
     const g = ground ?? this.profile?.homeGround ?? this.groundUnderVehicle ?? 0;
-    const target = Cartesian3.fromRadians(centre.longitude, centre.latitude, this.H(g));
+    const cLat = CMath.toDegrees(centre.latitude);
+    const cLon = CMath.toDegrees(centre.longitude);
+    const target = Cartesian3.fromDegrees(cLon, cLat, this.H(g, cLat, cLon));
     const span = Math.max(Cartesian3.distance(Cartesian3.fromDegrees(f.west, f.south), Cartesian3.fromDegrees(f.east, f.north)), 300);
     cam.lookAt(target, new HeadingPitchRange(0, CMath.toRadians(-42), span * 1.1));
     cam.lookAtTransform(Matrix4.IDENTITY);
@@ -638,7 +614,10 @@ export class Scene3D {
       return;
     }
     const v = { lat: t.lat, lon: t.lon, alt: t.alt_msl, hdg: t.heading };
-    const moved = !this.lastVeh || this.lastVeh.lat !== v.lat || this.lastVeh.lon !== v.lon || this.lastVeh.alt !== v.alt || this.lastVeh.hdg !== v.hdg;
+    // Also redraw when heights draw differently (exaggeration changed).
+    const moved =
+      !this.lastVeh || this.lastVeh.lat !== v.lat || this.lastVeh.lon !== v.lon || this.lastVeh.alt !== v.alt || this.lastVeh.hdg !== v.hdg || this.drawnRev !== this.heightRev;
+    this.drawnRev = this.heightRev;
     if (icon !== this.vehicleIcon) {
       this.vehicleIcon = icon;
       this.vehicle.image = svgImage(icon).src;
@@ -681,7 +660,8 @@ export class Scene3D {
     const mode = this.camera;
     if (mode === "free") return;
     if (mode === "pilot") {
-      const pv = pilotView(t.heading, t.pitch);
+      // Telemetry pitch is in radians; pilotView works in degrees.
+      const pv = pilotView(t.heading, CMath.toDegrees(t.pitch));
       cam.lookAtTransform(Matrix4.IDENTITY);
       cam.setView({ destination: this.pos(t.lat, t.lon, t.alt_msl + 0.5), orientation: { heading: CMath.toRadians(pv.heading), pitch: CMath.toRadians(pv.pitch), roll: 0 } });
       return;
@@ -701,7 +681,7 @@ export class Scene3D {
     cam.lookAt(at, new HeadingPitchRange(cam.heading, cam.pitch, range));
   }
 
-  updateFleet(vs: FleetVehicle[], active: number | null, iconOf: (v: FleetVehicle) => string, labelOf: (v: FleetVehicle) => string, homeAlt: number | null) {
+  updateFleet(vs: FleetVehicle[], active: number | null, iconOf: (v: FleetVehicle) => string, labelOf: (v: FleetVehicle) => string) {
     const seen = new Set<number>();
     let changed = false;
     for (const v of vs) {
@@ -725,9 +705,7 @@ export class Scene3D {
         };
         this.fleetB.set(v.sysid, e);
       }
-      // Fleet vehicles report height over their own home; drawn over the active vehicle's home ground.
-      const amsl = (homeAlt ?? this.groundUnderVehicle ?? 0) + v.alt_rel;
-      const at = this.pos(v.lat, v.lon, amsl);
+      const at = this.pos(v.lat, v.lon, v.alt_msl);
       const icon = iconOf(v);
       if (icon !== e.icon) {
         e.icon = icon;
@@ -885,7 +863,7 @@ export class Scene3D {
       scene.screenSpaceCameraController.enableInputs = false;
     };
     h.setInputAction(startShift, ScreenSpaceEventType.LEFT_DOWN, KeyboardEventModifier.SHIFT);
-    h.setInputAction((e: { endPosition: Cartesian2 }) => {
+    const move = (e: { endPosition: Cartesian2 }) => {
       const d = this.drag;
       if (!d) {
         if (this.opts.editable) scene.canvas.style.cursor = this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
@@ -909,7 +887,10 @@ export class Scene3D {
         }
       }
       scene.requestRender();
-    }, ScreenSpaceEventType.MOUSE_MOVE);
+    };
+    h.setInputAction(move, ScreenSpaceEventType.MOUSE_MOVE);
+    // Cesium reports moves with Shift held as their own event.
+    h.setInputAction(move, ScreenSpaceEventType.MOUSE_MOVE, KeyboardEventModifier.SHIFT);
     const end = () => {
       const d = this.drag;
       this.drag = null;

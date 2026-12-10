@@ -32,10 +32,11 @@ export default function Map3D({ editable }: { editable: boolean }) {
   const [problem, setProblem] = useState<SourceProblem>(null);
   const [cam, setCam] = useState({ heading: 0, pitch: -0.7 });
   const [legs, setLegs] = useState<LegClearance[]>([]);
+  /** The building surface in the scene (Scene3D.surfaceKey); clearance remeasures when it changes. */
+  const [surface, setSurface] = useState("none#0");
   const prefs = useMap3d();
   const keys = useKeys((s) => s.keys);
   const keysLoaded = useKeys((s) => s.loaded);
-  const maptilerKey = useApp((s) => s.settings.mapTokens.maptiler?.trim() ?? "");
   const mapKey = useApp((s) => {
     const m = s.settings;
     return JSON.stringify([m.mapProvider, m.mapType, m.mapDark, m.mapTokens, m.mapboxAccount, m.mapboxStyle, m.customTileUrl, m.customTileAttribution]);
@@ -103,7 +104,6 @@ export default function Map3D({ editable }: { editable: boolean }) {
             t?.sysid ?? null,
             (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
             (v) => vehicleName(v.sysid),
-            t?.has_home ? t.home_alt : null,
           );
         }
         if (live.trafficRev !== lastTraffic) {
@@ -111,14 +111,11 @@ export default function Map3D({ editable }: { editable: boolean }) {
           scene.updateTraffic(live.traffic, app.settings.adsbShow, () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"));
         }
       }
-      // Ground under the vehicle (for the drop line) and the datum of paid sources, now and then.
+      // Ground under the vehicle (for the drop line), now and then.
       if (t?.has_position && now - groundAt > 1000) {
         groundAt = now;
         const at = { lat: t.lat, lon: t.lon };
-        void groundElevation(at.lat, at.lon).then((g) => {
-          scene.setGroundUnderVehicle(g);
-          void scene.calibrate(at, g);
-        });
+        void groundElevation(at.lat, at.lon).then((g) => scene.setGroundUnderVehicle(g));
       }
     };
     raf = requestAnimationFrame(loop);
@@ -141,12 +138,17 @@ export default function Map3D({ editable }: { editable: boolean }) {
     if (!scene || !keysLoaded) return;
     let gone = false;
     void scene
-      .setSources({ terrain: prefs.terrain, buildings: prefs.buildings, exaggeration: prefs.exaggeration, cesiumKey: keys.cesium, googleKey: keys.google, maptilerKey })
-      .then((p) => !gone && setProblem(p));
+      .setSources({ terrain: prefs.terrain, buildings: prefs.buildings, exaggeration: prefs.exaggeration, cesiumKey: keys.cesium, googleKey: keys.google })
+      .then((p) => {
+        if (gone) return;
+        setProblem(p);
+        // Buildings appeared, went or changed: measure again.
+        setSurface(scene.surfaceKey);
+      });
     return () => {
       gone = true;
     };
-  }, [prefs.terrain, prefs.buildings, prefs.exaggeration, keys.cesium, keys.google, maptilerKey, keysLoaded]);
+  }, [prefs.terrain, prefs.buildings, prefs.exaggeration, keys.cesium, keys.google, keysLoaded]);
 
   useEffect(() => {
     if (!editable) sceneRef.current?.setCamera(prefs.camera);
@@ -188,19 +190,19 @@ export default function Map3D({ editable }: { editable: boolean }) {
         if (editable) useLowLegs.setState({ legs: l });
       };
       draw();
-      if (p && prefs.buildings !== "none") {
+      if (p && surface.split("#")[0] !== "none") {
         const st = useBuildingTops.getState();
         const key = samplesKey(p.samples);
-        tops = st.key === key ? st.tops : await scene.buildingTops(p.samples);
+        tops = st.key === key && st.surface === surface ? st.tops : await scene.buildingTops(p.samples);
         if (my !== turn.current) return;
         if (tops) {
-          useBuildingTops.setState({ key, tops });
+          useBuildingTops.setState({ key, surface, tops });
           draw();
         }
       }
     }, editable ? 150 : 400);
     return () => window.clearTimeout(timer);
-  }, [mission, selected, minClearance, provider, prefs.buildings, problem, editable]);
+  }, [mission, selected, minClearance, provider, surface, editable]);
 
   // Warn once per session when Google use passes 80 % of the user's budget.
   const googleNear = prefs.buildings === "google" && prefs.warnUsage && nearLimit(usage.google, prefs.googleMonthlyLimit);

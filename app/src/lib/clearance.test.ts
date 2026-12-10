@@ -64,12 +64,25 @@ describe("clearance", () => {
     expect(legs).toEqual([]);
   });
 
+  it("never offers a one-end raise that leaves the other end too low", async () => {
+    // Both ends of the last leg sit 10 m over flat ground.
+    const items = [home, takeoff, wp(10.002, 10), wp(10.004, 10)];
+    const p = (await computeProfile(items, 30, flat))!;
+    const legs = legClearance(p, null, 30, (s) => items[s].z);
+    const last = legs.find((l) => l.seq === 3)!;
+    expect(last).toBeDefined();
+    expect(last.fix).toBeNull();
+  });
+
   it("ties building tops to the samples they were measured at", async () => {
     const a = (await computeProfile([home, takeoff, wp(10.002, 40)], 30, flat))!;
     const b = (await computeProfile([home, takeoff, wp(10.0021, 40)], 30, flat))!;
-    const st = { key: samplesKey(a.samples), tops: a.samples.map(() => 1) };
-    expect(topsFor(a, st)).not.toBeNull();
-    expect(topsFor(b, st)).toBeNull();
-    expect(topsFor(null, st)).toBeNull();
+    const st = { key: samplesKey(a.samples), surface: "osm#1", tops: a.samples.map(() => 1) };
+    expect(topsFor(a, st, "osm")).not.toBeNull();
+    expect(topsFor(b, st, "osm")).toBeNull();
+    expect(topsFor(null, st, "osm")).toBeNull();
+    // Measured on another source, or buildings turned off: not used.
+    expect(topsFor(a, st, "google")).toBeNull();
+    expect(topsFor(a, st, "none")).toBeNull();
   });
 });

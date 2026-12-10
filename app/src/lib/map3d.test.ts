@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraOffset, currentUsage, geoidOffset, keyTestUrl, maskKey, monthKey, nearLimit, needsKey, pilotView, replacesTerrain, testKey, tiltDeg } from "./map3d";
+import { cameraOffset, currentUsage, keyTestUrl, maskKey, monthKey, nearLimit, needsKey, pilotView, replacesTerrain, testKey, tiltDeg } from "./map3d";
 
 describe("3D settings", () => {
   it("knows which key a source needs", () => {
@@ -8,7 +8,6 @@ describe("3D settings", () => {
     expect(needsKey("cesium")).toBe("cesium");
     expect(needsKey("osm")).toBe("cesium");
     expect(needsKey("google")).toBe("google");
-    expect(needsKey("maptiler")).toBe("maptiler");
     expect(replacesTerrain("google")).toBe(true);
     expect(replacesTerrain("osm")).toBe(false);
   });
@@ -39,13 +38,6 @@ describe("3D settings", () => {
     expect(nearLimit(5, 0)).toBe(false);
   });
 
-  it("finds the geoid offset only for plausible pairs", () => {
-    expect(geoidOffset(140, 100)).toBe(40);
-    expect(geoidOffset(-20, 10)).toBe(-30);
-    expect(geoidOffset(500, 100)).toBeNull();
-    expect(geoidOffset(null, 100)).toBeNull();
-    expect(geoidOffset(100, undefined)).toBeNull();
-  });
 
   it("places the camera per mode", () => {
     expect(cameraOffset("free", 90, 10)).toBeNull();

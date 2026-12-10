@@ -11,6 +11,7 @@ import { computeProfile, inFrame, useProfileCursor, useProfilePrefs, type Profil
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 import { legClearance, lowSamples, topsFor, useBuildingTops, useLowLegs } from "../lib/clearance";
+import { useMap3d } from "../lib/map3d";
 
 const H = 118;
 const PAD = { l: 44, r: 10, t: 8, b: 16 };
@@ -54,7 +55,8 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
   useEffect(() => () => useProfileCursor.setState({ at: null }), []);
 
   // Building tops, when the 3D view measured them for this route.
-  const tops = useBuildingTops((st) => topsFor(profile, st));
+  const buildings = useMap3d((s) => s.buildings);
+  const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
   const legs = useMemo(() => (profile ? legClearance(profile, tops, minClearance, (seq) => items[seq]?.z ?? 0) : []), [profile, tops, minClearance, items]);
   useEffect(() => useLowLegs.setState({ legs }), [legs]);
   useEffect(() => () => useLowLegs.setState({ legs: [] }), []);

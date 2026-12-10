@@ -52,13 +52,11 @@
   "terrain": "Terrain (ground shape)",
   "terrainName": {
     "aws": "AWS Terrain Tiles",
-    "cesium": "Cesium World Terrain",
-    "maptiler": "MapTiler Terrain"
+    "cesium": "Cesium World Terrain"
   },
   "terrainNote": {
     "aws": "Free · default · cached and works offline",
-    "cesium": "Needs your Cesium ion token",
-    "maptiler": "Uses your MapTiler key from Map API tokens"
+    "cesium": "Needs your Cesium ion token"
   },
   "exaggeration": "Exaggeration",
   "exaggerationHelp": "Draws hills higher to read the ground better. Heights in numbers stay true.",

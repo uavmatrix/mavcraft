@@ -25,7 +25,7 @@ describe("3D terrain maths", () => {
     expect(mercatorTile(0, 0, 1)).toEqual({ x: 1, y: 1, fx: 0, fy: 0 });
   });
 
-  it("draws heights on the source's datum and stretched with the terrain", () => {
+  it("draws heights above the ellipsoid and stretched with the terrain", () => {
     expect(drawHeight(100, 0, 1)).toBe(100);
     expect(drawHeight(100, 40, 1)).toBe(140);
     expect(drawHeight(100, 0, 2)).toBe(200);
