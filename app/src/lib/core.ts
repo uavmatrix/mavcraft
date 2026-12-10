@@ -178,6 +178,61 @@ export interface ProximityView {
   sensor_healthy: boolean | null;
 }
 
+// ---------------------------------------------------------------- batteries
+
+/** What a smart battery says about itself (BATTERY_INFO or SMART_BATTERY_INFO). */
+export interface BatteryInfo {
+  source: "battery_info" | "smart_battery_info";
+  name: string | null;
+  serial: string | null;
+  manufacture_date: string | null;
+  cycles: number | null;
+  /** State of health, %. */
+  health: number | null;
+  design_capacity_mah: number | null;
+  full_capacity_mah: number | null;
+  cells_in_series: number | null;
+  weight_g: number | null;
+  cell_min_v: number | null;
+  cell_max_v: number | null;
+  nominal_v: number | null;
+}
+
+export type BatteryChargeState = "unknown" | "ok" | "low" | "critical" | "emergency" | "failed" | "unhealthy" | "charging";
+
+export interface BatteryView {
+  id: number;
+  compid: number;
+  function: "unknown" | "all" | "propulsion" | "avionics" | "payload";
+  chemistry: "unknown" | "lipo" | "life" | "lion" | "nimh";
+  /** Cell voltages, V; empty when only the pack voltage is known. */
+  cells: number[];
+  cell_min: number | null;
+  cell_max: number | null;
+  cell_spread: number | null;
+  voltage: number | null;
+  current: number | null;
+  used_mah: number | null;
+  used_wh: number | null;
+  remaining: number | null;
+  /** Seconds left; `time_left_source` says whether the vehicle or MavCraft worked it out. */
+  time_left: number | null;
+  time_left_source: "vehicle" | "estimate" | null;
+  temperature: number | null;
+  charge_state: BatteryChargeState;
+  mode: "auto_discharging" | "hot_swap" | null;
+  faults: string[];
+  capacity_mah: number | null;
+  /** Seconds since its last status. */
+  age: number;
+  info: BatteryInfo | null;
+}
+
+export interface BatteriesView {
+  sysid: number;
+  batteries: BatteryView[];
+}
+
 export type Zoom = { type: "step"; value: -1 | 0 | 1 } | { type: "level"; value: number };
 export type Focus = { type: "step"; value: -1 | 0 | 1 } | { type: "auto" };
 
@@ -221,6 +276,13 @@ export interface Telemetry {
   battery_voltage: number;
   battery_current: number;
   battery_remaining: number;
+  /** The first battery reports cells one by one: lowest cell and the gap to the highest, V. */
+  has_cells: boolean;
+  battery_cell_min: number;
+  battery_cell_spread: number;
+  has_battery_temp: boolean;
+  /** °C */
+  battery_temp: number;
   home_lat: number;
   home_lon: number;
   home_alt: number;
@@ -283,8 +345,9 @@ export interface Telemetry {
 
 export interface VideoSource {
   url: string;
-  /** "uavcast": a camera over the UAVcast direct link; `from` is its number. */
-  kind: "mavlink" | "udp" | "rtsp" | "uavcast";
+  /** "uavcast": a camera over the UAVcast direct link; `from` is its number.
+   *  "capture": a USB capture device or webcam (found by the UI, not the core). */
+  kind: "mavlink" | "udp" | "rtsp" | "uavcast" | "capture";
   from: string | null;
 }
 
@@ -1299,6 +1362,7 @@ export const core = {
   payloadSearch: () => invoke<void>("payload_search"),
   /** Proximity sectors and avoidance; while polled the vehicle sends them at 5 Hz. */
   proximity: () => invoke<ProximityView>("proximity_state"),
+  batteries: () => invoke<BatteriesView>("batteries"),
   /** `wait`: confirmed by the vehicle (a button); else sent at once (a slider being dragged). */
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
   /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */

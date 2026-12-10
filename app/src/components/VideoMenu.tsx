@@ -18,6 +18,7 @@ import {
   EyeOff,
   Gauge,
   LayoutList,
+  LayoutTemplate,
   Link2,
   ListPlus,
   Loader2,
@@ -29,10 +30,14 @@ import {
   RectangleHorizontal,
   RotateCcw,
   Square,
+  Usb,
   Video,
 } from "lucide-react";
+import { CAPTURE_FORMATS, isCapture, parseCapture, withFormat } from "../lib/capture";
 import { FIELDS, fieldLabel } from "../lib/fields";
 import { DEFAULT_HUD, HUD_ITEMS, hudPrefs, useApp, type HudPrefs } from "../lib/store";
+import { currentHudVehicle, layoutFor, toggleHudHidden } from "../lib/hudLayout";
+import { openHudEditor } from "./HudEditor";
 import {
   addVideoTile,
   ASPECTS,
@@ -41,7 +46,9 @@ import {
   detachHud,
   detachVideo,
   detectVideo,
+  findCaptureDevices,
   makeMain,
+  replaceStream,
   setAspect,
   setVideoStats,
   openSenderWindow,
@@ -57,6 +64,29 @@ import { usePayload, sameRef, refOf } from "../lib/payload";
 import { vehicleName } from "../lib/fleet";
 import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
+
+/** The format a capture device is asked for: its best up to 1080p30, or a fixed one. */
+function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
+  const { t } = useTranslation();
+  const c = parseCapture(url);
+  if (!c) return null;
+  const set = (f: { w: number; h: number; fps: number } | null) => {
+    replaceStream(url, withFormat(url, f));
+    done();
+  };
+  return (
+    <Sub icon={Usb} label={t("video.capture.format")}>
+      <Item icon={!c.w ? Check : Circle} onClick={() => set(null)}>
+        {t("video.capture.formatAuto")}
+      </Item>
+      {CAPTURE_FORMATS.map((f) => (
+        <Item key={`${f.w}x${f.h}@${f.fps}`} icon={c.w === f.w && c.h === f.h && c.fps === f.fps ? Check : Circle} onClick={() => set(f)} mono>
+          {`${f.w}×${f.h} · ${f.fps} fps`}
+        </Item>
+      ))}
+    </Sub>
+  );
+}
 
 /** Open the menu from an onContextMenu handler, for stream `url` (default: the main one). */
 export function openVideoMenu(e: React.MouseEvent, url?: string) {
@@ -122,6 +152,8 @@ export function VideoMenu() {
     close();
   };
   const hud = hudPrefs(s.settings);
+  // Shown and hidden HUD items follow the layout of the vehicle on the HUD.
+  const hiddenNow = layoutFor(s.settings, currentHudVehicle()).hidden;
   const setHud = (p: Partial<HudPrefs>) => s.setSettings({ hud: { ...hud, ...p } });
   const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const aspect = target ? s.settings.videoAspect[target] : undefined;
@@ -212,6 +244,9 @@ export function VideoMenu() {
         <Item icon={s.videoDetecting ? Loader2 : Radar} spin={s.videoDetecting} onClick={() => void detectVideo(false)}>
           {s.videoDetecting ? t("video.detecting") : t("video.detect")}
         </Item>
+        <Item icon={Usb} onClick={() => void findCaptureDevices()}>
+          {t("video.capture.find")}
+        </Item>
         <Item
           icon={Plus}
           disabled={full}
@@ -250,6 +285,7 @@ export function VideoMenu() {
         {aim && <Check size={13} className="shrink-0 text-muted" />}
       </Item>
       {target && aim && <TapAimSub url={target} />}
+      {target && isCapture(target) && <CaptureFormatSub url={target} done={close} />}
       <Sub icon={RectangleHorizontal} label={t("video.aspect")} disabled={!target}>
         <Item icon={!aspect ? Check : Circle} onClick={() => target && setAspect(target, null)}>
           {t("video.aspectAuto")}
@@ -264,6 +300,16 @@ export function VideoMenu() {
         </Item>
       </Sub>
       <Sep />
+      <Item
+        icon={LayoutTemplate}
+        onClick={() => {
+          const { x, y } = at;
+          close();
+          openHudEditor(x, y);
+        }}
+      >
+        {t("hudEdit.menu")}
+      </Item>
       <Sub icon={ListPlus} label={t("hudMenu.userItems")}>
         {FIELDS.map((f) => (
           <Item key={f.key} icon={hud.user.includes(f.key) ? Check : Circle} onClick={() => setHud({ user: toggleIn(hud.user, f.key) })}>
@@ -305,7 +351,7 @@ export function VideoMenu() {
       </Sub>
       <Sub icon={LayoutList} label={t("hudMenu.items")}>
         {HUD_ITEMS.map((i) => (
-          <Item key={i} icon={hud.hidden.includes(i) ? Circle : Check} onClick={() => setHud({ hidden: toggleIn(hud.hidden, i) })}>
+          <Item key={i} icon={hiddenNow.includes(i) ? Circle : Check} onClick={() => toggleHudHidden(i)}>
             {t(`hudMenu.item.${i}`)}
           </Item>
         ))}

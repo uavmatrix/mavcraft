@@ -7,6 +7,7 @@ pub mod adsb;
 pub mod adsb_net;
 pub mod autopilot;
 pub mod aux_functions;
+pub mod battery;
 pub mod calibration;
 pub mod camera_def;
 pub mod camera_settings;

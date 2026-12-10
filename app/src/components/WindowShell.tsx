@@ -22,6 +22,7 @@ import { AddCameraMenu } from "./AddCamera";
 import { CommandPalette, swapView, toggleHud } from "./CommandPalette";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FleetOverlays } from "./FleetDialogs";
+import { HudEditor } from "./HudEditor";
 import { MapOverlays } from "./MapMenu";
 import { PageMenu } from "./PageMenu";
 import { SendersWarning } from "./SendersWarning";
@@ -35,6 +36,7 @@ export function SharedOverlays() {
   return (
     <>
       <VideoMenu />
+      <HudEditor />
       <SendersWarning />
       <AddCameraMenu />
       <FleetOverlays />

@@ -1,6 +1,7 @@
 // One video stream. RTSP and RTP/UDP H.264/H.265 come from the core as encoded
 // frames and are decoded here with WebCodecs (hardware decode where available).
-// HTTP(S) URLs are treated as MJPEG and shown directly.
+// HTTP(S) URLs are treated as MJPEG and shown directly; capture devices
+// (`capture:`) play through the webview's camera support (CaptureStream).
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
@@ -17,6 +18,8 @@ import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { reportUiError } from "../lib/diag";
+import { isCapture } from "../lib/capture";
+import { CaptureStream } from "./CaptureStream";
 
 interface Props {
   url: string;
@@ -47,7 +50,7 @@ export function VideoView(props: Props) {
         </div>
       )}
     >
-      {isDemoCamera(props.url) ? <DemoStream {...props} /> : <Stream {...props} />}
+      {isDemoCamera(props.url) ? <DemoStream {...props} /> : isCapture(props.url) ? <CaptureView {...props} /> : <Stream {...props} />}
     </ErrorBoundary>
   );
 }
@@ -68,6 +71,31 @@ function DemoStream({ url, hud, compact = false }: Props) {
         </div>
       )}
       {url !== DEMO_CAMERA_2 && <TapAim url={url} />}
+    </div>
+  );
+}
+
+/** A capture device: shown here, or a placeholder while it is in its own window. */
+function CaptureView({ url, hud, compact = false, primary = true, standalone = false }: Props) {
+  const away = useApp((s) => !standalone && s.detached.includes(url));
+  if (away) return <Detached url={url} compact={compact} />;
+  return <CaptureStream url={url} hud={hud} compact={compact} primary={primary} aspectBox={aspectBox} />;
+}
+
+/** In place of a stream that shows in its own window. */
+function Detached({ url, compact }: { url: string; compact: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="absolute inset-0 bg-black grid place-items-center text-center px-3" onContextMenu={(e) => openVideoMenu(e, url)}>
+      <div>
+        <div className="text-muted text-sm flex items-center gap-1.5 justify-center">
+          <ExternalLink size={13} /> {t("video.detached")}
+        </div>
+        {!compact && <div className="text-dim text-xs mt-1 num break-all">{url}</div>}
+        <button className="btn h-6 mt-2 text-[11.5px] pointer-events-auto" onClick={() => void attachVideo(url)}>
+          {t("video.bringBack")}
+        </button>
+      </div>
     </div>
   );
 }
@@ -192,21 +220,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     sinkRef.current?.reconfigure();
   }, [decoderPref, lowLatency]);
 
-  if (away) {
-    return (
-      <div className="absolute inset-0 bg-black grid place-items-center text-center px-3" onContextMenu={(e) => openVideoMenu(e, url)}>
-        <div>
-          <div className="text-muted text-sm flex items-center gap-1.5 justify-center">
-            <ExternalLink size={13} /> {t("video.detached")}
-          </div>
-          {!compact && <div className="text-dim text-xs mt-1 num break-all">{url}</div>}
-          <button className="btn h-6 mt-2 text-[11.5px] pointer-events-auto" onClick={() => void attachVideo(url)}>
-            {t("video.bringBack")}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (away) return <Detached url={url} compact={compact} />;
 
   const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
   const playing = shown.code === "video.playing";

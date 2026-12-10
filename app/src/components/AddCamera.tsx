@@ -2,10 +2,10 @@
 // the "camera found" offer shown when a second camera turns up.
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, CirclePlus, Loader2, Plus, Radar } from "lucide-react";
+import { Camera, CirclePlus, Loader2, Plus, Radar, Usb } from "lucide-react";
 import { useApp } from "../lib/store";
 import { SourceName } from "./SourceName";
-import { addVideoTile, availableCameras, detectVideo, MAX_STREAMS, offeredCameras, openAddCamera, shownStreams } from "../lib/video";
+import { addVideoTile, availableCameras, detectVideo, findCaptureDevices, MAX_STREAMS, offeredCameras, openAddCamera, shownStreams } from "../lib/video";
 
 export function AddCameraMenu() {
   const { t } = useTranslation();
@@ -100,6 +100,10 @@ export function AddCameraMenu() {
             {detecting ? <Loader2 size={12} className="animate-spin text-muted" /> : <Radar size={12} className="text-muted" />}
             {detecting ? t("video.detecting") : t("video.detect")}
           </button>
+          <button className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised" onClick={() => void findCaptureDevices()}>
+            <Usb size={12} className="text-muted" />
+            {t("video.capture.find")}
+          </button>
           <form
             className="flex gap-1.5 px-3 pt-1.5"
             onSubmit={(e) => {
@@ -107,7 +111,7 @@ export function AddCameraMenu() {
               if (url.trim()) add(url);
             }}
           >
-            <input className="input flex-1 num text-[11.5px]" placeholder="rtsp://… udp://0.0.0.0:5601" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <input className="input flex-1 num text-[11.5px]" placeholder="rtsp://… udp://0.0.0.0:5601 udp://239.0.0.1:5600" value={url} onChange={(e) => setUrl(e.target.value)} />
             <button className="btn btn-primary" disabled={!url.trim()}>
               {t("video.add")}
             </button>

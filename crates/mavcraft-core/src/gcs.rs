@@ -299,6 +299,8 @@ pub(crate) struct Inner {
     pub(crate) transponder: Mutex<crate::transponder::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
+    /// Every battery of the active vehicle (see `battery.rs`).
+    pub(crate) battery: Mutex<crate::battery::Store>,
     /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
     pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
@@ -381,6 +383,7 @@ impl Gcs {
                 payload: Default::default(),
                 transponder: Default::default(),
                 proximity: Default::default(),
+                battery: Default::default(),
                 remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
@@ -675,6 +678,8 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // The next vehicle may reuse this one's system id: forget its packs.
+        *self.inner.battery.lock().unwrap() = Default::default();
     }
 
     /// The link to the active vehicle (the one it was heard on), else the first link.
@@ -974,6 +979,8 @@ impl Gcs {
         self.payload_on_message(&hdr, &msg);
         // Proximity: from the autopilot or a companion computer.
         self.proximity_on_message(&hdr, &msg);
+        // Batteries: from the autopilot or a smart battery of its own.
+        self.battery_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
@@ -1894,7 +1901,27 @@ impl Gcs {
         let kind = self.require_kind()?;
         let m = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-        self.set_mode_on(kind, m)
+        // The vehicle this start is for: a switch to another one while the
+        // mode change waits must not send MISSION_START to that one.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let target = self.require_vehicle()?;
+        self.set_mode_on(kind, m)?;
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen
+            || self.target() != target
+            || self.vehicle_kind() != kind
+        {
+            return Err(Error::VehicleChanged);
+        }
+        // An armed ArduCopter sits on the ground in AUTO until the throttle
+        // is raised; MISSION_START takes off. ArduCopter ignores it while
+        // its mission is already running, so a flying copter is unaffected.
+        if autopilot::needs_mission_start(kind) && self.telemetry().armed {
+            self.command_long(
+                MavCmd::MAV_CMD_MISSION_START,
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )?;
+        }
+        Ok(())
     }
 
     /// Refuse commands that must never reach an armed vehicle (reboot, tests,
@@ -2237,19 +2264,9 @@ impl Gcs {
         Ok(r)
     }
 
-    /// Start the mission now, also from the ground: switch to the mission mode
-    /// and, on ArduPilot, send MISSION_START, without which an armed copter
-    /// sits on the ground in AUTO until the throttle stick is raised. A
-    /// mission that is already running is left alone.
+    /// Start the mission now, also from the ground (see `start_mission`).
     pub fn mission_start_now(&self) -> Result<(), Error> {
-        self.start_mission()?;
-        if self.firmware() == Firmware::ArduPilot && self.telemetry().armed {
-            self.command_long(
-                MavCmd::MAV_CMD_MISSION_START,
-                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            )?;
-        }
-        Ok(())
+        self.start_mission()
     }
 
     /// Continue the mission at item `seq` (UI numbering, home = 0) in the

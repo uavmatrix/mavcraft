@@ -32,6 +32,14 @@ function run(steps: Partial<Telemetry>[], p: AlertPrefs = P, u = M, dt = 200) {
 }
 
 describe("alerts", () => {
+  it("warns once when the cells drift apart, again only after they come back", () => {
+    const wide = { has_cells: true, battery_cell_spread: 0.35 };
+    const ok = { has_cells: true, battery_cell_spread: 0.05 };
+    expect(run([ok, wide, wide, { has_cells: true, battery_cell_spread: 0.29 }, ok, wide])).toEqual(["cellSpread", "cellSpread"]);
+    // Pack voltage only, or switched off: nothing.
+    expect(run([{ has_cells: false, battery_cell_spread: 1 }])).toEqual([]);
+    expect(run([ok, wide], { ...P, cellSpreadV: 0 })).toEqual([]);
+  });
   it("announces mode and arming changes, not the first sample", () => {
     expect(run([{}, { mode: "LOITER" }, { mode: "LOITER", armed: true }, { mode: "LOITER", armed: false }])).toEqual(["mode", "armed", "disarmed"]);
   });
