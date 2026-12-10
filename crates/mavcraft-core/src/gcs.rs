@@ -1807,7 +1807,17 @@ impl Gcs {
         let kind = self.require_kind()?;
         let m = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        // The vehicle this start is for: a switch to another one while the
+        // mode change waits must not send MISSION_START to that one.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let target = self.require_vehicle()?;
         self.set_mode_on(kind, m)?;
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen
+            || self.target() != target
+            || self.vehicle_kind() != kind
+        {
+            return Err(Error::VehicleChanged);
+        }
         // An armed ArduCopter sits on the ground in AUTO until the throttle
         // is raised; MISSION_START takes off. ArduCopter ignores it while
         // its mission is already running, so a flying copter is unaffected.
