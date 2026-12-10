@@ -70,7 +70,7 @@ struct Sitl {
 impl Sitl {
     fn start(bin: &Path, model: &str, defaults: &[String], i: u16) -> Sitl {
         let dir = std::env::temp_dir().join(format!(
-            "mavcraft-sitl-landing-{model}-{}",
+            "mavcraft-sitl-landing-{model}-{i}-{}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).unwrap();

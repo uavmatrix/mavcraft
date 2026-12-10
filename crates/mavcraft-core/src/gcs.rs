@@ -1755,10 +1755,11 @@ impl Gcs {
         )
     }
 
-    /// Learn which command the vehicle is flying when the plan wasn't
-    /// uploaded or downloaded here: an ArduPilot vehicle in AUTO is asked for
-    /// that one item (MISSION_REQUEST_INT, answered outside a transfer), at
-    /// most every 2 s and never during a transfer of our own.
+    /// Learn (or confirm) which command the vehicle is flying: an ArduPilot
+    /// vehicle in AUTO is asked for that one item (MISSION_REQUEST_INT,
+    /// answered outside a transfer) when it is unknown, on each new item and
+    /// every 10 s, since another link may have replaced the plan with one of
+    /// the same length. At most every 2 s, never during our own transfer.
     fn nav_command_tick(&self) {
         let (sys, comp) = self.target();
         if sys == 0 || self.is_replaying() {
@@ -1766,7 +1767,7 @@ impl Gcs {
         }
         let t = {
             let st = self.inner.state.lock().unwrap();
-            if !st.nav_command_unknown() {
+            if !st.nav_command_needs_check() {
                 return;
             }
             st.telemetry.clone()

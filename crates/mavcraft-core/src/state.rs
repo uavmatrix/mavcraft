@@ -214,6 +214,13 @@ pub struct VehicleState {
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
     /// ArduPilot numbering (home is item 0).
     mission_cmds: Vec<u16>,
+    /// When the vehicle last told us the current item itself (seq, time):
+    /// the cache can go stale when another link replaces the plan with one
+    /// of the same length, so the current item is checked again now and then.
+    nav_checked: Option<(u16, Instant)>,
+    /// MISSION_CURRENT.mission_id (a checksum of the plan), when sent (PX4,
+    /// newer ArduPilot); a change means the plan changed.
+    mission_id: u32,
 }
 
 impl Default for VehicleState {
@@ -221,6 +228,9 @@ impl Default for VehicleState {
         Self::new()
     }
 }
+
+/// How often the command of the item being flown is confirmed with the vehicle.
+const NAV_RECHECK: std::time::Duration = std::time::Duration::from_secs(10);
 
 fn nav_cmd(cmds: &[u16], seq: u16) -> u16 {
     cmds.get(usize::from(seq)).copied().unwrap_or(0)
@@ -257,18 +267,29 @@ impl VehicleState {
             latest: Default::default(),
             text_chunks: TextJoiner::default(),
             mission_cmds: Vec::new(),
+            nav_checked: None,
+            mission_id: 0,
         }
     }
 
     /// The vehicle now holds this flight plan (after an upload).
     pub(crate) fn set_mission_commands(&mut self, cmds: Vec<u16>) {
         self.mission_cmds = cmds;
+        // Its checksum is new too: adopt the next one the vehicle sends.
+        self.mission_id = 0;
+        self.nav_checked = None;
         self.update_nav_command();
     }
 
-    /// Whether the command of the item being flown is still unknown.
-    pub(crate) fn nav_command_unknown(&self) -> bool {
-        self.telemetry.nav_command == 0
+    /// Whether to ask the vehicle for the item it is flying: its command is
+    /// unknown, or the vehicle hasn't confirmed it for this item, or not in
+    /// the last 10 s (the plan may have been replaced from another link).
+    pub(crate) fn nav_command_needs_check(&self) -> bool {
+        match self.nav_checked {
+            _ if self.telemetry.nav_command == 0 => true,
+            Some((seq, at)) => seq != self.telemetry.wp_current || at.elapsed() > NAV_RECHECK,
+            None => true,
+        }
     }
 
     fn update_nav_command(&mut self) {
@@ -430,7 +451,15 @@ impl VehicleState {
                 if px4 {
                     // PX4 numbers its items differently; not tracked.
                     self.mission_cmds.clear();
-                } else if m.total != u16::MAX
+                } else if m.mission_id != 0 && m.mission_id != self.mission_id {
+                    // A different plan (by its checksum): forget the cached one.
+                    if self.mission_id != 0 {
+                        self.mission_cmds.iter_mut().for_each(|c| *c = 0);
+                    }
+                    self.mission_id = m.mission_id;
+                }
+                if !px4
+                    && m.total != u16::MAX
                     && m.total > 0
                     && usize::from(m.total) + 1 != self.mission_cmds.len()
                 {
@@ -459,6 +488,9 @@ impl VehicleState {
                     self.mission_cmds.resize(seq + 1, 0);
                 }
                 self.mission_cmds[seq] = it.command as u16;
+                if it.seq == t.wp_current {
+                    self.nav_checked = Some((it.seq, now));
+                }
                 t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
             }
             MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
@@ -673,12 +705,41 @@ mod tests {
         assert_eq!(v.telemetry.nav_command, 16);
         // The plan changed elsewhere: unknown until the item is heard.
         v.apply(2, &current(3, 4));
-        assert!(v.nav_command_unknown());
+        assert_eq!(v.telemetry.nav_command, 0);
         v.apply(3, &item(3, MavCmd::MAV_CMD_NAV_VTOL_LAND));
         assert_eq!(v.telemetry.nav_command, 85);
         // Another item doesn't change the current one.
         v.apply(4, &item(1, MavCmd::MAV_CMD_NAV_WAYPOINT));
         assert_eq!(v.telemetry.nav_command, 85);
+        assert!(!v.nav_command_needs_check(), "just confirmed");
+        // Next item, known from the cache: shown at once, still confirmed with the vehicle.
+        v.apply(5, &current(1, 4));
+        assert_eq!(v.telemetry.nav_command, 16);
+        assert!(v.nav_command_needs_check());
+        // Replaced elsewhere by a plan of the same length: the answer corrects it.
+        v.apply(6, &item(1, MavCmd::MAV_CMD_NAV_LAND));
+        assert_eq!(v.telemetry.nav_command, 21);
+    }
+
+    #[test]
+    fn a_new_mission_id_forgets_the_cached_plan() {
+        let mut v = VehicleState::new();
+        v.set_mission_commands(vec![16, 16, 21]);
+        let with_id = |seq, id| {
+            MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+                seq,
+                total: 2,
+                mission_id: id,
+                ..Default::default()
+            })
+        };
+        v.apply(0, &with_id(2, 7));
+        assert_eq!(
+            v.telemetry.nav_command, 21,
+            "first id after our upload is ours"
+        );
+        v.apply(1, &with_id(2, 8));
+        assert_eq!(v.telemetry.nav_command, 0, "another plan, same length");
     }
 
     #[test]
