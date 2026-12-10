@@ -757,6 +757,14 @@ pub fn hold_mode(fw: Firmware, class: VehicleClass) -> Option<&'static str> {
     })
 }
 
+/// Whether starting a mission on this vehicle also needs MAV_CMD_MISSION_START:
+/// an armed ArduCopter (any frame, heli too) in AUTO on the ground waits for
+/// the throttle stick without it. Copter's handler ignores it while the
+/// mission runs. Other vehicles start on the mode change alone.
+pub fn needs_mission_start(kind: Kind) -> bool {
+    kind.firmware == Firmware::ArduPilot && kind.class == VehicleClass::Copter
+}
+
 /// Name of the mode that executes the uploaded mission.
 pub fn auto_mode(fw: Firmware, class: VehicleClass) -> Option<&'static str> {
     if !supported(fw, class) {

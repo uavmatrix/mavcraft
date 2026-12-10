@@ -1660,10 +1660,25 @@ impl Gcs {
             FleetAction::StartMission => {
                 let m = autopilot::auto_mode(v.fw, v.class)
                     .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-                if tel.mode.eq_ignore_ascii_case(m) {
+                let start =
+                    v.fw == Firmware::ArduPilot && v.class == VehicleClass::Copter && tel.armed;
+                if tel.mode.eq_ignore_ascii_case(m) && !start {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
-                self.mode_to(job, &v, m)?;
+                if !tel.mode.eq_ignore_ascii_case(m) {
+                    self.mode_to(job, &v, m)?;
+                }
+                // An armed ArduCopter on the ground waits in AUTO for the
+                // throttle; MISSION_START takes off (ignored while it runs).
+                if start {
+                    self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_MISSION_START,
+                        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                        "mission",
+                    )?;
+                }
             }
             FleetAction::Hold => {
                 if !tel.armed {

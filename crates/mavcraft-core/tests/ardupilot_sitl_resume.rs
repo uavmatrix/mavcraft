@@ -157,9 +157,10 @@ fn copter_resumes_after_rtl() {
         Err(Error::Rejected(_))
     ));
 
-    // Fly it from the ground: arm, then start it (AUTO + MISSION_START).
+    // Fly it from the ground with the plain Start mission: arm, then AUTO +
+    // MISSION_START (without it the copter waits for the throttle stick).
     arm(&gcs);
-    gcs.mission_start_now().unwrap();
+    gcs.start_mission().unwrap();
     assert_eq!(gcs.telemetry().mode, "AUTO");
     // Rebuilding the mission of an armed vehicle is refused.
     assert!(matches!(gcs.mission_resume(4, None), Err(Error::Armed)));
