@@ -193,7 +193,7 @@ fn ardupilot_lua_scripting_sitl() {
     ]
     .map(String::from)
     .to_vec();
-    // gcs:send_named_int came with ArduPilot 4.7; 4.6 sends only floats.
+    // gcs:send_named_int comes with ArduPilot 4.8; 4.6 and 4.7 send only floats.
     wait_until("the named floats", Duration::from_secs(20), || {
         gcs.field_values(&keys[..2]).iter().all(|v| v.is_some())
     });
@@ -202,8 +202,9 @@ fn ardupilot_lua_scripting_sitl() {
     println!("named values: {v:?}");
     assert!(v[0].unwrap() > 20.0);
     assert_eq!(v[1], Some(1500.0));
-    // The release from the banner ("Copter-4.7.3"): 4.7 and later must send the int.
-    let has_int = release_at_least(&refs[0], 4, 7);
+    // The release from the banner ("Copter-4.7.3"): gcs:send_named_int is in
+    // ArduPilot master (4.8), not 4.6 or 4.7; from 4.8 the int must arrive.
+    let has_int = release_at_least(&refs[0], 4, 8);
     if has_int {
         wait_until("the named int", Duration::from_secs(10), || {
             gcs.field_values(&keys[2..]).iter().all(|v| v.is_some())
