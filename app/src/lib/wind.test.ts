@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtWindFrom, fmtWindSpeed, windOf, windRelative, windTo } from "./wind";
+import { fmtWindFrom, fmtWindSpeed, windOf, windRelative, windSpots, windTo } from "./wind";
 import { UNIT_PRESETS } from "./units";
 
 describe("wind", () => {
@@ -36,5 +36,24 @@ describe("wind", () => {
     expect(fmtWindFrom(5)).toBe("005°");
     expect(fmtWindFrom(359.7)).toBe("000°");
     expect(fmtWindFrom(270)).toBe("270°");
+  });
+
+  it("puts the arrow and speed on the upwind side, clear of the label", () => {
+    const chip = { w: 44, h: 14 };
+    // A westerly: left of the icon, the chip beyond the arrow.
+    const w = windSpots(270, 19, chip, false);
+    expect(w.arrow[0]).toBeLessThan(-19);
+    expect(w.arrow[1]).toBe(0);
+    expect(w.text[0]).toBeLessThan(w.arrow[0]);
+    // A northerly with a label above the icon: pushed up past the label.
+    const label = { x: -40, y: -19 - 4 - 16, w: 80, h: 16 };
+    const n = windSpots(0, 19, chip, false, label);
+    expect(n.arrow[1] + 9).toBeLessThan(label.y);
+    expect(n.text[1] + 7).toBeLessThan(label.y);
+    // Without a label it stays close.
+    expect(windSpots(0, 19, chip, false).arrow[1]).toBe(-34);
+    // Calm: just the chip, also clear of the label.
+    const c = windSpots(0, 19, chip, true, label);
+    expect(c.text[1] + 7).toBeLessThan(label.y);
   });
 });

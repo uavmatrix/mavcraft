@@ -162,7 +162,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     if (!editable) vehicle.on("contextmenu", activeMenu);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
-    const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null));
+    const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const geofence = geofenceLayer(map, editable);

@@ -1,7 +1,7 @@
 //! The vehicle state model, updated from incoming MAVLink messages.
 
 use std::collections::VecDeque;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag, MavSeverity, STATUSTEXT_DATA};
 use serde::Serialize;
@@ -206,6 +206,8 @@ pub struct VehicleState {
     pub telemetry: Telemetry,
     pub messages: VecDeque<StatusText>,
     last_heartbeat: Option<Instant>,
+    /// When the last valid WIND / WIND_COV arrived.
+    last_wind: Option<Instant>,
     stats: LinkStats,
     opened: Instant,
     /// Latest copy of each message type, for gadgets showing any field.
@@ -224,6 +226,10 @@ fn fin(v: &mut f32) {
         *v = 0.0;
     }
 }
+
+/// A wind estimate older than this is dropped. ArduPilot sends WIND with
+/// EXTRA3 (1-2 Hz), PX4 WIND_COV at 1 Hz or less on slow links.
+const WIND_STALE: Duration = Duration::from_secs(10);
 
 /// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
 /// sends it): the direction it blows from, degrees 0..360, and its speed.
@@ -255,6 +261,7 @@ impl VehicleState {
             },
             messages: VecDeque::with_capacity(200),
             last_heartbeat: None,
+            last_wind: None,
             stats: LinkStats::default(),
             opened: Instant::now(),
             latest: Default::default(),
@@ -268,6 +275,20 @@ impl VehicleState {
 
     /// Refresh time-dependent fields before handing out a snapshot.
     pub fn snapshot(&mut self) -> Telemetry {
+        self.snapshot_at(Instant::now())
+    }
+
+    fn snapshot_at(&mut self, now: Instant) -> Telemetry {
+        // A wind estimate the vehicle stopped sending (a stream turned off, a
+        // copter that lost its airspeed estimate) is not shown as current,
+        // even while the link itself is fine.
+        if self
+            .last_wind
+            .is_some_and(|at| now.saturating_duration_since(at) > WIND_STALE)
+        {
+            self.telemetry.has_wind = false;
+            self.last_wind = None;
+        }
         self.telemetry.heartbeat_age_ms = self
             .last_heartbeat
             .map(|t| t.elapsed().as_millis() as u64)
@@ -449,12 +470,14 @@ impl VehicleState {
                 };
             }
             MavMessage::WIND(w) if w.speed.is_finite() && w.direction.is_finite() => {
+                self.last_wind = Some(now);
                 t.has_wind = true;
                 t.wind_speed = w.speed.max(0.0);
                 t.wind_dir = w.direction.rem_euclid(360.0);
             }
             MavMessage::WIND_COV(w) if w.wind_x.is_finite() && w.wind_y.is_finite() => {
                 let (dir, speed) = wind_from_ned(w.wind_x, w.wind_y);
+                self.last_wind = Some(now);
                 t.has_wind = true;
                 t.wind_speed = speed;
                 t.wind_dir = dir;
@@ -668,6 +691,26 @@ mod tests {
         );
         assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
         assert!((v.telemetry.wind_speed - 6.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn wind_expires_when_it_stops_coming() {
+        use mavlink::dialects::ardupilotmega::WIND_DATA;
+        let wind = MavMessage::WIND(WIND_DATA {
+            direction: 90.0,
+            speed: 3.0,
+            speed_z: 0.0,
+        });
+        let mut v = VehicleState::new();
+        v.apply(0, &wind);
+        let t0 = Instant::now();
+        assert!(v.snapshot_at(t0 + Duration::from_secs(5)).has_wind);
+        // Heartbeats may still come, but no WIND for longer than WIND_STALE.
+        assert!(!v.snapshot_at(t0 + Duration::from_secs(11)).has_wind);
+        assert!(!v.snapshot_at(t0 + Duration::from_secs(12)).has_wind);
+        // It comes back with the next estimate.
+        v.apply(1, &wind);
+        assert!(v.snapshot().has_wind);
     }
 
     #[test]
