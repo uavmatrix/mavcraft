@@ -27,6 +27,7 @@ const IMAGE_START_CAPTURE = 2000;
 const IMAGE_STOP_CAPTURE = 2001;
 
 const ABSOLUTE_FRAMES = new Set([0, 5]);
+const TERRAIN_FRAMES = new Set([10, 11]);
 
 /** How the vehicle moves, in m/s, m/s² and metres. */
 export interface SpeedModel {
@@ -34,6 +35,8 @@ export interface SpeedModel {
   cruise: number;
   up: number;
   down: number;
+  /** Landing descent rate above `landSlowAlt` (copters: LAND_SPEED_HIGH, else the waypoint descent rate). */
+  landHigh: number;
   /** Final landing speed, and the height where the vehicle slows to it. */
   land: number;
   landSlowAlt: number;
@@ -41,7 +44,7 @@ export interface SpeedModel {
   accel: number;
   /** Fixed wing: climbs and turns while it flies on, and RTL loiters at home instead of landing. */
   fixedWing: boolean;
-  /** RTL: lowest return height (null = return at the current height), speed (null = cruise), wait over home. */
+  /** RTL: lowest return height (null = return at the current height), speed (null = cruise), wait over home (negative = loiter there for good). */
   rtlAlt: number | null;
   rtlSpeed: number | null;
   rtlLoiterS: number;
@@ -51,6 +54,7 @@ export const DEFAULT_MODEL: SpeedModel = {
   cruise: 10,
   up: 2.5,
   down: 1.5,
+  landHigh: 1.5,
   land: 0.5,
   landSlowAlt: 10,
   accel: 2.5,
@@ -87,7 +91,7 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
       return {
         cruise,
         fromVehicle: has,
-        model: { ...base, up: pick(p("FW_T_CLMB_MAX")) ?? 5, down: pick(p("FW_T_SINK_MAX")) ?? 5, land: 1.5, landSlowAlt: 0, accel: 0, fixedWing: true, rtlAlt: pick(p("RTL_RETURN_ALT")) ?? 60, rtlSpeed: null, rtlLoiterS: 0 },
+        model: { ...base, up: pick(p("FW_T_CLMB_MAX")) ?? 5, down: pick(p("FW_T_SINK_MAX")) ?? 5, landHigh: pick(p("FW_T_SINK_MAX")) ?? 5, land: 1.5, landSlowAlt: 0, accel: 0, fixedWing: true, rtlAlt: pick(p("RTL_RETURN_ALT")) ?? 60, rtlSpeed: null, rtlLoiterS: 0 },
       };
     }
     if (cls === "rover" || cls === "boat") {
@@ -100,12 +104,14 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
         ...base,
         up: pick(p("MPC_Z_V_AUTO_UP")) ?? 3,
         down: pick(p("MPC_Z_V_AUTO_DN")) ?? 1.5,
+        landHigh: pick(p("MPC_Z_V_AUTO_DN")) ?? 1.5,
         land: pick(p("MPC_LAND_SPEED")) ?? 0.7,
         landSlowAlt: pick(p("MPC_LAND_ALT2")) ?? 5,
         accel: pick(p("MPC_ACC_HOR")) ?? 3,
         rtlAlt: pick(p("RTL_RETURN_ALT")) ?? 60,
         rtlSpeed: null,
-        rtlLoiterS: Math.max(0, p("RTL_LAND_DELAY") ?? 0),
+        // RTL_LAND_DELAY -1: loiter over home and never land.
+        rtlLoiterS: (p("RTL_LAND_DELAY") ?? 0) < 0 ? -1 : (p("RTL_LAND_DELAY") ?? 0),
       },
     };
   }
@@ -119,6 +125,7 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
         ...base,
         up: pick(p("TECS_CLMB_MAX")) ?? 5,
         down: pick(p("TECS_SINK_MAX")) ?? 5,
+        landHigh: pick(p("TECS_SINK_MAX")) ?? 5,
         land: pick(p("TECS_LAND_SINK")) ?? 0.25,
         landSlowAlt: pick(p("LAND_FLARE_ALT")) ?? 3,
         accel: 0,
@@ -134,29 +141,50 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
     return { cruise: pick(p("WP_SPEED"), p("CRUISE_SPEED")) ?? null, fromVehicle: has, model: { ...base, up: 1, down: 1, accel: pick(p("ATC_ACCEL_MAX")) ?? 1, rtlAlt: null, rtlLoiterS: 0, landSlowAlt: 0 } };
   }
   // ArduCopter, heli, and QuadPlane in VTOL flight use the copter navigation.
-  const q = vtol && cls === "plane" ? "Q_" : "";
   const cms = (n: string, d: number) => {
     const v = p(n);
     return pos(v) ? v / 100 : d;
   };
-  const wpSpeed = q ? undefined : pick(p("WPNAV_SPEED"));
-  const down = cms(`${q}${q ? "WP_SPEED_DN" : "WPNAV_SPEED_DN"}`, 1.5);
-  const landHigh = q ? 0 : (p("LAND_SPEED_HIGH") ?? 0);
-  const rtlLoiter = q ? 0 : (p("RTL_LOIT_TIME") ?? 5000);
+  const si = (n: string, d: number) => pick(p(n)) ?? d;
+  if (vtol && cls === "plane") {
+    // QuadPlane: Q_WP_SPEED_UP/DN in cm/s; Q_LAND_FINAL_SPD (m/s), Q_LAND_FINAL_ALT and Q_RTL_ALT (m).
+    const down = cms("Q_WP_SPEED_DN", 1.5);
+    return {
+      cruise: pick(p("AIRSPEED_CRUISE")) ?? null,
+      fromVehicle: has,
+      model: {
+        ...base,
+        up: cms("Q_WP_SPEED_UP", 2.5),
+        down,
+        landHigh: down,
+        land: si("Q_LAND_FINAL_SPD", 0.5),
+        landSlowAlt: si("Q_LAND_FINAL_ALT", 6),
+        accel: 2.5,
+        fixedWing: false,
+        rtlAlt: si("Q_RTL_ALT", 15),
+        rtlSpeed: null,
+        rtlLoiterS: 0,
+      },
+    };
+  }
+  const wpSpeed = pick(p("WPNAV_SPEED"));
+  const down = cms("WPNAV_SPEED_DN", 1.5);
+  const rtlLoiter = p("RTL_LOIT_TIME") ?? 5000;
   return {
-    cruise: q ? (pick(p("AIRSPEED_CRUISE")) ?? null) : wpSpeed !== undefined ? wpSpeed / 100 : null,
+    cruise: wpSpeed !== undefined ? wpSpeed / 100 : null,
     fromVehicle: has,
     model: {
       ...base,
-      up: cms(`${q}${q ? "WP_SPEED_UP" : "WPNAV_SPEED_UP"}`, 2.5),
-      // The landing descends at LAND_SPEED_HIGH (0 = the waypoint descent rate) down to LAND_ALT_LOW.
-      down: landHigh > 0 ? landHigh / 100 : down,
-      land: cms(`${q}LAND_SPEED`, 0.5),
-      landSlowAlt: q ? cms("Q_LAND_FINAL_ALT", 6) : cms("LAND_ALT_LOW", 10),
-      accel: q ? 2.5 : cms("WPNAV_ACCEL", 2.5),
+      up: cms("WPNAV_SPEED_UP", 2.5),
+      down,
+      // A landing descends at LAND_SPEED_HIGH (0 = the waypoint descent rate) down to LAND_ALT_LOW.
+      landHigh: cms("LAND_SPEED_HIGH", down),
+      land: cms("LAND_SPEED", 0.5),
+      landSlowAlt: cms("LAND_ALT_LOW", 10),
+      accel: cms("WPNAV_ACCEL", 2.5),
       fixedWing: false,
-      rtlAlt: q ? cms("Q_RTL_ALT", 15) : cms("RTL_ALT", 15),
-      rtlSpeed: q ? null : pos(p("RTL_SPEED")) ? p("RTL_SPEED")! / 100 : null,
+      rtlAlt: cms("RTL_ALT", 15),
+      rtlSpeed: pos(p("RTL_SPEED")) ? p("RTL_SPEED")! / 100 : null,
       rtlLoiterS: Math.max(0, rtlLoiter / 1000),
     },
   };
@@ -171,10 +199,14 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
  */
 export function flightOrder(items: MissionItem[], cap = 20000): { order: number[]; endless: boolean } {
   const order: number[] = [];
+  // Repeats left per jump row. Like the autopilot, a used-up jump stays used up for the
+  // whole run, so a later jump back over it doesn't restart it.
   const left = new Map<number, number>();
   let i = 1;
+  let steps = 0;
   while (i < items.length) {
-    if (order.length >= cap) return { order, endless: true };
+    // Bound the work as well as the output: jump-only loops emit no rows.
+    if (order.length >= cap || ++steps > cap * 4) return { order, endless: true };
     const it = items[i];
     if (it.command === CMD.DO_JUMP) {
       const target = Math.round(it.param1);
@@ -186,7 +218,7 @@ export function flightOrder(items: MissionItem[], cap = 20000): { order: number[
         i = target;
         continue;
       }
-      left.delete(i);
+      left.set(i, 0);
       i++;
       continue;
     }
@@ -213,13 +245,20 @@ export interface MissionStats {
   end: "land" | "rtl" | "loiter" | "air";
   /** A DO_JUMP repeats forever: the numbers cover one pass. */
   endless: boolean;
-  /** Includes a wait the planner can't time (unlimited loiter, loiter to altitude). */
+  /** Includes a wait the planner can't time (unlimited loiter, loiter to altitude, RTL that never lands). */
   open: boolean;
+  /** Terrain-frame heights were taken as heights over home, for want of elevation data. */
+  terrainGuessed: boolean;
 }
 
 export interface StatsOptions {
   /** Height over home the mission starts from (already in the air). */
   startAlt?: number;
+  /**
+   * Ground height over home's ground at a mission row, metres, for terrain-frame
+   * items (10, 11). From the terrain profile; null when not known.
+   */
+  groundAt?: (seq: number) => number | null;
 }
 
 /**
@@ -232,7 +271,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   if (!home || !items.slice(1).some((it) => isNavWithPosition(it) || it.command === CMD.NAV_TAKEOFF || it.command === NAV_VTOL_TAKEOFF)) return null;
   const homeOk = home.x !== 0 || home.y !== 0;
   const time = { total: 0, cruise: 0, climb: 0, descent: 0, hold: 0, ret: 0 };
-  const out: MissionStats = { time, distance: 0, returnDistance: 0, maxFromHome: 0, maxAlt: opt.startAlt ?? 0, photos: 0, end: "air", endless: false, open: false };
+  const out: MissionStats = { time, distance: 0, returnDistance: 0, maxFromHome: 0, maxAlt: opt.startAlt ?? 0, photos: 0, end: "air", endless: false, open: false, terrainGuessed: false };
   const { order, endless } = flightOrder(items);
   out.endless = endless;
 
@@ -240,6 +279,9 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   let lon = homeOk ? home.y : NaN;
   let alt = opt.startAlt ?? 0;
   let v = m.cruise > 0 ? m.cruise : DEFAULT_MODEL.cruise;
+  // DO_CHANGE_SPEED can change the climb and descent rates too.
+  let up = m.up;
+  let down = m.down;
   let heading: number | null = null;
   let moving = false; // flying at speed, so a stop costs v/a
   // Camera: distance trigger (metres between shots, 0 = off), interval capture.
@@ -248,7 +290,29 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   let capInterval = 0;
   let capAcc = 0;
 
-  const rel = (it: MissionItem) => (ABSOLUTE_FRAMES.has(it.frame) ? it.z - home.z : it.z);
+  const rel = (it: MissionItem) => {
+    if (ABSOLUTE_FRAMES.has(it.frame)) return it.z - home.z;
+    if (TERRAIN_FRAMES.has(it.frame)) {
+      const g = opt.groundAt?.(it.seq) ?? null;
+      if (g === null) {
+        out.terrainGuessed = true;
+        return it.z;
+      }
+      return g + it.z;
+    }
+    return it.z;
+  };
+  /** Distance flown at speed: feeds the distance camera trigger. */
+  const travelled = (d: number) => {
+    out.distance += d;
+    if (trig > 0) {
+      trigAcc += d;
+      while (trigAcc >= trig) {
+        out.photos++;
+        trigAcc -= trig;
+      }
+    }
+  };
   const spend = (s: number, kind: "cruise" | "climb" | "descent" | "hold" | "ret") => {
     if (!(s > 0)) return;
     time[kind] += s;
@@ -268,7 +332,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   const vertical = (to: number, kind: "climb" | "descent" | "ret" = to > alt ? "climb" : "descent") => {
     const dz = to - alt;
     if (Math.abs(dz) < 1e-6) return;
-    spend(dz > 0 ? dz / m.up : -dz / m.down, kind);
+    spend(dz > 0 ? dz / up : -dz / down, kind);
     alt = to;
     out.maxAlt = Math.max(out.maxAlt, alt);
   };
@@ -277,7 +341,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     if (!isFinite(lat)) [lat, lon] = [tlat, tlon];
     const d = distanceM(lat, lon, tlat, tlon);
     const dz = talt - alt;
-    const tv = dz > 0 ? dz / m.up : -dz / m.down;
+    const tv = dz > 0 ? dz / up : -dz / down;
     const th = d / speed;
     if (d > 0.5) {
       const b = bearingDeg(lat, lon, tlat, tlon);
@@ -295,14 +359,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     if (ret) spend(Math.max(th, tv), "ret");
     else if (th >= tv) spend(th, "cruise");
     else spend(tv, dz > 0 ? "climb" : "descent");
-    if (trig > 0) {
-      trigAcc += d;
-      while (trigAcc >= trig) {
-        out.photos++;
-        trigAcc -= trig;
-      }
-    }
-    out.distance += d;
+    travelled(d);
     if (ret) out.returnDistance += d;
     lat = tlat;
     lon = tlon;
@@ -310,14 +367,11 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     out.maxAlt = Math.max(out.maxAlt, alt);
     if (homeOk) out.maxFromHome = Math.max(out.maxFromHome, distanceM(home.x, home.y, lat, lon));
   };
+  /** A vertical landing from here: fast down to landSlowAlt, then slow. */
   const land = (kind: "descent" | "ret" = "descent") => {
-    if (m.fixedWing) {
-      spend(alt / m.down, kind);
-    } else {
-      const slow = Math.min(alt, Math.max(0, m.landSlowAlt));
-      spend((alt - slow) / m.down, kind);
-      spend(slow / m.land, kind);
-    }
+    const slow = Math.min(alt, Math.max(0, m.landSlowAlt));
+    spend((alt - slow) / m.landHigh, kind);
+    spend(slow / m.land, kind);
     alt = 0;
   };
 
@@ -326,9 +380,16 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     const def = commandDef(it.command);
     const params: [number, number, number, number] = [it.param1, it.param2, it.param3, it.param4];
     switch (it.command) {
-      case CMD.DO_CHANGE_SPEED:
-        if (it.param2 > 0) v = it.param2;
+      case CMD.DO_CHANGE_SPEED: {
+        // param1: 0 airspeed, 1 ground speed, 2 climb speed, 3 descent speed.
+        const type = Math.round(it.param1);
+        if (it.param2 > 0) {
+          if (type === 2) up = it.param2;
+          else if (type === 3) down = it.param2;
+          else v = it.param2;
+        }
         continue;
+      }
       case DO_SET_CAM_TRIGG_DIST:
         trig = Math.max(0, it.param1);
         trigAcc = 0;
@@ -365,8 +426,13 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         legTo(home.x, home.y, alt, m.rtlSpeed ?? v, true);
         stop("ret");
         if (!m.fixedWing) {
-          spend(m.rtlLoiterS, "ret");
-          land("ret");
+          if (m.rtlLoiterS < 0) {
+            out.end = "loiter";
+            out.open = true;
+          } else {
+            spend(m.rtlLoiterS, "ret");
+            land("ret");
+          }
         }
         break;
       }
@@ -374,9 +440,25 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         break;
     }
     if (it.command === CMD.NAV_RETURN_TO_LAUNCH) break;
-    if (isNavWithPosition(it)) {
-      const isLand = it.command === CMD.NAV_LAND || it.command === NAV_VTOL_LAND;
-      const talt = isLand ? alt : it.command === NAV_PAYLOAD_PLACE ? alt : rel(it);
+    const isLand = it.command === CMD.NAV_LAND || it.command === NAV_VTOL_LAND;
+    // A landing without a position lands where the vehicle is.
+    if (isLand && !isNavWithPosition(it)) {
+      stop();
+      land();
+      out.end = "land";
+      break;
+    }
+    // Only navigation commands are flown to; a DO command with a position (ROI) is not.
+    if (isNavWithPosition(it) && (def ? def.cat === "nav" : it.command < 80)) {
+      if (isLand && m.fixedWing) {
+        // A plane descends along the final approach to the touchdown height.
+        legTo(it.x, it.y, Math.min(alt, rel(it)), v);
+        stop();
+        alt = 0;
+        out.end = "land";
+        break;
+      }
+      const talt = isLand || it.command === NAV_PAYLOAD_PLACE ? alt : rel(it);
       legTo(it.x, it.y, talt, v);
       if (isLand) {
         stop();
@@ -392,8 +474,10 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
       if (it.command === NAV_LOITER_TO_ALT) out.open = true;
       if (it.command === NAV_LOITER_TURNS) {
         const r = Math.abs(it.param3) || 30;
+        const around = Math.max(0, it.param1) * 2 * Math.PI * r;
         stop();
-        spend((Math.max(0, it.param1) * 2 * Math.PI * r) / v, "hold");
+        spend(around / v, "hold");
+        travelled(around);
         heading = null;
       }
       const hold = def?.holdS ? Math.max(0, def.holdS(params)) : 0;
@@ -451,7 +535,8 @@ export function batteryEstimate(seconds: number, b: BatteryInput): BatteryEstima
   const fromFailsafe = (b.lowMah ?? 0) > 0 || (b.critMah ?? 0) > 0;
   const low = (b.lowMah ?? 0) > 0 ? b.lowMah! : b.capacity * 0.2;
   const crit = (b.critMah ?? 0) > 0 ? b.critMah! : b.capacity * 0.1;
-  const level = leftMah <= Math.min(crit, low) || leftMah <= 0 ? "crit" : leftMah <= low ? "low" : "ok";
+  // Critical first, on its own: a configured critical level above the fallback low one still counts.
+  const level = leftMah <= 0 || leftMah <= crit ? "crit" : leftMah <= low ? "low" : "ok";
   return { usedMah, usedPct: (usedMah / b.capacity) * 100, leftMah, leftPct, level, fromFailsafe };
 }
 

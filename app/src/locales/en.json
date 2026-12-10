@@ -4175,7 +4175,7 @@
     "hold": "Holds and delays",
     "return": "Return home",
     "endless": "A jump repeats forever: this is one pass.",
-    "openHint": "Includes a loiter the planner can't time (unlimited, or to an altitude).",
+    "openHint": "Includes a loiter the planner can't time (unlimited, to an altitude, or an RTL that never lands).",
     "route": "Route",
     "distance": "Distance",
     "returnDistance": "Of it, flying home",
@@ -4216,6 +4216,7 @@
     "ratesVehicle": "From the vehicle's parameters.",
     "ratesDefault": "Default copter rates: connect a vehicle to use its own.",
     "useVehicleSpeed": "Use vehicle speed ({{speed}})",
-    "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter."
+    "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter.",
+    "terrainGuessed": "No elevation data for the terrain-frame heights yet: they are counted as heights over home."
   }
 }

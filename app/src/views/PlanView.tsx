@@ -171,11 +171,12 @@ export function PlanView() {
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
   };
 
+  const vtol = s.profile?.kind.vtol === "yes";
   // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
   const rates = useMemo(() => {
-    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? s.t?.firmware : "ardupilot", s.vehicleSeen ? s.t?.class : "copter").model;
+    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? s.t?.firmware : "ardupilot", s.vehicleSeen ? s.t?.class : "copter", s.vehicleSeen && vtol).model;
     return { up: m.up, down: m.down };
-  }, [s.vehicleSeen, s.params, s.t?.firmware, s.t?.class]);
+  }, [s.vehicleSeen, s.params, s.t?.firmware, s.t?.class, vtol]);
   const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
   const statsOpen = useEnergy((e) => e.open);
   const primary = sel.length ? items[sel[sel.length - 1]] : undefined;

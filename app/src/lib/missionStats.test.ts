@@ -16,12 +16,21 @@ const wp = (north: number, east: number, z: number, p: Partial<MissionItem> = {}
 const takeoff = (z: number) => item(22, { z });
 const rtl = () => item(20, { frame: 2 });
 /** No corner costs and simple rates, so the sums are easy to check. */
-const plain: SpeedModel = { ...DEFAULT_MODEL, cruise: 10, up: 2, down: 1, land: 0.5, landSlowAlt: 10, accel: 0, rtlAlt: null, rtlLoiterS: 0 };
+const plain: SpeedModel = { ...DEFAULT_MODEL, cruise: 10, up: 2, down: 1, landHigh: 1, land: 0.5, landSlowAlt: 10, accel: 0, rtlAlt: null, rtlLoiterS: 0 };
 
 describe("flightOrder", () => {
   it("unrolls DO_JUMP repeats", () => {
     const items = [home(), wp(0, 0, 10), wp(100, 0, 10), item(177, { frame: 2, param1: 1, param2: 2 }), wp(0, 100, 10)];
     expect(flightOrder(items)).toEqual({ order: [1, 2, 1, 2, 1, 2, 4], endless: false });
+  });
+  it("keeps a used-up jump used up when a later jump passes it again", () => {
+    // ArduPilot: waypoint 1, then two DO_JUMP(1, 1) rows: three visits, not four.
+    const items = [home(), wp(0, 0, 10), item(177, { frame: 2, param1: 1, param2: 1 }), item(177, { frame: 2, param1: 1, param2: 1 })];
+    expect(flightOrder(items).order).toEqual([1, 1, 1]);
+  });
+  it("stops a jump-only loop that emits nothing", () => {
+    const items = [home(), wp(0, 0, 10), item(177, { frame: 2, param1: 2, param2: 1e9 })];
+    expect(flightOrder(items, 1000).endless).toBe(true);
   });
   it("flags a jump that repeats forever", () => {
     const items = [home(), wp(0, 0, 10), item(177, { frame: 2, param1: 1, param2: -1 })];
@@ -118,6 +127,53 @@ describe("missionStats", () => {
     expect(missionStats(items, { ...plain, accel: 0, fixedWing: true })!.time.total).toBeCloseTo(flat.time.total);
   });
 
+  it("lands where it is on a land without a position", () => {
+    const s = missionStats([home(), takeoff(20), wp(100, 0, 20), item(21)], plain)!;
+    expect(s.end).toBe("land");
+    expect(s.time.descent).toBeCloseTo(30);
+  });
+
+  it("doesn't fly to an ROI", () => {
+    const items = [home(), takeoff(10), wp(0, 0, 10), item(195, { ...at(0, 500), z: 10 }), wp(100, 0, 10)];
+    expect(missionStats(items, plain)!.distance).toBeCloseTo(100, 0);
+  });
+
+  it("lands a plane along its approach, without a second descent", () => {
+    const items = [home(), takeoff(50), wp(1000, 0, 50), item(21, { ...at(0, 0), z: 0 })];
+    const s = missionStats(items, { ...plain, fixedWing: true, up: 5, down: 5 })!;
+    // Approach: 1000 m at 10 m/s, descending 50 m at 5 m/s alongside.
+    expect(s.time.total).toBeCloseTo(10 + 100 + 100, 0);
+    expect(s.end).toBe("land");
+  });
+
+  it("changes climb and descent speed with DO_CHANGE_SPEED types 2 and 3", () => {
+    const items = [home(), item(178, { frame: 2, param1: 2, param2: 4 }), takeoff(40), item(178, { frame: 2, param1: 3, param2: 4 }), item(30, { z: 0 })];
+    const s = missionStats(items, plain)!;
+    expect(s.time.climb).toBeCloseTo(10);
+    expect(s.time.descent).toBeCloseTo(10);
+  });
+
+  it("flies loiter turns' circles for distance and photos", () => {
+    const items = [home(), takeoff(10), wp(0, 0, 10), item(206, { frame: 2, param1: 50 }), item(18, { ...at(0, 0), z: 10, param1: 1, param3: 50 })];
+    const s = missionStats(items, plain)!;
+    expect(s.distance).toBeCloseTo(2 * Math.PI * 50, 0);
+    expect(s.photos).toBe(6);
+  });
+
+  it("reads terrain-frame heights over the ground under them", () => {
+    const items = [home(), takeoff(10), wp(100, 0, 30, { frame: 10, seq: 2 })];
+    expect(missionStats(items, plain, { groundAt: (seq) => (seq === 2 ? 100 : null) })!.maxAlt).toBe(130);
+    const guessed = missionStats(items, plain)!;
+    expect(guessed.maxAlt).toBe(30);
+    expect(guessed.terrainGuessed).toBe(true);
+  });
+
+  it("leaves a PX4 RTL that never lands open-ended", () => {
+    const s = missionStats([home(), takeoff(20), wp(200, 0, 20), rtl()], { ...plain, rtlLoiterS: -1 })!;
+    expect(s).toMatchObject({ end: "loiter", open: true });
+    expect(s.time.ret).toBeCloseTo(20, 0);
+  });
+
   it("reads absolute-frame heights against home", () => {
     const s = missionStats([home(), takeoff(10), wp(100, 0, 634, { frame: 0 })], plain)!;
     expect(s.maxAlt).toBeCloseTo(50);
@@ -136,8 +192,19 @@ describe("vehicleSpeeds", () => {
     expect(v.model.up).toBeCloseTo(2);
     expect(v.model.down).toBeCloseTo(1);
   });
-  it("uses LAND_SPEED_HIGH for the landing descent when set", () => {
-    expect(vehicleSpeeds({ WPNAV_SPEED_DN: { value: 150 }, LAND_SPEED_HIGH: { value: 250 } }, "ardupilot", "copter").model.down).toBe(2.5);
+  it("uses LAND_SPEED_HIGH for landings only", () => {
+    const m = vehicleSpeeds({ WPNAV_SPEED_DN: { value: 150 }, LAND_SPEED_HIGH: { value: 250 } }, "ardupilot", "copter").model;
+    expect(m.landHigh).toBe(2.5);
+    expect(m.down).toBe(1.5);
+    expect(vehicleSpeeds({ WPNAV_SPEED_DN: { value: 150 }, LAND_SPEED_HIGH: { value: 0 } }, "ardupilot", "copter").model.landHigh).toBe(1.5);
+  });
+  it("reads QuadPlane landing and RTL settings in their own units", () => {
+    const m = vehicleSpeeds({ Q_WP_SPEED_UP: { value: 300 }, Q_WP_SPEED_DN: { value: 200 }, Q_LAND_FINAL_SPD: { value: 0.4 }, Q_LAND_FINAL_ALT: { value: 5 }, Q_RTL_ALT: { value: 25 }, AIRSPEED_CRUISE: { value: 20 } }, "ardupilot", "plane", true);
+    expect(m.cruise).toBe(20);
+    expect(m.model).toMatchObject({ up: 3, down: 2, land: 0.4, landSlowAlt: 5, rtlAlt: 25, fixedWing: false });
+  });
+  it("keeps PX4's never-land RTL", () => {
+    expect(vehicleSpeeds({ RTL_LAND_DELAY: { value: -1 } }, "px4", "copter").model.rtlLoiterS).toBe(-1);
   });
   it("reads ArduPlane and PX4", () => {
     const plane = vehicleSpeeds({ AIRSPEED_CRUISE: { value: 22 }, TECS_CLMB_MAX: { value: 4 } }, "ardupilot", "plane");
@@ -170,6 +237,8 @@ describe("battery", () => {
     expect(batteryEstimate(600, { ...base, amps: 25 })!.level).toBe("low"); // 833 left
     expect(batteryEstimate(600, { ...base, amps: 28 })!).toMatchObject({ level: "crit", fromFailsafe: true }); // 333 left
     expect(batteryEstimate(600, { ...base, lowMah: null, critMah: null, amps: 25 })!).toMatchObject({ level: "low", fromFailsafe: false }); // 16.7 %
+    // A critical level above the 20 % fallback low level still counts.
+    expect(batteryEstimate(600, { ...base, lowMah: null, critMah: 1500, amps: 22.5 })!.level).toBe("crit"); // 1250 left
   });
   it("starts from the charge the battery has now", () => {
     expect(batteryEstimate(0, { capacity: 4000, startPct: 50, amps: 10, lowMah: null, critMah: null })!.leftMah).toBe(2000);

@@ -2,7 +2,8 @@
 // distance, time, battery left at landing) that folds out a dense table of
 // flight time by phase, distances, heights over the ground, photos and the
 // battery estimate. Numbers come from lib/missionStats.ts.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { create } from "zustand";
 import { useTranslation } from "react-i18next";
 import { BatteryMedium, ChevronDown, ChevronRight } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
@@ -11,7 +12,7 @@ import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
 import { fmtDuration } from "../../lib/mission";
 import { batteryEstimate, batteryParams, heightOverGround, missionStats, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
-import { computeProfile, useProfilePrefs } from "../../lib/terrainProfile";
+import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
 
 /** Speeds, stats and battery for the mission in the store, recomputed on edits. */
@@ -29,11 +30,13 @@ export function useMissionStats() {
   const learnedAll = useEnergy((e) => e.learned);
   const manualA = useEnergy((e) => e.manualA);
 
+  const profile = useStatsProfile((p) => (p.items === items ? p.profile : null));
+  const groundAt = useMemo(() => groundLookup(profile), [profile]);
   const speeds = useMemo(() => (vehicleSeen ? vehicleSpeeds(params, firmware, cls, vtol) : null), [vehicleSeen, params, firmware, cls, vtol]);
   const stats = useMemo(() => {
     const model = { ...(speeds?.model ?? vehicleSpeeds({}, "ardupilot", "copter").model), cruise: planSpeed };
-    return missionStats(items, model);
-  }, [items, speeds, planSpeed]);
+    return missionStats(items, model, { groundAt });
+  }, [items, speeds, planSpeed, groundAt]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
   const amps = manualA > 0 ? manualA : (learned?.amps ?? null);
@@ -42,7 +45,37 @@ export function useMissionStats() {
   const startPct = vehicleSeen && !armed && remaining >= 0 && remaining <= 100 ? remaining : 100;
   const bp = useMemo(() => (vehicleSeen ? batteryParams(params, firmware) : { capacity: null, lowMah: null, critMah: null }), [vehicleSeen, params, firmware]);
   const battery = stats ? batteryEstimate(stats.time.total, { ...bp, amps, startPct }) : null;
-  return { items, stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity };
+  return { items, stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity, profile };
+}
+
+/** The terrain profile of the mission in the store, shared by the summary and the panel. */
+const useStatsProfile = create<{ items: MissionItem[] | null; profile: Profile | null }>(() => ({ items: null, profile: null }));
+
+/** Ground over home's ground at each terrain-frame row, from the profile's vertices. */
+function groundLookup(p: Profile | null): ((seq: number) => number | null) | undefined {
+  if (!p || p.homeGround === null) return undefined;
+  const by = new Map<number, number>();
+  for (const v of p.vertices) if ((v.frame === 10 || v.frame === 11) && v.amsl !== null) by.set(v.seq, v.amsl - v.z - p.homeGround);
+  return (seq) => by.get(seq) ?? null;
+}
+
+/**
+ * Keep the shared profile up to date while it is needed: the panel is open, or
+ * the mission has terrain-frame heights. Mounted once, with the summary.
+ */
+function useProfileSync(items: MissionItem[], needed: boolean) {
+  const minClearance = useProfilePrefs((p) => p.minClearance);
+  const provider = useApp((s) => s.settings.elevationProvider);
+  const turn = useRef(0);
+  useEffect(() => {
+    if (!needed) return;
+    const my = ++turn.current;
+    const timer = window.setTimeout(async () => {
+      const p = await computeProfile(items, minClearance, groundElevation).catch(() => null);
+      if (my === turn.current) useStatsProfile.setState({ items, profile: p });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [items, minClearance, provider, needed]);
 }
 
 const LEVEL_CLASS: Record<BatteryEstimate["level"], string> = { ok: "text-ok", low: "text-warn", crit: "text-bad" };
@@ -52,6 +85,7 @@ export function StatsSummary({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const { items, stats, battery } = useMissionStats();
   const open = useEnergy((e) => e.open);
+  useProfileSync(items, open || items.some((it) => it.frame === 10 || it.frame === 11));
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
   const count = Math.max(0, items.length - 1);
   return (
@@ -102,30 +136,12 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Height over the ground along the route, from the same elevation source as the terrain profile. */
-function useHeightOverGround(items: MissionItem[], enabled: boolean) {
-  const [h, setH] = useState<{ min: number; max: number } | null>(null);
-  const minClearance = useProfilePrefs((p) => p.minClearance);
-  const provider = useApp((s) => s.settings.elevationProvider);
-  const turn = useRef(0);
-  useEffect(() => {
-    if (!enabled) return;
-    const my = ++turn.current;
-    const timer = window.setTimeout(async () => {
-      const p = await computeProfile(items, minClearance, groundElevation).catch(() => null);
-      if (my === turn.current) setH(heightOverGround(p));
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [items, minClearance, provider, enabled]);
-  return h;
-}
-
 /** The folded-out stats table. */
 export function MissionStatsPanel() {
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
-  const { items, stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity } = useMissionStats();
-  const hog = useHeightOverGround(items, !!stats);
+  const { stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity, profile } = useMissionStats();
+  const hog = useMemo(() => heightOverGround(profile), [profile]);
   const planSpeed = useApp((s) => s.settings.planSpeed);
   const setSettings = useApp((s) => s.setSettings);
   const manualA = useEnergy((e) => e.manualA);
@@ -140,7 +156,12 @@ export function MissionStatsPanel() {
   return (
     <div className="grid gap-x-6 gap-y-2 px-3 py-2 text-xs border-b border-line shrink-0 bg-panel" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 250px))" }}>
       <Group title={t("missionStats.time")}>
-        <Cell label={t("missionStats.total")} value={dur(stats.time.total) + (stats.endless || stats.open ? "+" : "")} hint={stats.endless ? t("missionStats.endless") : stats.open ? t("missionStats.openHint") : undefined} cls="font-semibold" />
+        <Cell
+          label={t("missionStats.total")}
+          value={(stats.terrainGuessed ? "≈" : "") + dur(stats.time.total) + (stats.endless || stats.open ? "+" : "")}
+          hint={[stats.endless && t("missionStats.endless"), stats.open && t("missionStats.openHint"), stats.terrainGuessed && t("missionStats.terrainGuessed")].filter(Boolean).join(" ") || undefined}
+          cls="font-semibold"
+        />
         <Cell label={t("missionStats.cruise")} value={dur(stats.time.cruise)} />
         <Cell label={t("missionStats.climb")} value={dur(stats.time.climb)} />
         <Cell label={t("missionStats.descent")} value={dur(stats.time.descent)} />
