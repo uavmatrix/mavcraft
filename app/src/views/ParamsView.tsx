@@ -29,14 +29,19 @@ export function fmtParam(p: Param) {
   return isInt ? String(Math.round(p.value)) : String(+p.value.toPrecision(7));
 }
 
-export function ParamsView() {
+/** `windowed`: in a page window (lib/pageWindows.ts), where the filter is this window's own. */
+export function ParamsView({ windowed = false }: { windowed?: boolean } = {}) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   const progress = useApp((s) => s.paramProgress);
   const vehicle = useApp((s) => s.vehicleSeen);
   const [group, setGroup] = useState<string | null>(null);
-  const q = useApp((s) => s.paramFilter);
-  const setQ = (v: string) => useApp.getState().set({ paramFilter: v });
+  // The main window's filter is shared with the palette ("Find parameter"); a pop-out's copy of it
+  // is sent to the main window (lib/windowBridge.ts), so a page window keeps its own.
+  const sharedQ = useApp((s) => s.paramFilter);
+  const [ownQ, setOwnQ] = useState("");
+  const q = windowed ? ownQ : sharedQ;
+  const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
   const [edits, setEdits] = useState<Record<string, string>>({});
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);

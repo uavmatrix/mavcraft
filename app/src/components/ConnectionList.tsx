@@ -4,7 +4,7 @@
 // only a row that needs you (approval code, error) grows.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, Search, Usb, Video, X } from "lucide-react";
+import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Usb, Video, X } from "lucide-react";
 import i18n from "../i18n";
 import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
@@ -16,6 +16,8 @@ import { UAVLINK_PREFIX, droneName, shortId, useUavlink, isUavlink, linkSummary,
 import { UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
+import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
+import type { HighLatencyLink } from "../lib/core";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -188,8 +190,12 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   useApp((s) => s.settings.linkNames);
   useApp((s) => s.settings.uavcastDrones);
   useApp((s) => s.settings.vehicleMeta);
+  const sat = useApp((s) => (s.settings.highLatencyLinks ?? []).includes(url));
+  const satLink = useHighLatency((h) => (sat ? hlLinkFor(h.links, url) : undefined));
+  // Vehicles whose own link is lost and that are heard over this satellite link now.
+  const viaSat = sat ? vehicles.filter((v) => v.high_latency && v.link !== url) : [];
   const expanded = open || needsYou;
-  const Icon = KIND_ICON[linkKind(url)];
+  const Icon = sat ? SatelliteDish : KIND_ICON[linkKind(url)];
   const text = linkText(url);
   const title = on.length ? on.map((v) => vehicleName(v.sysid)).join(", ") : text;
   // Under the title: the link, unless the title already says it. A named UDP,
@@ -206,8 +212,13 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
       if (sum.noTelemetry) return sum.link;
       return sum.text;
     }
+    if (sat && !lead) {
+      const st = hlState(satLink);
+      return t(`highLatency.row.${st.key}`, { s: st.s, names: viaSat.map((v) => vehicleName(v.sysid)).join(", "), count: viaSat.length });
+    }
     if (!lead) return t("fleet.links.noVehicle");
     if (lead.health !== "ok") return t(`fleet.health.${lead.health}`, { s: Math.round(lead.age_ms / 1000) });
+    if (lead.high_latency) return t("highLatency.viaSatellite", { s: Math.round(lead.age_ms / 1000) });
     return null;
   })();
   const tint = tone === "bad" ? "bg-bad/[0.07]" : needsYou ? "bg-warn/[0.07]" : "";
@@ -239,6 +250,11 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
             <Icon size={11} className="shrink-0" />
             {sub && <span className={`text-muted ${on.length ? "truncate min-w-8" : "shrink-0"}`}>{sub}</span>}
             {state && <span className={`${on.length ? "shrink-0 max-w-[60%]" : "min-w-0"} truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{sub && "· "}{state}</span>}
+            {satLink && (
+              <span className="shrink-0 num text-muted" title={t("highLatency.bytesHint")} data-sat-bytes>
+                · {formatBytes(totalBytes(satLink))}
+              </span>
+            )}
             {sum?.noTelemetry && !(lead && lead.health !== "ok") && (
               <span className="shrink-0 text-warn" data-no-telemetry>
                 · {t("uavlink.noTelemetry")}
@@ -259,7 +275,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
           <RowMenu url={url} id={id} removable={removable} armed={on.some((v) => v.armed)} onRename={() => setRenaming(true)} />
         </div>
       </div>
-      {expanded && <RowDetails url={url} id={id} uav={uav} on={on} />}
+      {expanded && <RowDetails url={url} id={id} uav={uav} on={on} sat={satLink} />}
     </div>
   );
 }
@@ -343,6 +359,22 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
               {copied ? t("uavlink.copied") : t("connections.copyId")}
             </button>
           )}
+          {!id && (
+            <button
+              role="menuitemcheckbox"
+              aria-checked={isHighLatency(url)}
+              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
+              title={t("highLatency.menuHint")}
+              onClick={() => {
+                setOpen(false);
+                setHighLatency(url, !isHighLatency(url));
+              }}
+            >
+              <SatelliteDish size={12} className="text-dim" />
+              <span className="flex-1">{t("highLatency.menu")}</span>
+              {isHighLatency(url) && <Check size={12} className="text-primary" />}
+            </button>
+          )}
           {removable && (
             <button
               role="menuitem"
@@ -406,7 +438,7 @@ function RenameField({ url, on, onDone }: { url: string; on: FleetVehicle[]; onD
 }
 
 /** Opened by clicking a row: the full Connect ID, route and approval or errors. */
-function RowDetails({ url, id, uav, on }: { url: string; id: string | null; uav: UavLink | undefined; on: FleetVehicle[] }) {
+function RowDetails({ url, id, uav, on, sat }: { url: string; id: string | null; uav: UavLink | undefined; on: FleetVehicle[]; sat?: HighLatencyLink }) {
   const { t } = useTranslation();
   return (
     <div className="ps-[17px] pe-3 pb-2 text-[10.5px]">
@@ -432,9 +464,32 @@ function RowDetails({ url, id, uav, on }: { url: string; id: string | null; uav:
         {on.map((v) => (
           <VehicleFacts key={v.sysid} v={v} />
         ))}
+        {sat && <SatelliteFacts l={sat} />}
       </dl>
       {id && <UavlinkDetails url={url} buttons={false} />}
     </div>
+  );
+}
+
+/** A satellite link's traffic this session: what was paid for, and what was kept off it. */
+function SatelliteFacts({ l }: { l: HighLatencyLink }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <dt className="text-dim">{t("highLatency.traffic")}</dt>
+      <dd className="flex items-center gap-1.5 num" data-sat-traffic>
+        <span>{t("highLatency.trafficValue", { rx: formatBytes(l.rx_bytes), tx: formatBytes(l.tx_bytes), msgs: l.rx_msgs + l.tx_msgs })}</span>
+        <button className="btn btn-ghost h-5 w-5 p-0 text-dim" title={t("highLatency.reset")} aria-label={t("highLatency.reset")} onClick={() => void run(core.resetHighLatencyCounters(l.url))}>
+          <RotateCcw size={11} />
+        </button>
+      </dd>
+      {l.held > 0 && (
+        <>
+          <dt className="text-dim">{t("highLatency.held")}</dt>
+          <dd className="num">{t("highLatency.heldValue", { count: l.held })}</dd>
+        </>
+      )}
+    </>
   );
 }
 

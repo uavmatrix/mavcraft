@@ -17,7 +17,7 @@ pub const ARDUPILOT_MANIFEST: &str = "https://firmware.ardupilot.org/manifest.js
 pub const PX4_RELEASES: &str = "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8";
 
 /// Release channel.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
     Stable,
@@ -117,6 +117,61 @@ pub fn parse_ardupilot(json: impl Read, board_id: u32) -> Result<Vec<FirmwareCho
             .then_with(|| vehicle_rank(&a.vehicle).cmp(&vehicle_rank(&b.vehicle)))
             .then_with(|| a.platform.len().cmp(&b.platform.len()))
             .then_with(|| a.platform.cmp(&b.platform))
+    });
+    Ok(v)
+}
+
+/// Parse the ArduPilot manifest and keep the `.hex` builds (firmware with
+/// bootloader) of every board: per vehicle, platform and channel, only the
+/// newest. Sorted by platform name.
+pub fn parse_ardupilot_hex(json: impl Read) -> Result<Vec<FirmwareChoice>, Error> {
+    let m: ApManifest = serde_json::from_reader(std::io::BufReader::new(json))
+        .map_err(|e| Error::Download(format!("manifest: {e}")))?;
+    let mut best: std::collections::HashMap<(String, String, Channel), (FirmwareChoice, bool)> =
+        std::collections::HashMap::new();
+    for e in m.firmware {
+        if e.format != "hex" || e.url.is_empty() {
+            continue;
+        }
+        let channel = match e.version_type.as_str() {
+            "OFFICIAL" | "STABLE" => Channel::Stable,
+            "BETA" | "RC" => Channel::Beta,
+            "DEV" => Channel::Dev,
+            _ => continue,
+        };
+        let latest = e.latest == Some(1);
+        let c = FirmwareChoice {
+            autopilot: "ardupilot",
+            vehicle: e.vehicletype,
+            platform: e.platform,
+            version: e.version,
+            channel,
+            url: e.url,
+            board_id: e.board_id,
+            git: e.git,
+        };
+        let key = (c.vehicle.clone(), c.platform.clone(), c.channel);
+        match best.get_mut(&key) {
+            Some((o, o_latest)) => {
+                let newer = (latest && !*o_latest)
+                    || (latest == *o_latest && version_cmp(&c.version, &o.version).is_gt());
+                if newer {
+                    *o = c;
+                    *o_latest = latest;
+                }
+            }
+            None => {
+                best.insert(key, (c, latest));
+            }
+        }
+    }
+    let mut v: Vec<FirmwareChoice> = best.into_values().map(|(c, _)| c).collect();
+    v.sort_by(|a, b| {
+        a.platform
+            .to_ascii_lowercase()
+            .cmp(&b.platform.to_ascii_lowercase())
+            .then_with(|| vehicle_rank(&a.vehicle).cmp(&vehicle_rank(&b.vehicle)))
+            .then_with(|| a.channel.cmp(&b.channel))
     });
     Ok(v)
 }
@@ -250,13 +305,11 @@ pub fn download(url: &str, progress: &dyn Fn(u64, u64)) -> Result<Vec<u8>, Error
     Ok(out)
 }
 
-/// The ArduPilot builds for `board_id`. The manifest is cached in `cache_dir`
-/// for six hours.
-pub fn ardupilot_for_board(
+/// The ArduPilot manifest, cached in `cache_dir` for six hours.
+fn cached_manifest(
     cache_dir: &Path,
-    board_id: u32,
     progress: &dyn Fn(u64, u64),
-) -> Result<Vec<FirmwareChoice>, Error> {
+) -> Result<std::path::PathBuf, Error> {
     let path = cache_dir.join("ardupilot-manifest.json.gz");
     let fresh = std::fs::metadata(&path)
         .and_then(|m| m.modified())
@@ -268,8 +321,42 @@ pub fn ardupilot_for_board(
         std::fs::create_dir_all(cache_dir)?;
         std::fs::write(&path, &gz)?;
     }
-    let file = std::fs::File::open(&path)?;
+    Ok(path)
+}
+
+/// The ArduPilot builds for `board_id`. The manifest is cached in `cache_dir`
+/// for six hours.
+pub fn ardupilot_for_board(
+    cache_dir: &Path,
+    board_id: u32,
+    progress: &dyn Fn(u64, u64),
+) -> Result<Vec<FirmwareChoice>, Error> {
+    let file = std::fs::File::open(cached_manifest(cache_dir, progress)?)?;
     parse_ardupilot(flate2::read::GzDecoder::new(file), board_id)
+}
+
+/// The ArduPilot builds that include the bootloader (`*_with_bl.hex`), for
+/// every board: what DFU mode writes, since DFU can't tell the board id.
+pub fn ardupilot_with_bootloader(
+    cache_dir: &Path,
+    progress: &dyn Fn(u64, u64),
+) -> Result<Vec<FirmwareChoice>, Error> {
+    let file = std::fs::File::open(cached_manifest(cache_dir, progress)?)?;
+    parse_ardupilot_hex(flate2::read::GzDecoder::new(file))
+}
+
+/// ArduPilot's bootloaders: `<board>_bl.bin`, one per board target.
+pub const ARDUPILOT_BOOTLOADERS: &str = "https://firmware.ardupilot.org/Tools/Bootloaders/";
+
+/// Bootloader URLs to try for a board target, best first. Build variants
+/// ("MatekH743-bdshot", "CubeOrange-heli") share their board's bootloader
+/// when they have none of their own.
+pub fn bootloader_urls(platform: &str) -> Vec<String> {
+    let mut v = vec![format!("{ARDUPILOT_BOOTLOADERS}{platform}_bl.bin")];
+    if let Some((base, _)) = platform.split_once('-') {
+        v.push(format!("{ARDUPILOT_BOOTLOADERS}{base}_bl.bin"));
+    }
+    v
 }
 
 /// PX4's current releases.
@@ -318,6 +405,33 @@ mod tests {
         assert_eq!(v[1].board_id, None);
         assert_eq!(v[2].channel, Channel::Beta);
         assert_eq!(v[2].board_id, Some(53));
+    }
+
+    #[test]
+    fn ardupilot_hex() {
+        let j = r#"{"firmware":[
+          {"board_id":1013,"format":"hex","platform":"MatekH743","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.6","url":"h1","latest":0},
+          {"board_id":1013,"format":"hex","platform":"MatekH743","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"h2","latest":1},
+          {"board_id":1013,"format":"apj","platform":"MatekH743","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"a"},
+          {"board_id":1013,"format":"hex","platform":"MatekH743","vehicletype":"Plane","mav-firmware-version-type":"BETA","mav-firmware-version":"4.6.0","url":"h3"},
+          {"board_id":1001,"format":"hex","platform":"KakuteF7","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"h4"}
+        ]}"#;
+        let v = parse_ardupilot_hex(j.as_bytes()).unwrap();
+        let urls: Vec<_> = v.iter().map(|c| c.url.as_str()).collect();
+        assert_eq!(urls, vec!["h4", "h2", "h3"]);
+        assert_eq!(v[1].board_id, Some(1013));
+    }
+
+    #[test]
+    fn bootloader_names() {
+        assert_eq!(
+            bootloader_urls("MatekH743-bdshot"),
+            vec![
+                format!("{ARDUPILOT_BOOTLOADERS}MatekH743-bdshot_bl.bin"),
+                format!("{ARDUPILOT_BOOTLOADERS}MatekH743_bl.bin")
+            ]
+        );
+        assert_eq!(bootloader_urls("KakuteF7").len(), 1);
     }
 
     #[test]

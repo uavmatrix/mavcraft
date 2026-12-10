@@ -191,19 +191,30 @@ pub struct ReplayInfo {
 }
 
 /// The vehicle a log is about: the first autopilot heartbeat that isn't a GCS.
+/// A log recorded only over a high latency link has no heartbeats: then the
+/// first HIGH_LATENCY2.
 pub fn find_vehicle(log: &Tlog) -> Option<(u8, u8)> {
-    log.frames
-        .iter()
-        .filter(|f| f.msgid == 0)
-        .find_map(|f| match log.decode(f)? {
-            (h, MavMessage::HEARTBEAT(hb))
-                if autopilot::is_vehicle_heartbeat(hb.autopilot, hb.mavtype) =>
-            {
-                Some((h.system_id as u8, h.component_id))
-            }
-            _ => None,
-        })
+    let first = |id: u32| {
+        log.frames
+            .iter()
+            .filter(|f| f.msgid == id)
+            .find_map(|f| match log.decode(f)? {
+                (h, MavMessage::HEARTBEAT(hb))
+                    if autopilot::is_vehicle_heartbeat(hb.autopilot, hb.mavtype) =>
+                {
+                    Some((h.system_id as u8, h.component_id))
+                }
+                (h, MavMessage::HIGH_LATENCY2(_)) => Some((h.system_id as u8, h.component_id)),
+                _ => None,
+            })
+    };
+    first(0).or_else(|| first(HIGH_LATENCY2))
 }
+
+const HIGH_LATENCY2: u32 = 235;
+/// A HIGH_LATENCY2 counts while the vehicle's own heartbeats have been
+/// missing this long (it was heard only over the high latency link).
+const HL_AFTER_US: u64 = 5_000_000;
 
 /// Read the log once for the timeline and the map.
 pub fn analyze(log: &Tlog) -> ReplayInfo {
@@ -214,8 +225,10 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
     let mut fw = None;
     let mut class = None;
     let start = log.start_us();
+    let mut real_hb: Option<u64> = None;
+    let mut armed_now = false;
     for f in &log.frames {
-        if f.sysid != sysid || !matches!(f.msgid, 0 | 33 | 253) {
+        if f.sysid != sysid || !matches!(f.msgid, 0 | 33 | 253 | HIGH_LATENCY2) {
             continue;
         }
         if f.msgid != 253 && f.compid != compid {
@@ -223,6 +236,28 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
         }
         let Some((_, msg)) = log.decode(f) else {
             continue;
+        };
+        // Over a high latency link only: its HIGH_LATENCY2 gives the mode
+        // and the position.
+        let msg = match msg {
+            MavMessage::HEARTBEAT(h) => {
+                real_hb = Some(f.t_us);
+                MavMessage::HEARTBEAT(h)
+            }
+            MavMessage::HIGH_LATENCY2(h) => {
+                if real_hb.is_some_and(|t| f.t_us.saturating_sub(t) <= HL_AFTER_US) {
+                    continue;
+                }
+                if h.latitude != 0 || h.longitude != 0 {
+                    track_full.push([
+                        (f.t_us - start) as f64 / 1e6,
+                        h.latitude as f64 / 1e7,
+                        h.longitude as f64 / 1e7,
+                    ]);
+                }
+                MavMessage::HEARTBEAT(crate::high_latency::heartbeat_from(&h, armed_now))
+            }
+            m => m,
         };
         match msg {
             MavMessage::HEARTBEAT(h) => {
@@ -234,6 +269,7 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
                 let armed = h
                     .base_mode
                     .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+                armed_now = armed;
                 if modes
                     .last()
                     .is_none_or(|m| m.mode != mode || m.armed != armed)
@@ -438,6 +474,54 @@ pub(crate) mod tests {
             value,
             name: n.into(),
         })
+    }
+
+    fn hl2(mode: u16, armed: bool, lat: f64) -> MavMessage {
+        let base = if armed { 0x81u8 } else { 0x01 };
+        MavMessage::HIGH_LATENCY2(HIGH_LATENCY2_DATA {
+            latitude: (lat * 1e7) as i32,
+            longitude: (10.7 * 1e7) as i32,
+            custom_mode: mode,
+            custom0: base as i8,
+            mavtype: MavType::MAV_TYPE_QUADROTOR,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn high_latency_fills_the_gap() {
+        let t0 = 1_764_850_000_000_000u64;
+        let mut d = Vec::new();
+        frame(&mut d, t0, 0, hb(3, true)); // AUTO
+                                           // Normal link lost; the satellite link sends every 5 s.
+        frame(&mut d, t0 + 1_000_000, 1, hl2(3, true, 59.9)); // heartbeats still fresh: ignored
+        frame(&mut d, t0 + 10_000_000, 2, hl2(3, true, 59.91));
+        frame(&mut d, t0 + 15_000_000, 3, hl2(6, true, 59.92)); // RTL
+        let log = Tlog::from_bytes(d);
+        let info = analyze(&log);
+        let m: Vec<_> = info
+            .modes
+            .iter()
+            .map(|m| (m.mode.as_str(), m.armed))
+            .collect();
+        assert_eq!(m, [("AUTO", true), ("RTL", true)]);
+        assert_eq!(info.track.len(), 2);
+    }
+
+    #[test]
+    fn satellite_only_log() {
+        let t0 = 1_764_850_000_000_000u64;
+        let mut d = Vec::new();
+        frame(&mut d, t0, 0, hl2(5, false, 59.9)); // LOITER
+        frame(&mut d, t0 + 5_000_000, 1, hl2(5, true, 59.9));
+        let log = Tlog::from_bytes(d);
+        assert_eq!(find_vehicle(&log), Some((1, 1)));
+        let info = analyze(&log);
+        assert_eq!(info.sysid, 1);
+        assert_eq!(info.modes.len(), 2);
+        assert_eq!(info.modes[0].mode, "LOITER");
+        assert!(info.modes[1].armed);
     }
 
     #[test]

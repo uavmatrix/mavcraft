@@ -19,6 +19,7 @@ import { RemoteIdChip } from "./RemoteIdChip";
 import { useRtkStatus, useRtkSummary } from "./RtkSection";
 import { rtkChip } from "../lib/rtk";
 import { Wordmark } from "./Wordmark";
+import { formatBytes, totalBytes, useHighLatency } from "../lib/highLatency";
 import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
 import { isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
@@ -119,6 +120,7 @@ export function TopBar() {
       {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
       {/* Hides itself unless the vehicle has Remote ID. */}
       {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+      {vehicle && tel.high_latency && <SatChip />}
       <NetChip />
       <RtkChip />
       <JoyChip />
@@ -178,8 +180,23 @@ function DemoButton() {
   );
 }
 
-/** Shows while RTK corrections run, so pilots see them in flight: the active
- *  vehicle's fix and the rate. Opens Setup > RTK corrections. */
+/** The active vehicle is heard only over its satellite link: how old the last update is, and the bytes so far. */
+function SatChip() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const links = useHighLatency((h) => h.links);
+  const age = Math.round((s.t?.heartbeat_age_ms ?? 0) / 1000);
+  const bytes = links.reduce((n, l) => n + totalBytes(l), 0);
+  return (
+    <span data-sat-chip>
+      <Chip tone={s.telemetryStale ? "bad" : "warn"} title={t("highLatency.chipHint", { bytes: formatBytes(bytes) })} onClick={() => s.openDrawer("link")}>
+        {t("highLatency.chip", { s: age })}
+        {bytes > 0 && <span className="text-muted">· {formatBytes(bytes)}</span>}
+      </Chip>
+    </span>
+  );
+}
+
 /** Shown only without internet: the map now shows only stored tiles. */
 function NetChip() {
   const { t } = useTranslation();
@@ -195,6 +212,8 @@ function NetChip() {
   );
 }
 
+/** Shows while RTK corrections run, so pilots see them in flight: the active
+ *  vehicle's fix and the rate. Opens Setup > RTK corrections. */
 function RtkChip() {
   const { t } = useTranslation();
   const status = useRtkStatus();
