@@ -134,6 +134,8 @@ export function VideoMenu() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
+  // Before the early return: hooks run in the same order whether or not the menu is open.
+  const synth = useSynth();
 
   if (!at) return null;
   const on = s.settings.videoAutoStart && !!s.settings.videoUrl;
@@ -163,7 +165,6 @@ export function VideoMenu() {
   const senders = target ? s.videoSenders[target] : undefined;
   const statsShown = !!target && s.settings.videoStats.includes(target);
   const aim = target ? s.settings.videoTapAim[target] : undefined;
-  const synth = useSynth();
   const synthShown = shown.includes(SYNTH_VIEW);
 
   return (

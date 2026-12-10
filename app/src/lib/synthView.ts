@@ -44,17 +44,25 @@ export function hudScale(w: number, h: number): { s: number; pxPerDeg: number; h
 /**
  * How to lay the terrain view out under a HUD of size w × h so its horizon sits
  * on the HUD's: the view is made `extra` pixels taller (its centre moves down
- * to the HUD's horizon) and gets this vertical field of view in degrees.
+ * to the HUD's horizon) and gets this vertical field of view in degrees. Its
+ * focal length equals the HUD's pixels per radian, so the two scales agree at
+ * the centre; hudPitch() takes care of the rest.
  */
 export function matchHud(w: number, h: number): { extra: number; vfov: number } {
   const { pxPerDeg, horizonDy } = hudScale(w, h);
   if (!(pxPerDeg > 0)) return { extra: 0, vfov: 60 };
   const extra = 2 * horizonDy;
-  // The ladder is linear in degrees; a perspective view is linear in tan().
-  // Matching at the edges keeps the horizon on the ladder's 0 line, and the
-  // middle of the screen (where the horizon usually is) within a pixel or two.
-  return { extra, vfov: Math.min(150, (h + extra) / pxPerDeg) };
+  const f = (pxPerDeg * 180) / Math.PI;
+  return { extra, vfov: (2 * Math.atan((h + extra) / 2 / f) * 180) / Math.PI };
 }
+
+/**
+ * The HUD's pitch ladder is linear in degrees (horizon f·θ from the centre);
+ * a perspective camera puts it at f·tan(θ). Pitching the terrain camera by
+ * atan(θ) instead puts its horizon exactly on the HUD's at any pitch and roll.
+ * Radians in, radians out.
+ */
+export const hudPitch = (pitchRad: number) => Math.atan(pitchRad);
 
 /** Vertical field of view (degrees) for a horizontal one at an aspect ratio w / h. */
 export function vfovOf(hfov: number, aspect: number): number {

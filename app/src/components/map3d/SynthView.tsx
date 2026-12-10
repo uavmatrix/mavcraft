@@ -15,7 +15,7 @@ import { computeProfile, type Profile } from "../../lib/terrainProfile";
 import { fleetLive, useFleet, vehicleColor, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { newHudSmooth, stepHudSmooth } from "../../lib/hudSmooth";
-import { cameraAxes, matchHud, servoTilt, useSynth, vfovOf } from "../../lib/synthView";
+import { cameraAxes, hudPitch, matchHud, servoTilt, useSynth, vfovOf } from "../../lib/synthView";
 import { usePayload, watchPayload } from "../../lib/payload";
 
 /** Show the terrain this long after its first frame even if tiles are still loading. */
@@ -145,7 +145,8 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
           stab = true;
         }
       }
-      const ax = cameraAxes(sm.hdg, sm.pitch, sm.roll, tilt, stab, yawOff);
+      // Behind the HUD the pitch is remapped so the terrain horizon sits on the HUD's linear ladder.
+      const ax = cameraAxes(sm.hdg, cam.current ? sm.pitch : hudPitch(sm.pitch), sm.roll, tilt, stab, yawOff);
       scene.updateVehicle(t, "", "");
       scene.fpvView(t.lat, t.lon, t.alt_msl, ax.forward, ax.up, view.current.vfov);
       if (sp.traffic) {
@@ -172,10 +173,12 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
         groundAt = now;
         const my = ++groundSeq;
         void groundElevation(t.lat, t.lon).then((g) => {
-          if (my !== groundSeq) return;
+          if (my !== groundSeq || scene.widget.isDestroyed()) return;
           scene.setGroundUnderVehicle(g);
           groundKnown = g !== null;
           if (!groundKnown) setReady(false);
+          // Readiness is checked after a render: ask for one, or a still vehicle could wait forever.
+          else if (!ready) scene.widget.scene.requestRender();
         });
       }
     };

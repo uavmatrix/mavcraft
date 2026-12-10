@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraAxes, hudScale, isSynthView, matchHud, servoTilt, SYNTH_VIEW, vfovOf, type Vec3 } from "./synthView";
+import { cameraAxes, hudPitch, hudScale, isSynthView, matchHud, servoTilt, SYNTH_VIEW, vfovOf, type Vec3 } from "./synthView";
 
 const close = (a: Vec3, b: Vec3) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 6));
 const D = Math.PI / 180;
@@ -60,7 +60,34 @@ describe("field of view", () => {
     expect(horizonDy).toBeCloseTo(8);
     const m = matchHud(560, 360);
     expect(m.extra).toBeCloseTo(16);
-    expect(m.vfov).toBeCloseTo(376 / 5.2);
+    // Focal length = the HUD's pixels per radian.
+    const f = 188 / Math.tan(((m.vfov / 2) * Math.PI) / 180);
+    expect(f).toBeCloseTo((5.2 * 180) / Math.PI, 6);
+  });
+
+  // Where the terrain camera draws the horizon (px from the view centre, which
+  // sits on the HUD's horizon point) versus where the HUD draws it.
+  for (const [w, h] of [
+    [560, 360],
+    [1514, 682],
+    [560, 720],
+    [380, 900],
+  ]) {
+    it(`horizon on the HUD's at any pitch, ${w}×${h}`, () => {
+      const { pxPerDeg } = hudScale(w, h);
+      const m = matchHud(w, h);
+      const f = (h + m.extra) / 2 / Math.tan(((m.vfov / 2) * Math.PI) / 180);
+      for (const deg of [-60, -30, -20, -5, 0, 7, 20, 45, 80]) {
+        const cam = hudPitch((deg * Math.PI) / 180);
+        expect(f * Math.tan(cam)).toBeCloseTo(deg * pxPerDeg, 6);
+      }
+    });
+  }
+
+  it("the camera's own pitch follows the vehicle's", () => {
+    expect(hudPitch(0)).toBe(0);
+    expect(hudPitch(0.1)).toBeCloseTo(0.0997, 4);
+    expect(hudPitch(-0.5)).toBeLessThan(0);
   });
 
   it("scales with the smaller side", () => {
