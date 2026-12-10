@@ -21,6 +21,7 @@ import {
   Crosshair,
   ExternalLink,
   Fan,
+  Gauge,
   Flag,
   Hourglass,
   House,
@@ -103,6 +104,8 @@ import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
 import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
 import { useApp, type GadgetCfg } from "../lib/store";
+import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
+import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 
@@ -139,6 +142,7 @@ const ICON: Record<IconName, LucideIcon> = {
   fan: Fan,
   circle: Circle,
   star: Star,
+  gauge: Gauge,
 };
 
 const iconOf = (b: ActionButton): LucideIcon => ICON[isIcon(b.icon) ? b.icon : DEFAULT_ICON[b.action.type]];
@@ -172,6 +176,8 @@ export function actionLabel(t: TFunction, a: ButtonAction): string {
       return a.fn ? auxName(a.fn) : t("gadget.btn.act.aux");
     case "takeoff":
       return t("gadget.btn.short.takeoff", { alt: a.alt });
+    case "speed":
+      return t("gadget.btn.short.speed", { speed: fmtUnit("speed", a.speed) });
     default:
       return t(`gadget.btn.act.${a.type}`);
   }
@@ -189,6 +195,8 @@ function describe(t: TFunction, a: ButtonAction, ctx: ButtonCtx): string {
       return t("gadget.btn.desc.mode", { mode: modeName(t, a.mode) });
     case "takeoff":
       return t("gadget.btn.desc.takeoff", { alt: a.alt });
+    case "speed":
+      return t("gadget.btn.desc.speed", { what: t(speedLabelKey(cmds?.speed)).toLowerCase(), speed: fmtUnit("speed", a.speed) });
     case "servo":
       return t("gadget.btn.desc.servo", { n: a.channel, fn: servoFunctionName(ctx.servoFn(a.channel)) ?? "?", pwm: a.pwm });
     case "relay":
@@ -1334,6 +1342,24 @@ function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; o
               const v = Number(e.target.value);
               if (v > 0 && v <= 1000) onChange({ ...a, alt: v });
             }}
+          />
+        </Field>
+      );
+    case "speed":
+      return (
+        <Field label={t("gadget.btn.speed", { unit: unitOf("speed") })}>
+          <input
+            className="input h-7 num w-24"
+            type="number"
+            min={0.1}
+            step={0.5}
+            defaultValue={+toDisplay("speed", a.speed).toFixed(1)}
+            onBlur={(e) => {
+              const v = fromDisplay("speed", Number(e.target.value));
+              if (validSpeed(v)) onChange({ ...a, speed: +v.toFixed(3) });
+              else e.target.value = String(+toDisplay("speed", a.speed).toFixed(1));
+            }}
+            title={t("speed.bad", { max: fmtUnit("speed", MAX_SPEED, 0) })}
           />
         </Field>
       );

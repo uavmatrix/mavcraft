@@ -63,7 +63,9 @@ import { mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
-import { fromDisplay, unitOf } from "../lib/units";
+import { fmtUnit, fromDisplay, unitOf } from "../lib/units";
+import { speedNow } from "../lib/speed";
+import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import {
@@ -545,7 +547,7 @@ function emptyPreview(t: TFunction) {
     <div className="h-full grid place-items-center text-center px-8">
       <div className="text-dim text-[12px] leading-relaxed max-w-[300px]">
         <div className="text-muted font-medium mb-1.5">{t("palette.tips.title")}</div>
-        {["mode loiter", "alt 30", "wp 3", "set BATT_LOW_VOLT 14.2", "pin hdop"].map((x) => (
+        {["mode loiter", "alt 30", "speed 8", "wp 3", "set BATT_LOW_VOLT 14.2", "pin hdop"].map((x) => (
           <div key={x} className="num text-[11.5px] text-muted">
             {x}
           </div>
@@ -838,6 +840,7 @@ function buildItems(
     veh("rtl", t("actions.rtl"), { kind: "rtl" }, () => void guard({ kind: "rtl" }, () => run(core.rtl())), "rtl return home"),
     veh("land", t("actions.land"), { kind: "land" }, () => void guard({ kind: "land" }, () => run(core.land())), "land down"),
     veh("hold", t("palette.hold"), { kind: "hold" }, () => mapCommand("hold", {}), "hold brake pause loiter stop"),
+    veh("speed", t("speed.change"), undefined, () => openSpeed(), "speed change airspeed groundspeed cruise faster slower velocity"),
     veh("mission", t("actions.startMission"), { kind: "mission" }, () => void guard({ kind: "mission" }, () => run(core.startMission())), "auto mission start"),
     veh("tools.safetyOff", t("tools.vehicle.safetyOff"), { kind: "safetyOff" }, () => void guard({ kind: "safetyOff" }, () => run(tools.setSafety(false), "tools.vehicle.safetyIsOff")), "safety switch"),
     veh("tools.safetyOn", t("tools.vehicle.safetyOn"), undefined, () => void run(tools.setSafety(true), "tools.vehicle.safetyIsOn"), "safety switch"),
@@ -1003,6 +1006,18 @@ function commandItem(t: TFunction, c: Command, params: Record<string, Param>, by
           if (!p?.has_position) return useApp.getState().toast("info", t("palette.cmd.noPosition"));
           mapCommand("flyTo", { point: { lat: p.lat, lon: p.lon }, flyAlt: alt }, true);
         },
+      };
+    }
+    case "speed": {
+      const speed = fromDisplay("speed", c.speed);
+      const type = useApp.getState().profile?.commands.speed;
+      const now = speedNow(type, live.t);
+      return {
+        ...base,
+        label: t("palette.cmd.speed", { speed: c.speed, unit: unitOf("speed") }),
+        detail: now !== null ? t(type === "air" ? "palette.cmd.speedFromAir" : "palette.cmd.speedFrom", { from: fmtUnit("speed", now) }) : undefined,
+        action: { kind: "speed", to: speed, now },
+        run: () => void changeSpeed(speed),
       };
     }
     case "wp":

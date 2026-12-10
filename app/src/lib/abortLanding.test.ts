@@ -15,6 +15,8 @@ const plane: VehicleCommands = {
   go_around: true,
   pause_in: [],
   change_alt: true,
+  speed: "air",
+  speed_modes: ["AUTO", "GUIDED", "AVOID_ADSB"],
 };
 const landing = { armed: true, mode: "AUTO", nav_command: 21 };
 

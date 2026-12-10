@@ -804,6 +804,34 @@ fn a_mixed_fleet_gets_one_command_with_each_vehicles_meaning() {
     assert_eq!(fakes[3].modes_sent(), vec![5]);
     assert!(fakes[4].got().is_empty() && fakes[5].got().is_empty());
 
+    // Change speed: ground speed (type 1) on the copter and rover, airspeed
+    // (type 0) on both planes; the sub and the blimp get nothing.
+    fakes.iter().for_each(Fake::clear);
+    let job = gcs
+        .fleet_run(FleetAction::ChangeSpeed { speed: 7.0 }, all.clone())
+        .unwrap();
+    let r = wait_job(&events, job, 6);
+    for s in 1..=4 {
+        assert_eq!(r[&s], "done", "{s}: {r:?}");
+    }
+    assert_eq!(r[&5], "failed:notForVehicle", "{r:?}");
+    assert_eq!(r[&6], "failed:unsupported", "{r:?}");
+    for (i, ty) in [(0, 1.0), (1, 0.0), (2, 0.0), (3, 1.0)] {
+        let got = fakes[i].got();
+        assert_eq!(got.len(), 1, "{i}: {got:?}");
+        assert_eq!(got[0].cmd, MavCmd::MAV_CMD_DO_CHANGE_SPEED);
+        assert_eq!(&got[0].p[..3], &[ty, 7.0, -1.0], "{i}");
+    }
+    assert!(fakes[4].got().is_empty() && fakes[5].got().is_empty());
+    // A speed no vehicle cruises at is refused before anything is sent.
+    fakes.iter().for_each(Fake::clear);
+    let job = gcs
+        .fleet_run(FleetAction::ChangeSpeed { speed: 0.0 }, vec![1])
+        .unwrap();
+    let r = wait_job(&events, job, 1);
+    assert!(r[&1].starts_with("failed:"), "{r:?}");
+    assert!(fakes[0].got().is_empty());
+
     // Disarm reaches even the unknown vehicle.
     fakes[5].st.lock().unwrap().armed = true;
     sleep(Duration::from_millis(300));

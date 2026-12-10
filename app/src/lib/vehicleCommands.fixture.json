@@ -21,6 +21,14 @@
         "GUIDED"
       ],
       "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "RTL",
+        "FOLLOW",
+        "AVOID_ADSB"
+      ],
       "supported": true,
       "takeoff": "guided_nav_takeoff"
     },
@@ -73,6 +81,12 @@
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "AVOID_ADSB"
+      ],
       "supported": true,
       "takeoff": "guided_nav_takeoff"
     },
@@ -123,6 +137,12 @@
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "AVOID_ADSB"
+      ],
       "supported": true,
       "takeoff": null
     },
@@ -163,6 +183,12 @@
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "AVOID_ADSB"
+      ],
       "supported": true,
       "takeoff": null
     },
@@ -214,6 +240,15 @@
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "RTL",
+        "SMART_RTL",
+        "CIRCLE",
+        "FOLLOW"
+      ],
       "supported": true,
       "takeoff": null
     },
@@ -254,6 +289,15 @@
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "RTL",
+        "SMART_RTL",
+        "CIRCLE",
+        "FOLLOW"
+      ],
       "supported": true,
       "takeoff": null
     },
@@ -290,6 +334,8 @@
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "SURFACE",
+      "speed": null,
+      "speed_modes": [],
       "supported": true,
       "takeoff": null
     },
@@ -319,6 +365,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -345,6 +393,8 @@
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff"
     },
@@ -389,6 +439,8 @@
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff"
     },
@@ -433,6 +485,8 @@
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff"
     },
@@ -477,6 +531,8 @@
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff"
     },
@@ -514,6 +570,8 @@
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [],
       "supported": true,
       "takeoff": null
     },
@@ -551,6 +609,8 @@
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [],
       "supported": true,
       "takeoff": null
     },
@@ -588,6 +648,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -607,6 +669,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -626,6 +690,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -645,6 +711,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -664,6 +732,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -683,6 +753,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -702,6 +774,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -721,6 +795,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -740,6 +816,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },
@@ -759,6 +837,8 @@
       "mission": null,
       "pause_in": [],
       "rtl": null,
+      "speed": null,
+      "speed_modes": [],
       "supported": false,
       "takeoff": null
     },

@@ -103,6 +103,15 @@ describe("parseCommand", () => {
     expect(parseCommand("wp 3", modes, has)).toEqual({ kind: "wp", seq: 3 });
   });
 
+  it("reads speeds", () => {
+    expect(parseCommand("speed 8", modes, has)).toEqual({ kind: "speed", speed: 8 });
+    expect(parseCommand("spd 12,5", modes, has)).toEqual({ kind: "speed", speed: 12.5 });
+    expect(parseCommand("airspeed 22", modes, has)).toEqual({ kind: "speed", speed: 22 });
+    expect(parseCommand("speed 0", modes, has)).toBeNull();
+    expect(parseCommand("speed fast", modes, has)).toBeNull();
+    expect(parseCommand("speed", modes, has)).toBeNull();
+  });
+
   it("sets only parameters the vehicle has", () => {
     expect(parseCommand("set BATT_LOW_VOLT 14.2", modes, has)).toEqual({ kind: "param", name: "BATT_LOW_VOLT", value: 14.2 });
     expect(parseCommand("batt_low_volt=14", modes, has)).toEqual({ kind: "param", name: "BATT_LOW_VOLT", value: 14 });

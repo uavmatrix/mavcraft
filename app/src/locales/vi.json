@@ -286,6 +286,8 @@
     "noVehicle": "Chưa có phương tiện",
     "battery2": "Pin 2",
     "xtrack": "XTE",
+    "wind": "Gió",
+    "windCalm": "lặng",
     "prearmOk": "Sẵn sàng arm",
     "prearmBad": "Kiểm tra trước khi arm không đạt",
     "stale": "Mất kết nối",
@@ -520,6 +522,8 @@
       "turnHelp": "Xanh ngọc: cung bay ở tốc độ và góc nghiêng hiện tại (bán kính quay). Hiện trên 3 m/s và góc nghiêng 3°.",
       "tooltip": "Chi tiết khi di chuột",
       "tooltipHelp": "Di chuột lên phương tiện để xem chế độ, độ cao, tốc độ, pin và GPS.",
+      "wind": "Mũi tên gió",
+      "windHelp": "Hướng và tốc độ gió bên cạnh phương tiện, theo ước tính gió của chính nó. Mũi tên chỉ hướng gió thổi tới.",
       "iconStyle": "Biểu tượng phương tiện",
       "iconStyleHelp": "Đường viền trên nền kính tối, hoặc hình đặc theo màu phương tiện.",
       "iconStyles": {
@@ -3253,6 +3257,7 @@
       "vibe": "Rung động",
       "prearm": "Trạng thái trước khi arm",
       "aoa": "Góc tấn",
+      "wind": "Gió",
       "clock": "Đồng hồ",
       "messages": "Thông điệp bộ lái tự động"
     }

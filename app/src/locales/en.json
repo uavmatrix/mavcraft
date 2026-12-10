@@ -289,6 +289,8 @@
     "noVehicle": "No vehicle",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Wind",
+    "windCalm": "calm",
     "prearmOk": "Ready to arm",
     "prearmBad": "Pre-arm checks failing",
     "stale": "Disconnected",
@@ -525,6 +527,8 @@
       "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
       "tooltip": "Hover details",
       "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS.",
+      "wind": "Wind arrow",
+      "windHelp": "Wind direction and speed beside the vehicle, from its own wind estimate. The arrow points where the wind blows.",
       "iconStyle": "Vehicle icon",
       "iconStyleHelp": "Outline on dark glass, or a filled silhouette in the vehicle colour.",
       "iconStyles": {
@@ -808,7 +812,10 @@
       "wp": "Go to waypoint {{n}}",
       "param": "Set {{name}} to {{value}}",
       "paramFrom": "Now {{value}}.",
-      "pin": "Pin {{what}} to Quick values"
+      "pin": "Pin {{what}} to Quick values",
+      "speed": "Change speed to {{speed}} {{unit}}",
+      "speedFrom": "Ground speed now {{from}}. Sets the cruise speed; the vehicle keeps its course.",
+      "speedFromAir": "Airspeed now {{from}}. Sets the target airspeed; the vehicle keeps its course."
     },
     "preview": {
       "live": "Live",
@@ -2059,12 +2066,14 @@
         "servo": "Set servo",
         "relay": "Relay",
         "aux": "Aux function",
-        "camera": "Take photo"
+        "camera": "Take photo",
+        "speed": "Change speed"
       },
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relay {{n}}",
-        "takeoff": "Take off {{alt}} m"
+        "takeoff": "Take off {{alt}} m",
+        "speed": "Speed {{speed}}"
       },
       "desc": {
         "rtl": "Switches to {{mode}}",
@@ -2078,7 +2087,8 @@
         "servo": "Sets output {{n}} ({{fn}}) to {{pwm}} µs",
         "relay": "Switches relay {{n}} {{state}}",
         "aux": "Runs {{name}} at {{pos}}",
-        "camera": "Takes one picture"
+        "camera": "Takes one picture",
+        "speed": "Sets the {{what}} to {{speed}}"
       },
       "why": {
         "noVehicle": "No vehicle connected",
@@ -2097,6 +2107,7 @@
         "auxMissing": "{{name}} is not an aux function on this vehicle",
         "unbound": "Not set up for a vehicle yet",
         "otherVehicle": "Set up for {{was}}, not this {{now}}",
+        "badSpeed": "Set a speed above 0 and up to 100 m/s",
         "rule": "Off while {{rule}}",
         "ruleUnknown": "Off: {{rule}} can't be checked until the vehicle reports it",
         "vehicleChanged": "Another vehicle is active now"
@@ -2116,6 +2127,7 @@
         "name": "Saved as",
         "nameHelp": "The name in the Gadget menu's saved panels"
       },
+      "speed": "Speed ({{unit}})",
       "confirmHelp": {
         "none": "Sends on the first click",
         "click": "Click, then click again within 3 s",
@@ -3036,7 +3048,9 @@
       "changeAlt": "Change altitude",
       "pauseShort": "Pause",
       "continueShort": "Continue",
-      "changeAltShort": "Altitude"
+      "changeAltShort": "Altitude",
+      "changeSpeed": "Change speed",
+      "changeSpeedTo": "Speed {{speed}}"
     },
     "impact": {
       "arm": "Arms in {{mode}}",
@@ -3076,7 +3090,9 @@
       "continueInPlace": "Flies on in {{mode}}",
       "continueMode": "{{from}} → {{to}}: resumes the mission at item {{n}}",
       "climbTo": "Climbs from {{from}} m to {{alt}} m here, then holds",
-      "descendTo": "Descends from {{from}} m to {{alt}} m here, then holds"
+      "descendTo": "Descends from {{from}} m to {{alt}} m here, then holds",
+      "speedAir": "Airspeed to {{to}}",
+      "speedGround": "Ground speed to {{to}}"
     },
     "skip": {
       "alreadyArmed": "Already armed",
@@ -3093,7 +3109,8 @@
       "notForVehicle": "Doesn't apply to this vehicle",
       "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)",
       "alreadyPaused": "Already paused",
-      "notPaused": "Not paused by Pause"
+      "notPaused": "Not paused by Pause",
+      "badSpeed": "Speed out of range"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -3114,7 +3131,8 @@
       "originWithGps": "Has a GPS fix; the EKF usually sets its own origin",
       "toHold": "Switches from {{mode}} to Hold",
       "leavesMission": "Leaves its mission ({{mode}} → Guided); Start mission picks it up again",
-      "lowAlt": "Only {{alt}} m above home"
+      "lowAlt": "Only {{alt}} m above home",
+      "speedMode": "Not taken in {{mode}} (use Auto or Guided)"
     },
     "preview": {
       "sub": "Check what happens to each vehicle before you send it.",
@@ -3195,7 +3213,8 @@
       "missionItem": "mission item",
       "jumpTag": "jump",
       "pause": "pause",
-      "continue": "continue"
+      "continue": "continue",
+      "speed": "speed change"
     },
     "fail": {
       "rejected": "Refused{{detail}}",
@@ -3470,6 +3489,7 @@
       "vibe": "Vibration",
       "prearm": "Pre-arm status",
       "aoa": "Angle of attack",
+      "wind": "Wind",
       "clock": "Clock",
       "messages": "Autopilot messages"
     }
@@ -3681,7 +3701,8 @@
       "title": "Follow you with {{name}}?",
       "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
       "ok": "Follow me"
-    }
+    },
+    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now."
   },
   "licences": {
     "open": "Licences",
@@ -4198,5 +4219,21 @@
     "paused": "Paused",
     "noTargets": "No vehicle to command",
     "altInput": "Target altitude above home ({{unit}})"
+  },
+  "speed": {
+    "title": "Speed",
+    "change": "Change speed",
+    "air": "Airspeed",
+    "ground": "Ground speed",
+    "now": "Now {{speed}}",
+    "set": "Set",
+    "slower": "Slower",
+    "faster": "Faster",
+    "help": "Sets the cruise speed. Throttle is left as it is.",
+    "helpAir": "Sets the target airspeed. Throttle is left as it is.",
+    "notArmed": "Arm the vehicle to change its speed",
+    "notForVehicle": "This vehicle can't change speed from here",
+    "bad": "Enter a speed above 0 and up to {{max}}",
+    "modeHint": "Not taken in {{mode}}: switch to Auto or Guided"
   }
 }

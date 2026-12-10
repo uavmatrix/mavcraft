@@ -1,6 +1,8 @@
 // What a fleet command will do to each vehicle, worked out before it is sent,
 // so the confirmation shows its impact per vehicle. Pure functions (tested).
 import type { FleetAction, FleetVehicle } from "./core";
+import { speedTakesEffect, validSpeed } from "./speed";
+import { fmtUnit } from "./units";
 
 export type ActionKind = FleetAction["kind"];
 
@@ -82,6 +84,8 @@ export interface PlanOptions {
   /** Jump to: the mission item (app numbering, 0 = home) or a JUMP_TAG tag. */
   seq?: number;
   tag?: number;
+  /** Change speed: the new speed, m/s. */
+  speed?: number;
 }
 
 /** Commands that can start vehicles one after another (spaced start). */
@@ -331,6 +335,17 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         break;
       }
+      case "changeSpeed": {
+        const type = v.commands.speed;
+        if (!type) skip("fleet.skip.notForVehicle");
+        else if (!v.armed) skip("fleet.skip.disarmed");
+        else if (!validSpeed(o.speed ?? 0)) skip("fleet.skip.badSpeed");
+        else {
+          row.impact = m(type === "air" ? "fleet.impact.speedAir" : "fleet.impact.speedGround", { to: fmtUnit("speed", o.speed!) });
+          if (!speedTakesEffect(v.commands.speed_modes, v.mode)) warnings.push(m("fleet.warn.speedMode", { mode: v.mode }));
+        }
+        break;
+      }
     }
     rows.push(row);
   }
@@ -394,6 +409,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     case "jumpTag":
       action = { kind, tag: o.tag ?? 0 };
+      break;
+    case "changeSpeed":
+      action = { kind, speed: o.speed ?? 0 };
       break;
     default:
       action = { kind } as FleetAction;

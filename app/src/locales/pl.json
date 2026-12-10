@@ -282,6 +282,8 @@
     "noVehicle": "Brak pojazdu",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Wiatr",
+    "windCalm": "cisza",
     "prearmOk": "Gotowy do uzbrojenia",
     "prearmBad": "Błędy kontroli przed uzbrojeniem",
     "stale": "Rozłączono",
@@ -502,6 +504,8 @@
       "turnHelp": "Turkusowa: łuk, po którym pojazd leci przy bieżącej prędkości i przechyle (promień zakrętu). Widoczna powyżej 3 m/s i przechyle 3°.",
       "tooltip": "Szczegóły po najechaniu",
       "tooltipHelp": "Najedź na pojazd, aby zobaczyć tryb, wysokość, prędkość, baterię i GPS.",
+      "wind": "Strzałka wiatru",
+      "windHelp": "Kierunek i prędkość wiatru obok pojazdu, z jego własnej oceny wiatru. Strzałka wskazuje, dokąd wieje wiatr.",
       "iconStyle": "Ikona pojazdu",
       "iconStyleHelp": "Kontur na ciemnym szkle lub wypełniona sylwetka w kolorze pojazdu.",
       "iconStyles": {
@@ -3209,6 +3213,7 @@
       "vibe": "Wibracje",
       "prearm": "Stan przed uzbrojeniem",
       "aoa": "Kąt natarcia",
+      "wind": "Wiatr",
       "clock": "Zegar",
       "messages": "Komunikaty autopilota"
     }
