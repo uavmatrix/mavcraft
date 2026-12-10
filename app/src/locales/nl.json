@@ -1616,7 +1616,6 @@
       "pick": "Kies welke zender",
       "help": "Elke zender is een camera die video naar deze poort stuurt. Getoond: {{shown}}.",
       "title": "{{count}} videostreams op poort {{port}}",
-      "body": "Meer dan één camera stuurt video naar poort {{port}}, dus deze weergave kan er maar één tonen. Kies hieronder welke. Om ze allemaal te zien, geef je elk voertuig een eigen poort (bijvoorbeeld {{port}} en {{next}}) en voeg je de andere als aparte stream toe.",
       "dontShow": "Niet meer tonen",
       "ok": "OK",
       "menu": "Videozender (poort {{port}})"

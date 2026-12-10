@@ -1616,7 +1616,6 @@
       "pick": "Gösterilecek göndericiyi seç",
       "help": "Her gönderici bu porta video gönderen bir kameradır. Gösterilen: {{shown}}.",
       "title": "{{port}} portunda {{count}} video akışı",
-      "body": "Birden fazla kamera {{port}} portuna video gönderiyor, bu yüzden bu görünüm yalnızca birini gösterebilir. Aşağıdan birini seçin. Hepsini görmek için her araca ayrı bir port verin (örneğin {{port}} ve {{next}}) ve diğerini ayrı bir akış olarak ekleyin.",
       "dontShow": "Bir daha gösterme",
       "ok": "Tamam",
       "menu": "Video göndericisi (port {{port}})"

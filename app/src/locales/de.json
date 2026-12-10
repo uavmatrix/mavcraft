@@ -1661,7 +1661,6 @@
       "pick": "Welchen Sender anzeigen",
       "help": "Jeder Sender ist eine Kamera, die Video an diesen Port sendet. Angezeigt wird {{shown}}.",
       "title": "{{count}} Video-Streams auf Port {{port}}",
-      "body": "Mehr als eine Kamera sendet Video an Port {{port}}, daher kann in dieser Ansicht nur einer angezeigt werden. Wähle unten aus, welcher. Um alle zu sehen, gib jedem Fahrzeug einen eigenen Port (zum Beispiel {{port}} und {{next}}) und füge den anderen als eigenen Stream hinzu.",
       "dontShow": "Nicht mehr anzeigen",
       "ok": "OK",
       "menu": "Videosender (Port {{port}})"

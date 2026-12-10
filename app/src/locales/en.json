@@ -1741,15 +1741,20 @@
       "notice": "{{count}} video sources on port {{port}}",
       "pick": "Show which sender",
       "help": "Each sender is a camera pushing video to this port. Showing {{shown}}.",
-      "title": "{{count}} video streams on port {{port}}",
-      "body": "More than one camera is sending video to port {{port}}, and this view can show only one. Pick which, or open a sender in its own window. Show all opens each of the others in its own window.",
+      "title": "{{count}} cameras are sending video to port {{port}}",
       "dontShow": "Do not show again",
       "ok": "OK",
       "menu": "Video sender (port {{port}})",
       "named": "{{sender}} · port {{port}}",
       "ownWindow": "Open {{sender}} in its own window",
       "ownWindowShort": "Own window",
-      "showAll": "Show all"
+      "showAll": "Show all in windows",
+      "cause": "{{count}} senders are pushing video to this computer on the same UDP port, {{port}}. This usually means two drones (for example two UAVcast-Pro boards) both list this computer as a ground station with the default video port. One view can show only one of them.",
+      "showing": "showing here",
+      "fixTitle": "How to see them all",
+      "fixWindows": "Click Own window to see a drone in a window of its own, or Show all in windows for every drone. Nothing changes on the drones.",
+      "fixPort": "Or give one drone its own port: in its UAVcast-Pro, open Ground stations, click ⋯ on this computer's row, choose Edit and set the video port to {{next}}. Then add udp://0.0.0.0:{{next}} here as a camera view.",
+      "fixLink": "Or connect that drone with Direct link (Connections › UAVcast 4G/5G) and turn off video on its IP row for this computer. Direct link video always gets a port of its own."
     }
   },
   "ftpErrors": {

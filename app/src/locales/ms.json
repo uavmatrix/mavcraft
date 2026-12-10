@@ -1661,7 +1661,6 @@
       "pick": "Tunjuk penghantar yang mana",
       "help": "Setiap penghantar ialah kamera yang menolak video ke port ini. Menunjukkan {{shown}}.",
       "title": "{{count}} strim video pada port {{port}}",
-      "body": "Lebih daripada satu kamera menghantar video ke port {{port}}, jadi hanya satu boleh dipaparkan dalam paparan ini. Pilih yang mana di bawah. Untuk melihat semuanya, beri setiap kenderaan port sendiri (contohnya {{port}} dan {{next}}) dan tambah yang lain sebagai strim sendiri.",
       "dontShow": "Jangan tunjuk lagi",
       "ok": "OK",
       "menu": "Penghantar video (port {{port}})"

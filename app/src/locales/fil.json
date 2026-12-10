@@ -1661,7 +1661,6 @@
       "pick": "Ipakita kung aling sender",
       "help": "Bawat sender ay isang camera na nagpapadala ng video sa port na ito. Ipinapakita ang {{shown}}.",
       "title": "{{count}} video stream sa port {{port}}",
-      "body": "Higit sa isang camera ang nagpapadala ng video sa port {{port}}, kaya isa lang ang maipapakita sa view na ito. Piliin sa ibaba kung alin. Para makita lahat, bigyan ang bawat sasakyan ng sariling port (halimbawa {{port}} at {{next}}) at idagdag ang isa pa bilang sariling stream.",
       "dontShow": "Huwag ipakita muli",
       "ok": "OK",
       "menu": "Video sender (port {{port}})"

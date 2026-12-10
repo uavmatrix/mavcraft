@@ -1661,7 +1661,6 @@
       "pick": "Chọn nguồn gửi để hiện",
       "help": "Mỗi nguồn là một camera gửi video tới cổng này. Đang hiện {{shown}}.",
       "title": "{{count}} luồng video trên cổng {{port}}",
-      "body": "Có nhiều hơn một camera đang gửi video tới cổng {{port}}, nên chỉ hiện được một trong khung này. Chọn camera bên dưới. Để xem tất cả, hãy đặt cho mỗi phương tiện một cổng riêng (ví dụ {{port}} và {{next}}) và thêm cái còn lại làm luồng riêng.",
       "dontShow": "Không hiện lại",
       "ok": "OK",
       "menu": "Nguồn gửi video (cổng {{port}})"

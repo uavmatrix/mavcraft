@@ -1661,7 +1661,6 @@
       "pick": "Näytä, mikä lähettäjä",
       "help": "Jokainen lähettäjä on kamera, joka työntää videota tähän porttiin. Näytetään {{shown}}.",
       "title": "{{count}} videovirtaa portissa {{port}}",
-      "body": "Useampi kuin yksi kamera lähettää videota porttiin {{port}}, joten tässä näkymässä voi näyttää vain yhden. Valitse alta, mikä niistä näytetään. Nähdäksesi ne kaikki, anna kullekin kulkuneuvolle oma portti (esimerkiksi {{port}} ja {{next}}) ja lisää toinen omana virtanaan.",
       "dontShow": "Älä näytä uudelleen",
       "ok": "OK",
       "menu": "Videolähettäjä (portti {{port}})"

@@ -1661,7 +1661,6 @@
       "pick": "Tampilkan pengirim mana",
       "help": "Setiap pengirim adalah kamera yang mengirim video ke port ini. Menampilkan {{shown}}.",
       "title": "{{count}} stream video di port {{port}}",
-      "body": "Lebih dari satu kamera mengirim video ke port {{port}}, jadi hanya satu yang bisa ditampilkan di tampilan ini. Pilih yang mana di bawah. Untuk melihat semuanya, beri tiap kendaraan port sendiri (misalnya {{port}} dan {{next}}) dan tambahkan yang lain sebagai stream sendiri.",
       "dontShow": "Jangan tampilkan lagi",
       "ok": "OK",
       "menu": "Pengirim video (port {{port}})"
