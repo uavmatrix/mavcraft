@@ -79,22 +79,30 @@ function samples(): Sample[] {
   return out;
 }
 
-function fire(f: Firing) {
+/**
+ * What a firing says and shows. It stays the same while the rule repeats (no
+ * live value in it), so the Messages panel folds repeats into one row and a
+ * muted rule stays muted.
+ */
+export function firingText(r: WarnRule, vehicle: string | null): string {
+  const text = ruleText(r);
+  return vehicle ? `${vehicle}: ${text}` : text;
+}
+
+/** Speak, beep and post one firing (exported for tests). */
+export function fire(f: Firing) {
   const r = f.rule;
-  let text = ruleText(r);
   const fleet = fleetLive.vehicles.length > 1 || r.vehicle !== "active";
-  if (fleet) text = `${vehicleName(f.sysid)}: ${text}`;
+  const text = firingText(r, fleet ? vehicleName(f.sysid) : null);
   if (isMuted(text)) return;
   if (r.tone && r.severity !== "info") beep(r.severity);
   if (r.speak) say(text, r.severity === "crit");
   if (r.message) {
-    const fv = field(r.key);
-    const shown = `${text} (${fmtValue(f.value, fv.decimals)}${fv.unit ? ` ${fv.unit}` : ""})`;
     const kind = SEVERITY_TOAST[r.severity];
     // Info is below what the panel collects on its own, so add its row here.
-    const item = r.severity === "info" ? useMessageLog.getState().add({ severity: SEVERITY_MAV.info, text: shown, source: "alert", sysid: f.sysid }).id : undefined;
-    useApp.getState().toast(kind, shown, { source: "alert", sysid: f.sysid, item });
-    shareToast(kind, shown);
+    const item = r.severity === "info" ? useMessageLog.getState().add({ severity: SEVERITY_MAV.info, text, source: "alert", sysid: f.sysid }).id : undefined;
+    useApp.getState().toast(kind, text, { source: "alert", sysid: f.sysid, item });
+    shareToast(kind, text);
   }
 }
 
