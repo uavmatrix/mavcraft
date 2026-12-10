@@ -25,7 +25,8 @@
     "cells": "O número de células deve ser um inteiro de 1 a 24.",
     "cellMax": "A tensão da célula cheia deve estar entre 3,5 e 4,5 V.",
     "cellMin": "A tensão da célula vazia deve estar entre 2,5 e 3,8 V.",
-    "cellOrder": "A tensão da célula vazia deve ser menor que a da célula cheia."
+    "cellOrder": "A tensão da célula vazia deve ser menor que a da célula cheia.",
+    "cellGap": "As tensões da célula cheia e da célula vazia estão próximas demais: a tensão de armamento ficaria acima de uma bateria cheia."
   },
   "col": {
     "param": "Valor",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Revisar e gravar {{count}} valor",
   "reviewWrite_other": "Revisar e gravar {{count}} valores",
   "next": "Após gravar",
-  "step1": "Faça voo estacionário em AltHold ou Stabilize por um minuto para que o veículo aprenda seu empuxo de voo estacionário. Observe as oscilações e pouse se ele tremer.",
+  "step1": "Faça voo estacionário em AltHold ou Loiter por um minuto para que o veículo aprenda seu empuxo de voo estacionário (Stabilize não aprende isso). Observe as oscilações e pouse se ele tremer.",
+  "step1Q": "Faça voo estacionário em QHOVER ou QLOITER por um minuto para que o veículo aprenda seu empuxo de voo estacionário VTOL. Observe as oscilações e pouse se ele tremer.",
   "step2": "Pouse e desarme, depois eleve a mistura do acelerador para 0,5 e configure o controlador de aceleração vertical com base no empuxo de voo estacionário aprendido.",
   "hoverNow": "Empuxo de voo estacionário aprendido: {{value}}",
   "step3": "Configure o notch harmônico a partir de um log de voo:",
   "step4": "Faça o autotune em cada eixo e depois verifique o resultado no gráfico de ajuste.",
+  "step4Q": "Faça QAUTOTUNE em cada eixo para ajustar o controlador de sustentação e depois verifique o resultado no gráfico de ajuste.",
   "source": "Do guia de ajuste do ArduPilot (Setting the Aircraft Up for Tuning). São pontos de partida para um quadro típico; confira cada valor antes de voar."
 }

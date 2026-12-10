@@ -54,14 +54,15 @@ export const DEFAULT_INPUTS: TuneInputs = {
 };
 
 /** Accepted input ranges. */
+// The smallest prop keeps the gyro filter within INS_GYRO_FILTER's 256 Hz.
 export const LIMITS = {
-  prop: [1, 80],
+  prop: [1.5, 80],
   cells: [1, 24],
   cellMax: [3.5, 4.5],
   cellMin: [2.5, 3.8],
 } as const;
 
-export type InputError = "prop" | "cells" | "cellMax" | "cellMin" | "cellOrder";
+export type InputError = "prop" | "cells" | "cellMax" | "cellMin" | "cellOrder" | "cellGap";
 
 /** What is wrong with the inputs, if anything. */
 export function inputErrors(i: TuneInputs): InputError[] {
@@ -71,7 +72,11 @@ export function inputErrors(i: TuneInputs): InputError[] {
   if (bad(i.cells, LIMITS.cells) || !Number.isInteger(i.cells)) out.push("cells");
   if (bad(i.cellMax, LIMITS.cellMax)) out.push("cellMax");
   if (bad(i.cellMin, LIMITS.cellMin)) out.push("cellMin");
-  if (!out.includes("cellMax") && !out.includes("cellMin") && i.cellMin >= i.cellMax) out.push("cellOrder");
+  if (!out.includes("cellMax") && !out.includes("cellMin")) {
+    if (i.cellMin >= i.cellMax) out.push("cellOrder");
+    // The arming voltage sits above empty + 0.3 V a cell; a full pack must clear it.
+    else if (!out.includes("cells") && calculate(i).battArm >= calculate(i).batVoltMax) out.push("cellGap");
+  }
   return out;
 }
 

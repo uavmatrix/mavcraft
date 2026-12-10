@@ -25,7 +25,8 @@
     "cells": "Hücre sayısı 1 ile 24 arasında tam sayı olmalıdır.",
     "cellMax": "Dolu hücre gerilimi 3,5 ile 4,5 V arasında olmalıdır.",
     "cellMin": "Boş hücre gerilimi 2,5 ile 3,8 V arasında olmalıdır.",
-    "cellOrder": "Boş hücre gerilimi, dolu hücre geriliminden düşük olmalıdır."
+    "cellOrder": "Boş hücre gerilimi, dolu hücre geriliminden düşük olmalıdır.",
+    "cellGap": "Dolu ve boş hücre gerilimleri birbirine çok yakın: silahlandırma gerilimi dolu bir paketin üzerinde olurdu."
   },
   "col": {
     "param": "Değer",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "{{count}} değeri gözden geçir ve yaz",
   "reviewWrite_other": "{{count}} değeri gözden geçir ve yaz",
   "next": "Yazdıktan sonra",
-  "step1": "Aracın askı itkisini öğrenmesi için AltHold veya Stabilize modunda bir dakika askıda kalın. Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
+  "step1": "Aracın askı itkisini öğrenmesi için AltHold veya Loiter modunda bir dakika askıda kalın (Stabilize bunu öğrenmez). Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
+  "step1Q": "Aracın VTOL askı itkisini öğrenmesi için QHOVER veya QLOITER modunda bir dakika askıda kalın. Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
   "step2": "İniş yapıp disarm edin, ardından gaz karışımını 0,5'e çıkarın ve dikey ivme denetleyicisini öğrenilen askı itkisine göre ayarlayın.",
   "hoverNow": "Öğrenilen askı itkisi: {{value}}",
   "step3": "Bir uçuş kaydından harmonik çentik filtresini ayarlayın:",
   "step4": "Her eksende autotune uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
+  "step4Q": "Kaldırma denetleyicisini ayarlamak için her eksende QAUTOTUNE uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
   "source": "ArduPilot ayar kılavuzundan (Setting the Aircraft Up for Tuning). Bunlar tipik bir gövde için başlangıç noktalarıdır; uçmadan önce her değeri kontrol edin."
 }

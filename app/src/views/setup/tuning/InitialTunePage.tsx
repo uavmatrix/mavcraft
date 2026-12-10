@@ -20,7 +20,7 @@ import {
 } from "../../../lib/initialTune";
 import { definePrefs } from "../../../lib/prefs";
 import { useApp } from "../../../lib/store";
-import { edit, openReview, useTune } from "../../../lib/tuneStore";
+import { discard, edit, openReview, useTune } from "../../../lib/tuneStore";
 import { paramValue } from "../../../lib/paramNames";
 import { defFor, pctChange, shownValue } from "../../../lib/tuning";
 import { Lead } from "../common";
@@ -31,9 +31,15 @@ const usePrefs = definePrefs<TuneInputs>("initialTune", DEFAULT_INPUTS);
 const GROUPS: SuggestionGroup[] = ["filters", "accel", "motors", "battery", "safety"];
 const CHEMISTRIES: Chemistry[] = ["lipo", "lipohv", "liion", "custom"];
 
+/** What this page staged last, so unticked rows don't stay staged after a cancelled review. */
+let staged = new Set<string>();
+
 /** Stage the ticked suggestions and open the review. */
 function stage(list: Suggestion[]) {
+  const names = new Set(list.map((s) => s.name));
+  for (const n of staged) if (!names.has(n)) discard(n);
   for (const s of list) edit(s.name, s.value);
+  staged = names;
   openReview();
 }
 
@@ -78,6 +84,7 @@ export function InitialTunePage() {
       </div>
     );
 
+  const quad = pre.atc === "Q_A";
   return (
     <div>
       <SectionTitle>{t("setup.pages.tuningInitial")}</SectionTitle>
@@ -199,7 +206,7 @@ export function InitialTunePage() {
 
       <SectionTitle>{t("initialTune.next")}</SectionTitle>
       <ol className="px-3 ps-7 list-decimal text-[12px] text-muted leading-relaxed max-w-[620px] space-y-1">
-        <li>{t("initialTune.step1")}</li>
+        <li>{t(quad ? "initialTune.step1Q" : "initialTune.step1")}</li>
         <li>
           {t("initialTune.step2")}
           {hover.length > 0 && (
@@ -229,7 +236,7 @@ export function InitialTunePage() {
             {t("setup.pages.tuningNotch")}
           </button>
         </li>
-        <li>{t("initialTune.step4")}</li>
+        <li>{t(quad ? "initialTune.step4Q" : "initialTune.step4")}</li>
       </ol>
       <p className="px-3 pt-2 text-[11px] text-dim flex gap-1.5 items-start max-w-[620px]">
         <Info size={12} className="shrink-0 mt-0.5" aria-hidden /> {t("initialTune.source")}
@@ -303,7 +310,8 @@ function NumField({
   const [text, setText] = useState(String(value));
   // Follow outside changes (a battery type sets the cell voltages).
   useEffect(() => {
-    if (Number(text.replace(",", ".")) !== value) setText(String(value));
+    // Only a real number from outside; a cleared or half-typed field keeps its text.
+    if (Number.isFinite(value) && Number(text.replace(",", ".")) !== value) setText(String(value));
   }, [value]);
   return (
     <span className="inline-flex items-center gap-1">

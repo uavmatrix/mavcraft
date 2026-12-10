@@ -25,7 +25,8 @@
     "cells": "Kennojen määrän on oltava kokonaisluku väliltä 1–24.",
     "cellMax": "Täyden kennon jännitteen on oltava 3,5–4,5 V.",
     "cellMin": "Tyhjän kennon jännitteen on oltava 2,5–3,8 V.",
-    "cellOrder": "Tyhjän kennon jännitteen on oltava pienempi kuin täyden kennon."
+    "cellOrder": "Tyhjän kennon jännitteen on oltava pienempi kuin täyden kennon.",
+    "cellGap": "Täyden ja tyhjän kennon jännitteet ovat liian lähellä toisiaan: aseistusjännite olisi täyden akun jännitettä korkeampi."
   },
   "col": {
     "param": "Arvo",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Tarkista ja kirjoita {{count}} arvo",
   "reviewWrite_other": "Tarkista ja kirjoita {{count}} arvoa",
   "next": "Kirjoittamisen jälkeen",
-  "step1": "Leiju AltHold- tai Stabilize-tilassa minuutin ajan, jotta ajoneuvo oppii leijuntatyönnön. Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
+  "step1": "Leiju AltHold- tai Loiter-tilassa minuutin ajan, jotta ajoneuvo oppii leijuntatyönnön (Stabilize ei opi sitä). Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
+  "step1Q": "Leiju QHOVER- tai QLOITER-tilassa minuutin ajan, jotta ajoneuvo oppii VTOL-leijuntatyönnön. Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
   "step2": "Laskeudu ja poista aseistus, nosta kaasun sekoitus arvoon 0,5 ja aseta pystykiihtyvyyden säädin opitun leijuntatyönnön mukaan.",
   "hoverNow": "Opittu leijuntatyöntö: {{value}}",
   "step3": "Aseta harmoninen notch lentolokin perusteella:",
   "step4": "Lennä autotune jokaisella akselilla ja tarkista sitten tulos viritysgraafista.",
+  "step4Q": "Lennä QAUTOTUNE jokaisella akselilla viritääksesi nostosäätimen ja tarkista sitten tulos viritysgraafista.",
   "source": "ArduPilotin viritysohjeesta (Setting the Aircraft Up for Tuning). Nämä ovat tyypillisen rungon lähtöarvoja; tarkista jokainen arvo ennen lentoa."
 }

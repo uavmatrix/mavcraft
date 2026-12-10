@@ -25,7 +25,8 @@
     "cells": "Dapat buong numero mula 1 hanggang 24 ang bilang ng cell.",
     "cellMax": "Dapat nasa pagitan ng 3.5 at 4.5 V ang boltahe ng punong cell.",
     "cellMin": "Dapat nasa pagitan ng 2.5 at 3.8 V ang boltahe ng walang lamang cell.",
-    "cellOrder": "Dapat mas mababa sa puno ang boltahe ng walang lamang cell."
+    "cellOrder": "Dapat mas mababa sa puno ang boltahe ng walang lamang cell.",
+    "cellGap": "Masyadong magkalapit ang boltahe ng puno at walang lamang cell: lalampas ang boltahe sa pag-arm sa boltahe ng puno ng baterya."
   },
   "col": {
     "param": "Value",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Repasuhin at isulat ang {{count}} value",
   "reviewWrite_other": "Repasuhin at isulat ang {{count}} na value",
   "next": "Pagkatapos isulat",
-  "step1": "Mag-hover sa AltHold o Stabilize nang isang minuto para matutunan ng sasakyan ang hover thrust nito. Bantayan ang oscillation at mag-land kung nanginginig ito.",
+  "step1": "Mag-hover sa AltHold o Loiter nang isang minuto para matutunan ng sasakyan ang hover thrust nito (hindi ito natututunan ng Stabilize). Bantayan ang oscillation at mag-land kung nanginginig ito.",
+  "step1Q": "Mag-hover sa QHOVER o QLOITER nang isang minuto para matutunan ng sasakyan ang VTOL hover thrust nito. Bantayan ang oscillation at mag-land kung nanginginig ito.",
   "step2": "Mag-land at mag-disarm, saka itaas ang throttle mix sa 0.5 at itakda ang vertical acceleration controller base sa natutunang hover thrust.",
   "hoverNow": "Natutunang hover thrust: {{value}}",
   "step3": "Itakda ang harmonic notch mula sa flight log:",
   "step4": "Mag-autotune sa bawat axis, saka suriin ang resulta sa tuning graph.",
+  "step4Q": "Mag-QAUTOTUNE sa bawat axis para i-tune ang lift controller, saka suriin ang resulta sa tuning graph.",
   "source": "Mula sa ArduPilot tuning guide (Setting the Aircraft Up for Tuning). Panimulang punto ito para sa karaniwang frame; suriin ang bawat value bago lumipad."
 }

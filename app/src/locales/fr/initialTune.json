@@ -25,7 +25,8 @@
     "cells": "Le nombre de cellules doit être un entier compris entre 1 et 24.",
     "cellMax": "La tension de cellule pleine doit être comprise entre 3,5 et 4,5 V.",
     "cellMin": "La tension de cellule vide doit être comprise entre 2,5 et 3,8 V.",
-    "cellOrder": "La tension de cellule vide doit être inférieure à celle de cellule pleine."
+    "cellOrder": "La tension de cellule vide doit être inférieure à celle de cellule pleine.",
+    "cellGap": "Les tensions de cellule pleine et vide sont trop proches : la tension d'armement serait supérieure à celle d'un accu plein."
   },
   "col": {
     "param": "Valeur",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Vérifier et écrire {{count}} valeur",
   "reviewWrite_other": "Vérifier et écrire {{count}} valeurs",
   "next": "Après l'écriture",
-  "step1": "Faites du vol stationnaire en AltHold ou Stabilize pendant une minute pour que le véhicule apprenne sa poussée de vol stationnaire. Surveillez les oscillations et atterrissez s'il tremble.",
+  "step1": "Faites du vol stationnaire en AltHold ou Loiter pendant une minute pour que le véhicule apprenne sa poussée de vol stationnaire (Stabilize ne l'apprend pas). Surveillez les oscillations et atterrissez s'il tremble.",
+  "step1Q": "Faites du vol stationnaire en QHOVER ou QLOITER pendant une minute pour que le véhicule apprenne sa poussée de vol stationnaire VTOL. Surveillez les oscillations et atterrissez s'il tremble.",
   "step2": "Atterrissez et désarmez, puis montez le mixage des gaz à 0,5 et réglez le contrôleur d'accélération verticale à partir de la poussée de vol stationnaire apprise.",
   "hoverNow": "Poussée de vol stationnaire apprise : {{value}}",
   "step3": "Réglez le filtre coupe-bande harmonique à partir d'un journal de vol :",
   "step4": "Lancez l'autotune sur chaque axe, puis vérifiez le résultat sur le graphique de réglage.",
+  "step4Q": "Lancez QAUTOTUNE sur chaque axe pour régler le contrôleur de sustentation, puis vérifiez le résultat sur le graphique de réglage.",
   "source": "Tiré du guide de réglage d'ArduPilot (Setting the Aircraft Up for Tuning). Ce sont des valeurs de départ pour un châssis typique ; vérifiez chaque valeur avant de voler."
 }

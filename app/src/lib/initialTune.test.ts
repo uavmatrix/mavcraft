@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterHover, calculate, changed, DEFAULT_INPUTS, inputErrors, suggest, tunePrefix, type TuneInputs } from "./initialTune";
+import { afterHover, calculate, changed, DEFAULT_INPUTS, inputErrors, LIMITS, suggest, tunePrefix, type TuneInputs } from "./initialTune";
 import { defFor, planWrites } from "./tuning";
 
 const p = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -105,6 +105,9 @@ describe("initial tune formulas", () => {
     expect(inputErrors(inputs({ cells: 0 }))).toEqual(["cells"]);
     expect(inputErrors(inputs({ cellMax: 3.6, cellMin: 3.7 }))).toEqual(["cellOrder"]);
     expect(inputErrors(inputs({ cellMax: 5 }))).toEqual(["cellMax"]);
+    // 4S at 3.5/3.4 V: arming at 15.1 V would be above a full 14 V pack.
+    expect(inputErrors(inputs({ cellMax: 3.5, cellMin: 3.4 }))).toEqual(["cellGap"]);
+    expect(inputErrors(inputs({ prop: 1 }))).toEqual(["prop"]);
   });
 });
 
@@ -233,7 +236,47 @@ describe("initial tune suggestions", () => {
   });
 });
 
+describe("input limits", () => {
+  it("every accepted corner recipe passes the write review", () => {
+    const corners: Partial<TuneInputs>[] = [];
+    for (const prop of LIMITS.prop)
+      for (const cells of LIMITS.cells)
+        for (const [cellMax, cellMin] of [
+          [LIMITS.cellMax[1], LIMITS.cellMin[0]],
+          [LIMITS.cellMax[1], LIMITS.cellMin[1]],
+          [LIMITS.cellMax[0], LIMITS.cellMin[0]],
+        ])
+          corners.push({ prop, cells, cellMax, cellMin, chemistry: "custom" });
+    for (const c of corners) {
+      const i = inputs(c);
+      if (inputErrors(i).length) continue;
+      const list = changed(suggest(i, COPTER, "ardupilot"));
+      const writes = planWrites(Object.fromEntries(list.map((s) => [s.name, s.value])), (n) => defFor(n), COPTER, "ardupilot");
+      expect(writes.filter((w) => w.flags.includes("hard")).map((w) => `${w.name}=${w.to}`), JSON.stringify(c)).toEqual([]);
+    }
+  });
+
+  it("never proposes arming above a full pack", () => {
+    for (let max = 3.5; max <= 4.5; max += 0.05)
+      for (let min = 2.5; min <= 3.8; min += 0.05)
+        for (const cells of [1, 2, 4, 6, 12, 24]) {
+          const i = inputs({ cells, cellMax: max, cellMin: min, chemistry: "custom" });
+          if (inputErrors(i).length) continue;
+          const v = calculate(i);
+          expect(v.battArm).toBeLessThan(v.batVoltMax);
+        }
+  });
+});
+
 describe("after the first hover", () => {
+  it("passes the review with a low learned hover", () => {
+    const v = { ...COPTER, MOT_THST_HOVER: { value: 0.15 } };
+    const list = changed(afterHover(v, "ardupilot"));
+    const writes = planWrites(Object.fromEntries(list.map((s) => [s.name, s.value])), (n) => defFor(n), v, "ardupilot");
+    expect(writes.find((w) => w.name === "PSC_ACCZ_P")?.to).toBe(0.15);
+    expect(writes.filter((w) => w.flags.includes("hard"))).toEqual([]);
+  });
+
   it("follows the learned hover thrust", () => {
     const list = afterHover(COPTER, "ardupilot");
     expect(list.map((s) => [s.name, s.value])).toEqual([

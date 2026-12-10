@@ -25,7 +25,8 @@
     "cells": "Bilangan sel mestilah nombor bulat dari 1 hingga 24.",
     "cellMax": "Voltan sel penuh mestilah antara 3.5 dan 4.5 V.",
     "cellMin": "Voltan sel kosong mestilah antara 2.5 dan 3.8 V.",
-    "cellOrder": "Voltan sel kosong mestilah lebih rendah daripada sel penuh."
+    "cellOrder": "Voltan sel kosong mestilah lebih rendah daripada sel penuh.",
+    "cellGap": "Voltan sel penuh dan kosong terlalu dekat: voltan arming akan berada di atas bateri penuh."
   },
   "col": {
     "param": "Nilai",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Semak dan tulis {{count}} nilai",
   "reviewWrite_other": "Semak dan tulis {{count}} nilai",
   "next": "Selepas menulis",
-  "step1": "Layang dalam AltHold atau Stabilize selama seminit supaya kenderaan mempelajari tujahan layangnya. Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
+  "step1": "Layang dalam AltHold atau Loiter selama seminit supaya kenderaan mempelajari tujahan layangnya (Stabilize tidak mempelajarinya). Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
+  "step1Q": "Layang dalam QHOVER atau QLOITER selama seminit supaya kenderaan mempelajari tujahan layang VTOL-nya. Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
   "step2": "Mendarat dan nyahsenjata, kemudian naikkan campuran pendikit kepada 0.5 dan tetapkan pengawal pecutan menegak daripada tujahan layang yang dipelajari.",
   "hoverNow": "Tujahan layang yang dipelajari: {{value}}",
   "step3": "Tetapkan notch harmonik daripada log penerbangan:",
   "step4": "Terbangkan autotune pada setiap paksi, kemudian semak keputusan pada graf penalaan.",
+  "step4Q": "Terbangkan QAUTOTUNE pada setiap paksi untuk menala pengawal angkat, kemudian semak keputusan pada graf penalaan.",
   "source": "Daripada panduan penalaan ArduPilot (Setting the Aircraft Up for Tuning). Ini ialah titik permulaan untuk rangka biasa; semak setiap nilai sebelum terbang."
 }

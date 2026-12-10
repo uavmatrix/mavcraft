@@ -25,7 +25,8 @@
     "cells": "Jumlah sel harus bilangan bulat dari 1 sampai 24.",
     "cellMax": "Tegangan sel penuh harus antara 3,5 dan 4,5 V.",
     "cellMin": "Tegangan sel kosong harus antara 2,5 dan 3,8 V.",
-    "cellOrder": "Tegangan sel kosong harus lebih rendah daripada sel penuh."
+    "cellOrder": "Tegangan sel kosong harus lebih rendah daripada sel penuh.",
+    "cellGap": "Tegangan sel penuh dan kosong terlalu dekat: tegangan arming akan berada di atas tegangan baterai penuh."
   },
   "col": {
     "param": "Nilai",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Tinjau dan tulis {{count}} nilai",
   "reviewWrite_other": "Tinjau dan tulis {{count}} nilai",
   "next": "Setelah menulis",
-  "step1": "Hover dalam mode AltHold atau Stabilize selama satu menit agar kendaraan mempelajari thrust hover-nya. Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
+  "step1": "Hover dalam mode AltHold atau Loiter selama satu menit agar kendaraan mempelajari thrust hover-nya (Stabilize tidak mempelajarinya). Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
+  "step1Q": "Hover dalam mode QHOVER atau QLOITER selama satu menit agar kendaraan mempelajari thrust hover VTOL-nya. Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
   "step2": "Mendarat dan disarm, lalu naikkan campuran throttle ke 0,5 dan atur pengontrol akselerasi vertikal dari thrust hover yang dipelajari.",
   "hoverNow": "Thrust hover yang dipelajari: {{value}}",
   "step3": "Atur harmonic notch dari log penerbangan:",
   "step4": "Terbangkan autotune di setiap sumbu, lalu periksa hasilnya di grafik tuning.",
+  "step4Q": "Terbangkan QAUTOTUNE di setiap sumbu untuk menyetel pengontrol angkat, lalu periksa hasilnya di grafik tuning.",
   "source": "Dari panduan tuning ArduPilot (Setting the Aircraft Up for Tuning). Ini adalah titik awal untuk frame umum; periksa setiap nilai sebelum terbang."
 }

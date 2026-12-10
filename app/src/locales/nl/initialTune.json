@@ -25,7 +25,8 @@
     "cells": "Het aantal cellen moet een geheel getal van 1 tot 24 zijn.",
     "cellMax": "De celspanning bij vol moet tussen 3,5 en 4,5 V liggen.",
     "cellMin": "De celspanning bij leeg moet tussen 2,5 en 3,8 V liggen.",
-    "cellOrder": "De celspanning bij leeg moet lager zijn dan die bij vol."
+    "cellOrder": "De celspanning bij leeg moet lager zijn dan die bij vol.",
+    "cellGap": "De celspanning bij vol en bij leeg liggen te dicht bij elkaar: de armeerspanning zou boven die van een volle accu liggen."
   },
   "col": {
     "param": "Waarde",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "{{count}} waarde nakijken en schrijven",
   "reviewWrite_other": "{{count}} waarden nakijken en schrijven",
   "next": "Na het schrijven",
-  "step1": "Zweef een minuut in AltHold of Stabilize zodat het voertuig zijn zweefstuwkracht leert. Let op trillingen en land als het schudt.",
+  "step1": "Zweef een minuut in AltHold of Loiter zodat het voertuig zijn zweefstuwkracht leert (Stabilize leert die niet). Let op trillingen en land als het schudt.",
+  "step1Q": "Zweef een minuut in QHOVER of QLOITER zodat het voertuig zijn VTOL-zweefstuwkracht leert. Let op trillingen en land als het schudt.",
   "step2": "Land en disarm, zet de gasmix daarna op 0,5 en stel de regelaar voor verticale acceleratie in op basis van de geleerde zweefstuwkracht.",
   "hoverNow": "Geleerde zweefstuwkracht: {{value}}",
   "step3": "Stel de harmonische notch in op basis van een vluchtlog:",
   "step4": "Vlieg autotune op elke as en controleer daarna het resultaat in de afstellingsgrafiek.",
+  "step4Q": "Vlieg QAUTOTUNE op elke as om de liftregelaar af te stellen en controleer daarna het resultaat in de afstellingsgrafiek.",
   "source": "Uit de ArduPilot-afstellingsgids (Setting the Aircraft Up for Tuning). Dit zijn startpunten voor een gangbaar frame; controleer elke waarde voordat je vliegt."
 }

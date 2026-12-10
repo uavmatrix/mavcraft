@@ -90,7 +90,7 @@ export const BASIC: TuneSection[] = [
       d("MOT_HOVER_LEARN", "hoverLearn", 1, [0, 2], undefined, {
         options: [0, 1, 2],
       }),
-      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.2, 1.5], [0.3, 1], {
+      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.1, 1.5], [0.3, 1], {
         links: [{ name: "PSC_ACCZ_I", k: 2 }],
       }),
       d("THR_DZ", "throttleDz", 10, [0, 300], [30, 200], { unit: "µs" }),
@@ -642,8 +642,8 @@ const motor = (m: string): TuneDef[] => [
   d(`${m}_THST_HOVER`, "hover", 1, [12.5, 68.75], [15, 60], { unit: "%", scale: 100 }),
   d(`${m}_PWM_MIN`, "pwmMin", 1, [0, 2000], [900, 1200], { unit: "µs" }),
   d(`${m}_PWM_MAX`, "pwmMax", 1, [0, 2200], [1800, 2100], { unit: "µs" }),
-  d(`${m}_BAT_VOLT_MAX`, "batVoltMax", 0.01, [0, 100], [3.5, 60], { unit: "V" }),
-  d(`${m}_BAT_VOLT_MIN`, "batVoltMin", 0.01, [0, 100], [2.5, 50], { unit: "V" }),
+  d(`${m}_BAT_VOLT_MAX`, "batVoltMax", 0.01, [0, 150], [3.5, 60], { unit: "V" }),
+  d(`${m}_BAT_VOLT_MIN`, "batVoltMin", 0.01, [0, 150], [2.5, 50], { unit: "V" }),
 ];
 const atc = (a: string): TuneDef[] => [
   accel(`${a}_ACCEL_R_MAX`, "accelRoll", 1800, 100),
@@ -664,9 +664,9 @@ export const INITIAL_TUNE: TuneSection[] = [
       ...motor("Q_M"),
       d("ACRO_YAW_P", "acroYawP", 0.01, [0, 10], [0.5, 4.5]),
       d("ACRO_Y_RATE", "acroYRate", 1, [1, 360], [10, 360], { unit: "°/s" }),
-      d("BATT_ARM_VOLT", "battArm", 0.01, [0, 100], undefined, { unit: "V" }),
-      d("BATT_LOW_VOLT", "battLow", 0.01, [0, 100], undefined, { unit: "V" }),
-      d("BATT_CRT_VOLT", "battCrit", 0.01, [0, 100], undefined, { unit: "V" }),
+      d("BATT_ARM_VOLT", "battArm", 0.01, [0, 150], undefined, { unit: "V" }),
+      d("BATT_LOW_VOLT", "battLow", 0.01, [0, 150], undefined, { unit: "V" }),
+      d("BATT_CRT_VOLT", "battCrit", 0.01, [0, 150], undefined, { unit: "V" }),
       d("BATT_FS_LOW_ACT", "fsLowAct", 1, [0, 7], undefined, { options: [0, 1, 2, 3, 4, 5, 6, 7] }),
       d("BATT_FS_CRT_ACT", "fsCrtAct", 1, [0, 7], undefined, { options: [0, 1, 2, 3, 4, 5, 6, 7] }),
       d("FENCE_ENABLE", "fenceEnable", 1, [0, 3], undefined, { options: [0, 1, 2, 3] }),

@@ -25,7 +25,8 @@
     "cells": "Le celle devono essere un numero intero da 1 a 24.",
     "cellMax": "La tensione della cella carica deve essere compresa tra 3,5 e 4,5 V.",
     "cellMin": "La tensione della cella scarica deve essere compresa tra 2,5 e 3,8 V.",
-    "cellOrder": "La tensione della cella scarica deve essere inferiore a quella della cella carica."
+    "cellOrder": "La tensione della cella scarica deve essere inferiore a quella della cella carica.",
+    "cellGap": "Le tensioni della cella carica e di quella scarica sono troppo vicine: la tensione di armamento sarebbe superiore a quella di una batteria carica."
   },
   "col": {
     "param": "Valore",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Verifica e scrivi {{count}} valore",
   "reviewWrite_other": "Verifica e scrivi {{count}} valori",
   "next": "Dopo la scrittura",
-  "step1": "Fai hover in AltHold o Stabilize per un minuto, così il veicolo impara la sua spinta in hover. Controlla le oscillazioni e atterra se trema.",
+  "step1": "Fai hover in AltHold o Loiter per un minuto, così il veicolo impara la sua spinta in hover (Stabilize non la impara). Controlla le oscillazioni e atterra se trema.",
+  "step1Q": "Fai hover in QHOVER o QLOITER per un minuto, così il veicolo impara la sua spinta in hover VTOL. Controlla le oscillazioni e atterra se trema.",
   "step2": "Atterra e disarma, poi porta la miscela del gas a 0,5 e imposta il controllore di accelerazione verticale in base alla spinta in hover appresa.",
   "hoverNow": "Spinta in hover appresa: {{value}}",
   "step3": "Imposta il notch armonico da un log di volo:",
   "step4": "Vola con l'autotune su ogni asse, poi verifica il risultato nel grafico di taratura.",
+  "step4Q": "Vola con QAUTOTUNE su ogni asse per tarare il controllore di sollevamento, poi verifica il risultato nel grafico di taratura.",
   "source": "Dalla guida alla taratura di ArduPilot (Setting the Aircraft Up for Tuning). Sono valori di partenza per un telaio tipico; verifica ogni valore prima di volare."
 }

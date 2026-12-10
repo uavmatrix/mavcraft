@@ -25,7 +25,8 @@
     "cells": "Cells must be a whole number from 1 to 24.",
     "cellMax": "Full cell voltage must be between 3.5 and 4.5 V.",
     "cellMin": "Empty cell voltage must be between 2.5 and 3.8 V.",
-    "cellOrder": "The empty cell voltage must be below the full one."
+    "cellOrder": "The empty cell voltage must be below the full one.",
+    "cellGap": "The full and empty cell voltages are too close: the arming voltage would be above a full pack."
   },
   "col": {
     "param": "Value",
@@ -104,10 +105,12 @@
   "reviewWrite_one": "Review and write {{count}} value",
   "reviewWrite_other": "Review and write {{count}} values",
   "next": "After writing",
-  "step1": "Hover in AltHold or Stabilize for a minute so the vehicle learns its hover thrust. Watch for oscillation and land if it shakes.",
+  "step1": "Hover in AltHold or Loiter for a minute so the vehicle learns its hover thrust (Stabilize doesn't learn it). Watch for oscillation and land if it shakes.",
   "step2": "Land and disarm, then raise the throttle mix to 0.5 and set the vertical acceleration controller from the learned hover thrust.",
   "hoverNow": "Learned hover thrust: {{value}}",
   "step3": "Set up the harmonic notch from a flight log:",
   "step4": "Fly autotune on each axis, then check the result on the tuning graph.",
-  "source": "From the ArduPilot tuning guide (Setting the Aircraft Up for Tuning). These are starting points for a typical frame; check every value before you fly."
+  "source": "From the ArduPilot tuning guide (Setting the Aircraft Up for Tuning). These are starting points for a typical frame; check every value before you fly.",
+  "step1Q": "Hover in QHOVER or QLOITER for a minute so the vehicle learns its VTOL hover thrust. Watch for oscillation and land if it shakes.",
+  "step4Q": "Fly QAUTOTUNE on each axis to tune the lift controller, then check the result on the tuning graph."
 }
