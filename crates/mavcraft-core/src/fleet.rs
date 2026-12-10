@@ -24,6 +24,7 @@ use crate::autopilot::{
 use crate::gcs::{CoreEvent, Gcs, LinkRef, GCS_SYSID};
 use crate::link::Connection;
 use crate::logging::OpKind;
+use crate::mission::{MissionItem, MissionType};
 use crate::param_names::{self, Convert};
 use crate::params::{self, ParamStore};
 use crate::state::{haversine_m, Telemetry, VehicleState};
@@ -185,6 +186,8 @@ pub struct FleetVehicle {
     pub gps_sats: u8,
     pub home_lat: f64,
     pub home_lon: f64,
+    /// Home's height above sea level, metres.
+    pub home_alt: f32,
     pub has_home: bool,
     pub dist_to_home: f32,
     pub wp_current: u16,
@@ -329,6 +332,23 @@ pub enum FleetAction {
     ChangeSpeed {
         speed: f32,
     },
+    /// Write a flight plan to each vehicle: its own entry in `missions`
+    /// (sysid, items, home first as in the app). A vehicle without an entry
+    /// is skipped. Every vehicle gets its own MISSION_COUNT exchange on its
+    /// own link, so the uploads run side by side.
+    UploadMission {
+        missions: Vec<(u8, Vec<MissionItem>)>,
+    },
+    /// Fly the mission on the vehicle: a vehicle on the ground that can take
+    /// off by command climbs to `alt` (or its entry in `alts`) first, then
+    /// every vehicle switches to its mission mode. ArduPilot on the ground
+    /// (rover, plane) also gets MISSION_START, which a landed copter or plane
+    /// in AUTO needs before it moves.
+    FlyMission {
+        alt: f32,
+        #[serde(default)]
+        alts: Vec<(u8, f32)>,
+    },
 }
 
 impl FleetAction {
@@ -353,6 +373,8 @@ impl FleetAction {
             FleetAction::MissionCurrent { seq } => format!("MISSION_CURRENT {seq}"),
             FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
             FleetAction::ChangeSpeed { speed } => format!("CHANGE_SPEED {speed}"),
+            FleetAction::UploadMission { .. } => "UPLOAD_MISSION".into(),
+            FleetAction::FlyMission { .. } => "FLY_MISSION".into(),
         }
     }
 }
@@ -689,7 +711,12 @@ impl Gcs {
         }
         if matches!(
             msg,
-            MavMessage::COMMAND_ACK(_) | MavMessage::PARAM_VALUE(_) | MavMessage::HEARTBEAT(_)
+            MavMessage::COMMAND_ACK(_)
+                | MavMessage::PARAM_VALUE(_)
+                | MavMessage::HEARTBEAT(_)
+                | MavMessage::MISSION_REQUEST_INT(_)
+                | MavMessage::MISSION_REQUEST(_)
+                | MavMessage::MISSION_ACK(_)
         ) {
             let mut subs = self.inner.fleet_subs.lock().unwrap();
             if !subs.is_empty() {
@@ -839,6 +866,7 @@ impl Gcs {
                     gps_sats: t.gps_sats,
                     home_lat: t.home_lat,
                     home_lon: t.home_lon,
+                    home_alt: t.home_alt,
                     has_home: t.has_home,
                     dist_to_home: t.dist_to_home,
                     wp_current: t.wp_current,
@@ -1632,34 +1660,34 @@ impl Gcs {
                     return Ok(Outcome::Skipped("airborne"));
                 }
                 let alt = alt_for(alts, sys).unwrap_or(*alt);
-                // Checked before arming: a rover or fixed-wing plane must
-                // never be armed by a takeoff it can't do.
-                let method = autopilot::takeoff_method(v.kind)
-                    .ok_or_else(|| Error::NotForVehicle("takeoff".into()))?;
-                if method == Takeoff::GuidedNavTakeoff && !tel.mode.eq_ignore_ascii_case("GUIDED") {
-                    self.mode_to(job, &v, "GUIDED")?;
-                }
-                if !tel.armed {
-                    self.arm_to(job, &v, true)?;
-                }
-                let p = match method {
-                    Takeoff::Px4NavTakeoff => {
-                        let t = self.fleet_tel(sys).unwrap_or(tel);
-                        let amsl = t.alt_msl - t.alt_rel + alt;
-                        [f32::NAN, 0.0, 0.0, f32::NAN, f32::NAN, f32::NAN, amsl]
-                    }
-                    Takeoff::GuidedNavTakeoff => [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
+                self.takeoff_to(job, &v, &tel, alt)?;
+            }
+            FleetAction::UploadMission { missions } => {
+                let Some((_, items)) = missions.iter().find(|(s, _)| *s == sys) else {
+                    return Ok(Outcome::Skipped("noMission"));
                 };
-                self.command_to(job, &v, MavCmd::MAV_CMD_NAV_TAKEOFF, p, "takeoff")?;
-                self.step(
-                    job,
-                    sys,
-                    FleetStep::Waiting {
-                        what: "climb".into(),
-                    },
-                );
-                if !self.wait_tel(sys, Duration::from_secs(10), |t| t.alt_rel > 1.0) {
-                    return Err(Error::Timeout("climb"));
+                self.upload_mission_to(job, &v, items)?;
+            }
+            FleetAction::FlyMission { alt, alts } => {
+                let m = autopilot::auto_mode(v.fw, v.class)
+                    .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+                let flying = airborne(&tel);
+                if flying && tel.mode.eq_ignore_ascii_case(m) {
+                    return Ok(Outcome::Skipped("alreadyInMode"));
+                }
+                let lift = !flying && autopilot::takeoff_method(v.kind).is_some();
+                if lift {
+                    let alt = alt_for(alts, sys).unwrap_or(*alt);
+                    self.takeoff_to(job, &v, &tel, alt)?;
+                }
+                self.mode_to(job, &v, m)?;
+                if !lift && !flying {
+                    if !self.fleet_tel(sys).is_some_and(|t| t.armed) {
+                        self.arm_to(job, &v, true)?;
+                    }
+                    if v.fw == Firmware::ArduPilot {
+                        self.command_to(job, &v, MavCmd::MAV_CMD_MISSION_START, [0.0; 7], "start")?;
+                    }
                 }
             }
             FleetAction::Mode { mode } => {
@@ -2372,6 +2400,121 @@ impl Gcs {
             thread::sleep(Duration::from_millis(50));
         }
         false
+    }
+
+    /// Arm if needed and climb to `alt` m above home, waiting until the
+    /// vehicle is off the ground.
+    fn takeoff_to(&self, job: u64, v: &Target, tel: &Telemetry, alt: f32) -> Result<(), Error> {
+        let sys = v.sys;
+        // Checked before arming: a rover or fixed-wing plane must never be
+        // armed by a takeoff it can't do.
+        let method = autopilot::takeoff_method(v.kind)
+            .ok_or_else(|| Error::NotForVehicle("takeoff".into()))?;
+        if method == Takeoff::GuidedNavTakeoff && !tel.mode.eq_ignore_ascii_case("GUIDED") {
+            self.mode_to(job, v, "GUIDED")?;
+        }
+        if !tel.armed {
+            self.arm_to(job, v, true)?;
+        }
+        let p = match method {
+            Takeoff::Px4NavTakeoff => {
+                let t = self.fleet_tel(sys).unwrap_or_else(|| tel.clone());
+                let amsl = t.alt_msl - t.alt_rel + alt;
+                [f32::NAN, 0.0, 0.0, f32::NAN, f32::NAN, f32::NAN, amsl]
+            }
+            Takeoff::GuidedNavTakeoff => [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
+        };
+        self.command_to(job, v, MavCmd::MAV_CMD_NAV_TAKEOFF, p, "takeoff")?;
+        self.step(
+            job,
+            sys,
+            FleetStep::Waiting {
+                what: "climb".into(),
+            },
+        );
+        if !self.wait_tel(sys, Duration::from_secs(10), |t| t.alt_rel > 1.0) {
+            return Err(Error::Timeout("climb"));
+        }
+        Ok(())
+    }
+
+    /// Write `items` (home first) to one fleet member over its own link.
+    fn upload_mission_to(&self, job: u64, v: &Target, items: &[MissionItem]) -> Result<(), Error> {
+        if items.len() < 2 {
+            return Err(Error::Rejected("empty mission".into()));
+        }
+        let px4;
+        let items = if v.fw == Firmware::Px4 {
+            px4 = crate::mission::px4_outgoing(items);
+            &px4[..]
+        } else {
+            items
+        };
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Sending {
+                what: "upload".into(),
+                attempt: 1,
+            },
+        );
+        // No other transfer with this vehicle meanwhile: another fleet upload
+        // waits for this vehicle's lock, and the active vehicle's own
+        // transfers (Write, Read, parameters) for the transaction lock.
+        let lock = self
+            .inner
+            .upload_locks
+            .lock()
+            .unwrap()
+            .entry(v.sys)
+            .or_default()
+            .clone();
+        let _own = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _tx = (self.target().0 == v.sys)
+            .then(|| self.inner.tx_lock.lock().unwrap_or_else(|e| e.into_inner()));
+        if !self.is_current(job, v.sys) {
+            return Err(Error::Cancelled);
+        }
+        let conn = v.conn()?;
+        let sub = self.fleet_subscribe();
+        let mt = crate::gcs::mav_mission_type(MissionType::Mission);
+        crate::gcs::upload_exchange(
+            items,
+            mt,
+            v.sys,
+            v.comp,
+            &|m| {
+                self.tx(&conn, m)
+                    .map(|_| ())
+                    .map_err(|e| Error::Io(e.to_string()))
+            },
+            &mut |wait| {
+                if !self.is_current(job, v.sys) {
+                    return Err(Error::Cancelled);
+                }
+                let end = Instant::now() + wait;
+                loop {
+                    let left = end.saturating_duration_since(Instant::now());
+                    match sub.0.recv_timeout(left) {
+                        Ok((s, l, m)) if s == v.sys && l == v.link_id => return Ok(Some(m)),
+                        Ok(_) => {}
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return Ok(None),
+                        Err(_) => return Err(Error::NotConnected),
+                    }
+                }
+            },
+            &|_| {},
+        )?;
+        if v.fw != Firmware::Px4 {
+            let cmds: Vec<u16> = items.iter().map(|i| i.command).collect();
+            if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&v.sys) {
+                e.state.set_mission_commands(cmds.clone());
+            }
+            if self.target().0 == v.sys {
+                self.inner.state.lock().unwrap().set_mission_commands(cmds);
+            }
+        }
+        Ok(())
     }
 
     fn mode_to(&self, job: u64, v: &Target, name: &str) -> Result<(), Error> {

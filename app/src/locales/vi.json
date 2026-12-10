@@ -2837,7 +2837,9 @@
       "setOrigin": "Đặt gốc EKF",
       "gimbal": "Ngắm gimbal",
       "missionCurrent": "Tiếp tục nhiệm vụ từ mục",
-      "jumpTag": "Nhảy tới thẻ"
+      "jumpTag": "Nhảy tới thẻ",
+      "uploadMission": "Tải lên nhiệm vụ",
+      "flyMission": "Bay nhiệm vụ"
     },
     "impact": {
       "arm": "Arm ở {{mode}}",
@@ -2886,7 +2888,8 @@
       "atItem": "Đã ở mục đó",
       "unsupported": "Chưa biết loại phương tiện: chỉ cho phép disarm",
       "notForVehicle": "Không áp dụng cho phương tiện này",
-      "noTakeoff": "Không tự cất cánh theo lệnh (dùng nhiệm vụ hoặc chế độ TAKEOFF)"
+      "noTakeoff": "Không tự cất cánh theo lệnh (dùng nhiệm vụ hoặc chế độ TAKEOFF)",
+      "noMission": "Không có nhiệm vụ cho phương tiện này"
     },
     "warn": {
       "linkLost": "Mất kết nối {{s}} s trước; lệnh có thể không tới nơi",
@@ -2983,7 +2986,9 @@
       "origin": "gốc EKF",
       "gimbal": "gimbal",
       "missionItem": "mục nhiệm vụ",
-      "jumpTag": "nhảy"
+      "jumpTag": "nhảy",
+      "upload": "tải lên nhiệm vụ",
+      "start": "bắt đầu nhiệm vụ"
     },
     "fail": {
       "rejected": "Bị từ chối{{detail}}",
