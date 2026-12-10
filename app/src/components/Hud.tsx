@@ -52,6 +52,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     stale: "",
     staleNever: "",
     staleAge: "",
+    satellite: "",
     user: {},
   });
   labels.current = {
@@ -70,6 +71,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     stale: t("hud.stale"),
     staleNever: t("hud.staleNever"),
     staleAge: t("hud.staleAge", { s: "\u0001" }),
+    satellite: t("highLatency.hud"),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
 
@@ -111,6 +113,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       draw(ctx, w, h, tel, sm, mode, transparent, labels.current);
       // Old data is never drawn as live: a red badge says so and how old it is.
       if (tel && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, labels.current);
+      // Over a satellite link the values come every few seconds and attitude is old: an amber badge says so.
+      else if (tel?.high_latency) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, labels.current, true);
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -151,16 +155,20 @@ type Smooth = {
 };
 const STALE_RED = "#e5484d";
 const STALE_TEXT = "#ff8a8d";
+const SAT_AMBER = "#f2a72c";
+const SAT_TEXT = "#f5c060";
 
 /**
  * No telemetry: a dark pill with a red outline under the heading box says why
  * and for how long. Nothing else is dimmed or covered, so live video behind
  * the HUD stays fully visible when only the telemetry link is down.
  */
-function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, now: number, L: Labels) {
+function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, now: number, L: Labels, satellite = false) {
   const s = Math.min(w / 560, h / 360) * 1.1;
   const age = staleAge(ageMs, L.staleAge);
-  const main = age ? L.stale : L.staleNever;
+  const main = satellite ? L.satellite : age ? L.stale : L.staleNever;
+  const tone = satellite ? SAT_AMBER : STALE_RED;
+  const text = satellite ? SAT_TEXT : STALE_TEXT;
   const sans = `600 ${Math.round(10.5 * s * 10) / 10}px Inter, system-ui, sans-serif`;
   const mono = `500 ${Math.round(10 * s * 10) / 10}px "JetBrains Mono", ui-monospace, monospace`;
   c.save();
@@ -174,7 +182,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   const y = (40 * s) / 1.1;
   const mid = y + ph / 2;
   c.fillStyle = "rgba(14,14,16,0.78)";
-  c.strokeStyle = STALE_RED;
+  c.strokeStyle = tone;
   c.lineWidth = 1;
   c.shadowColor = "rgba(0,0,0,0.5)";
   c.shadowBlur = 6;
@@ -183,8 +191,8 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.fill();
   c.shadowBlur = 0;
   c.stroke();
-  // Red status dot with a slow breathing halo.
-  c.fillStyle = STALE_RED;
+  // Status dot with a slow breathing halo.
+  c.fillStyle = tone;
   c.globalAlpha = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(now / 320));
   c.beginPath();
   c.arc(x + 10 * s, mid, 5.5 * s, 0, Math.PI * 2);
@@ -196,7 +204,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.textAlign = "left";
   c.textBaseline = "middle";
   c.font = sans;
-  c.fillStyle = STALE_TEXT;
+  c.fillStyle = text;
   c.fillText(main, x + 19 * s, mid + 0.5);
   if (age) {
     c.font = mono;
@@ -205,7 +213,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.restore();
 }
 
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge", string> & {
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge" | "satellite", string> & {
   user: Record<string, string>;
 };
 

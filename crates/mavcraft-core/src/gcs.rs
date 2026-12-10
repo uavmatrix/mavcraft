@@ -26,6 +26,7 @@ mod eventlog;
 mod flight;
 mod follow;
 mod formation;
+mod high_latency;
 mod logs;
 mod rtk;
 mod serial_ports;
@@ -33,6 +34,7 @@ mod terrain;
 mod tracker;
 
 pub use dronecan::{CanBusView, CanState};
+pub use high_latency::HighLatencyLink;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -286,6 +288,8 @@ pub(crate) struct Inner {
     pub(crate) transponder: Mutex<crate::transponder::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
+    /// Every battery of the active vehicle (see `battery.rs`).
+    pub(crate) battery: Mutex<crate::battery::Store>,
     /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
     pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
@@ -321,6 +325,8 @@ pub(crate) struct Inner {
     /// Last time the supervisor asked the vehicle for the item it is flying
     /// (see `nav_command_tick`), and which seq.
     pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
+    /// High latency (satellite) links and their counters.
+    pub(crate) hl: Mutex<high_latency::HlLinks>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -364,6 +370,7 @@ impl Gcs {
                 payload: Default::default(),
                 transponder: Default::default(),
                 proximity: Default::default(),
+                battery: Default::default(),
                 remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
@@ -385,6 +392,7 @@ impl Gcs {
                 terrain: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
+                hl: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.
@@ -479,6 +487,23 @@ impl Gcs {
         v
     }
 
+    /// Every open link's URL and connection.
+    pub(crate) fn open_links(&self) -> Vec<LinkRef> {
+        let first = self.inner.link.lock().unwrap();
+        let extra = self.inner.extra_links.lock().unwrap();
+        first
+            .iter()
+            .chain(extra.iter())
+            .filter_map(|l| {
+                l.conn.as_ref().map(|c| LinkRef {
+                    id: l.id,
+                    url: l.url.clone(),
+                    conn: c.clone(),
+                })
+            })
+            .collect()
+    }
+
     fn open_link(&self, cfg: &LinkConfig) -> Result<ActiveLink, Error> {
         let (conn, guard) = cfg.open_guarded()?;
         let conn = Arc::new(conn);
@@ -490,6 +515,7 @@ impl Gcs {
             url: url.clone(),
             conn: conn.clone(),
         };
+        self.hl_link_opened(&conn, &url);
         let reader = {
             let me = self.clone();
             let stop = stop.clone();
@@ -636,6 +662,8 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // The next vehicle may reuse this one's system id: forget its packs.
+        *self.inner.battery.lock().unwrap() = Default::default();
     }
 
     /// The link to the active vehicle (the one it was heard on), else the first link.
@@ -662,6 +690,7 @@ impl Gcs {
             match conn.recv_raw() {
                 Ok(raw) => {
                     errors = 0;
+                    self.hl_count_rx(&src, logs::raw_bytes(&raw).len());
                     self.forward_rx(&raw);
                     self.transponder_on_raw(&raw);
                     self.remote_id_on_raw(&raw);
@@ -684,6 +713,7 @@ impl Gcs {
                         errors += 1;
                         if errors > 50 {
                             log::warn!(target: "mavcraft::link", "{} read failing: {e}", src.url);
+                            self.hl_link_closed(&conn);
                             self.reader_failed(src.id, e.to_string());
                             return;
                         }
@@ -692,6 +722,7 @@ impl Gcs {
                 }
             }
         }
+        self.hl_link_closed(&conn);
     }
 
     /// A reader gave up on its link: drop the link without joining ourselves.
@@ -817,6 +848,12 @@ impl Gcs {
             hdr.component_id,
             &msg,
         );
+        // On a high latency link it stands in for the heartbeat and telemetry.
+        if let (MavMessage::HIGH_LATENCY2(h), Some(src)) = (&msg, src) {
+            if self.high_latency_on_message(&hdr, h, src) {
+                return;
+            }
+        }
         // ADS-B traffic counts from any system and component: the autopilot,
         // or a receiver with its own MAVLink id (e.g. a uAvionix ping).
         match &msg {
@@ -915,10 +952,10 @@ impl Gcs {
         } else if sysid != target {
             return;
         }
-        // The same id heard on another link is a different (unpaired) vehicle.
+        // The same id heard on another link is a different (unpaired)
+        // vehicle, unless it is the vehicle's high latency link taking over.
         if let Some(src) = src {
-            let own = self.inner.fleet.lock().unwrap().link_of(sysid);
-            if own.is_some_and(|id| id != src.id) {
+            if !self.inner.fleet.lock().unwrap().heard_on(sysid, src.id) {
                 return;
             }
         }
@@ -926,6 +963,8 @@ impl Gcs {
         self.payload_on_message(&hdr, &msg);
         // Proximity: from the autopilot or a companion computer.
         self.proximity_on_message(&hdr, &msg);
+        // Batteries: from the autopilot or a smart battery of its own.
+        self.battery_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
@@ -1078,6 +1117,10 @@ impl Gcs {
     }
 
     pub(crate) fn on_vehicle_found(&self) {
+        // Over a satellite link: no streams or downloads (see `high_latency`).
+        if self.on_high_latency() {
+            return;
+        }
         self.request_streams();
         let _ = self.command_long(
             MavCmd::MAV_CMD_REQUEST_MESSAGE,
@@ -1232,7 +1275,12 @@ impl Gcs {
                 return Err(Error::Cancelled);
             }
         }
+        let held = self.hl_holds(&conn, msg);
         self.tx(&conn, msg).map_err(|e| Error::Io(e.to_string()))?;
+        if held {
+            // Kept off a high latency link: not sent.
+            return Err(Error::HighLatency);
+        }
         Ok(())
     }
 
@@ -1247,6 +1295,7 @@ impl Gcs {
 
     pub fn telemetry(&self) -> Telemetry {
         let mut t = self.inner.state.lock().unwrap().snapshot();
+        t.high_latency = self.on_high_latency();
         self.patch_replay_telemetry(&mut t);
         t
     }
@@ -1506,6 +1555,12 @@ impl Gcs {
         if !any_kind && !autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
         }
+        // Over a high latency link the answer takes seconds; ask less often.
+        let (attempts, wait) = if self.on_high_latency() {
+            (2u8, crate::high_latency::ACK_TIMEOUT)
+        } else {
+            (3u8, Duration::from_millis(1500))
+        };
         let sub = self.subscribe();
         // What the vehicle said lately: repeating chatter is not the reason.
         let recent = self.recent_texts(Duration::from_secs(60));
@@ -1518,7 +1573,7 @@ impl Gcs {
                 }
             }
         };
-        for attempt in 0..3u8 {
+        for attempt in 0..attempts {
             self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                 param1: p[0],
                 param2: p[1],
@@ -1532,7 +1587,7 @@ impl Gcs {
                 target_component: comp,
                 confirmation: attempt,
             }))?;
-            let ack = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+            let ack = wait_for(&sub, wait, |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
                 m => {
                     hear(m, &mut said);
@@ -1680,8 +1735,13 @@ impl Gcs {
             MavCmd::MAV_CMD_DO_SET_MODE,
             [p1, p2, p3, 0.0, 0.0, 0.0, 0.0],
         )?;
-        // Confirm via heartbeat.
-        let deadline = Instant::now() + Duration::from_secs(3);
+        // Confirm via heartbeat (over a high latency link, the next HIGH_LATENCY2).
+        let deadline = Instant::now()
+            + if self.on_high_latency() {
+                crate::high_latency::CONFIRM_TIMEOUT
+            } else {
+                Duration::from_secs(3)
+            };
         while Instant::now() < deadline {
             if self.telemetry().mode.eq_ignore_ascii_case(mode.name) {
                 return Ok(());
@@ -1811,7 +1871,27 @@ impl Gcs {
         let kind = self.require_kind()?;
         let m = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-        self.set_mode_on(kind, m)
+        // The vehicle this start is for: a switch to another one while the
+        // mode change waits must not send MISSION_START to that one.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let target = self.require_vehicle()?;
+        self.set_mode_on(kind, m)?;
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen
+            || self.target() != target
+            || self.vehicle_kind() != kind
+        {
+            return Err(Error::VehicleChanged);
+        }
+        // An armed ArduCopter sits on the ground in AUTO until the throttle
+        // is raised; MISSION_START takes off. ArduCopter ignores it while
+        // its mission is already running, so a flying copter is unaffected.
+        if autopilot::needs_mission_start(kind) && self.telemetry().armed {
+            self.command_long(
+                MavCmd::MAV_CMD_MISSION_START,
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )?;
+        }
+        Ok(())
     }
 
     /// Refuse commands that must never reach an armed vehicle (reboot, tests,
@@ -1844,6 +1924,7 @@ impl Gcs {
         // bumps the generation first) cancels it.
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_fast_link()?;
         {
             // Check and claim under one lock, before waiting on the transaction lock.
             let mut store = self.inner.params.lock().unwrap();
@@ -1977,6 +2058,7 @@ impl Gcs {
     /// release's name for the one the vehicle has, like [`Gcs::param`]).
     fn set_param_inner(&self, asked: &str, value: f64) -> Result<f64, Error> {
         let (sys, comp) = self.require_vehicle()?;
+        self.require_fast_link()?;
         let (name, ptype, fw, alias) = {
             let s = self.inner.params.lock().unwrap();
             let (p, alias) = s
@@ -2027,6 +2109,7 @@ impl Gcs {
     pub fn mission_download_of(&self, kind: MissionType) -> Result<Vec<MissionItem>, Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
         let mut count = None;
@@ -2151,19 +2234,9 @@ impl Gcs {
         Ok(r)
     }
 
-    /// Start the mission now, also from the ground: switch to the mission mode
-    /// and, on ArduPilot, send MISSION_START, without which an armed copter
-    /// sits on the ground in AUTO until the throttle stick is raised. A
-    /// mission that is already running is left alone.
+    /// Start the mission now, also from the ground (see `start_mission`).
     pub fn mission_start_now(&self) -> Result<(), Error> {
-        self.start_mission()?;
-        if self.firmware() == Firmware::ArduPilot && self.telemetry().armed {
-            self.command_long(
-                MavCmd::MAV_CMD_MISSION_START,
-                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            )?;
-        }
-        Ok(())
+        self.start_mission()
     }
 
     /// Continue the mission at item `seq` (UI numbering, home = 0) in the
@@ -2211,6 +2284,7 @@ impl Gcs {
             items
         };
         let (sys, comp) = self.require_vehicle()?;
+        self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
         let total = items.len();
@@ -2247,6 +2321,7 @@ impl Gcs {
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {
             self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
@@ -2298,6 +2373,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 10 == 3 {
             g.nav_command_tick();
+        }
+        if tick % 10 == 6 {
+            g.high_latency_tick();
         }
         tick = tick.wrapping_add(1);
     }

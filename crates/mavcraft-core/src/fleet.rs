@@ -55,6 +55,70 @@ pub(crate) struct Entry {
     pub(crate) params: Option<ParamStore>,
     /// Latest warning or error text (severity <= 4) and when it came.
     pub(crate) warning: Option<(Instant, String)>,
+    /// Its own link is a high latency (satellite) link: slower health limits.
+    pub(crate) hl_primary: bool,
+    /// A high latency link that also reaches it, taken over when its own
+    /// link is lost.
+    pub(crate) hl: Option<HlRoute>,
+    /// The ordinary link it had before that link closed and it moved to
+    /// the high latency one: heard there again, it moves back.
+    pub(crate) left_url: Option<String>,
+}
+
+/// The backup high latency link of a vehicle.
+pub(crate) struct HlRoute {
+    pub(crate) link_id: u32,
+    pub(crate) url: String,
+    pub(crate) conn: Arc<Connection>,
+    /// Last message from the vehicle over it.
+    pub(crate) last_seen: Instant,
+}
+
+impl Entry {
+    /// Heard over its high latency link now: its own link is a high latency
+    /// one, or its own link is lost and the backup is not.
+    pub(crate) fn on_hl(&self) -> bool {
+        self.hl_primary || self.hl_takeover()
+    }
+
+    /// Its own link is lost and the backup high latency link is heard.
+    pub(crate) fn hl_takeover(&self) -> bool {
+        self.hl.as_ref().is_some_and(|r| {
+            self.last_seen.elapsed() > LOST_AFTER
+                && r.last_seen.elapsed() < crate::high_latency::LOST_AFTER
+        })
+    }
+
+    /// Whether a message from `link_id` is this vehicle on a link it is
+    /// using now (its own, or the backup during a takeover).
+    pub(crate) fn heard_on(&self, link_id: u32) -> bool {
+        self.link_id == link_id
+            || (self.hl_takeover() && self.hl.as_ref().is_some_and(|r| r.link_id == link_id))
+    }
+
+    /// Time since the vehicle was last heard on the link it is using.
+    fn route_age(&self) -> Duration {
+        match &self.hl {
+            Some(r) if self.hl_takeover() => r.last_seen.elapsed(),
+            _ => self.last_seen.elapsed(),
+        }
+    }
+
+    /// The link id commands and their answers use.
+    fn route_link_id(&self) -> u32 {
+        match &self.hl {
+            Some(r) if self.hl_takeover() => r.link_id,
+            _ => self.link_id,
+        }
+    }
+
+    /// The connection commands go out on.
+    fn route_conn(&self) -> Arc<Connection> {
+        match &self.hl {
+            Some(r) if self.hl_takeover() => r.conn.clone(),
+            _ => self.conn.clone(),
+        }
+    }
 }
 
 /// A vehicle heard that is not paired (or a paired id heard on another link).
@@ -138,8 +202,23 @@ impl Fleet {
         };
     }
 
+    /// The connection to reach a vehicle on: its own link, or its high
+    /// latency link while that has taken over.
     pub(crate) fn conn_of(&self, sysid: u8) -> Option<Arc<Connection>> {
-        self.vehicles.get(&sysid).map(|e| e.conn.clone())
+        self.vehicles.get(&sysid).map(Entry::route_conn)
+    }
+
+    /// The vehicle is heard over a high latency link now.
+    pub(crate) fn on_hl(&self, sysid: u8) -> bool {
+        self.vehicles.get(&sysid).is_some_and(Entry::on_hl)
+    }
+
+    /// A message from `sysid` on `link_id` comes over a link the vehicle is
+    /// using (unknown vehicles: any link).
+    pub(crate) fn heard_on(&self, sysid: u8, link_id: u32) -> bool {
+        self.vehicles
+            .get(&sysid)
+            .is_none_or(|e| e.heard_on(link_id))
     }
 }
 
@@ -161,6 +240,8 @@ pub struct FleetVehicle {
     /// The link it is heard on (URL).
     pub link: String,
     pub health: LinkHealth,
+    /// Heard only over a high latency (satellite) link now.
+    pub high_latency: bool,
     /// ms since the last message.
     pub age_ms: u64,
     pub mode: String,
@@ -175,6 +256,8 @@ pub struct FleetVehicle {
     pub gps_lon: f64,
     pub has_gps_pos: bool,
     pub alt_rel: f32,
+    /// Altitude above mean sea level (m).
+    pub alt_msl: f32,
     pub heading: f32,
     pub groundspeed: f32,
     pub climb: f32,
@@ -438,11 +521,40 @@ pub(crate) struct Target {
     pub(crate) kind: Kind,
     /// Weak, so a running command never keeps a closed link's socket open.
     conn: Weak<Connection>,
+    /// Reached over a high latency (satellite) link now: slow answers.
+    pub(crate) slow: bool,
 }
 
 impl Target {
     pub(crate) fn conn(&self) -> Result<Arc<Connection>, Error> {
         self.conn.upgrade().ok_or(Error::NotConnected)
+    }
+
+    /// How long to wait for a command's ACK.
+    fn ack_wait(&self) -> Duration {
+        if self.slow {
+            crate::high_latency::ACK_TIMEOUT
+        } else {
+            Duration::from_millis(1500)
+        }
+    }
+
+    /// How long to wait for a change to show in the vehicle's telemetry.
+    fn confirm_wait(&self) -> Duration {
+        if self.slow {
+            crate::high_latency::CONFIRM_TIMEOUT
+        } else {
+            Duration::from_secs(3)
+        }
+    }
+
+    /// Tries per command: fewer over a slow link.
+    fn attempts(&self) -> u8 {
+        if self.slow {
+            2
+        } else {
+            3
+        }
     }
 }
 
@@ -518,9 +630,40 @@ impl Gcs {
             if f.ignored.contains(&sysid) {
                 return;
             }
+            // Back on the ordinary link it had before moving to the high
+            // latency one (the same address, the same autopilot): move back
+            // and keep the high latency link as its backup.
+            if let (MavMessage::HEARTBEAT(h), Some(e)) = (msg, f.vehicles.get_mut(&sysid)) {
+                if e.hl_primary
+                    && e.link_id != src.id
+                    && e.left_url.as_deref() == Some(src.url.as_str())
+                    && hdr.component_id == e.compid
+                    && e.firmware == Firmware::from_autopilot(h.autopilot)
+                    && e.class == VehicleClass::from_mav_type(h.mavtype)
+                {
+                    log::info!(target: "mavcraft::link",
+                        "vehicle {sysid}: back on {}", src.url);
+                    let sat = HlRoute {
+                        link_id: e.link_id,
+                        url: std::mem::take(&mut e.link_url),
+                        conn: e.conn.clone(),
+                        last_seen: e.last_seen,
+                    };
+                    e.link_id = src.id;
+                    e.link_url = src.url.clone();
+                    e.conn = src.conn.clone();
+                    e.last_seen = Instant::now();
+                    e.hl_primary = false;
+                    e.left_url = None;
+                    e.hl = Some(sat);
+                    f.candidates.remove(&(sysid, src.id));
+                }
+            }
             // A paired id heard on a different link than its own is not trusted:
             // it may be another vehicle with the same id. It shows as a candidate.
-            let foreign = f.vehicles.get(&sysid).is_some_and(|e| e.link_id != src.id);
+            let foreign = f.vehicles.get(&sysid).is_some_and(|e| {
+                e.link_id != src.id && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+            });
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
                     let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype);
@@ -578,6 +721,9 @@ impl Gcs {
                                 health: LinkHealth::Ok,
                                 params: None,
                                 warning: None,
+                                hl_primary: self.is_hl_link(&src.url),
+                                hl: None,
+                                left_url: None,
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
@@ -589,9 +735,18 @@ impl Gcs {
                 }
             }
             if let Some(e) = f.vehicles.get_mut(&sysid) {
-                if hdr.component_id == e.compid && e.link_id == src.id {
+                if hdr.component_id == e.compid && e.link_id != src.id {
+                    // Its backup high latency link: keeps that route alive;
+                    // the state follows it only while it has taken over.
+                    if let Some(r) = e.hl.as_mut().filter(|r| r.link_id == src.id) {
+                        r.last_seen = Instant::now();
+                    }
+                }
+                if hdr.component_id == e.compid && e.heard_on(src.id) {
                     let now = Instant::now();
-                    e.last_seen = now;
+                    if e.link_id == src.id {
+                        e.last_seen = now;
+                    }
                     // Keep the type current: the same id can come back as
                     // another vehicle (a swapped airframe on the same radio).
                     if let MavMessage::HEARTBEAT(h) = msg {
@@ -699,10 +854,18 @@ impl Gcs {
         {
             let mut f = self.inner.fleet.lock().unwrap();
             for (sys, e) in f.vehicles.iter_mut() {
-                let age = e.last_seen.elapsed();
-                let h = if age > LOST_AFTER {
+                let age = e.route_age();
+                let (stale, lost) = if e.on_hl() {
+                    (
+                        crate::high_latency::STALE_AFTER,
+                        crate::high_latency::LOST_AFTER,
+                    )
+                } else {
+                    (STALE_AFTER, LOST_AFTER)
+                };
+                let h = if age > lost {
                     LinkHealth::Lost
-                } else if age > STALE_AFTER {
+                } else if age > stale {
                     LinkHealth::Stale
                 } else {
                     LinkHealth::Ok
@@ -743,12 +906,31 @@ impl Gcs {
     pub(crate) fn fleet_drop_link(&self, link_id: u32) {
         let gone: Vec<u8> = {
             let mut f = self.inner.fleet.lock().unwrap();
-            let gone: Vec<u8> = f
-                .vehicles
-                .iter()
-                .filter(|(_, e)| e.link_id == link_id)
-                .map(|(s, _)| *s)
-                .collect();
+            let mut gone = Vec::new();
+            for (s, e) in f.vehicles.iter_mut() {
+                // A backup route over the closed link is gone too.
+                if e.hl.as_ref().is_some_and(|r| r.link_id == link_id) {
+                    e.hl = None;
+                }
+                if e.link_id != link_id {
+                    continue;
+                }
+                // Still heard over a high latency link: keep the vehicle and
+                // move it there, until its own link is heard again.
+                match e.hl.take() {
+                    Some(r) if r.last_seen.elapsed() < crate::high_latency::LOST_AFTER => {
+                        log::info!(target: "mavcraft::link",
+                            "vehicle {s}: link closed, staying on {}", r.url);
+                        e.left_url = Some(std::mem::take(&mut e.link_url));
+                        e.link_id = r.link_id;
+                        e.link_url = r.url;
+                        e.conn = r.conn;
+                        e.last_seen = r.last_seen;
+                        e.hl_primary = true;
+                    }
+                    _ => gone.push(*s),
+                }
+            }
             for s in &gone {
                 f.vehicles.remove(s);
             }
@@ -809,7 +991,8 @@ impl Gcs {
                     active: *sys == active,
                     link: e.link_url.clone(),
                     health: e.health,
-                    age_ms: e.last_seen.elapsed().as_millis() as u64,
+                    age_ms: e.route_age().as_millis() as u64,
+                    high_latency: e.on_hl(),
                     airborne: airborne(&t),
                     mode: t.mode,
                     armed: t.armed,
@@ -820,6 +1003,7 @@ impl Gcs {
                     gps_lon: t.gps_lon,
                     has_gps_pos: t.has_gps_pos,
                     alt_rel: t.alt_rel,
+                    alt_msl: t.alt_msl,
                     heading: t.heading,
                     groundspeed: t.groundspeed,
                     climb: t.climb,
@@ -1080,6 +1264,9 @@ impl Gcs {
                     health: LinkHealth::Ok,
                     params: None,
                     warning: None,
+                    hl_primary: self.is_hl_link(&c.link_url),
+                    hl: None,
+                    left_url: None,
                 },
             );
             (c.firmware, c.class, c.link_url, c.conn, key.1)
@@ -1204,6 +1391,7 @@ impl Gcs {
                     // Only parameters are written here, never a mode or a command.
                     kind: Kind::new(c.firmware, c.class, 0, None),
                     conn: Arc::downgrade(&c.conn),
+                    slow: false,
                 },
                 *link_id,
             )
@@ -1485,14 +1673,16 @@ impl Gcs {
         let f = self.inner.fleet.lock().unwrap();
         let e = f.vehicles.get(&sys).ok_or(Error::UnknownVehicle(sys))?;
         let kind = entry_kind(e, e.state.telemetry.mav_type);
+        // During a satellite takeover, commands and their answers go over the backup.
         Ok(Target {
             sys,
             comp: e.compid,
-            link_id: e.link_id,
+            link_id: e.route_link_id(),
             fw: kind.firmware,
             class: kind.class,
             kind,
-            conn: Arc::downgrade(&e.conn),
+            conn: Arc::downgrade(&e.route_conn()),
+            slow: e.on_hl(),
         })
     }
 
@@ -1688,10 +1878,25 @@ impl Gcs {
             FleetAction::StartMission => {
                 let m = autopilot::auto_mode(v.fw, v.class)
                     .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-                if tel.mode.eq_ignore_ascii_case(m) {
+                let start =
+                    v.fw == Firmware::ArduPilot && v.class == VehicleClass::Copter && tel.armed;
+                if tel.mode.eq_ignore_ascii_case(m) && !start {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
-                self.mode_to(job, &v, m)?;
+                if !tel.mode.eq_ignore_ascii_case(m) {
+                    self.mode_to(job, &v, m)?;
+                }
+                // An armed ArduCopter on the ground waits in AUTO for the
+                // throttle; MISSION_START takes off (ignored while it runs).
+                if start {
+                    self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_MISSION_START,
+                        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                        "mission",
+                    )?;
+                }
             }
             FleetAction::Hold => {
                 if !tel.armed {
@@ -1865,7 +2070,7 @@ impl Gcs {
                         what: "missionItem".into(),
                     },
                 );
-                if !self.wait_tel(sys, Duration::from_secs(3), |t| t.wp_current == *seq) {
+                if !self.wait_tel(sys, v.confirm_wait(), |t| t.wp_current == *seq) {
                     return Err(Error::Timeout("mission item"));
                 }
             }
@@ -1946,7 +2151,7 @@ impl Gcs {
         what: &str,
     ) -> Result<(), Error> {
         let sub = self.fleet_subscribe();
-        for attempt in 0..3u8 {
+        for attempt in 0..v.attempts() {
             if !self.is_current(job, v.sys) {
                 return Err(Error::Cancelled);
             }
@@ -1977,16 +2182,10 @@ impl Gcs {
                 }),
             )
             .map_err(|e| Error::Io(e.to_string()))?;
-            let ack = wait_fleet(
-                &sub,
-                v.sys,
-                Some(v.link_id),
-                Duration::from_millis(1500),
-                |m| match m {
-                    MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
-                    _ => None,
-                },
-            );
+            let ack = wait_fleet(&sub, v.sys, Some(v.link_id), v.ack_wait(), |m| match m {
+                MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
+                _ => None,
+            });
             match ack {
                 Some(MavResult::MAV_RESULT_ACCEPTED) | Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
                     return Ok(())
@@ -2014,7 +2213,7 @@ impl Gcs {
         what: &str,
     ) -> Result<(), Error> {
         let sub = self.fleet_subscribe();
-        for attempt in 0..3u8 {
+        for attempt in 0..v.attempts() {
             if !self.is_current(job, v.sys) {
                 return Err(Error::Cancelled);
             }
@@ -2043,16 +2242,10 @@ impl Gcs {
                 }),
             )
             .map_err(|e| Error::Io(e.to_string()))?;
-            let ack = wait_fleet(
-                &sub,
-                v.sys,
-                Some(v.link_id),
-                Duration::from_millis(1500),
-                |m| match m {
-                    MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
-                    _ => None,
-                },
-            );
+            let ack = wait_fleet(&sub, v.sys, Some(v.link_id), v.ack_wait(), |m| match m {
+                MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
+                _ => None,
+            });
             match ack {
                 Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
                 Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
@@ -2243,7 +2436,7 @@ impl Gcs {
                 what: "mode".into(),
             },
         );
-        if self.wait_tel(v.sys, Duration::from_secs(3), |t| {
+        if self.wait_tel(v.sys, v.confirm_wait(), |t| {
             t.mode.eq_ignore_ascii_case(mode.name)
         }) {
             Ok(())
@@ -2267,7 +2460,7 @@ impl Gcs {
                 what: if arm { "armed" } else { "disarmed" }.into(),
             },
         );
-        if self.wait_tel(v.sys, Duration::from_secs(3), |t| t.armed == arm) {
+        if self.wait_tel(v.sys, v.confirm_wait(), |t| t.armed == arm) {
             Ok(())
         } else {
             Err(Error::Timeout("arming"))
@@ -2284,6 +2477,10 @@ impl Gcs {
     /// release (`RTL_ALT` / `RTL_ALT_M`), asking for both at once. The value is
     /// in the unit of `name`; see [`crate::param_names`].
     fn find_param_on(&self, v: &Target, name: &str) -> Option<FoundParam> {
+        // Parameters don't go over a satellite link.
+        if v.slow {
+            return None;
+        }
         let alias = if v.fw == Firmware::Px4 {
             None
         } else {
@@ -2338,6 +2535,9 @@ impl Gcs {
 
     /// Read a parameter by name from a fleet member: (type, raw value decoded).
     fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
+        if v.slow {
+            return None;
+        }
         let sub = self.fleet_subscribe();
         for _ in 0..2 {
             let _ = self.tx(
