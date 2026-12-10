@@ -9,7 +9,7 @@ import { startJoyBridge } from "../lib/joystick";
 import { pageWindowTitle, type PageRef } from "../lib/pageWindows";
 import { useApp } from "../lib/store";
 import { ParamsView } from "../views/ParamsView";
-import { SetupView, type SetupPage } from "../views/SetupView";
+import { SetupView } from "../views/SetupView";
 import { ToolsView } from "../views/ToolsView";
 import { PopoutShell } from "./WindowShell";
 
@@ -27,7 +27,7 @@ export function DetachedPage({ page }: { page: PageRef }) {
   return (
     // isolate: a page's map (log review, CAN bus) keeps Leaflet's z-indexes under the menus.
     <PopoutShell className="bg-bg text-fg overflow-hidden isolate" data-page-window={page.view === "params" ? "params" : `${page.view}:${page.page}`}>
-      {page.view === "params" ? <ParamsView windowed /> : page.view === "tools" ? <ToolsView only={page.page} /> : <SetupView only={page.page as SetupPage} />}
+      {page.view === "params" ? <ParamsView windowed /> : page.view === "tools" ? <ToolsView only={page.page} /> : <SetupView only={page.page} />}
     </PopoutShell>
   );
 }

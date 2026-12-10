@@ -32,7 +32,10 @@ export function PageMenu() {
   const page = menu ? parsePageKey(menu.key) : null;
   if (!menu || !page) return null;
   return (
-    <div className="fixed inset-0 z-2100" onMouseDown={closePageMenu} onContextMenu={(e) => (e.preventDefault(), closePageMenu())}>
+    <div className="fixed inset-0 z-2100" onMouseDown={closePageMenu} onContextMenu={(e) => {
+        e.preventDefault();
+        closePageMenu();
+      }}>
       <div
         ref={ref}
         role="menu"

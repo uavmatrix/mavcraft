@@ -45,8 +45,8 @@ import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HELI_PAGES, "rtk", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
-export type SetupPage = (typeof SETUP_PAGES)[number];
+import { SETUP_PAGES, type SetupPage } from "../lib/setupPages";
+export { SETUP_PAGES, type SetupPage };
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
 const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
@@ -80,7 +80,7 @@ export function openSetup(page: SetupPage) {
 export function SetupView({ only }: { only?: SetupPage } = {}) {
   const { t } = useTranslation();
   const stored = useApp((s) => s.setupPage) as SetupPage;
-  const page: SetupPage = only ?? (SETUP_PAGES.includes(stored) ? stored : "frame");
+  const page: SetupPage = only && SETUP_PAGES.includes(only) ? only : SETUP_PAGES.includes(stored) ? stored : "frame";
   const set = useApp((s) => s.set);
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);

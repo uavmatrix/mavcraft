@@ -13,22 +13,24 @@ import i18n from "../i18n";
 import branding from "../branding.json";
 import { mainOnly } from "./popout";
 import { useApp } from "./store";
+import { isSetupPage, type SetupPage } from "./setupPages";
 import { TOOLS_PAGES, type ToolsPage } from "./tools";
 
 /** "setup:<page>", "tools:<page>" or "params". */
 export type PageKey = string;
 
-export type PageRef = { view: "setup"; page: string } | { view: "tools"; page: ToolsPage } | { view: "params" };
+export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" };
 
 /** What a page key names, or null for one that is not (or no longer) a page. */
 export function parsePageKey(key: unknown): PageRef | null {
   if (typeof key !== "string") return null;
   if (key === "params") return { view: "params" };
-  const m = /^(setup|tools):([A-Za-z]+)$/.exec(key);
-  if (!m) return null;
-  if (m[1] === "tools") return (TOOLS_PAGES as readonly string[]).includes(m[2]) ? { view: "tools", page: m[2] as ToolsPage } : null;
-  // Setup's page list lives with its view; every page there has a name here.
-  return i18n.exists(`setup.pages.${m[2]}`) ? { view: "setup", page: m[2] } : null;
+  // Checked against the real page lists, so a saved or typed key never reaches a view as an unknown page.
+  const [view, page, ...rest] = key.split(":");
+  if (rest.length) return null;
+  if (view === "tools") return (TOOLS_PAGES as readonly string[]).includes(page) ? { view: "tools", page: page as ToolsPage } : null;
+  if (view === "setup") return isSetupPage(page) ? { view: "setup", page } : null;
+  return null;
 }
 
 export function pageKey(r: PageRef): PageKey {
@@ -44,6 +46,7 @@ export const pageWindowLabel = (key: PageKey) => LABEL_PREFIX + key.replace(":",
 export function pageOfLabel(label: string): PageKey | null {
   if (!label.startsWith(LABEL_PREFIX)) return null;
   const rest = label.slice(LABEL_PREFIX.length);
+  // Page ids have no "-": the first one splits the view from the page.
   const key = rest === "params" ? rest : rest.replace("-", ":");
   return parsePageKey(key) ? key : null;
 }

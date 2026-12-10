@@ -29,7 +29,7 @@ export function windowFor(hash: string): WindowInfo {
   if (hash === "#hud") return { kind: "hud" };
   if (hash === "#map") return { kind: "map" };
   if (/^#gadgets=\w+$/.test(hash)) return { kind: "gadgets" };
-  const page = /^#page=([\w:]+)$/.exec(hash);
+  const page = /^#page=([\w:-]+)$/.exec(hash);
   if (page) return { kind: "page", page: page[1] };
   return { kind: "main" };
 }

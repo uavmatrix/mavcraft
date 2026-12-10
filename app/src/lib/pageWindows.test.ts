@@ -4,6 +4,7 @@ vi.mock("./core", () => ({ core: {}, inTauri: false }));
 
 import { openPageMenu, pageKey, pageOfLabel, pageTitle, pageWindowLabel, parsePageKey, usePageWindows } from "./pageWindows";
 import { mainOnlyNames } from "./popout";
+import { SETUP_PAGES } from "./setupPages";
 import { TOOLS_PAGES } from "./tools";
 
 describe("page windows", () => {
@@ -12,10 +13,11 @@ describe("page windows", () => {
     expect(parsePageKey("tools:inspector")).toEqual({ view: "tools", page: "inspector" });
     expect(parsePageKey("setup:tuningGraph")).toEqual({ view: "setup", page: "tuningGraph" });
     for (const p of TOOLS_PAGES) expect(parsePageKey(`tools:${p}`)).not.toBeNull();
+    for (const p of SETUP_PAGES) expect(parsePageKey(`setup:${p}`)).toEqual({ view: "setup", page: p });
   });
 
   it("refuse anything else", () => {
-    for (const k of ["", "fly", "plan", "tools:nope", "setup:nope", "setup:", "setup:a-b", "params:x", "tools:inspector:x", null, 3]) expect(parsePageKey(k)).toBeNull();
+    for (const k of ["", "fly", "plan", "tools:nope", "setup:nope", "setup:", "setup:a-b", "params:x", "tools:inspector:x", "setup:inspector", "tools:frame", "setup:tuning_x", null, 3]) expect(parsePageKey(k)).toBeNull();
   });
 
   it("give each page its own window label, and read it back", () => {
