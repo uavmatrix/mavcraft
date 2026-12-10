@@ -200,6 +200,10 @@ pub struct FleetVehicle {
     pub link_loss_pct: f32,
     /// Latest warning text from the vehicle, for 30 s.
     pub warning: Option<String>,
+    /// Values its Lua scripts (or a companion computer) send by name
+    /// (NAMED_VALUE_FLOAT/INT), heard in the last few seconds.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub named: Vec<crate::livefields::NamedValue>,
 }
 
 /// Armed and above 1 m or moving: flying (or driving). Used to refuse a
@@ -744,6 +748,7 @@ impl Gcs {
     /// Every vehicle, for the fleet list and the map.
     pub fn fleet(&self) -> Vec<FleetVehicle> {
         let active = self.inner.target_sys.load(Ordering::SeqCst);
+        let named_age = self.latest_max_age();
         let mut f = self.inner.fleet.lock().unwrap();
         f.vehicles
             .iter_mut()
@@ -797,6 +802,7 @@ impl Gcs {
                         .as_ref()
                         .filter(|w| w.0.elapsed() < Duration::from_secs(30))
                         .map(|w| w.1.clone()),
+                    named: e.state.latest.named_values(named_age),
                 }
             })
             .collect()

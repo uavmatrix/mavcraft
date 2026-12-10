@@ -1756,6 +1756,7 @@
     "link_loss": "Verbindungsverlust"
   },
   "gadget": {
+    "scriptValues": "Skriptwerte",
     "add": "Gadget",
     "addTitle": "Ein Messinstrument oder eine Anzeige zur Karte hinzufügen",
     "suggested": "Vorgeschlagen",
@@ -3428,6 +3429,7 @@
       "uninitialized": "nicht initialisiert"
     },
     "g": {
+      "script": "Skriptwerte",
       "flight": "Flug",
       "attitude": "Lage",
       "nav": "Navigation",

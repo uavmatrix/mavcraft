@@ -625,6 +625,14 @@ export interface LinkInfo {
 export type LinkHealth = "ok" | "stale" | "lost";
 
 /** One vehicle of the fleet, about 4 times a second. */
+/** A value a Lua script or companion computer sends by name. */
+export interface NamedValue {
+  name: string;
+  value: number;
+  /** Sent as NAMED_VALUE_INT. */
+  int?: boolean;
+}
+
 export interface FleetVehicle {
   sysid: number;
   compid: number;
@@ -671,6 +679,8 @@ export interface FleetVehicle {
   roll: number;
   link_loss_pct: number;
   warning: string | null;
+  /** Values its scripts send by name (NAMED_VALUE_FLOAT/INT), heard in the last few seconds. Left out when none. */
+  named?: NamedValue[];
 }
 
 export type FleetAction =

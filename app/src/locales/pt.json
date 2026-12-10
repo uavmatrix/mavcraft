@@ -1708,6 +1708,7 @@
     "link_loss": "Perda do link"
   },
   "gadget": {
+    "scriptValues": "Valores de script",
     "add": "Medidor",
     "addTitle": "Adicionar um medidor ou leitura ao mapa",
     "suggested": "Sugeridos",

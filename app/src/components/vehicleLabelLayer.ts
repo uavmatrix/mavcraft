@@ -93,7 +93,9 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     const activeId = mapSpot(tel) ? tel!.sysid : -1;
     const at = activeId >= 0 ? activeAt() : null;
     // The same watchdog as the HUD: silent for longer than the link allows.
-    if (tel && at) shown.push({ src: tel, lat: at.lat, lon: at.lng, prio: 0, noLink: isStale(tel, live.at, now) ? telemetryAge(tel, live.at, now) : undefined });
+    // Script values come with the fleet list, for the active vehicle too.
+    const activeNamed = tel ? fleet.find((v) => v.sysid === tel.sysid)?.named : undefined;
+    if (tel && at) shown.push({ src: activeNamed ? { ...tel, named: activeNamed } : tel, lat: at.lat, lon: at.lng, prio: 0, noLink: isStale(tel, live.at, now) ? telemetryAge(tel, live.at, now) : undefined });
     for (const v of fleet) {
       const spot = mapSpot(v);
       if (!spot || v.sysid === activeId || v.active) continue;

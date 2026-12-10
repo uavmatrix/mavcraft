@@ -1708,6 +1708,7 @@
     "link_loss": "Bağlantı kaybı"
   },
   "gadget": {
+    "scriptValues": "Betik değerleri",
     "add": "Gadget",
     "addTitle": "Haritaya gösterge veya okuma ekle",
     "suggested": "Önerilen",

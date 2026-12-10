@@ -165,6 +165,52 @@ fn ardupilot_lua_scripting_sitl() {
     sleep(Duration::from_secs(1));
     assert!(error_for(&gcs, from, "mavcraft_bad.lua").is_none());
 
+    // Values a script sends by name are each kept under their own name, not
+    // only the last one (Mission Planner's MAV_ items).
+    let named = "local n = 0\nlocal function update()\n  n = n + 1\n  gcs:send_named_float('mc_temp', 20 + n * 0.5)\n  gcs:send_named_float('mc_rpm', 1500)\n  pcall(function() gcs:send_named_int('mc_count', n) end)\n  return update, 200\nend\nreturn update, 200\n";
+    gcs.script_write(&list.dir, "mavcraft_named.lua", named.as_bytes(), &NO)
+        .unwrap();
+    gcs.scripting_restart().unwrap();
+    let keys: Vec<String> = [
+        "NAMED_VALUE_FLOAT#mc_temp.value",
+        "NAMED_VALUE_FLOAT#mc_rpm.value",
+        "NAMED_VALUE_INT#mc_count.value",
+    ]
+    .map(String::from)
+    .to_vec();
+    // gcs:send_named_int came with ArduPilot 4.7; 4.6 sends only floats.
+    wait_until("the named floats", Duration::from_secs(20), || {
+        gcs.field_values(&keys[..2]).iter().all(|v| v.is_some())
+    });
+    sleep(Duration::from_secs(2));
+    let v = gcs.field_values(&keys);
+    println!("named values: {v:?}");
+    assert!(v[0].unwrap() > 20.0);
+    assert_eq!(v[1], Some(1500.0));
+    let has_int = v[2].is_some();
+    if has_int {
+        assert!(v[2].unwrap() >= 1.0);
+    }
+    let cat = gcs.field_catalog();
+    let temp = cat
+        .iter()
+        .find(|m| m.name == "NAMED_VALUE_FLOAT#mc_temp")
+        .expect("mc_temp in the catalog");
+    assert_eq!(temp.fields.len(), 1, "{:?}", temp.fields);
+    assert_eq!(temp.fields[0].0, "value");
+    let me = gcs
+        .fleet()
+        .into_iter()
+        .find(|f| f.sysid == 1)
+        .expect("vehicle in the fleet list");
+    let names: Vec<&str> = me.named.iter().map(|n| n.name.as_str()).collect();
+    if has_int {
+        assert_eq!(names, ["mc_count", "mc_rpm", "mc_temp"]);
+        assert!(me.named[0].int);
+    } else {
+        assert_eq!(names, ["mc_rpm", "mc_temp"]);
+    }
+
     // An applet from ArduPilot's repository for this release installs and loads
     // without errors. Needs the network; skipped when GitHub can't be reached.
     match scripting::fetch_applet(&refs[0], "copter_terrain_brake.lua", &scripting::fetch_url) {
@@ -186,6 +232,7 @@ fn ardupilot_lua_scripting_sitl() {
     for f in [
         "mavcraft_good.lua",
         "mavcraft_bad.lua",
+        "mavcraft_named.lua",
         "copter_terrain_brake.lua",
     ] {
         let _ = gcs.ftp_remove(&format!("{}/{f}", list.dir));

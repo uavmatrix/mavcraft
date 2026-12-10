@@ -1716,6 +1716,7 @@
     "link_loss": "链路丢包"
   },
   "gadget": {
+    "scriptValues": "脚本数值",
     "add": "仪表",
     "addTitle": "在地图上添加仪表或读数",
     "suggested": "推荐",
