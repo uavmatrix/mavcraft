@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
+import { LeakBanner } from "../components/LeakBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
 import { FlightCard } from "../components/FlightCard";
 import { Hud } from "../components/Hud";
@@ -59,6 +60,7 @@ export function FlyView() {
           {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
         </div>
         <TrafficBanner />
+        <LeakBanner />
         <TrafficPanel />
         <FlightCard />
       </div>

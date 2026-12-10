@@ -332,7 +332,9 @@
       "CIRCLE",
       "SURFACE",
       "POSHOLD",
-      "MANUAL"
+      "MANUAL",
+      "MOTOR_DETECT",
+      "SURFTRAK"
     ],
     "vtol": "no"
   },

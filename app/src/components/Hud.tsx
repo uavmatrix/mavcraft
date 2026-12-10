@@ -13,6 +13,9 @@ import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
+import { CONTROLS_H, controlsFit, floorDepth, subModeLabel, subOf } from "../lib/sub";
+import type { SubTelemetry } from "../lib/core";
+import { SubHudControls } from "./SubHudControls";
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -52,6 +55,10 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     stale: "",
     staleNever: "",
     staleAge: "",
+    depth: "",
+    bottom: "",
+    aboveBottom: "",
+    camTilt: "",
     user: {},
   });
   labels.current = {
@@ -70,6 +77,10 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     stale: t("hud.stale"),
     staleNever: t("hud.staleNever"),
     staleAge: t("hud.staleAge", { s: "\u0001" }),
+    depth: t("sub.hud.depth"),
+    bottom: t("sub.hud.bottom"),
+    aboveBottom: t("sub.hud.aboveBottom"),
+    camTilt: t("sub.hud.camTilt"),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
 
@@ -104,7 +115,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
       const k = 1 - Math.exp(-dt * 18);
       if (tel) {
         const hp = hudPrefs(useApp.getState().settings);
-        const alt = hp.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
+        // A sub's tape is its depth: always from the surface (home).
+        const alt = hp.altRef === "msl" && !subOf(tel) ? tel.alt_msl : tel.alt_rel;
         const spd = hp.speedSource === "air" ? tel.airspeed : tel.groundspeed;
         stepHudSmooth(sm, { roll: tel.roll, pitch: tel.pitch, heading: tel.heading, alt, spd }, k);
       }
@@ -126,6 +138,7 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     <div className="relative w-full h-full">
       <canvas ref={ref} className="w-full h-full block" />
       <DemoTag />
+      {mode === "full" && <SubHudControls />}
     </div>
   );
 }
@@ -205,7 +218,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.restore();
 }
 
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge", string> & {
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge" | "depth" | "bottom" | "aboveBottom" | "camTilt", string> & {
   user: Record<string, string>;
 };
 
@@ -414,7 +427,18 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   const wide = isHighAlt(tel?.mav_type);
   const [spdMinor, spdMajor] = wide ? tapeSteps(spd / 3, [2, 5]) : [2, 5];
   const [altMinor, altMajor] = wide ? tapeSteps(toDisplay("alt", tel?.climb ?? 0, u), altFt ? [10, 20] : [5, 10]) : altFt ? [10, 20] : [5, 10];
-  if (mode === "full") {
+  const sub = subOf(tel);
+  if (sub && mode === "full") {
+    // ArduSub (mock A): the depth tape on the left, the camera tilt on the right.
+    if (on("alt")) depthTape(c, 46 * s, cy, -alt, sub, u, s, font, L);
+    if (sub.has_cam_pitch) tiltArc(c, w - 40 * s, cy, sub.cam_pitch, s, font, L);
+  } else if (sub) {
+    c.font = font(16, 600);
+    c.fillStyle = WHITE;
+    c.textBaseline = "middle";
+    c.textAlign = "left";
+    if (on("alt")) c.fillText(`${(-alt).toFixed(altFt ? 0 : 1)}`, 14 * s, cy);
+  } else if (mode === "full") {
     if (on("speed")) tape(c, 46 * s, cy, spd, spdMinor, spdMajor, s, "left", font, null, 0, P.speedSource === "air" ? `${unitOf("speed", u)} AS` : unitOf("speed", u));
     if (on("alt"))
       tape(
@@ -471,11 +495,14 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   c.textAlign = "left";
   c.font = sans(14, 700);
   c.fillStyle = WHITE;
-  c.fillText(tel.mode || "—", pad, 22 * s);
+  c.fillText((sub ? subModeLabel(tel.mode) : tel.mode) || "—", pad, 22 * s);
   c.font = font(10);
   c.fillStyle = SOFT;
   let ly = 36 * s;
-  if (on("speed")) {
+  if (on("speed") && sub) {
+    c.fillText(`${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, ly);
+    ly += 13 * s;
+  } else if (on("speed")) {
     c.fillText(`AS ${toDisplay("speed", tel.airspeed, u).toFixed(1)}  GS ${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, ly);
     ly += 13 * s;
   }
@@ -533,8 +560,8 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
     c.fillStyle = MAGENTA;
     c.fillText(`WP ${tel.wp_current} · ${fmtDist(tel.wp_dist)}`, w - pad, 36 * s);
   }
-  // bottom left: battery
-  const by = h - pad;
+  // bottom left: battery (above a sub's on-video controls when they show)
+  const by = h - pad - (sub && controlsFit(w, h) ? CONTROLS_H : 0);
   c.textAlign = "left";
   c.font = font(11, 600);
   const batLine = (label: string, v: number, a: number, pct: number, y: number, level?: string) => {
@@ -548,13 +575,14 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   if (on("battery2") && tel.has_battery2) batLine(L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s);
   // bottom right: gps + home
   c.textAlign = "right";
-  if (on("gps")) {
+  // Underwater there is no GPS: a sub shows it only with a fix (at the surface).
+  if (on("gps") && (!sub || tel.gps_fix >= 3)) {
     const fixNames = ["—", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"];
     c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
     c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
   }
   c.fillStyle = SOFT;
-  c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
+  if (!sub || tel.has_home) c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
   // EKF / Vibe pills
   const ekfBad = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
   const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
@@ -647,6 +675,184 @@ function pill(c: CanvasRenderingContext2D, x: number, y: number, label: string, 
   c.fillStyle = color;
   c.textAlign = "left";
   c.fillText(label, x + 5 * s, y + 0.5 * s);
+}
+
+/**
+ * ArduSub depth tape: deeper is further down. The value box shows the depth,
+ * an orange mark the depth Depth hold holds, and a brown band the sea floor
+ * when a downward rangefinder sees it, with the distance to it.
+ */
+function depthTape(
+  c: CanvasRenderingContext2D,
+  x: number,
+  cy: number,
+  depth: number,
+  sub: SubTelemetry,
+  u: ReturnType<typeof prefs>,
+  s: number,
+  font: (px: number, weight?: number) => string,
+  L: Labels,
+) {
+  const th = 220 * s;
+  const tw = 46 * s;
+  const ft = u.alt === "ft";
+  const [minor, major] = ft ? [2, 10] : [0.5, 1];
+  const span = ft ? 25 : 8; // visible range
+  const pxPerUnit = th / span;
+  const left = x - tw / 2;
+  const top = cy - th / 2;
+  const d = (m: number) => toDisplay("alt", m, u);
+  c.save();
+  c.fillStyle = "rgba(0,0,0,0.32)";
+  c.fillRect(left, top, tw, th);
+  c.beginPath();
+  c.rect(left, top, tw, th);
+  c.clip();
+  const floor = floorDepth(sub);
+  if (floor !== null) {
+    const fy = cy + (d(floor) - depth) * pxPerUnit;
+    if (fy < top + th) {
+      c.fillStyle = "rgba(146,104,58,0.75)";
+      c.fillRect(left, Math.max(top, fy), tw, top + th - Math.max(top, fy));
+    }
+  }
+  c.strokeStyle = WHITE;
+  c.fillStyle = WHITE;
+  c.lineWidth = 1.2 * s;
+  c.font = font(10);
+  c.textBaseline = "middle";
+  const first = Math.floor((depth - span / 2) / minor) * minor;
+  for (let v = first; v <= depth + span / 2; v += minor) {
+    if (v < 0) continue;
+    const y = cy + (v - depth) * pxPerUnit;
+    const isMajor = Math.abs(v / major - Math.round(v / major)) < 1e-6;
+    const edge = left + tw;
+    c.beginPath();
+    c.moveTo(edge, y);
+    c.lineTo(edge - (isMajor ? 8 : 4) * s, y);
+    c.stroke();
+    if (isMajor) {
+      c.textAlign = "right";
+      c.fillText(String(Math.round(v)), edge - 11 * s, y);
+    }
+  }
+  // The surface line.
+  const sy = cy - depth * pxPerUnit;
+  if (sy > top) {
+    c.strokeStyle = "rgba(125,211,252,0.9)";
+    c.beginPath();
+    c.moveTo(left, sy);
+    c.lineTo(left + tw, sy);
+    c.stroke();
+  }
+  c.restore();
+  // Floor label at the band's top edge.
+  if (floor !== null) {
+    const fy = cy + (d(floor) - depth) * pxPerUnit;
+    if (fy > top && fy < top + th - 4 * s) {
+      c.fillStyle = "#f0c89a";
+      c.font = font(8.5, 600);
+      c.textAlign = "left";
+      c.textBaseline = "top";
+      c.fillText(`${L.bottom} ${d(floor).toFixed(1)}`, left + 2 * s, fy + 2 * s);
+    }
+  }
+  // Depth hold target: an orange mark beside the tape.
+  if (sub.has_target) {
+    const ty = cy + (d(sub.target_depth) - depth) * pxPerUnit;
+    if (ty > top && ty < top + th) {
+      const tx = left + tw + 3 * s;
+      c.fillStyle = ORANGE;
+      c.beginPath();
+      c.moveTo(tx, ty);
+      c.lineTo(tx + 7 * s, ty - 5 * s);
+      c.lineTo(tx + 7 * s, ty + 5 * s);
+      c.closePath();
+      c.fill();
+      c.font = font(9, 600);
+      c.textAlign = "left";
+      c.textBaseline = "middle";
+      c.fillText(d(sub.target_depth).toFixed(1), tx + 10 * s, ty);
+    }
+  }
+  // Label above, value box in the middle.
+  c.fillStyle = WHITE;
+  c.font = font(9, 600);
+  c.textAlign = "center";
+  c.textBaseline = "alphabetic";
+  c.fillText(L.depth, x, top - 6 * s);
+  c.fillStyle = "rgba(10,10,10,0.85)";
+  c.strokeStyle = WHITE;
+  c.lineWidth = 1 * s;
+  c.beginPath();
+  c.roundRect(left - 4 * s, cy - 11 * s, tw + 8 * s, 22 * s, 3 * s);
+  c.fill();
+  c.stroke();
+  c.fillStyle = WHITE;
+  c.font = font(12.5, 600);
+  c.textBaseline = "middle";
+  c.fillText(Math.max(0, depth).toFixed(1), x, cy + 0.5 * s);
+  c.fillStyle = SOFT;
+  c.font = font(9);
+  c.fillText(unitOf("alt", u), x, top + th + 9 * s);
+  // Height above the bottom, beside the tape's top.
+  if (sub.has_bottom) {
+    c.textAlign = "left";
+    c.textBaseline = "middle";
+    c.font = font(9, 600);
+    c.fillStyle = SOFT;
+    const label = `${L.aboveBottom} `;
+    c.fillText(label, left + tw + 8 * s, top + 8 * s);
+    c.fillStyle = YELLOW;
+    c.font = font(11, 700);
+    c.fillText(`${d(sub.bottom).toFixed(1)} ${unitOf("alt", u)}`, left + tw + 8 * s + c.measureText(label).width * 0.95, top + 8 * s);
+  }
+}
+
+/** Camera tilt as a half dial on the right: up is up, the needle at the camera's angle. */
+function tiltArc(c: CanvasRenderingContext2D, x: number, cy: number, pitch: number, s: number, font: (px: number, weight?: number) => string, L: Labels) {
+  const R = 38 * s;
+  c.save();
+  c.translate(x - R * 0.35, cy);
+  c.strokeStyle = SOFT;
+  c.lineWidth = 2 * s;
+  c.beginPath();
+  c.arc(0, 0, R, -Math.PI / 2, Math.PI / 2);
+  c.stroke();
+  for (let a = -90; a <= 90; a += 15) {
+    const ang = (-a * Math.PI) / 180;
+    const len = (a % 45 === 0 ? 7 : 4) * s;
+    c.beginPath();
+    c.moveTo(Math.cos(ang) * R, Math.sin(ang) * R);
+    c.lineTo(Math.cos(ang) * (R - len), Math.sin(ang) * (R - len));
+    c.stroke();
+  }
+  const p = Math.max(-90, Math.min(90, pitch));
+  const ang = (-p * Math.PI) / 180;
+  // The span from level to the camera's angle.
+  c.strokeStyle = ORANGE;
+  c.lineWidth = 3 * s;
+  c.beginPath();
+  c.arc(0, 0, R + 3 * s, Math.min(0, ang), Math.max(0, ang));
+  c.stroke();
+  c.strokeStyle = WHITE;
+  c.lineWidth = 2 * s;
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(Math.cos(ang) * (R - 6 * s), Math.sin(ang) * (R - 6 * s));
+  c.stroke();
+  c.fillStyle = WHITE;
+  c.beginPath();
+  c.arc(0, 0, 3 * s, 0, Math.PI * 2);
+  c.fill();
+  c.textAlign = "right";
+  c.textBaseline = "middle";
+  c.font = font(12, 700);
+  c.fillText(`${Math.round(pitch)}°`, -8 * s, -7 * s);
+  c.font = font(8, 600);
+  c.fillStyle = SOFT;
+  c.fillText(L.camTilt, -8 * s, 7 * s);
+  c.restore();
 }
 
 function tape(

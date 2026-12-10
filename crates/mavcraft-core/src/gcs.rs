@@ -318,6 +318,8 @@ pub(crate) struct Inner {
     /// Last time the supervisor asked the vehicle for the item it is flying
     /// (see `nav_command_tick`), and which seq.
     pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
+    /// ArduSub buttons pressed from the screen (see `sub.rs`).
+    pub(crate) sub_buttons: crate::sub::Buttons,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -381,6 +383,7 @@ impl Gcs {
                 terrain: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
+                sub_buttons: Default::default(),
             }),
         };
         // One supervisor for all links: stream watchdog and fleet link health.

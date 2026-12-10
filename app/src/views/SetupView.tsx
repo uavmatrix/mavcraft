@@ -31,6 +31,7 @@ import { BatteryPage } from "./setup/hardware/BatteryPage";
 import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
 import { GimbalPage } from "./setup/hardware/GimbalPage";
+import { SubPage } from "./setup/hardware/SubPage";
 import { CompassMotPage } from "./setup/hardware/CompassMotPage";
 import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
@@ -207,6 +208,7 @@ export function SetupView() {
                 {page === "rangefinder" && <RangefinderPage />}
                 {page === "flow" && <FlowPage />}
                 {page === "gimbal" && <GimbalPage />}
+                {page === "sub" && <SubPage />}
                 {page === "transponder" && <TransponderPage />}
                 {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}

@@ -733,6 +733,8 @@ impl Joystick {
                                         bits |= 1 << n;
                                     }
                                 }
+                                // ArduSub buttons pressed on the screen ride along once.
+                                bits |= g.take_sub_buttons();
                                 Some(mix::manual_control(&out, bits, s.target.0))
                             }
                             _ => {

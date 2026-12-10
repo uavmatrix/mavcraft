@@ -191,6 +191,8 @@ const SUB: &[FlightMode] = &[
     m(9, "SURFACE"),
     m(16, "POSHOLD"),
     m(19, "MANUAL"),
+    m(20, "MOTOR_DETECT"),
+    m(21, "SURFTRAK"),
 ];
 
 // PX4 packs main mode in bits 16..24 and sub mode in bits 24..32.
@@ -1000,6 +1002,8 @@ mod tests {
                     ("SURFACE", 9),
                     ("POSHOLD", 16),
                     ("MANUAL", 19),
+                    ("MOTOR_DETECT", 20),
+                    ("SURFTRAK", 21),
                 ],
             ),
         ];

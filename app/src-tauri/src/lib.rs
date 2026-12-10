@@ -15,6 +15,7 @@ use mavcraft_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, Payload
 use mavcraft_core::proximity::ProximityView;
 use mavcraft_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
 use mavcraft_core::state::{StatusText, Telemetry};
+use mavcraft_core::sub::SubButton;
 use mavcraft_core::transponder::{Control as TransponderControl, TransponderView};
 use mavcraft_core::{Gcs, LinkConfig};
 use mavcraft_video::VideoEvent;
@@ -1129,6 +1130,33 @@ fn remote_id_configure(state: State<'_, AppState>, settings: RemoteIdSettings) {
     state.gcs.remote_id_configure(settings);
 }
 
+// ------------------------------------------------------------------ ArduSub
+
+/// Press the sub's joystick button for a screen control (lights, gain,
+/// camera centre). Returns the button number pressed.
+#[tauri::command]
+async fn sub_button(state: State<'_, AppState>, button: SubButton) -> CmdResult<u8> {
+    blocking(&state.gcs, move |g| g.sub_button(button)).await
+}
+
+/// Set the depth Depth hold holds, m (ALT_HOLD only).
+#[tauri::command]
+async fn sub_set_depth(state: State<'_, AppState>, depth: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.sub_set_depth(depth)).await
+}
+
+/// Which screen controls the sub has a joystick button for.
+#[tauri::command]
+fn sub_button_map(state: State<'_, AppState>) -> Vec<(SubButton, Option<u8>)> {
+    state.gcs.sub_button_map()
+}
+
+/// Map the screen controls without a button to free buttons.
+#[tauri::command]
+async fn sub_map_buttons(state: State<'_, AppState>) -> CmdResult<Vec<(u8, SubButton)>> {
+    blocking(&state.gcs, |g| g.sub_map_buttons()).await
+}
+
 // ------------------------------------------------------------------ gimbal and camera
 
 /// The active vehicle's gimbals and cameras (the first call starts looking).
@@ -1970,6 +1998,10 @@ pub fn run() {
             remote_id_state,
             remote_id_configure,
             gimbal_point,
+            sub_button,
+            sub_button_map,
+            sub_set_depth,
+            sub_map_buttons,
             gimbal_aim_image,
             gimbal_rate,
             gimbal_mode,
