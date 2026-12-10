@@ -2801,7 +2801,9 @@
       "setOrigin": "Ustaw początek EKF",
       "gimbal": "Ustaw gimbal",
       "missionCurrent": "Kontynuuj misję od elementu",
-      "jumpTag": "Skocz do znacznika"
+      "jumpTag": "Skocz do znacznika",
+      "uploadMission": "Wyślij misję",
+      "flyMission": "Leć misją"
     },
     "impact": {
       "arm": "Uzbraja się w {{mode}}",
@@ -2843,7 +2845,8 @@
       "notFlying": "Nie leci",
       "disarmed": "Rozbrojony",
       "noPosition": "Brak pozycji",
-      "atItem": "Już przy tym elemencie"
+      "atItem": "Już przy tym elemencie",
+      "noMission": "Brak misji dla tego pojazdu"
     },
     "warn": {
       "linkLost": "Łącze utracone {{s}} s temu; polecenie może nie dotrzeć",
@@ -2940,7 +2943,9 @@
       "origin": "początek EKF",
       "gimbal": "gimbal",
       "missionItem": "element misji",
-      "jumpTag": "skok"
+      "jumpTag": "skok",
+      "upload": "wysyłanie misji",
+      "start": "start misji"
     },
     "fail": {
       "rejected": "Odrzucono{{detail}}",

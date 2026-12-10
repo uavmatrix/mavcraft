@@ -3109,7 +3109,9 @@
       "continueShort": "Continue",
       "changeAltShort": "Altitude",
       "changeSpeed": "Change speed",
-      "changeSpeedTo": "Speed {{speed}}"
+      "changeSpeedTo": "Speed {{speed}}",
+      "uploadMission": "Upload mission",
+      "flyMission": "Fly mission"
     },
     "impact": {
       "arm": "Arms in {{mode}}",
@@ -3169,7 +3171,8 @@
       "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)",
       "alreadyPaused": "Already paused",
       "notPaused": "Not paused by Pause",
-      "badSpeed": "Speed out of range"
+      "badSpeed": "Speed out of range",
+      "noMission": "No mission for this vehicle"
     },
     "warn": {
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
@@ -3273,7 +3276,9 @@
       "jumpTag": "jump",
       "pause": "pause",
       "continue": "continue",
-      "speed": "speed change"
+      "speed": "speed change",
+      "upload": "mission upload",
+      "start": "mission start"
     },
     "fail": {
       "rejected": "Refused{{detail}}",
