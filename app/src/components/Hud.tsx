@@ -12,6 +12,7 @@ import { hudPrefs, live, useApp, type HudItem, type HudMode, type HudPrefs } fro
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
+import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -44,6 +45,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     bat: "",
     bat2: "",
     xtrack: "",
+    wind: "",
+    calm: "",
     prearmOk: "",
     prearmBad: "",
     stale: "",
@@ -60,6 +63,8 @@ export function Hud({ mode = "full", transparent = false }: Props) {
     bat: t("hud.battery"),
     bat2: t("hud.battery2"),
     xtrack: t("hud.xtrack"),
+    wind: t("hud.wind"),
+    calm: t("hud.windCalm"),
     prearmOk: t("hud.prearmOk"),
     prearmBad: t("hud.prearmBad"),
     stale: t("hud.stale"),
@@ -200,7 +205,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.restore();
 }
 
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge", string> & {
+type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge", string> & {
   user: Record<string, string>;
 };
 
@@ -474,6 +479,23 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
     c.fillText(`AS ${toDisplay("speed", tel.airspeed, u).toFixed(1)}  GS ${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, ly);
     ly += 13 * s;
   }
+  // Wind: an arrow turned to the nose (up is a tailwind), then where it comes from and how strong.
+  const wind = on("wind") ? windOf(tel) : null;
+  if (wind) {
+    const calm = wind.speed < CALM_MS;
+    const ax = pad + 5 * s;
+    const ay = ly - 3.5 * s;
+    if (!calm) drawWindArrow(c, ax, ay, windRelative(wind.from, sm.hdg), s);
+    else {
+      c.beginPath();
+      c.arc(ax, ay, 3.5 * s, 0, Math.PI * 2);
+      c.strokeStyle = SOFT;
+      c.lineWidth = 1.2 * s;
+      c.stroke();
+    }
+    c.fillText(calm ? `${L.wind} ${L.calm}` : `${L.wind} ${fmtWindFrom(wind.from)} ${fmtWindSpeed(wind.speed, u)}`, pad + 14 * s, ly);
+    ly += 13 * s;
+  }
   if (on("aoa") && tel.has_aoa) {
     c.fillText(`AOA ${tel.aoa.toFixed(1)}°  SSA ${tel.ssa.toFixed(1)}°`, pad, ly);
     ly += 13 * s;
@@ -553,6 +575,28 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
     c.fillStyle = SEV_COLOR[m.severity] ?? WHITE;
     c.fillText(m.text, cx, by);
   }
+}
+
+/** A small arrow centred on (x, y), pointing `deg` clockwise from up. */
+function drawWindArrow(c: CanvasRenderingContext2D, x: number, y: number, deg: number, s: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(deg * D2R);
+  c.strokeStyle = WHITE;
+  c.fillStyle = WHITE;
+  c.lineWidth = 1.4 * s;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(0, 5.5 * s);
+  c.lineTo(0, -2 * s);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(0, -6 * s);
+  c.lineTo(-3.4 * s, -1 * s);
+  c.lineTo(3.4 * s, -1 * s);
+  c.closePath();
+  c.fill();
+  c.restore();
 }
 
 const lastMsgAt = new WeakMap<object, number>();

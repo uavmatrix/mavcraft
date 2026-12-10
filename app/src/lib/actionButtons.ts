@@ -14,6 +14,7 @@
 //   checked again at the moment of sending.
 import type { VehicleProfile } from "./core";
 import { DANGER_MODES, SAFE_MODES, type Action as SafetyAction } from "./safety";
+import { speedNow, validSpeed } from "./speed";
 import { blockingRule, cleanCond, cleanConds, test, type Cond } from "./buttonRules";
 import type { Telemetry } from "./core";
 import { keyAction } from "./windowKeys";
@@ -25,6 +26,8 @@ export type ButtonAction =
   | { type: "hold" }
   | { type: "mission" }
   | { type: "takeoff"; alt: number }
+  /** Change speed to `speed` m/s (airspeed or ground speed, per vehicle). */
+  | { type: "speed"; speed: number }
   | { type: "arm" }
   | { type: "disarm" }
   | { type: "mode"; mode: string }
@@ -106,12 +109,12 @@ export function kindKey(p: VehicleProfile | null): string | null {
 const KIND_KEY = /^(ardupilot|px4|generic)\/(copter|plane|rover|boat|sub|other)(\/vtol)?$/;
 
 /** Reasons the user fixes by remapping the button (the rest pass on their own: connect, wait, arm). */
-const REMAP: ReadonlySet<string> = new Set(["unbound", "otherVehicle", "notOnVehicle", "modeMissing", "apOnly", "servoInUse", "auxMissing", "badAlt", "badOutput"]);
+const REMAP: ReadonlySet<string> = new Set(["unbound", "otherVehicle", "notOnVehicle", "modeMissing", "apOnly", "servoInUse", "auxMissing", "badAlt", "badSpeed", "badOutput"]);
 export const needsRemap = (av: Avail) => !av.ok && REMAP.has(av.why);
 
 /** The action menu, in groups. */
 export const ACTION_GROUPS: { key: string; types: ActionType[] }[] = [
-  { key: "flight", types: ["rtl", "land", "hold", "mission", "takeoff"] },
+  { key: "flight", types: ["rtl", "land", "hold", "mission", "takeoff", "speed"] },
   { key: "arming", types: ["arm", "disarm"] },
   { key: "mode", types: ["mode"] },
   { key: "outputs", types: ["servo", "relay", "aux"] },
@@ -139,7 +142,7 @@ export const ICONS = [
   "home", "landing", "pause", "play", "takeoff", "power", "powerOff", "octagon",
   "navigation", "compass", "crosshair", "target", "flag", "mapPin", "route", "rotate",
   "camera", "video", "lightbulb", "zap", "toggle", "package", "anchor", "parachute",
-  "bell", "siren", "shield", "lock", "wind", "fan", "circle", "star",
+  "bell", "siren", "shield", "lock", "wind", "fan", "circle", "star", "gauge",
 ] as const;
 export type IconName = (typeof ICONS)[number];
 export const isIcon = (v: unknown): v is IconName => (ICONS as readonly string[]).includes(v as string);
@@ -150,6 +153,7 @@ export const DEFAULT_ICON: Record<ActionType, IconName> = {
   hold: "pause",
   mission: "play",
   takeoff: "takeoff",
+  speed: "gauge",
   arm: "power",
   disarm: "powerOff",
   mode: "navigation",
@@ -165,6 +169,7 @@ const DEFAULT_COLOR: Record<ActionType, keyof typeof COLORS> = {
   hold: "info",
   mission: "ok",
   takeoff: "ok",
+  speed: "info",
   arm: "bad",
   disarm: "bad",
   mode: "slate",
@@ -179,6 +184,8 @@ export function newAction(type: ActionType, takeoffAlt = 10): ButtonAction {
   switch (type) {
     case "takeoff":
       return { type, alt: takeoffAlt };
+    case "speed":
+      return { type, speed: 5 };
     case "mode":
       return { type, mode: "LOITER" };
     case "servo":
@@ -199,6 +206,8 @@ export interface ButtonCtx {
   seen: boolean;
   profile: VehicleProfile | null;
   armed: boolean;
+  /** Airspeed and ground speed now, m/s (Change speed asks about a big jump). */
+  speeds?: { airspeed: number; groundspeed: number } | null;
   /** SERVOn_FUNCTION of output `ch`, or undefined until parameters load. */
   servoFn: (ch: number) => number | undefined;
 }
@@ -246,6 +255,10 @@ export function availability(a: ButtonAction, c: ButtonCtx, bound?: string): Ava
       if (p.kind.vtol === "unknown") return no("vtolUnknown");
       if (!cmd.takeoff) return no("notOnVehicle");
       return a.alt > 0 && a.alt <= 1000 ? OK : no("badAlt");
+    case "speed":
+      if (!cmd.speed) return no("notOnVehicle");
+      if (!validSpeed(a.speed)) return no("badSpeed");
+      return c.armed ? OK : no("notArmed");
     case "mode":
       return p.modes.some((m) => m.name === a.mode) ? OK : no("modeMissing", { mode: a.mode });
     case "servo": {
@@ -320,6 +333,8 @@ export function safetyAction(a: ButtonAction, c: ButtonCtx, relayOn = 0): Safety
       return { kind: a.type };
     case "takeoff":
       return { kind: "takeoff", alt: a.alt };
+    case "speed":
+      return { kind: "speed", to: a.speed, now: speedNow(c.profile?.commands.speed, c.speeds) };
     case "mode":
       return { kind: "mode", mode: a.mode };
     case "servo": {
@@ -561,6 +576,8 @@ function cleanAction(x: unknown): ButtonAction | null {
       return { type: a.type };
     case "takeoff":
       return typeof a.alt === "number" && a.alt > 0 && a.alt <= 1000 ? { type: "takeoff", alt: a.alt } : null;
+    case "speed":
+      return typeof a.speed === "number" && validSpeed(a.speed) ? { type: "speed", speed: a.speed } : null;
     case "mode":
       return typeof a.mode === "string" && /^[A-Z0-9_]{1,24}$/.test(a.mode) ? { type: "mode", mode: a.mode } : null;
     case "servo": {

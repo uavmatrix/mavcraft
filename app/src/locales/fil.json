@@ -286,6 +286,8 @@
     "noVehicle": "Walang sasakyan",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Hangin",
+    "windCalm": "kalmado",
     "prearmOk": "Handa nang i-arm",
     "prearmBad": "Bumabagsak ang pre-arm checks",
     "stale": "Nadiskonekta",
@@ -520,6 +522,8 @@
       "turnHelp": "Cyan: ang arc na lilipadin nito sa kasalukuyang bilis at bank (turn radius). Ipinapakita sa itaas ng 3 m/s at 3° bank.",
       "tooltip": "Detalye kapag itinuro",
       "tooltipHelp": "Ituro ang sasakyan para makita ang mode, taas, bilis, baterya, at GPS.",
+      "wind": "Arrow ng hangin",
+      "windHelp": "Direksyon at bilis ng hangin sa tabi ng sasakyan, mula sa sarili nitong tantiya. Tumuturo ang arrow kung saan umiihip ang hangin.",
       "iconStyle": "Icon ng sasakyan",
       "iconStyleHelp": "Outline sa madilim na salamin, o punong silweta sa kulay ng sasakyan.",
       "iconStyles": {
@@ -3254,6 +3258,7 @@
       "vibe": "Vibration",
       "prearm": "Katayuan ng pre-arm",
       "aoa": "Angle of attack",
+      "wind": "Hangin",
       "clock": "Orasan",
       "messages": "Mga mensahe ng autopilot"
     }

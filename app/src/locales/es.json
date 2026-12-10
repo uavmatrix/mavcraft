@@ -282,6 +282,8 @@
     "noVehicle": "Sin vehículo",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Viento",
+    "windCalm": "calma",
     "prearmOk": "Listo para armar",
     "prearmBad": "Fallan las comprobaciones previas al armado",
     "stale": "Desconectado",
@@ -500,6 +502,8 @@
       "turnHelp": "Cian: el arco que describe a su velocidad y alabeo actuales (radio de giro). Se muestra por encima de 3 m/s y 3° de alabeo.",
       "tooltip": "Detalles al pasar el cursor",
       "tooltipHelp": "Pasa el cursor sobre un vehículo para ver modo, altitud, velocidad, batería y GPS.",
+      "wind": "Flecha de viento",
+      "windHelp": "Dirección y velocidad del viento junto al vehículo, según su propia estimación. La flecha apunta hacia donde sopla el viento.",
       "iconStyle": "Icono del vehículo",
       "iconStyleHelp": "Contorno sobre cristal oscuro o silueta rellena con el color del vehículo.",
       "iconStyles": {
@@ -3193,6 +3197,7 @@
       "vibe": "Vibración",
       "prearm": "Estado de prearmado",
       "aoa": "Ángulo de ataque",
+      "wind": "Viento",
       "clock": "Reloj",
       "messages": "Mensajes del piloto automático"
     }
