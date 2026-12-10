@@ -172,6 +172,15 @@ fn ardupilot_serial_ports_sitl() {
 
     // Reboot: SERIAL2 stops speaking MAVLink, the channels follow, and the
     // link over SERIAL1 comes back as SERIAL1.
+    //
+    // SERIAL0 needs a client while SITL reboots, as it always has under
+    // Mission Planner or sim_vehicle.py. On reboot SITL flushes SERIAL0, and
+    // with nobody connected there that flush can hang on SERIAL0's write lock
+    // for good (seen about 1 run in 10 under load, gdb: AP_Vehicle::reboot ->
+    // UARTDriver::_flush -> handle_writing_from_writebuffer_to_device). The
+    // vehicle then never ACKs and never restarts. A real flight controller
+    // has no such path; it is a SITL-only hang.
+    let usb = connect(0);
     // The ACK can be lost as SITL restarts; the checks below show it did.
     match gcs.reboot() {
         Ok(()) => eprintln!("reboot accepted"),
@@ -180,6 +189,8 @@ fn ardupilot_serial_ports_sitl() {
     }
     gcs.disconnect();
     drop(gcs);
+    usb.disconnect();
+    drop(usb);
     sleep(Duration::from_secs(3));
     // SITL waits for a connection on SERIAL0 before it starts.
     let usb = connect(0);
