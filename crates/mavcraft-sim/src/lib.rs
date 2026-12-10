@@ -250,6 +250,8 @@ struct Vehicle {
     cam: Option<camera::SimCamera>,
     /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
     pub(crate) transponder: transponder::Transponder,
+    /// Cruise speed from DO_CHANGE_SPEED, m/s, until the next mode change.
+    speed: Option<f32>,
 }
 
 impl Vehicle {
@@ -309,6 +311,7 @@ impl Vehicle {
             payload: Default::default(),
             cam: None,
             transponder: Default::default(),
+            speed: None,
         };
         if opts.px4 {
             v.px4 = true;
@@ -378,6 +381,9 @@ impl Vehicle {
 
     /// Cruise speed in m/s and return altitude in metres, from either firmware's parameters.
     fn wp_speed(&self) -> f32 {
+        if let Some(s) = self.speed {
+            return s;
+        }
         if self.px4 {
             self.param("MPC_XY_CRUISE").max(1.0)
         } else {
@@ -572,6 +578,10 @@ impl Vehicle {
                 "Mode change to AUTO failed: no mission",
             );
             return false;
+        }
+        // A new destination in the same mode keeps the speed; a mode change resets it.
+        if mode != self.mode {
+            self.speed = None;
         }
         self.mode = mode;
         self.target_alt = None;
@@ -1314,6 +1324,27 @@ fn tx_loop(
                     flags: EkfStatusFlags::from_bits_truncate(0x3ff),
                     ..Default::default()
                 }));
+                // A light westerly that veers and gusts a little, so the wind
+                // arrow on the HUD and map has something to show.
+                let ws = start.elapsed().as_secs_f32();
+                let from = (265.0 + 20.0 * (ws / 47.0).sin()).rem_euclid(360.0);
+                let speed = 4.2 + 1.3 * (ws / 9.0).sin() + 0.4 * (ws / 2.3).sin();
+                if v.px4 {
+                    // WIND_COV is where the air goes, NED.
+                    let to = (from + 180.0).to_radians();
+                    out.push(MavMessage::WIND_COV(WIND_COV_DATA {
+                        wind_x: speed * to.cos(),
+                        wind_y: speed * to.sin(),
+                        wind_z: 0.0,
+                        ..Default::default()
+                    }));
+                } else {
+                    out.push(MavMessage::WIND(WIND_DATA {
+                        direction: if from > 180.0 { from - 360.0 } else { from },
+                        speed,
+                        speed_z: 0.0,
+                    }));
+                }
                 let vib = if v.armed { 8.0 } else { 0.5 };
                 out.push(MavMessage::VIBRATION(VIBRATION_DATA {
                     vibration_x: vib,
@@ -2163,6 +2194,18 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                 }
                 None => MAV_RESULT_DENIED,
             }
+        }
+        // Ground speed or airspeed: the simulated vehicle has no wind, so both are the same.
+        MavCmd::MAV_CMD_DO_CHANGE_SPEED => {
+            if !(c.param2 > 0.0 && c.param2 <= 100.0) {
+                return MAV_RESULT_DENIED;
+            }
+            v.speed = Some(c.param2);
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!("Speed set to {:.1} m/s", c.param2),
+            );
+            MAV_RESULT_ACCEPTED
         }
         _ => MAV_RESULT_UNSUPPORTED,
     }

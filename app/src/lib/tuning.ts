@@ -90,7 +90,7 @@ export const BASIC: TuneSection[] = [
       d("MOT_HOVER_LEARN", "hoverLearn", 1, [0, 2], undefined, {
         options: [0, 1, 2],
       }),
-      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.2, 1.5], [0.3, 1], {
+      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.1, 1.5], [0.3, 1], {
         links: [{ name: "PSC_ACCZ_I", k: 2 }],
       }),
       d("THR_DZ", "throttleDz", 10, [0, 300], [30, 200], { unit: "µs" }),
@@ -381,15 +381,15 @@ export const EXTRA: TuneSection[] = [
   {
     id: "accel",
     defs: [
-      d("ATC_ACCEL_R_MAX", "accelRoll", 100, [0, 180000], [10000, 180000], {
+      d("ATC_ACCEL_R_MAX", "accelRoll", 1, [0, 3600], [100, 1800], {
         scale: 0.01,
         unit: "°/s²",
       }),
-      d("ATC_ACCEL_P_MAX", "accelPitch", 100, [0, 180000], [10000, 180000], {
+      d("ATC_ACCEL_P_MAX", "accelPitch", 1, [0, 3600], [100, 1800], {
         scale: 0.01,
         unit: "°/s²",
       }),
-      d("ATC_ACCEL_Y_MAX", "accelYaw", 100, [0, 72000], [5000, 72000], {
+      d("ATC_ACCEL_Y_MAX", "accelYaw", 1, [0, 1800], [50, 720], {
         scale: 0.01,
         unit: "°/s²",
       }),
@@ -628,8 +628,60 @@ export const NOTCH_LOGGING: TuneSection[] = [
   },
 ];
 
+/**
+ * Values the initial tune calculator writes that no tuning page shows, and the
+ * QuadPlane (Q_A_, Q_M_, Q_P_) copies of the Copter ones. Names a page
+ * already defines keep that page's definition.
+ */
+// ArduPilot documents 0–1800 °/s² (yaw 0–720) as the usual range; small
+// quads can want more, so only twice that is refused.
+const accel = (name: string, key: string, hi: number, lo: number) =>
+  d(name, key, 1, [0, 2 * hi], [lo, hi], { scale: 0.01, unit: "°/s²" });
+const motor = (m: string): TuneDef[] => [
+  d(`${m}_THST_EXPO`, "thrustExpo", 0.01, [-1, 1], [0.2, 0.8]),
+  d(`${m}_THST_HOVER`, "hover", 1, [12.5, 68.75], [15, 60], { unit: "%", scale: 100 }),
+  d(`${m}_PWM_MIN`, "pwmMin", 1, [0, 2000], [900, 1200], { unit: "µs" }),
+  d(`${m}_PWM_MAX`, "pwmMax", 1, [0, 2200], [1800, 2100], { unit: "µs" }),
+  d(`${m}_BAT_VOLT_MAX`, "batVoltMax", 0.01, [0, 150], [3.5, 60], { unit: "V" }),
+  d(`${m}_BAT_VOLT_MIN`, "batVoltMin", 0.01, [0, 150], [2.5, 50], { unit: "V" }),
+];
+const atc = (a: string): TuneDef[] => [
+  accel(`${a}_ACCEL_R_MAX`, "accelRoll", 1800, 100),
+  accel(`${a}_ACCEL_P_MAX`, "accelPitch", 1800, 100),
+  accel(`${a}_ACCEL_Y_MAX`, "accelYaw", 720, 50),
+  d(`${a}_THR_MIX_MAN`, "thrMixMan", 0.05, [0.1, 0.9], [0.1, 0.5]),
+  d(`${a}_RAT_RLL_FILT`, "rateFilt", 1, [0, 500], [5, 100], { unit: "Hz" }),
+  d(`${a}_RAT_PIT_FILT`, "rateFilt", 1, [0, 500], [5, 100], { unit: "Hz" }),
+  d(`${a}_RAT_YAW_FILT`, "rateFilt", 1, [0, 500], [1, 100], { unit: "Hz" }),
+];
+export const INITIAL_TUNE: TuneSection[] = [
+  {
+    id: "initialTune",
+    defs: [
+      ...atc("ATC"),
+      ...atc("Q_A"),
+      ...motor("MOT"),
+      ...motor("Q_M"),
+      d("ACRO_YAW_P", "acroYawP", 0.01, [0, 10], [0.5, 4.5]),
+      d("ACRO_Y_RATE", "acroYRate", 1, [1, 360], [10, 360], { unit: "°/s" }),
+      d("BATT_ARM_VOLT", "battArm", 0.01, [0, 150], undefined, { unit: "V" }),
+      d("BATT_LOW_VOLT", "battLow", 0.01, [0, 150], undefined, { unit: "V" }),
+      d("BATT_CRT_VOLT", "battCrit", 0.01, [0, 150], undefined, { unit: "V" }),
+      d("BATT_FS_LOW_ACT", "fsLowAct", 1, [0, 7], undefined, { options: [0, 1, 2, 3, 4, 5, 6, 7] }),
+      d("BATT_FS_CRT_ACT", "fsCrtAct", 1, [0, 7], undefined, { options: [0, 1, 2, 3, 4, 5, 6, 7] }),
+      d("FENCE_ENABLE", "fenceEnable", 1, [0, 3], undefined, { options: [0, 1, 2, 3] }),
+      d("FENCE_TYPE", "fenceType", 1, [0, 15], undefined, { bits: [0, 1, 2, 3] }),
+      d("FENCE_ACTION", "fenceAction", 1, [0, 8], undefined, { options: [0, 1, 2, 3, 4, 5, 6, 7, 8] }),
+      d("FENCE_ALT_MAX", "fenceAltMax", 1, [10, 1000], undefined, { unit: "m" }),
+      d("FENCE_RADIUS", "fenceRadius", 1, [30, 10000], undefined, { unit: "m" }),
+      d("Q_P_ACCZ_P", "acczP", 0.005, [0, 3], [0.1, 1.5]),
+      d("Q_P_ACCZ_I", "acczI", 0.005, [0, 3], [0.1, 2]),
+    ],
+  },
+];
+
 const BY_NAME = new Map<string, TuneDef>();
-for (const s of [...BASIC, ...EXTRA, ...NOTCH_LOGGING])
+for (const s of [...BASIC, ...EXTRA, ...NOTCH_LOGGING, ...INITIAL_TUNE])
   for (const x of s.defs) if (!BY_NAME.has(x.name)) BY_NAME.set(x.name, x);
 for (const tb of PID_TABLES)
   for (const row of tb.rows)

@@ -286,6 +286,8 @@
     "noVehicle": "Ei ilma-alusta",
     "battery2": "Akku2",
     "xtrack": "XTE",
+    "wind": "Tuuli",
+    "windCalm": "tyyntä",
     "prearmOk": "Valmis armaamaan",
     "prearmBad": "Lentoonlähtötarkistukset epäonnistuvat",
     "stale": "Yhteys katkennut",
@@ -520,6 +522,8 @@
       "turnHelp": "Syaani: kaari, jonka se lentää nykyisellä nopeudellaan ja kallistuksellaan (kääntösäde). Näkyy yli 3 m/s ja 3° kallistuksella.",
       "tooltip": "Tiedot osoitettaessa",
       "tooltipHelp": "Vie hiiri ilma-aluksen päälle nähdäksesi tilan, korkeuden, nopeuden, akun ja GPS:n.",
+      "wind": "Tuulinuoli",
+      "windHelp": "Tuulen suunta ja nopeus aluksen vieressä, sen oman tuuliarvion mukaan. Nuoli osoittaa, minne tuuli puhaltaa.",
       "iconStyle": "Ilma-aluksen kuvake",
       "iconStyleHelp": "Ääriviiva tummalla lasilla tai täytetty siluetti ilma-aluksen värillä.",
       "iconStyles": {
@@ -1153,6 +1157,7 @@
       "tuningExt": "Laajennettu viritys",
       "tuningGraph": "Viritysgraafi",
       "tuningNotch": "Notch-suodatin",
+      "tuningInitial": "Alkuviritys",
       "transponder": "ADS-B-transponderi",
       "remoteid": "Remote ID",
       "can": "DroneCAN",
@@ -3253,6 +3258,7 @@
       "vibe": "Tärinä",
       "prearm": "Lähtövalmiuden tila",
       "aoa": "Hyökkäyskulma",
+      "wind": "Tuuli",
       "clock": "Kello",
       "messages": "Autopilotin viestit"
     }

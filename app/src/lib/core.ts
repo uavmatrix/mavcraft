@@ -26,9 +26,15 @@ export interface VehicleCommands {
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
   /** How "Orbit here" circles a point (`mode`: the mode it is in while orbiting; `speed`: the speed can be set), or null. */
   orbit: { method: "do_orbit" | "circle_mode" | "reposition"; mode: string; speed: boolean } | null;
+  /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */
+  speed: SpeedType | null;
+  /** Modes in which the vehicle acts on Change speed; empty: any mode. */
+  speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
 }
+
+export type SpeedType = "air" | "ground";
 
 /** The active vehicle's kind, modes and command meanings, read together. */
 export interface VehicleProfile {
@@ -239,6 +245,12 @@ export interface Telemetry {
   ssa: number;
   /** NAV_CONTROLLER_OUTPUT received: nav_bearing and target_bearing are real. */
   has_nav: boolean;
+  /** A wind estimate arrived (WIND on ArduPilot, WIND_COV on PX4). */
+  has_wind: boolean;
+  /** Direction the wind blows from, degrees 0..360. */
+  wind_dir: number;
+  /** Horizontal wind speed, m/s. */
+  wind_speed: number;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;
@@ -710,7 +722,9 @@ export type FleetAction =
   | { kind: "setOrigin"; lat: number; lon: number; alt: number | null }
   | { kind: "gimbal"; pitch: number; yaw: number }
   | { kind: "missionCurrent"; seq: number }
-  | { kind: "jumpTag"; tag: number };
+  | { kind: "jumpTag"; tag: number }
+  /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
+  | { kind: "changeSpeed"; speed: number };
 
 export type FleetStep =
   | { step: "started" }

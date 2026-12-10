@@ -1,0 +1,116 @@
+{
+  "lead": "Valeurs de départ pour un nouveau multirotor, selon la taille de l'hélice et la batterie : filtres de gyro et de vitesse, limites d'accélération, courbe de poussée et tensions de batterie. Réglez-les avant le premier vol stationnaire, puis lancez l'autotune. Cochez les valeurs à modifier ; rien n'est envoyé avant que vous ayez vérifié et écrit.",
+  "leadQuadPlane": "Valeurs de départ pour les moteurs de sustentation d'un QuadPlane (valeurs Q_A_ et Q_M_), selon la taille de l'hélice et la batterie. Réglez-les avant le premier vol stationnaire VTOL. Cochez les valeurs à modifier ; rien n'est envoyé avant que vous ayez vérifié et écrit.",
+  "notMulti": "Le réglage initial concerne les multirotors et QuadPlanes ArduPilot. Ce véhicule n'a aucune des valeurs qu'il règle.",
+  "inch": "in",
+  "in": {
+    "prop": "Taille de l'hélice",
+    "cells": "Cellules de la batterie",
+    "chemistry": "Type de batterie",
+    "cellVolts": "Cellule pleine / vide",
+    "cellMax": "Tension de cellule pleine",
+    "cellMin": "Tension de cellule vide",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "poussée linéaire, PWM 1100–1940 µs",
+    "safety": "Régler aussi la sécurité batterie et une géoclôture de base"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Personnalisé"
+  },
+  "err": {
+    "prop": "La taille de l'hélice doit être comprise entre 1 et 80 pouces.",
+    "cells": "Le nombre de cellules doit être un entier compris entre 1 et 24.",
+    "cellMax": "La tension de cellule pleine doit être comprise entre 3,5 et 4,5 V.",
+    "cellMin": "La tension de cellule vide doit être comprise entre 2,5 et 3,8 V.",
+    "cellOrder": "La tension de cellule vide doit être inférieure à celle de cellule pleine.",
+    "cellGap": "Les tensions de cellule pleine et vide sont trop proches : la tension d'armement serait supérieure à celle d'un accu plein."
+  },
+  "col": {
+    "param": "Valeur",
+    "vehicle": "Véhicule",
+    "suggested": "Suggérée",
+    "change": "Modification"
+  },
+  "group": {
+    "filters": "Filtres",
+    "accel": "Limites d'accélération",
+    "motors": "Moteurs et poussée",
+    "battery": "Batterie",
+    "safety": "Sécurité et géoclôture"
+  },
+  "p": {
+    "gyroFilter": "Filtre du gyro",
+    "accelFilter": "Filtre de l'accéléromètre",
+    "rollFltt": "Filtre de la consigne de vitesse de roulis",
+    "rollFltd": "Filtre du terme D de vitesse de roulis",
+    "rollFlte": "Filtre de l'erreur de vitesse de roulis",
+    "pitchFltt": "Filtre de la consigne de vitesse de tangage",
+    "pitchFltd": "Filtre du terme D de vitesse de tangage",
+    "pitchFlte": "Filtre de l'erreur de vitesse de tangage",
+    "yawFltt": "Filtre de la consigne de vitesse de lacet",
+    "yawFltd": "Filtre du terme D de vitesse de lacet",
+    "yawFlte": "Filtre de l'erreur de vitesse de lacet",
+    "rollFilt": "Filtre de vitesse de roulis",
+    "pitchFilt": "Filtre de vitesse de tangage",
+    "yawFilt": "Filtre de vitesse de lacet",
+    "accelRoll": "Accélération max en roulis",
+    "accelPitch": "Accélération max en tangage",
+    "accelYaw": "Accélération max en lacet",
+    "acroYawP": "Gain de vitesse de lacet en acro",
+    "acroYRate": "Vitesse de lacet en acro",
+    "thrMixMan": "Mixage des gaz en modes manuels",
+    "thrustExpo": "Expo de la courbe de poussée",
+    "thrustHover": "Poussée en vol stationnaire",
+    "pwmMin": "PWM moteur min",
+    "pwmMax": "PWM moteur max",
+    "batVoltMax": "Tension batterie pour la mise à l'échelle de la poussée maximale (max)",
+    "batVoltMin": "Tension batterie pour la mise à l'échelle de la poussée (min)",
+    "battArm": "Tension minimale pour armer",
+    "battLow": "Tension batterie basse",
+    "battCrit": "Tension batterie critique",
+    "fsLowAct": "Action batterie basse",
+    "fsCrtAct": "Action batterie critique",
+    "fenceEnable": "Géoclôture",
+    "fenceType": "Types de géoclôture",
+    "fenceAction": "Action en cas de franchissement de la géoclôture",
+    "fenceAltMax": "Altitude max de la géoclôture",
+    "fenceRadius": "Rayon de la géoclôture",
+    "acczP": "P de l'accélération verticale",
+    "acczI": "I de l'accélération verticale"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Atterrir"
+    },
+    "fenceEnable": {
+      "1": "activée"
+    },
+    "fenceType": {
+      "7": "altitude, cercle, polygone"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, sinon RTL, sinon atterrir"
+    }
+  },
+  "already": "Déjà réglé",
+  "allSet": "Le véhicule a déjà ces valeurs.",
+  "picked_one": "{{count}} modification sur {{total}} cochée",
+  "picked_other": "{{count}} modifications sur {{total}} cochées",
+  "reviewWrite_one": "Vérifier et écrire {{count}} valeur",
+  "reviewWrite_other": "Vérifier et écrire {{count}} valeurs",
+  "next": "Après l'écriture",
+  "step1": "Faites du vol stationnaire en AltHold ou Loiter pendant une minute pour que le véhicule apprenne sa poussée de vol stationnaire (Stabilize ne l'apprend pas). Surveillez les oscillations et atterrissez s'il tremble.",
+  "step1Q": "Faites du vol stationnaire en QHOVER ou QLOITER pendant une minute pour que le véhicule apprenne sa poussée de vol stationnaire VTOL. Surveillez les oscillations et atterrissez s'il tremble.",
+  "step2": "Atterrissez et désarmez, puis montez le mixage des gaz à 0,5 et réglez le contrôleur d'accélération verticale à partir de la poussée de vol stationnaire apprise.",
+  "hoverNow": "Poussée de vol stationnaire apprise : {{value}}",
+  "step3": "Réglez le filtre coupe-bande harmonique à partir d'un journal de vol :",
+  "step4": "Lancez l'autotune sur chaque axe, puis vérifiez le résultat sur le graphique de réglage.",
+  "step4Q": "Lancez QAUTOTUNE sur chaque axe pour régler le contrôleur de sustentation, puis vérifiez le résultat sur le graphique de réglage.",
+  "source": "Tiré du guide de réglage d'ArduPilot (Setting the Aircraft Up for Tuning). Ce sont des valeurs de départ pour un châssis typique ; vérifiez chaque valeur avant de voler."
+}

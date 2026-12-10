@@ -324,6 +324,11 @@ pub enum FleetAction {
     JumpTag {
         tag: u32,
     },
+    /// Change the cruise speed now, m/s: ground speed or airspeed, whichever
+    /// this vehicle cruises at (`Commands::speed`). Throttle is left alone.
+    ChangeSpeed {
+        speed: f32,
+    },
 }
 
 impl FleetAction {
@@ -347,6 +352,7 @@ impl FleetAction {
             FleetAction::Gimbal { .. } => "GIMBAL".into(),
             FleetAction::MissionCurrent { seq } => format!("MISSION_CURRENT {seq}"),
             FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
+            FleetAction::ChangeSpeed { speed } => format!("CHANGE_SPEED {speed}"),
         }
     }
 }
@@ -1916,6 +1922,21 @@ impl Gcs {
                     "jumpTag",
                 )?;
             }
+            FleetAction::ChangeSpeed { speed } => {
+                let ty = autopilot::speed_type(v.kind)
+                    .ok_or_else(|| Error::NotForVehicle("speed".into()))?;
+                if !(speed.is_finite() && *speed > 0.0 && *speed <= autopilot::MAX_CHANGE_SPEED) {
+                    return Err(Error::Rejected(format!("speed {speed} m/s")));
+                }
+                // param3 -1: leave the throttle as it is.
+                self.command_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_CHANGE_SPEED,
+                    [ty.param(), *speed, -1.0, 0.0, 0.0, 0.0, 0.0],
+                    "speed",
+                )?;
+            }
         }
         Ok(Outcome::Done)
     }
@@ -2747,6 +2768,8 @@ mod tests {
         }
         let a: FleetAction = serde_json::from_str(r#"{"kind":"mode","mode":"LOITER"}"#).unwrap();
         assert!(matches!(a, FleetAction::Mode { .. }));
+        let a: FleetAction = serde_json::from_str(r#"{"kind":"changeSpeed","speed":7.5}"#).unwrap();
+        assert!(matches!(a, FleetAction::ChangeSpeed { speed } if speed == 7.5));
         let e = CoreEvent::FleetJob(FleetJobEvent {
             job: 3,
             sysid: 12,

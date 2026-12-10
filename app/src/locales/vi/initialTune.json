@@ -1,0 +1,116 @@
+{
+  "lead": "Giá trị khởi đầu cho đa rotor mới, dựa trên kích thước cánh quạt và pin: bộ lọc con quay và tốc độ góc, giới hạn gia tốc, đường cong lực đẩy và điện áp pin. Hãy đặt các giá trị này trước lần bay lơ lửng đầu tiên, rồi bay autotune. Đánh dấu những mục muốn thay đổi; chưa có gì được gửi cho đến khi bạn xem lại và ghi.",
+  "leadQuadPlane": "Giá trị khởi đầu cho các động cơ nâng của QuadPlane (giá trị Q_A_ và Q_M_), dựa trên kích thước cánh quạt và pin. Hãy đặt trước lần bay lơ lửng VTOL đầu tiên. Đánh dấu những mục muốn thay đổi; chưa có gì được gửi cho đến khi bạn xem lại và ghi.",
+  "notMulti": "Tinh chỉnh ban đầu dành cho đa rotor và QuadPlane ArduPilot. Phương tiện này không có giá trị nào mà tinh chỉnh này đặt.",
+  "inch": "in",
+  "in": {
+    "prop": "Kích thước cánh quạt",
+    "cells": "Số cell pin",
+    "chemistry": "Loại pin",
+    "cellVolts": "Cell đầy / cạn",
+    "cellMax": "Điện áp cell khi đầy",
+    "cellMin": "Điện áp cell khi cạn",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lực đẩy tuyến tính, PWM 1100–1940 µs",
+    "safety": "Cũng đặt failsafe pin và hàng rào cơ bản"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Tùy chỉnh"
+  },
+  "err": {
+    "prop": "Kích thước cánh quạt phải từ 1 đến 80 inch.",
+    "cells": "Số cell phải là số nguyên từ 1 đến 24.",
+    "cellMax": "Điện áp cell đầy phải từ 3,5 đến 4,5 V.",
+    "cellMin": "Điện áp cell cạn phải từ 2,5 đến 3,8 V.",
+    "cellOrder": "Điện áp cell cạn phải thấp hơn cell đầy.",
+    "cellGap": "Điện áp cell đầy và cell cạn quá gần nhau: điện áp arm sẽ cao hơn pin đầy."
+  },
+  "col": {
+    "param": "Giá trị",
+    "vehicle": "Phương tiện",
+    "suggested": "Đề xuất",
+    "change": "Thay đổi"
+  },
+  "group": {
+    "filters": "Bộ lọc",
+    "accel": "Giới hạn gia tốc",
+    "motors": "Động cơ và lực đẩy",
+    "battery": "Pin",
+    "safety": "Failsafe và hàng rào"
+  },
+  "p": {
+    "gyroFilter": "Bộ lọc con quay",
+    "accelFilter": "Bộ lọc gia tốc kế",
+    "rollFltt": "Bộ lọc mục tiêu tốc độ góc nghiêng",
+    "rollFltd": "Bộ lọc số hạng D tốc độ góc nghiêng",
+    "rollFlte": "Bộ lọc sai số tốc độ góc nghiêng",
+    "pitchFltt": "Bộ lọc mục tiêu tốc độ góc chúi",
+    "pitchFltd": "Bộ lọc số hạng D tốc độ góc chúi",
+    "pitchFlte": "Bộ lọc sai số tốc độ góc chúi",
+    "yawFltt": "Bộ lọc mục tiêu tốc độ góc xoay",
+    "yawFltd": "Bộ lọc số hạng D tốc độ góc xoay",
+    "yawFlte": "Bộ lọc sai số tốc độ góc xoay",
+    "rollFilt": "Bộ lọc tốc độ góc nghiêng",
+    "pitchFilt": "Bộ lọc tốc độ góc chúi",
+    "yawFilt": "Bộ lọc tốc độ góc xoay",
+    "accelRoll": "Gia tốc nghiêng tối đa",
+    "accelPitch": "Gia tốc chúi tối đa",
+    "accelYaw": "Gia tốc xoay tối đa",
+    "acroYawP": "Hệ số tốc độ xoay ở chế độ acro",
+    "acroYRate": "Tốc độ xoay ở chế độ acro",
+    "thrMixMan": "Trộn ga ở chế độ thủ công",
+    "thrustExpo": "Hệ số mũ của đường cong lực đẩy",
+    "thrustHover": "Lực đẩy khi lơ lửng",
+    "pwmMin": "PWM động cơ tối thiểu",
+    "pwmMax": "PWM động cơ tối đa",
+    "batVoltMax": "Điện áp pin để chia tỷ lệ lực đẩy tối đa (tối đa)",
+    "batVoltMin": "Điện áp pin để chia tỷ lệ lực đẩy (tối thiểu)",
+    "battArm": "Điện áp tối thiểu để arm",
+    "battLow": "Điện áp pin thấp",
+    "battCrit": "Điện áp pin nguy hiểm",
+    "fsLowAct": "Hành động khi pin yếu",
+    "fsCrtAct": "Hành động khi pin nguy hiểm",
+    "fenceEnable": "Hàng rào",
+    "fenceType": "Loại hàng rào",
+    "fenceAction": "Hành động khi vi phạm hàng rào",
+    "fenceAltMax": "Độ cao tối đa của hàng rào",
+    "fenceRadius": "Bán kính hàng rào",
+    "acczP": "P gia tốc thẳng đứng",
+    "acczI": "I gia tốc thẳng đứng"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Hạ cánh"
+    },
+    "fenceEnable": {
+      "1": "bật"
+    },
+    "fenceType": {
+      "7": "độ cao, hình tròn, đa giác"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, nếu không được thì RTL, nếu không được thì hạ cánh"
+    }
+  },
+  "already": "Đã đặt",
+  "allSet": "Phương tiện đã có các giá trị này.",
+  "picked_one": "Đã đánh dấu {{count}} / {{total}} thay đổi",
+  "picked_other": "Đã đánh dấu {{count}} / {{total}} thay đổi",
+  "reviewWrite_one": "Xem lại và ghi {{count}} giá trị",
+  "reviewWrite_other": "Xem lại và ghi {{count}} giá trị",
+  "next": "Sau khi ghi",
+  "step1": "Lơ lửng ở AltHold hoặc Loiter trong một phút để phương tiện học được lực đẩy khi lơ lửng (Stabilize không học được). Theo dõi dao động và hạ cánh nếu phương tiện rung lắc.",
+  "step1Q": "Lơ lửng ở QHOVER hoặc QLOITER trong một phút để phương tiện học được lực đẩy khi lơ lửng VTOL. Theo dõi dao động và hạ cánh nếu phương tiện rung lắc.",
+  "step2": "Hạ cánh và disarm, sau đó nâng trộn ga lên 0,5 và đặt bộ điều khiển gia tốc thẳng đứng theo lực đẩy khi lơ lửng đã học được.",
+  "hoverNow": "Lực đẩy khi lơ lửng đã học được: {{value}}",
+  "step3": "Đặt bộ lọc notch hài hòa từ nhật ký bay:",
+  "step4": "Bay autotune trên từng trục, sau đó kiểm tra kết quả trên biểu đồ tinh chỉnh.",
+  "step4Q": "Bay QAUTOTUNE trên từng trục để tinh chỉnh bộ điều khiển lực nâng, sau đó kiểm tra kết quả trên biểu đồ tinh chỉnh.",
+  "source": "Từ hướng dẫn tinh chỉnh của ArduPilot (Setting the Aircraft Up for Tuning). Đây là điểm khởi đầu cho khung thông thường; hãy kiểm tra từng giá trị trước khi bay."
+}
