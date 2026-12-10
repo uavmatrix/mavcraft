@@ -23,6 +23,7 @@ import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
+import { startWarnRules } from "./lib/warnRulesBridge";
 import { BetaNotice } from "./components/BetaNotice";
 
 export function App() {
@@ -55,6 +56,7 @@ export function App() {
   // Remote ID: the operator's setup goes to the core, which sends it to vehicles.
   useEffect(() => startRemoteIdBridge(), []);
   useEffect(() => startAlerts(), []);
+  useEffect(() => startWarnRules(), []);
 
   return (
     <div className="h-full relative">

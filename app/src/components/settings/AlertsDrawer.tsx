@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Play } from "lucide-react";
 import { Row, SectionTitle } from "../ParamControls";
 import { MessagesSection } from "./MessagesSection";
+import { WarnRulesSection } from "./WarnRulesSection";
 import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
 import { beep, onVoicesChanged, say, speechAvailable, voices } from "../../lib/speech";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
@@ -170,6 +171,7 @@ export function AlertsDrawer() {
           {t("alerts.reset")}
         </button>
       </div>
+      <WarnRulesSection />
     </div>
   );
 }
