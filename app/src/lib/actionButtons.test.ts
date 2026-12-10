@@ -63,6 +63,7 @@ const ALL: ButtonAction[] = [
   { type: "relay", instance: 0, state: "toggle" },
   { type: "aux", fn: 19, position: 2 },
   { type: "camera" },
+  { type: "speed", speed: 8 },
 ];
 
 describe("availability: what a button may do on each vehicle", () => {
@@ -105,6 +106,20 @@ describe("availability: what a button may do on each vehicle", () => {
     expect(why({ type: "arm" }, ctx(COPTER, true))).toBe("alreadyArmed");
     expect(why({ type: "disarm" }, ctx(COPTER, false))).toBe("notArmed");
     expect(ok({ type: "arm" }, ctx(COPTER)).ok).toBe(true);
+  });
+
+  it("changes speed only on an armed vehicle that takes it, with a sane speed", () => {
+    const sp = { type: "speed", speed: 8 } as const;
+    expect(why(sp, ctx(COPTER, false))).toBe("notArmed");
+    expect(ok(sp, ctx(COPTER, true)).ok).toBe(true);
+    expect(ok(sp, ctx(PLANE, true)).ok).toBe(true);
+    expect(ok(sp, ctx(PX4_ROVER, true)).ok).toBe(true);
+    expect(why(sp, ctx(SUB, true))).toBe("notOnVehicle");
+    expect(why(sp, ctx(UNKNOWN, true))).toBe("unsupported");
+    expect(why({ type: "speed", speed: 0 }, ctx(COPTER, true))).toBe("badSpeed");
+    expect(why({ type: "speed", speed: 500 }, ctx(COPTER, true))).toBe("badSpeed");
+    expect(cleanButton({ action: { type: "speed", speed: 12.5 } }, "z")).toEqual({ id: "z", action: { type: "speed", speed: 12.5 } });
+    expect(cleanButton({ action: { type: "speed", speed: -1 } }, "z")).toBeNull();
   });
 
   it("refuses silly takeoff altitudes", () => {

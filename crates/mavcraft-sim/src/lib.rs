@@ -234,6 +234,8 @@ struct Vehicle {
     cam: Option<camera::SimCamera>,
     /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
     pub(crate) transponder: transponder::Transponder,
+    /// Cruise speed from DO_CHANGE_SPEED, m/s, until the next mode change.
+    speed: Option<f32>,
 }
 
 impl Vehicle {
@@ -292,6 +294,7 @@ impl Vehicle {
             payload: Default::default(),
             cam: None,
             transponder: Default::default(),
+            speed: None,
         };
         if opts.px4 {
             v.px4 = true;
@@ -361,6 +364,9 @@ impl Vehicle {
 
     /// Cruise speed in m/s and return altitude in metres, from either firmware's parameters.
     fn wp_speed(&self) -> f32 {
+        if let Some(s) = self.speed {
+            return s;
+        }
         if self.px4 {
             self.param("MPC_XY_CRUISE").max(1.0)
         } else {
@@ -558,6 +564,7 @@ impl Vehicle {
         self.mode = mode;
         self.target_alt = None;
         self.guided = None;
+        self.speed = None;
         if mode == AUTO {
             // Like ArduPilot with MIS_RESTART = 0 (and PX4): an airborne
             // vehicle resumes its mission at the current item. It starts over
@@ -2074,6 +2081,18 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                 }
                 None => MAV_RESULT_DENIED,
             }
+        }
+        // Ground speed or airspeed: the simulated vehicle has no wind, so both are the same.
+        MavCmd::MAV_CMD_DO_CHANGE_SPEED => {
+            if !(c.param2 > 0.0 && c.param2 <= 50.0) {
+                return MAV_RESULT_DENIED;
+            }
+            v.speed = Some(c.param2);
+            v.say(
+                MavSeverity::MAV_SEVERITY_INFO,
+                format!("Speed set to {:.1} m/s", c.param2),
+            );
+            MAV_RESULT_ACCEPTED
         }
         _ => MAV_RESULT_UNSUPPORTED,
     }

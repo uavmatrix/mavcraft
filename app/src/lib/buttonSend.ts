@@ -6,6 +6,8 @@ import { core } from "./core";
 import { run } from "./actions";
 import { guard } from "./safety";
 import { useApp } from "./store";
+import { runPlan, useFleet } from "./fleet";
+import { planAction } from "./fleetPlan";
 import { availability, confirmAtLeast, effectiveConfirm, relayTarget, safetyAction, type ActionButton, type Avail, type ButtonAction, type ButtonCtx, type Confirm } from "./actionButtons";
 
 /** Why a button is off, in words. */
@@ -28,6 +30,7 @@ export function buttonCtx(s = useApp.getState()): ButtonCtx {
     seen: s.vehicleSeen,
     profile: s.profile,
     armed: s.t?.armed ?? false,
+    speeds: s.t,
     servoFn: (ch) => s.params[`SERVO${ch}_FUNCTION`]?.value,
   };
 }
@@ -48,6 +51,12 @@ function command(a: ButtonAction, relayOn: number): () => Promise<unknown> {
       return () => run(core.startMission(), "actions.missionStarted");
     case "takeoff":
       return () => run(core.takeoff(a.alt), "actions.takingOff", { alt: a.alt });
+    case "speed": {
+      // Only the active vehicle: a button acts on the vehicle on the link.
+      // Sent as a fleet job so the result (accepted or refused) is reported.
+      const v = useFleet.getState().vehicles.filter((x) => x.sysid === s.t?.sysid);
+      return () => runPlan(planAction("changeSpeed", v, { speed: a.speed }), true);
+    }
     case "arm":
       return () => run(core.arm(true), "actions.armed");
     case "disarm":

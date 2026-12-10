@@ -20,6 +20,7 @@ import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
 import { linkName } from "./linkNames";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+import { fmtUnit } from "./units";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -251,7 +252,9 @@ export function openPreview(action: ActionKind, targets: number[], opts: PlanOpt
 }
 
 export function jobLabel(action: FleetAction) {
-  return action.kind === "mode" ? t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) }) : t(`fleet.action.${action.kind}`);
+  if (action.kind === "mode") return t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) });
+  if (action.kind === "changeSpeed") return t("fleet.action.changeSpeedTo", { speed: fmtUnit("speed", action.speed) });
+  return t(`fleet.action.${action.kind}`);
 }
 
 /** Send a planned command; opens the progress view unless `quiet` (a toast reports it). */

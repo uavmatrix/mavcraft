@@ -470,6 +470,7 @@ impl Kind {
             takeoff: takeoff_method(*self),
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
             follow: follow_method(*self),
+            speed: speed_type(*self),
         }
     }
 }
@@ -572,7 +573,50 @@ pub struct Commands {
     pub aux_functions: bool,
     /// How follow-me steers this vehicle, or `None` when it can't follow.
     pub follow: Option<Follow>,
+    /// Which speed "Change speed" (MAV_CMD_DO_CHANGE_SPEED) sets, or `None`
+    /// when the vehicle doesn't take it.
+    pub speed: Option<SpeedType>,
 }
+
+/// The speed MAV_CMD_DO_CHANGE_SPEED changes (its param1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpeedType {
+    /// Airspeed (param1 = 0): fixed-wing and VTOL planes, whose cruise speed
+    /// is an airspeed.
+    Air,
+    /// Ground speed (param1 = 1): multicopters, helicopters, rovers and boats.
+    Ground,
+}
+
+impl SpeedType {
+    /// DO_CHANGE_SPEED param1 (SPEED_TYPE).
+    pub fn param(self) -> f32 {
+        match self {
+            SpeedType::Air => 0.0,
+            SpeedType::Ground => 1.0,
+        }
+    }
+}
+
+/// Which speed "Change speed" sets on this vehicle. ArduSub and unknown
+/// vehicles don't act on DO_CHANGE_SPEED outside a mission, so they get none.
+pub fn speed_type(k: Kind) -> Option<SpeedType> {
+    if !k.supported() {
+        return None;
+    }
+    match (k.firmware, k.class) {
+        (_, VehicleClass::Plane) => Some(SpeedType::Air),
+        (_, VehicleClass::Copter | VehicleClass::Rover | VehicleClass::Boat) => {
+            Some(SpeedType::Ground)
+        }
+        _ => None,
+    }
+}
+
+/// Speeds "Change speed" accepts, m/s. Above this it is a typo, not a speed
+/// any supported vehicle flies or drives at.
+pub const MAX_CHANGE_SPEED: f32 = 100.0;
 
 /// How follow-me sends the ground station's position to a vehicle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -1179,6 +1223,31 @@ mod tests {
             kind(AP, VehicleClass::Plane, Vtol::Yes),
             plane
         ));
+    }
+
+    /// Change speed: planes set airspeed, everything that cruises over the
+    /// ground sets ground speed, the rest (ArduSub, unknown) get nothing.
+    #[test]
+    fn change_speed_type_per_vehicle() {
+        use VehicleClass::*;
+        for fw in [Firmware::ArduPilot, Firmware::Px4] {
+            for vtol in VTOLS {
+                assert_eq!(speed_type(kind(fw, Plane, vtol)), Some(SpeedType::Air));
+            }
+            for class in [Copter, Rover, Boat] {
+                if supported(fw, class) {
+                    assert_eq!(
+                        speed_type(kind(fw, class, Vtol::No)),
+                        Some(SpeedType::Ground)
+                    );
+                }
+            }
+        }
+        assert_eq!(speed_type(kind(Firmware::ArduPilot, Sub, Vtol::No)), None);
+        assert_eq!(speed_type(kind(Firmware::Generic, Copter, Vtol::No)), None);
+        assert_eq!(speed_type(Kind::UNKNOWN), None);
+        assert_eq!(SpeedType::Air.param(), 0.0);
+        assert_eq!(SpeedType::Ground.param(), 1.0);
     }
 
     /// The UI previews fleet commands from `Commands`; its tests use this

@@ -10,6 +10,7 @@ import { SlideToConfirm } from "./SlideToConfirm";
 import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
+import { SpeedControl } from "./SpeedControl";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -103,6 +104,11 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           />
           <span className="text-xs text-dim">m</span>
         </Row>
+      )}
+      {!compact && cmds?.speed && (
+        <div className="px-3 pt-1.5 pb-1">
+          <SpeedControl />
+        </div>
       )}
       <SectionTitle>{t("actions.modes")}</SectionTitle>
       {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}

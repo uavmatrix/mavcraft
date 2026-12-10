@@ -282,3 +282,26 @@ describe("spaced start", () => {
     expect(plan.rows.find((r) => r.sysid === 2)?.delay).toBeUndefined();
   });
 });
+
+describe("change speed", () => {
+  it("sets airspeed on planes and ground speed on the rest, armed only", () => {
+    const vs = [
+      veh(1, { armed: true }),
+      veh(2, { class: "plane", vtol: "yes", armed: true }),
+      veh(3, { class: "rover", armed: true }),
+      veh(4, { class: "sub", armed: true }),
+      veh(5),
+    ];
+    const p = planAction("changeSpeed", vs, { speed: 8 });
+    const row = (s: number) => p.rows.find((r) => r.sysid === s)!;
+    expect(row(1).impact?.key).toBe("fleet.impact.speedGround");
+    expect(row(2).impact?.key).toBe("fleet.impact.speedAir");
+    expect(row(3).impact?.key).toBe("fleet.impact.speedGround");
+    expect(row(4).skip?.key).toBe("fleet.skip.notForVehicle");
+    expect(row(5).skip?.key).toBe("fleet.skip.disarmed");
+    expect(p.action).toEqual({ kind: "changeSpeed", speed: 8 });
+    expect(p.sends).toBe(3);
+    expect(p.risky).toBe(false);
+    expect(planAction("changeSpeed", vs, { speed: 0 }).sends).toBe(0);
+  });
+});
