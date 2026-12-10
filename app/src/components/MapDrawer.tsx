@@ -15,6 +15,7 @@ import { HeadingLinesSection, OnOff } from "./HeadingLegend";
 import { VehicleLabelSection } from "./VehicleLabelSettings";
 import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
+import { AirspaceSection } from "./AirspaceSection";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -135,6 +136,8 @@ export function MapDrawer() {
       </Row>
 
       <OfflineSection />
+
+      <AirspaceSection />
 
       <SectionTitle>{t("map.tokens")}</SectionTitle>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map.tokensHelp")}</p>

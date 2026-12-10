@@ -1,0 +1,319 @@
+// Airports and airspace on the map, and the Plan check for missions that enter
+// airspace: settings, types from the core, colours, and the pure mission check.
+// The data comes from the core (lib/airspaceData.ts); the map layer is
+// components/airspaceLayer.ts.
+import { create } from "zustand";
+import { definePrefs } from "./prefs";
+import type { MissionItem } from "./core";
+import { distanceM } from "./geo";
+import { CMD, FRAME_GLOBAL, isNavWithPosition } from "./mission";
+
+export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
+export const CATEGORIES: Category[] = ["prohibited", "restricted", "danger", "controlled", "other"];
+
+export interface Limit {
+  /** Metres from `datum`; a flight level is its pressure altitude in metres. */
+  m: number;
+  datum: "gnd" | "msl" | "std";
+  /** As published: "GND", "2500 ft", "1000 ft AGL", "FL95". */
+  text: string;
+}
+
+export interface Airspace {
+  id: string;
+  name: string;
+  kind: string;
+  class: string | null;
+  category: Category;
+  lower: Limit;
+  upper: Limit;
+  /** `[lat, lon]` rings: the outline, then any holes. */
+  rings: [number, number][][];
+  /** `[south, west, north, east]`. */
+  bbox: [number, number, number, number];
+  source: string;
+}
+
+export interface Airport {
+  ident: string;
+  name: string;
+  kind: "large" | "medium" | "small" | "heliport" | "seaplane";
+  lat: number;
+  lon: number;
+  elev_m: number | null;
+  iata: string;
+  country: string;
+}
+
+export interface AirspacePrefs {
+  /** Airspace outlines on the map. */
+  show: boolean;
+  prohibited: boolean;
+  restricted: boolean;
+  danger: boolean;
+  controlled: boolean;
+  other: boolean;
+  /** Hide airspace whose floor is above this many metres (0: show all). */
+  maxFloorM: number;
+  /** Fill opacity, 0..0.5. */
+  fill: number;
+  airports: boolean;
+  heliports: boolean;
+  /** A ring this many km around each airport (0: none), for drone rules. */
+  ringKm: number;
+  /** The Plan view warns when the mission enters shown airspace. */
+  planCheck: boolean;
+  /** Fetch openAIP areas as the map shows them (needs the key). */
+  autoFetch: boolean;
+}
+
+export const AIRSPACE_DEFAULTS: AirspacePrefs = {
+  show: true,
+  prohibited: true,
+  restricted: true,
+  danger: true,
+  controlled: true,
+  other: false,
+  maxFloorM: 1500,
+  fill: 0.12,
+  airports: true,
+  heliports: false,
+  ringKm: 0,
+  planCheck: true,
+  autoFetch: true,
+};
+
+export const useAirspacePrefs = definePrefs<AirspacePrefs>("airspace", AIRSPACE_DEFAULTS);
+
+export const FLOOR_CHOICES = [150, 600, 1500, 3000, 0];
+export const RING_CHOICES = [0, 3, 5, 8];
+
+export const COLORS: Record<Category, string> = {
+  prohibited: "#dc2626",
+  restricted: "#f43f5e",
+  danger: "#f59e0b",
+  controlled: "#60a5fa",
+  other: "#a1a1aa",
+};
+export const AIRPORT_COLOR = "#c084fc";
+
+/** Whether `a` is shown with these settings. */
+export function shown(a: Airspace, p: AirspacePrefs): boolean {
+  if (!p[a.category]) return false;
+  return !p.maxFloorM || a.lower.m <= p.maxFloorM;
+}
+
+/** "R · EN R102 OSLO" style title. */
+export function airspaceTitle(a: Airspace): string {
+  const k = a.class && a.kind === "OTHER" ? `Class ${a.class}` : a.class ? `${a.kind} ${a.class}` : a.kind;
+  return a.name ? `${k} · ${a.name}` : k;
+}
+
+/** "GND – FL95". */
+export function limitsText(a: Airspace): string {
+  return `${a.lower.text} – ${a.upper.text}`;
+}
+
+/** Lowest airport rank to list at a zoom: large only far out, everything close in. */
+export function airportRankFor(zoom: number): number {
+  return zoom < 7 ? 3 : zoom < 9 ? 2 : zoom < 10 ? 1 : 0;
+}
+
+export function pointInRing(lat: number, lon: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [yi, xi] = ring[i];
+    const [yj, xj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export function contains(a: Airspace, lat: number, lon: number): boolean {
+  const b = a.bbox;
+  if (lat < b[0] || lat > b[2] || lon < b[1] || lon > b[3]) return false;
+  const [outline, ...holes] = a.rings;
+  return !!outline && pointInRing(lat, lon, outline) && !holes.some((h) => pointInRing(lat, lon, h));
+}
+
+// ------------------------------------------------------------ mission check
+
+/** A point on the mission path with its height. Null: unknown. */
+interface PathPoint {
+  seq: number;
+  lat: number;
+  lon: number;
+  amsl: number | null;
+  agl: number | null;
+}
+
+const FRAME_TERRAIN = 10;
+const FRAME_GLOBAL_INT = 5;
+const FRAME_TERRAIN_INT = 11;
+
+/**
+ * The flown path: home, then every item with a position, with take-off,
+ * land and RTL placed where the vehicle does them. `homeAmsl` turns
+ * relative heights into AMSL; `ground` gives the terrain under a point
+ * (AMSL), for floors measured from the ground.
+ */
+export function missionPath(items: MissionItem[], homeAmsl: number | null, ground: (lat: number, lon: number) => number | null = () => null): PathPoint[] {
+  const out: PathPoint[] = [];
+  const h = items[0];
+  if (!h || (h.x === 0 && h.y === 0)) return out;
+  const home = { lat: h.x, lon: h.y };
+  const g0 = ground(home.lat, home.lon);
+  const homeA = homeAmsl ?? g0;
+  out.push({ seq: 0, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
+  for (let i = 1; i < items.length; i++) {
+    const it = items[i];
+    const last = out[out.length - 1];
+    const cmd = it.command;
+    if (cmd === CMD.NAV_RETURN_TO_LAUNCH) {
+      // Comes back at its height, then lands at home.
+      out.push({ ...last, seq: i, lat: home.lat, lon: home.lon, agl: last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl });
+      out.push({ seq: i, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
+      continue;
+    }
+    const hasPos = isNavWithPosition(it) && (it.x !== 0 || it.y !== 0);
+    const lat = hasPos ? it.x : last.lat;
+    const lon = hasPos ? it.y : last.lon;
+    if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== CMD.NAV_LAND) continue;
+    const g = ground(lat, lon);
+    let amsl: number | null;
+    let agl: number | null;
+    if (cmd === CMD.NAV_LAND) {
+      amsl = g;
+      agl = 0;
+    } else if (it.frame === FRAME_GLOBAL || it.frame === FRAME_GLOBAL_INT) {
+      amsl = it.z;
+      agl = g !== null ? it.z - g : homeA !== null ? it.z - homeA : null;
+    } else if (it.frame === FRAME_TERRAIN || it.frame === FRAME_TERRAIN_INT) {
+      agl = it.z;
+      amsl = g !== null ? g + it.z : null;
+    } else {
+      // Relative to home. Above the ground: the climb plus how much lower the
+      // ground is than at home (both from the same terrain source), else as
+      // if the ground were as high as home.
+      amsl = homeA !== null ? homeA + it.z : null;
+      agl = g0 !== null && g !== null ? it.z + g0 - g : it.z;
+    }
+    out.push({ seq: i, lat, lon, amsl, agl });
+  }
+  return out;
+}
+
+export interface Conflict {
+  airspace: Airspace;
+  /** First and last mission rows whose legs are inside. */
+  from: number;
+  to: number;
+  /** False when a height it needed was unknown and the leg was counted as inside. */
+  heightKnown: boolean;
+}
+
+export interface NearAirport {
+  airport: Airport;
+  /** Closest the path comes, metres. */
+  distM: number;
+  from: number;
+}
+
+/** Height to compare with a limit, or null when unknown. */
+const heightFor = (l: Limit, p: { amsl: number | null; agl: number | null }) => (l.datum === "gnd" ? (p.agl === null ? null : Math.max(0, p.agl)) : p.amsl);
+
+/** Spacing of the samples along each leg, metres. */
+const STEP_M = 50;
+
+/** Points along the path every ~50 m, heights eased linearly between rows. */
+export function samplePath(path: PathPoint[]): PathPoint[] {
+  const out: PathPoint[] = [];
+  const lerp = (a: number | null, b: number | null, k: number) => (a === null || b === null ? null : a + (b - a) * k);
+  for (let i = 0; i < path.length; i++) {
+    const b = path[i];
+    if (i === 0) {
+      out.push(b);
+      continue;
+    }
+    const a = path[i - 1];
+    const d = distanceM(a.lat, a.lon, b.lat, b.lon);
+    const n = Math.min(400, Math.max(1, Math.ceil(d / STEP_M)));
+    for (let k = 1; k <= n; k++) {
+      const f = k / n;
+      out.push({ seq: b.seq, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, amsl: lerp(a.amsl, b.amsl, f), agl: lerp(a.agl, b.agl, f) });
+    }
+  }
+  return out;
+}
+
+/** Airspace the mission path enters, in the order it enters them. */
+export function checkMission(path: PathPoint[], airspace: Airspace[], include: (a: Airspace) => boolean = () => true): Conflict[] {
+  const samples = samplePath(path);
+  const found = new Map<string, Conflict>();
+  for (const a of airspace) {
+    if (!include(a)) continue;
+    for (const p of samples) {
+      if (!contains(a, p.lat, p.lon)) continue;
+      const lo = heightFor(a.lower, p);
+      const hi = heightFor(a.upper, p);
+      // Unknown heights count as inside: a warning too many beats one too few.
+      const inside = (lo === null || lo >= a.lower.m - 0.5) && (hi === null || hi <= a.upper.m);
+      if (!inside) continue;
+      const known = lo !== null && hi !== null;
+      const c = found.get(a.id);
+      if (c) {
+        c.from = Math.min(c.from, p.seq);
+        c.to = Math.max(c.to, p.seq);
+        c.heightKnown &&= known;
+      } else found.set(a.id, { airspace: a, from: p.seq, to: p.seq, heightKnown: known });
+    }
+  }
+  return [...found.values()].sort((x, y) => x.from - y.from || x.to - y.to);
+}
+
+/** Airports within `ringKm` of the path (heliports and seaplane bases left out). */
+export function nearAirports(path: PathPoint[], airports: Airport[], ringKm: number): NearAirport[] {
+  if (!ringKm || !path.length) return [];
+  const samples = samplePath(path);
+  const out: NearAirport[] = [];
+  for (const ap of airports) {
+    if (ap.kind === "heliport" || ap.kind === "seaplane") continue;
+    let best = Infinity;
+    let from = 0;
+    for (const p of samples) {
+      const d = distanceM(p.lat, p.lon, ap.lat, ap.lon);
+      if (d < best) {
+        best = d;
+        from = p.seq;
+      }
+    }
+    if (best <= ringKm * 1000) out.push({ airport: ap, distM: best, from });
+  }
+  return out.sort((a, b) => a.distM - b.distM);
+}
+
+/** `[s, w, n, e]` around the mission, padded by `padM`; null without positions. */
+export function missionBbox(items: MissionItem[], padM = 0): [number, number, number, number] | null {
+  let s = Infinity, w = Infinity, n = -Infinity, e = -Infinity;
+  for (const it of items) {
+    if (it.x === 0 && it.y === 0) continue;
+    if (it.seq !== 0 && !isNavWithPosition(it)) continue;
+    s = Math.min(s, it.x);
+    n = Math.max(n, it.x);
+    w = Math.min(w, it.y);
+    e = Math.max(e, it.y);
+  }
+  if (!Number.isFinite(s)) return null;
+  const dLat = padM / 111_320;
+  const dLon = padM / (111_320 * Math.max(0.05, Math.cos((((s + n) / 2) * Math.PI) / 180)));
+  return [s - dLat, w - dLon, n + dLat, e + dLon];
+}
+
+/** Worst category among conflicts, for the chip's colour. */
+export function worst(c: Conflict[]): Category | null {
+  for (const k of CATEGORIES) if (c.some((x) => x.airspace.category === k)) return k;
+  return null;
+}
+
+/** The Plan check's latest result, which the map layer highlights. */
+export const useAirspaceCheck = create<{ conflicts: Conflict[]; near: NearAirport[] }>(() => ({ conflicts: [], near: [] }));

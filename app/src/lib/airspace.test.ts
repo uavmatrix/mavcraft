@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { AIRSPACE_DEFAULTS, airportRankFor, airspaceTitle, checkMission, contains, limitsText, missionBbox, missionPath, nearAirports, shown, worst, type Airport, type Airspace, type Category, type Limit } from "./airspace";
+import type { MissionItem } from "./core";
+import { CMD, FRAME_GLOBAL, FRAME_RELATIVE } from "./mission";
+
+const FT = 0.3048;
+const gnd: Limit = { m: 0, datum: "gnd", text: "GND" };
+const ft = (v: number, datum: Limit["datum"] = "msl"): Limit => ({ m: v * FT, datum, text: `${v} ft${datum === "gnd" ? " AGL" : ""}` });
+
+/** A box from (lat0, lon0) to (lat1, lon1). */
+function box(id: string, category: Category, lat0: number, lon0: number, lat1: number, lon1: number, lower = gnd, upper = ft(2500), kind = "R"): Airspace {
+  return {
+    id,
+    name: id.toUpperCase(),
+    kind,
+    class: null,
+    category,
+    lower,
+    upper,
+    rings: [[[lat0, lon0], [lat0, lon1], [lat1, lon1], [lat1, lon0]]],
+    bbox: [lat0, lon0, lat1, lon1],
+    source: "test",
+  };
+}
+
+const item = (seq: number, command: number, x: number, y: number, z: number, frame = FRAME_RELATIVE): MissionItem => ({ seq, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
+
+/** Home at 60.0, 10.0, 100 m AMSL; takeoff; east along 60.0; back home. */
+function mission(alt = 50): MissionItem[] {
+  return [
+    item(0, CMD.NAV_WAYPOINT, 60.0, 10.0, 100, FRAME_GLOBAL),
+    item(1, CMD.NAV_TAKEOFF, 0, 0, alt),
+    item(2, CMD.NAV_WAYPOINT, 60.0, 10.02, alt),
+    item(3, CMD.NAV_WAYPOINT, 60.0, 10.04, alt),
+    item(4, CMD.NAV_RETURN_TO_LAUNCH, 0, 0, 0),
+  ];
+}
+
+describe("airspace mission check", () => {
+  it("builds the flown path with heights", () => {
+    const p = missionPath(mission(), 100);
+    expect(p.map((x) => x.seq)).toEqual([0, 1, 2, 3, 4, 4]);
+    expect(p[1]).toMatchObject({ lat: 60.0, lon: 10.0, amsl: 150, agl: 50 });
+    expect(p[3]).toMatchObject({ lon: 10.04, amsl: 150 });
+    // RTL: back home at its height, then down.
+    expect(p[4]).toMatchObject({ lon: 10.0, amsl: 150, agl: 50 });
+    expect(p[5]).toMatchObject({ amsl: 100, agl: 0 });
+  });
+
+  it("uses the ground under each row for AGL", () => {
+    // The ground rises 40 m at row 3.
+    const p = missionPath(mission(), 100, (_lat, lon) => (lon > 10.03 ? 140 : 100));
+    expect(p[3]).toMatchObject({ amsl: 150, agl: 10 });
+  });
+
+  it("finds airspace the path crosses, with the rows", () => {
+    const r = box("r1", "restricted", 59.99, 10.015, 60.01, 10.025);
+    const far = box("far", "restricted", 61, 11, 61.1, 11.1);
+    const c = checkMission(missionPath(mission(), 100), [far, r]);
+    expect(c).toHaveLength(1);
+    // Out over it on row 2, and back over it on the RTL (row 4).
+    expect(c[0]).toMatchObject({ from: 2, to: 4, heightKnown: true });
+    expect(c[0].airspace.id).toBe("r1");
+  });
+
+  it("flies under a floor and over a ceiling", () => {
+    const tma = box("tma", "controlled", 59.99, 10.015, 60.01, 10.025, ft(1500), ft(9500), "TMA");
+    const low = box("low", "danger", 59.99, 10.015, 60.01, 10.025, gnd, ft(100, "gnd"), "D");
+    const p = missionPath(mission(50), 100);
+    // 150 m AMSL is under the TMA's 457 m floor and over the 30 m AGL ceiling.
+    expect(checkMission(p, [tma, low])).toEqual([]);
+    // At 400 m above home (500 m AMSL) it is inside the TMA.
+    expect(checkMission(missionPath(mission(400), 100), [tma, low]).map((x) => x.airspace.id)).toEqual(["tma"]);
+  });
+
+  it("counts a path below the terrain as on the ground", () => {
+    // The ground under rows 2-3 is 200 m higher than home: the climb of 50 m
+    // doesn't clear it, so the path is at ground level in a GND airspace.
+    const low = box("low", "danger", 59.99, 10.015, 60.01, 10.025, gnd, ft(100, "gnd"), "D");
+    const p = missionPath(mission(50), 100, (_lat, lon) => (lon > 10.01 ? 300 : 100));
+    expect(checkMission(p, [low]).map((x) => x.airspace.id)).toEqual(["low"]);
+  });
+
+  it("counts unknown heights as inside", () => {
+    const tma = box("tma", "controlled", 59.99, 10.015, 60.01, 10.025, ft(1500), ft(9500), "TMA");
+    const relHome = mission();
+    relHome[0] = { ...relHome[0], frame: FRAME_RELATIVE, z: 0 };
+    const c = checkMission(missionPath(relHome, null), [tma]);
+    expect(c).toHaveLength(1);
+    expect(c[0].heightKnown).toBe(false);
+  });
+
+  it("skips airspace the filter leaves out", () => {
+    const o = box("o", "other", 59.99, 10.015, 60.01, 10.025);
+    expect(checkMission(missionPath(mission(), 100), [o], (a) => shown(a, AIRSPACE_DEFAULTS))).toEqual([]);
+  });
+
+  it("warns near airports, not heliports", () => {
+    const ap = (ident: string, kind: Airport["kind"], lat: number, lon: number): Airport => ({ ident, name: ident, kind, lat, lon, elev_m: null, iata: "", country: "NO" });
+    const list = [ap("NEAR", "small", 60.03, 10.04), ap("HELI", "heliport", 60.0, 10.02), ap("FAR", "large", 60.2, 10.04)];
+    const n = nearAirports(missionPath(mission(), 100), list, 5);
+    expect(n.map((x) => x.airport.ident)).toEqual(["NEAR"]);
+    expect(n[0].distM).toBeGreaterThan(3000);
+    expect(n[0].distM).toBeLessThan(3500);
+    expect(n[0].from).toBe(3);
+    expect(nearAirports(missionPath(mission(), 100), list, 0)).toEqual([]);
+  });
+
+  it("pads the mission's box", () => {
+    const b = missionBbox(mission(), 1000)!;
+    expect(b[0]).toBeCloseTo(60.0 - 1000 / 111_320, 6);
+    expect(b[3]).toBeGreaterThan(10.04 + 0.017);
+    expect(missionBbox([])).toBeNull();
+  });
+});
+
+describe("airspace display", () => {
+  it("contains respects holes", () => {
+    const a = box("a", "restricted", 0, 0, 1, 1);
+    a.rings.push([[0.4, 0.4], [0.4, 0.6], [0.6, 0.6], [0.6, 0.4]]);
+    expect(contains(a, 0.2, 0.2)).toBe(true);
+    expect(contains(a, 0.5, 0.5)).toBe(false);
+    expect(contains(a, 2, 2)).toBe(false);
+  });
+
+  it("filters by category and floor", () => {
+    const hi = box("hi", "controlled", 0, 0, 1, 1, ft(9500), ft(19500), "TMA");
+    expect(shown(hi, AIRSPACE_DEFAULTS)).toBe(false);
+    expect(shown(hi, { ...AIRSPACE_DEFAULTS, maxFloorM: 0 })).toBe(true);
+    expect(shown(box("r", "restricted", 0, 0, 1, 1), { ...AIRSPACE_DEFAULTS, restricted: false })).toBe(false);
+  });
+
+  it("names and ranks", () => {
+    const ctr = { ...box("c", "controlled", 0, 0, 1, 1, gnd, ft(2500), "CTR"), class: "D", name: "OSLO CTR" };
+    expect(airspaceTitle(ctr)).toBe("CTR D · OSLO CTR");
+    expect(airspaceTitle({ ...ctr, kind: "OTHER", class: "E", name: "" })).toBe("Class E");
+    expect(limitsText(ctr)).toBe("GND – 2500 ft");
+    expect(worst([{ airspace: ctr, from: 1, to: 1, heightKnown: true }, { airspace: box("p", "prohibited", 0, 0, 1, 1), from: 2, to: 2, heightKnown: true }])).toBe("prohibited");
+    expect(airportRankFor(5)).toBe(3);
+    expect(airportRankFor(12)).toBe(0);
+  });
+});

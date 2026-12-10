@@ -24,6 +24,8 @@ import { useGeo } from "../lib/geofence";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
 import { LandingButton, LandingPanel } from "../components/LandingPanel";
+import { AirspaceCheck } from "../components/plan/AirspaceCheck";
+import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -129,6 +131,8 @@ export function PlanView() {
   };
   const upload = async () => {
     if (items.length < 2) return s.toast("warn", t("plan.empty"));
+    const severe = useAirspaceCheck.getState().conflicts.filter((c) => c.airspace.category === "prohibited" || c.airspace.category === "restricted");
+    if (severe.length) s.toast("warn", t("airspace.uploadWarn", { name: airspaceTitle(severe[0].airspace), count: severe.length }));
     const ok = await run(core.missionUpload(ensureHome(items)), "plan.uploaded", { count: items.length - 1 });
     if (ok !== undefined) s.set({ missionDirty: false });
   };
@@ -201,6 +205,7 @@ export function PlanView() {
             <>
           {s.missionDirty && <span className="text-warn me-2">{t("plan.unsaved")}</span>}
           <Px4Needs />
+          <AirspaceCheck />
           <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
             <Download size={13} /> {t("plan.read")}
           </button>
