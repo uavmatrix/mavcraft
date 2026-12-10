@@ -2837,7 +2837,9 @@
       "setOrigin": "EKF 原点を設定",
       "gimbal": "ジンバルを向ける",
       "missionCurrent": "項目からミッションを続行",
-      "jumpTag": "タグへジャンプ"
+      "jumpTag": "タグへジャンプ",
+      "uploadMission": "ミッションをアップロード",
+      "flyMission": "ミッションを飛行"
     },
     "impact": {
       "arm": "{{mode}} でアームします",
@@ -2886,7 +2888,8 @@
       "atItem": "既にその項目の位置にいます",
       "unsupported": "機体の種類がまだ不明です: ディスアームのみ許可されています",
       "notForVehicle": "この機体には適用されません",
-      "noTakeoff": "コマンドでは離陸しません (ミッションまたは TAKEOFF モードを使用してください)"
+      "noTakeoff": "コマンドでは離陸しません (ミッションまたは TAKEOFF モードを使用してください)",
+      "noMission": "この機体にはミッションがありません"
     },
     "warn": {
       "linkLost": "{{s}} 秒前にリンクを喪失。コマンドが届かない可能性があります",
@@ -2983,7 +2986,9 @@
       "origin": "EKF 原点",
       "gimbal": "ジンバル",
       "missionItem": "ミッション項目",
-      "jumpTag": "ジャンプ"
+      "jumpTag": "ジャンプ",
+      "upload": "ミッションのアップロード",
+      "start": "ミッション開始"
     },
     "fail": {
       "rejected": "拒否されました{{detail}}",

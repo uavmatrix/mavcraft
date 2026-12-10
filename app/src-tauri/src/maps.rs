@@ -11,7 +11,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavcraft_tiles::{CacheStats, LayerUrl, Progress, SetInfo, SetSpec, TileId, TileStore};
+use mavcraft_tiles::{
+    CacheStats, Coverage, LayerUrl, Progress, SetInfo, SetSpec, TileId, TileStore,
+};
 use serde::Serialize;
 use tauri::http::{Request, Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
@@ -156,6 +158,45 @@ pub async fn tiles_sets(maps: State<'_, Maps>) -> CmdResult<Vec<SetRow>> {
 #[tauri::command]
 pub fn tiles_count(spec: SetSpec) -> u64 {
     mavcraft_tiles::count(&spec)
+}
+
+/// How much of an area and zoom range the store already holds.
+#[tauri::command]
+pub async fn tiles_coverage(maps: State<'_, Maps>, spec: SetSpec) -> CmdResult<Coverage> {
+    let s = store(&maps);
+    blocking(move || s.coverage(&spec)).await
+}
+
+/// The tiles of one layer and zoom in a range that the store holds, as [x, y].
+#[tauri::command]
+pub async fn tiles_stored(
+    maps: State<'_, Maps>,
+    layer: String,
+    z: u8,
+    x0: u32,
+    x1: u32,
+    y0: u32,
+    y1: u32,
+) -> CmdResult<Vec<(u32, u32)>> {
+    let s = store(&maps);
+    blocking(move || s.stored_in(&layer, z, (x0, x1), (y0, y1))).await
+}
+
+#[derive(Serialize)]
+pub struct TilesStatus {
+    /// Whether tile servers answer: false right after one could not be
+    /// reached, null before any request.
+    online: Option<bool>,
+    /// Changes whenever tiles are stored or removed.
+    rev: u64,
+}
+
+#[tauri::command]
+pub fn tiles_status(maps: State<'_, Maps>) -> TilesStatus {
+    TilesStatus {
+        online: maps.store.network(),
+        rev: maps.store.revision(),
+    }
 }
 
 /// Create a set and start downloading it.

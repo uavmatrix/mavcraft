@@ -23,6 +23,7 @@ import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
 import { wrap180 } from "../lib/angles";
 import { mapToolsLayer } from "./mapToolsLayer";
 import { overlayLayer } from "./overlayLayer";
+import { uncachedLayer } from "./uncachedLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { groundLayer } from "./groundLayer";
 import { formationLayer } from "./formationLayer";
@@ -31,6 +32,7 @@ import { flightLayer } from "./flightLayer";
 import { useGeo } from "../lib/geofence";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
+import { fleetMissionLayer } from "./fleetMissionLayer";
 import { useLanding } from "../lib/landingState";
 import { useSurvey } from "../lib/surveyState";
 import { useMapTools } from "../lib/mapTools";
@@ -165,6 +167,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
+    const uncached = uncachedLayer(map);
     const geofence = geofenceLayer(map, editable);
     const ground = editable ? null : groundLayer(map);
     const formation = editable ? null : formationLayer(map);
@@ -172,6 +175,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const flight = editable ? null : flightLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
+    const fleetMission = editable ? fleetMissionLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     // "est": centred on a last known spot without a fix; "fix": on a real fix.
@@ -363,7 +367,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       tools?.remove();
       survey?.();
       landing?.();
+      fleetMission?.();
       overlays.remove();
+      uncached.remove();
       ro.disconnect();
       traffic.current?.remove();
       traffic.current = null;

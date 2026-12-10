@@ -5,6 +5,7 @@ import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
 import { FlightCard } from "../components/FlightCard";
+import { ResumeCard } from "../components/ResumeCard";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
@@ -61,6 +62,7 @@ export function FlyView() {
         <TrafficBanner />
         <TrafficPanel />
         <FlightCard />
+        <ResumeCard />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
