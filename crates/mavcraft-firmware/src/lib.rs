@@ -3,6 +3,9 @@
 //! - [`image`] reads `.apj` (ArduPilot) and `.px4` (PX4) firmware files.
 //! - [`bootloader`] speaks the PX4/ArduPilot USB bootloader protocol (the one
 //!   every Pixhawk-family board uses): identify, erase, program, verify, reboot.
+//! - [`dfu`] flashes boards in their ROM DFU mode (BOOT held while plugging
+//!   in): blank boards, broken bootloaders, boards running Betaflight.
+//! - [`flash_image`] reads raw `.hex`/`.bin` images for DFU.
 //! - [`manifest`] lists official firmware: the ArduPilot manifest and PX4's
 //!   GitHub releases.
 //!
@@ -10,6 +13,8 @@
 //! worker thread.
 
 pub mod bootloader;
+pub mod dfu;
+pub mod flash_image;
 pub mod image;
 pub mod manifest;
 
@@ -39,6 +44,10 @@ pub enum Error {
     Cancelled,
     #[error("the vehicle is armed")]
     Armed,
+    #[error("no board in DFU mode found")]
+    NoDfu,
+    #[error("the board is in DFU mode but can't be opened: {0}")]
+    DfuAccess(String),
     #[error("i/o: {0}")]
     Io(String),
 }
