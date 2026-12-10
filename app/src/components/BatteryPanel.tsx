@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { BatteryFull, BatteryCharging, ExternalLink, Layers, Lock, LockOpen, Palette, Trash2 } from "lucide-react";
 import type { BatteryView } from "../lib/core";
-import { batteryTone, cellFill, cellRange, cellTone, chargeTone, fmtTimeLeft, logRows, packName, spreadTone, tempTone, useBatteries, useBatteryLog, watchBatteries, type Tone } from "../lib/battery";
+import { batteryTone, cellFill, cellRange, cellTone, chargeTone, fmtTimeLeft, logRows, packName, remainingTone, spreadTone, tempTone, useBatteries, useBatteryLog, watchBatteries, type Tone } from "../lib/battery";
 import { fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
@@ -91,7 +91,7 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
       <div className="grid grid-cols-4 gap-2">
         <Stat label={t("battery.voltage")} value={`${num(b.voltage, b.voltage !== null && b.voltage >= 100 ? 0 : 2)} V`} />
         <Stat label={t("battery.current")} value={`${num(b.current, 1)} A`} />
-        <Stat label={t("battery.remaining")} value={pct === null ? "—" : `${pct} %`} tone={pct === null ? "dim" : pct <= 15 ? "bad" : pct <= 30 ? "warn" : "ok"} />
+        <Stat label={t("battery.remaining")} value={pct === null ? "—" : `${pct} %`} tone={remainingTone(pct)} />
         <Stat
           label={t("battery.timeLeft")}
           value={fmtTimeLeft(b.time_left)}
@@ -210,7 +210,8 @@ function Logbook() {
               <th className="ps-2 font-normal text-end whitespace-nowrap" title={t("battery.log.worstSpreadHelp")}>
                 {t("battery.log.worstSpread")}
               </th>
-              <th className="ps-2 pe-3 font-normal text-end whitespace-nowrap">{t("battery.log.lastFlown")}</th>
+              <th className="ps-2 font-normal text-end whitespace-nowrap">{t("battery.log.lastFlown")}</th>
+              <th className="pe-2" aria-hidden />
             </tr>
           </thead>
           <tbody>
@@ -225,11 +226,12 @@ function Logbook() {
                 <td className="ps-2 text-end">{r.cycles ?? "—"}</td>
                 <td className="ps-2 text-end">{r.flights}</td>
                 <td className={`ps-2 text-end whitespace-nowrap ${TEXT[spreadTone(r.worstSpread)]}`}>{r.worstSpread === null ? "—" : `${Math.round(r.worstSpread * 1000)} mV`}</td>
-                <td className="ps-2 pe-3 text-end text-dim whitespace-nowrap">
-                  <span className="group-hover:hidden">{date(r.lastFlown)}</span>
+                <td className="ps-2 text-end text-dim whitespace-nowrap">{date(r.lastFlown)}</td>
+                <td className="pe-2 ps-1 text-end">
                   <button
-                    className="hidden group-hover:inline text-dim hover:text-bad"
+                    className="text-dim opacity-40 group-hover:opacity-100 focus-visible:opacity-100 hover:text-bad"
                     title={t("battery.log.forget")}
+                    aria-label={t("battery.log.forget")}
                     onClick={() => {
                       const next = { ...packs };
                       delete next[r.serial];

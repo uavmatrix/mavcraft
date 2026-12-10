@@ -147,7 +147,17 @@ impl Store {
     pub fn apply(&mut self, compid: u8, msg: &MavMessage, now: Instant) {
         match msg {
             MavMessage::BATTERY_STATUS(b) => {
-                let e = self.by_id.entry((compid, b.id)).or_insert_with(|| Entry {
+                // Gone for a while: it may be another pack now, so its info
+                // and asks start over.
+                let key = (compid, b.id);
+                if self
+                    .by_id
+                    .get(&key)
+                    .is_some_and(|e| now.duration_since(e.at) > STALE)
+                {
+                    self.by_id.remove(&key);
+                }
+                let e = self.by_id.entry(key).or_insert_with(|| Entry {
                     status: b.clone(),
                     at: now,
                     info: None,
@@ -204,6 +214,7 @@ impl Store {
             .filter(|(_, e)| now.duration_since(e.at) <= STALE)
             .map(|(&(comp, _), e)| {
                 let mut v = status_view(&e.status, comp, e.info.clone());
+                let pct = v.remaining;
                 v.age = now.duration_since(e.at).as_secs_f32();
                 v.capacity_mah = e
                     .info
@@ -211,7 +222,8 @@ impl Store {
                     .and_then(|i| i.full_capacity_mah.or(i.design_capacity_mah))
                     .or_else(|| capacity(e.status.id));
                 if v.time_left.is_none() {
-                    if let Some(s) = estimate_time_left(v.capacity_mah, v.used_mah, v.current) {
+                    if let Some(s) = estimate_time_left(v.capacity_mah, v.used_mah, pct, v.current)
+                    {
                         v.time_left = Some(s);
                         v.time_left_source = Some("estimate");
                     }
@@ -228,13 +240,11 @@ impl Store {
 
 /// Cell voltages, V, when the message carries them one by one. A battery that
 /// only knows its pack voltage puts it in the first cell (and the rest of a
-/// pack over 65.534 V in the next ones), which is not a cell list.
+/// pack over 65.534 V in the next ones), which is not a cell list. Unused
+/// cells are UINT16_MAX in `voltages` (a 0 there is a dead cell, kept) and 0
+/// in `voltages_ext`.
 pub fn cells_of(b: &BATTERY_STATUS_DATA) -> Vec<f32> {
-    let main = b
-        .voltages
-        .iter()
-        .copied()
-        .filter(|&v| v != u16::MAX && v != 0);
+    let main = b.voltages.iter().copied().filter(|&v| v != u16::MAX);
     let ext = b
         .voltages_ext
         .iter()
@@ -265,17 +275,23 @@ pub fn pack_voltage(b: &BATTERY_STATUS_DATA) -> Option<f32> {
     (mv > 0).then_some(mv as f32 / 1000.0)
 }
 
-/// Seconds left at this draw, from the charge left. `None` on the ground (low
-/// current) or without a capacity.
+/// Seconds left at this draw, from the charge left: capacity minus what is
+/// used, else the capacity times the remaining %. `None` on the ground (low
+/// current), without a capacity, or when neither use nor charge is known.
 pub fn estimate_time_left(
     capacity_mah: Option<f32>,
     used_mah: Option<f32>,
+    remaining_pct: Option<u8>,
     amps: Option<f32>,
 ) -> Option<f32> {
     let cap = capacity_mah.filter(|c| *c > 0.0)?;
     let amps = amps.filter(|a| *a >= MIN_AMPS)?;
-    let left = (cap - used_mah.unwrap_or(0.0)).max(0.0);
-    Some(left / (amps * 1000.0) * 3600.0)
+    let left = match (used_mah, remaining_pct) {
+        (Some(used), _) => cap - used,
+        (None, Some(pct)) => cap * pct as f32 / 100.0,
+        (None, None) => return None,
+    };
+    Some(left.max(0.0) / (amps * 1000.0) * 3600.0)
 }
 
 fn status_view(b: &BATTERY_STATUS_DATA, compid: u8, info: Option<BatteryInfo>) -> BatteryView {
@@ -557,6 +573,35 @@ mod tests {
     }
 
     #[test]
+    fn a_dead_cell_is_kept() {
+        let v = status_view(&status(0, &[4000, 0, 4000, 4000]), 1, None);
+        assert_eq!(v.cells, vec![4.0, 0.0, 4.0, 4.0]);
+        assert_eq!(v.cell_spread, Some(4.0));
+    }
+
+    #[test]
+    fn a_battery_back_after_a_gap_starts_over() {
+        let mut s = Store::default();
+        let t0 = Instant::now();
+        s.apply(1, &MavMessage::BATTERY_STATUS(status(0, &[4000, 4000])), t0);
+        s.apply(
+            1,
+            &MavMessage::SMART_BATTERY_INFO(SMART_BATTERY_INFO_DATA {
+                id: 0,
+                serial_number: "OLD".into(),
+                ..Default::default()
+            }),
+            t0,
+        );
+        assert_eq!(s.due_asks(t0), vec![(1, 0)]);
+        // Swapped while off the air: no old serial, asked again at once.
+        let t1 = t0 + STALE + Duration::from_secs(1);
+        s.apply(1, &MavMessage::BATTERY_STATUS(status(0, &[4000, 4000])), t1);
+        assert_eq!(s.view(t1, |_| None).batteries[0].info, None);
+        assert_eq!(s.due_asks(t1), vec![(1, 0)]);
+    }
+
+    #[test]
     fn pack_voltage_only_is_not_a_cell_list() {
         // One entry: the pack voltage.
         let v = status_view(&status(0, &[16_200]), 1, None);
@@ -631,12 +676,24 @@ mod tests {
         assert!((b.time_left.unwrap() - 1094.4).abs() < 0.1);
         assert_eq!(b.time_left_source, Some("estimate"));
         // On the ground: no estimate.
-        assert_eq!(estimate_time_left(Some(5000.0), Some(0.0), Some(0.2)), None);
-        assert_eq!(estimate_time_left(None, Some(0.0), Some(20.0)), None);
+        assert_eq!(
+            estimate_time_left(Some(5000.0), Some(0.0), None, Some(0.2)),
+            None
+        );
+        assert_eq!(estimate_time_left(None, Some(0.0), None, Some(20.0)), None);
         // Used more than the capacity: zero, not negative.
         assert_eq!(
-            estimate_time_left(Some(1000.0), Some(1500.0), Some(10.0)),
+            estimate_time_left(Some(1000.0), Some(1500.0), None, Some(10.0)),
             Some(0.0)
+        );
+        // Use unknown: from the charge left, or nothing at all.
+        assert_eq!(
+            estimate_time_left(Some(5000.0), None, Some(10), Some(10.0)),
+            Some(180.0)
+        );
+        assert_eq!(
+            estimate_time_left(Some(5000.0), None, None, Some(10.0)),
+            None
         );
     }
 

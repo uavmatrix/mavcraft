@@ -635,6 +635,8 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // The next vehicle may reuse this one's system id: forget its packs.
+        *self.inner.battery.lock().unwrap() = Default::default();
     }
 
     /// The link to the active vehicle (the one it was heard on), else the first link.

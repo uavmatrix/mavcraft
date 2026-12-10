@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BatteryView } from "./core";
-import { batteryTone, cellFill, cellRange, cellTone, endFlight, fmtTimeLeft, logRows, meaningful, notePack, packName, spreadTone, tempTone } from "./battery";
+import { FlightTracker, batteryTone, cellFill, cellRange, cellTone, endFlight, fmtTimeLeft, logRows, meaningful, notePack, packName, spreadTone, tempTone } from "./battery";
 
 const bat = (p: Partial<BatteryView> = {}): BatteryView => ({
   id: 0,
@@ -79,6 +79,9 @@ describe("battery panel helpers", () => {
     expect(batteryTone(bat({ charge_state: "low" }))).toBe("warn");
     expect(batteryTone(bat({ faults: ["cell_fail"] }))).toBe("bad");
     expect(batteryTone(bat({ cell_spread: 0.3 }))).toBe("bad");
+    // Charge state unknown: the charge left and the cells still count.
+    expect(batteryTone(bat({ charge_state: "unknown", remaining: 5 }))).toBe("bad");
+    expect(batteryTone(bat({ charge_state: "unknown", cells: [3.2, 3.2], cell_min: 3.2, cell_max: 3.2, cell_spread: 0 }))).toBe("bad");
   });
   it("formats time left", () => {
     expect(fmtTimeLeft(null)).toBe("—");
@@ -119,5 +122,28 @@ describe("battery logbook", () => {
     const a = notePack(undefined, bat({ info: info({ serial: "A" }) }), false, 1)!;
     const b = notePack(undefined, bat({ info: info({ serial: "B" }) }), false, 2)!;
     expect(logRows({ A: a, B: b }).map((r) => r.serial)).toEqual(["B", "A"]);
+  });
+});
+
+describe("flight tracking for the logbook", () => {
+  it("counts a disarm of the same vehicle", () => {
+    const f = new FlightTracker();
+    expect(f.step({ sysid: 1, armed: false }, ["A"])).toEqual([]);
+    expect(f.step({ sysid: 1, armed: true }, ["A"])).toEqual([]);
+    expect(f.step({ sysid: 1, armed: false }, ["A"])).toEqual(["A"]);
+    expect(f.step({ sysid: 1, armed: false }, ["A"])).toEqual([]);
+  });
+  it("does not count switching to a disarmed vehicle, a lost link or a replay", () => {
+    const f = new FlightTracker();
+    f.step({ sysid: 1, armed: true }, ["A"]);
+    expect(f.step({ sysid: 2, armed: false }, ["B"])).toEqual([]);
+    expect(f.step({ sysid: 1, armed: true }, ["A"])).toEqual([]);
+    expect(f.step(null, [])).toEqual([]);
+    expect(f.step({ sysid: 1, armed: false }, ["A"])).toEqual([]);
+  });
+  it("counts a flight of a vehicle that was already armed when it was picked", () => {
+    const f = new FlightTracker();
+    f.step({ sysid: 3, armed: true }, ["C"]);
+    expect(f.step({ sysid: 3, armed: false }, ["C"])).toEqual(["C"]);
   });
 });

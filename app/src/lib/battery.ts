@@ -126,9 +126,24 @@ export function chargeTone(s: BatteryView["charge_state"]): Tone {
   }
 }
 
+/** Charge left, %: 15 and under is bad, 30 and under needs a look. */
+export function remainingTone(pct: number | null): Tone {
+  if (pct === null) return "dim";
+  if (pct <= 15) return "bad";
+  if (pct <= 30) return "warn";
+  return "ok";
+}
+
 /** The worst of a battery's tones, for its header dot and the gadget's summary. */
 export function batteryTone(b: BatteryView): Tone {
-  const tones = [b.faults.length ? "bad" : "ok", chargeTone(b.charge_state), spreadTone(b.cell_spread), tempTone(b.temperature)] as Tone[];
+  const tones: Tone[] = [
+    b.faults.length ? "bad" : "ok",
+    chargeTone(b.charge_state),
+    remainingTone(b.remaining),
+    b.cell_min === null ? "dim" : cellTone(b.cell_min, b),
+    spreadTone(b.cell_spread),
+    tempTone(b.temperature),
+  ];
   if (tones.includes("bad")) return "bad";
   if (tones.includes("warn")) return "warn";
   return "ok";
@@ -233,20 +248,57 @@ export function logRows(packs: Record<string, PackLog>): PackLog[] {
   return Object.values(packs).sort((a, b) => b.lastSeen - a.lastSeen);
 }
 
+/** The active vehicle as the logbook sees it: its system id and whether it is armed. */
+export type ActiveVehicle = { sysid: number; armed: boolean } | null;
+
+/**
+ * Flights per vehicle: a disarm of the same vehicle ends one. A change of
+ * vehicle, a lost link or a replay drops what was pending without counting
+ * it, so switching to a disarmed vehicle is not a landing.
+ */
+export class FlightTracker {
+  private sysid = 0;
+  private wasArmed = false;
+  readonly flown = new Set<string>();
+
+  /** Feed one sample; returns the packs whose flight just ended. */
+  step(v: ActiveVehicle, serials: string[]): string[] {
+    if (!v || v.sysid !== this.sysid) {
+      this.sysid = v?.sysid ?? 0;
+      this.wasArmed = v?.armed ?? false;
+      this.flown.clear();
+      if (v?.armed) for (const s of serials) this.flown.add(s);
+      return [];
+    }
+    if (v.armed) for (const s of serials) this.flown.add(s);
+    let ended: string[] = [];
+    if (this.wasArmed && !v.armed) {
+      ended = [...this.flown];
+      this.flown.clear();
+    }
+    this.wasArmed = v.armed;
+    return ended;
+  }
+}
+
 /**
  * Feed the logbook once a second in the main window: every pack the vehicle
  * reports is noted, and a disarm counts a flight for each pack flown. Quiet
  * while a log is replayed (`replaying`).
  */
-export function startBatteryLog(armedNow: () => boolean | null, replaying: () => boolean): () => void {
+export function startBatteryLog(active: () => ActiveVehicle, replaying: () => boolean): () => void {
   if (!inTauri) return () => {};
   const stop = watchBatteries();
-  const flown = new Set<string>();
-  let wasArmed = false;
+  const flights = new FlightTracker();
   const tick = () => {
     const view = useBatteries.getState().view;
-    const armed = armedNow();
-    if (armed === null || replaying() || !view) return;
+    const v = active();
+    // Only a snapshot of this same vehicle counts; anything else is a boundary.
+    if (!v || replaying() || !view || view.sysid !== v.sysid) {
+      flights.step(null, []);
+      return;
+    }
+    const armed = v.armed;
     const now = Date.now();
     const log = useBatteryLog.getState();
     let packs = log.packs;
@@ -257,17 +309,16 @@ export function startBatteryLog(armedNow: () => boolean | null, replaying: () =>
       const prev = packs[serial];
       const e = notePack(prev, b, armed, now);
       if (!e) continue;
-      if (armed) flown.add(serial);
       if (prev && !meaningful(prev, e)) continue;
       packs = { ...packs, [serial]: e };
       changed = true;
     }
-    if (wasArmed && !armed) {
-      for (const s of flown) if (packs[s]) packs = { ...packs, [s]: endFlight(packs[s], now) };
-      changed = changed || flown.size > 0;
-      flown.clear();
+    const serials = view.batteries.map((b) => b.info?.serial).filter((s): s is string => !!s);
+    for (const s of flights.step(v, serials)) {
+      if (!packs[s]) continue;
+      packs = { ...packs, [s]: endFlight(packs[s], now) };
+      changed = true;
     }
-    wasArmed = armed;
     if (changed) log.set({ packs });
   };
   const id = setInterval(tick, POLL_MS);

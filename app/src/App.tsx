@@ -59,7 +59,7 @@ export function App() {
   useEffect(() => startAlerts(), []);
   useEffect(() => startWarnRules(), []);
   // The battery logbook notes every smart pack seen and counts its flights.
-  useEffect(() => startBatteryLog(() => (live.t?.sysid ? live.t.armed : null), () => !!useLogs.getState().replay), []);
+  useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
 
   return (
     <div className="h-full relative">
