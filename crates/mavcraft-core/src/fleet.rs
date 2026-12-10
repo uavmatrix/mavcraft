@@ -624,6 +624,14 @@ impl Gcs {
                             text = Some(st);
                         }
                     }
+                    // A pause ends with the first heartbeat in another mode
+                    // (or disarmed), even if the mode comes back before the
+                    // fleet is read: Continue must not restart a mission the
+                    // pilot or a failsafe took over.
+                    if e.paused.is_some() && matches!(msg, MavMessage::HEARTBEAT(_)) {
+                        let t = e.state.snapshot();
+                        e.paused_now(&t);
+                    }
                 }
             }
         }
@@ -1730,7 +1738,11 @@ impl Gcs {
                             // in place: hold instead, as Continue can undo.
                             Err(Error::Rejected(_)) => {
                                 self.mode_to(job, &v, hold)?;
-                                Some(PauseHow::Mode)
+                                // Continue can only go back to the mission:
+                                // a Guided target isn't kept.
+                                let auto = autopilot::auto_mode(v.fw, v.class);
+                                auto.is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
+                                    .then_some(PauseHow::Mode)
                             }
                             Err(e) => return Err(e),
                         }
@@ -1788,10 +1800,9 @@ impl Gcs {
                 if !tel.has_position {
                     return Ok(Outcome::Skipped("noPosition"));
                 }
+                let paused = self.fleet_paused(sys);
                 self.fly_to(job, &v, &tel, tel.lat, tel.lon, *alt)?;
-                if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
-                    e.paused = None;
-                }
+                self.resume_after_new_target(job, &v, paused)?;
             }
             FleetAction::FlyTo {
                 lat,
@@ -1807,7 +1818,9 @@ impl Gcs {
                     .find(|p| p.0 == sys)
                     .map(|p| (p.1, p.2, p.3))
                     .unwrap_or((*lat, *lon, *alt));
+                let paused = self.fleet_paused(sys);
                 self.fly_to(job, &v, &tel, lat, lon, alt)?;
+                self.resume_after_new_target(job, &v, paused)?;
             }
             FleetAction::Roi { lat, lon, alt } => {
                 self.command_int_to(
@@ -2173,6 +2186,31 @@ impl Gcs {
             thread::sleep(Duration::from_millis(50));
         }
         false
+    }
+
+    /// A new Guided target was sent to a vehicle Pause stopped in place:
+    /// ArduCopter keeps holding in Guided until told to resume (entering
+    /// Guided from another mode clears it by itself), so resume it now that
+    /// the new target is set. The pause is over either way.
+    fn resume_after_new_target(
+        &self,
+        job: u64,
+        v: &Target,
+        paused: Option<PauseHow>,
+    ) -> Result<(), Error> {
+        if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&v.sys) {
+            e.paused = None;
+        }
+        if paused == Some(PauseHow::Command) {
+            self.command_to(
+                job,
+                v,
+                MavCmd::MAV_CMD_DO_PAUSE_CONTINUE,
+                [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                "continue",
+            )?;
+        }
+        Ok(())
     }
 
     /// How a fleet member was paused, if it still is.

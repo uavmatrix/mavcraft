@@ -4080,6 +4080,7 @@
     "altApply": "Go to {{alt}}",
     "altSame": "Already at that altitude",
     "paused": "Paused",
-    "noTargets": "No vehicle to command"
+    "noTargets": "No vehicle to command",
+    "altInput": "Target altitude above home ({{unit}})"
   }
 }

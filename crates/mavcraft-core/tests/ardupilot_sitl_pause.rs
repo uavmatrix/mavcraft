@@ -3,6 +3,7 @@
 //! - Pause in a mission stops it in place and it stays in AUTO
 //!   (MAV_CMD_DO_PAUSE_CONTINUE); Continue flies the mission on;
 //! - Pause while flying to a point in GUIDED stops it, Continue flies on;
+//!   paused there, Change altitude still climbs (the pause is resumed);
 //! - Pause in another mode (LOITER) switches to BRAKE and there is nothing
 //!   to continue;
 //! - Change altitude climbs and descends at the copter's position in GUIDED.
@@ -247,6 +248,20 @@ fn ardupilot_pause_and_change_alt_sitl() {
     wait_until("flies on west", Duration::from_secs(20), || {
         v(&gcs).groundspeed > 3.0
     });
+
+    // Paused in GUIDED, then Change altitude: the copter must not stay
+    // paused (ArduCopter keeps a Guided pause across new targets), it climbs.
+    run(FleetAction::Pause);
+    wait_until("paused again", Duration::from_secs(20), || {
+        let v = v(&gcs);
+        v.paused == Some(PauseHow::Command) && v.groundspeed < 0.5
+    });
+    let before = v(&gcs).alt_rel;
+    run(FleetAction::ChangeAlt { alt: before + 10.0 });
+    wait_until("climbed after a pause", Duration::from_secs(45), || {
+        (v(&gcs).alt_rel - (before + 10.0)).abs() < 1.5
+    });
+    assert_eq!(v(&gcs).paused, None);
 
     // In LOITER, Pause is Brake, and there is nothing to continue.
     run(FleetAction::Mode {

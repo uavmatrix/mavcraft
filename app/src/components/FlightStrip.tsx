@@ -40,21 +40,30 @@ export interface StripItem {
 }
 
 const anyArmed = (c: StripCtx) => c.targets.some((v) => v.armed);
-/** Every armed target is paused by Pause: the button continues instead. */
-export const allPaused = (c: StripCtx) => c.targets.some((v) => v.armed) && c.targets.every((v) => !v.armed || v.paused);
 const ids = (c: StripCtx) => c.targets.map((v) => v.sysid);
 
 export const FLIGHT_STRIP: StripItem[] = [
   {
+    // Pause never needs a slide (it only stops), so it goes at once.
     id: "pause",
-    icon: (c) => (allPaused(c) ? Play : Pause),
-    label: (c) => (allPaused(c) ? "flightStrip.continue" : "flightStrip.pause"),
-    help: (c) => (allPaused(c) ? "flightStrip.continueHelp" : "flightStrip.pauseHelp"),
+    icon: () => Pause,
+    label: () => "flightStrip.pause",
+    help: () => "flightStrip.pauseHelp",
     shown: (c) => c.targets.some((v) => v.commands.hold),
-    on: allPaused,
-    // Pause is never risky (it stops the vehicle), so it goes at once; Continue
-    // flies on, so it gets the preview and its slide.
-    run: (c) => (allPaused(c) ? openPreview("continue", ids(c), {}, "strip") : mapCommand("pause", {})),
+    enabled: (c) => c.targets.some((v) => v.armed && !v.paused),
+    run: () => mapCommand("pause", {}),
+  },
+  {
+    // Shown while any target is paused, even if others in the selection are
+    // not (they are skipped). Continue flies on, so it gets the preview and
+    // its slide.
+    id: "continue",
+    icon: () => Play,
+    label: () => "flightStrip.continue",
+    help: () => "flightStrip.continueHelp",
+    shown: (c) => c.targets.some((v) => v.paused),
+    on: () => true,
+    run: (c) => openPreview("continue", ids(c), {}, "strip"),
   },
   {
     id: "alt",
@@ -155,6 +164,7 @@ function AltPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
           type="number"
           min={0}
           value={val}
+          aria-label={t("flightStrip.altInput", { unit })}
           autoFocus
           onChange={(e) => {
             const n = Number(e.target.value);
