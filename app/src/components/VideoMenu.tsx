@@ -18,6 +18,7 @@ import {
   EyeOff,
   Gauge,
   LayoutList,
+  LayoutTemplate,
   Link2,
   ListPlus,
   Loader2,
@@ -33,6 +34,8 @@ import {
 } from "lucide-react";
 import { FIELDS, fieldLabel } from "../lib/fields";
 import { DEFAULT_HUD, HUD_ITEMS, hudPrefs, useApp, type HudPrefs } from "../lib/store";
+import { currentHudVehicle, layoutFor, toggleHudHidden } from "../lib/hudLayout";
+import { openHudEditor } from "./HudEditor";
 import {
   addVideoTile,
   ASPECTS,
@@ -122,6 +125,8 @@ export function VideoMenu() {
     close();
   };
   const hud = hudPrefs(s.settings);
+  // Shown and hidden HUD items follow the layout of the vehicle on the HUD.
+  const hiddenNow = layoutFor(s.settings, currentHudVehicle()).hidden;
   const setHud = (p: Partial<HudPrefs>) => s.setSettings({ hud: { ...hud, ...p } });
   const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const aspect = target ? s.settings.videoAspect[target] : undefined;
@@ -264,6 +269,16 @@ export function VideoMenu() {
         </Item>
       </Sub>
       <Sep />
+      <Item
+        icon={LayoutTemplate}
+        onClick={() => {
+          const { x, y } = at;
+          close();
+          openHudEditor(x, y);
+        }}
+      >
+        {t("hudEdit.menu")}
+      </Item>
       <Sub icon={ListPlus} label={t("hudMenu.userItems")}>
         {FIELDS.map((f) => (
           <Item key={f.key} icon={hud.user.includes(f.key) ? Check : Circle} onClick={() => setHud({ user: toggleIn(hud.user, f.key) })}>
@@ -305,7 +320,7 @@ export function VideoMenu() {
       </Sub>
       <Sub icon={LayoutList} label={t("hudMenu.items")}>
         {HUD_ITEMS.map((i) => (
-          <Item key={i} icon={hud.hidden.includes(i) ? Circle : Check} onClick={() => setHud({ hidden: toggleIn(hud.hidden, i) })}>
+          <Item key={i} icon={hiddenNow.includes(i) ? Circle : Check} onClick={() => toggleHudHidden(i)}>
             {t(`hudMenu.item.${i}`)}
           </Item>
         ))}

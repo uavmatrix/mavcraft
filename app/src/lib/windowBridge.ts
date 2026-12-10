@@ -105,6 +105,7 @@ export function overlayOpen(): boolean {
   return !!(
     a.paletteOpen ||
     a.videoMenu ||
+    a.hudEdit ||
     a.addCamera ||
     useConfirm.getState().pending ||
     m.menu ||
