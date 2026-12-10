@@ -27,6 +27,7 @@ import { LandingButton, LandingPanel } from "../components/LandingPanel";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
 import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
+import { FleetMissionButton, FleetMissionPanel } from "../components/FleetMissionPanel";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -193,6 +194,7 @@ export function PlanView() {
         </div>
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
+        {layer === "mission" && <FleetMissionPanel />}
         <ImportPanel />
       </div>
       <section className="absolute start-0 end-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
@@ -215,6 +217,7 @@ export function PlanView() {
           <button className="btn btn-primary h-6 px-2" onClick={upload} disabled={!s.vehicleSeen} title={t("plan.upload")}>
             <Upload size={13} /> {t("plan.write")}
           </button>
+          <FleetMissionButton />
           <Sep />
           <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("planImport.openHint")}>
             <FolderOpen size={13} />

@@ -1,0 +1,58 @@
+{
+  "button": "A la flota",
+  "buttonTitle": "Envía este plan a varios vehículos, cada uno con su propia ruta",
+  "needTwo": "Se necesitan dos o más vehículos en la flota",
+  "title": "Enviar a la flota",
+  "help": "Cada vehículo recibe su propia copia de este plan: en paralelo con un espacio entre rutas, o con su parte de los waypoints (líneas de reconocimiento). Cada uno puede volar más alto que el anterior, y arrancan uno tras otro. Las rutas se comprueban entre sí en el tiempo antes de enviar nada.",
+  "vehicles": "Vehículos",
+  "include": "Enviar a este vehículo",
+  "leaveOut": "Excluir este vehículo",
+  "pattern": {
+    "offset": "En paralelo",
+    "split": "Repartir líneas"
+  },
+  "patternHelp": {
+    "offset": "Cada vehículo vuela todo el plan, desplazado lateralmente respecto al siguiente",
+    "split": "Los waypoints se reparten: cada vehículo vuela su propio tramo de líneas"
+  },
+  "side": "Separación entre rutas",
+  "spread": "Las rutas van",
+  "spreadOpt": {
+    "centre": "Alrededor del plan",
+    "right": "A la derecha",
+    "left": "A la izquierda"
+  },
+  "altStep": "Escalón de altura",
+  "gap": "Retardo de inicio",
+  "minSep": "Mantener separación",
+  "pickVehicles": "Elige los vehículos que recibirán este plan.",
+  "closest": "Más cercano: {{dist}} entre {{a}} y {{b}}, {{time}} después del inicio",
+  "tooClose": "{{a}} y {{b}} se acercan a menos de {{dist}} {{time}} después del inicio (separación mínima {{min}}). Amplía la separación o añade un escalón de altura o un retardo de inicio.",
+  "mapTooClose": "{{a}} y {{b}}: {{dist}}",
+  "trailHint": "Las rutas más cercanas que la separación mínima solo se mantienen libres con el escalón de altura o el retardo de inicio.",
+  "upload": "Subir a {{count}} vehículos",
+  "uploadAnyway": "Subir igualmente a {{count}} vehículos",
+  "armedHint": "Desarma primero los vehículos: un plan de flota solo se envía en tierra.",
+  "changed": "El plan cambió después de enviarse. Vuelve a subirlo antes de iniciar.",
+  "slideStart": "Desliza para iniciar {{count}} vehículos",
+  "releaseStart": "Suelta para iniciar",
+  "stopAll": "Parar todo",
+  "offsetNote": "Los vehículos se asignan a las rutas de izquierda a derecha según están, así que nadie se cruza al inicio. Cada uno despega desde donde está.",
+  "splitNote": "Cada vehículo recibe el despegue y los ajustes antes de los waypoints, su propio tramo de líneas y las filas posteriores (regreso o aterrizaje).",
+  "check": {
+    "unsupported": "Tipo de vehículo desconocido: no recibe nada",
+    "noMission": "Este vehículo no puede volar misiones",
+    "linkLost": "Enlace perdido",
+    "linkStale": "Enlace lento",
+    "noGps": "Sin fijación GPS todavía",
+    "lowBattery": "Batería {{pct}} %",
+    "inMission": "Volando una misión ahora: esto la reemplaza",
+    "groundTakeoff": "El plan tiene un despegue; este vehículo se desplaza por tierra",
+    "needsVtol": "El plan tiene elementos VTOL; este vehículo no es VTOL",
+    "planeNoTakeoff": "Un avión necesita un elemento de despegue en el plan",
+    "outsideFence": "La fila {{n}} está fuera del geovallado",
+    "noPosition": "Sin posición todavía"
+  },
+  "partial": "No todos los vehículos recibieron su misión, y los intervalos de salida y la comprobación de separación cuentan con todos ellos. Vuelve a subir el plan o deja fuera los que fallaron y sube el nuevo plan.",
+  "speedNote": "Cada misión recibe un cambio de velocidad a la velocidad del plan después del despegue, para que los vehículos vuelen con la sincronización comprobada aquí."
+}

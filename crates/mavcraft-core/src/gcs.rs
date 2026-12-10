@@ -268,6 +268,9 @@ pub(crate) struct Inner {
     pub(crate) target_comp: AtomicU8,
     /// Serialises long transactions (params, mission) so they don't interleave.
     pub(crate) tx_lock: Mutex<()>,
+    /// One per vehicle: a fleet mission upload holds its vehicle's, so two
+    /// fleet uploads to the same vehicle never interleave.
+    pub(crate) upload_locks: Mutex<HashMap<u8, Arc<Mutex<()>>>>,
     /// ATTITUDE messages since the stream watchdog last looked.
     pub(crate) attitude_count: AtomicU32,
     /// Telemetry log, operator log and replay.
@@ -353,6 +356,7 @@ impl Gcs {
                 target_sys: AtomicU8::new(0),
                 target_comp: AtomicU8::new(0),
                 tx_lock: Mutex::new(()),
+                upload_locks: Mutex::new(HashMap::new()),
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
                 traffic: Default::default(),
@@ -2210,82 +2214,34 @@ impl Gcs {
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
         let total = items.len();
-        let send_count = || {
-            self.send(&MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
-                count: total as u16,
-                target_system: sys,
-                target_component: comp,
-                mission_type: mt,
-                ..Default::default()
-            }))
-        };
-        send_count()?;
-        let deadline = Instant::now() + Duration::from_secs(10 + total as u64);
-        let mut last_activity = Instant::now();
-        let mut count_resends = 0;
-        let mut highest = 0usize;
-        loop {
-            if Instant::now() > deadline {
-                return Err(Error::Timeout("mission upload"));
-            }
-            let msg = match sub.0.recv_timeout(Duration::from_millis(200)) {
-                Ok(m) => m,
-                Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
-                Err(RecvTimeoutError::Timeout) => {
-                    if highest == 0 && last_activity.elapsed() > Duration::from_millis(1500) {
-                        if count_resends >= 4 {
-                            return Err(Error::Timeout("mission upload"));
-                        }
-                        count_resends += 1;
-                        last_activity = Instant::now();
-                        send_count()?;
-                    }
-                    continue;
-                }
-            };
-            let seq = match &msg {
-                MavMessage::MISSION_REQUEST_INT(r) if r.mission_type == mt => Some(r.seq),
-                MavMessage::MISSION_REQUEST(r) if r.mission_type == mt => Some(r.seq),
-                MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
-                    return match a.mavtype {
-                        MavMissionResult::MAV_MISSION_ACCEPTED => {
-                            if kind == MissionType::Mission && self.firmware() != Firmware::Px4 {
-                                self.inner.state.lock().unwrap().set_mission_commands(
-                                    items.iter().map(|i| i.command).collect(),
-                                );
-                            }
-                            self.emit(CoreEvent::MissionProgress {
-                                kind: kind.as_str(),
-                                op: "upload",
-                                done: total,
-                                total,
-                            });
-                            Ok(())
-                        }
-                        r => Err(Error::Rejected(format!("{r:?}"))),
-                    };
-                }
-                _ => None,
-            };
-            if let Some(seq) = seq {
-                last_activity = Instant::now();
-                let it = items
-                    .get(seq as usize)
-                    .ok_or_else(|| Error::Rejected(format!("vehicle asked for item {seq}")))?;
-                let mut out = to_item_int(it, sys, comp)?;
-                out.mission_type = mt;
-                self.send(&MavMessage::MISSION_ITEM_INT(out))?;
-                if seq as usize + 1 > highest {
-                    highest = seq as usize + 1;
-                    self.emit(CoreEvent::MissionProgress {
-                        kind: kind.as_str(),
-                        op: "upload",
-                        done: highest,
-                        total,
-                    });
-                }
-            }
+        upload_exchange(
+            items,
+            mt,
+            sys,
+            comp,
+            &|m| self.send(m),
+            &mut |wait| match sub.0.recv_timeout(wait) {
+                Ok(m) => Ok(Some(m)),
+                Err(RecvTimeoutError::Timeout) => Ok(None),
+                Err(RecvTimeoutError::Disconnected) => Err(Error::NotConnected),
+            },
+            &|done| {
+                self.emit(CoreEvent::MissionProgress {
+                    kind: kind.as_str(),
+                    op: "upload",
+                    done,
+                    total,
+                })
+            },
+        )?;
+        if kind == MissionType::Mission && self.firmware() != Firmware::Px4 {
+            self.inner
+                .state
+                .lock()
+                .unwrap()
+                .set_mission_commands(items.iter().map(|i| i.command).collect());
         }
+        Ok(())
     }
 
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
@@ -2430,11 +2386,85 @@ pub(crate) fn wait_for<T>(
     }
 }
 
-fn mav_mission_type(kind: MissionType) -> MavMissionType {
+pub(crate) fn mav_mission_type(kind: MissionType) -> MavMissionType {
     match kind {
         MissionType::Mission => MavMissionType::MAV_MISSION_TYPE_MISSION,
         MissionType::Fence => MavMissionType::MAV_MISSION_TYPE_FENCE,
         MissionType::Rally => MavMissionType::MAV_MISSION_TYPE_RALLY,
+    }
+}
+
+/// The MISSION_COUNT, MISSION_REQUEST(_INT), MISSION_ITEM_INT, MISSION_ACK
+/// exchange of an upload, over any channel. `send` puts a message out;
+/// `recv` waits up to the given time for the next message from the vehicle
+/// (`None` when nothing came). `progress` gets the number of items sent so
+/// far, and the total once the vehicle accepted.
+pub(crate) fn upload_exchange(
+    items: &[MissionItem],
+    mt: MavMissionType,
+    sys: u8,
+    comp: u8,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+    progress: &dyn Fn(usize),
+) -> Result<(), Error> {
+    let total = items.len();
+    let send_count = || {
+        send(&MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
+            count: total as u16,
+            target_system: sys,
+            target_component: comp,
+            mission_type: mt,
+            ..Default::default()
+        }))
+    };
+    send_count()?;
+    let deadline = Instant::now() + Duration::from_secs(10 + total as u64);
+    let mut last_activity = Instant::now();
+    let mut count_resends = 0;
+    let mut highest = 0usize;
+    loop {
+        if Instant::now() > deadline {
+            return Err(Error::Timeout("mission upload"));
+        }
+        let Some(msg) = recv(Duration::from_millis(200))? else {
+            if highest == 0 && last_activity.elapsed() > Duration::from_millis(1500) {
+                if count_resends >= 4 {
+                    return Err(Error::Timeout("mission upload"));
+                }
+                count_resends += 1;
+                last_activity = Instant::now();
+                send_count()?;
+            }
+            continue;
+        };
+        let seq = match &msg {
+            MavMessage::MISSION_REQUEST_INT(r) if r.mission_type == mt => Some(r.seq),
+            MavMessage::MISSION_REQUEST(r) if r.mission_type == mt => Some(r.seq),
+            MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
+                return match a.mavtype {
+                    MavMissionResult::MAV_MISSION_ACCEPTED => {
+                        progress(total);
+                        Ok(())
+                    }
+                    r => Err(Error::Rejected(format!("{r:?}"))),
+                };
+            }
+            _ => None,
+        };
+        if let Some(seq) = seq {
+            last_activity = Instant::now();
+            let it = items
+                .get(seq as usize)
+                .ok_or_else(|| Error::Rejected(format!("vehicle asked for item {seq}")))?;
+            let mut out = to_item_int(it, sys, comp)?;
+            out.mission_type = mt;
+            send(&MavMessage::MISSION_ITEM_INT(out))?;
+            if seq as usize + 1 > highest {
+                highest = seq as usize + 1;
+                progress(highest);
+            }
+        }
     }
 }
 
