@@ -1839,7 +1839,11 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             }
         }
         MavCmd::MAV_CMD_MISSION_START => {
-            // MISSION_START always begins at the first item.
+            // Like ArduCopter: ignored while the mission runs; otherwise it
+            // begins at the first item.
+            if v.mode == AUTO && v.armed {
+                return MAV_RESULT_ACCEPTED;
+            }
             v.wp = 0;
             if v.set_mode(AUTO) {
                 MAV_RESULT_ACCEPTED

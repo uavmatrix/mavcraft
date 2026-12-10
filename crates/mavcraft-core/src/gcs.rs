@@ -1864,7 +1864,27 @@ impl Gcs {
         let kind = self.require_kind()?;
         let m = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-        self.set_mode_on(kind, m)
+        // The vehicle this start is for: a switch to another one while the
+        // mode change waits must not send MISSION_START to that one.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let target = self.require_vehicle()?;
+        self.set_mode_on(kind, m)?;
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen
+            || self.target() != target
+            || self.vehicle_kind() != kind
+        {
+            return Err(Error::VehicleChanged);
+        }
+        // An armed ArduCopter sits on the ground in AUTO until the throttle
+        // is raised; MISSION_START takes off. ArduCopter ignores it while
+        // its mission is already running, so a flying copter is unaffected.
+        if autopilot::needs_mission_start(kind) && self.telemetry().armed {
+            self.command_long(
+                MavCmd::MAV_CMD_MISSION_START,
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )?;
+        }
+        Ok(())
     }
 
     /// Refuse commands that must never reach an armed vehicle (reboot, tests,
@@ -2207,19 +2227,9 @@ impl Gcs {
         Ok(r)
     }
 
-    /// Start the mission now, also from the ground: switch to the mission mode
-    /// and, on ArduPilot, send MISSION_START, without which an armed copter
-    /// sits on the ground in AUTO until the throttle stick is raised. A
-    /// mission that is already running is left alone.
+    /// Start the mission now, also from the ground (see `start_mission`).
     pub fn mission_start_now(&self) -> Result<(), Error> {
-        self.start_mission()?;
-        if self.firmware() == Firmware::ArduPilot && self.telemetry().armed {
-            self.command_long(
-                MavCmd::MAV_CMD_MISSION_START,
-                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            )?;
-        }
-        Ok(())
+        self.start_mission()
     }
 
     /// Continue the mission at item `seq` (UI numbering, home = 0) in the

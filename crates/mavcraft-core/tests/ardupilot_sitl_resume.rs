@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use mavcraft_core::fleet::FleetAction;
 use mavcraft_core::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL, FRAME_MISSION};
 use mavcraft_core::mission_resume::{default_from, rc};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
@@ -157,9 +158,10 @@ fn copter_resumes_after_rtl() {
         Err(Error::Rejected(_))
     ));
 
-    // Fly it from the ground: arm, then start it (AUTO + MISSION_START).
+    // Fly it from the ground with the plain Start mission: arm, then AUTO +
+    // MISSION_START (without it the copter waits for the throttle stick).
     arm(&gcs);
-    gcs.mission_start_now().unwrap();
+    gcs.start_mission().unwrap();
     assert_eq!(gcs.telemetry().mode, "AUTO");
     // Rebuilding the mission of an armed vehicle is refused.
     assert!(matches!(gcs.mission_resume(4, None), Err(Error::Armed)));
@@ -203,8 +205,17 @@ fn copter_resumes_after_rtl() {
     assert!((back[2].param2 - 6.0).abs() < 1e-3, "speed kept");
 
     // Fly the rebuilt mission: takeoff, then straight to B (A is skipped).
+    // This time through the fleet path, with the copter already armed in
+    // AUTO on the ground (where it waits for the throttle): Start mission
+    // must still take off, not skip it as "already in AUTO".
     arm(&gcs);
-    gcs.mission_start_now().unwrap();
+    gcs.set_mode("AUTO").unwrap();
+    sleep(Duration::from_secs(2));
+    assert!(
+        gcs.telemetry().armed && gcs.telemetry().alt_rel < 1.0,
+        "waits on the ground in AUTO"
+    );
+    gcs.fleet_run(FleetAction::StartMission, vec![1]).unwrap();
     wait_until("climb", Duration::from_secs(40), || {
         gcs.telemetry().alt_rel > 10.0
     });
