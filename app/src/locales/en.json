@@ -3849,6 +3849,11 @@
   },
   "status": {
     "live": "Live values",
+    "tabs": "Status views",
+    "tab": {
+      "values": "All values",
+      "batteries": "Batteries"
+    },
     "search": "Search values",
     "clear": "Clear search",
     "pinnedOnly": "Show pinned values only",
@@ -4015,7 +4020,7 @@
       "batCurrent": "Battery {{n}} current",
       "batUsed": "Battery {{n}} used",
       "batEnergy": "Battery {{n}} energy used",
-      "batTemp": "Battery {{n}} temperature",
+      "batTemp": "Battery temperature",
       "batRemaining": "Battery {{n}} remaining",
       "batTime": "Battery {{n}} time left",
       "escRpm": "ESC {{n}} RPM",
@@ -4025,7 +4030,9 @@
       "escUsed": "ESC {{n}} used",
       "baroPress": "Baro {{n}} pressure",
       "baroDiff": "Baro {{n}} diff pressure",
-      "baroTemp": "Baro {{n}} temperature"
+      "baroTemp": "Baro {{n}} temperature",
+      "cellMin": "Lowest cell",
+      "cellSpread": "Cell spread"
     },
     "quick": {
       "title": "Quick values",
@@ -4375,6 +4382,82 @@
     "notForVehicle": "This vehicle can't change speed from here",
     "bad": "Enter a speed above 0 and up to {{max}}",
     "modeHint": "Not taken in {{mode}}: switch to Auto or Guided"
+  },
+  "battery": {
+    "title": "Battery",
+    "addHint": "Cells, temperature, time left and pack details",
+    "alreadyOpen": "The battery panel is already on this view.",
+    "remove": "Remove battery panel",
+    "showAll": "All batteries",
+    "name": "Battery {{n}}",
+    "noVehicle": "No vehicle connected",
+    "none": "The vehicle hasn't reported a battery yet.",
+    "voltage": "Pack",
+    "current": "Current",
+    "remaining": "Charge",
+    "timeLeft": "Time left",
+    "timeFrom": {
+      "vehicle": "Time left as the vehicle works it out",
+      "estimate": "Worked out here from the charge left and the current draw"
+    },
+    "timeNone": "Shown once the battery draws current and its capacity is known",
+    "cells": "Cell voltages",
+    "cell": "Cell {{n}}: {{v}} V",
+    "cellsN": "{{n}} cells",
+    "low": "low",
+    "high": "high",
+    "spreadHelp": "Gap between the lowest and the highest cell. Over 100 mV needs a look, over 200 mV points to a weak cell.",
+    "noCells": "This battery reports its pack voltage only, not its cells.",
+    "used": "Used",
+    "energy": "Energy",
+    "temp": "Temp",
+    "capacity": "Capacity",
+    "cycles": "Cycles",
+    "cyclesN": "{{n}} cycles",
+    "health": "Health",
+    "healthN": "health {{n}} %",
+    "serial": "Serial",
+    "made": "Made",
+    "fn": {
+      "propulsion": "propulsion",
+      "avionics": "avionics",
+      "payload": "payload"
+    },
+    "state": {
+      "ok": "OK",
+      "low": "Low",
+      "critical": "Critical",
+      "emergency": "Emergency",
+      "failed": "Failed",
+      "unhealthy": "Unhealthy",
+      "charging": "Charging"
+    },
+    "mode": {
+      "auto_discharging": "Self-discharging for storage",
+      "hot_swap": "Hot swap"
+    },
+    "fault": {
+      "deep_discharge": "Deep discharge",
+      "spikes": "Voltage spikes",
+      "cell_fail": "Cell failed",
+      "over_current": "Over current",
+      "over_temperature": "Too hot",
+      "under_temperature": "Too cold",
+      "incompatible_voltage": "Wrong voltage for this vehicle",
+      "incompatible_firmware": "Incompatible battery firmware",
+      "incompatible_cells": "Wrong cell setup"
+    },
+    "log": {
+      "title": "Battery logbook",
+      "empty": "Smart batteries that report a serial number show up here, with their cycles and flights.",
+      "pack": "Pack",
+      "flights": "Flights",
+      "worstSpread": "Worst Δ",
+      "worstSpreadHelp": "Largest cell spread seen in flight",
+      "lastFlown": "Last flown",
+      "forget": "Forget this pack",
+      "hint": "Kept on this computer only."
+    }
   },
   "resume": {
     "title": "Resume mission",

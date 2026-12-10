@@ -288,6 +288,8 @@ pub(crate) struct Inner {
     pub(crate) transponder: Mutex<crate::transponder::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
+    /// Every battery of the active vehicle (see `battery.rs`).
+    pub(crate) battery: Mutex<crate::battery::Store>,
     /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
     pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
@@ -368,6 +370,7 @@ impl Gcs {
                 payload: Default::default(),
                 transponder: Default::default(),
                 proximity: Default::default(),
+                battery: Default::default(),
                 remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
@@ -659,6 +662,8 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // The next vehicle may reuse this one's system id: forget its packs.
+        *self.inner.battery.lock().unwrap() = Default::default();
     }
 
     /// The link to the active vehicle (the one it was heard on), else the first link.
@@ -958,6 +963,8 @@ impl Gcs {
         self.payload_on_message(&hdr, &msg);
         // Proximity: from the autopilot or a companion computer.
         self.proximity_on_message(&hdr, &msg);
+        // Batteries: from the autopilot or a smart battery of its own.
+        self.battery_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
