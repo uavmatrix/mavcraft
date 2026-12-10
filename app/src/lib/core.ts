@@ -712,6 +712,8 @@ export interface FleetVehicle {
   gps_lon: number;
   has_gps_pos: boolean;
   alt_rel: number;
+  /** Altitude above mean sea level (m). */
+  alt_msl: number;
   heading: number;
   groundspeed: number;
   climb: number;

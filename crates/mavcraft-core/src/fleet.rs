@@ -256,6 +256,8 @@ pub struct FleetVehicle {
     pub gps_lon: f64,
     pub has_gps_pos: bool,
     pub alt_rel: f32,
+    /// Altitude above mean sea level (m).
+    pub alt_msl: f32,
     pub heading: f32,
     pub groundspeed: f32,
     pub climb: f32,
@@ -1001,6 +1003,7 @@ impl Gcs {
                     gps_lon: t.gps_lon,
                     has_gps_pos: t.has_gps_pos,
                     alt_rel: t.alt_rel,
+                    alt_msl: t.alt_msl,
                     heading: t.heading,
                     groundspeed: t.groundspeed,
                     climb: t.climb,

@@ -1,0 +1,96 @@
+{
+  "switchTitle": "Show the map flat (2D) or in 3D with terrain",
+  "camera": {
+    "free": "Free",
+    "follow": "Follow",
+    "chase": "Chase",
+    "pilot": "Pilot",
+    "top": "Top"
+  },
+  "cameraHelp": {
+    "free": "Move the camera yourself",
+    "follow": "Move with the vehicle, from the angle you set",
+    "chase": "Behind the vehicle, looking where it flies",
+    "pilot": "From the vehicle, looking ahead",
+    "top": "Straight down over the vehicle"
+  },
+  "layers": "Layers",
+  "layersTitle": "3D view settings: terrain, buildings and your keys",
+  "chip": "Terrain ×{{x}} · Buildings: {{b}}",
+  "buildingsShort": {
+    "none": "none",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "tilt {{v}}°",
+  "north": "Point the view north",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "dragHint": "Drag pins up or down to set altitude · Shift-drag to move · Click to add",
+  "loading": "Loading 3D…",
+  "noWebgl": "The 3D view needs WebGL, which this computer doesn't offer.",
+  "back2d": "Back to 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain needs your key: showing the free terrain",
+    "buildingsKey": "Buildings need your key: add it in Map › 3D view",
+    "terrainFailed": "The terrain source didn't answer: showing the free terrain",
+    "buildingsFailed": "Buildings didn't load: check your key in Map › 3D view"
+  },
+  "leg": "Leg {{from}} → {{to}} passes {{clear}} over the {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "ground",
+    "building": "buildings"
+  },
+  "fix": "Raise WP {{seq}} to {{z}}",
+  "more": "+{{count}} more",
+  "clearBadge": "{{v}} clear",
+  "clearBadgeTitle": "This leg comes closer than the minimum clearance to the ground or buildings",
+  "usageWarn": "Google 3D: {{used}} of your {{limit}} sessions this month",
+  "section": "3D view",
+  "sectionHelp": "Free by default: your map is draped over the elevation the app already uses. Buildings need your own key.",
+  "terrain": "Terrain (ground shape)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Free · default · cached and works offline",
+    "cesium": "Needs your Cesium ion token"
+  },
+  "exaggeration": "Exaggeration",
+  "exaggerationHelp": "Draws hills higher to read the ground better. Heights in numbers stay true.",
+  "buildings": "Buildings and 3D surface",
+  "buildingsName": {
+    "none": "None",
+    "osm": "OSM buildings",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Flat map draped on the terrain",
+    "osm": "Grey boxes, worldwide · Cesium ion token",
+    "google": "Textured city and terrain mesh · your Google Maps key"
+  },
+  "freeTier": "Free tier",
+  "paidByYou": "Paid by you",
+  "keys": "Your keys",
+  "cesiumKey": "Cesium ion token",
+  "googleKey": "Google Maps Platform key",
+  "cesiumHelp": "Cesium's Community plan is free for personal and non-commercial use. Companies need Cesium's commercial plan.",
+  "googleHelp": "Google bills your own account. Turn on the Map Tiles API for the key. One map session lasts up to 3 h. Google tiles are streamed only and never saved for offline use.",
+  "paste": "Paste key",
+  "test": "Test",
+  "save": "Save",
+  "remove": "Remove",
+  "result": {
+    "ok": "works",
+    "bad": "rejected",
+    "offline": "no answer"
+  },
+  "keychain": "Keys stay in this computer's keychain and go only to Cesium or Google, never to UAVmatrix.",
+  "session": "This computer has no keychain: the key is kept until the app closes.",
+  "usage": "This month (from this computer)",
+  "usageLine": "{{google}} Google sessions · {{ion}} Cesium ion loads",
+  "limit": "My monthly Google session budget",
+  "warn": "Warn me past 80 % of my budget"
+}

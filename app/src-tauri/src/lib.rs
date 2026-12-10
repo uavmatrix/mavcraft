@@ -31,6 +31,7 @@ mod flight;
 mod follow;
 mod joystick;
 mod logs;
+mod map3d;
 mod maps;
 mod notch;
 mod review;
@@ -2079,6 +2080,8 @@ pub fn run() {
             rtk::rtk_status,
             rtk::rtk_set_password,
             rtk::rtk_has_password,
+            map3d::map3d_key_get,
+            map3d::map3d_key_set,
             rtk::rtk_sourcetable,
             tools::ftp_list,
             tools::ftp_download,
