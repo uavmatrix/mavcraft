@@ -279,8 +279,9 @@ export interface Telemetry {
 
 export interface VideoSource {
   url: string;
-  /** "uavcast": a camera over the UAVcast direct link; `from` is its number. */
-  kind: "mavlink" | "udp" | "rtsp" | "uavcast";
+  /** "uavcast": a camera over the UAVcast direct link; `from` is its number.
+   *  "capture": a USB capture device or webcam (found by the UI, not the core). */
+  kind: "mavlink" | "udp" | "rtsp" | "uavcast" | "capture";
   from: string | null;
 }
 

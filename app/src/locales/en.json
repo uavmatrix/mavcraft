@@ -1721,7 +1721,7 @@
     "stop": "Stop",
     "swap": "Swap map and video",
     "toggleHud": "Toggle HUD",
-    "urlHelp": "rtsp, udp or http (MJPEG) URL",
+    "urlHelp": "rtsp, udp (RTP or MPEG-TS, multicast too) or http (MJPEG) URL",
     "waiting": "Waiting for video…",
     "codecUnsupported": "This computer cannot decode {{codec}} video",
     "waitingKey": "Waiting for a keyframe…",
@@ -1751,7 +1751,8 @@
       "recent": "recent",
       "current": "showing",
       "tile": "tile",
-      "uavcast": "UAVcast"
+      "uavcast": "UAVcast",
+      "capture": "USB"
     },
     "addStream": "Add as another stream",
     "alreadyShown": "This stream is already showing",
@@ -1879,7 +1880,10 @@
       "transport": {
         "udp": "RTP/UDP",
         "rtsp_tcp": "RTSP/TCP",
-        "rtsp_udp": "RTSP/UDP"
+        "rtsp_udp": "RTSP/UDP",
+        "capture": "USB capture",
+        "udp_ts": "UDP · MPEG-TS",
+        "udp_rtp-ts": "RTP · MPEG-TS"
       },
       "uptime": "Watching",
       "health": {
@@ -1888,6 +1892,20 @@
         "poor": "Poor",
         "idle": "No frames"
       }
+    },
+    "capture": {
+      "find": "USB capture devices",
+      "findHelp": "Webcams and HDMI or analog video grabbers plugged into this computer",
+      "device": "Capture device",
+      "none": "No USB capture device found",
+      "denied": "Camera access is turned off for this app. Allow it in the system privacy settings.",
+      "busy": "The capture device is in use by another app",
+      "notFound": "Capture device not found. Is it plugged in?",
+      "lost": "Capture device unplugged, waiting for it…",
+      "failed": "Can't open the capture device, retrying…",
+      "unsupported": "Capture devices aren't supported on this system",
+      "format": "Capture format",
+      "formatAuto": "Best up to 1080p30"
     }
   },
   "ftpErrors": {
