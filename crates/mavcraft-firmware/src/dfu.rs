@@ -99,7 +99,7 @@ pub struct Status {
 impl Status {
     fn parse(b: &[u8]) -> Result<Status, Error> {
         if b.len() < 6 {
-            return Err(Error::Bootloader(format!(
+            return Err(Error::Dfu(format!(
                 "DFU status is {} bytes, expected 6",
                 b.len()
             )));
@@ -321,7 +321,7 @@ impl Layout {
                     continue;
                 }
                 if !s.writable || !s.erasable {
-                    return Err(Error::Bootloader(format!(
+                    return Err(Error::Dfu(format!(
                         "the file writes to 0x{:08x}, which this chip doesn't allow",
                         s.start
                     )));
@@ -434,7 +434,7 @@ impl<I: DfuIo> Dfu<I> {
                 _ => self.io.control_out(ABORT, 0, &[], T_CTRL)?,
             }
         }
-        Err(Error::Bootloader(
+        Err(Error::Dfu(
             "the DFU bootloader doesn't come back to idle".into(),
         ))
     }
@@ -447,7 +447,7 @@ impl<I: DfuIo> Dfu<I> {
             if st.status != 0 || st.state == State::Error {
                 let code = st.status;
                 let _ = self.io.control_out(CLRSTATUS, 0, &[], T_CTRL);
-                return Err(Error::Bootloader(format!(
+                return Err(Error::Dfu(format!(
                     "{what}: {} (DFU status {code})",
                     status_text(code)
                 )));
@@ -456,7 +456,7 @@ impl<I: DfuIo> Dfu<I> {
                 State::DnloadIdle | State::Idle => return Ok(()),
                 State::DnBusy | State::DnloadSync => {
                     if started.elapsed() > deadline {
-                        return Err(Error::Bootloader(format!("{what}: timed out")));
+                        return Err(Error::Dfu(format!("{what}: timed out")));
                     }
                     std::thread::sleep(
                         st.poll
@@ -464,7 +464,7 @@ impl<I: DfuIo> Dfu<I> {
                     );
                 }
                 s => {
-                    return Err(Error::Bootloader(format!(
+                    return Err(Error::Dfu(format!(
                         "{what}: unexpected DFU state {}",
                         s.code()
                     )))
@@ -525,7 +525,7 @@ impl<I: DfuIo> Dfu<I> {
                 .io
                 .control_in(UPLOAD, block as u16, self.transfer, T_CTRL)?;
             if b.is_empty() {
-                return Err(Error::Bootloader(
+                return Err(Error::Dfu(
                     "reading the flash back failed (it may be read-protected)".into(),
                 ));
             }
@@ -598,7 +598,7 @@ impl<I: DfuIo> Dfu<I> {
                 progress(Stage::Verify, base + n, total)
             })?;
             if let Some(at) = back.iter().zip(&seg.data).position(|(a, b)| a != b) {
-                return Err(Error::Bootloader(format!(
+                return Err(Error::Dfu(format!(
                     "verify failed at 0x{:08x}",
                     seg.addr as usize + at
                 )));
@@ -654,7 +654,7 @@ pub mod usb {
     }
 
     fn usb_err(e: impl std::fmt::Display) -> Error {
-        Error::Bootloader(format!("USB: {e}"))
+        Error::Dfu(format!("USB: {e}"))
     }
 
     impl DfuIo for UsbIo {
@@ -761,9 +761,9 @@ pub mod usb {
                 }
             }
         }
-        let (number, alt, layout) = found.or(first).ok_or_else(|| {
-            Error::Bootloader("this DFU device doesn't list its flash memory".into())
-        })?;
+        let (number, alt, layout) = found
+            .or(first)
+            .ok_or_else(|| Error::Dfu("this DFU device doesn't list its flash memory".into()))?;
         let iface = dev
             .claim_interface(number)
             .wait()
@@ -797,8 +797,13 @@ pub mod usb {
     /// left)` about twice a second. A device that is found but can't be
     /// opened (no WinUSB driver on Windows, no permission on Linux) fails
     /// at once with [`Error::DfuAccess`], so the UI can say what to do.
+    ///
+    /// With `id` (from an earlier find) only that device is opened, so a
+    /// board swapped in meanwhile is never written. Without it, two boards
+    /// in DFU mode at once are refused rather than picking one.
     pub fn find(
         wait: Duration,
+        id: Option<&str>,
         cancel: &std::sync::atomic::AtomicBool,
         tick: &dyn Fn(Duration),
     ) -> Result<(super::Dfu<UsbIo>, DfuBoard), Error> {
@@ -814,7 +819,14 @@ pub mod usb {
                 last_tick = Some(now);
                 tick(deadline.saturating_duration_since(now));
             }
-            for d in candidates() {
+            let mut found: Vec<nusb::DeviceInfo> = candidates()
+                .into_iter()
+                .filter(|d| id.is_none_or(|id| id_of(d) == id))
+                .collect();
+            if id.is_none() && found.len() > 1 {
+                return Err(Error::DfuMany);
+            }
+            for d in found.drain(..) {
                 match open(&d) {
                     Ok(x) => return Ok(x),
                     Err(e @ Error::DfuAccess(_)) => {
@@ -967,13 +979,13 @@ pub(crate) mod fake {
         ) -> Result<(), Error> {
             let mut c = self.0.lock().unwrap();
             if c.left {
-                return Err(Error::Bootloader("USB: gone".into()));
+                return Err(Error::Dfu("USB: gone".into()));
             }
             match request {
                 DNLOAD => {
                     if !matches!(c.state, State::Idle | State::DnloadIdle) {
                         c.fail(0x0F);
-                        return Err(Error::Bootloader("USB: stall".into()));
+                        return Err(Error::Dfu("USB: stall".into()));
                     }
                     c.pending = Some((value, data.to_vec()));
                     c.state = State::DnloadSync;
@@ -983,7 +995,7 @@ pub(crate) mod fake {
                     c.state = State::Idle;
                 }
                 ABORT => c.state = State::Idle,
-                _ => return Err(Error::Bootloader("USB: stall".into())),
+                _ => return Err(Error::Dfu("USB: stall".into())),
             }
             Ok(())
         }
@@ -997,7 +1009,7 @@ pub(crate) mod fake {
         ) -> Result<Vec<u8>, Error> {
             let mut c = self.0.lock().unwrap();
             if c.left {
-                return Err(Error::Bootloader("USB: gone".into()));
+                return Err(Error::Dfu("USB: gone".into()));
             }
             match request {
                 GETSTATUS => {
@@ -1029,11 +1041,11 @@ pub(crate) mod fake {
                 UPLOAD => {
                     if c.state != State::Idle && c.state != State::UploadIdle {
                         c.fail(0x0F);
-                        return Err(Error::Bootloader("USB: stall".into()));
+                        return Err(Error::Dfu("USB: stall".into()));
                     }
                     if c.read_protected {
                         c.fail(0x0B);
-                        return Err(Error::Bootloader("USB: stall".into()));
+                        return Err(Error::Dfu("USB: stall".into()));
                     }
                     c.state = State::UploadIdle;
                     let a = c.addr + (value as u32 - 2) * c.transfer as u32;
@@ -1041,7 +1053,7 @@ pub(crate) mod fake {
                     let end = (o + len as usize).min(c.mem.len());
                     Ok(c.mem[o..end].to_vec())
                 }
-                _ => Err(Error::Bootloader("USB: stall".into())),
+                _ => Err(Error::Dfu("USB: stall".into())),
             }
         }
     }

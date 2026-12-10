@@ -1965,7 +1965,11 @@
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
     "not_for_vehicle": "Doesn't apply to this vehicle",
     "vehicle_changed": "The vehicle changed type, so the command was stopped",
-    "mavlink_port": "That port carries MAVLink. Opening it would cut the link that runs over it."
+    "mavlink_port": "That port carries MAVLink. Opening it would cut the link that runs over it.",
+    "fw_no_dfu": "No board in DFU mode showed up. Unplug it, hold the BOOT button, plug the USB cable in, then let go and try again. Some boards need the BOOT pads bridged instead, and some USB cables carry power only.",
+    "fw_dfu_access": "The board is in DFU mode but this computer won't let the app open it ({{detail}}). On Windows install the WinUSB driver with Zadig; on Linux add the udev rule shown under the board. Then try again.",
+    "fw_dfu_many": "More than one board is in DFU mode. Unplug the others and try again.",
+    "fw_dfu": "DFU write stopped ({{detail}}). Put the board in DFU mode again (hold BOOT while plugging in) and press Install. The chip's DFU bootloader can't be damaged."
   },
   "field": {
     "airspeed": "Airspeed",

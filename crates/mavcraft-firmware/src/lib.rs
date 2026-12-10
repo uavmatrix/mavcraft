@@ -44,6 +44,10 @@ pub enum Error {
     Cancelled,
     #[error("the vehicle is armed")]
     Armed,
+    #[error("DFU: {0}")]
+    Dfu(String),
+    #[error("more than one board in DFU mode: unplug the others")]
+    DfuMany,
     #[error("no board in DFU mode found")]
     NoDfu,
     #[error("the board is in DFU mode but can't be opened: {0}")]

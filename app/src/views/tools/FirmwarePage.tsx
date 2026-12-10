@@ -125,11 +125,11 @@ export function FirmwarePage() {
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
-  const detect = async (waitS = 30) => {
+  const detect = async (waitS = 30, passive = false) => {
     setResult(null);
     resetLive();
     try {
-      setBoard(await tools.fwDetect(waitS));
+      setBoard(await tools.fwDetect(waitS, passive));
     } catch (e) {
       setResult({ ok: false, text: errorText(e) });
     } finally {
@@ -198,11 +198,12 @@ export function FirmwarePage() {
         <DfuPanel
           onBack={() => setDfuMode(false)}
           onBootloader={(autopilot) => {
-            // The new bootloader waits for firmware: find it and carry on here.
+            // The new bootloader waits for firmware: find it and carry on
+            // here. Only look: never restart or drop a connected vehicle.
             setDfuMode(false);
             setAp(autopilot);
             setPick(null);
-            void detect(20);
+            void detect(20, true);
           }}
         />
       ) : (

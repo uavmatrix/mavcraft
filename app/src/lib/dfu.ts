@@ -40,8 +40,10 @@ export const dfu = {
   find: (waitS: number) => invoke<DfuBoard>("dfu_find", { waitS }),
   list: () => invoke<FirmwareChoice[]>("dfu_list"),
   pickFile: () => invoke<[string, FlashImageInfo] | null>("dfu_pick_file"),
-  flash: (src: DfuSource, waitS = 30) =>
+  /** `device`: the board `find` returned; only that one is written. */
+  flash: (src: DfuSource, device: string | null, waitS = 30) =>
     invoke<FlashImageInfo>("dfu_flash", {
+      device: device ?? undefined,
       url: "url" in src ? src.url : undefined,
       bootloader: "bootloader" in src ? src.bootloader : undefined,
       file: "file" in src ? src.file : undefined,

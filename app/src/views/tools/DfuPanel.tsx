@@ -80,6 +80,13 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
     [choices, channel, vehicle, query, want, board],
   );
 
+  const select = (c: FirmwareChoice) =>
+    setPick(
+      want === "ardupilot"
+        ? { url: c.url, label: `${c.platform} ${t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle })} ${c.version}` }
+        : { bootloader: c.platform, label: t("tools.dfu.blLabel", { name: c.platform }) },
+    );
+
   const driverBad = os === "windows" && seen ? windowsDriverOk(seen.driver) === false : false;
 
   const find = async () => {
@@ -105,13 +112,16 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
     resetLive();
     setFlashing(true);
     try {
-      await dfu.flash(pick, 30);
+      await dfu.flash(pick, board?.id ?? null, 30);
       setBoard(null);
       if ("bootloader" in pick) {
         setResult({ ok: true, text: t("tools.dfu.doneBootloader") });
         onBootloader(then);
       } else setResult({ ok: true, text: t("tools.dfu.done", { what: pick.label }) });
     } catch (e) {
+      // The board may come back as a new USB device after a replug: the
+      // next try looks again (and refuses if two boards are in DFU mode).
+      setBoard(null);
       if (isCoreError(e) && e.code === "fw_dfu_access") {
         setAccessError(errorText(e));
         setShowDriver(true);
@@ -128,7 +138,18 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
   return (
     <div className="max-w-[760px]">
       <div className="flex items-center gap-2 px-3 pt-2">
-        <button className="btn btn-ghost h-6 text-[11px]" disabled={flashing} onClick={onBack}>
+        <button
+          className="btn btn-ghost h-6 text-[11px]"
+          disabled={flashing}
+          onClick={async () => {
+            // A search left running would keep the normal page's Find disabled.
+            if (useTools.getState().fwSearching) {
+              await tools.fwCancel().catch(() => {});
+              resetLive();
+            }
+            onBack();
+          }}
+        >
           <ArrowLeft size={12} />
           {t("tools.dfu.back")}
         </button>
@@ -282,17 +303,18 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
                   return (
                     <tr
                       key={key}
-                      onClick={() =>
-                        setPick(
-                          want === "ardupilot"
-                            ? { url: c.url, label: `${c.platform} ${t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle })} ${c.version}` }
-                            : { bootloader: c.platform, label: t("tools.dfu.blLabel", { name: c.platform }) },
-                        )
-                      }
+                      onClick={() => select(c)}
                       className={`border-b border-line/50 cursor-default ${on ? "bg-primary-soft" : "hover:bg-raised/50"}`}
                     >
                       <td className="px-3 py-1 w-5">
-                        <span className={`inline-block w-2.5 h-2.5 rounded-full border ${on ? "bg-primary border-primary" : "border-line"}`} />
+                        <input
+                          type="radio"
+                          name="dfu-target"
+                          className="accent-(--primary) w-3 h-3 align-middle"
+                          checked={on}
+                          onChange={() => select(c)}
+                          aria-label={want === "ardupilot" ? `${c.platform} ${c.vehicle} ${c.version}` : t("tools.dfu.blLabel", { name: c.platform })}
+                        />
                       </td>
                       <td className="py-1 num">{c.platform}</td>
                       <td className="py-1 text-muted">{want === "ardupilot" ? c.version : t("tools.dfu.blOnly")}</td>
@@ -325,7 +347,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
               <span className="text-dim">{t("tools.fw.pickFirst")}</span>
             )}
           </div>
-          <button className="btn btn-primary" disabled={!pick || flashing} onClick={install}>
+          <button className="btn btn-primary" disabled={!pick || flashing || st.fwSearching} onClick={install}>
             {flashing ? t("tools.fw.installing") : t("tools.dfu.install")}
           </button>
         </div>

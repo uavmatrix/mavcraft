@@ -44,6 +44,7 @@ impl FlashImage {
     pub fn from_hex(text: &[u8]) -> Result<FlashImage, Error> {
         let bad = |line: usize, why: &str| Error::BadImage(format!("hex line {line}: {why}"));
         let text = std::str::from_utf8(text).map_err(|_| bad(0, "not text"))?;
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let mut base: u32 = 0;
         let mut raw: Vec<Segment> = Vec::new();
         let mut eof = false;
@@ -52,6 +53,9 @@ impl FlashImage {
             let line = line.trim();
             if line.is_empty() {
                 continue;
+            }
+            if !line.is_ascii() {
+                return Err(bad(n, "not hex"));
             }
             if eof {
                 return Err(bad(n, "data after the end record"));
@@ -115,9 +119,17 @@ impl FlashImage {
         }])
     }
 
-    /// `.hex` by content (it starts with ':'), else `.bin` at `bin_addr`.
+    /// Intel HEX by content: the first non-blank character is ':' (a UTF-8
+    /// byte order mark and leading blank lines are skipped).
+    pub fn looks_like_hex(bytes: &[u8]) -> bool {
+        let b = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+        b.iter().find(|c| !c.is_ascii_whitespace()) == Some(&b':')
+    }
+
+    /// `.hex` by content, else `.bin` at `bin_addr`. Prefer [`Self::from_hex`]
+    /// or [`Self::from_bin`] when the format is known (file extension).
     pub fn parse(bytes: &[u8], bin_addr: u32) -> Result<FlashImage, Error> {
-        if bytes.first() == Some(&b':') {
+        if FlashImage::looks_like_hex(bytes) {
             FlashImage::from_hex(bytes)
         } else {
             FlashImage::from_bin(bytes, bin_addr)
@@ -258,5 +270,17 @@ mod tests {
         let img = FlashImage::parse(hex.as_bytes(), 0x0800_0000).unwrap();
         assert_eq!(img.start(), 0);
         assert!(FlashImage::parse(&[], 0).is_err());
+        // A blank line or a BOM first is still HEX, not text written as a binary.
+        let padded = format!("\u{feff}\r\n\n{hex}");
+        assert!(FlashImage::looks_like_hex(padded.as_bytes()));
+        assert_eq!(
+            FlashImage::parse(padded.as_bytes(), 0x0800_0000)
+                .unwrap()
+                .start(),
+            0
+        );
+        // Non-ASCII text is refused, not a panic.
+        let bad = format!(":\u{20ac}0000000\n{}", rec(1, 0, &[]));
+        assert!(FlashImage::from_hex(bad.as_bytes()).is_err());
     }
 }
