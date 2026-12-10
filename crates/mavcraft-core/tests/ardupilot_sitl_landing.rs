@@ -12,6 +12,11 @@
 //!     Return straight to the pattern, flies the approach westbound and lands
 //!     vertically on the point.
 //!
+//!   - Abort landing (MAV_CMD_DO_GO_AROUND): the plane on its final climbs
+//!     out and flies the landing pattern again; a second ground station that
+//!     never saw the plan learns the item being flown by asking for it; a
+//!     QuadPlane in its VTOL descent climbs back up.
+//!
 //! Runs with `ARDUPILOT_SITL_PLANE` (an `arduplane` binary) and
 //! `ARDUPILOT_DEFAULTS` (the folder with `plane.parm` and `quadplane.parm`).
 //! Without them it skips.
@@ -28,6 +33,8 @@ use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
 // Instances 7 and 8 (TCP 5830, 5840): clear of the other SITL tests.
 const PLANE_INSTANCE: u16 = 7;
 const QUADPLANE_INSTANCE: u16 = 8;
+const ABORT_INSTANCE: u16 = 9;
+const ABORT_QUADPLANE_INSTANCE: u16 = 10;
 
 const DO_LAND_START: u16 = 189;
 const LOITER_TO_ALT: u16 = 31;
@@ -98,6 +105,11 @@ impl Drop for Sitl {
 }
 
 fn connect(i: u16) -> Gcs {
+    connect_port(5760 + 10 * i)
+}
+
+/// Connect over one of the instance's TCP ports (5760, 5762, 5763 + 10 i).
+fn connect_port(port: u16) -> Gcs {
     let loaded = Arc::new(Mutex::new(false));
     let l = loaded.clone();
     let gcs = Gcs::new(Arc::new(move |e| {
@@ -107,7 +119,7 @@ fn connect(i: u16) -> Gcs {
     }));
     let tcp = LinkConfig::Tcp {
         host: "127.0.0.1".into(),
-        port: 5760 + 10 * i,
+        port,
     };
     wait_until("TCP connect", Duration::from_secs(30), || {
         gcs.connect(&tcp).is_ok()
@@ -387,5 +399,148 @@ fn quadplane_returns_to_a_vtol_landing() {
         !final_hdg.is_empty() && final_hdg.iter().all(|h| hdg_diff(*h, 270.0) < 30.0),
         "approach headings {final_hdg:?}"
     );
+    gcs.disconnect();
+}
+
+#[test]
+fn plane_aborts_a_landing_and_flies_it_again() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL_PLANE") else {
+        eprintln!("ARDUPILOT_SITL_PLANE not set: skipping the abort landing test");
+        return;
+    };
+    let defaults: Vec<String> = std::env::var("ARDUPILOT_DEFAULTS")
+        .map(|d| vec![format!("{d}/plane.parm")])
+        .unwrap_or_default();
+    let _sitl = Sitl::start(Path::new(&bin), "plane", &defaults, ABORT_INSTANCE);
+    let gcs = connect(ABORT_INSTANCE);
+    assert!(gcs.vehicle_profile().commands.go_around);
+
+    let m = fixture("plane");
+    let start = seq_of(&m, DO_LAND_START);
+    let land = seq_of(&m, NAV_LAND);
+    let approach_alt = m[seq_of(&m, LOITER_TO_ALT) as usize].z;
+    gcs.mission_upload(&m).unwrap();
+    assert_eq!(gcs.set_param("RTL_AUTOLAND", 2.0).unwrap(), 2.0);
+    // A second ground station on SERIAL1 that never uploaded or downloaded
+    // the plan: it has to ask for the item being flown.
+    let other = connect_port(5762 + 10 * ABORT_INSTANCE);
+
+    gcs.start_mission().unwrap();
+    arm(&gcs);
+    // Refused away from a landing: on the first legs of the mission.
+    wait_until("airborne", Duration::from_secs(60), || {
+        gcs.telemetry().alt_rel > 20.0
+    });
+    assert_ne!(gcs.telemetry().nav_command, NAV_LAND);
+    assert!(
+        gcs.go_around(0.0).is_err(),
+        "accepted a go-around mid-mission"
+    );
+
+    wait_until("the last waypoint", Duration::from_secs(240), || {
+        gcs.telemetry().wp_current >= start - 1
+    });
+    gcs.land().unwrap();
+    // On the final: both ground stations know it is a landing item.
+    wait_until("the final", Duration::from_secs(300), || {
+        let t = gcs.telemetry();
+        t.wp_current == land && t.alt_rel < approach_alt * 0.6
+    });
+    assert_eq!(gcs.telemetry().nav_command, NAV_LAND, "from the upload");
+    wait_until(
+        "the other ground station to learn the item",
+        Duration::from_secs(10),
+        || other.telemetry().nav_command == NAV_LAND,
+    );
+    let low = gcs.telemetry().alt_rel;
+    println!("abort at {low:.1} m on the final");
+    gcs.go_around(0.0).unwrap();
+
+    // Climbs out to the landing's abort altitude (30 m: NAV_LAND param1 is
+    // 0) instead of touching down, then flies the pattern again.
+    let mut lowest = low;
+    let t = Instant::now();
+    loop {
+        assert!(
+            t.elapsed() < Duration::from_secs(120),
+            "never climbed out; at item {} {:.1} m, {:?}",
+            gcs.telemetry().wp_current,
+            gcs.telemetry().alt_rel,
+            recent(&gcs)
+        );
+        let tel = gcs.telemetry();
+        assert!(tel.armed, "disarmed: it landed");
+        lowest = lowest.min(tel.alt_rel);
+        if tel.alt_rel > 28.0 {
+            break;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    assert!(lowest > 3.0, "sank to {lowest:.1} m after the abort");
+    wait_until(
+        "the landing sequence again",
+        Duration::from_secs(60),
+        || {
+            let w = gcs.telemetry().wp_current;
+            w > start && w < land
+        },
+    );
+    assert_eq!(gcs.telemetry().mode, "AUTO");
+    assert_ne!(gcs.telemetry().nav_command, 0, "item known after the jump");
+    other.disconnect();
+    gcs.disconnect();
+}
+
+#[test]
+fn quadplane_aborts_a_vtol_descent() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL_PLANE") else {
+        eprintln!("ARDUPILOT_SITL_PLANE not set: skipping the QuadPlane abort test");
+        return;
+    };
+    let defaults: Vec<String> = std::env::var("ARDUPILOT_DEFAULTS")
+        .map(|d| vec![format!("{d}/quadplane.parm")])
+        .unwrap_or_default();
+    let _sitl = Sitl::start(
+        Path::new(&bin),
+        "quadplane",
+        &defaults,
+        ABORT_QUADPLANE_INSTANCE,
+    );
+    let gcs = connect(ABORT_QUADPLANE_INSTANCE);
+    assert!(gcs.vehicle_profile().commands.go_around);
+
+    let m = fixture("quadplane");
+    let start = seq_of(&m, DO_LAND_START);
+    let land = seq_of(&m, VTOL_LAND);
+    let touchdown = (m[land as usize].x, m[land as usize].y);
+    gcs.mission_upload(&m).unwrap();
+    assert_eq!(gcs.set_param("RTL_AUTOLAND", 2.0).unwrap(), 2.0);
+
+    gcs.start_mission().unwrap();
+    arm(&gcs);
+    wait_until("the last waypoint", Duration::from_secs(240), || {
+        gcs.telemetry().wp_current >= start - 1
+    });
+    // Return flies the mission's landing (RTL_AUTOLAND 2).
+    gcs.return_to_launch().unwrap();
+    // Over the point, coming straight down.
+    wait_until("the VTOL descent", Duration::from_secs(300), || {
+        let t = gcs.telemetry();
+        let p = local(touchdown, (t.lat, t.lon));
+        t.wp_current == land
+            && t.nav_command == VTOL_LAND
+            && (p.0 * p.0 + p.1 * p.1).sqrt() < 15.0
+            && t.groundspeed < 3.0
+            && t.climb < -0.3
+            && t.alt_rel < 25.0
+    });
+    let low = gcs.telemetry().alt_rel;
+    println!("VTOL abort at {low:.1} m");
+    gcs.go_around(0.0).unwrap();
+    wait_until("the climb back up", Duration::from_secs(60), || {
+        let t = gcs.telemetry();
+        assert!(t.armed, "disarmed: it landed");
+        t.alt_rel > low + 10.0
+    });
     gcs.disconnect();
 }

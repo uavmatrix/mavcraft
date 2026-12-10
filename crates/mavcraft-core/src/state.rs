@@ -3,7 +3,9 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
-use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag, MavSeverity, STATUSTEXT_DATA};
+use mavlink::dialects::ardupilotmega::{
+    MavMessage, MavMissionType, MavModeFlag, MavSeverity, STATUSTEXT_DATA,
+};
 use serde::Serialize;
 
 use crate::autopilot::{self, Firmware, VehicleClass};
@@ -86,6 +88,11 @@ pub struct Telemetry {
 
     // Navigation
     pub wp_current: u16,
+    /// MAV_CMD of the mission item the vehicle is flying (`wp_current`), or
+    /// 0 while it isn't known. From the vehicle's own mission as last
+    /// uploaded or downloaded here, else asked for one item at a time
+    /// (ArduPilot, in AUTO).
+    pub nav_command: u16,
     pub wp_dist: f32,
     pub nav_bearing: f32,
     pub target_bearing: f32,
@@ -204,12 +211,19 @@ pub struct VehicleState {
     /// Latest copy of each message type, for gadgets showing any field.
     pub(crate) latest: crate::livefields::LatestMessages,
     text_chunks: TextJoiner,
+    /// The vehicle's flight plan as commands by seq (0 = not known yet),
+    /// ArduPilot numbering (home is item 0).
+    mission_cmds: Vec<u16>,
 }
 
 impl Default for VehicleState {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn nav_cmd(cmds: &[u16], seq: u16) -> u16 {
+    cmds.get(usize::from(seq)).copied().unwrap_or(0)
 }
 
 fn fin(v: &mut f32) {
@@ -242,7 +256,24 @@ impl VehicleState {
             opened: Instant::now(),
             latest: Default::default(),
             text_chunks: TextJoiner::default(),
+            mission_cmds: Vec::new(),
         }
+    }
+
+    /// The vehicle now holds this flight plan (after an upload).
+    pub(crate) fn set_mission_commands(&mut self, cmds: Vec<u16>) {
+        self.mission_cmds = cmds;
+        self.update_nav_command();
+    }
+
+    /// Whether the command of the item being flown is still unknown.
+    pub(crate) fn nav_command_unknown(&self) -> bool {
+        self.telemetry.nav_command == 0
+    }
+
+    fn update_nav_command(&mut self) {
+        let t = &mut self.telemetry;
+        t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
     }
 
     pub fn elapsed_ms(&self) -> u64 {
@@ -396,6 +427,39 @@ impl VehicleState {
                 // PX4 counts from the first real item; the UI keeps home in slot 0.
                 let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
                 t.wp_current = m.seq + u16::from(px4);
+                if px4 {
+                    // PX4 numbers its items differently; not tracked.
+                    self.mission_cmds.clear();
+                } else if m.total != u16::MAX
+                    && m.total > 0
+                    && usize::from(m.total) + 1 != self.mission_cmds.len()
+                {
+                    // The plan changed on the vehicle (another GCS, a script).
+                    // ArduPilot's total leaves out home (item 0).
+                    self.mission_cmds = vec![0; usize::from(m.total) + 1];
+                }
+                t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+            }
+            MavMessage::MISSION_COUNT(c)
+                if c.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION
+                    && t.firmware != Some(Firmware::Px4) =>
+            {
+                // Someone is downloading the plan: its items follow.
+                if usize::from(c.count) != self.mission_cmds.len() {
+                    self.mission_cmds = vec![0; usize::from(c.count)];
+                    t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+                }
+            }
+            MavMessage::MISSION_ITEM_INT(it)
+                if it.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION
+                    && t.firmware != Some(Firmware::Px4) =>
+            {
+                let seq = usize::from(it.seq);
+                if seq >= self.mission_cmds.len() {
+                    self.mission_cmds.resize(seq + 1, 0);
+                }
+                self.mission_cmds[seq] = it.command as u16;
+                t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
             }
             MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
                 t.wp_dist = n.wp_dist as f32;
@@ -580,6 +644,42 @@ fn severity_u8(s: MavSeverity) -> u8 {
 mod tests {
     use super::*;
     use mavlink::dialects::ardupilotmega::{GpsFixType, GPS_RAW_INT_DATA};
+
+    fn current(seq: u16, total: u16) -> MavMessage {
+        MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+            seq,
+            total,
+            ..Default::default()
+        })
+    }
+
+    fn item(seq: u16, command: mavlink::dialects::ardupilotmega::MavCmd) -> MavMessage {
+        MavMessage::MISSION_ITEM_INT(mavlink::dialects::ardupilotmega::MISSION_ITEM_INT_DATA {
+            seq,
+            command,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn knows_the_command_being_flown() {
+        use mavlink::dialects::ardupilotmega::MavCmd;
+        let mut v = VehicleState::new();
+        // Uploaded here: home, waypoint, NAV_LAND. ArduPilot's total leaves out home.
+        v.set_mission_commands(vec![16, 16, 21]);
+        v.apply(0, &current(2, 2));
+        assert_eq!(v.telemetry.nav_command, 21);
+        v.apply(1, &current(1, 2));
+        assert_eq!(v.telemetry.nav_command, 16);
+        // The plan changed elsewhere: unknown until the item is heard.
+        v.apply(2, &current(3, 4));
+        assert!(v.nav_command_unknown());
+        v.apply(3, &item(3, MavCmd::MAV_CMD_NAV_VTOL_LAND));
+        assert_eq!(v.telemetry.nav_command, 85);
+        // Another item doesn't change the current one.
+        v.apply(4, &item(1, MavCmd::MAV_CMD_NAV_WAYPOINT));
+        assert_eq!(v.telemetry.nav_command, 85);
+    }
 
     #[test]
     fn haversine_known() {
