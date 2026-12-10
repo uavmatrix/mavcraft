@@ -17,6 +17,8 @@ import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { setHudVideoSource } from "../lib/hudOutput";
+import { HudOutBadge } from "./HudOutput";
 import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
@@ -56,10 +58,18 @@ export function VideoView(props: Props) {
 }
 
 /** A demo camera, with the HUD over it like a real stream. */
-function DemoStream({ url, hud, compact = false }: Props) {
+function DemoStream({ url, hud, compact = false, primary = true }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!primary) return;
+    // The footage, or the synthetic view that stands in for it (it comes before the HUD's canvas).
+    setHudVideoSource(url, () => box.current?.querySelector<HTMLVideoElement | HTMLCanvasElement>("video, canvas") ?? null);
+    return () => setHudVideoSource(url, null);
+  }, [url, primary]);
   // The second demo camera is a fixed part of the demo: no stream menu for it.
   return (
     <div
+      ref={box}
       className="absolute inset-0 bg-black overflow-hidden"
       onContextMenu={(e) => (url === DEMO_CAMERA_2 ? e.preventDefault() : openVideoMenu(e, url))}
     >
@@ -71,6 +81,7 @@ function DemoStream({ url, hud, compact = false }: Props) {
         </div>
       )}
       {url !== DEMO_CAMERA_2 && <TapAim url={url} />}
+      {primary && url !== DEMO_CAMERA_2 && <HudOutBadge />}
     </div>
   );
 }
@@ -208,6 +219,15 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     };
   }, [url, isMjpeg, away, primary]);
 
+  // The HUD output draws the main stream's picture under its HUD.
+  useEffect(() => {
+    if (!primary || away) return;
+    setHudVideoSource(url, () => (isMjpeg ? mjpeg.img.current : canvas.current));
+    return () => setHudVideoSource(url, null);
+    // mjpeg.img is a stable ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, primary, away, isMjpeg]);
+
   // A sender picked here or in another window switches the running stream.
   useEffect(() => {
     if (idRef.current !== undefined) void core.videoSource(idRef.current, picked).catch(() => {});
@@ -256,6 +276,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       )}
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
+      {primary && <HudOutBadge />}
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} />
