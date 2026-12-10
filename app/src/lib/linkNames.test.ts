@@ -3,7 +3,8 @@ import { useApp } from "./store";
 import { useFleet, vehicleName, setVehicleMeta } from "./fleet";
 import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
 import { linkAddress, linkText } from "../components/ConnectionList";
-import type { FleetVehicle } from "./core";
+import type { FleetVehicle, UavLink } from "./core";
+import { droneName, learnBoardNames } from "./uavlink";
 
 const a = "a".repeat(64);
 const uav = `uavlink:${a}`;
@@ -70,5 +71,35 @@ describe("vehicles on a named link", () => {
     useFleet.setState({ vehicles: [vehicle(1, "udp:14550"), vehicle(2, "udp:14550")] });
     setLinkName("udp:14550", "Swarm radio");
     expect(vehicleName(1)).not.toBe("Swarm radio");
+  });
+});
+
+describe("UAVcast board names", () => {
+  const link = (droneName: string | null) => ({ id: a, droneName }) as unknown as UavLink;
+
+  it("name a drone the user hasn't named, also while the link is down", () => {
+    expect(droneName(a)).toContain("aaaa");
+    learnBoardNames([link(null)]);
+    expect(useApp.getState().settings.uavcastDrones).toEqual([]);
+    learnBoardNames([link("DF1")]);
+    expect(droneName(a)).toBe("DF1");
+    expect(linkText(uav)).toBe("DF1");
+    useFleet.setState({ vehicles: [vehicle(1, uav)] });
+    expect(vehicleName(1)).toBe("DF1");
+  });
+
+  it("follow a rename in UAVcast, but the user's own name wins", () => {
+    learnBoardNames([link("DF1")]);
+    learnBoardNames([link("DF4")]);
+    expect(droneName(a)).toBe("DF4");
+    setLinkName(uav, "Front yard");
+    learnBoardNames([link("DF5")]);
+    expect(droneName(a)).toBe("Front yard");
+    // Clearing the user's name, or keeping the board name as typed, falls back to the board.
+    setLinkName(uav, "");
+    expect(droneName(a)).toBe("DF5");
+    setLinkName(uav, "DF5");
+    learnBoardNames([link("DF6")]);
+    expect(droneName(a)).toBe("DF6");
   });
 });

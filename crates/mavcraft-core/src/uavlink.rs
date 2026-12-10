@@ -295,6 +295,9 @@ pub struct UavlinkInfo {
     pub approval_code: Option<String>,
     /// The drone's web dashboard on this computer, while the drone shares it.
     pub dashboard_url: Option<String>,
+    /// The name the drone's owner gave the board in UAVcast ("DF1"), once the
+    /// drone has sent it (approved links, UAVcast with board names).
+    pub drone_name: Option<String>,
     /// Video source URL for each camera, in order.
     pub video_urls: Vec<String>,
     /// Per camera: its video is arriving.
@@ -333,6 +336,7 @@ pub fn links() -> Vec<UavlinkInfo> {
                     view_only: s.view_only,
                     approval_code: s.approval_code,
                     dashboard_url: s.dashboard_url,
+                    drone_name: s.drone_name,
                     video_urls: e
                         .video_ports
                         .iter()

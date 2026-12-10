@@ -12,25 +12,31 @@ export function cleanLinkName(name: unknown): string {
   return typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, MAX_LINK_NAME) : "";
 }
 
-/** The name the user gave this link, or "" when it has none. */
+/**
+ * The name the user gave this link, or "" when it has none. A UAVcast drone
+ * the user hasn't named goes by the board name its owner set in UAVcast.
+ */
 export function linkName(url: string): string {
   const s = useApp.getState().settings;
   if (url.startsWith(UAV)) {
     const id = url.slice(UAV.length);
-    return s.uavcastDrones.find((d) => d.id === id)?.name ?? "";
+    const d = s.uavcastDrones.find((x) => x.id === id);
+    return d?.name || d?.boardName || "";
   }
   return s.linkNames?.[url] ?? "";
 }
 
-/** Name a link; an empty name takes the name away so the link shows its address again. */
+/** Name a link; an empty name takes the name away so the link shows its board name or address again. */
 export function setLinkName(url: string, name: string) {
   const n = cleanLinkName(name);
   const app = useApp.getState();
   const s = app.settings;
   if (url.startsWith(UAV)) {
     const id = url.slice(UAV.length);
-    const has = s.uavcastDrones.some((d) => d.id === id);
-    const drones = has ? s.uavcastDrones.map((d) => (d.id === id ? { ...d, name: n } : d)) : [{ id, name: n }, ...s.uavcastDrones].slice(0, 20);
+    const old = s.uavcastDrones.find((d) => d.id === id);
+    // Keeping the board name as it is: no name of our own, so a rename in UAVcast still shows.
+    const own = old?.boardName && n === old.boardName ? "" : n;
+    const drones = old ? s.uavcastDrones.map((d) => (d.id === id ? { ...d, name: own } : d)) : [{ id, name: own }, ...s.uavcastDrones].slice(0, 20);
     app.setSettings({ uavcastDrones: drones });
     return;
   }

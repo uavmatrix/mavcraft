@@ -1012,6 +1012,8 @@ export interface UavLink {
   /** While pending: the six-digit code UAVcast shows next to this request. */
   approvalCode: string | null;
   dashboardUrl: string | null;
+  /** The board name the drone's owner set in UAVcast ("DF1"), once it arrives. */
+  droneName: string | null;
   /** Video source URL per camera, in order. */
   videoUrls: string[];
   /** Per camera: its video is arriving. */

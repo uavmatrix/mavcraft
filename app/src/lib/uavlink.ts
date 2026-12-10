@@ -6,6 +6,7 @@ import i18n from "../i18n";
 import { core, type UavLink } from "./core";
 import { DEFAULT_SETTINGS, useApp, type Settings } from "./store";
 import { dropOpenLink } from "./savedFleets";
+import { cleanLinkName, linkName } from "./linkNames";
 
 export type { UavLink };
 
@@ -24,9 +25,26 @@ export function parseConnectId(text: string): string | null {
 /** "a3f9…e1c07b2d": enough to tell IDs apart at a glance. */
 export const shortId = (id: string) => `${id.slice(0, 4)}…${id.slice(-8)}`;
 
-/** The name the user gave a drone, else its short ID. */
+/** The name the user gave a drone, else the board name from UAVcast, else its short ID. */
 export function droneName(id: string): string {
-  return useApp.getState().settings.uavcastDrones.find((d) => d.id === id)?.name || shortId(id);
+  return linkName(`${UAVLINK_PREFIX}${id}`) || shortId(id);
+}
+
+/**
+ * Keep the board name each drone sends ("DF1"), so it names the drone while
+ * the link is down too. A name the user typed here still wins.
+ */
+export function learnBoardNames(links: UavLink[]) {
+  const s = useApp.getState();
+  let drones = s.settings.uavcastDrones;
+  for (const l of links) {
+    const board = cleanLinkName(l.droneName);
+    if (!board) continue;
+    const old = drones.find((d) => d.id === l.id);
+    if (old?.boardName === board) continue;
+    drones = old ? drones.map((d) => (d.id === l.id ? { ...d, boardName: board } : d)) : [{ id: l.id, name: "", boardName: board }, ...drones].slice(0, 20);
+  }
+  if (drones !== s.settings.uavcastDrones) s.setSettings({ uavcastDrones: drones });
 }
 
 /** Remember (or rename) a drone; most recent first. */
@@ -67,6 +85,7 @@ export function watchUavlinks(active: boolean) {
         .then((i) => {
           if (mine !== generation) return;
           useUavlink.setState({ links: i.links });
+          learnBoardNames(i.links);
           rememberLinkVideo(i.links);
           tidyLinkVideo(i.links);
         })
