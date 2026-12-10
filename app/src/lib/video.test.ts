@@ -2,9 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const detect = vi.fn();
 vi.mock("./core", () => ({ core: { videoDetect: (...a: unknown[]) => detect(...a) } }));
+const opened = vi.fn();
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: class {
+    static getByLabel = async () => null;
+    constructor(label: string, opts: unknown) {
+      opened(label, opts);
+    }
+    once = async () => () => {};
+  },
+}));
 
 import { useApp } from "./store";
-import { detectVideo, offeredCamera, removeVideoTile } from "./video";
+import { detectVideo, offeredCamera, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
 
 const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
 
@@ -68,5 +78,31 @@ describe("found cameras survive Stop", () => {
     detect.mockResolvedValue([cam("rtsp://a"), cam("rtsp://b")]);
     await detectVideo(false);
     expect(offeredCamera()).toBe("rtsp://a");
+  });
+});
+
+describe("one sender per view", () => {
+  it("builds and reads a sender URL", () => {
+    const u = senderUrl("udp://0.0.0.0:5600", "192.168.196.81");
+    expect(u).toBe("udp://0.0.0.0:5600?from=192.168.196.81");
+    expect(senderOf(u)).toEqual({ sender: "192.168.196.81", port: 5600 });
+    expect(senderUrl("udp://0.0.0.0:5600?from=1.2.3.4", "10.0.0.2:40000")).toBe("udp://0.0.0.0:5600?from=10.0.0.2:40000");
+    expect(senderOf("udp://0.0.0.0:5600")).toBeNull();
+    expect(senderOf("rtsp://10.0.0.5:8554/cam?from=x")).toBeNull();
+  });
+
+  it("names a sender URL by sender and port", () => {
+    expect(sourceName("udp://0.0.0.0:5601?from=172.24.207.146")).toEqual({ text: "172.24.207.146 · port 5601", named: true });
+  });
+
+  it("moves the port's view on to another sender when the one it shows gets a window", async () => {
+    const url = "udp://0.0.0.0:5600";
+    useApp.setState({ videoSenders: { [url]: { port: 5600, shown: "10.0.0.1", sources: ["10.0.0.1", "10.0.0.2"] } } } as never);
+    openSenderWindow(url, "10.0.0.1");
+    expect(useApp.getState().settings.videoSource[url]).toBe("10.0.0.2");
+    await vi.waitFor(() => expect(opened).toHaveBeenCalled());
+    const [, opts] = opened.mock.calls[0] as [string, { url: string; title: string }];
+    expect(opts.url).toBe(`index.html#video=${encodeURIComponent("udp://0.0.0.0:5600?from=10.0.0.1")}`);
+    expect(opts.title).toBe("10.0.0.1 · port 5600");
   });
 });

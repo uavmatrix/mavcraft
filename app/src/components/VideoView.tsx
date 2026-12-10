@@ -7,7 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, DEMO_CAMERA_2, isDemoCamera, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseSources, SOURCES, statusOnlySink, type VideoSources } from "../lib/videoSink";
 import { openVideoMenu } from "./VideoMenu";
@@ -246,19 +246,32 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
         <div className="rounded-sm bg-black/80 border border-white/10 py-1 min-w-[170px]" role="menu">
           <div className="px-2 pb-1 text-white/60">{t("video.senders.pick")}</div>
           {senders.sources.map((s) => (
-            <button
-              key={s}
-              role="menuitemradio"
-              aria-checked={s === senders.shown}
-              className="w-full flex items-center gap-1.5 px-2 py-0.5 text-start num text-white hover:bg-white/10"
-              onClick={() => {
-                setVideoSource(url, s);
-                setOpen(false);
-              }}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${s === senders.shown ? "bg-primary" : "bg-transparent border border-white/40"}`} />
-              {s}
-            </button>
+            <div key={s} className="flex items-center hover:bg-white/10">
+              <button
+                role="menuitemradio"
+                aria-checked={s === senders.shown}
+                className="flex-1 flex items-center gap-1.5 ps-2 pe-1 py-0.5 text-start num text-white"
+                onClick={() => {
+                  setVideoSource(url, s);
+                  setOpen(false);
+                }}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${s === senders.shown ? "bg-primary" : "bg-transparent border border-white/40"}`} />
+                {s}
+              </button>
+              <button
+                role="menuitem"
+                className="px-1.5 py-0.5 text-white/60 hover:text-white"
+                title={t("video.senders.ownWindow", { sender: s })}
+                aria-label={t("video.senders.ownWindow", { sender: s })}
+                onClick={() => {
+                  openSenderWindow(url, s);
+                  setOpen(false);
+                }}
+              >
+                <ExternalLink size={11} />
+              </button>
+            </div>
           ))}
         </div>
       )}

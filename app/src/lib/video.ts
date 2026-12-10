@@ -208,6 +208,43 @@ export function setVideoSource(url: string, source: string | null) {
   s.setSettings({ videoSource: source ? { ...rest, [url]: source } : rest });
 }
 
+// ------------------------------------------------------------ one sender per view
+
+/** A stream that shows only `sender` of the senders pushing to `url`'s UDP
+ *  port: `udp://0.0.0.0:5600?from=192.168.1.20`. The port's other views
+ *  leave that sender out, so each vehicle can have a view of its own. */
+export function senderUrl(url: string, sender: string): string {
+  const base = url.replace(/[?#].*$/, "");
+  return `${base}?from=${sender}`;
+}
+
+/** The sender and port of a stream made by `senderUrl`, or null. */
+export function senderOf(url: string): { sender: string; port: number } | null {
+  const m = /^(?:udp|rtp):\/\/[^/?#]*?:(\d+)\/?\?(?:.*&)?from=([^&#]+)/i.exec(url);
+  return m ? { sender: decodeURIComponent(m[2]), port: Number(m[1]) } : null;
+}
+
+/** Show `sender` from `url`'s port in its own window. When the view of
+ *  `url` shows that sender now, it moves on to another one straight away. */
+export function openSenderWindow(url: string, sender: string) {
+  const s = useApp.getState();
+  const senders = s.videoSenders[url];
+  if (senders && senders.shown === sender) {
+    const next = senders.sources.find((v) => v !== sender);
+    if (next) setVideoSource(url, next);
+  } else if (s.settings.videoSource[url] === sender) {
+    setVideoSource(url, null);
+  }
+  void detachVideo(senderUrl(url, sender));
+}
+
+/** Every sender on `url`'s port, each in its own window but the one `url` shows. */
+export function openOtherSenderWindows(url: string) {
+  const senders = useApp.getState().videoSenders[url];
+  if (!senders) return;
+  for (const v of senders.sources) if (v !== senders.shown) openSenderWindow(url, v);
+}
+
 export const toggleRecording = (url: string) => setRecording(url, !useApp.getState().recording[url]);
 
 /** Start or stop recording `url` in the main window (from a pop-out that doesn't play it). */
@@ -258,7 +295,7 @@ async function detachVideoHere(url: string) {
   if (open) return void (await open.setFocus());
   const w = new WebviewWindow(label, {
     url: `index.html#video=${encodeURIComponent(url)}`,
-    title: url,
+    title: sourceName(url).text,
     width: 960,
     height: 540,
     minWidth: 320,
@@ -317,7 +354,10 @@ export function recentSources(): string[] {
 /** How to show a source URL: a direct link camera by drone and number, else the URL itself. */
 export function sourceName(url: string): { text: string; named: boolean } {
   const label = linkCameraLabel(url);
-  return label ? { text: label, named: true } : { text: url, named: false };
+  if (label) return { text: label, named: true };
+  const one = senderOf(url);
+  if (one) return { text: i18n.t("video.senders.named", one), named: true };
+  return { text: url, named: false };
 }
 
 /** Found or recent cameras not on screen, for "Add camera view". */

@@ -41,6 +41,7 @@ import {
   detectVideo,
   makeMain,
   setAspect,
+  openSenderWindow,
   setVideoSource,
   shownStreams,
   showVideo,
@@ -222,6 +223,11 @@ export function VideoMenu() {
           {senders.sources.map((src) => (
             <Item key={src} icon={src === senders.shown ? Check : Circle} onClick={() => (setVideoSource(target, src), close())} mono>
               {src}
+            </Item>
+          ))}
+          {senders.sources.map((src) => (
+            <Item key={`own-${src}`} icon={ExternalLink} onClick={() => (openSenderWindow(target, src), close())}>
+              {t("video.senders.ownWindow", { sender: src })}
             </Item>
           ))}
         </Sub>

@@ -4,9 +4,9 @@
 // picker stays in the corner notice and the video right-click menu.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TriangleAlert } from "lucide-react";
+import { ExternalLink, TriangleAlert } from "lucide-react";
 import { useApp } from "../lib/store";
-import { setVideoSource } from "../lib/video";
+import { openOtherSenderWindows, openSenderWindow, setVideoSource } from "../lib/video";
 import { senderWarning, useVideoSendersPrefs, warningKey } from "../lib/videoSenders";
 
 export function SendersWarning() {
@@ -42,10 +42,16 @@ export function SendersWarning() {
         <div className="px-4 pb-3" role="radiogroup" aria-label={t("video.senders.pick")}>
           <div className="text-[11px] text-dim mb-1">{t("video.senders.pick")}</div>
           {s.sources.map((src) => (
-            <label key={src} className="flex items-center gap-2 py-0.5 text-[12.5px] num cursor-pointer">
-              <input type="radio" name="video-sender" checked={src === s.shown} onChange={() => setVideoSource(url, src)} />
-              {src}
-            </label>
+            <div key={src} className="flex items-center gap-2 py-0.5">
+              <label className="flex-1 flex items-center gap-2 text-[12.5px] num cursor-pointer">
+                <input type="radio" name="video-sender" checked={src === s.shown} onChange={() => setVideoSource(url, src)} />
+                {src}
+              </label>
+              <button className="btn h-6 text-[11.5px] gap-1" onClick={() => (openSenderWindow(url, src), close())}>
+                <ExternalLink size={12} aria-hidden />
+                {t("video.senders.ownWindowShort")}
+              </button>
+            </div>
           ))}
         </div>
         <div className="flex items-center justify-between gap-2 px-4 pb-3.5">
@@ -53,9 +59,14 @@ export function SendersWarning() {
             <input type="checkbox" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} />
             {t("video.senders.dontShow")}
           </label>
-          <button autoFocus className="btn btn-primary" onClick={close}>
-            {t("video.senders.ok")}
-          </button>
+          <div className="flex items-center gap-2">
+            <button className="btn" onClick={() => (openOtherSenderWindows(url), close())}>
+              {t("video.senders.showAll")}
+            </button>
+            <button autoFocus className="btn btn-primary" onClick={close}>
+              {t("video.senders.ok")}
+            </button>
+          </div>
         </div>
       </div>
     </div>

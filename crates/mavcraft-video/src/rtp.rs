@@ -2,11 +2,13 @@
 //! (RFC 7798: single NAL, AP, FU). There is no SDP, so the codec is told
 //! from the NAL headers of the first packets.
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use tokio::net::UdpSocket;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{broadcast, mpsc, watch};
 
 use crate::h264::{self, NAL_AUD, NAL_IDR, NAL_PPS, NAL_SPS};
 use crate::h265;
@@ -438,8 +440,162 @@ async fn bind_port(host: &str, port: u16, wait: Duration) -> std::io::Result<Udp
     }
 }
 
+// ------------------------------------------------------------ shared ports
+
+/// One packet heard on a shared port, or the reason the port stopped.
+#[derive(Clone)]
+enum Heard {
+    Packet(SocketAddr, Arc<[u8]>),
+    Failed(String),
+}
+
+/// Packets a slow view may fall behind by before it skips ahead (about two
+/// seconds of 1080p video).
+const HUB_BACKLOG: usize = 4096;
+
+/// One UDP port, shared by every view that receives on it. Several vehicles
+/// can send to the same port; each view shows one of them, so a sender can
+/// be opened in a view of its own (`udp://0.0.0.0:5600?from=10.0.0.2`)
+/// while the port's main view shows the others.
+struct Hub {
+    tx: broadcast::Sender<Heard>,
+    /// Senders that have a view of their own, by name (address or
+    /// `ip:port`), with how many views show each. The port's other views
+    /// leave them out.
+    pinned: Mutex<HashMap<String, usize>>,
+    /// The receive task; the socket is freed when the last view lets go.
+    task: tokio::task::AbortHandle,
+    failed: std::sync::atomic::AtomicBool,
+}
+
+impl Drop for Hub {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+impl Hub {
+    fn is_pinned(&self, from: SocketAddr) -> bool {
+        let p = self.pinned.lock().unwrap();
+        !p.is_empty() && p.keys().any(|w| names(w, from))
+    }
+}
+
+type HubKey = (String, u16);
+
+fn hubs() -> &'static Mutex<HashMap<HubKey, Weak<Hub>>> {
+    static HUBS: std::sync::OnceLock<Mutex<HashMap<HubKey, Weak<Hub>>>> =
+        std::sync::OnceLock::new();
+    HUBS.get_or_init(Default::default)
+}
+
+/// Opening ports one at a time, so two views starting together share one socket.
+fn opening() -> &'static tokio::sync::Mutex<()> {
+    static OPENING: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    OPENING.get_or_init(Default::default)
+}
+
+fn live_hub(key: &HubKey) -> Option<Arc<Hub>> {
+    hubs()
+        .lock()
+        .unwrap()
+        .get(key)
+        .and_then(Weak::upgrade)
+        .filter(|h| !h.failed.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// The hub for `host:port`, opening the port if no view has it open.
+async fn hub(host: &str, port: u16) -> std::io::Result<Arc<Hub>> {
+    let key = (host.to_string(), port);
+    if let Some(h) = live_hub(&key) {
+        return Ok(h);
+    }
+    let _one = opening().lock().await;
+    if let Some(h) = live_hub(&key) {
+        return Ok(h);
+    }
+    let sock = bind_port(host, port, PORT_FREE_WAIT).await?;
+    let (tx, _) = broadcast::channel(HUB_BACKLOG);
+    let task_tx = tx.clone();
+    let task = tokio::spawn(async move {
+        let mut buf = vec![0u8; 65536];
+        let mut resets = 0u32;
+        loop {
+            match sock.recv_from(&mut buf).await {
+                Ok((n, from)) => {
+                    resets = 0;
+                    let _ = task_tx.send(Heard::Packet(from, Arc::from(&buf[..n])));
+                }
+                // Windows reports an ICMP "port unreachable" for an earlier
+                // send as an error on the next receive; the socket is fine.
+                Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset && resets < 100 => {
+                    resets += 1;
+                }
+                Err(e) => {
+                    let _ = task_tx.send(Heard::Failed(e.to_string()));
+                    return;
+                }
+            }
+        }
+    })
+    .abort_handle();
+    let h = Arc::new(Hub {
+        tx,
+        pinned: Mutex::new(HashMap::new()),
+        task,
+        failed: false.into(),
+    });
+    let mut all = hubs().lock().unwrap();
+    all.retain(|_, w| w.strong_count() > 0);
+    all.insert(key, Arc::downgrade(&h));
+    Ok(h)
+}
+
+/// Marks a sender as shown in a view of its own while alive.
+struct Pin {
+    hub: Arc<Hub>,
+    name: String,
+}
+
+impl Pin {
+    fn new(hub: Arc<Hub>, name: &str) -> Self {
+        *hub.pinned
+            .lock()
+            .unwrap()
+            .entry(name.to_string())
+            .or_default() += 1;
+        Pin {
+            hub,
+            name: name.to_string(),
+        }
+    }
+}
+
+impl Drop for Pin {
+    fn drop(&mut self) {
+        let mut p = self.hub.pinned.lock().unwrap();
+        if let Some(n) = p.get_mut(&self.name) {
+            *n -= 1;
+            if *n == 0 {
+                p.remove(&self.name);
+            }
+        }
+    }
+}
+
+/// The sender a URL shows on its own: `udp://0.0.0.0:5600?from=10.0.0.2`
+/// (an address, or `ip:port` when one host sends more than one stream).
+pub fn pinned_sender(url: &url::Url) -> Option<String> {
+    url.query_pairs()
+        .find(|(k, _)| k == "from")
+        .map(|(_, v)| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
 /// Receive raw RTP on the URL's port. `pick` names the sender to show when
 /// several send there (an address, or `ip:port`); `None` keeps the first.
+/// A URL with `?from=` shows only that sender, and the port's other views
+/// leave it out.
 pub async fn run_udp(
     url: &url::Url,
     tx: mpsc::Sender<VideoEvent>,
@@ -450,30 +606,51 @@ pub async fn run_udp(
         Some(h) if !h.is_empty() => h.to_string(),
         _ => "0.0.0.0".to_string(),
     };
-    let sock = bind_port(&host, port, PORT_FREE_WAIT)
+    let only = pinned_sender(url);
+    let hub = hub(&host, port)
         .await
         .map_err(|e| VideoError::Source(e.to_string()))?;
+    let mut rx = hub.tx.subscribe();
+    let _pin = only.as_deref().map(|w| Pin::new(hub.clone(), w));
     let _ = tx
         .send(VideoEvent::Status {
             code: "video.waiting",
-            detail: Some(format!("udp {port}")),
+            detail: Some(match &only {
+                Some(w) => format!("udp {port} from {w}"),
+                None => format!("udp {port}"),
+            }),
         })
         .await;
     let mut d = H264Depacketizer::new();
     let mut senders = Senders::default();
-    let mut want = pick.borrow_and_update().clone();
-    let mut buf = vec![0u8; 65536];
+    let mut want = match &only {
+        Some(w) => Some(w.clone()),
+        None => pick.borrow_and_update().clone(),
+    };
     let mut playing = false;
     loop {
-        let (n, from) = sock
-            .recv_from(&mut buf)
-            .await
-            .map_err(|e| VideoError::Source(e.to_string()))?;
-        let pkt = &buf[..n];
+        let (from, pkt) = match rx.recv().await {
+            Ok(Heard::Packet(from, pkt)) => (from, pkt),
+            Ok(Heard::Failed(e)) => {
+                hub.failed.store(true, std::sync::atomic::Ordering::Relaxed);
+                return Err(VideoError::Source(e));
+            }
+            // Fell behind: the depacketiser treats the gap as packet loss.
+            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(broadcast::error::RecvError::Closed) => {
+                return Err(VideoError::Source("port closed".into()))
+            }
+        };
+        let pkt = &pkt[..];
         if pkt.len() < 12 || pkt[0] >> 6 != 2 {
             continue;
         }
-        if pick.has_changed().unwrap_or(false) {
+        match &only {
+            Some(w) if !names(w, from) => continue,
+            None if hub.is_pinned(from) => continue,
+            _ => {}
+        }
+        if only.is_none() && pick.has_changed().unwrap_or(false) {
             want = pick.borrow_and_update().clone();
         }
         let ssrc = u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]);
@@ -748,6 +925,76 @@ mod tests {
         run.abort();
         assert!(other.is_some(), "no sources report");
         assert_eq!(codecs, ["avc1.42c01f", "avc1.640028"], "{codecs:?}");
+    }
+
+    /// Codecs each view's configs carry, and its last `video.sources` report.
+    async fn watch_view(
+        url: &str,
+        until: tokio::time::Instant,
+    ) -> (Vec<String>, usize, Option<String>) {
+        let (tx, mut rx) = mpsc::channel(64);
+        let url = url::Url::parse(url).unwrap();
+        let run = tokio::spawn(async move { run_udp(&url, tx, watch::channel(None).1).await });
+        let (mut codecs, mut frames, mut sources) = (Vec::new(), 0, None);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(until, rx.recv()).await {
+            match ev {
+                VideoEvent::Config { codec, .. } => codecs.push(codec),
+                VideoEvent::Frame { .. } => frames += 1,
+                VideoEvent::Status {
+                    code: "video.sources",
+                    detail,
+                } => sources = detail,
+                _ => {}
+            }
+        }
+        run.abort();
+        (codecs, frames, sources)
+    }
+
+    /// One sender opened in a view of its own (`?from=`): that view shows
+    /// only it, and the port's main view moves on to the other sender.
+    #[tokio::test]
+    async fn a_sender_in_its_own_view() {
+        let port = 45_615;
+        let a = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+        let b = tokio::spawn(camera(port, &[0x67, 0x64, 0x00, 0x28, 0xac], 5));
+        // Both cameras send from 127.0.0.1 (200 frames each); find their ports.
+        let probe = watch_view(
+            &format!("udp://127.0.0.1:{port}"),
+            tokio::time::Instant::now() + std::time::Duration::from_millis(700),
+        )
+        .await;
+        let s: serde_json::Value = serde_json::from_str(&probe.2.expect("sources")).unwrap();
+        let shown = s["shown"].as_str().unwrap().to_string();
+        let other = s["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .find(|v| *v != shown)
+            .unwrap();
+        let end = tokio::time::Instant::now() + std::time::Duration::from_millis(2500);
+        let own = tokio::spawn({
+            let url = format!("udp://127.0.0.1:{port}?from={other}");
+            async move { watch_view(&url, end).await }
+        });
+        let main = tokio::spawn({
+            let url = format!("udp://127.0.0.1:{port}");
+            async move { watch_view(&url, end).await }
+        });
+        let (own, main) = (own.await.unwrap(), main.await.unwrap());
+        a.abort();
+        b.abort();
+        // The probe showed the other camera, so the main view keeps it.
+        let probed = probe.0[0].clone();
+        assert_eq!(own.0.len(), 1, "own view {own:?}");
+        assert_ne!(own.0[0], probed, "own view {own:?}");
+        assert_eq!(main.0, [probed], "main view {main:?}");
+        assert!(own.1 > 50, "own view frames {}", own.1);
+        assert!(main.1 > 50, "main view frames {}", main.1);
+        // The main view never lists the sender that has its own view.
+        assert!(main.2.is_none(), "main view sources {:?}", main.2);
     }
 
     fn addr(s: &str) -> SocketAddr {
