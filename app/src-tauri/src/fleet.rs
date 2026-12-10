@@ -216,6 +216,18 @@ pub fn launch_fleet_on(
         sims.push(sim);
     }
     gcs.set_param_defaults(crate::sim_defaults());
+    // The first heartbeat heard makes its vehicle active, and with several
+    // links that can be any of them. Vehicle 1 (the demo's lead) should be.
+    let g = gcs.clone();
+    std::thread::spawn(move || {
+        let t = std::time::Instant::now();
+        while t.elapsed() < Duration::from_secs(10) {
+            if g.target().0 == 1 || g.set_active(1).is_ok() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    });
     Ok(sims)
 }
 
