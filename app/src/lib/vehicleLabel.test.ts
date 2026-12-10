@@ -30,6 +30,17 @@ describe("vehicle label values", () => {
     expect(orderFields(["alt", "bogus", "name", "battery", "mode"])).toEqual(["name", "mode", "alt", "battery"]);
   });
 
+  it("puts script values after the fixed fields, in the order picked", () => {
+    expect(orderFields(["nv:rpm", "alt", "nv:temp", "name", "nv:rpm", "nv:"])).toEqual(["name", "alt", "nv:rpm", "nv:temp"]);
+  });
+
+  it("shows a script value only while the vehicle sends it", () => {
+    const named = { ...v, named: [{ name: "temp", value: 31.456 }, { name: "count", value: 7, int: true }] };
+    const parts = labelParts(named, ["alt", "nv:temp", "nv:count", "nv:gone"], t);
+    expect(parts.map((p) => p.text)).toEqual(["42 m", "temp 31.46", "count 7"]);
+    expect(labelParts(v, ["nv:temp"], t)).toEqual([]);
+  });
+
   it("formats each value and colours a low battery", () => {
     const parts = labelParts(v, ["mode", "armed", "alt", "speed", "climb", "battery", "gps", "home", "wp", "link"], t);
     expect(parts[0]).toMatchObject({ f: "mode", text: t("mode.LOITER", { defaultValue: "LOITER" }) });

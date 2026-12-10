@@ -520,6 +520,18 @@ fn payload(gcs: &Gcs) {
     sleep(Duration::from_secs(1));
     let p2 = gcs.payload().gimbals[0].pitch.unwrap();
     assert!((p2 - p1).abs() < 2.0, "stopped: {p1} then {p2}");
+    // Tap to aim: a click below and right of the centre of a 60° x 40°
+    // picture turns the gimbal down and right by the matching angles.
+    gcs.gimbal_point(gr, -30.0, 0.0, false, true).unwrap();
+    wait_until("gimbal at -30, 0", Duration::from_secs(5), || {
+        at(-30.0, 0.0)
+    });
+    gcs.gimbal_aim_image(gr, 0.5, 0.5, 60.0, 40.0).unwrap();
+    wait_until(
+        "gimbal aimed at the tapped spot",
+        Duration::from_secs(5),
+        || at(-38.5, 20.4),
+    );
     // Nadir, as the panel's button sends it.
     gcs.gimbal_point(gr, -90.0, 0.0, false, true).unwrap();
     wait_until("gimbal at nadir", Duration::from_secs(5), || at(-90.0, 0.0));

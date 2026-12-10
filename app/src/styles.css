@@ -161,6 +161,21 @@ input, select, textarea { user-select: text; }
 .ab-btn[data-off="true"] { opacity: 0.42; filter: saturate(0.35); cursor: not-allowed; box-shadow: none; }
 .ab-btn[data-remap="true"] { opacity: 0.7; cursor: pointer; border-style: dashed; border-color: color-mix(in oklch, var(--warn) 65%, var(--line)); }
 .ab-btn[data-remap="true"]:hover { opacity: 0.95; }
+/* Hold to press: a fill that grows while the button is held (--hold ms). */
+.ab-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: color-mix(in oklch, var(--c) 55%, transparent); pointer-events: none; }
+.ab-btn[data-holding="true"] .ab-fill { transform: scaleX(1); transition: transform var(--hold, 800ms) linear; }
+/* A running sequence: a thin bar of the steps done. */
+.ab-steps { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 2px; background: color-mix(in oklch, var(--c) 25%, transparent); overflow: hidden; pointer-events: none; }
+.ab-steps > i { display: block; height: 100%; background: var(--c); transition: width 0.25s; }
+.ab-btn[data-running="true"] { border-color: var(--c); animation: ab-run 1.2s ease-in-out infinite; }
+@keyframes ab-run {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in oklch, var(--c) 60%, transparent); }
+  50% { box-shadow: 0 0 0 3px color-mix(in oklch, var(--c) 35%, transparent); }
+}
+/* Corner marks: toggle, sequence, key. */
+.ab-mark { position: absolute; top: 3px; left: 4px; display: flex; gap: 3px; align-items: center; color: color-mix(in oklch, var(--c) 70%, var(--muted)); pointer-events: none; }
+.ab-btn[data-active="true"] .ab-mark { color: rgba(255, 255, 255, 0.85); }
+.ab-key { font: 600 8.5px/1 "JetBrains Mono", ui-monospace, monospace; padding: 1px 2px; border-radius: 3px; border: 1px solid currentColor; opacity: 0.85; }
 .ab-remap {
   position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 9999px;
   background: var(--warn); box-shadow: 0 0 0 2px color-mix(in oklch, var(--panel) 80%, transparent);
@@ -567,3 +582,10 @@ input, select, textarea { user-select: text; }
 .osd-tag { position: absolute; display: flex; align-items: center; gap: 4px; margin-left: 5px; pointer-events: none; }
 .osd-tag > * { font-size: 10px; line-height: 14px; padding: 0 4px; border-radius: 3px; background: var(--primary); color: var(--primary-fg); }
 .osd-tag > .num { background: rgb(0 0 0 / 70%); color: #fff; font-family: var(--font-mono); }
+
+/* Tap to aim: a ring that grows and fades where the video was clicked. */
+@keyframes tap-aim-ring {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1.4); opacity: 0; }
+}
+.tap-aim-ring { animation: tap-aim-ring 650ms ease-out forwards; }

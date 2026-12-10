@@ -1,4 +1,5 @@
 {
+  "scriptValues": "스크립트 값",
   "title": "기체 라벨",
   "show": "표시",
   "modes": { "off": "끔", "fleet": "편대", "always": "항상" },

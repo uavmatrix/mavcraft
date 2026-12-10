@@ -1,4 +1,5 @@
 {
+  "scriptValues": "Nilai skrip",
   "title": "Label kenderaan",
   "show": "Tunjuk",
   "modes": { "off": "Mati", "fleet": "Armada", "always": "Sentiasa" },

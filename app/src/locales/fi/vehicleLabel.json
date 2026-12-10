@@ -1,4 +1,5 @@
 {
+  "scriptValues": "Skriptin arvot",
   "title": "Ilma-alusten nimikyltit",
   "show": "Näytä",
   "modes": { "off": "Pois", "fleet": "Parvi", "always": "Aina" },
