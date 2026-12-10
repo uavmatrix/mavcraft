@@ -117,6 +117,8 @@ export interface Settings {
   /** Browsing tile cache limits, MB. Offline sets don't count. */
   tileCacheDiskMb: number;
   tileCacheMemMb: number;
+  /** Shade map areas with no stored tiles: only while offline, always, or never. */
+  mapShadeUncached: "offline" | "always" | "never";
   takeoffAlt: number;
   defaultWpAlt: number;
   logOpen: boolean;
@@ -297,6 +299,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customTileAttribution: "",
   tileCacheDiskMb: 1024,
   tileCacheMemMb: 128,
+  mapShadeUncached: "offline",
   takeoffAlt: 10,
   defaultWpAlt: 30,
   logOpen: true,

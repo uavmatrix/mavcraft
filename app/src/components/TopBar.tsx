@@ -18,6 +18,8 @@ import { RemoteIdChip } from "./RemoteIdChip";
 import { useRtkStatus, useRtkSummary } from "./RtkSection";
 import { rtkChip } from "../lib/rtk";
 import { Wordmark } from "./Wordmark";
+import { useNet } from "../lib/offline";
+import { useMissionCache } from "../lib/missionCache";
 import { isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
@@ -115,6 +117,7 @@ export function TopBar() {
       {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
       {/* Hides itself unless the vehicle has Remote ID. */}
       {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+      <NetChip />
       <RtkChip />
       <JoyChip />
       <RecChip />
@@ -175,6 +178,21 @@ function DemoButton() {
 
 /** Shows while RTK corrections run, so pilots see them in flight: the active
  *  vehicle's fix and the rate. Opens Setup > RTK corrections. */
+/** Shown only without internet: the map now shows only stored tiles. */
+function NetChip() {
+  const { t } = useTranslation();
+  const online = useNet((n) => n.online);
+  const cache = useMissionCache();
+  if (online) return null;
+  const tone = cache.level === "partial" ? "bad" : "warn";
+  const title = [t("map.offline.noInternetHelp"), cache.level !== "none" ? t(`map.offline.missionLevel.${cache.level}`) : ""].filter(Boolean).join("\n");
+  return (
+    <Chip tone={tone} title={title} onClick={() => useApp.getState().openDrawer("map")}>
+      {t("map.offline.noInternet")}
+    </Chip>
+  );
+}
+
 function RtkChip() {
   const { t } = useTranslation();
   const status = useRtkStatus();

@@ -7,6 +7,9 @@ import { inTauri } from "./core";
 import { allLayers, ELEVATION_LAYER, terrarium, type Bounds, type ImportedSet, type SetLayer } from "./maps";
 import { useApp } from "./store";
 
+/** Provider id of a set that holds only elevation (the map's terms forbade keeping the map). */
+export const TERRAIN_ONLY = "elevation";
+
 export interface SetSpec {
   name: string;
   provider: string;
@@ -44,6 +47,15 @@ export interface Progress {
   bytes: number;
   finished: boolean;
   cancelled: boolean;
+}
+
+/** How much of an area the tile store holds (see `TileStore::coverage`). */
+export interface Coverage {
+  total: number;
+  /** Tiles in the store, shown even without a network. */
+  stored: number;
+  /** Tiles a set holds, which the cache limit never removes. */
+  kept: number;
 }
 
 /** An area being drawn on the map for a new set, or an existing set being edited. */
@@ -116,7 +128,42 @@ export const tiles = {
   remove: (id: number) => invoke<void>("tiles_set_delete", { id }),
   exportSets: (ids: number[]) => invoke<string | null>("tiles_export", { ids }),
   importFile: () => invoke<number[]>("tiles_import"),
+  coverage: (spec: SetSpec) => invoke<Coverage>("tiles_coverage", { spec }),
+  /** Stored tiles of one layer and zoom in an x/y range, as [x, y]. */
+  stored: (layer: string, z: number, x0: number, x1: number, y0: number, y1: number) => invoke<[number, number][]>("tiles_stored", { layer, z, x0, x1, y0, y1 }),
+  /** False right after a tile server could not be reached; null before any request. */
+  network: () => invoke<boolean | null>("tiles_network"),
 };
+
+// ------------------------------------------------------------ network
+
+interface NetStore {
+  /** False when the computer has no network, or tile servers stopped answering. */
+  online: boolean;
+}
+
+export const useNet = create<NetStore>(() => ({ online: true }));
+
+/** Online unless the browser says there is no network or the tile store saw servers fail. */
+export function isOnline(browserOnline: boolean, tileServers: boolean | null): boolean {
+  return browserOnline && tileServers !== false;
+}
+
+if (inTauri) {
+  const poll = () => {
+    void tiles
+      .network()
+      .catch(() => null)
+      .then((n) => {
+        const online = isOnline(navigator.onLine, n);
+        if (online !== useNet.getState().online) useNet.setState({ online });
+      });
+  };
+  window.addEventListener("online", poll);
+  window.addEventListener("offline", poll);
+  window.setInterval(poll, 5000);
+  poll();
+}
 
 export async function refreshOffline() {
   if (!inTauri) return;

@@ -474,7 +474,23 @@
       "complete": "Complete",
       "incomplete": "Incomplete",
       "failed_one": "{{count}} failed",
-      "failed_other": "{{count}} failed"
+      "failed_other": "{{count}} failed",
+      "terrainOnly": "Terrain only",
+      "terrainOnlyHelp": "Only the elevation is downloaded. Map tiles you have already looked at stay in the browsing cache.",
+      "downloadTerrain": "Download terrain",
+      "shade": "Shade uncached areas",
+      "shadeHelp": "Hatch the parts of the map that have no stored tiles, so you can see what will be blank without internet.",
+      "shadeWhen": {
+        "offline": "Offline",
+        "always": "Always",
+        "never": "Never"
+      },
+      "noInternet": "No internet",
+      "noInternetHelp": "Tile servers can't be reached. The map shows stored tiles only; hatched areas have none.",
+      "missionLevel": {
+        "cached": "Map and terrain for this mission are stored.",
+        "partial": "Map or terrain for this mission is not fully stored."
+      }
     },
     "tokens": "API keys",
     "tokensHelp": "Unlock more providers. Keys stay on this computer.",
@@ -1137,6 +1153,11 @@
       "landing": "PX4 needs a landing in this mission",
       "both": "PX4 needs a takeoff and a landing in this mission",
       "hint": "PX4 won't start the mission without it (parameter MIS_TKO_LAND_REQ). Add one with +Takeoff, +Land or Landing (a landing pattern)."
+    },
+    "cacheMission": {
+      "hint": "Cache this mission: download the map and terrain around it for flying without internet",
+      "name_one": "Mission ({{count}} item)",
+      "name_other": "Mission ({{count}} items)"
     }
   },
   "setup": {
@@ -3366,7 +3387,8 @@
       "alt": "Altitude near ground",
       "ekf": "EKF healthy",
       "prearm": "Pre-arm checks",
-      "rc": "RC link (no failsafe)"
+      "rc": "RC link (no failsafe)",
+      "mapCache": "Offline map for mission"
     },
     "thresholdHelp": {
       "gps": "Lowest fix type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -3386,7 +3408,12 @@
       "noReport": "No report",
       "rcOk": "OK",
       "rcFailsafe": "Failsafe",
-      "noRc": "No RC"
+      "noRc": "No RC",
+      "noMission": "No mission",
+      "cached": "Cached",
+      "mapShare": "Map {{pct}}",
+      "terrainShare": "terrain {{pct}}",
+      "stored": "{{pct}} stored"
     },
     "rule": {
       "known": "known"
@@ -3415,7 +3442,9 @@
       "title_other": "{{count}} preflight items not passed",
       "open": "Open checklist",
       "armAnyway": "Arm anyway"
-    }
+    },
+    "mapCacheHow": "Plan › Cache this mission downloads what is missing.",
+    "mapCacheBrowsed": "This map's terms don't allow downloads: only tiles you have looked at are kept. Pan over the mission area at the zooms you need, or pick Kartverket, USGS or a custom server."
   },
   "hudMenu": {
     "userItems": "User items",
