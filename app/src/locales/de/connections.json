@@ -12,5 +12,7 @@
   "link": "Verbindung",
   "route": "Weg",
   "sysid": "System {{sysid}}",
-  "loss": "{{pct}} % Verlust"
+  "loss": "{{pct}} % Verlust",
+  "rename": "Umbenennen",
+  "renameHint": "Zum Umbenennen doppelklicken"
 }

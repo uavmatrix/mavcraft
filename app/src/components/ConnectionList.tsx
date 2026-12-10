@@ -4,17 +4,18 @@
 // only a row that needs you (approval code, error) grows.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Plus, Radio, Search, Usb, Video, X } from "lucide-react";
+import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, Search, Usb, Video, X } from "lucide-react";
 import i18n from "../i18n";
 import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
-import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
-import { UAVLINK_PREFIX, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
+import { UAVLINK_PREFIX, droneName, shortId, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
+import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -30,10 +31,16 @@ export function linkKind(url: string): keyof typeof KIND_ICON {
   return "udp";
 }
 
-/** "COM5 · 115200 baud", "UDP · port 14550", "Survey quad". */
+/** The name the user gave the link ("Survey quad"), else its address. */
 export function linkText(url: string): string {
-  const t = i18n.t.bind(i18n);
   if (url.startsWith(UAVLINK_PREFIX)) return droneName(url.slice(UAVLINK_PREFIX.length));
+  return linkName(url) || linkAddress(url);
+}
+
+/** "COM5 · 115200 baud", "UDP · port 14550", "a3f9…e1c07b2d": the link without its name. */
+export function linkAddress(url: string): string {
+  const t = i18n.t.bind(i18n);
+  if (url.startsWith(UAVLINK_PREFIX)) return shortId(url.slice(UAVLINK_PREFIX.length));
   const m = url.match(/^(\w+):(.*):(\d+)$/);
   if (!m) return url;
   if (m[1] === "serial") return t("link.label.serial", { port: m[2], baud: m[3] });
@@ -176,9 +183,18 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const tone = linkTone(on, uav, isUav);
   const needsYou = isUav && !!uav && (uav.access !== "granted" || (uav.state === "connecting" && !!uav.error));
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  // Re-render when a name changes (here, in Name and colour, or from a fleet).
+  useApp((s) => s.settings.linkNames);
+  useApp((s) => s.settings.uavcastDrones);
+  useApp((s) => s.settings.vehicleMeta);
   const expanded = open || needsYou;
   const Icon = KIND_ICON[linkKind(url)];
   const text = linkText(url);
+  const title = on.length ? on.map((v) => vehicleName(v.sysid)).join(", ") : text;
+  // Under the title: the link, unless the title already says it. A named UDP,
+  // TCP or serial link keeps its address in sight.
+  const sub = on.length ? (text !== title ? text : null) : !isUav && text !== linkAddress(url) ? linkAddress(url) : null;
   const lead = on[0];
   const cams = uav?.access === "granted" ? uav.videoUrls.filter((_, i) => uav.camerasActive[i]) : [];
   const sum = isUav ? linkSummary(uav) : null;
@@ -199,9 +215,19 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
     <div className={`border-b border-line/60 ${tint}`} data-conn-row={url}>
       <div className="flex items-center gap-2 ps-2 pe-1.5 py-1.5">
         <i className="w-[3px] self-stretch rounded-sm shrink-0" style={{ background: lead ? vehicleColor(lead.sysid) : "var(--color-line)" }} />
-        <button className="flex-1 min-w-0 text-start" aria-expanded={expanded} onClick={() => setOpen((o) => !o)}>
+        {renaming && <RenameField url={url} on={on} onDone={() => setRenaming(false)} />}
+        <button className={`flex-1 min-w-0 text-start ${renaming ? "hidden" : ""}`} aria-expanded={expanded} onClick={() => setOpen((o) => !o)}>
           <span className="flex items-center gap-1.5 min-w-0 text-[12.5px] font-semibold">
-            <span className="truncate">{on.length ? on.map((v) => vehicleName(v.sysid)).join(", ") : text}</span>
+            <span
+              className="truncate"
+              title={t("connections.renameHint")}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                setRenaming(true);
+              }}
+            >
+              {title}
+            </span>
             {on.some((v) => v.armed) && <span className="text-[9px] leading-none px-1 py-[2px] rounded-sm bg-bad text-white font-bold tracking-wide shrink-0">{t("fleet.armedShort")}</span>}
             {lead && <span className="text-[11px] font-normal text-muted truncate">{t(`mode.${lead.mode}`, { defaultValue: lead.mode })}</span>}
             {lead && lead.battery_remaining >= 0 && (
@@ -211,8 +237,8 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
           <span className="flex items-center gap-1.5 min-w-0 pt-0.5 text-[10.5px] text-dim whitespace-nowrap">
             <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[tone]}`} />
             <Icon size={11} className="shrink-0" />
-            {on.length > 0 && <span className="text-muted truncate min-w-8">{text}</span>}
-            {state && <span className={`shrink-0 max-w-[60%] truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{on.length > 0 && "· "}{state}</span>}
+            {sub && <span className={`text-muted ${on.length ? "truncate min-w-8" : "shrink-0"}`}>{sub}</span>}
+            {state && <span className={`${on.length ? "shrink-0 max-w-[60%]" : "min-w-0"} truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{sub && "· "}{state}</span>}
             {sum?.noTelemetry && !(lead && lead.health !== "ok") && (
               <span className="shrink-0 text-warn" data-no-telemetry>
                 · {t("uavlink.noTelemetry")}
@@ -230,7 +256,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
             <span className="w-6" />
           )}
           {cams.length > 0 ? <CameraButton cams={cams} all={uav!.videoUrls} /> : <span className="w-8" />}
-          <RowMenu url={url} id={id} removable={removable} armed={on.some((v) => v.armed)} />
+          <RowMenu url={url} id={id} removable={removable} armed={on.some((v) => v.armed)} onRename={() => setRenaming(true)} />
         </div>
       </div>
       {expanded && <RowDetails url={url} id={id} uav={uav} on={on} />}
@@ -275,13 +301,12 @@ function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
   );
 }
 
-/** ⋯: copy the Connect ID, close the link. */
-function RowMenu({ url, id, removable, armed }: { url: string; id: string | null; removable: boolean; armed: boolean }) {
+/** ⋯: rename, copy the Connect ID, close the link. */
+function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: string | null; removable: boolean; armed: boolean; onRename: () => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
-  if (!id && !removable) return <span className="w-6" />;
   return (
     <span className="relative" ref={ref}>
       <button className="btn btn-ghost h-6 w-6 p-0 text-muted" title={t("connections.more")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -289,6 +314,17 @@ function RowMenu({ url, id, removable, armed }: { url: string; id: string | null
       </button>
       {open && (
         <div role="menu" className="absolute end-0 top-full mt-1 z-20 min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
+          <button
+            role="menuitem"
+            className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
+            onClick={() => {
+              setOpen(false);
+              onRename();
+            }}
+          >
+            <Pencil size={12} className="text-dim" />
+            {t("connections.rename")}
+          </button>
           {id && (
             <button
               role="menuitem"
@@ -323,6 +359,49 @@ function RowMenu({ url, id, removable, armed }: { url: string; id: string | null
         </div>
       )}
     </span>
+  );
+}
+
+/**
+ * The row's name as a text box: Enter or leaving the box keeps it, Escape
+ * cancels, an empty name goes back to the link's address. With one vehicle
+ * on the link that has its own name (Name and colour), that name changes too,
+ * so the row shows what was typed.
+ */
+function RenameField({ url, on, onDone }: { url: string; on: FleetVehicle[]; onDone: () => void }) {
+  const { t } = useTranslation();
+  const solo = on.length === 1 ? on[0] : null;
+  const ownName = solo ? (useApp.getState().settings.vehicleMeta[solo.sysid]?.name ?? "") : "";
+  const [value, setValue] = useState(() => ownName || linkName(url));
+  const done = useRef(false);
+  const finish = (keep: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (keep) {
+      setLinkName(url, value);
+      if (solo && ownName) setVehicleMeta(solo.sysid, { name: value.trim() || undefined });
+    }
+    onDone();
+  };
+  return (
+    <input
+      autoFocus
+      className="flex-1 min-w-0 h-7 px-1.5 rounded border border-primary/60 bg-bg text-[12.5px] font-semibold outline-none"
+      value={value}
+      maxLength={MAX_LINK_NAME}
+      placeholder={linkAddress(url)}
+      aria-label={t("connections.rename")}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") finish(true);
+        else if (e.key === "Escape") {
+          e.stopPropagation();
+          finish(false);
+        }
+      }}
+      onBlur={() => finish(true)}
+    />
   );
 }
 

@@ -12,5 +12,7 @@
   "link": "鏈路",
   "route": "路徑",
   "sysid": "系統 {{sysid}}",
-  "loss": "遺失 {{pct}}%"
+  "loss": "遺失 {{pct}}%",
+  "rename": "重新命名",
+  "renameHint": "按兩下以重新命名"
 }

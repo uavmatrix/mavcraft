@@ -9,6 +9,7 @@ import { definePrefs } from "./prefs";
 import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
 import { UAVLINK_PREFIX, isUavlink, parseConnectId, rememberDrone, uavlinkId } from "./uavlink";
+import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
 
 /** Most links one fleet may hold; a file with more is refused. */
 export const MAX_FLEET_LINKS = 32;
@@ -21,6 +22,8 @@ export interface SavedFleet {
   links: string[];
   /** Names the user gave the UAVcast drones in it, by Connect ID. */
   drones: { id: string; name: string }[];
+  /** Names the user gave its other links (UDP, TCP, serial), by link URL. */
+  names?: Record<string, string>;
   /** ms since epoch. */
   saved: number;
 }
@@ -162,13 +165,13 @@ function dronesFor(links: string[]): SavedFleet["drones"] {
 }
 
 /** Save `links` under `name`; a fleet with the same name is replaced. */
-export function saveFleet(name: string, links: string[], drones?: SavedFleet["drones"]): SavedFleet | null {
+export function saveFleet(name: string, links: string[], drones?: SavedFleet["drones"], names?: SavedFleet["names"]): SavedFleet | null {
   const clean = cleanLinks(links);
   const n = name.trim().slice(0, 60);
   if (!clean.length || !n) return null;
   const { fleets } = useSavedFleets.getState();
   const old = fleets.find((f) => f.name.toLowerCase() === n.toLowerCase());
-  const fleet: SavedFleet = { id: old?.id ?? newId(), name: n, links: clean, drones: drones ?? dronesFor(clean), saved: Date.now() };
+  const fleet: SavedFleet = { id: old?.id ?? newId(), name: n, links: clean, drones: drones ?? dronesFor(clean), names: names ?? linkNamesFor(clean), saved: Date.now() };
   useSavedFleets.getState().set({ fleets: [fleet, ...fleets.filter((f) => f.id !== fleet.id)] });
   return fleet;
 }
@@ -203,6 +206,7 @@ async function openAll(fleet: SavedFleet) {
   forgetOpenLinks();
   const mine = session;
   for (const d of fleet.drones) if (d.name) rememberDrone(d.id, d.name);
+  applyLinkNames(fleet.names);
   if (useApp.getState().connected) await core.disconnect().catch(() => {});
   useApp.getState().set({ connected: false });
   const failed: string[] = [];
@@ -240,6 +244,11 @@ async function openAll(fleet: SavedFleet) {
   else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: fleet.links.length }));
 }
 
+/** Give links the names a fleet kept for them, without clearing names it doesn't know. */
+function applyLinkNames(names: SavedFleet["names"]) {
+  for (const [u, n] of Object.entries(names ?? {})) if (n && linkName(u) !== n) setLinkName(u, n);
+}
+
 // ---------------------------------------------------------------- files
 
 export interface FleetFile {
@@ -248,14 +257,18 @@ export interface FleetFile {
   name: string;
   links: string[];
   drones: { id: string; name: string }[];
+  /** Names of the other links, by URL. Optional: older files have none. */
+  names?: Record<string, string>;
 }
 
-export function fleetToFile(f: Pick<SavedFleet, "name" | "links" | "drones">): FleetFile {
-  return { format: FLEET_FILE_FORMAT, version: 1, name: f.name, links: f.links, drones: f.drones };
+export function fleetToFile(f: Pick<SavedFleet, "name" | "links" | "drones" | "names">): FleetFile {
+  const file: FleetFile = { format: FLEET_FILE_FORMAT, version: 1, name: f.name, links: f.links, drones: f.drones };
+  if (f.names && Object.keys(f.names).length) file.names = f.names;
+  return file;
 }
 
 /** Read a fleet file; throws a translated message when it isn't one. */
-export function fleetFromFile(text: string): Pick<SavedFleet, "name" | "links" | "drones"> {
+export function fleetFromFile(text: string): Pick<SavedFleet, "name" | "links" | "drones" | "names"> {
   let doc: unknown;
   try {
     doc = JSON.parse(text);
@@ -273,13 +286,21 @@ export function fleetFromFile(text: string): Pick<SavedFleet, "name" | "links" |
   const drones = (Array.isArray(d.drones) ? d.drones : [])
     .map((x) => ({ id: parseConnectId(String((x as { id?: unknown })?.id ?? "")), name: String((x as { name?: unknown })?.name ?? "").slice(0, 60) }))
     .filter((x): x is { id: string; name: string } => !!x.id && ids.has(x.id));
+  const names: Record<string, string> = {};
+  if (d.names && typeof d.names === "object" && !Array.isArray(d.names)) {
+    for (const [u, n] of Object.entries(d.names as Record<string, unknown>)) {
+      const url = cleanLink(u);
+      const clean = cleanLinkName(n);
+      if (url && clean && !isUavlink(url) && links.includes(url)) names[url] = clean;
+    }
+  }
   const name = (typeof d.name === "string" ? d.name.trim().slice(0, 60) : "") || defaultFleetName(useSavedFleets.getState().fleets);
-  return { name, links, drones };
+  return { name, links, drones, ...(Object.keys(names).length ? { names } : {}) };
 }
 
 const fileName = (name: string) => `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "fleet"}.json`;
 
-export async function exportFleet(f: Pick<SavedFleet, "name" | "links" | "drones">) {
+export async function exportFleet(f: Pick<SavedFleet, "name" | "links" | "drones" | "names">) {
   try {
     const ok = await core.jsonSave(fileName(f.name), JSON.stringify(fleetToFile(f), null, 2));
     if (ok) useApp.getState().toast("ok", i18n.t("fleets.exported", { name: f.name }));
@@ -295,7 +316,8 @@ export async function importFleet(): Promise<SavedFleet | null> {
     if (text == null) return null;
     const f = fleetFromFile(text);
     for (const d of f.drones) if (d.name) rememberDrone(d.id, d.name);
-    const saved = saveFleet(uniqueFleetName(f.name, useSavedFleets.getState().fleets), f.links, f.drones);
+    applyLinkNames(f.names);
+    const saved = saveFleet(uniqueFleetName(f.name, useSavedFleets.getState().fleets), f.links, f.drones, f.names);
     if (saved) useApp.getState().toast("ok", i18n.t("fleets.imported", { name: saved.name, count: saved.links.length }));
     return saved;
   } catch (e) {

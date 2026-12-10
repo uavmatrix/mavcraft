@@ -12,5 +12,7 @@
   "link": "Liaison",
   "route": "Route",
   "sysid": "Système {{sysid}}",
-  "loss": "{{pct}} % de perte"
+  "loss": "{{pct}} % de perte",
+  "rename": "Renommer",
+  "renameHint": "Double-cliquez pour renommer"
 }

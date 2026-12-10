@@ -12,5 +12,7 @@
   "link": "Link",
   "route": "Ruta",
   "sysid": "System {{sysid}}",
-  "loss": "{{pct}}% nawala"
+  "loss": "{{pct}}% nawala",
+  "rename": "Palitan ang pangalan",
+  "renameHint": "I-double click para palitan ang pangalan"
 }

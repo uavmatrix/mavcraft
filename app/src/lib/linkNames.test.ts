@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useApp } from "./store";
+import { useFleet, vehicleName, setVehicleMeta } from "./fleet";
+import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
+import { linkAddress, linkText } from "../components/ConnectionList";
+import type { FleetVehicle } from "./core";
+
+const a = "a".repeat(64);
+const uav = `uavlink:${a}`;
+const vehicle = (sysid: number, link: string) => ({ sysid, link, class: "copter" }) as unknown as FleetVehicle;
+
+beforeEach(() => {
+  useApp.getState().setSettings({ uavcastDrones: [], linkNames: {}, vehicleMeta: {} });
+  useFleet.setState({ vehicles: [] });
+});
+
+describe("link names", () => {
+  it("names a UDP link and shows the name instead of the port", () => {
+    expect(linkText("udp:0.0.0.0:14551")).toContain("14551");
+    setLinkName("udp:0.0.0.0:14551", "  Bench   quad ");
+    expect(linkName("udp:0.0.0.0:14551")).toBe("Bench quad");
+    expect(linkText("udp:0.0.0.0:14551")).toBe("Bench quad");
+    expect(linkAddress("udp:0.0.0.0:14551")).toContain("14551");
+  });
+
+  it("an empty name gives the address back", () => {
+    setLinkName("serial:COM5:115200", "Desk");
+    setLinkName("serial:COM5:115200", " ");
+    expect(useApp.getState().settings.linkNames).toEqual({});
+    expect(linkText("serial:COM5:115200")).toContain("COM5");
+  });
+
+  it("renames a UAVcast drone by its Connect ID", () => {
+    useApp.getState().setSettings({ uavcastDrones: [{ id: a, name: "FHI" }] });
+    setLinkName(uav, "FHI DF1");
+    expect(useApp.getState().settings.uavcastDrones).toEqual([{ id: a, name: "FHI DF1" }]);
+    expect(linkText(uav)).toBe("FHI DF1");
+    expect(useApp.getState().settings.linkNames).toEqual({});
+    setLinkName(uav, "");
+    expect(linkText(uav)).toBe(linkAddress(uav));
+  });
+
+  it("cuts long names and ignores non-strings", () => {
+    expect(cleanLinkName("x".repeat(100))).toHaveLength(60);
+    expect(cleanLinkName(42)).toBe("");
+  });
+
+  it("keeps names of the non-UAVcast links for a fleet", () => {
+    setLinkName("udp:14550", "Plane");
+    setLinkName(uav, "FHI");
+    expect(linkNamesFor(["udp:14550", "udp:14551", uav])).toEqual({ "udp:14550": "Plane" });
+  });
+});
+
+describe("vehicles on a named link", () => {
+  it("the only vehicle on a named link goes by that name", () => {
+    useFleet.setState({ vehicles: [vehicle(1, uav)] });
+    setLinkName(uav, "FHI");
+    expect(vehicleName(1)).toBe("FHI");
+  });
+
+  it("a name from Name and colour wins", () => {
+    useFleet.setState({ vehicles: [vehicle(1, uav)] });
+    setLinkName(uav, "FHI");
+    setVehicleMeta(1, { name: "Survey 1" });
+    expect(vehicleName(1)).toBe("Survey 1");
+  });
+
+  it("several vehicles on one link keep their own names", () => {
+    useFleet.setState({ vehicles: [vehicle(1, "udp:14550"), vehicle(2, "udp:14550")] });
+    setLinkName("udp:14550", "Swarm radio");
+    expect(vehicleName(1)).not.toBe("Swarm radio");
+  });
+});

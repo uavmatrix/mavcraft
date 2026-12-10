@@ -12,5 +12,7 @@
   "link": "Link",
   "route": "Route",
   "sysid": "System {{sysid}}",
-  "loss": "{{pct}}% loss"
+  "loss": "{{pct}}% loss",
+  "rename": "Rename",
+  "renameHint": "Double-click to rename"
 }

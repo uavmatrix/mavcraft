@@ -18,6 +18,7 @@ import { live, useApp } from "./store";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
+import { linkName } from "./linkNames";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -139,7 +140,13 @@ export function hasVehicleName(sysid: number) {
 export function vehicleName(sysid: number) {
   const meta = useApp.getState().settings.vehicleMeta[sysid];
   if (meta?.name) return meta.name;
-  const v = useFleet.getState().vehicles.find((x) => x.sysid === sysid);
+  const all = useFleet.getState().vehicles;
+  const v = all.find((x) => x.sysid === sysid);
+  // The only vehicle on a link the user named ("FHI") goes by that name.
+  if (v?.link && all.filter((x) => x.link === v.link).length === 1) {
+    const n = linkName(v.link);
+    if (n) return n;
+  }
   const cls = v ? t(`vehicleClass.${v.class}`) : t("fleet.vehicle");
   return `${cls} ${sysid}`;
 }

@@ -181,3 +181,27 @@ describe("fleet files", () => {
     expect(uniqueFleetName("Other", useSavedFleets.getState().fleets)).toBe("Other");
   });
 });
+
+describe("connection names in fleets", () => {
+  it("saves, writes and reads back the names of non-UAVcast links", () => {
+    useApp.getState().setSettings({ linkNames: { "udp:14550": "Plane" } });
+    const f = saveFleet("Names", ["udp:14550", "udp:14551"])!;
+    expect(f.names).toEqual({ "udp:14550": "Plane" });
+    const back = fleetFromFile(JSON.stringify(fleetToFile(f)));
+    expect(back.names).toEqual({ "udp:14550": "Plane" });
+  });
+
+  it("drops names for links the file does not hold", () => {
+    const text = JSON.stringify({ format: "mavcraft-fleet", version: 1, name: "X", links: ["udp:14550"], drones: [], names: { "udp:14550": "A", "udp:9": "B", [`uavlink:${a}`]: "C" } });
+    expect(fleetFromFile(text).names).toEqual({ "udp:14550": "A" });
+  });
+
+  it("opening a fleet gives its links their names", async () => {
+    useApp.getState().setSettings({ linkNames: {} });
+    core.connect.mockResolvedValue(undefined);
+    core.linkInfo.mockResolvedValue({ links: ["udp:14550"], connected: true, demo: false });
+    const f = saveFleet("Named", ["udp:14550"], [], { "udp:14550": "Plane" })!;
+    await openFleet(f);
+    expect(useApp.getState().settings.linkNames).toEqual({ "udp:14550": "Plane" });
+  });
+});
