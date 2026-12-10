@@ -32,6 +32,16 @@ pub(crate) struct HlLinks {
     open: HashMap<usize, String>,
     /// Counters per high latency link URL, kept while the app runs.
     stats: HashMap<String, Counters>,
+    /// High latency mode per vehicle on each link (URL, system id).
+    modes: HashMap<(String, u8), Mode>,
+}
+
+/// One vehicle's high latency mode as asked over one link.
+#[derive(Default, Clone, Copy)]
+struct Mode {
+    last_hl2: Option<Instant>,
+    asked_on: Option<Instant>,
+    asked_off: Option<Instant>,
 }
 
 #[derive(Default, Clone)]
@@ -44,9 +54,6 @@ struct Counters {
     held: u64,
     last_rx: Option<Instant>,
     last_hl2: Option<Instant>,
-    /// When high latency mode was last asked for (on) or ended (off).
-    asked_on: Option<Instant>,
-    asked_off: Option<Instant>,
 }
 
 /// One high latency link, for the Connections drawer and the top bar.
@@ -82,21 +89,48 @@ impl Gcs {
     /// latency mode while its other link is lost.
     pub fn set_high_latency(&self, url: &str, on: bool) {
         let mut l = self.inner.hl.lock().unwrap();
-        if on {
+        let sending: Vec<u8> = if on {
             l.urls.insert(url.to_string());
             l.stats.entry(url.to_string()).or_default();
+            Vec::new()
         } else {
             l.urls.remove(url);
-        }
+            let s = l
+                .modes
+                .iter()
+                .filter(|((u, _), m)| {
+                    u == url && m.last_hl2.is_some_and(|t| t.elapsed() < hl::LOST_AFTER)
+                })
+                .map(|((_, s), _)| *s)
+                .collect();
+            l.modes.retain(|(u, _), _| u != url);
+            s
+        };
         drop(l);
-        let mut f = self.inner.fleet.lock().unwrap();
-        for e in f.vehicles.values_mut() {
-            if e.link_url == url {
-                e.hl_primary = on;
+        // Vehicles still sending over it are told to stop: over their own
+        // link while that works, else over this one.
+        let mut off = Vec::new();
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            for (sys, e) in f.vehicles.iter_mut() {
+                let own_ok = e.last_seen.elapsed() < crate::fleet::LOST_AFTER;
+                if e.link_url == url {
+                    e.hl_primary = on;
+                    if sending.contains(sys) {
+                        off.push((*sys, e.conn.clone()));
+                    }
+                }
+                if !on && e.hl.as_ref().is_some_and(|r| r.url == url) {
+                    let r = e.hl.take().unwrap();
+                    if sending.contains(sys) {
+                        off.push((*sys, if own_ok { e.conn.clone() } else { r.conn }));
+                    }
+                }
             }
-            if !on && e.hl.as_ref().is_some_and(|r| r.url == url) {
-                e.hl = None;
-            }
+        }
+        for (sys, conn) in off {
+            log::info!(target: "mavcraft::link", "ending high latency mode (system {sys}): {url} is no longer a high latency link");
+            let _ = self.tx(&conn, &hl::control_command(sys, false));
         }
     }
 
@@ -142,8 +176,6 @@ impl Gcs {
             *c = Counters {
                 last_rx: c.last_rx,
                 last_hl2: c.last_hl2,
-                asked_on: c.asked_on,
-                asked_off: c.asked_off,
                 ..Default::default()
             };
         }
@@ -199,6 +231,12 @@ impl Gcs {
         }
     }
 
+    /// `msg` would be kept off `conn` (a high latency link).
+    pub(crate) fn hl_holds(&self, conn: &Connection, msg: &MavMessage) -> bool {
+        let l = self.inner.hl.lock().unwrap();
+        l.open.get(&key(conn)).is_some_and(|u| l.urls.contains(u)) && !hl::may_send(msg)
+    }
+
     pub(crate) fn hl_count_tx(&self, conn: &Connection, bytes: usize) {
         let mut l = self.inner.hl.lock().unwrap();
         let Some(url) = l.open.get(&key(conn)).filter(|u| l.urls.contains(*u)) else {
@@ -231,10 +269,17 @@ impl Gcs {
         if !self.is_hl_link(&src.url) {
             return false;
         }
-        if let Some(c) = self.inner.hl.lock().unwrap().stats.get_mut(&src.url) {
-            c.last_hl2 = Some(Instant::now());
-        }
         let sysid = hdr.system_id as u8;
+        {
+            let mut l = self.inner.hl.lock().unwrap();
+            if let Some(c) = l.stats.get_mut(&src.url) {
+                c.last_hl2 = Some(Instant::now());
+            }
+            l.modes
+                .entry((src.url.clone(), sysid))
+                .or_default()
+                .last_hl2 = Some(Instant::now());
+        }
         // Note it as the vehicle's backup route; use it only when its own
         // link is lost (or this is its own link).
         let (apply, armed) = {
@@ -282,6 +327,17 @@ impl Gcs {
         true
     }
 
+    /// Replay: a HIGH_LATENCY2 from the log while the vehicle was heard only
+    /// over its high latency link.
+    pub(crate) fn replay_high_latency(&self, hdr: MavHeader, h: &HIGH_LATENCY2_DATA) {
+        let armed = self.inner.state.lock().unwrap().telemetry.armed;
+        let hb = MavMessage::HEARTBEAT(hl::heartbeat_from(h, armed));
+        self.on_message(hdr, hb, None);
+        if self.inner.target_sys.load(Ordering::SeqCst) == hdr.system_id as u8 {
+            self.inner.state.lock().unwrap().apply_high_latency(h);
+        }
+    }
+
     /// Once a second: on each open high latency link, ask for high latency
     /// mode while a vehicle there has no other working link (or none is
     /// known yet), and end it over the vehicle's own link once that is back.
@@ -302,10 +358,11 @@ impl Gcs {
                 .collect()
         };
         for (url, conn) in links {
-            // Vehicles known on this link: (sysid, needs it, own link's connection).
-            // Before any is known: the vehicles whose own link is lost, or
-            // whatever vehicle is there when the fleet is empty.
-            let (vehicles, unknown): (Vec<OnLink>, Option<Vec<u8>>) = {
+            // Vehicles known on this link: (sysid, needs it, own link's
+            // connection). Besides those, any vehicle whose own link is lost
+            // and has no high latency route yet may be reachable here; with
+            // an empty fleet, whatever vehicle is there (system 0).
+            let (vehicles, unrouted): (Vec<OnLink>, Vec<u8>) = {
                 let f = self.inner.fleet.lock().unwrap();
                 let lost =
                     |e: &crate::fleet::Entry| e.last_seen.elapsed() > crate::fleet::LOST_AFTER;
@@ -317,55 +374,56 @@ impl Gcs {
                     })
                     .map(|(s, e)| (*s, e.link_url == url || lost(e), e.conn.clone()))
                     .collect();
-                let unknown = known.is_empty().then(|| {
-                    if f.vehicles.is_empty() {
-                        vec![0]
-                    } else {
-                        f.vehicles
-                            .iter()
-                            .filter(|(_, e)| !e.hl_primary && e.hl.is_none() && lost(e))
-                            .map(|(s, _)| *s)
-                            .collect()
-                    }
-                });
-                (known, unknown)
-            };
-            let need = match &unknown {
-                Some(lost) => !lost.is_empty(),
-                None => vehicles.iter().any(|v| v.1),
-            };
-            let (ask_on, ask_off) = {
-                let mut l = self.inner.hl.lock().unwrap();
-                let c = l.stats.entry(url.clone()).or_default();
-                let sending = c.last_hl2.is_some_and(|t| t.elapsed() < hl::STALE_AFTER);
-                let due = |t: Option<Instant>| t.is_none_or(|t| t.elapsed() > ASK_EVERY);
-                let ask_on = need && !sending && due(c.asked_on);
-                let ask_off = !need
-                    && c.last_hl2.is_some_and(|t| t.elapsed() < hl::LOST_AFTER)
-                    && due(c.asked_off);
-                if ask_on {
-                    c.asked_on = Some(Instant::now());
-                }
-                if ask_off {
-                    c.asked_off = Some(Instant::now());
-                }
-                (ask_on, ask_off)
-            };
-            if ask_on {
-                let targets: Vec<u8> = match unknown {
-                    Some(lost) => lost,
-                    None => vehicles.iter().filter(|v| v.1).map(|v| v.0).collect(),
+                let unrouted = if f.vehicles.is_empty() {
+                    vec![0]
+                } else {
+                    f.vehicles
+                        .iter()
+                        .filter(|(_, e)| !e.hl_primary && e.hl.is_none() && lost(e))
+                        .map(|(s, _)| *s)
+                        .collect()
                 };
-                for sys in targets {
-                    log::info!(target: "mavcraft::link", "asking for high latency mode on {url} (system {sys})");
-                    let _ = self.tx(&conn, &hl::control_command(sys, true));
+                (known, unrouted)
+            };
+            let wanted: BTreeSet<u8> = vehicles
+                .iter()
+                .filter(|v| v.1)
+                .map(|v| v.0)
+                .chain(unrouted)
+                .collect();
+            let (on, off): (Vec<u8>, Vec<(u8, Arc<Connection>)>) = {
+                let mut l = self.inner.hl.lock().unwrap();
+                let due = |t: Option<Instant>| t.is_none_or(|t| t.elapsed() > ASK_EVERY);
+                let mut on = Vec::new();
+                for sys in &wanted {
+                    let m = l.modes.entry((url.clone(), *sys)).or_default();
+                    let sending = m.last_hl2.is_some_and(|t| t.elapsed() < hl::STALE_AFTER);
+                    if !sending && due(m.asked_on) {
+                        m.asked_on = Some(Instant::now());
+                        on.push(*sys);
+                    }
                 }
+                let mut off = Vec::new();
+                for (sys, need, own) in &vehicles {
+                    if *need {
+                        continue;
+                    }
+                    let m = l.modes.entry((url.clone(), *sys)).or_default();
+                    if m.last_hl2.is_some_and(|t| t.elapsed() < hl::LOST_AFTER) && due(m.asked_off)
+                    {
+                        m.asked_off = Some(Instant::now());
+                        off.push((*sys, own.clone()));
+                    }
+                }
+                (on, off)
+            };
+            for sys in on {
+                log::info!(target: "mavcraft::link", "asking for high latency mode on {url} (system {sys})");
+                let _ = self.tx(&conn, &hl::control_command(sys, true));
             }
-            if ask_off {
-                for (sys, _, own) in &vehicles {
-                    log::info!(target: "mavcraft::link", "ending high latency mode (system {sys}): its own link is back");
-                    let _ = self.tx(own, &hl::control_command(*sys, false));
-                }
+            for (sys, own) in off {
+                log::info!(target: "mavcraft::link", "ending high latency mode (system {sys}): its own link is back");
+                let _ = self.tx(&own, &hl::control_command(sys, false));
             }
         }
     }

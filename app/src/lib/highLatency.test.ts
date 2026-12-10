@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, hlState, isHighLatency, setHighLatency } from "./highLatency";
+import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency } from "./highLatency";
 import type { HighLatencyLink } from "./core";
 
 const link = (o: Partial<HighLatencyLink>): HighLatencyLink => ({
@@ -37,5 +37,24 @@ describe("high latency links", () => {
     expect(hlState(link({})).key).toBe("standby");
     expect(hlState(link({ active: true, hl2_age_ms: 4200 }))).toEqual({ key: "active", s: 4 });
     expect(hlState(link({ active: false, hl2_age_ms: 90_000 })).key).toBe("standby");
+  });
+});
+
+describe("satellite toasts", () => {
+  const on = { sys: 1, on: true };
+  it("says when the vehicle moves to the satellite link", () => {
+    expect(hlToast({ sys: 1, on: false }, { sys: 1, on: true, flowing: true }).toast).toBe("on");
+  });
+  it("says back only once telemetry flows again", () => {
+    const lost = hlToast(on, { sys: 1, on: false, flowing: false });
+    expect(lost.toast).toBeNull();
+    expect(lost.seen.on).toBe(true);
+    expect(hlToast(lost.seen, { sys: 1, on: false, flowing: true }).toast).toBe("off");
+  });
+  it("stays quiet when another vehicle becomes active", () => {
+    const r = hlToast(on, { sys: 2, on: false, flowing: true });
+    expect(r.toast).toBeNull();
+    expect(r.seen).toEqual({ sys: 2, on: false });
+    expect(hlToast({ sys: 2, on: false }, { sys: 3, on: true, flowing: true }).toast).toBeNull();
   });
 });

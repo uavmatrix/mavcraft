@@ -1264,7 +1264,12 @@ impl Gcs {
                 return Err(Error::Cancelled);
             }
         }
+        let held = self.hl_holds(&conn, msg);
         self.tx(&conn, msg).map_err(|e| Error::Io(e.to_string()))?;
+        if held {
+            // Kept off a high latency link: not sent.
+            return Err(Error::HighLatency);
+        }
         Ok(())
     }
 

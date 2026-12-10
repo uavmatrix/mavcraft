@@ -46,6 +46,29 @@ export function hlState(l: HighLatencyLink | undefined): { key: "active" | "stan
   return { key: "standby", s: 0 };
 }
 
+/** What the satellite toast last said, for one vehicle. */
+export interface HlSeen {
+  sys: number | null;
+  on: boolean;
+}
+
+/**
+ * Whether to tell the user that the active vehicle moved to or off the
+ * satellite link. A switch to another vehicle resets silently, and "back on
+ * the main link" waits until telemetry is actually flowing again (a vehicle
+ * lost on both links is not "back").
+ */
+export function hlToast(
+  prev: HlSeen,
+  now: { sys: number | null; on: boolean; flowing: boolean },
+): { seen: HlSeen; toast: "on" | "off" | null } {
+  if (now.sys !== prev.sys) return { seen: { sys: now.sys, on: now.on }, toast: null };
+  if (now.on === prev.on) return { seen: prev, toast: null };
+  if (now.on) return { seen: { sys: now.sys, on: true }, toast: "on" };
+  if (!now.flowing) return { seen: prev, toast: null };
+  return { seen: { sys: now.sys, on: false }, toast: "off" };
+}
+
 let started = false;
 
 /** Main window: hand the marked links to the core, and poll the counters while there are any. */
@@ -54,15 +77,19 @@ export function startHighLatency() {
   started = true;
   const sync = (urls: string[]) => void core.setHighLatencyLinks(urls).catch(() => {});
   sync(useApp.getState().settings.highLatencyLinks ?? []);
-  let wasOn = false;
+  let seen: HlSeen = { sys: null, on: false };
   useApp.subscribe((s, p) => {
     if (s.settings.highLatencyLinks !== p.settings.highLatencyLinks) sync(s.settings.highLatencyLinks ?? []);
     // The active vehicle moved to (or off) the satellite link: say so once.
-    const on = !!s.t?.high_latency;
-    if (s.t && on !== wasOn) {
-      wasOn = on;
-      s.toast(on ? "warn" : "info", i18n.t(on ? "highLatency.toastOn" : "highLatency.toastOff"));
-    }
+    if (!s.t) return;
+    const r = hlToast(seen, {
+      sys: s.t.sysid,
+      on: !!s.t.high_latency,
+      flowing: !s.telemetryStale && !s.vehicleLost,
+    });
+    seen = r.seen;
+    if (r.toast === "on") s.toast("warn", i18n.t("highLatency.toastOn"));
+    if (r.toast === "off") s.toast("info", i18n.t("highLatency.toastOff"));
   });
   const poll = async () => {
     if (!(useApp.getState().settings.highLatencyLinks ?? []).length) {
