@@ -194,7 +194,10 @@ impl SubTelemetry {
             MavMessage::STATUSTEXT(s) => {
                 let text = name_of(s.text.as_ref());
                 if is_leak_text(&text) {
-                    if !self.leak {
+                    // A report after a quiet spell is a new leak (the stored
+                    // flag only lapses in tick() on a snapshot's copy).
+                    let lapsed = now_ms.saturating_sub(self.leak_last_ms) > LEAK_HOLD_MS;
+                    if !self.leak || lapsed {
                         self.leak_since_ms = now_ms;
                     }
                     self.leak = true;
@@ -355,12 +358,20 @@ pub(crate) struct Buttons {
 struct ButtonState {
     /// Bits to send once in the joystick's next MANUAL_CONTROL.
     pending: u32,
+    /// The vehicle the pending bits are for.
+    pending_sys: u8,
     /// The joystick last asked for pending buttons (it is streaming).
     joystick_at: Option<Instant>,
+    /// The joystick's Shift button was held at its last frame.
+    shift_held: bool,
 }
 
 /// The joystick counts as streaming if it asked this recently.
 const JOYSTICK_FRESH: Duration = Duration::from_millis(400);
+/// How long a press queued for the joystick may wait for its next frame.
+const QUEUE_WAIT: Duration = Duration::from_millis(300);
+/// ArduSub's "shift" button function: while held, buttons do BTNn_SFUNCTION.
+const SHIFT_FUNCTION: f64 = 1.0;
 
 impl Gcs {
     /// Press ArduSub's button for `b` once (press, then release). Fails when
@@ -387,12 +398,40 @@ impl Gcs {
             }
         }
         let bit = 1u32 << n;
-        // In the joystick's stream when it is sending.
-        {
-            let mut s = self.inner.sub_buttons.inner.lock().unwrap();
-            if s.joystick_at.is_some_and(|t| t.elapsed() < JOYSTICK_FRESH) {
+        let buttons = &self.inner.sub_buttons.inner;
+        // In the joystick's stream when it is sending: its next frame takes
+        // the bit (two senders would fight over the button state).
+        let queued = {
+            let mut s = buttons.lock().unwrap();
+            let streaming = s.joystick_at.is_some_and(|t| t.elapsed() < JOYSTICK_FRESH);
+            if streaming {
+                if s.pending_sys != sys {
+                    s.pending = 0;
+                }
                 s.pending |= bit;
+                s.pending_sys = sys;
+            }
+            streaming
+        };
+        if queued {
+            let t = Instant::now();
+            while t.elapsed() < QUEUE_WAIT {
+                std::thread::sleep(Duration::from_millis(10));
+                if buttons.lock().unwrap().pending & bit == 0 {
+                    return Ok(n);
+                }
+            }
+            // Not taken: the joystick stopped, or Shift is held (the press
+            // would do the button's shifted function instead).
+            let mut s = buttons.lock().unwrap();
+            if s.pending & bit == 0 {
                 return Ok(n);
+            }
+            s.pending &= !bit;
+            if s.shift_held && s.joystick_at.is_some_and(|t| t.elapsed() < JOYSTICK_FRESH) {
+                return Err(Error::Rejected(
+                    "release the joystick's Shift button first".into(),
+                ));
             }
         }
         // On its own: a press, then a release (ArduSub acts on the press
@@ -404,19 +443,45 @@ impl Gcs {
     }
 
     /// For the joystick: screen button presses to add to the MANUAL_CONTROL
-    /// it is about to send (each is sent once). Calling this also tells the
-    /// sub buttons that the joystick is streaming.
-    pub fn take_sub_buttons(&self) -> u32 {
+    /// it is about to send to `target` with its own buttons `held` (each
+    /// press is sent once). Calling this also tells the sub buttons that the
+    /// joystick is streaming. While the joystick holds ArduSub's Shift
+    /// button, presses wait: ArduSub would run their shifted function.
+    pub fn take_sub_buttons(&self, target: u8, held: u32) -> u32 {
+        let pending = {
+            let mut s = self.inner.sub_buttons.inner.lock().unwrap();
+            s.joystick_at = Some(Instant::now());
+            if s.pending != 0 && s.pending_sys != target {
+                s.pending = 0;
+            }
+            s.pending
+        };
+        // Shift is looked up only when there is something to send.
+        let shift = if pending != 0 && held != 0 {
+            (0..SUB_BUTTONS)
+                .filter(|n| held & (1 << n) != 0)
+                .any(|n| self.param(&format!("BTN{n}_FUNCTION")) == Some(SHIFT_FUNCTION))
+        } else {
+            false
+        };
         let mut s = self.inner.sub_buttons.inner.lock().unwrap();
-        s.joystick_at = Some(Instant::now());
-        std::mem::take(&mut s.pending)
+        s.shift_held = shift;
+        if shift {
+            return 0;
+        }
+        // Only what was seen above: a press queued meanwhile waits a frame.
+        let take = s.pending & pending;
+        s.pending &= !take;
+        take
     }
 
-    /// The joystick stopped sending MANUAL_CONTROL.
+    /// The joystick stopped sending MANUAL_CONTROL: new presses go on their
+    /// own, and one still queued is sent by its sub_button call once its
+    /// wait is over (a queued bit never outlives that call).
     pub fn joystick_stopped(&self) {
         let mut s = self.inner.sub_buttons.inner.lock().unwrap();
         s.joystick_at = None;
-        s.pending = 0;
+        s.shift_held = false;
     }
 
     /// Set the depth Depth hold holds, m below the surface. ArduSub takes it
@@ -704,6 +769,20 @@ mod tests {
         assert!(!s.leak);
         s.apply(SUB, 0, &text("Leak sensor check"));
         assert!(!s.leak);
+    }
+
+    #[test]
+    fn a_leak_after_a_quiet_spell_is_a_new_one() {
+        // The stored state is never ticked (snapshots tick a copy), so the
+        // flag is still set when the next leak is reported.
+        let mut s = SubTelemetry::default();
+        s.apply(SUB, 1000, &text("Leak Detected"));
+        s.apply(SUB, 21_000, &text("Leak Detected"));
+        assert_eq!(s.leak_since_ms, 1000);
+        let later = 21_000 + LEAK_HOLD_MS + 5_000;
+        s.apply(SUB, later, &text("Leak Detected"));
+        assert!(s.leak);
+        assert_eq!(s.leak_since_ms, later, "a muted old leak must not mute this one");
     }
 
     #[test]

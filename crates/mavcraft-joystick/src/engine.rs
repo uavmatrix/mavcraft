@@ -442,6 +442,8 @@ impl Joystick {
         sh.status.stopped = Some(why);
         let st = sh.status.clone();
         drop(sh);
+        // Screen presses for an ArduSub stop riding on the joystick's frames.
+        self.inner.gcs.joystick_stopped();
         if s.output == OutputMode::RcOverride && why != StopReason::LinkLost {
             // Several times: one lost UDP packet must not leave the override in place
             // (ArduPilot would still time it out after RC_OVERRIDE_TIME).
@@ -734,7 +736,7 @@ impl Joystick {
                                     }
                                 }
                                 // ArduSub buttons pressed on the screen ride along once.
-                                bits |= g.take_sub_buttons();
+                                bits |= g.take_sub_buttons(s.target.0, bits);
                                 Some(mix::manual_control(&out, bits, s.target.0))
                             }
                             _ => {

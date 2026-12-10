@@ -43,6 +43,9 @@ describe("change speed", () => {
     expect(askFor({ kind: "speed", to: 8, now: 6 }, true)).toBeNull();
     expect(askFor({ kind: "speed", to: 3, now: 15 }, true)).toBeNull();
     expect(askFor({ kind: "speed", to: 25, now: 5 }, true)?.key).toBe("speedJump");
+    expect(askFor({ kind: "depth", to: 3.5, now: 3 }, true)).toBeNull();
+    expect(askFor({ kind: "depth", to: 8, now: 3 }, true)?.key).toBe("depthJump");
+    expect(askFor({ kind: "depth", to: 8, now: 3 }, false)).toBeNull();
     expect(askFor({ kind: "speed", to: 25, now: 5 }, false)).toBeNull();
     expect(askFor({ kind: "speed", to: 25, now: null }, true)).toBeNull();
   });

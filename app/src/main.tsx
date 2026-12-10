@@ -24,8 +24,11 @@ import { serveMapWindow } from "./lib/mapWindow";
 import { POPOUT, WINDOW } from "./lib/popout";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
+import { startSubWatch } from "./lib/sub";
 
 startUiScale();
+// A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.
+if (POPOUT) startSubWatch(false);
 
 // Which window this is comes from the URL hash it was opened with (lib/popout.ts):
 // `#video=<url>`, `#hud`, `#map`, `#gadgets=<id>`, or none for the main window.

@@ -395,6 +395,14 @@ impl VehicleState {
     }
 
     /// Apply one message from the vehicle. Returns a new status text if there is one.
+    /// A gimbal's own report (from its component, not the autopilot's):
+    /// only the sub's camera angle takes it.
+    pub(crate) fn apply_gimbal(&mut self, msg: &MavMessage) {
+        let now_ms = self.elapsed_ms();
+        let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
+    }
+
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
         self.stats.on_packet(seq, now);

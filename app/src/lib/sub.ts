@@ -8,6 +8,8 @@ import { core, type SubButton, type SubTelemetry, type Telemetry } from "./core"
 import { run } from "./actions";
 import { useApp } from "./store";
 import { beep } from "./speech";
+import { useLogs } from "./logs";
+import { guard } from "./safety";
 
 /** The sub part of the telemetry when the vehicle is an ArduSub, else null. */
 export function subOf(t: Telemetry | null | undefined): SubTelemetry | null {
@@ -65,7 +67,9 @@ export function press(button: SubButton): Promise<number | undefined> {
 export function stepDepth(delta: number): Promise<void | undefined> {
   const s = subOf(useApp.getState().t);
   if (!s) return Promise.resolve(undefined);
-  return run(core.subSetDepth(nextTarget(s, delta)));
+  const to = nextTarget(s, delta);
+  const from = s.has_target ? s.target_depth : s.depth;
+  return guard({ kind: "depth", to, now: from }, () => run(core.subSetDepth(to))).then(() => undefined);
 }
 
 // ----------------------------------------------------------------- leak alarm
@@ -83,6 +87,19 @@ export function muteLeak(s: SubTelemetry) {
 }
 
 export const leakMuted = (s: SubTelemetry, muted: number | null) => muted !== null && muted === s.leak_since_ms;
+
+/** ArduSub's leak report ("Leak Detected", repeated every 20 s). */
+export const isLeakText = (text: string) => text.trim().toLowerCase() === "leak detected";
+
+/**
+ * Whether a "Leak Detected" message should stay silent: the pilot muted the
+ * leak alarm on the active sub. The message itself is still listed.
+ */
+export function leakTextSilenced(text: string): boolean {
+  if (!isLeakText(text)) return false;
+  const s = subOf(useApp.getState().t);
+  return !!s && s.leak && leakMuted(s, useLeak.getState().mutedSince);
+}
 
 /** "00:00:06" */
 export function fmtClock(s: number): string {
@@ -138,9 +155,11 @@ export const LEAK_TONE_MS = 5000;
 /**
  * While a sub is connected: sample the dive graph each second, and repeat
  * the critical tone while a leak is on and not muted (the first "Leak
- * Detected" is already spoken like any critical text). Returns the stop.
+ * Detected" is already spoken like any critical text). Pop-out windows pass
+ * `sound` false: they only draw the graph, the main window sounds the alarm.
+ * Returns the stop.
  */
-export function startSubWatch(): () => void {
+export function startSubWatch(sound = true): () => void {
   let last = 0;
   let lastSys = 0;
   const id = setInterval(() => {
@@ -154,6 +173,8 @@ export function startSubWatch(): () => void {
     }
     if (s.has_depth) useDive.setState({ samples: pushSample(useDive.getState().samples, s) });
     const now = Date.now();
+    // A replayed log is history: it draws the graph but sounds no alarm.
+    if (!sound || useLogs.getState().replay) return;
     if (s.leak && !leakMuted(s, useLeak.getState().mutedSince) && now - last >= LEAK_TONE_MS) {
       last = now;
       beep("crit");

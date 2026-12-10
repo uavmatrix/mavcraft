@@ -3685,7 +3685,8 @@
       "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
       "ok": "Follow me"
     },
-    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now."
+    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now.",
+    "depthJump": "Move the depth target from {{from}} m to {{to}} m?"
   },
   "licences": {
     "open": "Licences",
