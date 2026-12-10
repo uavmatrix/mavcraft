@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Ein Flugzeug braucht ein Startelement im Plan",
     "outsideFence": "Zeile {{n}} liegt außerhalb des Geofence",
     "noPosition": "Noch keine Position"
-  }
+  },
+  "partial": "Nicht jedes Fahrzeug hat seine Mission erhalten. Die Startabstände und die Abstandsprüfung zählen aber auf alle. Erneut hochladen oder die fehlgeschlagenen Fahrzeuge auslassen und den neuen Plan hochladen.",
+  "speedNote": "Jede Mission bekommt nach dem Start eine Geschwindigkeitsänderung auf die Planungsgeschwindigkeit, damit die Fahrzeuge den hier geprüften Zeitablauf einhalten."
 }

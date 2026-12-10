@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Un aereo richiede un elemento di decollo nel piano",
     "outsideFence": "La riga {{n}} è fuori dal geofence",
     "noPosition": "Nessuna posizione ancora"
-  }
+  },
+  "partial": "Non tutti i veicoli hanno ricevuto la missione, e gli intervalli di partenza e il controllo di separazione tengono conto di tutti. Carica di nuovo, oppure escludi quelli che non ce l'hanno fatta e carica il nuovo piano.",
+  "speedNote": "Ogni missione riceve un cambio di velocità alla velocità del piano dopo il decollo, così i veicoli volano con la tempistica verificata qui."
 }

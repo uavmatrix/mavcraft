@@ -268,6 +268,9 @@ pub(crate) struct Inner {
     pub(crate) target_comp: AtomicU8,
     /// Serialises long transactions (params, mission) so they don't interleave.
     pub(crate) tx_lock: Mutex<()>,
+    /// One per vehicle: a fleet mission upload holds its vehicle's, so two
+    /// fleet uploads to the same vehicle never interleave.
+    pub(crate) upload_locks: Mutex<HashMap<u8, Arc<Mutex<()>>>>,
     /// ATTITUDE messages since the stream watchdog last looked.
     pub(crate) attitude_count: AtomicU32,
     /// Telemetry log, operator log and replay.
@@ -353,6 +356,7 @@ impl Gcs {
                 target_sys: AtomicU8::new(0),
                 target_comp: AtomicU8::new(0),
                 tx_lock: Mutex::new(()),
+                upload_locks: Mutex::new(HashMap::new()),
                 attitude_count: AtomicU32::new(0),
                 logs: Default::default(),
                 traffic: Default::default(),

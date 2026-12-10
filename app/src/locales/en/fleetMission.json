@@ -52,5 +52,7 @@
     "planeNoTakeoff": "A plane needs a takeoff item in the plan",
     "outsideFence": "Row {{n}} is outside the fence",
     "noPosition": "No position yet"
-  }
+  },
+  "partial": "Not every vehicle got its mission, and the start gaps and the separation check count on all of them. Upload again, or leave the ones that failed out and upload the new plan.",
+  "speedNote": "Each mission gets a speed change to the plan speed after takeoff, so the vehicles fly the timing checked here."
 }

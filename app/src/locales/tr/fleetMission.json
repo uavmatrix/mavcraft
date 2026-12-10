@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Uçak için planda bir kalkış öğesi gerekir",
     "outsideFence": "{{n}}. satır çitin dışında",
     "noPosition": "Henüz konum yok"
-  }
+  },
+  "partial": "Her araç görevini almadı; başlangıç aralıkları ve ayrılık kontrolü hepsine göre hesaplanıyor. Yeniden yükleyin ya da başarısız olanları çıkarıp yeni planı yükleyin.",
+  "speedNote": "Her göreve kalkıştan sonra plan hızına bir hız değişikliği eklenir; böylece araçlar burada kontrol edilen zamanlamayla uçar."
 }

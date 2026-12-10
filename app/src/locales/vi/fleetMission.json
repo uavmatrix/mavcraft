@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Máy bay cần một mục cất cánh trong kế hoạch",
     "outsideFence": "Dòng {{n}} nằm ngoài hàng rào",
     "noPosition": "Chưa có vị trí"
-  }
+  },
+  "partial": "Không phải phương tiện nào cũng nhận được nhiệm vụ, và khoảng cách khởi hành cùng kiểm tra tách biệt đều tính trên tất cả. Hãy tải lên lại, hoặc loại các phương tiện lỗi và tải lên kế hoạch mới.",
+  "speedNote": "Mỗi nhiệm vụ được đổi tốc độ sang tốc độ của kế hoạch sau khi cất cánh, để các phương tiện bay đúng thời gian đã kiểm tra ở đây."
 }

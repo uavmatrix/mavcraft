@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Samolot potrzebuje elementu startu w planie",
     "outsideFence": "Wiersz {{n}} jest poza ogrodzeniem",
     "noPosition": "Brak jeszcze pozycji"
-  }
+  },
+  "partial": "Nie każdy pojazd otrzymał misję, a odstępy startu i sprawdzenie separacji liczą się dla wszystkich. Wyślij ponownie albo pomiń te, które się nie powiodły, i wyślij nowy plan.",
+  "speedNote": "Każda misja dostaje zmianę prędkości na prędkość planu po starcie, aby pojazdy leciały zgodnie z czasem sprawdzonym tutaj."
 }

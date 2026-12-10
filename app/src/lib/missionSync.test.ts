@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
 import { distanceM } from "./geo";
 import { CMD } from "./mission";
-import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, fenceBreach, localFrame, offsetRoute, planSync, raise, separation, slotOrder, splitRoute, track, trackStats } from "./missionSync";
+import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
 import table from "./vehicleCommands.fixture.json";
 
 const LAT = 59.9;
@@ -60,6 +60,7 @@ describe("raise", () => {
     const land = item(4, CMD.NAV_LAND, 0, 0, 0);
     const r = raise([home, takeoff, wp(2, 0, 100, 30), land], 5);
     expect(r.map((x) => x.z)).toEqual([0, 25, 35, 0]);
+    expect(raise([home, item(1, 85, LAT, LON, 0)], 5)[1].z).toBe(0);
   });
 });
 
@@ -116,7 +117,7 @@ describe("slotOrder and buildMissions", () => {
 
   it("puts every copy on one side and uses each vehicle's home as row 0", () => {
     const out = buildMissions(m, [at(1, 0), at(2, 10)], { ...SYNC_DEFAULTS, spread: "left", altStep: 0 }, { 2: { lat: 60, lon: 11 } });
-    expect(out.map((x) => en(x.items[2])[0])).toEqual([0, -20]);
+    expect(out.map((x) => en(x.items[2])[0])).toEqual([-20, 0]);
     expect(out[1].items[0]).toMatchObject({ x: 60, y: 11 });
   });
 });
@@ -227,5 +228,125 @@ describe("splitRoute on a plain route", () => {
       [100, 200],
       [200, 300],
     ]);
+  });
+});
+
+describe("Copilot review fixes", () => {
+  it("keeps the direction at a point that sits on the one before it", () => {
+    // A waypoint and a landing on the same spot at the end of a northbound route.
+    const [lat, lon] = f.from(0, 100);
+    const m = [home, wp(1, 0, 0), wp(2, 0, 100), item(3, CMD.NAV_LAND, lat, lon, 0)];
+    const r = offsetRoute(m, 10);
+    expect(en(r[3])).toEqual([10, 100]);
+    expect(en(r[2])).toEqual([10, 100]);
+  });
+
+  it("leaves positioned DO commands out of the route and the timing", () => {
+    const [lat, lon] = f.from(500, 500);
+    const roi = item(3, 201, lat, lon, 0);
+    expect(isRoutePoint(roi)).toBe(false);
+    const m = [home, takeoff, wp(2, 0, 100, 20), roi, wp(4, 0, 200, 20)];
+    expect(offsetRoute(m, 10)[3]).toEqual(roi);
+    const tr = track(m, { lat: LAT, lon: LON }, 10, 0);
+    expect(tr).toHaveLength(4);
+  });
+
+  it("shares an even number of plain waypoints by legs, not as lanes", () => {
+    const m = [home, takeoff, wp(2, 0, 0), wp(3, 0, 100), wp(4, 50, 150), wp(5, 100, 150), rtl];
+    expect(looksLikeLanes(m, [2, 3, 4, 5])).toBe(false);
+    const parts = splitRoute(m, 2).map((p) => p.filter((x) => x.command === CMD.NAV_WAYPOINT && x.seq > 0).length);
+    expect(parts).toEqual([2, 3]);
+  });
+
+  it("points jumps at their new rows and drops jumps into another share", () => {
+    // Four lanes. After lane 1 a jump back to lane 1's start; after lane 3 a
+    // jump back to lane 0, which the second share doesn't fly.
+    const m: MissionItem[] = [home, takeoff];
+    const lane = (k: number) => {
+      const [a, b] = k % 2 === 0 ? [0, 300] : [300, 0];
+      m.push(wp(m.length, k * 30, a), wp(m.length + 1, k * 30, b));
+    };
+    lane(0);
+    lane(1);
+    m.push(item(m.length, CMD.DO_JUMP, 0, 0, 0, { frame: 2, param1: 4, param2: 2 }));
+    lane(2);
+    lane(3);
+    m.push(item(m.length, CMD.DO_JUMP, 0, 0, 0, { frame: 2, param1: 2, param2: 1 }), rtl);
+    const [a, b] = splitRoute(m, 2);
+    // The first share keeps both (the closing rows go to every share).
+    const ja = a.filter((x) => x.command === CMD.DO_JUMP);
+    expect(ja).toHaveLength(2);
+    expect(a[ja[0].param1]).toMatchObject({ command: CMD.NAV_WAYPOINT, x: m[4].x, y: m[4].y });
+    expect(a[ja[1].param1]).toMatchObject({ command: CMD.NAV_WAYPOINT, x: m[2].x, y: m[2].y });
+    expect(b.some((x) => x.command === CMD.DO_JUMP)).toBe(false);
+  });
+
+  it("carries settings in the order they last came", () => {
+    const m: MissionItem[] = [home, takeoff];
+    const after = [item(0, 206, 0, 0, 0, { frame: 2, param1: 10 }), item(0, CMD.DO_CHANGE_SPEED, 0, 0, 0, { frame: 2, param2: 8 }), item(0, 206, 0, 0, 0, { frame: 2, param1: 5 })];
+    for (let k = 0; k < 6; k++) {
+      const [a, b] = k % 2 === 0 ? [0, 300] : [300, 0];
+      m.push(wp(m.length, k * 30, a), wp(m.length + 1, k * 30, b));
+      if (after[k]) m.push({ ...after[k], seq: m.length });
+    }
+    const b = splitRoute(m, 2)[1];
+    // The camera changed again after the speed, so the speed comes first.
+    expect(b.slice(2, 4).map((x) => [x.command, x.param1 || x.param2])).toEqual([
+      [CMD.DO_CHANGE_SPEED, 8],
+      [206, 5],
+    ]);
+  });
+
+  it("finds a crossing between whole seconds", () => {
+    // Two vehicles at 20 m, crossing at right angles at 30 m/s, 0.5 s off the second.
+    const p = (e: number, n: number, t: number) => {
+      const [lat, lon] = f.from(e, n);
+      return { t, lat, lon, alt: 20 };
+    };
+    const a = [p(-15, 0, 0), p(15, 0, 1)];
+    const b = [p(0, -15, 0), p(0, 15, 1)];
+    const r = separation([
+      { sysid: 1, track: a },
+      { sysid: 2, track: b },
+    ]);
+    expect(r[0].dist).toBeLessThan(0.01);
+    expect(r[0].t).toBeCloseTo(0.5, 3);
+  });
+
+  it("turns sea-level heights into heights above home and compares by sea level", () => {
+    expect(heightAboveHome(item(1, CMD.NAV_WAYPOINT, LAT, LON, 130, { frame: 0 }), 100)).toBe(30);
+    expect(heightAboveHome(item(1, CMD.NAV_WAYPOINT, LAT, LON, 30, { frame: 3 }), 100)).toBe(30);
+    // Same height above their homes, but the homes are 40 m apart in height.
+    const p = (e: number, alt: number) => {
+      const [lat, lon] = f.from(e, 0);
+      return { t: 0, lat, lon, alt };
+    };
+    const r = separation([
+      { sysid: 1, track: [p(0, 20), { ...p(0, 20), t: 10 }], base: 100 },
+      { sysid: 2, track: [p(5, 20), { ...p(5, 20), t: 10 }], base: 140 },
+    ]);
+    expect(r[0].dist).toBeCloseTo(Math.hypot(5, 40), 1);
+  });
+
+  it("sets the plan speed after takeoff, moving jumps down", () => {
+    const m = [home, takeoff, wp(2, 0, 100), item(3, CMD.DO_JUMP, 0, 0, 0, { frame: 2, param1: 2 })];
+    const out = withSpeed(m, 7, false);
+    expect(out[2]).toMatchObject({ seq: 2, command: CMD.DO_CHANGE_SPEED, param1: 1, param2: 7 });
+    expect(out[4].param1).toBe(3);
+    expect(withSpeed(out, 9, false)).toBe(out);
+  });
+
+  it("gives a blocked vehicle no share or slot", () => {
+    const m = [home, takeoff, wp(2, 0, 100, 20), wp(3, 0, 300, 20), rtl];
+    const pos = (sysid: number, e: number, p: Partial<FleetVehicle> = {}) => {
+      const [lat, lon] = f.from(e, -20);
+      return veh({ sysid, lat, lon, has_position: true, has_home: true, home_lat: lat, home_lon: lon, ...p });
+    };
+    const p = planSync(m, [pos(1, 0), pos(2, 20, { health: "lost" }), pos(3, 40)], { ...SYNC_DEFAULTS, gap: 5 });
+    expect(p.rows.map((r) => [r.sysid, r.slot, r.delay])).toEqual([
+      [1, 0, 0],
+      [3, 1, 5],
+    ]);
+    expect(p.left.map((l) => [l.sysid, l.blocks[0].key])).toEqual([[2, "fleetMission.check.linkLost"]]);
   });
 });

@@ -9,6 +9,7 @@ import { useApp } from "./store";
 import { registerJob, useFleet } from "./fleet";
 import { useGeo } from "./geofence";
 import { CMD } from "./mission";
+import { heightAboveHome } from "./missionSync";
 import { MAX_GAP } from "./fleetPlan";
 import { SYNC_DEFAULTS, planSync, type SyncOptions, type SyncPlan } from "./missionSync";
 import { errorText } from "./actions";
@@ -121,19 +122,44 @@ export function uploaded(): number[] {
 }
 
 /**
+ * True when some vehicles got their mission and others didn't. The start
+ * gaps and the separation check were worked out for all of them together,
+ * so a part of the fleet doesn't start: leave the others out (which makes a
+ * new plan to upload) or upload again.
+ */
+export function partlyUploaded(): boolean {
+  const st = useFleetMission.getState();
+  const job = st.uploadJob !== null ? useFleet.getState().jobs[st.uploadJob] : undefined;
+  if (!job) return false;
+  const want = sendable(st.plan).map((r) => r.sysid);
+  const done = uploaded();
+  const busy = want.some((s) => ["pending", "sending", "waiting"].includes(job.rows[s]?.state ?? "pending"));
+  return !busy && done.length > 0 && done.length < want.length;
+}
+
+/** The vehicles to start: all of the plan's, once every one has its mission. */
+export function startable(): number[] {
+  const want = sendable(useFleetMission.getState().plan).map((r) => r.sysid);
+  const done = uploaded();
+  return want.length > 0 && want.every((s) => done.includes(s)) ? want : [];
+}
+
+/**
  * Start every vehicle that got its mission, one after another with the gap
  * between them: take off to the mission's takeoff height, then fly it.
  * Only from the card's slide-to-confirm.
  */
 export async function startAll() {
   const st = useFleetMission.getState();
-  const targets = uploaded();
+  const targets = startable();
   if (!targets.length || !st.plan) return;
   const fallback = useApp.getState().settings.takeoffAlt;
   const alts: [number, number][] = targets.map((s) => {
-    const items = st.plan!.rows.find((r) => r.sysid === s)!.items;
-    const tk = items.find((it) => it.command === CMD.NAV_TAKEOFF);
-    return [s, tk && tk.z > 0 ? tk.z : fallback];
+    const row = st.plan!.rows.find((r) => r.sysid === s)!;
+    const tk = row.items.find((it) => it.command === CMD.NAV_TAKEOFF);
+    // The takeoff command climbs to a height above home, whatever frame the row uses.
+    const h = tk ? heightAboveHome(tk, row.homeAlt) : 0;
+    return [s, h > 0 ? h : fallback];
   });
   const action: FleetAction = { kind: "flyMission", alt: fallback, alts };
   const gap = Math.min(MAX_GAP, Math.max(0, syncOptions().gap));
@@ -145,6 +171,28 @@ export async function startAll() {
     targets.forEach((s, i) => job.rows[s] && i > 0 && gap > 0 && (job.rows[s] = { ...job.rows[s], delay: Math.round(i * gap * 10) / 10 }));
     useFleet.getState().set({ jobs: { ...useFleet.getState().jobs } });
     useFleetMission.getState().set({ startJob: id });
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+  }
+}
+
+/**
+ * Stop all from the card: every armed vehicle holds where it is, and every
+ * vehicle still waiting for its turn to start is taken off the start (the
+ * new command supersedes the waiting one; a disarmed one just stays down).
+ */
+export async function stopFleetMission() {
+  const st = useFleetMission.getState();
+  const f = useFleet.getState();
+  const job = st.startJob !== null ? f.jobs[st.startJob] : undefined;
+  const waiting = job ? Object.values(job.rows).filter((r) => r.state === "pending" || r.state === "waiting" || r.state === "sending").map((r) => r.sysid) : [];
+  const armed = f.vehicles.filter((v) => v.armed).map((v) => v.sysid);
+  const targets = [...new Set([...armed, ...waiting])];
+  if (!targets.length) return;
+  const action: FleetAction = { kind: "hold" };
+  try {
+    const id = await core.fleetRun(action, targets);
+    registerJob(id, "hold", i18n.t("fleet.action.hold"), targets, action);
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
   }

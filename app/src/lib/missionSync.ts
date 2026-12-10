@@ -47,11 +47,33 @@ export function localFrame(lat0: number, lon0: number) {
   };
 }
 
-/** Rows that have a place on the map (not home). */
+/**
+ * A row the vehicle flies to: a positioned navigation command. Positioned
+ * DO commands (look at, set home) are places but not part of the route.
+ */
+export function isRoutePoint(it: MissionItem) {
+  if (!isNavWithPosition(it)) return false;
+  const def = commandDef(it.command);
+  return def ? def.cat === "nav" : it.command < 80;
+}
+
+/** Rows of the route (not home). */
 function routeRows(items: MissionItem[]) {
   const out: number[] = [];
-  items.forEach((it, i) => i > 0 && isNavWithPosition(it) && out.push(i));
+  items.forEach((it, i) => i > 0 && isRoutePoint(it) && out.push(i));
   return out;
+}
+
+/** Frames whose height is above home (or the ground there), not above sea level. */
+const RELATIVE_FRAMES = [3, 6, 10, 11];
+
+/**
+ * Height above home of a row, in metres. Sea-level heights (frame 0 or 5)
+ * need the home's sea-level height; without it they are taken as they are.
+ */
+export function heightAboveHome(it: MissionItem, homeAlt?: number) {
+  if (RELATIVE_FRAMES.includes(it.frame)) return it.z;
+  return homeAlt !== undefined && (it.frame === 0 || it.frame === 5) ? it.z - homeAlt : it.z;
 }
 
 const norm = (x: number, y: number): [number, number] => {
@@ -71,9 +93,16 @@ export function offsetRoute(items: MissionItem[], d: number): MissionItem[] {
   const p = rows.map((i) => f.to(items[i].x, items[i].y));
   const out = items.map((it) => ({ ...it }));
   rows.forEach((row, k) => {
-    // Right-hand normal of the legs into and out of this point.
-    const legIn = k > 0 ? norm(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]) : null;
-    const legOut = k < p.length - 1 ? norm(p[k + 1][0] - p[k][0], p[k + 1][1] - p[k][1]) : null;
+    // Right-hand normal of the legs into and out of this point, from the
+    // nearest points that are somewhere else (a hold or a landing can sit
+    // on the point before it).
+    const same = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+    let ki = k - 1;
+    while (ki >= 0 && same(p[ki], p[k])) ki--;
+    let ko = k + 1;
+    while (ko < p.length && same(p[ko], p[k])) ko++;
+    const legIn = ki >= 0 ? norm(p[k][0] - p[ki][0], p[k][1] - p[ki][1]) : null;
+    const legOut = ko < p.length ? norm(p[ko][0] - p[k][0], p[ko][1] - p[k][1]) : null;
     const nIn: [number, number] | null = legIn && (legIn[0] || legIn[1]) ? [legIn[1], -legIn[0]] : null;
     const nOut: [number, number] | null = legOut && (legOut[0] || legOut[1]) ? [legOut[1], -legOut[0]] : null;
     let n: [number, number];
@@ -93,14 +122,55 @@ export function offsetRoute(items: MissionItem[], d: number): MissionItem[] {
   return out;
 }
 
+const LAND_CMDS: number[] = [CMD.NAV_LAND, 85];
+
 /** Raise every row that has a height by `dz` metres (not landings). */
 export function raise(items: MissionItem[], dz: number): MissionItem[] {
   if (!dz) return items;
-  return items.map((it, i) => (i > 0 && usesAlt(it) && it.command !== CMD.NAV_LAND ? { ...it, z: it.z + dz } : it));
+  return items.map((it, i) => (i > 0 && usesAlt(it) && !LAND_CMDS.includes(it.command) ? { ...it, z: it.z + dz } : it));
+}
+
+/**
+ * True when the waypoints are survey lanes: pairs that run side by side, each
+ * the other way from the one before. Only then may a share be whole lanes.
+ */
+export function looksLikeLanes(items: MissionItem[], wps: number[]): boolean {
+  if (wps.length < 4 || wps.length % 2) return false;
+  const f = localFrame(items[wps[0]].x, items[wps[0]].y);
+  const dirs: [number, number][] = [];
+  for (let k = 0; k < wps.length; k += 2) {
+    const a = f.to(items[wps[k]].x, items[wps[k]].y);
+    const b = f.to(items[wps[k + 1]].x, items[wps[k + 1]].y);
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1) return false;
+    dirs.push(norm(b[0] - a[0], b[1] - a[1]));
+  }
+  const sin10 = Math.sin(10 * rad);
+  return dirs.every((d, k) => Math.abs(d[0] * dirs[0][1] - d[1] * dirs[0][0]) < sin10 && (k === 0 || d[0] * dirs[k - 1][0] + d[1] * dirs[k - 1][1] < 0));
 }
 
 /** Plain waypoints, the rows a survey's lanes are made of. */
 const LANE_CMDS: number[] = [CMD.NAV_WAYPOINT, 82];
+
+/**
+ * The rows `idx` of a plan as a mission of their own. A DO_JUMP whose target
+ * row is kept points at its new place; one whose target is gone is left out.
+ */
+function rejump(items: MissionItem[], idx: number[]): MissionItem[] {
+  const at = new Map(idx.map((i, k) => [i, k]));
+  const keep = idx.filter((i) => items[i].command !== CMD.DO_JUMP || at.has(Math.round(items[i].param1)));
+  const pos = new Map(keep.map((i, k) => [i, k]));
+  // A kept jump's target row is kept too (only jumps were dropped).
+  const target = (t: number) => {
+    let j = t;
+    while (!pos.has(j) && j < items.length) j++;
+    return pos.get(j) ?? 0;
+  };
+  return keep.map((i, k) => {
+    const it = { ...items[i], seq: k };
+    if (it.command === CMD.DO_JUMP) it.param1 = target(Math.round(items[i].param1));
+    return it;
+  });
+}
 
 /**
  * Split the waypoints between `n` vehicles: each gets the rows before the
@@ -114,7 +184,7 @@ export function splitRoute(items: MissionItem[], n: number): MissionItem[][] {
   // Survey lanes come in pairs: a share is whole lanes, and the short leg
   // between two lanes belongs to nobody. Any other route is shared by legs,
   // so a share ends on the waypoint where the next one starts.
-  const lanes = wps.length % 2 === 0 && wps.length >= 2 * n;
+  const lanes = wps.length >= 2 * n && looksLikeLanes(items, wps);
   const units = lanes ? wps.length / 2 : wps.length - 1;
   if (n <= 1 || units < n) return Array.from({ length: Math.max(1, n) }, () => items.map((it) => ({ ...it })));
   const first = wps[0];
@@ -151,11 +221,19 @@ export function splitRoute(items: MissionItem[], n: number): MissionItem[][] {
     if (s === n - 1) end = body.length;
     // Settings rows (camera trigger, speed) that came before this share,
     // the latest of each command, so a share starts as the whole plan would.
-    const carried = new Map<number, MissionItem>();
-    for (const it of body.slice(0, from)) if (!isNavWithPosition(it) && it.command !== CMD.DO_JUMP && commandDef(it.command)?.cat !== "nav") carried.set(it.command, it);
+    // Each command where it last came, in that order.
+    const carried = new Map<number, number>();
+    body.slice(0, from).forEach((it, k) => {
+      if (isRoutePoint(it) || it.command === CMD.DO_JUMP || commandDef(it.command)?.cat === "nav") return;
+      carried.delete(it.command);
+      carried.set(it.command, first + k);
+    });
     // Trailing settings rows belong to the next share (they set it up).
-    while (s < n - 1 && end > from && !isNavWithPosition(body[end - 1])) end--;
-    out.push(renumber([...head, ...carried.values(), ...body.slice(from, end), ...tail].map((it) => ({ ...it }))));
+    // A jump stays: it repeats what came before it.
+    while (s < n - 1 && end > from && !isRoutePoint(body[end - 1]) && body[end - 1].command !== CMD.DO_JUMP) end--;
+    // Rows by their place in the whole plan, so jumps can be pointed again.
+    const idx = [...head.map((_, k) => k), ...carried.values(), ...Array.from({ length: end - from }, (_, k) => first + from + k), ...tail.map((_, k) => last + 1 + k)];
+    out.push(rejump(items, idx));
   }
   return out;
 }
@@ -191,7 +269,8 @@ export function buildMissions(items: MissionItem[], starts: Start[], o: SyncOpti
     let m: MissionItem[];
     if (shares) m = shares[i];
     else {
-      const k = o.spread === "centre" ? i - (n - 1) / 2 : o.spread === "right" ? i : -i;
+      // Slots run left to right, so to the left the first slot is furthest out.
+      const k = o.spread === "centre" ? i - (n - 1) / 2 : o.spread === "right" ? i : i - (n - 1);
       m = offsetRoute(items, k * o.side);
     }
     m = raise(m, i * o.altStep);
@@ -203,7 +282,7 @@ export function buildMissions(items: MissionItem[], starts: Start[], o: SyncOpti
 
 // ------------------------------------------------------------------ timing
 
-/** A point of a flown route: seconds after the first start, position, height above home. */
+/** A point of a flown route: seconds after the first start, position, height above its home. */
 export interface TrackPoint {
   t: number;
   lat: number;
@@ -217,8 +296,10 @@ const CLIMB = 2.5;
  * Where the vehicle is over time when it starts `delay` s in, from `start`
  * on the ground: climb for a takeoff, straight legs at `speed` (changed by
  * DO_CHANGE_SPEED), waits where the item holds, home again for a return.
+ * Heights are above the vehicle's home; `homeAlt` (sea level) turns
+ * sea-level rows into that.
  */
-export function track(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number): TrackPoint[] {
+export function track(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number): TrackPoint[] {
   let v = speed > 0 ? speed : 5;
   let t = delay;
   let cur: TrackPoint = { t, lat: start.lat, lon: start.lon, alt: 0 };
@@ -241,12 +322,12 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
   for (let i = 1; i < items.length; i++) {
     const it = items[i];
     if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
-    else if (it.command === CMD.NAV_TAKEOFF || it.command === 84) go(cur.lat, cur.lon, Math.max(cur.alt, it.z));
+    else if (it.command === CMD.NAV_TAKEOFF || it.command === 84) go(cur.lat, cur.lon, Math.max(cur.alt, heightAboveHome(it, homeAlt)));
     else if (it.command === CMD.NAV_RETURN_TO_LAUNCH) {
       go(start.lat, start.lon, cur.alt);
       go(start.lat, start.lon, 0);
-    } else if ((it.command === CMD.NAV_LAND || it.command === 85) && !isNavWithPosition(it)) go(cur.lat, cur.lon, 0);
-    else if (isNavWithPosition(it)) go(it.x, it.y, it.command === CMD.NAV_LAND || it.command === 85 ? 0 : it.z);
+    } else if (LAND_CMDS.includes(it.command) && !isNavWithPosition(it)) go(cur.lat, cur.lon, 0);
+    else if (isRoutePoint(it)) go(it.x, it.y, LAND_CMDS.includes(it.command) ? 0 : heightAboveHome(it, homeAlt));
     const h = commandDef(it.command)?.holdS;
     if (h) hold(h([it.param1, it.param2, it.param3, it.param4]));
   }
@@ -267,20 +348,6 @@ export function at(tr: TrackPoint[], t: number): TrackPoint {
   return { ...tr[tr.length - 1], t };
 }
 
-/** Walks a track forward in time; each call must not go back in time. */
-function walker(tr: TrackPoint[]) {
-  let i = 1;
-  return (t: number): TrackPoint => {
-    if (t <= tr[0].t) return tr[0];
-    while (i < tr.length && tr[i].t < t) i++;
-    if (i >= tr.length) return tr[tr.length - 1];
-    const a = tr[i - 1];
-    const b = tr[i];
-    const k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 1;
-    return { t, lat: a.lat + (b.lat - a.lat) * k, lon: a.lon + (b.lon - a.lon) * k, alt: a.alt + (b.alt - a.alt) * k };
-  };
-}
-
 export interface Closest {
   a: number;
   b: number;
@@ -292,49 +359,103 @@ export interface Closest {
   lon: number;
 }
 
+/** A track to compare: its points, and its home's sea-level height when known. */
+export interface SepTrack {
+  sysid: number;
+  track: TrackPoint[];
+  base?: number;
+}
+
 /**
  * The closest approach of every pair of vehicles while at least one of them
- * is in the air, sampled each `step` s. Sorted closest first.
+ * is in the air. Exact: between two corners of either track both move in
+ * straight lines, so the closest point of each such stretch is solved, not
+ * sampled. Heights compare by sea level when every home's is known, else
+ * above each one's own home. Sorted closest first.
  */
-export function separation(tracks: { sysid: number; track: TrackPoint[] }[], step = 1): Closest[] {
+export function separation(tracks: SepTrack[]): Closest[] {
   if (tracks.length < 2) return [];
-  const end = Math.max(...tracks.map((x) => x.track[x.track.length - 1].t));
   const f = localFrame(tracks[0].track[0].lat, tracks[0].track[0].lon);
-  // Every vehicle's position at each sample time, in metres, computed once.
-  const n = Math.floor(end / step) + 2;
-  const xyz = tracks.map((x) => {
-    const w = walker(x.track);
-    const a = new Float64Array(n * 3);
-    for (let k = 0; k < n; k++) {
-      const p = w(k * step);
-      const [e, no] = f.to(p.lat, p.lon);
-      a[k * 3] = e;
-      a[k * 3 + 1] = no;
-      a[k * 3 + 2] = p.alt;
-    }
+  const useBase = tracks.every((x) => x.base !== undefined && Number.isFinite(x.base));
+  // Each track in metres, computed once: t, east, north, height, height above home.
+  const m = tracks.map((x) => {
+    const b = useBase ? x.base! : 0;
+    const a = new Float64Array(x.track.length * 5);
+    x.track.forEach((p, k) => {
+      const [e, n] = f.to(p.lat, p.lon);
+      a.set([p.t, e, n, p.alt + b, p.alt], k * 5);
+    });
     return a;
   });
   const out: Closest[] = [];
+  const pos = (a: Float64Array, cur: { i: number }, t: number, o: number[]) => {
+    const n = a.length / 5;
+    while (cur.i < n - 1 && a[(cur.i + 1) * 5] <= t) cur.i++;
+    const i = cur.i;
+    if (t <= a[0] || i >= n - 1) {
+      const k = t <= a[0] ? 0 : (n - 1) * 5;
+      for (let c = 0; c < 4; c++) o[c] = a[k + 1 + c];
+      return;
+    }
+    const t0 = a[i * 5];
+    const t1 = a[(i + 1) * 5];
+    const r = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
+    for (let c = 0; c < 4; c++) o[c] = a[i * 5 + 1 + c] + (a[(i + 1) * 5 + 1 + c] - a[i * 5 + 1 + c]) * r;
+  };
   for (let i = 0; i < tracks.length; i++) {
     for (let j = i + 1; j < tracks.length; j++) {
-      const p = xyz[i];
-      const q = xyz[j];
+      const p = m[i];
+      const q = m[j];
+      // Every time either track turns, climbs or stops.
+      const ts: number[] = [];
+      for (let k = 0; k < p.length; k += 5) ts.push(p[k]);
+      for (let k = 0; k < q.length; k += 5) ts.push(q[k]);
+      ts.sort((x, y) => x - y);
+      const cp = { i: 0 };
+      const cq = { i: 0 };
+      const pa = [0, 0, 0, 0];
+      const qa = [0, 0, 0, 0];
+      const pb = [0, 0, 0, 0];
+      const qb = [0, 0, 0, 0];
+      pos(p, cp, ts[0], pa);
+      pos(q, cq, ts[0], qa);
       let best = Infinity;
-      let bk = -1;
-      for (let k = 0; k < n; k++) {
-        const o = k * 3;
-        // Both still (or again) on the ground at their own spots.
-        if (p[o + 2] < 1 && q[o + 2] < 1) continue;
-        const d = Math.hypot(p[o] - q[o], p[o + 1] - q[o + 1], p[o + 2] - q[o + 2]);
+      let bt = 0;
+      let bx = 0;
+      let by = 0;
+      const consider = (t: number, x: number[], y: number[]) => {
+        const d = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
         if (d < best) {
           best = d;
-          bk = k;
+          bt = t;
+          bx = (x[0] + y[0]) / 2;
+          by = (x[1] + y[1]) / 2;
         }
+      };
+      const airborne = (x: number[], y: number[]) => x[3] >= 1 || y[3] >= 1;
+      if (airborne(pa, qa)) consider(ts[0], pa, qa);
+      for (let k = 1; k < ts.length; k++) {
+        const t0 = ts[k - 1];
+        const t1 = ts[k];
+        if (t1 <= t0) continue;
+        pos(p, cp, t1, pb);
+        pos(q, cq, t1, qb);
+        // Both on the ground at their own spots all along: not a meeting.
+        if (airborne(pa, qa) || airborne(pb, qb)) {
+          // Gap between them moves in a straight line over this stretch.
+          const d0 = [pa[0] - qa[0], pa[1] - qa[1], pa[2] - qa[2]];
+          const dv = [pb[0] - qb[0] - d0[0], pb[1] - qb[1] - d0[1], pb[2] - qb[2] - d0[2]];
+          const vv = dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2];
+          const r = vv > 1e-12 ? Math.min(1, Math.max(0, -(d0[0] * dv[0] + d0[1] * dv[1] + d0[2] * dv[2]) / vv)) : 0;
+          const lerp = (x: number[], y: number[]) => x.map((v, c) => v + (y[c] - v) * r);
+          consider(t0 + (t1 - t0) * r, lerp(pa, pb), lerp(qa, qb));
+        }
+        pa.splice(0, 4, ...pb);
+        qa.splice(0, 4, ...qb);
       }
-      if (bk < 0) continue;
-      const o = bk * 3;
-      const [lat, lon] = f.from((p[o] + q[o]) / 2, (p[o + 1] + q[o + 1]) / 2);
-      out.push({ a: tracks[i].sysid, b: tracks[j].sysid, dist: best, t: bk * step, lat, lon });
+      if (best === Infinity) continue;
+      const [lat, lon] = f.from(bx, by);
+      out.push({ a: tracks[i].sysid, b: tracks[j].sysid, dist: best, t: bt, lat, lon });
     }
   }
   return out.sort((x, y) => x.dist - y.dist);
@@ -374,14 +495,22 @@ const VTOL_CMDS = [84, 85];
  * battery, whether it can fly this kind of plan, whether it is flying a
  * mission now, and whether its route leaves the fence.
  */
-export function checkVehicle(v: FleetVehicle, items: MissionItem[], zones: FenceZone[]): VehicleCheck {
+const msg = (key: string, vars?: Msg["vars"]): Msg => ({ key: `fleetMission.check.${key}`, vars });
+
+/** What stops a vehicle getting any mission at all (it then gets no share). */
+export function vehicleBlocks(v: FleetVehicle): Msg[] {
   const blocks: Msg[] = [];
+  if (!v.commands?.supported) blocks.push(msg("unsupported"));
+  if (!v.commands?.mission) blocks.push(msg("noMission"));
+  if (v.health === "lost") blocks.push(msg("linkLost"));
+  return blocks;
+}
+
+export function checkVehicle(v: FleetVehicle, items: MissionItem[], zones: FenceZone[]): VehicleCheck {
+  const blocks = vehicleBlocks(v);
   const warnings: Msg[] = [];
-  const m = (key: string, vars?: Msg["vars"]): Msg => ({ key: `fleetMission.check.${key}`, vars });
-  if (!v.commands?.supported) blocks.push(m("unsupported"));
-  if (!v.commands?.mission) blocks.push(m("noMission"));
-  if (v.health === "lost") blocks.push(m("linkLost"));
-  else if (v.health === "stale") warnings.push(m("linkStale"));
+  const m = msg;
+  if (v.health === "stale") warnings.push(m("linkStale"));
   if (v.gps_fix < 3) warnings.push(m("noGps"));
   if (v.battery_remaining >= 0 && v.battery_remaining < 30) warnings.push(m("lowBattery", { pct: v.battery_remaining }));
   if (v.armed && v.commands?.mission && v.mode === v.commands.mission) warnings.push(m("inMission"));
@@ -401,7 +530,7 @@ export function fenceBreach(items: MissionItem[], zones: FenceZone[]): number | 
   if (!keepIn.length && !keepOut.length) return null;
   for (let i = 1; i < items.length; i++) {
     const it = items[i];
-    if (!isNavWithPosition(it)) continue;
+    if (!isRoutePoint(it)) continue;
     const p = { lat: it.x, lon: it.y };
     if ((keepIn.length && !keepIn.some((z) => inZone(p, z))) || keepOut.some((z) => inZone(p, z))) return i;
   }
@@ -409,6 +538,25 @@ export function fenceBreach(items: MissionItem[], zones: FenceZone[]): number | 
 }
 
 // ------------------------------------------------------------------ all together
+
+/**
+ * The mission with a speed change to `speed` m/s right after its takeoff,
+ * unless it sets its own speed before the route starts, so each vehicle flies
+ * the speed the timing and the separation check were worked out for.
+ * Planes get an airspeed, everything else a ground speed.
+ */
+export function withSpeed(items: MissionItem[], speed: number, plane: boolean): MissionItem[] {
+  if (!(speed > 0) || items.length < 2) return items;
+  const firstRoute = items.findIndex((it, i) => i > 0 && isRoutePoint(it));
+  if (firstRoute < 0) return items;
+  if (items.slice(1, firstRoute).some((it) => it.command === CMD.DO_CHANGE_SPEED)) return items;
+  const tk = items.findIndex((it, i) => i > 0 && i < firstRoute && (it.command === CMD.NAV_TAKEOFF || it.command === 84));
+  const at = tk > 0 ? tk + 1 : 1;
+  const row: MissionItem = { seq: at, frame: 2, command: CMD.DO_CHANGE_SPEED, autocontinue: true, param1: plane ? 0 : 1, param2: speed, param3: -1, param4: 0, x: 0, y: 0, z: 0 };
+  // Jumps past the new row move down by one.
+  const moved = items.map((it) => (it.command === CMD.DO_JUMP && it.param1 >= at ? { ...it, param1: it.param1 + 1 } : it));
+  return renumber([...moved.slice(0, at), row, ...moved.slice(at)]);
+}
 
 export interface SyncRow {
   sysid: number;
@@ -421,11 +569,13 @@ export interface SyncRow {
   time: number;
   check: VehicleCheck;
   track: TrackPoint[];
+  /** Home's sea-level height, when known. */
+  homeAlt?: number;
 }
 
 export interface SyncPlan {
   rows: SyncRow[];
-  /** Vehicles left out, with why (no position yet). */
+  /** Vehicles left out, with why (no position yet, no link, can't fly missions). */
   left: VehicleCheck[];
   /** Closest approach of each pair, closest first. */
   closest: Closest[];
@@ -442,6 +592,12 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
   const starts: Start[] = [];
   const homes: Record<number, { lat: number; lon: number }> = {};
   for (const v of vehicles) {
+    // A vehicle that can't take a mission gets no share and no slot.
+    const blocks = vehicleBlocks(v);
+    if (blocks.length) {
+      left.push({ sysid: v.sysid, blocks, warnings: [] });
+      continue;
+    }
     if (v.has_home) homes[v.sysid] = { lat: v.home_lat, lon: v.home_lon };
     if (v.has_position) starts.push({ sysid: v.sysid, lat: v.lat, lon: v.lon });
     else if (v.has_home) starts.push({ sysid: v.sysid, lat: v.home_lat, lon: v.home_lon });
@@ -452,10 +608,13 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     const v = vehicles.find((x) => x.sysid === b.sysid)!;
     const s = starts.find((x) => x.sysid === b.sysid)!;
     const delay = slot * Math.max(0, o.gap);
-    const tr = track(b.items, s, o.speed, delay);
+    // Fly the speed the timing assumes, not each vehicle's own cruise speed.
+    const items = withSpeed(b.items, o.speed, v.class === "plane");
+    const homeAlt = v.has_home ? v.home_alt : undefined;
+    const tr = track(items, s, o.speed, delay, homeAlt);
     const st = trackStats(tr);
-    return { sysid: b.sysid, slot, items: b.items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, b.items, zones), track: tr };
+    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, zones), track: tr, homeAlt };
   });
-  const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track })));
+  const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt })));
   return { rows, left, closest, tooClose: closest.length > 0 && closest[0].dist < o.minSep };
 }

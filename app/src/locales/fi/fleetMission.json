@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Lentokone tarvitsee suunnitelmaan nousukohteen",
     "outsideFence": "Rivi {{n}} on aidan ulkopuolella",
     "noPosition": "Ei vielä sijaintia"
-  }
+  },
+  "partial": "Kaikki kulkuneuvot eivät saaneet tehtäväänsä, ja lähtövälit sekä erotuksen tarkistus lasketaan kaikille. Lähetä uudelleen tai jätä epäonnistuneet pois ja lähetä uusi suunnitelma.",
+  "speedNote": "Jokaiseen tehtävään tulee nousun jälkeen nopeuden muutos suunnitelman nopeuteen, jotta kulkuneuvot lentävät tässä tarkistetulla ajoituksella."
 }

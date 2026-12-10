@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Um avião precisa de um item de decolagem no plano",
     "outsideFence": "A linha {{n}} está fora da cerca",
     "noPosition": "Sem posição ainda"
-  }
+  },
+  "partial": "Nem todos os veículos receberam a missão, e os intervalos de partida e a verificação de separação contam com todos eles. Envie novamente ou retire os que falharam e envie o novo plano.",
+  "speedNote": "Cada missão recebe uma mudança de velocidade para a velocidade do plano após a decolagem, para que os veículos voem com o tempo verificado aqui."
 }

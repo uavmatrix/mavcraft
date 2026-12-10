@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Un avion a besoin d'un élément de décollage dans le plan",
     "outsideFence": "La ligne {{n}} est hors de la géoclôture",
     "noPosition": "Pas encore de position"
-  }
+  },
+  "partial": "Tous les véhicules n'ont pas reçu leur mission, et les écarts de départ ainsi que la vérification de séparation portent sur l'ensemble. Renvoyez, ou écartez ceux qui ont échoué et envoyez le nouveau plan.",
+  "speedNote": "Chaque mission reçoit un changement de vitesse vers la vitesse du plan après le décollage, pour que les véhicules suivent le calendrier vérifié ici."
 }

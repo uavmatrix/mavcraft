@@ -9,10 +9,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, CircleDashed, Loader2, Octagon, Upload, Users, X, XCircle } from "lucide-react";
 import { useApp } from "../lib/store";
-import { stopAll, useFleet, vehicleColor, vehicleName, type RowState } from "../lib/fleet";
+import { useFleet, vehicleColor, vehicleName, type RowState } from "../lib/fleet";
 import { fmtDist, useUnits } from "../lib/units";
 import { fmtDuration } from "../lib/mission";
-import { closeFleetMission, openFleetMission, planKey, recompute, sendable, startAll, uploadAll, uploaded, useFleetMission, useSyncPrefs } from "../lib/fleetMission";
+import { closeFleetMission, openFleetMission, planKey, recompute, partlyUploaded, sendable, startAll, startable, stopFleetMission, uploadAll, useFleetMission, useSyncPrefs } from "../lib/fleetMission";
 import { cancelSurvey } from "../lib/surveyState";
 import { cancelLanding } from "../lib/landingState";
 import type { Spread, SyncPattern } from "../lib/missionSync";
@@ -84,7 +84,8 @@ export function FleetMissionPanel() {
   const warnCount = rows.reduce((n, r) => n + r.check.warnings.length, 0);
   const risky = !!plan?.tooClose || warnCount > 0;
   const changed = sent !== null && sent !== planKey(plan);
-  const ready = uploaded();
+  const ready = startable();
+  const partial = partlyUploaded();
   const uploading = uploadJob && Object.values(uploadJob.rows).some((r) => r.state === "pending" || r.state === "sending" || r.state === "waiting");
   const starting = startJob && Object.values(startJob.rows).some((r) => r.state === "pending" || r.state === "sending" || r.state === "waiting");
   const anyArmed = vehicles.some((v) => targets.includes(v.sysid) && v.armed);
@@ -234,6 +235,7 @@ export function FleetMissionPanel() {
         {anyArmed && <p className="text-dim leading-snug">{t("fleetMission.armedHint")}</p>}
         {changed && <p className="text-warn leading-snug">{t("fleetMission.changed")}</p>}
 
+        {partial && !changed && <p className="text-warn leading-snug">{t("fleetMission.partial")}</p>}
         {ready.length > 0 && !changed && (
           <SlideToConfirm
             label={t("fleetMission.slideStart", { count: ready.length })}
@@ -244,11 +246,11 @@ export function FleetMissionPanel() {
           />
         )}
         {(startJob || anyArmed) && (
-          <button className="btn btn-danger h-7 px-3 w-full" onClick={() => void stopAll()} title={t("fleet.action.holdHelp")}>
+          <button className="btn btn-danger h-7 px-3 w-full" onClick={() => void stopFleetMission()} title={t("fleet.action.holdHelp")}>
             <Octagon size={13} /> {t("fleetMission.stopAll")}
           </button>
         )}
-        <p className="text-dim leading-snug">{t(o.pattern === "split" ? "fleetMission.splitNote" : "fleetMission.offsetNote")}</p>
+        <p className="text-dim leading-snug">{t(o.pattern === "split" ? "fleetMission.splitNote" : "fleetMission.offsetNote")} {t("fleetMission.speedNote")}</p>
       </div>
     </div>
   );

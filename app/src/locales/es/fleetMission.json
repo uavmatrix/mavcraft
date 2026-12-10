@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Un avión necesita un elemento de despegue en el plan",
     "outsideFence": "La fila {{n}} está fuera del geovallado",
     "noPosition": "Sin posición todavía"
-  }
+  },
+  "partial": "No todos los vehículos recibieron su misión, y los intervalos de salida y la comprobación de separación cuentan con todos ellos. Vuelve a subir el plan o deja fuera los que fallaron y sube el nuevo plan.",
+  "speedNote": "Cada misión recibe un cambio de velocidad a la velocidad del plan después del despegue, para que los vehículos vuelen con la sincronización comprobada aquí."
 }

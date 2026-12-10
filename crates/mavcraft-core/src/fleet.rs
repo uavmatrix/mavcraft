@@ -185,6 +185,8 @@ pub struct FleetVehicle {
     pub gps_sats: u8,
     pub home_lat: f64,
     pub home_lon: f64,
+    /// Home's height above sea level, metres.
+    pub home_alt: f32,
     pub has_home: bool,
     pub dist_to_home: f32,
     pub wp_current: u16,
@@ -827,6 +829,7 @@ impl Gcs {
                     gps_sats: t.gps_sats,
                     home_lat: t.home_lat,
                     home_lon: t.home_lon,
+                    home_alt: t.home_alt,
                     has_home: t.has_home,
                     dist_to_home: t.dist_to_home,
                     wp_current: t.wp_current,
@@ -2154,6 +2157,23 @@ impl Gcs {
                 attempt: 1,
             },
         );
+        // No other transfer with this vehicle meanwhile: another fleet upload
+        // waits for this vehicle's lock, and the active vehicle's own
+        // transfers (Write, Read, parameters) for the transaction lock.
+        let lock = self
+            .inner
+            .upload_locks
+            .lock()
+            .unwrap()
+            .entry(v.sys)
+            .or_default()
+            .clone();
+        let _own = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _tx = (self.target().0 == v.sys)
+            .then(|| self.inner.tx_lock.lock().unwrap_or_else(|e| e.into_inner()));
+        if !self.is_current(job, v.sys) {
+            return Err(Error::Cancelled);
+        }
         let conn = v.conn()?;
         let sub = self.fleet_subscribe();
         let mt = crate::gcs::mav_mission_type(MissionType::Mission);

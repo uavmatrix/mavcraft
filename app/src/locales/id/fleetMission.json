@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Pesawat butuh item lepas landas di rencana",
     "outsideFence": "Baris {{n}} di luar fence",
     "noPosition": "Belum ada posisi"
-  }
+  },
+  "partial": "Tidak semua kendaraan mendapat misinya, dan jeda mulai serta pemeriksaan jarak memperhitungkan semuanya. Unggah lagi, atau keluarkan kendaraan yang gagal dan unggah rencana baru.",
+  "speedNote": "Setiap misi mendapat perubahan kecepatan ke kecepatan rencana setelah lepas landas, agar kendaraan terbang sesuai waktu yang diperiksa di sini."
 }

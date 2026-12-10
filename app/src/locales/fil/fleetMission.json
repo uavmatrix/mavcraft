@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Kailangan ng eroplano ng takeoff item sa plano",
     "outsideFence": "Nasa labas ng fence ang row {{n}}",
     "noPosition": "Wala pang posisyon"
-  }
+  },
+  "partial": "Hindi lahat ng sasakyan ay nakatanggap ng misyon nila, at ang start gap at separation check ay umaasa sa lahat ng ito. I-upload muli, o alisin ang mga pumalya at i-upload ang bagong plano.",
+  "speedNote": "Bawat misyon ay makakatanggap ng pagbabago ng bilis papunta sa bilis ng plano pagkatapos ng takeoff, para lumipad ang mga sasakyan sa timing na sinuri dito."
 }

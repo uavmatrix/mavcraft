@@ -685,6 +685,8 @@ export interface FleetVehicle {
   gps_sats: number;
   home_lat: number;
   home_lon: number;
+  /** Home above sea level, m. */
+  home_alt: number;
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;

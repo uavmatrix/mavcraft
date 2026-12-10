@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Kapal terbang memerlukan item berlepas dalam pelan",
     "outsideFence": "Baris {{n}} berada di luar pagar",
     "noPosition": "Belum ada kedudukan"
-  }
+  },
+  "partial": "Tidak semua kenderaan menerima misinya, dan jurang permulaan serta semakan pemisahan bergantung pada semua kenderaan. Muat naik semula, atau keluarkan yang gagal dan muat naik pelan baharu.",
+  "speedNote": "Setiap misi menerima perubahan kelajuan kepada kelajuan pelan selepas berlepas, supaya kenderaan terbang mengikut masa yang disemak di sini."
 }

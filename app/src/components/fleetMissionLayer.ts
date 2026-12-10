@@ -6,7 +6,7 @@ import L from "leaflet";
 import i18n from "../i18n";
 import { useFleetMission, useSyncPrefs } from "../lib/fleetMission";
 import { vehicleColor, vehicleName } from "../lib/fleet";
-import { isNavWithPosition } from "../lib/mission";
+import { isRoutePoint } from "../lib/missionSync";
 import { fmtDist } from "../lib/units";
 
 const startIcon = (color: string) =>
@@ -32,13 +32,13 @@ export function fleetMissionLayer(map: L.Map): () => void {
     const pts: L.LatLng[] = [];
     for (const r of st.plan.rows) {
       const color = vehicleColor(r.sysid);
-      const route: L.LatLngExpression[] = [[r.track[0].lat, r.track[0].lon]];
-      for (const it of r.items.slice(1)) if (isNavWithPosition(it)) route.push([it.x, it.y]);
+      // The flown track: from where it stands, the route, and the way home for a return.
+      const route: L.LatLngExpression[] = r.track.map((p) => [p.lat, p.lon]);
       const line = L.polyline(route, { color, weight: 2.5, opacity: 0.95, dashArray: "7 5", interactive: false });
       group.addLayer(line);
       pts.push(...line.getLatLngs() as L.LatLng[]);
       for (const it of r.items.slice(1)) {
-        if (!isNavWithPosition(it)) continue;
+        if (!isRoutePoint(it)) continue;
         group.addLayer(L.circleMarker([it.x, it.y], { radius: 3, color, weight: 1, fillColor: color, fillOpacity: 0.9, interactive: false }));
       }
       // Where it takes off; its name on hover (names of close vehicles would overlap).

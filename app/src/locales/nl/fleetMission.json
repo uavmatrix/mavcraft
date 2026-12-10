@@ -52,5 +52,7 @@
     "planeNoTakeoff": "Een vliegtuig heeft een take-offitem in het plan nodig",
     "outsideFence": "Rij {{n}} ligt buiten de fence",
     "noPosition": "Nog geen positie"
-  }
+  },
+  "partial": "Niet elk voertuig heeft zijn missie gekregen, en de startintervallen en de scheidingscontrole rekenen op allemaal. Upload opnieuw, of laat de mislukte voertuigen weg en upload het nieuwe plan.",
+  "speedNote": "Elke missie krijgt na de take-off een snelheidswijziging naar de plansnelheid, zodat de voertuigen vliegen op de timing die hier is gecontroleerd."
 }
