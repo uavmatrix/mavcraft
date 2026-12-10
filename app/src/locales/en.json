@@ -289,6 +289,8 @@
     "noVehicle": "No vehicle",
     "battery2": "Bat2",
     "xtrack": "XTE",
+    "wind": "Wind",
+    "windCalm": "calm",
     "prearmOk": "Ready to arm",
     "prearmBad": "Pre-arm checks failing",
     "stale": "Disconnected",
@@ -525,6 +527,8 @@
       "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
       "tooltip": "Hover details",
       "tooltipHelp": "Hover a vehicle for mode, altitude, speed, battery and GPS.",
+      "wind": "Wind arrow",
+      "windHelp": "Wind direction and speed beside the vehicle, from its own wind estimate. The arrow points where the wind blows.",
       "iconStyle": "Vehicle icon",
       "iconStyleHelp": "Outline on dark glass, or a filled silhouette in the vehicle colour.",
       "iconStyles": {
@@ -3451,6 +3455,7 @@
       "vibe": "Vibration",
       "prearm": "Pre-arm status",
       "aoa": "Angle of attack",
+      "wind": "Wind",
       "clock": "Clock",
       "messages": "Autopilot messages"
     }

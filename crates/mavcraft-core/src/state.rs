@@ -1,7 +1,7 @@
 //! The vehicle state model, updated from incoming MAVLink messages.
 
 use std::collections::VecDeque;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{
     MavMessage, MavMissionType, MavModeFlag, MavSeverity, STATUSTEXT_DATA,
@@ -113,6 +113,13 @@ pub struct Telemetry {
     /// NAV_CONTROLLER_OUTPUT has been received (nav and target bearing are real).
     pub has_nav: bool,
 
+    // Wind estimate: WIND (ArduPilot) or WIND_COV (PX4).
+    pub has_wind: bool,
+    /// Direction the wind blows from, degrees 0..360 (meteorological, like a METAR).
+    pub wind_dir: f32,
+    /// Horizontal wind speed, m/s.
+    pub wind_speed: f32,
+
     // Health
     pub ekf_flags: u32,
     pub ekf_vel_var: f32,
@@ -206,6 +213,8 @@ pub struct VehicleState {
     pub telemetry: Telemetry,
     pub messages: VecDeque<StatusText>,
     last_heartbeat: Option<Instant>,
+    /// When the last valid WIND / WIND_COV arrived.
+    last_wind: Option<Instant>,
     stats: LinkStats,
     opened: Instant,
     /// Latest copy of each message type, for gadgets showing any field.
@@ -242,6 +251,20 @@ fn fin(v: &mut f32) {
     }
 }
 
+/// A wind estimate older than this is dropped. ArduPilot sends WIND with
+/// EXTRA3 (1-2 Hz), PX4 WIND_COV at 1 Hz or less on slow links.
+const WIND_STALE: Duration = Duration::from_secs(10);
+
+/// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
+/// sends it): the direction it blows from, degrees 0..360, and its speed.
+pub fn wind_from_ned(north: f32, east: f32) -> (f32, f32) {
+    let speed = north.hypot(east);
+    if speed < 1e-3 {
+        return (0.0, 0.0);
+    }
+    ((-east).atan2(-north).to_degrees().rem_euclid(360.0), speed)
+}
+
 /// Great-circle distance in metres.
 pub fn haversine_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     let r = 6_371_000.0_f64;
@@ -262,6 +285,7 @@ impl VehicleState {
             },
             messages: VecDeque::with_capacity(200),
             last_heartbeat: None,
+            last_wind: None,
             stats: LinkStats::default(),
             opened: Instant::now(),
             latest: Default::default(),
@@ -303,6 +327,20 @@ impl VehicleState {
 
     /// Refresh time-dependent fields before handing out a snapshot.
     pub fn snapshot(&mut self) -> Telemetry {
+        self.snapshot_at(Instant::now())
+    }
+
+    fn snapshot_at(&mut self, now: Instant) -> Telemetry {
+        // A wind estimate the vehicle stopped sending (a stream turned off, a
+        // copter that lost its airspeed estimate) is not shown as current,
+        // even while the link itself is fine.
+        if self
+            .last_wind
+            .is_some_and(|at| now.saturating_duration_since(at) > WIND_STALE)
+        {
+            self.telemetry.has_wind = false;
+            self.last_wind = None;
+        }
         self.telemetry.heartbeat_age_ms = self
             .last_heartbeat
             .map(|t| t.elapsed().as_millis() as u64)
@@ -527,6 +565,19 @@ impl VehicleState {
                     b.current_battery as f32 / 100.0
                 };
             }
+            MavMessage::WIND(w) if w.speed.is_finite() && w.direction.is_finite() => {
+                self.last_wind = Some(now);
+                t.has_wind = true;
+                t.wind_speed = w.speed.max(0.0);
+                t.wind_dir = w.direction.rem_euclid(360.0);
+            }
+            MavMessage::WIND_COV(w) if w.wind_x.is_finite() && w.wind_y.is_finite() => {
+                let (dir, speed) = wind_from_ned(w.wind_x, w.wind_y);
+                self.last_wind = Some(now);
+                t.has_wind = true;
+                t.wind_speed = speed;
+                t.wind_dir = dir;
+            }
             MavMessage::AOA_SSA(a) => {
                 t.has_aoa = true;
                 t.aoa = a.AOA;
@@ -747,6 +798,80 @@ mod tests {
         // Oslo to Bergen is about 305 km.
         let d = haversine_m(59.9139, 10.7522, 60.3913, 5.3221);
         assert!((d - 305_000.0).abs() < 5_000.0, "{d}");
+    }
+
+    #[test]
+    fn wind_from_px4_ned() {
+        // Air moving south comes from the north.
+        let (d, s) = wind_from_ned(-5.0, 0.0);
+        assert!((d - 0.0).abs() < 0.01 || (d - 360.0).abs() < 0.01, "{d}");
+        assert!((s - 5.0).abs() < 1e-4);
+        // Air moving north-east comes from the south-west.
+        let (d, _) = wind_from_ned(3.0, 3.0);
+        assert!((d - 225.0).abs() < 0.01, "{d}");
+        // Air moving west comes from the east.
+        let (d, _) = wind_from_ned(0.0, -2.0);
+        assert!((d - 90.0).abs() < 0.01, "{d}");
+        assert_eq!(wind_from_ned(0.0, 0.0), (0.0, 0.0));
+    }
+
+    #[test]
+    fn wind_messages_fill_telemetry() {
+        use mavlink::dialects::ardupilotmega::{WIND_COV_DATA, WIND_DATA};
+        let mut v = VehicleState::new();
+        assert!(!v.telemetry.has_wind);
+        // ArduPilot sends -180..180.
+        v.apply(
+            0,
+            &MavMessage::WIND(WIND_DATA {
+                direction: -90.0,
+                speed: 4.5,
+                speed_z: 0.1,
+            }),
+        );
+        assert!(v.telemetry.has_wind);
+        assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
+        assert!((v.telemetry.wind_speed - 4.5).abs() < 1e-3);
+        // PX4: NaN means unknown and is ignored.
+        v.apply(
+            1,
+            &MavMessage::WIND_COV(WIND_COV_DATA {
+                wind_x: f32::NAN,
+                wind_y: 1.0,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.wind_speed - 4.5).abs() < 1e-3);
+        v.apply(
+            2,
+            &MavMessage::WIND_COV(WIND_COV_DATA {
+                wind_x: 0.0,
+                wind_y: 6.0,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
+        assert!((v.telemetry.wind_speed - 6.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn wind_expires_when_it_stops_coming() {
+        use mavlink::dialects::ardupilotmega::WIND_DATA;
+        let wind = MavMessage::WIND(WIND_DATA {
+            direction: 90.0,
+            speed: 3.0,
+            speed_z: 0.0,
+        });
+        let mut v = VehicleState::new();
+        v.apply(0, &wind);
+        let t0 = Instant::now();
+        assert!(v.snapshot_at(t0 + Duration::from_secs(5)).has_wind);
+        // Heartbeats may still come, but no WIND for longer than WIND_STALE.
+        assert!(!v.snapshot_at(t0 + Duration::from_secs(11)).has_wind);
+        assert!(!v.snapshot_at(t0 + Duration::from_secs(12)).has_wind);
+        // It comes back with the next estimate.
+        v.apply(1, &wind);
+        assert!(v.snapshot().has_wind);
     }
 
     #[test]

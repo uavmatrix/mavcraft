@@ -237,6 +237,12 @@ export interface Telemetry {
   ssa: number;
   /** NAV_CONTROLLER_OUTPUT received: nav_bearing and target_bearing are real. */
   has_nav: boolean;
+  /** A wind estimate arrived (WIND on ArduPilot, WIND_COV on PX4). */
+  has_wind: boolean;
+  /** Direction the wind blows from, degrees 0..360. */
+  wind_dir: number;
+  /** Horizontal wind speed, m/s. */
+  wind_speed: number;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;
