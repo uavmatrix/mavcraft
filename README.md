@@ -9,9 +9,10 @@
   </picture>
 </h1>
 
-**A fast, modern ground control station for ArduPilot and PX4.**
+**A fast, modern, open-source ground control station for ArduPilot and PX4.**
 
-Rust core, Tauri shell, React interface. Windows, macOS and Linux.
+A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux.
+Rust core, Tauri shell, React interface.
 
 [![CI](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/uavmatrix/mavcraft?include_prereleases&sort=semver&label=release&color=ff7a00)](https://github.com/uavmatrix/mavcraft/releases)
@@ -20,6 +21,9 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 ![Autopilots](https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-555)
 
 [Download](https://github.com/uavmatrix/mavcraft/releases/latest) ·
+[Website](https://uavmatrix.com/mavcraft) ·
+[Demo video](https://www.youtube.com/watch?v=WUrKrA7f_3A) ·
+[Discussions](https://github.com/uavmatrix/mavcraft/discussions) ·
 [Documentation](https://docs.uavmatrix.com) ·
 [Report a bug](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml) ·
 [Request a feature](https://github.com/uavmatrix/mavcraft/issues/new?template=feature_request.yml) ·
@@ -36,22 +40,34 @@ Rust core, Tauri shell, React interface. Windows, macOS and Linux.
 
 Click **Demo** in the top bar. Four simulated copters connect and fly a mission on their own, with a demo camera feed and ADS-B traffic. Change a mode, arm or upload a mission to take one over.
 
+Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html) or [PX4 SITL](https://docs.px4.io/main/en/simulation/): connect to `udp:14550` (or `tcp:5760`) in **Connections**.
+
+## Why MavCraft?
+
+- **One app for ArduPilot and PX4**, aiming at full Mission Planner depth: setup, calibration, tuning, parameters, logs and tools, not just flying.
+- **Native on all three desktops.** No Mono, no Wine, one universal macOS app for Apple silicon and Intel.
+- **Built for many vehicles.** Fly a fleet with group commands, formation flight, per-vehicle safety checks and a preview before anything is sent.
+- **Video first.** Up to three streams at once over RTSP or RTP/UDP, with a stats overlay and tap-to-aim gimbal control.
+- **Fast.** The MAVLink link, logging and video run in Rust, so the UI stays smooth with heavy telemetry.
+- **Free and open source** under GPLv3, with no account needed.
+
+Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alpha. If you fly real aircraft today, keep using them as your main GCS, and try MavCraft on the bench, in SITL and alongside them. Feedback on what is missing is the most useful thing you can give us.
+
 ## Top 10 features
 
 | Area | What you get |
 | --- | --- |
 | **Fly** | HUD, map, telemetry gadgets and up to three video streams at once, over RTSP or RTP/UDP |
-| **Plan** | Plan, upload, download and save `.waypoints` missions, with a map right-click menu, measuring and fly-to |
-| **Setup** | Frame, radio, accelerometer, compass and ESC calibration, flight modes, failsafes and firmware install, for ArduPilot and PX4 |
-| **Parameters** | Searchable tree with descriptions, editing, and save to file |
-| **Logs** | Automatic `.tlog` logging, replay with synced video, and CSV, KML and GPX export |
+| **Plan** | Waypoint missions, survey grids and corridors, geofences, rally points, landing patterns, KML/SHP and QGC `.plan` import, terrain profile and mission time/battery estimates |
+| **Setup** | Frame, radio, accelerometer, compass and ESC calibration, flight modes, failsafes, tuning, firmware install and a searchable parameter tree with docs, for ArduPilot and PX4 |
+| **Logs** | Automatic `.tlog` logging and replay with synced video, `.bin` and `.ulg` log review with graphs, and CSV, KML and GPX export |
 | **Maps** | Several providers, a dark map, elevation, and offline tile sets |
 | **Traffic** | ADS-B from the vehicle or an SBS server, with proximity warnings |
 | **Joystick** | Gamepads and joysticks mapped like a transmitter, plus on-screen sticks |
 | **UAVcast direct link** | Reach a drone running UAVcast-Pro over 4G/5G by its Connect ID, with no port forwarding or VPN; telemetry, cameras and the UAVcast dashboard |
 | **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
 | **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
-| **+ many more** | Preflight checklists, firmware install, MAVLink inspector, link signing, servo and relay outputs, Mission Planner style settings, ten languages, and more |
+| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps and 26 languages |
 
 <table>
   <tr>
@@ -127,6 +143,14 @@ AI writes, people decide. Every change is directed, reviewed and merged by a hum
 - **Strict CI.** Formatting, Clippy with no warnings, type checks and licence checks gate every merge.
 
 If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml).
+
+## Help MavCraft grow
+
+If MavCraft is useful to you, or you want it to be, the easiest ways to help are:
+
+- **Star the repo** so other pilots can find it.
+- **Tell us what you fly** with a [hardware report](https://github.com/uavmatrix/mavcraft/issues/new?template=hardware_report.yml), or what is missing compared to your current GCS in [Discussions](https://github.com/uavmatrix/mavcraft/discussions).
+- **Share it** on your club's forum or Discord.
 
 ## Contributing
 
