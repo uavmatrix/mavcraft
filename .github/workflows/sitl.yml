@@ -166,7 +166,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: UI packages (setup wizard check)
+      - name: UI packages (setup wizard and mission stats checks)
         run: cd app && npm ci
       - name: Test against SITL
         run: |
@@ -177,7 +177,8 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
-          cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture

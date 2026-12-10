@@ -1,0 +1,204 @@
+// Mission stats in the Plan view: a summary line in the toolbar (items,
+// distance, time, battery left at landing) that folds out a dense table of
+// flight time by phase, distances, heights over the ground, photos and the
+// battery estimate. Numbers come from lib/missionStats.ts.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { BatteryMedium, ChevronDown, ChevronRight } from "lucide-react";
+import type { MissionItem } from "../../lib/core";
+import { useApp } from "../../lib/store";
+import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
+import { fmtDuration } from "../../lib/mission";
+import { batteryEstimate, batteryParams, heightOverGround, missionStats, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
+import { useEnergy, vehicleKey } from "../../lib/energyLearn";
+import { computeProfile, useProfilePrefs } from "../../lib/terrainProfile";
+import { groundElevation } from "../../lib/offline";
+
+/** Speeds, stats and battery for the mission in the store, recomputed on edits. */
+export function useMissionStats() {
+  const items = useApp((s) => s.mission);
+  const planSpeed = useApp((s) => s.settings.planSpeed);
+  const params = useApp((s) => s.params);
+  const vehicleSeen = useApp((s) => s.vehicleSeen);
+  const firmware = useApp((s) => s.t?.firmware ?? null);
+  const cls = useApp((s) => s.t?.class ?? null);
+  const sysid = useApp((s) => s.t?.sysid ?? 0);
+  const vtol = useApp((s) => s.profile?.kind.vtol === "yes");
+  const armed = useApp((s) => s.t?.armed ?? false);
+  const remaining = useApp((s) => s.t?.battery_remaining ?? -1);
+  const learnedAll = useEnergy((e) => e.learned);
+  const manualA = useEnergy((e) => e.manualA);
+
+  const speeds = useMemo(() => (vehicleSeen ? vehicleSpeeds(params, firmware, cls, vtol) : null), [vehicleSeen, params, firmware, cls, vtol]);
+  const stats = useMemo(() => {
+    const model = { ...(speeds?.model ?? vehicleSpeeds({}, "ardupilot", "copter").model), cruise: planSpeed };
+    return missionStats(items, model);
+  }, [items, speeds, planSpeed]);
+
+  const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
+  const amps = manualA > 0 ? manualA : (learned?.amps ?? null);
+  const ampsFrom: "manual" | "learned" | null = manualA > 0 ? "manual" : learned ? "learned" : null;
+  // Charge at the start: what the battery says now, while it sits on the ground; else full.
+  const startPct = vehicleSeen && !armed && remaining >= 0 && remaining <= 100 ? remaining : 100;
+  const bp = useMemo(() => (vehicleSeen ? batteryParams(params, firmware) : { capacity: null, lowMah: null, critMah: null }), [vehicleSeen, params, firmware]);
+  const battery = stats ? batteryEstimate(stats.time.total, { ...bp, amps, startPct }) : null;
+  return { items, stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity };
+}
+
+const LEVEL_CLASS: Record<BatteryEstimate["level"], string> = { ok: "text-ok", low: "text-warn", crit: "text-bad" };
+
+/** The toolbar summary. Clicking it folds the stats table out or in. */
+export function StatsSummary({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  const { items, stats, battery } = useMissionStats();
+  const open = useEnergy((e) => e.open);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
+  const count = Math.max(0, items.length - 1);
+  return (
+    <button
+      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0"
+      onClick={() => {
+        const next = !open;
+        useEnergy.getState().set({ open: next });
+        if (next) onOpen();
+      }}
+      title={t(open ? "missionStats.hide" : "missionStats.show")}
+      aria-expanded={open}
+    >
+      {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+      {t("plan.items", { count })}
+      {stats && (
+        <>
+          {" · "}
+          {fmtDist(stats.distance)} · {fmtDuration(stats.time.total)}
+          {stats.endless && "+"}
+        </>
+      )}
+      {battery && battery.leftPct !== null && (
+        <span className={`inline-flex items-center gap-0.5 ms-1 ${LEVEL_CLASS[battery.level]}`} title={t("missionStats.leftAtEnd")}>
+          <BatteryMedium size={13} />
+          {Math.round(battery.leftPct)}%
+        </span>
+      )}
+    </button>
+  );
+}
+
+function Cell({ label, value, hint, cls = "" }: { label: string; value: string; hint?: string; cls?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 min-w-0" title={hint}>
+      <span className="text-dim truncate">{label}</span>
+      <span className={`num text-end whitespace-nowrap ${cls}`}>{value}</span>
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 min-w-0">
+      <div className="text-[10.5px] uppercase tracking-wide text-dim/80 mb-0.5">{title}</div>
+      {children}
+    </div>
+  );
+}
+
+/** Height over the ground along the route, from the same elevation source as the terrain profile. */
+function useHeightOverGround(items: MissionItem[], enabled: boolean) {
+  const [h, setH] = useState<{ min: number; max: number } | null>(null);
+  const minClearance = useProfilePrefs((p) => p.minClearance);
+  const provider = useApp((s) => s.settings.elevationProvider);
+  const turn = useRef(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const my = ++turn.current;
+    const timer = window.setTimeout(async () => {
+      const p = await computeProfile(items, minClearance, groundElevation).catch(() => null);
+      if (my === turn.current) setH(heightOverGround(p));
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [items, minClearance, provider, enabled]);
+  return h;
+}
+
+/** The folded-out stats table. */
+export function MissionStatsPanel() {
+  const { t } = useTranslation();
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
+  const { items, stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity } = useMissionStats();
+  const hog = useHeightOverGround(items, !!stats);
+  const planSpeed = useApp((s) => s.settings.planSpeed);
+  const setSettings = useApp((s) => s.setSettings);
+  const manualA = useEnergy((e) => e.manualA);
+
+  if (!stats) return <div className="px-3 py-2 text-xs text-dim border-b border-line shrink-0">{t("missionStats.empty")}</div>;
+
+  const dur = (s: number) => fmtDuration(s) || "0:00";
+  const alt = (m: number) => fmtUnit("alt", m, 0);
+  const vehicleCruise = speeds?.cruise ?? null;
+  const endKey = stats.end === "rtl" ? "rtl" : stats.end === "land" ? "land" : stats.end === "loiter" ? "loiter" : "air";
+
+  return (
+    <div className="grid gap-x-6 gap-y-2 px-3 py-2 text-xs border-b border-line shrink-0 bg-panel" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 250px))" }}>
+      <Group title={t("missionStats.time")}>
+        <Cell label={t("missionStats.total")} value={dur(stats.time.total) + (stats.endless || stats.open ? "+" : "")} hint={stats.endless ? t("missionStats.endless") : stats.open ? t("missionStats.openHint") : undefined} cls="font-semibold" />
+        <Cell label={t("missionStats.cruise")} value={dur(stats.time.cruise)} />
+        <Cell label={t("missionStats.climb")} value={dur(stats.time.climb)} />
+        <Cell label={t("missionStats.descent")} value={dur(stats.time.descent)} />
+        <Cell label={t("missionStats.hold")} value={dur(stats.time.hold)} />
+        <Cell label={t("missionStats.return")} value={dur(stats.time.ret)} />
+      </Group>
+      <Group title={t("missionStats.route")}>
+        <Cell label={t("missionStats.distance")} value={fmtDist(stats.distance)} cls="font-semibold" />
+        <Cell label={t("missionStats.returnDistance")} value={fmtDist(stats.returnDistance)} />
+        <Cell label={t("missionStats.maxFromHome")} value={fmtDist(stats.maxFromHome)} />
+        <Cell label={t("missionStats.maxAlt")} value={alt(stats.maxAlt)} />
+        <Cell label={t("missionStats.minAgl")} value={hog ? alt(hog.min) : "—"} hint={t("missionStats.aglHint")} />
+        <Cell label={t("missionStats.maxAgl")} value={hog ? alt(hog.max) : "—"} hint={t("missionStats.aglHint")} />
+      </Group>
+      <Group title={t("missionStats.battery")}>
+        {battery ? (
+          <>
+            <Cell label={t("missionStats.used")} value={`${Math.round(battery.usedMah)} mAh${battery.usedPct !== null ? ` · ${Math.round(battery.usedPct)}%` : ""}`} cls="font-semibold" />
+            <Cell
+              label={t("missionStats.leftAtEnd")}
+              value={battery.leftMah !== null ? `${Math.round(battery.leftMah)} mAh · ${Math.round(battery.leftPct!)}%` : "—"}
+              cls={LEVEL_CLASS[battery.level]}
+              hint={battery.leftMah === null ? t("missionStats.noCapacity") : battery.level !== "ok" ? t(battery.fromFailsafe ? `missionStats.under.${battery.level}` : `missionStats.underDefault.${battery.level}`) : undefined}
+            />
+            <Cell label={t("missionStats.start")} value={`${Math.round(startPct)}%${capacity ? ` · ${capacity} mAh` : ""}`} />
+          </>
+        ) : (
+          <p className="text-dim leading-snug">{t("missionStats.noCurrent")}</p>
+        )}
+        <label className="flex items-baseline justify-between gap-2" title={t("missionStats.ampsHint")}>
+          <span className="text-dim truncate">{t(ampsFrom === "learned" ? "missionStats.ampsLearned" : "missionStats.amps", { count: learned?.flights ?? 0 })}</span>
+          <span className="flex items-center gap-1">
+            <input
+              className="input h-5 w-14 px-1 text-xs num text-end"
+              type="number"
+              min={0}
+              step={0.5}
+              placeholder={amps !== null ? amps.toFixed(1) : "—"}
+              value={manualA > 0 ? manualA : ""}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                useEnergy.getState().set({ manualA: isFinite(v) && v > 0 ? v : 0 });
+              }}
+            />
+            A
+          </span>
+        </label>
+      </Group>
+      <Group title={t("missionStats.more")}>
+        <Cell label={t("missionStats.photos")} value={String(stats.photos)} />
+        <Cell label={t("missionStats.ends")} value={t(`missionStats.end.${endKey}`)} cls={endKey === "air" ? "text-warn" : ""} />
+        <Cell label={t("missionStats.rates")} value={speeds ? `↑${fmtUnit("vspeed", speeds.model.up)} ↓${fmtUnit("vspeed", speeds.model.down)}` : t("missionStats.defaults")} hint={t(speeds ? "missionStats.ratesVehicle" : "missionStats.ratesDefault")} />
+        {vehicleCruise !== null && Math.abs(vehicleCruise - planSpeed) > 0.05 && (
+          <button className="btn btn-ghost h-5 px-1 text-xs justify-start text-primary" onClick={() => setSettings({ planSpeed: vehicleCruise })} title={t("missionStats.useVehicleSpeedHint")}>
+            {t("missionStats.useVehicleSpeed", { speed: `${toDisplay("speed", vehicleCruise).toFixed(1)} ${unitOf("speed")}` })}
+          </button>
+        )}
+      </Group>
+    </div>
+  );
+}

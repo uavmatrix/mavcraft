@@ -10,7 +10,7 @@ import { core, type MissionItem } from "../lib/core";
 import { run } from "../lib/actions";
 import { fmtDistance } from "../lib/geo";
 import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
+import { CMD, fmtDuration, legs, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
@@ -23,6 +23,9 @@ import { useGeo } from "../lib/geofence";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
 import { LandingButton, LandingPanel } from "../components/LandingPanel";
+import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
+import { useEnergy } from "../lib/energyLearn";
+import { vehicleSpeeds } from "../lib/missionStats";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -168,9 +171,13 @@ export function PlanView() {
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
   };
 
-  const L = useMemo(() => legs(items, s.settings.planSpeed), [items, s.settings.planSpeed]);
-  const total = pathLength(items);
-  const lastEta = L.reduce<number | null>((m, l) => (l.eta !== null ? l.eta : m), null);
+  // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
+  const rates = useMemo(() => {
+    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? s.t?.firmware : "ardupilot", s.vehicleSeen ? s.t?.class : "copter").model;
+    return { up: m.up, down: m.down };
+  }, [s.vehicleSeen, s.params, s.t?.firmware, s.t?.class]);
+  const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
+  const statsOpen = useEnergy((e) => e.open);
   const primary = sel.length ? items[sel[sel.length - 1]] : undefined;
   const pdef = primary ? commandDef(primary.command) : undefined;
   const h = open ? height : HEADER_H;
@@ -261,9 +268,7 @@ export function PlanView() {
             {unitOf("speed")}
           </label>
           <Sep />
-          <span className="num text-muted">
-            {t("plan.items", { count: Math.max(0, items.length - 1) })} · {fmtDistance(total)} · {fmtDuration(lastEta)}
-          </span>
+          <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
           <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
             <Trash2 size={13} />
           </button>
@@ -274,6 +279,7 @@ export function PlanView() {
         {open && layer !== "mission" && <GeoList layer={layer} />}
         {open && layer === "mission" && (
           <>
+            {statsOpen && <MissionStatsPanel />}
             {showProfile && (
               <TerrainProfile
                 items={items}
