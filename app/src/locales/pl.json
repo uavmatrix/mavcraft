@@ -1805,7 +1805,8 @@
       "confirmOpt": {
         "none": "Natychmiast",
         "click": "Kliknij dwa razy",
-        "slide": "Przesuń"
+        "slide": "Przesuń",
+        "hold": "Przytrzymaj"
       },
       "confirmFloor": "Ta akcja zawsze wymaga co najmniej: {{min}}",
       "armedRaises": "Po uzbrojeniu może wymagać więcej potwierdzeń",
@@ -1890,7 +1891,10 @@
         "servoInUse": "Wyjście {{n}} steruje autopilot i nie można go ustawić ręcznie",
         "auxMissing": "{{name}} nie jest funkcją aux w tym pojeździe",
         "unbound": "Jeszcze nie skonfigurowany dla pojazdu",
-        "otherVehicle": "Skonfigurowany dla {{was}}, nie dla tego {{now}}"
+        "otherVehicle": "Skonfigurowany dla {{was}}, nie dla tego {{now}}",
+        "rule": "Wyłączony, gdy {{rule}}",
+        "ruleUnknown": "Wyłączony: {{rule}} nie może zostać sprawdzone, dopóki pojazd tego nie zgłosi",
+        "vehicleChanged": "Aktywny jest teraz inny pojazd"
       },
       "remap": "Kliknij, aby przypisać ponownie",
       "remapHint": "Skonfigurowany dla {{was}}. Sprawdź ustawienia i naciśnij Gotowe, aby używać go na tym {{now}}.",
@@ -1906,7 +1910,97 @@
         "notTemplate": "Ten plik nie jest panelem sterowania",
         "name": "Zapisany jako",
         "nameHelp": "Nazwa w zapisanych panelach menu Gadżet"
-      }
+      },
+      "confirmHelp": {
+        "none": "Wysyła przy pierwszym kliknięciu",
+        "click": "Kliknij, a potem ponownie w ciągu 3 s",
+        "hold": "Przytrzymaj, aż przycisk się wypełni",
+        "slide": "Przesuń, aby wysłać"
+      },
+      "holding": "Trzymaj dalej…",
+      "tab": {
+        "action": "Akcja",
+        "look": "Wygląd",
+        "rules": "Reguły"
+      },
+      "press": "Naciśnięcie",
+      "pressOpt": {
+        "once": "Raz",
+        "toggle": "Przełącz",
+        "steps": "Sekwencja"
+      },
+      "pressHelp": {
+        "once": "Każde naciśnięcie wysyła akcję",
+        "toggle": "Naciśnięcia na zmianę wysyłają dwie akcje, np. Release i Close",
+        "steps": "Jedno naciśnięcie wysyła kilka akcji po kolei, z przerwą między nimi"
+      },
+      "toggleThen": "Co drugie naciśnięcie",
+      "toggleFollows": "Przycisk pokazuje to, co zgłasza pojazd: gdy pierwsza akcja jest aktywna, pokazuje i wysyła tę.",
+      "toggleRemembers": "Pojazd nie zgłasza tej akcji, więc przycisk zmienia się na zmianę przy Twoich naciśnięciach.",
+      "seq": {
+        "step": "Krok {{n}}",
+        "after": "po",
+        "s": "s",
+        "wait": "Czas oczekiwania w sekundach",
+        "remove": "Usuń krok",
+        "add": "Dodaj krok",
+        "running": "Krok {{n}} z {{of}}…",
+        "clickToStop": "Trwa. Kliknij, aby zatrzymać przed następnym krokiem",
+        "stopped": "Sekwencja zatrzymana przed krokiem {{n}}",
+        "failed": "Sekwencja zatrzymana na kroku {{n}}: {{why}}",
+        "stoppedShort": "sekwencja została zatrzymana"
+      },
+      "key": "Klawisz",
+      "keyNone": "Brak",
+      "keyListen": "Naciśnij klawisz…",
+      "keyClear": "Usuń klawisz",
+      "keyBad": "Użyj litery, cyfry lub F1–F12, opcjonalnie z Ctrl, Alt lub Shift",
+      "keyTaken": "{{key}} jest już skrótem aplikacji",
+      "keyClash": "Też naciskany przez: {{names}}",
+      "litWhen": "Świeci, gdy",
+      "litWhenToggle": "Pierwsza akcja aktywna, gdy",
+      "lit": {
+        "servo": "Świeci, gdy wyjście {{n}} zgłasza {{pwm}} µs (±{{tol}})",
+        "relay": "Świeci, gdy przekaźnik {{n}} jest włączony",
+        "armed": "Świeci, gdy uzbrojony",
+        "mode": "Świeci, gdy pojazd jest w tym trybie",
+        "none": "Pojazd nie zgłasza tej akcji: dodaj regułę, aby ją podświetlić"
+      },
+      "offWhen": "Wyłączony, gdy",
+      "offHelp": "Przycisk jest wyłączony, dopóki spełniona jest jakakolwiek reguła lub dopóki nie można odczytać wartości reguły. Najedź na przycisk, aby zobaczyć, która.",
+      "rule": {
+        "custom": "Reguła",
+        "add": "Dodaj regułę",
+        "remove": "Usuń regułę",
+        "value": "Wartość",
+        "number": "Numer",
+        "op": "Porównaj",
+        "than": "Wartość do porównania",
+        "is": "jest",
+        "isNot": "nie jest",
+        "isArmed": "Uzbrojony",
+        "isNotArmed": "Nieuzbrojony",
+        "src": {
+          "armed": "Uzbrojony",
+          "mode": "Tryb lotu",
+          "servo": "Wyjście serwa",
+          "rc": "Wejście RC",
+          "relay": "Przekaźnik",
+          "field": "Dowolna wartość"
+        },
+        "of": {
+          "servo": "Serwo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Przekaźnik {{n}}"
+        },
+        "armed": "uzbrojony",
+        "notArmed": "nieuzbrojony",
+        "relayOn": "przekaźnik {{n}} jest włączony",
+        "relayOff": "przekaźnik {{n}} jest wyłączony",
+        "modeIs": "tryb to {{mode}}",
+        "modeIsNot": "tryb nie jest {{mode}}"
+      },
+      "notSent": "Nie wysłano"
     }
   },
   "tools": {

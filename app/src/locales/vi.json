@@ -1842,7 +1842,8 @@
       "confirmOpt": {
         "none": "Tức thì",
         "click": "Nhấp hai lần",
-        "slide": "Trượt"
+        "slide": "Trượt",
+        "hold": "Giữ"
       },
       "confirmFloor": "Hành động này luôn cần ít nhất: {{min}}",
       "armedRaises": "Khi đã arm có thể yêu cầu thêm",
@@ -1927,7 +1928,10 @@
         "servoInUse": "Đầu ra {{n}} do bộ lái tự động điều khiển và không thể đặt bằng tay",
         "auxMissing": "{{name}} không phải chức năng phụ trên phương tiện này",
         "unbound": "Chưa thiết lập cho phương tiện nào",
-        "otherVehicle": "Được thiết lập cho {{was}}, không phải {{now}} này"
+        "otherVehicle": "Được thiết lập cho {{was}}, không phải {{now}} này",
+        "rule": "Tắt khi {{rule}}",
+        "ruleUnknown": "Tắt: chưa thể kiểm tra {{rule}} cho đến khi phương tiện báo cáo",
+        "vehicleChanged": "Hiện một phương tiện khác đang hoạt động"
       },
       "remap": "Nhấp để gán lại",
       "remapHint": "Được thiết lập cho {{was}}. Kiểm tra cài đặt rồi nhấn Xong để dùng trên {{now}} này.",
@@ -1943,7 +1947,97 @@
         "notTemplate": "Tệp này không phải bảng điều khiển",
         "name": "Lưu với tên",
         "nameHelp": "Tên trong mục bảng đã lưu của menu Tiện ích"
-      }
+      },
+      "confirmHelp": {
+        "none": "Gửi ngay khi nhấp lần đầu",
+        "click": "Nhấp, rồi nhấp lại trong vòng 3 s",
+        "hold": "Nhấn giữ cho đến khi nút đầy",
+        "slide": "Trượt để gửi"
+      },
+      "holding": "Tiếp tục giữ…",
+      "tab": {
+        "action": "Hành động",
+        "look": "Giao diện",
+        "rules": "Quy tắc"
+      },
+      "press": "Nhấn",
+      "pressOpt": {
+        "once": "Một lần",
+        "toggle": "Luân phiên",
+        "steps": "Chuỗi"
+      },
+      "pressHelp": {
+        "once": "Mỗi lần nhấn sẽ gửi hành động",
+        "toggle": "Mỗi lần nhấn luân phiên giữa hai hành động, như Release và Close",
+        "steps": "Một lần nhấn gửi nhiều hành động theo thứ tự, có khoảng chờ giữa các hành động"
+      },
+      "toggleThen": "Mỗi lần nhấn thứ hai",
+      "toggleFollows": "Nút theo dõi những gì phương tiện báo cáo: khi hành động đầu tiên đang có hiệu lực, nút hiển thị và gửi hành động này.",
+      "toggleRemembers": "Phương tiện không báo cáo hành động này, nên nút luân phiên theo các lần nhấn của bạn.",
+      "seq": {
+        "step": "Bước {{n}}",
+        "after": "sau",
+        "s": "s",
+        "wait": "Chờ (giây)",
+        "remove": "Xóa bước",
+        "add": "Thêm bước",
+        "running": "Bước {{n}} / {{of}}…",
+        "clickToStop": "Đang chạy. Nhấp để dừng trước bước tiếp theo",
+        "stopped": "Chuỗi đã dừng trước bước {{n}}",
+        "failed": "Chuỗi đã dừng ở bước {{n}}: {{why}}",
+        "stoppedShort": "chuỗi đã bị dừng"
+      },
+      "key": "Phím",
+      "keyNone": "Không có",
+      "keyListen": "Nhấn một phím…",
+      "keyClear": "Xóa phím",
+      "keyBad": "Dùng một chữ cái, một chữ số hoặc F1–F12, có thể kèm Ctrl, Alt hoặc Shift",
+      "keyTaken": "{{key}} đã là phím tắt của ứng dụng",
+      "keyClash": "Cũng được nhấn bởi: {{names}}",
+      "litWhen": "Sáng khi",
+      "litWhenToggle": "Hành động đầu tiên có hiệu lực khi",
+      "lit": {
+        "servo": "Sáng khi đầu ra {{n}} báo {{pwm}} µs (±{{tol}})",
+        "relay": "Sáng khi rơle {{n}} đang bật",
+        "armed": "Sáng khi đã armed",
+        "mode": "Sáng khi phương tiện ở chế độ này",
+        "none": "Phương tiện không báo cáo hành động này: thêm quy tắc để nút sáng"
+      },
+      "offWhen": "Tắt khi",
+      "offHelp": "Nút tắt khi có quy tắc nào đó đúng, hoặc khi không đọc được giá trị của quy tắc. Di chuột vào nút để xem quy tắc nào.",
+      "rule": {
+        "custom": "Quy tắc",
+        "add": "Thêm quy tắc",
+        "remove": "Xóa quy tắc",
+        "value": "Giá trị",
+        "number": "Số",
+        "op": "So sánh",
+        "than": "Giá trị so sánh",
+        "is": "bằng",
+        "isNot": "không bằng",
+        "isArmed": "Đã armed",
+        "isNotArmed": "Chưa armed",
+        "src": {
+          "armed": "Đã armed",
+          "mode": "Chế độ bay",
+          "servo": "Đầu ra servo",
+          "rc": "Đầu vào RC",
+          "relay": "Rơle",
+          "field": "Mọi giá trị"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Rơle {{n}}"
+        },
+        "armed": "đã armed",
+        "notArmed": "chưa armed",
+        "relayOn": "rơle {{n}} đang bật",
+        "relayOff": "rơle {{n}} đang tắt",
+        "modeIs": "chế độ là {{mode}}",
+        "modeIsNot": "chế độ không phải {{mode}}"
+      },
+      "notSent": "Chưa gửi"
     }
   },
   "tools": {

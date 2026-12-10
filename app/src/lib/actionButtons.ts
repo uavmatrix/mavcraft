@@ -14,6 +14,9 @@
 //   checked again at the moment of sending.
 import type { VehicleProfile } from "./core";
 import { DANGER_MODES, SAFE_MODES, type Action as SafetyAction } from "./safety";
+import { blockingRule, cleanCond, cleanConds, test, type Cond } from "./buttonRules";
+import type { Telemetry } from "./core";
+import { keyAction } from "./windowKeys";
 import { acceptsSetServo, auxAllowed, auxName, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT } from "./outputs";
 
 export type ButtonAction =
@@ -32,10 +35,21 @@ export type ButtonAction =
 
 export type ActionType = ButtonAction["type"];
 
-/** How a press is confirmed: at once, a second click within 3 s, or a slide. */
-export type Confirm = "none" | "click" | "slide";
-export const CONFIRMS: Confirm[] = ["none", "click", "slide"];
-const RANK: Record<Confirm, number> = { none: 0, click: 1, slide: 2 };
+/** How a press is confirmed: at once, a second click within 3 s, pressed and held, or a slide. */
+export type Confirm = "none" | "click" | "hold" | "slide";
+export const CONFIRMS: Confirm[] = ["none", "click", "hold", "slide"];
+const RANK: Record<Confirm, number> = { none: 0, click: 1, hold: 2, slide: 3 };
+/** How long a "hold" press must be held, ms. */
+export const HOLD_MS = 800;
+
+/** A later step of a sequence button: wait, then send. */
+export interface Step {
+  action: ButtonAction;
+  /** Seconds to wait after the step before it, 0 to 60. */
+  wait: number;
+}
+export const MAX_STEPS = 4;
+export const MAX_WAIT = 60;
 
 export interface ActionButton {
   id: string;
@@ -55,7 +69,29 @@ export interface ActionButton {
    * number can mean something else there.
    */
   for?: string;
+  /**
+   * Toggle: presses alternate between `action` and this one. Which comes next
+   * follows what the vehicle reports (a servo at its PWM, a relay on, a mode)
+   * and, where it reports nothing, the last press.
+   */
+  toggle?: { action: ButtonAction; label?: string };
+  /** Sequence: after `action`, these steps in order, each after its wait. Not with `toggle`. */
+  steps?: Step[];
+  /** Lit when this holds, instead of the action's own feedback. */
+  litWhen?: Cond;
+  /** Off while any of these holds (or its value isn't known), with the rule as the reason. */
+  offWhen?: Cond[];
+  /** Keyboard key that presses the button ("G", "Shift+R", "F5"); confirmation still applies. */
+  key?: string;
 }
+
+/** Every action the button can send: its own, the toggle's and the sequence's. */
+export function actionsOf(b: Pick<ActionButton, "action" | "toggle" | "steps">): ButtonAction[] {
+  return [b.action, ...(b.toggle ? [b.toggle.action] : []), ...(b.steps ?? []).map((s) => s.action)];
+}
+
+/** Whether the button sends something whose meaning depends on the vehicle type (so it carries `for`). */
+export const isSpecific = (b: Pick<ActionButton, "action" | "toggle" | "steps">) => actionsOf(b).some((a) => SPECIFIC.has(a.type));
 
 /** Actions whose meaning depends on the vehicle they were set up for. */
 export const SPECIFIC: ReadonlySet<ActionType> = new Set(["mode", "servo", "relay", "aux"]);
@@ -306,7 +342,8 @@ export function relayTarget(a: Extract<ButtonAction, { type: "relay" }>, relayOn
 }
 
 /** Whether the button's effect is what the vehicle is doing now (lit buttons). */
-export function isActive(a: ButtonAction, p: VehicleProfile | null, mode: string | undefined, armed: boolean, relayOn: number): boolean {
+export function isActive(a: ButtonAction, p: VehicleProfile | null, mode: string | undefined, armed: boolean, relayOn: number, servo?: number[]): boolean {
+  if (a.type === "servo") return servoAt(a, servo) === true;
   if (!mode && a.type !== "relay") return false;
   switch (a.type) {
     case "mode":
@@ -328,6 +365,137 @@ export function isActive(a: ButtonAction, p: VehicleProfile | null, mode: string
   }
 }
 
+/** How far SERVO_OUTPUT_RAW may be from a button's PWM and still count as there, µs. */
+export const SERVO_TOLERANCE = 25;
+
+/** Whether the output reports the button's PWM; undefined while it reports nothing. */
+export function servoAt(a: Extract<ButtonAction, { type: "servo" }>, servo: number[] | undefined): boolean | undefined {
+  const now = servo?.[a.channel - 1];
+  if (!now) return undefined;
+  return Math.abs(now - a.pwm) <= SERVO_TOLERANCE;
+}
+
+/**
+ * Whether the vehicle reports being in the state this action puts it in, for
+ * toggles: undefined when it reports nothing we can tell it from (aux
+ * functions, a photo, a takeoff).
+ */
+export function reportsDone(a: ButtonAction, p: VehicleProfile | null, t: Telemetry | null | undefined): boolean | undefined {
+  if (!t) return undefined;
+  switch (a.type) {
+    case "servo":
+      return servoAt(a, t.servo);
+    case "relay": {
+      const bit = 1 << a.instance;
+      // Before RELAY_STATUS (no presence bits) or for a relay the vehicle doesn't have: unknown.
+      if (a.state === "toggle" || !(t.relay_present & bit)) return undefined;
+      return ((t.relay_on & bit) !== 0) === (a.state === "on");
+    }
+    case "arm":
+      return t.armed;
+    case "disarm":
+      return !t.armed;
+    case "mode":
+    case "rtl":
+    case "hold":
+    case "mission":
+      return isActive(a, p, t.mode, t.armed, t.relay_on);
+    case "land":
+      return p?.commands.land?.type === "mode" ? isActive(a, p, t.mode, t.armed, t.relay_on) : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** For a toggle, whether its first action is in effect: the vehicle's report, else `litWhen`, else the last press (`last`). */
+export function toggleOn(b: ActionButton, p: VehicleProfile | null, t: Telemetry | null | undefined, last: boolean | undefined): boolean {
+  if (b.litWhen) {
+    const r = test(b.litWhen, t);
+    if (r !== undefined) return r;
+  }
+  return reportsDone(b.action, p, t) ?? last ?? false;
+}
+
+/** The action the next press sends: a toggle's second action while its first is in effect. */
+export function nextAction(b: ActionButton, on: boolean): { action: ButtonAction; second: boolean } {
+  return b.toggle && on ? { action: b.toggle.action, second: true } : { action: b.action, second: false };
+}
+
+/** Whether the button is lit: its own rule, a toggle's state, or the action's feedback. */
+export function isLit(b: ActionButton, p: VehicleProfile | null, t: Telemetry | null | undefined, last?: boolean): boolean {
+  if (b.toggle) return toggleOn(b, p, t, last);
+  if (b.litWhen) return test(b.litWhen, t) === true;
+  return !!t && isActive(b.action, p, t.mode, t.armed, t.relay_on, t.servo);
+}
+
+/** The actions one press sends, in order: one, or a whole sequence. */
+export function pressActions(b: ActionButton, on: boolean): ButtonAction[] {
+  if (b.steps?.length && !b.toggle) return actionsOf({ action: b.action, steps: b.steps });
+  return [nextAction(b, on).action];
+}
+
+/**
+ * Whether the whole button can be pressed now: its "off when" rules, then
+ * every action the press will send (all steps of a sequence must fit now, so
+ * it doesn't stop halfway). A toggle also checks its other action, so a
+ * button that half fits the vehicle asks to be remapped.
+ */
+export function buttonAvailability(b: ActionButton, c: ButtonCtx, t: Telemetry | null | undefined, on: boolean): Avail {
+  const sends = pressActions(b, on);
+  for (const a of b.toggle ? [...sends, nextAction(b, !on).action] : sends) {
+    const av = availability(a, c, b.for);
+    if (av.ok) continue;
+    // A later step's arming state is checked when it is sent: Arm, wait, Disarm must be able to start.
+    if (a !== sends[0] && sends.includes(a) && ARMING_STATE.has(av.why)) continue;
+    if (sends.includes(a) || needsRemap(av)) return av;
+  }
+  // Disarm stays possible on a rule's value we can't read: it is the way out.
+  const r = c.seen ? blockingRule(b.offWhen, t) : null;
+  if (r && !(r.unknown && sends.every((a) => a.type === "disarm"))) return no(r.unknown ? "ruleUnknown" : "rule", { cond: r.cond });
+  return OK;
+}
+
+/** Reasons that only say the vehicle is (not) armed now. */
+const ARMING_STATE: ReadonlySet<string> = new Set(["notArmed", "alreadyArmed"]);
+
+/** What one press asks for: the strongest confirmation of the actions it sends. */
+export function pressConfirm(b: ActionButton, c: Pick<ButtonCtx, "armed" | "servoFn">, on: boolean): Confirm {
+  return pressActions(b, on).reduce<Confirm>((m, a) => {
+    const n = effectiveConfirm({ action: a, confirm: b.confirm }, c);
+    return RANK[n] > RANK[m] ? n : m;
+  }, "none");
+}
+
+/** The lowest confirmation any press of the button can need (for the editor). */
+export function buttonFloor(b: Pick<ActionButton, "action" | "toggle" | "steps">): Confirm {
+  return actionsOf(b).reduce<Confirm>((m, a) => {
+    const n = floorConfirm(a);
+    return RANK[n] > RANK[m] ? n : m;
+  }, "none");
+}
+
+// ------------------------------------------------------------ keys
+
+const KEY = /^((Ctrl|Alt|Shift)\+)*([A-Z0-9]|F([1-9]|1[0-2]))$/;
+
+/** The key a keydown names, as stored ("Shift+R"), or null for a key a button can't use. */
+export function keyName(e: { key: string; code?: string; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }): string | null {
+  if (e.metaKey) return null;
+  // `code` keeps Shift+1 as "1" on any layout.
+  const base = /^Key[A-Z]$/.test(e.code ?? "") ? e.code!.slice(3) : /^Digit\d$/.test(e.code ?? "") ? e.code!.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  const k = `${e.ctrlKey ? "Ctrl+" : ""}${e.altKey ? "Alt+" : ""}${e.shiftKey ? "Shift+" : ""}${base}`;
+  return KEY.test(k) ? k : null;
+}
+
+/** Whether the app already uses this key (views 1-5, H, V, F, F11, Ctrl+K) in any window. */
+export function reservedKey(k: string): boolean {
+  const parts = k.split("+");
+  const key = parts[parts.length - 1];
+  const e = { key, ctrlKey: parts.includes("Ctrl"), metaKey: false, altKey: parts.includes("Alt") };
+  const c = { popout: true, inField: false, paletteOpen: false, overlay: false };
+  return !!keyAction(e, c) || !!keyAction({ ...e, key: key.toLowerCase() }, c) || !!keyAction(e, { ...c, popout: false });
+}
+
 // ------------------------------------------------------------ stored data
 
 /** A button from a file or old settings, or null when it can't be one. Unknown fields are dropped. */
@@ -336,15 +504,45 @@ export function cleanButton(x: unknown, id: string): ActionButton | null {
   const b = x as Record<string, unknown>;
   const a = cleanAction(b.action);
   if (!a) return null;
+  const toggle = cleanToggle(b.toggle);
+  // A button is a toggle or a sequence, never both.
+  const steps = toggle ? undefined : cleanSteps(b.steps);
+  const litWhen = cleanCond(b.litWhen) ?? undefined;
+  const offWhen = cleanConds(b.offWhen);
   return {
     id: typeof b.id === "string" && b.id ? b.id : id,
     action: a,
     ...(typeof b.label === "string" && b.label.trim() ? { label: b.label.slice(0, 40) } : {}),
     ...(isIcon(b.icon) ? { icon: b.icon } : {}),
     ...(isColor(b.color) ? { color: b.color } : {}),
-    ...(b.confirm === "click" || b.confirm === "slide" ? { confirm: b.confirm } : {}),
-    ...(SPECIFIC.has(a.type) && typeof b.for === "string" && KIND_KEY.test(b.for) ? { for: b.for } : {}),
+    ...(b.confirm === "click" || b.confirm === "hold" || b.confirm === "slide" ? { confirm: b.confirm } : {}),
+    ...(toggle ? { toggle } : {}),
+    ...(steps ? { steps } : {}),
+    ...(litWhen ? { litWhen } : {}),
+    ...(offWhen ? { offWhen } : {}),
+    ...(typeof b.key === "string" && KEY.test(b.key) && !reservedKey(b.key) ? { key: b.key } : {}),
+    ...(isSpecific({ action: a, toggle, steps }) && typeof b.for === "string" && KIND_KEY.test(b.for) ? { for: b.for } : {}),
   };
+}
+
+function cleanToggle(x: unknown): ActionButton["toggle"] | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const o = x as Record<string, unknown>;
+  const action = cleanAction(o.action);
+  if (!action) return undefined;
+  return { action, ...(typeof o.label === "string" && o.label.trim() ? { label: o.label.slice(0, 40) } : {}) };
+}
+
+function cleanSteps(x: unknown): Step[] | undefined {
+  if (!Array.isArray(x)) return undefined;
+  const out: Step[] = [];
+  for (const s of x.slice(0, MAX_STEPS)) {
+    const o = (s ?? {}) as Record<string, unknown>;
+    const action = cleanAction(o.action);
+    const wait = typeof o.wait === "number" && o.wait >= 0 && o.wait <= MAX_WAIT ? Math.round(o.wait * 10) / 10 : null;
+    if (action && wait !== null) out.push({ action, wait });
+  }
+  return out.length ? out : undefined;
 }
 
 const int = (v: unknown, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : null);

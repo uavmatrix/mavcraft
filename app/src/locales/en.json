@@ -2007,7 +2007,8 @@
       "confirm": "Confirm",
       "confirmOpt": {
         "none": "Instant",
-        "click": "Click twice",
+        "click": "2 clicks",
+        "hold": "Hold",
         "slide": "Slide"
       },
       "confirmFloor": "This action always needs at least: {{min}}",
@@ -2093,7 +2094,10 @@
         "servoInUse": "Output {{n}} is driven by the autopilot and can't be set by hand",
         "auxMissing": "{{name}} is not an aux function on this vehicle",
         "unbound": "Not set up for a vehicle yet",
-        "otherVehicle": "Set up for {{was}}, not this {{now}}"
+        "otherVehicle": "Set up for {{was}}, not this {{now}}",
+        "rule": "Off while {{rule}}",
+        "ruleUnknown": "Off: {{rule}} can't be checked until the vehicle reports it",
+        "vehicleChanged": "Another vehicle is active now"
       },
       "remap": "Click to remap it",
       "remapHint": "Set up for {{was}}. Check the settings, then press Done to use it on this {{now}}.",
@@ -2109,7 +2113,97 @@
         "notTemplate": "This file is not a control panel",
         "name": "Saved as",
         "nameHelp": "The name in the Gadget menu's saved panels"
-      }
+      },
+      "confirmHelp": {
+        "none": "Sends on the first click",
+        "click": "Click, then click again within 3 s",
+        "hold": "Press and hold until the button fills",
+        "slide": "Slide across to send"
+      },
+      "holding": "Keep holding…",
+      "tab": {
+        "action": "Action",
+        "look": "Look",
+        "rules": "Rules"
+      },
+      "press": "Press",
+      "pressOpt": {
+        "once": "Once",
+        "toggle": "Toggle",
+        "steps": "Sequence"
+      },
+      "pressHelp": {
+        "once": "Each press sends the action",
+        "toggle": "Presses alternate between two actions, such as Release and Close",
+        "steps": "One press sends several actions in order, with a wait between them"
+      },
+      "toggleThen": "Every other press",
+      "toggleFollows": "The button follows what the vehicle reports: while the first action is in effect it shows and sends this one.",
+      "toggleRemembers": "The vehicle doesn't report this action, so the button alternates on your presses.",
+      "seq": {
+        "step": "Step {{n}}",
+        "after": "after",
+        "s": "s",
+        "wait": "Wait in seconds",
+        "remove": "Remove step",
+        "add": "Add step",
+        "running": "Step {{n}} of {{of}}…",
+        "clickToStop": "Running. Click to stop before the next step",
+        "stopped": "Sequence stopped before step {{n}}",
+        "failed": "Sequence stopped at step {{n}}: {{why}}",
+        "stoppedShort": "the sequence was stopped"
+      },
+      "key": "Key",
+      "keyNone": "None",
+      "keyListen": "Press a key…",
+      "keyClear": "Remove key",
+      "keyBad": "Use a letter, a digit or F1–F12, with Ctrl, Alt or Shift if you like",
+      "keyTaken": "{{key}} is already an app shortcut",
+      "keyClash": "Also pressed by: {{names}}",
+      "litWhen": "Lit when",
+      "litWhenToggle": "First action in effect when",
+      "lit": {
+        "servo": "Lit while output {{n}} reports {{pwm}} µs (±{{tol}})",
+        "relay": "Lit while relay {{n}} is on",
+        "armed": "Lit while armed",
+        "mode": "Lit while the vehicle is in this mode",
+        "none": "The vehicle doesn't report this action: add a rule to light it"
+      },
+      "offWhen": "Off when",
+      "offHelp": "The button is off while any rule holds, or while a rule's value can't be read. Hover the button to see which.",
+      "rule": {
+        "custom": "Rule",
+        "add": "Add rule",
+        "remove": "Remove rule",
+        "value": "Value",
+        "number": "Number",
+        "op": "Compare",
+        "than": "Value to compare with",
+        "is": "is",
+        "isNot": "is not",
+        "isArmed": "Armed",
+        "isNotArmed": "Not armed",
+        "src": {
+          "armed": "Armed",
+          "mode": "Flight mode",
+          "servo": "Servo output",
+          "rc": "RC input",
+          "relay": "Relay",
+          "field": "Any value"
+        },
+        "of": {
+          "servo": "Servo {{n}}",
+          "rc": "RC {{n}}",
+          "relay": "Relay {{n}}"
+        },
+        "armed": "armed",
+        "notArmed": "not armed",
+        "relayOn": "relay {{n}} is on",
+        "relayOff": "relay {{n}} is off",
+        "modeIs": "the mode is {{mode}}",
+        "modeIsNot": "the mode is not {{mode}}"
+      },
+      "notSent": "Not sent"
     }
   },
   "tools": {
