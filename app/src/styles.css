@@ -558,3 +558,10 @@ input, select, textarea { user-select: text; }
 .osd-tag { position: absolute; display: flex; align-items: center; gap: 4px; margin-left: 5px; pointer-events: none; }
 .osd-tag > * { font-size: 10px; line-height: 14px; padding: 0 4px; border-radius: 3px; background: var(--primary); color: var(--primary-fg); }
 .osd-tag > .num { background: rgb(0 0 0 / 70%); color: #fff; font-family: var(--font-mono); }
+
+/* Tap to aim: a ring that grows and fades where the video was clicked. */
+@keyframes tap-aim-ring {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1.4); opacity: 0; }
+}
+.tap-aim-ring { animation: tap-aim-ring 650ms ease-out forwards; }

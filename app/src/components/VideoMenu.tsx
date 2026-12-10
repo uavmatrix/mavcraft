@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Circle,
   CircleDot,
+  Crosshair,
   ExternalLink,
   LogIn,
   Eye,
@@ -51,6 +52,7 @@ import {
   MAX_STREAMS,
   recentSources,
 } from "../lib/video";
+import { DEFAULT_HFOV, FOV_CHOICES, setTapAim } from "../lib/tapAim";
 import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
 
@@ -123,6 +125,7 @@ export function VideoMenu() {
   const aspect = target ? s.settings.videoAspect[target] : undefined;
   const senders = target ? s.videoSenders[target] : undefined;
   const statsShown = !!target && s.settings.videoStats.includes(target);
+  const tapAimOn = !!target && s.settings.videoTapAim.includes(target);
 
   return (
     <div
@@ -239,6 +242,22 @@ export function VideoMenu() {
         {t("video.stats.menu")}
         {statsShown && <Check size={13} className="ms-auto text-muted" />}
       </Item>
+      <Item icon={Crosshair} disabled={!target} onClick={() => (target && setTapAim(target, !tapAimOn), close())}>
+        {t("video.tapAim.menu")}
+        {tapAimOn && <Check size={13} className="ms-auto text-muted" />}
+      </Item>
+      {tapAimOn && (
+        <Sub icon={Crosshair} label={t("video.tapAim.fov")}>
+          <Item icon={s.settings.tapAimFov === null ? Check : Circle} onClick={() => (s.setSettings({ tapAimFov: null }), close())}>
+            {t("video.tapAim.fovAuto", { deg: DEFAULT_HFOV })}
+          </Item>
+          {FOV_CHOICES.map((d) => (
+            <Item key={d} icon={s.settings.tapAimFov === d ? Check : Circle} onClick={() => (s.setSettings({ tapAimFov: d }), close())}>
+              {t("video.tapAim.fovDeg", { deg: d })}
+            </Item>
+          ))}
+        </Sub>
+      )}
       <Sub icon={RectangleHorizontal} label={t("video.aspect")} disabled={!target}>
         <Item icon={!aspect ? Check : Circle} onClick={() => target && setAspect(target, null)}>
           {t("video.aspectAuto")}

@@ -137,6 +137,10 @@ export interface Settings {
   videoAspect: Record<string, number>;
   /** Streams (by URL) that show the live stats overlay: fps, resolution, bitrate, loss and so on. Off by default. */
   videoStats: string[];
+  /** Streams (by URL) where a click aims the gimbal at that spot. Off by default. */
+  videoTapAim: string[];
+  /** Horizontal field of view for tap to aim, degrees; null: the camera's own, else 70°. */
+  tapAimFov: number | null;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
   videoSource: Record<string, string>;
   /** Container for new recordings. */
@@ -301,6 +305,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoWindowHud: false,
   videoAspect: {},
   videoStats: [],
+  videoTapAim: [],
+  tapAimFov: null,
   videoSource: {},
   recordFormat: "mp4",
   recordAutoDelete: false,
