@@ -580,6 +580,16 @@ impl Gcs {
                             text = Some(st);
                         }
                     }
+                } else if e.link_id == src.id
+                    && matches!(
+                        msg,
+                        MavMessage::NAMED_VALUE_FLOAT(_) | MavMessage::NAMED_VALUE_INT(_)
+                    )
+                {
+                    // A companion computer's named values belong to the
+                    // vehicle too; its state and link health stay the
+                    // autopilot's.
+                    e.state.latest.insert(msg);
                 }
             }
         }

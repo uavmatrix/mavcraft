@@ -53,6 +53,21 @@ fn said(gcs: &Gcs, from: usize, text: &str) -> bool {
         .any(|m| m.text == text)
 }
 
+/// Whether a release ref like `Copter-4.7.3` is at least `major.minor`.
+fn release_at_least(r: &str, major: u32, minor: u32) -> bool {
+    let v = r.rsplit('-').next().unwrap_or("");
+    let mut it = v.split('.').map(|x| x.parse::<u32>().unwrap_or(0));
+    let (a, b) = (it.next().unwrap_or(0), it.next().unwrap_or(0));
+    (a, b) >= (major, minor)
+}
+
+#[test]
+fn release_versions() {
+    assert!(release_at_least("Copter-4.7.3", 4, 7));
+    assert!(release_at_least("Copter-5.0.0", 4, 7));
+    assert!(!release_at_least("Copter-4.6.2", 4, 7));
+}
+
 #[test]
 fn ardupilot_lua_scripting_sitl() {
     let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
@@ -187,9 +202,16 @@ fn ardupilot_lua_scripting_sitl() {
     println!("named values: {v:?}");
     assert!(v[0].unwrap() > 20.0);
     assert_eq!(v[1], Some(1500.0));
-    let has_int = v[2].is_some();
+    // The release from the banner ("Copter-4.7.3"): 4.7 and later must send the int.
+    let has_int = release_at_least(&refs[0], 4, 7);
     if has_int {
-        assert!(v[2].unwrap() >= 1.0);
+        wait_until("the named int", Duration::from_secs(10), || {
+            gcs.field_values(&keys[2..]).iter().all(|v| v.is_some())
+        });
+        let n = gcs.field_values(&keys[2..])[0].unwrap();
+        assert!(n >= 1.0, "mc_count {n}");
+    } else {
+        println!("{}: no gcs:send_named_int, int check skipped", refs[0]);
     }
     let cat = gcs.field_catalog();
     let temp = cat

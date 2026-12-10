@@ -922,6 +922,14 @@ impl Gcs {
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
                 MavMessage::STATUSTEXT(_) => {}
+                // A companion computer's named values: kept with the
+                // vehicle's, without touching its state or link health.
+                MavMessage::NAMED_VALUE_FLOAT(_) | MavMessage::NAMED_VALUE_INT(_) => {
+                    if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                        self.inner.state.lock().unwrap().latest.insert(&msg);
+                    }
+                    return;
+                }
                 // Camera components announce their streams, and answer the
                 // commands sent to them; pass these to waiters only.
                 // Their file servers answer too (camera definition files).
