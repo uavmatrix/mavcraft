@@ -177,6 +177,7 @@ jobs:
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_battery -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture

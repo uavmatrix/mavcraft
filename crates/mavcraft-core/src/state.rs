@@ -78,6 +78,14 @@ pub struct Telemetry {
     pub battery_current: f32,
     /// -1 when unknown
     pub battery_remaining: i8,
+    /// The first battery reports its cells one by one (BATTERY_STATUS id 0):
+    /// the lowest cell and the gap to the highest, V.
+    pub has_cells: bool,
+    pub battery_cell_min: f32,
+    pub battery_cell_spread: f32,
+    /// The first battery's temperature, °C.
+    pub has_battery_temp: bool,
+    pub battery_temp: f32,
 
     // Home
     pub home_lat: f64,
@@ -374,6 +382,9 @@ impl VehicleState {
         fin(&mut t.xtrack_error);
         fin(&mut t.battery2_voltage);
         fin(&mut t.battery2_current);
+        fin(&mut t.battery_cell_min);
+        fin(&mut t.battery_cell_spread);
+        fin(&mut t.battery_temp);
         fin(&mut t.aoa);
         fin(&mut t.ssa);
         fin(&mut t.ekf_vel_var);
@@ -538,6 +549,20 @@ impl VehicleState {
                 t.has_nav = true;
                 t.alt_error = n.alt_error;
                 t.xtrack_error = n.xtrack_error;
+            }
+            MavMessage::BATTERY_STATUS(b) if b.id == 0 => {
+                let cells = crate::battery::cells_of(b);
+                t.has_cells = !cells.is_empty();
+                if t.has_cells {
+                    let lo = cells.iter().copied().fold(f32::INFINITY, f32::min);
+                    let hi = cells.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                    t.battery_cell_min = lo;
+                    t.battery_cell_spread = hi - lo;
+                }
+                t.has_battery_temp = b.temperature != i16::MAX;
+                if t.has_battery_temp {
+                    t.battery_temp = b.temperature as f32 / 100.0;
+                }
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 1 => {
                 // Cells in mV, u16::MAX = not present.

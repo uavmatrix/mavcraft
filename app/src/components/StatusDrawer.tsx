@@ -15,9 +15,10 @@ import { useUnits } from "../lib/units";
 import { GROUPS, STATUS_FIELDS, TEXT_ROWS, buildRows, filterRows, rawValues, shapeOf, type Snapshot, type StatusGroup, type StatusRow } from "../lib/status";
 import { pinnedKeys } from "../lib/quickValues";
 import { addGadget, pinValue, unpinValue } from "./Gadgets";
+import { BatteryList } from "./BatteryPanel";
 import { GADGET_KINDS, Item, MenuBox, Sep } from "./GadgetMenu";
 
-export const useStatusPrefs = definePrefs("status", { collapsed: [] as string[] });
+export const useStatusPrefs = definePrefs("status", { collapsed: [] as string[], tab: "values" as StatusTab });
 
 /** Where raw MAVLink values come from; replaceable for screenshots and tests. */
 export const statusSource: { catalog: () => Promise<MsgFields[]> } = { catalog: mavCatalog };
@@ -31,7 +32,30 @@ const PAINT_MS = 250;
 
 type VItem = { kind: "head"; group: StatusGroup; count: number; top: number } | { kind: "row"; row: StatusRow; top: number };
 
+export type StatusTab = "values" | "batteries";
+
+/** Every value the vehicle reports, or its batteries in detail. */
 export function StatusDrawer() {
+  const { t } = useTranslation();
+  const tab = useStatusPrefs((s) => s.tab);
+  const setPrefs = useStatusPrefs((s) => s.set);
+  return (
+    <div className="h-full flex flex-col">
+      <div className="px-3 pt-2.5 flex">
+        <div className="seg w-full" role="tablist" aria-label={t("status.tabs")}>
+          {(["values", "batteries"] as StatusTab[]).map((k) => (
+            <button key={k} role="tab" aria-selected={tab === k} className="flex-1" data-on={tab === k} onClick={() => setPrefs({ tab: k })}>
+              {t(`status.tab.${k}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex-1 min-h-0">{tab === "batteries" ? <BatteryList /> : <ValuesPane />}</div>
+    </div>
+  );
+}
+
+function ValuesPane() {
   const { t, i18n } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}${u.temp}`); // units change the row units
   const [q, setQ] = useState("");

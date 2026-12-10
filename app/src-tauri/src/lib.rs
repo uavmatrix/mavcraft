@@ -1101,6 +1101,19 @@ async fn proximity_state(state: State<'_, AppState>) -> CmdResult<ProximityView>
         .unwrap_or_default())
 }
 
+// ------------------------------------------------------------------ batteries
+
+/// Every battery of the active vehicle (cells, temperature, time left and
+/// what smart batteries say about themselves). Polled while the battery
+/// panel or the battery logbook is open.
+#[tauri::command]
+async fn batteries(state: State<'_, AppState>) -> CmdResult<mavcraft_core::battery::BatteriesView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.batteries())
+        .await
+        .unwrap_or_default())
+}
+
 // ------------------------------------------------------------------ serial ports
 
 /// The ArduPilot serial ports carrying this link, and the board (for its
@@ -1962,6 +1975,7 @@ pub fn run() {
             aux_function,
             payload_state,
             proximity_state,
+            batteries,
             payload_search,
             transponder_state,
             serial_ports_gcs,

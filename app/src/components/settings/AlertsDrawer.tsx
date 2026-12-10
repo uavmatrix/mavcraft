@@ -154,6 +154,9 @@ export function AlertsDrawer() {
       <Row label={t("alerts.battCritV")} help={t("alerts.battVHelp")}>
         <NumField value={a.battCritV} step={0.1} digits={2} unit="V" onCommit={(v) => a.set({ battCritV: v })} />
       </Row>
+      <Row label={t("alerts.cellSpreadV")} help={t("alerts.cellSpreadHelp")}>
+        <NumField value={a.cellSpreadV} step={0.05} digits={2} unit="V" onCommit={(v) => a.set({ cellSpreadV: v })} />
+      </Row>
       <Row label={t("alerts.rssiLow")}>
         <NumField value={a.rssiLow} digits={0} max={100} unit="%" onCommit={(v) => a.set({ rssiLow: v })} />
       </Row>
