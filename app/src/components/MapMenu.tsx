@@ -376,7 +376,10 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setPos({ left: Math.max(8, Math.min(x + 16, window.innerWidth - r.width - 8)), top: Math.max(8, Math.min(y - 20, window.innerHeight - r.height - 8)) });
+    // Beside the centre, on the side with more room, clear of a small circle.
+    const gap = 150;
+    const left = x > window.innerWidth / 2 ? x - gap - r.width : x + gap;
+    setPos({ left: Math.max(8, Math.min(left, window.innerWidth - r.width - 8)), top: Math.max(8, Math.min(y - r.height / 2, window.innerHeight - r.height - 8)) });
   }, [x, y]);
 
   const radiusOk = Number(radiusText) >= MIN_ORBIT_RADIUS && Number(radiusText) <= MAX_ORBIT_RADIUS;
@@ -387,7 +390,7 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
       role="dialog"
       aria-label={t("mapMenu.orbitCard.title")}
       data-orbit-card
-      className="fixed z-1900 panel bg-panel shadow-2xl w-[300px] text-[12px]"
+      className="fixed z-1900 panel bg-panel shadow-2xl w-[330px] text-[12px]"
       style={pos}
       onSubmit={(e) => {
         e.preventDefault();
@@ -427,7 +430,7 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
           <span className="text-dim">m</span>
         </span>
         <span className="text-muted">{t("mapMenu.orbitCard.direction")}</span>
-        <span className="seg w-fit">
+        <span className="seg w-fit whitespace-nowrap">
           <button type="button" data-on={cw} onClick={() => set({ orbitCw: true })} title={t("mapMenu.orbitCard.cw")}>
             <RotateCw size={12} className="inline -mt-0.5 me-1" />
             {t("mapMenu.orbitCard.cw")}
