@@ -3,6 +3,7 @@
 // units and limits come from ACFLY's source; the core checks every write
 // against the same limits and reads the value back (crates/mavcraft-core/src/acfly.rs).
 import { useTranslation } from "react-i18next";
+import { useSyncExternalStore } from "react";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
@@ -12,12 +13,58 @@ import { Fold } from "../../../components/Fold";
 import { Lead } from "../common";
 
 function write(name: string, value: number) {
-  void run(core.setParam(name, value), "params.saved", { name, value });
+  return run(core.setParam(name, value), "params.saved", { name, value });
+}
+
+// Bit edits still on their way to the vehicle, by parameter. Each bit row
+// builds on these, so quick clicks on several bits of one mask add up instead
+// of each starting from the last value the vehicle reported.
+const pendingBits = new Map<string, number>();
+const pendingSubs = new Set<() => void>();
+function subscribePending(cb: () => void) {
+  pendingSubs.add(cb);
+  return () => pendingSubs.delete(cb);
+}
+function setPending(name: string, value: number | undefined) {
+  if (value === undefined) pendingBits.delete(name);
+  else pendingBits.set(name, value);
+  pendingSubs.forEach((cb) => cb());
+}
+
+// One write per mask at a time: the core reads each write back, and a second
+// write of the same parameter in flight would look like the first one failed.
+const writing = new Set<string>();
+async function sendBits(name: string) {
+  writing.add(name);
+  let sent: number | undefined;
+  try {
+    for (let v = pendingBits.get(name); v !== undefined && v !== sent; v = pendingBits.get(name)) {
+      sent = v;
+      if ((await write(name, v)) === undefined) break; // refused: show the vehicle's value again
+    }
+  } finally {
+    writing.delete(name);
+    setPending(name, undefined);
+  }
+}
+
+/** A bitmask parameter and a setter that switches one bit on top of edits still being written. */
+function useBits(name: string): [number | undefined, (bit: number, on: boolean) => void] {
+  const stored = useParam(name);
+  const pending = useSyncExternalStore(subscribePending, () => pendingBits.get(name));
+  const value = pending ?? stored;
+  const flip = (bit: number, on: boolean) => {
+    const base = pendingBits.get(name) ?? stored;
+    if (base === undefined) return;
+    setPending(name, setBit(base, bit, on));
+    if (!writing.has(name)) void sendBits(name);
+  };
+  return [value, flip];
 }
 
 /** Chips that each switch one bit of an integer parameter. */
 function BitChips({ name, label, help, bits }: { name: string; label: string; help?: string; bits: { bit: number; label: string }[] }) {
-  const value = useParam(name);
+  const [value, flip] = useBits(name);
   if (value === undefined) return null;
   return (
     <Row label={label} help={help} name={name}>
@@ -25,7 +72,7 @@ function BitChips({ name, label, help, bits }: { name: string; label: string; he
         {bits.map((b) => {
           const on = ((value >>> b.bit) & 1) === 1;
           return (
-            <button key={b.bit} className={`btn h-5 px-1.5 text-[10.5px] ${on ? "btn-primary" : ""}`} onClick={() => write(name, setBit(value, b.bit, !on))}>
+            <button key={b.bit} className={`btn h-5 px-1.5 text-[10.5px] ${on ? "btn-primary" : ""}`} onClick={() => flip(b.bit, !on)}>
               {b.label}
             </button>
           );
@@ -37,16 +84,16 @@ function BitChips({ name, label, help, bits }: { name: string; label: string; he
 
 /** Two choices for one bit of an integer parameter, leaving its other bits alone. */
 function BitSeg({ name, label, help, bit, off, on }: { name: string; label: string; help?: string; bit: number; off: string; on: string }) {
-  const value = useParam(name);
+  const [value, flip] = useBits(name);
   if (value === undefined) return null;
   const set = ((value >>> bit) & 1) === 1;
   return (
     <Row label={label} help={help} name={name}>
       <div className="seg">
-        <button data-on={!set} onClick={() => set && write(name, setBit(value, bit, false))}>
+        <button data-on={!set} onClick={() => set && flip(bit, false)}>
           {off}
         </button>
-        <button data-on={set} onClick={() => !set && write(name, setBit(value, bit, true))}>
+        <button data-on={set} onClick={() => !set && flip(bit, true)}>
           {on}
         </button>
       </div>

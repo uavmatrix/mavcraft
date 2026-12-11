@@ -2164,7 +2164,7 @@ impl Gcs {
         let ptype_enum =
             MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
         let sub = self.subscribe();
-        for _ in 0..3 {
+        for attempt in 0..3usize {
             self.send(&MavMessage::PARAM_SET(PARAM_SET_DATA {
                 param_value: params::encode(fw, ptype, value),
                 target_system: sys,
@@ -2180,7 +2180,8 @@ impl Gcs {
             });
             if let Some(mut v) = got {
                 if acfly {
-                    v = self.read_back(sys, comp, name, fw, ptype, value, &sub)?;
+                    // Each earlier attempt may still echo the written value.
+                    v = self.read_back(sys, comp, name, fw, ptype, value, &sub, attempt)?;
                 }
                 self.emit(CoreEvent::ParamChanged {
                     name: name.into(),
@@ -2194,6 +2195,11 @@ impl Gcs {
 
     /// Ask for `name` again after a write and check it holds `wrote`. The
     /// echo of a PARAM_SET proves nothing on ACFLY: it repeats the request.
+    /// `strays` echoes of earlier PARAM_SET attempts may still be on their
+    /// way and look exactly like a good answer, so that many answers equal to
+    /// `wrote` are skipped. Any other value fails at once, whatever the order.
+    /// If an expected stray never comes, the real answer was skipped in its
+    /// place: the request is sent again and the next answer decides.
     #[allow(clippy::too_many_arguments)]
     fn read_back(
         &self,
@@ -2204,6 +2210,7 @@ impl Gcs {
         ptype: u8,
         wrote: f64,
         sub: &Sub,
+        mut strays: usize,
     ) -> Result<f64, Error> {
         for _ in 0..3 {
             self.send(&MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
@@ -2212,18 +2219,25 @@ impl Gcs {
                 target_component: comp,
                 param_id: name.into(),
             }))?;
-            let got = wait_for(sub, Duration::from_millis(1500), |m| match m {
-                MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
-                    Some(params::decode(fw, p.param_type as u8, p.param_value))
+            let deadline = Instant::now() + Duration::from_millis(2000);
+            while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+                let Some(read) = wait_for(sub, left, |m| match m {
+                    MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                        Some(params::decode(fw, p.param_type as u8, p.param_value))
+                    }
+                    _ => None,
+                }) else {
+                    break;
+                };
+                if !crate::acfly::same_value(ptype, wrote, read) {
+                    return Err(Error::ParamNotStored(name.into(), read));
                 }
-                _ => None,
-            });
-            if let Some(read) = got {
-                if crate::acfly::same_value(ptype, wrote, read) {
+                if strays == 0 {
                     return Ok(read);
                 }
-                return Err(Error::ParamNotStored(name.into(), read));
+                strays -= 1;
             }
+            strays = 0;
         }
         Err(Error::Timeout("parameter read-back"))
     }
