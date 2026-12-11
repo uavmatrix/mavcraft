@@ -19,3 +19,15 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Tauri reads plugin permissions (e.g. the barcode scanner's "camera" alias)
+# from the @TauriPlugin annotation at run time. R8 drops annotations unless
+# told to keep them; without this, requesting the camera permission never
+# answers and scanning fails in release builds (debug builds were fine).
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+-keep @interface app.tauri.annotation.** { *; }
+
+# The QR scanner's ML Kit finds its parts through registrars created by
+# reflection. R8 removed their constructors ("NoSuchMethodException
+# ...BarcodeRegistrar.<init>"), so the scanner had nothing to decode with.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-keep class com.google.mlkit.** { *; }
