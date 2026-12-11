@@ -133,7 +133,9 @@
       "satcom": "satellietverbinding",
       "avoidance": "obstakelvermijding",
       "propulsion": "voortstuwing"
-    }
+    },
+    "collapseAll": "Alle secties inklappen",
+    "expandAll": "Alle secties uitklappen"
   },
   "failsafe": {
     "battAction": {

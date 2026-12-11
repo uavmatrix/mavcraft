@@ -133,7 +133,9 @@
       "satcom": "łącze satelitarne",
       "avoidance": "omijanie przeszkód",
       "propulsion": "napęd"
-    }
+    },
+    "collapseAll": "Zwiń wszystkie sekcje",
+    "expandAll": "Rozwiń wszystkie sekcje"
   },
   "failsafe": {
     "battAction": {

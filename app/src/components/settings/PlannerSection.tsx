@@ -1,6 +1,7 @@
 // Map drawer → Planning: defaults for new waypoints (Mission Planner's planner options).
 import { useTranslation } from "react-i18next";
-import { Row, SectionTitle } from "../ParamControls";
+import { Row } from "../ParamControls";
+import { Fold } from "../Fold";
 import { NumField } from "./NumField";
 import { FRAMES } from "../../lib/missionCommands";
 import { usePlanner } from "../../lib/planner";
@@ -15,8 +16,7 @@ export function PlannerSection() {
   const u = useUnits();
   const altU = unitOf("alt", u);
   return (
-    <>
-      <SectionTitle>{t("map.planning")}</SectionTitle>
+    <Fold id="map.planning" title={t("map.planning")} summary={`${toDisplay("alt", st.defaultWpAlt, u).toFixed(0)} ${altU} · ${t(FRAMES.find((f) => f.id === st.defaultFrame)?.key ?? "")}`}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("planner.appliesNew")}</p>
       <Row label={t("map.defaultAlt")}>
         <NumField value={toDisplay("alt", st.defaultWpAlt, u)} digits={1} step={5} unit={altU} onCommit={(v) => setSettings({ defaultWpAlt: fromDisplay("alt", v, u) })} />
@@ -64,6 +64,6 @@ export function PlannerSection() {
       <Row label={t("planner.speed")}>
         <NumField value={toDisplay("speed", st.planSpeed, u)} digits={1} min={0.1} unit={unitOf("speed", u)} onCommit={(v) => setSettings({ planSpeed: fromDisplay("speed", v, u) })} />
       </Row>
-    </>
+    </Fold>
   );
 }

@@ -137,7 +137,9 @@
       "avoidance": "esteiden väistö",
       "propulsion": "voimansiirto"
     },
-    "status": "Tila"
+    "status": "Tila",
+    "collapseAll": "Pienennä kaikki osiot",
+    "expandAll": "Laajenna kaikki osiot"
   },
   "failsafe": {
     "battAction": {

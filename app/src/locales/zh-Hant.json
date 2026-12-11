@@ -133,7 +133,9 @@
       "satcom": "衛星鏈路",
       "avoidance": "避障",
       "propulsion": "動力系統"
-    }
+    },
+    "collapseAll": "摺疊所有區段",
+    "expandAll": "展開所有區段"
   },
   "failsafe": {
     "battAction": {

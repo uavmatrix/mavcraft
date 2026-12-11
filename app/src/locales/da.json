@@ -70,7 +70,9 @@
     "logs": "Logs",
     "preflight": "Preflight",
     "help": "Hjælp",
-    "status": "Status"
+    "status": "Status",
+    "collapseAll": "Fold alle sektioner sammen",
+    "expandAll": "Fold alle sektioner ud"
   },
   "link": {
     "connect": "Forbind",

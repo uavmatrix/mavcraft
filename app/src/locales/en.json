@@ -140,7 +140,9 @@
       "avoidance": "obstacle avoidance",
       "propulsion": "propulsion"
     },
-    "status": "Status"
+    "status": "Status",
+    "collapseAll": "Collapse all sections",
+    "expandAll": "Expand all sections"
   },
   "failsafe": {
     "battAction": {
@@ -587,6 +589,20 @@
       "exitFullscreen": "Exit full screen (Esc)",
       "bringBack": "Bring the map back",
       "allOut": "The map and the HUD are in their own windows"
+    },
+    "summary": {
+      "notSet": "Not set",
+      "dark": "Dark",
+      "keys_one": "{{count}} key",
+      "keys_other": "{{count}} keys",
+      "areas_one": "{{count}} area",
+      "areas_other": "{{count}} areas",
+      "cache": "{{disk}} MB disk · {{mem}} MB memory",
+      "values_one": "{{count}} value",
+      "values_other": "{{count}} values",
+      "linesOn": "{{count}} of {{total}} on",
+      "behindHudOn": "Behind the HUD",
+      "behindHudOff": "Not behind the HUD"
     }
   },
   "messages": {

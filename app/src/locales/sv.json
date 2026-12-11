@@ -70,7 +70,9 @@
     "logs": "Loggar",
     "preflight": "Förflygning",
     "help": "Hjälp",
-    "status": "Status"
+    "status": "Status",
+    "collapseAll": "Fäll ihop alla avsnitt",
+    "expandAll": "Fäll ut alla avsnitt"
   },
   "link": {
     "connect": "Anslut",

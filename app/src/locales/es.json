@@ -133,7 +133,9 @@
       "satcom": "enlace satelital",
       "avoidance": "evasión de obstáculos",
       "propulsion": "propulsión"
-    }
+    },
+    "collapseAll": "Contraer todas las secciones",
+    "expandAll": "Expandir todas las secciones"
   },
   "failsafe": {
     "battAction": {

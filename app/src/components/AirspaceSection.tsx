@@ -11,7 +11,8 @@ import { openExternal } from "../lib/help";
 import { useApp } from "../lib/store";
 import { fmtUnit } from "../lib/units";
 import { fmtDistance } from "../lib/geo";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
+import { Fold } from "./Fold";
 import { OnOff } from "./HeadingLegend";
 
 const FILLS = [0.06, 0.12, 0.22];
@@ -76,8 +77,7 @@ export function AirspaceSection() {
   const updated = st?.airports_updated ? new Date(st.airports_updated * 1000).toLocaleDateString() : null;
 
   return (
-    <div data-testid="airspace-settings">
-      <SectionTitle>{t("airspace.title")}</SectionTitle>
+    <Fold id="map.airspace" testId="airspace-settings" title={t("airspace.title")} summary={p.show ? t("common.on") : t("common.off")}>
       <Row label={t("airspace.show")}>
         <OnOff on={p.show} set={(v) => p.set({ show: v })} />
       </Row>
@@ -197,6 +197,6 @@ export function AirspaceSection() {
         </button>
       </Row>
       <p className="px-3 py-1.5 text-[10.5px] text-dim">{t("airspace.attribution")}</p>
-    </div>
+    </Fold>
   );
 }

@@ -4,7 +4,8 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ORDER as PLACE, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 import { useApp, useVehicle, type Settings } from "../lib/store";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
+import { Fold } from "./Fold";
 import { LINES } from "./headingLines";
 import { ICON_SIZES } from "../lib/iconSize";
 
@@ -70,8 +71,7 @@ export function HeadingLinesSection() {
   const s = useApp((x) => x.settings);
   const setSettings = useApp((x) => x.setSettings);
   return (
-    <>
-      <SectionTitle>{t("map.lines.title")}</SectionTitle>
+    <Fold id="map.lines" title={t("map.lines.title")} summary={t("map.summary.linesOn", { count: ORDER.filter((l) => s[l.setting]).length, total: ORDER.length })}>
       {ORDER.map((l) => (
         <Row
           key={l.k}
@@ -137,6 +137,6 @@ export function HeadingLinesSection() {
       <Row label={t("map.lines.legend")}>
         <OnOff on={s.hlLegend} set={(v) => setSettings({ hlLegend: v })} />
       </Row>
-    </>
+    </Fold>
   );
 }
