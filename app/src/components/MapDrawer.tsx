@@ -15,6 +15,7 @@ import { HeadingLinesSection, OnOff } from "./HeadingLegend";
 import { VehicleLabelSection } from "./VehicleLabelSettings";
 import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
+import { AirspaceSection } from "./AirspaceSection";
 import { Map3DSection } from "./settings/Map3DSection";
 import { SynthSection } from "./settings/SynthSection";
 
@@ -141,6 +142,8 @@ export function MapDrawer() {
       <SynthSection />
 
       <OfflineSection />
+
+      <AirspaceSection />
 
       <SectionTitle>{t("map.tokens")}</SectionTitle>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map.tokensHelp")}</p>

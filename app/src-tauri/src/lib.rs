@@ -23,6 +23,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_window_state::StateFlags;
 
+mod airspace;
 mod demo;
 mod diag;
 mod dronecan;
@@ -1888,6 +1889,7 @@ pub fn run() {
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
             }
+            airspace::setup(app.handle());
             terrain::setup(app.handle(), &gcs);
             app.manage(AppState {
                 gcs,
@@ -2170,6 +2172,14 @@ pub fn run() {
             shell::shell_close,
             rtk::rtk_status,
             rtk::rtk_set_password,
+            airspace::airspace_status,
+            airspace::airspace_set_key,
+            airspace::airspace_query,
+            airspace::airports_query,
+            airspace::airports_update,
+            airspace::airspace_import,
+            airspace::airspace_remove_import,
+            airspace::airspace_clear_cache,
             rtk::rtk_has_password,
             map3d::map3d_key_get,
             map3d::map3d_key_set,
