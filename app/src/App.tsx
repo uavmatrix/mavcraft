@@ -8,7 +8,7 @@ import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
-import { applyGroundStation } from "./lib/groundStation";
+import { applyCot, applyGroundStation } from "./lib/groundStation";
 import { startFollowBridge } from "./lib/follow";
 import { startRemoteIdBridge } from "./lib/remoteId";
 import { startSigning } from "./lib/signing";
@@ -32,6 +32,8 @@ import { startMissionResume } from "./lib/missionResumeBridge";
 import { BetaNotice } from "./components/BetaNotice";
 import { AppRoot } from "./lib/planDock";
 import { startOpenedFiles } from "./lib/openedFiles";
+import i18n from "./i18n";
+import { errorText } from "./lib/actions";
 
 export function App() {
   const view = useApp((s) => s.view);
@@ -41,6 +43,15 @@ export function App() {
     if (inTauri) {
       void startLogsBridge();
       void applyGroundStation().catch(() => {});
+      if (useApp.getState().settings.cotOut) {
+        // A saved target that no longer resolves: turn it off and say why,
+        // as the drawer does, rather than show it on with nothing sent.
+        applyCot().catch((e) => {
+          const s = useApp.getState();
+          s.setSettings({ cotOut: false });
+          s.toast("error", i18n.t("cot.error", { error: errorText(e) }));
+        });
+      }
       startSigning();
       startStreamRates();
       startHighLatency();

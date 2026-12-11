@@ -570,3 +570,32 @@ fn refusal_says_why() {
         Err(mavcraft_core::Error::NotArmed)
     ));
 }
+
+#[test]
+fn cursor_on_target_sends_the_fleet() {
+    use mavcraft_core::cot::{CotConfig, CotOut};
+    use std::net::UdpSocket;
+    let (_sim, gcs, _events) = setup(14677, false);
+    wait_until("position", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.has_position)
+    });
+    let rx = UdpSocket::bind("127.0.0.1:0").unwrap();
+    rx.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let out = CotOut::start(
+        gcs.clone(),
+        CotConfig {
+            target: rx.local_addr().unwrap().to_string(),
+            callsign: "Test".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut buf = [0u8; 4096];
+    let n = rx.recv(&mut buf).unwrap();
+    let xml = std::str::from_utf8(&buf[..n]).unwrap();
+    assert!(xml.contains("<event version=\"2.0\""), "{xml}");
+    assert!(xml.contains("callsign=\"Test-1\""), "{xml}");
+    assert!(xml.contains("type=\"a-f-A-M-H-Q\""), "{xml}");
+    wait_until("status", Duration::from_secs(3), || out.status().sent >= 1);
+    out.stop();
+}
