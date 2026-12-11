@@ -14,5 +14,6 @@
   "showLog": "Show",
   "hideLog": "Hide",
   "onlyProblems": "Warnings and errors only",
-  "empty": "Nothing logged yet."
+  "empty": "Nothing logged yet.",
+  "popOut": "Open the live app log in its own window"
 }

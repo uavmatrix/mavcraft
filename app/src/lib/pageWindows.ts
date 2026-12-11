@@ -16,15 +16,19 @@ import { useApp } from "./store";
 import { isSetupPage, type SetupPage } from "./setupPages";
 import { TOOLS_PAGES, type ToolsPage } from "./tools";
 
-/** "setup:<page>", "tools:<page>" or "params". */
+/** "setup:<page>", "tools:<page>", "params" or "messages" (the Fly view's Messages panel). */
 export type PageKey = string;
 
-export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" };
+export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" } | { view: "messages" };
+
+/** The Messages panel in a window of its own; the Fly view hides its strip while it is open. */
+export const MESSAGES_PAGE: PageKey = "messages";
 
 /** What a page key names, or null for one that is not (or no longer) a page. */
 export function parsePageKey(key: unknown): PageRef | null {
   if (typeof key !== "string") return null;
   if (key === "params") return { view: "params" };
+  if (key === "messages") return { view: "messages" };
   // Checked against the real page lists, so a saved or typed key never reaches a view as an unknown page.
   const [view, page, ...rest] = key.split(":");
   if (rest.length) return null;
@@ -34,7 +38,7 @@ export function parsePageKey(key: unknown): PageRef | null {
 }
 
 export function pageKey(r: PageRef): PageKey {
-  return r.view === "params" ? "params" : `${r.view}:${r.page}`;
+  return r.view === "params" || r.view === "messages" ? r.view : `${r.view}:${r.page}`;
 }
 
 const LABEL_PREFIX = "page-";
@@ -47,13 +51,14 @@ export function pageOfLabel(label: string): PageKey | null {
   if (!label.startsWith(LABEL_PREFIX)) return null;
   const rest = label.slice(LABEL_PREFIX.length);
   // Page ids have no "-": the first one splits the view from the page.
-  const key = rest === "params" ? rest : rest.replace("-", ":");
+  const key = rest === "params" || rest === "messages" ? rest : rest.replace("-", ":");
   return parsePageKey(key) ? key : null;
 }
 
 /** The page's name, as the navigation shows it. */
 export function pageTitle(r: PageRef): string {
   if (r.view === "params") return i18n.t("nav.params");
+  if (r.view === "messages") return i18n.t("messages.window");
   if (r.view === "tools") return i18n.t(`tools.pages.${r.page}`);
   const fw = useApp.getState().t?.firmware;
   const name = i18n.t(`setup.pages.${r.page}`);
@@ -79,8 +84,8 @@ async function openPageWindowHere(key: PageKey) {
   const w = new WebviewWindow(label, {
     url: `index.html#page=${key}`,
     title: pageWindowTitle(r),
-    width: r.view === "params" ? 1100 : 980,
-    height: 760,
+    width: r.view === "params" ? 1100 : r.view === "messages" ? 1000 : 980,
+    height: r.view === "messages" ? 420 : 760,
     minWidth: 480,
     minHeight: 320,
   });

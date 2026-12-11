@@ -175,6 +175,16 @@ interface LogState {
 }
 
 let focusN = 0;
+let mirroring = false;
+
+/**
+ * The popped-out Messages window shows the main window's log as it is
+ * (lib/messageLogSync.ts): same items, ids and times. It keeps no items of its
+ * own, so nothing is listed twice and a pop-up's id names the same row in both.
+ */
+export function mirrorMainLog() {
+  mirroring = true;
+}
 export const useMessageLog = create<LogState>((set, get) => ({
   autopilot: [],
   app: [],
@@ -182,6 +192,7 @@ export const useMessageLog = create<LogState>((set, get) => ({
   focus: null,
   add: (p) => {
     const it: LogItem = { ...p, id: ++nextId, at: p.at ?? Date.now() };
+    if (mirroring) return it;
     set({ app: [...get().app.slice(-199), it] });
     return it;
   },
@@ -191,6 +202,7 @@ export const useMessageLog = create<LogState>((set, get) => ({
 
 /** Keep `autopilot` in step with the app store's messages (call with every change). */
 export function syncAutopilot(messages: StatusText[], sysid: number | null, now = Date.now()) {
+  if (mirroring) return;
   // The newest text not seen yet arrived now; older ones in the same batch keep their spacing.
   let newest = -Infinity;
   for (const m of messages) if (!hasItem(m) && m.t_ms < 1e12) newest = Math.max(newest, m.t_ms);
