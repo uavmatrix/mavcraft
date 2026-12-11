@@ -26,6 +26,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_window_state::StateFlags;
 
 mod airspace;
+mod cot;
 mod demo;
 mod diag;
 mod dialog;
@@ -1863,6 +1864,7 @@ pub fn run() {
         .manage(open_files::OpenedFiles::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
+        .manage(cot::CotState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -2349,6 +2351,8 @@ pub fn run() {
             tools::inspector_stop,
             tools::board_info,
             tools::set_safety,
+            cot::cot_set,
+            cot::cot_status,
             tools::force_cal_save,
             tools::flash_bootloader,
             tools::fw_list,

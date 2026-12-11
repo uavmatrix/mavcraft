@@ -8,7 +8,7 @@ import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
-import { applyGroundStation } from "./lib/groundStation";
+import { applyCot, applyGroundStation } from "./lib/groundStation";
 import { startFollowBridge } from "./lib/follow";
 import { startRemoteIdBridge } from "./lib/remoteId";
 import { startSigning } from "./lib/signing";
@@ -41,6 +41,7 @@ export function App() {
     if (inTauri) {
       void startLogsBridge();
       void applyGroundStation().catch(() => {});
+      if (useApp.getState().settings.cotOut) void applyCot().catch(() => {});
       startSigning();
       startStreamRates();
       startHighLatency();
