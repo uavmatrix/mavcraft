@@ -1721,7 +1721,7 @@
     "stop": "Stop",
     "swap": "Swap map and video",
     "toggleHud": "Toggle HUD",
-    "urlHelp": "rtsp, udp or http (MJPEG) URL",
+    "urlHelp": "rtsp, udp (RTP or MPEG-TS, multicast too) or http (MJPEG) URL",
     "waiting": "Waiting for video…",
     "codecUnsupported": "This computer cannot decode {{codec}} video",
     "waitingKey": "Waiting for a keyframe…",
@@ -1751,7 +1751,8 @@
       "recent": "recent",
       "current": "showing",
       "tile": "tile",
-      "uavcast": "UAVcast"
+      "uavcast": "UAVcast",
+      "capture": "USB"
     },
     "addStream": "Add as another stream",
     "alreadyShown": "This stream is already showing",
@@ -1879,7 +1880,10 @@
       "transport": {
         "udp": "RTP/UDP",
         "rtsp_tcp": "RTSP/TCP",
-        "rtsp_udp": "RTSP/UDP"
+        "rtsp_udp": "RTSP/UDP",
+        "capture": "USB capture",
+        "udp_ts": "UDP · MPEG-TS",
+        "udp_rtp-ts": "RTP · MPEG-TS"
       },
       "uptime": "Watching",
       "health": {
@@ -1888,6 +1892,20 @@
         "poor": "Poor",
         "idle": "No frames"
       }
+    },
+    "capture": {
+      "find": "USB capture devices",
+      "findHelp": "Webcams and HDMI or analog video grabbers plugged into this computer",
+      "device": "Capture device",
+      "none": "No USB capture device found",
+      "denied": "Camera access is turned off for this app. Allow it in the system privacy settings.",
+      "busy": "The capture device is in use by another app",
+      "notFound": "Capture device not found. Is it plugged in?",
+      "lost": "Capture device unplugged, waiting for it…",
+      "failed": "Can't open the capture device, retrying…",
+      "unsupported": "Capture devices aren't supported on this system",
+      "format": "Capture format",
+      "formatAuto": "Best up to 1080p30"
     }
   },
   "ftpErrors": {
@@ -3161,12 +3179,21 @@
       "gimbal": "Aim gimbal",
       "missionCurrent": "Continue mission from item",
       "jumpTag": "Jump to tag",
+      "pause": "Pause",
+      "continue": "Continue",
+      "changeAlt": "Change altitude",
+      "pauseShort": "Pause",
+      "continueShort": "Continue",
+      "changeAltShort": "Altitude",
+      "loiterRadius": "Loiter radius",
       "changeSpeed": "Change speed",
       "changeSpeedTo": "Speed {{speed}}",
       "uploadMission": "Upload mission",
       "flyMission": "Fly mission"
     },
     "impact": {
+      "loiterRadius": "Circles at {{r}} m, clockwise ({{name}})",
+      "loiterRadiusCcw": "Circles at {{r}} m, anticlockwise ({{name}})",
       "arm": "Arms in {{mode}}",
       "disarm": "Disarms; motors stop",
       "takeoff": "Arms in Guided and climbs to {{alt}} m",
@@ -3204,6 +3231,12 @@
       "landPlaneCheck": "Checks whether it is a QuadPlane, then lands vertically or flies the landing sequence",
       "takeoffPlaneCheck": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)",
       "takeoffPlaneCheckArmed": "Checks whether it is a QuadPlane; only a QuadPlane takes off ({{alt}} m)",
+      "pauseInPlace": "Stops where it is and stays in {{mode}}; Continue flies on",
+      "pauseMission": "{{from}} → {{to}}: stops; Continue resumes the mission",
+      "continueInPlace": "Flies on in {{mode}}",
+      "continueMode": "{{from}} → {{to}}: resumes the mission at item {{n}}",
+      "climbTo": "Climbs from {{from}} m to {{alt}} m here, then holds",
+      "descendTo": "Descends from {{from}} m to {{alt}} m here, then holds",
       "speedAir": "Airspeed to {{to}}",
       "speedGround": "Ground speed to {{to}}"
     },
@@ -3221,10 +3254,14 @@
       "unsupported": "Vehicle type not known yet: only disarm is allowed",
       "notForVehicle": "Doesn't apply to this vehicle",
       "noTakeoff": "Doesn't take off on command (use a mission or TAKEOFF mode)",
+      "alreadyPaused": "Already paused",
+      "notPaused": "Not paused by Pause",
       "badSpeed": "Speed out of range",
       "noMission": "No mission for this vehicle"
     },
     "warn": {
+      "noLoiterDirection": "Always circles clockwise; the direction is not a setting here",
+      "hovering": "Hovering in {{mode}}: the radius applies once it flies as a plane",
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
       "linkStale": "No data for {{s}} s",
       "noGps": "No 3D GPS fix",
@@ -3245,6 +3282,9 @@
       "roiYaw": "Flying: the vehicle turns to face the point",
       "homeArmed": "Armed: Return to launch will come here",
       "originWithGps": "Has a GPS fix; the EKF usually sets its own origin",
+      "toHold": "Switches from {{mode}} to Hold",
+      "leavesMission": "Leaves its mission ({{mode}} → Guided); Start mission picks it up again",
+      "lowAlt": "Only {{alt}} m above home",
       "speedMode": "Not taken in {{mode}} (use Auto or Guided)"
     },
     "preview": {
@@ -3327,6 +3367,8 @@
       "gimbal": "gimbal",
       "missionItem": "mission item",
       "jumpTag": "jump",
+      "pause": "pause",
+      "continue": "continue",
       "speed": "speed change",
       "upload": "mission upload",
       "start": "mission start"
@@ -3344,6 +3386,7 @@
     },
     "note": {
       "rtlAlt": "Return altitude {{from}} → {{to}} m",
+      "loiterRadius": "Loiter radius {{from}} → {{to}} m",
       "sysid": "{{name}} {{from}} → {{to}}",
       "param": "{{name}} {{from}} → {{to}}",
       "noAltParam": "No return altitude parameter; uses its own setting",
@@ -3476,6 +3519,59 @@
     "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
     "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs.",
     "auxNotHere": "{{name}} (not on this vehicle)"
+  },
+  "checks": {
+    "title": "Autopilot checks",
+    "canArm": "Can arm",
+    "cantArm": "Can't arm",
+    "loading": "Reading the vehicle's checks…",
+    "noReport": "No report yet",
+    "allPass": "All checks pass.",
+    "noDetail": "The vehicle refuses to arm but hasn't said why yet. It repeats its reasons every 30 s.",
+    "rerun": "Ask the vehicle to run its checks again",
+    "byMode": "Can arm in",
+    "modeOk": "Arming is possible in this mode",
+    "modeBlocked": "A failing check blocks arming in this mode",
+    "fix": "Fix",
+    "bundled": "Check texts from MavCraft's built-in PX4 list: the vehicle's own list could not be read.",
+    "chip_one": "Can't arm · {{count}} issue",
+    "chip_other": "Can't arm · {{count}} issues",
+    "chipNoDetail": "Can't arm",
+    "chipTitle": "The autopilot refuses to arm. Click for the reasons.",
+    "part": {
+      "none": "Other",
+      "absolute_pressure": "Barometer",
+      "differential_pressure": "Airspeed",
+      "gps": "GPS",
+      "optical_flow": "Optical flow",
+      "vision_position": "Vision position",
+      "distance_sensor": "Rangefinder",
+      "remote_control": "RC and joystick",
+      "motors_escs": "Motors and ESCs",
+      "utm": "UTM",
+      "logging": "Logging",
+      "battery": "Battery",
+      "communication_links": "Links",
+      "rate_controller": "Rate controller",
+      "attitude_controller": "Attitude controller",
+      "position_controller": "Position controller",
+      "attitude_estimate": "Attitude estimate",
+      "local_position_estimate": "Position estimate",
+      "mission": "Mission",
+      "avoidance": "Avoidance",
+      "system": "System",
+      "camera": "Camera",
+      "gimbal": "Gimbal",
+      "payload": "Payload",
+      "global_position_estimate": "Global position",
+      "storage": "Storage",
+      "parachute": "Parachute",
+      "magnetometer": "Compass",
+      "accel": "Accelerometer",
+      "gyro": "Gyro",
+      "open_drone_id": "Remote ID",
+      "other": "Other"
+    }
   },
   "preflight": {
     "profile": {
@@ -3849,6 +3945,11 @@
   },
   "status": {
     "live": "Live values",
+    "tabs": "Status views",
+    "tab": {
+      "values": "All values",
+      "batteries": "Batteries"
+    },
     "search": "Search values",
     "clear": "Clear search",
     "pinnedOnly": "Show pinned values only",
@@ -4015,7 +4116,7 @@
       "batCurrent": "Battery {{n}} current",
       "batUsed": "Battery {{n}} used",
       "batEnergy": "Battery {{n}} energy used",
-      "batTemp": "Battery {{n}} temperature",
+      "batTemp": "Battery temperature",
       "batRemaining": "Battery {{n}} remaining",
       "batTime": "Battery {{n}} time left",
       "escRpm": "ESC {{n}} RPM",
@@ -4025,7 +4126,9 @@
       "escUsed": "ESC {{n}} used",
       "baroPress": "Baro {{n}} pressure",
       "baroDiff": "Baro {{n}} diff pressure",
-      "baroTemp": "Baro {{n}} temperature"
+      "baroTemp": "Baro {{n}} temperature",
+      "cellMin": "Lowest cell",
+      "cellSpread": "Cell spread"
     },
     "quick": {
       "title": "Quick values",
@@ -4338,6 +4441,43 @@
       "frontLeft": "front left"
     }
   },
+  "flightStrip": {
+    "label": "Flight controls",
+    "pause": "Pause",
+    "pauseHelp": "Stop where it is. In a mission, Continue picks it up again",
+    "continue": "Continue",
+    "continueHelp": "Resume the paused mission",
+    "alt": "Altitude",
+    "altHelp": "Climb or descend where it is, then hold",
+    "altTitle": "Change altitude",
+    "altNow": "Now {{alt}}",
+    "altAbove": "Above home",
+    "altApply": "Go to {{alt}}",
+    "altSame": "Already at that altitude",
+    "paused": "Paused",
+    "noTargets": "No vehicle to command",
+    "altInput": "Target altitude above home ({{unit}})",
+    "speed": "Speed",
+    "speedHelp": "Change the speed it flies or drives at (ground speed; airspeed on planes)",
+    "speedHelpAir": "Change the airspeed it flies at",
+    "speedInput": "Target speed ({{unit}})",
+    "speedApply": "Set {{speed}}",
+    "loiter": "Radius",
+    "loiterHelp": "Set the radius planes circle at in Loiter, Guided, Return and mission loiters",
+    "loiterTitle": "Loiter radius",
+    "loiterNow": "Now {{r}}",
+    "loiterInput": "Loiter radius ({{unit}})",
+    "loiterCw": "Clockwise",
+    "loiterCcw": "Anticlockwise",
+    "loiterCwOnly": "PX4 always circles clockwise",
+    "loiterDrag": "Drag the handle on the map to resize",
+    "loiterOnlyFlight": "Only this flight",
+    "loiterOnlyFlightHelp": "Put the old radius back when it disarms",
+    "loiterApply": "Set {{r}}",
+    "loiterSame": "Already set",
+    "loiterHover": "Hovering in {{mode}}: applies once it flies as a plane",
+    "loiterRestoring": "Old radius goes back on disarm"
+  },
   "highLatency": {
     "menu": "High latency link (satellite)",
     "menuHint": "For a satellite modem or a slow backup link: only commands go out on it, and the vehicle sends a short update every few seconds while its main link is lost.",
@@ -4376,6 +4516,82 @@
     "bad": "Enter a speed above 0 and up to {{max}}",
     "modeHint": "Not taken in {{mode}}: switch to Auto or Guided"
   },
+  "battery": {
+    "title": "Battery",
+    "addHint": "Cells, temperature, time left and pack details",
+    "alreadyOpen": "The battery panel is already on this view.",
+    "remove": "Remove battery panel",
+    "showAll": "All batteries",
+    "name": "Battery {{n}}",
+    "noVehicle": "No vehicle connected",
+    "none": "The vehicle hasn't reported a battery yet.",
+    "voltage": "Pack",
+    "current": "Current",
+    "remaining": "Charge",
+    "timeLeft": "Time left",
+    "timeFrom": {
+      "vehicle": "Time left as the vehicle works it out",
+      "estimate": "Worked out here from the charge left and the current draw"
+    },
+    "timeNone": "Shown once the battery draws current and its capacity is known",
+    "cells": "Cell voltages",
+    "cell": "Cell {{n}}: {{v}} V",
+    "cellsN": "{{n}} cells",
+    "low": "low",
+    "high": "high",
+    "spreadHelp": "Gap between the lowest and the highest cell. Over 100 mV needs a look, over 200 mV points to a weak cell.",
+    "noCells": "This battery reports its pack voltage only, not its cells.",
+    "used": "Used",
+    "energy": "Energy",
+    "temp": "Temp",
+    "capacity": "Capacity",
+    "cycles": "Cycles",
+    "cyclesN": "{{n}} cycles",
+    "health": "Health",
+    "healthN": "health {{n}} %",
+    "serial": "Serial",
+    "made": "Made",
+    "fn": {
+      "propulsion": "propulsion",
+      "avionics": "avionics",
+      "payload": "payload"
+    },
+    "state": {
+      "ok": "OK",
+      "low": "Low",
+      "critical": "Critical",
+      "emergency": "Emergency",
+      "failed": "Failed",
+      "unhealthy": "Unhealthy",
+      "charging": "Charging"
+    },
+    "mode": {
+      "auto_discharging": "Self-discharging for storage",
+      "hot_swap": "Hot swap"
+    },
+    "fault": {
+      "deep_discharge": "Deep discharge",
+      "spikes": "Voltage spikes",
+      "cell_fail": "Cell failed",
+      "over_current": "Over current",
+      "over_temperature": "Too hot",
+      "under_temperature": "Too cold",
+      "incompatible_voltage": "Wrong voltage for this vehicle",
+      "incompatible_firmware": "Incompatible battery firmware",
+      "incompatible_cells": "Wrong cell setup"
+    },
+    "log": {
+      "title": "Battery logbook",
+      "empty": "Smart batteries that report a serial number show up here, with their cycles and flights.",
+      "pack": "Pack",
+      "flights": "Flights",
+      "worstSpread": "Worst Δ",
+      "worstSpreadHelp": "Largest cell spread seen in flight",
+      "lastFlown": "Last flown",
+      "forget": "Forget this pack",
+      "hint": "Kept on this computer only."
+    }
+  },
   "resume": {
     "title": "Resume mission",
     "doneTitle": "Mission complete",
@@ -4400,5 +4616,61 @@
     "removed": "Mission removed from the vehicle",
     "done": "Landed after the last waypoint. Remove the mission from the vehicle?",
     "keep": "Keep"
+  },
+  "missionStats": {
+    "show": "Show mission stats",
+    "hide": "Hide mission stats",
+    "empty": "Add waypoints to see flight time, distance and battery use.",
+    "time": "Flight time",
+    "total": "Total",
+    "cruise": "Cruise",
+    "climb": "Climb",
+    "descent": "Descent",
+    "hold": "Holds and delays",
+    "return": "Return home",
+    "endless": "A jump repeats forever: this is one pass.",
+    "openHint": "Includes a loiter the planner can't time (unlimited, to an altitude, or an RTL that never lands).",
+    "route": "Route",
+    "distance": "Distance",
+    "returnDistance": "Of it, flying home",
+    "maxFromHome": "Max from home",
+    "maxAlt": "Max height over home",
+    "minAgl": "Min over ground",
+    "maxAgl": "Max over ground",
+    "aglHint": "From the terrain elevation in Map settings. The climb out and the landing are left out of the minimum.",
+    "battery": "Battery",
+    "used": "Used",
+    "leftAtEnd": "Left at landing",
+    "start": "Start",
+    "noCapacity": "Set the battery capacity (Setup > Battery) to see what is left.",
+    "under": {
+      "low": "Under the low battery failsafe at landing.",
+      "crit": "Under the critical battery failsafe at landing."
+    },
+    "underDefault": {
+      "low": "Less than 20 % left at landing.",
+      "crit": "Less than 10 % left at landing."
+    },
+    "noCurrent": "Fly this vehicle once (over a minute) to learn its current draw, or type an average current.",
+    "amps": "Avg current",
+    "ampsLearned_one": "Avg current ({{count}} flight)",
+    "ampsLearned_other": "Avg current ({{count}} flights)",
+    "ampsHint": "Average battery current in flight. Learned from this vehicle's last flights; type a value to use your own, clear it to go back.",
+    "more": "Other",
+    "photos": "Photos",
+    "ends": "Ends with",
+    "end": {
+      "rtl": "Return and land",
+      "land": "Landing",
+      "loiter": "Loiter",
+      "air": "In the air"
+    },
+    "rates": "Climb / descent",
+    "defaults": "Defaults",
+    "ratesVehicle": "From the vehicle's parameters.",
+    "ratesDefault": "Default copter rates: connect a vehicle to use its own.",
+    "useVehicleSpeed": "Use vehicle speed ({{speed}})",
+    "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter.",
+    "terrainGuessed": "No elevation data for the terrain-frame heights yet: they are counted as heights over home."
   }
 }

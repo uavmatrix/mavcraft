@@ -56,6 +56,9 @@ pub(crate) struct Entry {
     pub(crate) params: Option<ParamStore>,
     /// Latest warning or error text (severity <= 4) and when it came.
     pub(crate) warning: Option<(Instant, String)>,
+    /// Paused by our Pause while flying a mission: how, and the mode it shows
+    /// while paused. Forgotten once the mode changes (see [`Entry::paused_now`]).
+    pub(crate) paused: Option<(PauseHow, String)>,
     /// Its own link is a high latency (satellite) link: slower health limits.
     pub(crate) hl_primary: bool,
     /// A high latency link that also reaches it, taken over when its own
@@ -64,6 +67,23 @@ pub(crate) struct Entry {
     /// The ordinary link it had before that link closed and it moved to
     /// the high latency one: heard there again, it moves back.
     pub(crate) left_url: Option<String>,
+}
+
+impl Entry {
+    /// How the vehicle was paused, while it is still paused: in the same
+    /// mode as right after the pause, and armed. Anything else (the pilot or
+    /// a failsafe changed mode) forgets it, so Continue never restarts a
+    /// mission someone else stopped.
+    fn paused_now(&mut self, t: &Telemetry) -> Option<PauseHow> {
+        match &self.paused {
+            Some((how, mode)) if t.armed && t.mode.eq_ignore_ascii_case(mode) => Some(*how),
+            Some(_) => {
+                self.paused = None;
+                None
+            }
+            None => None,
+        }
+    }
 }
 
 /// The backup high latency link of a vehicle.
@@ -131,7 +151,16 @@ pub(crate) struct Candidate {
     last_seen: Instant,
     /// Armed, by its last HEARTBEAT: its system id is never changed then.
     armed: bool,
+    /// First heard. A clash is shown only after [`CLASH_CHECK`]: by then a
+    /// second link to the same vehicle has been told apart from a clash.
+    first_seen: Instant,
+    /// The UI was told about this clash after its check.
+    announced: bool,
 }
+
+/// How long a new id clash waits before it is shown: time to find out that
+/// it is the same vehicle on a second link (see [`crate::mirror`]).
+const CLASH_CHECK: Duration = Duration::from_secs(3);
 
 /// A UAVcast direct link reaches exactly one drone, chosen by its Connect ID
 /// and approved on that drone, so a vehicle heard there joins the fleet
@@ -162,6 +191,8 @@ pub(crate) struct Fleet {
     ignored: BTreeSet<u8>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
     pub(crate) current_job: BTreeMap<u8, u64>,
+    /// Vehicles heard on more than one link (the same vehicle, not a clash).
+    mirrors: crate::mirror::Mirrors,
 }
 
 impl Fleet {
@@ -261,6 +292,8 @@ pub struct FleetVehicle {
     pub alt_msl: f32,
     pub heading: f32,
     pub groundspeed: f32,
+    /// Airspeed (VFR_HUD), m/s.
+    pub airspeed: f32,
     pub climb: f32,
     /// -1 when unknown.
     pub battery_remaining: i8,
@@ -287,6 +320,8 @@ pub struct FleetVehicle {
     pub link_loss_pct: f32,
     /// Latest warning text from the vehicle, for 30 s.
     pub warning: Option<String>,
+    /// Paused in its mission by Pause (and still paused): Continue resumes it.
+    pub paused: Option<PauseHow>,
     /// Values its Lua scripts (or a companion computer) send by name
     /// (NAMED_VALUE_FLOAT/INT), heard in the last few seconds.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -345,6 +380,17 @@ pub enum FleetAction {
     StartMission,
     /// Stop and hold position: Brake or Loiter (copter), Loiter (plane), Hold (rover, PX4).
     Hold,
+    /// Pause: in a mission, MAV_CMD_DO_PAUSE_CONTINUE where the autopilot
+    /// does it (ArduPilot), else the hold mode; Continue resumes the mission.
+    /// Outside a mission it is Hold.
+    Pause,
+    /// Resume a mission paused by Pause.
+    Continue,
+    /// Climb or descend to `alt` m above home and hold there: Guided (or
+    /// PX4 Hold) at the vehicle's own position, as Fly To does.
+    ChangeAlt {
+        alt: f32,
+    },
     /// Fly to a point and hold there (Guided). `alt` is metres above home;
     /// `points` gives a vehicle its own point (sysid, lat, lon, alt), so a
     /// group keeps its formation instead of meeting at one spot.
@@ -410,6 +456,15 @@ pub enum FleetAction {
     JumpTag {
         tag: u32,
     },
+    /// Set the radius a fixed-wing circles at when it loiters, metres;
+    /// negative circles anticlockwise where the vehicle supports it.
+    /// `exact` writes the value as given, outside the range offered (putting
+    /// back the vehicle's own earlier value, which may be 0 or larger).
+    LoiterRadius {
+        radius: f32,
+        #[serde(default)]
+        exact: bool,
+    },
     /// Change the cruise speed now, m/s: ground speed or airspeed, whichever
     /// this vehicle cruises at (`Commands::speed`). Throttle is left alone.
     ChangeSpeed {
@@ -445,6 +500,9 @@ impl FleetAction {
             FleetAction::Land => "LAND".into(),
             FleetAction::StartMission => "START_MISSION".into(),
             FleetAction::Hold => "HOLD".into(),
+            FleetAction::Pause => "PAUSE".into(),
+            FleetAction::Continue => "CONTINUE".into(),
+            FleetAction::ChangeAlt { alt } => format!("CHANGE_ALT {alt}"),
             FleetAction::FlyTo { .. } => "FLY_TO".into(),
             FleetAction::Orbit { radius, .. } => format!("ORBIT {radius:.0} m"),
             FleetAction::Roi { .. } => "ROI".into(),
@@ -455,6 +513,7 @@ impl FleetAction {
             FleetAction::Gimbal { .. } => "GIMBAL".into(),
             FleetAction::MissionCurrent { seq } => format!("MISSION_CURRENT {seq}"),
             FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
+            FleetAction::LoiterRadius { radius, .. } => format!("LOITER_RADIUS {radius}"),
             FleetAction::ChangeSpeed { speed } => format!("CHANGE_SPEED {speed}"),
             FleetAction::UploadMission { .. } => "UPLOAD_MISSION".into(),
             FleetAction::FlyMission { .. } => "FLY_MISSION".into(),
@@ -605,6 +664,17 @@ enum Outcome {
 /// Mode used to stop and hold position (`None`: no such mode on this vehicle).
 pub use autopilot::hold_mode;
 
+/// How Pause stopped a vehicle in its mission, which decides how Continue
+/// resumes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PauseHow {
+    /// MAV_CMD_DO_PAUSE_CONTINUE: still in its mission mode, stopped.
+    Command,
+    /// Switched to its hold mode; Continue switches back to the mission mode.
+    Mode,
+}
+
 /// A parameter as a fleet member holds it, found by [`Gcs::find_param_on`].
 struct FoundParam {
     /// The name the vehicle uses.
@@ -696,10 +766,36 @@ impl Gcs {
                     f.candidates.remove(&(sysid, src.id));
                 }
             }
+            // The same vehicle on a second link (UAVcast sending it both over
+            // its direct link and to a UDP destination here): not a clash.
+            if let MavMessage::ATTITUDE(a) = msg {
+                let own = f.vehicles.get(&sysid).map(|e| e.link_id);
+                let found =
+                    f.mirrors
+                        .on_attitude(sysid, hdr.component_id, src.id, a, Instant::now());
+                for other in found {
+                    let gone = if own == Some(other) {
+                        Some(src.id)
+                    } else if own == Some(src.id) {
+                        Some(other)
+                    } else {
+                        None
+                    };
+                    if let Some(gone) = gone {
+                        log::info!(target: "mavcraft::link",
+                            "vehicle {sysid}: the same vehicle on two links, not an id clash");
+                        if f.candidates.remove(&(sysid, gone)).is_some() {
+                            new_candidate = true;
+                        }
+                    }
+                }
+            }
             // A paired id heard on a different link than its own is not trusted:
             // it may be another vehicle with the same id. It shows as a candidate.
             let foreign = f.vehicles.get(&sysid).is_some_and(|e| {
-                e.link_id != src.id && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+                e.link_id != src.id
+                    && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+                    && !f.mirrors.same(sysid, e.link_id, src.id)
             });
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
@@ -729,8 +825,15 @@ impl Gcs {
                             conn: src.conn.clone(),
                             last_seen: Instant::now(),
                             armed: false,
+                            first_seen: Instant::now(),
+                            announced: false,
                         });
                         if fresh || c.last_seen.elapsed() > Duration::from_secs(30) {
+                            new_candidate = true;
+                        }
+                        // A clash after its check: show it now.
+                        if !c.announced && c.first_seen.elapsed() >= CLASH_CHECK {
+                            c.announced = true;
                             new_candidate = true;
                         }
                         c.last_seen = Instant::now();
@@ -758,6 +861,7 @@ impl Gcs {
                                 health: LinkHealth::Ok,
                                 params: None,
                                 warning: None,
+                                paused: None,
                                 hl_primary: self.is_hl_link(&src.url),
                                 hl: None,
                                 left_url: None,
@@ -799,6 +903,14 @@ impl Gcs {
                             e.warning = Some((now, st.text.clone()));
                             text = Some(st);
                         }
+                    }
+                    // A pause ends with the first heartbeat in another mode
+                    // (or disarmed), even if the mode comes back before the
+                    // fleet is read: Continue must not restart a mission the
+                    // pilot or a failsafe took over.
+                    if e.paused.is_some() && matches!(msg, MavMessage::HEARTBEAT(_)) {
+                        let t = e.state.snapshot();
+                        e.paused_now(&t);
                     }
                 } else if e.link_id == src.id
                     && matches!(
@@ -1017,6 +1129,7 @@ impl Gcs {
             .map(|(sys, e)| {
                 let t = e.state.snapshot();
                 let kind = entry_kind(e, t.mav_type);
+                let paused = e.paused_now(&t);
                 FleetVehicle {
                     sysid: *sys,
                     compid: e.compid,
@@ -1043,6 +1156,7 @@ impl Gcs {
                     alt_msl: t.alt_msl,
                     heading: t.heading,
                     groundspeed: t.groundspeed,
+                    airspeed: t.airspeed,
                     climb: t.climb,
                     battery_remaining: t.battery_remaining,
                     battery_voltage: t.battery_voltage,
@@ -1062,6 +1176,7 @@ impl Gcs {
                     has_cog: t.has_cog,
                     roll: t.roll,
                     link_loss_pct: t.link_loss_pct,
+                    paused,
                     warning: e
                         .warning
                         .as_ref()
@@ -1105,6 +1220,8 @@ impl Gcs {
         // Running parameter downloads for the old vehicle give up within 250 ms.
         self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
         let tx = self.inner.tx_lock.lock().unwrap();
+        // Its health report and events metadata are the old vehicle's.
+        self.events_reset();
         let (compid, fw, class, need_params, lost, old_comp) = {
             let mut f = self.inner.fleet.lock().unwrap();
             let old_comp = self.inner.target_comp.load(Ordering::SeqCst);
@@ -1247,6 +1364,15 @@ impl Gcs {
             candidates: f
                 .candidates
                 .iter()
+                .filter(|((sysid, link_id), c)| {
+                    // A clash still being checked (maybe the same vehicle on a
+                    // second link) isn't shown yet.
+                    let own = f.vehicles.get(sysid).map(|e| e.link_id);
+                    let clash = own.is_some_and(|l| l != *link_id);
+                    // The same vehicle as the one in the fleet: not a clash.
+                    let mirror = own.is_some_and(|l| clash && f.mirrors.same(*sysid, l, *link_id));
+                    !mirror && (!clash || c.first_seen.elapsed() >= CLASH_CHECK)
+                })
                 .map(|((sysid, link_id), c)| {
                     let clash = f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id);
                     PairCandidate {
@@ -1301,6 +1427,7 @@ impl Gcs {
                     health: LinkHealth::Ok,
                     params: None,
                     warning: None,
+                    paused: None,
                     hl_primary: self.is_hl_link(&c.link_url),
                     hl: None,
                     left_url: None,
@@ -1915,10 +2042,25 @@ impl Gcs {
             FleetAction::StartMission => {
                 let m = autopilot::auto_mode(v.fw, v.class)
                     .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-                if tel.mode.eq_ignore_ascii_case(m) {
+                let start =
+                    v.fw == Firmware::ArduPilot && v.class == VehicleClass::Copter && tel.armed;
+                if tel.mode.eq_ignore_ascii_case(m) && !start {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
-                self.mode_to(job, &v, m)?;
+                if !tel.mode.eq_ignore_ascii_case(m) {
+                    self.mode_to(job, &v, m)?;
+                }
+                // An armed ArduCopter on the ground waits in AUTO for the
+                // throttle; MISSION_START takes off (ignored while it runs).
+                if start {
+                    self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_MISSION_START,
+                        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                        "mission",
+                    )?;
+                }
             }
             FleetAction::Hold => {
                 if !tel.armed {
@@ -1930,6 +2072,113 @@ impl Gcs {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
                 self.mode_to(job, &v, m)?;
+            }
+            FleetAction::Pause => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                let hold =
+                    hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
+                let pause = autopilot::pause_method(v.kind, &tel.mode)
+                    .ok_or_else(|| Error::NotForVehicle("pause".into()))?;
+                if self.fleet_paused(sys).is_some() {
+                    return Ok(Outcome::Skipped("alreadyPaused"));
+                }
+                let how = match pause {
+                    autopilot::Pause::Command => {
+                        match self.command_to(
+                            job,
+                            &v,
+                            MavCmd::MAV_CMD_DO_PAUSE_CONTINUE,
+                            [0.0; 7],
+                            "pause",
+                        ) {
+                            Ok(()) => Some(PauseHow::Command),
+                            // This firmware or this mission item can't pause
+                            // in place: hold instead, as Continue can undo.
+                            Err(Error::Rejected(_)) => {
+                                self.mode_to(job, &v, hold)?;
+                                // Continue can only go back to the mission:
+                                // a Guided target isn't kept.
+                                let auto = autopilot::auto_mode(v.fw, v.class);
+                                auto.is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
+                                    .then_some(PauseHow::Mode)
+                            }
+                            Err(e) => return Err(e),
+                        }
+                    }
+                    autopilot::Pause::HoldMode { resumable } => {
+                        if tel.mode.eq_ignore_ascii_case(hold) {
+                            return Ok(Outcome::Skipped("alreadyInMode"));
+                        }
+                        self.mode_to(job, &v, hold)?;
+                        resumable.then_some(PauseHow::Mode)
+                    }
+                };
+                if let Some(how) = how {
+                    let shows = match how {
+                        PauseHow::Command => tel.mode.clone(),
+                        PauseHow::Mode => hold.to_string(),
+                    };
+                    if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                        e.paused = Some((how, shows));
+                    }
+                }
+            }
+            FleetAction::Continue => {
+                let Some(how) = self.fleet_paused(sys) else {
+                    return Ok(Outcome::Skipped("notPaused"));
+                };
+                match how {
+                    PauseHow::Command => self.command_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_DO_PAUSE_CONTINUE,
+                        [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                        "continue",
+                    )?,
+                    PauseHow::Mode => {
+                        let m = autopilot::auto_mode(v.fw, v.class)
+                            .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+                        self.mode_to(job, &v, m)?;
+                    }
+                }
+                if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                    e.paused = None;
+                }
+            }
+            FleetAction::LoiterRadius { radius, exact } => {
+                let lr = autopilot::loiter_radius(v.kind)
+                    .ok_or_else(|| Error::NotForVehicle("loiterRadius".into()))?;
+                let want = if *exact {
+                    radius.round()
+                } else {
+                    loiter_radius_value(&lr, *radius)
+                };
+                match self.set_fleet_param(job, &v, lr.param, want as f64, 1.0)? {
+                    None => return Err(Error::NotForVehicle("loiterRadius".into())),
+                    Some(got) if (got - want as f64).abs() >= 0.5 => {
+                        return Err(Error::Rejected(format!("{} stayed at {got}", lr.param)));
+                    }
+                    Some(_) => {}
+                }
+            }
+            FleetAction::ChangeAlt { alt } => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                if !autopilot::changes_altitude(v.kind) {
+                    return Err(Error::NotForVehicle("changeAlt".into()));
+                }
+                if !airborne(&tel) {
+                    return Ok(Outcome::Skipped("notFlying"));
+                }
+                if !tel.has_position {
+                    return Ok(Outcome::Skipped("noPosition"));
+                }
+                let paused = self.fleet_paused(sys);
+                self.fly_to(job, &v, &tel, tel.lat, tel.lon, *alt)?;
+                self.resume_after_new_target(job, &v, paused)?;
             }
             FleetAction::FlyTo {
                 lat,
@@ -1945,7 +2194,9 @@ impl Gcs {
                     .find(|p| p.0 == sys)
                     .map(|p| (p.1, p.2, p.3))
                     .unwrap_or((*lat, *lon, *alt));
+                let paused = self.fleet_paused(sys);
                 self.fly_to(job, &v, &tel, lat, lon, alt)?;
+                self.resume_after_new_target(job, &v, paused)?;
             }
             FleetAction::Orbit {
                 lat,
@@ -2695,6 +2946,39 @@ impl Gcs {
         Ok(())
     }
 
+    /// A new Guided target was sent to a vehicle Pause stopped in place:
+    /// ArduCopter keeps holding in Guided until told to resume (entering
+    /// Guided from another mode clears it by itself), so resume it now that
+    /// the new target is set. The pause is over either way.
+    fn resume_after_new_target(
+        &self,
+        job: u64,
+        v: &Target,
+        paused: Option<PauseHow>,
+    ) -> Result<(), Error> {
+        if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&v.sys) {
+            e.paused = None;
+        }
+        if paused == Some(PauseHow::Command) {
+            self.command_to(
+                job,
+                v,
+                MavCmd::MAV_CMD_DO_PAUSE_CONTINUE,
+                [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                "continue",
+            )?;
+        }
+        Ok(())
+    }
+
+    /// How a fleet member was paused, if it still is.
+    fn fleet_paused(&self, sys: u8) -> Option<PauseHow> {
+        let mut f = self.inner.fleet.lock().unwrap();
+        let e = f.vehicles.get_mut(&sys)?;
+        let t = e.state.snapshot();
+        e.paused_now(&t)
+    }
+
     fn mode_to(&self, job: u64, v: &Target, name: &str) -> Result<(), Error> {
         let mode = v
             .kind
@@ -2856,8 +3140,9 @@ impl Gcs {
     }
 
     /// Write `value` (in `name`'s unit times `1/scale`, e.g. metres for
-    /// RTL_ALT with scale 100) to a fleet member, under its 4.7 name if it has
-    /// that one. Ok(false) when the vehicle has no such parameter.
+    /// CIRCLE_RADIUS with scale 100) to a fleet member. Ok(false) when the
+    /// vehicle has no such parameter; Rejected when it echoes another value
+    /// (out of range, read-only).
     fn write_param_on(
         &self,
         job: u64,
@@ -2866,6 +3151,53 @@ impl Gcs {
         scale: f64,
         value: f64,
     ) -> Result<bool, Error> {
+        let Some(got) = self.set_fleet_param(job, v, name, value, scale)? else {
+            return Ok(false);
+        };
+        // Compared in the vehicle's unit; integers round by up to 0.5.
+        if (got - value).abs() * scale >= 0.5 {
+            return Err(Error::Rejected(format!("{name} = {got}")));
+        }
+        Ok(true)
+    }
+
+    /// Set the vehicle's return altitude (m) before RTL, so the fleet flies
+    /// home at different heights.
+    fn set_rtl_alt(&self, job: u64, v: &Target, alt_m: f32) -> Result<(), Error> {
+        for &(name, scale) in rtl_alt_params(v.fw, v.class) {
+            // `scale` turns metres into the unit of `name` (RTL_ALT: cm); the
+            // vehicle may hold it under its 4.7 name (RTL_ALT_M, metres).
+            if self
+                .set_fleet_param(job, v, name, alt_m as f64, scale)?
+                .is_some()
+            {
+                return Ok(());
+            }
+        }
+        // No return-altitude parameter (rover, sub...): RTL uses the vehicle's own setting.
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Note {
+                code: "noAltParam".into(),
+            },
+        );
+        Ok(())
+    }
+
+    /// Write `name` on a fleet member: `value` in the job's unit (metres),
+    /// `scale` from that unit to the unit of `name`. Reports a `Param` step
+    /// with the old and new value, and returns the value the vehicle now
+    /// holds, in the job's unit. `Ok(None)` when the vehicle has no such
+    /// parameter (under either ArduPilot name).
+    fn set_fleet_param(
+        &self,
+        job: u64,
+        v: &Target,
+        name: &str,
+        value: f64,
+        scale: f64,
+    ) -> Result<Option<f64>, Error> {
         self.step(
             job,
             v.sys,
@@ -2874,10 +3206,8 @@ impl Gcs {
                 attempt: 1,
             },
         );
-        // `current` and `want` are in the unit of `name` (RTL_ALT: cm); the
-        // vehicle may hold it under its 4.7 name (RTL_ALT_M, metres).
         let Some(found) = self.find_param_on(v, name) else {
-            return Ok(false);
+            return Ok(None);
         };
         let (ptype, current) = (found.ptype, found.value);
         let name = found.name.as_str();
@@ -2900,7 +3230,7 @@ impl Gcs {
                     to: value,
                 },
             );
-            return Ok(true);
+            return Ok(Some(current / scale));
         }
         let sub = self.fleet_subscribe();
         let ptype_enum =
@@ -2962,34 +3292,10 @@ impl Gcs {
                         to: val / scale,
                     },
                 );
-                // The vehicle echoed another value (out of range, read-only):
-                // don't carry on as if it took ours.
-                if (val - want).abs() >= tol {
-                    return Err(Error::Rejected(format!("{name} = {}", val / scale)));
-                }
-                return Ok(true);
+                return Ok(Some(val / scale));
             }
         }
         Err(Error::Timeout("parameter write"))
-    }
-
-    /// Set the vehicle's return altitude (m) before RTL, so the fleet flies
-    /// home at different heights.
-    fn set_rtl_alt(&self, job: u64, v: &Target, alt_m: f32) -> Result<(), Error> {
-        for &(name, scale) in rtl_alt_params(v.fw, v.class) {
-            if self.write_param_on(job, v, name, scale, alt_m as f64)? {
-                return Ok(());
-            }
-        }
-        // No return-altitude parameter (rover, sub...): RTL uses the vehicle's own setting.
-        self.step(
-            job,
-            v.sys,
-            FleetStep::Note {
-                code: "noAltParam".into(),
-            },
-        );
-        Ok(())
     }
 }
 
@@ -3002,6 +3308,18 @@ fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
         .and_then(|p| p.get("Q_ENABLE"))
         .map(|p| p.value);
     Kind::new(e.firmware, e.class, mav_type, q)
+}
+
+/// The value to write for a loiter radius of `radius` m (negative:
+/// anticlockwise): rounded, kept within the parameter's range, and positive
+/// where the parameter has no direction.
+fn loiter_radius_value(lr: &autopilot::LoiterRadius, radius: f32) -> f32 {
+    let r = radius.abs().round().clamp(lr.min as f32, lr.max as f32);
+    if lr.direction && radius < 0.0 {
+        -r
+    } else {
+        r
+    }
 }
 
 fn alt_for(alts: &[(u8, f32)], sys: u8) -> Option<f32> {
@@ -3057,6 +3375,24 @@ fn wait_fleet<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn loiter_radius_values() {
+        let kind = |fw, vtol| Kind {
+            firmware: fw,
+            class: VehicleClass::Plane,
+            vtol,
+        };
+        let ap = autopilot::loiter_radius(kind(Firmware::ArduPilot, Vtol::No)).unwrap();
+        assert_eq!(loiter_radius_value(&ap, 150.4), 150.0);
+        assert_eq!(loiter_radius_value(&ap, -150.0), -150.0);
+        assert_eq!(loiter_radius_value(&ap, 2.0), 10.0);
+        assert_eq!(loiter_radius_value(&ap, -9000.0), -5000.0);
+        // PX4 has no direction in NAV_LOITER_RAD and a 25 m floor.
+        let px4 = autopilot::loiter_radius(kind(Firmware::Px4, Vtol::No)).unwrap();
+        assert_eq!(loiter_radius_value(&px4, -150.0), 150.0);
+        assert_eq!(loiter_radius_value(&px4, 10.0), 25.0);
+    }
 
     #[test]
     fn hold_modes() {

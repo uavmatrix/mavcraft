@@ -471,9 +471,12 @@ impl Kind {
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
             follow: follow_method(*self),
             orbit: orbit_method(*self),
+            pause_in: pause_command_modes(*self),
+            change_alt: changes_altitude(*self),
             speed: speed_type(*self),
             speed_modes: speed_modes(*self),
             go_around: go_around(*self),
+            loiter_radius: loiter_radius(*self),
         }
     }
 }
@@ -578,6 +581,13 @@ pub struct Commands {
     pub follow: Option<Follow>,
     /// How "Orbit here" circles a point, or `None` when it can't.
     pub orbit: Option<Orbit>,
+    /// Modes in which Pause stops the vehicle in place with
+    /// MAV_CMD_DO_PAUSE_CONTINUE (it stays in the mode). In any other mode
+    /// Pause switches to `hold`.
+    pub pause_in: &'static [&'static str],
+    /// Change altitude works (flying vehicles: Guided, or PX4 Hold, at the
+    /// vehicle's position and the new height).
+    pub change_alt: bool,
     /// Which speed "Change speed" (MAV_CMD_DO_CHANGE_SPEED) sets, or `None`
     /// when the vehicle doesn't take it.
     pub speed: Option<SpeedType>,
@@ -587,6 +597,25 @@ pub struct Commands {
     /// Abort landing (MAV_CMD_DO_GO_AROUND) works on this vehicle while it
     /// flies a mission landing item. See [`go_around`].
     pub go_around: bool,
+    /// The parameter that sets the radius of the circles a fixed-wing flies
+    /// when it loiters (Loiter, Guided, RTL and mission loiters), or `None`.
+    pub loiter_radius: Option<LoiterRadius>,
+}
+
+/// How the loiter radius of a fixed-wing is set in flight.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct LoiterRadius {
+    /// `WP_LOITER_RAD` (ArduPlane) or `NAV_LOITER_RAD` (PX4), in metres.
+    pub param: &'static str,
+    /// Smallest and largest radius the parameter takes, metres.
+    pub min: u16,
+    pub max: u16,
+    /// A negative value circles anticlockwise (ArduPlane). PX4 has no
+    /// direction in the parameter: it always circles clockwise.
+    pub direction: bool,
+    /// Modes in which the vehicle hovers instead (QuadPlane Q modes): the
+    /// radius has no effect there.
+    pub hover_modes: &'static [&'static str],
 }
 
 /// How "Orbit here" makes a vehicle circle a point.
@@ -790,6 +819,50 @@ pub fn go_around(k: Kind) -> bool {
     k.supported() && k.firmware == Firmware::ArduPilot && k.class == VehicleClass::Plane
 }
 
+/// ArduPlane's QuadPlane modes, where it hovers instead of circling.
+pub const QUADPLANE_HOVER_MODES: [&str; 8] = [
+    "QSTABILIZE",
+    "QHOVER",
+    "QLOITER",
+    "QLAND",
+    "QRTL",
+    "QAUTOTUNE",
+    "QACRO",
+    "LOITER_ALT_QLAND",
+];
+
+/// The loiter radius parameter of a fixed-wing (or VTOL in fixed-wing
+/// flight). ArduPlane's `WP_LOITER_RAD` is metres, an int16, negative for
+/// anticlockwise; it is read each loop, so a change applies to the circle
+/// being flown. PX4's `NAV_LOITER_RAD` is 25 to 1000 m, always clockwise
+/// (direction is only set per orbit with DO_ORBIT).
+pub fn loiter_radius(k: Kind) -> Option<LoiterRadius> {
+    if !k.supported() || k.class != VehicleClass::Plane {
+        return None;
+    }
+    match k.firmware {
+        Firmware::ArduPilot => Some(LoiterRadius {
+            param: "WP_LOITER_RAD",
+            min: 10,
+            max: 5000,
+            direction: true,
+            hover_modes: if k.vtol == Vtol::No {
+                &[]
+            } else {
+                &QUADPLANE_HOVER_MODES
+            },
+        }),
+        Firmware::Px4 => Some(LoiterRadius {
+            param: "NAV_LOITER_RAD",
+            min: 25,
+            max: 1000,
+            direction: false,
+            hover_modes: &[],
+        }),
+        Firmware::Generic => None,
+    }
+}
+
 /// MAV_CMDs during which ArduPlane accepts MAV_CMD_DO_GO_AROUND (in AUTO).
 pub const GO_AROUND_ITEMS: [u16; 3] = [
     21, // NAV_LAND
@@ -810,6 +883,58 @@ pub fn hold_mode(fw: Firmware, class: VehicleClass) -> Option<&'static str> {
         (_, VehicleClass::Sub) => "POSHOLD",
         _ => "BRAKE",
     })
+}
+
+/// How Pause stops a vehicle (see [`pause_method`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pause {
+    /// MAV_CMD_DO_PAUSE_CONTINUE param1 0: stops on the spot and stays in
+    /// its mode; param1 1 resumes. If the autopilot refuses (ArduCopter
+    /// only pauses while flying to a waypoint), the hold mode is used.
+    Command,
+    /// Switch to the hold mode. `resumable`: it was flying its mission, so
+    /// Continue switches back to the mission mode.
+    HoldMode { resumable: bool },
+}
+
+/// Modes in which the autopilot pauses in place on MAV_CMD_DO_PAUSE_CONTINUE.
+/// ArduCopter does it in Auto and Guided (4.1 and later); ArduPlane and Rover
+/// 4.6 answer UNSUPPORTED, and PX4 holds through its Hold mode.
+pub fn pause_command_modes(k: Kind) -> &'static [&'static str] {
+    match (k.firmware, k.class) {
+        (Firmware::ArduPilot, VehicleClass::Copter) if k.supported() => &["AUTO", "GUIDED"],
+        _ => &[],
+    }
+}
+
+/// How Pause stops this vehicle in `mode`, or `None` when it has no way to
+/// hold position.
+pub fn pause_method(k: Kind, mode: &str) -> Option<Pause> {
+    hold_mode(k.firmware, k.class)?;
+    if pause_command_modes(k)
+        .iter()
+        .any(|m| m.eq_ignore_ascii_case(mode))
+    {
+        return Some(Pause::Command);
+    }
+    let in_mission = auto_mode(k.firmware, k.class).is_some_and(|m| m.eq_ignore_ascii_case(mode));
+    Some(Pause::HoldMode {
+        resumable: in_mission,
+    })
+}
+
+/// Whether Change altitude applies: vehicles that fly (Guided or PX4 Hold
+/// at a new height). Not ground or water vehicles, and not unknown ones.
+pub fn changes_altitude(k: Kind) -> bool {
+    k.supported() && matches!(k.class, VehicleClass::Copter | VehicleClass::Plane)
+}
+
+/// Whether starting a mission on this vehicle also needs MAV_CMD_MISSION_START:
+/// an armed ArduCopter (any frame, heli too) in AUTO on the ground waits for
+/// the throttle stick without it. Copter's handler ignores it while the
+/// mission runs. Other vehicles start on the mode change alone.
+pub fn needs_mission_start(kind: Kind) -> bool {
+    kind.firmware == Firmware::ArduPilot && kind.class == VehicleClass::Copter
 }
 
 /// Name of the mode that executes the uploaded mission.
@@ -1378,6 +1503,101 @@ mod tests {
             kind(AP, VehicleClass::Plane, Vtol::Yes),
             plane
         ));
+    }
+
+    #[test]
+    fn pause_per_vehicle() {
+        let copter = kind(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No);
+        assert_eq!(pause_method(copter, "AUTO"), Some(Pause::Command));
+        assert_eq!(pause_method(copter, "GUIDED"), Some(Pause::Command));
+        assert_eq!(
+            pause_method(copter, "LOITER"),
+            Some(Pause::HoldMode { resumable: false })
+        );
+        // ArduPlane and Rover don't pause in place: Loiter/Hold, and Continue
+        // goes back to Auto.
+        for class in [VehicleClass::Plane, VehicleClass::Rover] {
+            let k = kind(Firmware::ArduPilot, class, Vtol::No);
+            assert_eq!(
+                pause_method(k, "AUTO"),
+                Some(Pause::HoldMode { resumable: true })
+            );
+            assert_eq!(
+                pause_method(k, "GUIDED"),
+                Some(Pause::HoldMode { resumable: false })
+            );
+        }
+        let px4 = kind(Firmware::Px4, VehicleClass::Copter, Vtol::No);
+        assert_eq!(
+            pause_method(px4, "MISSION"),
+            Some(Pause::HoldMode { resumable: true })
+        );
+        assert!(pause_command_modes(px4).is_empty());
+        // Nothing for vehicles we can't command.
+        let gen = kind(Firmware::Generic, VehicleClass::Copter, Vtol::No);
+        assert_eq!(pause_method(gen, "AUTO"), None);
+        assert_eq!(
+            pause_method(kind(Firmware::Px4, VehicleClass::Sub, Vtol::No), "MISSION"),
+            None
+        );
+    }
+
+    #[test]
+    fn change_altitude_only_for_flying_vehicles() {
+        for (fw, class, yes) in [
+            (Firmware::ArduPilot, VehicleClass::Copter, true),
+            (Firmware::ArduPilot, VehicleClass::Plane, true),
+            (Firmware::Px4, VehicleClass::Copter, true),
+            (Firmware::Px4, VehicleClass::Plane, true),
+            (Firmware::ArduPilot, VehicleClass::Rover, false),
+            (Firmware::ArduPilot, VehicleClass::Boat, false),
+            (Firmware::ArduPilot, VehicleClass::Sub, false),
+            (Firmware::Generic, VehicleClass::Copter, false),
+        ] {
+            assert_eq!(
+                changes_altitude(kind(fw, class, Vtol::No)),
+                yes,
+                "{fw:?} {class:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn loiter_radius_only_on_planes() {
+        let ap = loiter_radius(kind(Firmware::ArduPilot, VehicleClass::Plane, Vtol::No)).unwrap();
+        assert_eq!(ap.param, "WP_LOITER_RAD");
+        assert!(ap.direction);
+        assert!(ap.hover_modes.is_empty());
+        let q = loiter_radius(kind(Firmware::ArduPilot, VehicleClass::Plane, Vtol::Yes)).unwrap();
+        // Every Q mode in ArduPlane's table, and nothing else.
+        let table: Vec<&str> = PLANE
+            .iter()
+            .map(|m| m.name)
+            .filter(|n| n.starts_with('Q') || *n == "LOITER_ALT_QLAND")
+            .collect();
+        let mut want = q.hover_modes.to_vec();
+        want.sort();
+        let mut got = table.clone();
+        got.sort();
+        assert_eq!(want, got);
+        let px4 = loiter_radius(kind(Firmware::Px4, VehicleClass::Plane, Vtol::Yes)).unwrap();
+        assert_eq!(
+            (px4.param, px4.min, px4.max, px4.direction),
+            ("NAV_LOITER_RAD", 25, 1000, false)
+        );
+        for (fw, class) in [
+            (Firmware::ArduPilot, VehicleClass::Copter),
+            (Firmware::ArduPilot, VehicleClass::Rover),
+            (Firmware::ArduPilot, VehicleClass::Sub),
+            (Firmware::Px4, VehicleClass::Copter),
+            (Firmware::Generic, VehicleClass::Plane),
+        ] {
+            assert_eq!(
+                loiter_radius(kind(fw, class, Vtol::No)),
+                None,
+                "{fw:?} {class:?}"
+            );
+        }
     }
 
     /// Change speed: planes set airspeed, everything that cruises over the

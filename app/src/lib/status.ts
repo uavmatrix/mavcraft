@@ -45,6 +45,9 @@ export const STATUS_FIELDS: Field[] = [
   def({ key: "alt_error", label: L("altError"), unit: "m", dim: "alt", decimals: 1, min: -20, max: 20, get: (t) => (t.has_nav ? t.alt_error : NaN) }),
   def({ key: "xtrack_error", label: L("xtrackError"), unit: "m", dim: "dist", decimals: 1, min: -50, max: 50, get: (t) => (t.has_nav ? t.xtrack_error : NaN) }),
   def({ key: "home_alt", label: L("homeAlt"), unit: "m", dim: "alt", decimals: 1, max: 3000, get: (t) => (t.has_home ? t.home_alt : NaN) }),
+  def({ key: "battery_cell_min", label: L("cellMin"), unit: "V", decimals: 3, min: 3, max: 4.4, bad: "low", warn: 3.5, crit: 3.3, get: (t) => (t.has_cells ? t.battery_cell_min : NaN) }),
+  def({ key: "battery_cell_spread", label: L("cellSpread"), unit: "V", decimals: 3, min: 0, max: 0.5, bad: "high", warn: 0.1, crit: 0.2, get: (t) => (t.has_cells ? t.battery_cell_spread : NaN) }),
+  def({ key: "battery_temp", label: L("batTemp"), unit: "°C", dim: "temp", decimals: 1, min: -10, max: 80, bad: "high", warn: 50, crit: 60, get: (t) => (t.has_battery_temp ? t.battery_temp : NaN) }),
   def({ key: "battery2_voltage", label: L("bat2Voltage"), unit: "V", decimals: 2, min: 10, max: 26, bad: "low", get: (t) => (t.has_battery2 ? t.battery2_voltage : NaN) }),
   def({ key: "battery2_current", label: L("bat2Current"), unit: "A", decimals: 1, bad: "high", get: (t) => (t.has_battery2 ? t.battery2_current : NaN) }),
   def({ key: "battery2_remaining", label: L("bat2Remaining"), unit: "%", decimals: 0, bad: "low", warn: 30, crit: 15, get: (t) => (t.has_battery2 ? t.battery2_remaining : NaN) }),
@@ -72,6 +75,7 @@ const TELE_GROUP: Record<string, StatusGroup> = {
   lat: "gps", lon: "gps", gps_sats: "gps", gps_hdop: "gps", cog: "gps",
   battery_voltage: "battery", battery_current: "battery", battery_remaining: "battery",
   battery2_voltage: "battery", battery2_current: "battery", battery2_remaining: "battery",
+  battery_cell_min: "battery", battery_cell_spread: "battery", battery_temp: "battery",
   vibration: "ekf", vibe_x: "ekf", vibe_y: "ekf", vibe_z: "ekf", ekf_vel: "ekf", ekf_pos: "ekf", ekf_hgt: "ekf", ekf_compass: "ekf",
   rssi: "link", remrssi: "link", rc_rssi: "rcin", link_loss: "link", link_rate: "link", heartbeat_age: "link",
   cpu_load: "system",
@@ -87,6 +91,8 @@ function teleShown(key: string, t: Telemetry): boolean {
   if (key.startsWith("rc_in")) return +key.slice(5) <= Math.max(t.rc_count, t.rc.filter((v) => v > 0).length);
   if (key.startsWith("servo")) return t.servo[+key.slice(5) - 1] > 0;
   if (key.startsWith("battery2")) return t.has_battery2;
+  if (key === "battery_cell_min" || key === "battery_cell_spread") return t.has_cells;
+  if (key === "battery_temp") return t.has_battery_temp;
   if (key === "aoa" || key === "ssa") return t.has_aoa;
   if (key === "airspeed") return t.class !== "copter" || t.airspeed > 0;
   return true;
@@ -375,7 +381,7 @@ export interface Snapshot {
 /** A signature of which rows exist; the list is rebuilt only when it changes. */
 export function shapeOf(s: Snapshot): string {
   const t = s.t;
-  const tele = t ? [t.has_battery2, t.has_aoa, t.class, t.rc_count, t.rc.filter((v) => v > 0).length, t.servo.filter((v) => v > 0).length].join() : "-";
+  const tele = t ? [t.has_battery2, t.has_cells, t.has_battery_temp, t.has_aoa, t.class, t.rc_count, t.rc.filter((v) => v > 0).length, t.servo.filter((v) => v > 0).length].join() : "-";
   return tele + "|" + s.msgs.map((m) => `${m.name}:${m.fields.length}`).join();
 }
 

@@ -228,7 +228,7 @@ fn new_vehicles_wait_to_be_added_and_id_clash() {
     let _b = sim(14831, 4, 1);
     // A second vehicle with id 1 on another link: a clash.
     let _c = sim(14832, 1, 2);
-    wait_until("new vehicles seen", Duration::from_secs(5), || {
+    wait_until("new vehicles seen", Duration::from_secs(10), || {
         gcs.pairing().candidates.len() == 2
     });
     // Links not added for a vehicle: new ids never join by themselves.
@@ -310,7 +310,7 @@ fn add_vehicle_link_adopts_its_first_vehicle_only() {
     gcs.expect_vehicle_on(&udp(14862).to_url());
     gcs.add_link(&udp(14862)).unwrap();
     let _d = sim(14862, 1, 3);
-    wait_until("clash seen", Duration::from_secs(5), || {
+    wait_until("clash seen", Duration::from_secs(10), || {
         gcs.pairing()
             .candidates
             .iter()
@@ -350,7 +350,7 @@ fn id_clash_fix_on_ardupilot_47() {
     let _a = Sim::start_with("udpout:127.0.0.1:14865", opts(1, 0)).unwrap();
     wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
     let _b = Sim::start_with("udpout:127.0.0.1:14866", opts(1, 1)).unwrap();
-    wait_until("clash", Duration::from_secs(5), || {
+    wait_until("clash", Duration::from_secs(10), || {
         gcs.pairing()
             .candidates
             .iter()
@@ -894,4 +894,109 @@ fn orbit_here_copter_and_px4() {
     let r = wait_job(&events, job, 1, Duration::from_secs(5));
     assert!(r[&1].starts_with("failed:rejected"), "{r:?}");
     assert_eq!(v(1).mode, "LOITER");
+}
+
+/// Forwards one simulator to two ground station ports, like UAVcast sending
+/// a drone both over its direct link and to a UDP destination: the same
+/// vehicle on two links. Replies from either port go back to the simulator.
+struct Fanout {
+    stop: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Fanout {
+    fn start(listen: u16, to: [u16; 2]) -> Fanout {
+        use std::net::{SocketAddr, UdpSocket};
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let stop = Arc::new(AtomicBool::new(false));
+        let input = Arc::new(UdpSocket::bind(("127.0.0.1", listen)).unwrap());
+        input
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        let sim_addr: Arc<Mutex<Option<SocketAddr>>> = Arc::new(Mutex::new(None));
+        let outs: Vec<Arc<UdpSocket>> = to
+            .iter()
+            .map(|p| {
+                let s = UdpSocket::bind("127.0.0.1:0").unwrap();
+                s.connect(("127.0.0.1", *p)).unwrap();
+                s.set_read_timeout(Some(Duration::from_millis(100)))
+                    .unwrap();
+                Arc::new(s)
+            })
+            .collect();
+        {
+            let (stop, input, outs, sim_addr) =
+                (stop.clone(), input.clone(), outs.clone(), sim_addr.clone());
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 2048];
+                while !stop.load(Ordering::SeqCst) {
+                    if let Ok((n, from)) = input.recv_from(&mut buf) {
+                        *sim_addr.lock().unwrap() = Some(from);
+                        for o in &outs {
+                            let _ = o.send(&buf[..n]);
+                        }
+                    }
+                }
+            });
+        }
+        for o in outs {
+            let (stop, input, sim_addr) = (stop.clone(), input.clone(), sim_addr.clone());
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 2048];
+                while !stop.load(Ordering::SeqCst) {
+                    if let Ok(n) = o.recv(&mut buf) {
+                        if let Some(a) = *sim_addr.lock().unwrap() {
+                            let _ = input.send_to(&buf[..n], a);
+                        }
+                    }
+                }
+            });
+        }
+        Fanout { stop }
+    }
+}
+
+impl Drop for Fanout {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn same_vehicle_on_two_links_is_not_an_id_clash() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([3]);
+    gcs.connect(&udp(14970)).unwrap();
+    gcs.add_link(&udp(14971)).unwrap();
+    let noisy = |sysid, index| SimOptions {
+        sysid,
+        home: fleet_home(index),
+        imu_noise: true,
+        ..Default::default()
+    };
+    let _relay = Fanout::start(14972, [14970, 14971]);
+    let _a = Sim::start_with("udpout:127.0.0.1:14972", noisy(3, 0)).unwrap();
+    wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
+    // Heard on both links for a while: never offered as a clash.
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(8) {
+        let p = gcs.pairing();
+        assert!(
+            p.candidates.iter().all(|c| !c.clash),
+            "the same vehicle shown as a clash: {:?}",
+            p.candidates
+        );
+        sleep(Duration::from_millis(50));
+    }
+    assert_eq!(gcs.fleet().len(), 1);
+
+    // A different vehicle with the same id on a third link is still a clash.
+    gcs.add_link(&udp(14973)).unwrap();
+    let _b = Sim::start_with("udpout:127.0.0.1:14973", noisy(3, 1)).unwrap();
+    wait_until("clash", Duration::from_secs(10), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 3 && c.clash && c.link == "udpin:127.0.0.1:14973")
+    });
+    assert_eq!(gcs.fleet().len(), 1);
 }

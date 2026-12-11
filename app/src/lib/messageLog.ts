@@ -57,6 +57,8 @@ export interface LogItem {
   source: Source;
   /** The vehicle it came from, where known. */
   sysid: number | null;
+  /** Longer explanation (PX4 event description), shown when the row is open. */
+  detail?: string;
 }
 
 /** A row: one text, maybe repeated. */
@@ -122,10 +124,16 @@ export function autopilotItem(m: StatusText, offset: number, sysid: number | nul
   let it = ids.get(m);
   if (!it) {
     const wall = m.t_ms > 1e12 ? m.t_ms : m.t_ms + offset;
-    it = { id: ++nextId, severity: m.severity, text: m.from ? m.from.text : m.text, at: wall, source: "autopilot", sysid: m.from ? m.from.sysid : sysid };
+    it = { id: ++nextId, severity: m.severity, text: m.from ? m.from.text : m.text, at: wall, source: "autopilot", sysid: m.from ? m.from.sysid : sysid, ...(m.detail ? { detail: m.detail } : {}) };
     ids.set(m, it);
   }
   return it;
+}
+
+/** `next` replaces `old` (a richer copy of the same news): keep its log id and time. */
+export function carryLogItem(old: StatusText, next: StatusText) {
+  const it = ids.get(old);
+  if (it) ids.set(next, { ...it, severity: next.severity, text: next.text, ...(next.detail ? { detail: next.detail } : {}) });
 }
 
 /** The log item of an autopilot text, once the log has seen it. */

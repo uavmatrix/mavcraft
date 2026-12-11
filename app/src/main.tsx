@@ -23,6 +23,7 @@ import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
 import { POPOUT, WINDOW } from "./lib/popout";
+import { startLoiterBridge } from "./lib/loiterRadius";
 import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
@@ -49,6 +50,8 @@ if (inTauri) {
   void startBridge(POPOUT);
   // Pop-outs open drawers and windows through the main window, and share alerts and recording state.
   void startWindowBridge();
+  // The loiter radius preview reaches a detached Fly map too.
+  void startLoiterBridge(POPOUT);
   // Only the main window watches the board and checks for updates.
   if (!POPOUT) {
     void serveMapWindow();

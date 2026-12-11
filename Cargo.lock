@@ -3382,6 +3382,7 @@ dependencies = [
  "tokio",
  "ureq",
  "url",
+ "webkit2gtk",
  "zip",
 ]
 
@@ -3467,6 +3468,7 @@ dependencies = [
 name = "mavcraft-video"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bytes",
  "futures",
  "log",

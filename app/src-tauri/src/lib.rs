@@ -29,6 +29,7 @@ mod dronecan;
 mod fleet;
 mod flight;
 mod follow;
+mod hudout;
 mod joystick;
 mod logs;
 mod map3d;
@@ -517,6 +518,18 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
+}
+
+/// PX4's health and arming check report for the active vehicle.
+#[tauri::command]
+fn health_status(state: State<'_, AppState>) -> mavcraft_core::gcs::HealthStatus {
+    state.gcs.health_status()
+}
+
+/// Ask the vehicle to run its arming checks and report them now.
+#[tauri::command]
+fn run_prearm_checks(state: State<'_, AppState>) -> CmdResult<()> {
+    Ok(state.gcs.run_prearm_checks()?)
 }
 
 // ------------------------------------------------------------------ ADS-B
@@ -1147,6 +1160,19 @@ async fn proximity_state(state: State<'_, AppState>) -> CmdResult<ProximityView>
         .unwrap_or_default())
 }
 
+// ------------------------------------------------------------------ batteries
+
+/// Every battery of the active vehicle (cells, temperature, time left and
+/// what smart batteries say about themselves). Polled while the battery
+/// panel or the battery logbook is open.
+#[tauri::command]
+async fn batteries(state: State<'_, AppState>) -> CmdResult<mavcraft_core::battery::BatteriesView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.batteries())
+        .await
+        .unwrap_or_default())
+}
+
 // ------------------------------------------------------------------ serial ports
 
 /// The ArduPilot serial ports carrying this link, and the board (for its
@@ -1311,6 +1337,8 @@ struct Stream {
     ctl: Arc<Mutex<StreamCtl>>,
     /// The sender to show when several send to a UDP port (see `video_source`).
     pick: tokio::sync::watch::Sender<Option<String>>,
+    /// The source URL, for the HUD output's "video only" tap.
+    url: String,
 }
 
 #[derive(Default)]
@@ -1381,6 +1409,7 @@ fn video_start(
     let ctl = Arc::new(Mutex::new(StreamCtl::default()));
     let task_ctl = ctl.clone();
     let (pick, pick_rx) = tokio::sync::watch::channel(source);
+    let stream_url = url.clone();
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
@@ -1392,6 +1421,7 @@ fn video_start(
             }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
+                hudout::tap(&url, &ev);
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;
@@ -1432,6 +1462,7 @@ fn video_start(
             window: window.label().to_string(),
             ctl,
             pick,
+            url: stream_url,
         },
     );
     id
@@ -1640,6 +1671,38 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 
 // ------------------------------------------------------------------ app
 
+/// True for the app's own pages: `tauri://localhost` (macOS, Linux),
+/// `http(s)://tauri.localhost` (Windows), and the dev server in debug builds.
+/// Anything else never gets the camera.
+fn is_own_page(u: &url::Url) -> bool {
+    matches!(
+        (u.scheme(), u.host_str()),
+        ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
+    ) || (cfg!(debug_assertions)
+        && u.scheme() == "http"
+        && matches!(u.host_str(), Some("localhost" | "127.0.0.1")))
+}
+
+/// WebKitGTK has camera access (getUserMedia) off by default: turn it on in
+/// every window as it opens. `MAVCRAFT_MOCK_CAPTURE=1` adds WebKit's test
+/// cameras, to try capture without hardware. Other platforms need nothing.
+fn capture_devices<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("capture-devices")
+        .on_webview_ready(|_webview| {
+            #[cfg(target_os = "linux")]
+            let _ = _webview.with_webview(|w| {
+                use webkit2gtk::{SettingsExt, WebViewExt};
+                if let Some(s) = w.inner().settings() {
+                    s.set_enable_media_stream(true);
+                    if std::env::var_os("MAVCRAFT_MOCK_CAPTURE").is_some() {
+                        s.set_enable_mock_capture_devices(true);
+                    }
+                }
+            });
+        })
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Before anything opens an HTTPS connection: post-quantum key exchange
@@ -1662,6 +1725,22 @@ pub fn run() {
                 .with_denylist(&["gadgets-1"])
                 .build(),
         )
+        // USB capture devices (webcams, HDMI/analog grabbers) play through
+        // the webview's own camera support: the OS capture stack hands
+        // frames straight to a <video>, with nothing decoded here. Only our
+        // own pages ask, and only for video.
+        .on_permission_request(|webview, kind| match kind {
+            tauri::webview::PermissionKind::Camera
+                if webview.url().is_ok_and(|u| is_own_page(&u)) =>
+            {
+                tauri::webview::PermissionResponse::Allow
+            }
+            tauri::webview::PermissionKind::Camera | tauri::webview::PermissionKind::Microphone => {
+                tauri::webview::PermissionResponse::Deny
+            }
+            _ => tauri::webview::PermissionResponse::Default,
+        })
+        .plugin(capture_devices())
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
         .manage(notch::NotchState::default())
@@ -1851,6 +1930,10 @@ pub fn run() {
                         }
                         keep
                     });
+                    // The HUD output is encoded in the main window: finish its file too.
+                    if main {
+                        hudout::hud_out_stop();
+                    }
                 }
                 // Video windows don't outlive the main window.
                 if window.label() == "main" {
@@ -1913,6 +1996,8 @@ pub fn run() {
             app_version,
             video_detect,
             status_messages,
+            health_status,
+            run_prearm_checks,
             param_defaults,
             mav_fields,
             mav_values,
@@ -1951,6 +2036,11 @@ pub fn run() {
             video_stop,
             video_record,
             video_source,
+            hudout::hud_out_start,
+            hudout::hud_out_push,
+            hudout::hud_out_stop,
+            hudout::hud_out_status,
+            hudout::hud_out_addresses,
             logs::logs_status,
             logs::logs_configure,
             gcs_set_identity,
@@ -2015,6 +2105,7 @@ pub fn run() {
             aux_function,
             payload_state,
             proximity_state,
+            batteries,
             payload_search,
             transponder_state,
             serial_ports_gcs,

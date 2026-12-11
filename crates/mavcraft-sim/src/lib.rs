@@ -52,6 +52,10 @@ pub struct SimOptions {
     /// ArduPilot 4.7 parameter names and units (`RTL_ALT_M`, `MAV_SYSID`,
     /// `ARMING_SKIPCHK`...) instead of 4.6's.
     pub ardupilot_47: bool,
+    /// A little noise on the reported attitude, like a real IMU: two
+    /// simulators then never send the same ATTITUDE. Off by default, so
+    /// a vehicle standing still reports the same attitude every time.
+    pub imu_noise: bool,
 }
 
 impl Default for SimOptions {
@@ -61,6 +65,7 @@ impl Default for SimOptions {
             home: DEFAULT_HOME,
             px4: false,
             ardupilot_47: false,
+            imu_noise: false,
         }
     }
 }
@@ -988,10 +993,10 @@ impl Sim {
         // Outgoing: physics + telemetry
         {
             let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
-            let sysid = opts.sysid;
+            let (sysid, noise) = (opts.sysid, opts.imu_noise);
             thread::Builder::new()
                 .name("sim-tx".into())
-                .spawn(move || tx_loop(conn, stop, v, sysid))?;
+                .spawn(move || tx_loop(conn, stop, v, sysid, noise))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
         {
@@ -1142,10 +1147,25 @@ fn tx_loop(
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
     _sysid: u8,
+    imu_noise: bool,
 ) {
     let dt = 0.04; // 25 Hz
     let mut tick: u64 = 0;
     let start = Instant::now();
+    // Seeded from the clock: each simulator gets its own noise.
+    let mut seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1, |d| d.as_nanos() as u64)
+        | 1;
+    let mut jitter = move || {
+        if !imu_noise {
+            return 0.0;
+        }
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        ((seed >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 0.002
+    };
     let mut prev_att: Option<[f32; 3]> = None;
     let mut prev_rate = [0.0f32; 3];
     while !stop.load(Ordering::SeqCst) {
@@ -1165,9 +1185,9 @@ fn tx_loop(
             prev_att = Some(att);
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
                 time_boot_ms: boot_ms,
-                roll: v.roll,
-                pitch: v.pitch,
-                yaw: v.yaw,
+                roll: v.roll + jitter(),
+                pitch: v.pitch + jitter(),
+                yaw: v.yaw + jitter(),
                 rollspeed: rate[0],
                 pitchspeed: rate[1],
                 yawspeed: rate[2],
@@ -1292,6 +1312,7 @@ fn tx_loop(
                     battery_remaining: (v.battery * 100.0) as i8,
                     ..Default::default()
                 }));
+                out.push(battery_status(&v));
                 out.push(MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
                     time_usec: 0,
                     lat: (v.lat * 1e7) as i32,
@@ -1854,6 +1875,70 @@ fn rx_loop(
     }
 }
 
+/// The demo battery: a 4S smart pack whose cells drift apart a little under
+/// load, as worn packs do, so the battery panel has something to show.
+fn battery_status(v: &Vehicle) -> MavMessage {
+    let pack = 13.2 + 3.6 * v.battery;
+    let load = if v.armed && v.alt > 0.2 { 1.0 } else { 0.0 };
+    // Cell offsets, V: the third cell is the weak one.
+    let offsets = [0.006, -0.004, -0.018 - 0.022 * load, 0.009];
+    let mean = pack / 4.0 - offsets.iter().sum::<f32>() / 4.0;
+    let mut voltages = [u16::MAX; 10];
+    for (i, o) in offsets.iter().enumerate() {
+        voltages[i] = ((mean + o) * 1000.0).round() as u16;
+    }
+    let used = (1.0 - v.battery) * 5200.0;
+    MavMessage::BATTERY_STATUS(BATTERY_STATUS_DATA {
+        id: 0,
+        battery_function: MavBatteryFunction::MAV_BATTERY_FUNCTION_ALL,
+        mavtype: MavBatteryType::MAV_BATTERY_TYPE_LIPO,
+        temperature: ((24.0 + 9.0 * (1.0 - v.battery)) * 100.0) as i16,
+        voltages,
+        current_battery: if v.armed {
+            if v.alt > 0.2 {
+                1450
+            } else {
+                120
+            }
+        } else {
+            40
+        },
+        current_consumed: used as i32,
+        // mAh at the pack voltage, in hJ.
+        energy_consumed: (used * pack * 3.6 / 100.0) as i32,
+        battery_remaining: (v.battery * 100.0) as i8,
+        charge_state: if v.battery < 0.15 {
+            MavBatteryChargeState::MAV_BATTERY_CHARGE_STATE_CRITICAL
+        } else if v.battery < 0.3 {
+            MavBatteryChargeState::MAV_BATTERY_CHARGE_STATE_LOW
+        } else {
+            MavBatteryChargeState::MAV_BATTERY_CHARGE_STATE_OK
+        },
+        ..Default::default()
+    })
+}
+
+fn battery_info() -> MavMessage {
+    MavMessage::BATTERY_INFO(BATTERY_INFO_DATA {
+        id: 0,
+        battery_function: MavBatteryFunction::MAV_BATTERY_FUNCTION_ALL,
+        mavtype: MavBatteryType::MAV_BATTERY_TYPE_LIPO,
+        state_of_health: 91,
+        cells_in_series: 4,
+        cycle_count: 38,
+        weight: 545,
+        discharge_minimum_voltage: 3.3,
+        charging_maximum_voltage: 4.2,
+        nominal_voltage: 14.8,
+        design_capacity: 5.2,
+        full_charge_capacity: 4.9,
+        manufacture_date: "14032025".into(),
+        serial_number: "DEMO-4S-0042".into(),
+        name: "UAVmatrix_Demo 4S 5200".into(),
+        ..Default::default()
+    })
+}
+
 fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
     use mavlink::dialects::ardupilotmega::MavResult::*;
     match c.command {
@@ -1928,13 +2013,22 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             }
         }
         MavCmd::MAV_CMD_MISSION_START => {
-            // MISSION_START always begins at the first item.
+            // Like ArduCopter: ignored while the mission runs; otherwise it
+            // begins at the first item.
+            if v.mode == AUTO && v.armed {
+                return MAV_RESULT_ACCEPTED;
+            }
             v.wp = 0;
             if v.set_mode(AUTO) {
                 MAV_RESULT_ACCEPTED
             } else {
                 MAV_RESULT_FAILED
             }
+        }
+        // The demo's smart battery answers with its serial, cycles and health.
+        MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 372 && c.param2 as u32 == 0 => {
+            v.outbox.push(battery_info());
+            MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
             MAV_RESULT_ACCEPTED
@@ -2133,6 +2227,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                     home: v.home,
                     px4: v.px4,
                     ardupilot_47: v.ap47,
+                    ..Default::default()
                 })
             };
             MAV_RESULT_ACCEPTED

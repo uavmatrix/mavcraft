@@ -1,6 +1,7 @@
 // The fleet in the UI: every paired vehicle, the selection and groups, fleet
 // commands with their per-vehicle progress, and new vehicles waiting to be added.
 import { create } from "zustand";
+import { clearAutopilotTexts, useHealth } from "./autopilotChecks";
 import { useFollow } from "./follow";
 import i18n from "../i18n";
 import {
@@ -20,6 +21,7 @@ import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
 import { linkName } from "./linkNames";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { fmtUnit } from "./units";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -390,9 +392,10 @@ function applyJobEvent(e: FleetJobEvent) {
       row.text = e.what === "turn" ? { key: "fleet.step.turn", vars: { s: row.delay ?? "?" } } : { key: "fleet.step.waiting", vars: { what: what(e.what) } };
       break;
     case "param": {
-      const key = e.name.includes("SYS") ? "fleet.note.sysid" : e.name.startsWith("CIRCLE_") ? "fleet.note.param" : "fleet.note.rtlAlt";
+      const key = e.name.includes("SYS") ? "fleet.note.sysid" : e.name.endsWith("LOITER_RAD") ? "fleet.note.loiterRadius" : e.name.startsWith("CIRCLE_") ? "fleet.note.param" : "fleet.note.rtlAlt";
       const r = (x: number) => Math.round(x * 10) / 10;
       row.notes.push({ key, vars: { from: e.from === null ? "?" : key === "fleet.note.param" ? r(e.from) : Math.round(e.from), to: key === "fleet.note.param" ? r(e.to) : Math.round(e.to), name: e.name } });
+      onLoiterParam(e.sysid, e.name, e.from);
       break;
     }
     case "note":
@@ -416,6 +419,7 @@ function applyJobEvent(e: FleetJobEvent) {
     case "failed":
       row.state = "failed";
       row.ended = Date.now();
+      if (job.kind === "loiterRadius") forgetOldRadius(e.sysid);
       // A new orbit that failed isn't flown: drop its circle, but only its
       // own (a newer orbit may have replaced it). A failed radius change
       // keeps the circle it was flying.
@@ -431,6 +435,45 @@ function applyJobEvent(e: FleetJobEvent) {
   const next = { ...job, rows };
   f.set({ jobs: { ...f.jobs, [e.job]: next } });
   maybeReport(next);
+}
+
+const ENDED: RowState[] = ["done", "skipped", "failed"];
+
+/**
+ * Run `action` on `targets` without opening the job dialog, and resolve with
+ * each vehicle's end state once all have ended (or "failed" after `timeoutMs`).
+ */
+export async function runQuiet(kind: Job["kind"], action: FleetAction, targets: number[], timeoutMs = 60_000): Promise<Record<number, RowState>> {
+  const id = await core.fleetRun(action, targets);
+  registerJob(id, kind, jobLabel(action), targets, action);
+  return new Promise((resolve) => {
+    const result = () => {
+      const job = useFleet.getState().jobs[id];
+      return Object.fromEntries(targets.map((s) => [s, job?.rows[s]?.state ?? "pending"])) as Record<number, RowState>;
+    };
+    let unsub = () => {};
+    const timer = setTimeout(() => {
+      unsub();
+      const r = result();
+      for (const s of targets) if (!ENDED.includes(r[s])) r[s] = "failed";
+      resolve(r);
+    }, timeoutMs);
+    const check = () => {
+      const r = result();
+      if (!targets.every((s) => ENDED.includes(r[s]))) return;
+      clearTimeout(timer);
+      unsub();
+      resolve(r);
+    };
+    unsub = useFleet.subscribe(check);
+    check();
+  });
+}
+
+/** "Only this flight": put a vehicle's old loiter radius back exactly; true once it took it. */
+async function restoreLoiterRadius(sysid: number, radius: number): Promise<boolean> {
+  const r = await runQuiet("loiterRadius", { kind: "loiterRadius", radius, exact: true }, [sysid]);
+  return r[sysid] === "done";
 }
 
 export function jobCounts(job: Job) {
@@ -494,6 +537,8 @@ function rememberPaired(sysid: number, on: boolean) {
 // ------------------------------------------------------------------ bridge
 
 let started = false;
+/** This window is a pop-out: it watches, the main window acts. */
+let watchOnly = false;
 const modesKind: Record<number, string> = {};
 let activeTurn = 0;
 
@@ -510,6 +555,7 @@ function forgetModes(sysid?: number) {
 export async function startFleetBridge(secondary = false) {
   if (started) return;
   started = true;
+  watchOnly = secondary;
   if (!secondary) await core.setPaired(useApp.getState().settings.paired).catch(() => {});
   await subscribeFleet(onFleet);
   await onCoreEvent(onEvent);
@@ -532,6 +578,8 @@ export async function refreshLinks() {
 function onFleet(list: FleetVehicle[]) {
   fleetLive.vehicles = list;
   fleetLive.rev++;
+  // Only one window writes old loiter radii back, or two jobs would race.
+  if (!watchOnly) checkLoiterRestore(list, restoreLoiterRadius);
   for (const v of list) {
     if (!v.has_position) continue;
     const tr = (fleetLive.trails[v.sysid] ??= []);
@@ -582,6 +630,9 @@ async function onEvent(e: CoreEvent) {
         ...(keepMission ? {} : { mission: [], selectedWp: null }),
       });
       resetGeoForVehicle();
+      // The new vehicle's checks arrive with its events (PX4) or its next PreArm texts.
+      useHealth.setState({ status: null });
+      clearAutopilotTexts();
       const turn = ++activeTurn;
       s.toast("ok", t("fleet.nowActive", { name: vehicleName(e.sysid) }));
       // Drops the previous vehicle's modes at once, then loads this one's.

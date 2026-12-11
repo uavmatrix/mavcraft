@@ -6,6 +6,8 @@ import { useApp } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
 import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
+import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
+import { isSynthView, SYNTH_VIEW } from "./synthView";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -29,20 +31,50 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
   if (s.videoDetecting) return s.videoSources;
   s.set({ videoDetecting: true });
   try {
-    const on = s.settings.videoAutoStart ? s.settings.videoUrl : undefined;
-    const found = await core.videoDetect(on);
+    const on = s.settings.videoAutoStart && !isSynthView(s.settings.videoUrl) ? s.settings.videoUrl : undefined;
+    const [net, cams] = await Promise.all([core.videoDetect(on), captureSources(false)]);
+    const found = [...net, ...cams];
     const st = useApp.getState();
     st.set({ videoSources: found });
-    if (autoStart && found.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto) {
-      showVideo(found[0].url);
-      st.toast("ok", i18n.t("video.autoFound", { url: found[0].url }));
+    // Only video from the vehicle starts by itself: never a laptop's webcam.
+    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto) {
+      showVideo(net[0].url);
+      st.toast("ok", i18n.t("video.autoFound", { url: net[0].url }));
     }
-    if (st.settings.videoAuto) showNewCameras(found);
+    if (st.settings.videoAuto) showNewCameras(net);
     return found;
   } catch {
     return [];
   } finally {
     useApp.getState().set({ videoDetecting: false });
+  }
+}
+
+/** Capture devices as sources. `ask`: may ask for camera access (a user's click). */
+async function captureSources(ask: boolean): Promise<VideoSource[]> {
+  try {
+    const devs = await listCaptureDevices(ask);
+    return devs.map((d) => ({ url: captureUrl(d), kind: "capture" as const, from: null }));
+  } catch (e) {
+    if (ask) throw e;
+    return [];
+  }
+}
+
+/** List USB capture devices (asking for camera access if needed) and add them to the sources. */
+export async function findCaptureDevices(): Promise<number> {
+  const s = useApp.getState();
+  try {
+    const cams = await captureSources(true);
+    const st = useApp.getState();
+    const keep = st.videoSources.filter((v) => v.kind !== "capture");
+    st.set({ videoSources: [...keep, ...cams] });
+    if (!cams.length) s.toast("info", i18n.t("video.capture.none"));
+    return cams.length;
+  } catch (e) {
+    const name = (e as { name?: string })?.name;
+    s.toast("warn", i18n.t(name === "NotAllowedError" ? "video.capture.denied" : "video.capture.none"));
+    return 0;
   }
 }
 
@@ -120,7 +152,7 @@ const streamIds = new Map<string, number>();
 /** Streams that were recording when their view unmounted (map/video swap). */
 const resume = new Map<string, number>();
 
-export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url);
+export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url) && !isCapture(url) && !isSynthView(url);
 /** The demo's main camera, shown while the demo runs and no other video is on. */
 export const DEMO_CAMERA = "demo:camera";
 /** The demo's second camera, a tile beside the main one, to show that several streams can run at once. */
@@ -341,6 +373,20 @@ export async function attachVideo(url: string) {
   await w?.close();
 }
 
+/** Show `next` where `url` shows now (the same device in another format, say). */
+export function replaceStream(url: string, next: string) {
+  if (url === next) return;
+  const s = useApp.getState();
+  const recent = [next, ...s.settings.recentVideo.filter((u) => u !== next && u !== url)].slice(0, 6);
+  if (s.settings.videoTiles.some((v) => v.url === url)) {
+    s.setSettings({ videoTiles: s.settings.videoTiles.map((v) => (v.url === url ? { ...v, url: next } : v)), recentVideo: recent });
+  } else if (s.settings.videoUrl === url) {
+    s.setSettings({ videoUrl: next, recentVideo: recent });
+  }
+  const { [url]: aspect, ...rest } = s.settings.videoAspect;
+  if (aspect) useApp.getState().setSettings({ videoAspect: { ...rest, [next]: aspect } });
+}
+
 /** Make `url` the main stream. A tile showing it swaps places with the old main stream. */
 export function makeMain(url: string) {
   const s = useApp.getState();
@@ -360,10 +406,16 @@ export function recentSources(): string[] {
 
 /** How to show a source URL: a direct link camera by drone and number, else the URL itself. */
 export function sourceName(url: string): { text: string; named: boolean } {
+  if (url === SYNTH_VIEW) return { text: i18n.t("synth.name"), named: true };
   const label = linkCameraLabel(url);
   if (label) return { text: label, named: true };
   const one = senderOf(url);
   if (one) return { text: i18n.t("video.senders.named", one), named: true };
+  const cap = parseCapture(url);
+  if (cap) {
+    const fmt = cap.w && cap.h ? ` · ${cap.h}p${cap.fps || ""}` : "";
+    return { text: (cap.name || i18n.t("video.capture.device")) + fmt, named: true };
+  }
   return { text: url, named: false };
 }
 
@@ -387,7 +439,7 @@ const seenSources = new Set<string>();
 function showNewCameras(found: VideoSource[]) {
   const s = useApp.getState();
   for (const v of found) {
-    if (seenSources.has(v.url)) continue;
+    if (seenSources.has(v.url) || v.kind === "capture") continue;
     seenSources.add(v.url);
     if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
     if (shownStreams().includes(v.url) || shownStreams().length >= MAX_STREAMS) continue;
@@ -408,7 +460,8 @@ export function offeredCameras(): string[] {
   const s = useApp.getState();
   if (shownStreams().length >= MAX_STREAMS) return [];
   const shown = new Set(shownStreams());
-  return s.videoSources.filter((v) => !shown.has(v.url) && !s.videoDismissed.includes(v.url)).map((v) => v.url);
+  // Capture devices are the user's own to pick, not news from the vehicle.
+  return s.videoSources.filter((v) => v.kind !== "capture" && !shown.has(v.url) && !s.videoDismissed.includes(v.url)).map((v) => v.url);
 }
 
 export function dismissCamera(url: string) {

@@ -14,6 +14,8 @@ const plane: VehicleCommands = {
   follow: null,
   orbit: null,
   go_around: true,
+  pause_in: [],
+  change_alt: true,
   speed: "air",
   speed_modes: ["AUTO", "GUIDED", "AVOID_ADSB"],
 };

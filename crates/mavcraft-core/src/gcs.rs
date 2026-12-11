@@ -23,6 +23,7 @@ use crate::Error;
 
 mod dronecan;
 mod eventlog;
+mod events;
 mod flight;
 mod follow;
 mod formation;
@@ -34,6 +35,7 @@ mod terrain;
 mod tracker;
 
 pub use dronecan::{CanBusView, CanState};
+pub use events::{HealthStatus, MetaSource};
 pub use high_latency::HighLatencyLink;
 pub use logs::Replay;
 
@@ -153,6 +155,12 @@ pub enum CoreEvent {
         sysid: u8,
     },
     StatusText(StatusText),
+    /// A message already sent was replaced by a fuller copy of the same news
+    /// (PX4's event after its STATUSTEXT); `message` keeps the first one's `t_ms`.
+    StatusTextUpdated {
+        old_text: String,
+        message: StatusText,
+    },
     ParamProgress {
         received: usize,
         total: usize,
@@ -207,6 +215,9 @@ pub enum CoreEvent {
         sysid: u8,
         event: crate::flight::Event,
     },
+    /// The active vehicle's health and arming report changed (PX4 events), or
+    /// its events metadata finished loading.
+    HealthChecks(HealthStatus),
 }
 
 pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
@@ -288,6 +299,8 @@ pub(crate) struct Inner {
     pub(crate) transponder: Mutex<crate::transponder::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
+    /// Every battery of the active vehicle (see `battery.rs`).
+    pub(crate) battery: Mutex<crate::battery::Store>,
     /// Remote ID: the operator's setup and what transmitters report (see `remote_id.rs`).
     pub(crate) remote_id: Mutex<crate::remote_id::Store>,
     sbs: Mutex<Option<crate::adsb::SbsClient>>,
@@ -323,6 +336,8 @@ pub(crate) struct Inner {
     /// Last time the supervisor asked the vehicle for the item it is flying
     /// (see `nav_command_tick`), and which seq.
     pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
+    /// The events protocol with the active vehicle (see `gcs/events.rs`).
+    pub(crate) events: Mutex<events::EventsState>,
     /// High latency (satellite) links and their counters.
     pub(crate) hl: Mutex<high_latency::HlLinks>,
 }
@@ -368,6 +383,7 @@ impl Gcs {
                 payload: Default::default(),
                 transponder: Default::default(),
                 proximity: Default::default(),
+                battery: Default::default(),
                 remote_id: Default::default(),
                 sbs: Mutex::new(None),
                 sbs_status: Default::default(),
@@ -389,6 +405,7 @@ impl Gcs {
                 terrain: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
+                events: Mutex::new(Default::default()),
                 hl: Default::default(),
             }),
         };
@@ -617,6 +634,7 @@ impl Gcs {
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.active_lost.store(false, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        self.events_reset();
         let link = self.open_link(cfg).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
         })?;
@@ -630,6 +648,7 @@ impl Gcs {
     pub fn disconnect(&self) {
         // Stops a reconnect loop; the UI still needs to hear the link closed.
         self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
+        self.events_reset();
         if let Some(url) = self.inner.reconnecting.lock().unwrap().take() {
             self.emit(CoreEvent::LinkClosed { url, reason: None });
         }
@@ -659,6 +678,8 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // The next vehicle may reuse this one's system id: forget its packs.
+        *self.inner.battery.lock().unwrap() = Default::default();
     }
 
     /// The link to the active vehicle (the one it was heard on), else the first link.
@@ -958,6 +979,8 @@ impl Gcs {
         self.payload_on_message(&hdr, &msg);
         // Proximity: from the autopilot or a companion computer.
         self.proximity_on_message(&hdr, &msg);
+        // Batteries: from the autopilot or a smart battery of its own.
+        self.battery_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
@@ -1033,6 +1056,7 @@ impl Gcs {
             self.emit(CoreEvent::StatusText(st));
         }
         self.calibration_event(&msg);
+        self.events_on_message(&hdr, &msg);
         self.px4_cal_event(&msg);
         if let MavMessage::PARAM_VALUE(p) = &msg {
             // Unsolicited changes (another GCS, RC tuning) keep the cache fresh.
@@ -1651,10 +1675,23 @@ impl Gcs {
 
     pub fn arm(&self, arm: bool, force: bool) -> Result<(), Error> {
         let magic = if force { 21196.0 } else { 0.0 };
-        self.command_long(
+        let r = self.command_long(
             MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
             [arm as u8 as f32, magic, 0.0, 0.0, 0.0, 0.0, 0.0],
-        )
+        );
+        // PX4 only says "resolve system health failures": name them, from its
+        // health and arming report for the mode it is in.
+        match r {
+            Err(Error::Rejected(why)) if arm => {
+                let fails = self.failing_checks_now();
+                if fails.is_empty() || fails.iter().any(|f| why.contains(f.as_str())) {
+                    Err(Error::Rejected(why))
+                } else {
+                    Err(Error::Rejected(format!("{why}: {}", fails.join(", "))))
+                }
+            }
+            r => r,
+        }
     }
 
     /// The active vehicle's kind (firmware, class, VTOL), read from one
@@ -1864,7 +1901,27 @@ impl Gcs {
         let kind = self.require_kind()?;
         let m = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
-        self.set_mode_on(kind, m)
+        // The vehicle this start is for: a switch to another one while the
+        // mode change waits must not send MISSION_START to that one.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let target = self.require_vehicle()?;
+        self.set_mode_on(kind, m)?;
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen
+            || self.target() != target
+            || self.vehicle_kind() != kind
+        {
+            return Err(Error::VehicleChanged);
+        }
+        // An armed ArduCopter sits on the ground in AUTO until the throttle
+        // is raised; MISSION_START takes off. ArduCopter ignores it while
+        // its mission is already running, so a flying copter is unaffected.
+        if autopilot::needs_mission_start(kind) && self.telemetry().armed {
+            self.command_long(
+                MavCmd::MAV_CMD_MISSION_START,
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            )?;
+        }
+        Ok(())
     }
 
     /// Refuse commands that must never reach an armed vehicle (reboot, tests,
@@ -2207,19 +2264,9 @@ impl Gcs {
         Ok(r)
     }
 
-    /// Start the mission now, also from the ground: switch to the mission mode
-    /// and, on ArduPilot, send MISSION_START, without which an armed copter
-    /// sits on the ground in AUTO until the throttle stick is raised. A
-    /// mission that is already running is left alone.
+    /// Start the mission now, also from the ground (see `start_mission`).
     pub fn mission_start_now(&self) -> Result<(), Error> {
-        self.start_mission()?;
-        if self.firmware() == Firmware::ArduPilot && self.telemetry().armed {
-            self.command_long(
-                MavCmd::MAV_CMD_MISSION_START,
-                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            )?;
-        }
-        Ok(())
+        self.start_mission()
     }
 
     /// Continue the mission at item `seq` (UI numbering, home = 0) in the
