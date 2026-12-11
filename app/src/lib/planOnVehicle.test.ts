@@ -1,0 +1,95 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { MissionItem } from "./core";
+import { forgetVehicles, missionRefusalText, planSignature, readFrom, startWrite, syncView, usePlanOnVehicle, writeFailed, wrote } from "./planOnVehicle";
+
+const wp = (seq: number, x: number, y: number, z = 20): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
+const home = { ...wp(0, 59.9, 10.7, 0), frame: 0 };
+const plan = [home, wp(1, 59.91, 10.71), wp(2, 59.92, 10.72)];
+const view = (items = plan, sysid: number | null = 1, missionId = 0, total: number | null = null, now = 1e12) => syncView(items, sysid, { missionId, total }, usePlanOnVehicle.getState(), now);
+
+describe("plan on the vehicle", () => {
+  beforeEach(() => usePlanOnVehicle.setState({ synced: {}, writing: null, failed: null, epoch: 0 }));
+
+  it("knows nothing before a write or read", () => {
+    expect(view().kind).toBe("unknown");
+    expect(view(plan, null).kind).toBe("unknown");
+  });
+
+  it("shows the write while it runs, then the plan as on the vehicle", () => {
+    startWrite(1);
+    expect(view().kind).toBe("writing");
+    // Another vehicle's view is not affected.
+    expect(view(plan, 2).kind).toBe("unknown");
+    wrote(1, plan, 0, 1000);
+    expect(view()).toEqual({ kind: "onVehicle", count: 2, at: 1000, how: "written" });
+  });
+
+  it("goes back to matching when an edit is undone", () => {
+    wrote(1, plan, 0, 1000);
+    const moved = [home, wp(1, 59.91, 10.71), wp(2, 59.93, 10.72)];
+    expect(view(moved).kind).toBe("edited");
+    expect(view(plan.map((x) => ({ ...x }))).kind).toBe("onVehicle");
+  });
+
+  it("ignores home, which the vehicle replaces with its own", () => {
+    wrote(1, plan, 0);
+    expect(view([{ ...home, x: 59.95, z: 123 }, ...plan.slice(1)]).kind).toBe("onVehicle");
+  });
+
+  it("sees the plan replaced on the vehicle by its id, once settled", () => {
+    wrote(1, plan, 0xabc, 1000);
+    expect(view(plan, 1, 0xabc).kind).toBe("onVehicle");
+    expect(view(plan, 1, 0).kind).toBe("onVehicle");
+    // The old plan's id can still be in telemetry just after the write.
+    expect(view(plan, 1, 0xdef, null, 2000).kind).toBe("onVehicle");
+    expect(view(plan, 1, 0xdef).kind).toBe("changedOnVehicle");
+    // With an id, the count is not used (PX4 may hold another count).
+    expect(view(plan, 1, 0xabc, 9).kind).toBe("onVehicle");
+  });
+
+  it("forgets everything when links close, and ignores writes that finish after", () => {
+    wrote(1, plan, 0, 1000);
+    const epoch = startWrite(1);
+    forgetVehicles();
+    expect(view().kind).toBe("unknown");
+    wrote(1, plan, 0, 2000, epoch);
+    writeFailed({ sysid: 1, text: "x", item: null }, epoch);
+    expect(view().kind).toBe("unknown");
+  });
+
+  it("sees the plan replaced on the vehicle by its item count, once settled", () => {
+    wrote(1, plan, 0, 1000);
+    expect(view(plan, 1, 0, 2, 5000).kind).toBe("onVehicle");
+    // Just after the write the vehicle may still report the old plan's count.
+    expect(view(plan, 1, 0, 7, 2000).kind).toBe("onVehicle");
+    expect(view(plan, 1, 0, 7, 5000).kind).toBe("changedOnVehicle");
+  });
+
+  it("keeps a refusal up until the next write or a read", () => {
+    wrote(1, plan, 0);
+    startWrite(1);
+    writeFailed({ sysid: 1, text: "Not written", item: 2 });
+    expect(view().kind).toBe("failed");
+    startWrite(1);
+    expect(view().kind).toBe("writing");
+    writeFailed({ sysid: 1, text: "Not written", item: 2 });
+    readFrom(1, plan, 0, 5);
+    expect(view()).toEqual({ kind: "onVehicle", count: 2, at: 5, how: "read" });
+  });
+
+  it("signature covers what makes items differ", () => {
+    expect(planSignature(plan)).not.toBe(planSignature([home, wp(1, 59.91, 10.71, 30), wp(2, 59.92, 10.72)]));
+    expect(planSignature(plan)).toBe(planSignature([home, { ...wp(1, 59.91, 10.71), seq: 7, current: true }, wp(2, 59.92, 10.72)]));
+  });
+});
+
+describe("refusal text", () => {
+  it("names the item, what was wrong and the vehicle's reason", () => {
+    expect(missionRefusalText(["MAV_MISSION_INVALID_PARAM5_X", 3, "Mission: bad lat"])).toEqual({ text: "Not written: item 3, latitude is not valid: Mission: bad lat", item: 3 });
+    expect(missionRefusalText(["MAV_MISSION_NO_SPACE", null, null])).toEqual({ text: "Not written: too many items for the vehicle", item: null });
+    expect(missionRefusalText(["MAV_MISSION_INVALID", 0, null]).text).toBe("Not written: Home, invalid item");
+    expect(missionRefusalText(["MAV_MISSION_SOMETHING_NEW", null, null]).text).toBe("Not written: something new");
+    // As the app shell delivers it: the detail array as JSON text.
+    expect(missionRefusalText('["MAV_MISSION_INVALID_PARAM7",2,null]')).toEqual({ text: "Not written: item 2, altitude is not valid", item: 2 });
+  });
+});

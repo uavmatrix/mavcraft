@@ -20,7 +20,7 @@ use crate::logging::replay::{self, ReplayClock};
 use crate::logging::{
     now_us, LiveLog, LogOptions, LogStatus, OpEntry, OpKind, ReplayInfo, ReplayState, Tlog,
 };
-use crate::mission::{MissionItem, MissionType};
+use crate::mission::{MissionItem, MissionType, MissionWritten};
 use crate::params::ParamStore;
 use crate::state::{Telemetry, VehicleState};
 use crate::Error;
@@ -290,6 +290,18 @@ impl Gcs {
 
     /// Upload the flight plan, the geofence or the rally points.
     pub fn mission_upload_of(&self, items: &[MissionItem], kind: MissionType) -> Result<(), Error> {
+        self.mission_write(items, kind).map(|_| ())
+    }
+
+    /// Upload the flight plan, the geofence or the rally points, and say what
+    /// the vehicle now holds: the number of items and its id for the plan
+    /// (MISSION_ACK opaque_id, 0 when the autopilot doesn't send one), which
+    /// it repeats in MISSION_CURRENT.mission_id while that plan is unchanged.
+    pub fn mission_write(
+        &self,
+        items: &[MissionItem],
+        kind: MissionType,
+    ) -> Result<MissionWritten, Error> {
         let r = self.mission_upload_inner(items, kind);
         if r.is_ok() && kind == MissionType::Mission {
             self.terrain_preload(items);
@@ -299,7 +311,10 @@ impl Gcs {
             count: items.len(),
             ok: r.is_ok(),
         });
-        r
+        r.map(|mission_id| MissionWritten {
+            count: items.len(),
+            mission_id,
+        })
     }
 
     pub fn mission_clear(&self) -> Result<(), Error> {

@@ -88,6 +88,11 @@ pub enum Error {
     Timeout(&'static str),
     #[error("vehicle rejected the request: {0}")]
     Rejected(String),
+    /// The vehicle refused a mission, fence or rally upload: its MISSION_ACK
+    /// result (`MAV_MISSION_INVALID_PARAM5_X`...), the plan row it was about
+    /// (home is row 0) when it had asked for items, and what it said, if anything.
+    #[error("vehicle refused the plan: {0}")]
+    MissionRejected(String, Option<u16>, Option<String>),
     #[error("unknown flight mode {0}")]
     UnknownMode(String),
     /// The vehicle's type isn't known yet (or isn't one MavCraft knows how to

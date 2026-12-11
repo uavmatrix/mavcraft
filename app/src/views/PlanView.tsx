@@ -5,12 +5,14 @@ import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
-import { core, inTauri, type MissionItem, type Opened } from "../lib/core";
+import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
-import { run } from "../lib/actions";
+import { errorText, run } from "../lib/actions";
+import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed, wrote } from "../lib/planOnVehicle";
+import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
@@ -78,6 +80,7 @@ export function PlanView() {
   const s = useApp();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const items = s.mission;
+  const writing = usePlanOnVehicle((w) => w.writing != null);
   const open = s.settings.planOpen;
   const layer = useGeo((g) => g.layer);
   const height = s.settings.planH;
@@ -153,18 +156,37 @@ export function PlanView() {
   });
 
   const download = async () => {
+    const sysid = live.t?.sysid;
+    const epoch = usePlanOnVehicle.getState().epoch;
     const m = await run(core.missionDownload(), "plan.downloaded");
     if (m) {
       s.set({ mission: m, missionDirty: false, selectedWp: null });
       setSel([]);
+      if (sysid != null && live.t?.sysid === sysid) readFrom(sysid, m, live.t?.mission_id ?? 0, Date.now(), epoch);
     }
   };
   const upload = async () => {
     if (items.length < 2) return s.toast("warn", t("plan.empty"));
     const severe = useAirspaceCheck.getState().conflicts.filter((c) => c.airspace.category === "prohibited" || c.airspace.category === "restricted");
     if (severe.length) s.toast("warn", t("airspace.uploadWarn", { name: airspaceTitle(severe[0].airspace), count: severe.length }));
-    const ok = await run(core.missionUpload(ensureHome(items)), "plan.uploaded", { count: items.length - 1 });
-    if (ok !== undefined) s.set({ missionDirty: false });
+    // The vehicle the plan goes to: the chip next to Write follows this one write.
+    const sysid = live.t?.sysid ?? 0;
+    const plan = ensureHome(items);
+    const epoch = startWrite(sysid);
+    try {
+      const r = await core.missionUpload(plan);
+      wrote(sysid, plan, r?.mission_id ?? 0, Date.now(), epoch);
+      // Only if nothing was edited meanwhile: then keep the home row that went
+      // with it, so the screen shows what the vehicle has. Newer edits stay
+      // (and show as not on the vehicle yet).
+      if (useApp.getState().mission === items) s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
+    } catch (e) {
+      const refused = isCoreError(e) && e.code === "mission_rejected";
+      const f = refused ? missionRefusalText(e.detail) : { text: t("plan.writeFailed", { why: errorText(e) }), item: null };
+      writeFailed({ sysid, ...f }, epoch);
+      // Also in the Messages list (and a pop-up if Messages settings want one).
+      s.toast("error", f.text, { source: refused ? "command" : "app" });
+    }
   };
   const load = async () => {
     const r = await run(core.planOpen());
@@ -367,14 +389,14 @@ export function PlanView() {
                 <GeoToolbar layer={layer} />
               ) : (
                 <>
-              {s.missionDirty && <span className="text-warn me-2">{t("plan.unsaved")}</span>}
+              <PlanSyncChip />
               <Px4Needs />
               <AirspaceCheck />
               <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
                 <Download size={13} /> {t("plan.read")}
               </button>
-              <button className="btn btn-primary h-6 px-2" onClick={upload} disabled={!s.vehicleSeen} title={t("plan.upload")}>
-                <Upload size={13} /> {t("plan.write")}
+              <button className="btn btn-primary h-6 px-2" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
+                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} {t("plan.write")}
               </button>
               <FleetMissionButton />
               <button className="btn h-6 px-2" onClick={() => flyPlanInSim(ensureHome(items))} disabled={items.length < 2} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
