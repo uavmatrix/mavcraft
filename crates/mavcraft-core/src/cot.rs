@@ -20,7 +20,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::autopilot::{VehicleClass, Vtol};
-use crate::fleet::FleetVehicle;
+use crate::fleet::{FleetVehicle, LinkHealth};
 use crate::gcs::Gcs;
 use crate::logging::iso8601;
 use crate::Error;
@@ -118,8 +118,13 @@ pub struct Track {
     pub alt_msl: f32,
     pub alt_rel: f32,
     pub heading: f32,
+    /// Course over ground (GPS), used for the track when known.
+    pub cog: f32,
+    pub has_cog: bool,
     pub groundspeed: f32,
     pub gps_fix: u8,
+    /// No telemetry for a while: no event, so TAK lets the last one go stale.
+    pub lost: bool,
     pub mode: String,
     pub armed: bool,
     pub battery_remaining: i8,
@@ -137,8 +142,11 @@ impl From<&FleetVehicle> for Track {
             alt_msl: v.alt_msl,
             alt_rel: v.alt_rel,
             heading: v.heading,
+            cog: v.cog,
+            has_cog: v.has_cog,
             groundspeed: v.groundspeed,
             gps_fix: v.gps_fix,
+            lost: v.health == LinkHealth::Lost,
             mode: v.mode.clone(),
             armed: v.armed,
             battery_remaining: v.battery_remaining,
@@ -146,9 +154,10 @@ impl From<&FleetVehicle> for Track {
     }
 }
 
-/// One vehicle's CoT event at `now_us` (µs since 1970), or None without a position.
+/// One vehicle's CoT event at `now_us` (µs since 1970), or None without a
+/// position or once the vehicle is lost.
 pub fn event(v: &Track, cfg: &CotConfig, now_us: u64) -> Option<String> {
-    if !v.has_position || !v.lat.is_finite() || !v.lon.is_finite() {
+    if v.lost || !v.has_position || !v.lat.is_finite() || !v.lon.is_finite() {
         return None;
     }
     let prefix = clean_prefix(&cfg.callsign);
@@ -156,16 +165,17 @@ pub fn event(v: &Track, cfg: &CotConfig, now_us: u64) -> Option<String> {
     let uid = format!("{prefix}-{}-uav", v.sysid);
     let time = iso8601(now_us);
     let stale = iso8601(now_us + STALE_S * 1_000_000);
-    // CoT wants height above the ellipsoid; the vehicle reports above sea
-    // level. The geoid gap (tens of metres) is within what TAK shows.
-    let hae = if v.alt_msl.is_finite() {
-        v.alt_msl as f64
-    } else {
-        UNKNOWN_ERR
-    };
+    // CoT wants height above the ellipsoid, and the vehicle reports height
+    // above sea level; the two differ by tens of metres depending on where
+    // you are. Rather than send a wrong height, say it is unknown and put the
+    // sea-level height in the remarks.
+    let hae = UNKNOWN_ERR;
     let ce = if v.gps_fix >= 3 { 5.0 } else { UNKNOWN_ERR };
-    let course = if v.heading.is_finite() {
-        v.heading.rem_euclid(360.0) as f64
+    // The direction of travel: the GPS ground course, not where the nose
+    // points (a copter flying sideways, a plane crabbing into wind).
+    let dir = if v.has_cog { v.cog } else { v.heading };
+    let course = if dir.is_finite() {
+        dir.rem_euclid(360.0) as f64
     } else {
         0.0
     };
@@ -180,6 +190,9 @@ pub fn event(v: &Track, cfg: &CotConfig, now_us: u64) -> Option<String> {
     }
     if v.alt_rel.is_finite() {
         let _ = write!(remarks, ", {:.0} m above home", v.alt_rel);
+    }
+    if v.alt_msl.is_finite() {
+        let _ = write!(remarks, ", {:.0} m above sea level", v.alt_msl);
     }
     Some(format!(
         concat!(
@@ -197,7 +210,7 @@ pub fn event(v: &Track, cfg: &CotConfig, now_us: u64) -> Option<String> {
         lon = v.lon,
         hae = hae,
         ce = ce,
-        le = if ce < UNKNOWN_ERR { 10.0 } else { UNKNOWN_ERR },
+        le = UNKNOWN_ERR,
         cs = escape(&callsign),
         course = course,
         speed = speed,
@@ -334,8 +347,11 @@ mod tests {
             alt_msl: 152.4,
             alt_rel: 40.2,
             heading: 370.0,
+            cog: 95.0,
+            has_cog: true,
             groundspeed: 7.25,
             gps_fix: 3,
+            lost: false,
             mode: "LOITER".into(),
             armed: true,
             battery_remaining: 76,
@@ -367,9 +383,21 @@ mod tests {
         assert!(x.contains(r#"type="a-f-A-M-H-Q""#));
         assert!(x.contains(r#"time="2026-12-11T12:00:00.000Z""#), "{x}");
         assert!(x.contains(r#"stale="2026-12-11T12:00:10.000Z""#));
-        assert!(x.contains(r#"lat="59.1234567" lon="10.7654321" hae="152.4" ce="5.0" le="10.0""#));
-        assert!(x.contains(r#"course="10.0" speed="7.25""#));
-        assert!(x.contains("<remarks>LOITER armed, battery 76%, 40 m above home</remarks>"));
+        assert!(x.contains(
+            r#"lat="59.1234567" lon="10.7654321" hae="9999999.0" ce="5.0" le="9999999.0""#
+        ));
+        // Ground course, not heading.
+        assert!(x.contains(r#"course="95.0" speed="7.25""#), "{x}");
+        assert!(x.contains(
+            "<remarks>LOITER armed, battery 76%, 40 m above home, 152 m above sea level</remarks>"
+        ));
+        // Without a ground course, the heading (wrapped).
+        let mut v = vehicle();
+        v.has_cog = false;
+        assert!(event(&v, &cfg, now).unwrap().contains(r#"course="10.0""#));
+        // A lost vehicle sends nothing, so TAK lets it go stale.
+        v.lost = true;
+        assert!(event(&v, &cfg, now).is_none());
     }
 
     #[test]
