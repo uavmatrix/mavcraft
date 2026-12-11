@@ -49,14 +49,13 @@ import {
   detachVideo,
   detectVideo,
   findCaptureDevices,
-  makeMain,
   replaceStream,
   setAspect,
   setVideoStats,
   openSenderWindow,
   setVideoSource,
   shownStreams,
-  showVideo,
+  showVideoUnderHud,
   toggleRecordingAnywhere,
   MAX_STREAMS,
   recentSources,
@@ -208,7 +207,7 @@ export function VideoMenu() {
     (u) => !s.videoSources.some((v) => v.url === u),
   );
   const pick = (url: string) => {
-    makeMain(url);
+    showVideoUnderHud(url);
     close();
   };
   const hud = hudPrefs(s.settings);
@@ -247,7 +246,7 @@ export function VideoMenu() {
         icon={target ? Square : Play}
         onClick={() => {
           if (target) closeStream(target);
-          else if (s.settings.videoUrl) showVideo(s.settings.videoUrl);
+          else if (s.settings.videoUrl) showVideoUnderHud(s.settings.videoUrl);
           else s.set({ drawer: "video" });
           // A stream's own window has nothing left to show.
           if (ownWindow) void closeThisWindow();
@@ -291,7 +290,7 @@ export function VideoMenu() {
       <Sub icon={Video} label={t("video.menuVideo")}>
         <Item
           icon={on ? Square : Play}
-          onClick={() => (on ? closeStream(s.settings.videoUrl) : s.settings.videoUrl ? showVideo(s.settings.videoUrl) : s.set({ drawer: "video" }), close())}
+          onClick={() => (on ? closeStream(s.settings.videoUrl) : s.settings.videoUrl ? showVideoUnderHud(s.settings.videoUrl) : s.set({ drawer: "video" }), close())}
         >
           {on ? t("video.stop") : t("video.show")}
         </Item>
