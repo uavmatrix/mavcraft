@@ -39,6 +39,7 @@ mod logs;
 mod map3d;
 mod maps;
 mod notch;
+mod open_files;
 mod review;
 mod rtk;
 mod shell;
@@ -879,29 +880,44 @@ async fn plan_open() -> CmdResult<Option<Opened>> {
     else {
         return Ok(None);
     };
-    let name = file.file_name();
     let bytes = file.read().await;
+    read_plan(file.file_name(), file.path(), &bytes).map(Some)
+}
+
+/// Read a mission file opened with the app (Explorer, Finder, "Open with").
+#[tauri::command]
+async fn plan_open_path(path: String) -> CmdResult<Opened> {
+    let path = std::path::PathBuf::from(path);
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let bytes = std::fs::read(&path).map_err(|e| io_err(format!("{}: {e}", path.display())))?;
+    read_plan(name, &path, &bytes)
+}
+
+fn read_plan(name: String, path: &std::path::Path, bytes: &[u8]) -> CmdResult<Opened> {
     let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-    Ok(Some(match ext.as_str() {
+    Ok(match ext.as_str() {
         "plan" => Opened::Mission {
             name,
-            file: mavcraft_core::plan_file::from_plan_file(&String::from_utf8_lossy(&bytes))?,
+            file: mavcraft_core::plan_file::from_plan_file(&String::from_utf8_lossy(bytes))?,
         },
         "waypoints" | "txt" => Opened::Mission {
             name,
             file: mavcraft_core::plan_file::PlanFile {
-                mission: mission::from_waypoints_file(&String::from_utf8_lossy(&bytes))?,
+                mission: mission::from_waypoints_file(&String::from_utf8_lossy(bytes))?,
                 ..Default::default()
             },
         },
         _ => {
-            let path = file.path().to_path_buf();
-            let features = mavcraft_core::geofile::read(&name, &bytes, |ext| {
+            let path = path.to_path_buf();
+            let features = mavcraft_core::geofile::read(&name, bytes, |ext| {
                 std::fs::read(path.with_extension(ext)).ok()
             })?;
             Opened::Shapes { name, features }
         }
-    }))
+    })
 }
 
 /// Save the mission as a QGC `.plan` (with fence and rally points) or a Mission Planner `.waypoints`, by the chosen extension.
@@ -960,6 +976,28 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
 #[tauri::command]
 async fn json_save(name: String, text: String) -> CmdResult<bool> {
     save_text(&name, "JSON", "json", text).await
+}
+
+/// Save text the UI made (a log or message export) through a save dialog that
+/// starts in `dir` (the folder used last time). Returns the file written, or
+/// None when cancelled.
+#[tauri::command]
+async fn text_export(name: String, dir: Option<String>, text: String) -> CmdResult<Option<String>> {
+    let csv = name.to_ascii_lowercase().ends_with(".csv");
+    let mut dlg = crate::dialog::AsyncFileDialog::new().set_file_name(&name);
+    dlg = if csv {
+        dlg.add_filter("CSV", &["csv"])
+    } else {
+        dlg.add_filter("Text", &["txt", "log"])
+    };
+    if let Some(d) = dir.filter(|d| std::path::Path::new(d).is_dir()) {
+        dlg = dlg.set_directory(d);
+    }
+    let Some(file) = dlg.save_file().await else {
+        return Ok(None);
+    };
+    file.write(text.as_bytes()).await.map_err(io_err)?;
+    Ok(Some(file.path().display().to_string()))
 }
 
 /// Pick a JSON file and return its text, or None when cancelled.
@@ -1135,6 +1173,11 @@ async fn actuator_test_stop(state: State<'_, AppState>, count: u8) -> CmdResult<
 #[tauri::command]
 async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.set_servo(channel, pwm)).await
+}
+
+#[tauri::command]
+async fn set_actuator(state: State<'_, AppState>, index: u8, value: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_actuator(index, value)).await
 }
 
 #[tauri::command]
@@ -1770,6 +1813,18 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init());
     #[cfg(desktop)]
     let builder = builder
+        // A second launch (a log double-clicked while the app runs) hands its
+        // files to this instance and quits. Registered first, as the plugin asks.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let files = open_files::files_in_args(&argv, std::path::Path::new(&cwd));
+            if files.is_empty() {
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.unminimize();
+                    let _ = main.set_focus();
+                }
+            }
+            open_files::open(app, files);
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Every window (main, stream, HUD and map pop-outs) opens where it was
         // closed, on the same monitor, at the same size. A window whose monitor
@@ -1805,6 +1860,7 @@ pub fn run() {
         .plugin(capture_devices())
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
+        .manage(open_files::OpenedFiles::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
@@ -1894,6 +1950,10 @@ pub fn run() {
             }
             // Command line: `--demo` starts the simulated vehicle, `--connect <url>` opens a link.
             let args: Vec<String> = std::env::args().collect();
+            // A log or mission opened with the app (Explorer, "Open with").
+            if let Ok(cwd) = std::env::current_dir() {
+                open_files::open(app.handle(), open_files::files_in_args(&args, &cwd));
+            }
             let mut sim = None;
             let mut fleet_sims = Vec::new();
             if args.iter().any(|a| a == "--demo-mode") {
@@ -1948,6 +2008,7 @@ pub fn run() {
             app.manage(std::sync::Arc::new(
                 mavcraft_core::shell::ShellSlot::default(),
             ));
+            app.manage(std::sync::Arc::new(shell::BridgeSlot::default()));
             joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
@@ -2097,6 +2158,8 @@ pub fn run() {
             plan_save,
             plan_open,
             json_save,
+            text_export,
+            diag::diag_export_log,
             json_open,
             video_start,
             video_stop,
@@ -2170,6 +2233,7 @@ pub fn run() {
             actuator_test,
             actuator_test_stop,
             set_servo,
+            set_actuator,
             set_relay,
             aux_function,
             payload_state,
@@ -2241,6 +2305,9 @@ pub fn run() {
             shell::shell_open,
             shell::shell_write,
             shell::shell_close,
+            shell::shell_tcp_start,
+            shell::shell_tcp_stop,
+            shell::shell_tcp_status,
             rtk::rtk_status,
             rtk::rtk_set_password,
             airspace::airspace_status,
@@ -2282,6 +2349,8 @@ pub fn run() {
             tools::inspector_stop,
             tools::board_info,
             tools::set_safety,
+            tools::force_cal_save,
+            tools::flash_bootloader,
             tools::fw_list,
             tools::fw_detect,
             tools::fw_pick_file,
@@ -2327,14 +2396,30 @@ pub fn run() {
             joystick::joy_disable,
             joystick::joy_virtual,
             joystick::joy_virtual_enable,
+            open_files::opened_files_take,
+            open_files::open_default_apps_settings,
+            plan_open_path,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
-        .run(|app, event| {
+        .run(|app, event| match event {
             // A downloaded update installs as the app quits and applies on next launch.
-            if let tauri::RunEvent::Exit = event {
+            tauri::RunEvent::Exit => {
                 joystick::shutdown(app);
                 updates::install_on_exit(app);
             }
+            // macOS hands files opened in Finder to the running app, not on the command line.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            tauri::RunEvent::Opened { urls } => {
+                let files = urls
+                    .iter()
+                    .filter_map(|u| u.to_file_path().ok())
+                    .map(|p| p.to_string_lossy().into_owned());
+                let cwd = std::path::PathBuf::from("/");
+                let files =
+                    open_files::files_in_args(std::iter::once(String::new()).chain(files), &cwd);
+                open_files::open(app, files);
+            }
+            _ => {}
         });
 }

@@ -40,6 +40,8 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 rfd = "0.18"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
+# A file opened while the app runs goes to the running app (open_files.rs).
+tauri-plugin-single-instance = "2"
 
 # Phone/tablet: scan a drone's QR code to connect over the direct link, and
 # open links (Help, the Store's APK for updates) in the browser.

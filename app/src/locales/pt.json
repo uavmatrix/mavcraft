@@ -3072,8 +3072,7 @@
     "auxFunction": "Função auxiliar",
     "auxAdd": "Adicionar uma linha",
     "auxRemove": "Remover esta linha",
-    "auxHelp": "Executa uma função auxiliar de RC (RCn_OPTION) como se a chave estivesse em Baixo, Médio ou Alto. As linhas são salvas para este veículo.",
-    "px4": "O controle de servo e relé é para o ArduPilot. No PX4, use Configuração > Atuadores para testar as saídas."
+    "auxHelp": "Executa uma função auxiliar de RC (RCn_OPTION) como se a chave estivesse em Baixo, Médio ou Alto. As linhas são salvas para este veículo."
   },
   "preflight": {
     "profile": {

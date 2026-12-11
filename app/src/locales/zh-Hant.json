@@ -3078,8 +3078,7 @@
     "auxFunction": "輔助功能",
     "auxAdd": "新增一列",
     "auxRemove": "移除此列",
-    "auxHelp": "以如同其開關位於低、中或高的方式執行 RC 輔助功能（RCn_OPTION）。列設定會儲存於此載具。",
-    "px4": "伺服與繼電器控制適用於 ArduPilot。在 PX4 上，請使用「設定 > 致動器」來測試輸出。"
+    "auxHelp": "以如同其開關位於低、中或高的方式執行 RC 輔助功能（RCn_OPTION）。列設定會儲存於此載具。"
   },
   "preflight": {
     "profile": {

@@ -673,6 +673,24 @@ pub async fn set_safety(state: State<'_, ToolsState>, on: bool) -> CmdResult<()>
     blocking(move || g.set_safety(on).map_err(CmdError::from)).await
 }
 
+/// Mark the stored accel and/or compass calibration valid (after a param restore).
+#[tauri::command]
+pub async fn force_cal_save(
+    state: State<'_, ToolsState>,
+    accel: bool,
+    compass: bool,
+) -> CmdResult<()> {
+    let g = state.gcs.clone();
+    blocking(move || g.force_cal_save(accel, compass).map_err(CmdError::from)).await
+}
+
+/// Have the firmware write its bundled bootloader.
+#[tauri::command]
+pub async fn flash_bootloader(state: State<'_, ToolsState>) -> CmdResult<()> {
+    let g = state.gcs.clone();
+    blocking(move || g.flash_bootloader().map_err(CmdError::from)).await
+}
+
 // ------------------------------------------------------------------ firmware
 
 /// Official firmware for a board. ArduPilot needs the board id; PX4 lists

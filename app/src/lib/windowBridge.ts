@@ -13,6 +13,7 @@
 //   window shows the right Record / Stop recording.
 //
 // Settings are shared through localStorage (see store.ts and prefs.ts).
+import { startMessageLogSync } from "./messageLogSync";
 import type { StoreApi } from "zustand";
 import { goView } from "./calCancel";
 import { useFleet } from "./fleet";
@@ -131,7 +132,9 @@ export async function startWindowBridge() {
   const { emit, listen } = await import("@tauri-apps/api/event");
   if (POPOUT) {
     // A page window shows the pages its own page links to; the rest goes to the main window.
-    const home = WINDOW.kind === "page" ? parsePageKey(WINDOW.page) : null;
+    // The Messages window has no pages of its own: everything it opens goes to the main window.
+    const page = WINDOW.kind === "page" ? parsePageKey(WINDOW.page) : null;
+    const home = page?.view === "messages" ? null : page;
     forwardAll((msg) => {
       const rest = home ? keepInPageWindow(msg, home) : msg;
       if (rest) void sendToMain(MAIN_UI, rest);
@@ -146,6 +149,8 @@ export async function startWindowBridge() {
     await listen<MainUi>(MAIN_UI, (e) => void applyMainUi(e.payload).then(() => focusMain()));
   }
   await shareRecording(emit, listen);
+  // The Messages panel popped out gets the main window's app messages and read mark.
+  await startMessageLogSync(POPOUT);
 }
 
 type SharedToast = { kind: "info" | "ok" | "warn" | "error"; text: string; raw?: string; sysid?: number | null; severity?: number };

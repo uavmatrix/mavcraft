@@ -599,6 +599,8 @@ export interface AppStore {
   appDrawer: DrawerId | null;
   appDrawerPinned: boolean;
   paletteOpen: boolean;
+  /** The keyboard shortcuts dialog (opened by ?, the Help drawer or the palette). */
+  shortcutsOpen: boolean;
   videoState: string;
   /** The last recording stopped on an error; cleared when a recording starts. */
   recordFailed: boolean;
@@ -674,6 +676,7 @@ export const useApp = create<AppStore>((set, get) => ({
   appDrawer: null,
   appDrawerPinned: false,
   paletteOpen: false,
+  shortcutsOpen: false,
   videoState: "video.off",
   recordFailed: false,
   videoDetail: null,

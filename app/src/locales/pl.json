@@ -3088,8 +3088,7 @@
     "auxFunction": "Funkcja pomocnicza",
     "auxAdd": "Dodaj wiersz",
     "auxRemove": "Usuń ten wiersz",
-    "auxHelp": "Uruchamia funkcję pomocniczą RC (RCn_OPTION) tak, jakby jej przełącznik był na Niskim, Środku lub Wysokim. Wiersze są zapisywane dla tego pojazdu.",
-    "px4": "Sterowanie serwami i przekaźnikami jest dla ArduPilot. W PX4 użyj Konfiguracja > Aktuatory, aby testować wyjścia."
+    "auxHelp": "Uruchamia funkcję pomocniczą RC (RCn_OPTION) tak, jakby jej przełącznik był na Niskim, Środku lub Wysokim. Wiersze są zapisywane dla tego pojazdu."
   },
   "preflight": {
     "profile": {

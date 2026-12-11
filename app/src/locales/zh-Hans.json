@@ -3078,8 +3078,7 @@
     "auxFunction": "辅助功能",
     "auxAdd": "添加一行",
     "auxRemove": "删除此行",
-    "auxHelp": "运行遥控辅助功能(RCn_OPTION),如同其开关处于低、中或高位。各行设置保存在此飞行器上。",
-    "px4": "舵机和继电器控制适用于 ArduPilot。在 PX4 上,请使用“设置 > 执行器”测试输出。"
+    "auxHelp": "运行遥控辅助功能(RCn_OPTION),如同其开关处于低、中或高位。各行设置保存在此飞行器上。"
   },
   "preflight": {
     "profile": {

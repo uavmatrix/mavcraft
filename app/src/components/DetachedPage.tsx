@@ -9,11 +9,12 @@ import { ArrowLeft } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { startJoyBridge } from "../lib/joystick";
 import { backHome, samePage, shownPage, usePageNav } from "../lib/pageNav";
-import { pageTitle, pageWindowTitle, type PageRef } from "../lib/pageWindows";
+import { pageKey, pageTitle, pageWindowTitle, type PageRef } from "../lib/pageWindows";
 import { useApp } from "../lib/store";
 import { ParamsView } from "../views/ParamsView";
 import { SetupView } from "../views/SetupView";
 import { ToolsView } from "../views/ToolsView";
+import { Messages } from "./Messages";
 import { PopoutShell } from "./WindowShell";
 
 // A link on the page to another page opens it here (lib/pageNav.ts); a bar
@@ -41,9 +42,9 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
 
   return (
     // isolate: a page's map (log review, CAN bus) keeps Leaflet's z-indexes under the menus.
-    <PopoutShell className="bg-bg text-fg overflow-hidden isolate flex flex-col" data-page-window={home.view === "params" ? "params" : `${home.view}:${home.page}`}>
+    <PopoutShell className="bg-bg text-fg overflow-hidden isolate flex flex-col" data-page-window={pageKey(home)}>
       {away && (
-        <div className="h-8 shrink-0 flex items-center gap-2 px-2 border-b border-line bg-panel text-[12px]" data-page-shown={page.view === "params" ? "params" : `${page.view}:${page.page}`}>
+        <div className="h-8 shrink-0 flex items-center gap-2 px-2 border-b border-line bg-panel text-[12px]" data-page-shown={pageKey(page)}>
           <button className="btn btn-ghost h-6 px-2" onClick={() => void backHome(home)} title={t("pageWindow.backTip")}>
             <ArrowLeft size={13} aria-hidden /> {pageTitle(home)}
           </button>
@@ -52,7 +53,9 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
         </div>
       )}
       <div className="relative flex-1 min-h-0">
-        {page.view === "params" ? (
+        {page.view === "messages" ? (
+          <Messages windowed />
+        ) : page.view === "params" ? (
           <ParamsView windowed filter={paramFilter ?? undefined} filterSeq={filterSeq} />
         ) : page.view === "tools" ? (
           <ToolsView only={page.page} />

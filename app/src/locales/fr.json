@@ -3133,7 +3133,6 @@
     "auxAdd": "Ajouter une ligne",
     "auxRemove": "Supprimer cette ligne",
     "auxHelp": "Lance une fonction auxiliaire RC (RCn_OPTION) comme si son interrupteur était sur Bas, Milieu ou Haut. Les lignes sont enregistrées pour ce véhicule.",
-    "px4": "Le contrôle des servos et des relais concerne ArduPilot. Sur PX4, utilisez Configuration > Actionneurs pour tester les sorties.",
     "auxNotHere": "{{name}} (absent de ce véhicule)"
   },
   "preflight": {

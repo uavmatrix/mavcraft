@@ -10,6 +10,8 @@ import { TOOLS_PAGES } from "./tools";
 describe("page windows", () => {
   it("know Setup, Tools and Parameters pages", () => {
     expect(parsePageKey("params")).toEqual({ view: "params" });
+    expect(parsePageKey("messages")).toEqual({ view: "messages" });
+    expect(parsePageKey("tools:applog")).toEqual({ view: "tools", page: "applog" });
     expect(parsePageKey("tools:inspector")).toEqual({ view: "tools", page: "inspector" });
     expect(parsePageKey("setup:tuningGraph")).toEqual({ view: "setup", page: "tuningGraph" });
     for (const p of TOOLS_PAGES) expect(parsePageKey(`tools:${p}`)).not.toBeNull();
@@ -21,7 +23,7 @@ describe("page windows", () => {
   });
 
   it("give each page its own window label, and read it back", () => {
-    for (const key of ["params", "tools:shell", "setup:tuningNotch"]) {
+    for (const key of ["params", "messages", "tools:shell", "tools:applog", "setup:tuningNotch"]) {
       const label = pageWindowLabel(key);
       expect(label).toMatch(/^page-[A-Za-z-]+$/);
       expect(pageOfLabel(label)).toBe(key);
@@ -35,6 +37,8 @@ describe("page windows", () => {
     expect(pageTitle({ view: "tools", page: "inspector" })).not.toMatch(/pages\./);
     expect(pageTitle({ view: "setup", page: "tuning" })).not.toMatch(/pages\./);
     expect(pageTitle({ view: "params" })).not.toMatch(/nav\./);
+    expect(pageTitle({ view: "messages" })).toBe("Messages");
+    expect(pageTitle({ view: "tools", page: "applog" })).toBe("App log");
   });
 
   it("open from a pop-out through the main window", () => {

@@ -22,6 +22,9 @@ import {
   withStyle,
   HUD_ELEMENTS,
   GRID_X,
+  ladderAngles,
+  ladderMajor,
+  rollTicks,
 } from "./hudLayout";
 import { DEFAULT_HUD, useApp } from "./store";
 
@@ -173,5 +176,50 @@ describe("values", () => {
   it("keeps the default layout object while nothing changes", () => {
     const s = useApp.getState().settings;
     expect(layoutFor(s, "rover")).toBe(layoutFor(s, "rover"));
+  });
+});
+
+describe("line, text and ladder styles", () => {
+  it("keeps only non-default style keys an element can use", () => {
+    const l = cleanLayout({
+      els: {
+        horizon: { lw: 3, outline: 0.8, fs: 1.5, fw: 700 },
+        rollpitch: { lw: 1, step: 10, range: 40, arc: 60, ticks: "dense" },
+        clock: { lw: 2, fs: 1.4, fw: 800 },
+        speed: { fw: 650, step: 10, ticks: "lots" },
+      },
+    })!;
+    // Horizon has no text; rollpitch's default thickness and arc are dropped.
+    expect(l.els.horizon).toEqual({ lw: 3, outline: 0.8 });
+    expect(l.els.rollpitch).toEqual({ step: 10, range: 40, ticks: "dense" });
+    // The clock has no lines; ladder keys only on the ladder; unknown weights dropped.
+    expect(l.els.clock).toEqual({ fs: 1.4, fw: 800 });
+    expect(l.els.speed).toBeUndefined();
+  });
+
+  it("clamps style values", () => {
+    const l = cleanLayout({ els: { aircraft: { lw: 20, outline: -1 }, rollpitch: { range: 500, arc: 5 } } })!;
+    expect(l.els.aircraft).toEqual({ lw: 4, outline: 0 });
+    expect(l.els.rollpitch).toEqual({ range: 45, arc: 20 });
+  });
+
+  it("draws the old roll ticks and ladder by default", () => {
+    expect(rollTicks()).toEqual([-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]);
+    expect(rollTicks(30, "sparse")).toEqual([-30, 0, 30]);
+    expect(rollTicks(50)).toEqual([-50, -45, -30, -20, -10, 0, 10, 20, 30, 45, 50]);
+    expect(rollTicks(20, "dense")).toEqual([-20, -15, -10, -5, 0, 5, 10, 15, 20]);
+    const a = ladderAngles();
+    expect(a).toContain(-90);
+    expect(a).toContain(5);
+    expect(a).not.toContain(0);
+    expect(ladderAngles(2.5)).toContain(-2.5);
+    expect(ladderMajor(10)).toBe(true);
+    expect(ladderMajor(5)).toBe(false);
+    expect(ladderMajor(15, 15)).toBe(true);
+  });
+
+  it("clears every style key with Back to default", () => {
+    const l = withStyle({ els: { heading: { lw: 2, fs: 1.2 } }, hidden: [], values: [] }, "heading", { lw: undefined, fs: undefined });
+    expect(l.els.heading).toBeUndefined();
   });
 });

@@ -3133,7 +3133,6 @@
     "auxAdd": "Zeile hinzufügen",
     "auxRemove": "Diese Zeile entfernen",
     "auxHelp": "Führt eine RC-Hilfsfunktion (RCn_OPTION) aus, als stünde ihr Schalter auf Niedrig, Mitte oder Hoch. Zeilen werden für dieses Fahrzeug gespeichert.",
-    "px4": "Servo- und Relaissteuerung gilt für ArduPilot. Teste Ausgänge bei PX4 über Setup > Aktuatoren.",
     "auxNotHere": "{{name}} (nicht auf diesem Fahrzeug)"
   },
   "preflight": {

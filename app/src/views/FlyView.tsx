@@ -9,6 +9,8 @@ import { TrafficPanel } from "../components/TrafficPanel";
 import { FlightCard } from "../components/FlightCard";
 import { ResumeCard } from "../components/ResumeCard";
 import { Hud } from "../components/Hud";
+import { usePageWindows } from "../lib/pageWindows";
+import { messagesPoppedOut } from "../lib/messageLogSync";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
@@ -57,6 +59,7 @@ export function FlyView() {
   const swap = () => s.setSettings({ mainView: bigPanel ? "map" : "video" });
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
+  const messagesOut = usePageWindows((p) => messagesPoppedOut(p.open));
   const fleetShown = useFleetShown() && !replaying;
   const armed = s.t?.armed ?? false;
   // Everything floating over the view is placed by lib/placement.ts.
@@ -209,7 +212,8 @@ export function FlyView() {
       {!isPhone && <AddGadgetButton beside />}
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
-      <Messages />
+      {/* Popped out into its own window: gone here, the map takes the space until that window closes. */}
+      {!messagesOut && <Messages />}
       {/* Last, so the slots above have taken their hosts before the map and video mount. */}
       {mapAt &&
         createPortal(
