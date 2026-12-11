@@ -7,6 +7,10 @@ name: Android
 #             SITL on the runner: loads, connects over TCP, view only refuses
 #             commands, plays an RTP/H.264 stream and measures the WebView
 #             decoder latency. Screenshots are kept 3 days.
+#   qr:       (by hand, tick "qr"; also on PRs that touch the scanner) x86_64
+#             release build (R8 on, like the phone APK) with WebView DevTools
+#             switched on for the test only: opens the camera QR scanner the way
+#             the app does and fails, printing the crash, if the app dies.
 # Signing: the ANDROID_KEYSTORE secrets when present (never on pull_request);
 # otherwise a test key kept in the Actions cache, so test builds update each
 # other instead of needing an uninstall.
@@ -17,6 +21,10 @@ on:
         description: Also run the emulator test against SITL (slow, about 30 min)
         type: boolean
         default: false
+      qr:
+        description: Also run the QR scanner check in an emulator (release build, about 20 min)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "app/src-tauri/gen/android/**"
@@ -24,6 +32,7 @@ on:
       - "app/src-tauri/tauri.conf.json"
       - "app/src/lib/platform.ts"
       - "app/e2e/android_*"
+      - "app/src/lib/qrScan.ts"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -223,3 +232,68 @@ jobs:
           name: android-smoke-${{ github.sha }}
           retention-days: 3
           path: ${{ runner.temp }}/android-smoke
+
+  qr:
+    name: QR scanner in an emulator
+    if: (github.event_name == 'workflow_dispatch' && inputs.qr) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'QR'))
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-x86_64-release
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci
+      - name: Test-only changes (throwaway key, WebView DevTools on)
+        run: |
+          pw=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/qr.jks" -alias qr -keyalg RSA -keysize 2048 -validity 30 \
+            -storepass "$pw" -keypass "$pw" -dname "CN=MavCraft QR check" >/dev/null
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=qr\nkeyPassword=%s\n' "$RUNNER_TEMP/qr.jks" "$pw" "$pw" > app/src-tauri/gen/android/keystore.properties
+          f=app/src-tauri/gen/android/app/src/main/java/com/uavmatrix/oxide/MainActivity.kt
+          # Release builds keep DevTools off; the check drives the page through it.
+          perl -0pi -e 's/\n}\s*\z/\n  override fun onWebViewCreate(webView: android.webkit.WebView) {\n    android.webkit.WebView.setWebContentsDebuggingEnabled(true)\n  }\n}\n/' "$f"
+          tail -5 "$f"
+      - name: Build (release, x86_64)
+        working-directory: app
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android build --apk --target x86_64
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk'
+      - name: Scan QR in the emulator
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash app/e2e/android_qr.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -v unsigned | head -1)" "$RUNNER_TEMP/android-qr"
+      - name: Upload screenshot and log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-qr-${{ github.sha }}
+          retention-days: 3
+          path: ${{ runner.temp }}/android-qr
