@@ -8,13 +8,12 @@ import { planAction } from "./fleetPlan";
 import { mapTargets } from "./mapTools";
 import { guarded } from "./safety";
 import { MAX_SPEED, speedNow, validSpeed } from "./speed";
-import { live, useApp } from "./store";
+import { useApp } from "./store";
 import { fmtUnit } from "./units";
 
 /** A vehicle's speed now of the kind Change speed sets, m/s. Other fleet members report ground speed only. */
 function nowOf(v: FleetVehicle): number {
-  if (v.sysid === live.t?.sysid) return speedNow(v.commands.speed, live.t) ?? v.groundspeed;
-  return v.groundspeed;
+  return speedNow(v.commands.speed, v) ?? v.groundspeed;
 }
 
 /**

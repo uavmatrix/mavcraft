@@ -2,7 +2,7 @@
 // frames and are decoded here with WebCodecs (hardware decode where available).
 // HTTP(S) URLs are treated as MJPEG and shown directly; capture devices
 // (`capture:`) play through the webview's camera support (CaptureStream).
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
@@ -22,6 +22,9 @@ import { HudOutBadge } from "./HudOutput";
 import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
+import { isSynthView } from "../lib/synthView";
+
+const SynthView = lazy(() => import("./map3d/SynthView"));
 
 interface Props {
   url: string;
@@ -52,7 +55,7 @@ export function VideoView(props: Props) {
         </div>
       )}
     >
-      {isDemoCamera(props.url) ? <DemoStream {...props} /> : isCapture(props.url) ? <CaptureView {...props} /> : <Stream {...props} />}
+      {isSynthView(props.url) ? <SynthStream {...props} /> : isDemoCamera(props.url) ? <DemoStream {...props} /> : isCapture(props.url) ? <CaptureView {...props} /> : <Stream {...props} />}
     </ErrorBoundary>
   );
 }
@@ -107,6 +110,28 @@ function Detached({ url, compact }: { url: string; compact: boolean }) {
           {t("video.bringBack")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** The synthetic terrain camera: the terrain seen from the vehicle, with the HUD over it like a real stream. */
+function SynthStream({ url, hud, compact = false }: Props) {
+  const { t } = useTranslation();
+  const [ready, setReady] = useState(false);
+  return (
+    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
+      <Suspense fallback={null}>
+        <SynthView asCamera onReady={setReady} />
+      </Suspense>
+      {!ready && <div className="absolute inset-0 grid place-items-center text-muted text-sm pointer-events-none">{t("synth.waiting")}</div>}
+      {hud !== "off" && (
+        <div className="absolute inset-0 pointer-events-none">
+          <Hud mode={hud} transparent />
+        </div>
+      )}
+      {hud === "off" && !compact && (
+        <span className="absolute start-2 top-2 px-1.5 rounded-[3px] bg-black/60 text-white/80 text-[10.5px] pointer-events-none">{t("synth.tag")}</span>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
 import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
+import { isSynthView, SYNTH_VIEW } from "./synthView";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -30,7 +31,7 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
   if (s.videoDetecting) return s.videoSources;
   s.set({ videoDetecting: true });
   try {
-    const on = s.settings.videoAutoStart ? s.settings.videoUrl : undefined;
+    const on = s.settings.videoAutoStart && !isSynthView(s.settings.videoUrl) ? s.settings.videoUrl : undefined;
     const [net, cams] = await Promise.all([core.videoDetect(on), captureSources(false)]);
     const found = [...net, ...cams];
     const st = useApp.getState();
@@ -151,7 +152,7 @@ const streamIds = new Map<string, number>();
 /** Streams that were recording when their view unmounted (map/video swap). */
 const resume = new Map<string, number>();
 
-export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url) && !isCapture(url);
+export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url) && !isCapture(url) && !isSynthView(url);
 /** The demo's main camera, shown while the demo runs and no other video is on. */
 export const DEMO_CAMERA = "demo:camera";
 /** The demo's second camera, a tile beside the main one, to show that several streams can run at once. */
@@ -405,6 +406,7 @@ export function recentSources(): string[] {
 
 /** How to show a source URL: a direct link camera by drone and number, else the URL itself. */
 export function sourceName(url: string): { text: string; named: boolean } {
+  if (url === SYNTH_VIEW) return { text: i18n.t("synth.name"), named: true };
   const label = linkCameraLabel(url);
   if (label) return { text: label, named: true };
   const one = senderOf(url);
