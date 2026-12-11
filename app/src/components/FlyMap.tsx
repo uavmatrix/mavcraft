@@ -634,10 +634,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   return (
     <div className={`absolute inset-0 ${in3d ? "mvx-3d-on" : ""}`}>
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
-      <div ref={el} className={`fly-map absolute start-0 top-0 bottom-0 ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
+      {/* Hidden (not removed) while 3D is shown: nothing paints underneath, and 2D keeps its view for when you switch back. */}
+      <div ref={el} className={`fly-map absolute start-0 top-0 bottom-0 ${windowed ? "end-0" : "-end-(--rail-w)"} ${in3d ? "invisible" : ""}`} />
       {in3d && (
         <Suspense fallback={<div className="absolute inset-0 z-[450] grid place-items-center bg-bg text-sm text-muted">{t("map3d.loading")}</div>}>
-          <Map3D editable={editable} />
+          <Map3D editable={editable} windowed={windowed} />
         </Suspense>
       )}
       <View3DBar editable={editable} windowed={windowed} />
