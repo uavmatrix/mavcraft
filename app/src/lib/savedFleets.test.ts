@@ -19,6 +19,7 @@ import {
   fleetToFile,
   forgetOpenLinks,
   holdOpenLinks,
+  dropLinksForReplay,
   keepLinksForReplay,
   reopenAfterReplay,
   noteOpenLinks,
@@ -109,7 +110,7 @@ describe("links open last time", () => {
 
 describe("log replay", () => {
   const live = ["udpin:0.0.0.0:14550", `uavlink:${a}`, `uavlink:${b}`];
-  const replay = "replay:C:\\Users\\me\\Documents\\MavCraft GCS\\Logs\\flight.tlog";
+  const replay = "replay:C:\\Users\\me\\Documents\\Flight Logs\\Saved\\flight.tlog";
 
   it("never overwrites the links from last time while a log plays", () => {
     noteOpenLinks(live, true, false);
@@ -162,6 +163,31 @@ describe("log replay", () => {
     await reopenAfterReplay(0);
     expect(core.connect).not.toHaveBeenCalled();
     expect(useSavedFleets.getState().beforeReplay).toEqual([]);
+  });
+
+  it("forgets a drone the user forgot during the replay", () => {
+    useSavedFleets.getState().set({ beforeReplay: live });
+    forgetDrone(a);
+    expect(useSavedFleets.getState().beforeReplay).toEqual([live[0], live[2]]);
+  });
+
+  it("leaves a startup reopen running when the replay doesn't start", async () => {
+    useApp.getState().set({ connected: true });
+    useSavedFleets.getState().set({ lastOpen: ["udp:14550", "udp:14551", "udp:14552"] });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550"], url: "udp:14550" });
+    let release!: () => void;
+    core.addLink.mockResolvedValue(undefined);
+    core.addLink.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    holdOpenLinks(true);
+    const restore = restoreOtherLinks("udp:14550", ["udp:14550", "udp:14551", "udp:14552"]);
+    await keepLinksForReplay();
+    // The user cancels the file picker.
+    dropLinksForReplay();
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550", "udp:14551", "udp:14552"], url: "udp:14550" });
+    release();
+    await restore;
+    expect(core.addLink.mock.calls.map((c) => c[0])).toEqual(["udp:14551", "udp:14552"]);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["udp:14550", "udp:14551", "udp:14552"]);
   });
 
   it("does not keep anything when a replay is already playing", async () => {

@@ -112,9 +112,8 @@ export async function keepLinksForReplay() {
   const info = await core.linkInfo().catch(() => null);
   const open = info?.links ?? (info?.url ? [info.url] : []);
   if (open.some(isReplayLink)) return;
-  // Stop a startup reopen in progress; what it had left is in lastOpen.
-  session++;
-  restoring = false;
+  // A startup reopen still running is left alone: if the replay doesn't start
+  // it carries on, and if it does, what it hadn't opened is still in lastOpen.
   const live = info?.connected && !info.demo ? open : [];
   const links = cleanLinks([...live, ...useSavedFleets.getState().lastOpen]);
   useSavedFleets.getState().set({ beforeReplay: links });
@@ -206,8 +205,10 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
 /** Drop one link from "last time" (a drone the user forgot). */
 export function dropOpenLink(url: string) {
   pending = pending.filter((u) => u !== url);
-  const { lastOpen } = useSavedFleets.getState();
+  const { lastOpen, beforeReplay } = useSavedFleets.getState();
   if (lastOpen.includes(url)) useSavedFleets.getState().set({ lastOpen: lastOpen.filter((u) => u !== url) });
+  // Forgotten during a replay: it must not come back when the replay closes.
+  if (beforeReplay.includes(url)) useSavedFleets.getState().set({ beforeReplay: beforeReplay.filter((u) => u !== url) });
 }
 
 /**
