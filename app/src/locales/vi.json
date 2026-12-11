@@ -3131,7 +3131,6 @@
     "auxAdd": "Thêm dòng",
     "auxRemove": "Xóa dòng này",
     "auxHelp": "Chạy một chức năng phụ RC (RCn_OPTION) như thể công tắc của nó ở Thấp, Giữa hoặc Cao. Các dòng được lưu cho phương tiện này.",
-    "px4": "Điều khiển servo và relay dành cho ArduPilot. Trên PX4, hãy dùng Thiết lập > Cơ cấu chấp hành để kiểm tra đầu ra.",
     "auxNotHere": "{{name}} (không có trên phương tiện này)"
   },
   "preflight": {

@@ -3071,8 +3071,7 @@
     "auxFunction": "Yardımcı işlev",
     "auxAdd": "Satır ekle",
     "auxRemove": "Bu satırı kaldır",
-    "auxHelp": "Bir RC yardımcı işlevini (RCn_OPTION) anahtarı Düşük, Orta veya Yüksek konumdaymış gibi çalıştırır. Satırlar bu araç için kaydedilir.",
-    "px4": "Servo ve röle kontrolü ArduPilot içindir. PX4'te çıkışları test etmek için Kurulum > Eyleyiciler kısmını kullanın."
+    "auxHelp": "Bir RC yardımcı işlevini (RCn_OPTION) anahtarı Düşük, Orta veya Yüksek konumdaymış gibi çalıştırır. Satırlar bu araç için kaydedilir."
   },
   "preflight": {
     "profile": {

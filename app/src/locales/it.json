@@ -3071,8 +3071,7 @@
     "auxFunction": "Funzione ausiliaria",
     "auxAdd": "Aggiungi una riga",
     "auxRemove": "Rimuovi questa riga",
-    "auxHelp": "Esegue una funzione ausiliaria RC (RCn_OPTION) come se il suo interruttore fosse su Basso, Medio o Alto. Le righe vengono salvate per questo veicolo.",
-    "px4": "Il controllo di servo e relè è per ArduPilot. Su PX4, usa Configurazione > Attuatori per testare le uscite."
+    "auxHelp": "Esegue una funzione ausiliaria RC (RCn_OPTION) come se il suo interruttore fosse su Basso, Medio o Alto. Le righe vengono salvate per questo veicolo."
   },
   "preflight": {
     "profile": {

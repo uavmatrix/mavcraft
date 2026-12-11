@@ -3131,7 +3131,6 @@
     "auxAdd": "행 추가",
     "auxRemove": "이 행 제거",
     "auxHelp": "스위치가 낮음, 중간 또는 높음에 있는 것처럼 RC 보조 기능(RCn_OPTION)을 실행합니다. 행은 이 기체에 저장됩니다.",
-    "px4": "서보와 릴레이 제어는 ArduPilot용입니다. PX4에서는 설정 > 액추에이터에서 출력을 테스트하세요.",
     "auxNotHere": "{{name}} (이 기체에는 없음)"
   },
   "preflight": {
