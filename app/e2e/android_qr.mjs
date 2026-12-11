@@ -80,6 +80,7 @@ if (!closed) {
   mark("scan-open");
   const c = await invoke("plugin:barcode-scanner|cancel", {}, 20000).catch((e) => ({ ok: false, error: String(e) }));
   console.log("cancel:", JSON.stringify(c));
+  if (!c?.ok) ok = false;
   await sleep(3000);
   mark("cancel-done");
 }
