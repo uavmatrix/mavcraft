@@ -18,6 +18,7 @@ import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { overlayOpen } from "../lib/windowBridge";
 import { keyAction, type KeyAction } from "../lib/windowKeys";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { goView } from "../lib/calCancel";
 import { AddCameraMenu } from "./AddCamera";
 import { CommandPalette, swapView, toggleHud } from "./CommandPalette";
@@ -48,6 +49,7 @@ export function SharedOverlays() {
       <PageMenu />
       <SilenceMenu />
       <CommandPalette />
+      <ShortcutsDialog />
       <ConfirmDialog />
       <Toasts />
     </>
@@ -74,6 +76,8 @@ export function runKeyAction(a: KeyAction) {
   switch (a.kind) {
     case "palette":
       return s.set({ paletteOpen: !s.paletteOpen });
+    case "shortcuts":
+      return s.set({ shortcutsOpen: !s.shortcutsOpen });
     case "fullscreen":
       return void toggleFullscreen();
     case "leaveFullscreen":

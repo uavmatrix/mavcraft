@@ -11,6 +11,12 @@ describe("shortcuts in every window", () => {
     expect(keyAction(key("K", { metaKey: true }), { ...popout, inField: true })).toEqual({ kind: "palette" });
   });
 
+  it("open the shortcuts dialog with ?", () => {
+    expect(keyAction(key("?"), main)).toEqual({ kind: "shortcuts" });
+    expect(keyAction(key("?"), popout)).toEqual({ kind: "shortcuts" });
+    expect(keyAction(key("?"), { ...main, inField: true })).toBeNull();
+  });
+
   it("are the same in a pop-out as in the main window", () => {
     for (const k of ["h", "V", "1", "5", "F11"]) expect(keyAction(key(k), popout)).toEqual(keyAction(key(k), main));
     expect(keyAction(key("3"), popout)).toEqual({ kind: "view", view: "setup" });
