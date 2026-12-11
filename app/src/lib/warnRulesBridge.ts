@@ -96,16 +96,19 @@ export function fire(f: Firing) {
   const fleet = fleetLive.vehicles.length > 1 || r.vehicle !== "active";
   const text = firingText(r, fleet ? vehicleName(f.sysid) : null);
   if (isMuted(text)) return;
-  // Silenced for a while: still listed, no tone or speech.
-  const quiet = !!findSilence(text, f.sysid);
+  // Silenced for a while: still listed, no tone or speech. Matched on the rule's own words
+  // and the vehicle id, so the name in front (only with several vehicles) doesn't matter.
+  const raw = ruleText(r);
+  const quiet = !!findSilence(raw, f.sysid);
   if (!quiet && r.tone && r.severity !== "info") beep(r.severity);
   if (!quiet && r.speak) say(text, r.severity === "crit");
   if (r.message) {
     const kind = SEVERITY_TOAST[r.severity];
     // Info is below what the panel collects on its own, so add its row here.
-    const item = r.severity === "info" ? useMessageLog.getState().add({ severity: SEVERITY_MAV.info, text, source: "alert", sysid: f.sysid }).id : undefined;
-    useApp.getState().toast(kind, text, { source: "alert", sysid: f.sysid, item });
-    if (!quiet) shareToast(kind, text);
+    const item = r.severity === "info" ? useMessageLog.getState().add({ severity: SEVERITY_MAV.info, text, raw, source: "alert", sysid: f.sysid }).id : undefined;
+    const severity = SEVERITY_MAV[r.severity];
+    useApp.getState().toast(kind, text, { source: "alert", sysid: f.sysid, item, raw, severity });
+    if (!quiet) shareToast(kind, text, { raw, sysid: f.sysid, severity });
   }
 }
 

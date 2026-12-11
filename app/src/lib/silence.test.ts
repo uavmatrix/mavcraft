@@ -9,7 +9,7 @@ import { emit } from "./alertsBridge";
 import { fire } from "./warnRulesBridge";
 import { newRule } from "./warnRules";
 import { beep, say } from "./speech";
-import { activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
+import { dropFlightSilences, noteArmed, activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
 
 const T0 = 1_800_000_000_000;
 
@@ -86,6 +86,22 @@ describe("silence", () => {
     expect(activeSilences(T0 + 1000).map((s) => s.text)).toEqual(["GPS 2: detected"]);
   });
 
+  it("'this flight' ends when any fleet vehicle disarms, not only the active one", () => {
+    silence("Vibration high", 5, 4, { flight: true }, T0);
+    let m = noteArmed(new Map(), [{ sysid: 1, armed: true }, { sysid: 5, armed: true }], T0);
+    m = noteArmed(m, [{ sysid: 1, armed: true }, { sysid: 5, armed: true }], T0);
+    expect(activeSilences(T0)).toHaveLength(1);
+    noteArmed(m, [{ sysid: 1, armed: true }, { sysid: 5, armed: false }], T0);
+    expect(activeSilences(T0)).toHaveLength(0);
+  });
+
+  it("'this flight' silences don't carry over a restart", () => {
+    silence("Vibration high", 5, 4, { flight: true }, T0);
+    silence("GPS 2: detected", 5, 6, { min: 15 }, T0);
+    dropFlightSilences(T0);
+    expect(activeSilences(T0).map((s) => s.text)).toEqual(["GPS 2: detected"]);
+  });
+
   it("shows time left", () => {
     expect(leftText(42_000)).toBe("42 s");
     expect(leftText(4 * 60_000 + 1)).toBe("5 min");
@@ -118,6 +134,26 @@ describe("silenced messages", () => {
     expect(say).not.toHaveBeenCalled();
     expect(useApp.getState().toasts).toHaveLength(0);
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Battery critical, 8 percent"]);
+  });
+
+  it("critical alerts are safety alarms in any language (severity 2)", () => {
+    emit({ id: "battery", level: "crit", key: "batteryCritPct", vars: { pct: 8 }, toast: true } as never);
+    expect(useMessageLog.getState().app[0].severity).toBe(2);
+    expect(useApp.getState().toasts[0].severity).toBe(2);
+    expect(isSafety(2, "Akku kritisch, 8 Prozent")).toBe(true);
+  });
+
+  it("critical warning rules keep their severity, and match without the vehicle name", () => {
+    const rule = newRule({ key: "battery_current", cmp: "gt", value: 60, text: "Current high", severity: "crit", vehicle: 7 } as never);
+    fire({ rule, sysid: 7, value: 70, repeat: false });
+    const it = useMessageLog.getState().app[0];
+    expect(it.severity).toBe(2);
+    expect(it.raw).toBe("Current high");
+    expect(useApp.getState().toasts[0]).toMatchObject({ raw: "Current high", sysid: 7, severity: 2 });
+    silence("Current high", 7, 2, { min: 5 });
+    useApp.setState({ toasts: [] });
+    fire({ rule, sysid: 7, value: 71, repeat: true });
+    expect(useApp.getState().toasts).toHaveLength(0);
   });
 
   it("warning rules don't beep, speak or pop up, but are listed", () => {

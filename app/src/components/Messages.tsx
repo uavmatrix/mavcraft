@@ -186,7 +186,7 @@ export function Messages() {
                 flash: flash === r.key,
                 unread: r.last > readAt && r.item.severity <= 4,
                 muted: prefs.muted.includes(r.item.text),
-                silence: findSilence(r.item.text, r.item.sysid, silenceNow, silences),
+                silence: findSilence(r.item.raw ?? r.item.text, r.item.sysid, silenceNow, silences),
                 now: silenceNow,
                 toggle: () => {
                   setExpanded(expanded === r.key ? null : r.key);
@@ -222,7 +222,7 @@ interface RowFlags {
   toggle: () => void;
 }
 
-const target = (it: LogItem) => ({ text: it.text, sysid: it.sysid, severity: it.severity });
+const target = (it: LogItem) => ({ text: it.raw ?? it.text, sysid: it.sysid, severity: it.severity });
 
 /** "Silenced, 4 min left" in a row or card. */
 function silencedTag(t: TFunction, s: Silence, now: number) {
@@ -328,7 +328,7 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
       {active.map((r) => {
         // Wall clock here: the parent re-renders every second while anything is silenced.
         const at = Date.now();
-        const sil = findSilence(r.item.text, r.item.sysid, at, silences);
+        const sil = findSilence(r.item.raw ?? r.item.text, r.item.sysid, at, silences);
         return (
           <button key={r.key} className={`text-start ${sil ? "opacity-60" : ""}`} onClick={() => onPick(r)} onContextMenu={(e) => openSilenceMenu(e, target(r.item))} title={t("silence.rightClick")}>
             {activeCard(

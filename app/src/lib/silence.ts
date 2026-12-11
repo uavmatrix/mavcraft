@@ -98,6 +98,29 @@ export function endFlight(sysid: number, now = Date.now()) {
   if (left.length !== list.length || list.length !== useMessagePrefs.getState().silenced.length) useMessagePrefs.getState().set({ silenced: left });
 }
 
+/**
+ * Watch every vehicle's armed state (the fleet list, not only the active one):
+ * one that disarms ends its "this flight" silences. Returns the next state.
+ */
+export function noteArmed(prev: Map<number, boolean>, vehicles: { sysid: number; armed: boolean }[], now = Date.now()): Map<number, boolean> {
+  const next = new Map<number, boolean>();
+  for (const v of vehicles) {
+    if (prev.get(v.sysid) && !v.armed) endFlight(v.sysid, now);
+    next.set(v.sysid, v.armed);
+  }
+  return next;
+}
+
+/**
+ * On start: a "this flight" silence saved last time may belong to a flight
+ * whose disarm the app never saw, so it doesn't carry over to a new session.
+ */
+export function dropFlightSilences(now = Date.now()) {
+  const list = activeSilences(now);
+  const left = list.filter((s) => !s.flight);
+  if (left.length !== useMessagePrefs.getState().silenced.length) useMessagePrefs.getState().set({ silenced: left });
+}
+
 /** Time left as "45 s", "4 min", "1 h 5 min". */
 export function leftText(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -112,7 +135,8 @@ export function leftText(ms: number): string {
 export function useSilences(): { list: Silence[]; now: number } {
   const raw = useMessagePrefs((p) => p.silenced);
   const [now, setNow] = useState(() => Date.now());
-  const any = Array.isArray(raw) && raw.length > 0;
+  // Only unexpired ones keep the clock running: it stops once the last one runs out.
+  const any = activeSilences(now, raw).length > 0;
   useEffect(() => {
     if (!any) return;
     setNow(Date.now());

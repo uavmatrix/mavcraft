@@ -6,7 +6,8 @@ import { useLogs } from "./logs";
 import { beep, say } from "./speech";
 import { useApp } from "./store";
 import { isMuted, logItemFor } from "./messageLog";
-import { endFlight, findSilence } from "./silence";
+import { dropFlightSilences, endFlight, findSilence, noteArmed } from "./silence";
+import { useFleet } from "./fleet";
 import { leakTextSilenced } from "./sub";
 import { shareToast } from "./windowBridge";
 import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
@@ -27,9 +28,11 @@ export function emit(a: Alert) {
   if (!quiet) say(text, a.level === "crit");
   if (a.toast) {
     const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
-    useApp.getState().toast(kind, text, { source: "alert", sysid });
+    // A critical alert is MAVLink "critical" (2): a safety alarm in any language, so it can only be silenced briefly.
+    const severity = a.level === "crit" ? 2 : undefined;
+    useApp.getState().toast(kind, text, { source: "alert", sysid, ...(severity !== undefined ? { severity } : {}) });
     // Pop-outs (a HUD on its own monitor) show it too.
-    if (!quiet) shareToast(kind, text);
+    if (!quiet) shareToast(kind, text, { sysid, severity });
   }
 }
 
@@ -42,6 +45,12 @@ export function startAlerts() {
   started = true;
   let state = initialState();
   let lastSys = 0;
+  // "This flight" silences end when their vehicle disarms, whichever vehicle is active.
+  dropFlightSilences();
+  let armed = new Map<number, boolean>();
+  useFleet.subscribe((f, prev) => {
+    if (f.vehicles !== prev.vehicles) armed = noteArmed(armed, f.vehicles);
+  });
   useApp.subscribe((s, prev) => {
     if (useLogs.getState().replay) return;
     const p = useAlerts.getState();
