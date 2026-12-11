@@ -1,6 +1,7 @@
 // MAVLink inspector logic: names for senders and filtering of the groups.
 // Kept out of the page so it can be tested.
 import type { MsgGroup } from "./tools";
+import { linkLabel } from "./linkLabel";
 
 /** "MAV_TYPE_QUADROTOR" → "Quadrotor", "MAV_TYPE_FIXED_WING" → "Fixed wing". */
 export function prettyType(t: string | null | undefined): string {
@@ -32,7 +33,7 @@ export function groupHz(g: MsgGroup): number {
 /**
  * The groups to show: our own sent messages only with `showGcs`, and only the
  * messages whose name or id matches `q`. A term that matches the sender itself
- * (its kind, type, link or "sys:comp") keeps all of its messages. Empty groups
+ * (its kind, type, link as URL or as shown, or "sys:comp") keeps all of its messages. Empty groups
  * are left out.
  */
 export function filterGroups(groups: MsgGroup[], q: string, showGcs: boolean, kindLabel: (kind: string) => string = (k) => k): MsgGroup[] {
@@ -44,7 +45,7 @@ export function filterGroups(groups: MsgGroup[], q: string, showGcs: boolean, ki
       out.push(g);
       continue;
     }
-    const sender = [kindLabel(g.kind), g.kind, prettyType(g.mav_type), prettyAutopilot(g.autopilot), g.link, `${g.sysid}:${g.compid}`]
+    const sender = [kindLabel(g.kind), g.kind, prettyType(g.mav_type), prettyAutopilot(g.autopilot), g.link, linkLabel(g.link), `${g.sysid}:${g.compid}`]
       .join(" ")
       .toLowerCase();
     if (sender.includes(term)) {
