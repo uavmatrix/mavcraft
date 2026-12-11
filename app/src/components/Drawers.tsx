@@ -24,6 +24,7 @@ import { NET_PROVIDERS, isNetSource, toggleDemo } from "../lib/traffic";
 import { openExternal } from "../lib/help";
 import type { AdsbSource, NetProvider } from "../lib/core";
 import { Row, SectionTitle } from "./ParamControls";
+import { HudOutputSection } from "./HudOutput";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { freshPrearm, useChecklist } from "../lib/preflight";
@@ -474,6 +475,7 @@ function VideoDrawer() {
         />
         <span className="text-xs text-dim">GB</span>
       </Row>
+      <HudOutputSection />
     </div>
   );
 }

@@ -29,6 +29,7 @@ mod dronecan;
 mod fleet;
 mod flight;
 mod follow;
+mod hudout;
 mod joystick;
 mod logs;
 mod map3d;
@@ -1336,6 +1337,8 @@ struct Stream {
     ctl: Arc<Mutex<StreamCtl>>,
     /// The sender to show when several send to a UDP port (see `video_source`).
     pick: tokio::sync::watch::Sender<Option<String>>,
+    /// The source URL, for the HUD output's "video only" tap.
+    url: String,
 }
 
 #[derive(Default)]
@@ -1406,6 +1409,7 @@ fn video_start(
     let ctl = Arc::new(Mutex::new(StreamCtl::default()));
     let task_ctl = ctl.clone();
     let (pick, pick_rx) = tokio::sync::watch::channel(source);
+    let stream_url = url.clone();
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
@@ -1417,6 +1421,7 @@ fn video_start(
             }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
+                hudout::tap(&url, &ev);
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;
@@ -1457,6 +1462,7 @@ fn video_start(
             window: window.label().to_string(),
             ctl,
             pick,
+            url: stream_url,
         },
     );
     id
@@ -1924,6 +1930,10 @@ pub fn run() {
                         }
                         keep
                     });
+                    // The HUD output is encoded in the main window: finish its file too.
+                    if main {
+                        hudout::hud_out_stop();
+                    }
                 }
                 // Video windows don't outlive the main window.
                 if window.label() == "main" {
@@ -2026,6 +2036,11 @@ pub fn run() {
             video_stop,
             video_record,
             video_source,
+            hudout::hud_out_start,
+            hudout::hud_out_push,
+            hudout::hud_out_stop,
+            hudout::hud_out_status,
+            hudout::hud_out_addresses,
             logs::logs_status,
             logs::logs_configure,
             gcs_set_identity,

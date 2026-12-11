@@ -2,6 +2,7 @@
 // latest telemetry straight from `live` and never re-renders through React.
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
@@ -48,26 +49,53 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
   // Names of every value the HUD can show: the listed ones and those placed by a layout.
   const user = useMemo(() => [...new Set([...listed, ...Object.values(layouts ?? {}).flatMap((l) => l?.values ?? [])])], [listed, layouts]);
   const detached = useApp((s) => s.hudDetached);
-  const labels = useRef<Labels>({
-    armed: "",
-    disarmed: "",
-    noLink: "",
-    gps: "",
-    home: "",
-    bat: "",
-    bat2: "",
-    xtrack: "",
-    wind: "",
-    calm: "",
-    prearmOk: "",
-    prearmBad: "",
-    stale: "",
-    staleNever: "",
-    staleAge: "",
-    satellite: "",
-    user: {},
-  });
-  labels.current = {
+  const labels = useRef<Labels | null>(null);
+  labels.current = hudLabels(t, user);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d")!;
+    let raf = 0;
+    let w = 0;
+    let h = 0;
+    const paint = createHudPainter();
+    const ro = new ResizeObserver(() => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      w = r.width;
+      h = r.height;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+    ro.observe(canvas);
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (w < 10 || h < 10) return;
+      paint(ctx, w, h, now, mode, transparent, labels.current!, { vehicle, sample });
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [mode, transparent, detached, vehicle, sample]);
+
+  // Open in its own window: the HUD is not drawn here at all.
+  if (detached && !vehicle) return null;
+
+  return (
+    <div className="relative w-full h-full" data-hud={transparent ? "video" : "hud"}>
+      <canvas ref={ref} className="w-full h-full block" />
+      <DemoTag />
+    </div>
+  );
+}
+
+/** The HUD's translated labels; `user` are the user's extra HUD items. */
+export function hudLabels(t: TFunction, user: readonly string[]): Labels {
+  return {
     armed: t("hud.armed"),
     disarmed: t("hud.disarmed"),
     noLink: t("hud.noVehicle"),
@@ -86,64 +114,37 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
     satellite: t("highLatency.hud"),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
   };
+}
 
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
-    let raf = 0;
-    let w = 0;
-    let h = 0;
-    // Starts at the vehicle's attitude on the first sample, so a HUD that
-    // mounts when the video changes does not swing in from level and north.
-    const sm = newHudSmooth();
-    const ro = new ResizeObserver(() => {
-      const r = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      w = r.width;
-      h = r.height;
-      canvas.width = Math.max(1, Math.round(w * dpr));
-      canvas.height = Math.max(1, Math.round(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    });
-    ro.observe(canvas);
-    let last = performance.now();
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (w < 10 || h < 10) return;
-      const tel = live.t ?? (sample ? sampleTelemetry(now) : null);
-      // Smooth towards the latest sample so 10-25 Hz telemetry draws at display rate.
-      const k = 1 - Math.exp(-dt * 18);
-      if (tel) {
-        const hp = hudPrefs(useApp.getState().settings);
-        const alt = hp.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
-        const spd = hp.speedSource === "air" ? tel.airspeed : tel.groundspeed;
-        stepHudSmooth(sm, { roll: tel.roll, pitch: tel.pitch, heading: tel.heading, alt, spd }, k);
-      }
-      draw(ctx, w, h, tel, sm, mode, transparent, labels.current, vehicle);
-      // Old data is never drawn as live: a red badge says so and how old it is.
-      if (tel && live.t && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, labels.current);
-      // Over a satellite link the values come every few seconds and attitude is old: an amber badge says so.
-      else if (live.t?.high_latency) drawStale(ctx, w, h, telemetryAge(live.t, live.at, now), now, labels.current, true);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [mode, transparent, detached, vehicle, sample]);
-
-  // Open in its own window: the HUD is not drawn here at all.
-  if (detached && !vehicle) return null;
-
-  return (
-    <div className="relative w-full h-full" data-hud={transparent ? "video" : "hud"}>
-      <canvas ref={ref} className="w-full h-full block" />
-      <DemoTag />
-    </div>
-  );
+/**
+ * Draws the HUD, one call per frame, into any 2D context: the on-screen
+ * canvas, or the HUD output's frame. Each painter keeps its own smoothing,
+ * which starts at the vehicle's attitude on the first sample, so a HUD that
+ * mounts when the video changes does not swing in from level and north.
+ * With `clear` false it draws over what the context already holds (video).
+ * `vehicle` and `sample` are the layout editor's (see Props).
+ */
+export function createHudPainter() {
+  const sm = newHudSmooth();
+  let last = performance.now();
+  return (ctx: CanvasRenderingContext2D, w: number, h: number, now: number, mode: HudMode, transparent: boolean, L: Labels, o: { clear?: boolean; vehicle?: HudVehicle; sample?: boolean } = {}) => {
+    const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
+    last = now;
+    const tel = live.t ?? (o.sample ? sampleTelemetry(now) : null);
+    // Smooth towards the latest sample so 10-25 Hz telemetry draws at display rate.
+    const k = 1 - Math.exp(-dt * 18);
+    if (tel) {
+      const hp = hudPrefs(useApp.getState().settings);
+      const alt = hp.altRef === "msl" ? tel.alt_msl : tel.alt_rel;
+      const spd = hp.speedSource === "air" ? tel.airspeed : tel.groundspeed;
+      stepHudSmooth(sm, { roll: tel.roll, pitch: tel.pitch, heading: tel.heading, alt, spd }, k);
+    }
+    draw(ctx, w, h, tel, sm, mode, transparent, L, o.vehicle, o.clear ?? true);
+    // Old data is never drawn as live: a red badge says so and how old it is.
+    if (tel && live.t && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, L);
+    // Over a satellite link the values come every few seconds and attitude is old: an amber badge says so.
+    else if (live.t?.high_latency) drawStale(ctx, w, h, telemetryAge(live.t, live.at, now), now, L, true);
+  };
 }
 
 /** Every HUD (also in pop-out windows) says when the vehicle is simulated. */
@@ -225,7 +226,7 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
   c.restore();
 }
 
-type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge" | "satellite", string> & {
+export type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge" | "satellite", string> & {
   user: Record<string, string>;
 };
 
@@ -307,11 +308,11 @@ function end() {
 // each frame of each HUD is drawn in one synchronous draw() call, so they never
 // interleave. draw() sets them all at its start and puts the colours back at
 // its end, also when a frame throws.
-function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle) {
+function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
   WHITE = WHITE_0;
   SOFT = SOFT_0;
   try {
-    drawFrame(c, w, h, tel, sm, mode, transparent, L, vehicle);
+    drawFrame(c, w, h, tel, sm, mode, transparent, L, vehicle, clear);
   } finally {
     // A frame that threw half way through an element leaves no saved state behind.
     for (; cur.depth > 0; cur.depth--) c.restore();
@@ -322,8 +323,8 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
   }
 }
 
-function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle) {
-  c.clearRect(0, 0, w, h);
+function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
+  if (clear) c.clearRect(0, 0, w, h);
   const settings = useApp.getState().settings;
   const P: HudPrefs = hudPrefs(settings);
   const lay = layoutFor(settings, vehicle ?? currentHudVehicle(tel));

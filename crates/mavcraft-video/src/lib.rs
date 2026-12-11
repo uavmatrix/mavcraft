@@ -14,6 +14,7 @@ pub mod detect;
 mod h264;
 mod h265;
 mod mkv;
+pub mod out;
 pub mod playback;
 pub mod record;
 mod rtp;

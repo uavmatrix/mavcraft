@@ -74,6 +74,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { "video.recordFormat": "recording mp4 mkv", "video.lowLatency": "latency delay", "video.hudOverlay": "hud overlay" },
   ),
   ...e(
+    "video",
+    ["hudOut.title", "hudOut.rtsp", "hudOut.udp"],
+    { "hudOut.title": "hud output stream share obs vlc record osd overlay rtsp rtp restream", "hudOut.rtsp": "rtsp server stream", "hudOut.udp": "rtp udp send stream qgc" },
+  ),
+  ...e(
     "link",
     ["link.connectTitle", "link.recent", "link.type", "link.serialPort", "link.baud", "link.host", "link.port", "link.listenPort", "groundStation.title", "groundStation.sysid", "groundStation.heartbeat", "groundStation.forwarding", "groundStation.forwardEnable", "groundStation.forwardHost", "rates.title", "rates.mode", "signing.title", "signing.sign", "signing.allowUnsigned"],
     { "link.baud": "baudrate serial speed", "rates.title": "stream rates hz telemetry bandwidth", "signing.title": "signing key passphrase security", "groundStation.forwarding": "forward udp mavlink router" },
