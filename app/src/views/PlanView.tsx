@@ -358,7 +358,7 @@ export function PlanView() {
           <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: replayBarH }}>
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
             {/* toolbar */}
-            <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs">
+            <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs whitespace-nowrap">
               <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>

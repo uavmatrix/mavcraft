@@ -40,7 +40,7 @@ export function LayerSwitch() {
     rally: rallyDirty,
   };
   return (
-    <div className="seg me-1" role="tablist">
+    <div className="seg seg-quiet me-1" role="tablist">
       {(["mission", "fence", "rally"] as const).map((l) => (
         <button key={l} role="tab" data-on={layer === l} aria-selected={layer === l} onClick={() => set({ layer: l, sel: null })} title={t(`geofence.layerHint.${l}`)}>
           {t(`geofence.layer.${l}`)}
