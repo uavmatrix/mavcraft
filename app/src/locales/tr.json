@@ -1692,7 +1692,8 @@
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
     "not_armed": "Önce aracın kilidini açın (kilidi açmak için kaydırın), sonra kalkış yapın.",
     "bad_key": "İmzalama anahtarı tamamen sıfır olmayan 64 onaltılık basamak olmalı.",
-    "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser."
+    "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser.",
+    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın"
   },
   "field": {
     "airspeed": "Hava hızı",
@@ -2697,7 +2698,8 @@
       "throttle_high": "{{name}} için gazı alta veya ortaya alın",
       "unsupported_vehicle": "{{name}} türü bilinmiyor, bu yüzden yönetilemez",
       "my_gcs": "{{name}} RC override'ı yalnızca {{id}} istasyon kimliğinden kabul eder (SYSID_MYGCS)",
-      "other": "{{name}} henüz yönetilemiyor"
+      "other": "{{name}} henüz yönetilemiyor",
+      "params_loading": "{{name}} parametreleri bekleniyor"
     },
     "handover": {
       "now": "Joystick artık {{name}} aracını yönetiyor",

@@ -1704,7 +1704,8 @@
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
     "not_armed": "Najpierw uzbrój pojazd (przesuń, aby uzbroić), a potem wystartuj.",
     "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer.",
-    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie."
+    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie.",
+    "vehicle_moved": "Joystick przeszedł do innego pojazdu. Przesuń ponownie dla niego"
   },
   "field": {
     "airspeed": "Prędkość powietrzna",
@@ -2711,7 +2712,8 @@
       "throttle_high": "ustaw gaz na dół lub środek, aby sterować {{name}}",
       "unsupported_vehicle": "typ {{name}} jest nieznany, więc nie można nim sterować",
       "my_gcs": "{{name}} przyjmuje RC override tylko od ID stacji {{id}} (SYSID_MYGCS)",
-      "other": "nie może jeszcze sterować {{name}}"
+      "other": "nie może jeszcze sterować {{name}}",
+      "params_loading": "czekam na parametry {{name}}"
     },
     "handover": {
       "now": "Joystick steruje teraz {{name}}",

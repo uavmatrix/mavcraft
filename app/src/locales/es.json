@@ -1692,7 +1692,8 @@
     "armed": "No mientras el vehículo está armado. Desármalo primero.",
     "not_armed": "Arma primero el vehículo (desliza para armar) y luego despega.",
     "bad_key": "La clave de firma debe tener 64 dígitos hexadecimales y no puede ser todo ceros.",
-    "mavlink_port": "Ese puerto lleva MAVLink. Abrirlo cortaría el enlace que pasa por él."
+    "mavlink_port": "Ese puerto lleva MAVLink. Abrirlo cortaría el enlace que pasa por él.",
+    "vehicle_moved": "El joystick pasó a otro vehículo. Desliza de nuevo para ese"
   },
   "field": {
     "airspeed": "Velocidad aerodinámica",
@@ -2697,7 +2698,8 @@
       "throttle_high": "pon el acelerador abajo o al centro para controlar {{name}}",
       "unsupported_vehicle": "no se conoce el tipo de {{name}}, así que no se puede controlar",
       "my_gcs": "{{name}} solo acepta RC override del ID de estación {{id}} (SYSID_MYGCS)",
-      "other": "aún no puede controlar {{name}}"
+      "other": "aún no puede controlar {{name}}",
+      "params_loading": "esperando los parámetros de {{name}}"
     },
     "handover": {
       "now": "El joystick ahora controla {{name}}",

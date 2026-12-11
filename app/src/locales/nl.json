@@ -1692,7 +1692,8 @@
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
     "not_armed": "Scherp eerst het voertuig (schuif om te scherpzetten) en stijg daarna op.",
     "bad_key": "De ondertekeningssleutel moet 64 hexadecimale cijfers zijn, niet allemaal nul.",
-    "mavlink_port": "Die poort voert MAVLink. Openen verbreekt de verbinding die erover loopt."
+    "mavlink_port": "Die poort voert MAVLink. Openen verbreekt de verbinding die erover loopt.",
+    "vehicle_moved": "De joystick is naar een ander voertuig gegaan. Schuif opnieuw voor dat voertuig"
   },
   "field": {
     "airspeed": "Luchtsnelheid",
@@ -2697,7 +2698,8 @@
       "throttle_high": "zet het gas laag of in het midden om {{name}} te besturen",
       "unsupported_vehicle": "het type van {{name}} is onbekend, dus besturen kan niet",
       "my_gcs": "{{name}} accepteert RC override alleen van grondstation-id {{id}} (SYSID_MYGCS)",
-      "other": "kan {{name}} nog niet besturen"
+      "other": "kan {{name}} nog niet besturen",
+      "params_loading": "wacht op de parameters van {{name}}"
     },
     "handover": {
       "now": "Joystick bestuurt nu {{name}}",

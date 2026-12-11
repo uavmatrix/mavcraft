@@ -149,6 +149,13 @@ pub fn joy_enable(state: State<'_, JoyState>, armed_ok: bool) -> CmdResult<()> {
     Ok(state.joy.enable(armed_ok)?)
 }
 
+/// Confirm taking over armed vehicle `sysid`, which the joystick moved to and
+/// waits for (refused if it now waits for another vehicle).
+#[tauri::command]
+pub fn joy_take_over(state: State<'_, JoyState>, sysid: u8) -> CmdResult<()> {
+    Ok(state.joy.take_over(sysid)?)
+}
+
 #[tauri::command]
 pub fn joy_disable(state: State<'_, JoyState>) {
     state.joy.disable()

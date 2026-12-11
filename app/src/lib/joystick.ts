@@ -19,7 +19,7 @@ export type StopReason = "user" | "button" | "device_lost" | "link_lost" | "vehi
 
 /** Why the joystick, moved to a newly active vehicle, doesn't drive it yet. */
 export interface JoyWait {
-  code: "armed_needs_confirm" | "sticks_off" | "throttle_high" | "unsupported_vehicle" | "my_gcs" | string;
+  code: "armed_needs_confirm" | "sticks_off" | "params_loading" | "throttle_high" | "unsupported_vehicle" | "my_gcs" | string;
   detail?: number | null;
 }
 
@@ -163,6 +163,8 @@ export const joy = {
   select: (key: string | null) => invoke<void>("joy_select", { key }),
   enable: (armedOk: boolean) => invoke<void>("joy_enable", { armedOk }),
   disable: () => invoke<void>("joy_disable"),
+  /** Confirm taking over armed vehicle `sysid` the joystick waits for; refused if it now waits for another. */
+  takeOver: (sysid: number) => invoke<void>("joy_take_over", { sysid }),
   /** Feed the on-screen sticks: left x, left y, right x, right y (up +1); null hides them. */
   virtual: (sticks: [number, number, number, number] | null) => invoke<void>("joy_virtual", { sticks }),
   virtualEnable: (armedOk: boolean) => invoke<void>("joy_virtual_enable", { armedOk }),
@@ -246,6 +248,15 @@ export function handoverNote(
   }
   if (was.vehicle === now.vehicle && was.waiting && !now.waiting) return { tone: "ok", text: t("joystick.handover.now", { name }) };
   return null;
+}
+
+/** Confirm taking over the armed vehicle the joystick waits for (the one the slide was shown for). */
+export async function joyTakeOver(sysid: number) {
+  try {
+    await joy.takeOver(sysid);
+  } catch (e) {
+    useApp.getState().toast("error", errorText(e));
+  }
 }
 
 /** Enable (the selected device, or the on-screen sticks), or ask for confirmation first when the vehicle is armed. */

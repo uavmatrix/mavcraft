@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Kulkuneuvon tyyppiä ei vielä tunneta, joten komennot on estetty (lukitus toimii yhä)",
     "not_for_vehicle": "Ei koske tätä kulkuneuvoa",
     "vehicle_changed": "Kulkuneuvon tyyppi vaihtui, joten komento pysäytettiin",
-    "mavlink_port": "Tämä portti kuljettaa MAVLinkiä. Sen avaaminen katkaisi sen kautta kulkevan yhteyden."
+    "mavlink_port": "Tämä portti kuljettaa MAVLinkiä. Sen avaaminen katkaisi sen kautta kulkevan yhteyden.",
+    "vehicle_moved": "Ohjain siirtyi toiseen kulkuneuvoon. Liu'uta uudelleen sille"
   },
   "field": {
     "airspeed": "Ilmanopeus",
@@ -2751,7 +2752,8 @@
       "throttle_high": "laske kaasu alas tai keskelle ohjataksesi kohdetta {{name}}",
       "unsupported_vehicle": "kohteen {{name}} tyyppiä ei tunneta, joten sitä ei voi ohjata",
       "my_gcs": "{{name}} hyväksyy RC overriden vain asematunnukselta {{id}} (SYSID_MYGCS)",
-      "other": "ei voi vielä ohjata kohdetta {{name}}"
+      "other": "ei voi vielä ohjata kohdetta {{name}}",
+      "params_loading": "odotetaan kohteen {{name}} parametreja"
     },
     "handover": {
       "now": "Ohjain ohjaa nyt kohdetta {{name}}",

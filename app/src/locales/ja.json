@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "機体の種類がまだ不明なため、コマンドはブロックされています (ディスアームは使用できます)",
     "not_for_vehicle": "この機体には適用されません",
     "vehicle_changed": "機体の種類が変わったため、コマンドを中止しました",
-    "mavlink_port": "このポートは MAVLink を通しています。開くと、その上を流れているリンクが切断されます。"
+    "mavlink_port": "このポートは MAVLink を通しています。開くと、その上を流れているリンクが切断されます。",
+    "vehicle_moved": "ジョイスティックが別の機体に移りました。その機体用にもう一度スライドしてください"
   },
   "field": {
     "airspeed": "対気速度",
@@ -2751,7 +2752,8 @@
       "throttle_high": "{{name}} を操縦するにはスロットルを下か中央に",
       "unsupported_vehicle": "{{name}} の機体タイプが不明なため操縦できません",
       "my_gcs": "{{name}} は地上局 ID {{id}} からの RC オーバーライドのみ受け付けます (SYSID_MYGCS)",
-      "other": "まだ {{name}} を操縦できません"
+      "other": "まだ {{name}} を操縦できません",
+      "params_loading": "{{name}} のパラメーターを待っています"
     },
     "handover": {
       "now": "ジョイスティックは {{name}} を操縦中",

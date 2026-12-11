@@ -370,8 +370,9 @@ fn follows_the_active_vehicle_safely() {
     sleep(Duration::from_millis(500));
     let rc = gcs.telemetry().rc;
     assert_eq!(rc[5], 1000, "nothing sent before confirming: {rc:?}");
-    assert_eq!(joy.enable(false), Err(JoyError::ArmedNeedsConfirm));
-    joy.enable(true).unwrap();
+    // A confirmation for another vehicle is refused.
+    assert_eq!(joy.take_over(1), Err(JoyError::VehicleMoved));
+    joy.take_over(2).unwrap();
     // Confirmed, but the roll stick is still pushed: waits for centre.
     wait_until("waits for centred sticks", Duration::from_secs(2), || {
         joy.status().waiting == Some(JoyError::SticksOff)
@@ -402,5 +403,14 @@ fn follows_the_active_vehicle_safely() {
         s.vehicle == Some(2) && s.waiting.is_none()
     });
     assert!(joy.status().enabled);
+
+    // Closing the driven vehicle's link makes vehicle 1 active on its own:
+    // that is not the user's choice, so the joystick stops.
+    let link = gcs.fleet().into_iter().find(|v| v.sysid == 2).unwrap().link;
+    gcs.remove_link(&link).unwrap();
+    wait_until("link lost", Duration::from_secs(3), || {
+        joy.status().stopped == Some(StopReason::LinkLost)
+    });
+    assert_eq!(gcs.target().0, 1);
     joy.shutdown();
 }

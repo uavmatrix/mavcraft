@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Jenis kendaraan belum diketahui, jadi perintah diblokir (disarm tetap bisa dipakai)",
     "not_for_vehicle": "Tidak berlaku untuk kendaraan ini",
     "vehicle_changed": "Kendaraan berganti jenis, jadi perintah dihentikan",
-    "mavlink_port": "Port itu membawa MAVLink. Membukanya akan memutus tautan yang berjalan di atasnya."
+    "mavlink_port": "Port itu membawa MAVLink. Membukanya akan memutus tautan yang berjalan di atasnya.",
+    "vehicle_moved": "Joystick pindah ke wahana lain. Geser lagi untuk wahana itu"
   },
   "field": {
     "airspeed": "Kecepatan udara",
@@ -2751,7 +2752,8 @@
       "throttle_high": "turunkan throttle ke bawah atau tengah untuk mengendalikan {{name}}",
       "unsupported_vehicle": "jenis {{name}} tidak diketahui, jadi tidak bisa dikendalikan",
       "my_gcs": "{{name}} hanya menerima RC override dari ID stasiun {{id}} (SYSID_MYGCS)",
-      "other": "belum bisa mengendalikan {{name}}"
+      "other": "belum bisa mengendalikan {{name}}",
+      "params_loading": "menunggu parameter {{name}}"
     },
     "handover": {
       "now": "Joystick kini mengendalikan {{name}}",

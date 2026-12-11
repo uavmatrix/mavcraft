@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Le type de véhicule n'est pas encore connu, les commandes sont donc bloquées (le désarmement reste possible)",
     "not_for_vehicle": "Ne s'applique pas à ce véhicule",
     "vehicle_changed": "Le type de véhicule a changé, la commande a donc été arrêtée",
-    "mavlink_port": "Ce port transporte du MAVLink. L'ouvrir couperait la liaison qui y passe."
+    "mavlink_port": "Ce port transporte du MAVLink. L'ouvrir couperait la liaison qui y passe.",
+    "vehicle_moved": "Le joystick est passé à un autre véhicule. Glissez à nouveau pour celui-ci"
   },
   "field": {
     "airspeed": "Vitesse air",
@@ -2751,7 +2752,8 @@
       "throttle_high": "mettez les gaz en bas ou au centre pour piloter {{name}}",
       "unsupported_vehicle": "le type de {{name}} est inconnu, il ne peut pas être piloté",
       "my_gcs": "{{name}} n'accepte le RC override que de l'ID de station {{id}} (SYSID_MYGCS)",
-      "other": "il ne peut pas encore piloter {{name}}"
+      "other": "il ne peut pas encore piloter {{name}}",
+      "params_loading": "attente des paramètres de {{name}}"
     },
     "handover": {
       "now": "Le joystick pilote maintenant {{name}}",

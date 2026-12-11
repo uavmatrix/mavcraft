@@ -1700,7 +1700,8 @@
     "armed": "載具解鎖時無法執行。請先上鎖。",
     "not_armed": "請先解鎖載具（滑動以解鎖），再起飛。",
     "bad_key": "簽章金鑰必須是 64 個十六進位數字，且不能全為零。",
-    "mavlink_port": "該連接埠承載 MAVLink，開啟會切斷經過它的連線。"
+    "mavlink_port": "該連接埠承載 MAVLink，開啟會切斷經過它的連線。",
+    "vehicle_moved": "搖桿已切換到另一架載具。請為它重新滑動"
   },
   "field": {
     "airspeed": "空速",
@@ -2704,7 +2705,8 @@
       "throttle_high": "將油門置於最低或中位以控制 {{name}}",
       "unsupported_vehicle": "{{name}} 的類型未知，無法控制",
       "my_gcs": "{{name}} 僅接受地面站 ID {{id}} 的 RC 覆寫 (SYSID_MYGCS)",
-      "other": "暫時無法控制 {{name}}"
+      "other": "暫時無法控制 {{name}}",
+      "params_loading": "正在等待 {{name}} 的參數"
     },
     "handover": {
       "now": "搖桿現在控制 {{name}}",

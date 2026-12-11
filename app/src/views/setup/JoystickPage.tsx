@@ -23,6 +23,7 @@ import {
   inputLabel,
   joy,
   joyEnable,
+  joyTakeOver,
   joyWaitText,
   stickMode,
   STICK_MODES,
@@ -281,7 +282,7 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
         <div className="basis-full flex items-center gap-2 pt-1">
           <span className="text-[11.5px] text-warn flex-1">{t("joystick.armedWarn")}</span>
           <div className="w-[260px]">
-            <SlideToConfirm label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyEnable(true)} />
+            <SlideToConfirm key={st?.vehicle ?? 0} label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyTakeOver(st?.vehicle ?? 0)} />
           </div>
         </div>
       )}

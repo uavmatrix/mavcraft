@@ -10,7 +10,7 @@ import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { startDemoMode, stopDemoMode } from "../lib/demo";
-import { joy, joyEnable, joyWaitText, useJoy } from "../lib/joystick";
+import { joy, joyTakeOver, joyWaitText, useJoy } from "../lib/joystick";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup } from "../views/SetupView";
 import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
@@ -370,7 +370,7 @@ function JoyChip() {
         <div className="absolute end-0 top-full mt-1.5 w-[300px] panel p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 text-start">
           <p className="text-[12px] text-fg mb-2">{t("joystick.chipWaiting", { why })}</p>
           {waiting.code === "armed_needs_confirm" && (
-            <SlideToConfirm label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyEnable(true)} />
+            <SlideToConfirm key={st.vehicle} label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyTakeOver(st.vehicle!)} />
           )}
           <div className="flex justify-between mt-2">
             <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => openSetup("joystick")}>

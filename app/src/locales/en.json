@@ -2050,7 +2050,8 @@
     "fw_dfu_many": "More than one board is in DFU mode. Unplug the others and try again.",
     "fw_dfu": "DFU write stopped ({{detail}}). Put the board in DFU mode again (hold BOOT while plugging in) and press Install. The chip's DFU bootloader can't be damaged.",
     "bad_param_value": "Value not accepted",
-    "param_not_stored": "The vehicle did not keep the new value"
+    "param_not_stored": "The vehicle did not keep the new value",
+    "vehicle_moved": "The joystick moved to another vehicle. Slide again for that one"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -3267,7 +3268,8 @@
       "throttle_high": "move the throttle to low or centre to drive {{name}}",
       "unsupported_vehicle": "the type of {{name}} isn't known, so it can't be driven",
       "my_gcs": "{{name}} only accepts RC override from ground station id {{id}} (SYSID_MYGCS)",
-      "other": "it can't drive {{name}} yet"
+      "other": "it can't drive {{name}} yet",
+      "params_loading": "waiting for the parameters of {{name}}"
     },
     "handover": {
       "now": "Joystick now drives {{name}}",

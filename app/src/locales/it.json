@@ -1692,7 +1692,8 @@
     "armed": "Non mentre il veicolo è armato. Disarmalo prima.",
     "not_armed": "Arma prima il veicolo (scorri per armare), poi decolla.",
     "bad_key": "La chiave di firma deve essere di 64 cifre esadecimali, non tutte zero.",
-    "mavlink_port": "Quella porta trasporta MAVLink. Aprirla interromperebbe il collegamento che vi passa."
+    "mavlink_port": "Quella porta trasporta MAVLink. Aprirla interromperebbe il collegamento che vi passa.",
+    "vehicle_moved": "Il joystick è passato a un altro veicolo. Scorri di nuovo per quello"
   },
   "field": {
     "airspeed": "Velocità aria",
@@ -2697,7 +2698,8 @@
       "throttle_high": "porta il gas in basso o al centro per pilotare {{name}}",
       "unsupported_vehicle": "il tipo di {{name}} non è noto, quindi non può essere pilotato",
       "my_gcs": "{{name}} accetta RC override solo dall'ID stazione {{id}} (SYSID_MYGCS)",
-      "other": "non può ancora pilotare {{name}}"
+      "other": "non può ancora pilotare {{name}}",
+      "params_loading": "in attesa dei parametri di {{name}}"
     },
     "handover": {
       "now": "Il joystick ora pilota {{name}}",
