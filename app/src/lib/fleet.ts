@@ -224,11 +224,10 @@ export function select(sysid: number, additive: boolean) {
   if (followsPick(sysid)) void makeActive(sysid);
 }
 
-/** Picking this vehicle (one click, map or Fleet) makes it active. */
+/** Picking this vehicle (one click, map or Fleet) makes it active. While a switch runs, every pick queues (the latest wins). */
 export function followsPick(sysid: number) {
   const f = useFleet.getState();
-  const v = f.vehicles.find((x) => x.sysid === sysid);
-  return !!v && !v.active && f.switching !== sysid && !useApp.getState().settings.hudPinned && !useLogs.getState().replay;
+  return f.vehicles.some((x) => x.sysid === sysid) && (busy !== null || activeNow() !== sysid) && !useApp.getState().settings.hudPinned && !useLogs.getState().replay;
 }
 
 /** Keep the HUD (and the active vehicle) where it is when other vehicles are picked, or let it follow again. */
@@ -236,9 +235,15 @@ export function setHudPinned(on: boolean) {
   useApp.getState().setSettings({ hudPinned: on });
 }
 
-/** Make this vehicle active and keep the HUD on it. */
+/**
+ * Make this vehicle active and keep the HUD on it. Pinned first, so a pick
+ * made while the switch runs can't move it elsewhere; unpinned again if the
+ * switch fails.
+ */
 export async function pinHudTo(sysid: number) {
-  if (await makeActive(sysid)) setHudPinned(true);
+  const was = useApp.getState().settings.hudPinned;
+  setHudPinned(true);
+  if (!(await makeActive(sysid))) setHudPinned(was);
 }
 
 /** Show the whole fleet on the map, and keep it in view. */
@@ -278,15 +283,54 @@ export function deleteGroup(id: string) {
 
 // ------------------------------------------------------------------ active vehicle
 
+// Switches run one at a time and the latest request wins: clicking 2 then 1
+// while 2 is still switching ends on 1, not on whichever call finishes last.
+/** The vehicle the core made active, until the fleet list says so too (its `active` flags lag). */
+let knownActive: number | null = null;
+/** The latest vehicle asked to become active, not yet sent. */
+let wanted: number | null = null;
+let busy: Promise<void> | null = null;
+
+/** The active vehicle, counting a switch the fleet list doesn't show yet. */
+export function activeNow(): number | null {
+  return knownActive ?? useFleet.getState().vehicles.find((v) => v.active)?.sysid ?? null;
+}
+
+/** Forget switch bookkeeping (links closed; tests). */
+export function resetActiveSwitch() {
+  knownActive = null;
+  wanted = null;
+}
+
+async function drainSwitches() {
+  while (wanted !== null) {
+    const w = wanted;
+    wanted = null;
+    if (activeNow() === w || !useFleet.getState().vehicles.some((x) => x.sysid === w)) continue;
+    useFleet.getState().set({ switching: w });
+    const ok = await run(core.setActive(w));
+    if (ok === undefined) useFleet.getState().set({ switching: null });
+    else knownActive = w;
+  }
+}
+
+function kickSwitches(): Promise<void> {
+  if (!busy) {
+    busy = drainSwitches().finally(() => {
+      busy = null;
+      if (wanted !== null) void kickSwitches();
+    });
+  }
+  return busy;
+}
+
+/** Make a vehicle active. True when it is the active one once the queued switches are done. */
 export async function makeActive(sysid: number) {
-  const f = useFleet.getState();
-  const v = f.vehicles.find((x) => x.sysid === sysid);
-  if (!v) return false;
-  if (v.active) return true;
-  f.set({ switching: sysid });
-  const ok = await run(core.setActive(sysid));
-  if (ok === undefined) useFleet.getState().set({ switching: null });
-  return ok !== undefined;
+  if (!useFleet.getState().vehicles.some((x) => x.sysid === sysid)) return false;
+  wanted = sysid;
+  do await kickSwitches();
+  while (busy);
+  return activeNow() === sysid;
 }
 
 /** Make a vehicle active, then open a screen for it. */
@@ -618,6 +662,8 @@ function onFleet(list: FleetVehicle[]) {
   const f = useFleet.getState();
   const present = new Set(list.map((v) => v.sysid));
   const selection = f.selection.filter((s) => present.has(s));
+  // The list has caught up with the last switch (or that vehicle is gone): trust its flags again.
+  if (knownActive !== null && (!present.has(knownActive) || list.some((v) => v.active && v.sysid === knownActive))) knownActive = null;
   f.set({ vehicles: list, selection: selection.length === f.selection.length ? f.selection : selection });
   // Fetch each new vehicle's modes once, for the Mode menu and plans, and
   // again if the ID comes back as another kind of vehicle.
@@ -647,6 +693,7 @@ async function onEvent(e: CoreEvent) {
       applyJobEvent(e);
       break;
     case "activeVehicle": {
+      knownActive = e.sysid;
       f.set({ switching: null });
       live.trail = [...(fleetLive.trails[e.sysid] ?? [])];
       live.trailRev++;
@@ -719,6 +766,7 @@ async function onEvent(e: CoreEvent) {
       break;
     case "linkClosed":
       forgetModes();
+      resetActiveSwitch();
       f.set({ vehicles: [], selection: [], follow: null, fitAll: true, links: [] });
       fleetLive.vehicles = [];
       fleetLive.trails = {};
