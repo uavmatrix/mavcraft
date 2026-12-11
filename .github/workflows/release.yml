@@ -394,19 +394,24 @@ jobs:
           V="$VERSION" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
           cargo update --workspace
           (cd app && npm version "$VERSION" --no-git-tag-version --allow-same-version)
-          # Android's versionCode must grow with every release and stay above the
-          # test builds of the same version (android.yml: <base>*1000 + run % 900,
-          # always below 900 here): a release is <base>*1000 + 999, a pre-release
-          # like 0.3.0-beta.4 is <base>*1000 + 900 + 4.
+          # Android's versionCode must never go down: <base>*100000 + n, with base
+          # major*10000 + minor*100 + patch. Test builds (android.yml) use n < 90000.
+          # Pre-releases: 90000 + stage*1000 + number (alpha 1, beta 2, rc 3,
+          # anything else 0), so alpha < beta < rc; the release itself is 99999.
           core="${VERSION%%-*}"
           IFS=. read -r major minor patch <<< "$core"
           base=$(( major * 10000 + minor * 100 + patch ))
           if [ "$core" = "$VERSION" ]; then
-            code=$(( base * 1000 + 999 ))
+            n=99999
           else
-            n=$(echo "${VERSION#*-}" | grep -oE '[0-9]+$' || echo 0)
-            code=$(( base * 1000 + 900 + n % 99 ))
+            pre="${VERSION#*-}"
+            case "$pre" in alpha*) stage=1 ;; beta*) stage=2 ;; rc*) stage=3 ;; *) stage=0 ;; esac
+            num=$(echo "$pre" | grep -oE '[0-9]+$' || echo 0)
+            if [ "$num" -gt 999 ]; then echo "::error::pre-release number $num too large for the versionCode"; exit 1; fi
+            n=$(( 90000 + stage * 1000 + num ))
           fi
+          code=$(( base * 100000 + n ))
+          if [ "$code" -gt 2100000000 ]; then echo "::error::versionCode $code is above Android's limit"; exit 1; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Android $VERSION, versionCode $code"
       - name: Signing key

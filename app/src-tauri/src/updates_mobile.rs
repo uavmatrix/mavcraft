@@ -6,19 +6,23 @@
 //! install it over this version (same package and signing key, so settings
 //! stay). Nothing installs on its own, and the UI refuses while armed.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::{ipc::Channel, AppHandle, State};
+use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{CmdError, CmdResult};
+use crate::{AppState, CmdError, CmdResult};
 
 #[derive(Default)]
 pub struct Updates {
-    /// Download link of the update found by the last check.
+    /// Download link of the update found by the newest check.
     found: Mutex<Option<String>>,
+    /// Number of the newest check: an older one that answers late (say a
+    /// stable check after a switch to beta) must not replace its link.
+    latest: AtomicU64,
 }
 
 #[derive(Serialize, Clone)]
@@ -95,6 +99,7 @@ pub async fn update_check(
         return Ok(None);
     };
     let current = app.package_info().version.to_string();
+    let this = updates.latest.fetch_add(1, Ordering::SeqCst) + 1;
     let feed = tauri::async_runtime::spawn_blocking(move || -> Result<Option<Feed>, String> {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(20)))
@@ -124,7 +129,14 @@ pub async fn update_check(
 
     // Only an https link from the Store is ever opened.
     let feed = feed.filter(|f| f.url.starts_with("https://"));
-    *updates.found.lock().unwrap() = feed.as_ref().map(|f| f.url.clone());
+    {
+        // Checked and replaced under the lock, so a late answer can't slip in between.
+        let mut found = updates.found.lock().unwrap();
+        if updates.latest.load(Ordering::SeqCst) != this {
+            return Err(err("update_check", "a newer check replaced this one"));
+        }
+        *found = feed.as_ref().map(|f| f.url.clone());
+    }
     Ok(feed.map(|f| UpdateInfo {
         version: f.version,
         current,
@@ -133,13 +145,24 @@ pub async fn update_check(
     }))
 }
 
+/// True while a live vehicle is armed (a replayed log doesn't count), as on desktop.
+fn vehicle_armed(app: &AppHandle) -> bool {
+    app.try_state::<AppState>()
+        .map(|s| s.gcs.is_connected() && !s.gcs.is_replaying() && s.gcs.telemetry().armed)
+        .unwrap_or(false)
+}
+
 /// Open the found APK in the browser: it downloads there and Android offers to install it.
+/// Refused while armed: installing replaces the running app.
 #[tauri::command]
 pub async fn update_download(
     app: AppHandle,
     updates: State<'_, Updates>,
     _progress: Channel<Progress>,
 ) -> CmdResult<()> {
+    if vehicle_armed(&app) {
+        return Err(err("update_armed", "vehicle is armed"));
+    }
     let Some(url) = updates.found.lock().unwrap().clone() else {
         return Err(err("update_none", "no update found"));
     };
