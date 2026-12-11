@@ -53,6 +53,8 @@ fn unit(msg: &str, field: &str) -> Option<&'static str> {
         // HDOP/VDOP × 100, not a distance.
         ("GPS_RAW_INT" | "GPS2_RAW", "eph" | "epv") => "DOP×100",
         ("GPS_RAW_INT" | "GPS2_RAW", "vel") => "cm/s",
+        // Course and GPS yaw in centidegrees; 65535 = unknown.
+        ("GPS_RAW_INT" | "GPS2_RAW", "cog" | "yaw") => "cdeg",
         ("VFR_HUD", "airspeed" | "groundspeed" | "climb") => "m/s",
         ("VFR_HUD", "alt") => "m",
         ("VFR_HUD", "heading") => "deg",
@@ -656,6 +658,9 @@ mod tests {
             .fields
             .iter()
             .any(|f| f.name == "roll" && f.unit.as_deref() == Some("rad")));
+        assert_eq!(super::unit("GPS_RAW_INT", "cog"), Some("cdeg"));
+        assert_eq!(super::unit("GPS2_RAW", "cog"), Some("cdeg"));
+        assert_eq!(super::unit("VFR_HUD", "heading"), Some("deg"));
         assert!(info
             .messages
             .iter()

@@ -20,6 +20,7 @@ import {
   useReview,
   valueAt,
   zoomBackStep,
+  zoomGesture,
   zoomRange,
   zoomReset,
   zoomTo,
@@ -42,13 +43,14 @@ interface Drag {
   view0: [number, number];
   y0Ranges: Record<Axis, [number, number] | null>;
   yZoom0: YZoom;
+  /** Zoom history length before the drag, to undo a cancelled pan. */
+  back0: number;
   moved: boolean;
   button: number;
 }
 /** Pixels a drag must move before it zooms or pans (less is a click). */
 const DRAG_MIN = 5;
-/** Wheel and key steps closer together than this are one step of Back. */
-const GESTURE_MS = 450;
+
 
 const M = { top: 10, bottom: 20, left: 52, rightAxis: 52, right: 12 };
 
@@ -338,13 +340,6 @@ export function LogGraph() {
     }
   });
 
-  // A run of wheel or key steps is one step of Back.
-  const lastGesture = useRef(0);
-  const gesture = () => {
-    const now = performance.now();
-    if (now - lastGesture.current > GESTURE_MS) pushZoom();
-    lastGesture.current = now;
-  };
   const pos = (e: { clientX: number; clientY: number }) => {
     const r = canvas.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -370,7 +365,7 @@ export function LogGraph() {
       const { x, y } = pos(e);
       const span = st.view[1] - st.view[0];
       const factor = Math.pow(1.0015, e.deltaY);
-      gesture();
+      zoomGesture();
       const axis = axisAt(x);
       if (axis || e.altKey) {
         zoomY(axis, y, factor);
@@ -406,6 +401,7 @@ export function LogGraph() {
       view0: st.view,
       y0Ranges: { ...drawn.current },
       yZoom0: st.yZoom,
+      back0: st.zoomBack.length,
       moved: false,
       button: e.button,
     };
@@ -447,7 +443,15 @@ export function LogGraph() {
     drag.current = null;
     setSel(null);
     setPanning(false);
-    if (!d || cancel) return;
+    if (!d) return;
+    if (cancel) {
+      // A cancelled pan puts the ranges and Back history as they were.
+      if (d.moved && (d.kind === "pan" || d.kind === "panY")) {
+        const st = useReview.getState();
+        st.set({ view: d.view0, yZoom: d.yZoom0, zoomBack: st.zoomBack.slice(0, d.back0) });
+      }
+      return;
+    }
     if (!d.moved) {
       // A right-click without a drag goes back one zoom.
       if (d.button === 2) zoomBackStep();
@@ -466,9 +470,9 @@ export function LogGraph() {
       if (b - a < 0.05) [a, b] = [(a + b) / 2 - 0.025, (a + b) / 2 + 0.025];
       patch.view = [Math.max(0, a), Math.min(duration, b)];
     }
-    if (d.kind === "box" && last.y0 !== undefined && Math.abs(last.y1! - last.y0) > DRAG_MIN) {
-      const ya = clampY(Math.min(last.y0, last.y1!));
-      const yb = clampY(Math.max(last.y0, last.y1!));
+    const ya = last.y0 === undefined ? 0 : clampY(Math.min(last.y0, last.y1!));
+    const yb = last.y0 === undefined ? 0 : clampY(Math.max(last.y0, last.y1!));
+    if (d.kind === "box" && yb - ya > DRAG_MIN) {
       const next: YZoom = { ...st.yZoom };
       for (const a of ["left", "right"] as const) {
         const r = drawn.current[a];
@@ -483,16 +487,18 @@ export function LogGraph() {
     const st = useReview.getState();
     const span = st.view[1] - st.view[0];
     const mid = st.cursor !== null && st.cursor >= st.view[0] && st.cursor <= st.view[1] ? st.cursor : st.view[0] + span / 2;
+    // Keys on the graph's own buttons (Space, Enter) keep their usual meaning.
+    if (e.target !== e.currentTarget) return;
     const k = e.key;
     if (k === " ") space.current = true;
     else if (k === "Escape") finish(true);
     else if (k === "Backspace" || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") || (e.altKey && k === "ArrowLeft")) zoomBackStep();
     else if (k === "Home" || k === "0") zoomReset();
     else if (k === "ArrowLeft" || k === "ArrowRight") {
-      gesture();
+      zoomGesture();
       st.set({ view: panView(st.view, (k === "ArrowLeft" ? -0.15 : 0.15) * span * (e.shiftKey ? 4 : 1), duration) });
     } else if (k === "+" || k === "=" || k === "-" || k === "_") {
-      gesture();
+      zoomGesture();
       st.set({ view: zoomView(st.view, mid, k === "-" || k === "_" ? 1.5 : 1 / 1.5, duration) });
     } else return;
     e.preventDefault();

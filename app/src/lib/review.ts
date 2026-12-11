@@ -406,6 +406,19 @@ function sameZoom(a: ZoomState, b: ZoomState): boolean {
 }
 
 const MAX_BACK = 60;
+/** Wheel and key steps closer together than this are one step of Back. */
+const GESTURE_MS = 450;
+let gestureAt = 0;
+
+/**
+ * A wheel or key zoom step: the first of a run remembers the zoom for Back,
+ * the rest join it. Back, Whole flight and any other zoom end the run.
+ */
+export function zoomGesture() {
+  const now = performance.now();
+  if (now - gestureAt > GESTURE_MS) pushZoom();
+  gestureAt = now;
+}
 
 /** Remember the current zoom so Back can return to it. Call before a zoom or pan starts. */
 export function pushZoom() {
@@ -420,6 +433,7 @@ export function pushZoom() {
 export function zoomTo(p: Partial<ZoomState>) {
   const st = useReview.getState();
   const next: ZoomState = { view: p.view ?? st.view, yZoom: p.yZoom ?? st.yZoom };
+  gestureAt = 0;
   if (sameZoom(next, { view: st.view, yZoom: st.yZoom })) return;
   pushZoom();
   st.set(next);
@@ -428,6 +442,7 @@ export function zoomTo(p: Partial<ZoomState>) {
 /** Back to the zoom before the last one. */
 export function zoomBackStep(): boolean {
   const st = useReview.getState();
+  gestureAt = 0;
   const prev = st.zoomBack[st.zoomBack.length - 1];
   if (!prev) return false;
   st.set({ ...prev, zoomBack: st.zoomBack.slice(0, -1) });
