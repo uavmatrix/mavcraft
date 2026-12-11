@@ -2876,9 +2876,7 @@
       "jumpTag": "Setzt die Mission ab Marke {{tag}} fort",
       "jumpTagNow": "Springt jetzt zu Marke {{tag}} und setzt die Mission fort",
       "landStart": "Fliegt die Landesequenz der Mission",
-      "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz",
-      "takeoffPlaneCheck": "Prüft, ob es ein QuadPlane ist; nur ein QuadPlane startet ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "Prüft, ob es ein QuadPlane ist; nur ein QuadPlane startet ({{alt}} m)"
+      "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz"
     },
     "skip": {
       "alreadyArmed": "Bereits scharf",
@@ -2893,7 +2891,6 @@
       "atItem": "Bereits bei diesem Element",
       "unsupported": "Fahrzeugtyp noch nicht bekannt: nur Entwaffnen ist erlaubt",
       "notForVehicle": "Gilt nicht für dieses Fahrzeug",
-      "noTakeoff": "Startet nicht auf Befehl (Mission oder Modus TAKEOFF nutzen)",
       "noMission": "Keine Mission für dieses Fahrzeug"
     },
     "warn": {

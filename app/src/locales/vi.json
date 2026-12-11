@@ -2876,9 +2876,7 @@
       "jumpTag": "Tiếp tục nhiệm vụ từ thẻ {{tag}}",
       "jumpTagNow": "Nhảy tới thẻ {{tag}} ngay và tiếp tục nhiệm vụ",
       "landStart": "Bay chuỗi hạ cánh của nhiệm vụ",
-      "landPlaneCheck": "Kiểm tra có phải QuadPlane không, rồi hạ cánh thẳng đứng hoặc bay chuỗi hạ cánh",
-      "takeoffPlaneCheck": "Kiểm tra có phải QuadPlane không; chỉ QuadPlane mới cất cánh ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "Kiểm tra có phải QuadPlane không; chỉ QuadPlane mới cất cánh ({{alt}} m)"
+      "landPlaneCheck": "Kiểm tra có phải QuadPlane không, rồi hạ cánh thẳng đứng hoặc bay chuỗi hạ cánh"
     },
     "skip": {
       "alreadyArmed": "Đã arm",
@@ -2893,7 +2891,6 @@
       "atItem": "Đã ở mục đó",
       "unsupported": "Chưa biết loại phương tiện: chỉ cho phép disarm",
       "notForVehicle": "Không áp dụng cho phương tiện này",
-      "noTakeoff": "Không tự cất cánh theo lệnh (dùng nhiệm vụ hoặc chế độ TAKEOFF)",
       "noMission": "Không có nhiệm vụ cho phương tiện này"
     },
     "warn": {

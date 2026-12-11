@@ -2876,9 +2876,7 @@
       "jumpTag": "टैग {{tag}} से मिशन जारी रखेगा",
       "jumpTagNow": "अभी टैग {{tag}} पर जाएगा और मिशन जारी रखेगा",
       "landStart": "मिशन का लैंडिंग क्रम उड़ेगा",
-      "landPlaneCheck": "जाँचेगा कि यह QuadPlane है या नहीं, फिर सीधे लैंड करेगा या लैंडिंग क्रम उड़ेगा",
-      "takeoffPlaneCheck": "जाँचेगा कि यह QuadPlane है या नहीं; केवल QuadPlane टेकऑफ़ करता है ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "जाँचेगा कि यह QuadPlane है या नहीं; केवल QuadPlane टेकऑफ़ करता है ({{alt}} m)"
+      "landPlaneCheck": "जाँचेगा कि यह QuadPlane है या नहीं, फिर सीधे लैंड करेगा या लैंडिंग क्रम उड़ेगा"
     },
     "skip": {
       "alreadyArmed": "पहले से ARM",
@@ -2893,7 +2891,6 @@
       "atItem": "पहले से उस आइटम पर",
       "unsupported": "वाहन प्रकार अभी ज्ञात नहीं: केवल DISARM अनुमत है",
       "notForVehicle": "इस वाहन पर लागू नहीं",
-      "noTakeoff": "कमांड पर टेकऑफ़ नहीं करता (मिशन या TAKEOFF मोड उपयोग करें)",
       "noMission": "इस वाहन के लिए कोई मिशन नहीं"
     },
     "warn": {

@@ -233,8 +233,15 @@ impl Fake {
                         MavMessage::PARAM_REQUEST_READ(r) if r.target_system == sysid => {
                             let q = st.lock().unwrap().q_enable;
                             let id = r.param_id.to_str().unwrap_or("").to_string();
-                            if let Some(v) = st.lock().unwrap().params.get(&id).copied() {
-                                let _ = conn.send(&hdr(1), &param_value(&id, v, 0, 1));
+                            let known = {
+                                let s = st.lock().unwrap();
+                                s.params.get(&id).copied().or(
+                                    // Every fixed-wing ArduPlane has its TAKEOFF mode height.
+                                    (id == "TKOFF_ALT" && s.q_enable.is_some()).then_some(50.0),
+                                )
+                            };
+                            if let Some(v) = known {
+                                let _ = conn.send(&hdr(1), &param_value(&id, v, 1, 2));
                             }
                             if id == "Q_ENABLE" {
                                 if let Some(v) = q {
@@ -496,6 +503,14 @@ fn every_vehicle_type_gets_its_own_numbers() {
             }
             assert!(gcs.telemetry().armed, "{}: armed", c.name);
             fake.clear();
+        }
+        if plane_takeoff {
+            // No height, a negative one or NaN: refused, nothing sent.
+            for bad in [0.0, -5.0, f32::NAN] {
+                assert!(gcs.takeoff(bad).is_err(), "takeoff to {bad}");
+            }
+            assert!(fake.got().is_empty(), "{:?}", fake.got());
+            assert!(!fake.st.lock().unwrap().params.contains_key("TKOFF_ALT"));
         }
         let r = gcs.takeoff(10.0);
         fake.st.lock().unwrap().armed = false;

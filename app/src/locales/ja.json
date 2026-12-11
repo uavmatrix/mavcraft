@@ -2876,9 +2876,7 @@
       "jumpTag": "タグ {{tag}} からミッションを続行します",
       "jumpTagNow": "今すぐタグ {{tag}} へジャンプし、ミッションを続行します",
       "landStart": "ミッションの着陸シーケンスを飛行します",
-      "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します",
-      "takeoffPlaneCheck": "QuadPlane かどうかを確認します。離陸するのは QuadPlane のみです ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "QuadPlane かどうかを確認します。離陸するのは QuadPlane のみです ({{alt}} m)"
+      "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します"
     },
     "skip": {
       "alreadyArmed": "既にアーム済み",
@@ -2893,7 +2891,6 @@
       "atItem": "既にその項目の位置にいます",
       "unsupported": "機体の種類がまだ不明です: ディスアームのみ許可されています",
       "notForVehicle": "この機体には適用されません",
-      "noTakeoff": "コマンドでは離陸しません (ミッションまたは TAKEOFF モードを使用してください)",
       "noMission": "この機体にはミッションがありません"
     },
     "warn": {

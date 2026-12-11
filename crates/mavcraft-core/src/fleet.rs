@@ -2853,7 +2853,11 @@ impl Gcs {
         }
         if method == Takeoff::PlaneTakeoffMode {
             // Height first, then arm and TAKEOFF mode: the run starts at once.
-            self.write_param_on(job, v, crate::gcs::PLANE_TAKEOFF_ALT, 1.0, alt as f64)?;
+            // Never armed unless the height is set.
+            let m = crate::gcs::plane_takeoff_alt(alt)?;
+            if !self.write_param_on(job, v, crate::gcs::PLANE_TAKEOFF_ALT, 1.0, m)? {
+                return Err(Error::UnknownParam(crate::gcs::PLANE_TAKEOFF_ALT.into()));
+            }
             if !tel.armed {
                 self.arm_to(job, v, true)?;
             }

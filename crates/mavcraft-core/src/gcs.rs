@@ -363,6 +363,16 @@ pub(crate) struct Sub(pub(crate) Receiver<MavMessage>);
 /// ArduPlane's TAKEOFF mode target height (m above home).
 pub(crate) const PLANE_TAKEOFF_ALT: &str = "TKOFF_ALT";
 
+/// The TKOFF_ALT value for a takeoff to `alt` m: whole metres (the parameter
+/// is an integer), refused when not a real height of at least 1 m.
+pub(crate) fn plane_takeoff_alt(alt: f32) -> Result<f64, Error> {
+    let m = (alt as f64).round();
+    if !m.is_finite() || !(1.0..=10_000.0).contains(&m) {
+        return Err(Error::Rejected(format!("takeoff altitude {alt} m")));
+    }
+    Ok(m)
+}
+
 impl Gcs {
     pub fn new(sink: EventSink) -> Self {
         let g = Self {
@@ -1912,8 +1922,11 @@ impl Gcs {
                 )
             }
             Some(Takeoff::PlaneTakeoffMode) => {
+                // TKOFF_ALT is whole metres; nothing is sent for a height under 1 m.
+                let alt = plane_takeoff_alt(alt)?;
                 // Same rule as the copter: arm first. TAKEOFF mode on an armed
                 // plane starts the run (or waits for the hand launch) at once.
+                let target = self.target();
                 let t0 = std::time::Instant::now();
                 while !self.telemetry().armed {
                     if t0.elapsed() > std::time::Duration::from_millis(2500) {
@@ -1921,12 +1934,21 @@ impl Gcs {
                     }
                     std::thread::sleep(std::time::Duration::from_millis(50));
                 }
-                // TAKEOFF mode climbs to TKOFF_ALT (metres above home). Before
-                // the parameters have loaded it flies to its own setting.
-                if let Some(have) = self.param(PLANE_TAKEOFF_ALT) {
-                    if (have - alt as f64).abs() >= 0.5 {
-                        self.set_param(PLANE_TAKEOFF_ALT, alt as f64)?;
-                    }
+                // Another vehicle made active meanwhile: send it nothing.
+                if self.target() != target {
+                    return Err(Error::VehicleChanged);
+                }
+                // TAKEOFF mode climbs to TKOFF_ALT (metres above home). Until the
+                // parameters have loaded the height can't be set: refuse rather
+                // than climb to whatever the plane has.
+                let have = self
+                    .param(PLANE_TAKEOFF_ALT)
+                    .ok_or_else(|| Error::UnknownParam(PLANE_TAKEOFF_ALT.into()))?;
+                if (have - alt).abs() >= 0.5 {
+                    self.set_param(PLANE_TAKEOFF_ALT, alt)?;
+                }
+                if self.target() != target {
+                    return Err(Error::VehicleChanged);
                 }
                 self.set_mode_on(kind, "TAKEOFF")
             }
