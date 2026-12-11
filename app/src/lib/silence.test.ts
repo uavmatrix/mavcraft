@@ -95,6 +95,15 @@ describe("silence", () => {
     expect(activeSilences(T0)).toHaveLength(0);
   });
 
+  it("'this flight' ends when a vehicle comes back disarmed after dropping out", () => {
+    silence("Vibration high", 5, 4, { flight: true }, T0);
+    let m = noteArmed(new Map(), [{ sysid: 5, armed: true }], T0);
+    m = noteArmed(m, [], T0);
+    expect(activeSilences(T0)).toHaveLength(1);
+    noteArmed(m, [{ sysid: 5, armed: false }], T0);
+    expect(activeSilences(T0)).toHaveLength(0);
+  });
+
   it("'this flight' silences don't carry over a restart", () => {
     silence("Vibration high", 5, 4, { flight: true }, T0);
     silence("GPS 2: detected", 5, 6, { min: 15 }, T0);
@@ -153,6 +162,15 @@ describe("silenced messages", () => {
     silence("Current high", 7, 2, { min: 5 });
     useApp.setState({ toasts: [] });
     fire({ rule, sysid: 7, value: 71, repeat: true });
+    expect(useApp.getState().toasts).toHaveLength(0);
+  });
+
+  it("a rule muted by its own words (from the menu) stays quiet with a vehicle name in front", () => {
+    const rule = newRule({ key: "battery_current", cmp: "gt", value: 60, text: "Amps high", severity: "warn", vehicle: 7 } as never);
+    useMessagePrefs.getState().set({ muted: ["Amps high"] });
+    fire({ rule, sysid: 7, value: 70, repeat: false });
+    expect(beep).not.toHaveBeenCalled();
+    expect(say).not.toHaveBeenCalled();
     expect(useApp.getState().toasts).toHaveLength(0);
   });
 

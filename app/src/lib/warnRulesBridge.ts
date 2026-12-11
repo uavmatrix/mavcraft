@@ -95,10 +95,10 @@ export function fire(f: Firing) {
   const r = f.rule;
   const fleet = fleetLive.vehicles.length > 1 || r.vehicle !== "active";
   const text = firingText(r, fleet ? vehicleName(f.sysid) : null);
-  if (isMuted(text)) return;
-  // Silenced for a while: still listed, no tone or speech. Matched on the rule's own words
-  // and the vehicle id, so the name in front (only with several vehicles) doesn't matter.
+  // Muted and silenced on the rule's own words (what the menu uses) and the vehicle id,
+  // so the name in front (only with several vehicles) doesn't matter.
   const raw = ruleText(r);
+  if (isMuted(text) || isMuted(raw)) return;
   const quiet = !!findSilence(raw, f.sysid);
   if (!quiet && r.tone && r.severity !== "info") beep(r.severity);
   if (!quiet && r.speak) say(text, r.severity === "crit");

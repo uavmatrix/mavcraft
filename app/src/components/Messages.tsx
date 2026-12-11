@@ -185,7 +185,7 @@ export function Messages() {
                 open: expanded === r.key,
                 flash: flash === r.key,
                 unread: r.last > readAt && r.item.severity <= 4,
-                muted: prefs.muted.includes(r.item.text),
+                muted: prefs.muted.includes(r.item.raw ?? r.item.text),
                 silence: findSilence(r.item.raw ?? r.item.text, r.item.sysid, silenceNow, silences),
                 now: silenceNow,
                 toggle: () => {
@@ -298,7 +298,7 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
         >
           <BellOff size={12} /> {t("silence.silence")}
         </button>
-        <button className="btn h-6 text-xs px-2" onClick={() => setMuted(text, !f.muted)} title={t("messages.muteHelp")}>
+        <button className="btn h-6 text-xs px-2" onClick={() => setMuted(r.item.raw ?? text, !f.muted)} title={t("messages.muteHelp")}>
           {f.muted ? <Bell size={12} /> : <BellOff size={12} />} {t(f.muted ? "messages.unmute" : "messages.mute")}
         </button>
       </div>

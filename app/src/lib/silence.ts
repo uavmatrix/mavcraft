@@ -103,7 +103,9 @@ export function endFlight(sysid: number, now = Date.now()) {
  * one that disarms ends its "this flight" silences. Returns the next state.
  */
 export function noteArmed(prev: Map<number, boolean>, vehicles: { sysid: number; armed: boolean }[], now = Date.now()): Map<number, boolean> {
-  const next = new Map<number, boolean>();
+  // Keep vehicles missing from this list (link closed, dropped out): one that comes
+  // back disarmed after an armed flight still ends its "this flight" silences.
+  const next = new Map(prev);
   for (const v of vehicles) {
     if (prev.get(v.sysid) && !v.armed) endFlight(v.sysid, now);
     next.set(v.sysid, v.armed);
