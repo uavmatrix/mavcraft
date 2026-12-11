@@ -13,6 +13,7 @@ import { vehicleName } from "../lib/fleet";
 import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type Silence, type TextSize } from "../lib/messageLog";
 import { findSilence, leftText, useSilences } from "../lib/silence";
 import { openSilenceMenu } from "./SilenceMenu";
+import { ResizeGrip } from "./ResizeGrip";
 
 export const LOG_CLOSED_H = 26;
 const LOG_MIN_H = 70;
@@ -371,9 +372,11 @@ function activeCard(level: Level, title: string, sub: string, sysid: number | nu
 function ResizeHandle() {
   const { t } = useTranslation();
   const setSettings = useApp((s) => s.setSettings);
+  const [active, setActive] = useState(false);
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
+    setActive(true);
     const el = (e.currentTarget as HTMLElement).parentElement!;
     const parentH = (el.offsetParent as HTMLElement | null)?.clientHeight ?? window.innerHeight;
     const startY = e.clientY;
@@ -386,19 +389,22 @@ function ResizeHandle() {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       document.body.style.cursor = "";
+      setActive(false);
     };
-    document.body.style.cursor = "ns-resize";
+    document.body.style.cursor = "row-resize";
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
   return (
     <div
-      className="absolute start-0 end-0 top-[-3px] h-[7px] cursor-ns-resize z-10 group touch-none"
+      className="resize-edge top-[-6px]"
+      data-axis="y"
+      data-active={active ? "" : undefined}
       title={t("messages.resize")}
       onPointerDown={onDown}
       onDoubleClick={() => setSettings({ logH: 132 })}
     >
-      <div className="mx-auto mt-[2px] h-[3px] w-10 rounded-full bg-line opacity-0 group-hover:opacity-100" />
+      <ResizeGrip />
     </div>
   );
 }
