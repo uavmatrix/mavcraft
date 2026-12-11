@@ -280,6 +280,8 @@ pub struct FleetVehicle {
     pub alt_msl: f32,
     pub heading: f32,
     pub groundspeed: f32,
+    /// Airspeed (VFR_HUD), m/s.
+    pub airspeed: f32,
     pub climb: f32,
     /// -1 when unknown.
     pub battery_remaining: i8,
@@ -1063,6 +1065,7 @@ impl Gcs {
                     alt_msl: t.alt_msl,
                     heading: t.heading,
                     groundspeed: t.groundspeed,
+                    airspeed: t.airspeed,
                     climb: t.climb,
                     battery_remaining: t.battery_remaining,
                     battery_voltage: t.battery_voltage,

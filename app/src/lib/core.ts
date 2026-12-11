@@ -827,6 +827,8 @@ export interface FleetVehicle {
   alt_msl: number;
   heading: number;
   groundspeed: number;
+  /** Airspeed (VFR_HUD), m/s. */
+  airspeed: number;
   climb: number;
   battery_remaining: number;
   battery_voltage: number;
