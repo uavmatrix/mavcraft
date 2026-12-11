@@ -9,5 +9,7 @@
   "downloading": "Downloading…",
   "downloadingPct": "Downloading… {{pct}}%",
   "installing": "Installing, {{appName}} restarts…",
-  "armed": "Not while the vehicle is armed. Disarm it first, or update after landing."
+  "armed": "Not while the vehicle is armed. Disarm it first, or update after landing.",
+  "download": "Download",
+  "mobileHint": "It downloads in your browser. Open the file to install it over this version; your settings stay."
 }

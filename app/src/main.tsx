@@ -65,11 +65,9 @@ if (inTauri) {
   if (!POPOUT) {
     void serveMapWindow();
     void watchBoard();
-    // A phone or tablet has one window and updates from the Store page, not in the app.
-    if (!isMobile) {
-      void restoreWindows();
-      void startUpdateChecks();
-    }
+    // A phone or tablet has one window; its updates open the Store's APK in the browser.
+    if (!isMobile) void restoreWindows();
+    void startUpdateChecks();
     void refreshDiag();
   }
 }

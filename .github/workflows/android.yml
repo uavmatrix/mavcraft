@@ -106,13 +106,14 @@ jobs:
         id: version
         # The next release after the newest stable tag, as a test build:
         # v0.2.20 -> 0.2.21-test.<run>. Android's versionCode grows with every
-        # run, so a newer test APK always installs over an older one.
+        # run (mod 900: release.yml keeps 900-999 for the real release of that
+        # version), so a newer test APK installs over an older one.
         run: |
           last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           IFS=. read -r major minor patch <<< "${last:-0.1.0}"
           patch=$((patch + 1))
           version="$major.$minor.$patch-test.$GITHUB_RUN_NUMBER"
-          code=$(( (major * 10000 + minor * 100 + patch) * 1000 + GITHUB_RUN_NUMBER % 1000 ))
+          code=$(( (major * 10000 + minor * 100 + patch) * 1000 + GITHUB_RUN_NUMBER % 900 ))
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # Same places release.yml sets it: the workspace version (the app reads it) and package.json.

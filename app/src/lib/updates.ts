@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { core, inTauri, type UpdateInfo } from "./core";
 import { errorText } from "./actions";
 import { useApp } from "./store";
+import { isMobile } from "./platform";
 
 export type UpdatePhase = "idle" | "checking" | "available" | "downloading" | "ready" | "installing" | "error";
 
@@ -88,9 +89,22 @@ export async function checkForUpdate(manual = false): Promise<void> {
   }
 }
 
-/** Download the found update; it then installs when the app quits, or on "Restart now". */
+/**
+ * Download the found update; it then installs when the app quits, or on "Restart now".
+ * Phone/tablet: the core opens the Store's APK in the browser and Android offers to
+ * install it, so the phase stays "available".
+ */
 export async function downloadUpdate(): Promise<void> {
   if (useUpdates.getState().phase !== "available") return;
+  if (isMobile) {
+    try {
+      await core.updateDownload(() => {});
+      set({ error: null });
+    } catch (e) {
+      set({ error: errorText(e) });
+    }
+    return;
+  }
   const gen = generation;
   set({ phase: "downloading", progress: 0, error: null });
   try {

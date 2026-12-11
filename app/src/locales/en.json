@@ -2836,6 +2836,7 @@
     "restartNow": "Restart now",
     "armed": "Not while the vehicle is armed. The update installs when you quit after landing.",
     "unsupported": "This build does not update itself.",
+    "mobileDownload": "The download opens in your browser. Open the file to install it.",
     "railAvailable": "Update",
     "railReady": "Ready",
     "railTitle": "Version {{version}} is available. Open the App drawer to update."

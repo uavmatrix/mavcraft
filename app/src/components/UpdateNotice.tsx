@@ -10,6 +10,7 @@ import { Sparkles } from "lucide-react";
 import { betaNoticePending, useBeta, useBetaClosed } from "../lib/betaNotice";
 import { useApp, useVehicle } from "../lib/store";
 import { dismissUpdateNotice, downloadUpdate, installUpdateNow, useUpdates } from "../lib/updates";
+import { isMobile } from "../lib/platform";
 
 export function UpdateNotice() {
   const { t } = useTranslation();
@@ -39,6 +40,12 @@ export function UpdateNotice() {
   if (!visible || !info) return null;
 
   const updateNow = async () => {
+    if (isMobile) {
+      // The APK downloads in the browser; Android then offers to install it.
+      await downloadUpdate();
+      if (!useUpdates.getState().error) close(false);
+      return;
+    }
     if (useUpdates.getState().phase === "available") await downloadUpdate();
     // On success the app restarts; on failure the error shows below.
     if (useUpdates.getState().phase === "ready") await installUpdateNow();
@@ -68,7 +75,7 @@ export function UpdateNotice() {
             <p id="update-body" className="text-[12px] text-muted mt-1">
               {t("updateDialog.body", { version: info.version, current: info.current })}
             </p>
-            <p className="text-[12px] text-dim mt-1.5">{t("updateDialog.hint")}</p>
+            <p className="text-[12px] text-dim mt-1.5">{t(isMobile ? "updateDialog.mobileHint" : "updateDialog.hint")}</p>
             {busy && (
               <div className="mt-2.5">
                 <div className="text-[11.5px] text-muted">
@@ -109,7 +116,7 @@ export function UpdateNotice() {
               title={armed ? t("updateDialog.armed") : undefined}
               onClick={() => void updateNow()}
             >
-              {t("updateDialog.updateNow")}
+              {t(isMobile ? "updateDialog.download" : "updateDialog.updateNow")}
             </button>
           </div>
         </div>
