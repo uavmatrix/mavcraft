@@ -7,7 +7,7 @@ import { parseToml } from "./apply-branding.mjs";
 const name = parseToml(readFileSync("branding.toml", "utf8")).product.name;
 // Allowed: the branding source, generated files, docs, and package/crate/repo
 // identifiers (lowercase `mavcraft`).
-const allowed = [/^branding\.toml$/, /^app\/src\/branding\.json$/, /^app\/src-tauri\/tauri\.conf\.json$/, /^app\/src-tauri\/installer\/license\.txt$/, /\.md$/, /^LICENSE$/];
+const allowed = [/^branding\.toml$/, /^app\/src\/branding\.json$/, /^app\/src-tauri\/tauri\.conf\.json$/, /^app\/src-tauri\/installer\/license\.txt$/, /^app\/src-tauri\/gen\/android\/app\/src\/main\/res\/values\/strings\.xml$/, /\.md$/, /^LICENSE$/];
 const files = execSync("git ls-files", { encoding: "utf8" }).split("\n").filter(Boolean);
 const bad = [];
 for (const f of files) {

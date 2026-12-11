@@ -22,11 +22,13 @@ use mavcraft_video::VideoEvent;
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
+#[cfg(desktop)]
 use tauri_plugin_window_state::StateFlags;
 
 mod airspace;
 mod demo;
 mod diag;
+mod dialog;
 mod dronecan;
 mod fleet;
 mod flight;
@@ -44,6 +46,10 @@ mod sik;
 mod terrain;
 mod tools;
 mod uavlink;
+#[cfg(desktop)]
+mod updates;
+#[cfg(mobile)]
+#[path = "updates_mobile.rs"]
 mod updates;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
@@ -627,6 +633,12 @@ fn vehicle_profile(state: State<'_, AppState>) -> mavcraft_core::autopilot::Prof
     state.gcs.vehicle_profile()
 }
 
+/// View only: the core sends nothing that changes a vehicle (`view_only.rs`).
+#[tauri::command]
+fn set_view_only(state: State<'_, AppState>, on: bool) {
+    state.gcs.set_view_only(on);
+}
+
 #[tauri::command]
 async fn set_mode(state: State<'_, AppState>, mode: String) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.set_mode(&mode)).await
@@ -705,7 +717,7 @@ fn fmt_num(v: f64) -> String {
 /// Pick a parameter file (.param, .parm, .txt) and return its name and text, or None when cancelled.
 #[tauri::command]
 async fn param_file_open() -> CmdResult<Option<(String, String)>> {
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Parameters", &["param", "parm", "params", "txt"])
         .pick_file()
         .await
@@ -812,7 +824,7 @@ async fn mission_save(items: Vec<MissionItem>, kind: Option<MissionType>) -> Cmd
 
 #[tauri::command]
 async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Waypoints", &["waypoints", "txt"])
         .pick_file()
         .await
@@ -842,7 +854,7 @@ enum Opened {
 /// Pick a mission or GIS file and read it.
 #[tauri::command]
 async fn plan_open() -> CmdResult<Option<Opened>> {
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter(
             "Missions and shapes",
             &["plan", "waypoints", "txt", "kml", "kmz", "shp", "zip"],
@@ -889,7 +901,7 @@ async fn plan_save(
 ) -> CmdResult<bool> {
     let mut items = items;
     mission::renumber(&mut items);
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .set_file_name("mission.plan")
         .add_filter("QGroundControl plan", &["plan"])
         .add_filter("Mission Planner waypoints", &["waypoints"])
@@ -919,7 +931,7 @@ async fn plan_save(
 }
 
 async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdResult<bool> {
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .set_file_name(default)
         .add_filter(filter, &[ext])
         .save_file()
@@ -940,7 +952,7 @@ async fn json_save(name: String, text: String) -> CmdResult<bool> {
 /// Pick a JSON file and return its text, or None when cancelled.
 #[tauri::command]
 async fn json_open() -> CmdResult<Option<String>> {
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter("JSON", &["json"])
         .pick_file()
         .await
@@ -1737,7 +1749,9 @@ pub fn run() {
     // Before anything opens an HTTPS connection: post-quantum key exchange
     // for ureq and the updater (mavcraft_core::tls).
     mavcraft_core::tls::install_crypto_provider();
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Every window (main, stream, HUD and map pop-outs) opens where it was
         // closed, on the same monitor, at the same size. A window whose monitor
@@ -1753,7 +1767,8 @@ pub fn run() {
                 )
                 .with_denylist(&["gadgets-1"])
                 .build(),
-        )
+        );
+    builder
         // USB capture devices (webcams, HDMI/analog grabbers) play through
         // the webview's own camera support: the OS capture stack hands
         // frames straight to a <video>, with nothing decoded here. Only our
@@ -1783,6 +1798,7 @@ pub fn run() {
             uavlink::init(app.handle());
             // Open maximized, on the monitor the window-state plugin put it on.
             // A window closed in true full screen (F11) stays that way.
+            #[cfg(desktop)]
             if let Some(main) = app.get_webview_window("main") {
                 if !main.is_fullscreen().unwrap_or(false) {
                     let _ = main.maximize();
@@ -2037,6 +2053,7 @@ pub fn run() {
             flight_modes,
             vehicle_profile,
             set_mode,
+            set_view_only,
             takeoff,
             rtl,
             land,

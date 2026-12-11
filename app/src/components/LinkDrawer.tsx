@@ -449,6 +449,16 @@ function GroundStationSection() {
           </button>
         </div>
       </Row>
+      <Row label={t("groundStation.viewOnly")} help={t("groundStation.viewOnlyHelp")}>
+        <div className="seg" data-view-only-setting>
+          <button data-on={s.settings.viewOnly} onClick={() => set({ viewOnly: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.viewOnly} onClick={() => set({ viewOnly: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
       <SectionTitle>{t("groundStation.forwarding")}</SectionTitle>
       <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
         <div className="seg">

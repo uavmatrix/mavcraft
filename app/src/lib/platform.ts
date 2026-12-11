@@ -1,0 +1,56 @@
+// Phone and tablet (Android) build: what the UI changes there, and the view
+// only shield. The same UI runs everywhere; `html[data-mobile]` and
+// `html[data-phone]` switch on touch sizes in styles.css, and components read
+// `isMobile` / `isPhone` for what a phone does differently (one video at a
+// time, no pop-out windows, no in-app updates).
+
+import { useApp } from "./store";
+import { refuseViewOnly } from "./safety";
+
+/** True in the Android app (and an Android browser previewing the UI). */
+export const isMobile: boolean = typeof navigator !== "undefined" && /Android|iPhone|iPad/i.test(navigator.userAgent);
+
+/** A phone: the short side of the screen is under 600 CSS px (tablets are bigger). */
+export function phoneSized(w: number, h: number): boolean {
+  return Math.min(w, h) < 600;
+}
+
+export const isPhone: boolean = isMobile && typeof window !== "undefined" && phoneSized(window.screen?.width ?? window.innerWidth, window.screen?.height ?? window.innerHeight);
+
+/**
+ * Whether a pointer or key event on `target` must be stopped because it is an
+ * action (marked `data-action`) and this device is view only.
+ */
+export function blockedByViewOnly(target: EventTarget | null, viewOnly: boolean): boolean {
+  if (!viewOnly) return false;
+  const el = target as Element | null;
+  return !!el?.closest?.("[data-action]");
+}
+
+let started = false;
+
+/** Mark the page for mobile CSS and keep the view only state on <html>. */
+export function startPlatform() {
+  if (started) return;
+  started = true;
+  const root = document.documentElement;
+  if (isMobile) {
+    root.dataset.mobile = "";
+    // First start on a phone or tablet: video first (layout A), map in the corner.
+    if (!localStorage.getItem("mavcraft.settings")) useApp.getState().setSettings({ mainView: "video" });
+  }
+  if (isPhone) root.dataset.phone = "";
+  const mark = (on: boolean) => (on ? (root.dataset.viewOnly = "") : delete root.dataset.viewOnly);
+  mark(useApp.getState().settings.viewOnly);
+  useApp.subscribe((s, prev) => s.settings.viewOnly !== prev.settings.viewOnly && mark(s.settings.viewOnly));
+  // Action buttons stay visible but greyed (styles.css); this stops the press
+  // itself, before any React handler, and says why.
+  const stop = (e: Event) => {
+    if (!blockedByViewOnly(e.target, useApp.getState().settings.viewOnly)) return;
+    if (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " " && !e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "click" || e.type === "keydown") refuseViewOnly();
+  };
+  for (const type of ["pointerdown", "mousedown", "touchstart", "click", "keydown"]) window.addEventListener(type, stop, { capture: true });
+}

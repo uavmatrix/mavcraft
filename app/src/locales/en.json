@@ -1722,6 +1722,11 @@
     "state": "State",
     "stop": "Stop",
     "swap": "Swap map and video",
+    "phone": {
+      "prev": "Previous camera",
+      "next": "Next camera",
+      "tapToSwap": "Tap to swap map and video"
+    },
     "toggleHud": "Toggle HUD",
     "urlHelp": "rtsp, udp (RTP or MPEG-TS, multicast too) or http (MJPEG) URL",
     "waiting": "Waiting for video…",
@@ -1980,6 +1985,7 @@
     "fw_bad_image": "That file isn't valid firmware ({{detail}}).",
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
     "armed": "Not while the vehicle is armed. Disarm it first.",
+    "view_only": "View only: this device doesn't change the vehicle. Ask the pilot.",
     "not_armed": "Arm the vehicle first (slide to arm), then take off.",
     "bad_key": "The signing key must be 64 hex digits, not all zero.",
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
@@ -3096,7 +3102,14 @@
     "forwardEnable": "Enable",
     "forwardHelp": "Sends all vehicle traffic over UDP to the host below, for other tools.",
     "forwardHost": "Host name",
-    "forwardError": "Could not forward MAVLink: {{error}}"
+    "forwardError": "Could not forward MAVLink: {{error}}",
+    "viewOnly": "View only on this device",
+    "viewOnlyHelp": "Watch only: this app sends nothing that changes the vehicle and greys out the action buttons. Over a plain UDP or TCP link only this app enforces it, the vehicle does not."
+  },
+  "viewOnly": {
+    "badge": "View only",
+    "badgeHelp": "View only: you can watch video, the map and telemetry, but not change the vehicle. Ask the pilot.",
+    "refused": "View only: ask the pilot."
   },
   "fleet": {
     "title": "Fleet",

@@ -281,7 +281,7 @@ fn start_download(app: &AppHandle, maps: &State<'_, Maps>, id: i64) {
 /// Export sets to a `.mvxtiles` pack. Returns the file written, or None if cancelled.
 #[tauri::command]
 pub async fn tiles_export(maps: State<'_, Maps>, ids: Vec<i64>) -> CmdResult<Option<String>> {
-    let Some(f) = rfd::AsyncFileDialog::new()
+    let Some(f) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Tile pack", &["mvxtiles"])
         .set_file_name("map-tiles.mvxtiles")
         .save_file()
@@ -299,7 +299,7 @@ pub async fn tiles_export(maps: State<'_, Maps>, ids: Vec<i64>) -> CmdResult<Opt
 /// Import a `.mvxtiles` pack or an `.mbtiles` file. Returns the new set ids.
 #[tauri::command]
 pub async fn tiles_import(maps: State<'_, Maps>) -> CmdResult<Vec<i64>> {
-    let Some(f) = rfd::AsyncFileDialog::new()
+    let Some(f) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Map tiles", &["mvxtiles", "mbtiles"])
         .pick_file()
         .await

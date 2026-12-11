@@ -6,6 +6,7 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { bigJump } from "./speed";
 import { fmtUnit } from "./units";
+import i18n from "../i18n";
 
 /**
  * Modes that only make an armed vehicle safer (return, land, hold position).
@@ -80,6 +81,9 @@ export interface Ask {
   /** It goes over the satellite link: the dialog says the answer is slow. */
   satellite?: boolean;
 }
+
+/** Leaving or switching links: changes only this app, so view only allows it. */
+const LOCAL: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink"]);
 
 /** Leaving the links, or writing parameters: not a command over the satellite link. */
 const NOT_SENT: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "params"]);
@@ -185,9 +189,22 @@ export function answer(ok: boolean) {
  * `confirmed` skips the question for paths that already asked (slide-to-arm).
  */
 export async function guarded(action: Action, armed: boolean, send: () => unknown, confirmed = false): Promise<boolean> {
+  if (!LOCAL.has(action.kind) && refuseViewOnly()) return false;
   const q = confirmed ? null : askFor(action, armed);
   if (q && !(await ask(q))) return false;
   await send();
+  return true;
+}
+
+/**
+ * View only on this device: nothing that changes the vehicle is sent. Says so
+ * in a toast and returns true when the action must stop. The core refuses too
+ * (Error::ViewOnly), this only saves the operator a confusing error.
+ */
+export function refuseViewOnly(): boolean {
+  const s = useApp.getState();
+  if (!s.settings.viewOnly) return false;
+  s.toast("warn", i18n.t("viewOnly.refused"));
   return true;
 }
 
@@ -198,6 +215,7 @@ export function armedNow(): boolean {
 
 /** `guarded` for the active vehicle: the usual way UI code sends a command. */
 export function guard(action: Action, send: () => unknown, confirmed = false): Promise<boolean> {
+  if (!LOCAL.has(action.kind) && refuseViewOnly()) return Promise.resolve(false);
   if (useApp.getState().t?.high_latency && !confirmed) {
     return (async () => {
       const q = askForSatellite(action, armedNow());

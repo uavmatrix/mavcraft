@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Command, Play, Plug, Square, Unplug } from "lucide-react";
+import { ChevronDown, Command, Eye, Play, Plug, Square, Unplug } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard } from "../lib/safety";
@@ -114,6 +114,12 @@ export function TopBar() {
         </>
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
+      )}
+      {s.settings.viewOnly && (
+        <span className="shrink-0 inline-flex items-center gap-1 rounded-[5px] border border-warn/60 bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" title={t("viewOnly.badgeHelp")} data-view-only-badge>
+          <Eye size={12} />
+          {t("viewOnly.badge")}
+        </span>
       )}
       <span className="flex-1" />
       {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
@@ -323,6 +329,8 @@ function ModePicker({ mode }: { mode: string }) {
   return (
     <div ref={box} className="relative">
       <button
+        data-action
+        data-touch
         className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110"
         title={t("top.changeMode")}
         onClick={() => setOpen(!open)}

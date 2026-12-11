@@ -19,6 +19,7 @@ import { inTauri } from "./lib/core";
 import { startUpdateChecks } from "./lib/updates";
 import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
+import { isMobile, startPlatform } from "./lib/platform";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
@@ -29,6 +30,7 @@ import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
 
+startPlatform();
 startUiScale();
 // A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.
 if (POPOUT) startSubWatch(false);
@@ -59,8 +61,11 @@ if (inTauri) {
   if (!POPOUT) {
     void serveMapWindow();
     void watchBoard();
-    void restoreWindows();
-    void startUpdateChecks();
+    // A phone or tablet has one window and updates from the Store page, not in the app.
+    if (!isMobile) {
+      void restoreWindows();
+      void startUpdateChecks();
+    }
     void refreshDiag();
   }
 }

@@ -77,6 +77,7 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
   return (
     <div
       ref={track}
+      data-action
       role="slider"
       aria-label={label}
       aria-valuemin={0}

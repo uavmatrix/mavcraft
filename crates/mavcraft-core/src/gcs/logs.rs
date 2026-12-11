@@ -154,6 +154,12 @@ impl Gcs {
         if !self.hl_may_send(conn, msg) {
             return Ok(0);
         }
+        // View only: the last gate before the wire, for every sender in the core.
+        let view_only = self.view_only();
+        if view_only && !crate::view_only::allows(msg) {
+            log::debug!("view only: dropped {}", mavlink::Message::message_name(msg));
+            return Ok(0);
+        }
         {
             let mut live = self.inner.logs.live.lock().unwrap();
             if live.status().path.is_some() {
@@ -162,7 +168,11 @@ impl Gcs {
         }
         self.inner.tap.tx(conn, msg);
         use mavlink::MavConnection;
-        let n = conn.send(&header(), msg)?;
+        let mut h = header();
+        if view_only && matches!(msg, MavMessage::HEARTBEAT(_)) {
+            h.system_id = crate::view_only::VIEW_ONLY_SYSID as u32;
+        }
+        let n = conn.send(&h, msg)?;
         self.hl_count_tx(conn, n);
         Ok(n)
     }

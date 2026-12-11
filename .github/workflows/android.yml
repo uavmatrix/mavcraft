@@ -1,0 +1,188 @@
+name: Android
+
+# Phone and tablet app (Tauri 2 Android), built from the same core and UI.
+#   apk:      signed test APK for arm64 phones and tablets, kept 3 days.
+#   emulator: x86_64 debug build in an Android emulator against ArduCopter
+#             SITL on the runner: loads, connects over TCP, view only refuses
+#             commands, plays an RTP/H.264 stream and measures the WebView
+#             decoder latency. Screenshots are kept 3 days.
+# Signing: the ANDROID_KEYSTORE secrets when present (never on pull_request);
+# otherwise a test key kept in the Actions cache, so test builds update each
+# other instead of needing an uninstall.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "app/src-tauri/gen/android/**"
+      - "app/src-tauri/Cargo.toml"
+      - "app/src-tauri/tauri.conf.json"
+      - "app/src/lib/platform.ts"
+      - "app/e2e/android_*"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARDUPILOT_TAG: Copter-4.6.2
+
+jobs:
+  apk:
+    name: Test APK (arm64)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-arm64
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci
+      - name: Test signing key (cached)
+        id: testkey
+        uses: actions/cache@v6
+        with:
+          path: ~/.mavcraft-android-test
+          key: mavcraft-android-test-key-v1
+      - name: Signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          props=app/src-tauri/gen/android/keystore.properties
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$props"
+            echo "Signed with the release key."
+          else
+            dir="$HOME/.mavcraft-android-test"
+            if [ ! -f "$dir/test.jks" ]; then
+              mkdir -p "$dir"
+              pw=$(openssl rand -hex 16)
+              keytool -genkeypair -v -keystore "$dir/test.jks" -alias test -keyalg RSA -keysize 2048 -validity 3650 \
+                -storepass "$pw" -keypass "$pw" -dname "CN=MavCraft test build"
+              echo "$pw" > "$dir/pw"
+            fi
+            pw=$(cat "$dir/pw")
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=test\nkeyPassword=%s\n' "$dir/test.jks" "$pw" "$pw" > "$props"
+            echo "Signed with the cached test key (not the release key)."
+          fi
+      - name: Build
+        working-directory: app
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android build --apk --target aarch64
+      - name: Name the APK
+        id: apk
+        run: |
+          f=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -v unsigned | head -1)
+          [ -n "$f" ] || { find app/src-tauri/gen/android/app/build/outputs -name '*.apk'; echo "no signed APK"; exit 1; }
+          mkdir -p dist-apk
+          cp "$f" "dist-apk/mavcraft-android-arm64-${GITHUB_SHA::7}.apk"
+          ls -la dist-apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: mavcraft-android-arm64-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          path: dist-apk/*.apk
+
+  emulator:
+    name: Emulator against SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+      - name: GStreamer (test video stream)
+        run: sudo apt-get update && sudo apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-x86_64
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci && npm i --no-save playwright-core@1
+      - name: Build (debug, x86_64)
+        working-directory: app
+        # Debug: the WebView then allows DevTools, which the smoke test drives.
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android build --debug --apk --target x86_64
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk'
+      - name: Smoke test in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash app/e2e/android_emulator.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/android-smoke"
+      - name: Summary
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/android-smoke/summary.json"
+          [ -f "$f" ] && { echo '```json'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-smoke-${{ github.sha }}
+          retention-days: 3
+          path: ${{ runner.temp }}/android-smoke

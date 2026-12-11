@@ -254,6 +254,8 @@ pub(crate) struct Inner {
     /// ArduPilot allows one MAVFTP session: keeps this GCS's own FTP
     /// operations from overlapping (see `ftp.rs`).
     pub(crate) ftp_lock: Mutex<()>,
+    /// View only (see `view_only.rs`): nothing that changes the vehicle is sent.
+    pub(crate) view_only: AtomicBool,
     /// The first link (or the replay). Extra links for more vehicles are in `extra_links`.
     pub(crate) link: Mutex<Option<ActiveLink>>,
     pub(crate) extra_links: Mutex<Vec<ActiveLink>>,
@@ -359,6 +361,7 @@ impl Gcs {
         let g = Self {
             inner: Arc::new(Inner {
                 ftp_lock: Mutex::new(()),
+                view_only: AtomicBool::new(false),
                 sink,
                 link: Mutex::new(None),
                 extra_links: Mutex::new(Vec::new()),
@@ -1298,6 +1301,9 @@ impl Gcs {
     /// no longer active (a transaction that outlived a switch) is refused,
     /// so it never goes out on the next vehicle's link.
     pub fn send(&self, msg: &MavMessage) -> Result<(), Error> {
+        if self.view_only() && !crate::view_only::allows(msg) {
+            return Err(Error::ViewOnly);
+        }
         let conn = self.conn()?;
         if let Some(t) = msg.target_system_id().filter(|&t| t != 0) {
             if t != self.inner.target_sys.load(Ordering::SeqCst) {
@@ -1311,6 +1317,15 @@ impl Gcs {
             return Err(Error::HighLatency);
         }
         Ok(())
+    }
+
+    /// View only: from now on nothing that changes a vehicle leaves this GCS.
+    pub fn set_view_only(&self, on: bool) {
+        self.inner.view_only.store(on, Ordering::SeqCst);
+    }
+
+    pub fn view_only(&self) -> bool {
+        self.inner.view_only.load(Ordering::SeqCst)
     }
 
     // ---------------------------------------------------------------- state

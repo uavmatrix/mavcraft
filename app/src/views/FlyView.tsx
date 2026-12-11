@@ -21,6 +21,9 @@ import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
+import { CamChip, stepCamera, usePhoneCameras } from "../components/CamChip";
+import { isMobile, isPhone } from "../lib/platform";
+import { swipeDir } from "../lib/camSwitch";
 import { FleetPanel } from "../components/FleetPanel";
 import { FlightStrip } from "../components/FlightStrip";
 import { useFleetShown } from "../lib/fleet";
@@ -51,6 +54,21 @@ export function FlyView() {
   // Everything floating over the view is placed by lib/placement.ts.
   const root = useRef<HTMLDivElement>(null);
   usePlacementRoot(root, logH);
+  // Phone: swipe the full-screen video sideways for the next camera.
+  const cams = usePhoneCameras();
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
+  const swipeHandlers =
+    isPhone && videoMain && !replaying
+      ? {
+          onPointerDown: (e: React.PointerEvent) => (swipe.current = { x: e.clientX, y: e.clientY, t: e.timeStamp }),
+          onPointerUp: (e: React.PointerEvent) => {
+            const st = swipe.current;
+            swipe.current = null;
+            const d = st ? swipeDir(e.clientX - st.x, e.clientY - st.y, e.timeStamp - st.t) : 0;
+            if (d) stepCamera(cams, d);
+          },
+        }
+      : {};
   const video = (compact: boolean) =>
     replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} />;
   return (
@@ -58,9 +76,10 @@ export function FlyView() {
       {/* main surface, above the log strip */}
       <div className="absolute start-0 end-0 top-0" style={{ bottom: logH }}>
         {/* The map, HUD and video stay left to right in every language: their instruments and coordinates do not mirror. */}
-        <div className="absolute inset-0" dir="ltr">
+        <div className="absolute inset-0" dir="ltr" {...swipeHandlers}>
           {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
         </div>
+        {isPhone && videoMain && !replaying && <CamChip />}
         <TrafficBanner />
         <LeakBanner />
         <TrafficPanel />
@@ -74,6 +93,15 @@ export function FlyView() {
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
+          {/* Touch: the small view is a button, one tap swaps it with the big one. */}
+          {isMobile && videoOn && (
+            <button
+              className="absolute inset-x-0 bottom-0 top-7 z-650 bg-transparent"
+              aria-label={t("video.phone.tapToSwap")}
+              data-pip-swap
+              onClick={() => s.setSettings({ mainView: videoMain ? "map" : "video" })}
+            />
+          )}
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             <MinButton id="mainPanel" />
             <AddCameraButton videoOn={videoOn} />
@@ -100,7 +128,7 @@ export function FlyView() {
                 {hudMode === "off" ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             )}
-            {videoOn && !replaying && !demoCam ? (
+            {isMobile ? null : videoOn && !replaying && !demoCam ? (
               <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detach")} onClick={() => void detachVideo(s.settings.videoUrl)}>
                 <ExternalLink size={12} />
               </button>
@@ -133,10 +161,11 @@ export function FlyView() {
         </MainPanel>
       )}
 
-      {!replaying && <VideoTiles bottom={logH} />}
+      {/* A phone shows one camera at a time (Cam chip, swipe); a tablet keeps the tiles. */}
+      {!replaying && !isPhone && <VideoTiles bottom={logH} />}
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
-      <MapWindowButton />
+      {!isMobile && <MapWindowButton />}
       {!replaying && <FlightStrip />}
       <AddGadgetButton beside />
       {/* The HUD filling the view already shows all of it. */}
@@ -227,6 +256,8 @@ function MinButton({ id }: { id: string }) {
 /** Opens the HUD in its own window. */
 function HudPopOut() {
   const { t } = useTranslation();
+  // One window on a phone or tablet.
+  if (isMobile) return null;
   return (
     <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detachHud")} onClick={() => void detachHud()}>
       <ExternalLink size={12} />
@@ -314,6 +345,7 @@ function MainPanel({
       style={{ left: p.x, top: p.y, width: p.w, maxHeight: `calc(100% - ${bottom + 20}px)` }}
     >
       <div
+        data-drag-handle
         className="absolute start-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
         title={t("video.panelDrag")}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w))}
