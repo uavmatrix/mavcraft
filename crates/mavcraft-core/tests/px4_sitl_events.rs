@@ -16,6 +16,9 @@ use std::time::{Duration, Instant};
 use mavcraft_core::gcs::MetaSource;
 use mavcraft_core::{Gcs, LinkConfig};
 
+#[path = "support/sane.rs"]
+mod sane;
+
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     let t = Instant::now();
     while t.elapsed() < timeout {
@@ -104,6 +107,13 @@ fn px4_health_checks_follow_the_gps() {
         );
         sleep(Duration::from_millis(250));
     }
+
+    // PX4's values in the same ranges and units as ArduPilot's.
+    wait_until("home and position", Duration::from_secs(60), || {
+        let t = gcs.telemetry();
+        t.has_home && t.has_position
+    });
+    sane::check(&gcs.telemetry());
 
     // GPS off: fewer than 4 satellites gives no fix.
     gcs.set_param("SIM_GPS_USED", 0.0)

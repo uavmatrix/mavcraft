@@ -20,6 +20,7 @@ import {
   type Series,
 } from "../../../lib/review";
 import { modeColor } from "./Timeline";
+import { isCompassLogField, logWrapCrossing } from "../../../lib/angles";
 
 const M = { top: 10, bottom: 20, left: 52, rightAxis: 52, right: 12 };
 
@@ -194,6 +195,9 @@ export function LogGraph() {
         if (!s) continue;
         g.strokeStyle = p.color;
         g.beginPath();
+        // A heading leaves at one edge and comes back at the other where it
+        // crosses north, instead of a line straight across the plot.
+        const compass = isCompassLogField(p.field);
         let pen = false;
         for (let i = 0; i < s.t.length; i++) {
           const v = s.v[i];
@@ -203,6 +207,12 @@ export function LogGraph() {
           }
           const x = tx(s.t[i]);
           const y = ty(v);
+          const cross = compass && pen ? logWrapCrossing(s.v[i - 1], v) : null;
+          if (cross) {
+            const xc = tx(s.t[i - 1] + (s.t[i] - s.t[i - 1]) * cross.frac);
+            g.lineTo(xc, ty(cross.out));
+            g.moveTo(xc, ty(cross.in));
+          }
           if (pen) g.lineTo(x, y);
           else g.moveTo(x, y);
           pen = true;
