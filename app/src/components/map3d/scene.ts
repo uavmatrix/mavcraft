@@ -575,6 +575,16 @@ export class Scene3D {
     if (!this.framed && this.opts.editable && p && p.vertices.length > 1) this.frameRoute();
   }
 
+  /** The ground point in the middle of the view, or null when the view looks above the horizon. */
+  viewCentre(): { lat: number; lon: number } | null {
+    const scene = this.widget.scene;
+    const mid = new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
+    const p = scene.camera.pickEllipsoid(mid, scene.globe.ellipsoid);
+    if (!p) return null;
+    const g = Cartographic.fromCartesian(p);
+    return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude) };
+  }
+
   /** Point the camera at the whole route, or at `points` standing on ground `ground` (m AMSL), tilted. */
   frameRoute(points?: { lat: number; lon: number }[], ground?: number) {
     const pts = points ?? this.profile?.vertices ?? [];

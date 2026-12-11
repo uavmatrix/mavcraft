@@ -75,6 +75,12 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     }
     sceneRef.current = scene;
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
+    // On the Plan map, new items with no position go to the middle of what is shown.
+    const publishCentre = () => {
+      const c = scene.viewCentre();
+      if (c) live.planCenter = [c.lat, c.lon];
+    };
+    const offMoveEnd = editable ? scene.widget.scene.camera.moveEnd.addEventListener(publishCentre) : undefined;
     // Start where the 2D map was looking (or the vehicle).
     const tel = live.t;
     const c = tel?.has_position ? { lat: tel.lat, lon: tel.lon } : live.mapCenter ? { lat: live.mapCenter[0], lon: live.mapCenter[1] } : null;
@@ -121,6 +127,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
+      offMoveEnd?.();
       scene.destroy();
       sceneRef.current = null;
       if (editable) useLowLegs.setState({ legs: [] });

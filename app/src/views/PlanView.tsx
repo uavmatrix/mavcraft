@@ -219,6 +219,9 @@ export function PlanView() {
   // rows could not be dropped anywhere there.
   const listRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<RowDrag | null>(null);
+  // Cancels a drag in progress; called if the view goes away mid-drag (a view shortcut).
+  const cancelDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelDrag.current?.(), []);
   const startDrag = (i: number, e: React.PointerEvent) => {
     if (e.button !== 0) return;
     const list = listRef.current;
@@ -232,7 +235,10 @@ export function PlanView() {
       s.set({ selectedWp: i });
       anchor.current = i;
     }
-    let ptr = { x: e.clientX, y: e.clientY };
+    const start = { x: e.clientX, y: e.clientY };
+    let ptr = start;
+    // A click on the grip is not a drag: nothing moves until the pointer has.
+    let moved = false;
     let state: RowDrag = { from, gap: from[0], lineY: null, home: false, ...ptr };
     const compute = () => {
       const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
@@ -258,7 +264,8 @@ export function PlanView() {
       const edge = 32;
       const head = 24; // sticky column header
       let dy = 0;
-      if (ptr.y < r.top + head + edge) dy = -Math.min(16, Math.ceil((r.top + head + edge - ptr.y) / 3));
+      if (!moved) dy = 0;
+      else if (ptr.y < r.top + head + edge) dy = -Math.min(16, Math.ceil((r.top + head + edge - ptr.y) / 3));
       else if (ptr.y > r.bottom - edge) dy = Math.min(16, Math.ceil((ptr.y - (r.bottom - edge)) / 3));
       if (dy) {
         const before = scroller.scrollTop;
@@ -274,6 +281,7 @@ export function PlanView() {
     body.userSelect = "none";
     const end = (drop: boolean) => {
       cancelAnimationFrame(raf);
+      cancelDrag.current = null;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
@@ -282,7 +290,8 @@ export function PlanView() {
       body.cursor = prevCursor;
       body.userSelect = prevSelect;
       setDrag(null);
-      if (!drop) return;
+      // Over Home the drop is refused (the chip said so), and a plain click moves nothing.
+      if (!drop || !moved || state.home) return;
       // The mission could have changed under the drag (a marker dragged, a download).
       const cur = useApp.getState().mission;
       if (cur.length !== count) return;
@@ -291,6 +300,8 @@ export function PlanView() {
     };
     const onMove = (ev: PointerEvent) => {
       ptr = { x: ev.clientX, y: ev.clientY };
+      if (!moved && Math.hypot(ptr.x - start.x, ptr.y - start.y) < 4) return;
+      moved = true;
       compute();
     };
     const onUp = () => end(true);
@@ -306,7 +317,7 @@ export function PlanView() {
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("blur", onCancel);
-    compute();
+    cancelDrag.current = onCancel;
     raf = requestAnimationFrame(tick);
   };
   const dragging = new Set(drag?.from ?? []);
