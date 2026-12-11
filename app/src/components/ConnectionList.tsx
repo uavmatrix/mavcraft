@@ -6,18 +6,18 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Usb, Video, X } from "lucide-react";
-import i18n from "../i18n";
 import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
-import { UAVLINK_PREFIX, droneBrand, droneName, shortId, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
+import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
+import { linkAddress, linkText } from "../lib/linkLabel";
 import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
 import type { HighLatencyLink } from "../lib/core";
 
@@ -35,22 +35,7 @@ export function linkKind(url: string): keyof typeof KIND_ICON {
   return "udp";
 }
 
-/** The name the user gave the link ("Survey quad"), else its address. */
-export function linkText(url: string): string {
-  if (url.startsWith(UAVLINK_PREFIX)) return droneName(url.slice(UAVLINK_PREFIX.length));
-  return linkName(url) || linkAddress(url);
-}
-
-/** "COM5 · 115200 baud", "UDP · port 14550", "a3f9…e1c07b2d": the link without its name. */
-export function linkAddress(url: string): string {
-  const t = i18n.t.bind(i18n);
-  if (url.startsWith(UAVLINK_PREFIX)) return shortId(url.slice(UAVLINK_PREFIX.length));
-  const m = url.match(/^(\w+):(.*):(\d+)$/);
-  if (!m) return url;
-  if (m[1] === "serial") return t("link.label.serial", { port: m[2], baud: m[3] });
-  if (m[1].startsWith("tcp")) return t("link.label.tcp", { host: m[2], port: m[3] });
-  return t("link.label.udp", { port: m[3] });
-}
+export { linkAddress, linkText };
 
 /** How one link is doing, worst first: the vehicle's data, then the link itself. */
 export function linkTone(on: Pick<FleetVehicle, "health">[], uav: UavLink | undefined, isUav: boolean): Tone {

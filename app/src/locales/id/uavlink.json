@@ -12,6 +12,7 @@
   "myId": "Komputer ini:",
   "copyMyId": "Salin Connect ID komputer ini",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Tautan langsung {{brand}} ({{id}})",
   "state": {
     "reaching": "Menjangkau kendaraan…",
     "pending": "Menunggu persetujuan",

@@ -3470,7 +3470,7 @@
     },
     "forget": {
       "title": "Disconnect {{name}}?",
-      "ownLink": "Closes its link {{url}}.",
+      "ownLink": "Closes its link, {{url}}.",
       "shared": "Other vehicles share its link, so the GCS stops listening to it until you reconnect.",
       "staysPaired": "It stays paired and rejoins next time it is connected.",
       "active": "Another vehicle becomes active.",

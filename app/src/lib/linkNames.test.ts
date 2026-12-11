@@ -3,6 +3,7 @@ import { useApp } from "./store";
 import { useFleet, vehicleName, setVehicleMeta } from "./fleet";
 import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
 import { linkAddress, linkText } from "../components/ConnectionList";
+import { linkLabel } from "./linkLabel";
 import type { FleetVehicle, UavLink } from "./core";
 import { DEFAULT_BRAND, defaultBrand, droneBrand, droneName, learnBoardNames, rememberDrone, useUavlink } from "./uavlink";
 
@@ -152,5 +153,21 @@ describe("UAVcast brands", () => {
   it("cut a long brand", () => {
     learnBoardNames([link(a, "x".repeat(80))]);
     expect(droneBrand(a)).toHaveLength(24);
+  });
+});
+
+describe("linkLabel", () => {
+  it("never prints a full Connect ID", () => {
+    expect(linkLabel(uav)).toBe(`${DEFAULT_BRAND} direct link (aaaa…aaaaaaaa)`);
+    expect(linkLabel(uav)).not.toContain(a);
+    setLinkName(uav, "DF3");
+    expect(linkLabel(uav)).toBe(`${DEFAULT_BRAND} · DF3`);
+  });
+
+  it("names other links by their name, else their address", () => {
+    expect(linkLabel("udpin:0.0.0.0:14550")).toContain("14550");
+    setLinkName("udpin:0.0.0.0:14550", "Plane");
+    expect(linkLabel("udpin:0.0.0.0:14550")).toBe("Plane");
+    expect(linkLabel(null)).toBe("");
   });
 });

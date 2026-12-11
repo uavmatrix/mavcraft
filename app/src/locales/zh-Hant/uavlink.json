@@ -12,6 +12,7 @@
   "myId": "本機：",
   "copyMyId": "複製本機的 Connect ID",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}} 直連 ({{id}})",
   "state": {
     "reaching": "正在連線載具…",
     "pending": "等待核准",

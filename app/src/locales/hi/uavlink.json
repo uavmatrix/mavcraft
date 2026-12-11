@@ -12,6 +12,7 @@
   "myId": "यह कंप्यूटर:",
   "copyMyId": "इस कंप्यूटर का Connect ID कॉपी करें",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}} डायरेक्ट लिंक ({{id}})",
   "state": {
     "reaching": "वाहन तक पहुँच हो रही है…",
     "pending": "स्वीकृति की प्रतीक्षा",

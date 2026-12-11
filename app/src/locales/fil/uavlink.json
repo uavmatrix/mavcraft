@@ -12,6 +12,7 @@
   "myId": "Ang computer na ito:",
   "copyMyId": "Kopyahin ang Connect ID ng computer na ito",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Direktang link ng {{brand}} ({{id}})",
   "state": {
     "reaching": "Inaabot ang sasakyan…",
     "pending": "Naghihintay ng pag-apruba",

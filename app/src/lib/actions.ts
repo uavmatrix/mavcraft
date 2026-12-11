@@ -11,6 +11,7 @@ import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./
 import { alertText, startTrafficBridge } from "./traffic";
 import { fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
+import { linkLabel } from "./linkLabel";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -212,12 +213,12 @@ async function handleEvent(e: CoreEvent) {
       break;
     case "linkReconnecting":
       // The vehicle, parameters and mission stay; only the transport is reopened.
-      if (e.attempt === 1) s.toast("warn", t("link.reconnecting", { url: e.url }));
+      if (e.attempt === 1) s.toast("warn", t("link.reconnecting", { url: linkLabel(e.url) }));
       s.set({ reconnecting: { url: e.url, attempt: e.attempt } });
       break;
     case "linkRestored":
       s.set({ reconnecting: null });
-      s.toast("ok", t("link.restored", { url: e.url }));
+      s.toast("ok", t("link.restored", { url: linkLabel(e.url) }));
       break;
     case "linkClosed": {
       const epoch = linkEpoch;
@@ -325,7 +326,7 @@ export async function autoDetect(opts: { restore?: boolean } = {}) {
     const r = await core.autoConnect(last);
     useApp.getState().set({ connected: true, linkUrl: r.url, demo: false });
     if (r.found) rememberLink(r.url);
-    useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: r.url }));
+    useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: linkLabel(r.url) }));
     if (opts.restore) void restoreOtherLinks(r.url, before);
   } catch (e) {
     if (opts.restore) holdOpenLinks(false);

@@ -12,6 +12,7 @@
   "myId": "Этот компьютер:",
   "copyMyId": "Копировать Connect ID этого компьютера",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Прямая связь {{brand}} ({{id}})",
   "state": {
     "reaching": "Поиск аппарата…",
     "pending": "Ждёт разрешения",

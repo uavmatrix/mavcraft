@@ -18,6 +18,7 @@
   "myId": "This computer:",
   "copyMyId": "Copy this computer's Connect ID",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}} direct link ({{id}})",
   "state": {
     "reaching": "Reaching the vehicle…",
     "pending": "Waiting for approval",

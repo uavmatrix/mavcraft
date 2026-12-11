@@ -12,6 +12,7 @@
   "myId": "このコンピューター:",
   "copyMyId": "このコンピューターの Connect ID をコピー",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}} 直接リンク ({{id}})",
   "state": {
     "reaching": "機体に接続中…",
     "pending": "承認待ち",

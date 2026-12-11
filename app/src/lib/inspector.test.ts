@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filterGroups, groupHz, prettyAutopilot, prettyType } from "./inspector";
 import type { MsgGroup, MsgStat } from "./tools";
+import { useApp } from "./store";
 
 const msg = (name: string, id: number, hz = 1): MsgStat => ({ key: `k:${id}`, id, name, count: 1, hz, age_ms: 0, fields: null });
 const group = (p: Partial<MsgGroup>): MsgGroup => ({
@@ -54,5 +55,15 @@ describe("inspector filter", () => {
     expect(filterGroups(all, "camera", false, label)).toEqual([cam]);
     expect(filterGroups(all, "1:100", false)).toEqual([cam]);
     expect(filterGroups(all, "quadrotor", false)).toEqual([ap]);
+  });
+});
+describe("inspector link filter", () => {
+  it("matches a link by the name shown, not only its URL", () => {
+    const id = "b".repeat(64);
+    useApp.getState().setSettings({ uavcastDrones: [{ id, name: "DF3" }] });
+    const df3 = group({ key: "rx:3:1:1", sysid: 3, link: `uavlink:${id}` });
+    expect(filterGroups([ap, df3], "df3", false)).toEqual([df3]);
+    expect(filterGroups([ap, df3], id.slice(0, 10), false)).toEqual([df3]);
+    useApp.getState().setSettings({ uavcastDrones: [] });
   });
 });
