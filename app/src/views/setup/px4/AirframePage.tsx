@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
-import { airframeGroups, airframeLayout, rotorLayout, usePx4Meta, type Airframe } from "../../../lib/px4";
+import { airframeGroups, rotorLayout, usePx4Meta, type Airframe } from "../../../lib/px4";
+import { airframeGlyph, airframeIconSvg } from "../../../components/airframeIcon";
 import { SectionTitle } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
 import { Lead } from "../common";
@@ -39,7 +40,13 @@ export function Px4AirframePage() {
     <div>
       <SectionTitle>{t("setup.px4.airframe.title")}</SectionTitle>
       <div className="mx-3 rounded-lg border border-line bg-panel p-3 flex gap-4 items-center">
-        {live ? <FrameDiagram layout={live} size={130} numbered /> : <div className="w-[130px] h-[130px] grid place-items-center text-[11px] text-dim">–</div>}
+        {live ? (
+          <FrameDiagram layout={live} size={130} numbered />
+        ) : currentFrame ? (
+          <AirframeIcon airframe={currentFrame} size={110} />
+        ) : (
+          <div className="w-[130px] h-[130px] grid place-items-center text-[11px] text-dim">–</div>
+        )}
         <div className="flex-1 min-w-0">
           <small className="text-[10.5px] text-dim">{t("setup.px4.airframe.current")}</small>
           <b className="block text-[15px]">{currentFrame?.name ?? (current ? t("setup.px4.airframe.custom", { id: current }) : t("setup.px4.airframe.none"))}</b>
@@ -74,25 +81,23 @@ export function Px4AirframePage() {
               </button>
             ))}
           </div>
-          <div className="px-3 grid grid-cols-3 gap-1.5">
+          <div className="px-3 grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-1.5">
             {shown.map((a) => {
-              const layout = airframeLayout(a);
               const on = pick?.id === a.id;
               const isCurrent = a.id === current;
               return (
                 <button
                   key={a.id}
                   onClick={() => setPick(isCurrent ? null : a)}
-                  className={`text-start rounded-md border p-1.5 flex gap-2 items-center ${
-                    on ? "border-primary bg-primary-soft" : isCurrent ? "border-ok/60" : "border-line hover:border-dim"
+                  title={`${a.name} · ${a.type} · ${a.id}`}
+                  className={`text-start rounded-md border p-1.5 flex gap-2.5 items-center ${
+                    on ? "border-primary bg-primary-soft" : isCurrent ? "border-ok/60 bg-panel" : "border-line bg-panel hover:border-dim"
                   }`}
                 >
-                  {layout ? <FrameDiagram layout={layout} size={46} numbered /> : <span className="w-[46px] h-[46px] shrink-0" />}
+                  <AirframeIcon airframe={a} />
                   <span className="min-w-0">
-                    <b className="block text-[11.5px] leading-tight truncate" title={a.name}>
-                      {a.name}
-                    </b>
-                    <span className="block text-[10px] text-dim truncate">
+                    <b className="block text-[12px] leading-tight">{a.name}</b>
+                    <span className="block text-[10.5px] text-dim">
                       {a.type} · <span className="num">{a.id}</span>
                     </span>
                     {isCurrent && <span className="text-[10px] text-ok">✓ {t("setup.px4.airframe.inUse")}</span>}
@@ -122,3 +127,18 @@ export function Px4AirframePage() {
     </div>
   );
 }
+
+/** The airframe's picture, map style: an orange line icon on a dark tile, nose parts lighter. */
+function AirframeIcon({ airframe, size = 44 }: { airframe: Airframe; size?: number }) {
+  const svg = useMemo(() => airframeIconSvg(airframeGlyph(airframe), size, "var(--primary)", ICON_NOSE), [airframe, size]);
+  const box = Math.round(size * 1.18);
+  return (
+    <span
+      className="shrink-0 rounded-lg bg-[#0b0b0b] grid place-items-center"
+      style={{ width: box, height: box, marginInline: size > 60 ? (130 - box) / 2 : undefined }}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
+
+const ICON_NOSE = "oklch(0.84 0.1 60)";
