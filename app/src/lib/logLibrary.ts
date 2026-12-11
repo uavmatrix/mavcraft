@@ -7,7 +7,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
-import { mainOnly } from "./popout";
+import { mainOnly, WINDOW } from "./popout";
 
 export type LogKind = "tlog" | "bin" | "ulg";
 export type ReportStatus = "na" | "pass" | "warn" | "fail";
@@ -141,8 +141,13 @@ async function reviewHere(path: string) {
   await openLog(path);
 }
 
-/** Open a log in Review. From a popped-out Logs page it opens in the main window. */
-export const reviewLog = mainOnly("reviewLog", reviewHere);
+const reviewInMain = mainOnly("reviewLog", reviewHere);
+
+/**
+ * Open a log in Review. A popped-out Logs page opens it in its own window
+ * (lib/pageNav.ts); any other pop-out (the palette in the HUD window) asks the main window.
+ */
+export const reviewLog = (path: string) => (WINDOW.kind === "page" ? reviewHere(path) : reviewInMain(path));
 
 export function matchesFilter(f: Pick<LibraryFile, "kind">, filter: LibraryFilter): boolean {
   if (filter === "recorded") return f.kind === "tlog";

@@ -29,8 +29,11 @@ export function fmtParam(p: Param) {
   return isInt ? String(Math.round(p.value)) : String(+p.value.toPrecision(7));
 }
 
-/** `windowed`: in a page window (lib/pageWindows.ts), where the filter is this window's own. */
-export function ParamsView({ windowed = false }: { windowed?: boolean } = {}) {
+/**
+ * `windowed`: in a page window (lib/pageWindows.ts), where the filter is this window's own.
+ * `filter`: a filter a link in that window asked for (lib/pageNav.ts), applied again on each new `filterSeq`.
+ */
+export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?: boolean; filter?: string; filterSeq?: number } = {}) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   const progress = useApp((s) => s.paramProgress);
@@ -39,7 +42,10 @@ export function ParamsView({ windowed = false }: { windowed?: boolean } = {}) {
   // The main window's filter is shared with the palette ("Find parameter"); a pop-out's copy of it
   // is sent to the main window (lib/windowBridge.ts), so a page window keeps its own.
   const sharedQ = useApp((s) => s.paramFilter);
-  const [ownQ, setOwnQ] = useState("");
+  const [ownQ, setOwnQ] = useState(filter ?? "");
+  useEffect(() => {
+    if (filter !== undefined) setOwnQ(filter);
+  }, [filter, filterSeq]);
   const q = windowed ? ownQ : sharedQ;
   const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
   const [edits, setEdits] = useState<Record<string, string>>({});

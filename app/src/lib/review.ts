@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import i18n from "../i18n";
-import { isCoreError } from "./core";
+import { inTauri, isCoreError } from "./core";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 
@@ -448,6 +448,45 @@ async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
   }
 }
 
+// The core keeps one open log for the whole app. A window that opens or closes
+// one (the main window, or a popped-out Logs or Review page) tells the others,
+// and a window showing another log goes back to its log list instead of
+// asking the core about a log it no longer has.
+const REVIEW_LOG = "mavcraft://review-log";
+let listening: Promise<string> | null = null;
+
+function announce(path: string | null) {
+  if (!inTauri) return;
+  void (async () => {
+    const from = await listenForOthers();
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit(REVIEW_LOG, { from, path });
+  })().catch(() => {});
+}
+
+/** Another window opened `path` (or closed its log, null): forget ours if it was another. */
+export function otherWindowOpened(path: string | null) {
+  const st = useReview.getState();
+  const mine = st.info?.path;
+  if (mine === undefined || mine === path) return;
+  st.set({ info: null, track: null, report: null, plotted: [], cursor: null });
+}
+
+/** Listen once for other windows' logs; resolves to this window's label. */
+function listenForOthers(): Promise<string> {
+  listening ??= (async () => {
+    const [{ listen }, { getCurrentWindow }] = await Promise.all([import("@tauri-apps/api/event"), import("@tauri-apps/api/window")]);
+    const me = getCurrentWindow().label;
+    await listen<{ from: string; path: string | null }>(REVIEW_LOG, (e) => {
+      // emit reaches every window, this one included.
+      if (e.payload.from === me) return;
+      otherWindowOpened(e.payload.path ?? null);
+    });
+    return me;
+  })();
+  return listening;
+}
+
 /** Open a log (from a path, or a file dialog when none is given). */
 export async function openLog(path?: string) {
   const st = useReview.getState();
@@ -459,6 +498,7 @@ export async function openLog(path?: string) {
     st.set({ loading: null });
     return;
   }
+  announce(info.path);
   const recent = [p, ...useReviewPrefs.getState().recent.filter((r) => r !== p)].slice(0, 8);
   useReviewPrefs.getState().set({ recent });
   const presets = availablePresets(info);
@@ -471,6 +511,7 @@ export async function openLog(path?: string) {
 
 export async function closeLog() {
   await guarded(api.close());
+  announce(null);
   useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
 }
 

@@ -4,16 +4,31 @@
 // palette, the confirm dialog and toasts come from the shared window shell, so
 // a write or a calibration started here asks for confirmation on this monitor.
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowLeft } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { startJoyBridge } from "../lib/joystick";
-import { pageWindowTitle, type PageRef } from "../lib/pageWindows";
+import { backHome, samePage, shownPage, usePageNav } from "../lib/pageNav";
+import { pageTitle, pageWindowTitle, type PageRef } from "../lib/pageWindows";
 import { useApp } from "../lib/store";
 import { ParamsView } from "../views/ParamsView";
 import { SetupView } from "../views/SetupView";
 import { ToolsView } from "../views/ToolsView";
 import { PopoutShell } from "./WindowShell";
 
-export function DetachedPage({ page }: { page: PageRef }) {
+// A link on the page to another page opens it here (lib/pageNav.ts); a bar
+// at the top goes back to the page the window was opened for.
+
+/** Review is what a log on the Logs page opens into, with its own "Logs" button back. */
+const isLogsReview = (home: PageRef, shown: PageRef) =>
+  home.view === "tools" && shown.view === "tools" && ((home.page === "logs" && shown.page === "review") || (home.page === "review" && shown.page === "logs"));
+
+export function DetachedPage({ page: home }: { page: PageRef }) {
+  const { t } = useTranslation();
+  const page = shownPage(home, usePageNav((s) => s.shown));
+  const paramFilter = usePageNav((s) => s.paramFilter);
+  const filterSeq = usePageNav((s) => s.seq);
+  const away = !samePage(page, home) && !isLogsReview(home, page);
   // The Setup page names differ on PX4: follow the vehicle in the title bar.
   const fw = useApp((s) => s.t?.firmware);
   useEffect(() => {
@@ -26,8 +41,25 @@ export function DetachedPage({ page }: { page: PageRef }) {
 
   return (
     // isolate: a page's map (log review, CAN bus) keeps Leaflet's z-indexes under the menus.
-    <PopoutShell className="bg-bg text-fg overflow-hidden isolate" data-page-window={page.view === "params" ? "params" : `${page.view}:${page.page}`}>
-      {page.view === "params" ? <ParamsView windowed /> : page.view === "tools" ? <ToolsView only={page.page} /> : <SetupView only={page.page} />}
+    <PopoutShell className="bg-bg text-fg overflow-hidden isolate flex flex-col" data-page-window={home.view === "params" ? "params" : `${home.view}:${home.page}`}>
+      {away && (
+        <div className="h-8 shrink-0 flex items-center gap-2 px-2 border-b border-line bg-panel text-[12px]" data-page-shown={page.view === "params" ? "params" : `${page.view}:${page.page}`}>
+          <button className="btn btn-ghost h-6 px-2" onClick={backHome} title={t("pageWindow.backTip")}>
+            <ArrowLeft size={13} aria-hidden /> {pageTitle(home)}
+          </button>
+          <span className="text-dim">/</span>
+          <span className="text-fg">{pageTitle(page)}</span>
+        </div>
+      )}
+      <div className="relative flex-1 min-h-0">
+        {page.view === "params" ? (
+          <ParamsView windowed filter={paramFilter ?? undefined} filterSeq={filterSeq} />
+        ) : page.view === "tools" ? (
+          <ToolsView only={page.page} />
+        ) : (
+          <SetupView only={page.page} />
+        )}
+      </div>
     </PopoutShell>
   );
 }
