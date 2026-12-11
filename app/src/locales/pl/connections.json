@@ -14,5 +14,10 @@
   "sysid": "System {{sysid}}",
   "loss": "{{pct}}% strat",
   "rename": "Zmień nazwę",
-  "renameHint": "Kliknij dwukrotnie, aby zmienić nazwę"
+  "renameHint": "Kliknij dwukrotnie, aby zmienić nazwę",
+  "linkCount_one": "{{count}} łącze",
+  "linkCount_few": "{{count}} łącza",
+  "linkCount_many": "{{count}} łączy",
+  "linkCount_other": "{{count}} łącza",
+  "waitingMany": "Łącza otwarte, oczekiwanie na pojazdy…"
 }

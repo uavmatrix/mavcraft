@@ -14,5 +14,10 @@
   "sysid": "Система {{sysid}}",
   "loss": "втрати {{pct}}%",
   "rename": "Перейменувати",
-  "renameHint": "Двічі клацніть, щоб перейменувати"
+  "renameHint": "Двічі клацніть, щоб перейменувати",
+  "linkCount_one": "{{count}} канал",
+  "linkCount_few": "{{count}} канали",
+  "linkCount_many": "{{count}} каналів",
+  "linkCount_other": "{{count}} каналів",
+  "waitingMany": "Канали відкриті, очікування апаратів…"
 }

@@ -14,5 +14,8 @@
   "sysid": "सिस्टम {{sysid}}",
   "loss": "{{pct}}% हानि",
   "rename": "नाम बदलें",
-  "renameHint": "नाम बदलने के लिए डबल-क्लिक करें"
+  "renameHint": "नाम बदलने के लिए डबल-क्लिक करें",
+  "linkCount_one": "{{count}} लिंक",
+  "linkCount_other": "{{count}} लिंक",
+  "waitingMany": "लिंक खुले हैं, वाहनों की प्रतीक्षा…"
 }

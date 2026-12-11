@@ -13,6 +13,7 @@ import { ASPECTS, detectVideo, findCaptureDevices, setAspect, showVideo, stopVid
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useBlocker } from "../lib/placement";
 import { drawerSide, useApp, type DrawerId, type DrawerSide } from "../lib/store";
+import { usePlanDockH } from "../lib/planDock";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
 import { LinkDrawer } from "./LinkDrawer";
@@ -71,7 +72,8 @@ export function DrawerTabs() {
   const drawer = useApp((s) => s.drawer);
   const open = useApp((s) => s.openDrawer);
   const states = useTabStates();
-  const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
+  // Stop above the replay bar and the Plan view's mission dock.
+  const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   // Name (and state) of the hovered or focused tab, shown beside the rail.
   const [tip, setTip] = useState<{ id: DrawerId; label: string; y: number; x: number } | null>(null);
   const showTip = (e: { currentTarget: HTMLElement }, id: DrawerId, label: string) => {
@@ -87,7 +89,7 @@ export function DrawerTabs() {
       data-drawer-tabs
       data-side="right"
       data-open={drawer ? "" : undefined}
-      style={{ bottom: replayBarH }}
+      style={{ bottom: bottomH }}
       className="drawer-rail-track pointer-events-none absolute top-[38px] w-[calc(var(--rail-w)+18px)] py-2.5 z-40 end-0 ps-[18px]"
     >
       {/* Centred when it fits; scrolls instead of clipping on short windows. */}
@@ -186,8 +188,8 @@ export function Drawer({ side }: { side: DrawerSide }) {
   const width = liveWidth ?? savedWidth;
   // Dragging towards the map widens the drawer.
   const grow = left ? 1 : -1;
-  // Stop above the replay bar.
-  const replayBarH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0));
+  // Stop above the replay bar and the Plan view's mission dock.
+  const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen) set(left ? { appDrawer: null } : { drawer: null });
@@ -221,7 +223,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
     <aside
       ref={asideRef}
       data-side={side}
-      style={{ bottom: replayBarH, width }}
+      style={{ bottom: bottomH, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
         left ? "start-[52px] border-e shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "end-(--rail-w) border-s shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}

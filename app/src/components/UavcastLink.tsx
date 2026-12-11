@@ -207,6 +207,19 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   );
 }
 
+/** The row's state with "Direct" in green and "Relay" in amber when it starts with the path. */
+export function PathWord({ sum, state }: { sum: ReturnType<typeof linkSummary>; state: string }) {
+  if (!sum.path || !sum.pathLabel || !state.startsWith(sum.pathLabel)) return <>{state}</>;
+  return (
+    <>
+      <span className={sum.path === "direct" ? "text-ok" : "text-warn"} data-path={sum.path}>
+        {sum.pathLabel}
+      </span>
+      {state.slice(sum.pathLabel.length)}
+    </>
+  );
+}
+
 /** Label for a `uavlink:` URL in the status card and recent links. */
 export function UavlinkLabel({ url, live }: { url: string; live?: boolean }) {
   const { t } = useTranslation();
@@ -221,7 +234,7 @@ export function UavlinkLabel({ url, live }: { url: string; live?: boolean }) {
         {sum && (
           <span className="flex items-center gap-1.5 text-[10.5px] text-dim truncate">
             <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${TONE_DOT[sum.tone]}`} />
-            {sum.text}
+            <PathWord sum={sum} state={sum.text} />
           </span>
         )}
       </span>

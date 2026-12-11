@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SharedOverlays, useTheme, useWindowKeys } from "./components/WindowShell";
 import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
@@ -30,6 +30,7 @@ import { startWarnRules } from "./lib/warnRulesBridge";
 import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
 import { BetaNotice } from "./components/BetaNotice";
+import { AppRoot } from "./lib/planDock";
 
 export function App() {
   const view = useApp((s) => s.view);
@@ -69,27 +70,32 @@ export function App() {
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
   useEffect(() => startMissionResume(), []);
 
+  // The Plan view portals its mission dock here, in front of the right tab rail.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+
   return (
-    <div className="h-full relative">
-      <Rail />
-      <TopBar />
-      {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
-      <main className="absolute start-[52px] end-(--rail-w) top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
-        {view === "fly" && <FlyView />}
-        {view === "plan" && <PlanView />}
-        {view === "setup" && <SetupView />}
-        {view === "params" && <ParamsView />}
-        {view === "tools" && <ToolsView />}
-      </main>
-      <ReplayBar />
-      {/* App drawers open from the left navigation, flight drawers from the right rail. */}
-      <Drawer side="left" />
-      <DrawerTabs />
-      <Drawer side="right" />
-      <SharedOverlays />
-      <UpdateNotice />
-      <BetaNotice />
-    </div>
+    <AppRoot.Provider value={root}>
+      <div ref={setRoot} className="h-full relative">
+        <Rail />
+        <TopBar />
+        {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
+        <main className="absolute start-[52px] end-(--rail-w) top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
+          {view === "fly" && <FlyView />}
+          {view === "plan" && <PlanView />}
+          {view === "setup" && <SetupView />}
+          {view === "params" && <ParamsView />}
+          {view === "tools" && <ToolsView />}
+        </main>
+        <ReplayBar />
+        {/* App drawers open from the left navigation, flight drawers from the right rail. */}
+        <Drawer side="left" />
+        <DrawerTabs />
+        <Drawer side="right" />
+        <SharedOverlays />
+        <UpdateNotice />
+        <BetaNotice />
+      </div>
+    </AppRoot.Provider>
   );
 }
 

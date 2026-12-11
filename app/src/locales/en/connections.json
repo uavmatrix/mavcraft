@@ -14,5 +14,8 @@
   "sysid": "System {{sysid}}",
   "loss": "{{pct}}% loss",
   "rename": "Rename",
-  "renameHint": "Double-click to rename"
+  "renameHint": "Double-click to rename",
+  "linkCount_one": "{{count}} link",
+  "linkCount_other": "{{count}} links",
+  "waitingMany": "Links open, waiting for vehicles…"
 }
