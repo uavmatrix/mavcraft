@@ -41,10 +41,20 @@ name: Release
 # Run it by hand (Actions → Release → Run workflow) for a signed test build:
 # same build and code signing, but nothing is released or sent to the Store.
 # The Windows and macOS installers are kept as workflow artifacts for 1 day.
+#
+# Android only, for a release that is already out: run it by hand with
+# "android_tag" set (v0.2.21). It builds the APK with that version from the
+# chosen branch, attaches it to that release and sends it to the Store; the
+# desktop builds are left alone.
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      android_tag:
+        description: Android only, for this published release tag (e.g. v0.2.21). Empty = signed test build of everything.
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -64,6 +74,9 @@ jobs:
       channel: ${{ steps.v.outputs.channel }}
       store: ${{ steps.v.outputs.store }}
       test: ${{ steps.v.outputs.test }}
+      tag: ${{ steps.v.outputs.tag }}
+      notes: ${{ steps.v.outputs.notes }}
+      android_only: ${{ steps.v.outputs.android_only }}
     steps:
       - uses: actions/checkout@v7
       - id: v
@@ -74,8 +87,25 @@ jobs:
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' }}
           EVENT: ${{ github.event_name }}
+          ANDROID_TAG: ${{ inputs.android_tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ]; then
+          if [ "$EVENT" = workflow_dispatch ] && [ -n "$ANDROID_TAG" ]; then
+            # Android only, for a release that is already out.
+            if ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ANDROID_TAG"); then
+              echo "::error::No release with tag $ANDROID_TAG"
+              exit 1
+            fi
+            if [ "$(echo "$rel" | jq -r .draft)" = true ]; then
+              echo "::error::Release $ANDROID_TAG is still a draft"
+              exit 1
+            fi
+            TAG="$ANDROID_TAG"
+            PRERELEASE=$(echo "$rel" | jq -r .prerelease)
+            # The Store shows the same notes as the release (base64: one line, any text).
+            echo "notes=$(echo "$rel" | jq -r '.body // ""' | base64 -w0)" >> "$GITHUB_OUTPUT"
+            echo "android_only=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = workflow_dispatch ]; then
             # Signed test build: the version in Cargo.toml, no release, no Store.
             version="$(grep -m1 -E '^version = "' Cargo.toml | cut -d'"' -f2)"
             { echo "store=false"; echo "test=true"; echo "version=$version"; echo "channel=beta"; } >> "$GITHUB_OUTPUT"
@@ -83,6 +113,7 @@ jobs:
             exit 0
           fi
           echo "test=false" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
@@ -108,6 +139,7 @@ jobs:
 
   build:
     needs: prepare
+    if: needs.prepare.outputs.android_only != 'true'
     strategy:
       # One platform failing doesn't cancel the others' installers.
       fail-fast: false
@@ -352,6 +384,7 @@ jobs:
       MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
       VERSION: ${{ needs.prepare.outputs.version }}
       CHANNEL: ${{ needs.prepare.outputs.channel }}
+      TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - name: Release key present?
         id: key
@@ -461,12 +494,14 @@ jobs:
         if: steps.key.outputs.ok == 'true' && needs.prepare.outputs.test != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.apk.outputs.file }}" --clobber
+        run: gh release upload "$TAG" "${{ steps.apk.outputs.file }}" --clobber
       - name: Upload to the Store and publish
         if: steps.key.outputs.ok == 'true' && needs.prepare.outputs.store == 'true'
         env:
           NOTES: ${{ github.event.release.body }}
+          NOTES_B64: ${{ needs.prepare.outputs.notes }}
         run: |
+          [ -n "$NOTES_B64" ] && NOTES=$(echo "$NOTES_B64" | base64 -d)
           # A Store without Android support yet refuses the upload: the release still
           # has the APK, the desktop platforms are not affected.
           if ! scripts/publish-update.sh android-aarch64-apk "${{ steps.apk.outputs.file }}" "$VERSION" "$CHANNEL"; then
