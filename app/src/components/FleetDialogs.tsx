@@ -27,6 +27,8 @@ import {
   X,
   LocateFixed,
   Tag,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -38,7 +40,9 @@ import {
   openFor,
   openPreview,
   makeActive,
+  pinHudTo,
   retryFailed,
+  setHudPinned,
   runPlan,
   setVehicleMeta,
   toggleInGroup,
@@ -221,6 +225,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   const v = useFleet((f) => f.vehicles.find((x) => x.sysid === sysid));
   const modes = useFleet((f) => f.modes[sysid] ?? NO_MODES);
   const groups = useApp((s) => s.settings.groups);
+  const pinned = useApp((s) => s.settings.hudPinned);
   const set = useApp((s) => s.set);
   const openDrawer = useApp((s) => s.openDrawer);
   const [sub, setSub] = useState<"mode" | "group" | "icon" | "label" | null>(null);
@@ -299,6 +304,26 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
             void makeActive(sysid);
           }}
         />
+        {pinned && v.active ? (
+          <Item
+            icon={<PinOff size={13} />}
+            label={t("fleet.menu.unpinHud")}
+            onClick={() => {
+              closeMenu();
+              setHudPinned(false);
+            }}
+          />
+        ) : (
+          <Item
+            icon={<Pin size={13} />}
+            label={t("fleet.menu.pinHud")}
+            hint={t("fleet.menu.pinHudHint")}
+            onClick={() => {
+              closeMenu();
+              void pinHudTo(sysid);
+            }}
+          />
+        )}
         <FollowItem sysid={sysid} x={x} y={y} onDone={closeMenu} />
         <FormationItem sysid={sysid} onDone={closeMenu} />
         <Sep />

@@ -230,6 +230,15 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
 }
 
 /** The active vehicle's marker on the main map: right-click opens its menu. */
+/** A click on the active vehicle's marker picks it like any other (again: show the whole fleet; Shift/Ctrl: add). */
+export function activeClick(e: L.LeafletMouseEvent) {
+  const sysid = live.t?.sysid;
+  if (!sysid || useFleet.getState().vehicles.length < 2) return;
+  L.DomEvent.stop(e);
+  const o = e.originalEvent;
+  select(sysid, o.shiftKey || o.ctrlKey || o.metaKey);
+}
+
 export function activeMenu(e: L.LeafletMouseEvent) {
   L.DomEvent.stop(e);
   const sysid = live.t?.sysid;

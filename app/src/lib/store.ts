@@ -145,6 +145,12 @@ export interface Settings {
   hud: HudPrefs;
   /** HUD layouts per vehicle type (lib/hudLayout.ts); a type without one uses the default layout. */
   hudLayouts?: Partial<Record<HudVehicle, HudLayout>>;
+  /**
+   * The HUD stays on the active vehicle when another one is picked on the map
+   * or in Fleet (lib/fleet.ts `select`). Off: one click makes a vehicle active,
+   * so the HUD, drawers and flight buttons follow the pick together.
+   */
+  hudPinned: boolean;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -370,6 +376,7 @@ export const DEFAULT_SETTINGS: Settings = {
   panelTemplates: [],
   mainPanel: null,
   hudPanel: null,
+  hudPinned: false,
   planOpen: true,
   planH: 300,
   planSpeed: 10,

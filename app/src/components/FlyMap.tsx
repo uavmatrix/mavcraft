@@ -18,7 +18,7 @@ import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
-import { activeMenu, fleetLayer } from "./fleetLayer";
+import { activeClick, activeMenu, fleetLayer } from "./fleetLayer";
 import { vehicleLabelLayer } from "./vehicleLabelLayer";
 import { windLayer } from "./windLayer";
 import { isStale, telemetryAge } from "../lib/staleness";
@@ -167,7 +167,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       keyboard: false,
       zIndexOffset: 1000,
     });
-    if (!editable) vehicle.on("contextmenu", activeMenu);
+    if (!editable) vehicle.on("contextmenu", activeMenu).on("click", activeClick);
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);

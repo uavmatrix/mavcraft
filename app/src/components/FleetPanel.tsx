@@ -3,7 +3,7 @@
 // double-click makes a vehicle active, right-click opens its menu.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crown, Home, Layers, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
+import { Crown, Home, Pin, Layers, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
 import { core, type FleetVehicle, type PairCandidate } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -167,6 +167,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
   const { t } = useTranslation();
   const color = vehicleColor(v.sysid);
   const lost = v.health === "lost";
+  const pinned = useApp((s) => s.settings.hudPinned);
   const fromYou = useFollow((s) => followLine(s.o.follow, v.sysid, t));
   return (
     <div
@@ -193,6 +194,11 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
           {v.active && (
             <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold uppercase tracking-wide text-primary" title={t("fleet.activeHelp")}>
               <Crown size={9} /> {t("fleet.active")}
+            </span>
+          )}
+          {v.active && pinned && (
+            <span className="inline-flex shrink-0 text-primary" title={t("fleet.pinnedHelp")} aria-label={t("fleet.pinnedHelp")}>
+              <Pin size={10} aria-hidden />
             </span>
           )}
           <FollowBadge sysid={v.sysid} />
