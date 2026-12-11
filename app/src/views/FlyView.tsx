@@ -161,8 +161,8 @@ export function FlyView() {
       {/* Fleet list: rides under the main panel, or on its own while that panel is away for the map window. */}
       {mapOut && fleetShown && <FleetCard bottom={logH} />}
       {videoOn && hudMode === "off" && (
-        <MainPanel bottom={logH} which="hudPanel" aspect={160 / 380} hudGone={s.hudDetached}>
-          <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 160" }} onContextMenu={openVideoMenu}>
+        <MainPanel bottom={logH} which="hudPanel" freeHeight hudGone={s.hudDetached}>
+          <div className="panel overflow-hidden relative h-full" onContextMenu={openVideoMenu}>
             <div className="absolute inset-x-0 bottom-0 top-7">
               <Hud mode="full" />
             </div>
@@ -285,6 +285,11 @@ function HudPopOut() {
 // A phone's screen is about 360 px tall: its small view starts smaller.
 const PANEL_W = isPhone ? 240 : 380;
 const PANEL_MIN_W = isPhone ? 180 : 260;
+/** The HUD panel's height is free: it starts at the main panel's shape. */
+const HUD_PANEL_H = Math.round((PANEL_W * 250) / 380);
+const PANEL_MIN_H = 120;
+/** Shape of a HUD panel saved before its height was free (height/width). */
+const OLD_HUD_ASPECT = 160 / 380;
 
 /** Default spot of each floating panel: top left. The HUD panel wants it too, so it lands under the main one. */
 const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10, w: PANEL_W } };
@@ -292,6 +297,7 @@ const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10,
 /**
  * A floating Fly-view panel: drag handle on top, resize grip at the bottom right.
  * `which` names the setting that keeps its place; `aspect` is height/width for resizing.
+ * With `freeHeight` the grip sets width and height on their own, and the panel keeps both.
  */
 function MainPanel({
   bottom,
@@ -299,11 +305,13 @@ function MainPanel({
   which = "mainPanel",
   aspect = 250 / PANEL_W,
   hudGone = false,
+  freeHeight = false,
 }: {
   bottom: number;
   children: React.ReactNode;
   which?: "mainPanel" | "hudPanel";
   aspect?: number;
+  freeHeight?: boolean;
   /** The HUD is in its own window and nothing else is in this panel: the panel steps out of the layout. */
   hudGone?: boolean;
 }) {
@@ -312,27 +320,32 @@ function MainPanel({
   const setSettings = useApp((s) => s.setSettings);
   const hidden = useApp((s) => s.settings.minimized.includes(which));
   const box = useRef<HTMLDivElement>(null);
-  const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null);
-  const g = saved ?? PANEL_HOME[which];
+  type Geo = { x: number; y: number; w: number; h?: number };
+  const [live, setLive] = useState<Geo | null>(null);
+  const g: Geo = saved ?? PANEL_HOME[which];
   const w = Math.max(PANEL_MIN_W, g.w);
+  // Only a free-height panel has a height of its own; the others follow their content.
+  const h0 = freeHeight ? Math.max(PANEL_MIN_H, g.h ?? (saved ? Math.round(w * OLD_HUD_ASPECT) : HUD_PANEL_H)) : undefined;
   // The layout manager keeps it inside the view and clear of everything else.
   const spot = useFloating(which, box, { at: g, size: { w }, order: ORDER[which], bias: VERTICAL, off: hidden || hudGone });
 
   // While dragging, only keep it inside the view.
-  const clamp = (x: number, y: number, w: number) => {
+  const clamp = (x: number, y: number, w: number, fh?: number): Geo => {
     const parent = box.current?.offsetParent as HTMLElement | null;
-    if (!parent) return { x, y, w };
+    if (!parent) return { x, y, w, h: fh };
     w = Math.max(PANEL_MIN_W, Math.min(w, parent.clientWidth - 8));
+    if (fh !== undefined) fh = Math.max(PANEL_MIN_H, Math.min(fh, parent.clientHeight - bottom - y - 8));
     const h = box.current?.offsetHeight ?? 0;
     return {
       x: Math.max(0, Math.min(x, parent.clientWidth - w)),
       y: Math.max(0, Math.min(y, Math.max(0, parent.clientHeight - bottom - Math.min(h, 120)))),
       w,
+      h: fh,
     };
   };
-  const p = live ?? (spot ? { x: spot.x, y: spot.y, w } : { x: g.x, y: g.y, w });
+  const p: Geo = live ?? (spot ? { x: spot.x, y: spot.y, w, h: h0 } : { x: g.x, y: g.y, w, h: h0 });
 
-  const track = (e: React.PointerEvent, next: (dx: number, dy: number) => { x: number; y: number; w: number }) => {
+  const track = (e: React.PointerEvent, next: (dx: number, dy: number) => Geo) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -347,9 +360,9 @@ function MainPanel({
       window.removeEventListener("pointerup", up);
       setLive(null);
       // Dropped on something else: slide to the nearest free spot, and keep that.
-      const h = ((box.current?.offsetHeight ?? 0) * last.w) / Math.max(1, p.w);
+      const h = last.h ?? ((box.current?.offsetHeight ?? 0) * last.w) / Math.max(1, p.w);
       const r = settle(which, { ...last, h }, VERTICAL);
-      setSettings({ [which]: { x: Math.round(r.x), y: Math.round(r.y), w: last.w } });
+      setSettings({ [which]: { x: Math.round(r.x), y: Math.round(r.y), w: last.w, ...(last.h !== undefined && { h: Math.round(last.h) }) } });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -360,13 +373,13 @@ function MainPanel({
     <div
       ref={box}
       className={`group absolute flex flex-col gap-2 z-600 ${live ? "" : "transition-[left,top] duration-150"}`}
-      style={{ left: p.x, top: p.y, width: p.w, maxHeight: `calc(100% - ${bottom + 20}px)` }}
+      style={{ left: p.x, top: p.y, width: p.w, height: p.h, maxHeight: `calc(100% - ${bottom + 20}px)` }}
     >
       <div
         data-drag-handle
         className="absolute start-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
         title={t("video.panelDrag")}
-        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w))}
+        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w, p.h))}
         onDoubleClick={() => setSettings({ [which]: null })}
       >
         <GripHorizontal size={12} />
@@ -377,7 +390,9 @@ function MainPanel({
         className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
         title={t("video.resize")}
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
-        onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect)))}
+        onPointerDown={(e) =>
+          track(e, (dx, dy) => (p.h !== undefined ? clamp(p.x, p.y, p.w + dx, p.h + dy) : clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect))))
+        }
       />
     </div>
   );
