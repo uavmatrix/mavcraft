@@ -636,6 +636,8 @@
     "noMatch": "No messages match the filter",
     "markRead": "Mark all read",
     "settings": "Message settings",
+    "popOut": "Open messages in their own window (the panel here hides until you close it)",
+    "window": "Messages",
     "every": "every {{s}} s",
     "source": {
       "autopilot": "Autopilot",
@@ -2351,7 +2353,8 @@
       "inspector": "Inspector",
       "shell": "Shell",
       "vehicle": "Vehicle",
-      "scripts": "Scripts"
+      "scripts": "Scripts",
+      "applog": "App log"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
@@ -2362,7 +2365,8 @@
       "inspector": "mavlink inspector messages rates hz show gcs sent outgoing sysid compid component",
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board",
-      "scripts": "lua scripts scripting applets editor scr_enable restart"
+      "scripts": "lua scripts scripting applets editor scr_enable restart",
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console"
     },
     "palette": {
       "newestLog": "Download newest log",
