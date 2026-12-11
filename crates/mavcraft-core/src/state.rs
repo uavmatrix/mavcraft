@@ -267,7 +267,24 @@ pub struct VehicleState {
     /// MISSION_CURRENT.mission_id (a checksum of the plan), when sent (PX4,
     /// newer ArduPilot); a change means the plan changed.
     mission_id: u32,
+    /// Which message set the heading last, and when (see `take_heading`).
+    heading_from: Option<(HeadingSrc, Instant)>,
 }
+
+/// Where the heading comes from, best first. ArduPilot and PX4 send the same
+/// yaw in all three, but some autopilots fill VFR_HUD.heading with the course
+/// over ground, which wanders all over the compass while hovering. Taking
+/// every message as it came made the heading flip between the two and the
+/// HUD tape and map icon spin.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum HeadingSrc {
+    VfrHud,
+    Attitude,
+    GlobalPosition,
+}
+
+/// A better heading source stays in charge until it has been quiet this long.
+const HEADING_SRC_STALE: Duration = Duration::from_secs(3);
 
 impl Default for VehicleState {
     fn default() -> Self {
@@ -330,7 +347,21 @@ impl VehicleState {
             mission_cmds: Vec::new(),
             nav_checked: None,
             mission_id: 0,
+            heading_from: None,
         }
+    }
+
+    /// Whether a heading from `src` may replace the current one: only when no
+    /// better source has been heard lately.
+    fn take_heading(&mut self, src: HeadingSrc, now: Instant) -> bool {
+        let ok = match self.heading_from {
+            Some((best, at)) if best > src => now.saturating_duration_since(at) > HEADING_SRC_STALE,
+            _ => true,
+        };
+        if ok {
+            self.heading_from = Some((src, now));
+        }
+        ok
     }
 
     /// The vehicle now holds this flight plan (after an upload).
@@ -505,6 +536,10 @@ impl VehicleState {
                 t.system_status = h.system_status as u8;
             }
             MavMessage::ATTITUDE(a) => {
+                if a.yaw.is_finite() && self.take_heading(HeadingSrc::Attitude, now) {
+                    self.telemetry.heading = a.yaw.to_degrees().rem_euclid(360.0);
+                }
+                let t = &mut self.telemetry;
                 t.roll = a.roll;
                 t.pitch = a.pitch;
                 t.yaw = a.yaw;
@@ -513,10 +548,13 @@ impl VehicleState {
                 t.yawspeed = a.yawspeed;
             }
             MavMessage::VFR_HUD(v) => {
+                if self.take_heading(HeadingSrc::VfrHud, now) {
+                    // Some autopilots send -180..180; show 0..360 everywhere.
+                    self.telemetry.heading = (v.heading as f32).rem_euclid(360.0);
+                }
+                let t = &mut self.telemetry;
                 t.airspeed = v.airspeed;
                 t.groundspeed = v.groundspeed;
-                // Some autopilots send -180..180; show 0..360 everywhere.
-                t.heading = (v.heading as f32).rem_euclid(360.0);
                 t.throttle = v.throttle;
                 t.alt_msl = v.alt;
                 t.climb = v.climb;
@@ -526,9 +564,10 @@ impl VehicleState {
                 t.lon = p.lon as f64 / 1e7;
                 t.alt_rel = p.relative_alt as f32 / 1000.0;
                 t.has_position = p.lat != 0 || p.lon != 0;
-                if p.hdg != u16::MAX {
-                    t.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
+                if p.hdg != u16::MAX && self.take_heading(HeadingSrc::GlobalPosition, now) {
+                    self.telemetry.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
                 }
+                let t = &mut self.telemetry;
                 if t.has_home {
                     t.dist_to_home = haversine_m(t.lat, t.lon, t.home_lat, t.home_lon) as f32;
                 }
@@ -943,6 +982,67 @@ mod tests {
         );
         v.apply(1, &with_id(2, 8));
         assert_eq!(v.telemetry.nav_command, 0, "another plan, same length");
+    }
+
+    #[test]
+    fn heading_ignores_vfr_hud_course_when_yaw_is_sent() {
+        use mavlink::dialects::ardupilotmega::{
+            ATTITUDE_DATA, GLOBAL_POSITION_INT_DATA, VFR_HUD_DATA,
+        };
+        // A real autopilot hovering at yaw 233°: GLOBAL_POSITION_INT.hdg and
+        // ATTITUDE.yaw agree, VFR_HUD.heading carries a noisy course over
+        // ground. The heading must stay at 233° instead of flipping.
+        let mut v = VehicleState::new();
+        for (i, course) in [49i16, -161, 109, -64, 0, 116].into_iter().enumerate() {
+            v.apply(
+                0,
+                &MavMessage::ATTITUDE(ATTITUDE_DATA {
+                    yaw: 233f32.to_radians() - std::f32::consts::TAU,
+                    ..Default::default()
+                }),
+            );
+            assert!(
+                (v.telemetry.heading - 233.0).abs() < 0.1,
+                "{i}: {}",
+                v.telemetry.heading
+            );
+            v.apply(
+                1,
+                &MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                    hdg: 23296,
+                    ..Default::default()
+                }),
+            );
+            v.apply(
+                2,
+                &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                    heading: course,
+                    ..Default::default()
+                }),
+            );
+            assert!(
+                (v.telemetry.heading - 232.96).abs() < 0.01,
+                "{i}: {}",
+                v.telemetry.heading
+            );
+        }
+        // No hdg in GLOBAL_POSITION_INT (UINT16_MAX): ATTITUDE yaw still wins.
+        let mut v = VehicleState::new();
+        v.apply(
+            0,
+            &MavMessage::ATTITUDE(ATTITUDE_DATA {
+                yaw: 1.0,
+                ..Default::default()
+            }),
+        );
+        v.apply(
+            1,
+            &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                heading: 10,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.heading - 57.2958).abs() < 0.01);
     }
 
     #[test]
