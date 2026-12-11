@@ -829,6 +829,7 @@ function buildItems(
       },
     });
   }
+  out.push({ id: "shortcuts", group: "settings", label: t("app.showShortcuts"), crumb: t("drawer.help"), keywords: "keys keyboard shortcuts hotkeys bindings ?", key: "?", run: () => s.set({ shortcutsOpen: true }) });
   out.push({ id: "fs", group: "settings", label: t("palette.failsafe"), crumb: t("drawer.safety"), keywords: "fs failsafe battery batt radio rc gcs rtl fence", run: drawer("safety") });
 
   // Vehicle commands: every one goes through guard() and its confirm, as from the buttons.

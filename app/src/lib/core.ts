@@ -280,6 +280,9 @@ export interface Telemetry {
   gps_lat: number;
   gps_lon: number;
   has_gps_pos: boolean;
+  /** GPS receiver altitude above MSL (m, GPS_RAW_INT) and whether a 3D fix gave it. */
+  gps_alt?: number;
+  has_gps_alt?: boolean;
   gps_fix: number;
   gps_sats: number;
   gps_hdop: number;
@@ -296,6 +299,10 @@ export interface Telemetry {
   has_battery_temp: boolean;
   /** °C */
   battery_temp: number;
+  /** SCALED_PRESSURE static pressure, hPa; 0 until the vehicle sends it (older cores: missing). */
+  press_abs?: number;
+  /** Barometer temperature, °C. */
+  press_temp?: number;
   home_lat: number;
   home_lon: number;
   home_alt: number;
@@ -1379,6 +1386,10 @@ export const core = {
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
   /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */
   planOpen: () => invoke<Opened | null>("plan_open"),
+  /** Read a mission file opened with the app (Explorer, Finder, "Open with"). */
+  planOpenPath: (path: string) => invoke<Opened>("plan_open_path", { path }),
+  /** Windows: open Settings › Default apps on this app's page; false elsewhere. */
+  openDefaultAppsSettings: () => invoke<boolean>("open_default_apps_settings"),
   /** Save as QGC .plan (with fence and rally) or .waypoints, by the extension picked. */
   planSave: (items: MissionItem[], fence?: PlanFence, rally?: RallyPoint[], vehicle?: { autopilot: number; mav_type: number }) =>
     invoke<boolean>("plan_save", { items, fence, rally, vehicle }),
@@ -1420,6 +1431,8 @@ export const core = {
   // servo, relay and aux functions
   /** Output `channel` is 1-based. */
   setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),
+  /** PX4 offboard actuator `index` (1..6) to `value` in -1..1 (MAV_CMD_DO_SET_ACTUATOR). */
+  setActuator: (index: number, value: number) => invoke<void>("set_actuator", { index, value }),
   /** `instance` is 0-based, as ArduPilot numbers relays. */
   setRelay: (instance: number, on: boolean) => invoke<void>("set_relay", { instance, on }),
   /** `position`: 0 low, 1 middle, 2 high. */

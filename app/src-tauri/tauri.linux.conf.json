@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "fileAssociations": [
+      { "ext": ["tlog"], "mimeType": "application/x-mavlink-tlog" },
+      { "ext": ["bin"], "mimeType": "application/x-ardupilot-dataflash" },
+      { "ext": ["ulg"], "mimeType": "application/x-px4-ulog" },
+      { "ext": ["plan"], "mimeType": "application/x-qgc-plan" },
+      { "ext": ["waypoints"], "mimeType": "application/x-mission-waypoints" }
+    ],
+    "linux": {
+      "deb": {
+        "depends": [],
+        "desktopTemplate": "linux/main.desktop",
+        "files": { "/usr/share/mime/packages/mavcraft.xml": "linux/mavcraft-mime.xml" }
+      },
+      "rpm": {
+        "desktopTemplate": "linux/main.desktop",
+        "files": { "/usr/share/mime/packages/mavcraft.xml": "linux/mavcraft-mime.xml" }
+      }
+    }
+  }
+}

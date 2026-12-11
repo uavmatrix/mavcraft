@@ -1,0 +1,31 @@
+{
+  "level": "Level",
+  "filters": {
+    "all": "All",
+    "info": "Info+",
+    "warn": "Warnings+",
+    "error": "Errors"
+  },
+  "search": "Search the log",
+  "counts": "{{lines}} lines · {{warnings}} warn · {{errors}} error",
+  "countsTip": "In the lines this view holds (newest 5000).",
+  "pause": "Pause",
+  "resume": "Resume",
+  "pauseTip": "Stop adding new lines so you can read",
+  "resumeTip": "Catch up and keep adding new lines",
+  "copy": "Copy",
+  "copyTip": "Copy the lines shown (filter and search applied)",
+  "copied": "Copied {{count}} log lines",
+  "clearTip": "Clear this view (the log file is kept)",
+  "noMatch": "No lines match.",
+  "older": "{{count}} older matching lines not drawn. Copy takes them all.",
+  "latest": "Jump to latest",
+  "export": "Export",
+  "exportTip": "Save to a file",
+  "exportShown": "Lines shown ({{count}}) as .txt",
+  "exportFile": "Whole log file",
+  "exported": "Saved {{path}}",
+  "exportFailed": "Could not save: {{error}}",
+  "exportText": "Rows shown as text (.txt)",
+  "exportCsv": "Rows shown as CSV (.csv)"
+}

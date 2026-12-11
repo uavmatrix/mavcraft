@@ -6,7 +6,7 @@
   "hours_one": "{{count}} hour",
   "hours_other": "{{count}} hours",
   "flight": "this flight (until disarmed)",
-  "safetyNote": "Safety alarm: it can be silenced for {{max}} minutes at most.",
+  "safetyNote": "Safety alarm: while armed it can be silenced for {{max}} minutes at most.",
   "anyVehicle": "Any vehicle",
   "silencedLeft": "Silenced, {{left}} left",
   "silencedFlight": "Silenced until disarmed",
@@ -24,6 +24,7 @@
   "title": "Silenced for now",
   "none": "None. Right-click a pop-up or a row in Messages to silence it for a while.",
   "allVehicles": "all vehicles",
-  "criticalNote": "Critical message: it can be silenced for {{max}} minutes at most.",
-  "done": "Silenced for {{what}}: {{text}}"
+  "done": "Silenced for {{what}}: {{text}}",
+  "benchNote": "Safety alarm: any silence ends as soon as this vehicle arms.",
+  "popupsOff": "Turn off pop-ups…"
 }

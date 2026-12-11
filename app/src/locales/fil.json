@@ -3136,7 +3136,6 @@
     "auxAdd": "Magdagdag ng hilera",
     "auxRemove": "Alisin ang hilerang ito",
     "auxHelp": "Pinapatakbo ang RC aux function (RCn_OPTION) na para bang nasa Low, Mid, o High ang switch nito. Naka-save para sa sasakyang ito ang mga hilera.",
-    "px4": "Para sa ArduPilot ang kontrol ng servo at relay. Sa PX4, gamitin ang Setup > Actuators para subukan ang mga output.",
     "auxNotHere": "{{name}} (wala sa sasakyang ito)"
   },
   "preflight": {

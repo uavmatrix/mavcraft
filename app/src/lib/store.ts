@@ -5,7 +5,7 @@ import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
-import { findSilence } from "./silence";
+import { findSilence, mustPopUp } from "./silence";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
@@ -186,8 +186,11 @@ export interface Settings {
   panelTemplates: PanelTemplate[];
   /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
   mainPanel: { x: number; y: number; w: number } | null;
-  /** The standalone HUD panel (HUD overlay off): position and width (null = under the main panel). */
-  hudPanel: { x: number; y: number; w: number } | null;
+  /**
+   * The standalone HUD panel (HUD overlay off): position, width and height (null = under the
+   * main panel). Its height is free; saves from before had none and keep their old shape.
+   */
+  hudPanel: { x: number; y: number; w: number; h?: number } | null;
   planOpen: boolean;
   planH: number;
   /** Cruise speed for ETA, m/s. */
@@ -514,6 +517,8 @@ export interface Toast {
   raw: string;
   sysid: number | null;
   severity: number;
+  /** An autopilot text (its pop-ups follow the autopilot setting). */
+  autopilot?: boolean;
 }
 
 export interface ToastOptions {
@@ -597,6 +602,8 @@ export interface AppStore {
   appDrawer: DrawerId | null;
   appDrawerPinned: boolean;
   paletteOpen: boolean;
+  /** The keyboard shortcuts dialog (opened by ?, the Help drawer or the palette). */
+  shortcutsOpen: boolean;
   videoState: string;
   /** The last recording stopped on an error; cleared when a recording starts. */
   recordFailed: boolean;
@@ -672,6 +679,7 @@ export const useApp = create<AppStore>((set, get) => ({
   appDrawer: null,
   appDrawerPinned: false,
   paletteOpen: false,
+  shortcutsOpen: false,
   videoState: "video.off",
   recordFailed: false,
   videoDetail: null,
@@ -705,12 +713,15 @@ export const useApp = create<AppStore>((set, get) => ({
     const prefs = useMessagePrefs.getState();
     const raw = o?.raw ?? text;
     const sysid = o?.sysid ?? null;
+    // Pop-ups turned off or below the level: listed above only. A safety alarm
+    // from an armed vehicle pops up whatever the setting (never hidden in flight).
+    const pops = popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || mustPopUp(severity, raw, sysid);
     // Silenced for a while: listed above, but no pop-up.
-    if (!popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || isMuted(raw) || findSilence(raw, sysid)) return;
+    if (!pops || isMuted(raw) || findSilence(raw, sysid)) return;
     // The same text while it is still up: count it instead of stacking a copy.
     const same = get().toasts.find((x) => x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;
-    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity };
+    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
     set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(-3), next] });
     clearTimeout(toastTimers.get(id));
     const secs = toastSeconds(kind);

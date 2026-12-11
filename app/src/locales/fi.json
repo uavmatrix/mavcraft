@@ -3136,7 +3136,6 @@
     "auxAdd": "Lisää rivi",
     "auxRemove": "Poista tämä rivi",
     "auxHelp": "Suorittaa RC-aputoiminnon (RCn_OPTION) ikään kuin sen kytkin olisi Alas-, Keski- tai Ylös-asennossa. Rivit tallennetaan tälle kulkuneuvolle.",
-    "px4": "Servo- ja releohjaus on ArduPilotille. PX4:ssä testaa lähdöt kohdasta Asetukset > Toimilaitteet.",
     "auxNotHere": "{{name}} (ei tällä kulkuneuvolla)"
   },
   "preflight": {
