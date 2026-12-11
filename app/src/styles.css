@@ -651,3 +651,5 @@ html[data-mobile] .btn { min-height: 36px; }
 html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
 /* Touch has no hover: the floating panels' drag handle is always shown, and bigger. */
 html[data-mobile] [data-drag-handle] { opacity: 1; height: 22px; top: -12px; }
+/* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
+html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }

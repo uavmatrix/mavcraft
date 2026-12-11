@@ -1,5 +1,6 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { isPhone } from "../lib/platform";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -640,7 +641,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
           <Map3D editable={editable} />
         </Suspense>
       )}
-      <View3DBar editable={editable} windowed={windowed} />
+      {/* A phone keeps the map clear: no 2D/3D switch or heading legend. */}
+      {!isPhone && <View3DBar editable={editable} windowed={windowed} />}
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute start-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
@@ -653,7 +655,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         <span className="text-muted" />
         <b className="text-fg font-semibold" />
       </div>
-      {!in3d && <HeadingLegend />}
+      {!in3d && !isPhone && <HeadingLegend />}
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d ? "hidden" : ""}`}>

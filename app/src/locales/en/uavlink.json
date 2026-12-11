@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Scan the QR code on the drone's Remote Access page (UAVcast) to connect.",
+  "scan": {
+    "button": "Scan QR",
+    "denied": "Camera access is off. Allow it for this app in Android settings to scan QR codes.",
+    "notDrone": "That QR code is not a UAVcast drone. Scan the one on the drone's Remote Access page."
+  },
   "section": "UAVcast direct link",
   "sectionSummary": "Over 4G/5G by Connect ID",
   "help": "Reach a vehicle running UAVcast-Pro over 4G/5G or any other network, with no port forwarding or VPN. In UAVcast, open Ground Control Stations, turn on Direct link and copy the vehicle's Connect ID.",

@@ -51,6 +51,7 @@ export function FlyView() {
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
+  const armed = s.t?.armed ?? false;
   // Everything floating over the view is placed by lib/placement.ts.
   const root = useRef<HTMLDivElement>(null);
   usePlacementRoot(root, logH);
@@ -138,7 +139,7 @@ export function FlyView() {
           </div>
         </div>
         {/* The fleet rides under the HUD, so it moves with the panel. */}
-        {fleetShown && (
+        {fleetShown && !isPhone && (
           <div className="mt-2">
             <FleetPanel />
           </div>
@@ -164,10 +165,12 @@ export function FlyView() {
       {/* A phone shows one camera at a time (Cam chip, swipe); a tablet keeps the tiles. */}
       {!replaying && !isPhone && <VideoTiles bottom={logH} />}
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
-      <GadgetLayer />
+      {/* Phone: no gadgets over the view; the HUD and the top bar carry the numbers. */}
+      {!isPhone && <GadgetLayer />}
       {!isMobile && <MapWindowButton />}
-      {!replaying && <FlightStrip />}
-      <AddGadgetButton beside />
+      {/* Phone: the in-flight buttons only while armed. */}
+      {!replaying && (!isPhone || armed) && <FlightStrip />}
+      {!isPhone && <AddGadgetButton beside />}
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
       <Messages />

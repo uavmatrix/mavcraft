@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockedByViewOnly, phoneSized } from "./platform";
+import { blockedByViewOnly, mobileDefaultsSince, phoneSized } from "./platform";
 
 describe("platform", () => {
   it("tells a phone from a tablet by its short side", () => {
@@ -13,5 +13,9 @@ describe("platform", () => {
     expect(blockedByViewOnly(el(true), false)).toBe(false);
     expect(blockedByViewOnly(el(false), true)).toBe(false);
     expect(blockedByViewOnly(null, true)).toBe(false);
+  });
+  it("applies each phone default once", () => {
+    expect(mobileDefaultsSince(0)).toEqual({ teleStrip: false });
+    expect(mobileDefaultsSince(1)).toEqual({});
   });
 });

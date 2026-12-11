@@ -22,6 +22,22 @@ export function parseConnectId(text: string): string | null {
   return /^[0-9a-f]{64}$/.test(id) ? id : null;
 }
 
+/**
+ * What a drone's QR code carries (UAVcast Remote Access page):
+ * `uavcast-link:<connect id>?name=<board name>`. A bare Connect ID works too.
+ * Approval is unchanged: the drone's owner still approves this ground station.
+ */
+export function parseConnectQr(text: string): { id: string; name: string } | null {
+  const t = text.trim();
+  const m = /^uavcast-link:([0-9a-fA-F]{64})(?:\?(.*))?$/.exec(t);
+  if (!m) {
+    const id = parseConnectId(t);
+    return id ? { id, name: "" } : null;
+  }
+  const name = new URLSearchParams(m[2] ?? "").get("name") ?? "";
+  return { id: m[1].toLowerCase(), name: name.slice(0, 60) };
+}
+
 /** "a3f9…e1c07b2d": enough to tell IDs apart at a glance. */
 export const shortId = (id: string) => `${id.slice(0, 4)}…${id.slice(-8)}`;
 

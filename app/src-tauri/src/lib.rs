@@ -1750,6 +1750,9 @@ pub fn run() {
     // for ureq and the updater (mavcraft_core::tls).
     mavcraft_core::tls::install_crypto_provider();
     let builder = tauri::Builder::default();
+    // Phone/tablet: scan a drone's QR code to connect.
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())

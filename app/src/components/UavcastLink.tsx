@@ -3,13 +3,15 @@
 // a UAVmatrix server until the user connects or asks for this computer's ID.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Globe, LayoutDashboard, Link2, Trash2, Video } from "lucide-react";
+import { Check, Copy, Globe, LayoutDashboard, Link2, ScanLine, Trash2, Video } from "lucide-react";
 import { core } from "../lib/core";
 import { connectTo } from "../lib/connectTo";
 import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { makeMain } from "../lib/video";
+import { isMobile } from "../lib/platform";
+import { scanDroneQr } from "../lib/qrScan";
 import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
@@ -121,14 +123,42 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   return (
     <div className="px-3 pt-1 pb-2">
       <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help")}</p>
-      <input
-        className="input w-full num text-xs"
-        placeholder={t("uavlink.idPlaceholder")}
-        aria-label={t("uavlink.connectId")}
-        spellCheck={false}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <div className="flex gap-2">
+        <input
+          className="input flex-1 min-w-0 num text-xs"
+          placeholder={t("uavlink.idPlaceholder")}
+          aria-label={t("uavlink.connectId")}
+          spellCheck={false}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        {/* Phone/tablet: scan the QR code on the drone's Remote Access page. */}
+        {isMobile && (
+          <button
+            className="btn btn-primary h-8 gap-1.5 shrink-0"
+            data-touch
+            data-scan-qr
+            disabled={busy}
+            title={t("uavlink.scanHelp")}
+            onClick={async () => {
+              const r = await scanDroneQr();
+              if (typeof r === "string") {
+                if (r !== "cancelled") s.toast(r === "denied" ? "warn" : "error", t(`uavlink.scan.${r}`));
+                return;
+              }
+              setBusy(true);
+              await connectDrone(r.id, name || r.name);
+              setBusy(false);
+              setText("");
+              setName("");
+              onDone?.();
+            }}
+          >
+            <ScanLine size={14} />
+            {t("uavlink.scan.button")}
+          </button>
+        )}
+      </div>
       {text.trim() && !id && <p className="pt-1 text-[10.5px] text-bad">{t("uavlink.badId")}</p>}
       <div className="flex gap-2 pt-1.5">
         <input className="input flex-1 text-xs" placeholder={t("uavlink.namePlaceholder")} aria-label={t("uavlink.name")} value={name} onChange={(e) => setName(e.target.value)} />

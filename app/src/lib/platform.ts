@@ -4,7 +4,7 @@
 // `isMobile` / `isPhone` for what a phone does differently (one video at a
 // time, no pop-out windows, no in-app updates).
 
-import { useApp } from "./store";
+import { useApp, type Settings as AppSettings } from "./store";
 import { refuseViewOnly } from "./safety";
 
 /** True in the Android app (and an Android browser previewing the UI). */
@@ -27,6 +27,20 @@ export function blockedByViewOnly(target: EventTarget | null, viewOnly: boolean)
   return !!el?.closest?.("[data-action]");
 }
 
+const MOBILE_DEFAULTS_KEY = "mavcraft.mobileDefaults";
+
+/** Phone/tablet defaults, in the order they were added (index + 1 = version). */
+const MOBILE_DEFAULTS: Partial<AppSettings>[] = [
+  // v1: the Fly view's telemetry strip covers the video on a small screen
+  // (the HUD already shows those values). It can be turned on again.
+  { teleStrip: false },
+];
+
+/** The defaults an install at version `v` hasn't had yet, merged. */
+export function mobileDefaultsSince(v: number): Partial<AppSettings> {
+  return Object.assign({}, ...MOBILE_DEFAULTS.slice(Math.max(0, v)));
+}
+
 let started = false;
 
 /** Mark the page for mobile CSS and keep the view only state on <html>. */
@@ -39,6 +53,11 @@ export function startPlatform() {
     // First start on a phone or tablet: video first (layout A), map in the
     // corner, messages folded to their one-line strip.
     if (!localStorage.getItem("mavcraft.settings")) useApp.getState().setSettings({ mainView: "video", logOpen: false });
+    // Phone/tablet defaults added later, applied once to installs that predate them.
+    const v = Number(localStorage.getItem(MOBILE_DEFAULTS_KEY) ?? 0);
+    const patch = mobileDefaultsSince(v);
+    if (Object.keys(patch).length) useApp.getState().setSettings(patch);
+    localStorage.setItem(MOBILE_DEFAULTS_KEY, String(MOBILE_DEFAULTS.length));
   }
   if (isPhone) root.dataset.phone = "";
   const mark = (on: boolean) => (on ? (root.dataset.viewOnly = "") : delete root.dataset.viewOnly);
