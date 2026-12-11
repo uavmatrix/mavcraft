@@ -653,3 +653,42 @@ html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
 html[data-mobile] [data-drag-handle] { opacity: 1; height: 22px; top: -12px; }
 /* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
 html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }
+
+/*
+  Resize edges (drawers, message log, Plan mission dock). The edge is a wide, invisible hit area
+  on the panel border with a grip pill in its middle. The pill has its own background, border and
+  shadow so it reads on the panel, on the map and in both themes; hover, focus and dragging turn
+  it and a line along the whole edge to the accent colour.
+*/
+.resize-edge { position: absolute; z-index: 10; touch-action: none; }
+.resize-edge[data-axis="x"] { top: 0; bottom: 0; width: 12px; cursor: col-resize; }
+.resize-edge[data-axis="y"] { left: 0; right: 0; height: 12px; cursor: row-resize; }
+.resize-edge:focus-visible { outline: none; }
+/* The accent line along the edge, shown while hovering or dragging. */
+.resize-edge::before {
+  content: ""; position: absolute; background: var(--primary); opacity: 0; transition: opacity 120ms;
+}
+.resize-edge[data-axis="x"]::before { top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; }
+.resize-edge[data-axis="y"]::before { left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; }
+.resize-grip {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  border-radius: 999px; background: var(--raised);
+  border: 1px solid color-mix(in oklab, var(--fg) 28%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: background-color 120ms, border-color 120ms, width 120ms, height 120ms;
+}
+.resize-edge[data-axis="x"] .resize-grip { width: 8px; height: 40px; flex-direction: column; }
+.resize-edge[data-axis="y"] .resize-grip { height: 8px; width: 40px; flex-direction: row; }
+.resize-grip > i { display: block; width: 3px; height: 3px; border-radius: 50%; background: var(--muted); }
+.resize-edge:hover::before, .resize-edge:focus-visible::before, .resize-edge[data-active]::before { opacity: 0.55; }
+.resize-edge:hover .resize-grip, .resize-edge:focus-visible .resize-grip, .resize-edge[data-active] .resize-grip {
+  background: var(--primary); border-color: var(--primary);
+}
+.resize-edge[data-axis="x"]:hover .resize-grip, .resize-edge[data-axis="x"]:focus-visible .resize-grip, .resize-edge[data-axis="x"][data-active] .resize-grip { height: 52px; }
+.resize-edge[data-axis="y"]:hover .resize-grip, .resize-edge[data-axis="y"]:focus-visible .resize-grip, .resize-edge[data-axis="y"][data-active] .resize-grip { width: 52px; }
+.resize-edge:hover .resize-grip > i, .resize-edge:focus-visible .resize-grip > i, .resize-edge[data-active] .resize-grip > i { background: var(--primary-fg); }
+@media (prefers-reduced-motion: reduce) {
+  .resize-edge::before, .resize-grip { transition: none; }
+}

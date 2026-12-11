@@ -17,6 +17,7 @@ import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
+import { ResizeGrip } from "../components/ResizeGrip";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { useLowLegs } from "../lib/clearance";
@@ -583,8 +584,12 @@ function prevPos(items: MissionItem[], i: number) {
 }
 
 function ResizeHandle({ height, onChange }: { height: number; onChange: (h: number) => void }) {
+  const [active, setActive] = useState(false);
   const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
     e.preventDefault();
+    setActive(true);
+    document.body.style.cursor = "row-resize";
     const y0 = e.clientY;
     const h0 = height;
     const parent = (e.currentTarget as HTMLElement).closest("section")?.parentElement;
@@ -593,11 +598,17 @@ function ResizeHandle({ height, onChange }: { height: number; onChange: (h: numb
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      document.body.style.cursor = "";
+      setActive(false);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  return <div className="absolute start-0 end-0 -top-1 h-2 cursor-ns-resize z-20 hover:bg-primary/40" onPointerDown={onDown} />;
+  return (
+    <div className="resize-edge top-[-6px] z-20" data-axis="y" data-active={active ? "" : undefined} onPointerDown={onDown}>
+      <ResizeGrip />
+    </div>
+  );
 }
 
 /** A number field that commits on Enter or blur, so typing doesn't thrash the map. */

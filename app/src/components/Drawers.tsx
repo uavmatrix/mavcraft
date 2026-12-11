@@ -6,6 +6,7 @@ import { LanguagePicker } from "./LanguagePicker";
 import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
+import { ResizeGrip } from "./ResizeGrip";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
@@ -238,7 +239,9 @@ export function Drawer({ side }: { side: DrawerSide }) {
         aria-valuenow={width}
         tabIndex={0}
         title={t("drawer.resize")}
-        className={`group absolute top-0 bottom-0 w-2 cursor-col-resize z-10 hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-hidden ${left ? "end-0 me-[-4px]" : "start-0 ms-[-4px]"}`}
+        data-axis="x"
+        data-active={liveWidth !== null ? "" : undefined}
+        className={`resize-edge ${left ? "end-0 me-[-6px]" : "start-0 ms-[-6px]"}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, w: width, last: width };
@@ -266,12 +269,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           commitWidth(clampWidth(width + grow * (e.key === "ArrowRight" ? 16 : -16)));
         }}
       >
-        {/* Grip dots: subtle at rest, brighter on hover or focus. */}
-        <span className="pointer-events-none absolute start-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col gap-[3px] opacity-35 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span key={i} className="block w-[3px] h-[3px] rounded-full bg-dim group-hover:bg-primary" />
-          ))}
-        </span>
+        <ResizeGrip />
       </div>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
