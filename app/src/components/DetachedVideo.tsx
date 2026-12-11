@@ -8,6 +8,7 @@ import { CircleDot, Eye, EyeOff, Maximize, Square } from "lucide-react";
 import { useApp } from "../lib/store";
 import { canRecord, toggleRecording } from "../lib/video";
 import { VideoView } from "./VideoView";
+import { useWindowTitle, VideoTitle } from "./VideoTitle";
 import { PopoutShell, toggleFullscreen } from "./WindowShell";
 
 export function DetachedVideo({ url }: { url: string }) {
@@ -17,6 +18,8 @@ export function DetachedVideo({ url }: { url: string }) {
   const recording = useApp((s) => !!s.recording[url]);
   const hudOn = useApp((s) => s.settings.videoWindowHud);
   const setHudOn = (on: boolean) => setSettings({ videoWindowHud: on });
+  // The window's own title follows the stream's name ("DF3 · Camera 1"), for the taskbar.
+  useWindowTitle(url);
 
   // H is the video window's HUD, not the main window's HUD setting.
   const claimKey = useCallback((e: KeyboardEvent) => {
@@ -34,6 +37,7 @@ export function DetachedVideo({ url }: { url: string }) {
         <VideoView url={url} hud={hudOn ? (hud === "off" ? "full" : hud) : "off"} standalone />
       </div>
       <div className="absolute inset-x-0 top-0 h-8 flex items-center justify-end gap-1 px-2 bg-black/80 z-10" onDoubleClick={(e) => e.stopPropagation()}>
+        <VideoTitle url={url} hudOver={hudOn} />
         {canRecord(url) && (
           <button className={`${btn} ${recording ? "text-[#ef4444]!" : ""}`} title={t(recording ? "video.stopRecord" : "video.record")} onClick={() => void toggleRecording(url)}>
             {recording ? <Square size={12} /> : <CircleDot size={13} />}

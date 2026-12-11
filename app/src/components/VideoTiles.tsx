@@ -6,6 +6,7 @@ import { CircleDot, ExternalLink, Maximize2, Minus, Square, X } from "lucide-rea
 import { create } from "zustand";
 import { useApp, type VideoTile } from "../lib/store";
 import { canRecord, DEMO_CAMERA_2, detachVideo, makeMain, removeVideoTile, setMinimized, toggleRecording } from "../lib/video";
+import { SourceName } from "./SourceName";
 import { VideoView } from "./VideoView";
 import { ORDER, settle, useFloating } from "../lib/placement";
 
@@ -137,7 +138,11 @@ function Tile({
         onDoubleClick={() => !demo && makeMain(tile.url)}
         title={demo ? undefined : t("video.tileHint")}
       >
-        <span className="num text-[10.5px] text-muted truncate flex-1">{demo ? t("demo.camera2") : tile.url}</span>
+        {demo ? (
+          <span className="text-[10.5px] text-muted truncate flex-1">{t("demo.camera2")}</span>
+        ) : (
+          <SourceName url={tile.url} className="text-[11px] text-white/85 flex-1" />
+        )}
         {demo ? (
           <BarBtn title={t("video.closeTile")} onClick={demo.onClose}>
             <X size={12} />

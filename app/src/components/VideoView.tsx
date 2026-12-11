@@ -13,6 +13,7 @@ import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import { VideoStats } from "./VideoStats";
+import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
@@ -35,6 +36,8 @@ interface Props {
   primary?: boolean;
   /** Shown in its own window: never replaced by the "detached" placeholder. */
   standalone?: boolean;
+  /** Name the stream's vehicle and camera in the corner (where no title bar does). */
+  label?: boolean;
 }
 
 /** A video that fails to render shows a message in its own area, not a black window. */
@@ -139,7 +142,7 @@ function SynthStream({ url, hud, compact = false }: Props) {
 /** Seconds without frames before a playing stream counts as stalled. */
 const STALL_S = 3;
 
-function Stream({ url, hud, compact = false, primary = true, standalone = false }: Props) {
+function Stream({ url, hud, compact = false, primary = true, standalone = false, label = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
   const [status, setStatus] = useState<{ code: string; detail?: string | null }>({ code: "video.connecting" });
@@ -308,8 +311,13 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} />
-      ) : playing && !compact && !isMjpeg && (
-        <div className="absolute start-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
+      ) : (
+        ((playing && !compact && !isMjpeg) || label) && (
+          <div className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
+            {label && <SourceName url={url} className="text-white/90" />}
+            {playing && !compact && !isMjpeg && <span className="num shrink-0">{fps} fps</span>}
+          </div>
+        )
       )}
     </div>
   );

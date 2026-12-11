@@ -31,6 +31,7 @@ import {
   RectangleHorizontal,
   RotateCcw,
   Square,
+  Tag,
   Usb,
   Video,
 } from "lucide-react";
@@ -59,10 +60,13 @@ import {
   toggleRecordingAnywhere,
   MAX_STREAMS,
   recentSources,
+  sourceName,
 } from "../lib/video";
 import { DEFAULT_HFOV, FOV_CHOICES, setTapAim, setTapAimBinding } from "../lib/tapAim";
 import { usePayload, sameRef, refOf } from "../lib/payload";
-import { vehicleName } from "../lib/fleet";
+import { useFleet, vehicleName } from "../lib/fleet";
+import { cameraName, NO_VEHICLE, setVideoName, setVideoVehicle, streamKey, videoOwner } from "../lib/videoOwner";
+import { VehicleTag } from "./VideoTitle";
 import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
 import { isSynthView, SYNTH_VIEW, useSynth } from "../lib/synthView";
@@ -87,6 +91,56 @@ function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
           {`${f.w}×${f.h} · ${f.fps} fps`}
         </Item>
       ))}
+    </Sub>
+  );
+}
+
+/** Name a stream and say which vehicle it comes from (when that can't be worked out, or is wrong). */
+function StreamOwnerSub({ url, done }: { url: string; done: () => void }) {
+  const { t } = useTranslation();
+  const vehicles = useFleet((f) => f.vehicles);
+  const picked = useApp((s) => s.settings.videoVehicle[streamKey(url)]);
+  const ownName = useApp((s) => s.settings.videoNames[streamKey(url)] ?? "");
+  const [name, setName] = useState(ownName);
+  useEffect(() => setName(ownName), [ownName]);
+  // What it would be without a pick of the user's.
+  const auto = videoOwner(url, { ignorePick: true });
+  const pick = (v: number | null) => {
+    setVideoVehicle(url, v);
+    done();
+  };
+  return (
+    <Sub icon={Tag} label={t("videoName.menu")}>
+      <Head>{t("videoName.name")}</Head>
+      <div className="px-3 pb-1.5">
+        <input
+          className="input h-7 w-full text-[12px]"
+          value={name}
+          maxLength={60}
+          placeholder={cameraName(url) ?? t("videoName.namePlaceholder")}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") {
+              setVideoName(url, name);
+              done();
+            } else if (e.key === "Escape") done();
+          }}
+          onBlur={() => name !== ownName && setVideoName(url, name)}
+        />
+      </div>
+      <Head>{t("videoName.vehicle")}</Head>
+      <Item icon={picked === undefined ? Check : Circle} onClick={() => pick(null)}>
+        <span className="truncate">{auto ? t("videoName.autoIs", { name: auto.name }) : t("videoName.auto")}</span>
+      </Item>
+      {vehicles.map((v) => (
+        <Item key={v.sysid} icon={picked === v.sysid ? Check : Circle} onClick={() => pick(v.sysid)}>
+          <VehicleTag sysid={v.sysid} />
+        </Item>
+      ))}
+      <Item icon={picked === NO_VEHICLE ? Check : Circle} onClick={() => pick(NO_VEHICLE)}>
+        {t("videoName.none")}
+      </Item>
     </Sub>
   );
 }
@@ -178,6 +232,16 @@ export function VideoMenu() {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {target && (
+        <div className="px-3 pt-1 pb-1.5 mb-1 border-b border-line">
+          <SourceName url={target} className="text-[12px] text-text font-medium max-w-full" />
+          {sourceName(target).named && (
+            <div className="num text-[10px] text-dim truncate" title={target}>
+              {target}
+            </div>
+          )}
+        </div>
+      )}
       <Item
         icon={target ? Square : Play}
         onClick={() => {
@@ -288,6 +352,7 @@ export function VideoMenu() {
           ))}
         </Sub>
       )}
+      {target && !isSynthView(target) && !/^demo:/i.test(target) && <StreamOwnerSub url={target} done={close} />}
       <Item icon={Activity} disabled={!target || /^(https?:|demo:|synthetic:)/i.test(target)} onClick={() => (target && setVideoStats(target, !statsShown), close())}>
         {t("video.stats.menu")}
         {statsShown && <Check size={13} className="ms-auto text-muted" />}

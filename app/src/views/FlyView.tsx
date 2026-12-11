@@ -10,6 +10,7 @@ import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
+import { HudTitle, VideoTitle } from "../components/VideoTitle";
 import { canRecord, DEMO_CAMERA, detachHud, detachVideo, setMinimized, toggleRecording } from "../lib/video";
 import { AddCameraButton } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
@@ -51,7 +52,7 @@ export function FlyView() {
   const root = useRef<HTMLDivElement>(null);
   usePlacementRoot(root, logH);
   const video = (compact: boolean) =>
-    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} />;
+    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} label={!compact && !demoCam} />;
   return (
     <div ref={root} className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
@@ -73,6 +74,14 @@ export function FlyView() {
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
+            {/* Which vehicle (and camera) this panel shows. */}
+            {videoMain || replaying ? (
+              <div className="flex-1" />
+            ) : videoOn && !demoCam ? (
+              <VideoTitle url={mainUrl} hudOver={hudMode !== "off"} className="ps-0.5" />
+            ) : (
+              <HudTitle className="ps-0.5" />
+            )}
             <MinButton id="mainPanel" />
             <AddCameraButton videoOn={videoOn} />
             {videoOn && !replaying && canRecord(mainUrl) && !s.detached.includes(mainUrl) && (
@@ -124,6 +133,7 @@ export function FlyView() {
               <Hud mode="full" />
             </div>
             <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
+              <HudTitle className="ps-0.5" />
               <MinButton id="hudPanel" />
               <HudPopOut />
             </div>

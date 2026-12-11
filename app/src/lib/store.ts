@@ -156,6 +156,10 @@ export interface Settings {
   videoTapAim: Record<string, TapAimBinding>;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
   videoSource: Record<string, string>;
+  /** Names the user gave streams ("Belly cam"), by stream URL. */
+  videoNames: Record<string, string>;
+  /** The vehicle a stream comes from, by stream URL, when the user said so (0: none). Otherwise it is worked out (lib/videoOwner.ts). */
+  videoVehicle: Record<string, number>;
   /** Container for new recordings. */
   recordFormat: "mp4" | "mov" | "mkv";
   /** Delete the oldest recordings when they use more than `recordMaxGB`. */
@@ -322,6 +326,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoLowLatency: true,
   videoWindowHud: false,
   videoAspect: {},
+  videoNames: {},
+  videoVehicle: {},
   videoStats: [],
   videoTapAim: {},
   videoSource: {},
