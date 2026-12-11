@@ -80,7 +80,7 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
     }
     const items = fence ? fenceToItems(g.zones, g.ret) : rallyToItems(g.rally);
     // An empty list clears what the vehicle has.
-    const p = items.length ? core.missionUpload(items, layer) : core.missionClear(layer);
+    const p: Promise<unknown> = items.length ? core.missionUpload(items, layer) : core.missionClear(layer);
     const ok = await run(p, fence ? "geofence.fenceWritten" : "geofence.rallyWritten", { count });
     if (ok !== undefined) g.set(fence ? { fenceDirty: false } : { rallyDirty: false });
   };

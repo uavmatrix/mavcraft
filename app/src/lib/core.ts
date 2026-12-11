@@ -315,6 +315,8 @@ export interface Telemetry {
   wp_current: number;
   /** MAV_CMD of the mission item being flown, 0 = not known. */
   nav_command: number;
+  /** The vehicle's id for the plan it holds (MISSION_CURRENT.mission_id), 0 when it sends none. */
+  mission_id?: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -451,6 +453,14 @@ export interface Resumed {
 
 /** Which list a mission transfer is about: the flight plan, the geofence or the rally points. */
 export type MissionKind = "mission" | "fence" | "rally";
+
+/** What a write left on the vehicle. */
+export interface MissionWritten {
+  /** Items written, home included. */
+  count: number;
+  /** The vehicle's id for the plan (MISSION_ACK opaque_id), 0 when it sends none. */
+  mission_id: number;
+}
 
 export interface MissionItem {
   seq: number;
@@ -1378,7 +1388,7 @@ export const core = {
   jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
   jsonOpen: () => invoke<string | null>("json_open"),
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
-  missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<void>("mission_upload", { items, kind }),
+  missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<MissionWritten>("mission_upload", { items, kind }),
   missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
   /** Rebuild the vehicle's mission to resume at item `from` and upload it (disarmed only). */
   missionResume: (from: number, expect: string | null) => invoke<Resumed>("mission_resume", { from, expect }),

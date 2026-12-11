@@ -1,6 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
+import { missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
@@ -44,6 +45,7 @@ export function ftpErrorText(detail: string): string | null {
 }
 
 export function errorText(e: unknown): string {
+  if (isCoreError(e) && e.code === "mission_rejected") return missionRefusalText(e.detail).text;
   if (isCoreError(e) && e.code === "rejected" && typeof e.detail === "string") {
     const friendly = ftpErrorText(e.detail);
     if (friendly) return friendly;

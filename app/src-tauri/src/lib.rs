@@ -780,11 +780,11 @@ async fn mission_upload(
     state: State<'_, AppState>,
     items: Vec<MissionItem>,
     kind: Option<MissionType>,
-) -> CmdResult<()> {
+) -> CmdResult<mission::MissionWritten> {
     let mut items = items;
     mission::renumber(&mut items);
     let kind = kind.unwrap_or_default();
-    blocking(&state.gcs, move |g| g.mission_upload_of(&items, kind)).await
+    blocking(&state.gcs, move |g| g.mission_write(&items, kind)).await
 }
 
 #[tauri::command]

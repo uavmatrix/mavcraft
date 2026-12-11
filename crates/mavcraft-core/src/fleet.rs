@@ -1901,7 +1901,10 @@ impl Gcs {
             Err(e) => {
                 // The vehicle's own explanation often comes as a status text
                 // right after the rejection.
-                if matches!(e, Error::Rejected(_) | Error::Timeout(_)) {
+                if matches!(
+                    e,
+                    Error::Rejected(_) | Error::MissionRejected(..) | Error::Timeout(_)
+                ) {
                     thread::sleep(Duration::from_millis(300));
                 }
                 let (reason, detail) = match e {
@@ -1910,6 +1913,14 @@ impl Gcs {
                         self.warning_since(sys, started).or_else(|| {
                             Some(r.trim_start_matches("MAV_RESULT_").to_ascii_lowercase())
                         }),
+                    ),
+                    Error::MissionRejected(r, _, why) => (
+                        "rejected",
+                        why.clone()
+                            .or_else(|| self.warning_since(sys, started))
+                            .or_else(|| {
+                                Some(r.trim_start_matches("MAV_MISSION_").to_ascii_lowercase())
+                            }),
                     ),
                     Error::Timeout(_) => ("timeout", self.warning_since(sys, started)),
                     Error::Cancelled => ("superseded", None),

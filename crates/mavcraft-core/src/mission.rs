@@ -227,6 +227,15 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
     Ok(out)
 }
 
+/// What a mission write left on the vehicle (`Gcs::mission_write`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct MissionWritten {
+    /// Items written, home included.
+    pub count: usize,
+    /// The vehicle's id for the plan, 0 when it sends none.
+    pub mission_id: u32,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

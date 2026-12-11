@@ -2475,7 +2475,7 @@ impl Gcs {
         &self,
         items: &[MissionItem],
         kind: MissionType,
-    ) -> Result<(), Error> {
+    ) -> Result<u32, Error> {
         let mt = mav_mission_type(kind);
         let px4_items;
         let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
@@ -2489,7 +2489,8 @@ impl Gcs {
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
         let total = items.len();
-        upload_exchange(
+        let px4 = kind == MissionType::Mission && self.firmware() == Firmware::Px4;
+        let id = upload_exchange(
             items,
             mt,
             sys,
@@ -2508,7 +2509,14 @@ impl Gcs {
                     total,
                 })
             },
-        )?;
+        )
+        .map_err(|e| match e {
+            // PX4's items count from the first real one; the plan keeps home in row 0.
+            Error::MissionRejected(r, Some(i), why) if px4 => {
+                Error::MissionRejected(r, Some(i + 1), why)
+            }
+            e => e,
+        })?;
         if kind == MissionType::Mission && self.firmware() != Firmware::Px4 {
             self.inner
                 .state
@@ -2516,7 +2524,7 @@ impl Gcs {
                 .unwrap()
                 .set_mission_commands(items.iter().map(|i| i.command).collect());
         }
-        Ok(())
+        Ok(id)
     }
 
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
@@ -2721,8 +2729,14 @@ pub(crate) fn upload_exchange(
     send: &dyn Fn(&MavMessage) -> Result<(), Error>,
     recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
     progress: &dyn Fn(usize),
-) -> Result<(), Error> {
+) -> Result<u32, Error> {
     let total = items.len();
+    // What the vehicle said meanwhile: ArduPilot often explains a refusal in a
+    // status text next to its MISSION_ACK.
+    let mut said: Vec<(u8, String)> = Vec::new();
+    // The item the vehicle asked for last: the one a refusal is about.
+    let mut last: Option<u16> = None;
+    let mut joiner = crate::state::TextJoiner::default();
     let send_count = || {
         send(&MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
             count: total as u16,
@@ -2755,18 +2769,46 @@ pub(crate) fn upload_exchange(
         let seq = match &msg {
             MavMessage::MISSION_REQUEST_INT(r) if r.mission_type == mt => Some(r.seq),
             MavMessage::MISSION_REQUEST(r) if r.mission_type == mt => Some(r.seq),
+            MavMessage::STATUSTEXT(t) => {
+                if let Some(text) = joiner.push(t) {
+                    said.push((t.severity as u8, text));
+                }
+                None
+            }
             MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
                 return match a.mavtype {
                     MavMissionResult::MAV_MISSION_ACCEPTED => {
                         progress(total);
-                        Ok(())
+                        Ok(a.opaque_id)
                     }
-                    r => Err(Error::Rejected(format!("{r:?}"))),
+                    r => {
+                        // The reason, when given, comes within a moment of the ACK.
+                        let until = Instant::now() + Duration::from_millis(400);
+                        while refusal_reason(&said, &[]).is_none() && Instant::now() < until {
+                            match recv(until.saturating_duration_since(Instant::now())) {
+                                Ok(Some(MavMessage::STATUSTEXT(t))) => {
+                                    if let Some(text) = joiner.push(&t) {
+                                        said.push((t.severity as u8, text));
+                                    }
+                                }
+                                Ok(_) => {}
+                                Err(_) => break,
+                            }
+                        }
+                        // `last` is None when it refused before asking for any item:
+                        // about the whole plan (too many items, busy, denied).
+                        Err(Error::MissionRejected(
+                            format!("{r:?}"),
+                            last,
+                            refusal_reason(&said, &[]),
+                        ))
+                    }
                 };
             }
             _ => None,
         };
         if let Some(seq) = seq {
+            last = Some(seq);
             last_activity = Instant::now();
             let it = items
                 .get(seq as usize)
@@ -2872,6 +2914,99 @@ mod mission_param_tests {
         let out = to_item_int(&rtl, 1, 1).unwrap();
         assert_eq!(out.param1, 0.0);
         assert_eq!(out.param4, 0.0);
+    }
+}
+
+#[cfg(test)]
+mod upload_exchange_tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+
+    fn request(seq: u16) -> MavMessage {
+        MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
+            seq,
+            ..Default::default()
+        })
+    }
+
+    fn ack(r: MavMissionResult, opaque_id: u32) -> MavMessage {
+        MavMessage::MISSION_ACK(MISSION_ACK_DATA {
+            mavtype: r,
+            opaque_id,
+            ..Default::default()
+        })
+    }
+
+    fn text(sev: MavSeverity, s: &str) -> MavMessage {
+        MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+            severity: sev,
+            text: s.into(),
+            ..Default::default()
+        })
+    }
+
+    /// Run the exchange against a vehicle that answers with `script`, in order.
+    fn exchange(script: Vec<MavMessage>) -> (Result<u32, Error>, Vec<usize>) {
+        let items: Vec<MissionItem> = (0..3)
+            .map(|i| MissionItem::waypoint(i, 1.0, 2.0, 10.0))
+            .collect();
+        let mut q: VecDeque<MavMessage> = script.into();
+        let seen = RefCell::new(Vec::new());
+        let r = upload_exchange(
+            &items,
+            MavMissionType::MAV_MISSION_TYPE_MISSION,
+            1,
+            1,
+            &|_| Ok(()),
+            &mut |_| Ok(q.pop_front()),
+            &|n| seen.borrow_mut().push(n),
+        );
+        (r, seen.into_inner())
+    }
+
+    #[test]
+    fn accepted_gives_the_plan_id_and_full_progress() {
+        let (r, seen) = exchange(vec![
+            request(0),
+            request(1),
+            request(2),
+            ack(MavMissionResult::MAV_MISSION_ACCEPTED, 0xBEEF),
+        ]);
+        assert_eq!(r.unwrap(), 0xBEEF);
+        assert_eq!(seen, vec![1, 2, 3, 3]);
+    }
+
+    #[test]
+    fn refusal_names_the_item_and_the_vehicles_reason() {
+        let (r, _) = exchange(vec![
+            request(0),
+            request(1),
+            ack(MavMissionResult::MAV_MISSION_INVALID_PARAM5_X, 0),
+            text(
+                MavSeverity::MAV_SEVERITY_WARNING,
+                "Mission: item 1 invalid latitude",
+            ),
+        ]);
+        match r {
+            Err(Error::MissionRejected(code, item, why)) => {
+                assert_eq!(code, "MAV_MISSION_INVALID_PARAM5_X");
+                assert_eq!(item, Some(1));
+                assert_eq!(why.as_deref(), Some("Mission: item 1 invalid latitude"));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn refusal_of_the_whole_plan_has_no_item() {
+        let (r, _) = exchange(vec![ack(MavMissionResult::MAV_MISSION_NO_SPACE, 0)]);
+        match r {
+            Err(Error::MissionRejected(code, None, None)) => {
+                assert_eq!(code, "MAV_MISSION_NO_SPACE")
+            }
+            other => panic!("{other:?}"),
+        }
     }
 }
 
