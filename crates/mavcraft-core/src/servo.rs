@@ -76,7 +76,10 @@ impl Gcs {
     /// is "Offboard Actuator Set n") to `value` in -1..=1
     /// (MAV_CMD_DO_SET_ACTUATOR; the other five stay as they are).
     pub fn set_actuator(&self, index: u8, value: f32) -> Result<(), Error> {
-        self.command_long(MavCmd::MAV_CMD_DO_SET_ACTUATOR, actuator_params(index, value)?)
+        self.command_long(
+            MavCmd::MAV_CMD_DO_SET_ACTUATOR,
+            actuator_params(index, value)?,
+        )
     }
 
     /// Switch relay `instance` (0-based, as ArduPilot numbers them) on or off
