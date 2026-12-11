@@ -3,11 +3,12 @@
 // report, export the path to KML/GPX, geotag photos and look up parameters.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileDown, FolderOpen, Loader2, X } from "lucide-react";
+import { ArrowLeft, FileDown, FolderOpen, Loader2, X } from "lucide-react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { inTauri } from "../../lib/core";
 import { fmtBytes } from "../../lib/tools";
 import { useApp } from "../../lib/store";
+import { useTools } from "../../lib/tools";
 import { api, closeLog, fmtLogTime, fmtUtc, openLog, reviewError, TABS, useReview, useReviewPrefs } from "../../lib/review";
 import { Header } from "./common";
 import { FieldTree } from "./review/FieldTree";
@@ -18,7 +19,7 @@ import { Events, ReportPanel, StatusPill } from "./review/ReportPanel";
 import { ReviewMap } from "./review/ReviewMap";
 import { Timeline } from "./review/Timeline";
 
-const LOG_FILE = /\.(bin|ulg)$/i;
+const LOG_FILE = /\.(bin|ulg|tlog)$/i;
 
 export function ReviewPage() {
   const { t } = useTranslation();
@@ -54,6 +55,10 @@ export function ReviewPage() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <Header title={t("review.title")}>
+        <button className="btn btn-ghost h-7 px-2 order-first -ms-1" title={t("logLibrary.backTip")} onClick={() => useTools.getState().set({ page: "logs" })}>
+          <ArrowLeft size={13} />
+          {t("logLibrary.back")}
+        </button>
         {info && (
           <div className="flex items-center gap-2 min-w-0 me-auto ms-2 text-[11.5px]">
             <span className="font-medium truncate max-w-[260px]" title={info.path}>

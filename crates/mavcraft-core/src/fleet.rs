@@ -18,7 +18,8 @@ use num_traits::FromPrimitive;
 use serde::{Deserialize, Serialize};
 
 use crate::autopilot::{
-    self, same_vehicle, Commands, Firmware, FlightMode, Kind, Land, Takeoff, VehicleClass, Vtol,
+    self, same_vehicle, Commands, Firmware, FlightMode, Kind, Land, Orbit, OrbitMethod, Takeoff,
+    VehicleClass, Vtol,
 };
 use crate::gcs::{CoreEvent, Gcs, LinkRef, GCS_SYSID};
 use crate::link::Connection;
@@ -26,7 +27,7 @@ use crate::logging::OpKind;
 use crate::mission::{MissionItem, MissionType};
 use crate::param_names::{self, Convert};
 use crate::params::{self, ParamStore};
-use crate::state::{Telemetry, VehicleState};
+use crate::state::{haversine_m, Telemetry, VehicleState};
 use crate::Error;
 
 /// After this long without a message a vehicle's link is stale, then lost.
@@ -336,6 +337,24 @@ pub fn airborne(t: &Telemetry) -> bool {
 /// Longest gap between vehicles in a spaced fleet command, seconds.
 pub const MAX_START_GAP_S: f32 = 120.0;
 
+/// Smallest and largest orbit radius, metres (ArduCopter's CIRCLE_RADIUS
+/// goes to 2 km; below 5 m a circle is mostly a spin on the spot).
+pub const MIN_ORBIT_RADIUS: f32 = 5.0;
+pub const MAX_ORBIT_RADIUS: f32 = 2000.0;
+
+/// One vehicle's orbit, as `FleetAction::Orbit` asks for it.
+struct OrbitRequest {
+    lat: f64,
+    lon: f64,
+    radius: f32,
+    clockwise: bool,
+    /// m/s; 0 = the vehicle's own default.
+    speed: f32,
+    /// Metres above home; none keeps the current altitude.
+    alt: Option<f32>,
+    adjust: bool,
+}
+
 /// A command for one or more vehicles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -381,6 +400,23 @@ pub enum FleetAction {
         alt: f32,
         #[serde(default)]
         points: Vec<(u8, f64, f64, f32)>,
+    },
+    /// Circle a point: `radius` m, clockwise or not, at `speed` m/s (0: the
+    /// vehicle's own default) and `alt` m above home (none keeps the current
+    /// altitude). How depends on the vehicle (`autopilot::orbit_method`).
+    /// `adjust`: the vehicle already circles this centre and only the radius
+    /// changed (dragged on the map); ArduCopter then only sets CIRCLE_RADIUS.
+    Orbit {
+        lat: f64,
+        lon: f64,
+        radius: f32,
+        clockwise: bool,
+        #[serde(default)]
+        speed: f32,
+        #[serde(default)]
+        alt: Option<f32>,
+        #[serde(default)]
+        adjust: bool,
     },
     /// Point the vehicle (and gimbal) at a location; `alt` is metres above home.
     Roi {
@@ -468,6 +504,7 @@ impl FleetAction {
             FleetAction::Continue => "CONTINUE".into(),
             FleetAction::ChangeAlt { alt } => format!("CHANGE_ALT {alt}"),
             FleetAction::FlyTo { .. } => "FLY_TO".into(),
+            FleetAction::Orbit { radius, .. } => format!("ORBIT {radius:.0} m"),
             FleetAction::Roi { .. } => "ROI".into(),
             FleetAction::RoiNone => "ROI_NONE".into(),
             FleetAction::TriggerCamera => "TRIGGER_CAMERA".into(),
@@ -2161,6 +2198,41 @@ impl Gcs {
                 self.fly_to(job, &v, &tel, lat, lon, alt)?;
                 self.resume_after_new_target(job, &v, paused)?;
             }
+            FleetAction::Orbit {
+                lat,
+                lon,
+                radius,
+                clockwise,
+                speed,
+                alt,
+                adjust,
+            } => {
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                let o = autopilot::orbit_method(v.kind)
+                    .ok_or_else(|| Error::NotForVehicle("orbit".into()))?;
+                if !airborne(&tel) {
+                    return Ok(Outcome::Skipped("notFlying"));
+                }
+                if !radius.is_finite() || *radius < MIN_ORBIT_RADIUS || *radius > MAX_ORBIT_RADIUS {
+                    return Err(Error::Rejected(format!("radius {radius} m")));
+                }
+                let req = OrbitRequest {
+                    lat: *lat,
+                    lon: *lon,
+                    radius: *radius,
+                    clockwise: *clockwise,
+                    speed: if speed.is_finite() && *speed > 0.0 {
+                        *speed
+                    } else {
+                        0.0
+                    },
+                    alt: alt.filter(|a| a.is_finite()),
+                    adjust: *adjust,
+                };
+                self.orbit(job, &v, &tel, o, &req)?;
+            }
             FleetAction::Roi { lat, lon, alt } => {
                 self.command_int_to(
                     job,
@@ -2371,6 +2443,235 @@ impl Gcs {
             (lat, lon, z),
             "flyTo",
         )
+    }
+
+    /// Circle a point, the way this vehicle can (see [`OrbitMethod`]).
+    fn orbit(
+        &self,
+        job: u64,
+        v: &Target,
+        tel: &Telemetry,
+        o: Orbit,
+        r: &OrbitRequest,
+    ) -> Result<(), Error> {
+        // A radius change for an orbit the pilot (or a failsafe) has ended
+        // must not start a new one.
+        if r.adjust && !tel.mode.eq_ignore_ascii_case(o.mode) {
+            return Err(Error::Rejected(format!(
+                "no longer orbiting ({})",
+                tel.mode
+            )));
+        }
+        match o.method {
+            OrbitMethod::DoOrbit => {
+                // PX4: radius negative for counter-clockwise; NaN speed and
+                // altitude keep the vehicle's default and current height.
+                let radius = if r.clockwise { r.radius } else { -r.radius };
+                let speed = if r.speed > 0.0 { r.speed } else { f32::NAN };
+                let z = r
+                    .alt
+                    .map(|a| tel.alt_msl - tel.alt_rel + a)
+                    .unwrap_or(f32::NAN);
+                // param3 yaw behaviour 0: nose to the centre; param4 0: no end.
+                self.command_int_to(
+                    job,
+                    v,
+                    MavCmd::MAV_CMD_DO_ORBIT,
+                    MavFrame::MAV_FRAME_GLOBAL_INT,
+                    [radius, speed, 0.0, 0.0],
+                    (r.lat, r.lon, z),
+                    "orbit",
+                )?;
+                self.step(
+                    job,
+                    v.sys,
+                    FleetStep::Waiting {
+                        what: "mode".into(),
+                    },
+                );
+                if !self.wait_tel(v.sys, Duration::from_secs(3), |t| {
+                    t.mode.eq_ignore_ascii_case(o.mode)
+                }) {
+                    return Err(Error::Timeout("orbit mode"));
+                }
+                Ok(())
+            }
+            OrbitMethod::Reposition => {
+                // ArduPlane: a Guided loiter with its own radius and direction.
+                if !tel.mode.eq_ignore_ascii_case("GUIDED") {
+                    self.mode_to(job, v, "GUIDED")?;
+                }
+                let z = r.alt.unwrap_or(tel.alt_rel);
+                let ccw = if r.clockwise { 0.0 } else { 1.0 };
+                self.command_int_to(
+                    job,
+                    v,
+                    MavCmd::MAV_CMD_DO_REPOSITION,
+                    MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                    [-1.0, 1.0, r.radius, ccw],
+                    (r.lat, r.lon, z),
+                    "orbit",
+                )
+            }
+            OrbitMethod::CircleMode => self.circle_mode(job, v, tel, r),
+        }
+    }
+
+    /// ArduCopter has no DO_ORBIT: set CIRCLE_RADIUS and CIRCLE_RATE, fly
+    /// to the centre in Guided, then switch to CIRCLE with "start at centre"
+    /// set (CIRCLE_OPTIONS bit 2) for the switch only; the operator's own
+    /// CIRCLE_OPTIONS come back right after. CIRCLE takes radius changes
+    /// live, so a dragged radius on a running orbit is one parameter.
+    fn circle_mode(
+        &self,
+        job: u64,
+        v: &Target,
+        tel: &Telemetry,
+        r: &OrbitRequest,
+    ) -> Result<(), Error> {
+        let missing = || Error::NotForVehicle("CIRCLE_RADIUS".into());
+        if r.adjust && tel.mode.eq_ignore_ascii_case("CIRCLE") {
+            return if self.write_param_on(job, v, "CIRCLE_RADIUS", 100.0, r.radius as f64)? {
+                Ok(())
+            } else {
+                Err(missing())
+            };
+        }
+        // CIRCLE_RATE is deg/s, positive clockwise, at most 90.
+        let mag = if r.speed > 0.0 {
+            (r.speed / r.radius).to_degrees()
+        } else {
+            self.find_param_on(v, "CIRCLE_RATE")
+                .map(|p| p.value.abs() as f32)
+                .filter(|x| *x > 0.0)
+                .unwrap_or(20.0)
+        };
+        // Only the upper limit: a slow orbit on a wide circle needs well under 1°/s.
+        let rate = mag.clamp(0.01, 90.0) * if r.clockwise { 1.0 } else { -1.0 };
+        if !self.write_param_on(job, v, "CIRCLE_RADIUS", 100.0, r.radius as f64)? {
+            return Err(missing());
+        }
+        if !self.write_param_on(job, v, "CIRCLE_RATE", 1.0, rate as f64)? {
+            return Err(Error::NotForVehicle("CIRCLE_RATE".into()));
+        }
+        let options = self
+            .find_param_on(v, "CIRCLE_OPTIONS")
+            .ok_or_else(|| Error::NotForVehicle("CIRCLE_OPTIONS".into()))?
+            .value
+            .round() as i64;
+
+        // To the centre, at the orbit's altitude.
+        let alt = r.alt.unwrap_or(tel.alt_rel);
+        let now = self.fleet_tel(v.sys).unwrap_or_else(|| tel.clone());
+        self.fly_to(job, v, &now, r.lat, r.lon, alt)?;
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Waiting {
+                what: "orbitCentre".into(),
+            },
+        );
+        let dist = haversine_m(now.lat, now.lon, r.lat, r.lon);
+        let end = Instant::now() + Duration::from_secs_f64(30.0 + dist / 2.0);
+        loop {
+            if !self.is_current(job, v.sys) {
+                return Err(Error::Cancelled);
+            }
+            let Some(t) = self.fleet_tel(v.sys) else {
+                return Err(Error::UnknownVehicle(v.sys));
+            };
+            if !t.mode.eq_ignore_ascii_case("GUIDED") {
+                // The pilot or a failsafe took over: don't start circling.
+                return Err(Error::Rejected(format!("mode changed to {}", t.mode)));
+            }
+            if haversine_m(t.lat, t.lon, r.lat, r.lon) < 2.0 && (t.alt_rel - alt).abs() < 1.5 {
+                break;
+            }
+            if Instant::now() > end {
+                return Err(Error::Timeout("orbit centre"));
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+
+        if options & 4 != 0 {
+            // The operator already starts circles at the centre.
+            return self.mode_to(job, v, "CIRCLE");
+        }
+        let temp = options | 4;
+        let res = self
+            .write_param_on(job, v, "CIRCLE_OPTIONS", 1.0, temp as f64)
+            .and_then(|_| self.mode_to(job, v, "CIRCLE"));
+        // Put the operator's setting back on every way out: a refused switch,
+        // a timeout, or a newer command (Hold, RTL) cancelling this one.
+        let back = self.restore_param(v, "CIRCLE_OPTIONS", temp as f64, options as f64);
+        res?;
+        back
+    }
+
+    /// Put a parameter this job changed for a moment back to `original`,
+    /// whether or not the job was cancelled since: only if the vehicle on
+    /// this id is still the same kind and still holds our `temp` value (so a
+    /// newer edit by someone else stays). Bounded: a few attempts.
+    fn restore_param(&self, v: &Target, name: &str, temp: f64, original: f64) -> Result<(), Error> {
+        match self.fleet_target(v.sys) {
+            Ok(now) if same_vehicle(now.kind, v.kind) => {}
+            Ok(_) => return Err(Error::VehicleChanged),
+            Err(e) => return Err(e),
+        }
+        let Some(found) = self.find_param_on(v, name) else {
+            return Err(Error::Timeout("parameter read"));
+        };
+        if (found.value - temp).abs() > 0.5 {
+            // Never applied, or changed again since: leave it.
+            return Ok(());
+        }
+        let name = found.name.clone();
+        let sub = self.fleet_subscribe();
+        let ptype =
+            MavParamType::from_u8(found.ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+        for _ in 0..3 {
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                    param_value: params::encode(v.fw, found.ptype, found.to_vehicle(original)),
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    param_id: name.as_str().into(),
+                    param_type: ptype,
+                }),
+            )
+            .map_err(|e| Error::Io(e.to_string()))?;
+            let got = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1500),
+                |m| match m {
+                    MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                        Some(found.in_asked_unit(params::decode(
+                            v.fw,
+                            p.param_type as u8,
+                            p.param_value,
+                        )))
+                    }
+                    _ => None,
+                },
+            );
+            if let Some(val) = got {
+                self.op(OpKind::Param {
+                    name: format!("#{}:{name}", v.sys),
+                    old: Some(temp),
+                    new: val,
+                    ok: (val - original).abs() < 0.5,
+                });
+                return if (val - original).abs() < 0.5 {
+                    Ok(())
+                } else {
+                    Err(Error::Rejected(format!("{name} stayed {val}")))
+                };
+            }
+        }
+        Err(Error::Timeout("parameter write"))
     }
 
     /// COMMAND_INT to one fleet member (a position at full precision), with up
@@ -2838,6 +3139,28 @@ impl Gcs {
         None
     }
 
+    /// Write `value` (in `name`'s unit times `1/scale`, e.g. metres for
+    /// CIRCLE_RADIUS with scale 100) to a fleet member. Ok(false) when the
+    /// vehicle has no such parameter; Rejected when it echoes another value
+    /// (out of range, read-only).
+    fn write_param_on(
+        &self,
+        job: u64,
+        v: &Target,
+        name: &str,
+        scale: f64,
+        value: f64,
+    ) -> Result<bool, Error> {
+        let Some(got) = self.set_fleet_param(job, v, name, value, scale)? else {
+            return Ok(false);
+        };
+        // Compared in the vehicle's unit; integers round by up to 0.5.
+        if (got - value).abs() * scale >= 0.5 {
+            return Err(Error::Rejected(format!("{name} = {got}")));
+        }
+        Ok(true)
+    }
+
     /// Set the vehicle's return altitude (m) before RTL, so the fleet flies
     /// home at different heights.
     fn set_rtl_alt(&self, job: u64, v: &Target, alt_m: f32) -> Result<(), Error> {
@@ -2888,8 +3211,16 @@ impl Gcs {
         };
         let (ptype, current) = (found.ptype, found.value);
         let name = found.name.as_str();
-        let want = (value * scale).round();
-        if (current - want).abs() < 0.5 {
+        // Whole numbers for integer parameters; floats (CIRCLE_RATE) keep
+        // their fraction.
+        let real = ptype == MavParamType::MAV_PARAM_TYPE_REAL32 as u8;
+        let want = if real {
+            (value * scale * 1000.0).round() / 1000.0
+        } else {
+            (value * scale).round()
+        };
+        let tol = if real { 0.01 } else { 0.5 };
+        if (current - want).abs() < tol {
             self.step(
                 job,
                 v.sys,
@@ -2950,7 +3281,7 @@ impl Gcs {
                     name: format!("#{}:{name}", v.sys),
                     old: Some(current),
                     new: val,
-                    ok: (val - want).abs() < 0.5,
+                    ok: (val - want).abs() < tol,
                 });
                 self.step(
                     job,

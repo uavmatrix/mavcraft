@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "Tallenna loki jokaisen lennon jälkeen",
     "afterFlightHelp": "Viimeistele loki jokaisessa lukituksessa, jolloin jokainen lento on oma tiedostonsa.",
-    "keepUnarmed": "Tallenna lokit, vaikka kulkuneuvoa ei lukittu",
-    "keepUnarmedHelp": "Kun pois päältä, poistetaan lokit, joissa kulkuneuvoa ei koskaan lukittu.",
     "csv": "Tallenna telemetriatiedot CSV-lokina",
     "csvHelp": "Kirjoittaa myös .csv-tiedoston jokaisen .tlog-tiedoston viereen."
   },

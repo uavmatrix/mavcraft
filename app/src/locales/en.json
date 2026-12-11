@@ -1274,7 +1274,8 @@
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
-      "rtk": "RTK corrections"
+      "rtk": "RTK corrections",
+      "sub": "Sub"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1526,7 +1527,8 @@
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
-      "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
+      "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
+      "sub": "sub rov underwater lights gain leak depth buttons ardusub"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -2660,7 +2662,7 @@
   "logs": {
     "recording": "Recording",
     "telemetryLog": "Telemetry log",
-    "telemetryLogHelp": "Every message on the link goes to a .tlog file, from the first message after connecting. Mission Planner and QGroundControl can open it.",
+    "telemetryLogHelp": "Every message on the link goes to a .tlog file, from the first message after connecting. Only when armed deletes sessions where the vehicle never armed. Log review, Mission Planner and QGroundControl can open it.",
     "waiting": "Starts when a vehicle sends data",
     "off": "Not logging",
     "folder": "Folder",
@@ -2729,8 +2731,16 @@
     },
     "afterFlight": "Save log after each flight",
     "afterFlightHelp": "Finish the log at each disarm, so every flight is its own file.",
-    "keepUnarmed": "Save logs even if vehicle was not armed",
-    "keepUnarmedHelp": "Off deletes logs in which the vehicle never armed.",
+    "record": {
+      "always": "Always",
+      "armed": "Only when armed",
+      "off": "Off"
+    },
+    "maxAge": "Delete old logs",
+    "maxAgeHelp": "Telemetry logs older than this are deleted. Logs downloaded from the vehicle are kept.",
+    "never": "Never",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
     "csv": "Save CSV log of telemetry data",
     "csvHelp": "Also writes a .csv next to each .tlog."
   },
@@ -3170,6 +3180,7 @@
       "startMissionHelp": "Start each vehicle’s own mission (preview first)",
       "holdHelp": "Stop and hold position",
       "flyTo": "Fly to",
+      "orbit": "Orbit",
       "roi": "Point camera",
       "roiNone": "Stop pointing",
       "triggerCamera": "Take picture",
@@ -3210,6 +3221,11 @@
       "rtlHere": "Over home: lands at its own RTL altitude",
       "flyTo": "Flies {{dist}} to the point at {{alt}} m, then holds",
       "driveTo": "Drives {{dist}} to the point, then holds",
+      "orbitCw": "Circles the point {{dist}} away clockwise: {{radius}} radius at {{speed}} m/s",
+      "orbitCcw": "Circles the point {{dist}} away counter-clockwise: {{radius}} radius at {{speed}} m/s",
+      "orbitCwOwn": "Circles the point {{dist}} away clockwise: {{radius}} radius at its own speed",
+      "orbitCcwOwn": "Circles the point {{dist}} away counter-clockwise: {{radius}} radius at its own speed",
+      "orbitRadius": "Orbit radius changes to {{radius}}",
       "roi": "Turns to point at the location ({{dist}} away)",
       "roiNone": "Stops pointing at a location",
       "triggerCamera": "Takes a picture",
@@ -3269,6 +3285,10 @@
       "far": "More than 1 km away",
       "toGuided": "Switches from {{mode}} to Guided",
       "sameSpot": "{{n}} vehicles go to the same spot; turn on Keep formation to spread them",
+      "sameCircle": "{{n}} vehicles would fly the same circle",
+      "orbitCentre": "Flies to the centre in Guided first, then out to the circle",
+      "circleThrottle": "In Circle mode the throttle stick still climbs and descends: keep it centred",
+      "orbitCapped": "Too fast for this radius: circles at {{speed}} m/s",
       "roiYaw": "Flying: the vehicle turns to face the point",
       "homeArmed": "Armed: Return to launch will come here",
       "originWithGps": "Has a GPS fix; the EKF usually sets its own origin",
@@ -3348,6 +3368,8 @@
       "mission": "mission start",
       "hold": "hold",
       "flyTo": "fly to",
+      "orbit": "orbit",
+      "orbitCentre": "arrival at the centre",
       "roi": "camera point",
       "camera": "picture",
       "home": "home",
@@ -3376,6 +3398,7 @@
       "rtlAlt": "Return altitude {{from}} → {{to}} m",
       "loiterRadius": "Loiter radius {{from}} → {{to}} m",
       "sysid": "{{name}} {{from}} → {{to}}",
+      "param": "{{name}} {{from}} → {{to}}",
       "noAltParam": "No return altitude parameter; uses its own setting",
       "noAck": "Sent; this message has no acknowledgement"
     },
@@ -3872,6 +3895,11 @@
       "body": "The vehicle is armed. It stops broadcasting where you are, which the rules may require for the whole flight.",
       "ok": "Stop sending"
     },
+    "orbitRadius": {
+      "title": "Change the orbit radius to {{r}} m?",
+      "body": "The vehicle is flying. It moves in or out to the new circle straight away.",
+      "ok": "Change radius"
+    },
     "xpdrTx": {
       "title": "Turn on ADS-B transmit?",
       "body": "The transponder will broadcast this aircraft on aviation frequencies whenever it runs, on the ground too. Only with the ICAO address assigned to this aircraft and an approved installation.",
@@ -3915,7 +3943,8 @@
       "ok": "Send"
     },
     "satelliteNote": "This goes over the satellite link: the answer can take up to a minute.",
-    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now."
+    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now.",
+    "depthJump": "Move the depth target from {{from}} m to {{to}} m?"
   },
   "licences": {
     "open": "Licences",
@@ -4654,5 +4683,119 @@
     "useVehicleSpeed": "Use vehicle speed ({{speed}})",
     "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter.",
     "terrainGuessed": "No elevation data for the terrain-frame heights yet: they are counted as heights over home."
+  },
+  "sub": {
+    "hud": {
+      "depth": "DEPTH",
+      "bottom": "BOTTOM",
+      "aboveBottom": "above bottom",
+      "camTilt": "TILT"
+    },
+    "mode": {
+      "title": "Mode",
+      "MANUAL": "Manual",
+      "STABILIZE": "Stabilize",
+      "ACRO": "Acro",
+      "ALT_HOLD": "Depth hold",
+      "POSHOLD": "Pos hold",
+      "SURFTRAK": "Surftrak",
+      "SURFACE": "Surface",
+      "GUIDED": "Guided",
+      "AUTO": "Auto",
+      "CIRCLE": "Circle",
+      "MOTOR_DETECT": "Motor detect"
+    },
+    "lights": "Lights",
+    "gain": "Gain",
+    "water": "Water",
+    "dimmer": "Dimmer",
+    "brighter": "Brighter",
+    "gainUp": "More gain",
+    "gainDown": "Less gain",
+    "modes": "Modes",
+    "leakSensor": "Leak",
+    "wet": "WET",
+    "dry": "Dry",
+    "tether": "Tether",
+    "turns": "{{n}} turns",
+    "inside": "Inside",
+    "dive": "Dive",
+    "noSub": "No sub connected",
+    "last5": "Last 5 min",
+    "shallower": "Shallower",
+    "deeper": "Deeper",
+    "graphDepth": "Depth",
+    "graphTarget": "Target",
+    "graphBottom": "Bottom",
+    "camTilt": "Camera tilt",
+    "centre": "Centre",
+    "leak": "Leak",
+    "pressure": "Pressure",
+    "removeDive": "Remove Dive card",
+    "diveOpen": "Dive card",
+    "diveHint": "Depth, lights, camera tilt and modes for a sub",
+    "paletteAdd": "Add Dive card",
+    "leakBanner": "LEAK DETECTED",
+    "leakAgo": "last report {{t}} ago",
+    "motorsRunning": "motors still running",
+    "surfacing": "surfacing",
+    "surfaceNow": "Surface now",
+    "mute": "Mute",
+    "button": {
+      "lights1_brighter": "Lights 1 brighter",
+      "lights1_dimmer": "Lights 1 dimmer",
+      "lights2_brighter": "Lights 2 brighter",
+      "lights2_dimmer": "Lights 2 dimmer",
+      "gain_inc": "Gain up",
+      "gain_dec": "Gain down",
+      "mount_center": "Camera centre",
+      "input_hold_set": "Input hold"
+    },
+    "setup": {
+      "buttons": "Buttons MavCraft presses",
+      "buttonsLead": "ArduSub changes lights, gain and camera centre only through joystick buttons. MavCraft presses these buttons for you, so each function needs a button.",
+      "none": "Not mapped",
+      "buttonN": "Button {{n}}",
+      "mapFree": "Map free buttons",
+      "mapFreeHelp": "Assigns unused buttons (highest first) to the functions that have none.",
+      "mapped": "Mapped {{n}} buttons",
+      "lightsGain": "Lights and gain",
+      "lightsOut": "Lights {{n}} output",
+      "output": "Output",
+      "noOutput": "No servo output set to lights",
+      "lightsSteps": "Lights steps",
+      "lightsStepsHelp": "How many presses from off to full brightness.",
+      "gainDefault": "Gain at start",
+      "gainMin": "Lowest gain",
+      "gainMax": "Highest gain",
+      "gainSteps": "Gain steps",
+      "leak": "Leak detector",
+      "leakLead": "A wet leak sensor raises a red alarm in MavCraft and can surface the sub.",
+      "leakType": "Sensor type",
+      "leakTypes": {
+        "-1": "None",
+        "0": "Digital",
+        "1": "Analog"
+      },
+      "leakPin": "Pin",
+      "leakPinHelp": "Board pin the probe is wired to.",
+      "leakLogic": "Wet when",
+      "leakLogics": {
+        "0": "Pin is low",
+        "1": "Pin is high"
+      },
+      "leakAction": "On leak",
+      "leakActions": {
+        "0": "Do nothing",
+        "1": "Warn only",
+        "2": "Warn and surface"
+      },
+      "depth": "Depth sensor",
+      "depthSensor": "Sensor",
+      "depthOk": "Depth sensor reporting",
+      "depthNone": "No external depth sensor seen",
+      "surfaceDepth": "Surface depth",
+      "surfaceDepthHelp": "Depth (cm, negative) below which the sub counts as under water."
+    }
   }
 }

@@ -6,6 +6,7 @@ import { useLogs } from "./logs";
 import { beep, say } from "./speech";
 import { useApp } from "./store";
 import { isMuted } from "./messageLog";
+import { leakTextSilenced } from "./sub";
 import { shareToast } from "./windowBridge";
 import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
 
@@ -75,6 +76,8 @@ export function startAlerts() {
       for (const m of fresh.length > 5 ? [] : fresh) {
         if (m.severity > p.statusSeverity) continue;
         if (isMuted(m.from ? m.from.text : m.text)) continue;
+        // The pilot muted the leak alarm: its repeats stay listed but silent.
+        if (leakTextSilenced(m.text)) continue;
         if (now - (textSaid.get(m.text) ?? -Infinity) < 15_000) continue;
         textSaid.set(m.text, now);
         if (textSaid.size > 200) textSaid.clear();

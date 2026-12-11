@@ -34,6 +34,7 @@ fn log_fly_and_replay() {
             after_flight: false,
             keep_unarmed: true,
             csv: true,
+            max_age_days: 0,
         },
     );
 

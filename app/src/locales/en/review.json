@@ -13,7 +13,7 @@
   },
   "empty": {
     "title": "Review a flight log",
-    "body": "Open a DataFlash log (.bin) from ArduPilot or a ULog (.ulg) from PX4, or drop one on the window. Graph any value, read the automatic report, export the path to KML or GPX and geotag your photos.",
+    "body": "Open a DataFlash log (.bin) from ArduPilot, a ULog (.ulg) from PX4 or a telemetry log (.tlog) MavCraft recorded, or drop one on the window. Graph any value, read the automatic report, export the path to KML or GPX and geotag your photos.",
     "recent": "Recent logs"
   },
   "graph": {
@@ -103,7 +103,7 @@
     "31": "Dead reckoning failsafe"
   },
   "errors": {
-    "unknown_format": "This is not a DataFlash (.bin) or ULog (.ulg) log.",
+    "unknown_format": "This is not a DataFlash (.bin), ULog (.ulg) or telemetry (.tlog) log.",
     "empty": "The log has no readable messages.",
     "io": "Could not read the log.",
     "none": "Open a log first."

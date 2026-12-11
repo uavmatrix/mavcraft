@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import type { SubTelemetry, Telemetry } from "./core";
+import { DIVE_SPAN_S, floorDepth, fmtClock, fmtTurns, graphRange, nextTarget, pushSample, subOf } from "./sub";
+
+const sub = (p: Partial<SubTelemetry> = {}): SubTelemetry =>
+  ({ depth: 3, has_depth: true, target_depth: 0, has_target: false, bottom: 0, has_bottom: false, ...p }) as SubTelemetry;
+
+describe("sub helpers", () => {
+  it("subOf only for an ArduSub", () => {
+    const s = sub();
+    expect(subOf({ class: "sub", firmware: "ardupilot", sub: s } as unknown as Telemetry)).toBe(s);
+    expect(subOf({ class: "sub", firmware: "px4", sub: s } as unknown as Telemetry)).toBeNull();
+    expect(subOf({ class: "copter", firmware: "ardupilot", sub: s } as unknown as Telemetry)).toBeNull();
+    expect(subOf(null)).toBeNull();
+  });
+
+  it("nextTarget steps from the target, else the depth, never above the surface", () => {
+    expect(nextTarget(sub({ depth: 3 }), 0.5)).toBe(3.5);
+    expect(nextTarget(sub({ depth: 3, has_target: true, target_depth: 4 }), -0.5)).toBe(3.5);
+    expect(nextTarget(sub({ depth: 0.2 }), -0.5)).toBe(0);
+  });
+
+  it("formats tether turns and clock", () => {
+    expect(fmtTurns(1.4)).toBe("+1.5");
+    expect(fmtTurns(-2)).toBe("−2.0");
+    expect(fmtTurns(0.1)).toBe("0.0");
+    expect(fmtClock(6)).toBe("00:00:06");
+    expect(fmtClock(3725)).toBe("01:02:05");
+  });
+
+  it("floor depth needs both depth and rangefinder", () => {
+    expect(floorDepth(sub({ has_bottom: true, bottom: 2 }))).toBe(5);
+    expect(floorDepth(sub())).toBeNull();
+  });
+
+  it("keeps the last DIVE_SPAN_S samples and fits the range", () => {
+    let list = pushSample([], sub());
+    expect(list[0].depth).toBe(3);
+    expect(Number.isNaN(list[0].target)).toBe(true);
+    for (let i = 0; i < DIVE_SPAN_S + 10; i++) list = pushSample(list, sub({ depth: i / 100 }));
+    expect(list.length).toBe(DIVE_SPAN_S);
+    expect(graphRange([])).toEqual([0, 2]);
+    const [lo, hi] = graphRange([{ depth: 10, target: 11, floor: NaN }]);
+    expect(lo).toBeLessThan(10);
+    expect(hi - lo).toBeGreaterThanOrEqual(2);
+  });
+});

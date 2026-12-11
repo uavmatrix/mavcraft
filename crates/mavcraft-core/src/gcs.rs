@@ -336,6 +336,8 @@ pub(crate) struct Inner {
     /// Last time the supervisor asked the vehicle for the item it is flying
     /// (see `nav_command_tick`), and which seq.
     pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
+    /// ArduSub buttons pressed from the screen (see `sub.rs`).
+    pub(crate) sub_buttons: crate::sub::Buttons,
     /// The events protocol with the active vehicle (see `gcs/events.rs`).
     pub(crate) events: Mutex<events::EventsState>,
     /// High latency (satellite) links and their counters.
@@ -405,6 +407,7 @@ impl Gcs {
                 terrain: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
+                sub_buttons: Default::default(),
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
             }),
@@ -985,6 +988,15 @@ impl Gcs {
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
                 MavMessage::STATUSTEXT(_) => {}
+                // A gimbal reporting from its own component: the sub's
+                // camera tilt (HUD arc, Dive card) comes from it.
+                MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(_) | MavMessage::MOUNT_STATUS(_) => {
+                    let mut state = self.inner.state.lock().unwrap();
+                    if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                        state.apply_gimbal(&msg);
+                    }
+                    return;
+                }
                 // A companion computer's named values: kept with the
                 // vehicle's, without touching its state or link health.
                 MavMessage::NAMED_VALUE_FLOAT(_) | MavMessage::NAMED_VALUE_INT(_) => {

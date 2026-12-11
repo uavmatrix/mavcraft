@@ -2340,8 +2340,6 @@
     },
     "afterFlight": "Her uçuştan sonra günlüğü kaydet",
     "afterFlightHelp": "Her kilitlemede günlüğü bitirir, böylece her uçuş ayrı bir dosya olur.",
-    "keepUnarmed": "Araç kilitlenmemiş olsa bile günlükleri kaydet",
-    "keepUnarmedHelp": "Kapalıyken aracın hiç kilidi açılmadığı günlükler silinir.",
     "csv": "Telemetri verisinin CSV günlüğünü kaydet",
     "csvHelp": "Her .tlog dosyasının yanına bir .csv de yazar."
   },

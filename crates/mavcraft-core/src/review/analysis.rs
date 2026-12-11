@@ -123,8 +123,11 @@ fn min_at(c: &Column) -> Option<(f64, f64)> {
 
 pub fn analyze(log: &ReviewLog) -> Report {
     let df = log.info().format == Format::DataFlash;
+    let tl = log.info().format == Format::Tlog;
     let checks = vec![
-        if df {
+        if tl {
+            vibration_tlog(log)
+        } else if df {
             vibration_ap(log)
         } else {
             vibration_px4(log)
@@ -136,7 +139,13 @@ pub fn analyze(log: &ReviewLog) -> Report {
         },
         power(log, df),
         battery(log, df),
-        if df { gps_ap(log) } else { gps_px4(log) },
+        if tl {
+            gps_tlog(log)
+        } else if df {
+            gps_ap(log)
+        } else {
+            gps_px4(log)
+        },
         if df { ekf_ap(log) } else { ekf_px4(log) },
         motors(log, df),
         errors(log, df),
@@ -244,6 +253,59 @@ fn vibration_px4(log: &ReviewLog) -> Check {
 // ------------------------------------------------------------------ compass
 
 /// How much the field strength changes between low and high throttle, in %.
+/// A telemetry log: the VIBRATION message (ArduPilot and PX4 send it in
+/// m/s/s, the same scale as ArduPilot's VIBE).
+fn vibration_tlog(log: &ReviewLog) -> Check {
+    let key = "VIBRATION";
+    if !log.has(key) {
+        return check("vibration", Status::Na, "noData");
+    }
+    let mut worst = (0.0, "X", None);
+    for axis in ["x", "y", "z"] {
+        if let Some(c) = log.column(key, &format!("vibration_{axis}")) {
+            let f = flying(log, &c);
+            if let Some(p) = percentile(&f.v, 99.0) {
+                if p > worst.0 {
+                    worst = (p, axis, max_at(&f).map(|m| m.1));
+                }
+            }
+        }
+    }
+    let mut clips = 0.0;
+    for k in 0..3 {
+        if let Some(c) = log.column(key, &format!("clipping_{k}")) {
+            let f = flying(log, &c);
+            if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
+                clips += (b - a).max(0.0);
+            }
+        }
+    }
+    let (peak, axis, t) = worst;
+    let status = if peak > 60.0 || clips > 100.0 {
+        Status::Fail
+    } else if peak > 30.0 || clips > 0.0 {
+        Status::Warn
+    } else {
+        Status::Pass
+    };
+    let reason = match status {
+        Status::Pass => "ok",
+        _ if peak <= 30.0 => "clipping",
+        _ => "high",
+    };
+    let axis = match axis {
+        "x" => "X",
+        "y" => "Y",
+        _ => "Z",
+    };
+    check("vibration", status, reason)
+        .v("peak", r1(peak))
+        .v("axis", axis)
+        .v("clips", clips as u64)
+        .at(t)
+        .show(key, &format!("vibration_{}", axis.to_lowercase()))
+}
+
 fn interference(field: &Column, thr: &Column) -> Option<(f64, f64)> {
     let mut lo = Vec::new();
     let mut hi = Vec::new();
@@ -583,6 +645,43 @@ fn gps_ap(log: &ReviewLog) -> Check {
         glitch_t = t;
     }
     gps_verdict(&key, lost, hdop, sats, glitches, glitch_t, 2.0, "HDop")
+}
+
+/// A telemetry log: GPS_RAW_INT (fix_type, eph = HDOP × 100, satellites).
+fn gps_tlog(log: &ReviewLog) -> Check {
+    let key = "GPS_RAW_INT";
+    if !log.has(key) {
+        return check("gps", Status::Na, "noData");
+    }
+    let lost = if log.info().armed.is_empty() {
+        None
+    } else {
+        log.column(key, "fix_type")
+            .map(|c| flying(log, &c))
+            .and_then(|s| (0..s.v.len()).find(|&i| s.v[i] < 3.0).map(|i| s.t[i]))
+    };
+    let hdop = log
+        .column(key, "eph")
+        .map(|c| flying(log, &c))
+        .map(|c| Column {
+            t: c.t,
+            // 65535 means unknown.
+            v: c.v
+                .iter()
+                .map(|v| if *v >= 65535.0 { f64::NAN } else { v / 100.0 })
+                .collect(),
+        })
+        .and_then(|c| percentile(&c.v, 95.0));
+    let sats = log
+        .column(key, "satellites_visible")
+        .map(|c| flying(log, &c))
+        .and_then(|c| percentile(&c.v, 2.0));
+    let (n, t) = jumps(log);
+    let mut c = gps_verdict(key, lost, hdop, sats, n, t, 2.0, "eph");
+    if lost.is_some() {
+        c.fields = vec![[key.to_string(), "fix_type".into()]];
+    }
+    c
 }
 
 fn gps_px4(log: &ReviewLog) -> Check {

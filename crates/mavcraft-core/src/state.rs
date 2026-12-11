@@ -187,6 +187,9 @@ pub struct Telemetry {
     /// HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2.
     pub hl_failures: u16,
 
+    /// ArduSub: depth, water, lights, camera tilt, gain, leak (see `sub.rs`).
+    pub sub: crate::sub::SubTelemetry,
+
     /// Increments every time a message updates the state.
     pub seq: u64,
 }
@@ -423,6 +426,8 @@ impl VehicleState {
         fin(&mut t.cpu_load);
         fin(&mut t.link_msgs_per_s);
         fin(&mut t.link_loss_pct);
+        let now = self.elapsed_ms();
+        t.sub.tick(&t.mode, t.has_nav, now);
         t
     }
 
@@ -436,7 +441,14 @@ impl VehicleState {
         self.telemetry.seq += 1;
     }
 
-    /// Apply one message from the vehicle. Returns a new status text if there is one.
+    /// A gimbal's own report (from its component, not the autopilot's):
+    /// only the sub's camera angle takes it.
+    pub(crate) fn apply_gimbal(&mut self, msg: &MavMessage) {
+        let now_ms = self.elapsed_ms();
+        let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
+    }
+
     /// Add a message to the list. PX4 sends much of its news both as
     /// STATUSTEXT and as an event (whose text may have the failing checks
     /// appended, and which carries a description): within two seconds the
@@ -468,11 +480,14 @@ impl VehicleState {
         Pushed::Added(st)
     }
 
+    /// Apply one message from the vehicle. Returns a new status text if there is one.
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
         self.stats.on_packet(seq, now);
         self.latest.insert(msg);
+        let now_ms = self.elapsed_ms();
         let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
         t.seq += 1;
         match msg {
             MavMessage::HEARTBEAT(h) => {
@@ -500,7 +515,8 @@ impl VehicleState {
             MavMessage::VFR_HUD(v) => {
                 t.airspeed = v.airspeed;
                 t.groundspeed = v.groundspeed;
-                t.heading = v.heading as f32;
+                // Some autopilots send -180..180; show 0..360 everywhere.
+                t.heading = (v.heading as f32).rem_euclid(360.0);
                 t.throttle = v.throttle;
                 t.alt_msl = v.alt;
                 t.climb = v.climb;
@@ -511,7 +527,7 @@ impl VehicleState {
                 t.alt_rel = p.relative_alt as f32 / 1000.0;
                 t.has_position = p.lat != 0 || p.lon != 0;
                 if p.hdg != u16::MAX {
-                    t.heading = p.hdg as f32 / 100.0;
+                    t.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
                 }
                 if t.has_home {
                     t.dist_to_home = haversine_m(t.lat, t.lon, t.home_lat, t.home_lon) as f32;
@@ -519,7 +535,12 @@ impl VehicleState {
             }
             MavMessage::GPS_RAW_INT(g) => {
                 t.gps_fix = g.fix_type as u8;
-                t.gps_sats = g.satellites_visible;
+                // UINT8_MAX = unknown: no satellites, not 255 of them.
+                t.gps_sats = if g.satellites_visible == u8::MAX {
+                    0
+                } else {
+                    g.satellites_visible
+                };
                 let (lat, lon) = (g.lat as f64 / 1e7, g.lon as f64 / 1e7);
                 t.has_gps_pos =
                     (g.lat != 0 || g.lon != 0) && lat.abs() <= 90.0 && lon.abs() <= 180.0;
@@ -611,8 +632,9 @@ impl VehicleState {
             }
             MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
                 t.wp_dist = n.wp_dist as f32;
-                t.nav_bearing = n.nav_bearing as f32;
-                t.target_bearing = n.target_bearing as f32;
+                // ArduPlane sends these as -180..180.
+                t.nav_bearing = (n.nav_bearing as f32).rem_euclid(360.0);
+                t.target_bearing = (n.target_bearing as f32).rem_euclid(360.0);
                 t.has_nav = true;
                 t.alt_error = n.alt_error;
                 t.xtrack_error = n.xtrack_error;
@@ -921,6 +943,30 @@ mod tests {
         );
         v.apply(1, &with_id(2, 8));
         assert_eq!(v.telemetry.nav_command, 0, "another plan, same length");
+    }
+
+    #[test]
+    fn heading_and_bearings_are_0_to_360() {
+        use mavlink::dialects::ardupilotmega::{NAV_CONTROLLER_OUTPUT_DATA, VFR_HUD_DATA};
+        let mut v = VehicleState::new();
+        v.apply(
+            0,
+            &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                heading: -170,
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.heading, 190.0);
+        v.apply(
+            1,
+            &MavMessage::NAV_CONTROLLER_OUTPUT(NAV_CONTROLLER_OUTPUT_DATA {
+                nav_bearing: -90,
+                target_bearing: -1,
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.nav_bearing, 270.0);
+        assert_eq!(v.telemetry.target_bearing, 359.0);
     }
 
     #[test]

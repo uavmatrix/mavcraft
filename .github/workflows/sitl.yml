@@ -41,6 +41,9 @@ name: ArduPilot SITL
 #             Then one plan sent to three copters (Send to fleet): each its
 #             own offset route in one upload, a spaced start, every copter
 #             reaches its own waypoints and they stay 10 m or more apart.
+#   sub:      ArduSub: depth, water, lights and gain from the screen
+#             buttons (pressed through MANUAL_CONTROL), Depth hold, the
+#             camera tilt and the leak alarm.
 #   heli:     traditional helicopter setup on ArduCopter heli SITL: the
 #             swashplate servo test, collective range and direction, and the
 #             rotor speed controller's output with the motor interlock.
@@ -200,6 +203,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
@@ -364,6 +368,57 @@ jobs:
           export ARDUPILOT_SITL_HELI="$HOME/sitl-heli/arducopter-heli" ARDUPILOT_HELI_PARAMS="$HOME/sitl-heli/copter-heli.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_heli -- --nocapture
 
+  # ArduSub (tests/ardupilot_sitl_sub.rs): the sub's readouts, the screen
+  # buttons for lights and gain, Depth hold, the camera tilt and the leak
+  # alarm, on its own ArduSub build, cached on its own.
+  sub:
+    name: ArduSub SITL
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SUB_TAG: ArduSub-4.5.7
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-sub
+          key: ardupilot-sitl-sub-${{ env.SUB_TAG }}-ubuntu-22.04
+
+      - name: Build ArduSub SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$SUB_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf sub
+          mkdir -p ~/sitl-sub
+          cp build/sitl/bin/ardusub ~/sitl-sub/
+          cp Tools/autotest/default_params/sub.parm ~/sitl-sub/
+
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-sub
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_SUB="$HOME/sitl-sub/ardusub" ARDUPILOT_SUB_PARAMS="$HOME/sitl-sub/sub.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_sub -- --nocapture
+
   # The same buttons on other vehicles: each must get its own mode numbers,
   # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).
   # One ArduPilot checkout builds both binaries; cached like Copter's.
@@ -527,6 +582,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture

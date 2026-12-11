@@ -110,6 +110,107 @@ pub fn list_logs(dir: &Path) -> Vec<LogFile> {
     out
 }
 
+/// What kind of log a file is, from its extension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LogKind {
+    /// Telemetry recorded by the ground station.
+    Tlog,
+    /// ArduPilot DataFlash log from the vehicle.
+    Bin,
+    /// PX4 ULog from the vehicle.
+    Ulg,
+}
+
+impl LogKind {
+    pub fn of(p: &Path) -> Option<Self> {
+        let e = p.extension()?.to_str()?.to_ascii_lowercase();
+        Some(match e.as_str() {
+            "tlog" => LogKind::Tlog,
+            "bin" => LogKind::Bin,
+            "ulg" => LogKind::Ulg,
+            _ => return None,
+        })
+    }
+}
+
+/// A log in the logs folders, for the Logs page. Cheap to list: the rest
+/// (vehicle, flight time, track, report) comes from `review::summary`.
+#[derive(Debug, Clone, Serialize)]
+pub struct LibraryFile {
+    pub path: String,
+    pub name: String,
+    pub kind: LogKind,
+    pub size: u64,
+    /// Last written, µs since the epoch.
+    pub modified_us: u64,
+    /// When the log starts, µs since the epoch: the first frame of a tlog,
+    /// otherwise the time the file was last written.
+    pub start_us: u64,
+    /// Length from the frames' timestamps (tlog only), else 0.
+    pub duration_s: f64,
+    /// Bookmarks in a tlog's operator log.
+    pub bookmarks: usize,
+}
+
+/// Every `.tlog`, `.bin` and `.ulg` in `dirs` (each folder once), newest first.
+pub fn library(dirs: &[PathBuf]) -> Vec<LibraryFile> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for dir in dirs {
+        let key = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.clone());
+        if !seen.insert(key) {
+            continue;
+        }
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for p in rd.filter_map(Result::ok).map(|e| e.path()) {
+            let Some(kind) = LogKind::of(&p) else {
+                continue;
+            };
+            let Ok(meta) = std::fs::metadata(&p) else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let modified_us = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_micros() as u64)
+                .unwrap_or(0);
+            let (mut start_us, mut duration_s, mut bookmarks) = (modified_us, 0.0, 0);
+            if kind == LogKind::Tlog {
+                if let Some((a, b)) = tlog::quick_span(&p) {
+                    start_us = a;
+                    duration_s = (b - a) as f64 / 1e6;
+                }
+                bookmarks = oplog::read(&oplog::ops_path(&p))
+                    .iter()
+                    .filter(|e| matches!(e.kind, OpKind::Bookmark { .. }))
+                    .count();
+            }
+            out.push(LibraryFile {
+                name: p
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                path: p.display().to_string(),
+                kind,
+                size: meta.len(),
+                modified_us,
+                start_us,
+                duration_s,
+                bookmarks,
+            });
+        }
+    }
+    out.sort_by(|a, b| b.start_us.cmp(&a.start_us).then(b.name.cmp(&a.name)));
+    out
+}
+
 /// A free file name `<stamp>.tlog` in `dir`.
 pub fn new_log_path(dir: &Path, t_us: u64) -> PathBuf {
     let stamp = file_stamp(t_us);
@@ -125,6 +226,28 @@ pub fn new_log_path(dir: &Path, t_us: u64) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn library_lists_every_kind_once() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-lib-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for n in [
+            "a.tlog",
+            "00000001.BIN",
+            "log.ulg",
+            "notes.txt",
+            "a.ops.jsonl",
+        ] {
+            std::fs::write(dir.join(n), b"x").unwrap();
+        }
+        // The same folder twice (tlog folder = download folder) lists once.
+        let l = library(&[dir.clone(), dir.clone()]);
+        let mut kinds: Vec<_> = l.iter().map(|f| f.kind).collect();
+        kinds.sort_by_key(|k| *k as u8);
+        assert_eq!(kinds, vec![LogKind::Tlog, LogKind::Bin, LogKind::Ulg]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn dates() {

@@ -8,6 +8,9 @@ import {
   closeReplay,
   configureLogging,
   logSettings,
+  forRecordMode,
+  MAX_AGE_CHOICES,
+  recordMode,
   fmtClock,
   fmtDate,
   fmtDur,
@@ -60,12 +63,11 @@ export function LogsDrawer() {
       <SectionTitle>{t("logs.recording")}</SectionTitle>
       <Row label={t("logs.telemetryLog")} help={t("logs.telemetryLogHelp")}>
         <div className="seg">
-          <button data-on={!!status?.enabled} onClick={() => void configureLogging({ enabled: true })}>
-            {t("common.on")}
-          </button>
-          <button data-on={status ? !status.enabled : false} onClick={() => void configureLogging({ enabled: false })}>
-            {t("common.off")}
-          </button>
+          {(["always", "armed", "off"] as const).map((m) => (
+            <button key={m} data-on={recordMode({ ...ls, enabled: status?.enabled ?? ls.enabled }) === m} onClick={() => void configureLogging(forRecordMode(m))}>
+              {t(`logs.record.${m}`)}
+            </button>
+          ))}
         </div>
       </Row>
       <div className="px-3 py-1.5 border-b border-line/60 text-xs flex items-center gap-2">
@@ -108,14 +110,13 @@ export function LogsDrawer() {
           </button>
         </div>
       </Row>
-      <Row label={t("logs.keepUnarmed")} help={t("logs.keepUnarmedHelp")}>
+      <Row label={t("logs.maxAge")} help={t("logs.maxAgeHelp")}>
         <div className="seg">
-          <button data-on={ls.keepUnarmed} onClick={() => void configureLogging({ keepUnarmed: true })}>
-            {t("common.on")}
-          </button>
-          <button data-on={!ls.keepUnarmed} onClick={() => void configureLogging({ keepUnarmed: false })}>
-            {t("common.off")}
-          </button>
+          {MAX_AGE_CHOICES.map((d) => (
+            <button key={d} data-on={ls.maxAgeDays === d} onClick={() => void configureLogging({ maxAgeDays: d })}>
+              {d ? t("logs.days", { count: d }) : t("logs.never")}
+            </button>
+          ))}
         </div>
       </Row>
       <Row label={t("logs.csv")} help={t("logs.csvHelp")}>

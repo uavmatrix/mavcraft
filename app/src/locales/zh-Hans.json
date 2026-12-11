@@ -2348,8 +2348,6 @@
     },
     "afterFlight": "每次飞行后保存日志",
     "afterFlightHelp": "每次上锁时结束日志,使每次飞行成为独立文件。",
-    "keepUnarmed": "即使飞行器未解锁也保存日志",
-    "keepUnarmedHelp": "关闭后将删除飞行器从未解锁时产生的日志。",
     "csv": "保存遥测数据的 CSV 日志",
     "csvHelp": "同时在每个 .tlog 旁写入 .csv 文件。"
   },

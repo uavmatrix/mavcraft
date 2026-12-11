@@ -20,6 +20,8 @@ pub struct LogOptions {
     pub keep_unarmed: bool,
     /// Also write a CSV of the telemetry next to each `.tlog`.
     pub csv: bool,
+    /// Delete `.tlog`s (and their side files) older than this many days. 0 keeps them.
+    pub max_age_days: u32,
 }
 
 struct Session {
@@ -70,6 +72,7 @@ impl Default for LiveLog {
                 after_flight: true,
                 keep_unarmed: false,
                 csv: false,
+                max_age_days: 0,
             },
             session: None,
             pending: Vec::new(),
@@ -94,6 +97,22 @@ impl LiveLog {
         }
         if !enabled {
             self.close();
+        }
+        self.prune();
+    }
+
+    /// Delete logs older than `max_age_days`, never the one being written.
+    fn prune(&self) {
+        let (Some(dir), days) = (&self.dir, self.opts.max_age_days) else {
+            return;
+        };
+        if days == 0 {
+            return;
+        }
+        let current = self.session.as_ref().map(|s| s.tlog.path().to_path_buf());
+        let n = prune_old(dir, days, current.as_deref());
+        if n > 0 {
+            log::info!("deleted {n} telemetry logs older than {days} days");
         }
     }
 
@@ -218,6 +237,7 @@ impl LiveLog {
         if self.opts.csv {
             write_csv(&path);
         }
+        self.prune();
         Some(path)
     }
 
@@ -244,6 +264,40 @@ impl LiveLog {
                 .and_then(|d| fs4::available_space(d).ok()),
         }
     }
+}
+
+/// Delete the `.tlog`s in `dir` last written more than `days` days ago, with
+/// their operator log and CSV. Returns how many logs went.
+pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
+    if days == 0 {
+        return 0;
+    }
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let max = std::time::Duration::from_secs(u64::from(days) * 86_400);
+    let now = std::time::SystemTime::now();
+    let mut n = 0;
+    for p in rd.filter_map(Result::ok).map(|e| e.path()) {
+        if !p
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("tlog"))
+            || Some(p.as_path()) == keep
+        {
+            continue;
+        }
+        let old = std::fs::metadata(&p)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| now.duration_since(t).ok())
+            .is_some_and(|age| age > max);
+        if old && std::fs::remove_file(&p).is_ok() {
+            let _ = std::fs::remove_file(ops_path(&p));
+            let _ = std::fs::remove_file(p.with_extension("csv"));
+            n += 1;
+        }
+    }
+    n
 }
 
 /// Write `<log>.csv` next to a finished `.tlog`. Failures are logged, not fatal.
@@ -279,6 +333,33 @@ mod tests {
         assert!(path.exists());
         assert!(live.close().is_none());
         assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn old_logs_are_deleted_new_ones_kept() {
+        let dir = tmp("prune");
+        let old = dir.join("old.tlog");
+        let new = dir.join("new.tlog");
+        let bin = dir.join("00000001.BIN");
+        for p in [&old, &new, &bin, &ops_path(&old)] {
+            std::fs::write(p, b"x").unwrap();
+        }
+        let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(40 * 86_400);
+        for p in [&old, &bin] {
+            std::fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(long_ago)
+                .unwrap();
+        }
+        assert_eq!(prune_old(&dir, 30, None), 1);
+        assert!(!old.exists() && !ops_path(&old).exists());
+        assert!(new.exists());
+        // Onboard logs are the user's to manage.
+        assert!(bin.exists());
+        assert_eq!(prune_old(&dir, 0, None), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -331,6 +412,7 @@ mod tests {
             after_flight: true,
             keep_unarmed: true,
             csv: false,
+            max_age_days: 0,
         };
         live.configure(true, Some(dir.clone()), opts);
         let first = live.on_rx(&[0xFE, 0x00, 0x00]).expect("first log");

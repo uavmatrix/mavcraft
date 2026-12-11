@@ -2352,8 +2352,6 @@
     },
     "afterFlight": "Zapisuj log po każdym locie",
     "afterFlightHelp": "Kończ log przy każdym rozbrojeniu, aby każdy lot był osobnym plikiem.",
-    "keepUnarmed": "Zapisuj logi, nawet gdy pojazd nie był uzbrojony",
-    "keepUnarmedHelp": "Wyłączone usuwa logi, w których pojazd nigdy nie był uzbrojony.",
     "csv": "Zapisuj log CSV danych telemetrii",
     "csvHelp": "Zapisuje też plik .csv obok każdego .tlog."
   },

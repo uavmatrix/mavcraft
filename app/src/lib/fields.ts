@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import type { Telemetry } from "./core";
 import { prefs, toDisplay, unitOf, type Dim } from "./units";
 import { STATUS_FIELDS, knownMav } from "./status";
+import { wrap360 } from "./angles";
 
 export interface Field {
   key: string;
@@ -24,7 +25,12 @@ export interface Field {
   scale?: number;
   /** Raw values that mean "not available" (UINT16_MAX for an unused cell). */
   invalid?: number[];
+  /** A compass angle: always shown 0..360, and graphs break the line where it wraps past north. */
+  wrap?: boolean;
 }
+
+/** MAVLink's 8-bit signal strengths are 0..254; UINT8_MAX means "unknown". */
+const u8Value = (v: number) => (v === 255 ? NaN : v);
 
 export const FIELDS: Field[] = [
   { key: "airspeed", unit: "m/s", dim: "speed", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.airspeed },
@@ -32,10 +38,10 @@ export const FIELDS: Field[] = [
   { key: "alt_rel", unit: "m", dim: "alt", decimals: 1, min: 0, max: 150, bad: "high", warn: 110, crit: 120, get: (t) => t.alt_rel },
   { key: "alt_msl", unit: "m", dim: "alt", decimals: 0, min: 0, max: 3000, bad: "none", get: (t) => t.alt_msl },
   { key: "climb", unit: "m/s", dim: "vspeed", decimals: 1, min: -10, max: 10, bad: "both", warn: 5, crit: 8, get: (t) => t.climb },
-  { key: "heading", unit: "°", decimals: 0, min: 0, max: 360, bad: "none", get: (t) => t.heading },
+  { key: "heading", unit: "°", decimals: 0, min: 0, max: 360, bad: "none", wrap: true, get: (t) => wrap360(t.heading) },
   { key: "throttle", unit: "%", decimals: 0, min: 0, max: 100, bad: "high", warn: 80, crit: 95, get: (t) => t.throttle },
   { key: "battery_voltage", unit: "V", decimals: 2, min: 10, max: 26, bad: "low", get: (t) => t.battery_voltage },
-  { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => t.battery_remaining },
+  { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => (t.battery_remaining < 0 ? NaN : t.battery_remaining) },
   { key: "battery_current", unit: "A", decimals: 1, min: 0, max: 100, bad: "high", warn: 60, crit: 80, get: (t) => t.battery_current },
   { key: "dist_to_home", unit: "m", dim: "dist", decimals: 0, min: 0, max: 2000, bad: "high", warn: 1000, crit: 1500, get: (t) => t.dist_to_home },
   { key: "wp_dist", unit: "m", dim: "dist", decimals: 0, min: 0, max: 1000, bad: "none", get: (t) => t.wp_dist },
@@ -44,7 +50,7 @@ export const FIELDS: Field[] = [
   { key: "gps_sats", unit: "", decimals: 0, min: 0, max: 30, bad: "low", warn: 10, crit: 6, get: (t) => t.gps_sats },
   { key: "gps_hdop", unit: "", decimals: 2, min: 0, max: 5, bad: "high", warn: 1.5, crit: 2.5, get: (t) => t.gps_hdop },
   { key: "vibration", unit: "m/s²", decimals: 1, min: 0, max: 90, bad: "high", warn: 30, crit: 60, get: (t) => Math.max(t.vibe_x, t.vibe_y, t.vibe_z) },
-  { key: "rssi", unit: "", decimals: 0, min: 0, max: 255, bad: "low", get: (t) => t.rssi },
+  { key: "rssi", unit: "", decimals: 0, min: 0, max: 254, bad: "low", get: (t) => u8Value(t.rssi) },
   { key: "link_loss", unit: "%", decimals: 1, min: 0, max: 100, bad: "high", warn: 5, crit: 20, get: (t) => t.link_loss_pct },
 ];
 
@@ -136,9 +142,10 @@ export function baseField(k: string): Field | null {
 }
 
 /** A raw MAVLink value in the field's unit (SI for fields with a `dim`); NaN when it means "none". */
-export function scaleRaw(f: Pick<Field, "scale" | "invalid">, raw: number): number {
+export function scaleRaw(f: Pick<Field, "scale" | "invalid" | "wrap">, raw: number): number {
   if (!isFinite(raw) || f.invalid?.includes(raw)) return NaN;
-  return f.scale === undefined ? raw : raw * f.scale;
+  const v = f.scale === undefined ? raw : raw * f.scale;
+  return f.wrap ? wrap360(v) : v;
 }
 
 /** A raw MAVLink value as `field(k)` shows it: scaled and in the user's units. */

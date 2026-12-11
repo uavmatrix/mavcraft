@@ -150,6 +150,7 @@ const AUTO: u32 = 3;
 const GUIDED: u32 = 4;
 const LOITER: u32 = 5;
 const RTL: u32 = 6;
+const CIRCLE: u32 = 7;
 const LAND: u32 = 9;
 const POSHOLD: u32 = 16;
 const BRAKE: u32 = 17;
@@ -157,6 +158,17 @@ const SMART_RTL: u32 = 21;
 
 const ACCEL_SUCCESS: u32 = 16_777_215;
 const MAG_CAL_SECS: f32 = 6.0;
+
+/// A circle the vehicle flies around (see `Vehicle::orbit`).
+#[derive(Debug, Clone, Copy)]
+struct SimOrbit {
+    lat: f64,
+    lon: f64,
+    radius: f32,
+    rate: f32,
+    alt: f32,
+    angle: f32,
+}
 
 #[derive(Clone)]
 struct Item {
@@ -225,6 +237,10 @@ struct Vehicle {
     home: (f64, f64, f32),
     /// Guided target from DO_REPOSITION (lat, lon, alt above home).
     guided: Option<(f64, f64, f32)>,
+    /// Circling (ArduCopter CIRCLE, PX4 Orbit): centre, radius (m), rate
+    /// (rad/s, positive clockwise), altitude above home and the current angle
+    /// from the centre (radians from north).
+    orbit: Option<SimOrbit>,
     /// GPS fix, satellites and HDOP x100.
     gps: (GpsFixType, u8, u16),
     /// Simulated seconds since start (advances with `step`).
@@ -292,6 +308,7 @@ impl Vehicle {
             sysid: opts.sysid,
             home: opts.home,
             guided: None,
+            orbit: None,
             gps: (GpsFixType::GPS_FIX_TYPE_RTK_FIXED, 18, 70),
             clock: 0.0,
             hold_until: None,
@@ -554,6 +571,7 @@ impl Vehicle {
                 | POSHOLD
                 | BRAKE
                 | SMART_RTL
+                | CIRCLE
         );
         if !ok {
             return false;
@@ -573,6 +591,25 @@ impl Vehicle {
         self.mode = mode;
         self.target_alt = None;
         self.guided = None;
+        self.orbit = None;
+        if mode == CIRCLE && !self.px4 {
+            // Like ArduCopter: the centre is CIRCLE_RADIUS ahead, or here with
+            // "start at centre" (CIRCLE_OPTIONS bit 2).
+            let r = self.param("CIRCLE_RADIUS") / 100.0;
+            let ahead = if self.param("CIRCLE_OPTIONS") as i32 & 4 != 0 {
+                0.0
+            } else {
+                r
+            };
+            let (lat, lon) = offset_ll(
+                self.lat,
+                self.lon,
+                ahead * self.yaw.cos(),
+                ahead * self.yaw.sin(),
+            );
+            let rate = self.param("CIRCLE_RATE").to_radians();
+            self.start_orbit(lat, lon, r, rate, self.alt);
+        }
         if mode == AUTO {
             // Like ArduPilot with MIS_RESTART = 0 (and PX4): an airborne
             // vehicle resumes its mission at the current item. It starts over
@@ -588,6 +625,54 @@ impl Vehicle {
             self.rtl_phase = 0;
         }
         true
+    }
+
+    /// Start circling a centre: `rate` rad/s, positive clockwise.
+    fn start_orbit(&mut self, lat: f64, lon: f64, radius: f32, rate: f32, alt: f32) {
+        let (dn, de) = ne_offset(lat, lon, self.lat, self.lon);
+        let angle = if dn.abs() + de.abs() < 0.1 {
+            self.yaw
+        } else {
+            de.atan2(dn)
+        };
+        self.orbit = Some(SimOrbit {
+            lat,
+            lon,
+            radius: radius.max(0.0),
+            rate,
+            alt: alt.max(1.0),
+            angle,
+        });
+    }
+
+    /// One step around the orbit: the target point moves along the circle
+    /// once the vehicle is on it; until then it flies out to it.
+    fn step_orbit(&mut self, dt: f32) {
+        let Some(mut o) = self.orbit else {
+            return self.hold(dt);
+        };
+        if !self.px4 && self.mode == CIRCLE {
+            // ArduCopter takes radius changes live (rate only on entry).
+            o.radius = self.param("CIRCLE_RADIUS") / 100.0;
+        }
+        let (dn, de) = ne_offset(o.lat, o.lon, self.lat, self.lon);
+        let off = ((dn * dn + de * de).sqrt() - o.radius).abs();
+        if off < 3.0 && o.radius > 0.5 {
+            o.angle = (o.angle + o.rate * dt).rem_euclid(std::f32::consts::TAU);
+        }
+        let (lat, lon) = offset_ll(
+            o.lat,
+            o.lon,
+            o.radius * o.angle.cos(),
+            o.radius * o.angle.sin(),
+        );
+        let speed = (o.rate.abs() * o.radius).max(2.0) * 1.5;
+        self.fly_to(lat, lon, o.alt, speed, dt);
+        // Nose to the centre, like both autopilots' default.
+        if off < 3.0 {
+            self.yaw = (-de).atan2(-dn);
+        }
+        self.orbit = Some(o);
     }
 
     /// Move towards a target position at `speed` m/s horizontally. Returns remaining distance.
@@ -668,6 +753,8 @@ impl Vehicle {
             match self.mode {
                 AUTO => self.step_auto(wp_speed, dt),
                 RTL | SMART_RTL => self.step_rtl(wp_speed, dt),
+                CIRCLE => self.step_orbit(dt),
+                POSHOLD if self.px4 && self.orbit.is_some() => self.step_orbit(dt),
                 GUIDED | LOITER if self.guided.is_some() => {
                     let (lat, lon, alt) = self.guided.unwrap();
                     self.fly_to(lat, lon, alt, wp_speed, dt);
@@ -971,7 +1058,9 @@ fn takes_control(msg: &MavMessage) -> bool {
         ),
         MavMessage::COMMAND_INT(c) => matches!(
             c.command,
-            MavCmd::MAV_CMD_DO_REPOSITION | MavCmd::MAV_CMD_DO_SET_ROI_LOCATION
+            MavCmd::MAV_CMD_DO_REPOSITION
+                | MavCmd::MAV_CMD_DO_SET_ROI_LOCATION
+                | MavCmd::MAV_CMD_DO_ORBIT
         ),
         _ => false,
     }
@@ -2240,6 +2329,36 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
             }
             v.guided = Some((lat, lon, alt.max(1.0)));
             v.target_alt = Some(alt.max(1.0));
+            MAV_RESULT_ACCEPTED
+        }
+        // PX4 orbit: param1 radius (negative: counter-clockwise), param2
+        // speed, z altitude (NaN: keep). Multicopters switch to Orbit.
+        MavCmd::MAV_CMD_DO_ORBIT if v.px4 => {
+            if !v.armed || v.on_ground() {
+                return MAV_RESULT_FAILED;
+            }
+            let r = if c.param1.is_finite() && c.param1 != 0.0 {
+                c.param1
+            } else {
+                50.0
+            };
+            let speed = if c.param2.is_finite() && c.param2 > 0.0 {
+                c.param2
+            } else {
+                1.0
+            };
+            let alt = if !c.z.is_finite() {
+                v.alt
+            } else if c.frame == MavFrame::MAV_FRAME_GLOBAL_INT {
+                c.z - v.home.2
+            } else {
+                c.z
+            };
+            if !v.set_px4_mode(px4::ORBIT) {
+                return MAV_RESULT_FAILED;
+            }
+            let rate = speed / r.abs() * r.signum();
+            v.start_orbit(lat, lon, r.abs(), rate, alt);
             MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_DO_SET_ROI_LOCATION => {
