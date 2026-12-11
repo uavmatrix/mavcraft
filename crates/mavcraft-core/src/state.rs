@@ -8,7 +8,7 @@ use mavlink::dialects::ardupilotmega::{
 };
 use serde::Serialize;
 
-use crate::autopilot::{self, Firmware, VehicleClass};
+use crate::autopilot::{self, Firmware, Flavor, VehicleClass};
 
 /// A status message from the vehicle.
 #[derive(Debug, Clone, Serialize, Default, PartialEq)]
@@ -46,6 +46,9 @@ pub struct Telemetry {
     pub sysid: u8,
     pub compid: u8,
     pub firmware: Option<Firmware>,
+    /// ACFLY when the vehicle said so (STATUSTEXT) or sent one of its own
+    /// parameters; its HEARTBEAT says PX4.
+    pub flavor: Flavor,
     pub class: Option<VehicleClass>,
     pub mav_type: u32,
     pub armed: bool,
@@ -539,7 +542,8 @@ impl VehicleState {
                     .base_mode
                     .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
                 t.custom_mode = h.custom_mode;
-                t.mode = autopilot::mode_name(fw, class, h.custom_mode).to_string();
+                t.flavor = t.flavor.for_firmware(fw);
+                t.mode = autopilot::mode_name_in(fw, class, t.flavor, h.custom_mode).to_string();
                 t.system_status = h.system_status as u8;
             }
             MavMessage::ATTITUDE(a) => {
@@ -826,8 +830,18 @@ impl VehicleState {
                 t.relay_on = r.on;
                 t.relay_present = r.present;
             }
+            MavMessage::PARAM_VALUE(p) => {
+                let name = crate::params::id_str(&p.param_id);
+                if let Some(f) = Flavor::from_param_name(&name) {
+                    t.flavor = f.for_firmware(t.firmware.unwrap_or_default());
+                }
+            }
             MavMessage::STATUSTEXT(s) => {
                 let text = self.text_chunks.push(s)?;
+                if let Some(f) = Flavor::from_status_text(&text) {
+                    let t = &mut self.telemetry;
+                    t.flavor = f.for_firmware(t.firmware.unwrap_or_default());
+                }
                 let st = StatusText {
                     severity: severity_u8(s.severity),
                     text,
@@ -1276,5 +1290,50 @@ mod tests {
         // Nothing at all: 0,0 is not a position, and the last one is dropped.
         v.apply(1, &gps_raw(0, 0, GpsFixType::GPS_FIX_TYPE_NO_GPS));
         assert!(!v.telemetry.has_gps_pos);
+    }
+
+    fn heartbeat(
+        autopilot: mavlink::dialects::ardupilotmega::MavAutopilot,
+        custom_mode: u32,
+    ) -> MavMessage {
+        MavMessage::HEARTBEAT(mavlink::dialects::ardupilotmega::HEARTBEAT_DATA {
+            custom_mode,
+            mavtype: mavlink::dialects::ardupilotmega::MavType::MAV_TYPE_QUADROTOR,
+            autopilot,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn acfly_is_told_apart_from_px4() {
+        use crate::autopilot::{px4_mode, Flavor, ACFLY_POSCTL_AVOID, PX4_POSCTL};
+        use mavlink::dialects::ardupilotmega::MavAutopilot::*;
+        let avoid = px4_mode(PX4_POSCTL, ACFLY_POSCTL_AVOID);
+        let mut v = VehicleState::new();
+        v.apply(0, &heartbeat(MAV_AUTOPILOT_PX4, avoid));
+        assert_eq!(v.telemetry.flavor, Flavor::Stock);
+        assert_eq!(v.telemetry.mode, "POSCTL_SLOW");
+        v.apply(1, &text(0, 0, "Welcome to ACFLY!"));
+        assert_eq!(v.telemetry.flavor, Flavor::Acfly);
+        v.apply(2, &heartbeat(MAV_AUTOPILOT_PX4, avoid));
+        assert_eq!(v.telemetry.mode, "POSCTL_AVOID");
+
+        // Its own parameters give it away too.
+        let mut v = VehicleState::new();
+        v.apply(0, &heartbeat(MAV_AUTOPILOT_PX4, 0));
+        v.apply(
+            1,
+            &MavMessage::PARAM_VALUE(mavlink::dialects::ardupilotmega::PARAM_VALUE_DATA {
+                param_id: "Sf_SfRtMode".into(),
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.flavor, Flavor::Acfly);
+
+        // An ArduPilot vehicle never is.
+        let mut v = VehicleState::new();
+        v.apply(0, &heartbeat(MAV_AUTOPILOT_ARDUPILOTMEGA, 0));
+        v.apply(1, &text(0, 0, "Welcome to ACFLY!"));
+        assert_eq!(v.telemetry.flavor, Flavor::Stock);
     }
 }

@@ -10,6 +10,7 @@ import type { Telemetry } from "./core";
 import type { Field } from "./fields";
 import { heartbeatAge } from "./staleness";
 import { wrap360 } from "./angles";
+import { autopilotLabel } from "./acfly";
 
 export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "script", "mavlink"] as const;
 export type StatusGroup = (typeof GROUPS)[number];
@@ -137,7 +138,7 @@ export const TEXT_ROWS: TextRow[] = [
       return on.length ? on.map((n) => tr(`status.ekf.${n}`)).join(", ") : "—";
     },
   },
-  { key: "txt:firmware", group: "system", label: L("firmware"), text: (t) => (t.firmware === "px4" ? "PX4" : t.firmware === "ardupilot" ? "ArduPilot" : "—") },
+  { key: "txt:firmware", group: "system", label: L("firmware"), text: (t) => autopilotLabel(t.firmware, t.flavor) },
   { key: "txt:class", group: "system", label: L("vehicleClass"), text: (t, tr) => (t.class ? tr(`vehicleClass.${t.class}`) : "—") },
   { key: "txt:ids", group: "system", label: L("ids"), text: (t) => `${t.sysid} / ${t.compid}` },
   {

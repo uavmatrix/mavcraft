@@ -1726,15 +1726,15 @@ impl Gcs {
     /// The active vehicle's kind (firmware, class, VTOL), read from one
     /// heartbeat so the parts always belong together.
     pub fn vehicle_kind(&self) -> Kind {
-        let (fw, class, mav_type) = {
+        let (fw, class, mav_type, flavor) = {
             let st = self.inner.state.lock().unwrap();
             let t = &st.telemetry;
             match (t.firmware, t.class) {
-                (Some(fw), Some(class)) => (fw, class, t.mav_type),
+                (Some(fw), Some(class)) => (fw, class, t.mav_type, t.flavor),
                 _ => return Kind::UNKNOWN,
             }
         };
-        Kind::new(fw, class, mav_type, self.param("Q_ENABLE"))
+        Kind::new(fw, class, mav_type, self.param("Q_ENABLE")).with_flavor(flavor)
     }
 
     /// The active vehicle's kind, asking a fixed-wing ArduPlane whether it is
@@ -2155,6 +2155,12 @@ impl Gcs {
             Some(a) => crate::fleet::round_for(ptype, a.to_partner.apply(value)),
             None => value,
         };
+        // ACFLY stores whatever bytes arrive and echoes the sent value, so
+        // check the value first and read it back afterwards.
+        let acfly = self.vehicle_kind().flavor == autopilot::Flavor::Acfly;
+        if acfly {
+            crate::acfly::check_write(name, value).map_err(Error::BadParamValue)?;
+        }
         let ptype_enum =
             MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
         let sub = self.subscribe();
@@ -2172,7 +2178,10 @@ impl Gcs {
                 }
                 _ => None,
             });
-            if let Some(v) = got {
+            if let Some(mut v) = got {
+                if acfly {
+                    v = self.read_back(sys, comp, name, fw, ptype, value, &sub)?;
+                }
                 self.emit(CoreEvent::ParamChanged {
                     name: name.into(),
                     value: v,
@@ -2181,6 +2190,42 @@ impl Gcs {
             }
         }
         Err(Error::Timeout("parameter write"))
+    }
+
+    /// Ask for `name` again after a write and check it holds `wrote`. The
+    /// echo of a PARAM_SET proves nothing on ACFLY: it repeats the request.
+    #[allow(clippy::too_many_arguments)]
+    fn read_back(
+        &self,
+        sys: u8,
+        comp: u8,
+        name: &str,
+        fw: autopilot::Firmware,
+        ptype: u8,
+        wrote: f64,
+        sub: &Sub,
+    ) -> Result<f64, Error> {
+        for _ in 0..3 {
+            self.send(&MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                param_index: -1,
+                target_system: sys,
+                target_component: comp,
+                param_id: name.into(),
+            }))?;
+            let got = wait_for(sub, Duration::from_millis(1500), |m| match m {
+                MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                    Some(params::decode(fw, p.param_type as u8, p.param_value))
+                }
+                _ => None,
+            });
+            if let Some(read) = got {
+                if crate::acfly::same_value(ptype, wrote, read) {
+                    return Ok(read);
+                }
+                return Err(Error::ParamNotStored(name.into(), read));
+            }
+        }
+        Err(Error::Timeout("parameter read-back"))
     }
 
     // ---------------------------------------------------------------- missions

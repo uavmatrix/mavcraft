@@ -22,6 +22,7 @@ import { Lead, useLiveFrame } from "./setup/common";
 import { Px4AirframePage } from "./setup/px4/AirframePage";
 import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
 import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
+import { AcflyArmingPage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
 import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
@@ -86,6 +87,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const set = useApp((s) => s.set);
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
+  // ACFLY says PX4 but has its own mode switch and arming parameters.
+  const acfly = useApp((s) => s.t?.flavor === "acfly");
   const accelBusy = useCal((s) => s.accel.status === "running" || s.accel.status === "starting");
   const magBusy = useCal((s) => s.mag.running);
   const motBusy = useCal((s) => s.mot.running);
@@ -225,14 +228,14 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           ) : fw === "px4" ? (
             <>
               {page === "frame" && <Px4AirframePage />}
-              {page === "modes" && <Px4ModesPage />}
+              {page === "modes" && (acfly ? <AcflyModesPage /> : <Px4ModesPage />)}
               {page === "accel" && <Px4AccelPage />}
               {page === "compass" && <Px4CompassPage />}
               {page === "radio" && <RadioPage />}
               {page === "motors" && <Px4ActuatorsPage />}
               {page === "esc" && <Px4EscPage />}
               {page === "failsafe" && <FailsafeSettings />}
-              {page === "arming" && <Px4ArmingPage />}
+              {page === "arming" && (acfly ? <AcflyArmingPage /> : <Px4ArmingPage />)}
             </>
           ) : (
             <>

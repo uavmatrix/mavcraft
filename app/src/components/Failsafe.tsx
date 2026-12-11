@@ -6,13 +6,16 @@ import { ParamNumber, ParamSelect, ParamSeg } from "./ParamControls";
 import { Fold } from "./Fold";
 import { paramValue } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
+import { AcflyFailsafe } from "../views/setup/acfly/AcflyPages";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
+  const acfly = useApp((s) => s.t?.flavor === "acfly");
   const params = useApp((s) => s.params);
   const hasParams = Object.keys(params).length > 0;
   if (!hasParams) return <p className="px-3 py-4 text-sm text-dim">{t("params.notLoaded")}</p>;
+  if (fw === "px4" && acfly) return <AcflyFailsafe />;
   if (fw === "px4") return <Px4Failsafe />;
 
   const battAction = [0, 1, 2, 3, 4, 5].map((v) => ({ v, label: t(`failsafe.battAction.${v}`) }));

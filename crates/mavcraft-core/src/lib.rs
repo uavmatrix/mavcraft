@@ -3,6 +3,7 @@
 //! No UI code lives here, so it can be tested headless against SITL or the
 //! built-in simulator.
 
+pub mod acfly;
 pub mod adsb;
 pub mod adsb_net;
 pub mod airspace;
@@ -98,6 +99,13 @@ pub enum Error {
     VehicleChanged,
     #[error("unknown parameter {0}")]
     UnknownParam(String),
+    /// The value is outside what the autopilot accepts for this parameter
+    /// (ACFLY checks nothing itself, so the ground station does).
+    #[error("bad parameter value: {0}")]
+    BadParamValue(String),
+    /// After a write the vehicle reads back another value: (name, read).
+    #[error("{0} reads back as {1}: the write did not take")]
+    ParamNotStored(String, f64),
     #[error("bad file: {0}")]
     BadFile(String),
     #[error("i/o: {0}")]

@@ -7,6 +7,8 @@ export type Firmware = "ardupilot" | "px4" | "generic";
 export type VehicleClass = "copter" | "plane" | "rover" | "boat" | "sub" | "other";
 /** Whether a plane takes off and lands vertically (QuadPlane); "unknown" until its parameters load. */
 export type Vtol = "yes" | "no" | "unknown";
+/** An autopilot that says it is another in its heartbeat: ACFLY says PX4. */
+export type Flavor = "stock" | "acfly";
 
 /**
  * What the generic buttons do on one vehicle, worked out by the core from its
@@ -49,7 +51,7 @@ export type SpeedType = "air" | "ground";
 
 /** The active vehicle's kind, modes and command meanings, read together. */
 export interface VehicleProfile {
-  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol };
+  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol; flavor?: Flavor };
   modes: FlightMode[];
   commands: VehicleCommands;
 }
@@ -253,6 +255,8 @@ export interface Telemetry {
   sysid: number;
   compid: number;
   firmware: Firmware | null;
+  /** "acfly" for an ACFLY flight controller (its heartbeat says PX4). */
+  flavor?: Flavor;
   class: VehicleClass | null;
   mav_type: number;
   armed: boolean;
@@ -853,6 +857,8 @@ export interface FleetVehicle {
   sysid: number;
   compid: number;
   firmware: Firmware;
+  /** "acfly" for an ACFLY flight controller (its heartbeat says PX4). */
+  flavor?: Flavor;
   class: VehicleClass;
   vtol: Vtol;
   /** HEARTBEAT type (MAV_TYPE): picks the frame's map icon. */
