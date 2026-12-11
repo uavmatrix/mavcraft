@@ -1,10 +1,10 @@
 // Help: diagnostics (download for support, detailed logging), version and
-// build, links, keyboard shortcuts and the update check. Opened from the right-edge tabs or the ⌘K palette.
+// build, links, a button for the keyboard shortcuts dialog and the update check. Opened from the right-edge tabs or the ⌘K palette.
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Bug, ExternalLink, Mail, MessageSquare, Store } from "lucide-react";
+import { BookOpen, Bug, ExternalLink, Keyboard, Mail, MessageSquare, Store } from "lucide-react";
 import branding from "../branding.json";
-import { helpLinks, openExternal, SHORTCUTS } from "../lib/help";
+import { helpLinks, openExternal } from "../lib/help";
 import { useApp } from "../lib/store";
 import { Row, SectionTitle } from "./ParamControls";
 import { UpdatesSection } from "./UpdatesSection";
@@ -69,11 +69,12 @@ export function HelpDrawer() {
       )}
 
       <SectionTitle>{t("app.shortcuts")}</SectionTitle>
-      {SHORTCUTS.map((k) => (
-        <Row key={k.keys} label={t(k.label)}>
-          <span className="kbd">{k.keys}</span>
-        </Row>
-      ))}
+      <Row label={t("app.showShortcuts")}>
+        <button className="btn h-6 gap-1.5" onClick={() => s.set({ shortcutsOpen: true })} title="?">
+          <Keyboard size={13} strokeWidth={1.8} />
+          <span className="text-xs">{t("app.showShortcuts")}</span>
+        </button>
+      </Row>
 
       <UpdatesSection />
     </div>

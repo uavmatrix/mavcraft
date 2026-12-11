@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
-import { core, inTauri, type MissionItem } from "../lib/core";
+import { core, inTauri, type MissionItem, type Opened } from "../lib/core";
+import { usePendingPlan } from "../lib/openedFiles";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
 import { run } from "../lib/actions";
 import { flyPlanInSim } from "../lib/sitl";
@@ -167,7 +168,22 @@ export function PlanView() {
   };
   const load = async () => {
     const r = await run(core.planOpen());
-    if (!r) return;
+    if (r) apply(r);
+  };
+  // A mission file opened from Explorer/Finder (lib/openedFiles.ts).
+  const pendingPlan = usePendingPlan((p) => p.path);
+  // Only the newest read is applied, and nothing after the view has gone.
+  const planRead = useRef(0);
+  useEffect(() => () => void (planRead.current = -1), []);
+  useEffect(() => {
+    if (!pendingPlan) return;
+    usePendingPlan.setState({ path: null });
+    const id = ++planRead.current;
+    void run(core.planOpenPath(pendingPlan)).then((r) => {
+      if (r && planRead.current === id) apply(r);
+    });
+  }, [pendingPlan]);
+  const apply = (r: Opened) => {
     if (r.kind === "shapes") return usePendingImport.setState({ pending: { name: r.name, features: r.features } });
     const f = r.file;
     s.set({ mission: f.mission, missionDirty: true, selectedWp: null });

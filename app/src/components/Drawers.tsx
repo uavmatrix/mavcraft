@@ -36,6 +36,7 @@ import { freshPrearm, useChecklist } from "../lib/preflight";
 import { useAlerts } from "../lib/alerts";
 import { packStates, tabStates, unpackStates, type TabIssue, type TabState, type TabStates } from "../lib/tabState";
 import type { TFunction } from "i18next";
+import { FileTypesSection } from "./FileTypesSection";
 import { UpdatesSection } from "./UpdatesSection";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
@@ -736,6 +737,7 @@ function AppDrawer() {
       </Row>
       <UnitsSection />
       <UpdatesSection />
+      <FileTypesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
       <div className="px-3 pb-1.5 flex items-center gap-2">
         <LogoMark size={22} />
