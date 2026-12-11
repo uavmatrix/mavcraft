@@ -120,6 +120,9 @@ jobs:
           mkdir -p dist-apk
           cp "$f" "dist-apk/mavcraft-${{ steps.version.outputs.version }}-android-arm64.apk"
           ls -la dist-apk
+          # What a phone will show: package, version, label, icon.
+          aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          "$aapt" dump badging dist-apk/*.apk | grep -E "^(package|application-label|application-icon-640|application:|sdkVersion|targetSdkVersion|uses-permission)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
