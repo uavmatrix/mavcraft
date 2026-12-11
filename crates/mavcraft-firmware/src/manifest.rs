@@ -306,7 +306,7 @@ pub fn download(url: &str, progress: &dyn Fn(u64, u64)) -> Result<Vec<u8>, Error
 }
 
 /// The ArduPilot manifest, cached in `cache_dir` for six hours.
-fn cached_manifest(
+pub(crate) fn cached_manifest(
     cache_dir: &Path,
     progress: &dyn Fn(u64, u64),
 ) -> Result<std::path::PathBuf, Error> {

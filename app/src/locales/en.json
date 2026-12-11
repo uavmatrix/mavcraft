@@ -77,6 +77,7 @@
     "alerts": "Messages and alerts",
     "video": "Video",
     "link": "Connections",
+    "sim": "Simulator",
     "map": "Map",
     "app": "App",
     "logs": "Logs",
@@ -794,6 +795,7 @@
     "teleShow": "Show telemetry strip",
     "teleHide": "Hide telemetry strip",
     "kw": {
+      "sim": "sitl simulator simulation software in the loop swarm test mission",
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",
       "alerts": "alerts speech voice audio sound announce callout warning threshold battery rssi beep mute",

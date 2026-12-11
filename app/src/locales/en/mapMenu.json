@@ -83,5 +83,7 @@
   "aboveHome": "m above home",
   "next": "Next",
   "point": "Point camera",
-  "jumpOne": "One vehicle at a time: each has its own mission"
+  "jumpOne": "One vehicle at a time: each has its own mission",
+  "simulateHere": "Simulate here",
+  "simulateHereHint": "Start ArduPilot SITL with home at this spot"
 }

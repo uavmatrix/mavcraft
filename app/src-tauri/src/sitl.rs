@@ -1,0 +1,283 @@
+//! Simulator: ArduPilot SITL started from the app (Mission Planner's
+//! Simulation tab). The firmware crate downloads and starts the instances;
+//! the UI connects to them like to any TCP link.
+
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use mavcraft_firmware::manifest::Channel;
+use mavcraft_firmware::sitl::{self, Host, LaunchOptions, SimFrame, SimProgram, SitlProcess};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use crate::{io_err, CmdResult};
+
+/// Most instances at once (ports 5760..6070).
+pub const MAX_INSTANCES: u8 = 32;
+
+#[derive(Default)]
+pub struct SitlState {
+    running: Mutex<Vec<Running>>,
+    /// A start is in progress (download or launch).
+    starting: Mutex<bool>,
+}
+
+struct Running {
+    proc: SitlProcess,
+    version: Option<String>,
+    channel: Option<Channel>,
+}
+
+/// What the picker needs to know about this computer.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SitlInfo {
+    host: Host,
+    /// Programs with a prebuilt download here.
+    programs: &'static [SimProgram],
+    frames: &'static [SimFrame],
+    max_instances: u8,
+}
+
+#[tauri::command]
+pub fn sitl_info() -> SitlInfo {
+    let host = Host::current();
+    SitlInfo {
+        host,
+        programs: host.programs(),
+        frames: sitl::FRAMES,
+        max_instances: MAX_INSTANCES,
+    }
+}
+
+/// One running simulator, as the UI lists it.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SitlInstance {
+    instance: u8,
+    sysid: u8,
+    url: String,
+    model: String,
+    version: Option<String>,
+    channel: Option<Channel>,
+    alive: bool,
+    pid: u32,
+}
+
+fn list(state: &SitlState) -> Vec<SitlInstance> {
+    let mut run = state.running.lock().unwrap();
+    run.iter_mut()
+        .map(|r| SitlInstance {
+            instance: r.proc.instance,
+            sysid: r.proc.sysid,
+            url: r.proc.url(),
+            model: r.proc.model.clone(),
+            version: r.version.clone(),
+            channel: r.channel,
+            alive: r.proc.alive(),
+            pid: r.proc.pid(),
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub fn sitl_list(state: State<'_, SitlState>) -> Vec<SitlInstance> {
+    list(&state)
+}
+
+/// The last lines a simulator printed.
+#[tauri::command]
+pub fn sitl_output(state: State<'_, SitlState>, instance: u8) -> Vec<String> {
+    let run = state.running.lock().unwrap();
+    run.iter()
+        .find(|r| r.proc.instance == instance)
+        .map(|r| r.proc.output())
+        .unwrap_or_default()
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct SitlProgress {
+    /// "manifest", "sitl", a DLL name, or "launch".
+    stage: String,
+    done: u64,
+    total: u64,
+    /// While launching: which vehicle of how many.
+    vehicle: u8,
+    of: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartRequest {
+    #[serde(flatten)]
+    opts: LaunchOptions,
+    channel: Channel,
+    /// A SITL binary the user built, instead of the download.
+    binary: Option<String>,
+}
+
+fn dirs(app: &AppHandle) -> (PathBuf, PathBuf) {
+    let p = app.path();
+    let cache = p.app_cache_dir().unwrap_or_else(|_| std::env::temp_dir());
+    let data = p
+        .app_local_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir().join("mavcraft"))
+        .join("sitl");
+    (cache, data)
+}
+
+/// Download if needed and start `count` instances. Returns the new ones; the
+/// UI connects to their `url`.
+#[tauri::command]
+pub async fn sitl_start(
+    app: AppHandle,
+    state: State<'_, SitlState>,
+    req: StartRequest,
+) -> CmdResult<Vec<SitlInstance>> {
+    {
+        let mut s = state.starting.lock().unwrap();
+        if *s {
+            return Err(io_err("a simulator is already starting"));
+        }
+        *s = true;
+    }
+    let app2 = app.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || start_blocking(&app2, req))
+        .await
+        .map_err(io_err);
+    *state.starting.lock().unwrap() = false;
+    let started = r??;
+    let new: Vec<u8> = started.iter().map(|r| r.proc.instance).collect();
+    state.running.lock().unwrap().extend(started);
+    Ok(list(&state)
+        .into_iter()
+        .filter(|i| new.contains(&i.instance))
+        .collect())
+}
+
+fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>> {
+    let state = app.state::<SitlState>();
+    let opts = req.opts;
+    if !(-90.0..=90.0).contains(&opts.lat) || !(-180.0..=180.0).contains(&opts.lon) {
+        return Err(io_err("home is not a valid position"));
+    }
+    let count = opts.count.clamp(1, MAX_INSTANCES);
+    let emit = |stage: &str, done: u64, total: u64, vehicle: u8| {
+        let _ = app.emit(
+            "sitl-progress",
+            SitlProgress {
+                stage: stage.to_string(),
+                done,
+                total,
+                vehicle,
+                of: count,
+            },
+        );
+    };
+    let (cache, data) = dirs(app);
+    let (binary, version, channel) = match req.binary.filter(|b| !b.trim().is_empty()) {
+        Some(b) => {
+            let p = PathBuf::from(b.trim());
+            if !p.is_file() {
+                return Err(io_err(format!("{} not found", p.display())));
+            }
+            (p, None, None)
+        }
+        None => {
+            let program = sitl::frame(&opts.model)
+                .map(|f| f.program)
+                .ok_or_else(|| io_err(format!("unknown frame {}", opts.model)))?;
+            let b = sitl::ensure_binary(&cache, program, req.channel, &|stage, n, t| {
+                emit(stage, n, t, 0)
+            })
+            .map_err(fw_err)?;
+            (b.path, b.version, Some(req.channel))
+        }
+    };
+    // Free instance numbers: each one has its own ports and system id.
+    let used: Vec<u8> = {
+        let mut run = state.running.lock().unwrap();
+        // Forget simulators that have exited.
+        run.retain_mut(|r| r.proc.alive());
+        run.iter().map(|r| r.proc.instance).collect()
+    };
+    let free: Vec<u8> = (0..MAX_INSTANCES)
+        .filter(|i| !used.contains(i))
+        .take(count as usize)
+        .collect();
+    if free.len() < count as usize {
+        return Err(io_err(format!(
+            "at most {MAX_INSTANCES} simulators can run at once"
+        )));
+    }
+    let mut out = Vec::new();
+    for (index, instance) in free.into_iter().enumerate() {
+        emit("launch", 0, 0, index as u8 + 1);
+        // One folder per frame and instance: parameters stay between runs.
+        let work = data.join(format!("{}-{}", safe(&opts.model), instance));
+        let proc = sitl::launch(&binary, &opts, index as u8, instance, instance + 1, &work)
+            .map_err(fw_err)?;
+        out.push(Running {
+            proc,
+            version: version.clone(),
+            channel,
+        });
+    }
+    Ok(out)
+}
+
+fn safe(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+fn fw_err(e: mavcraft_firmware::Error) -> crate::CmdError {
+    let code = match &e {
+        mavcraft_firmware::Error::Unsupported(_) => "sitl_unsupported",
+        mavcraft_firmware::Error::Download(_) => "sitl_download",
+        _ => "sitl",
+    };
+    crate::CmdError {
+        code: code.into(),
+        detail: Some(e.to_string()),
+    }
+}
+
+/// Stop one simulator, or all of them. The UI removes their links first.
+#[tauri::command]
+pub fn sitl_stop(state: State<'_, SitlState>, instance: Option<u8>) {
+    let stopped: Vec<Running> = {
+        let mut run = state.running.lock().unwrap();
+        let (gone, keep) = std::mem::take(&mut *run)
+            .into_iter()
+            .partition(|r| instance.is_none_or(|i| r.proc.instance == i));
+        *run = keep;
+        gone
+    };
+    // Dropping kills them.
+    drop(stopped);
+}
+
+/// The app is closing: no simulator outlives it.
+pub fn shutdown(app: &AppHandle) {
+    if let Some(s) = app.try_state::<SitlState>() {
+        s.running.lock().unwrap().clear();
+    }
+}
+
+/// Pick a SITL the user built (`build/sitl/bin/arducopter`).
+#[tauri::command]
+pub async fn sitl_pick_binary() -> Option<String> {
+    crate::dialog::AsyncFileDialog::new()
+        .pick_file()
+        .await
+        .map(|f| f.path().display().to_string())
+}

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { isPhone as phone } from "../lib/platform";
-import { ChevronDown, Command, Eye, Play, Plug, Square, Unplug } from "lucide-react";
+import { ChevronDown, Command, Eye, FlaskConical, Play, Plug, Square, Unplug } from "lucide-react";
+import { startSimBridge, stopSim, useSim } from "../lib/sitl";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard } from "../lib/safety";
@@ -162,7 +163,9 @@ export function TopBar() {
         <DemoBadge />
       ) : (
         <>
+          {!(s.connected && s.vehicleSeen) && !s.searching && !phone && <SimButton />}
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
+          <SimBadge />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>
             <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
@@ -185,6 +188,44 @@ export function TopBar() {
         <Command size={12} /> <span className="text-xs">K</span>
       </button>
     </header>
+  );
+}
+
+/** Offered while no vehicle is connected: opens the Simulator drawer (ArduPilot SITL). */
+function SimButton() {
+  const { t } = useTranslation();
+  const running = useSim((x) => x.running.length);
+  if (running) return null;
+  return (
+    <button
+      data-drawer-tabs
+      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-primary/60 text-primary text-xs font-semibold hover:bg-primary/15"
+      title={t("sim.buttonHelp")}
+      onClick={() => useApp.getState().openDrawer("sim")}
+      data-testid="sim-button"
+    >
+      <FlaskConical size={11} />
+      {t("sim.button")}
+    </button>
+  );
+}
+
+/** While simulators run: says the vehicles are simulated; opens the Simulator drawer, or stops them all. */
+function SimBadge() {
+  const { t } = useTranslation();
+  const n = useSim((x) => x.running.length);
+  useEffect(() => void startSimBridge(), []);
+  if (!n) return null;
+  return (
+    <span data-drawer-tabs className="inline-flex items-center h-[22px] rounded-[5px] bg-primary text-primary-fg text-xs font-bold overflow-hidden" title={t("sim.badgeHelp")}>
+      <button className="px-2 tracking-wider h-full hover:bg-black/10" onClick={() => useApp.getState().openDrawer("sim")}>
+        {t("sim.badge", { count: n })}
+      </button>
+      <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("sim.stopAll")} onClick={() => void stopSim()}>
+        <Square size={9} fill="currentColor" />
+        {t("demo.stopShort")}
+      </button>
+    </span>
   );
 }
 

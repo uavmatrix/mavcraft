@@ -11,7 +11,7 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 | `crates/mavcraft-core` | MAVLink link, vehicle state, autopilot profiles, parameters, missions, calibration, logging and replay. No UI code. |
 | `crates/mavcraft-sim` | Simulated ArduCopter and PX4 vehicles for Demo mode and tests. Not a flight dynamics model. |
 | `crates/mavcraft-video` | Video sources (RTSP, RTP/UDP) as encoded frames for WebCodecs; recording; the HUD output (RTSP server, RTP/UDP sender). |
-| `crates/mavcraft-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders. |
+| `crates/mavcraft-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders; ArduPilot SITL downloads and launching for the Simulator drawer (`sitl.rs`). |
 | `crates/mavcraft-joystick` | Joystick input (gilrs; on Windows XInput and raw HID, which need no focus), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
 | `crates/mavcraft-tiles` | Map tile cache, offline sets and elevation (SQLite). |
 | `app/src-tauri` | Tauri shell and commands. Crate `mavcraft`, lib `mavcraft_lib`. |

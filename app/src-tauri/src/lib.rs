@@ -43,6 +43,7 @@ mod review;
 mod rtk;
 mod shell;
 mod sik;
+mod sitl;
 mod terrain;
 mod tools;
 mod uavlink;
@@ -1834,6 +1835,7 @@ pub fn run() {
         .manage(review::ReviewState::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
+        .manage(sitl::SitlState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -2357,6 +2359,12 @@ pub fn run() {
             joystick::joy_disable,
             joystick::joy_virtual,
             joystick::joy_virtual_enable,
+            sitl::sitl_info,
+            sitl::sitl_list,
+            sitl::sitl_output,
+            sitl::sitl_start,
+            sitl::sitl_stop,
+            sitl::sitl_pick_binary,
         ])
         .build(tauri::generate_context!())
         .expect("error while building the app")
@@ -2364,6 +2372,7 @@ pub fn run() {
             // A downloaded update installs as the app quits and applies on next launch.
             if let tauri::RunEvent::Exit = event {
                 joystick::shutdown(app);
+                sitl::shutdown(app);
                 updates::install_on_exit(app);
             }
         });

@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  FlaskConical,
   Camera,
   ChevronRight,
   ClipboardCopy,
@@ -27,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { setSimHome } from "../lib/sitl";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import {
@@ -274,6 +276,15 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
           on={fenceOn}
           disabled={!fence}
           onClick={cmd(() => set({ fence: !fenceOn }))}
+        />
+        <Item
+          icon={<FlaskConical size={13} />}
+          label={t("mapMenu.simulateHere")}
+          hint={t("mapMenu.simulateHereHint")}
+          onClick={cmd(() => {
+            setSimHome(lat, lon);
+            useApp.getState().showDrawer("sim");
+          })}
         />
       </div>
     </div>

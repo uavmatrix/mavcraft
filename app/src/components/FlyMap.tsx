@@ -34,6 +34,7 @@ import { formationLayer } from "./formationLayer";
 import { proximityLayer } from "./proximityLayer";
 import { flightLayer } from "./flightLayer";
 import { loiterLayer } from "./loiterLayer";
+import { simLayer } from "./simLayer";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
 import { fleetMissionLayer } from "./fleetMissionLayer";
@@ -180,6 +181,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const proximity = editable ? null : proximityLayer(map);
     const flight = editable ? null : flightLayer(map);
     const loiter = editable ? null : loiterLayer(map);
+    const simHomePin = editable ? null : simLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
     const fleetMission = editable ? fleetMissionLayer(map) : null;
@@ -373,6 +375,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       proximity?.remove();
       flight?.();
       loiter?.remove();
+      simHomePin?.remove();
       fleet?.remove();
       labels?.remove();
       wind?.remove();

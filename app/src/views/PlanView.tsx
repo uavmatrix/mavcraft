@@ -5,11 +5,12 @@ import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, EyeOff, FolderOpen, GripVertical, Layers, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, type MissionItem } from "../lib/core";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
 import { run } from "../lib/actions";
+import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, legs, missingPosition, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
@@ -360,6 +361,9 @@ export function PlanView() {
                 <Upload size={13} /> {t("plan.write")}
               </button>
               <FleetMissionButton />
+              <button className="btn h-6 px-2" onClick={() => flyPlanInSim(ensureHome(items))} disabled={items.length < 2} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
+                <FlaskConical size={13} /> {t("sim.flyPlan")}
+              </button>
               <Sep />
               <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("planImport.openHint")}>
                 <FolderOpen size={13} />

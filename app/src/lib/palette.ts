@@ -294,7 +294,7 @@ export interface VehicleNow {
  * the ways home while flying, and whatever is warning.
  */
 export function suggest(v: VehicleNow): string[] {
-  if (!v.connected) return ["drawer.link", "demo-mode", "replay"];
+  if (!v.connected) return ["drawer.link", "drawer.sim", "demo-mode", "replay"];
   const out: string[] = v.warnings.slice(0, 2).map((k) => `live.${k}`);
   if (v.flying) out.push("rtl", v.auto ? "hold" : "land", v.auto ? "land" : "hold");
   else if (v.armed) out.push("takeoff", "mission", "disarm");
