@@ -2008,6 +2008,7 @@ pub fn run() {
             app.manage(std::sync::Arc::new(
                 mavcraft_core::shell::ShellSlot::default(),
             ));
+            app.manage(std::sync::Arc::new(shell::BridgeSlot::default()));
             joystick::setup(app.handle(), gcs.clone());
             if let Err(e) = maps::setup(app.handle()) {
                 log::error!("map tile store: {e}");
@@ -2304,6 +2305,9 @@ pub fn run() {
             shell::shell_open,
             shell::shell_write,
             shell::shell_close,
+            shell::shell_tcp_start,
+            shell::shell_tcp_stop,
+            shell::shell_tcp_status,
             rtk::rtk_status,
             rtk::rtk_set_password,
             airspace::airspace_status,

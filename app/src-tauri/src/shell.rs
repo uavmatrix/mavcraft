@@ -2,9 +2,10 @@
 //! type, close. Output goes to the UI on the `shell` event. The protocol
 //! lives in `mavcraft_core::shell`.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use mavcraft_core::shell::{self, Device, DeviceInfo, ShellEvent, ShellSlot};
+use mavcraft_core::shell_tcp::{BridgeStatus, TcpBridge};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -56,4 +57,58 @@ pub async fn shell_close(slot: State<'_, Arc<ShellSlot>>) -> CmdResult<()> {
     tauri::async_runtime::spawn_blocking(move || slot.close())
         .await
         .map_err(crate::io_err)
+}
+
+/// The TCP port onto a passthrough (u-center and the like).
+#[derive(Default)]
+pub struct BridgeSlot(Mutex<Option<TcpBridge>>);
+
+/// Serve `device` on 127.0.0.1:`port`; closes the Shell page's session first,
+/// since one port can't be passed through twice.
+#[tauri::command]
+pub async fn shell_tcp_start(
+    state: State<'_, AppState>,
+    slot: State<'_, Arc<ShellSlot>>,
+    bridge: State<'_, Arc<BridgeSlot>>,
+    device: Device,
+    baud: u32,
+    port: u16,
+) -> CmdResult<BridgeStatus> {
+    let (gcs, slot, bridge) = (
+        state.gcs.clone(),
+        slot.inner().clone(),
+        bridge.inner().clone(),
+    );
+    tauri::async_runtime::spawn_blocking(move || {
+        slot.close();
+        let mut b = bridge.0.lock().unwrap();
+        b.take();
+        let started = TcpBridge::start(gcs, device, baud, port)?;
+        let status = started.status();
+        *b = Some(started);
+        Ok(status)
+    })
+    .await
+    .map_err(crate::io_err)?
+}
+
+#[tauri::command]
+pub async fn shell_tcp_stop(bridge: State<'_, Arc<BridgeSlot>>) -> CmdResult<()> {
+    let bridge = bridge.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        bridge.0.lock().unwrap().take();
+    })
+    .await
+    .map_err(crate::io_err)
+}
+
+#[tauri::command]
+pub fn shell_tcp_status(bridge: State<'_, Arc<BridgeSlot>>) -> BridgeStatus {
+    bridge
+        .0
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|b| b.status())
+        .unwrap_or_default()
 }

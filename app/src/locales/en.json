@@ -2741,6 +2741,21 @@
       "blockedShort": {
         "mavlink": "MAVLink",
         "params": "unknown"
+      },
+      "tcp": {
+        "title": "{{port}} over TCP",
+        "port": "Local port",
+        "help": "For u-center or a radio's configurator: connect it to tcp://127.0.0.1 on this port. The port is passed through only while it is connected.",
+        "start": "Serve over TCP",
+        "stop": "Stop",
+        "waiting": "Waiting for a client",
+        "client": "Client {{client}} connected",
+        "otherPort": "(serving {{port}})",
+        "lastEnd": "Last session ended: {{reason}}",
+        "end": {
+          "client": "the client disconnected",
+          "closed": "stopped"
+        }
       }
     },
     "dfu": {

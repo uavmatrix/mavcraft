@@ -457,3 +457,20 @@ export const shell = {
     bump();
   },
 };
+
+/** The TCP port onto a passthrough (u-center and the like), from the core. */
+export interface BridgeStatus {
+  running: boolean;
+  listen: string;
+  device: Device | null;
+  client: string | null;
+  to_device: number;
+  from_device: number;
+  last_end: string | null;
+}
+
+export const shellTcp = {
+  start: (device: Device, baud: number, port: number) => invoke<BridgeStatus>("shell_tcp_start", { device, baud, port }),
+  stop: () => invoke<void>("shell_tcp_stop"),
+  status: () => invoke<BridgeStatus>("shell_tcp_status"),
+};
