@@ -128,7 +128,11 @@ export async function startWindowBridge() {
   const { emit, listen } = await import("@tauri-apps/api/event");
   if (POPOUT) {
     forwardAll((msg) => void sendToMain(MAIN_UI, msg));
-    await listen<{ kind: "info" | "ok" | "warn" | "error"; text: string }>(TOAST, (e) => useApp.getState().toast(e.payload.kind, e.payload.text));
+    await listen<SharedToast>(TOAST, (e) => {
+      const { kind, text, ...o } = e.payload;
+      // With its vehicle, matching text and severity, so silencing it here covers only that vehicle.
+      useApp.getState().toast(kind, text, { source: "alert", sysid: o.sysid ?? null, ...(o.raw ? { raw: o.raw } : {}), ...(o.severity !== undefined ? { severity: o.severity } : {}) });
+    });
   } else {
     await listen<RunInMain>(RUN_IN_MAIN, (e) => void runMainCommand(e.payload).catch((err) => useApp.getState().toast("error", String(err))));
     await listen<MainUi>(MAIN_UI, (e) => void applyMainUi(e.payload).then(() => focusMain()));
@@ -136,10 +140,12 @@ export async function startWindowBridge() {
   await shareRecording(emit, listen);
 }
 
+type SharedToast = { kind: "info" | "ok" | "warn" | "error"; text: string; raw?: string; sysid?: number | null; severity?: number };
+
 /** Main window: show an alert toast in every pop-out too. */
-export function shareToast(kind: "info" | "ok" | "warn" | "error", text: string) {
+export function shareToast(kind: SharedToast["kind"], text: string, o: Omit<SharedToast, "kind" | "text"> = {}) {
   if (POPOUT || !started) return;
-  void import("@tauri-apps/api/event").then(({ emit }) => emit(TOAST, { kind, text })).catch(() => {});
+  void import("@tauri-apps/api/event").then(({ emit }) => emit(TOAST, { kind, text, ...o })).catch(() => {});
 }
 
 type Emit = (typeof import("@tauri-apps/api/event"))["emit"];

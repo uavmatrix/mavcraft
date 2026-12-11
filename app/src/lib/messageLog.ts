@@ -75,6 +75,8 @@ export interface LogItem {
   sysid: number | null;
   /** Longer explanation (PX4 event description), shown when the row is open. */
   detail?: string;
+  /** The text silences match, when the listed text has a vehicle name in front. */
+  raw?: string;
 }
 
 /** A row: one text, maybe repeated. */
