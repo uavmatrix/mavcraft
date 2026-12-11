@@ -8,7 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { inTauri } from "../../lib/core";
 import { fmtBytes } from "../../lib/tools";
 import { useApp } from "../../lib/store";
-import { useTools } from "../../lib/tools";
+import { openTools } from "../../lib/tools";
 import { api, closeLog, fmtLogTime, fmtUtc, openLog, reviewError, TABS, useReview, useReviewPrefs } from "../../lib/review";
 import { Header } from "./common";
 import { FieldTree } from "./review/FieldTree";
@@ -55,7 +55,7 @@ export function ReviewPage() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <Header title={t("review.title")}>
-        <button className="btn btn-ghost h-7 px-2 order-first -ms-1" title={t("logLibrary.backTip")} onClick={() => useTools.getState().set({ page: "logs" })}>
+        <button className="btn btn-ghost h-7 px-2 order-first -ms-1" title={t("logLibrary.backTip")} onClick={() => openTools("logs")}>
           <ArrowLeft size={13} />
           {t("logLibrary.back")}
         </button>
