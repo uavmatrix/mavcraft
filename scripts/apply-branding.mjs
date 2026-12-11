@@ -57,6 +57,12 @@ conf.plugins.updater = {
   windows: { installMode: "passive" },
 };
 writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
+// Android app name (launcher label and task title).
+const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, '\\"').replace(/'/g, "\\'");
+writeFileSync(
+  join(root, "app/src-tauri/gen/android/app/src/main/res/values/strings.xml"),
+  `<resources>\n    <string name="app_name">"${esc(branding.name)}"</string>\n    <string name="main_activity_title">"${esc(branding.name)}"</string>\n</resources>\n`,
+);
 console.log(`branding: ${branding.name}`);
 
 // Agreement shown by the Windows installers (NSIS and MSI): licence summary

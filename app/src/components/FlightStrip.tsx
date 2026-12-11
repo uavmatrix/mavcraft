@@ -143,7 +143,7 @@ export function FlightStrip() {
   if (!items.length) return null;
   const openItem = items.find((i) => i.id === open && i.panel);
   return (
-    <div ref={box} className="absolute start-2.5 top-1/2 -translate-y-1/2 z-640" data-flight-strip role="toolbar" aria-label={t("flightStrip.label")}>
+    <div ref={box} className="absolute start-2.5 top-1/2 -translate-y-1/2 z-640" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
       <div className="flex flex-col gap-1 rounded-lg border border-line bg-panel/90 p-1 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">
         {items.map((i) => {
           const Icon = i.icon(ctx);

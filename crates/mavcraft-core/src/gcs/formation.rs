@@ -407,7 +407,7 @@ impl Gcs {
         let thread = thread::Builder::new()
             .name(format!("formation-{leader}"))
             .spawn(move || me.formation_loop(&sh, lv, job, n, live, s))
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
         self.inner.formations.lock().unwrap().insert(
             leader,
             Formation {

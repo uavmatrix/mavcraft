@@ -25,7 +25,7 @@ pub struct TlogWriter {
 impl TlogWriter {
     pub fn create(path: &Path) -> Result<Self, Error> {
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| Error::Io(e.to_string()))?;
+            std::fs::create_dir_all(dir).map_err(crate::view_only::io_err)?;
         }
         let f = File::create(path).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
         Ok(Self {

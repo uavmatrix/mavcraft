@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Command, Play, Plug, Square, Unplug } from "lucide-react";
+import { isPhone as phone } from "../lib/platform";
+import { ChevronDown, Command, Eye, Play, Plug, Square, Unplug } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard } from "../lib/safety";
@@ -48,6 +49,9 @@ function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" 
   );
 }
 
+/** Link state as a text colour, for the phone's plug button (it has no link chip). */
+const TONE_TEXT: Record<string, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", off: "text-muted" };
+
 export function TopBar() {
   const { t } = useTranslation();
   const s = useApp();
@@ -72,11 +76,12 @@ export function TopBar() {
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header
-      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b ${phone ? "overflow-hidden min-w-0" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
       {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
-      <Wordmark className="text-[15px] shrink-0" />
+      {!phone && <Wordmark className="text-[15px] shrink-0" />}
       <span
+        hidden={phone}
         className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
         title={t("top.alphaBadgeTitle")}
       >
@@ -88,7 +93,7 @@ export function TopBar() {
           <span className="font-semibold text-sm inline-flex items-center gap-1.5">
             {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
             {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
-            <small className="text-muted font-normal ms-1.5">
+            <small className="text-muted font-normal ms-1.5" hidden={phone}>
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
@@ -109,22 +114,37 @@ export function TopBar() {
           <Chip tone={batTone}>
             {tel.battery_voltage.toFixed(1)} V{tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}
           </Chip>
-          <SetupChip />
+          {!phone && <SetupChip />}
           <ArmChecksChip />
         </>
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
+      {s.settings.viewOnly && (
+        <span className="shrink-0 inline-flex items-center gap-1 rounded-[5px] border border-warn/60 bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" title={t("viewOnly.badgeHelp")} data-view-only-badge>
+          <Eye size={12} />
+          {t("viewOnly.badge")}
+        </span>
+      )}
       <span className="flex-1" />
-      {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
-      {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
-      {/* Hides itself unless the vehicle has Remote ID. */}
-      {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+      {/* A phone keeps only what flying needs; the rest is in the drawers. */}
+      {!phone && (
+        <>
+          {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
+          {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
+          {/* Hides itself unless the vehicle has Remote ID. */}
+          {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+        </>
+      )}
       {vehicle && tel.high_latency && <SatChip />}
-      <NetChip />
-      <RtkChip />
-      <JoyChip />
-      <RecChip />
+      {!phone && (
+        <>
+          <NetChip />
+          <RtkChip />
+          <JoyChip />
+          <RecChip />
+        </>
+      )}
       {s.paramProgress && (
         <Chip tone="warn">
           {t("params.loading", { received: s.paramProgress.received, total: s.paramProgress.total || "?" })}
@@ -141,7 +161,7 @@ export function TopBar() {
         <>
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
-          <span data-drawer-tabs className="contents">
+          <span data-drawer-tabs className="contents" hidden={phone}>
             <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
               {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
@@ -149,10 +169,16 @@ export function TopBar() {
           </span>
         </>
       )}
-      <button data-drawer-tabs className="btn btn-ghost h-[24px] px-1.5" title={t("link.title")} onClick={() => s.openDrawer("link")}>
+      <button
+        data-drawer-tabs
+        data-touch
+        className={`btn btn-ghost h-[24px] px-1.5 ${phone ? TONE_TEXT[linkTone] : ""}`}
+        title={t("link.title")}
+        onClick={() => s.openDrawer("link")}
+      >
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
-      <button className="btn h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
+      <button hidden={phone} className="btn h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
         <Command size={12} /> <span className="text-xs">K</span>
       </button>
     </header>
@@ -272,7 +298,7 @@ function DemoBadge() {
   return (
     <span className="inline-flex items-center h-[22px] rounded-[5px] bg-warn text-[#1a1200] text-xs font-bold overflow-hidden" title={t("demo.badgeHelp")}>
       <span className="px-2 tracking-wider">{t("demo.badge")}</span>
-      {rate != null && <span className="pe-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
+      {rate != null && !phone && <span className="pe-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
       <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("demo.stop")} onClick={() => void stopDemoMode()}>
         <Square size={9} fill="currentColor" />
         {t("demo.stopShort")}
@@ -323,6 +349,8 @@ function ModePicker({ mode }: { mode: string }) {
   return (
     <div ref={box} className="relative">
       <button
+        data-action
+        data-touch
         className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110"
         title={t("top.changeMode")}
         onClick={() => setOpen(!open)}

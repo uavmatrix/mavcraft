@@ -58,6 +58,9 @@
     },
     "macOS": {
       "entitlements": "Entitlements.plist"
+    },
+    "android": {
+      "minSdkVersion": 29
     }
   },
   "plugins": {

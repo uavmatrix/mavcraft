@@ -150,7 +150,7 @@ pub fn logs_delete(app: AppHandle, state: State<'_, AppState>, path: String) -> 
 
 #[tauri::command]
 pub async fn logs_pick_dir() -> Option<String> {
-    rfd::AsyncFileDialog::new()
+    crate::dialog::AsyncFileDialog::new()
         .pick_folder()
         .await
         .map(|f| f.path().display().to_string())
@@ -234,7 +234,8 @@ pub async fn replay_open(
     let path = match path {
         Some(p) => PathBuf::from(p),
         None => {
-            let mut d = rfd::AsyncFileDialog::new().add_filter("Telemetry log", &["tlog"]);
+            let mut d =
+                crate::dialog::AsyncFileDialog::new().add_filter("Telemetry log", &["tlog"]);
             if let Some(dir) = state.gcs.log_dir() {
                 d = d.set_directory(dir);
             }
@@ -300,7 +301,7 @@ pub async fn log_export(path: String, format: Format) -> CmdResult<bool> {
         ""
     };
     let ext = format.extension();
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .set_file_name(format!("{stem}{suffix}.{ext}"))
         .add_filter(ext.to_uppercase(), &[ext])
         .save_file()

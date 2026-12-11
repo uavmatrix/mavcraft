@@ -105,7 +105,7 @@ impl Gcs {
         let thread = thread::Builder::new()
             .name("dronecan".into())
             .spawn(move || me.can_loop(sys, comp, gen, s2, b2, c2))
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
         *slot = Some(CanRunner {
             stop,
             bus,
@@ -298,7 +298,7 @@ impl Gcs {
     /// Start a firmware update of `node` from an image file (AP_Periph .bin).
     pub fn can_firmware(&self, bus: u8, node: u8, path: &str) -> Result<(), Error> {
         self.can_require_disarmed()?;
-        let image = std::fs::read(path).map_err(|e| Error::Io(e.to_string()))?;
+        let image = std::fs::read(path).map_err(crate::view_only::io_err)?;
         if image.is_empty() {
             return Err(Error::BadFile("empty".into()));
         }

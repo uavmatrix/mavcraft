@@ -16,9 +16,12 @@ import { BOARD, watchBoard } from "./lib/gadgetBoard";
 import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
+import { listen } from "@tauri-apps/api/event";
+import { useApp } from "./lib/store";
 import { startUpdateChecks } from "./lib/updates";
 import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
+import { isMobile, startPlatform } from "./lib/platform";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
@@ -29,6 +32,7 @@ import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
 
+startPlatform();
 startUiScale();
 // A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.
 if (POPOUT) startSubWatch(false);
@@ -55,12 +59,17 @@ if (inTauri) {
   void startWindowBridge();
   // The loiter radius preview reaches a detached Fly map too.
   void startLoiterBridge(POPOUT);
+  // Phone/tablet: opening and saving files isn't there yet; say so instead of doing nothing.
+  if (isMobile) void listen("dialog-unsupported", () => useApp.getState().toast("info", i18n.t("mobile.noFiles")));
   // Only the main window watches the board and checks for updates.
   if (!POPOUT) {
     void serveMapWindow();
     void watchBoard();
-    void restoreWindows();
-    void startUpdateChecks();
+    // A phone or tablet has one window and updates from the Store page, not in the app.
+    if (!isMobile) {
+      void restoreWindows();
+      void startUpdateChecks();
+    }
     void refreshDiag();
   }
 }

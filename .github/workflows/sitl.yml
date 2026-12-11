@@ -10,7 +10,8 @@ name: ArduPilot SITL
 #             ArduPilot's notch takes the noise down as estimated.
 #             Then a second copter with the same system id gets a new one
 #             (ID clash fix: write, reboot, heard with the new id).
-#   controls: arm/disarm, servo, relay, aux functions, motor test, a
+#   controls: view only (nothing that changes the vehicle is sent),
+#             arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
 #             grid from the Plan view flown with the camera trigger, and the
 #             ADS-B transponder (squawk, mode, IDENT, callsign) on the
@@ -199,6 +200,7 @@ jobs:
           (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_view_only -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture

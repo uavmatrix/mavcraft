@@ -197,7 +197,7 @@ fn free_udp_port() -> Result<u16, Error> {
     std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
         .and_then(|s| s.local_addr())
         .map(|a| a.port())
-        .map_err(|e| Error::Io(e.to_string()))
+        .map_err(crate::view_only::io_err)
 }
 
 /// Loopback ports for this link's cameras: all different, and none that
@@ -223,10 +223,10 @@ fn camera_ports(mavlink_port: u16) -> Result<Vec<u16>, Error> {
             return Err(Error::Io("no free loopback ports for video".into()));
         }
         let socket = std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
         let port = socket
             .local_addr()
-            .map_err(|e| Error::Io(e.to_string()))?
+            .map_err(crate::view_only::io_err)?
             .port();
         if taken.insert(port) {
             ports.push(port);

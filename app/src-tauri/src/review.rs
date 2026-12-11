@@ -65,7 +65,7 @@ pub async fn review_pick(
     state: State<'_, crate::AppState>,
     dir: Option<String>,
 ) -> CmdResult<Option<String>> {
-    let mut d = rfd::AsyncFileDialog::new()
+    let mut d = crate::dialog::AsyncFileDialog::new()
         .add_filter(
             "Flight logs (.bin, .ulg, .tlog)",
             &["bin", "BIN", "ulg", "ULG", "tlog", "TLOG"],
@@ -187,7 +187,7 @@ pub async fn review_export(state: State<'_, ReviewState>, format: String) -> Cmd
     let dir = PathBuf::from(&log.info().path)
         .parent()
         .map(|p| p.to_path_buf());
-    let mut dlg = rfd::AsyncFileDialog::new()
+    let mut dlg = crate::dialog::AsyncFileDialog::new()
         .set_file_name(format!("{stem}.{ext}"))
         .add_filter(ext.to_uppercase(), &[ext]);
     if let Some(d) = dir {
@@ -213,7 +213,7 @@ pub async fn review_export(state: State<'_, ReviewState>, format: String) -> Cmd
 
 #[tauri::command]
 pub async fn geotag_pick_dir() -> Option<String> {
-    rfd::AsyncFileDialog::new()
+    crate::dialog::AsyncFileDialog::new()
         .pick_folder()
         .await
         .map(|f| f.path().to_string_lossy().to_string())

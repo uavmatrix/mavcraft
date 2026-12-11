@@ -803,7 +803,7 @@ pub async fn diag_save_bundle(
     include_flight: bool,
 ) -> CmdResult<Option<String>> {
     let (_, file_stamp) = stamp(SystemTime::now());
-    let Some(dest) = rfd::AsyncFileDialog::new()
+    let Some(dest) = crate::dialog::AsyncFileDialog::new()
         .set_file_name(format!("mavcraft-support-{file_stamp}.zip"))
         .add_filter("Zip", &["zip"])
         .save_file()

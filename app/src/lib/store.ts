@@ -234,6 +234,12 @@ export interface Settings {
   virtualSticks: boolean;
   /** The on-screen throttle springs back to centre (otherwise it stays where it is left). */
   virtualThrottleCentre: boolean;
+  /**
+   * View only on this device: the core sends nothing that changes the vehicle
+   * and action buttons are greyed out. On a plain UDP/TCP link only this app
+   * enforces it, the vehicle does not.
+   */
+  viewOnly: boolean;
   /** MAVLink system ID we send with (1 to 255). */
   gcsSysid: number;
   /** Send the GCS heartbeat. */
@@ -372,6 +378,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adsbAdvAlt: 300,
   virtualSticks: false,
   virtualThrottleCentre: true,
+  viewOnly: false,
   gcsSysid: 255,
   gcsHeartbeat: true,
   mavForward: false,
