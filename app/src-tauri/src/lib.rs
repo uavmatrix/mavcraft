@@ -2191,6 +2191,7 @@ pub fn run() {
             logs::replay_info,
             logs::replay_control,
             logs::log_export,
+            logs::log_anonymize,
             logs::replay_video_start,
             logs::replay_video_stop,
             logs::replay_video_offset,

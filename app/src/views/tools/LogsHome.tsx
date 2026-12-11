@@ -20,6 +20,7 @@ import {
   Settings2,
   Ship,
   Trash2,
+  EyeOff,
   X,
 } from "lucide-react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -298,6 +299,17 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
     }
     void refreshLibrary();
   };
+  const anon = async () => {
+    setMenu(false);
+    try {
+      const r = await libraryApi.anonymize(f.path);
+      const name = r.path.split(/[\\/]/).pop() ?? r.path;
+      toast("ok", t("logLibrary.anonDone", { name, moved: r.moved }));
+    } catch (e) {
+      toast("error", String((e as { detail?: string }).detail ?? e));
+    }
+    void refreshLibrary();
+  };
   return (
     <span
       className="inline-flex items-center gap-1 relative"
@@ -329,6 +341,12 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
       </button>
       {menu && (
         <div className="absolute end-0 top-6 z-20 min-w-[170px] rounded-md border border-line bg-panel shadow-lg py-1 text-[12px]">
+          {(f.kind === "tlog" || f.kind === "bin") && (
+            <button className="w-full flex items-center gap-2 px-3 py-1.5 text-start hover:bg-raised" title={t("logLibrary.anonTip")} onClick={() => void anon()}>
+              <EyeOff size={12} />
+              {t("logLibrary.anon")}
+            </button>
+          )}
           <button className={`w-full flex items-center gap-2 px-3 py-1.5 text-start hover:bg-raised ${confirm ? "text-bad" : ""}`} onClick={() => void del()}>
             <Trash2 size={12} />
             {confirm ? t("logLibrary.deleteConfirm") : t("logLibrary.delete")}

@@ -2,6 +2,7 @@
 //! link, the operator log of what was done, replay of a log as a link
 //! source, and export to CSV, KML and GPX.
 
+pub mod anon;
 pub mod export;
 pub mod live;
 pub mod media;
