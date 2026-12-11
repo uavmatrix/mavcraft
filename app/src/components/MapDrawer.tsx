@@ -16,6 +16,7 @@ import { VehicleLabelSection } from "./VehicleLabelSettings";
 import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
 import { Map3DSection } from "./settings/Map3DSection";
+import { SynthSection } from "./settings/SynthSection";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -136,6 +137,8 @@ export function MapDrawer() {
       </Row>
 
       <Map3DSection />
+
+      <SynthSection />
 
       <OfflineSection />
 

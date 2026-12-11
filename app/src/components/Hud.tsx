@@ -1,6 +1,6 @@
 // Head-up display drawn on a canvas in its own animation loop. It reads the
 // latest telemetry straight from `live` and never re-renders through React.
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { Telemetry } from "../lib/core";
@@ -15,6 +15,10 @@ import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 import { FIXED, VALUE_PREFIX, currentHudVehicle, hudBoxes, layoutFor, place, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { useSynth } from "../lib/synthView";
+
+// Synthetic terrain behind the HUD: CesiumJS loads only once it is turned on.
+const SynthView = lazy(() => import("./map3d/SynthView"));
 
 const D2R = Math.PI / 180;
 const ORANGE = "#f97316";
@@ -49,6 +53,9 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
   // Names of every value the HUD can show: the listed ones and those placed by a layout.
   const user = useMemo(() => [...new Set([...listed, ...Object.values(layouts ?? {}).flatMap((l) => l?.values ?? [])])], [listed, layouts]);
   const detached = useApp((s) => s.hudDetached);
+  // With no video under it, the HUD can show the terrain ahead instead of its plain sky and ground (not in the layout editor).
+  const synth = useSynth((p) => p.behindHud) && !transparent && !vehicle && !sample;
+  const terrainOn = useRef(false);
   const labels = useRef<Labels | null>(null);
   labels.current = hudLabels(t, user);
 
@@ -73,21 +80,27 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (w < 10 || h < 10) return;
-      paint(ctx, w, h, now, mode, transparent, labels.current!, { vehicle, sample });
+      // Over the terrain it draws like over video; until the terrain is in, its own sky and ground.
+      paint(ctx, w, h, now, mode, transparent || (synth && terrainOn.current), labels.current!, { vehicle, sample });
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [mode, transparent, detached, vehicle, sample]);
+  }, [mode, transparent, detached, vehicle, sample, synth]);
 
   // Open in its own window: the HUD is not drawn here at all.
   if (detached && !vehicle) return null;
 
   return (
     <div className="relative w-full h-full" data-hud={transparent ? "video" : "hud"}>
-      <canvas ref={ref} className="w-full h-full block" />
+      {synth && (
+        <Suspense fallback={null}>
+          <SynthView onReady={(r) => (terrainOn.current = r)} />
+        </Suspense>
+      )}
+      <canvas ref={ref} className="relative w-full h-full block" />
       <DemoTag />
     </div>
   );
