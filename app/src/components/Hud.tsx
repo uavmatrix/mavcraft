@@ -16,6 +16,8 @@ import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 import { FIXED, VALUE_PREFIX, currentHudVehicle, hudBoxes, layoutFor, place, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { useSynth } from "../lib/synthView";
+import { useFleet, vehicleName } from "../lib/fleet";
+import { mapColor } from "../lib/videoOwner";
 import { CONTROLS_H, controlsFit, floorDepth, subModeLabel, subOf } from "../lib/sub";
 import type { SubTelemetry } from "../lib/core";
 import { SubHudControls } from "./SubHudControls";
@@ -330,6 +332,17 @@ function end() {
 // each frame of each HUD is drawn in one synchronous draw() call, so they never
 // interleave. draw() sets them all at its start and puts the colours back at
 // its end, also when a frame throws.
+/** The HUD vehicle's name and map colour, while there are two or more vehicles (else null). Kept between frames. */
+let ownerCache: { sysid: number; vehicles: unknown; settings: unknown; out: { name: string; color: string } | null } | null = null;
+function hudOwner(sysid: number): { name: string; color: string } | null {
+  const vehicles = useFleet.getState().vehicles;
+  const settings = useApp.getState().settings;
+  if (ownerCache && ownerCache.sysid === sysid && ownerCache.vehicles === vehicles && ownerCache.settings === settings) return ownerCache.out;
+  const out = vehicles.length > 1 && vehicles.some((v) => v.sysid === sysid) ? { name: vehicleName(sysid), color: mapColor(sysid) } : null;
+  ownerCache = { sysid, vehicles, settings, out };
+  return out;
+}
+
 function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
   WHITE = WHITE_0;
   SOFT = SOFT_0;
@@ -644,7 +657,20 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("mode")) {
     c.font = sans(14, 700);
     c.fillStyle = WHITE;
-    c.fillText((sub ? subModeLabel(tel.mode) : tel.mode) || "—", pad, 22 * s);
+    const modeText = (sub ? subModeLabel(tel.mode) : tel.mode) || "—";
+    c.fillText(modeText, pad, 22 * s);
+    // With several vehicles, say whose HUD this is: a dot in its map colour, then its name.
+    const who = hudOwner(tel.sysid);
+    if (who) {
+      const x = pad + c.measureText(modeText).width + 9 * s;
+      c.beginPath();
+      c.arc(x + 3.5 * s, 22 * s - 4.5 * s, 3.5 * s, 0, Math.PI * 2);
+      c.fillStyle = who.color;
+      c.fill();
+      c.font = sans(11, 600);
+      c.fillStyle = SOFT;
+      c.fillText(who.name, x + 11 * s, 22 * s);
+    }
     end();
   }
   if (begin("info")) {

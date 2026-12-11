@@ -117,8 +117,8 @@ let timer: ReturnType<typeof setInterval> | null = null;
 /** Bumped whenever polling starts or stops, so an answer to a stopped poll is dropped. */
 let generation = 0;
 
-/** Poll the core once a second while any UAVcast link is open. */
-export function watchUavlinks(active: boolean) {
+/** Poll the core once a second while any UAVcast link is open. `readOnly`: only keep the list, change no settings (pop-out windows). */
+export function watchUavlinks(active: boolean, readOnly = false) {
   if (active && !timer) {
     const mine = ++generation;
     const tick = () =>
@@ -127,6 +127,8 @@ export function watchUavlinks(active: boolean) {
         .then((i) => {
           if (mine !== generation) return;
           useUavlink.setState({ links: i.links });
+          // A pop-out window only reads the links (to name its video); the main window keeps settings tidy.
+          if (readOnly) return;
           learnBoardNames(i.links);
           rememberLinkVideo(i.links);
           tidyLinkVideo(i.links);

@@ -6,6 +6,7 @@ import { useApp } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
 import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
+import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
 
@@ -407,6 +408,8 @@ export function recentSources(): string[] {
 /** How to show a source URL: a direct link camera by drone and number, else the URL itself. */
 export function sourceName(url: string): { text: string; named: boolean } {
   if (url === SYNTH_VIEW) return { text: i18n.t("synth.name"), named: true };
+  const title = videoTitle(url);
+  if (title) return { text: title, named: true };
   const label = linkCameraLabel(url);
   if (label) return { text: label, named: true };
   const one = senderOf(url);

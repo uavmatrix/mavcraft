@@ -9,6 +9,7 @@ import { captureError, constraints, hasCapture, parseCapture, rememberDevice, re
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import type { DecodeStats } from "../lib/videoSink";
 import { VideoStats } from "./VideoStats";
+import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
@@ -22,9 +23,11 @@ interface Props {
   compact: boolean;
   primary: boolean;
   aspectBox: (r: number | undefined) => CSSProperties | undefined;
+  /** Name the stream's vehicle and camera in the corner (full view, where no title bar does). */
+  label?: boolean;
 }
 
-export function CaptureStream({ url, hud, compact, primary, aspectBox }: Props) {
+export function CaptureStream({ url, hud, compact, primary, aspectBox, label = false }: Props) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
   const [code, setCode] = useState("video.connecting");
@@ -191,10 +194,14 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox }: Props) 
       )}
       {playing && <TapAim url={url} />}
       {statsOn && stats ? (
-        <VideoStats url={url} stats={stats} compact={compact} />
+        <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
-        playing &&
-        !compact && <div className="absolute start-2 bottom-2 text-[10px] num text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">{fps} fps</div>
+        ((playing && !compact) || label) && (
+          <div className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
+            {label && <SourceName url={url} className="text-white/90" />}
+            {playing && !compact && <span className="num shrink-0">{fps} fps</span>}
+          </div>
+        )
       )}
     </div>
   );
