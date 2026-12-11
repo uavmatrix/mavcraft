@@ -45,12 +45,16 @@ export function simLayer(map: L.Map) {
     }
     if (!map.hasLayer(group)) group.addTo(map);
     if (dragging) return;
-    const h = simHome();
-    if (h.lat === 0 && h.lon === 0) {
+    const saved = useSimPrefs.getState();
+    if (saved.lat === 0 && saved.lon === 0) {
+      // Nothing picked yet: start from the vehicle or this map's centre and remember it.
+      const fb = simHome();
       const c = map.getCenter();
-      setSimHome(c.lat, c.lng);
+      if (fb.lat !== 0 || fb.lon !== 0) setSimHome(fb.lat, fb.lon);
+      else setSimHome(c.lat, c.lng);
       return;
     }
+    const h = { lat: saved.lat, lon: saved.lon };
     place(h.lat, h.lon);
     // Opened, or moved from elsewhere (Plan, the map menu): bring the pin into view.
     if (!map.getBounds().pad(-0.05).contains([h.lat, h.lon])) map.setView([h.lat, h.lon], Math.max(map.getZoom(), 15), { animate: false });

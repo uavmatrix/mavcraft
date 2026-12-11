@@ -2403,6 +2403,7 @@ pub fn run() {
             sitl::sitl_output,
             sitl::sitl_start,
             sitl::sitl_stop,
+            sitl::sitl_restart,
             sitl::sitl_pick_binary,
             open_files::opened_files_take,
             open_files::open_default_apps_settings,

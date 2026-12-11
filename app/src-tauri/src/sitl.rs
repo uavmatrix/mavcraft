@@ -26,6 +26,9 @@ struct Running {
     proc: SitlProcess,
     version: Option<String>,
     channel: Option<Channel>,
+    /// How it was started, so Restart brings back the same vehicle.
+    binary: PathBuf,
+    opts: LaunchOptions,
 }
 
 /// What the picker needs to know about this computer.
@@ -212,19 +215,65 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
         )));
     }
     let mut out = Vec::new();
-    for (index, instance) in free.into_iter().enumerate() {
-        emit("launch", 0, 0, index as u8 + 1);
+    for (n, instance) in free.into_iter().enumerate() {
+        emit("launch", 0, 0, n as u8 + 1);
         // One folder per frame and instance: parameters stay between runs.
         let work = data.join(format!("{}-{}", safe(&opts.model), instance));
-        let proc = sitl::launch(&binary, &opts, index as u8, instance, instance + 1, &work)
+        // Spaced by instance number, so a second batch doesn't land on the first.
+        let proc = sitl::launch(&binary, &opts, instance, instance, instance + 1, &work)
             .map_err(fw_err)?;
         out.push(Running {
             proc,
             version: version.clone(),
             channel,
+            binary: binary.clone(),
+            opts: opts.clone(),
         });
     }
     Ok(out)
+}
+
+/// Stop one simulator and start it again: same program, frame, home,
+/// instance, system id and folder (its parameters are kept). The UI closes
+/// its link first and opens it again after.
+#[tauri::command]
+pub async fn sitl_restart(state: State<'_, SitlState>, instance: u8) -> CmdResult<SitlInstance> {
+    let old = {
+        let mut run = state.running.lock().unwrap();
+        let i = run
+            .iter()
+            .position(|r| r.proc.instance == instance)
+            .ok_or_else(|| io_err("that simulator is not running"))?;
+        run.remove(i)
+    };
+    let Running {
+        mut proc,
+        version,
+        channel,
+        binary,
+        mut opts,
+    } = old;
+    let (sysid, work) = (proc.sysid, proc.dir.clone());
+    proc.stop();
+    drop(proc);
+    opts.wipe = false;
+    let r = tauri::async_runtime::spawn_blocking(move || {
+        sitl::launch(&binary, &opts, instance, instance, sysid, &work).map(|proc| Running {
+            proc,
+            version,
+            channel,
+            binary,
+            opts,
+        })
+    })
+    .await
+    .map_err(io_err)?
+    .map_err(fw_err)?;
+    state.running.lock().unwrap().push(r);
+    list(&state)
+        .into_iter()
+        .find(|i| i.instance == instance)
+        .ok_or_else(|| io_err("the simulator stopped"))
 }
 
 fn safe(s: &str) -> String {

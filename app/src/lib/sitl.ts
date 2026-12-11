@@ -7,10 +7,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";
-import { core, type MissionItem } from "./core";
+import { core, type FleetAction, type MissionItem } from "./core";
 import { errorText } from "./actions";
 import { definePrefs } from "./prefs";
-import { guardLinkChange } from "./safety";
+import { guarded, guardLinkChange } from "./safety";
+import { fleetLive, jobLabel, registerJob, useFleet } from "./fleet";
 import { forgetOpenLinks, simLinks } from "./savedFleets";
 import { live, useApp } from "./store";
 import { groundElevation } from "./offline";
@@ -102,6 +103,7 @@ export const simCore = {
   output: (instance: number) => invoke<string[]>("sitl_output", { instance }),
   start: (req: Record<string, unknown>) => invoke<SimInstance[]>("sitl_start", { req }),
   stop: (instance?: number) => invoke<void>("sitl_stop", { instance }),
+  restart: (instance: number) => invoke<SimInstance>("sitl_restart", { instance }),
   pickBinary: () => invoke<string | null>("sitl_pick_binary"),
 };
 
@@ -151,7 +153,8 @@ export const isSimLink = (url: string | null | undefined) => !!url && simLinks.h
 /**
  * Start the simulator with the saved options (count vehicles) and connect to
  * each one. The first replaces the current link unless simulators are
- * already connected; the others join next to it.
+ * already connected (asked first while anything is armed); the others join
+ * next to it.
  */
 export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boolean> {
   const sim = useSim.getState();
@@ -159,108 +162,115 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
   if (!opts.plan && sim.planToFly) opts = { plan: sim.planToFly };
   const p = useSimPrefs.getState();
   const home = simHome();
-  const app = useApp.getState();
-  const addToSims = app.connected && isSimLink(app.linkUrl);
-  let ok = false;
-  const go = async () => {
-    sim.set({ starting: true, error: null, progress: null, pendingPlan: opts.plan ?? null });
-    try {
-      const alt = (await groundElevation(home.lat, home.lon).catch(() => null)) ?? 0;
-      const started = await simCore.start({
-        model: p.model,
-        lat: home.lat,
-        lon: home.lon,
-        alt: Math.round(alt * 10) / 10,
-        heading: p.heading,
-        speedup: p.speedup,
-        wipe: p.wipe,
-        count: Math.max(1, Math.round(p.count)),
-        extra: p.extra,
-        channel: p.channel,
-        binary: p.useBinary ? p.binary : null,
-      });
-      for (const s of started) simLinks.add(s.url);
-      // Remember where it started, so the pin stays there.
-      setSimHome(home.lat, home.lon);
-      const [first, ...rest] = started;
-      if (first) {
-        if (addToSims) await core.addLink(first.url, true);
-        else {
-          // A simulator replaces the link set: next start doesn't reopen it.
-          forgetOpenLinks();
-          if (useApp.getState().connected) await core.disconnect().catch(() => {});
-          await core.connect(first.url, true);
+  sim.set({ starting: true, error: null, progress: null });
+  let started: SimInstance[] = [];
+  try {
+    const alt = (await groundElevation(home.lat, home.lon).catch(() => null)) ?? 0;
+    started = await simCore.start({
+      model: p.model,
+      lat: home.lat,
+      lon: home.lon,
+      alt: Math.round(alt * 10) / 10,
+      heading: p.heading,
+      speedup: p.speedup,
+      wipe: p.wipe,
+      count: Math.max(1, Math.round(p.count)),
+      extra: p.extra,
+      channel: p.channel,
+      binary: p.useBinary ? p.binary : null,
+    });
+    for (const s of started) simLinks.add(s.url);
+    setSimHome(home.lat, home.lon);
+    const [first, ...rest] = started;
+    // Decided now, not before the download: the links may have changed meanwhile.
+    const app = useApp.getState();
+    if (app.connected && isSimLink(app.linkUrl)) await core.addLink(first.url, true);
+    else {
+      const replace = async () => {
+        // A simulator replaces the link set: next start doesn't reopen it.
+        forgetOpenLinks();
+        if (useApp.getState().connected) await core.disconnect().catch(() => {});
+        await core.connect(first.url, true);
+      };
+      const ok = app.connected ? await guardLinkChange(replace) : (await replace(), true);
+      if (!ok) {
+        // Kept the current link: the new simulators go again.
+        for (const s of started) {
+          simLinks.delete(s.url);
+          await simCore.stop(s.instance).catch(() => {});
         }
+        useSim.getState().set({ running: await simCore.list().catch(() => []) });
+        return false;
       }
-      for (const s of rest) await core.addLink(s.url, true);
-      useSim.getState().set({ running: await simCore.list() });
-      useApp.getState().toast("ok", i18n.t("sim.started", { count: started.length }));
-      ok = true;
-    } catch (e) {
-      const msg = errorText(e);
-      useSim.getState().set({ error: msg, pendingPlan: null });
-      useApp.getState().toast("error", msg);
-    } finally {
-      useSim.getState().set({ starting: false, progress: null });
     }
-  };
-  if (app.connected && !addToSims) await guardLinkChange(go);
-  else await go();
-  if (ok) useSim.getState().set({ planToFly: null });
-  if (ok && opts.plan) void uploadWhenReady(opts.plan);
-  return ok;
+    for (const s of rest) await core.addLink(s.url, true);
+    useSim.getState().set({ running: await simCore.list(), planToFly: null });
+    useApp.getState().toast("ok", i18n.t("sim.started", { count: started.length }));
+  } catch (e) {
+    const msg = errorText(e);
+    useSim.getState().set({ error: msg });
+    useApp.getState().toast("error", msg);
+    return false;
+  } finally {
+    useSim.getState().set({ starting: false, progress: null });
+  }
+  if (opts.plan && started[0]) void uploadWhenReady(opts.plan, started[0]);
+  return true;
 }
 
-/**
- * Plan › Fly in simulator: put the home pin on the plan's home, open Fly with
- * the Simulator drawer, and upload the plan once the started vehicle answers.
- */
-export async function flyPlanInSim(items: MissionItem[]) {
-  const pos = items.find((it, i) => (i === 0 || it.command === 16 || it.command === 22) && (it.x !== 0 || it.y !== 0));
-  if (pos) setSimHome(pos.x, pos.y);
-  useSim.getState().set({ planToFly: items });
-  if (!(await goView("fly"))) return;
-  useApp.getState().showDrawer("sim");
-}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Wait (up to two minutes) for the simulated vehicle and its parameters, then
- * write the plan to it. Right after boot ArduPilot can still refuse a mission
- * (MAV_MISSION_NO_SPACE while its storage starts), so a refusal is retried.
+ * Wait (up to two minutes) for the started simulator's vehicle, then write the
+ * plan to it, and only to it (by its system id, whichever vehicle is active).
+ * Right after boot ArduPilot can still refuse a mission (MAV_MISSION_NO_SPACE
+ * while its storage starts), so a failure is retried.
  */
-async function uploadWhenReady(items: MissionItem[]) {
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  const still = () => useSim.getState().pendingPlan === items;
+async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
+  useSim.getState().set({ pendingPlan: items });
+  const still = () => useSim.getState().pendingPlan === items && useSim.getState().running.some((r) => r.instance === target.instance && r.sysid === target.sysid);
+  const heard = () => fleetLive.vehicles.some((v) => v.sysid === target.sysid && v.link === target.url);
   const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline) {
-    if (!still()) return;
-    const s = useApp.getState();
-    if (s.vehicleSeen && isSimLink(s.linkUrl) && !s.paramProgress && Object.keys(s.params).length > 0) break;
-    await sleep(500);
-  }
-  let last: unknown = null;
-  for (let attempt = 0; attempt < 6 && still(); attempt++) {
+  while (Date.now() < deadline && still() && !(heard() && !useApp.getState().paramProgress)) await sleep(500);
+  // Give its mission storage a moment after boot.
+  if (still() && heard()) await sleep(2000);
+  let failed = !heard();
+  for (let attempt = 0; attempt < 6 && still() && heard(); attempt++) {
+    const action: FleetAction = { kind: "uploadMission", missions: [[target.sysid, items]] };
     try {
-      await core.missionUpload(items);
-      useSim.getState().set({ pendingPlan: null });
-      useApp.getState().set({ mission: items, missionDirty: false });
-      useApp.getState().toast("ok", i18n.t("sim.planUploaded", { count: items.length - 1 }));
-      return;
-    } catch (e) {
-      last = e;
-      await sleep(3000);
+      const id = await core.fleetRun(action, [target.sysid]);
+      registerJob(id, "uploadMission", jobLabel(action), [target.sysid], action);
+      let state = "pending";
+      const until = Date.now() + 30_000;
+      while (Date.now() < until && still()) {
+        state = useFleet.getState().jobs[id]?.rows[target.sysid]?.state ?? "pending";
+        if (state === "done" || state === "failed" || state === "skipped") break;
+        await sleep(300);
+      }
+      if (state === "done") {
+        useSim.getState().set({ pendingPlan: null });
+        const app = useApp.getState();
+        if (app.t?.sysid === target.sysid) app.set({ mission: items, missionDirty: false });
+        app.toast("ok", i18n.t("sim.planUploaded", { count: items.length - 1 }));
+        return;
+      }
+      failed = true;
+    } catch {
+      failed = true;
     }
+    await sleep(3000);
   }
-  if (!still()) return;
+  if (useSim.getState().pendingPlan !== items) return;
   useSim.getState().set({ pendingPlan: null });
-  if (last) useApp.getState().toast("error", errorText(last));
+  if (failed) useApp.getState().toast("error", i18n.t("sim.planFailed"));
 }
 
-/** Stop one simulator (or all): close its link first, so nothing tries to reconnect. */
-export async function stopSim(instance?: number) {
-  const running = useSim.getState().running;
-  const gone = running.filter((r) => instance === undefined || r.instance === instance);
-  const app = useApp.getState();
+/** Any of these simulated vehicles armed now. */
+const anyArmed = (gone: SimInstance[]) => fleetLive.vehicles.some((v) => v.armed && gone.some((g) => g.sysid === v.sysid && g.url === v.link));
+
+/** Stop one simulator (or all): close its link first, so nothing tries to reconnect. Asks first while one of them is armed. */
+export async function stopSim(instance?: number): Promise<boolean> {
+  const gone = useSim.getState().running.filter((r) => instance === undefined || r.instance === instance);
   const stop = async () => {
     for (const r of gone) {
       await core.removeLink(r.url).catch(() => {});
@@ -269,24 +279,34 @@ export async function stopSim(instance?: number) {
     await simCore.stop(instance).catch(() => {});
     useSim.getState().set({ running: await simCore.list().catch(() => []), pendingPlan: null });
   };
-  // Stopping a flying simulated vehicle is a link change like any other.
-  if (app.connected && gone.some((r) => r.url === app.linkUrl)) await guardLinkChange(stop);
-  else await stop();
+  return guarded({ kind: "switchLink" }, anyArmed(gone), stop);
 }
 
-/** Stop and start one simulator again with the same frame and home. */
-export async function restartSim(instance: number) {
+/** Stop one simulator and start it again as the same vehicle (same frame, home, ID and parameters), then reconnect. */
+export async function restartSim(instance: number): Promise<boolean> {
   const r = useSim.getState().running.find((x) => x.instance === instance);
-  if (!r) return;
-  await stopSim(instance);
-  const p = useSimPrefs.getState();
-  const prev = { model: p.model, count: p.count };
-  p.set({ model: r.model, count: 1 });
-  try {
-    await startSim();
-  } finally {
-    useSimPrefs.getState().set(prev);
-  }
+  if (!r) return false;
+  return guarded({ kind: "switchLink" }, anyArmed([r]), async () => {
+    await core.removeLink(r.url).catch(() => {});
+    try {
+      const again = await simCore.restart(instance);
+      simLinks.add(again.url);
+      if (useApp.getState().connected) await core.addLink(again.url, true);
+      else await core.connect(again.url, true);
+    } catch (e) {
+      useApp.getState().toast("error", errorText(e));
+    }
+    useSim.getState().set({ running: await simCore.list().catch(() => []) });
+  });
+}
+
+/** Plan › Fly in simulator: home the sim at the plan's start and open the drawer. */
+export async function flyPlanInSim(items: MissionItem[]) {
+  const pos = items.find((it, i) => (i === 0 || it.command === 16 || it.command === 22) && (it.x !== 0 || it.y !== 0));
+  if (pos) setSimHome(pos.x, pos.y);
+  useSim.getState().set({ planToFly: items });
+  if (!(await goView("fly"))) return;
+  useApp.getState().showDrawer("sim");
 }
 
 /** Refresh the list (a simulator may have exited by itself). */

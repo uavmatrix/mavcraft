@@ -684,7 +684,14 @@ pub fn ensure_binary(
             Err(e) if path.exists() => {
                 log::warn!(target: "mavcraft::sitl", "SITL update failed, using the copy on disk: {e}");
             }
-            Err(e) => return Err(e),
+            Err(e) => {
+                // A newer release that won't download: the newest one on disk.
+                if let Some(old) = newest_on_disk(&list_dir, program, ch) {
+                    log::warn!(target: "mavcraft::sitl", "SITL download failed, using {}: {e}", old.path.display());
+                    return Ok(old);
+                }
+                return Err(e);
+            }
         }
     }
     Ok(Binary {
@@ -1070,8 +1077,9 @@ mod tied {
 
 /// SITL prints this once SERIAL0 waits for the ground station.
 fn is_listening(line: &str) -> bool {
-    line.contains("Waiting for connection")
-        || line.contains("bind port") && line.contains("SERIAL0")
+    // Printed once bind and listen succeeded ("bind port N for SERIAL0" comes
+    // before them, so a port in use would look ready).
+    line.contains("SERIAL0 on TCP port") || line.contains("Waiting for connection")
 }
 
 #[cfg(test)]
@@ -1172,8 +1180,9 @@ mod tests {
 
     #[test]
     fn listening_line() {
-        assert!(is_listening("bind port 5760 for SERIAL0"));
+        assert!(is_listening("SERIAL0 on TCP port 5760"));
         assert!(is_listening("Waiting for connection ...."));
+        assert!(!is_listening("bind port 5760 for SERIAL0"));
         assert!(!is_listening("Starting sketch 'ArduCopter'"));
     }
 }
