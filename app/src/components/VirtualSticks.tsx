@@ -5,21 +5,30 @@
 // armed vehicle needs a slide to confirm, and if the sticks stop being fed
 // (hidden, window in the background, app frozen) output stops within half a
 // second and control returns to the RC transmitter.
-import { useEffect, useRef, type RefObject } from "react";
+//
+// Right-click a stick or the bar (or tap the bar's settings button on a touch
+// screen) for the menu: stick mode, throttle spring or hold, size, opacity,
+// Configure in Setup › Joystick, and Hide. Holding a stick still is normal
+// flying, so a long press on a stick never opens the menu.
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import type { TFunction } from "i18next";
+import { EyeOff, Gamepad2, Settings2, X } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { joy, joyEnable, useJoy, VIRTUAL_KEY } from "../lib/joystick";
+import { joy, joyEnable, stickAxisUse, stickMode, STICK_MODES, throttleStick, useJoy, VIRTUAL_KEY, withStickMode, type Profile, type StickMode } from "../lib/joystick";
+import { openSetup } from "../views/SetupView";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { Item, MenuBox, Sep } from "./GadgetMenu";
 import { ORDER, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 
 type Vals = [number, number, number, number];
 
-const SIZE = 148;
+const BASE_SIZE = 148;
 const KNOB = 26;
-const R = (SIZE - KNOB) / 2;
+export const STICK_SCALES = [0.8, 1, 1.25] as const;
+export const STICK_OPACITIES = [0.35, 0.65, 1] as const;
 const STICK_BOTTOM = 24;
 const STICK_INSET_L = 24;
 const STICK_INSET_R = 64; // clear of the map buttons on the right
@@ -28,7 +37,24 @@ const BAR_BOTTOM = 20;
 export function VirtualSticks({ bottom }: { bottom: number }) {
   const { t } = useTranslation();
   const throttleCentre = useApp((s) => s.settings.virtualThrottleCentre);
+  const scale = useApp((s) => s.settings.virtualStickScale ?? 1);
+  const opacity = useApp((s) => s.settings.virtualStickOpacity ?? 1);
   const setSettings = useApp((s) => s.setSettings);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // The on-screen profile: which stick is the throttle and what each one does.
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const loadProfile = useCallback(() => {
+    if (inTauri) void joy.profile(VIRTUAL_KEY).then(setProfile).catch(() => {});
+  }, []);
+  useEffect(loadProfile, [loadProfile]);
+  const thrStick = profile ? throttleStick(profile) : "left";
+  const openMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    loadProfile();
+    setMenu({ x: e.clientX, y: e.clientY });
+  };
   const status = useJoy((s) => s.status);
   const confirm = useJoy((s) => s.confirmArmed === "virtual");
   const vals = useRef<Vals>([0, 0, 0, 0]);
@@ -42,6 +68,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   const rightRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const common = { bias: VERTICAL, dodgeTransient: true };
+  const SIZE = Math.round(BASE_SIZE * (STICK_SCALES.includes(scale as never) ? scale : 1));
   const size = { w: SIZE, h: SIZE };
   const leftA = { left: STICK_INSET_L, bottom: STICK_BOTTOM };
   const rightA = { right: STICK_INSET_R, bottom: STICK_BOTTOM };
@@ -69,21 +96,28 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   return (
     <div className="absolute inset-x-0 top-0 z-650 pointer-events-none" style={{ bottom }}>
       <Stick
-        side="left"
         boxRef={leftRef}
         style={leftAt ? { left: leftAt.x, top: leftAt.y } : anchorCss(leftA)}
+        size={SIZE}
+        opacity={opacity}
+        help={profile ? stickHelp(t, profile, "left") : t("vjoy.leftHelp")}
+        onMenu={openMenu}
         active={sending}
-        holdY={!throttleCentre}
+        holdY={!throttleCentre && thrStick === "left"}
         onMove={(x, y) => {
           vals.current[0] = x;
           vals.current[1] = y;
         }}
       />
       <Stick
-        side="right"
         boxRef={rightRef}
         style={rightAt ? { left: rightAt.x, top: rightAt.y } : anchorCss(rightA)}
+        size={SIZE}
+        opacity={opacity}
+        help={profile ? stickHelp(t, profile, "right") : t("vjoy.rightHelp")}
+        onMenu={openMenu}
         active={sending}
+        holdY={!throttleCentre && thrStick === "right"}
         onMove={(x, y) => {
           vals.current[2] = x;
           vals.current[3] = y;
@@ -93,6 +127,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         ref={barRef}
         className={`absolute pointer-events-auto flex flex-col items-center gap-1.5 ${barAt?.h ? "transition-[left,top] duration-150" : ""}`}
         style={barAt ? { left: barAt.x, top: barAt.y } : anchorCss(barA)}
+        onContextMenu={openMenu}
       >
         {confirm && !sending && (
           <div className="w-[250px] rounded-lg bg-black/55 backdrop-blur-xs p-1.5">
@@ -125,31 +160,214 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
               {t("vjoy.take")}
             </button>
           )}
+          <button
+            data-touch
+            className="h-6 w-6 grid place-items-center rounded-full text-white/70 hover:text-white"
+            title={t("vjoy.menu")}
+            aria-label={t("vjoy.menu")}
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              loadProfile();
+              setMenu({ x: r.left, y: r.bottom + 4 });
+            }}
+          >
+            <Settings2 size={13} />
+          </button>
           <button className="h-6 w-6 grid place-items-center rounded-full text-white/70 hover:text-white" title={t("vjoy.hide")} onClick={() => setSettings({ virtualSticks: false })}>
             <X size={13} />
           </button>
         </div>
+      </div>
+      {menu && (
+        <SticksMenu
+          at={menu}
+          onClose={closeMenu}
+          profile={profile}
+          setProfile={(p) => {
+            setProfile(p);
+            void run(joy.setProfile(VIRTUAL_KEY, p));
+          }}
+          sending={sending}
+          otherSending={otherSending}
+        />
+      )}
+    </div>
+  );
+}
+
+
+/** "Throttle (up and down) and yaw (left and right)", from the profile. */
+export function stickHelp(t: TFunction, p: Profile, side: "left" | "right"): string {
+  const name = (axis: string) => {
+    const u = stickAxisUse(p, axis);
+    if (!u) return t("vjoy.role.none");
+    return u.startsWith("ch") ? t("vjoy.role.ch", { n: u.slice(2) }) : t(`vjoy.role.${u}`);
+  };
+  const [x, y] = side === "left" ? ["a0", "a1"] : ["a2", "a3"];
+  const s = t("vjoy.stickHelp", { y: name(y), x: name(x) });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function SticksMenu({
+  at,
+  onClose,
+  profile,
+  setProfile,
+  sending,
+  otherSending,
+}: {
+  at: { x: number; y: number };
+  onClose: () => void;
+  profile: Profile | null;
+  setProfile: (p: Profile) => void;
+  sending: boolean;
+  otherSending: boolean;
+}) {
+  const { t } = useTranslation();
+  const s = useApp((st) => st.settings);
+  const setSettings = useApp((st) => st.setSettings);
+  const mode = profile ? stickMode(profile) : null;
+  // Moving roles between sticks, or a throttle that springs to centre, while
+  // the sticks fly the vehicle would jump the throttle: release first.
+  const locked = sending;
+  const scale = s.virtualStickScale ?? 1;
+  const opacity = s.virtualStickOpacity ?? 1;
+  return (
+    <MenuBox at={at} label={t("vjoy.menu")} onClose={onClose} returnFocus={() => {}}>
+      <div className="px-3 pt-0.5 pb-1 text-[10.5px] text-dim truncate">{t("vjoy.title")}</div>
+      <Heading>{t("vjoy.stickMode")}</Heading>
+      <Seg
+        label={t("vjoy.stickMode")}
+        options={STICK_MODES.map((m) => ({ value: m, label: String(m), title: t(`vjoy.modeHelp.${m}`) }))}
+        value={mode}
+        disabled={locked || !profile}
+        onPick={(m: StickMode) => profile && setProfile(withStickMode(profile, m))}
+      />
+      {profile && mode === null && <p className="px-3 pb-1 text-[10.5px] text-dim">{t("vjoy.customMap")}</p>}
+      <Heading>{t("vjoy.throttle")}</Heading>
+      <Seg
+        label={t("vjoy.throttle")}
+        options={[
+          { value: true, label: t("vjoy.throttleSpring"), title: t("vjoy.throttleCentre") },
+          { value: false, label: t("vjoy.throttleHold"), title: t("vjoy.throttleHoldHelp") },
+        ]}
+        value={s.virtualThrottleCentre}
+        disabled={locked}
+        onPick={(v: boolean) => setSettings({ virtualThrottleCentre: v })}
+      />
+      {locked && <p className="px-3 pb-1 text-[10.5px] text-warn">{t("vjoy.releaseFirst")}</p>}
+      <Heading>{t("vjoy.size")}</Heading>
+      <Seg
+        label={t("vjoy.size")}
+        options={[
+          { value: 0.8, label: t("vjoy.sizeS") },
+          { value: 1, label: t("vjoy.sizeM") },
+          { value: 1.25, label: t("vjoy.sizeL") },
+        ]}
+        value={scale}
+        onPick={(v: number) => setSettings({ virtualStickScale: v })}
+      />
+      <Heading>{t("vjoy.opacity")}</Heading>
+      <Seg
+        label={t("vjoy.opacity")}
+        options={[
+          { value: 0.35, label: t("vjoy.opacityFaint") },
+          { value: 0.65, label: t("vjoy.opacityHalf") },
+          { value: 1, label: t("vjoy.opacityFull") },
+        ]}
+        value={opacity}
+        onPick={(v: number) => setSettings({ virtualStickOpacity: v })}
+      />
+      <Sep />
+      <Item
+        icon={Gamepad2}
+        disabled={sending}
+        onClick={() => {
+          onClose();
+          // Picking the device stops a joystick that is sending, so only
+          // pick it when nothing else is in control.
+          const pick = otherSending ? Promise.resolve() : joy.select(VIRTUAL_KEY);
+          void run(pick.then(() => openSetup("joystick")));
+        }}
+      >
+        {t("vjoy.configure")}
+      </Item>
+      <Item
+        icon={EyeOff}
+        onClick={() => {
+          onClose();
+          setSettings({ virtualSticks: false });
+        }}
+      >
+        {t("vjoy.hide")}
+      </Item>
+    </MenuBox>
+  );
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{children}</div>;
+}
+
+function Seg<V extends string | number | boolean>({
+  label,
+  options,
+  value,
+  disabled,
+  onPick,
+}: {
+  label: string;
+  options: { value: V; label: string; title?: string }[];
+  value: V | null;
+  disabled?: boolean;
+  onPick: (v: V) => void;
+}) {
+  return (
+    <div className="px-2 pb-1">
+      <div className="seg w-full" role="group" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            role="menuitemradio"
+            aria-checked={value === o.value}
+            className="flex-1 disabled:opacity-40"
+            data-on={value === o.value}
+            tabIndex={-1}
+            disabled={disabled}
+            title={o.title}
+            onClick={() => value !== o.value && onPick(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
       </div>
     </div>
   );
 }
 
 function Stick({
-  side,
   boxRef,
   style,
+  size: SIZE,
+  opacity,
+  help,
+  onMenu,
   active,
   holdY = false,
   onMove,
 }: {
-  side: "left" | "right";
   boxRef: RefObject<HTMLDivElement | null>;
   style: React.CSSProperties;
+  size: number;
+  opacity: number;
+  help: string;
+  onMenu: (e: React.MouseEvent) => void;
   active: boolean;
   holdY?: boolean;
   onMove: (x: number, y: number) => void;
 }) {
-  const { t } = useTranslation();
+  const R = (SIZE - KNOB) / 2;
   const knob = useRef<HTMLDivElement>(null);
   const pointer = useRef<number | null>(null);
   const pos = useRef({ x: 0, y: 0 });
@@ -192,10 +410,12 @@ function Stick({
       className={`absolute pointer-events-auto transition-[left,top] duration-150 touch-none select-none rounded-full border-2 ${
         active ? "border-primary/80 bg-primary/10" : "border-white/55 bg-white/10"
       } backdrop-blur-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,.25)]`}
-      style={{ width: SIZE, height: SIZE, ...style }}
-      title={t(side === "left" ? "vjoy.leftHelp" : "vjoy.rightHelp")}
+      style={{ width: SIZE, height: SIZE, opacity, ...style }}
+      title={help}
+      onContextMenu={onMenu}
       onPointerDown={(e) => {
-        if (pointer.current !== null) return;
+        // Only the main button moves a stick; right-click opens the menu.
+        if (pointer.current !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
         pointer.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
         fromEvent(e);

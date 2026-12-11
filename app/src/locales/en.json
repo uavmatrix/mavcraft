@@ -3776,7 +3776,41 @@
     "rightHelp": "Pitch (up and down) and roll (left and right)",
     "showSetting": "Show over the Fly view",
     "throttleCentre": "Throttle springs back to centre",
-    "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background."
+    "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background.",
+    "menu": "On-screen joystick settings",
+    "stickMode": "Stick mode",
+    "modeHelp": {
+      "1": "Mode 1: left stick pitch and yaw, right stick throttle and roll",
+      "2": "Mode 2: left stick throttle and yaw, right stick pitch and roll",
+      "3": "Mode 3: left stick pitch and roll, right stick throttle and yaw",
+      "4": "Mode 4: left stick throttle and roll, right stick pitch and yaw"
+    },
+    "customMap": "Mapped by hand on Setup → Joystick. Pick a mode to reset it.",
+    "throttle": "Throttle stick",
+    "throttleSpring": "Springs back",
+    "throttleHold": "Stays put",
+    "throttleHoldHelp": "The throttle stays where you leave it. Double-click the stick to bring it back to centre.",
+    "releaseFirst": "Release control to change the stick mode or throttle.",
+    "size": "Size",
+    "sizeS": "Small",
+    "sizeM": "Normal",
+    "sizeL": "Large",
+    "opacity": "Opacity",
+    "opacityFaint": "Faint",
+    "opacityHalf": "Half",
+    "opacityFull": "Full",
+    "configure": "Configure in Setup › Joystick…",
+    "stickHelp": "{{y}} (up and down) and {{x}} (left and right)",
+    "role": {
+      "roll": "roll",
+      "pitch": "pitch",
+      "throttle": "throttle",
+      "yaw": "yaw",
+      "ch": "channel {{n}}",
+      "none": "nothing"
+    },
+    "notShown": "shown on the Fly view only",
+    "setupHint": "The on-screen sticks appear on the Fly view (map button or right-click menu). Changes here apply the next time they take control."
   },
   "cursorInfo": {
     "title": "Cursor info",

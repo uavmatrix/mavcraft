@@ -267,7 +267,12 @@ impl Joystick {
     /// The device's profile (a fresh default if it has none yet).
     pub fn profile(&self, key: &str) -> Profile {
         let sh = self.inner.shared.lock().unwrap();
-        sh.store.profiles.get(key).cloned().unwrap_or_default()
+        match sh.store.profiles.get(key) {
+            Some(p) => p.clone(),
+            // The on-screen sticks can be set up before they were ever shown.
+            None if key == VIRTUAL_KEY => virtual_profile(),
+            None => Profile::default(),
+        }
     }
 
     pub fn profiles(&self) -> BTreeMap<String, Profile> {
@@ -566,14 +571,8 @@ impl Joystick {
                             .profiles
                             .entry(k.clone())
                             .or_insert_with(|| match &d.gamepad {
-                                Some(s) => {
-                                    let mut p = Profile::gamepad_default(&d.name, s);
-                                    if k == VIRTUAL_KEY {
-                                        // Exact on-screen sticks need no deadzone.
-                                        p.channels.iter_mut().for_each(|c| c.deadzone = 0.0);
-                                    }
-                                    p
-                                }
+                                _ if k == VIRTUAL_KEY => virtual_profile(),
+                                Some(s) => Profile::gamepad_default(&d.name, s),
                                 None => Profile {
                                     name: d.name.clone(),
                                     ..Default::default()
@@ -926,12 +925,33 @@ impl Joystick {
     }
 }
 
+const VIRTUAL_NAME: &str = "On-screen sticks";
+const VIRTUAL_AXES: [&str; 4] = ["a0", "a1", "a2", "a3"];
+
+fn virtual_sticks() -> crate::profile::GamepadSticks {
+    crate::profile::GamepadSticks {
+        left_x: Some("a0".into()),
+        left_y: Some("a1".into()),
+        right_x: Some("a2".into()),
+        right_y: Some("a3".into()),
+    }
+}
+
+/// The on-screen sticks' starting profile: mode 2 like a gamepad, with its
+/// four axes known up front and no deadzone (the sticks are exact).
+pub fn virtual_profile() -> Profile {
+    let mut p = Profile::gamepad_default(VIRTUAL_NAME, &virtual_sticks());
+    p.channels.iter_mut().for_each(|c| c.deadzone = 0.0);
+    p.axes = VIRTUAL_AXES.iter().map(|a| a.to_string()).collect();
+    p
+}
+
 fn virtual_device(v: [f32; 4]) -> RawDevice {
-    let ids = ["a0", "a1", "a2", "a3"];
+    let ids = VIRTUAL_AXES;
     let labels = ["LeftStickX", "LeftStickY", "RightStickX", "RightStickY"];
     RawDevice {
         key: VIRTUAL_KEY.into(),
-        name: "On-screen sticks".into(),
+        name: VIRTUAL_NAME.into(),
         axes: (0..4)
             .map(|i| crate::input::RawInput {
                 id: ids[i].into(),
@@ -940,12 +960,7 @@ fn virtual_device(v: [f32; 4]) -> RawDevice {
             })
             .collect(),
         buttons: Vec::new(),
-        gamepad: Some(crate::profile::GamepadSticks {
-            left_x: Some("a0".into()),
-            left_y: Some("a1".into()),
-            right_x: Some("a2".into()),
-            right_y: Some("a3".into()),
-        }),
+        gamepad: Some(virtual_sticks()),
         needs_focus: false,
     }
 }
@@ -992,6 +1007,16 @@ fn device_views(devices: &[RawDevice], store: &Store) -> Vec<DeviceView> {
             });
         }
     }
+    // The on-screen sticks are always listed, so they can be set up while
+    // hidden (not connected until they are shown on the Fly view).
+    if !out.iter().any(|d| d.key == VIRTUAL_KEY) {
+        out.push(DeviceView {
+            key: VIRTUAL_KEY.into(),
+            name: VIRTUAL_NAME.into(),
+            connected: false,
+            has_profile: false,
+        });
+    }
     out
 }
 
@@ -1012,5 +1037,40 @@ fn save(sh: &Shared) {
             }
         }
         Err(e) => log::warn!("joystick profiles: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::profile::Source;
+
+    #[test]
+    fn on_screen_sticks_always_listed() {
+        let v = device_views(&[], &Store::default());
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].key, VIRTUAL_KEY);
+        assert!(!v[0].connected);
+
+        // Shown: listed once, connected.
+        let v = device_views(&[virtual_device([0.0; 4])], &Store::default());
+        assert_eq!(v.iter().filter(|d| d.key == VIRTUAL_KEY).count(), 1);
+        assert!(v[0].connected);
+    }
+
+    #[test]
+    fn on_screen_profile_is_mode_2_without_deadzone() {
+        let p = virtual_profile();
+        let axis = |ch: usize| match &p.channels[ch].source {
+            Source::Axis { input } => input.clone(),
+            _ => String::new(),
+        };
+        assert_eq!(
+            [axis(0), axis(1), axis(2), axis(3)],
+            ["a2", "a3", "a1", "a0"]
+        );
+        assert!(p.channels[1].reverse);
+        assert!(p.channels.iter().all(|c| c.deadzone == 0.0));
+        assert_eq!(p.axes, ["a0", "a1", "a2", "a3"]);
     }
 }

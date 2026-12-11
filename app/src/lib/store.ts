@@ -236,6 +236,10 @@ export interface Settings {
   virtualSticks: boolean;
   /** The on-screen throttle springs back to centre (otherwise it stays where it is left). */
   virtualThrottleCentre: boolean;
+  /** On-screen stick size: 0.8 small, 1 normal, 1.25 large. */
+  virtualStickScale: number;
+  /** On-screen stick opacity, 0.35 to 1. */
+  virtualStickOpacity: number;
   /**
    * View only on this device: the core sends nothing that changes the vehicle
    * and action buttons are greyed out. On a plain UDP/TCP link only this app
@@ -380,6 +384,8 @@ export const DEFAULT_SETTINGS: Settings = {
   adsbAdvAlt: 300,
   virtualSticks: false,
   virtualThrottleCentre: true,
+  virtualStickScale: 1,
+  virtualStickOpacity: 1,
   viewOnly: false,
   gcsSysid: 255,
   gcsHeartbeat: true,

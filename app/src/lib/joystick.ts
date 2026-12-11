@@ -362,3 +362,66 @@ export function actionLabel(a: Action): string {
       return base;
   }
 }
+
+// ---------------------------------------------------------------- on-screen sticks
+
+/** RC transmitter stick modes. Mode 2 (left: throttle and yaw) is the default. */
+export type StickMode = 1 | 2 | 3 | 4;
+export const STICK_MODES: StickMode[] = [1, 2, 3, 4];
+
+/** The on-screen sticks' axes: left x, left y, right x, right y (up is +1). */
+export const VIRTUAL_AXES = ["a0", "a1", "a2", "a3"] as const;
+/** The names the core gives them, for when the sticks are not shown. */
+export const VIRTUAL_AXIS_LABELS: Record<string, string> = { a0: "LeftStickX", a1: "LeftStickY", a2: "RightStickX", a3: "RightStickY" };
+
+/** Axis for roll, pitch, throttle and yaw in each mode. */
+const MODE_AXES: Record<StickMode, [string, string, string, string]> = {
+  1: ["a2", "a1", "a3", "a0"],
+  2: ["a2", "a3", "a1", "a0"],
+  3: ["a0", "a1", "a3", "a2"],
+  4: ["a0", "a3", "a1", "a2"],
+};
+
+/** Channels of roll, pitch, throttle and yaw in the profile (as the starting profile sets them). */
+const ROLE_CHANNELS = [0, 1, 2, 3] as const;
+
+const axisOf = (c: ChannelMap | undefined) => (c?.source.type === "axis" ? c.source.input : null);
+
+/** The stick mode the on-screen profile is in, or null when it was mapped some other way. */
+export function stickMode(p: Profile): StickMode | null {
+  const now = ROLE_CHANNELS.map((ch) => axisOf(p.channels[ch]));
+  return STICK_MODES.find((m) => MODE_AXES[m].every((a, i) => now[i] === a)) ?? null;
+}
+
+/**
+ * The profile with roll, pitch, throttle and yaw moved to the sticks of `mode`.
+ * Reverse, expo and ranges stay with their channel. Any other channel that was
+ * fed by one of the four stick axes loses it, so a stick never drives two.
+ */
+export function withStickMode(p: Profile, mode: StickMode): Profile {
+  const axes = MODE_AXES[mode];
+  const channels = p.channels.map((c, ch) => {
+    const role = (ROLE_CHANNELS as readonly number[]).indexOf(ch);
+    if (role >= 0) return { ...c, source: { type: "axis", input: axes[role] } as Source };
+    const a = axisOf(c);
+    return a && (VIRTUAL_AXES as readonly string[]).includes(a) ? { ...c, source: { type: "none" } as Source } : c;
+  });
+  return { ...p, channels };
+}
+
+export type StickRole = "roll" | "pitch" | "throttle" | "yaw";
+const ROLE_NAMES: StickRole[] = ["roll", "pitch", "throttle", "yaw"];
+
+/** What each on-screen stick axis drives: a role, "chN" (1-based) for another channel, or null. */
+export function stickAxisUse(p: Profile, axis: string): StickRole | `ch${number}` | null {
+  const ch = p.channels.findIndex((c) => axisOf(c) === axis);
+  if (ch < 0) return null;
+  const role = (ROLE_CHANNELS as readonly number[]).indexOf(ch);
+  return role >= 0 ? ROLE_NAMES[role] : `ch${ch + 1}`;
+}
+
+/** The stick whose up and down is the throttle, if either is. */
+export function throttleStick(p: Profile): "left" | "right" | null {
+  const a = axisOf(p.channels[ROLE_CHANNELS[2]]);
+  return a === "a1" ? "left" : a === "a3" ? "right" : null;
+}
