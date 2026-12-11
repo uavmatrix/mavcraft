@@ -200,7 +200,13 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         const i = takeoffOrder.indexOf(v);
         row.alt = takeoffAlt + i * (o.takeoffStep ?? 0);
-        const key = check ? "fleet.impact.takeoffPlaneCheck" : method === "px4_nav_takeoff" ? "fleet.impact.takeoffPx4" : "fleet.impact.takeoff";
+        const key = check
+          ? "fleet.impact.takeoffPlaneCheck"
+          : method === "px4_nav_takeoff"
+            ? "fleet.impact.takeoffPx4"
+            : method === "plane_takeoff_mode"
+              ? "fleet.impact.takeoffPlane"
+              : "fleet.impact.takeoff";
         row.impact = m(v.armed ? `${key}Armed` : key, { alt: row.alt });
         if (v.class === "plane") warnings.push(m("fleet.warn.planeTakeoff"));
         break;

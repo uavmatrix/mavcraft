@@ -360,6 +360,9 @@ pub struct Gcs {
 /// A subscription to every incoming message from the target vehicle.
 pub(crate) struct Sub(pub(crate) Receiver<MavMessage>);
 
+/// ArduPlane's TAKEOFF mode target height (m above home).
+pub(crate) const PLANE_TAKEOFF_ALT: &str = "TKOFF_ALT";
+
 impl Gcs {
     pub fn new(sink: EventSink) -> Self {
         let g = Self {
@@ -1870,7 +1873,7 @@ impl Gcs {
 
     /// Take off to `alt` metres above home, the way this vehicle does it
     /// (see [`autopilot::takeoff_method`]). Refused on vehicles that don't
-    /// take off on command (rovers, boats, subs, fixed-wing ArduPlane).
+    /// take off on command (rovers, boats, subs).
     pub fn takeoff(&self, alt: f32) -> Result<(), Error> {
         let kind = self.vehicle_kind_vtol()?;
         match autopilot::takeoff_method(kind) {
@@ -1907,6 +1910,25 @@ impl Gcs {
                     MavCmd::MAV_CMD_NAV_TAKEOFF,
                     [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
                 )
+            }
+            Some(Takeoff::PlaneTakeoffMode) => {
+                // Same rule as the copter: arm first. TAKEOFF mode on an armed
+                // plane starts the run (or waits for the hand launch) at once.
+                let t0 = std::time::Instant::now();
+                while !self.telemetry().armed {
+                    if t0.elapsed() > std::time::Duration::from_millis(2500) {
+                        return Err(Error::NotArmed);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                // TAKEOFF mode climbs to TKOFF_ALT (metres above home). Before
+                // the parameters have loaded it flies to its own setting.
+                if let Some(have) = self.param(PLANE_TAKEOFF_ALT) {
+                    if (have - alt as f64).abs() >= 0.5 {
+                        self.set_param(PLANE_TAKEOFF_ALT, alt as f64)?;
+                    }
+                }
+                self.set_mode_on(kind, "TAKEOFF")
             }
             None => Err(Error::NotForVehicle("takeoff".into())),
         }

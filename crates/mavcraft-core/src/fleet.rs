@@ -1998,7 +1998,10 @@ impl Gcs {
                 if flying && tel.mode.eq_ignore_ascii_case(m) {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
-                let lift = !flying && autopilot::takeoff_method(v.kind).is_some();
+                // A fixed-wing plane takes off with its mission's own takeoff item.
+                let lift = !flying
+                    && autopilot::takeoff_method(v.kind)
+                        .is_some_and(|m| m != Takeoff::PlaneTakeoffMode);
                 if lift {
                     let alt = alt_for(alts, sys).unwrap_or(*alt);
                     self.takeoff_to(job, &v, &tel, alt)?;
@@ -2848,6 +2851,26 @@ impl Gcs {
         if method == Takeoff::GuidedNavTakeoff && !tel.mode.eq_ignore_ascii_case("GUIDED") {
             self.mode_to(job, v, "GUIDED")?;
         }
+        if method == Takeoff::PlaneTakeoffMode {
+            // Height first, then arm and TAKEOFF mode: the run starts at once.
+            self.write_param_on(job, v, crate::gcs::PLANE_TAKEOFF_ALT, 1.0, alt as f64)?;
+            if !tel.armed {
+                self.arm_to(job, v, true)?;
+            }
+            self.mode_to(job, v, "TAKEOFF")?;
+            self.step(
+                job,
+                sys,
+                FleetStep::Waiting {
+                    what: "climb".into(),
+                },
+            );
+            // A runway run or a hand launch takes longer than a vertical lift.
+            if !self.wait_tel(sys, Duration::from_secs(45), |t| t.alt_rel > 3.0) {
+                return Err(Error::Timeout("climb"));
+            }
+            return Ok(());
+        }
         if !tel.armed {
             self.arm_to(job, v, true)?;
         }
@@ -2858,6 +2881,7 @@ impl Gcs {
                 [f32::NAN, 0.0, 0.0, f32::NAN, f32::NAN, f32::NAN, amsl]
             }
             Takeoff::GuidedNavTakeoff => [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
+            Takeoff::PlaneTakeoffMode => unreachable!("handled above"),
         };
         self.command_to(job, v, MavCmd::MAV_CMD_NAV_TAKEOFF, p, "takeoff")?;
         self.step(

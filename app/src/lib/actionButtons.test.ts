@@ -98,7 +98,7 @@ describe("availability: what a button may do on each vehicle", () => {
 
   it("offers the flight commands the core lists per vehicle", () => {
     expect(why({ type: "takeoff", alt: 10 }, ctx(COPTER))).toBe("ok");
-    expect(why({ type: "takeoff", alt: 10 }, ctx(PLANE))).toBe("notOnVehicle");
+    expect(why({ type: "takeoff", alt: 10 }, ctx(PLANE))).toBe("ok");
     expect(why({ type: "takeoff", alt: 10 }, ctx(QUADPLANE))).toBe("ok");
     expect(why({ type: "takeoff", alt: 10 }, ctx(ROVER))).toBe("notOnVehicle");
     expect(why({ type: "takeoff", alt: 10 }, ctx(PX4_COPTER))).toBe("ok");
