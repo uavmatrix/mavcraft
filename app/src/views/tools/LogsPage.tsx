@@ -9,6 +9,7 @@ import { refreshLibrary } from "../../lib/logLibrary";
 import { fmtBytes, frac, openTools, tools, useTools, type LogEntry } from "../../lib/tools";
 import { Bar, fmtTime, NeedVehicle, useHasVehicle } from "./common";
 import { useVehicle } from "../../lib/store";
+import { RemoteLogBar } from "./RemoteLogBar";
 
 export function VehicleLogs() {
   const { t } = useTranslation();
@@ -47,9 +48,11 @@ export function VehicleLogs() {
 
   const total = list?.reduce((a, l) => a + l.size, 0) ?? 0;
   const allSel = !!list?.length && list.every((l) => sel.has(l.id));
+  const ardupilot = useVehicle((v) => v.firmware === "ardupilot", false);
 
   return (
     <div>
+      {has && ardupilot && <RemoteLogBar />}
       <div className="flex items-center gap-2 px-3 h-9 border-b border-line">
         <span className="text-[11.5px] text-dim me-auto">{t("logLibrary.vehicleHelp")}</span>
         {has && (

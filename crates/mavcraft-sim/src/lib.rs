@@ -26,6 +26,7 @@ pub mod params;
 mod payload;
 mod proximity;
 mod px4;
+mod remote_log;
 mod renames;
 pub mod rtk;
 pub mod scripting;
@@ -208,6 +209,8 @@ struct Vehicle {
     t0: Instant,
     /// Messages to send on the next tick (e.g. accel-cal position requests).
     outbox: Vec<MavMessage>,
+    /// DataFlash streaming to the ground station (LOG_BACKEND_TYPE MAVLink).
+    remote_log: remote_log::RemoteLog,
     /// 6-position accelerometer calibration: the position we are waiting for.
     accel_pos: Option<u32>,
     /// Onboard compass calibration: start time and autosave flag.
@@ -294,6 +297,7 @@ impl Vehicle {
             ],
             t0: Instant::now(),
             outbox: Vec::new(),
+            remote_log: Default::default(),
             accel_pos: None,
             mag_cal: None,
             motor_test: None,
@@ -1533,6 +1537,10 @@ fn tx_loop(
                 break;
             }
         }
+        let blocks = v.lock().unwrap().remote_log.tick();
+        for b in &blocks {
+            let _ = conn.send_raw(&remote_log::frame(hdr(sysid), b));
+        }
         let cam = v.lock().unwrap().cam.as_mut().map(|c| c.tick(dt));
         for m in cam.unwrap_or_default() {
             let _ = conn.send(&camera::hdr(sysid), &m);
@@ -1586,6 +1594,13 @@ fn rx_loop(
             }
         }
         let mut replies: Vec<MavMessage> = Vec::new();
+        if let MavMessage::REMOTE_LOG_BLOCK_STATUS(d) = &msg {
+            let mut v = v.lock().unwrap();
+            // Only ArduPilot with the MAVLink backend in LOG_BACKEND_TYPE streams.
+            if !v.px4 && (v.param("LOG_BACKEND_TYPE") as i32) & 2 != 0 {
+                v.remote_log.status(d);
+            }
+        }
         if let MavMessage::SERIAL_CONTROL(d) = &msg {
             let px4 = v.lock().unwrap().px4;
             replies.extend(shell.lock().unwrap().handle(px4, d, _h.system_id as u8));

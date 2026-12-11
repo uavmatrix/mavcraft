@@ -533,6 +533,35 @@ pub async fn log_list(state: State<'_, ToolsState>) -> CmdResult<Vec<LogEntry>> 
     blocking(move || g.log_list().map_err(CmdError::from)).await
 }
 
+/// Stream the vehicle's DataFlash log into a new .bin in the logs folder
+/// (ArduPilot with LOG_BACKEND_TYPE MAVLink). Returns its path.
+#[tauri::command]
+pub async fn remote_log_start(state: State<'_, ToolsState>) -> CmdResult<String> {
+    let g = state.gcs.clone();
+    let dir = logs_dir(&state.app, &state.auto.lock().unwrap().dir);
+    blocking(move || {
+        g.remote_log_start(&dir)
+            .map(|p| p.to_string_lossy().into_owned())
+            .map_err(CmdError::from)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn remote_log_stop(
+    state: State<'_, ToolsState>,
+) -> CmdResult<Option<mavcraft_core::remote_log::RemoteLogStatus>> {
+    let g = state.gcs.clone();
+    blocking(move || Ok(g.remote_log_stop())).await
+}
+
+#[tauri::command]
+pub fn remote_log_status(
+    state: State<'_, ToolsState>,
+) -> mavcraft_core::remote_log::RemoteLogStatus {
+    state.gcs.remote_log_status()
+}
+
 /// Download logs into the logs folder, one after another. Progress and each
 /// result arrive as events; returns the saved paths.
 #[tauri::command]

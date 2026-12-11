@@ -219,6 +219,9 @@ export const tools = {
   inspectorStop: () => invoke<void>("inspector_stop"),
   boardInfo: () => invoke<VehicleBoard>("board_info"),
   setSafety: (on: boolean) => invoke<void>("set_safety", { on }),
+  remoteLogStart: () => invoke<string>("remote_log_start"),
+  remoteLogStop: () => invoke<RemoteLogStatus | null>("remote_log_stop"),
+  remoteLogStatus: () => invoke<RemoteLogStatus>("remote_log_status"),
   forceCalSave: (accel: boolean, compass: boolean) => invoke<void>("force_cal_save", { accel, compass }),
   flashBootloader: () => invoke<void>("flash_bootloader"),
   fwList: (autopilot: "ardupilot" | "px4", boardId: number) => invoke<FirmwareChoice[]>("fw_list", { autopilot, boardId }),
@@ -390,3 +393,16 @@ export function parentPath(path: string): string {
 
 /** Progress as 0..1 (0 when the total is unknown). */
 export const frac = (p: { done: number; total: number } | null | undefined) => (p && p.total > 0 ? Math.min(1, p.done / p.total) : 0);
+
+/** The vehicle's DataFlash log streamed over MAVLink (core remote_log.rs). */
+export interface RemoteLogStatus {
+  active: boolean;
+  path: string;
+  sysid: number;
+  blocks: number;
+  bytes: number;
+  missing: number;
+  rate_bps: number;
+  idle_ms: number | null;
+  error: string | null;
+}

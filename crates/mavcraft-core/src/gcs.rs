@@ -299,6 +299,7 @@ pub(crate) struct Inner {
     pub(crate) payload: Mutex<crate::payload::Store>,
     /// The active vehicle's ADS-B transponder (see `transponder.rs`).
     pub(crate) transponder: Mutex<crate::transponder::Store>,
+    pub(crate) remote_log: Mutex<crate::remote_log::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
     /// Every battery of the active vehicle (see `battery.rs`).
@@ -390,6 +391,7 @@ impl Gcs {
                 radio: Default::default(),
                 payload: Default::default(),
                 transponder: Default::default(),
+                remote_log: Default::default(),
                 proximity: Default::default(),
                 battery: Default::default(),
                 remote_id: Default::default(),
@@ -720,6 +722,7 @@ impl Gcs {
                     self.forward_rx(&raw);
                     self.transponder_on_raw(&raw);
                     self.remote_id_on_raw(&raw);
+                    self.remote_log_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
                         self.on_message(hdr, msg, Some(&src));
                     }
