@@ -1,6 +1,6 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
-import { isPhone } from "../lib/platform";
+import { isMobile, isPhone } from "../lib/platform";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -655,7 +655,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         <span className="text-muted" />
         <b className="text-fg font-semibold" />
       </div>
-      {!in3d && !isPhone && <HeadingLegend />}
+      {!in3d && !isMobile && <HeadingLegend />}
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d ? "hidden" : ""}`}>
