@@ -56,7 +56,9 @@ pub fn problems(t: &Telemetry) -> Vec<String> {
     if t.throttle > 100 {
         bad.push(format!("throttle {}", t.throttle));
     }
-    if !(0.0..=100.0).contains(&t.cpu_load) {
+    // Per mille on the wire, so % here. PX4 SITL reports a little over 100 %
+    // (its load is CPU time over simulated time); 10x that means bad scaling.
+    if !(0.0..=200.0).contains(&t.cpu_load) {
         bad.push(format!("cpu_load {}", t.cpu_load));
     }
     if t.has_position {
