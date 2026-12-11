@@ -7,8 +7,9 @@ import { useTranslation } from "react-i18next";
 import { run } from "../../lib/actions";
 import { core } from "../../lib/core";
 import { decodeDevId } from "../../lib/compassPriority";
-import { devIdRows, describeDevId, type SensorClass } from "../../lib/devId";
+import { devIdRows, describeDevId, validDevId, type SensorClass } from "../../lib/devId";
 import { sensorRows, type SensorState } from "../../lib/sensorHealth";
+import { guard } from "../../lib/safety";
 import { useApp } from "../../lib/store";
 import { tools, type VehicleBoard } from "../../lib/tools";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
@@ -53,9 +54,9 @@ export function VehicleToolsPage() {
       help: t("tools.vehicle.forceCalHelp"),
       btn: t("tools.vehicle.forceAccel"),
       ap: true,
-      run: () => run(tools.forceCalSave(true, false), "tools.vehicle.forceAccelDone"),
+      run: () => void guard({ kind: "forceCal" }, () => run(tools.forceCalSave(true, false), "tools.vehicle.forceAccelDone")),
     },
-    { id: "forceCompass", label: "", help: "", btn: t("tools.vehicle.forceCompass"), ap: true, run: () => run(tools.forceCalSave(false, true), "tools.vehicle.forceCompassDone") },
+    { id: "forceCompass", label: "", help: "", btn: t("tools.vehicle.forceCompass"), ap: true, run: () => void guard({ kind: "forceCal" }, () => run(tools.forceCalSave(false, true), "tools.vehicle.forceCompassDone")) },
     {
       id: "flashBl",
       label: t("tools.vehicle.flashBl"),
@@ -63,7 +64,7 @@ export function VehicleToolsPage() {
       btn: t("tools.vehicle.flashBlBtn"),
       danger: true,
       ap: true,
-      run: () => run(tools.flashBootloader(), "tools.vehicle.flashBlDone"),
+      run: () => void guard({ kind: "bootloader" }, () => run(tools.flashBootloader(), "tools.vehicle.flashBlDone")),
     },
   ];
   /** Rows whose button continues the row above (no label, no divider above). */
@@ -172,7 +173,7 @@ function SensorIds() {
   const [id, setId] = useState("");
   const [cls, setCls] = useState<SensorClass>("imu");
   const n = Number(id.trim());
-  const decoded = id.trim() && Number.isFinite(n) ? describeDevId(n, cls, t) : null;
+  const decoded = id.trim() && validDevId(n) ? describeDevId(n, cls, t) : null;
   const d = decoded ? decodeDevId(n) : null;
   return (
     <section className="mt-3 max-w-[640px]">
@@ -196,9 +197,11 @@ function SensorIds() {
         </table>
       )}
       <div className="px-3 pt-2 flex items-center gap-2 text-[11px]">
-        <span className="text-muted">{t("tools.vehicle.ids.decode")}</span>
-        <input className="input h-[22px] w-[110px] num" value={id} placeholder="97539" onChange={(e) => setId(e.target.value)} />
-        <select className="input h-[22px]" value={cls} onChange={(e) => setCls(e.target.value as SensorClass)}>
+        <label htmlFor="devid-input" className="text-muted">
+          {t("tools.vehicle.ids.decode")}
+        </label>
+        <input id="devid-input" className="input h-[22px] w-[110px] num" value={id} placeholder="97539" onChange={(e) => setId(e.target.value)} />
+        <select className="input h-[22px]" aria-label={t("tools.vehicle.ids.kind")} value={cls} onChange={(e) => setCls(e.target.value as SensorClass)}>
           {CLASSES.map((c) => (
             <option key={c} value={c}>
               {t(`tools.vehicle.ids.cls.${c}`)}

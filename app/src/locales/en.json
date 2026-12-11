@@ -2651,7 +2651,8 @@
           "compass": "Compass",
           "baro": "Barometer",
           "airspeed": "Airspeed"
-        }
+        },
+        "kind": "Sensor kind"
       }
     },
     "shell": {

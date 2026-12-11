@@ -117,8 +117,14 @@ export function chipName(d: CompassDevice, cls: SensorClass): string | null {
 
 type T = (key: string, opts: Record<string, string | number>) => string;
 
+/** A whole number from 1 to 2^32−1: anything else is not a device id. */
+export function validDevId(id: number): boolean {
+  return Number.isInteger(id) && id > 0 && id <= 0xffffffff;
+}
+
 /** "SPI bus 1 · device 2 · ICM42688", or null for 0 (no sensor) and non-id values. */
 export function describeDevId(id: number, cls: SensorClass, t: T): string | null {
+  if (!validDevId(id)) return null;
   const d = decodeDevId(id);
   if (!d) return null;
   const chip = chipName(d, cls);

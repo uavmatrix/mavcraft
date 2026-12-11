@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chipName, describeDevId, devIdClass, devIdRows } from "./devId";
+import { chipName, describeDevId, devIdClass, devIdRows, validDevId } from "./devId";
 import { decodeDevId } from "./compassPriority";
 
 const t = (key: string, o: Record<string, string | number>) => `${key.split(".").pop()}:${Object.values(o).join(",")}`;
@@ -35,6 +35,11 @@ describe("device ids", () => {
 
   it("describes ids and skips empty ones", () => {
     expect(describeDevId(0, "imu", t)).toBeNull();
+    expect(describeDevId(0.1, "imu", t)).toBeNull();
+    expect(describeDevId(4294967296, "imu", t)).toBeNull();
+    expect(describeDevId(4294967297, "imu", t)).toBeNull();
+    expect(describeDevId(-5, "imu", t)).toBeNull();
+    expect(validDevId(4294967295)).toBe(true);
     expect(describeDevId(0x340212, "imu", t)).toBe("other:SPI,2,2 · ICM42688");
   });
 
