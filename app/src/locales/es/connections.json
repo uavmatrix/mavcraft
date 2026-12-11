@@ -14,5 +14,8 @@
   "sysid": "Sistema {{sysid}}",
   "loss": "{{pct}}% de pérdida",
   "rename": "Cambiar nombre",
-  "renameHint": "Doble clic para cambiar el nombre"
+  "renameHint": "Doble clic para cambiar el nombre",
+  "linkCount_one": "{{count}} enlace",
+  "linkCount_other": "{{count}} enlaces",
+  "waitingMany": "Enlaces abiertos, esperando vehículos…"
 }

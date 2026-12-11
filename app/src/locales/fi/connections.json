@@ -14,5 +14,8 @@
   "sysid": "Järjestelmä {{sysid}}",
   "loss": "{{pct}} % hävikki",
   "rename": "Nimeä uudelleen",
-  "renameHint": "Nimeä uudelleen kaksoisnapsauttamalla"
+  "renameHint": "Nimeä uudelleen kaksoisnapsauttamalla",
+  "linkCount_one": "{{count}} yhteys",
+  "linkCount_other": "{{count}} yhteyttä",
+  "waitingMany": "Yhteydet auki, odotetaan aluksia…"
 }

@@ -14,5 +14,8 @@
   "sysid": "Systeem {{sysid}}",
   "loss": "{{pct}}% verlies",
   "rename": "Naam wijzigen",
-  "renameHint": "Dubbelklik om de naam te wijzigen"
+  "renameHint": "Dubbelklik om de naam te wijzigen",
+  "linkCount_one": "{{count}} verbinding",
+  "linkCount_other": "{{count}} verbindingen",
+  "waitingMany": "Verbindingen open, wachten op voertuigen…"
 }

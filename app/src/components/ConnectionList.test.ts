@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import "../i18n";
-import { linkKind, linkMatches, linkText, linkTone } from "./ConnectionList";
+import i18n from "../i18n";
+import { linkKind, linkMatches, linkText, linkTone, summaryTitle } from "./ConnectionList";
 import { linkSummary, type UavLink } from "../lib/uavlink";
 
 const uav = (o: Partial<UavLink> = {}): UavLink => ({
@@ -61,6 +61,22 @@ describe("connection rows", () => {
 
     // Still waiting for approval: no telemetry is expected, not news.
     expect(linkSummary(uav({ access: "pending", telemetryActive: false })).noTelemetry).toBe(false);
+  });
+
+  it("counts links and vehicles apart in the header", () => {
+    const t = i18n.t.bind(i18n);
+    // Two UAVcast boards with no flight controller: two links, no vehicle.
+    expect(summaryTitle(t, false, 2, 0)).toBe("Connected · 2 links · 0 vehicles");
+    expect(summaryTitle(t, false, 2, 1)).toBe("Connected · 2 links · 1 vehicle");
+    expect(summaryTitle(t, false, 1, 0)).toBe("Connected");
+    expect(summaryTitle(t, false, 1, 3)).toBe("Connected · 3 vehicles");
+  });
+
+  it("names the route so it can be coloured", () => {
+    expect(linkSummary(uav()).path).toBe("direct");
+    expect(linkSummary(uav()).pathLabel).toBe("Direct");
+    expect(linkSummary(uav({ path: "relay" })).path).toBe("relay");
+    expect(linkSummary(uav({ access: "pending" })).path).toBe(null);
   });
 
   it("drops the latency once the link to the drone is gone", () => {

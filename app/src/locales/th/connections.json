@@ -14,5 +14,8 @@
   "sysid": "ระบบ {{sysid}}",
   "loss": "สูญหาย {{pct}}%",
   "rename": "เปลี่ยนชื่อ",
-  "renameHint": "ดับเบิลคลิกเพื่อเปลี่ยนชื่อ"
+  "renameHint": "ดับเบิลคลิกเพื่อเปลี่ยนชื่อ",
+  "linkCount_one": "{{count}} ลิงก์",
+  "linkCount_other": "{{count}} ลิงก์",
+  "waitingMany": "ลิงก์เปิดอยู่ กำลังรออากาศยาน…"
 }

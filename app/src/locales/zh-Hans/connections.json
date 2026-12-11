@@ -14,5 +14,8 @@
   "sysid": "系统 {{sysid}}",
   "loss": "丢包 {{pct}}%",
   "rename": "重命名",
-  "renameHint": "双击重命名"
+  "renameHint": "双击重命名",
+  "linkCount_one": "{{count}} 条链路",
+  "linkCount_other": "{{count}} 条链路",
+  "waitingMany": "链路已打开，正在等待飞行器…"
 }

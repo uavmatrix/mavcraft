@@ -14,5 +14,8 @@
   "sysid": "Sistem {{sysid}}",
   "loss": "{{pct}}% hilang",
   "rename": "Namakan semula",
-  "renameHint": "Klik dua kali untuk menamakan semula"
+  "renameHint": "Klik dua kali untuk menamakan semula",
+  "linkCount_one": "{{count}} pautan",
+  "linkCount_other": "{{count}} pautan",
+  "waitingMany": "Pautan dibuka, menunggu kenderaan…"
 }

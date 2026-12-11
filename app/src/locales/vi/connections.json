@@ -14,5 +14,8 @@
   "sysid": "Hệ thống {{sysid}}",
   "loss": "mất {{pct}}%",
   "rename": "Đổi tên",
-  "renameHint": "Nhấp đúp để đổi tên"
+  "renameHint": "Nhấp đúp để đổi tên",
+  "linkCount_one": "{{count}} liên kết",
+  "linkCount_other": "{{count}} liên kết",
+  "waitingMany": "Liên kết đã mở, đang chờ phương tiện…"
 }
