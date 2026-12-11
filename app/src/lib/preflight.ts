@@ -241,7 +241,7 @@ export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: numbe
     case "link": {
       const q = Math.max(0, Math.min(100, Math.round(100 - t.link_loss_pct)));
       const ok = ctx.linkAgeOk && q >= lim;
-      const rssi = t.rssi > 0 ? ` · RSSI ${t.rssi}` : "";
+      const rssi = t.rssi > 0 && t.rssi < 255 ? ` · RSSI ${t.rssi}` : "";
       return { level: ok ? "ok" : "bad", value: `${ctx.linkAgeOk ? q : 0}%${rssi}`, rule: `≥ ${lim}%` };
     }
     case "battV": {

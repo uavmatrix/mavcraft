@@ -29,6 +29,9 @@ export interface Field {
   wrap?: boolean;
 }
 
+/** MAVLink's 8-bit signal strengths are 0..254; UINT8_MAX means "unknown". */
+const u8Value = (v: number) => (v === 255 ? NaN : v);
+
 export const FIELDS: Field[] = [
   { key: "airspeed", unit: "m/s", dim: "speed", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.airspeed },
   { key: "groundspeed", unit: "m/s", dim: "speed", decimals: 1, min: 0, max: 40, bad: "high", warn: 28, crit: 34, get: (t) => t.groundspeed },
@@ -38,7 +41,7 @@ export const FIELDS: Field[] = [
   { key: "heading", unit: "°", decimals: 0, min: 0, max: 360, bad: "none", wrap: true, get: (t) => wrap360(t.heading) },
   { key: "throttle", unit: "%", decimals: 0, min: 0, max: 100, bad: "high", warn: 80, crit: 95, get: (t) => t.throttle },
   { key: "battery_voltage", unit: "V", decimals: 2, min: 10, max: 26, bad: "low", get: (t) => t.battery_voltage },
-  { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => t.battery_remaining },
+  { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => (t.battery_remaining < 0 ? NaN : t.battery_remaining) },
   { key: "battery_current", unit: "A", decimals: 1, min: 0, max: 100, bad: "high", warn: 60, crit: 80, get: (t) => t.battery_current },
   { key: "dist_to_home", unit: "m", dim: "dist", decimals: 0, min: 0, max: 2000, bad: "high", warn: 1000, crit: 1500, get: (t) => t.dist_to_home },
   { key: "wp_dist", unit: "m", dim: "dist", decimals: 0, min: 0, max: 1000, bad: "none", get: (t) => t.wp_dist },
@@ -47,7 +50,7 @@ export const FIELDS: Field[] = [
   { key: "gps_sats", unit: "", decimals: 0, min: 0, max: 30, bad: "low", warn: 10, crit: 6, get: (t) => t.gps_sats },
   { key: "gps_hdop", unit: "", decimals: 2, min: 0, max: 5, bad: "high", warn: 1.5, crit: 2.5, get: (t) => t.gps_hdop },
   { key: "vibration", unit: "m/s²", decimals: 1, min: 0, max: 90, bad: "high", warn: 30, crit: 60, get: (t) => Math.max(t.vibe_x, t.vibe_y, t.vibe_z) },
-  { key: "rssi", unit: "", decimals: 0, min: 0, max: 255, bad: "low", get: (t) => t.rssi },
+  { key: "rssi", unit: "", decimals: 0, min: 0, max: 254, bad: "low", get: (t) => u8Value(t.rssi) },
   { key: "link_loss", unit: "%", decimals: 1, min: 0, max: 100, bad: "high", warn: 5, crit: 20, get: (t) => t.link_loss_pct },
 ];
 

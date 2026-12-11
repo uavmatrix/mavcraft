@@ -57,6 +57,16 @@ describe("angle wrapping", () => {
     // A real turn from 90 to 270 does not wrap.
     expect(wrapCrossing(90, 200)).toBeNull();
     expect(wrapCrossing(100, 120)).toBeNull();
+    // At or near the boundary: straight lines, never NaN.
+    expect(wrapCrossing(350, 360)).toBeNull();
+    expect(wrapCrossing(360, 360)).toBeNull();
+    expect(wrapCrossing(0, 0)).toBeNull();
+    expect(wrapCrossing(90, 270)).toBeNull();
+    expect(wrapCrossing(270, 90)).toBeNull();
+    expect(wrapCrossing(360, 0)).toEqual({ frac: 0, out: 360, in: 0 });
+    expect(wrapCrossing(0, 360)).toEqual({ frac: 0, out: 0, in: 360 });
+    expect(wrapCrossing(359, 1)!.frac).toBeCloseTo(0.5);
+    expect(wrapCrossing(85, 275)).toEqual({ frac: 0.5, out: 0, in: 360 });
   });
 
   it("knows which log fields are compass angles", () => {

@@ -520,7 +520,12 @@ impl VehicleState {
             }
             MavMessage::GPS_RAW_INT(g) => {
                 t.gps_fix = g.fix_type as u8;
-                t.gps_sats = g.satellites_visible;
+                // UINT8_MAX = unknown: no satellites, not 255 of them.
+                t.gps_sats = if g.satellites_visible == u8::MAX {
+                    0
+                } else {
+                    g.satellites_visible
+                };
                 let (lat, lon) = (g.lat as f64 / 1e7, g.lon as f64 / 1e7);
                 t.has_gps_pos =
                     (g.lat != 0 || g.lon != 0) && lat.abs() <= 90.0 && lon.abs() <= 180.0;
