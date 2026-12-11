@@ -218,6 +218,38 @@ fn first_position(m: &MavMessage) -> Option<(f64, f64)> {
     }
 }
 
+/// A parameter holding a latitude or longitude (AHRS_ORIGIN_LAT, the
+/// legacy ORIGIN_LON, SIM_OPOS_LNG...): its value is the site itself.
+pub fn coord_param(name: &str) -> bool {
+    let n = name.trim_end_matches('\0').trim().to_ascii_uppercase();
+    ["_LAT", "_LON", "_LNG"].iter().any(|s| n.ends_with(s))
+        || n.contains("LATITUDE")
+        || n.contains("LONGITUDE")
+}
+
+/// Text that spells out coordinates, like ArduPilot's "Origin ... 59.1234567
+/// 10.7654321": two or more numbers with five or more decimals.
+pub fn has_coords(text: &str) -> bool {
+    let b = text.as_bytes();
+    let mut found = 0;
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'.' && i > 0 && b[i - 1].is_ascii_digit() {
+            let digits = b[i + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+            if digits >= 5 {
+                found += 1;
+                if found >= 2 {
+                    return true;
+                }
+            }
+            i += 1 + digits;
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
 /// Move every position in `m`.
 fn shift_message(m: &mut MavMessage, s: &Shift) -> Act {
     let mut n = 0u64;
@@ -243,7 +275,32 @@ fn shift_message(m: &mut MavMessage, s: &Shift) -> Act {
     }
     use MavMessage as M;
     match m {
-        M::GPS_RTCM_DATA(_) | M::GPS_INJECT_DATA(_) => return Act::Drop,
+        // RTK corrections, and opaque transfers that can carry a whole
+        // onboard log (log download, MAVFTP, serial passthrough).
+        M::GPS_RTCM_DATA(_)
+        | M::GPS_INJECT_DATA(_)
+        | M::LOG_DATA(_)
+        | M::FILE_TRANSFER_PROTOCOL(_)
+        | M::ENCAPSULATED_DATA(_)
+        | M::SERIAL_CONTROL(_) => return Act::Drop,
+        M::STATUSTEXT(d) if has_coords(d.text.to_str().unwrap_or("")) => return Act::Drop,
+        M::PARAM_EXT_VALUE(d) if coord_param(d.param_id.to_str().unwrap_or("")) => {
+            return Act::Drop
+        }
+        M::PARAM_EXT_SET(d) if coord_param(d.param_id.to_str().unwrap_or("")) => return Act::Drop,
+        // A saved origin is the site: clear it (0 = not set).
+        M::PARAM_VALUE(d) if coord_param(d.param_id.to_str().unwrap_or("")) => {
+            if d.param_value != 0.0 {
+                d.param_value = 0.0;
+                n += 1;
+            }
+        }
+        M::PARAM_SET(d) if coord_param(d.param_id.to_str().unwrap_or("")) => {
+            if d.param_value != 0.0 {
+                d.param_value = 0.0;
+                n += 1;
+            }
+        }
         M::ADSB_VEHICLE(d) => e7!(d.lat, d.lon),
         M::AHRS2(d) => e7!(d.lat, d.lng),
         M::AHRS3(d) => e7!(d.lat, d.lng),
@@ -390,11 +447,19 @@ fn size_of(c: u8) -> Option<usize> {
 
 /// One message type: its length, and the byte offset and type of each
 /// position column pair (offsets within the whole message, header included).
+/// PARM's Name column (offset, length) and its value columns (offset, type).
+type ParamCols = (usize, usize, Vec<(usize, u8)>);
+
 #[derive(Debug, Clone, Default)]
 struct BinType {
     len: usize,
     drop: bool,
     pairs: Vec<(usize, u8, usize, u8)>,
+    /// PARM: where its Name is, and its value columns (Value, Default), so
+    /// a saved origin can be cleared.
+    param: Option<ParamCols>,
+    /// MSG and other text: (offset, length) of a text column.
+    texts: Vec<(usize, usize)>,
 }
 
 fn text(p: &[u8]) -> String {
@@ -443,12 +508,34 @@ fn parse_fmt(p: &[u8]) -> Option<(u8, BinType)> {
             }
         }
     }
+    let col = |n: &str| columns.iter().position(|c| c == n);
+    let param = (name == "PARM")
+        .then(|| {
+            let ni = col("Name")?;
+            let size = size_of(format[ni])?;
+            let vals = ["Value", "Default"]
+                .iter()
+                .filter_map(|v| col(v))
+                .filter(|&j| matches!(format[j], b'f' | b'd'))
+                .map(|j| (offsets[j], format[j]))
+                .collect();
+            Some((offsets[ni], size, vals))
+        })
+        .flatten();
+    let texts = format
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| matches!(c, b'Z' | b'N'))
+        .filter_map(|(i, c)| Some((offsets[i], size_of(*c)?)))
+        .collect();
     Some((
         typ,
         BinType {
             len,
             drop: DROP_BIN.contains(&name.as_str()),
             pairs,
+            param,
+            texts,
         },
     ))
 }
@@ -544,9 +631,27 @@ fn bin_bytes(data: &[u8]) -> Result<(Vec<u8>, AnonReport), Error> {
     bin_walk(data, |i, typ, len, types| {
         let mut m = data[i..i + len].to_vec();
         if let Some(t) = types.get(&typ) {
-            if t.drop {
+            if t.drop
+                || typ != FMT_TYPE
+                    && t.texts
+                        .iter()
+                        .any(|&(o, n)| m.get(o..o + n).is_some_and(|b| has_coords(&text(b))))
+            {
                 report.dropped += 1;
                 return true;
+            }
+            if let Some((no, nn, vals)) = &t.param {
+                if m.get(*no..no + nn).is_some_and(|b| coord_param(&text(b))) {
+                    for &(o, ty) in vals {
+                        let zero: &[u8] = if ty == b'f' { &[0; 4] } else { &[0; 8] };
+                        if let Some(s) = m.get_mut(o..o + zero.len()) {
+                            if s != zero {
+                                s.copy_from_slice(zero);
+                                report.moved += 1;
+                            }
+                        }
+                    }
+                }
             }
             for &(lo, lt, go, gt) in &t.pairs {
                 if let (Some(a), Some(b)) = (read_pos(&m, lo, lt), read_pos(&m, go, gt)) {
@@ -636,11 +741,42 @@ mod tests {
             1,
             &MavMessage::HEARTBEAT(HEARTBEAT_DATA::default()),
         ));
+        // A saved origin, the same in text, and a log download: all say where.
+        data.extend(frame(
+            t0 + 5000,
+            1,
+            &MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
+                param_id: "AHRS_ORIGIN_LAT".into(),
+                param_value: 59.9,
+                ..Default::default()
+            }),
+        ));
+        data.extend(frame(
+            t0 + 6000,
+            1,
+            &MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                text: "Origin 59.9000000 10.7000000 120.00".into(),
+                ..Default::default()
+            }),
+        ));
+        data.extend(frame(
+            t0 + 7000,
+            1,
+            &MavMessage::LOG_DATA(LOG_DATA_DATA::default()),
+        ));
+        data.extend(frame(
+            t0 + 8000,
+            1,
+            &MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                text: "EKF3 IMU0 is using GPS".into(),
+                ..Default::default()
+            }),
+        ));
         let (out, report) = tlog_bytes(data).unwrap();
-        assert_eq!(report.moved, 3);
-        assert_eq!(report.dropped, 1);
+        assert_eq!(report.moved, 4);
+        assert_eq!(report.dropped, 3);
         let log = Tlog::from_bytes(out);
-        assert_eq!(log.frames.len(), 4);
+        assert_eq!(log.frames.len(), 6);
         let msgs: Vec<MavMessage> = log
             .frames
             .iter()
@@ -663,6 +799,11 @@ mod tests {
         };
         assert!((w.x - 10_020_000).abs() <= 1 && w.y > 10_000_000, "{w:?}");
         assert!(matches!(msgs[3], MavMessage::HEARTBEAT(_)));
+        let MavMessage::PARAM_VALUE(pv) = &msgs[4] else {
+            panic!("{:?}", msgs[4])
+        };
+        assert_eq!(pv.param_value, 0.0);
+        assert!(matches!(msgs[5], MavMessage::STATUSTEXT(_)));
         // Times stay.
         assert_eq!(log.frames[1].t_us, t0 + 1000);
     }
@@ -688,6 +829,26 @@ mod tests {
         let mut data = fmt(FMT_TYPE, "FMT", "BBnNZ", "Type,Length,Name,Format,Columns");
         data.extend(fmt(130, "GPS", "QLLf", "TimeUS,Lat,Lng,Alt"));
         data.extend(fmt(131, "GRAW", "QI", "TimeUS,WkMS"));
+        data.extend(fmt(132, "PARM", "QNff", "TimeUS,Name,Value,Default"));
+        data.extend(fmt(133, "MSG", "QZ", "TimeUS,Message"));
+        let parm = |name: &str, v: f32| {
+            let mut m = vec![0xA3, 0x95, 132];
+            m.extend(0u64.to_le_bytes());
+            let mut n = name.as_bytes().to_vec();
+            n.resize(16, 0);
+            m.extend(n);
+            m.extend(v.to_le_bytes());
+            m.extend(v.to_le_bytes());
+            m
+        };
+        let msg = |t: &str| {
+            let mut m = vec![0xA3, 0x95, 133];
+            m.extend(0u64.to_le_bytes());
+            let mut n = t.as_bytes().to_vec();
+            n.resize(64, 0);
+            m.extend(n);
+            m
+        };
         let gps = |t: u64, lat: i32, lng: i32| {
             let mut m = vec![0xA3, 0x95, 130];
             m.extend(t.to_le_bytes());
@@ -699,9 +860,20 @@ mod tests {
         data.extend(gps(1, 599_000_000, 107_000_000));
         data.extend([0xA3, 0x95, 131, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4]);
         data.extend(gps(2, 599_010_000, 107_000_000));
+        let origin = data.len();
+        data.extend(parm("AHRS_ORIGIN_LON", 10.7));
+        data.extend(parm("RTL_ALT", 1500.0));
+        data.extend(msg("Origin 59.9000000 10.7000000"));
+        data.extend(msg("ArduCopter V4.6.2"));
+        data.extend(gps(3, 599_010_000, 107_000_000));
         let (out, report) = bin_bytes(&data).unwrap();
-        assert_eq!((report.moved, report.dropped), (2, 1));
-        assert_eq!(out.len(), data.len() - 15);
+        // 3 positions + Value and Default of the origin; GRAW and the text.
+        assert_eq!((report.moved, report.dropped), (5, 2));
+        assert_eq!(out.len(), data.len() - 15 - 75);
+        let o = origin - 15;
+        assert_eq!(&out[o + 27..o + 35], &[0; 8], "origin cleared");
+        assert_eq!(&out[o + 35..o + 70], &parm("RTL_ALT", 1500.0)[..]);
+        assert!(out[o + 70..].windows(7).any(|w| w == b"ArduCop"));
         let tail = &out[out.len() - 23..];
         let lat = i32::from_le_bytes(tail[11..15].try_into().unwrap());
         let lng = i32::from_le_bytes(tail[15..19].try_into().unwrap());

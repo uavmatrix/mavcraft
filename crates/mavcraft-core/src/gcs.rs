@@ -658,6 +658,10 @@ impl Gcs {
     }
 
     pub fn disconnect(&self) {
+        // A log stream belongs to this link's vehicle: end it (and its file)
+        // first, so a vehicle with the same id on the next link can't
+        // continue it.
+        self.remote_log_stop();
         // Stops a reconnect loop; the UI still needs to hear the link closed.
         self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
         self.events_reset();
