@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2 } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { openPageMenu } from "../lib/pageWindows";
+import { PopOutButton } from "../components/PageMenu";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { InspectorPage } from "./tools/InspectorPage";
@@ -53,8 +54,8 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {TOOLS_PAGES.filter((p) => p !== "review").map((p) => {
           const Icon = ICONS[p];
           return (
+            <div key={p} className="group relative">
             <button
-              key={p}
               onClick={() => set({ page: p })}
               onContextMenu={(e) => openPageMenu(e, `tools:${p}`)}
               className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${
@@ -64,7 +65,10 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
               <Icon size={13} strokeWidth={1.8} className={navOn(p) ? "text-primary" : ""} />
               <span className="flex-1">{t(`tools.pages.${p}`)}</span>
               {busy[p] && <i className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
+              <span className="w-5 shrink-0" aria-hidden />
             </button>
+            <PopOutButton pageKey={`tools:${p}`} active={navOn(p)} />
+            </div>
           );
         })}
       </nav>
