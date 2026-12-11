@@ -9,7 +9,7 @@ import { useApp } from "../lib/store";
 import { core } from "../lib/core";
 import { useAutopilotChecks, useHealth, type ChecksGroup, type ChecksItem } from "../lib/autopilotChecks";
 import { openSetup } from "../views/SetupView";
-import { SectionTitle } from "./ParamControls";
+import { Fold } from "./Fold";
 
 /** Red "Can't arm · N" chip while the vehicle is disarmed and refuses to arm; opens Preflight. */
 export function ArmChecksChip() {
@@ -48,14 +48,15 @@ export function AutopilotChecksSection() {
         ? { cls: "text-bad", text: t("checks.cantArm") }
         : { cls: "text-dim", text: t(fw === "px4" && (metadata === "loading" || metadata === "none") ? "checks.loading" : "checks.noReport") };
   return (
-    <div className="border-b border-line/60 pb-1.5">
-      <div className="flex items-center gap-2 pe-2">
-        <SectionTitle>{t("checks.title")}</SectionTitle>
-        <span className={`text-[11px] font-semibold pt-2 ${head.cls}`}>{head.text}</span>
-        <span className="flex-1" />
-        {fw === "px4" && (
+    <Fold
+      id="autopilot"
+      defaultOpen
+      title={t("checks.title")}
+      summary={<span className={`font-semibold ${head.cls}`}>{head.text}</span>}
+      actions={
+        fw === "px4" && (
           <button
-            className="btn btn-ghost h-6 w-6 p-0 mt-1.5"
+            className="btn btn-ghost h-6 w-6 p-0"
             title={t("checks.rerun")}
             disabled={asked}
             onClick={() => {
@@ -68,8 +69,10 @@ export function AutopilotChecksSection() {
           >
             <RefreshCw size={12} className={asked ? "animate-spin" : ""} />
           </button>
-        )}
-      </div>
+        )
+      }
+    >
+      <p className={`px-3 pb-0.5 text-[11px] font-semibold ${head.cls}`}>{head.text}</p>
       {v && v.groups.length === 0 && v.canArm !== false && <p className="px-3 py-0.5 text-[11px] text-dim">{t("checks.allPass")}</p>}
       {v && v.groups.length === 0 && v.canArm === false && <p className="px-3 py-0.5 text-[11px] text-dim">{t("checks.noDetail")}</p>}
       {v?.groups.map((g) => <Group key={g.component} g={g} />)}
@@ -91,7 +94,7 @@ export function AutopilotChecksSection() {
         </div>
       )}
       {fw === "px4" && metadata === "bundled" && <p className="px-3 pt-1.5 text-[10px] text-dim">{t("checks.bundled")}</p>}
-    </div>
+    </Fold>
   );
 }
 

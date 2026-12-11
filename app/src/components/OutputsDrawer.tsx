@@ -27,7 +27,7 @@ import {
   PWM_MIN,
   type OutputsCfg,
 } from "../lib/outputs";
-import { SectionTitle } from "./ParamControls";
+import { Fold } from "./Fold";
 
 const RELAY_STATUS_MSG = 376;
 
@@ -80,11 +80,13 @@ function Servos() {
   const channels = visibleServos(fnOf, showAll);
   const hidden = 16 - channels.length;
   return (
-    <>
-      <div className="flex items-center pe-2">
-        <div className="flex-1">
-          <SectionTitle>{t("outputs.servos")}</SectionTitle>
-        </div>
+    <Fold
+      id="servos"
+      defaultOpen
+      title={t("outputs.servos")}
+      summary={t("fold.channels", { count: channels.length })}
+      actions={
+        <>
         <button
           className={`btn btn-ghost h-6 px-1.5 text-[10.5px] ${showAll ? "text-primary" : "text-dim"}`}
           title={t("outputs.showAllHelp")}
@@ -95,14 +97,16 @@ function Servos() {
         <button className={`btn btn-ghost h-6 w-6 p-0 ${editing ? "text-primary" : ""}`} title={t(editing ? "outputs.done" : "outputs.edit")} onClick={() => setEditing(!editing)}>
           {editing ? <Check size={13} /> : <Pencil size={12} />}
         </button>
-      </div>
+        </>
+      }
+    >
       {editing && <p className="px-3 pb-1 text-[10.5px] text-dim">{t("outputs.editHelp")}</p>}
       <div role="table" aria-label={t("outputs.servos")}>
         {channels.map((ch) => (
           <ServoRow key={ch} ch={ch} fn={fnOf(ch)} cfg={cfg} update={update} editing={editing} />
         ))}
       </div>
-    </>
+    </Fold>
   );
 }
 
@@ -225,20 +229,23 @@ function Relays() {
     return p === undefined ? undefined : p.value > 0;
   });
   return (
-    <>
-      <div className="flex items-center pe-2">
-        <div className="flex-1">
-          <SectionTitle>{t("outputs.relays")}</SectionTitle>
-        </div>
+    <Fold
+      id="relays"
+      title={t("outputs.relays")}
+      summary={t("fold.relays", { count: relays.length })}
+      actions={
+        <>
         <button className={`btn btn-ghost h-6 w-6 p-0 ${editing ? "text-primary" : ""}`} title={t(editing ? "outputs.done" : "outputs.edit")} onClick={() => setEditing(!editing)}>
           {editing ? <Check size={13} /> : <Pencil size={12} />}
         </button>
-      </div>
+        </>
+      }
+    >
       {relays.length === 0 && <p className="px-3 text-[10.5px] text-dim">{t("outputs.noRelays")}</p>}
       {relays.map((i) => (
         <RelayRow key={i} instance={i} cfg={cfg} update={update} editing={editing} reported={present !== 0} />
       ))}
-    </>
+    </Fold>
   );
 }
 
@@ -309,11 +316,12 @@ function AuxFunctions() {
   const setRow = (i: number, fn: number | null) =>
     update((c) => ({ ...c, aux: fn === null ? c.aux.filter((_, j) => j !== i) : c.aux.map((v, j) => (j === i ? fn : v)) }));
   return (
-    <>
-      <div className="flex items-center pe-2">
-        <div className="flex-1">
-          <SectionTitle>{t("outputs.aux")}</SectionTitle>
-        </div>
+    <Fold
+      id="aux"
+      title={t("outputs.aux")}
+      summary={t("fold.aux", { count: cfg.aux.length })}
+      actions={
+        <>
         <button
           className="btn btn-ghost h-6 w-6 p-0"
           title={t("outputs.auxAdd")}
@@ -322,12 +330,14 @@ function AuxFunctions() {
         >
           <Plus size={13} />
         </button>
-      </div>
+        </>
+      }
+    >
       {cfg.aux.map((fn, i) => (
         <AuxRow key={i} fn={fn} usable={auxAllowed(fw, cls, fn)} options={options} onChange={(v) => setRow(i, v)} onRemove={() => setRow(i, null)} />
       ))}
       <p className="px-3 pt-1.5 text-[10.5px] text-dim">{t("outputs.auxHelp")}</p>
-    </>
+    </Fold>
   );
 }
 

@@ -2,20 +2,30 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
-import { ParamNumber, ParamSelect, ParamSeg, SectionTitle } from "./ParamControls";
+import { ParamNumber, ParamSelect, ParamSeg } from "./ParamControls";
+import { Fold } from "./Fold";
+import { paramValue } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
-  const hasParams = useApp((s) => Object.keys(s.params).length > 0);
+  const params = useApp((s) => s.params);
+  const hasParams = Object.keys(params).length > 0;
   if (!hasParams) return <p className="px-3 py-4 text-sm text-dim">{t("params.notLoaded")}</p>;
   if (fw === "px4") return <Px4Failsafe />;
 
   const battAction = [0, 1, 2, 3, 4, 5].map((v) => ({ v, label: t(`failsafe.battAction.${v}`) }));
+  // Collapsed-section summaries: the action each failsafe takes.
+  const act = (name: string, key: string) => {
+    const v = paramValue(params, name, fw);
+    return v === undefined ? undefined : t(`${key}.${v}`, { defaultValue: String(v) });
+  };
+  const rtlAlt = paramValue(params, "RTL_ALT", fw);
+  const fence = paramValue(params, "FENCE_ENABLE", fw);
   return (
     <div>
-      <Section title={t("failsafe.battery")} empty={<NoBatteryMonitor />}>
+      <Section id="battery" defaultOpen title={t("failsafe.battery")} summary={act("BATT_FS_LOW_ACT", "failsafe.battAction")} empty={<NoBatteryMonitor />}>
         <ParamNumber name="BATT_LOW_VOLT" label={t("failsafe.lowVolt")} unit="V" step={0.1} min={0} />
         <ParamSelect name="BATT_FS_LOW_ACT" label={t("failsafe.lowAction")} options={battAction} />
         <ParamNumber name="BATT_CRT_VOLT" label={t("failsafe.critVolt")} unit="V" step={0.1} min={0} />
@@ -24,7 +34,7 @@ export function FailsafeSettings() {
         <ParamNumber name="BATT_CAPACITY" label={t("failsafe.capacity")} unit="mAh" step={100} min={0} />
       </Section>
 
-      <Section title={t("failsafe.radio")}>
+      <Section id="radio" title={t("failsafe.radio")} summary={act("FS_THR_ENABLE", "failsafe.rcActions")}>
         <ParamSelect
           name="FS_THR_ENABLE"
           label={t("failsafe.rcAction")}
@@ -33,7 +43,7 @@ export function FailsafeSettings() {
         <ParamNumber name="FS_THR_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={910} max={1100} />
       </Section>
 
-      <Section title={t("failsafe.gcs")}>
+      <Section id="gcs" title={t("failsafe.gcs")} summary={act("FS_GCS_ENABLE", "failsafe.gcsActions")}>
         <ParamSelect
           name="FS_GCS_ENABLE"
           label={t("failsafe.gcsAction")}
@@ -42,7 +52,7 @@ export function FailsafeSettings() {
         <ParamNumber name="FS_GCS_TIMEOUT" label={t("failsafe.gcsTimeout")} unit="s" step={1} min={2} max={120} />
       </Section>
 
-      <Section title={t("failsafe.ekf")}>
+      <Section id="ekf" title={t("failsafe.ekf")} summary={act("FS_EKF_ACTION", "failsafe.ekfActions")}>
         <ParamSeg
           name="FS_EKF_ACTION"
           label={t("failsafe.ekfAction")}
@@ -51,14 +61,14 @@ export function FailsafeSettings() {
         <ParamNumber name="FS_EKF_THRESH" label={t("failsafe.ekfThresh")} step={0.1} min={0} max={1} />
       </Section>
 
-      <Section title={t("failsafe.return")}>
+      <Section id="return" title={t("failsafe.return")} summary={rtlAlt === undefined ? undefined : `${Math.round(rtlAlt / 100)} m`}>
         <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={0.01} step={1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />
         <ParamNumber name="LAND_SPEED" label={t("failsafe.landSpeed")} unit="m/s" scale={0.01} step={0.1} min={0.3} max={2} />
       </Section>
 
-      <Section title={t("failsafe.fence")}>
+      <Section id="fence" title={t("failsafe.fence")} summary={fence === undefined ? undefined : t(fence ? "common.on" : "common.off")}>
         <ParamSeg name="FENCE_ENABLE" label={t("failsafe.fenceEnable")} options={[{ v: 0, label: t("common.off") }, { v: 1, label: t("common.on") }]} />
         <ParamNumber name="FENCE_ALT_MAX" label={t("failsafe.fenceAlt")} unit="m" step={10} min={10} />
         <ParamNumber name="FENCE_RADIUS" label={t("failsafe.fenceRadius")} unit="m" step={50} min={30} />
@@ -78,30 +88,30 @@ function Px4Failsafe() {
   // Action lists come from the vehicle's own metadata, so they match its PX4 version.
   return (
     <div>
-      <Section title={t("failsafe.battery")}>
+      <Section id="battery" defaultOpen title={t("failsafe.battery")}>
         <MetaParam name="COM_LOW_BAT_ACT" label={t("failsafe.lowAction")} />
         <MetaParam name="BAT_LOW_THR" label={t("failsafe.px4LowThr")} scale={100} />
         <MetaParam name="BAT_CRIT_THR" label={t("failsafe.px4CritThr")} scale={100} />
         <MetaParam name="BAT_EMERGEN_THR" label={t("failsafe.px4EmergThr")} scale={100} />
       </Section>
 
-      <Section title={t("failsafe.radio")}>
+      <Section id="radio" title={t("failsafe.radio")}>
         <MetaParam name="NAV_RCL_ACT" label={t("failsafe.rcAction")} />
         <MetaParam name="COM_RC_LOSS_T" label={t("failsafe.px4RcTimeout")} />
         <MetaParam name="COM_RCL_EXCEPT" label={t("failsafe.px4RcExcept")} />
       </Section>
 
-      <Section title={t("failsafe.gcs")}>
+      <Section id="gcs" title={t("failsafe.gcs")}>
         <MetaParam name="NAV_DLL_ACT" label={t("failsafe.gcsAction")} />
         <MetaParam name="COM_DL_LOSS_T" label={t("failsafe.gcsTimeout")} />
       </Section>
 
-      <Section title={t("failsafe.px4Offboard")}>
+      <Section id="px4Offboard" title={t("failsafe.px4Offboard")}>
         <MetaParam name="COM_OBL_RC_ACT" label={t("failsafe.px4OffboardAction")} />
         <MetaParam name="COM_FAIL_ACT_T" label={t("failsafe.px4Delay")} />
       </Section>
 
-      <Section title={t("failsafe.return")}>
+      <Section id="return" title={t("failsafe.return")}>
         <MetaParam name="RTL_RETURN_ALT" label={t("failsafe.rtlAlt")} />
         <MetaParam name="RTL_DESCEND_ALT" label={t("failsafe.rtlDescend")} />
         <MetaParam name="RTL_LAND_DELAY" label={t("failsafe.rtlLoiter")} help={t("failsafe.px4LandDelayHelp")} />
@@ -109,7 +119,7 @@ function Px4Failsafe() {
         <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
       </Section>
 
-      <Section title={t("failsafe.fence")}>
+      <Section id="fence" title={t("failsafe.fence")}>
         <MetaParam name="GF_ACTION" label={t("failsafe.fenceAction")} />
         <MetaParam name="GF_MAX_HOR_DIST" label={t("failsafe.fenceRadius")} help={t("failsafe.zeroOff")} />
         <MetaParam name="GF_MAX_VER_DIST" label={t("failsafe.fenceAlt")} help={t("failsafe.zeroOff")} />
@@ -123,15 +133,14 @@ function Px4Failsafe() {
  * vehicle lacks their parameter, so the section hides too when none of them exist,
  * or shows `empty` instead (e.g. why the battery settings are missing).
  */
-function Section({ title, empty, children }: { title: ReactNode; empty?: ReactNode; children: ReactNode }) {
+function Section({ id, title, empty, defaultOpen, summary, children }: { id: string; title: ReactNode; empty?: ReactNode; defaultOpen?: boolean; summary?: ReactNode; children: ReactNode }) {
   const names = Children.toArray(children).flatMap((c) => (isValidElement<{ name?: string }>(c) && c.props.name ? [c.props.name] : []));
   const any = useApp((s) => names.some((n) => n in s.params));
   if (!any && !empty) return null;
   return (
-    <>
-      <SectionTitle>{title}</SectionTitle>
+    <Fold id={id} title={title} summary={summary} defaultOpen={defaultOpen}>
       {any ? children : empty}
-    </>
+    </Fold>
   );
 }
 

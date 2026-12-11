@@ -1,10 +1,17 @@
 // A collapsible settings section: a header with the section title and, while
-// collapsed, a short summary of its current values. Closed by default; the
-// open/closed state is remembered (lib/folds.ts). The body stays mounted but
-// hidden, so revealSetting() can find a row inside and open its section.
-import { useEffect } from "react";
+// collapsed, a short summary of its current values. Closed by default, except
+// a drawer's first section (defaultOpen); the user's choice is remembered
+// (lib/folds.ts). The body stays mounted but hidden, so revealSetting() can
+// find a row inside and open its section. Sections fold only inside a
+// <FoldScope> (the right-side settings drawers); elsewhere, such as the Setup
+// screen sharing the failsafe settings, they render as a plain section title.
+import { createContext, useContext, useEffect } from "react";
 import { ChevronRight } from "lucide-react";
-import { registerFold, toggleFold, useFolds } from "../lib/folds";
+import { foldOpen, registerFold, toggleFold, useFolds } from "../lib/folds";
+import { SectionTitle } from "./ParamControls";
+
+/** The drawer whose sections fold; ids are prefixed with it ("map.base"). */
+export const FoldScope = createContext<string | null>(null);
 
 export function Fold({
   id,
@@ -12,30 +19,52 @@ export function Fold({
   summary,
   children,
   testId,
+  defaultOpen = false,
+  flat = false,
+  actions,
+  bare = false,
 }: {
   id: string;
   title: React.ReactNode;
   summary?: React.ReactNode;
   children: React.ReactNode;
   testId?: string;
+  defaultOpen?: boolean;
+  flat?: boolean;
+  /** Buttons at the end of the header, shown while the section is open. */
+  actions?: React.ReactNode;
+  /** Outside a fold scope, show only the children (no title). */
+  bare?: boolean;
 }) {
-  const open = useFolds((s) => !!s.open[id]);
-  useEffect(() => registerFold(id), [id]);
+  const scope = useContext(FoldScope);
+  const plain = flat || !scope;
+  const key = `${scope}.${id}`;
+  const open = useFolds((s) => foldOpen(s.open, key, defaultOpen));
+  useEffect(() => (plain ? undefined : registerFold(key, defaultOpen)), [key, defaultOpen, plain]);
+  if (plain && bare) return <>{children}</>;
+  if (plain)
+    return (
+      <div data-testid={testId}>
+        <div className="flex items-center pe-2">
+          <div className="flex-1">
+            <SectionTitle>{title}</SectionTitle>
+          </div>
+          {actions}
+        </div>
+        {children}
+      </div>
+    );
   return (
-    <section
-      data-fold={id}
-      data-open={open}
-      data-testid={testId}
-      className="border-b border-line/60"
-    >
+    <section data-fold={key} data-open={open} data-testid={testId} className="border-b border-line/60">
       {/* The heading wraps the button, so screen readers keep heading navigation. */}
-      <h4 className="m-0">
+      <div className="flex items-center">
+      <h4 className="m-0 flex-1 min-w-0">
         <button
           type="button"
           data-fold-head
           aria-expanded={open}
           className="w-full flex items-center gap-1.5 px-3 py-2 text-start hover:bg-white/[.03] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
-          onClick={() => toggleFold(id)}
+          onClick={() => toggleFold(key)}
         >
           <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${open ? "rotate-90" : ""}`} />
           <span data-fold-title className={`shrink-0 text-[10.5px] font-semibold uppercase tracking-wider ${open ? "text-primary" : "text-dim"}`}>
@@ -44,6 +73,8 @@ export function Fold({
           {!open && summary ? <span className="ms-auto min-w-0 truncate ps-2 text-[11px] text-muted">{summary}</span> : null}
         </button>
       </h4>
+      {open && actions ? <div className="flex items-center gap-0.5 pe-2">{actions}</div> : null}
+      </div>
       <div hidden={!open} className="pb-1">
         {children}
       </div>

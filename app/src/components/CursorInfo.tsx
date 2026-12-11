@@ -190,7 +190,7 @@ export function CursorInfoSettings() {
   const set = useApp((x) => x.setSettings);
   const POS: Pos[] = ["follow", "tl", "tr", "bl", "br"];
   return (
-    <Fold id="map.cursorInfo" title={t("cursorInfo.title")} summary={s.cursorInfo ? t(`cursorInfo.formats.${s.coordFormat}`) : t("common.off")}>
+    <Fold id="cursorInfo" title={t("cursorInfo.title")} summary={s.cursorInfo ? t(`cursorInfo.formats.${s.coordFormat}`) : t("common.off")}>
       <Row label={t("cursorInfo.show")} help={t("cursorInfo.help")}>
         <div className="seg">
           <button data-on={s.cursorInfo} onClick={() => set({ cursorInfo: true })}>
