@@ -10,7 +10,7 @@
   "replace": "置き換え",
   "name": "フリート名",
   "namePlaceholder": "フリート名",
-  "saveNote_other": "{{count}} 件のリンクを保存します。キーとパスワードは保存されません。各 UAVcast 機体では、このコンピューターの接続を引き続き許可する必要があります。",
+  "saveNote_other": "{{count}} 件のリンクを保存します。キーとパスワードは保存されません。各 {{brand}} 機体では、このコンピューターの接続を引き続き許可する必要があります。",
   "saved_other": "「{{name}}」を保存しました（{{count}} 件のリンク）",
   "linkCount_other": "{{count}} 件のリンク",
   "open": "開く",

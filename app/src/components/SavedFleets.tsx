@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Download, FolderOpen, Save, Trash2, Upload, X } from "lucide-react";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
-import { UAVLINK_PREFIX, droneName, uavlinkId } from "../lib/uavlink";
+import { UAVLINK_PREFIX, defaultBrand, droneName, uavlinkId } from "../lib/uavlink";
 import { defaultFleetName, deleteFleet, exportFleet, importFleet, openFleet, saveFleet, useSavedFleets, type SavedFleet } from "../lib/savedFleets";
 
 /** "Fleet" summary for the folded section: "2 saved". */
@@ -75,7 +75,7 @@ export function SaveFleetButton() {
           <X size={12} />
         </button>
       </div>
-      <p className="mt-1 text-[10.5px] text-dim">{t("fleets.saveNote", { count: links.length })}</p>
+      <p className="mt-1 text-[10.5px] text-dim">{t("fleets.saveNote", { count: links.length, brand: defaultBrand() })}</p>
     </div>
   );
 }

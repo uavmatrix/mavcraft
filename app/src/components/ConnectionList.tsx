@@ -12,7 +12,7 @@ import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
-import { UAVLINK_PREFIX, droneName, shortId, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
+import { UAVLINK_PREFIX, droneBrand, droneName, shortId, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
@@ -265,7 +265,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
         <div className="flex items-center shrink-0">
           {/* Fixed slots, so battery and the buttons line up from row to row. */}
           {uav?.access === "granted" && uav.dashboardUrl ? (
-            <button className="btn btn-ghost h-6 w-6 p-0 text-muted" title={t("uavlink.dashboard")} onClick={() => void run(core.uavlinkOpenDashboard(uav.id, t("uavlink.dashboardTitle", { name: droneName(uav.id) })))}>
+            <button className="btn btn-ghost h-6 w-6 p-0 text-muted" title={t("uavlink.dashboard", { brand: droneBrand(uav.id) })} onClick={() => void run(core.uavlinkOpenDashboard(uav.id, t("uavlink.dashboardTitle", { brand: droneBrand(uav.id), name: droneName(uav.id) })))}>
               <LayoutDashboard size={13} />
             </button>
           ) : (

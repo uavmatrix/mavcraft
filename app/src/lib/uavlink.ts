@@ -30,19 +30,52 @@ export function droneName(id: string): string {
   return linkName(`${UAVLINK_PREFIX}${id}`) || shortId(id);
 }
 
+/** The word for the drone software when no drone has said which brand it is. */
+export const DEFAULT_BRAND = "UAVcast";
+
+/** Longest brand kept; it sits in front of every link label. */
+const MAX_BRAND = 24;
+
+const cleanBrand = (brand: unknown) => cleanLinkName(brand).slice(0, MAX_BRAND).trim();
+
 /**
- * Keep the board name each drone sends ("DF1"), so it names the drone while
- * the link is down too. A name the user typed here still wins.
+ * The brand to show where no particular drone is meant (the tab, help texts):
+ * the one brand every remembered drone reported, else "UAVcast". So someone who
+ * only flies Acme drones reads "Acme" everywhere.
+ */
+export function defaultBrand(): string {
+  const brands = new Set(useApp.getState().settings.uavcastDrones.map((d) => d.brand).filter((b): b is string => !!b));
+  return brands.size === 1 ? [...brands][0] : DEFAULT_BRAND;
+}
+
+/**
+ * The brand of drone `id`'s software ("Acme · Reaching the vehicle…"): what it
+ * reports now, else what it reported last time, else {@link defaultBrand}.
+ * Drones only tell approved computers, and older UAVcast never does.
+ */
+export function droneBrand(id: string | null | undefined): string {
+  if (!id) return defaultBrand();
+  const live = cleanBrand(useUavlink.getState().links.find((l) => l.id === id)?.brandName);
+  return live || useApp.getState().settings.uavcastDrones.find((d) => d.id === id)?.brand || defaultBrand();
+}
+
+/**
+ * Keep the board name ("DF1") and brand ("Acme") each drone sends, so they name
+ * the drone while the link is down too. A name the user typed here still wins.
  */
 export function learnBoardNames(links: UavLink[]) {
   const s = useApp.getState();
   let drones = s.settings.uavcastDrones;
   for (const l of links) {
+    const learned: { boardName?: string; brand?: string } = {};
     const board = cleanLinkName(l.droneName);
-    if (!board) continue;
+    const brand = cleanBrand(l.brandName);
+    if (board) learned.boardName = board;
+    if (brand) learned.brand = brand;
+    if (!board && !brand) continue;
     const old = drones.find((d) => d.id === l.id);
-    if (old?.boardName === board) continue;
-    drones = old ? drones.map((d) => (d.id === l.id ? { ...d, boardName: board } : d)) : [{ id: l.id, name: "", boardName: board }, ...drones].slice(0, 20);
+    if (old && (!board || old.boardName === board) && (!brand || old.brand === brand)) continue;
+    drones = old ? drones.map((d) => (d.id === l.id ? { ...d, ...learned } : d)) : [{ id: l.id, name: "", ...learned }, ...drones].slice(0, 20);
   }
   if (drones !== s.settings.uavcastDrones) s.setSettings({ uavcastDrones: drones });
 }
@@ -51,7 +84,8 @@ export function learnBoardNames(links: UavLink[]) {
 export function rememberDrone(id: string, name: string) {
   const s = useApp.getState();
   const old = s.settings.uavcastDrones.find((d) => d.id === id);
-  const entry = { id, name: name.trim() || old?.name || "" };
+  // Keep what the drone told us about itself (board name, brand).
+  const entry = { ...old, id, name: name.trim() || old?.name || "" };
   s.setSettings({ uavcastDrones: [entry, ...s.settings.uavcastDrones.filter((d) => d.id !== id)].slice(0, 20) });
 }
 
@@ -143,6 +177,11 @@ export function linkCameraLabel(url: string): string | null {
     if (i >= 0) return i18n.t("uavlink.cameraLabel", { drone: droneName(l.id), n: i + 1 });
   }
   return null;
+}
+
+/** The brand of the drone a direct-link camera comes from ("Acme"), for the source list. */
+export function linkCameraBrand(url: string): string {
+  return droneBrand(useUavlink.getState().links.find((l) => l.videoUrls.includes(url))?.id);
 }
 
 /** A local port an earlier direct link used, which no open link serves now. */

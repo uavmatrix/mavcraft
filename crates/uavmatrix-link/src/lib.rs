@@ -51,6 +51,10 @@ pub const CH_HELLO: u8 = 0x7d;
 /// only, then 1 if the web dashboard is shared with it, then (while pending)
 /// the approval code as a little-endian u32.
 pub const CH_CTRL: u8 = 0x7e;
+/// Drone -> GCS: the brand of the drone's software ("UAVcast", "Acme"), UTF-8,
+/// sent only once this device is approved. Drones from before brands never
+/// send it.
+pub const CH_BRAND: u8 = 0x7b;
 /// GCS to drone: MAVLink with a send-time stamp (u32 LE, ms since this
 /// connection started on the ground, wrapping), so the drone can drop commands
 /// that arrive late. Sent only to a drone that announces [`CAP_STAMPED`].
@@ -363,11 +367,15 @@ pub struct LinkStatus {
     /// has sent it. Older drones never do. A label chosen on the drone, not
     /// proof of which drone this is: the Connect ID is.
     pub drone_name: Option<String>,
+    /// The brand of the drone's software ("UAVcast", "Acme"), once the drone
+    /// has sent it. Older drones never do. Like the board name, a label chosen
+    /// on the drone.
+    pub brand_name: Option<String>,
     /// Why the last attempt or connection ended.
     pub error: Option<String>,
 }
 
-/// The drone's board name from a hello frame: one line of text, no control
+/// The drone's board or brand name from its frame: one line of text, no control
 /// characters, at most 64 characters. `None` when nothing is left.
 fn drone_name(raw: &[u8]) -> Option<String> {
     let name: String = String::from_utf8_lossy(raw)
@@ -615,6 +623,14 @@ async fn run_connection(
                             if s.access == LinkAccess::Granted {
                                 if let Some(name) = drone_name(payload) {
                                     s.drone_name = Some(name);
+                                }
+                            }
+                        }
+                        Some((CH_BRAND, payload)) => {
+                            let mut s = status.lock().unwrap();
+                            if s.access == LinkAccess::Granted {
+                                if let Some(brand) = drone_name(payload) {
+                                    s.brand_name = Some(brand);
                                 }
                             }
                         }

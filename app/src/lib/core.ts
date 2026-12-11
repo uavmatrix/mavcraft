@@ -1219,6 +1219,8 @@ export interface UavLink {
   dashboardUrl: string | null;
   /** The board name the drone's owner set in UAVcast ("DF1"), once it arrives. */
   droneName: string | null;
+  /** The brand of the drone's software ("UAVcast", "Acme"), once it arrives. Older drones never send it. */
+  brandName: string | null;
   /** Video source URL per camera, in order. */
   videoUrls: string[];
   /** Per camera: its video is arriving. */

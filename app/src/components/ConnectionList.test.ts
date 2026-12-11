@@ -17,6 +17,7 @@ const uav = (o: Partial<UavLink> = {}): UavLink => ({
   approvalCode: null,
   dashboardUrl: null,
   droneName: null,
+  brandName: null,
   videoUrls: [],
   camerasActive: [],
   error: null,

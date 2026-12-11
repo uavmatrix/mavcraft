@@ -190,8 +190,9 @@ export interface Settings {
   /** Most recent first, at most 5. */
   recentLinks: string[];
   /** UAVcast drones reached by Connect ID, with the name the user gave each. */
-  /** `name`: what the user called it here. `boardName`: what the drone calls itself (UAVcast board name), last heard. */
-  uavcastDrones: { id: string; name: string; boardName?: string }[];
+  /** `name`: what the user called it here. `boardName`: what the drone calls itself (UAVcast board name), last heard.
+   *  `brand`: the brand of the drone's software ("UAVcast", "Acme"), last heard. */
+  uavcastDrones: { id: string; name: string; boardName?: string; brand?: string }[];
   /** Names the user gave other links (UDP, TCP, serial), by link URL. UAVcast drones keep theirs in uavcastDrones. */
   linkNames: Record<string, string>;
   /** Links (by URL) the user marked as high latency (satellite modem, slow fallback): commands only, HIGH_LATENCY2 telemetry. */

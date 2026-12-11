@@ -9,8 +9,8 @@ use iroh::endpoint::presets;
 use iroh::{Endpoint, EndpointAddr, RelayMode, SecretKey};
 use tokio::net::UdpSocket;
 use uavmatrix_link::{
-    ConnectConfig, Freshness, Link, LinkAccess, LinkState, ALPN, CAP_STAMPED, CH_CTRL, CH_HELLO,
-    CH_MAVLINK, CH_STAMPED, CH_VIDEO,
+    ConnectConfig, Freshness, Link, LinkAccess, LinkState, ALPN, CAP_STAMPED, CH_BRAND, CH_CTRL,
+    CH_HELLO, CH_MAVLINK, CH_STAMPED, CH_VIDEO,
 };
 
 fn offline() -> iroh::endpoint::Builder {
@@ -65,6 +65,8 @@ async fn approval_mavlink_and_video() {
         // A board name while pending (a real drone never sends one then): ignored.
         conn.send_datagram([&[CH_HELLO][..], b"too early"].concat().into())
             .unwrap();
+        conn.send_datagram([&[CH_BRAND][..], b"Early"].concat().into())
+            .unwrap();
         let reader = conn.clone();
         tokio::spawn(async move {
             while let Ok(d) = reader.read_datagram().await {
@@ -84,6 +86,7 @@ async fn approval_mavlink_and_video() {
             .unwrap();
         loop {
             let _ = conn.send_datagram([&[CH_HELLO][..], b" DF2\n"].concat().into());
+            let _ = conn.send_datagram([&[CH_BRAND][..], b"Acme\n"].concat().into());
             let _ = conn.send_datagram([&[CH_MAVLINK][..], b"from-drone"].concat().into());
             let _ = conn.send_datagram([&[CH_VIDEO + 1][..], b"rtp-cam-2"].concat().into());
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -122,12 +125,14 @@ async fn approval_mavlink_and_video() {
         None,
         "no board name before approval"
     );
+    assert_eq!(link.status().brand_name, None, "no brand before approval");
     approve_tx.send(()).unwrap();
     wait_for(&link, "approval", |s| s.access == LinkAccess::Granted).await;
     wait_for(&link, "board name", |s| {
         s.drone_name.as_deref() == Some("DF2")
     })
     .await;
+    wait_for(&link, "brand", |s| s.brand_name.as_deref() == Some("Acme")).await;
     assert_eq!(
         link.status().approval_code,
         None,
