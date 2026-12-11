@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Activity, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
@@ -168,26 +169,64 @@ function RecDot() {
 function HiddenList({ chips, tip }: { chips: Chip[]; tip: (c: Chip) => string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; maxH: number } | null>(null);
+  const close = (refocus = false) => {
+    setOpen(false);
+    setPos(null);
+    if (refocus) trigger.current?.focus();
+  };
+  // Beside the button, kept inside the window; the list scrolls when it is taller than the room.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const r = trigger.current?.getBoundingClientRect();
+    const h = box.current?.scrollHeight ?? 0;
+    if (!r) return;
+    const maxH = window.innerHeight - 12;
+    const y = Math.max(6, Math.min(r.top, window.innerHeight - Math.min(h, maxH) - 6));
+    setPos({ x: r.right + 12, y, maxH });
+  }, [open, chips.length]);
+  // Focus the first item once visible, for the keyboard.
+  useEffect(() => {
+    if (pos) box.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
+  }, [pos]);
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      const n = e.target as Node;
+      if (!box.current?.contains(n) && !trigger.current?.contains(n)) close();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const away = () => close();
     window.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", key);
+    window.addEventListener("resize", away);
+    window.addEventListener("blur", away);
     return () => {
       window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("resize", away);
+      window.removeEventListener("blur", away);
     };
   }, [open]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const items = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (n: number) => items[(n + items.length) % items.length]?.focus();
+    if (e.key === "Escape" || e.key === "Tab") close(true);
+    else if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i < 0 ? -1 : i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(-1);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
   const hidden = t("video.hiddenViews");
   const recAny = chips.some((c) => c.rec);
   return (
-    <div ref={root} data-hidden-list className="relative">
+    <div data-hidden-list className="relative">
       <button
-        onClick={() => setOpen((o) => !o)}
+        ref={trigger}
+        onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
         aria-haspopup="menu"
         title={`${hidden}: ${chips.map((c) => c.label).join(", ")}`}
@@ -202,44 +241,55 @@ function HiddenList({ chips, tip }: { chips: Chip[]; tip: (c: Chip) => string })
         </i>
         {recAny && <i data-rec className="absolute top-1 start-1 w-[5px] h-[5px] rounded-full bg-bad" />}
       </button>
-      {open && (
-        <div role="menu" aria-label={hidden} className="absolute start-[calc(100%+12px)] top-0 z-[900] w-[240px] rounded-xl border border-line bg-panel p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.55)]">
-          <div className="flex items-center justify-between px-1.5 pt-1 pb-2">
-            <span className="text-[9px] uppercase tracking-[0.09em] text-dim">{hidden}</span>
-            <button
-              className="text-[11px] text-primary hover:underline"
-              onClick={() => {
-                setOpen(false);
-                const ids = new Set(chips.map((c) => c.id));
-                const s = useApp.getState();
-                s.setSettings({ minimized: s.settings.minimized.filter((m) => !ids.has(m)) });
-              }}
-            >
-              {t("video.restoreAll")}
-            </button>
-          </div>
-          {chips.map((c) => (
-            <button
-              key={c.id}
-              role="menuitem"
-              title={tip(c)}
-              aria-label={`${t("video.restore")}: ${c.label}`}
-              onClick={() => setMinimized(c.id, false)}
-              className="group w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-start hover:bg-raised"
-            >
-              <c.Icon size={15} strokeWidth={1.8} className="shrink-0 text-muted group-hover:text-fg" />
-              <span className="flex-1 min-w-0">
-                <span className="flex items-center gap-1.5 text-[12px] text-fg">
-                  <span className="truncate">{c.label}</span>
-                  {c.rec && <span className="shrink-0 text-[9px] font-semibold text-bad">{t("video.rec")}</span>}
+      {open &&
+        // Portalled above the drawers (a pinned left drawer shares the rail's layer).
+        createPortal(
+          <div
+            ref={box}
+            role="menu"
+            aria-label={hidden}
+            onKeyDown={onKey}
+            className="fixed z-2100 w-[240px] overflow-y-auto rounded-xl border border-line bg-panel p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.55)]"
+            style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH, visibility: pos ? "visible" : "hidden" }}
+          >
+            <div className="flex items-center justify-between gap-2 ps-1.5 pt-0.5 pb-1.5">
+              <span className="text-[9px] uppercase tracking-[0.09em] text-dim truncate">{hidden}</span>
+              <button
+                role="menuitem"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-primary hover:underline focus-visible:outline-none focus-visible:bg-raised"
+                onClick={() => {
+                  close(true);
+                  const ids = new Set(chips.map((c) => c.id));
+                  const s = useApp.getState();
+                  s.setSettings({ minimized: s.settings.minimized.filter((m) => !ids.has(m)) });
+                }}
+              >
+                {t("video.restoreAll")}
+              </button>
+            </div>
+            {chips.map((c) => (
+              <button
+                key={c.id}
+                role="menuitem"
+                title={tip(c)}
+                aria-label={`${t("video.restore")}: ${c.label}`}
+                onClick={() => setMinimized(c.id, false)}
+                className="group w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-start hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
+              >
+                <c.Icon size={15} strokeWidth={1.8} className="shrink-0 text-muted group-hover:text-fg" />
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center gap-1.5 text-[12px] text-fg">
+                    <span className="truncate">{c.label}</span>
+                    {c.rec && <span className="shrink-0 text-[9px] font-semibold text-bad">{t("video.rec")}</span>}
+                  </span>
+                  {c.source && <span className="block truncate num text-[10px] text-dim">{c.source}</span>}
                 </span>
-                {c.source && <span className="block truncate num text-[10px] text-dim">{c.source}</span>}
-              </span>
-              <Maximize2 size={13} strokeWidth={2} className="shrink-0 text-primary opacity-70 group-hover:opacity-100" />
-            </button>
-          ))}
-        </div>
-      )}
+                <Maximize2 size={13} strokeWidth={2} className="shrink-0 text-primary opacity-70 group-hover:opacity-100" />
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -251,7 +301,9 @@ function MinimizedChips() {
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
   const mainUrl = useApp((s) => s.settings.videoUrl);
+  // A camera may be recording here or in its own window.
   const recording = useApp((s) => s.recording);
+  const recordingElsewhere = useApp((s) => s.recordingElsewhere);
   if (!onFly || !minimized.length) return null;
   // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
   // The chip says "Cam 1"; the tooltip names the vehicle and camera ("DF3 · Camera 1").
@@ -261,7 +313,7 @@ function MinimizedChips() {
     short: t("video.chipCameraShort", { n }),
     Icon: Camera,
     source: sourceName(url).text,
-    rec: !!recording[url],
+    rec: !!(recording[url] || recordingElsewhere[url]),
   });
   const hud: Chip = { id: "hudPanel", label: t("video.chipHud"), short: t("video.chipHud"), Icon: Gauge };
   const chips: Chip[] = [];
