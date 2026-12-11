@@ -33,7 +33,7 @@ import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
 import { BATTERY_SIZE } from "../lib/battery";
 import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
 import { FLIGHT_ROW_H, FlightGadget } from "./FlightGadget";
-import { useFlightBar } from "../lib/flightBar";
+import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
 import { isPhone } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
@@ -263,7 +263,12 @@ export function GadgetLayer() {
   const gadgets = all.filter((g) => g.board === BOARD);
   // Raw values gadgets show, and those control panel button rules read.
   const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
-  const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]).filter(isMav))].sort().join("\n");
+  // The Flight controls row keeps its buttons in its own prefs (one list per kind of vehicle).
+  const layouts = useFlightBar((p) => p.layouts);
+  const hasFlight = gadgets.some((g) => g.kind === "flight");
+  const flightButtons = hasFlight ? GROUPS.flatMap((gr) => entriesFor({ layouts, placed: true }, gr).flatMap((e) => (e.button ? [e.button] : []))) : [];
+  const flightKeys = ruleKeys({ buttons: flightButtons } as (typeof gadgets)[number]);
+  const rawKeys = [...new Set([...gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]), ...flightKeys].filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
   useDefaultFlightGadget();

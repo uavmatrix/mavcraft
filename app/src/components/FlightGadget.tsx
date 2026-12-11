@@ -56,14 +56,42 @@ function useDismiss(open: boolean, boxes: React.RefObject<HTMLElement | null>[],
   }, [open, close]);
 }
 
-/** A popover under `anchor`, outside the gadget (whose frame clips). Kept on screen. */
-function Drop({ anchor, children, boxRef }: { anchor: HTMLElement | null; children: React.ReactNode; boxRef: React.RefObject<HTMLDivElement | null> }) {
+/**
+ * Where a popover of `box`'s size goes next to `a`: below it, or above when
+ * there is no room below, always inside the window (the gadget may sit low).
+ */
+function placeBy(a: DOMRect, box: { w: number; h: number }): { x: number; y: number } {
+  const x = Math.max(8, Math.min(a.left, window.innerWidth - box.w - 44));
+  const below = a.bottom + 8;
+  const y = below + box.h <= window.innerHeight - 8 ? below : a.top - 8 - box.h;
+  return { x, y: Math.max(8, Math.min(y, window.innerHeight - box.h - 8)) };
+}
+
+/** Keeps a portal popover placed by `anchor`, again whenever its content changes size. */
+function usePlaced(anchor: HTMLElement | null, boxRef: React.RefObject<HTMLDivElement | null>) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   useLayoutEffect(() => {
-    const a = anchor?.getBoundingClientRect();
-    const w = boxRef.current?.offsetWidth ?? 220;
-    if (a) setPos({ x: Math.max(8, Math.min(a.left, window.innerWidth - w - 44)), y: a.bottom + 8 });
+    const el = boxRef.current;
+    const place = () => {
+      const a = anchor?.getBoundingClientRect();
+      if (a) setPos(placeBy(a, { w: el?.offsetWidth ?? 220, h: el?.offsetHeight ?? 0 }));
+    };
+    place();
+    if (!el) return;
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
   }, [anchor, boxRef]);
+  return pos;
+}
+
+/** A popover by `anchor`, outside the gadget (whose frame clips). Kept on screen. */
+function Drop({ anchor, children, boxRef }: { anchor: HTMLElement | null; children: React.ReactNode; boxRef: React.RefObject<HTMLDivElement | null> }) {
+  const pos = usePlaced(anchor, boxRef);
   return createPortal(
     <div
       ref={boxRef}
@@ -137,7 +165,18 @@ export function FlightGadget({
     setBHold(null);
     setBSlide(null);
   };
-  useEffect(() => () => clearB(), []);
+  useEffect(() => {
+    // Like a panel's presses: a hold or second click never completes after the operator switched away.
+    const lost = () => clearB();
+    const hidden = () => document.hidden && clearB();
+    window.addEventListener("blur", lost);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("blur", lost);
+      document.removeEventListener("visibilitychange", hidden);
+      clearB();
+    };
+  }, []);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   // Reordering while editing, with pointer events (HTML5 drag and drop is dead in the Windows webview).
@@ -165,13 +204,15 @@ export function FlightGadget({
   }, [edit]);
 
   // The gadget is as wide as its row.
+  // The latest fit: it knows where the gadget is now (it may have been moved since mount).
+  const fit = useRef(frame.fit);
+  fit.current = frame.fit;
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => frame.fit(Math.ceil(el.scrollWidth) + 2 * PAD + 2));
+    const ro = new ResizeObserver(() => fit.current(Math.ceil(el.scrollWidth) + 2 * PAD + 2));
     ro.observe(el);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const save = (next: BarEntry[]) => setEntries(group, next);
@@ -343,6 +384,9 @@ export function FlightGadget({
                 onPointerDown={(ev) => ev.button === 0 && holdBuiltin(e, item, true)}
                 onPointerUp={() => holdBuiltin(e, item, false)}
                 onPointerLeave={() => holdBuiltin(e, item, false)}
+                onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && !ev.repeat && holdBuiltin(e, item, true)}
+                onKeyUp={(ev) => (ev.key === "Enter" || ev.key === " ") && holdBuiltin(e, item, false)}
+                onBlur={() => holdBuiltin(e, item, false)}
               >
                 <Icon size={13} className="shrink-0" style={{ color: on ? "#fff" : c }} />
                 <span className={label.value ? "num font-medium" : ""}>{label.text}</span>
@@ -368,7 +412,12 @@ export function FlightGadget({
                 holding={presser.holding === b.id}
                 progress={step >= 0 ? (step + 1) / pressActions(b, st.on).length : null}
                 layout="row"
-                onPress={() => (edit || remap ? setEditing(e.id) : presser.press(b))}
+                onPress={() => {
+                  if (!edit && !remap) return presser.press(b);
+                  // A button saved for another kind of vehicle opens its editor to be remapped.
+                  if (!edit) setEdit(true);
+                  setEditing(e.id);
+                }}
                 onHold={(down) => (down ? !edit && !remap && presser.startHold(b) : presser.endHold())}
                 onMenu={(ev) => (ev.preventDefault(), ev.stopPropagation(), setMenu({ x: ev.clientX, y: ev.clientY }))}
               />
@@ -570,7 +619,7 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
   useUnits((u) => u.alt + u.speed);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(true, [box], onClose);
-  const r = anchor?.getBoundingClientRect();
+  const pos = usePlaced(anchor, box);
   const b = e.builtin!;
   const steppable = b === "alt" || b === "speed";
   const unit = steppable ? unitOf(b) : "";
@@ -581,7 +630,7 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
       role="dialog"
       aria-label={t("flightBar.editButton")}
       className="fixed z-[2200] w-[330px] panel p-3 grid gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
-      style={{ left: Math.max(8, Math.min(r?.left ?? 8, window.innerWidth - 380)), top: (r?.bottom ?? 40) + 8 }}
+      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
       data-bar-editor
     >
       <b className="text-[13px] font-semibold">{t(ITEM.get(b)!.label({ targets: [] }))}</b>
