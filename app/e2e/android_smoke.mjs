@@ -7,7 +7,8 @@
 //      decoder latency (decode() to output) per frame
 // Screenshots and a summary go to OUT.
 // Usage: node android_smoke.mjs <cdp-url> <out-dir>
-import { chromium } from "playwright-core";
+// Plain CDP over the WebView's DevTools socket (Node's WebSocket): an Android
+// WebView has no browser-level target, so Playwright's connectOverCDP can't attach.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const [cdp = "http://127.0.0.1:9222", out = "android-smoke"] = process.argv.slice(2);
@@ -20,16 +21,61 @@ const step = (name, ok, detail) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await chromium.connectOverCDP(cdp);
-const ctx = browser.contexts()[0];
-let page = ctx.pages()[0];
-for (let i = 0; !page && i < 30; i++) {
-  await sleep(1000);
-  page = ctx.pages()[0];
+let target = null;
+for (let i = 0; i < 30 && !target; i++) {
+  const list = await fetch(`${cdp}/json`).then((r) => r.json()).catch(() => []);
+  target = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+  if (!target) await sleep(1000);
 }
-if (!page) throw new Error("no WebView page");
+if (!target) throw new Error("no WebView page");
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((res, rej) => ((ws.onopen = res), (ws.onerror = rej)));
+let nextId = 1;
+const waiting = new Map();
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.id && waiting.has(m.id)) {
+    const { res, rej } = waiting.get(m.id);
+    waiting.delete(m.id);
+    m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result);
+  }
+};
+const send = (method, params = {}) =>
+  new Promise((res, rej) => {
+    const id = nextId++;
+    waiting.set(id, { res, rej });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+await send("Page.enable");
+await send("Runtime.enable");
+/** Evaluate `fn(arg)` in the page and return its (awaited) JSON value. */
+const evaluate = async (fn, arg) => {
+  const r = await send("Runtime.evaluate", { expression: `(${fn})(${JSON.stringify(arg ?? null)})`, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+  return r.result.value;
+};
+const page = {
+  evaluate,
+  waitForSelector: async (sel, { timeout = 30000 } = {}) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      if (await evaluate((s) => !!document.querySelector(s), sel).catch(() => false)) return;
+      await sleep(500);
+    }
+    throw new Error(`timeout waiting for ${sel}`);
+  },
+  reload: async () => {
+    await send("Page.reload");
+    await sleep(4000);
+  },
+  addInitScript: (fn) => send("Page.addScriptToEvaluateOnNewDocument", { source: `(${fn})()` }),
+  screenshot: async ({ path }) => {
+    const r = await send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path, Buffer.from(r.data, "base64"));
+  },
+};
 const invoke = (cmd, args) =>
-  page.evaluate(
+  evaluate(
     ([c, a]) =>
       window.__TAURI_INTERNALS__.invoke(c, a).then(
         (v) => ({ ok: true, v }),
@@ -37,7 +83,7 @@ const invoke = (cmd, args) =>
       ),
     [cmd, args ?? {}],
   );
-const shot = (name) => page.screenshot({ path: `${out}/${name}.png` });
+const shot = (name) => page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log("screenshot failed", e.message));
 
 await page.waitForSelector("[data-fly-view]", { timeout: 60000 });
 const mobile = await page.evaluate(() => document.documentElement.hasAttribute("data-mobile"));
@@ -137,5 +183,5 @@ if (process.env.VIDEO !== "0") {
 }
 
 writeFileSync(`${out}/summary.json`, JSON.stringify(summary, null, 2));
-await browser.close().catch(() => {});
+ws.close();
 process.exit(summary.ok ? 0 : 1);

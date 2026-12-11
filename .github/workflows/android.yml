@@ -157,7 +157,7 @@ jobs:
           key: android-x86_64
       - name: Install UI dependencies
         working-directory: app
-        run: npm ci && npm i --no-save playwright-core@1
+        run: npm ci
       - name: Build (debug, x86_64)
         working-directory: app
         # Debug: the WebView then allows DevTools, which the smoke test drives.
