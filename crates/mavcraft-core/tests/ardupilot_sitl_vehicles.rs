@@ -19,6 +19,9 @@ use mavcraft_core::autopilot::{VehicleClass, Vtol};
 use mavcraft_core::servo::Release;
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 
+#[path = "support/sane.rs"]
+mod sane;
+
 /// A parachute released by a servo on output 9 (and nothing on output 10,
 /// for a plain release servo).
 const PARACHUTE: &str = "\
@@ -135,6 +138,7 @@ fn wait_ready(gcs: &Gcs) {
         let t = gcs.telemetry();
         t.has_home && t.has_position
     });
+    sane::check(&gcs.telemetry());
 }
 
 /// Arm, retrying while pre-arm checks (EKF, GPS) settle.
@@ -259,7 +263,9 @@ fn ardupilot_quadplane_sitl() {
     arm(&gcs);
     gcs.takeoff(15.0).unwrap();
     wait_until("climb to 10 m", Duration::from_secs(60), || {
-        gcs.telemetry().alt_rel > 10.0
+        let t = gcs.telemetry();
+        sane::check(&t);
+        t.alt_rel > 10.0
     });
     gcs.land().unwrap();
     assert_eq!(gcs.telemetry().mode, "QLAND");

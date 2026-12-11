@@ -1,0 +1,163 @@
+// Silence a message for a while: right-click a pop-up, a row or an Active now
+// card in Messages and pick how long. While silenced, that text from that
+// vehicle doesn't pop up, beep or speak; it is still listed in Messages.
+//
+// Safety alarms (emergency/alert/critical severity, failsafes, fence, crash,
+// leak, low battery…) can only be silenced briefly and ask to confirm first,
+// so a pilot can't lose a real emergency for an hour by a stray click.
+import { useEffect, useState } from "react";
+import { useMessagePrefs, type Silence } from "./messageLog";
+
+/** Minutes offered for an ordinary message. */
+export const SILENCE_MINUTES = [1, 5, 15, 60] as const;
+/** The longest a safety alarm (failsafe, crash, critical battery…) can be silenced. */
+export const SAFETY_MAX_MIN = 5;
+/** The longest any other critical text can be silenced. */
+export const CRITICAL_MAX_MIN = 15;
+/** "This flight" still ends after this long if the vehicle never disarms. */
+export const FLIGHT_CAP_MS = 6 * 3600_000;
+
+const SAFETY_RE =
+  /fail-?safe|\bfence\b|crash|leak|collision|parachute|emergency|battery\s+(?:critical|low)|low\s+battery|thrust\s+loss|potential\s+thrust|motor\s+(?:fail|lost)|ekf.*(?:fail|variance)|gps\s+glitch|terrain|stall|traffic|\bsos\b/i;
+
+/**
+ * The longest this message can be silenced, in minutes (Infinity: no limit,
+ * "this flight" too). Safety alarms (MAVLink emergency/alert, or failsafe-like
+ * text): SAFETY_MAX_MIN. Other critical texts: CRITICAL_MAX_MIN.
+ */
+export function maxMinutes(severity: number, text: string): number {
+  if (severity <= 1 || SAFETY_RE.test(text)) return SAFETY_MAX_MIN;
+  if (severity <= 2) return CRITICAL_MAX_MIN;
+  return Infinity;
+}
+
+/** Can this message only be silenced for a short time? */
+export function isSafety(severity: number, text: string): boolean {
+  return maxMinutes(severity, text) !== Infinity;
+}
+
+/**
+ * The key a silence matches on: numbers don't count, so "Battery critical,
+ * 9 percent" stays silenced when it becomes 8 percent.
+ */
+export function silenceKey(text: string): string {
+  return text
+    .trim()
+    .replace(/[-+]?\d+(?:[.,]\d+)?/g, "#")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+const valid = (s: unknown): s is Silence =>
+  !!s && typeof (s as Silence).text === "string" && typeof (s as Silence).until === "number" && ((s as Silence).sysid === null || typeof (s as Silence).sysid === "number");
+
+/** The silences still running. */
+export function activeSilences(now = Date.now(), list: Silence[] = useMessagePrefs.getState().silenced): Silence[] {
+  return (Array.isArray(list) ? list : []).filter((s) => valid(s) && s.until > now);
+}
+
+/** The silence that covers this text from this vehicle, if any. */
+export function findSilence(text: string, sysid: number | null, now = Date.now(), list?: Silence[]): Silence | undefined {
+  const k = silenceKey(text);
+  return activeSilences(now, list).find((s) => (s.sysid === null || s.sysid === sysid) && silenceKey(s.text) === k);
+}
+
+export type SilenceFor = { min: number } | { flight: true };
+
+/** Is this choice allowed under a limit from maxMinutes()? Limited messages get no "this flight". */
+export function allowed(choice: SilenceFor, max: number): boolean {
+  if ("flight" in choice) return max === Infinity;
+  return choice.min > 0 && choice.min <= max;
+}
+
+/** The choices the menu offers. */
+export function choices(max: number): SilenceFor[] {
+  const all: SilenceFor[] = [...SILENCE_MINUTES.map((min) => ({ min })), { flight: true }];
+  return all.filter((c) => allowed(c, max));
+}
+
+/** Silence a text (replaces an earlier silence of the same text and vehicle). Returns the silence, or null if not allowed. */
+export function silence(text: string, sysid: number | null, severity: number, choice: SilenceFor, now = Date.now()): Silence | null {
+  const max = maxMinutes(severity, text);
+  const safety = max !== Infinity;
+  if (!allowed(choice, max)) return null;
+  const until = "flight" in choice ? now + FLIGHT_CAP_MS : now + choice.min * 60_000;
+  const s: Silence = { text, sysid, until, ...("flight" in choice ? { flight: true } : {}), ...(safety ? { safety: true } : {}) };
+  const k = silenceKey(text);
+  const rest = activeSilences(now).filter((x) => !(x.sysid === sysid && silenceKey(x.text) === k));
+  useMessagePrefs.getState().set({ silenced: [...rest, s] });
+  return s;
+}
+
+/** End a silence (and every other one of the same text and vehicle). */
+export function unsilence(s: Pick<Silence, "text" | "sysid">, now = Date.now()) {
+  const k = silenceKey(s.text);
+  useMessagePrefs.getState().set({ silenced: activeSilences(now).filter((x) => !(x.sysid === s.sysid && silenceKey(x.text) === k)) });
+}
+
+/** End every silence of a text that covers this vehicle (a row's Unsilence). */
+export function unsilenceText(text: string, sysid: number | null, now = Date.now()) {
+  const k = silenceKey(text);
+  useMessagePrefs.getState().set({ silenced: activeSilences(now).filter((x) => !(silenceKey(x.text) === k && (x.sysid === null || x.sysid === sysid))) });
+}
+
+export function unsilenceAll() {
+  useMessagePrefs.getState().set({ silenced: [] });
+}
+
+/** A vehicle disarmed: its "this flight" silences end (and ones for every vehicle). */
+export function endFlight(sysid: number, now = Date.now()) {
+  const list = activeSilences(now);
+  const left = list.filter((s) => !(s.flight && (s.sysid === null || s.sysid === sysid)));
+  if (left.length !== list.length || list.length !== useMessagePrefs.getState().silenced.length) useMessagePrefs.getState().set({ silenced: left });
+}
+
+/**
+ * Watch every vehicle's armed state (the fleet list, not only the active one):
+ * one that disarms ends its "this flight" silences. Returns the next state.
+ */
+export function noteArmed(prev: Map<number, boolean>, vehicles: { sysid: number; armed: boolean }[], now = Date.now()): Map<number, boolean> {
+  // Keep vehicles missing from this list (link closed, dropped out): one that comes
+  // back disarmed after an armed flight still ends its "this flight" silences.
+  const next = new Map(prev);
+  for (const v of vehicles) {
+    if (prev.get(v.sysid) && !v.armed) endFlight(v.sysid, now);
+    next.set(v.sysid, v.armed);
+  }
+  return next;
+}
+
+/**
+ * On start: a "this flight" silence saved last time may belong to a flight
+ * whose disarm the app never saw, so it doesn't carry over to a new session.
+ */
+export function dropFlightSilences(now = Date.now()) {
+  const list = activeSilences(now);
+  const left = list.filter((s) => !s.flight);
+  if (left.length !== useMessagePrefs.getState().silenced.length) useMessagePrefs.getState().set({ silenced: left });
+}
+
+/** Time left as "45 s", "4 min", "1 h 5 min". */
+export function leftText(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  if (s < 60) return `${s} s`;
+  const m = Math.ceil(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+/** Running silences, re-rendered every second while there are any (for time left). */
+export function useSilences(): { list: Silence[]; now: number } {
+  const raw = useMessagePrefs((p) => p.silenced);
+  const [now, setNow] = useState(() => Date.now());
+  // Only unexpired ones keep the clock running: it stops once the last one runs out.
+  const any = activeSilences(now, raw).length > 0;
+  useEffect(() => {
+    if (!any) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [any]);
+  return { list: activeSilences(now, raw), now };
+}

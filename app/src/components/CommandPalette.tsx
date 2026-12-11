@@ -48,7 +48,7 @@ import { startDemoMode, startSim, stopDemoMode } from "../lib/demo";
 import { addVideoTile, availableCameras, openAddCamera, sourceName } from "../lib/video";
 import { openCockpit } from "../lib/gadgetBoard";
 import { PRESETS, addDiveCard, addGadget, addProximityRadar, pinValue, unpinValue } from "./Gadgets";
-import { addBookmark, openReplay } from "../lib/logs";
+import { addBookmark, closeReplay, openReplay, useLogs } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
 import { live, useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
@@ -944,7 +944,7 @@ function buildItems(
     { id: "demo-balloon", group: "link", label: t("link.simBalloon"), keywords: "sim simulator balloon high altitude hab weather", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("balloon", 30), "link.demoStarted")) },
     { id: "demo-rocket", group: "link", label: t("link.simRocket"), keywords: "sim simulator rocket apogee", run: () => void guardLinkChange(() => startSim(() => core.startDemoFlight("rocket", 1), "link.demoStarted")) },
     { id: "demo-fleet", group: "link", label: t("fleet.demo"), keywords: "sim simulator swarm fleet multi", run: () => void guardLinkChange(() => startSim(() => core.startDemoFleet(5), "fleet.demoStarted")) },
-    { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => { forgetOpenLinks(); return run(core.disconnect()); }) },
+    { id: "disconnect", group: "link", label: t("link.disconnect"), run: () => void guard({ kind: "disconnect" }, () => { if (useLogs.getState().replay) return closeReplay(); forgetOpenLinks(); return run(core.disconnect()); }) },
     { id: "add-drone", group: "fleet", label: t("uavlink.addTitle"), keywords: "add drone vehicle swarm fleet multi connect id uavcast link second another pair", run: () => openAddDrone() },
     { id: "stop-all", group: "fleet", label: t("fleet.stopAll"), keywords: "swarm fleet hold brake stop", vehicle: true, run: () => void stopAll() },
   );

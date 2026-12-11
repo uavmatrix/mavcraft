@@ -11,8 +11,8 @@
   "replace": "Korvaa",
   "name": "Laivueen nimi",
   "namePlaceholder": "Laivueen nimi",
-  "saveNote_one": "Tallentaa {{count}} yhteyden. Avaimia ja salasanoja ei tallenneta koskaan; jokaisen UAVcast-droonin on silti sallittava yhteys tältä tietokoneelta.",
-  "saveNote_other": "Tallentaa {{count}} yhteyttä. Avaimia ja salasanoja ei tallenneta koskaan; jokaisen UAVcast-droonin on silti sallittava yhteys tältä tietokoneelta.",
+  "saveNote_one": "Tallentaa {{count}} yhteyden. Avaimia ja salasanoja ei tallenneta koskaan; jokaisen {{brand}}-droonin on silti sallittava yhteys tältä tietokoneelta.",
+  "saveNote_other": "Tallentaa {{count}} yhteyttä. Avaimia ja salasanoja ei tallenneta koskaan; jokaisen {{brand}}-droonin on silti sallittava yhteys tältä tietokoneelta.",
   "saved_one": "Tallennettu \"{{name}}\" ({{count}} yhteys)",
   "saved_other": "Tallennettu \"{{name}}\" ({{count}} yhteyttä)",
   "linkCount_one": "{{count}} yhteys",
@@ -38,5 +38,9 @@
   "fileWrongKind": "Tiedosto ei ole laivuetiedosto.",
   "fileTooNew": "Laivuetiedosto on uudemmasta versiosta. Päivitä sovellus avataksesi sen.",
   "fileEmpty": "Laivuetiedostossa ei ole yhteyksiä.",
-  "fileTooBig": "Laivastotiedostossa on yli {{max}} yhteyttä. Laivastoon mahtuu enintään {{max}}."
+  "fileTooBig": "Laivastotiedostossa on yli {{max}} yhteyttä. Laivastoon mahtuu enintään {{max}}.",
+  "pausedForReplay_one": "{{count}} live-yhteys on tauolla lokin toiston ajan. Se palaa, kun suljet toiston.",
+  "pausedForReplay_other": "{{count}} live-yhteyttä on tauolla lokin toiston ajan. Ne palaavat, kun suljet toiston.",
+  "backAfterReplay_one": "Toisto suljettu: {{count}} yhteys yhdistetty uudelleen",
+  "backAfterReplay_other": "Toisto suljettu: {{count}} yhteyttä yhdistetty uudelleen"
 }

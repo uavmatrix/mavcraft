@@ -11,6 +11,20 @@ export type PopupFrom = Level | "off";
 export type ToastPos = "top-left" | "top" | "top-right" | "bottom-left" | "bottom" | "bottom-right";
 export type TextSize = "s" | "m" | "l" | "xl";
 
+/** A text that doesn't pop up or speak until `until` (see lib/silence.ts). */
+export interface Silence {
+  /** The text as it was silenced (shown in lists). */
+  text: string;
+  /** Its vehicle; null silences it from every vehicle. */
+  sysid: number | null;
+  /** Wall clock, ms. */
+  until: number;
+  /** Also ends when that vehicle disarms ("this flight"). */
+  flight?: boolean;
+  /** A safety alarm (failsafe, critical severity): short silences only. */
+  safety?: boolean;
+}
+
 export const MESSAGE_DEFAULTS = {
   /** App pop-ups (refusals, link, alerts) from this level up. */
   popupFrom: "info" as PopupFrom,
@@ -30,6 +44,8 @@ export const MESSAGE_DEFAULTS = {
   showActive: true,
   /** Texts that never pop up or speak (still listed, dimmed). */
   muted: [] as string[],
+  /** Texts silenced for a while from a pop-up's or row's menu (lib/silence.ts). */
+  silenced: [] as Silence[],
 };
 export type MessagePrefs = typeof MESSAGE_DEFAULTS;
 export const useMessagePrefs = definePrefs("messages", MESSAGE_DEFAULTS);
@@ -59,6 +75,8 @@ export interface LogItem {
   sysid: number | null;
   /** Longer explanation (PX4 event description), shown when the row is open. */
   detail?: string;
+  /** The text silences match, when the listed text has a vehicle name in front. */
+  raw?: string;
 }
 
 /** A row: one text, maybe repeated. */

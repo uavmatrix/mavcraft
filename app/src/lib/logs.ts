@@ -7,6 +7,7 @@ import i18n from "../i18n";
 import { onCoreEvent, type CoreError } from "./core";
 import { guardLinkChange } from "./safety";
 import { errorText } from "./actions";
+import { dropLinksForReplay, keepLinksForReplay, reopenAfterReplay, useSavedFleets } from "./savedFleets";
 import { live, useApp } from "./store";
 
 export type OpKind =
@@ -87,7 +88,7 @@ type LogEvent =
   | ({ type: "replay" } & ReplayState)
   | { type: "replaySeeked"; pos_us: number }
   | { type: "linkOpened"; url: string }
-  | { type: "linkClosed" };
+  | { type: "linkClosed"; url?: string };
 
 export const logsApi = {
   status: () => invoke<LogStatus>("logs_status"),
@@ -225,7 +226,11 @@ export async function startLogsBridge() {
   const ops = await logsApi.opLog().catch(() => []);
   const r = await logsApi.info().catch(() => null);
   if (r) enterReplay(r.info, r.recordings);
-  else useLogs.getState().set({ ops });
+  else {
+    useLogs.getState().set({ ops });
+    // The app closed during a replay last time: startup reopens "last time" itself.
+    dropLinksForReplay();
+  }
   // Keep the status fresh so a write failure or a filling disk shows on the Logs tab.
   setInterval(() => {
     if (useLogs.getState().replay) return;
@@ -265,7 +270,11 @@ async function onEvent(e: LogEvent) {
       if (!e.url.startsWith("replay:")) s.set({ ops: [] });
       break;
     case "linkClosed":
-      if (s.replay) leaveReplay();
+      if (s.replay || e.url?.startsWith("replay:")) {
+        if (s.replay) leaveReplay();
+        // The live links were only paused for the replay: bring them back.
+        void reopenAfterReplay();
+      }
       s.set({ status: await logsApi.status().catch(() => s.status) });
       break;
   }
@@ -303,20 +312,32 @@ function fail(e: unknown) {
 }
 
 export async function openReplay(path?: string) {
+  const replaying = !!useLogs.getState().replay;
   // Replay takes over the link: never drop an armed vehicle without asking.
-  if (!useLogs.getState().replay && !(await guardLinkChange(() => {}))) return;
+  if (!replaying && !(await guardLinkChange(() => {}))) return;
+  // The live links pause while the log plays and come back when it closes.
+  if (!replaying) await keepLinksForReplay();
   try {
     const r = await logsApi.open(path);
-    if (!r) return;
+    if (!r) {
+      if (!replaying) dropLinksForReplay();
+      return;
+    }
     enterReplay(r.info, r.recordings);
     useApp.getState().set({ view: "fly" });
+    const kept = useSavedFleets.getState().beforeReplay.length;
+    if (!replaying && kept) useApp.getState().toast("info", i18n.t("fleets.pausedForReplay", { count: kept }));
     // Show the start of the flight right away.
     await logsApi.control({ seekUs: r.info.start_us });
   } catch (e) {
     fail(e);
+    // A log that can't be read leaves the links as they were; if they were
+    // closed anyway, bring them back.
+    if (!replaying) void reopenAfterReplay(0);
   }
 }
 
+/** Stop the replay; the links that were live before it open again. */
 export async function closeReplay() {
   const { core } = await import("./core");
   await core.disconnect().catch(fail);

@@ -10,7 +10,7 @@
   "replace": "Gantikan",
   "name": "Nama armada",
   "namePlaceholder": "Nama armada",
-  "saveNote_other": "Menyimpan {{count}} pautan. Kunci dan kata laluan tidak pernah disimpan; setiap drone UAVcast masih perlu membenarkan komputer ini.",
+  "saveNote_other": "Menyimpan {{count}} pautan. Kunci dan kata laluan tidak pernah disimpan; setiap drone {{brand}} masih perlu membenarkan komputer ini.",
   "saved_other": "Disimpan \"{{name}}\" ({{count}} pautan)",
   "linkCount_other": "{{count}} pautan",
   "open": "Buka",
@@ -30,5 +30,9 @@
   "fileWrongKind": "Fail itu bukan fail armada.",
   "fileTooNew": "Fail armada itu daripada versi yang lebih baharu. Kemas kini aplikasi untuk membukanya.",
   "fileEmpty": "Fail armada itu tidak mempunyai pautan.",
-  "fileTooBig": "Fail armada itu mempunyai lebih daripada {{max}} pautan. Satu armada memuatkan paling banyak {{max}}."
+  "fileTooBig": "Fail armada itu mempunyai lebih daripada {{max}} pautan. Satu armada memuatkan paling banyak {{max}}.",
+  "pausedForReplay_one": "{{count}} pautan langsung anda dijeda semasa log dimainkan. Ia kembali apabila anda menutup main semula.",
+  "pausedForReplay_other": "{{count}} pautan langsung anda dijeda semasa log dimainkan. Ia kembali apabila anda menutup main semula.",
+  "backAfterReplay_one": "Main semula ditutup: {{count}} pautan disambung semula",
+  "backAfterReplay_other": "Main semula ditutup: {{count}} pautan disambung semula"
 }

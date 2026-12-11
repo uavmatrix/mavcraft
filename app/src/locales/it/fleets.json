@@ -11,8 +11,8 @@
   "replace": "Sostituisci",
   "name": "Nome della flotta",
   "namePlaceholder": "Nome della flotta",
-  "saveNote_one": "Salva {{count}} collegamento. Chiavi e password non vengono mai salvate; ogni drone UAVcast deve comunque consentire questo computer.",
-  "saveNote_other": "Salva {{count}} collegamenti. Chiavi e password non vengono mai salvate; ogni drone UAVcast deve comunque consentire questo computer.",
+  "saveNote_one": "Salva {{count}} collegamento. Chiavi e password non vengono mai salvate; ogni drone {{brand}} deve comunque consentire questo computer.",
+  "saveNote_other": "Salva {{count}} collegamenti. Chiavi e password non vengono mai salvate; ogni drone {{brand}} deve comunque consentire questo computer.",
   "saved_one": "Salvata «{{name}}» ({{count}} collegamento)",
   "saved_other": "Salvata «{{name}}» ({{count}} collegamenti)",
   "linkCount_one": "{{count}} collegamento",
@@ -38,5 +38,9 @@
   "fileWrongKind": "Questo file non è un file di flotta.",
   "fileTooNew": "Questo file di flotta è di una versione più recente. Aggiorna l'app per aprirlo.",
   "fileEmpty": "Questo file di flotta non contiene collegamenti.",
-  "fileTooBig": "Questo file flotta ha più di {{max}} collegamenti. Una flotta ne contiene al massimo {{max}}."
+  "fileTooBig": "Questo file flotta ha più di {{max}} collegamenti. Una flotta ne contiene al massimo {{max}}.",
+  "pausedForReplay_one": "Il tuo {{count}} collegamento dal vivo è in pausa durante la riproduzione del log. Torna quando chiudi la riproduzione.",
+  "pausedForReplay_other": "I tuoi {{count}} collegamenti dal vivo sono in pausa durante la riproduzione del log. Tornano quando chiudi la riproduzione.",
+  "backAfterReplay_one": "Riproduzione chiusa: {{count}} collegamento ricollegato",
+  "backAfterReplay_other": "Riproduzione chiusa: {{count}} collegamenti ricollegati"
 }

@@ -11,8 +11,8 @@
   "replace": "Palitan",
   "name": "Pangalan ng fleet",
   "namePlaceholder": "Pangalan ng fleet",
-  "saveNote_one": "Mase-save ang {{count}} link. Hindi kailanman sine-save ang mga key at password; kailangan pa ring payagan ng bawat UAVcast drone ang computer na ito.",
-  "saveNote_other": "Mase-save ang {{count}} na link. Hindi kailanman sine-save ang mga key at password; kailangan pa ring payagan ng bawat UAVcast drone ang computer na ito.",
+  "saveNote_one": "Mase-save ang {{count}} link. Hindi kailanman sine-save ang mga key at password; kailangan pa ring payagan ng bawat {{brand}} drone ang computer na ito.",
+  "saveNote_other": "Mase-save ang {{count}} na link. Hindi kailanman sine-save ang mga key at password; kailangan pa ring payagan ng bawat {{brand}} drone ang computer na ito.",
   "saved_one": "Na-save ang \"{{name}}\" ({{count}} link)",
   "saved_other": "Na-save ang \"{{name}}\" ({{count}} na link)",
   "linkCount_one": "{{count}} link",
@@ -38,5 +38,9 @@
   "fileWrongKind": "Hindi fleet file ang file na iyon.",
   "fileTooNew": "Mas bagong bersyon ang fleet file na iyon. I-update ang app para mabuksan ito.",
   "fileEmpty": "Walang link ang fleet file na iyon.",
-  "fileTooBig": "Ang fleet file na iyon ay may higit sa {{max}} na link. Hanggang {{max}} lang ang kaya ng isang fleet."
+  "fileTooBig": "Ang fleet file na iyon ay may higit sa {{max}} na link. Hanggang {{max}} lang ang kaya ng isang fleet.",
+  "pausedForReplay_one": "Naka-pause ang {{count}} live link mo habang nagpe-play ang log. Babalik ito pag isinara mo ang replay.",
+  "pausedForReplay_other": "Naka-pause ang {{count}} live link mo habang nagpe-play ang log. Babalik ang mga ito pag isinara mo ang replay.",
+  "backAfterReplay_one": "Sarado na ang replay: {{count}} link ang muling nakakonekta",
+  "backAfterReplay_other": "Sarado na ang replay: {{count}} link ang muling nakakonekta"
 }

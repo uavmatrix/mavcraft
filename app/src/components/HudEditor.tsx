@@ -4,11 +4,32 @@
 // placed anywhere. Each vehicle type keeps its own layout; Reset, Copy to,
 // Export and Import work on the type picked at the top. All HUDs (also in
 // pop-out windows) follow the layout as it changes.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, Copy, Download, Eye, EyeOff, Magnet, Plus, Redo2, RotateCcw, Trash2, Undo2, Upload, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  Magnet,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Trash2,
+  Undo2,
+  Upload,
+  X,
+} from "lucide-react";
 import { core } from "../lib/core";
 import { errorText } from "../lib/actions";
 import { fieldLabel } from "../lib/fields";
@@ -57,11 +78,23 @@ const PANEL_W = 300;
  * window: the editor draws the HUD at that one's shape, and over video when it is.
  */
 export function openHudEditor(x?: number, y?: number) {
-  const huds = [...document.querySelectorAll<HTMLElement>("[data-hud]")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter((h) => h.r.width > 20 && h.r.height > 20);
-  const under = x !== undefined && y !== undefined ? huds.filter((h) => x >= h.r.left && x <= h.r.right && y >= h.r.top && y <= h.r.bottom) : [];
-  const pick = [...(under.length ? under : huds)].sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height)[under.length ? 0 : huds.length - 1];
+  const huds = [...document.querySelectorAll<HTMLElement>("[data-hud]")]
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter((h) => h.r.width > 20 && h.r.height > 20);
+  const under =
+    x !== undefined && y !== undefined
+      ? huds.filter(
+          (h) =>
+            x >= h.r.left && x <= h.r.right && y >= h.r.top && y <= h.r.bottom,
+        )
+      : [];
+  const pick = [...(under.length ? under : huds)].sort(
+    (a, b) => a.r.width * a.r.height - b.r.width * b.r.height,
+  )[under.length ? 0 : huds.length - 1];
   const aspect = pick ? clamp(pick.r.width / pick.r.height, 0.8, 3) : 16 / 9;
-  useApp.getState().set({ hudEdit: { aspect, transparent: pick?.el.dataset.hud === "video" } });
+  useApp.getState().set({
+    hudEdit: { aspect, transparent: pick?.el.dataset.hud === "video" },
+  });
 }
 
 export function HudEditor() {
@@ -71,17 +104,45 @@ export function HudEditor() {
 }
 
 type Drag =
-  | { kind: "move"; id: string; px: number; py: number; fx: number; fy: number; moved: boolean }
-  | { kind: "size"; id: string; sx: number; sy: number; ax: number; ay: number; dw: number; dh: number };
+  | {
+      kind: "move";
+      id: string;
+      px: number;
+      py: number;
+      fx: number;
+      fy: number;
+      moved: boolean;
+    }
+  | {
+      kind: "size";
+      id: string;
+      sx: number;
+      sy: number;
+      ax: number;
+      ay: number;
+      dw: number;
+      dh: number;
+    };
 
-function Editor({ aspect, transparent }: { aspect: number; transparent: boolean }) {
+function Editor({
+  aspect,
+  transparent,
+}: {
+  aspect: number;
+  transparent: boolean;
+}) {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
   const [vehicle, setVehicle] = useState<HudVehicle>(() => currentHudVehicle());
-  const [lay, setLay] = useState<HudLayout>(() => layoutFor(useApp.getState().settings, vehicle));
+  const [lay, setLay] = useState<HudLayout>(() =>
+    layoutFor(useApp.getState().settings, vehicle),
+  );
   const [sel, setSel] = useState<string | null>(null);
   const [snapOn, setSnapOn] = useState(true);
-  const hist = useRef<{ back: HudLayout[]; fwd: HudLayout[] }>({ back: [], fwd: [] });
+  const hist = useRef<{ back: HudLayout[]; fwd: HudLayout[] }>({
+    back: [],
+    fwd: [],
+  });
   const [, bump] = useState(0);
   const area = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -117,7 +178,8 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
     (next: HudLayout) => {
       setDraft(null);
       const before = layoutFor(useApp.getState().settings, vehicle);
-      if (JSON.stringify(before) === JSON.stringify(next)) return setLay(before);
+      if (JSON.stringify(before) === JSON.stringify(next))
+        return setLay(before);
       hist.current.back = [...hist.current.back.slice(-49), before];
       hist.current.fwd = [];
       setLay(next);
@@ -161,13 +223,19 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
     setLay(next);
   };
 
-  const boxes = useMemo(() => (size.w ? hudBoxes(size.w, size.h, userCount, lay.values) : {}), [size, userCount, lay.values]);
-  const placed = (id: string) => (boxes[id] ? place(boxes[id], lay.els[id], size.w, size.h) : null);
+  const boxes = useMemo(
+    () => (size.w ? hudBoxes(size.w, size.h, userCount, lay.values) : {}),
+    [size, userCount, lay.values],
+  );
+  const placed = (id: string) =>
+    boxes[id] ? place(boxes[id], lay.els[id], size.w, size.h) : null;
 
   // Keys: arrows move, Delete hides, Ctrl+Z undoes, Escape lets go of the element, then closes.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
-    const inField = !!(e.target as HTMLElement | null)?.closest?.("input, select, textarea");
+    const inField = !!(e.target as HTMLElement | null)?.closest?.(
+      "input, select, textarea",
+    );
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
@@ -192,12 +260,24 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
       return setSel(null);
     }
     const step = e.shiftKey ? 1 : 0.25;
-    const d = { ArrowLeft: [-step / GRID_X, 0], ArrowRight: [step / GRID_X, 0], ArrowUp: [0, -step / GRID_Y], ArrowDown: [0, step / GRID_Y] }[e.key];
+    const d = {
+      ArrowLeft: [-step / GRID_X, 0],
+      ArrowRight: [step / GRID_X, 0],
+      ArrowUp: [0, -step / GRID_Y],
+      ArrowDown: [0, step / GRID_Y],
+    }[e.key];
     const p = placed(sel);
     if (!d || !p || FIXED.includes(sel)) return;
     e.preventDefault();
     e.stopPropagation();
-    const [fx, fy] = keepOn((p.box.x + p.box.w / 2) / size.w + d[0], (p.box.y + p.box.h / 2) / size.h + d[1], p.box.w, p.box.h, size.w, size.h);
+    const [fx, fy] = keepOn(
+      (p.box.x + p.box.w / 2) / size.w + d[0],
+      (p.box.y + p.box.h / 2) / size.h + d[1],
+      p.box.w,
+      p.box.h,
+      size.w,
+      size.h,
+    );
     commit(withStyle(lay, sel, { x: +fx.toFixed(4), y: +fy.toFixed(4) }));
   };
   useEffect(() => {
@@ -224,10 +304,23 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
     if (!p || FIXED.includes(id)) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const [px, py] = local(e);
-    drag.current = { kind: "move", id, px, py, fx: (p.box.x + p.box.w / 2) / size.w, fy: (p.box.y + p.box.h / 2) / size.h, moved: false };
+    drag.current = {
+      kind: "move",
+      id,
+      px,
+      py,
+      fx: (p.box.x + p.box.w / 2) / size.w,
+      fy: (p.box.y + p.box.h / 2) / size.h,
+      moved: false,
+    };
   };
 
-  const startSize = (e: React.PointerEvent, id: string, sx: number, sy: number) => {
+  const startSize = (
+    e: React.PointerEvent,
+    id: string,
+    sx: number,
+    sy: number,
+  ) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     const p = placed(id);
@@ -235,7 +328,16 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
     if (!p || !def) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     // The opposite corner stays put.
-    drag.current = { kind: "size", id, sx, sy, ax: sx > 0 ? p.box.x : p.box.x + p.box.w, ay: sy > 0 ? p.box.y : p.box.y + p.box.h, dw: def.w, dh: def.h };
+    drag.current = {
+      kind: "size",
+      id,
+      sx,
+      sy,
+      ax: sx > 0 ? p.box.x : p.box.x + p.box.w,
+      ay: sy > 0 ? p.box.y : p.box.y + p.box.h,
+      dw: def.w,
+      dh: def.h,
+    };
   };
 
   const onMove = (e: React.PointerEvent) => {
@@ -248,7 +350,8 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
       const p = placed(d.id)!;
       let fx = d.fx + (x - d.px) / size.w;
       let fy = d.fy + (y - d.py) / size.h;
-      if (snapOn && !e.altKey) [fx, fy] = snap(fx, fy, p.box.w, p.box.h, size.w, size.h);
+      if (snapOn && !e.altKey)
+        [fx, fy] = snap(fx, fy, p.box.w, p.box.h, size.w, size.h);
       [fx, fy] = keepOn(fx, fy, p.box.w, p.box.h, size.w, size.h);
       preview(withStyle(lay, d.id, { x: +fx.toFixed(4), y: +fy.toFixed(4) }));
     } else {
@@ -257,7 +360,13 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
       k = clamp(k, ...SIZE_RANGE);
       const cx = d.ax + (d.sx * d.dw * k) / 2;
       const cy = d.ay + (d.sy * d.dh * k) / 2;
-      preview(withStyle(lay, d.id, { k: +k.toFixed(3), x: +(cx / size.w).toFixed(4), y: +(cy / size.h).toFixed(4) }));
+      preview(
+        withStyle(lay, d.id, {
+          k: +k.toFixed(3),
+          x: +(cx / size.w).toFixed(4),
+          y: +(cy / size.h).toFixed(4),
+        }),
+      );
     }
   };
 
@@ -268,32 +377,58 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
   };
 
   const els = [...HUD_ELEMENTS, ...lay.values.map((k) => VALUE_PREFIX + k)];
-  const label = (id: string) => (isValueEl(id) ? fieldLabel(t, valueKey(id)) : t(`hudEdit.el.${id}`));
+  const label = (id: string) =>
+    isValueEl(id) ? fieldLabel(t, valueKey(id)) : t(`hudEdit.el.${id}`);
 
   return createPortal(
-    <div className="fixed inset-0 z-1400 flex bg-black/75 backdrop-blur-[2px]" role="dialog" aria-label={t("hudEdit.title")} onContextMenu={(e) => e.preventDefault()}>
-      <div ref={area} className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-3" onPointerDown={() => setSel(null)}>
+    <div
+      className="fixed inset-0 z-1400 flex bg-black/75 backdrop-blur-[2px]"
+      role="dialog"
+      aria-label={t("hudEdit.title")}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div
+        ref={area}
+        className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-3"
+        onPointerDown={() => setSel(null)}
+      >
         <div className="text-[11.5px] text-white/70 flex items-center gap-3">
-          <span className="font-semibold text-white">{t("hudEdit.vehicleType." + vehicle)}</span>
+          <span className="font-semibold text-white">
+            {t("hudEdit.vehicleType." + vehicle)}
+          </span>
           <span>{t("hudEdit.hint")}</span>
           {!live.t && <span className="text-warn">{t("hudEdit.sample")}</span>}
         </div>
         <div
           ref={stage}
           className="relative rounded-md overflow-hidden ring-1 ring-white/15 shadow-[0_20px_60px_rgba(0,0,0,.6)]"
-          style={{ width: size.w, height: size.h, background: transparent ? "linear-gradient(160deg,#3b4652,#1b2026 55%,#2a2f24)" : "#000" }}
+          style={{
+            width: size.w,
+            height: size.h,
+            background: transparent
+              ? "linear-gradient(160deg,#3b4652,#1b2026 55%,#2a2f24)"
+              : "#000",
+          }}
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
           dir="ltr"
         >
-          {size.w > 0 && <Hud mode="full" transparent={transparent} vehicle={vehicle} sample />}
+          {size.w > 0 && (
+            <Hud
+              mode="full"
+              transparent={transparent}
+              vehicle={vehicle}
+              sample
+            />
+          )}
           {/* The snap grid, faint. */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               opacity: snapOn ? 1 : 0.35,
-              backgroundImage: "linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px)",
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px)",
               backgroundSize: `${size.w / GRID_X}px ${size.h / GRID_Y}px`,
             }}
           />
@@ -306,14 +441,24 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
               <div
                 key={id}
                 className={`absolute rounded-[3px] cursor-move ${on ? "border border-primary bg-primary/10 z-20" : "border border-dashed border-white/35 hover:border-white/80 hover:bg-white/5 z-10"}`}
-                style={{ left: p.box.x, top: p.box.y, width: p.box.w, height: p.box.h }}
+                style={{
+                  left: p.box.x,
+                  top: p.box.y,
+                  width: p.box.w,
+                  height: p.box.h,
+                }}
                 onPointerDown={(e) => startMove(e, id)}
                 title={label(id)}
               >
                 {on && (
                   <>
                     <span className="absolute -top-[18px] left-0 px-1.5 h-4 leading-4 rounded-sm bg-primary text-[10px] font-semibold text-black whitespace-nowrap pointer-events-none">
-                      {label(id)} {p.k !== 1 && <span className="font-normal">{Math.round(p.k * 100)}%</span>}
+                      {label(id)}{" "}
+                      {p.k !== 1 && (
+                        <span className="font-normal">
+                          {Math.round(p.k * 100)}%
+                        </span>
+                      )}
                     </span>
                     {(
                       [
@@ -326,7 +471,13 @@ function Editor({ aspect, transparent }: { aspect: number; transparent: boolean 
                       <span
                         key={`${sx}${sy}`}
                         className="absolute w-2.5 h-2.5 rounded-[2px] bg-white border border-primary"
-                        style={{ left: sx < 0 ? -5 : undefined, right: sx > 0 ? -5 : undefined, top: sy < 0 ? -5 : undefined, bottom: sy > 0 ? -5 : undefined, cursor: `${cur}-resize` }}
+                        style={{
+                          left: sx < 0 ? -5 : undefined,
+                          right: sx > 0 ? -5 : undefined,
+                          top: sy < 0 ? -5 : undefined,
+                          bottom: sy > 0 ? -5 : undefined,
+                          cursor: `${cur}-resize`,
+                        }}
                         onPointerDown={(e) => startSize(e, id, sx, sy)}
                       />
                     ))}
@@ -401,59 +552,119 @@ function Side(p: SideProps) {
   const { t, lay, sel, commit } = p;
   const addBtn = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
-  const [armReset, setArmReset] = useState(false);
+  // After a reset, offer Undo right where the reset link was (no two-click confirm).
+  const [justReset, setJustReset] = useState(false);
   useEffect(() => {
-    if (!armReset) return;
-    const id = setTimeout(() => setArmReset(false), 3000);
+    if (!justReset) return;
+    const id = setTimeout(() => setJustReset(false), 10000);
     return () => clearTimeout(id);
-  }, [armReset]);
+  }, [justReset]);
+  useEffect(() => {
+    if (p.own) setJustReset(false);
+  }, [p.own]);
+  useEffect(() => setJustReset(false), [p.vehicle]);
   const vname = (v: HudVehicle) => t(`hudEdit.vehicleType.${v}`);
 
   return (
-    <aside className="h-full shrink-0 panel rounded-none border-y-0 border-e-0 flex flex-col text-xs" style={{ width: PANEL_W }} onPointerDown={(e) => e.stopPropagation()}>
+    <aside
+      className="h-full shrink-0 panel rounded-none border-y-0 border-e-0 flex flex-col text-xs"
+      style={{ width: PANEL_W }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       <div className="flex items-center gap-2 px-3 h-10 border-b border-line shrink-0">
         <span className="font-semibold text-[13px]">{t("hudEdit.title")}</span>
-        <button className="btn btn-primary h-6 px-2.5 ms-auto flex items-center gap-1" onClick={p.close}>
+        <button
+          className="btn btn-primary h-6 px-2.5 ms-auto flex items-center gap-1"
+          onClick={p.close}
+        >
           <Check size={12} />
           {t("hudEdit.done")}
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-2 grid gap-1.5 content-start">
-        <label className="grid gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("hudEdit.vehicle")}</span>
-          <select className="input h-7 text-xs" value={p.vehicle} onChange={(e) => p.pickVehicle(e.target.value as HudVehicle)}>
-            {HUD_VEHICLES.map((v) => (
-              <option key={v} value={v}>
-                {v === p.connected ? t("hudEdit.connected", { type: vname(v) }) : vname(v)}
-              </option>
-            ))}
-          </select>
-          <span className="text-[10.5px] text-dim">{p.own ? t("hudEdit.own") : t("hudEdit.default")}</span>
-        </label>
+        <div className="grid gap-1">
+          <label className="grid gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
+              {t("hudEdit.vehicle")}
+            </span>
+            <select
+              className="input h-7 text-xs"
+              value={p.vehicle}
+              onChange={(e) => p.pickVehicle(e.target.value as HudVehicle)}
+            >
+              {HUD_VEHICLES.map((v) => (
+                <option key={v} value={v}>
+                  {v === p.connected
+                    ? t("hudEdit.connected", { type: vname(v) })
+                    : vname(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="text-[10.5px] text-dim">
+            {justReset
+              ? t("hudEdit.resetDone")
+              : p.own
+                ? t("hudEdit.own")
+                : t("hudEdit.default")}{" "}
+            {justReset ? (
+              <button
+                className="text-primary hover:underline"
+                onClick={() => {
+                  p.undo();
+                  setJustReset(false);
+                }}
+              >
+                {t("hudEdit.undoShort")}
+              </button>
+            ) : (
+              p.own && (
+                <button
+                  className="text-primary hover:underline"
+                  title={t("hudEdit.resetHint")}
+                  onClick={() => {
+                    p.reset();
+                    setJustReset(true);
+                  }}
+                >
+                  <RotateCcw size={10} className="inline align-[-1px] me-0.5" />
+                  {t("hudEdit.reset")}
+                </button>
+              )
+            )}
+          </span>
+        </div>
 
         <div className="flex items-center gap-1 py-1">
-          <IconBtn title={t("hudEdit.undo")} disabled={!p.canUndo} onClick={p.undo}>
+          <IconBtn
+            title={t("hudEdit.undo")}
+            disabled={!p.canUndo}
+            onClick={p.undo}
+          >
             <Undo2 size={13} />
           </IconBtn>
-          <IconBtn title={t("hudEdit.redo")} disabled={!p.canRedo} onClick={p.redo}>
+          <IconBtn
+            title={t("hudEdit.redo")}
+            disabled={!p.canRedo}
+            onClick={p.redo}
+          >
             <Redo2 size={13} />
           </IconBtn>
-          <IconBtn title={t("hudEdit.snap")} active={p.snapOn} onClick={() => p.setSnap(!p.snapOn)}>
+          <IconBtn
+            title={t("hudEdit.snap")}
+            active={p.snapOn}
+            onClick={() => p.setSnap(!p.snapOn)}
+          >
             <Magnet size={13} />
           </IconBtn>
-          <button ref={addBtn} className="btn h-7 px-2 flex items-center gap-1" onClick={() => setAdding(!adding)}>
+          <button
+            ref={addBtn}
+            className="btn h-7 px-2 flex items-center gap-1"
+            onClick={() => setAdding(!adding)}
+          >
             <Plus size={12} />
             {t("hudEdit.addValue")}
-          </button>
-          <button
-            className={`btn h-7 px-2 ms-auto flex items-center gap-1 ${armReset ? "text-bad border-bad" : ""}`}
-            disabled={!p.own}
-            title={t("hudEdit.resetHint")}
-            onClick={() => (armReset ? (p.reset(), setArmReset(false)) : setArmReset(true))}
-          >
-            <RotateCcw size={12} />
-            {armReset ? t("hudEdit.resetConfirm") : t("hudEdit.reset")}
           </button>
           {adding && (
             <PickerPanel
@@ -469,14 +680,26 @@ function Side(p: SideProps) {
           )}
         </div>
 
-        {sel ? <ElementPanel {...p} id={sel} /> : <p className="text-dim text-[11px] leading-snug py-1">{t("hudEdit.empty")}</p>}
+        {sel ? (
+          <ElementPanel {...p} id={sel} />
+        ) : (
+          <p className="text-dim text-[11px] leading-snug py-1">
+            {t("hudEdit.empty")}
+          </p>
+        )}
 
-        <div className="pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("hudEdit.elements")}</div>
+        <div className="pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">
+          {t("hudEdit.elements")}
+        </div>
         <div className="grid">
           {p.els.map((id) => {
             const hidden = lay.hidden.includes(id);
             return (
-              <div key={id} className={`flex items-center gap-1.5 h-6 px-1 rounded-sm cursor-pointer ${sel === id ? "bg-primary/15 text-fg" : "hover:bg-line/60"}`} onClick={() => p.setSel(id)}>
+              <div
+                key={id}
+                className={`flex items-center gap-1.5 h-6 px-1 rounded-sm cursor-pointer ${sel === id ? "bg-primary/15 text-fg" : "hover:bg-line/60"}`}
+                onClick={() => p.setSel(id)}
+              >
                 <button
                   className="text-dim hover:text-fg"
                   title={hidden ? t("hudEdit.show") : t("hudEdit.hide")}
@@ -488,8 +711,17 @@ function Side(p: SideProps) {
                 >
                   {hidden ? <EyeOff size={12} /> : <Eye size={12} />}
                 </button>
-                <span className={`truncate ${hidden ? "text-dim line-through" : ""}`}>{p.label(id)}</span>
-                {lay.els[id] && <span className="ms-auto w-1.5 h-1.5 rounded-full bg-primary shrink-0" title={t("hudEdit.changed")} />}
+                <span
+                  className={`truncate ${hidden ? "text-dim line-through" : ""}`}
+                >
+                  {p.label(id)}
+                </span>
+                {lay.els[id] && (
+                  <span
+                    className="ms-auto w-1.5 h-1.5 rounded-full bg-primary shrink-0"
+                    title={t("hudEdit.changed")}
+                  />
+                )}
               </div>
             );
           })}
@@ -514,22 +746,43 @@ function ElementPanel(p: SideProps & { id: string }) {
     <div className="grid gap-1 rounded-md border border-line p-2 bg-bg/40">
       <div className="flex items-center gap-2">
         <span className="font-semibold truncate">{p.label(id)}</span>
-        <button className="ms-auto text-dim hover:text-fg" title={t("common.close")} aria-label={t("common.close")} onClick={() => p.setSel(null)}>
+        <button
+          className="ms-auto text-dim hover:text-fg"
+          title={t("common.close")}
+          aria-label={t("common.close")}
+          onClick={() => p.setSel(null)}
+        >
           <X size={12} />
         </button>
       </div>
       {parts.length > 0 && (
         <div className="flex flex-wrap gap-x-3 py-0.5">
           {parts.map((part) => (
-            <label key={part} className="flex items-center gap-1.5 h-6 cursor-pointer">
-              <input type="checkbox" className="accent-(--primary)" checked={!lay.hidden.includes(part)} onChange={(e) => commit(setHidden(lay, part, !e.target.checked))} />
+            <label
+              key={part}
+              className="flex items-center gap-1.5 h-6 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                className="accent-(--primary)"
+                checked={!lay.hidden.includes(part)}
+                onChange={(e) =>
+                  commit(setHidden(lay, part, !e.target.checked))
+                }
+              />
               <span className="text-muted">{t(`hudMenu.item.${part}`)}</span>
             </label>
           ))}
         </div>
       )}
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-dim pt-1">{t("hudEdit.color")}</div>
-      <div className="flex flex-wrap items-center gap-[5px] py-0.5" role="radiogroup" aria-label={t("hudEdit.color")}>
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-dim pt-1">
+        {t("hudEdit.color")}
+      </div>
+      <div
+        className="flex flex-wrap items-center gap-[5px] py-0.5"
+        role="radiogroup"
+        aria-label={t("hudEdit.color")}
+      >
         <button
           role="radio"
           aria-checked={!color}
@@ -550,7 +803,9 @@ function ElementPanel(p: SideProps & { id: string }) {
             style={{ background: c }}
             onClick={() => set({ color: c })}
           >
-            {color === c && <Check size={11} strokeWidth={3} className="text-black/70" />}
+            {color === c && (
+              <Check size={11} strokeWidth={3} className="text-black/70" />
+            )}
           </button>
         ))}
         <input
@@ -562,11 +817,52 @@ function ElementPanel(p: SideProps & { id: string }) {
           onChange={(e) => set({ color: e.target.value })}
         />
       </div>
-      <Slider t={t} label={t("hudEdit.opacity")} value={st.alpha ?? 1} range={ALPHA_RANGE} onDone={done} onChange={(v) => slide({ alpha: v >= 0.999 ? undefined : v })} />
-      {!fixed && <Slider t={t} label={t("hudEdit.background")} value={st.bg ?? 0} range={[0, 1]} onDone={done} onChange={(v) => slide({ bg: v <= 0.005 ? undefined : v })} />}
-      {!fixed && <Slider t={t} label={t("hudEdit.size")} value={st.k ?? 1} range={SIZE_RANGE} step={0.05} onDone={done} onChange={(v) => slide({ k: Math.abs(v - 1) < 0.001 ? undefined : v })} />}
+      <Slider
+        t={t}
+        label={t("hudEdit.opacity")}
+        value={st.alpha ?? 1}
+        range={ALPHA_RANGE}
+        onDone={done}
+        onChange={(v) => slide({ alpha: v >= 0.999 ? undefined : v })}
+      />
+      {!fixed && (
+        <Slider
+          t={t}
+          label={t("hudEdit.background")}
+          value={st.bg ?? 0}
+          range={[0, 1]}
+          onDone={done}
+          onChange={(v) => slide({ bg: v <= 0.005 ? undefined : v })}
+        />
+      )}
+      {!fixed && (
+        <Slider
+          t={t}
+          label={t("hudEdit.size")}
+          value={st.k ?? 1}
+          range={SIZE_RANGE}
+          step={0.05}
+          onDone={done}
+          onChange={(v) =>
+            slide({ k: Math.abs(v - 1) < 0.001 ? undefined : v })
+          }
+        />
+      )}
       <div className="flex gap-1.5 pt-1">
-        <button className="btn h-6 px-2 flex items-center gap-1" disabled={!lay.els[id]} onClick={() => set({ x: undefined, y: undefined, k: undefined, color: undefined, alpha: undefined, bg: undefined })}>
+        <button
+          className="btn h-6 px-2 flex items-center gap-1"
+          disabled={!lay.els[id]}
+          onClick={() =>
+            set({
+              x: undefined,
+              y: undefined,
+              k: undefined,
+              color: undefined,
+              alpha: undefined,
+              bg: undefined,
+            })
+          }
+        >
           <RotateCcw size={11} />
           {t("hudEdit.resetEl")}
         </button>
@@ -596,7 +892,10 @@ function Footer(p: SideProps) {
 
   const doExport = async () => {
     try {
-      const ok = await core.jsonSave(`hud-layout-${vehicle}.json`, layoutToFile(vehicle, lay));
+      const ok = await core.jsonSave(
+        `hud-layout-${vehicle}.json`,
+        layoutToFile(vehicle, lay),
+      );
       if (ok) toast("ok", t("hudEdit.exported"));
     } catch (e) {
       toast("error", errorText(e));
@@ -609,10 +908,21 @@ function Footer(p: SideProps) {
       const f = layoutFromFile(text);
       p.commit(f.layout);
       p.setSel(null);
-      toast("ok", f.vehicle && f.vehicle !== vehicle ? t("hudEdit.importedFrom", { type: vname(f.vehicle), to: vname(vehicle) }) : t("hudEdit.imported"));
+      toast(
+        "ok",
+        f.vehicle && f.vehicle !== vehicle
+          ? t("hudEdit.importedFrom", {
+              type: vname(f.vehicle),
+              to: vname(vehicle),
+            })
+          : t("hudEdit.imported"),
+      );
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
-      toast("error", m === "notJson" || m === "notLayout" ? t(`hudEdit.${m}`) : errorText(e));
+      toast(
+        "error",
+        m === "notJson" || m === "notLayout" ? t(`hudEdit.${m}`) : errorText(e),
+      );
     }
   };
 
@@ -620,11 +930,27 @@ function Footer(p: SideProps) {
     <div className="border-t border-line px-3 py-2 grid gap-1.5 shrink-0">
       {copyOpen && (
         <div className="grid gap-1 pb-1">
-          <span className="text-[10.5px] text-dim">{t("hudEdit.copyHint", { type: vname(vehicle) })}</span>
+          <span className="text-[10.5px] text-dim">
+            {t("hudEdit.copyHint", { type: vname(vehicle) })}
+          </span>
           <div className="grid grid-cols-2 gap-x-2">
             {HUD_VEHICLES.filter((v) => v !== vehicle).map((v) => (
-              <label key={v} className="flex items-center gap-1.5 h-6 cursor-pointer">
-                <input type="checkbox" className="accent-(--primary)" checked={targets.includes(v)} onChange={(e) => setTargets(e.target.checked ? [...targets, v] : targets.filter((x) => x !== v))} />
+              <label
+                key={v}
+                className="flex items-center gap-1.5 h-6 cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  className="accent-(--primary)"
+                  checked={targets.includes(v)}
+                  onChange={(e) =>
+                    setTargets(
+                      e.target.checked
+                        ? [...targets, v]
+                        : targets.filter((x) => x !== v),
+                    )
+                  }
+                />
                 <span className="text-muted truncate">{vname(v)}</span>
               </label>
             ))}
@@ -634,25 +960,41 @@ function Footer(p: SideProps) {
             disabled={!targets.length}
             onClick={() => {
               for (const v of targets) saveLayout(v, lay);
-              toast("ok", t("hudEdit.copied", { list: targets.map(vname).join(", ") }));
+              toast(
+                "ok",
+                t("hudEdit.copied", { list: targets.map(vname).join(", ") }),
+              );
               setTargets([]);
               setCopyOpen(false);
             }}
           >
-            {targets.length ? t("hudEdit.copy", { count: targets.length }) : t("hudEdit.copyTo")}
+            {targets.length
+              ? t("hudEdit.copy", { count: targets.length })
+              : t("hudEdit.copyTo")}
           </button>
         </div>
       )}
       <div className="flex gap-1">
-        <button className={`btn h-7 px-2 flex items-center gap-1 ${copyOpen ? "text-primary" : ""}`} onClick={() => setCopyOpen(!copyOpen)}>
+        <button
+          className={`btn h-7 px-2 flex items-center gap-1 ${copyOpen ? "text-primary" : ""}`}
+          onClick={() => setCopyOpen(!copyOpen)}
+        >
           <Copy size={12} />
           {t("hudEdit.copyTo")}
         </button>
-        <button className="btn h-7 px-2 flex items-center gap-1 ms-auto" onClick={() => void doExport()} title={t("hudEdit.exportHint")}>
+        <button
+          className="btn h-7 px-2 flex items-center gap-1 ms-auto"
+          onClick={() => void doExport()}
+          title={t("hudEdit.exportHint")}
+        >
           <Download size={12} />
           {t("hudEdit.export")}
         </button>
-        <button className="btn h-7 px-2 flex items-center gap-1" onClick={() => void doImport()} title={t("hudEdit.importHint")}>
+        <button
+          className="btn h-7 px-2 flex items-center gap-1"
+          onClick={() => void doImport()}
+          title={t("hudEdit.importHint")}
+        >
           <Upload size={12} />
           {t("hudEdit.import")}
         </button>
@@ -661,9 +1003,28 @@ function Footer(p: SideProps) {
   );
 }
 
-function IconBtn({ children, title, onClick, disabled, active }: { children: React.ReactNode; title: string; onClick: () => void; disabled?: boolean; active?: boolean }) {
+function IconBtn({
+  children,
+  title,
+  onClick,
+  disabled,
+  active,
+}: {
+  children: React.ReactNode;
+  title: string;
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+}) {
   return (
-    <button className={`btn h-7 w-7 p-0 grid place-items-center ${active ? "text-primary border-primary/60" : ""}`} title={title} aria-label={title} aria-pressed={active} disabled={disabled} onClick={onClick}>
+    <button
+      className={`btn h-7 w-7 p-0 grid place-items-center ${active ? "text-primary border-primary/60" : ""}`}
+      title={title}
+      aria-label={title}
+      aria-pressed={active}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {children}
     </button>
   );

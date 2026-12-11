@@ -15,6 +15,9 @@ use mavcraft_core::autopilot::VehicleClass;
 use mavcraft_core::mission::{cmd, MissionItem, MissionType, FRAME_GLOBAL};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 
+#[path = "support/sane.rs"]
+mod sane;
+
 const PORT: u16 = 5760;
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
@@ -236,7 +239,11 @@ fn ardupilot_copter_sitl() {
     wait_until(
         "mission reaches waypoint 3",
         Duration::from_secs(90),
-        || gcs.telemetry().wp_current >= 3,
+        || {
+            let t = gcs.telemetry();
+            sane::check(&t);
+            t.wp_current >= 3
+        },
     );
     // Never reboot a vehicle flying a mission.
     assert!(matches!(gcs.reboot(), Err(Error::Armed)));
@@ -249,7 +256,9 @@ fn ardupilot_copter_sitl() {
     assert_eq!(gcs.telemetry().mode, "LAND");
     assert_eq!(gcs.telemetry().custom_mode, 9);
     wait_until("landed and disarmed", Duration::from_secs(120), || {
-        !gcs.telemetry().armed
+        let t = gcs.telemetry();
+        sane::check(&t);
+        !t.armed
     });
 
     // Clearing the mission leaves the vehicle with none.

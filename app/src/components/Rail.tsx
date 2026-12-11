@@ -6,7 +6,7 @@ import { LogoMark } from "./Logo";
 import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
-import { setMinimized } from "../lib/video";
+import { setMinimized, sourceName } from "../lib/video";
 import { openPageMenu, parsePageKey, type PageKey } from "../lib/pageWindows";
 import { useTools } from "../lib/tools";
 
@@ -152,14 +152,17 @@ function MinimizedChips() {
   const minimized = useApp((s) => s.settings.minimized);
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
+  const mainUrl = useApp((s) => s.settings.videoUrl);
   if (!onFly || !minimized.length) return null;
   // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
-  const chips: { id: string; label: string; Icon: typeof Gauge }[] = [];
-  if (minimized.includes("mainPanel")) chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
+  // The tooltip says which vehicle and camera ("DF3 · Camera 1").
+  const chips: { id: string; label: string; Icon: typeof Gauge; source?: string }[] = [];
+  if (minimized.includes("mainPanel"))
+    chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera, source: sourceName(mainUrl).text } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
   if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud"), Icon: Gauge });
   if (minimized.includes("telemetry")) chips.push({ id: "telemetry", label: t("tele.chip"), Icon: Activity });
   tiles.forEach((v, i) => {
-    if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera });
+    if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera, source: sourceName(v.url).text });
   });
   if (!chips.length) return null;
   return (
@@ -169,7 +172,7 @@ function MinimizedChips() {
           key={c.id}
           onClick={() => setMinimized(c.id, false)}
           className="relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight text-warn bg-warn/10 hover:bg-warn/20"
-          title={`${t("video.restore")}: ${c.label}`}
+          title={`${t("video.restore")}: ${c.label}${c.source ? ` (${c.source})` : ""}`}
           aria-label={`${t("video.restore")}: ${c.label}`}
         >
           <span className="flex flex-col items-center gap-0.5 max-w-[48px]">

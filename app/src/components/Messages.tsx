@@ -10,7 +10,9 @@ import type { TFunction } from "i18next";
 import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info, Search, Settings2, XCircle } from "lucide-react";
 import { useApp } from "../lib/store";
 import { vehicleName } from "../lib/fleet";
-import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type TextSize } from "../lib/messageLog";
+import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type Silence, type TextSize } from "../lib/messageLog";
+import { findSilence, leftText, useSilences } from "../lib/silence";
+import { openSilenceMenu } from "./SilenceMenu";
 
 export const LOG_CLOSED_H = 26;
 const LOG_MIN_H = 70;
@@ -64,6 +66,7 @@ export function Messages() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const { list: silences, now: silenceNow } = useSilences();
 
   const counts = useMemo(() => {
     const c = { critical: 0, warning: 0, info: 0 };
@@ -156,6 +159,16 @@ export function Messages() {
           </>
         )}
         {!open && <span className="flex-1" />}
+        {silences.length > 0 && (
+          <button
+            className="flex items-center gap-1 h-6 px-1.5 rounded-sm text-warn hover:bg-raised shrink-0"
+            onClick={() => useApp.getState().showDrawer("alerts")}
+            title={t("silence.chipHelp")}
+            data-silenced-chip
+          >
+            <BellOff size={11} /> {t("silence.chip", { count: silences.length })}
+          </button>
+        )}
         <button className="h-6 w-6 grid place-items-center hover:text-fg" onClick={() => useApp.getState().showDrawer("alerts")} title={t("messages.settings")} aria-label={t("messages.settings")}>
           <Settings2 size={12} />
         </button>
@@ -165,7 +178,7 @@ export function Messages() {
       </div>
       {open && (
         <div className="flex-1 flex min-h-0">
-          {prefs.showActive && <ActiveNow rows={rows} onPick={(r) => useMessageLog.getState().goTo(r.item.id)} />}
+          {prefs.showActive && <ActiveNow rows={rows} silences={silences} onPick={(r) => useMessageLog.getState().goTo(r.item.id)} />}
           <div ref={list} className="flex-1 overflow-y-auto py-0.5 select-text" style={{ fontSize: ROW_PX[prefs.textSize] }}>
             {shown.length === 0 && <div className="px-3 py-1 text-dim text-[11px]">{t(rows.length ? "messages.noMatch" : "messages.none")}</div>}
             {shown.map((r) =>
@@ -174,7 +187,9 @@ export function Messages() {
                 open: expanded === r.key,
                 flash: flash === r.key,
                 unread: r.last > readAt && r.item.severity <= 4,
-                muted: prefs.muted.includes(r.item.text),
+                muted: prefs.muted.includes(r.item.raw ?? r.item.text),
+                silence: findSilence(r.item.raw ?? r.item.text, r.item.sysid, silenceNow, silences),
+                now: silenceNow,
                 toggle: () => {
                   setExpanded(expanded === r.key ? null : r.key);
                   markRead();
@@ -203,7 +218,22 @@ interface RowFlags {
   flash: boolean;
   unread: boolean;
   muted: boolean;
+  /** Silenced for a while (right-click menu). */
+  silence?: Silence;
+  now: number;
   toggle: () => void;
+}
+
+const target = (it: LogItem) => ({ text: it.raw ?? it.text, sysid: it.sysid, severity: it.severity });
+
+/** "Silenced, 4 min left" in a row or card. */
+function silencedTag(t: TFunction, s: Silence, now: number) {
+  return (
+    <span className="flex items-center gap-1 text-warn" title={t("silence.chipHelp")} data-silenced>
+      <BellOff size={11} />
+      {s.flight ? t("silence.untilDisarmed") : t("silence.left", { left: leftText(s.until - now) })}
+    </span>
+  );
 }
 
 function logRow(t: TFunction, r: LogRow, f: RowFlags) {
@@ -212,7 +242,12 @@ function logRow(t: TFunction, r: LogRow, f: RowFlags) {
   const bg = f.flash ? "bg-primary/20" : f.open ? (lv === "critical" ? "bg-bad/8" : lv === "warning" ? "bg-warn/6" : "bg-raised/60") : "hover:bg-raised/50";
   const edge = f.open || f.unread ? (lv === "critical" ? "border-bad" : lv === "warning" ? "border-warn" : "border-line") : "border-transparent";
   return (
-    <div key={r.key} data-row={r.key} className={`border-s-2 ${edge} ${bg} transition-colors duration-700 ${f.muted ? "opacity-55" : ""}`}>
+    <div
+      key={r.key}
+      data-row={r.key}
+      className={`border-s-2 ${edge} ${bg} transition-colors duration-700 ${f.muted || f.silence ? "opacity-55" : ""}`}
+      onContextMenu={(e) => openSilenceMenu(e, target(r.item))}
+    >
       <div className={`grid ${cols} items-center gap-x-2 ps-2.5 pe-3 min-h-[1.9em] cursor-default`} onClick={f.toggle}>
         <span className="num text-dim text-[0.92em]">{fmtClock(r.last)}</span>
         {levelIcon(lv, 12)}
@@ -222,7 +257,7 @@ function logRow(t: TFunction, r: LogRow, f: RowFlags) {
         <span className="flex items-center gap-2 justify-end text-dim text-[0.9em] whitespace-nowrap">
           {r.count > 1 && <span className="px-1 rounded-sm bg-raised text-muted num">×{r.count}</span>}
           {r.count > 1 && r.every !== null && <span>{t("messages.every", { s: fmtEvery(r.every) })}</span>}
-          {f.muted && <BellOff size={11} />}
+          {f.silence ? silencedTag(t, f.silence, f.now) : f.muted && <BellOff size={11} />}
         </span>
       </div>
       {f.open && (
@@ -255,7 +290,17 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
         <button className="btn h-6 text-xs px-2" onClick={() => void navigator.clipboard?.writeText(text)}>
           <Copy size={12} /> {t("messages.copy")}
         </button>
-        <button className="btn h-6 text-xs px-2" onClick={() => setMuted(text, !f.muted)} title={t("messages.muteHelp")}>
+        <button
+          className="btn h-6 text-xs px-2"
+          data-silence-button
+          onClick={(e) => {
+            const b = e.currentTarget.getBoundingClientRect();
+            openSilenceMenu({ clientX: b.left, clientY: b.bottom + 2, preventDefault: () => {}, stopPropagation: () => e.stopPropagation() }, target(r.item));
+          }}
+        >
+          <BellOff size={12} /> {t("silence.silence")}
+        </button>
+        <button className="btn h-6 text-xs px-2" onClick={() => setMuted(r.item.raw ?? text, !f.muted)} title={t("messages.muteHelp")}>
           {f.muted ? <Bell size={12} /> : <BellOff size={12} />} {t(f.muted ? "messages.unmute" : "messages.mute")}
         </button>
       </div>
@@ -264,7 +309,7 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
 }
 
 /** Current problems: recent or still-repeating warnings and errors, and the link and GPS as they are now. */
-function ActiveNow({ rows, onPick }: { rows: LogRow[]; onPick: (r: LogRow) => void }) {
+function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silence[]; onPick: (r: LogRow) => void }) {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -282,17 +327,28 @@ function ActiveNow({ rows, onPick }: { rows: LogRow[]; onPick: (r: LogRow) => vo
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-0.5">{t("messages.activeNow")}</div>
       {linkLost && activeCard("critical", t("messages.live.linkLost"), t("messages.live.linkLostHelp"))}
       {noGps && activeCard("warning", t("messages.live.noGps"), t("messages.live.noGpsHelp", { sats: gpsSats }))}
-      {active.map((r) => (
-        <button key={r.key} className="text-start" onClick={() => onPick(r)}>
-          {activeCard(levelOf(r.item.severity), r.item.text, r.count > 1 && r.every !== null ? t("messages.activeRepeat", { count: r.count, s: fmtEvery(r.every) }) : fmtClock(r.last), r.item.sysid)}
-        </button>
-      ))}
+      {active.map((r) => {
+        // Wall clock here: the parent re-renders every second while anything is silenced.
+        const at = Date.now();
+        const sil = findSilence(r.item.raw ?? r.item.text, r.item.sysid, at, silences);
+        return (
+          <button key={r.key} className={`text-start ${sil ? "opacity-60" : ""}`} onClick={() => onPick(r)} onContextMenu={(e) => openSilenceMenu(e, target(r.item))} title={t("silence.rightClick")}>
+            {activeCard(
+              levelOf(r.item.severity),
+              r.item.text,
+              r.count > 1 && r.every !== null ? t("messages.activeRepeat", { count: r.count, s: fmtEvery(r.every) }) : fmtClock(r.last),
+              r.item.sysid,
+              sil ? silencedTag(t, sil, at) : null,
+            )}
+          </button>
+        );
+      })}
       {!linkLost && !noGps && active.length === 0 && <div className="text-[11px] text-dim px-0.5">{t("messages.allClear")}</div>}
     </div>
   );
 }
 
-function activeCard(level: Level, title: string, sub: string, sysid: number | null = null) {
+function activeCard(level: Level, title: string, sub: string, sysid: number | null = null, tag: React.ReactNode = null) {
   const box = level === "critical" ? "bg-bad/10 border-bad/45" : level === "warning" ? "bg-warn/8 border-warn/35" : "bg-raised border-line";
   return (
     <div className={`rounded-md border px-2 py-1.5 text-xs ${box}`}>
@@ -300,9 +356,12 @@ function activeCard(level: Level, title: string, sub: string, sysid: number | nu
         <span className="mt-px">{levelIcon(level, 12)}</span>
         <span className="line-clamp-2 break-words">{title}</span>
       </div>
-      <div className="text-[10.5px] text-muted mt-0.5 ps-[18px] truncate">
-        {sysid !== null && `${vehicleName(sysid)} · `}
-        {sub}
+      <div className="text-[10.5px] text-muted mt-0.5 ps-[18px] flex items-center gap-1.5 min-w-0">
+        <span className="truncate">
+          {sysid !== null && `${vehicleName(sysid)} · `}
+          {sub}
+        </span>
+        {tag && <span className="ms-auto shrink-0">{tag}</span>}
       </div>
     </div>
   );

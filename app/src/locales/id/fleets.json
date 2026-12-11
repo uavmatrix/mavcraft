@@ -10,7 +10,7 @@
   "replace": "Ganti",
   "name": "Nama armada",
   "namePlaceholder": "Nama armada",
-  "saveNote_other": "Menyimpan {{count}} tautan. Kunci dan kata sandi tidak pernah disimpan; setiap drone UAVcast tetap harus mengizinkan komputer ini.",
+  "saveNote_other": "Menyimpan {{count}} tautan. Kunci dan kata sandi tidak pernah disimpan; setiap drone {{brand}} tetap harus mengizinkan komputer ini.",
   "saved_other": "Menyimpan \"{{name}}\" ({{count}} tautan)",
   "linkCount_other": "{{count}} tautan",
   "open": "Buka",
@@ -30,5 +30,9 @@
   "fileWrongKind": "File itu bukan file armada.",
   "fileTooNew": "File armada itu berasal dari versi yang lebih baru. Perbarui aplikasi untuk membukanya.",
   "fileEmpty": "File armada itu tidak berisi tautan.",
-  "fileTooBig": "File armada itu memiliki lebih dari {{max}} tautan. Satu armada paling banyak {{max}}."
+  "fileTooBig": "File armada itu memiliki lebih dari {{max}} tautan. Satu armada paling banyak {{max}}.",
+  "pausedForReplay_one": "{{count}} tautan langsung Anda dijeda selama log diputar. Tautan kembali saat Anda menutup putar ulang.",
+  "pausedForReplay_other": "{{count}} tautan langsung Anda dijeda selama log diputar. Tautan kembali saat Anda menutup putar ulang.",
+  "backAfterReplay_one": "Putar ulang ditutup: {{count}} tautan tersambung lagi",
+  "backAfterReplay_other": "Putar ulang ditutup: {{count}} tautan tersambung lagi"
 }

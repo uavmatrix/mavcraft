@@ -10,7 +10,7 @@
   "replace": "바꾸기",
   "name": "플릿 이름",
   "namePlaceholder": "플릿 이름",
-  "saveNote_other": "링크 {{count}}개를 저장합니다. 키와 비밀번호는 저장되지 않으며, 각 UAVcast 기체는 이 컴퓨터의 접속을 여전히 허용해야 합니다.",
+  "saveNote_other": "링크 {{count}}개를 저장합니다. 키와 비밀번호는 저장되지 않으며, 각 {{brand}} 기체는 이 컴퓨터의 접속을 여전히 허용해야 합니다.",
   "saved_other": "\"{{name}}\"을(를) 저장했습니다 (링크 {{count}}개)",
   "linkCount_other": "링크 {{count}}개",
   "open": "열기",
@@ -30,5 +30,9 @@
   "fileWrongKind": "플릿 파일이 아닙니다.",
   "fileTooNew": "이 플릿 파일은 최신 버전에서 만들어졌습니다. 앱을 업데이트해야 열 수 있습니다.",
   "fileEmpty": "이 플릿 파일에는 링크가 없습니다.",
-  "fileTooBig": "이 플릿 파일에는 링크가 {{max}}개를 넘습니다. 플릿에는 최대 {{max}}개까지 들어갑니다."
+  "fileTooBig": "이 플릿 파일에는 링크가 {{max}}개를 넘습니다. 플릿에는 최대 {{max}}개까지 들어갑니다.",
+  "pausedForReplay_one": "로그 재생 중에는 라이브 링크 {{count}}개가 일시 중지됩니다. 재생을 닫으면 다시 연결됩니다.",
+  "pausedForReplay_other": "로그 재생 중에는 라이브 링크 {{count}}개가 일시 중지됩니다. 재생을 닫으면 다시 연결됩니다.",
+  "backAfterReplay_one": "재생 종료: 링크 {{count}}개 다시 연결됨",
+  "backAfterReplay_other": "재생 종료: 링크 {{count}}개 다시 연결됨"
 }

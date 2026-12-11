@@ -15,6 +15,7 @@ import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
 import { axisColor, boxStyle, contentStyle, gridColor, labelColor, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
+import { wrapCrossing } from "../lib/angles";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
@@ -822,17 +823,31 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
       ctx.globalAlpha = 1;
     }
 
-    // The trace (gaps where there was no value), with a soft fill.
+    // The trace (gaps where there was no value), with a soft fill. A compass
+    // angle that crosses north leaves at one edge and comes back at the other,
+    // instead of a line straight down from 359° to 0°.
     const segs: [number, number][][] = [];
     let cur: [number, number][] = [];
+    let prev = NaN;
+    let prevT = 0;
     for (let i = 0; i < T.length; i++) {
       if (T[i] < t0 - SAMPLE_S * 2000) continue;
       if (!isFinite(V[i])) {
         if (cur.length) segs.push(cur);
         cur = [];
+        prev = NaN;
         continue;
       }
+      const cross = f.wrap && isFinite(prev) ? wrapCrossing(prev, V[i]) : null;
+      if (cross) {
+        const tc = prevT + (T[i] - prevT) * cross.frac;
+        cur.push([xOf(tc), yOf(cross.out)]);
+        segs.push(cur);
+        cur = [[xOf(tc), yOf(cross.in)]];
+      }
       cur.push([xOf(T[i]), yOf(V[i])]);
+      prev = V[i];
+      prevT = T[i];
     }
     if (cur.length) segs.push(cur);
     const grad = ctx.createLinearGradient(0, Y0, 0, Y1);

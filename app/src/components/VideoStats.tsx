@@ -3,6 +3,7 @@
 // and everything else measured on this computer. Off by default; turned on
 // per stream from the video right-click menu. Nothing is drawn into the
 // video and nothing runs on the vehicle.
+import { SourceName } from "./SourceName";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
@@ -35,9 +36,11 @@ interface Props {
   stats: StreamStats;
   /** A small tile: the chip shows fewer numbers. */
   compact?: boolean;
+  /** Name the stream's vehicle and camera above the chip (full view, where no title bar does). */
+  label?: boolean;
 }
 
-export const VideoStats = memo(function VideoStats({ url, stats, compact = false }: Props) {
+export const VideoStats = memo(function VideoStats({ url, stats, compact = false, label = false }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const h = stats.history;
@@ -56,6 +59,11 @@ export const VideoStats = memo(function VideoStats({ url, stats, compact = false
       onDoubleClick={(e) => e.stopPropagation()}
     >
       {open && <Card url={url} stats={stats} grade={grade} onClose={() => setOpen(false)} />}
+      {label && (
+        <div className="max-w-full rounded-sm bg-black/40 px-1.5 py-0.5 text-[10px] text-white/90">
+          <SourceName url={url} />
+        </div>
+      )}
       <button
         className={`flex items-center gap-1.5 h-[22px] rounded-md border px-2 text-[10.5px] leading-none backdrop-blur-sm transition-colors ${
           grade === "poor" ? "border-[#f87171]/40 bg-[#450a0a]/60" : grade === "fair" ? "border-[#fbbf24]/30 bg-black/60" : "border-white/10 bg-black/55"

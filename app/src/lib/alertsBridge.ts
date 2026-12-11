@@ -5,7 +5,9 @@ import { evaluate, initialState, isUnitVar, useAlerts, type Alert } from "./aler
 import { useLogs } from "./logs";
 import { beep, say } from "./speech";
 import { useApp } from "./store";
-import { isMuted } from "./messageLog";
+import { isMuted, logItemFor } from "./messageLog";
+import { dropFlightSilences, endFlight, findSilence, noteArmed } from "./silence";
+import { useFleet } from "./fleet";
 import { leakTextSilenced } from "./sub";
 import { shareToast } from "./windowBridge";
 import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
@@ -19,13 +21,19 @@ export function alertText(a: Pick<Alert, "key" | "vars">): string {
 
 export function emit(a: Alert) {
   const text = alertText(a);
-  if (a.level === "warn" || a.level === "crit") beep(a.level);
-  say(text, a.level === "crit");
+  const sysid = useApp.getState().t?.sysid ?? null;
+  // Silenced from its pop-up or row: still listed in Messages, but quiet.
+  const quiet = !!findSilence(text, sysid);
+  if (!quiet && (a.level === "warn" || a.level === "crit")) beep(a.level);
+  if (!quiet) say(text, a.level === "crit");
   if (a.toast) {
     const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
-    useApp.getState().toast(kind, text, { source: "alert" });
+    // A critical alert (battery critical, link lost, traffic) is MAVLink "alert" (1): a safety
+    // alarm in any language, so it can only be silenced briefly.
+    const severity = a.level === "crit" ? 1 : undefined;
+    useApp.getState().toast(kind, text, { source: "alert", sysid, ...(severity !== undefined ? { severity } : {}) });
     // Pop-outs (a HUD on its own monitor) show it too.
-    shareToast(kind, text);
+    if (!quiet) shareToast(kind, text, { sysid, severity });
   }
 }
 
@@ -38,6 +46,12 @@ export function startAlerts() {
   started = true;
   let state = initialState();
   let lastSys = 0;
+  // "This flight" silences end when their vehicle disarms, whichever vehicle is active.
+  dropFlightSilences();
+  let armed = new Map<number, boolean>();
+  useFleet.subscribe((f, prev) => {
+    if (f.vehicles !== prev.vehicles) armed = noteArmed(armed, f.vehicles);
+  });
   useApp.subscribe((s, prev) => {
     if (useLogs.getState().replay) return;
     const p = useAlerts.getState();
@@ -46,6 +60,8 @@ export function startAlerts() {
       lastSys = s.t.sysid;
       state = initialState();
     }
+    // Disarmed: "this flight" silences end.
+    if (prev.t?.armed && s.t && !s.t.armed && s.t.sysid === prev.t.sysid) endFlight(s.t.sysid);
     if (s.t && s.t !== prev.t) for (const a of evaluate(state, s.t, p, performance.now())) emit(a);
     // link to the vehicle lost and back
     if (s.vehicleLost !== prev.vehicleLost && p.sayLink && s.connected) {
@@ -76,6 +92,7 @@ export function startAlerts() {
       for (const m of fresh.length > 5 ? [] : fresh) {
         if (m.severity > p.statusSeverity) continue;
         if (isMuted(m.from ? m.from.text : m.text)) continue;
+        if (findSilence(m.from ? m.from.text : m.text, logItemFor(m)?.sysid ?? m.from?.sysid ?? s.t?.sysid ?? null)) continue;
         // The pilot muted the leak alarm: its repeats stay listed but silent.
         if (leakTextSilenced(m.text)) continue;
         if (now - (textSaid.get(m.text) ?? -Infinity) < 15_000) continue;

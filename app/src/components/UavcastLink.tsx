@@ -12,7 +12,7 @@ import { useFleet } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { isMobile } from "../lib/platform";
 import { scanDroneQr } from "../lib/qrScan";
-import { UAVLINK_PREFIX, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
+import { UAVLINK_PREFIX, droneBrand, useDefaultBrand, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 
@@ -120,9 +120,10 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   const adding = s.connected && !s.demo;
   const saved = s.settings.uavcastDrones.filter((d) => !open.has(d.id));
   const label = adding ? t("uavlink.add") : t("link.connect");
+  const brand = useDefaultBrand();
   return (
     <div className="px-3 pt-1 pb-2">
-      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help")}</p>
+      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help", { brand })}</p>
       <div className="flex gap-2">
         <input
           className="input flex-1 min-w-0 num text-xs"
@@ -139,11 +140,11 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
             data-touch
             data-scan-qr
             disabled={busy}
-            title={t("uavlink.scanHelp")}
+            title={t("uavlink.scanHelp", { brand })}
             onClick={async () => {
               const r = await scanDroneQr();
               if (typeof r === "string") {
-                if (r !== "cancelled") s.toast(r === "denied" ? "warn" : "error", t(`uavlink.scan.${r}`));
+                if (r !== "cancelled") s.toast(r === "denied" ? "warn" : "error", t(`uavlink.scan.${r}`, { brand }));
                 return;
               }
               setBusy(true);
@@ -216,7 +217,7 @@ export function UavlinkLabel({ url, live }: { url: string; live?: boolean }) {
     <span className="flex items-center gap-2 min-w-0 flex-1" title={url}>
       <Globe size={13} className="shrink-0 text-dim" />
       <span className="min-w-0">
-        <span className="block text-sm truncate">{t("uavlink.label", { name: droneName(id) })}</span>
+        <span className="block text-sm truncate">{t("uavlink.label", { brand: droneBrand(id), name: droneName(id) })}</span>
         {sum && (
           <span className="flex items-center gap-1.5 text-[10.5px] text-dim truncate">
             <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${TONE_DOT[sum.tone]}`} />
@@ -239,7 +240,7 @@ export function UavlinkDetails({ url, buttons = true }: { url: string; buttons?:
     <div className="px-3 pb-2 pt-1 text-[10.5px] text-dim">
       {link.state === "connected" && link.access === "pending" && (
         <div className="pb-2">
-          <p className="pb-1.5 text-warn">{t("uavlink.pendingHelp")}</p>
+          <p className="pb-1.5 text-warn">{t("uavlink.pendingHelp", { brand: droneBrand(id) })}</p>
           {link.approvalCode && (
             <div className="rounded-md border border-warn/50 bg-warn/10 px-3 py-2">
               <span className="block text-[10.5px] text-muted">{t("uavlink.codeLabel")}</span>
@@ -254,14 +255,14 @@ export function UavlinkDetails({ url, buttons = true }: { url: string; buttons?:
           )}
         </div>
       )}
-      {link.access === "denied" && <p className="pb-1.5 text-bad">{t("uavlink.deniedHelp")}</p>}
+      {link.access === "denied" && <p className="pb-1.5 text-bad">{t("uavlink.deniedHelp", { brand: droneBrand(id) })}</p>}
       {link.state === "connecting" && link.error && <p className="pb-1.5">{t("uavlink.lastError", { error: link.error })}</p>}
       {buttons && link.access === "granted" && (
         <div className="flex flex-wrap gap-1.5">
           {link.dashboardUrl && (
-            <button className="btn h-6 gap-1" onClick={() => void run(core.uavlinkOpenDashboard(id, t("uavlink.dashboardTitle", { name: droneName(id) })))}>
+            <button className="btn h-6 gap-1" onClick={() => void run(core.uavlinkOpenDashboard(id, t("uavlink.dashboardTitle", { brand: droneBrand(id), name: droneName(id) })))}>
               <LayoutDashboard size={12} />
-              {t("uavlink.dashboard")}
+              {t("uavlink.dashboard", { brand: droneBrand(id) })}
             </button>
           )}
           {link.videoUrls.map((v, i) =>

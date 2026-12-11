@@ -5,6 +5,7 @@ import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
+import { findSilence } from "./silence";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
@@ -156,6 +157,10 @@ export interface Settings {
   videoTapAim: Record<string, TapAimBinding>;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
   videoSource: Record<string, string>;
+  /** Names the user gave streams ("Belly cam"), by stream URL. */
+  videoNames: Record<string, string>;
+  /** The vehicle a stream comes from, by stream URL, when the user said so (0: none). Otherwise it is worked out (lib/videoOwner.ts). */
+  videoVehicle: Record<string, number>;
   /** Container for new recordings. */
   recordFormat: "mp4" | "mov" | "mkv";
   /** Delete the oldest recordings when they use more than `recordMaxGB`. */
@@ -190,8 +195,9 @@ export interface Settings {
   /** Most recent first, at most 5. */
   recentLinks: string[];
   /** UAVcast drones reached by Connect ID, with the name the user gave each. */
-  /** `name`: what the user called it here. `boardName`: what the drone calls itself (UAVcast board name), last heard. */
-  uavcastDrones: { id: string; name: string; boardName?: string }[];
+  /** `name`: what the user called it here. `boardName`: what the drone calls itself (UAVcast board name), last heard.
+   *  `brand`: the brand of the drone's software ("UAVcast", "Acme"), last heard. */
+  uavcastDrones: { id: string; name: string; boardName?: string; brand?: string }[];
   /** Names the user gave other links (UDP, TCP, serial), by link URL. UAVcast drones keep theirs in uavcastDrones. */
   linkNames: Record<string, string>;
   /** Links (by URL) the user marked as high latency (satellite modem, slow fallback): commands only, HIGH_LATENCY2 telemetry. */
@@ -328,6 +334,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoLowLatency: true,
   videoWindowHud: false,
   videoAspect: {},
+  videoNames: {},
+  videoVehicle: {},
   videoStats: [],
   videoTapAim: {},
   videoSource: {},
@@ -492,6 +500,10 @@ export interface Toast {
   count: number;
   /** Its row in the Messages panel (a click opens it there). */
   item?: number;
+  /** For its right-click menu (silence): the text as it is matched, its vehicle and MAVLink severity. */
+  raw: string;
+  sysid: number | null;
+  severity: number;
 }
 
 export interface ToastOptions {
@@ -501,6 +513,10 @@ export interface ToastOptions {
   sysid?: number | null;
   /** The pop-up setting to apply instead of the app one (autopilot texts have their own). */
   popupFrom?: PopupFrom;
+  /** The text that mutes and silences match, when the pop-up shows it differently (a fleet vehicle's name in front). */
+  raw?: string;
+  /** MAVLink severity, when finer than the kind (an autopilot emergency vs error). */
+  severity?: number;
 }
 
 export interface AppStore {
@@ -672,16 +688,19 @@ export const useApp = create<AppStore>((set, get) => ({
     set({ settings });
   },
   toast: (kind, text, o) => {
-    const severity = TOAST_SEVERITY[kind];
+    const severity = o?.severity ?? TOAST_SEVERITY[kind];
     // Warnings and errors go to the Messages panel too, so a pop-up can open its row.
     let item = o?.item;
-    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null }).id;
+    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}) }).id;
     const prefs = useMessagePrefs.getState();
-    if (!popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || isMuted(text)) return;
+    const raw = o?.raw ?? text;
+    const sysid = o?.sysid ?? null;
+    // Silenced for a while: listed above, but no pop-up.
+    if (!popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || isMuted(raw) || findSilence(raw, sysid)) return;
     // The same text while it is still up: count it instead of stacking a copy.
     const same = get().toasts.find((x) => x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;
-    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item };
+    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity };
     set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(-3), next] });
     clearTimeout(toastTimers.get(id));
     const secs = toastSeconds(kind);

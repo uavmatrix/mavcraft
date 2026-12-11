@@ -166,7 +166,7 @@ export function vehicleName(sysid: number) {
   if (meta?.name) return meta.name;
   const all = useFleet.getState().vehicles;
   const v = all.find((x) => x.sysid === sysid);
-  // The only vehicle on a link the user named ("FHI") goes by that name.
+  // The only vehicle on a link the user named ("Acme") goes by that name.
   if (v?.link && all.filter((x) => x.link === v.link).length === 1) {
     const n = linkName(v.link);
     if (n) return n;

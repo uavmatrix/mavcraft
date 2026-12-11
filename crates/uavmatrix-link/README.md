@@ -33,8 +33,9 @@ Byte 0 is the channel, the rest is the payload.
 |---|---|---|
 | `0x00` | both | MAVLink bytes, as from a UDP endpoint |
 | `0x01 + N` | drone to GCS | RTP of camera N (0-based) |
+| `0x7b` | drone to GCS | Brand: the drone software's brand ("UAVcast", "Acme"), UTF-8, every 5 s, only once approved |
 | `0x7c` | GCS to drone | Stamped MAVLink: a stamp (u32 LE, ms since the ground's connection started, wrapping), then MAVLink bytes. Sent instead of `0x00` once the drone announces `CAP_STAMPED`, for the rest of that connection |
-| `0x7d` | GCS to drone | Hello: this device's name, UTF-8, sent every 5 s |
+| `0x7d` | both | Hello: GCS to drone, this device's name, UTF-8, every 5 s. Drone to GCS, the board name ("DF1"), only once approved |
 | `0x7e` | drone to GCS | Control, 8 bytes: access (0 pending, 1 granted, 2 denied), view only (0/1), dashboard shared (0/1), the approval code (u32 LE, zero unless pending; shown as its value mod 1 000 000, six digits), flags (bit 0 `CAP_STAMPED`: the drone accepts `0x7c`; unknown bits are ignored) |
 
 Late commands are dropped twice over. The ground drops what the GCS sends

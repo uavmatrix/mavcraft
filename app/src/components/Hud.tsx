@@ -12,10 +12,13 @@ import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
+import { fillTextCentred } from "../lib/canvasText";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 import { FIXED, VALUE_PREFIX, currentHudVehicle, hudBoxes, layoutFor, place, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { useSynth } from "../lib/synthView";
+import { useFleet, vehicleName } from "../lib/fleet";
+import { mapColor } from "../lib/videoOwner";
 import { CONTROLS_H, controlsFit, floorDepth, subModeLabel, subOf } from "../lib/sub";
 import type { SubTelemetry } from "../lib/core";
 import { SubHudControls } from "./SubHudControls";
@@ -330,6 +333,17 @@ function end() {
 // each frame of each HUD is drawn in one synchronous draw() call, so they never
 // interleave. draw() sets them all at its start and puts the colours back at
 // its end, also when a frame throws.
+/** The HUD vehicle's name and map colour, while there are two or more vehicles (else null). Kept between frames. */
+let ownerCache: { sysid: number; vehicles: unknown; settings: unknown; out: { name: string; color: string } | null } | null = null;
+function hudOwner(sysid: number): { name: string; color: string } | null {
+  const vehicles = useFleet.getState().vehicles;
+  const settings = useApp.getState().settings;
+  if (ownerCache && ownerCache.sysid === sysid && ownerCache.vehicles === vehicles && ownerCache.settings === settings) return ownerCache.out;
+  const out = vehicles.length > 1 && vehicles.some((v) => v.sysid === sysid) ? { name: vehicleName(sysid), color: mapColor(sysid) } : null;
+  ownerCache = { sysid, vehicles, settings, out };
+  return out;
+}
+
 function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
   WHITE = WHITE_0;
   SOFT = SOFT_0;
@@ -537,7 +551,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.font = font(12, 600);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
+    fillTextCentred(c, String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
     end();
   }
 
@@ -644,7 +658,20 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("mode")) {
     c.font = sans(14, 700);
     c.fillStyle = WHITE;
-    c.fillText((sub ? subModeLabel(tel.mode) : tel.mode) || "—", pad, 22 * s);
+    const modeText = (sub ? subModeLabel(tel.mode) : tel.mode) || "—";
+    c.fillText(modeText, pad, 22 * s);
+    // With several vehicles, say whose HUD this is: a dot in its map colour, then its name.
+    const who = hudOwner(tel.sysid);
+    if (who) {
+      const x = pad + c.measureText(modeText).width + 9 * s;
+      c.beginPath();
+      c.arc(x + 3.5 * s, 22 * s - 4.5 * s, 3.5 * s, 0, Math.PI * 2);
+      c.fillStyle = who.color;
+      c.fill();
+      c.font = sans(11, 600);
+      c.fillStyle = SOFT;
+      c.fillText(who.name, x + 11 * s, 22 * s);
+    }
     end();
   }
   if (begin("info")) {
@@ -725,7 +752,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textBaseline = "middle";
     c.font = font(11, 600);
     c.fillStyle = WHITE;
-    c.fillText(valueText(tel, k, L) ?? `${userLabel(k, L)} —`, b.x + b.w / 2, b.y + b.h / 2 + 0.5 * s);
+    fillTextCentred(c, valueText(tel, k, L) ?? `${userLabel(k, L)} —`, b.x + b.w / 2, b.y + b.h / 2);
     end();
   }
   c.textBaseline = "alphabetic";
@@ -926,7 +953,7 @@ function depthTape(
     c.stroke();
     if (isMajor) {
       c.textAlign = "right";
-      c.fillText(String(Math.round(v)), edge - 11 * s, y);
+      fillTextCentred(c, String(Math.round(v)), edge - 11 * s, y);
     }
   }
   // The surface line.
@@ -985,7 +1012,7 @@ function depthTape(
   c.fillStyle = WHITE;
   c.font = font(12.5, 600);
   c.textBaseline = "middle";
-  c.fillText(Math.max(0, depth).toFixed(1), x, cy + 0.5 * s);
+  fillTextCentred(c, Math.max(0, depth).toFixed(1), x, cy);
   c.fillStyle = SOFT;
   c.font = font(9);
   c.fillText(unitOf("alt", u), x, top + th + 9 * s);
@@ -1094,7 +1121,7 @@ function tape(
     c.stroke();
     if (isMajor) {
       c.textAlign = side === "left" ? "right" : "left";
-      c.fillText(String(Math.round(v)), side === "left" ? edge - 11 * s : edge + 11 * s, y);
+      fillTextCentred(c, String(Math.round(v)), side === "left" ? edge - 11 * s : edge + 11 * s, y);
     }
   }
   if (target !== null) {
@@ -1129,7 +1156,7 @@ function tape(
   c.fillStyle = WHITE;
   c.font = font(12, 600);
   c.textAlign = "center";
-  c.fillText(value.toFixed(Math.abs(value) >= 1000 ? 0 : 1), x, cy + 0.5 * s);
+  fillTextCentred(c, value.toFixed(Math.abs(value) >= 1000 ? 0 : 1), x, cy);
   // unit under the tape
   if (unit) {
     c.fillStyle = SOFT;
