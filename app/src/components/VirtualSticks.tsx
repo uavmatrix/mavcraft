@@ -17,7 +17,7 @@ import { EyeOff, Gamepad2, Settings2, X } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { joy, joyEnable, stickAxisUse, stickMode, STICK_MODES, throttleStick, useJoy, VIRTUAL_KEY, withStickMode, type Profile, type StickMode } from "../lib/joystick";
+import { joy, joyEnable, stickAxisUse, stickMode, STICK_MODES, throttleStick, useJoy, useStickRoles, VIRTUAL_KEY, withStickMode, type Profile, type Roles, type StickMode } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
@@ -48,7 +48,8 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
     if (inTauri) void joy.profile(VIRTUAL_KEY).then(setProfile).catch(() => {});
   }, []);
   useEffect(loadProfile, [loadProfile]);
-  const thrStick = profile ? throttleStick(profile) : "left";
+  const roles = useStickRoles(profile?.output);
+  const thrStick = profile ? throttleStick(profile, roles) : "left";
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -100,7 +101,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         style={leftAt ? { left: leftAt.x, top: leftAt.y } : anchorCss(leftA)}
         size={SIZE}
         opacity={opacity}
-        help={profile ? stickHelp(t, profile, "left") : t("vjoy.leftHelp")}
+        help={profile ? stickHelp(t, profile, "left", roles) : t("vjoy.leftHelp")}
         onMenu={openMenu}
         active={sending}
         holdY={!throttleCentre && thrStick === "left"}
@@ -114,7 +115,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         style={rightAt ? { left: rightAt.x, top: rightAt.y } : anchorCss(rightA)}
         size={SIZE}
         opacity={opacity}
-        help={profile ? stickHelp(t, profile, "right") : t("vjoy.rightHelp")}
+        help={profile ? stickHelp(t, profile, "right", roles) : t("vjoy.rightHelp")}
         onMenu={openMenu}
         active={sending}
         holdY={!throttleCentre && thrStick === "right"}
@@ -188,6 +189,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             setProfile(p);
             void run(joy.setProfile(VIRTUAL_KEY, p));
           }}
+          roles={roles}
           sending={sending}
           otherSending={otherSending}
         />
@@ -198,9 +200,9 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
 
 
 /** "Throttle (up and down) and yaw (left and right)", from the profile. */
-export function stickHelp(t: TFunction, p: Profile, side: "left" | "right"): string {
+export function stickHelp(t: TFunction, p: Profile, side: "left" | "right", roles: Roles): string {
   const name = (axis: string) => {
-    const u = stickAxisUse(p, axis);
+    const u = stickAxisUse(p, axis, roles);
     if (!u) return t("vjoy.role.none");
     return u.startsWith("ch") ? t("vjoy.role.ch", { n: u.slice(2) }) : t(`vjoy.role.${u}`);
   };
@@ -214,6 +216,7 @@ function SticksMenu({
   onClose,
   profile,
   setProfile,
+  roles,
   sending,
   otherSending,
 }: {
@@ -221,13 +224,14 @@ function SticksMenu({
   onClose: () => void;
   profile: Profile | null;
   setProfile: (p: Profile) => void;
+  roles: Roles;
   sending: boolean;
   otherSending: boolean;
 }) {
   const { t } = useTranslation();
   const s = useApp((st) => st.settings);
   const setSettings = useApp((st) => st.setSettings);
-  const mode = profile ? stickMode(profile) : null;
+  const mode = profile ? stickMode(profile, roles) : null;
   // Moving roles between sticks, or a throttle that springs to centre, while
   // the sticks fly the vehicle would jump the throttle: release first.
   const locked = sending;
@@ -242,7 +246,7 @@ function SticksMenu({
         options={STICK_MODES.map((m) => ({ value: m, label: String(m), title: t(`vjoy.modeHelp.${m}`) }))}
         value={mode}
         disabled={locked || !profile}
-        onPick={(m: StickMode) => profile && setProfile(withStickMode(profile, m))}
+        onPick={(m: StickMode) => profile && setProfile(withStickMode(profile, m, roles))}
       />
       {profile && mode === null && <p className="px-3 pb-1 text-[10.5px] text-dim">{t("vjoy.customMap")}</p>}
       <Heading>{t("vjoy.throttle")}</Heading>
@@ -395,6 +399,14 @@ function Stick({
     // Sticks spring back; a throttle that holds keeps its height.
     place(0, holdY ? pos.current.y : 0);
   };
+
+  // A stick that stops being a held throttle (throttle set to spring back, or
+  // moved to the other stick by a mode change) returns to centre at once, so
+  // its old height never becomes a pitch or throttle command later.
+  useEffect(() => {
+    if (!holdY && pointer.current === null && (pos.current.x !== 0 || pos.current.y !== 0)) place(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holdY]);
 
   // Losing the window (alt-tab, a dialog) never leaves a stick deflected.
   useEffect(() => {

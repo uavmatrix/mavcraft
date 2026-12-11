@@ -26,6 +26,7 @@ import {
   stickMode,
   STICK_MODES,
   useJoy,
+  useStickRoles,
   VIRTUAL_AXIS_LABELS,
   VIRTUAL_KEY,
   withStickMode,
@@ -181,7 +182,8 @@ function OnScreenOptions({ profile, update, sending }: { profile: Profile; updat
   const { t } = useTranslation();
   const centre = useApp((s) => s.settings.virtualThrottleCentre);
   const setSettings = useApp((s) => s.setSettings);
-  const mode = stickMode(profile);
+  const roles = useStickRoles(profile.output);
+  const mode = stickMode(profile, roles);
   return (
     <div className="mx-3 mb-3 rounded-lg border border-line bg-panel p-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px]">
       <p className="basis-full text-[11.5px] text-muted">{t("vjoy.setupHint")}</p>
@@ -189,7 +191,7 @@ function OnScreenOptions({ profile, update, sending }: { profile: Profile; updat
         <span className="text-muted">{t("vjoy.stickMode")}</span>
         <div className="seg" role="group" aria-label={t("vjoy.stickMode")}>
           {STICK_MODES.map((m) => (
-            <button key={m} data-on={mode === m} disabled={sending} title={t(`vjoy.modeHelp.${m}`)} onClick={() => mode !== m && update((p) => withStickMode(p, m))}>
+            <button key={m} data-on={mode === m} disabled={sending} title={t(`vjoy.modeHelp.${m}`)} onClick={() => mode !== m && update((p) => withStickMode(p, m, roles))}>
               {m}
             </button>
           ))}

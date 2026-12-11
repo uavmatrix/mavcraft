@@ -2,11 +2,13 @@
 // (top bar, palette) and the pure helpers the Joystick page uses.
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { useMemo } from "react";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri } from "./core";
 import { errorText } from "./actions";
 import { useApp } from "./store";
+import { paramValue } from "./paramNames";
 
 export const CHANNELS = 18;
 
@@ -382,14 +384,38 @@ const MODE_AXES: Record<StickMode, [string, string, string, string]> = {
   4: ["a0", "a3", "a1", "a2"],
 };
 
-/** Channels of roll, pitch, throttle and yaw in the profile (as the starting profile sets them). */
-const ROLE_CHANNELS = [0, 1, 2, 3] as const;
+/** 0-based channels of roll, pitch, throttle and yaw, as the core's `roles`. */
+export type Roles = readonly [number, number, number, number];
+/** Channels 1-4: MANUAL_CONTROL, and RC override on a vehicle with the default RCMAP. */
+export const DEFAULT_ROLES: Roles = [0, 1, 2, 3];
+
+/**
+ * The channels the core sends roll, pitch, throttle and yaw on, like the
+ * engine: with RC override on ArduPilot they follow RCMAP_*; MANUAL_CONTROL
+ * (PX4, ArduSub, or chosen) always uses the first four.
+ */
+export function stickRoles(output: OutputMode, firmware: string | null | undefined, cls: string | null | undefined, rcmap: (number | undefined)[]): Roles {
+  const manual = output === "manual_control" || (output === "auto" && (firmware === "px4" || cls === "sub"));
+  if (manual || firmware !== "ardupilot") return DEFAULT_ROLES;
+  const ch = (v: number | undefined, d: number) => (v !== undefined && v >= 1 && v <= CHANNELS ? Math.round(v) - 1 : d);
+  return [ch(rcmap[0], 0), ch(rcmap[1], 1), ch(rcmap[2], 2), ch(rcmap[3], 3)];
+}
+
+/** `stickRoles` for the connected vehicle and the profile's output. */
+export function useStickRoles(output: OutputMode | undefined): Roles {
+  const key = useApp((s) => {
+    const fw = s.t?.firmware;
+    const rcmap = ["RCMAP_ROLL", "RCMAP_PITCH", "RCMAP_THROTTLE", "RCMAP_YAW"].map((n) => paramValue(s.params, n, fw));
+    return stickRoles(output ?? "auto", fw, s.t?.class, rcmap).join(",");
+  });
+  return useMemo(() => key.split(",").map(Number) as unknown as Roles, [key]);
+}
 
 const axisOf = (c: ChannelMap | undefined) => (c?.source.type === "axis" ? c.source.input : null);
 
 /** The stick mode the on-screen profile is in, or null when it was mapped some other way. */
-export function stickMode(p: Profile): StickMode | null {
-  const now = ROLE_CHANNELS.map((ch) => axisOf(p.channels[ch]));
+export function stickMode(p: Profile, roles: Roles = DEFAULT_ROLES): StickMode | null {
+  const now = roles.map((ch) => axisOf(p.channels[ch]));
   return STICK_MODES.find((m) => MODE_AXES[m].every((a, i) => now[i] === a)) ?? null;
 }
 
@@ -398,10 +424,10 @@ export function stickMode(p: Profile): StickMode | null {
  * Reverse, expo and ranges stay with their channel. Any other channel that was
  * fed by one of the four stick axes loses it, so a stick never drives two.
  */
-export function withStickMode(p: Profile, mode: StickMode): Profile {
+export function withStickMode(p: Profile, mode: StickMode, roles: Roles = DEFAULT_ROLES): Profile {
   const axes = MODE_AXES[mode];
   const channels = p.channels.map((c, ch) => {
-    const role = (ROLE_CHANNELS as readonly number[]).indexOf(ch);
+    const role = roles.indexOf(ch);
     if (role >= 0) return { ...c, source: { type: "axis", input: axes[role] } as Source };
     const a = axisOf(c);
     return a && (VIRTUAL_AXES as readonly string[]).includes(a) ? { ...c, source: { type: "none" } as Source } : c;
@@ -413,15 +439,15 @@ export type StickRole = "roll" | "pitch" | "throttle" | "yaw";
 const ROLE_NAMES: StickRole[] = ["roll", "pitch", "throttle", "yaw"];
 
 /** What each on-screen stick axis drives: a role, "chN" (1-based) for another channel, or null. */
-export function stickAxisUse(p: Profile, axis: string): StickRole | `ch${number}` | null {
+export function stickAxisUse(p: Profile, axis: string, roles: Roles = DEFAULT_ROLES): StickRole | `ch${number}` | null {
   const ch = p.channels.findIndex((c) => axisOf(c) === axis);
   if (ch < 0) return null;
-  const role = (ROLE_CHANNELS as readonly number[]).indexOf(ch);
+  const role = roles.indexOf(ch);
   return role >= 0 ? ROLE_NAMES[role] : `ch${ch + 1}`;
 }
 
 /** The stick whose up and down is the throttle, if either is. */
-export function throttleStick(p: Profile): "left" | "right" | null {
-  const a = axisOf(p.channels[ROLE_CHANNELS[2]]);
+export function throttleStick(p: Profile, roles: Roles = DEFAULT_ROLES): "left" | "right" | null {
+  const a = axisOf(p.channels[roles[2]]);
   return a === "a1" ? "left" : a === "a3" ? "right" : null;
 }
