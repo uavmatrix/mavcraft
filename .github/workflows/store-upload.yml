@@ -1,0 +1,117 @@
+name: Store upload from a release
+
+# Sends one platform's installers from an existing GitHub Release to the
+# UAVmatrix Store and publishes that platform there, without building again
+# or touching the release or its tag. For when a release built and attached
+# its installers but the Store upload failed (Actions → Store upload from a
+# release → Run workflow). Uses this branch's scripts/publish-update.sh, so
+# an upload fix on main applies to an older release too.
+#
+# The macOS updater file (.app.tar.gz) is not attached to releases, so macOS
+# can only be sent by re-running the release's own job.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, like v0.2.21
+        required: true
+        type: string
+      platform:
+        description: Which build's files to send
+        required: true
+        type: choice
+        options: [linux-x64, windows-x64]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-upload-${{ inputs.tag }}-${{ inputs.platform }}
+  cancel-in-progress: false
+
+env:
+  STORE_URL: ${{ vars.STORE_URL || 'https://uavmatrix.com' }}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      PLATFORM: ${{ inputs.platform }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install the Tauri CLI (signs the update files)
+        working-directory: app
+        run: npm ci
+      - name: Release version, channel and notes
+        id: v
+        run: |
+          if [ -z "$MAVCRAFT_STORE_UPLOAD_TOKEN" ] || [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::MAVCRAFT_STORE_UPLOAD_TOKEN and TAURI_SIGNING_PRIVATE_KEY must be set"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          if [ "$(jq -r .draft release.json)" = true ]; then
+            echo "::error::$TAG is still a draft; publish it first"
+            exit 1
+          fi
+          version="${TAG#v}"
+          if [ "$(jq -r .prerelease release.json)" = true ] || [[ "$version" == *-* ]]; then channel=beta; else channel=stable; fi
+          jq -r '.body // ""' release.json > notes.md
+          { echo "version=$version"; echo "channel=$channel"; } >> "$GITHUB_OUTPUT"
+          echo "Sending $PLATFORM of $version ($channel) to the Store"
+      - name: Download the installers from the release
+        run: |
+          mkdir -p dl
+          case "$PLATFORM" in
+            linux-x64) gh release download "$TAG" -D dl -p '*.AppImage' -p '*.deb' ;;
+            windows-x64) gh release download "$TAG" -D dl -p '*-setup.exe' ;;
+          esac
+          ls -l dl
+      - name: Upload to the Store
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+        run: |
+          # Release asset names have "." where the bundler's file had a space.
+          up() {
+            f="$(ls dl/*"$2" | head -1)"
+            [ -f "$f" ] || { echo "::error::No $2 on release $TAG"; exit 1; }
+            g="$(dirname "$f")/$(basename "$f" | sed -E "s/\.([^._]*_${VERSION//./\\.})/-\1/")"
+            [ "$f" = "$g" ] || mv "$f" "$g"
+            scripts/publish-update.sh "$1" "$g" "$VERSION" "$CHANNEL"
+          }
+          case "$PLATFORM" in
+            linux-x64)
+              up linux-x86_64-appimage .AppImage
+              up linux-x86_64-deb .deb
+              ;;
+            windows-x64) up windows-x86_64 -setup.exe ;;
+          esac
+      - name: Publish this platform in the Store
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+        run: |
+          case "$PLATFORM" in
+            linux-x64) platforms='["linux-x86_64-appimage","linux-x86_64-deb"]' ;;
+            windows-x64) platforms='["windows-x86_64"]' ;;
+          esac
+          jq -n --arg v "$VERSION" --arg c "$CHANNEL" --rawfile n notes.md --argjson p "$platforms" \
+            '{version: $v, channel: $c, notes: $n, platforms: $p}' > publish.json
+          curl --fail-with-body -sS --retry 3 --retry-all-errors --retry-delay 10 -X POST \
+            -H "Authorization: Bearer $MAVCRAFT_STORE_UPLOAD_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @publish.json \
+            "$STORE_URL/api/updates/mavcraft/publish"
+          echo
