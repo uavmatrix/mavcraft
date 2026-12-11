@@ -16,21 +16,36 @@ use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::ATTITUDE_DATA;
 
-/// How long a message is remembered: covers one link being slower than the
-/// other (a relayed direct link).
+/// How far apart the two copies of a message may arrive: covers one link
+/// being slower than the other (a relayed direct link).
 const WINDOW: Duration = Duration::from_secs(5);
+/// How long a message is remembered. A message older than [`WINDOW`] has had
+/// its chance to match: those tell how much of a link's traffic matches.
+const HOLD: Duration = Duration::from_secs(10);
 /// Messages seen on both links before they count as one vehicle.
 const NEEDED: u32 = 3;
 /// A match counts this long; after that it must be seen again.
 const VALID: Duration = Duration::from_secs(30);
+/// Of the messages on either link, at least this share (in tenths) must
+/// also come on the other one. Less means another vehicle with the same id
+/// talks on one of them too: then it is a clash after all.
+const SHARE_TENTHS: usize = 7;
 /// At most this many messages remembered per vehicle and link.
-const KEEP: usize = 512;
+const KEEP: usize = 1024;
 
-#[derive(Default)]
+struct Seen {
+    hash: u64,
+    at: Instant,
+    /// Links this message also came on.
+    also_on: Vec<u32>,
+}
+
 struct Prints {
     /// The last attitude on this link, to skip messages that repeat it.
     last: Option<[u32; 3]>,
-    seen: VecDeque<(u64, Instant)>,
+    /// The last ATTITUDE on this link, changed or not.
+    heard: Instant,
+    seen: VecDeque<Seen>,
 }
 
 struct Pair {
@@ -62,8 +77,25 @@ impl Mirrors {
         a: &ATTITUDE_DATA,
         now: Instant,
     ) -> Vec<u32> {
+        // Links not heard for a while: forget them. A link that keeps
+        // sending the same attitude is still heard and keeps its `last`.
+        self.prints
+            .retain(|_, p| now.duration_since(p.heard) <= HOLD);
         let att = [a.roll.to_bits(), a.pitch.to_bits(), a.yaw.to_bits()];
-        let p = self.prints.entry((sysid, link)).or_default();
+        let p = self.prints.entry((sysid, link)).or_insert(Prints {
+            last: None,
+            heard: now,
+            seen: VecDeque::new(),
+        });
+        p.heard = now;
+        while p
+            .seen
+            .front()
+            .is_some_and(|e| now.duration_since(e.at) > HOLD)
+            || p.seen.len() >= KEEP
+        {
+            p.seen.pop_front();
+        }
         if p.last == Some(att) {
             return Vec::new();
         }
@@ -76,36 +108,28 @@ impl Mirrors {
             a.yawspeed.to_bits(),
         )
             .hash(&mut h);
-        let h = h.finish();
-        while p
-            .seen
-            .front()
-            .is_some_and(|(_, t)| now.duration_since(*t) > WINDOW)
-            || p.seen.len() >= KEEP
-        {
-            p.seen.pop_front();
+        let hash = h.finish();
+
+        // The same message on other links of this vehicle, not yet matched there.
+        let mut others = Vec::new();
+        for ((s, l), q) in self.prints.iter_mut() {
+            if *s != sysid || *l == link {
+                continue;
+            }
+            if let Some(e) = q.seen.iter_mut().rev().find(|e| {
+                e.hash == hash && now.duration_since(e.at) <= WINDOW && !e.also_on.contains(&link)
+            }) {
+                e.also_on.push(link);
+                others.push(*l);
+            }
         }
-        p.seen.push_back((h, now));
-
-        // Links not heard for a while: forget them.
-        self.prints.retain(|_, p| {
-            p.seen
-                .back()
-                .is_some_and(|(_, t)| now.duration_since(*t) <= WINDOW)
-        });
-
-        let others: Vec<u32> = self
-            .prints
-            .iter()
-            .filter(|((s, l), p)| {
-                *s == sysid
-                    && *l != link
-                    && p.seen
-                        .iter()
-                        .any(|(x, t)| *x == h && now.duration_since(*t) <= WINDOW)
-            })
-            .map(|((_, l), _)| *l)
-            .collect();
+        if let Some(p) = self.prints.get_mut(&(sysid, link)) {
+            p.seen.push_back(Seen {
+                hash,
+                at: now,
+                also_on: others.clone(),
+            });
+        }
         let mut found = Vec::new();
         for other in others {
             let pair = self
@@ -127,11 +151,32 @@ impl Mirrors {
         found
     }
 
-    /// `sysid` on links `a` and `b` is one vehicle, by recent messages.
+    /// Enough of `link`'s settled messages (old enough to have had their
+    /// chance) also came on `other`. Too few settled yet: true.
+    fn mostly_shared(&self, sysid: u8, link: u32, other: u32, now: Instant) -> bool {
+        let Some(p) = self.prints.get(&(sysid, link)) else {
+            return true;
+        };
+        let settled = p.seen.iter().filter(|e| now.duration_since(e.at) > WINDOW);
+        let (mut total, mut shared) = (0usize, 0usize);
+        for e in settled {
+            total += 1;
+            if e.also_on.contains(&other) {
+                shared += 1;
+            }
+        }
+        total < NEEDED as usize || shared * 10 >= total * SHARE_TENTHS
+    }
+
+    /// `sysid` on links `a` and `b` is one vehicle, by recent messages, and
+    /// no other vehicle with that id talks on either link.
     pub(crate) fn same(&self, sysid: u8, a: u32, b: u32) -> bool {
+        let now = Instant::now();
         self.pairs
             .get(&pair_key(sysid, a, b))
-            .is_some_and(|p| p.count >= NEEDED && p.last.elapsed() <= VALID)
+            .is_some_and(|p| p.count >= NEEDED && now.duration_since(p.last) <= VALID)
+            && self.mostly_shared(sysid, a, b, now)
+            && self.mostly_shared(sysid, b, a, now)
     }
 }
 
@@ -188,5 +233,39 @@ mod tests {
             m.on_attitude(1, 1, 20, &att(1000, 0.0), now);
         }
         assert!(!m.same(1, 10, 20));
+    }
+
+    #[test]
+    fn a_still_link_is_not_forgotten_while_it_talks() {
+        // Two still simulators with the same id, and a third, moving vehicle:
+        // its messages must not make the still links forget their last attitude.
+        let mut m = Mirrors::default();
+        let t0 = Instant::now();
+        for i in 0..200u32 {
+            let now = t0 + Duration::from_millis(100 * i as u64);
+            m.on_attitude(1, 1, 10, &att(1000, 0.0), now);
+            m.on_attitude(1, 1, 20, &att(1000, 0.0), now);
+            m.on_attitude(2, 1, 30, &att(1000 + i, 0.001 * i as f32), now);
+        }
+        // Only the very first message (no attitude before it) counted.
+        assert!(m.pairs.values().all(|p| p.count < NEEDED));
+    }
+
+    #[test]
+    fn another_vehicle_on_a_mirrored_link_is_a_clash() {
+        // Vehicle A on links 10 and 20, and vehicle B with the same id on 20.
+        let mut m = Mirrors::default();
+        let t0 = Instant::now();
+        for i in 0..100u32 {
+            let now = t0 + Duration::from_millis(100 * i as u64);
+            let a = att(1000 + i * 100, 0.001 * i as f32);
+            m.on_attitude(3, 1, 10, &a, now);
+            m.on_attitude(3, 1, 20, &a, now);
+            m.on_attitude(3, 1, 20, &att(5000 + i * 100, 0.002 * i as f32), now);
+        }
+        assert!(m.pairs.values().any(|p| p.count >= NEEDED));
+        let now = t0 + Duration::from_millis(9_950);
+        assert!(m.mostly_shared(3, 10, 20, now));
+        assert!(!m.mostly_shared(3, 20, 10, now));
     }
 }

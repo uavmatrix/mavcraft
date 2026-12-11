@@ -789,7 +789,7 @@ impl Gcs {
                             last_seen: Instant::now(),
                             armed: false,
                             first_seen: Instant::now(),
-                            announced: !foreign,
+                            announced: false,
                         });
                         if fresh || c.last_seen.elapsed() > Duration::from_secs(30) {
                             new_candidate = true;
@@ -1330,8 +1330,11 @@ impl Gcs {
                 .filter(|((sysid, link_id), c)| {
                     // A clash still being checked (maybe the same vehicle on a
                     // second link) isn't shown yet.
-                    let clash = f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id);
-                    !clash || c.first_seen.elapsed() >= CLASH_CHECK
+                    let own = f.vehicles.get(sysid).map(|e| e.link_id);
+                    let clash = own.is_some_and(|l| l != *link_id);
+                    // The same vehicle as the one in the fleet: not a clash.
+                    let mirror = own.is_some_and(|l| clash && f.mirrors.same(*sysid, l, *link_id));
+                    !mirror && (!clash || c.first_seen.elapsed() >= CLASH_CHECK)
                 })
                 .map(|((sysid, link_id), c)| {
                     let clash = f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id);
