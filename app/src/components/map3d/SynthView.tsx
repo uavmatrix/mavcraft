@@ -170,13 +170,18 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
       // Behind the HUD the pitch is remapped so the terrain horizon sits on the HUD's linear ladder.
       const ax = cameraAxes(sm.hdg, cam.current ? sm.pitch : hudPitch(sm.pitch), sm.roll, tilt, stab, yawOff);
       scene.updateVehicle(t, "", "");
-      const pos = stepPosPredict(
-        pp,
-        { seq: t.pos_seq ?? t.lat + t.lon, lat: t.lat, lon: t.lon, alt: t.alt_msl, vn: t.vel_n ?? 0, ve: t.vel_e ?? 0, vd: t.vel_d ?? -t.climb },
-        live.at,
-        now,
-        dt,
-      );
+      // Over a satellite link (HIGH_LATENCY2) samples are seconds apart and carry
+      // no velocity: draw them as they come and start afresh when the main link is back.
+      if (t.high_latency) pp.seeded = false;
+      const pos = t.high_latency
+        ? { lat: t.lat, lon: t.lon, alt: t.alt_msl }
+        : stepPosPredict(
+            pp,
+            { seq: t.pos_seq ?? t.lat + t.lon, lat: t.lat, lon: t.lon, alt: t.alt_msl, vn: t.vel_n ?? 0, ve: t.vel_e ?? 0, vd: t.vel_d ?? -t.climb },
+            live.at,
+            now,
+            dt,
+          );
       scene.fpvView(pos.lat, pos.lon, pos.alt, ax.forward, ax.up, view.current.vfov);
       if (sp.traffic) {
         if (fleetLive.rev !== lastFleet) {

@@ -117,6 +117,13 @@ pub fn apply(t: &mut Telemetry, h: &HIGH_LATENCY2_DATA) {
     if t.has_position {
         t.lat = f64::from(h.latitude) / 1e7;
         t.lon = f64::from(h.longitude) / 1e7;
+        // A new position sample. HIGH_LATENCY2 has no velocity vector, and
+        // samples are seconds apart: views that run the position on between
+        // samples must not use the last GLOBAL_POSITION_INT's velocity.
+        t.pos_seq = t.pos_seq.wrapping_add(1);
+        t.vel_n = 0.0;
+        t.vel_e = 0.0;
+        t.vel_d = 0.0;
     }
     t.alt_msl = f32::from(h.altitude);
     if t.has_home {
@@ -296,10 +303,13 @@ mod tests {
             home_lon: 10.7509,
             home_alt: 100.0,
             sensors_health: u32::MAX,
+            vel_n: 12.0,
             ..Default::default()
         };
         apply(&mut t, &sample());
         assert!(t.has_position);
+        assert_eq!(t.pos_seq, 1, "a new position sample");
+        assert_eq!(t.vel_n, 0.0, "no stale velocity from the main link");
         assert!((t.lat - 59.9118).abs() < 1e-7 && (t.lon - 10.7509).abs() < 1e-7);
         assert_eq!(t.alt_msl, 150.0);
         assert_eq!(t.alt_rel, 50.0);
