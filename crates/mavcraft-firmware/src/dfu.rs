@@ -633,6 +633,7 @@ impl<I: DfuIo> Dfu<I> {
 }
 
 /// Real USB access.
+#[cfg(not(target_os = "android"))]
 pub mod usb {
     use std::time::{Duration, Instant};
 
@@ -1056,6 +1057,41 @@ pub(crate) mod fake {
                 _ => Err(Error::Dfu("USB: stall".into())),
             }
         }
+    }
+}
+
+/// Android builds never flash over USB: the same calls, always "not found".
+#[cfg(target_os = "android")]
+pub mod usb {
+    use std::time::Duration;
+
+    use super::{DfuBoard, DfuIo};
+    use crate::Error;
+
+    pub const KNOWN: &[(u16, u16)] = &[];
+
+    pub struct UsbIo;
+
+    impl DfuIo for UsbIo {
+        fn control_out(&mut self, _r: u8, _v: u16, _d: &[u8], _t: Duration) -> Result<(), Error> {
+            Err(Error::Dfu("USB is not available in this build".into()))
+        }
+        fn control_in(&mut self, _r: u8, _v: u16, _l: u16, _t: Duration) -> Result<Vec<u8>, Error> {
+            Err(Error::Dfu("USB is not available in this build".into()))
+        }
+    }
+
+    pub fn find(
+        _wait: Duration,
+        _id: Option<&str>,
+        _cancel: &std::sync::atomic::AtomicBool,
+        _tick: &dyn Fn(Duration),
+    ) -> Result<(super::Dfu<UsbIo>, DfuBoard), Error> {
+        Err(Error::Dfu("USB is not available in this build".into()))
+    }
+
+    pub fn present() -> Option<(u16, u16, Option<String>)> {
+        None
     }
 }
 

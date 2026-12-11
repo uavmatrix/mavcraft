@@ -290,7 +290,7 @@ pub struct Imported {
 /// Pick OpenAir files and import them.
 #[tauri::command]
 pub async fn airspace_import(app: AppHandle) -> CmdResult<Vec<Imported>> {
-    let Some(files) = rfd::AsyncFileDialog::new()
+    let Some(files) = crate::dialog::AsyncFileDialog::new()
         .add_filter("OpenAir", &["txt", "air", "openair"])
         .add_filter("All files", &["*"])
         .pick_files()

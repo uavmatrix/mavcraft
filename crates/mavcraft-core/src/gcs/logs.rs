@@ -108,8 +108,8 @@ impl Gcs {
                     .map_err(|_| Error::BadAddress(t.to_string()))?
                     .next()
                     .ok_or_else(|| Error::BadAddress(t.to_string()))?;
-                let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| Error::Io(e.to_string()))?;
-                sock.connect(addr).map_err(|e| Error::Io(e.to_string()))?;
+                let sock = UdpSocket::bind("0.0.0.0:0").map_err(crate::view_only::io_err)?;
+                sock.connect(addr).map_err(crate::view_only::io_err)?;
                 Some(sock)
             }
         };
@@ -154,6 +154,14 @@ impl Gcs {
         if !self.hl_may_send(conn, msg) {
             return Ok(0);
         }
+        // View only: the last gate before the wire, for every sender in the core.
+        let view_only = self.view_only();
+        if view_only && !crate::view_only::allows(msg) {
+            log::debug!("view only: dropped {}", mavlink::Message::message_name(msg));
+            // An error, not a silent Ok: a caller that waits for an answer and
+            // retries stops here rather than sending once view only is off.
+            return Err(crate::view_only::refused());
+        }
         {
             let mut live = self.inner.logs.live.lock().unwrap();
             if live.status().path.is_some() {
@@ -162,7 +170,11 @@ impl Gcs {
         }
         self.inner.tap.tx(conn, msg);
         use mavlink::MavConnection;
-        let n = conn.send(&header(), msg)?;
+        let mut h = header();
+        if view_only && matches!(msg, MavMessage::HEARTBEAT(_)) {
+            h.system_id = crate::view_only::VIEW_ONLY_SYSID as u32;
+        }
+        let n = conn.send(&h, msg)?;
         self.hl_count_tx(conn, n);
         Ok(n)
     }
@@ -423,7 +435,7 @@ impl Gcs {
             thread::Builder::new()
                 .name("replay".into())
                 .spawn(move || me.replay_loop(r, stop))
-                .map_err(|e| Error::Io(e.to_string()))?
+                .map_err(crate::view_only::io_err)?
         };
         *self.inner.link.lock().unwrap() = Some(ActiveLink {
             id: 0,

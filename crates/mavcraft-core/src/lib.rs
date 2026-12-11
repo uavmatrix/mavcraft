@@ -59,6 +59,7 @@ pub mod tls;
 pub mod tracker;
 pub mod transponder;
 pub mod uavlink;
+pub mod view_only;
 
 pub use gcs::{CoreEvent, EventSink, Gcs};
 pub use link::LinkConfig;
@@ -131,4 +132,7 @@ pub enum Error {
     /// The vehicle is this many metres from where follow-me would send it.
     #[error("the vehicle is {0} m away")]
     TooFar(u32),
+    /// This ground station is set to view only: it does not change the vehicle.
+    #[error("view only: this ground station does not change the vehicle")]
+    ViewOnly,
 }

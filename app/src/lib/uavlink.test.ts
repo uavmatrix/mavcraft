@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {} }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort } from "./uavlink";
+import { forgetDrone, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort } from "./uavlink";
 import type { UavLink } from "./core";
 
 const a = "a".repeat(64);
@@ -99,5 +99,18 @@ describe("nextUdpPort", () => {
     expect(nextUdpPort([])).toBe("14551");
     expect(nextUdpPort(["udpin:0.0.0.0:14550", "udpin:0.0.0.0:14551", "uavlink:ab", "tcpout:1.2.3.4:14552"])).toBe("14552");
     expect(nextUdpPort(["udpin:0.0.0.0:14551", "udpin:0.0.0.0:14552"])).toBe("14553");
+  });
+});
+
+describe("drone QR code", () => {
+  const id = "a".repeat(32) + "0123456789abcdef".repeat(2);
+  it("reads the Connect ID and board name", () => {
+    expect(parseConnectQr(`uavcast-link:${id.toUpperCase()}?name=DF3`)).toEqual({ id, name: "DF3" });
+    expect(parseConnectQr(`uavcast-link:${id}`)).toEqual({ id, name: "" });
+    expect(parseConnectQr(` ${id} `)).toEqual({ id, name: "" });
+  });
+  it("refuses anything else", () => {
+    expect(parseConnectQr("https://example.com")).toBeNull();
+    expect(parseConnectQr(`uavcast-link:${id}x`)).toBeNull();
   });
 });

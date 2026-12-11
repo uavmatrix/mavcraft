@@ -85,6 +85,7 @@ pub async fn uavlink_open_dashboard(
         if w.url().map_or(true, |u| u.origin() != url.origin()) {
             w.navigate(url).map_err(io_err)?;
         }
+        #[cfg(desktop)]
         let _ = w.unminimize();
         let _ = w.set_focus();
         return Ok(());

@@ -91,3 +91,24 @@ describe("over a satellite link", () => {
     expect(askForSatellite({ kind: "switchLink" }, true)?.satellite).toBeUndefined();
   });
 });
+
+describe("view only", () => {
+  it("refuses every command but still lets the operator leave the link", async () => {
+    const { useApp } = await import("./store");
+    const { guard } = await import("./safety");
+    useApp.getState().setSettings({ viewOnly: true });
+    try {
+      let sent = 0;
+      const send = () => void sent++;
+      expect(await guarded({ kind: "rtl" }, false, send)).toBe(false);
+      expect(await guard({ kind: "mode", mode: "LOITER" }, send)).toBe(false);
+      expect(await guarded({ kind: "params", count: 3 }, false, send)).toBe(false);
+      expect(sent).toBe(0);
+      expect(useApp.getState().toasts.at(-1)?.kind).toBe("warn");
+      expect(await guarded({ kind: "disconnect" }, false, send)).toBe(true);
+      expect(sent).toBe(1);
+    } finally {
+      useApp.getState().setSettings({ viewOnly: false });
+    }
+  });
+});

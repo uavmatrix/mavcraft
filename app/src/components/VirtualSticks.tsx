@@ -115,6 +115,8 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             </button>
           ) : (
             <button
+              data-action
+              data-touch
               className="h-6 px-3 rounded-full bg-primary text-primary-fg text-[11px] font-semibold hover:brightness-110 disabled:opacity-40"
               disabled={otherSending}
               title={t("vjoy.takeHelp")}
@@ -186,6 +188,7 @@ function Stick({
   return (
     <div
       ref={boxRef}
+      data-action
       className={`absolute pointer-events-auto transition-[left,top] duration-150 touch-none select-none rounded-full border-2 ${
         active ? "border-primary/80 bg-primary/10" : "border-white/55 bg-white/10"
       } backdrop-blur-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,.25)]`}

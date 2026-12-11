@@ -80,7 +80,7 @@ pub async fn can_restart(state: State<'_, AppState>, bus: u8, node: u8) -> CmdRe
 /// Pick a node firmware image: (path, file name, size), or None when cancelled.
 #[tauri::command]
 pub async fn can_firmware_pick() -> CmdResult<Option<(String, String, u64)>> {
-    let Some(file) = rfd::AsyncFileDialog::new()
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Node firmware", &["bin"])
         .pick_file()
         .await
