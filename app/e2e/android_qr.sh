@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 
 adb install -r "$APK" || exit 1
 adb logcat -c || true
-(adb logcat >"$OUT/logcat.txt" 2>&1 &)
+(adb logcat -b main,system,crash >"$OUT/logcat.txt" 2>&1 &)
 adb shell am start -n "$PKG/.MainActivity"
 
 SOCK=""
@@ -47,7 +47,8 @@ if ! adb shell pidof "$PKG" >/dev/null; then
   echo "APP PROCESS IS GONE"
   rc=1
 fi
-echo "---- crash (AndroidRuntime) ----"
-grep -A40 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -120 || true
-grep -E "AndroidRuntime|DEBUG   :|libc    :|Fatal signal|barcode|BarcodeScanner|CameraX|camera" "$OUT/logcat.txt" | grep -v "^--" | tail -60 || true
+echo "---- crash buffer ----"
+adb logcat -d -b crash | head -150 || true
+echo "---- app, crash and process lines ----"
+grep -E "FATAL|Fatal signal|Abort message|panicked|RustStdoutStderr|Tauri|mavcraft|com\.uavmatrix\.oxide|E AndroidRuntime|Caused by|ActivityManager: (Process|Killing|Force)|DEBUG   :|BarcodeScanner|app\.tauri" "$OUT/logcat.txt" | grep -v cr_VideoCapture | head -200 || true
 exit $rc
