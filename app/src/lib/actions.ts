@@ -141,9 +141,9 @@ export async function startBridge(secondary = false) {
     const now = performance.now();
     live.t = tel;
     live.at = now;
-    // The vehicle on the link became another kind (or its type just became
-    // known): reload its modes and command meanings at once.
-    const key = `${tel.firmware}/${tel.class}/${tel.mav_type}`;
+    // The vehicle on the link became another kind (or its type or ACFLY
+    // flavor just became known): reload its modes and command meanings at once.
+    const key = `${tel.firmware}/${tel.class}/${tel.mav_type}/${tel.flavor ?? "stock"}`;
     if (key !== profileKey) {
       profileKey = key;
       void loadProfile();

@@ -62,6 +62,7 @@ import { HealthDot, fleetModes } from "./FleetPanel";
 import { VehicleLabelMenu } from "./VehicleLabelSettings";
 import { FormationOverlay } from "./FormationPanel";
 import { formationOf, openFormation, useFormation } from "../lib/formation";
+import { firmwareKey } from "../lib/acfly";
 import { linkLabel } from "../lib/linkLabel";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
@@ -268,7 +269,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
               {v.active && <Crown size={11} className="text-primary" />}
             </div>
             <div className="text-[10.5px] text-dim num truncate">
-              {t("fleet.menuSub", { sysid, firmware: t(`firmware.${v.firmware}`), mode: t(`mode.${v.mode}`, { defaultValue: v.mode }) })}
+              {t("fleet.menuSub", { sysid, firmware: t(`firmware.${firmwareKey(v.firmware, v.flavor)}`), mode: t(`mode.${v.mode}`, { defaultValue: v.mode }) })}
             </div>
             <div className="text-[10px] text-dim num truncate" title={v.link}>
               {linkLabel(v.link)}

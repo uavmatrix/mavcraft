@@ -263,7 +263,8 @@
   "firmware": {
     "ardupilot": "ArduPilot",
     "px4": "PX4",
-    "generic": "MAVLink"
+    "generic": "MAVLink",
+    "acfly": "ACFLY"
   },
   "gps": {
     "fix": [
@@ -769,7 +770,12 @@
     "POSCTL_SLOW": "Position Slow",
     "ORBIT": "Orbit",
     "VTOL_TAKEOFF": "VTOL Takeoff",
-    "TERMINATION": "Termination"
+    "TERMINATION": "Termination",
+    "POSCTL_AVOID": "Position + avoidance",
+    "HEADLESS": "Headless",
+    "HEADLESS_AVOID": "Headless + avoidance",
+    "RATTITUDE": "Rattitude",
+    "STRIKE": "Strike"
   },
   "nav": {
     "fly": "Fly",
@@ -2042,7 +2048,9 @@
     "fw_no_dfu": "No board in DFU mode showed up. Unplug it, hold the BOOT button, plug the USB cable in, then let go and try again. Some boards need the BOOT pads bridged instead, and some USB cables carry power only.",
     "fw_dfu_access": "The board is in DFU mode but this computer won't let the app open it ({{detail}}). On Windows install the WinUSB driver with Zadig; on Linux add the udev rule shown under the board. Then try again.",
     "fw_dfu_many": "More than one board is in DFU mode. Unplug the others and try again.",
-    "fw_dfu": "DFU write stopped ({{detail}}). Put the board in DFU mode again (hold BOOT while plugging in) and press Install. The chip's DFU bootloader can't be damaged."
+    "fw_dfu": "DFU write stopped ({{detail}}). Put the board in DFU mode again (hold BOOT while plugging in) and press Install. The chip's DFU bootloader can't be damaged.",
+    "bad_param_value": "Value not accepted",
+    "param_not_stored": "The vehicle did not keep the new value"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -5079,6 +5087,41 @@
     "muted_other": "{{count}} muted",
     "rules_one": "{{count}} rule",
     "rules_other": "{{count}} rules"
+  },
+  "acfly": {
+    "banner": "ACFLY flight controller, firmware {{version}}. Its heartbeat says PX4, but its settings are its own. MavCraft checks every value against ACFLY's limits and reads it back after writing.",
+    "rcHover": "Hover",
+    "rcRtl": "Return home",
+    "rtHeightHelp": "Height above the ground it climbs to before flying home.",
+    "rtRange": "Climb when farther than",
+    "rtRangeHelp": "Closer to home than this, it flies straight back without climbing first.",
+    "voltLead": "Battery voltage that triggers each action, held for 3 seconds. 5 V or less turns it off.",
+    "alarmVolt": "Warning at",
+    "rtlVolt": "Return home at",
+    "landVolt": "Land at",
+    "stVolt": "Nominal voltage",
+    "stVoltHelp": "The pack's standard voltage. ACFLY's charge estimate is measured from it.",
+    "fenceLead": "ACFLY stops the drone at the fence. It does not return home.",
+    "fenceSimple": "Radius and height",
+    "fencePolygons": "Uploaded fences",
+    "fenceAltMin": "Lowest height",
+    "switchLead": "The flight mode for each of the six positions of the mode switch, once armed.",
+    "afunc": {
+      "36": "Return to a point"
+    },
+    "cfg": {
+      "noArmHeading": "Block arming while the heading is abnormal",
+      "noArmNoPosition": "Block arming without a position",
+      "armBadVoltage": "Allow arming with an abnormal voltage",
+      "armBadPosition": "Allow arming with an abnormal position estimate",
+      "noArmSdFull": "Block arming when the SD card is full",
+      "noMissionNoFix": "Block missions without a GPS fix",
+      "resetWp0": "Restart the mission from the first waypoint after arming",
+      "missionRcLossRtl": "Return home when RC is lost during a mission",
+      "noSticksInAuto": "Ignore the sticks in automatic modes",
+      "resumeAuto": "Resume the automatic mode 3 s after the sticks are released",
+      "posRcLossHold": "Hold position when RC is lost in position mode"
+    }
   },
   "foreignBoard": {
     "lead": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way. These of its own parameters look like they belong here. Check the flight controller's manual before changing them.",

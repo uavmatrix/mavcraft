@@ -597,11 +597,19 @@ function onFleet(list: FleetVehicle[]) {
   // Fetch each new vehicle's modes once, for the Mode menu and plans, and
   // again if the ID comes back as another kind of vehicle.
   for (const v of list) {
-    const kind = `${v.firmware}/${v.class}`;
+    // Flavor too: an ACFLY board first looks like PX4 and has other modes.
+    const kind = `${v.firmware}/${v.class}/${v.flavor ?? "stock"}`;
     if (!f.modes[v.sysid] || modesKind[v.sysid] !== kind) {
       modesKind[v.sysid] = kind;
       useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: [] } });
-      void core.fleetModes(v.sysid).then((ms) => useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: ms.map((x) => x.name) } })).catch(() => {});
+      void core
+        .fleetModes(v.sysid)
+        .then((ms) => {
+          // An answer for a kind the vehicle no longer is would undo the newer fetch.
+          if (modesKind[v.sysid] !== kind) return;
+          useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: ms.map((x) => x.name) } });
+        })
+        .catch(() => {});
     }
   }
 }

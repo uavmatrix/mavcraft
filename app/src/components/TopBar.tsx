@@ -26,6 +26,7 @@ import { formatBytes, totalBytes, useHighLatency } from "../lib/highLatency";
 import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
+import { firmwareKey } from "../lib/acfly";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -96,7 +97,7 @@ export function TopBar() {
             {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
             {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
             <small className="text-muted font-normal ms-1.5" hidden={phone}>
-              {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
+              {t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
           {/* Arm state opens the Vehicle drawer (slide to arm, takeoff, RTL, land). */}

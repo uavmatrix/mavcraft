@@ -20,6 +20,7 @@ import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
 import { linkAddress, linkText } from "../lib/linkLabel";
 import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
 import type { HighLatencyLink } from "../lib/core";
+import { firmwareKey } from "../lib/acfly";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -504,7 +505,7 @@ function VehicleFacts({ v }: { v: FleetVehicle }) {
     <>
       <dt className="text-dim">{vehicleName(v.sysid)}</dt>
       <dd>
-        {t(`firmware.${v.firmware}`)} · {t("connections.sysid", { sysid: v.sysid })}
+        {t(`firmware.${firmwareKey(v.firmware, v.flavor)}`)} · {t("connections.sysid", { sysid: v.sysid })}
         {v.battery_voltage > 0 && <span className="num"> · {v.battery_voltage.toFixed(1)} V</span>}
         {v.link_loss_pct > 0 && <span className="num"> · {t("connections.loss", { pct: Math.round(v.link_loss_pct) })}</span>}
       </dd>

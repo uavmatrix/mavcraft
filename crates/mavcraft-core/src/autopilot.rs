@@ -23,6 +23,45 @@ impl Firmware {
     }
 }
 
+/// An autopilot that reports itself as one [`Firmware`] in its HEARTBEAT but
+/// differs from it. ACFLY (ACFly Prophet) says PX4 and speaks PX4's mode
+/// numbers and parameter encoding, but has its own parameters, its own
+/// position sub modes and no Acro, Orbit, Takeoff or Follow mode to pick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Flavor {
+    #[default]
+    Stock,
+    Acfly,
+}
+
+impl Flavor {
+    /// ACFLY greets every parameter request with "Welcome to ACFLY!" and
+    /// "Firware Version:K9 118.67 - official".
+    pub fn from_status_text(text: &str) -> Option<Flavor> {
+        text.to_ascii_lowercase()
+            .contains("acfly")
+            .then_some(Flavor::Acfly)
+    }
+
+    /// A parameter only ACFLY has (its safety group and firmware version).
+    pub fn from_param_name(name: &str) -> Option<Flavor> {
+        crate::acfly::SIGNATURE
+            .contains(&name)
+            .then_some(Flavor::Acfly)
+    }
+
+    /// The flavor for a vehicle whose HEARTBEAT says `fw`: only a PX4
+    /// heartbeat can be ACFLY.
+    pub fn for_firmware(self, fw: Firmware) -> Flavor {
+        if fw == Firmware::Px4 {
+            self
+        } else {
+            Flavor::Stock
+        }
+    }
+}
+
 /// Whether a HEARTBEAT comes from a vehicle's autopilot, as opposed to a
 /// ground station or a component on board (gimbal, camera, companion
 /// computer, ADS-B receiver...). Only an autopilot's heartbeat may decide the
@@ -223,6 +262,15 @@ pub const PX4_AUTO_VTOL_TAKEOFF: u32 = 10;
 // Position sub modes.
 pub const PX4_POSCTL_ORBIT: u32 = 1;
 pub const PX4_POSCTL_SLOW: u32 = 2;
+// ACFLY's own numbers in PX4's scheme (px4_custom_mode.h in its source).
+// Its POSCTL sub mode 2 is position hold with obstacle avoidance, not
+// PX4's slow position mode.
+pub const ACFLY_RATTITUDE: u32 = 8;
+pub const ACFLY_POSCTL_AVOID: u32 = 2;
+pub const ACFLY_POSCTL_HEADLESS: u32 = 3;
+pub const ACFLY_POSCTL_HEADLESS_AVOID: u32 = 4;
+pub const ACFLY_POSCTL_CIRCLE: u32 = 5;
+pub const ACFLY_AUTO_STRIKE: u32 = 10;
 
 /// Encode a PX4 main + sub mode as HEARTBEAT.custom_mode.
 pub const fn px4_mode(main: u32, sub: u32) -> u32 {
@@ -255,6 +303,35 @@ const PX4_MODES: &[FlightMode] = &[
     m(px4(PX4_AUTO, PX4_AUTO_PRECLAND), "PRECLAND"),
     m(px4(PX4_AUTO, PX4_AUTO_FOLLOW_TARGET), "FOLLOW_TARGET"),
     m(px4(PX4_OFFBOARD, 0), "OFFBOARD"),
+];
+
+/// The modes ACFLY changes to on MAV_CMD_DO_SET_MODE (its Modes.cpp and
+/// M32_PosCtrl.cpp). Land works only in flight.
+const ACFLY_MODES: &[FlightMode] = &[
+    m(px4(PX4_MANUAL, 0), "MANUAL"),
+    m(px4(PX4_STABILIZED, 0), "STABILIZED"),
+    m(px4(ACFLY_RATTITUDE, 0), "RATTITUDE"),
+    m(px4(PX4_ALTCTL, 0), "ALTCTL"),
+    m(px4(PX4_POSCTL, 0), "POSCTL"),
+    m(px4(PX4_POSCTL, ACFLY_POSCTL_AVOID), "POSCTL_AVOID"),
+    m(px4(PX4_POSCTL, ACFLY_POSCTL_HEADLESS), "HEADLESS"),
+    m(
+        px4(PX4_POSCTL, ACFLY_POSCTL_HEADLESS_AVOID),
+        "HEADLESS_AVOID",
+    ),
+    m(px4(PX4_POSCTL, ACFLY_POSCTL_CIRCLE), "CIRCLE"),
+    m(px4(PX4_AUTO, PX4_AUTO_LOITER), "HOLD"),
+    m(px4(PX4_AUTO, PX4_AUTO_MISSION), "MISSION"),
+    m(px4(PX4_AUTO, PX4_AUTO_RTL), "RTL"),
+    m(px4(PX4_AUTO, PX4_AUTO_LAND), "LAND"),
+    m(px4(PX4_OFFBOARD, 0), "OFFBOARD"),
+];
+
+/// Modes ACFLY reports while it runs them but won't change to on request.
+const ACFLY_REPORT_ONLY: &[FlightMode] = &[
+    m(px4(PX4_AUTO, PX4_AUTO_TAKEOFF), "TAKEOFF"),
+    m(px4(PX4_AUTO, PX4_AUTO_FOLLOW_TARGET), "FOLLOW_TARGET"),
+    m(px4(PX4_AUTO, ACFLY_AUTO_STRIKE), "STRIKE"),
 ];
 
 /// Modes PX4 can report but a pilot must never pick from a menu.
@@ -302,10 +379,16 @@ pub fn supported(fw: Firmware, class: VehicleClass) -> bool {
 /// isn't [`supported`]: a mode number means something different on every
 /// vehicle type, so there is never a default table.
 pub fn modes(fw: Firmware, class: VehicleClass) -> &'static [FlightMode] {
+    modes_in(fw, class, Flavor::Stock)
+}
+
+/// [`modes`] for an autopilot of `flavor`.
+pub fn modes_in(fw: Firmware, class: VehicleClass, flavor: Flavor) -> &'static [FlightMode] {
     if !supported(fw, class) {
         return &[];
     }
     match fw {
+        Firmware::Px4 if flavor.for_firmware(fw) == Flavor::Acfly => ACFLY_MODES,
         Firmware::Px4 => PX4_MODES,
         Firmware::ArduPilot => match class {
             VehicleClass::Copter => COPTER,
@@ -320,6 +403,17 @@ pub fn modes(fw: Firmware, class: VehicleClass) -> &'static [FlightMode] {
 
 /// Name of the current mode, or `UNKNOWN`.
 pub fn mode_name(fw: Firmware, class: VehicleClass, custom_mode: u32) -> &'static str {
+    mode_name_in(fw, class, Flavor::Stock, custom_mode)
+}
+
+/// [`mode_name`] for an autopilot of `flavor`.
+pub fn mode_name_in(
+    fw: Firmware,
+    class: VehicleClass,
+    flavor: Flavor,
+    custom_mode: u32,
+) -> &'static str {
+    let flavor = flavor.for_firmware(fw);
     let custom_mode = if fw == Firmware::Px4 {
         // PX4 leaves stray sub mode bits on main modes without sub modes;
         // keep only the parts we tabulate.
@@ -332,12 +426,12 @@ pub fn mode_name(fw: Firmware, class: VehicleClass, custom_mode: u32) -> &'stati
     } else {
         custom_mode
     };
-    let report_only: &[FlightMode] = if fw == Firmware::Px4 {
-        PX4_REPORT_ONLY
-    } else {
-        &[]
+    let report_only: &[FlightMode] = match (fw, flavor) {
+        (Firmware::Px4, Flavor::Acfly) => ACFLY_REPORT_ONLY,
+        (Firmware::Px4, _) => PX4_REPORT_ONLY,
+        _ => &[],
     };
-    modes(fw, class)
+    modes_in(fw, class, flavor)
         .iter()
         .chain(report_only)
         .find(|f| f.custom_mode == custom_mode)
@@ -347,7 +441,17 @@ pub fn mode_name(fw: Firmware, class: VehicleClass, custom_mode: u32) -> &'stati
 
 /// Look up a mode by its machine name (case-insensitive).
 pub fn mode_by_name(fw: Firmware, class: VehicleClass, name: &str) -> Option<&'static FlightMode> {
-    modes(fw, class)
+    mode_by_name_in(fw, class, Flavor::Stock, name)
+}
+
+/// [`mode_by_name`] for an autopilot of `flavor`.
+pub fn mode_by_name_in(
+    fw: Firmware,
+    class: VehicleClass,
+    flavor: Flavor,
+    name: &str,
+) -> Option<&'static FlightMode> {
+    modes_in(fw, class, flavor)
         .iter()
         .find(|f| f.name.eq_ignore_ascii_case(name))
 }
@@ -410,6 +514,8 @@ pub struct Kind {
     pub firmware: Firmware,
     pub class: VehicleClass,
     pub vtol: Vtol,
+    /// An autopilot that only says it is `firmware` (ACFLY says PX4).
+    pub flavor: Flavor,
 }
 
 impl Kind {
@@ -424,7 +530,15 @@ impl Kind {
             firmware,
             class,
             vtol: Vtol::detect(firmware, mav_type, q_enable),
+            flavor: Flavor::Stock,
         }
+    }
+
+    /// This kind on an autopilot of `flavor` (kept only where the heartbeat's
+    /// firmware allows it).
+    pub fn with_flavor(mut self, flavor: Flavor) -> Self {
+        self.flavor = flavor.for_firmware(self.firmware);
+        self
     }
 
     /// Nothing heard yet.
@@ -432,6 +546,7 @@ impl Kind {
         firmware: Firmware::Generic,
         class: VehicleClass::Other,
         vtol: Vtol::No,
+        flavor: Flavor::Stock,
     };
 
     pub fn supported(&self) -> bool {
@@ -441,7 +556,7 @@ impl Kind {
     /// The modes this vehicle offers. A plane known not to be a QuadPlane
     /// gets no Q modes (ArduPlane would refuse them anyway).
     pub fn modes(&self) -> Vec<FlightMode> {
-        modes(self.firmware, self.class)
+        modes_in(self.firmware, self.class, self.flavor)
             .iter()
             .filter(|m| self.offers(m))
             .cloned()
@@ -457,7 +572,7 @@ impl Kind {
 
     /// Look up a mode by name in this vehicle's own table.
     pub fn mode(&self, name: &str) -> Option<&'static FlightMode> {
-        mode_by_name(self.firmware, self.class, name).filter(|m| self.offers(m))
+        mode_by_name_in(self.firmware, self.class, self.flavor, name).filter(|m| self.offers(m))
     }
 
     /// Everything the generic buttons (Return, Land, Hold, Mission, Takeoff)
@@ -978,6 +1093,7 @@ mod tests {
             firmware,
             class,
             vtol,
+            flavor: Flavor::Stock,
         };
         assert!(compassmot_supported(k(
             Firmware::ArduPilot,
@@ -1012,6 +1128,7 @@ mod tests {
             firmware,
             class,
             vtol,
+            flavor: Flavor::Stock,
         };
         let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No)).unwrap();
         assert_eq!(
@@ -1123,6 +1240,7 @@ mod tests {
             firmware: fw,
             class,
             vtol,
+            flavor: Flavor::Stock,
         }
     }
 
@@ -1674,5 +1792,80 @@ mod tests {
             on_disk, text,
             "run with UPDATE_FIXTURES=1 to refresh the UI fixture"
         );
+    }
+
+    #[test]
+    fn acfly_modes() {
+        let px4 = Kind::new(Firmware::Px4, VehicleClass::Copter, 2, None);
+        let acfly = px4.with_flavor(Flavor::Acfly);
+        // Its POSCTL sub mode 2 is avoidance, not PX4's slow position mode.
+        let avoid = px4_mode(PX4_POSCTL, ACFLY_POSCTL_AVOID);
+        assert_eq!(
+            mode_name(Firmware::Px4, VehicleClass::Copter, avoid),
+            "POSCTL_SLOW"
+        );
+        assert_eq!(
+            mode_name_in(Firmware::Px4, VehicleClass::Copter, Flavor::Acfly, avoid),
+            "POSCTL_AVOID"
+        );
+        // DF3's heartbeat: custom_mode 0x30000 is POSCTL either way.
+        assert_eq!(
+            mode_name_in(Firmware::Px4, VehicleClass::Copter, Flavor::Acfly, 196_608),
+            "POSCTL"
+        );
+        for name in ["ACRO", "ORBIT", "TAKEOFF", "FOLLOW_TARGET", "POSCTL_SLOW"] {
+            assert!(acfly.mode(name).is_none(), "{name}");
+        }
+        for name in [
+            "HEADLESS",
+            "CIRCLE",
+            "RATTITUDE",
+            "HOLD",
+            "MISSION",
+            "RTL",
+            "LAND",
+        ] {
+            assert!(acfly.mode(name).is_some(), "{name}");
+        }
+        // Reported, never offered.
+        assert_eq!(
+            mode_name_in(
+                Firmware::Px4,
+                VehicleClass::Copter,
+                Flavor::Acfly,
+                px4_mode(PX4_AUTO, PX4_AUTO_TAKEOFF)
+            ),
+            "TAKEOFF"
+        );
+        // The generic buttons still work: they use modes ACFLY has.
+        let c = acfly.commands();
+        assert_eq!(c.rtl, Some("RTL"));
+        assert_eq!(c.hold, Some("HOLD"));
+        assert_eq!(c.mission, Some("MISSION"));
+        assert!(orbit_method(acfly).is_none());
+        // Every offered mode encodes the way ACFLY decodes DO_SET_MODE.
+        for m in acfly.modes() {
+            let (p1, main, sub) = set_mode_params(Firmware::Px4, m.custom_mode);
+            assert_eq!(p1, 1.0);
+            assert_eq!(px4_mode(main as u32, sub as u32), m.custom_mode);
+        }
+    }
+
+    #[test]
+    fn acfly_detection() {
+        assert_eq!(
+            Flavor::from_status_text("Welcome to ACFLY!"),
+            Some(Flavor::Acfly)
+        );
+        assert_eq!(Flavor::from_status_text("PreArm: GPS 1: Bad fix"), None);
+        assert_eq!(Flavor::from_param_name("Sf_SfRtMode"), Some(Flavor::Acfly));
+        assert_eq!(Flavor::from_param_name("COM_RC_LOSS_T"), None);
+        // Only a PX4 heartbeat can be ACFLY.
+        assert_eq!(
+            Flavor::Acfly.for_firmware(Firmware::ArduPilot),
+            Flavor::Stock
+        );
+        let ap = Kind::new(Firmware::ArduPilot, VehicleClass::Copter, 2, None);
+        assert_eq!(ap.with_flavor(Flavor::Acfly).flavor, Flavor::Stock);
     }
 }

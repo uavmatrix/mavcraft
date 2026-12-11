@@ -6,10 +6,12 @@ import { ParamNumber, ParamSelect, ParamSeg } from "./ParamControls";
 import { Fold } from "./Fold";
 import { paramValue, resolveParam } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
+import { AcflyFailsafe } from "../views/setup/acfly/AcflyPages";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
+  const acfly = useApp((s) => s.t?.flavor === "acfly");
   const params = useApp((s) => s.params);
   const linked = useApp((s) => s.vehicleSeen);
   const progress = useApp((s) => s.paramProgress);
@@ -19,6 +21,7 @@ export function FailsafeSettings() {
   if (!hasParams) {
     return <Note>{progress ? t("failsafe.loadingParams", { received: progress.received, total: progress.total || "?" }) : t("failsafe.waitingParams")}</Note>;
   }
+  if (fw === "px4" && acfly) return <AcflyFailsafe />;
   // Some autopilots say they are PX4 (or ArduPilot) in their heartbeat but use
   // their own parameter names. Every section would hide itself then, leaving
   // an empty page: list the vehicle's own safety-looking parameters instead.

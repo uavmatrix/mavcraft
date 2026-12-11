@@ -260,6 +260,8 @@ pub struct FleetVehicle {
     pub sysid: u8,
     pub compid: u8,
     pub firmware: Firmware,
+    /// ACFLY when its heartbeat says PX4 but it is ACFLY.
+    pub flavor: autopilot::Flavor,
     pub class: VehicleClass,
     /// Whether a plane hovers (QuadPlane): decides Land and Takeoff.
     pub vtol: Vtol,
@@ -1134,6 +1136,7 @@ impl Gcs {
                     sysid: *sys,
                     compid: e.compid,
                     firmware: e.firmware,
+                    flavor: kind.flavor,
                     class: e.class,
                     vtol: kind.vtol,
                     mav_type: t.mav_type,
@@ -3307,7 +3310,7 @@ fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
         .as_ref()
         .and_then(|p| p.get("Q_ENABLE"))
         .map(|p| p.value);
-    Kind::new(e.firmware, e.class, mav_type, q)
+    Kind::new(e.firmware, e.class, mav_type, q).with_flavor(e.state.telemetry.flavor)
 }
 
 /// The value to write for a loiter radius of `radius` m (negative:
@@ -3382,6 +3385,7 @@ mod tests {
             firmware: fw,
             class: VehicleClass::Plane,
             vtol,
+            flavor: autopilot::Flavor::Stock,
         };
         let ap = autopilot::loiter_radius(kind(Firmware::ArduPilot, Vtol::No)).unwrap();
         assert_eq!(loiter_radius_value(&ap, 150.4), 150.0);
