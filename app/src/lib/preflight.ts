@@ -3,6 +3,7 @@
 // are not saved: they reset when the vehicle disarms after a flight and when a
 // new link opens.
 import { onSavedElsewhere } from "./prefs";
+import { setFold } from "./folds";
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import i18n from "../i18n";
@@ -453,6 +454,8 @@ export function shouldArmNow(): boolean {
   if (!p.settings.warnOnArm) return true;
   if (checklistNow().complete) return true;
   p.set({ armPrompt: true });
+  // The prompt sits in the Vehicle drawer's Actions section: make sure it is open.
+  setFold("vehicle.actions", true);
   return false;
 }
 

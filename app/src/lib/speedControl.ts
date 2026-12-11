@@ -1,6 +1,7 @@
 // Sending Change speed from the UI. Every path (Fly view, vehicle drawer, ⌘K)
 // comes through `changeSpeed`, so the checks are the same.
 import { create } from "zustand";
+import { setFold } from "./folds";
 import i18n from "../i18n";
 import type { FleetVehicle } from "./core";
 import { runPlan, useFleet } from "./fleet";
@@ -47,5 +48,6 @@ export const useSpeedUi = create<{ openAt: number }>(() => ({ openAt: 0 }));
 /** Open the Change speed control: the vehicle drawer's speed row, focused. */
 export function openSpeed() {
   useApp.getState().set({ drawer: "vehicle" });
+  setFold("vehicle.actions", true);
   useSpeedUi.setState({ openAt: Date.now() });
 }
