@@ -246,6 +246,25 @@ fn accel_six_position_calibration() {
 }
 
 #[test]
+fn force_calibration_and_bootloader_update() {
+    let (_sim, gcs, _events) = setup(14674, false);
+    let said = |text: &str| gcs.status_messages().iter().any(|s| s.text.contains(text));
+    gcs.force_cal_save(true, false).unwrap();
+    wait_until("accel marked", Duration::from_secs(3), || {
+        said("Accel calibration marked valid")
+    });
+    assert!(!said("Compass calibration marked valid"));
+    gcs.force_cal_save(false, true).unwrap();
+    wait_until("compass marked", Duration::from_secs(3), || {
+        said("Compass calibration marked valid")
+    });
+    gcs.flash_bootloader().unwrap();
+    wait_until("bootloader", Duration::from_secs(3), || {
+        said("Bootloader up to date")
+    });
+}
+
+#[test]
 fn accel_calibration_cancel_reboots_and_starts_over() {
     use mavcraft_core::calibration::AccelCal;
     let (_sim, gcs, events) = setup(14664, false);

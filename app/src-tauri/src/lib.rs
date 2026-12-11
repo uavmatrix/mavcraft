@@ -2345,6 +2345,8 @@ pub fn run() {
             tools::inspector_stop,
             tools::board_info,
             tools::set_safety,
+            tools::force_cal_save,
+            tools::flash_bootloader,
             tools::fw_list,
             tools::fw_detect,
             tools::fw_pick_file,

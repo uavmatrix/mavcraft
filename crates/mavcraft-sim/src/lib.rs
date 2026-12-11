@@ -2084,6 +2084,24 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             if v.armed {
                 return MAV_RESULT_TEMPORARILY_REJECTED;
             }
+            // 76 in param2 (compass) and/or param5 (accel) marks the stored
+            // calibration as valid after a parameter restore.
+            let (mag76, acc76) = (c.param2 as u8 == 76, c.param5 as u8 == 76);
+            if mag76 || acc76 {
+                if acc76 {
+                    v.say(
+                        MavSeverity::MAV_SEVERITY_INFO,
+                        "Accel calibration marked valid",
+                    );
+                }
+                if mag76 {
+                    v.say(
+                        MavSeverity::MAV_SEVERITY_INFO,
+                        "Compass calibration marked valid",
+                    );
+                }
+                return MAV_RESULT_ACCEPTED;
+            }
             match (c.param1 as u8, c.param3 as u8, c.param5 as u8) {
                 (1, _, _) => v.say(MavSeverity::MAV_SEVERITY_INFO, "Gyro calibration done"),
                 (_, 1, _) => v.say(MavSeverity::MAV_SEVERITY_INFO, "Barometer calibration done"),
@@ -2095,6 +2113,19 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                 (_, _, 4) => v.say(MavSeverity::MAV_SEVERITY_INFO, "Calibration successful"),
                 _ => return MAV_RESULT_UNSUPPORTED,
             }
+            MAV_RESULT_ACCEPTED
+        }
+        // The bootloader is written from the copy inside the firmware; only
+        // with the magic number, and never while armed.
+        MavCmd::MAV_CMD_FLASH_BOOTLOADER if !v.px4 => {
+            if v.armed {
+                return MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            if c.param5 as u32 != 290876 {
+                v.say(MavSeverity::MAV_SEVERITY_INFO, "Magic not set");
+                return MAV_RESULT_FAILED;
+            }
+            v.say(MavSeverity::MAV_SEVERITY_INFO, "Bootloader up to date");
             MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS => match v.accel_pos {
