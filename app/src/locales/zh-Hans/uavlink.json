@@ -12,6 +12,7 @@
   "myId": "本机：",
   "copyMyId": "复制本机的 Connect ID",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}} 直连 ({{id}})",
   "state": {
     "reaching": "正在连接飞行器…",
     "pending": "等待批准",

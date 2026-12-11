@@ -165,3 +165,53 @@ fn ardupilot_ports_carrying_mavlink_are_refused() {
     // Nothing reached the vehicle.
     assert_eq!(_sim.shell.lock().unwrap().requests, 0);
 }
+
+#[test]
+fn ardupilot_gps_passthrough_over_tcp() {
+    use mavcraft_core::shell_tcp::TcpBridge;
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    let (sim, gcs) = setup(14964, false);
+    wait_params(&gcs, "SERIAL3_PROTOCOL");
+    let bridge = TcpBridge::start(gcs.clone(), Device::Gps1, 0, 0).unwrap();
+    let addr = bridge.addr().unwrap();
+    assert!(addr.ip().is_loopback());
+    // Nothing is held until a client connects.
+    sleep(Duration::from_millis(200));
+    assert!(sim.shell.lock().unwrap().open.is_none());
+
+    let mut c = TcpStream::connect(addr).unwrap();
+    c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    c.write_all(b"$PUBX,00*33\r\n").unwrap();
+    // The simulated GPS's NMEA comes back over TCP.
+    let mut got = Vec::new();
+    let mut buf = [0u8; 512];
+    let t = Instant::now();
+    while !String::from_utf8_lossy(&got).contains("$GPGGA") {
+        assert!(t.elapsed() < Duration::from_secs(5), "nmea over tcp");
+        if let Ok(n) = c.read(&mut buf) {
+            got.extend_from_slice(&buf[..n]);
+        }
+    }
+    let t = Instant::now();
+    while !String::from_utf8_lossy(&sim.shell.lock().unwrap().received).contains("$PUBX") {
+        assert!(t.elapsed() < Duration::from_secs(3), "bytes to the gps");
+        sleep(Duration::from_millis(20));
+    }
+    let st = bridge.status();
+    assert!(st.client.is_some() && st.to_device >= 13 && st.from_device > 0);
+
+    // The client leaving releases the port.
+    drop(c);
+    let t = Instant::now();
+    while sim.shell.lock().unwrap().open.is_some() {
+        assert!(t.elapsed() < Duration::from_secs(3), "port released");
+        sleep(Duration::from_millis(20));
+    }
+    let t = Instant::now();
+    while bridge.status().client.is_some() {
+        assert!(t.elapsed() < Duration::from_secs(3), "client gone");
+        sleep(Duration::from_millis(20));
+    }
+    assert_eq!(bridge.status().last_end.as_deref(), Some("client"));
+}

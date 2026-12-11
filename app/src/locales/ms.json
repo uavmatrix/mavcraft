@@ -3131,7 +3131,6 @@
     "auxAdd": "Tambah baris",
     "auxRemove": "Buang baris ini",
     "auxHelp": "Menjalankan fungsi aux RC (RCn_OPTION) seolah-olah suisnya pada Rendah, Tengah atau Tinggi. Baris disimpan untuk kenderaan ini.",
-    "px4": "Kawalan servo dan relay adalah untuk ArduPilot. Pada PX4, guna Persediaan > Penggerak untuk menguji output.",
     "auxNotHere": "{{name}} (tidak pada kenderaan ini)"
   },
   "preflight": {

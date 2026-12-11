@@ -69,7 +69,11 @@ export type Action =
   /** Change speed to `to` m/s; `now` is the speed of that kind now (m/s), if known. */
   | { kind: "speed"; to: number; now: number | null }
   /** A sub's Depth hold target moved to `to` m deep; `now` is the target (or depth) before. */
-  | { kind: "depth"; to: number; now: number };
+  | { kind: "depth"; to: number; now: number }
+  /** Mark the stored accel/compass calibration valid (Tools > Vehicle). Disarmed only. */
+  | { kind: "forceCal" }
+  /** Have the firmware rewrite the bootloader (Tools > Vehicle, two clicks). Disarmed only. */
+  | { kind: "bootloader" };
 
 export interface Ask {
   /** i18n key under `safety.` for the question. */
@@ -131,6 +135,11 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return null;
     case "compassMot":
       return { key: "compassMot", danger: true };
+    // Both are refused by the core while armed; the bootloader button already
+    // takes two clicks. Over a satellite link the shared question still comes.
+    case "forceCal":
+    case "bootloader":
+      return null;
     case "output":
       if (action.critical) return { key: "outputCritical", vars: { what: action.what }, danger: true };
       return armed ? { key: "outputArmed", vars: { what: action.what }, danger: false } : null;

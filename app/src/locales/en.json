@@ -42,7 +42,15 @@
       "replayPlay": "Replay: play or pause",
       "replaySeek": "Replay: back or forward 5 s (Shift 30 s)",
       "replaySpeed": "Replay: slower or faster",
-      "replayBookmarks": "Replay: previous or next bookmark"
+      "replayBookmarks": "Replay: previous or next bookmark",
+      "shortcuts": "Show this list of keyboard shortcuts"
+    },
+    "showShortcuts": "Show shortcuts",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutGroup": {
+      "general": "General",
+      "views": "Views",
+      "replay": "Replay"
     },
     "language": "Language",
     "license": "GPL-3.0",
@@ -243,7 +251,13 @@
     "px4LandDelayHelp": "−1 = loiter, 0 = land at once",
     "px4RtlType": "Return path",
     "noBattMonitor": "No battery monitor is set up (BATT_MONITOR is 0), so the vehicle has no battery thresholds to set. Turn on a monitor in Setup, then reload the parameters.",
-    "noBattParams": "The vehicle reports no battery failsafe parameters."
+    "noBattParams": "The vehicle reports no battery failsafe parameters.",
+    "noVehicle": "Connect a vehicle to see and change its failsafes, return and fence settings here.",
+    "waitingParams": "Waiting for the vehicle's parameters…",
+    "loadingParams": "Reading the vehicle's parameters ({{received}}/{{total}})…",
+    "otherAutopilot": "This flight controller doesn't use the ArduPilot or PX4 safety parameters, so MavCraft can't show its failsafes the usual way. These of its own parameters look safety related. Check the autopilot's manual before changing them.",
+    "otherAutopilotNone": "This flight controller doesn't use the ArduPilot or PX4 safety parameters, and none of its own parameters look safety related. Use Show all parameters to look through them.",
+    "otherParams": "Safety-looking parameters"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -541,7 +555,10 @@
         "selected": "Selected",
         "all": "All"
       },
-      "legend": "Legend on map",
+      "legend": "Show legend",
+      "legendHelp": "A small key on the map naming each line colour. Off hides only the key; the lines stay.",
+      "hideLegend": "Hide legend",
+      "hideLegendHint": "Hide legend (turn it back on in Map > Direction lines)",
       "turn": "Turn",
       "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
       "tooltip": "Hover details",
@@ -628,6 +645,8 @@
     "noMatch": "No messages match the filter",
     "markRead": "Mark all read",
     "settings": "Message settings",
+    "popOut": "Open messages in their own window (the panel here hides until you close it)",
+    "window": "Messages",
     "every": "every {{s}} s",
     "source": {
       "autopilot": "Autopilot",
@@ -665,9 +684,9 @@
       "textSize": "Text size",
       "textSizeHelp": "For pop-ups and the Messages panel",
       "popupFrom": "App messages pop up from",
-      "popupFromHelp": "Refused commands, link changes and alerts. Lower levels only go to the Messages panel.",
+      "popupFromHelp": "Refused commands, link changes and alerts. Lower levels only go to the Messages panel. Safety alarms from an armed vehicle always pop up.",
       "autopilotFrom": "Autopilot texts pop up from",
-      "autopilotFromHelp": "Texts the vehicle sends (STATUSTEXT). Every one is listed in the Messages panel.",
+      "autopilotFromHelp": "Texts the vehicle sends (STATUSTEXT). Every one is listed in the Messages panel. Never: no pop-ups, except safety alarms while armed.",
       "from": {
         "info": "Info",
         "warning": "Warning",
@@ -2350,7 +2369,8 @@
       "inspector": "Inspector",
       "shell": "Shell",
       "vehicle": "Vehicle",
-      "scripts": "Scripts"
+      "scripts": "Scripts",
+      "applog": "App log"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
@@ -2361,7 +2381,8 @@
       "inspector": "mavlink inspector messages rates hz show gcs sent outgoing sysid compid component",
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board",
-      "scripts": "lua scripts scripting applets editor scr_enable restart"
+      "scripts": "lua scripts scripting applets editor scr_enable restart",
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console"
     },
     "palette": {
       "newestLog": "Download newest log",
@@ -2578,7 +2599,98 @@
       "git": "Git",
       "usb": "USB ID",
       "uid": "UID",
-      "confirm": "Click again to confirm"
+      "confirm": "Click again to confirm",
+      "forceCal": "Mark calibration valid",
+      "forceCalHelp": "After a parameter reset and restore from a .param file, the offsets are back but the autopilot still says not calibrated. This accepts the stored values without calibrating again.",
+      "forceAccel": "Accelerometer",
+      "forceCompass": "Compass",
+      "forceAccelDone": "Accelerometer calibration marked valid",
+      "forceCompassDone": "Compass calibration marked valid",
+      "flashBl": "Update bootloader",
+      "flashBlHelp": "Writes the bootloader that comes with the installed firmware. Needed when an old bootloader can't install newer firmware. Keep the board powered.",
+      "flashBlBtn": "Update",
+      "flashBlDone": "Bootloader is up to date",
+      "sensors": {
+        "title": "Sensor health",
+        "help": "What the autopilot reports in SYS_STATUS: whether each sensor is present, in use and healthy.",
+        "showAll": "Show all",
+        "none": "No sensor status from the vehicle yet.",
+        "present": "Present",
+        "enabled": "Enabled",
+        "health": "Health",
+        "yes": "Yes",
+        "no": "No",
+        "ok": "OK",
+        "bad": "Bad",
+        "off": "Off",
+        "bit": {
+          "gyro": "Gyro",
+          "accel": "Accelerometer",
+          "mag": "Compass",
+          "absPressure": "Barometer",
+          "diffPressure": "Airspeed sensor",
+          "gps": "GPS",
+          "opticalFlow": "Optical flow",
+          "visionPosition": "Vision position",
+          "laserPosition": "Laser position",
+          "groundTruth": "External ground truth",
+          "rateControl": "Rate control",
+          "attitude": "Attitude stabilization",
+          "yawPosition": "Yaw position",
+          "altitudeControl": "Altitude control",
+          "xyControl": "Position control",
+          "motors": "Motor outputs",
+          "rc": "RC receiver",
+          "gyro2": "Gyro 2",
+          "accel2": "Accelerometer 2",
+          "mag2": "Compass 2",
+          "geofence": "Geofence",
+          "ahrs": "AHRS",
+          "terrain": "Terrain",
+          "reverseMotor": "Reverse motor",
+          "logging": "Logging",
+          "battery": "Battery",
+          "proximity": "Proximity",
+          "satcom": "Satellite link",
+          "prearm": "Pre-arm checks",
+          "avoidance": "Obstacle avoidance",
+          "propulsion": "Propulsion"
+        }
+      },
+      "ids": {
+        "title": "Sensor chips",
+        "none": "No sensor ids in the parameters yet.",
+        "decode": "Decode an id",
+        "invalid": "Not a device id",
+        "cls": {
+          "imu": "IMU",
+          "compass": "Compass",
+          "baro": "Barometer",
+          "airspeed": "Airspeed"
+        },
+        "kind": "Sensor kind"
+      },
+      "baroQnh": {
+        "title": "Barometer and QNH",
+        "help": "Altitude from the vehicle's barometer. Enter the local QNH (from a METAR or ATIS) to see the altitude above sea level that manned aircraft use.",
+        "pressure": "Pressure",
+        "noPressure": "No SCALED_PRESSURE from the vehicle yet",
+        "pressureAlt": "Pressure altitude (1013.25 hPa)",
+        "qnh": "QNH",
+        "qnhUnits": "hPa (or inHg)",
+        "badQnh": "Enter 850-1100 hPa or 25-35 inHg",
+        "qnhAlt": "QNH altitude",
+        "gpsMsl": "GPS {{alt}} above sea level",
+        "px4Qnh": "QNH on the vehicle",
+        "sendQnh": "Send QNH",
+        "offset": "Baro altitude offset",
+        "resetOffset": "Reset to 0",
+        "qnhThen": "QNH at takeoff",
+        "qnhThenHelp": "QNH when the barometer was zeroed",
+        "correction": "Correction for the QNH change",
+        "apply": "Apply",
+        "offsetHelp": "On a long flight the air pressure changes and the baro altitude drifts. Enter the QNH at takeoff and the QNH now, then apply the correction (BARO_ALT_OFFSET). The vehicle climbs or descends to hold its altitude. It resets to 0 on reboot and on baro calibration."
+      }
     },
     "shell": {
       "nsh": "NSH shell",
@@ -2637,6 +2749,22 @@
       "blockedShort": {
         "mavlink": "MAVLink",
         "params": "unknown"
+      },
+      "tcp": {
+        "title": "{{port}} over TCP",
+        "port": "Local port",
+        "help": "For u-center or a radio's configurator: connect it to tcp://127.0.0.1 on this port. The port is passed through only while it is connected.",
+        "start": "Serve over TCP",
+        "stop": "Stop",
+        "waiting": "Waiting for a client",
+        "client": "Client {{client}} connected",
+        "otherPort": "(serving {{port}})",
+        "lastEnd": "Last session ended: {{reason}}",
+        "end": {
+          "client": "the client disconnected",
+          "closed": "stopped",
+          "vehicle": "a client was turned away: the active vehicle changed since the bridge started"
+        }
       }
     },
     "dfu": {
@@ -3475,7 +3603,7 @@
     },
     "forget": {
       "title": "Disconnect {{name}}?",
-      "ownLink": "Closes its link {{url}}.",
+      "ownLink": "Closes its link, {{url}}.",
       "shared": "Other vehicles share its link, so the GCS stops listening to it until you reconnect.",
       "staysPaired": "It stays paired and rejoins next time it is connected.",
       "active": "Another vehicle becomes active.",
@@ -3573,8 +3701,15 @@
     "auxAdd": "Add a row",
     "auxRemove": "Remove this row",
     "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
-    "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs.",
-    "auxNotHere": "{{name}} (not on this vehicle)"
+    "auxNotHere": "{{name}} (not on this vehicle)",
+    "px4Peripherals": "Offboard actuators",
+    "px4SetN": "Actuator {{n}}",
+    "px4Waiting": "Waiting for the vehicle's parameters…",
+    "px4NoSets": "No output is set to an Offboard Actuator Set yet. In Setup > Actuators, set an output's function to Offboard Actuator Set 1-6 to move a gripper, light or release servo from here.",
+    "px4NoFunctions": "This flight controller doesn't report PX4's output functions, so its outputs can't be driven from here. Live output values are below.",
+    "px4Live": "Live outputs",
+    "px4NoLive": "The vehicle isn't reporting its output values (SERVO_OUTPUT_RAW).",
+    "px4OpenActuators": "Test motors and servos in Setup > Actuators"
   },
   "checks": {
     "title": "Autopilot checks",
@@ -3784,7 +3919,41 @@
     "rightHelp": "Pitch (up and down) and roll (left and right)",
     "showSetting": "Show over the Fly view",
     "throttleCentre": "Throttle springs back to centre",
-    "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background."
+    "settingsHelp": "Left stick: throttle and yaw. Right stick: pitch and roll. Mapping, rate and buttons are on Setup → Joystick (device “On-screen sticks”). Output stops within half a second if the sticks are hidden or the window goes to the background.",
+    "menu": "On-screen joystick settings",
+    "stickMode": "Stick mode",
+    "modeHelp": {
+      "1": "Mode 1: left stick pitch and yaw, right stick throttle and roll",
+      "2": "Mode 2: left stick throttle and yaw, right stick pitch and roll",
+      "3": "Mode 3: left stick pitch and roll, right stick throttle and yaw",
+      "4": "Mode 4: left stick throttle and roll, right stick pitch and yaw"
+    },
+    "customMap": "Mapped by hand on Setup → Joystick. Pick a mode to reset it.",
+    "throttle": "Throttle stick",
+    "throttleSpring": "Springs back",
+    "throttleHold": "Stays put",
+    "throttleHoldHelp": "The throttle stays where you leave it. Double-click the stick to bring it back to centre.",
+    "releaseFirst": "Release control to change the stick mode or throttle.",
+    "size": "Size",
+    "sizeS": "Small",
+    "sizeM": "Normal",
+    "sizeL": "Large",
+    "opacity": "Opacity",
+    "opacityFaint": "Faint",
+    "opacityHalf": "Half",
+    "opacityFull": "Full",
+    "configure": "Configure in Setup › Joystick…",
+    "stickHelp": "{{y}} (up and down) and {{x}} (left and right)",
+    "role": {
+      "roll": "roll",
+      "pitch": "pitch",
+      "throttle": "throttle",
+      "yaw": "yaw",
+      "ch": "channel {{n}}",
+      "none": "nothing"
+    },
+    "notShown": "shown on the Fly view only",
+    "setupHint": "The on-screen sticks appear on the Fly view (map button or right-click menu). Changes here apply the next time they take control."
   },
   "cursorInfo": {
     "title": "Cursor info",
@@ -4535,6 +4704,52 @@
     "loiterHover": "Hovering in {{mode}}: applies once it flies as a plane",
     "loiterRestoring": "Old radius goes back on disarm"
   },
+  "flightBar": {
+    "edit": "Edit flight controls",
+    "editHint": "Click to change what it does, drag to move it",
+    "editButton": "Edit flight control",
+    "add": "Add",
+    "remove": "Remove from the row",
+    "inFlight": "In-flight controls",
+    "showShort": {
+      "always": "Always",
+      "armed": "Armed",
+      "flying": "Flying"
+    },
+    "showButton": "Show",
+    "reset": "Reset for {{group}}",
+    "group": {
+      "copter": "copters",
+      "plane": "planes",
+      "vtol": "VTOL planes",
+      "rover": "rovers and boats",
+      "sub": "subs",
+      "other": "other vehicles"
+    },
+    "press": "Click",
+    "pressPicker": "Opens picker",
+    "pressStep": "Steps",
+    "step": "Step",
+    "stepInput": "Step ({{unit}})",
+    "stepAltUnit": "{{unit}} up (minus for down)",
+    "stepSpeedUnit": "{{unit}} faster (minus for slower)",
+    "stepHelp": "Change by {{step}} from now",
+    "tooLow": "That would take it below 1 m above home",
+    "about": {
+      "pause": "Stops where it is; turns into Continue while paused.",
+      "alt": "Climbs or descends where it is, then holds.",
+      "speed": "Changes the speed it flies or drives at.",
+      "loiter": "The radius planes circle at. Shows on planes only.",
+      "abortLanding": "Go-around. Shows only while landing in a mission."
+    },
+    "addButton": "Add a button",
+    "addHint": "Pause, Altitude, Speed and your own buttons in one small row",
+    "alreadyOpen": "Flight controls are already on the map",
+    "removeGadget": "Remove flight controls",
+    "emptyHint": "Nothing to show for the selected vehicle right now. Right-click to edit.",
+    "tooSlow": "That would take the speed to zero or below",
+    "stepOne": "Steps act on one selected vehicle; with several selected, the picker opens."
+  },
   "highLatency": {
     "menu": "High latency link (satellite)",
     "menuHint": "For a satellite modem or a slow backup link: only commands go out on it, and the vehicle sends a short update every few seconds while its main link is lost.",
@@ -4900,5 +5115,9 @@
       "resumeAuto": "Resume the automatic mode 3 s after the sticks are released",
       "posRcLossHold": "Hold position when RC is lost in position mode"
     }
+  },
+  "foreignBoard": {
+    "lead": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way. These of its own parameters look like they belong here. Check the flight controller's manual before changing them.",
+    "leadNone": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way, and none of its own parameters look like they belong here. Use Show all parameters, or the flight controller maker's own tool."
   }
 }

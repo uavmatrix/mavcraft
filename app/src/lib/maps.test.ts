@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allLayers, countTiles, latToY, lonToX, resolveMap, setLayer, type MapSettings } from "./maps";
-import { migrateSettings } from "./store";
+import { DEFAULT_SETTINGS, migrateSettings } from "./store";
 
 const base: MapSettings = {
   mapProvider: "osm",
@@ -98,5 +98,11 @@ describe("migrateSettings", () => {
     expect(m.adsbSource).toBe("sbs");
     expect("adsbSbs" in m).toBe(false);
     expect(migrateSettings({ ...base, adsbSource: "off", adsbSbs: false } as never).adsbSource).toBe("off");
+  });
+  it("drops the old legend switch so the legend starts off, and keeps a new opt-in", () => {
+    const old = migrateSettings({ ...DEFAULT_SETTINGS, hlLegend: true } as never);
+    expect(old.hlLegendShow).toBe(false);
+    expect("hlLegend" in old).toBe(false);
+    expect(migrateSettings({ ...DEFAULT_SETTINGS, hlLegendShow: true }).hlLegendShow).toBe(true);
   });
 });

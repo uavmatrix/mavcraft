@@ -234,6 +234,8 @@
     "maskOn": "Bật lên",
     "rms": "Sai số bám {{value}} {{unit}} RMS",
     "rmsHelp": "Giá trị thực tế lệch khỏi mục tiêu bao nhiêu trong cửa sổ đang hiện",
+    "seenHelp": "Số mẫu mỗi giây phương tiện đang gửi",
+    "slow": "{{msg}} đến ở {{hz}}, dù đã yêu cầu {{want}}. Bộ điều khiển bay không gửi nhanh hơn, nên đường có ít điểm hơn.",
     "hint": "Cuộn để phóng to thời gian, kéo để xem lại, nhấp đúp để về trực tiếp. Nhấp vào tên để ẩn đường của nó."
   }
 }

@@ -95,6 +95,10 @@ pub struct Telemetry {
     pub gps_lat: f64,
     pub gps_lon: f64,
     pub has_gps_pos: bool,
+    /// GPS receiver's altitude above mean sea level, m (GPS_RAW_INT), and
+    /// whether it is a 3D fix's. Independent of the barometer, unlike `alt_msl`.
+    pub gps_alt: f32,
+    pub has_gps_alt: bool,
 
     // Battery
     pub battery_voltage: f32,
@@ -109,6 +113,12 @@ pub struct Telemetry {
     /// The first battery's temperature, °C.
     pub has_battery_temp: bool,
     pub battery_temp: f32,
+
+    // SCALED_PRESSURE (the first barometer)
+    /// Static pressure, hPa; 0 until the vehicle sends it.
+    pub press_abs: f32,
+    /// The barometer's temperature, °C.
+    pub press_temp: f32,
 
     // Home
     pub home_lat: f64,
@@ -437,8 +447,10 @@ impl VehicleState {
         fin(&mut t.groundspeed);
         fin(&mut t.heading);
         fin(&mut t.alt_msl);
+        fin(&mut t.gps_alt);
         fin(&mut t.climb);
         fin(&mut t.alt_rel);
+        fin(&mut t.press_abs);
         fin(&mut t.gps_hdop);
         fin(&mut t.battery_voltage);
         fin(&mut t.battery_current);
@@ -598,6 +610,10 @@ impl VehicleState {
                     t.gps_lat = lat;
                     t.gps_lon = lon;
                 }
+                t.has_gps_alt = g.fix_type as u8 >= 3;
+                if t.has_gps_alt {
+                    t.gps_alt = g.alt as f32 / 1000.0;
+                }
                 t.gps_hdop = if g.eph == u16::MAX {
                     99.99
                 } else {
@@ -701,6 +717,12 @@ impl VehicleState {
                 t.has_battery_temp = b.temperature != i16::MAX;
                 if t.has_battery_temp {
                     t.battery_temp = b.temperature as f32 / 100.0;
+                }
+            }
+            MavMessage::SCALED_PRESSURE(p) => {
+                if p.press_abs.is_finite() && p.press_abs > 0.0 {
+                    t.press_abs = p.press_abs;
+                    t.press_temp = p.temperature as f32 / 100.0;
                 }
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 1 => {

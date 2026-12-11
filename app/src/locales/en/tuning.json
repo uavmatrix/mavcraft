@@ -234,6 +234,8 @@
     "maskOn": "Turn it on",
     "rms": "Tracking error {{value}} {{unit}} RMS",
     "rmsHelp": "How far the actual value was from its target over the visible window",
+    "seenHelp": "Samples per second the vehicle is sending",
+    "slow": "{{msg}} arrives at {{hz}}, though {{want}} was asked. The flight controller doesn't send it faster, so the line has fewer points.",
     "hint": "Scroll to zoom time, drag to look back, double-click to go live. Click a name to hide its line."
   }
 }

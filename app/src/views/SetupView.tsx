@@ -49,6 +49,8 @@ import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } fro
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
 import { SETUP_PAGES, type SetupPage } from "../lib/setupPages";
+import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
+import { ForeignBoardPage } from "../components/ForeignBoardPage";
 export { SETUP_PAGES, type SetupPage };
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
@@ -189,6 +191,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
             <NotchPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
+          ) : foreignPx4(fw, params) && FOREIGN_PX4_PAGES.includes(page) ? (
+            <ForeignBoardPage page={page} title={t(`setup.px4.pages.${page}`, { defaultValue: t(`setup.pages.${page}`) })} />
           ) : isHeli(page) ? (
             !applies(page) ? (
               <p className="p-4 text-sm text-dim">{t("heli.notHeli")}</p>

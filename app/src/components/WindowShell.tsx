@@ -13,10 +13,12 @@
 import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { inTauri } from "../lib/core";
 import { startFlightBridge } from "../lib/flight";
+import { watchArmed } from "../lib/armedWatch";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { overlayOpen } from "../lib/windowBridge";
 import { keyAction, type KeyAction } from "../lib/windowKeys";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { goView } from "../lib/calCancel";
 import { AddCameraMenu } from "./AddCamera";
 import { CommandPalette, swapView, toggleHud } from "./CommandPalette";
@@ -34,6 +36,8 @@ import { VideoMenu } from "./VideoMenu";
 export function SharedOverlays() {
   // Balloon and rocket flights: the HUD, gadgets and map of every window use them.
   useEffect(() => startFlightBridge(), []);
+  // Armed state for safety alarms (pop up with pop-ups off, short silences only) in this window too.
+  useEffect(() => watchArmed(), []);
   return (
     <>
       <VideoMenu />
@@ -45,6 +49,7 @@ export function SharedOverlays() {
       <PageMenu />
       <SilenceMenu />
       <CommandPalette />
+      <ShortcutsDialog />
       <ConfirmDialog />
       <Toasts />
     </>
@@ -70,7 +75,10 @@ export function runKeyAction(a: KeyAction) {
   const s = useApp.getState();
   switch (a.kind) {
     case "palette":
-      return s.set({ paletteOpen: !s.paletteOpen });
+      // The palette sits under the shortcuts dialog's backdrop, so close the dialog first.
+      return s.set({ shortcutsOpen: false, paletteOpen: !s.paletteOpen });
+    case "shortcuts":
+      return s.set({ shortcutsOpen: !s.shortcutsOpen });
     case "fullscreen":
       return void toggleFullscreen();
     case "leaveFullscreen":

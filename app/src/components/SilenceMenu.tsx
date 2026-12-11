@@ -1,19 +1,23 @@
 // The right-click menu of a message (a pop-up, a row or an Active now card in
 // Messages): silence it for a while, unsilence it, or mute it for good.
-// Safety alarms get short silences only, and ask to confirm (lib/silence.ts).
+// Safety alarms get short silences only while their vehicle is armed
+// (lib/silence.ts). The last item opens the pop-up settings, to turn them off.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { Bell, BellOff, ShieldAlert } from "lucide-react";
+import { Bell, BellOff, MessageSquareOff, ShieldAlert } from "lucide-react";
 import { useApp } from "../lib/store";
-import { vehicleName } from "../lib/fleet";
+import { useFleet, vehicleName } from "../lib/fleet";
 import { setMuted, useMessagePrefs } from "../lib/messageLog";
-import { SAFETY_MAX_MIN, choices, findSilence, leftText, maxMinutes, silence, silenceKey, unsilenceText, useSilences, type SilenceFor } from "../lib/silence";
+import { SAFETY_MAX_MIN, choices, findSilence, isArmed, isSafety, leftText, maxMinutes, silence, silenceKey, unsilenceText, useSilences, type SilenceFor } from "../lib/silence";
+import { revealSetting } from "../lib/settingsIndex";
 
 export interface SilenceTarget {
   text: string;
   sysid: number | null;
   severity: number;
+  /** An autopilot text (STATUSTEXT): "Turn off pop-ups" goes to that setting. */
+  autopilot?: boolean;
 }
 
 interface MenuState {
@@ -42,6 +46,7 @@ export function SilenceMenu() {
   const menu = useMenu((s) => s.menu);
   const muted = useMessagePrefs((p) => p.muted);
   const { list, now } = useSilences();
+  const vehicles = useFleet((f) => f.vehicles);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0 });
 
@@ -64,14 +69,16 @@ export function SilenceMenu() {
   }, [menu]);
 
   if (!menu) return null;
-  const max = maxMinutes(menu.severity, menu.text);
-  const safety = max !== Infinity;
+  // Its vehicle armed (any vehicle, for a message from no vehicle in particular).
+  const armed = vehicles.some((v) => v.armed && (menu.sysid === null || v.sysid === menu.sysid)) || isArmed(menu.sysid);
+  const max = maxMinutes(menu.severity, menu.text, armed);
+  const safety = isSafety(menu.severity, menu.text);
   const current = findSilence(menu.text, menu.sysid, now, list);
   const isMuted = muted.includes(menu.text);
   const label = (c: SilenceFor) => ("flight" in c ? t("silence.flight") : c.min < 60 ? t("silence.minutes", { count: c.min }) : t("silence.hours", { count: c.min / 60 }));
   const keyOf = (c: SilenceFor) => ("flight" in c ? "flight" : String(c.min));
   const pick = (c: SilenceFor) => {
-    const done = silence(menu.text, menu.sysid, menu.severity, c);
+    const done = silence(menu.text, menu.sysid, menu.severity, c, Date.now(), armed);
     close();
     if (!done) return;
     dismissShown(menu.text, menu.sysid);
@@ -126,7 +133,7 @@ export function SilenceMenu() {
         {safety && (
           <div className="mx-2 mb-1 px-2 py-1 rounded-sm bg-bad/10 text-[11px] text-muted flex gap-1.5">
             <ShieldAlert size={13} className="text-bad shrink-0 mt-px" />
-            <span>{t(max <= SAFETY_MAX_MIN ? "silence.safetyNote" : "silence.criticalNote", { max })}</span>
+            <span>{armed ? t("silence.safetyNote", { max: SAFETY_MAX_MIN }) : t("silence.benchNote")}</span>
           </div>
         )}
         {choices(max).map((c) => (
@@ -153,6 +160,20 @@ export function SilenceMenu() {
             </button>
           </>
         )}
+        <div className="my-1 border-t border-line/60" />
+        <button
+          role="menuitem"
+          data-popups-off
+          className={item}
+          onClick={() => {
+            close();
+            useApp.getState().showDrawer("alerts");
+            revealSetting(t(menu.autopilot ? "messages.settingsPane.autopilotFrom" : "messages.settingsPane.popupFrom"));
+          }}
+        >
+          <MessageSquareOff size={13} strokeWidth={1.8} className="text-dim" />
+          {t("silence.popupsOff")}
+        </button>
         <div className="px-3 pt-1 text-[10.5px] text-dim">{t("silence.stillListed")}</div>
       </div>
     </div>

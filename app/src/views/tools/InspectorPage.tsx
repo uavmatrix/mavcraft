@@ -12,6 +12,7 @@ import { definePrefs } from "../../lib/prefs";
 import { filterGroups, groupHz, prettyAutopilot, prettyType } from "../../lib/inspector";
 import { tools, type InspectorSnapshot, type MsgGroup, type MsgStat } from "../../lib/tools";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
+import { linkLabel } from "../../lib/linkLabel";
 
 const RATES = [0, 1, 2, 5, 10, 25, 50];
 
@@ -141,7 +142,7 @@ function GroupRow({ g, collapsed, kind, toggle }: { g: MsgGroup; collapsed: bool
           {detail && <span className="text-muted truncate">{detail}</span>}
           {g.link && (
             <span className="text-dim truncate num text-[11px]" title={g.link}>
-              {g.out ? t("tools.inspector.on", { link: g.link }) : t("tools.inspector.via", { link: g.link })}
+              {g.out ? t("tools.inspector.on", { link: linkLabel(g.link) }) : t("tools.inspector.via", { link: linkLabel(g.link) })}
             </span>
           )}
         </span>

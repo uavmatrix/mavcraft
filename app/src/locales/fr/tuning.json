@@ -234,6 +234,8 @@
     "maskOn": "Activer",
     "rms": "Erreur de suivi {{value}} {{unit}} RMS",
     "rmsHelp": "Écart moyen entre la valeur réelle et sa cible sur la fenêtre visible",
+    "seenHelp": "Échantillons par seconde envoyés par le véhicule",
+    "slow": "{{msg}} arrive à {{hz}}, alors que {{want}} ont été demandés. Le contrôleur de vol ne l'envoie pas plus vite, la courbe a donc moins de points.",
     "hint": "Défilez pour zoomer dans le temps, glissez pour revenir en arrière, double-clic pour revenir en direct. Cliquez sur un nom pour masquer sa ligne."
   }
 }

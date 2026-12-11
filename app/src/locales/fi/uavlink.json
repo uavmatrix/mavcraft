@@ -12,6 +12,7 @@
   "myId": "Tämä tietokone:",
   "copyMyId": "Kopioi tämän tietokoneen Connect ID",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}}-suora yhteys ({{id}})",
   "state": {
     "reaching": "Tavoitetaan kulkuneuvoa…",
     "pending": "Odotetaan hyväksyntää",

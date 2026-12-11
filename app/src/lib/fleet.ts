@@ -23,6 +23,7 @@ import { linkName } from "./linkNames";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { fmtUnit } from "./units";
+import { linkLabel } from "./linkLabel";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -653,7 +654,7 @@ async function onEvent(e: CoreEvent) {
     case "fleetJoined":
       if (f.vehicles.length >= 1) {
         const name = s.settings.vehicleMeta[e.sysid]?.name ?? `${t(`vehicleClass.${e.class}`)} ${e.sysid}`;
-        s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: e.link }));
+        s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: linkLabel(e.link) }));
       }
       break;
     case "fleetLeft":
@@ -681,14 +682,14 @@ async function onEvent(e: CoreEvent) {
       await refreshPairing();
       break;
     case "linkAdded":
-      s.toast("ok", t("fleet.linkAdded", { url: e.url }));
+      s.toast("ok", t("fleet.linkAdded", { url: linkLabel(e.url) }));
       void refreshLinks();
       break;
     case "linkOpened":
       void refreshLinks();
       break;
     case "linkRemoved":
-      s.toast(e.reason ? "warn" : "info", e.reason ? t("fleet.linkRemovedReason", { url: e.url, reason: e.reason }) : t("fleet.linkRemoved", { url: e.url }));
+      s.toast(e.reason ? "warn" : "info", e.reason ? t("fleet.linkRemovedReason", { url: linkLabel(e.url), reason: e.reason }) : t("fleet.linkRemoved", { url: linkLabel(e.url) }));
       void refreshLinks();
       break;
     case "linkClosed":

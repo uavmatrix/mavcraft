@@ -234,6 +234,8 @@
     "maskOn": "Activarlo",
     "rms": "Error de seguimiento {{value}} {{unit}} RMS",
     "rmsHelp": "Cuánto se alejó el valor real de su objetivo en la ventana visible",
+    "seenHelp": "Muestras por segundo que envía el vehículo",
+    "slow": "{{msg}} llega a {{hz}}, aunque se pidieron {{want}}. La controladora de vuelo no lo envía más rápido, así que la línea tiene menos puntos.",
     "hint": "Desplaza para ampliar el tiempo, arrastra para mirar atrás, haz doble clic para volver a vivo. Haz clic en un nombre para ocultar su línea."
   }
 }

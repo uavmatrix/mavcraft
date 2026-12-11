@@ -35,7 +35,21 @@ import { errorText } from "../lib/actions";
 import { fieldLabel } from "../lib/fields";
 import {
   ALPHA_RANGE,
+  ARC_DEFAULT,
+  ARC_RANGE,
   EL_PARTS,
+  FONT_RANGE,
+  FONT_WEIGHTS,
+  LADDER_RANGE,
+  LADDER_RANGE_DEFAULT,
+  LADDER_STEP,
+  LADDER_STEPS,
+  LINE_RANGE,
+  OUTLINE_DEFAULT,
+  OUTLINE_RANGE,
+  hasLines,
+  hasText,
+  type RollTicks,
   FIXED,
   GRID_X,
   GRID_Y,
@@ -848,19 +862,102 @@ function ElementPanel(p: SideProps & { id: string }) {
           }
         />
       )}
+      {hasLines(id) && (
+        <>
+          <Section>{t("hudEdit.lines")}</Section>
+          <Slider
+            t={t}
+            label={t("hudEdit.thickness")}
+            value={st.lw ?? 1}
+            range={LINE_RANGE}
+            step={0.05}
+            fmt={times}
+            onDone={done}
+            onChange={(v) => slide({ lw: Math.abs(v - 1) < 0.001 ? undefined : v })}
+          />
+        </>
+      )}
+      <Slider
+        t={t}
+        label={t("hudEdit.outline")}
+        hint={t("hudEdit.outlineHint")}
+        value={st.outline ?? OUTLINE_DEFAULT}
+        range={OUTLINE_RANGE}
+        onDone={done}
+        onChange={(v) => slide({ outline: Math.abs(v - OUTLINE_DEFAULT) < 0.005 ? undefined : v })}
+      />
+      {hasText(id) && (
+        <>
+          <Section>{t("hudEdit.text")}</Section>
+          <Slider
+            t={t}
+            label={t("hudEdit.textSize")}
+            value={st.fs ?? 1}
+            range={FONT_RANGE}
+            step={0.05}
+            onDone={done}
+            onChange={(v) => slide({ fs: Math.abs(v - 1) < 0.001 ? undefined : v })}
+          />
+          <Seg
+            label={t("hudEdit.weight")}
+            value={st.fw}
+            options={[
+              { v: undefined, label: t("hudEdit.colorDefault") },
+              ...FONT_WEIGHTS.map((w) => ({ v: w, label: t(`hudEdit.weights.${w}`) })),
+            ]}
+            onChange={(v) => set({ fw: v })}
+          />
+        </>
+      )}
+      {id === "rollpitch" && (
+        <>
+          <Section>{t("hudEdit.ladder")}</Section>
+          <Seg
+            label={t("hudEdit.ladderStep")}
+            value={st.step ?? LADDER_STEP}
+            options={LADDER_STEPS.map((v) => ({ v, label: `${v}°` }))}
+            onChange={(v) => set({ step: v === LADDER_STEP ? undefined : v })}
+          />
+          <Slider
+            t={t}
+            label={t("hudEdit.ladderRange")}
+            value={st.range ?? LADDER_RANGE_DEFAULT}
+            range={LADDER_RANGE}
+            step={1}
+            fmt={(v) => `±${Math.round(v)}°`}
+            onDone={done}
+            onChange={(v) => slide({ range: v === LADDER_RANGE_DEFAULT ? undefined : v })}
+          />
+          <Section>{t("hudEdit.rollArc")}</Section>
+          <Slider
+            t={t}
+            label={t("hudEdit.arcWidth")}
+            value={st.arc ?? ARC_DEFAULT}
+            range={ARC_RANGE}
+            step={5}
+            fmt={(v) => `±${Math.round(v)}°`}
+            onDone={done}
+            onChange={(v) => slide({ arc: v === ARC_DEFAULT ? undefined : v })}
+          />
+          <Seg<RollTicks | undefined>
+            label={t("hudEdit.ticks")}
+            value={st.ticks}
+            options={[
+              { v: "sparse", label: t("hudEdit.ticksSparse") },
+              { v: undefined, label: t("hudEdit.ticksNormal") },
+              { v: "dense", label: t("hudEdit.ticksDense") },
+            ]}
+            onChange={(v) => set({ ticks: v })}
+          />
+        </>
+      )}
       <div className="flex gap-1.5 pt-1">
         <button
           className="btn h-6 px-2 flex items-center gap-1"
           disabled={!lay.els[id]}
           onClick={() =>
-            set({
-              x: undefined,
-              y: undefined,
-              k: undefined,
-              color: undefined,
-              alpha: undefined,
-              bg: undefined,
-            })
+            // Everything back to the default: position, size, colour and every style option.
+            set(Object.fromEntries(Object.keys(st).map((k) => [k, undefined])) as Partial<HudElStyle>)
           }
         >
           <RotateCcw size={11} />
@@ -1036,6 +1133,8 @@ function Slider({
   value,
   range,
   step = 0.01,
+  fmt,
+  hint,
   onChange,
   onDone,
 }: {
@@ -1044,12 +1143,15 @@ function Slider({
   value: number;
   range: readonly [number, number];
   step?: number;
+  /** How the value reads beside the slider (default: a percentage). */
+  fmt?: (v: number) => string;
+  hint?: string;
   onChange: (v: number) => void;
   onDone: () => void;
 }) {
   return (
     <label className="grid grid-cols-[80px_1fr_40px] items-center gap-2 h-6">
-      <span className="text-muted truncate" title={label}>
+      <span className="text-muted truncate" title={hint ?? label}>
         {label}
       </span>
       <input
@@ -1066,8 +1168,38 @@ function Slider({
         onBlur={onDone}
       />
       <span className="num text-end text-dim" aria-hidden>
-        {t("hudEdit.pct", { v: Math.round(value * 100) })}
+        {fmt ? fmt(value) : t("hudEdit.pct", { v: Math.round(value * 100) })}
       </span>
     </label>
+  );
+}
+
+const times = (v: number) => `${(Math.round(v * 100) / 100).toString()}×`;
+
+function Section({ children }: { children: React.ReactNode }) {
+  return <div className="text-[10px] font-semibold uppercase tracking-wider text-dim pt-1.5">{children}</div>;
+}
+
+/** A row of small buttons for picking one of a few values. */
+function Seg<V>({ label, value, options, onChange }: { label: string; value: V; options: { v: V; label: string }[]; onChange: (v: V) => void }) {
+  return (
+    <div className="grid grid-cols-[80px_1fr] items-center gap-2 min-h-6">
+      <span className="text-muted truncate" title={label}>
+        {label}
+      </span>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={String(o.v)}
+            role="radio"
+            aria-checked={value === o.v}
+            className={`h-[20px] px-1.5 rounded-sm border text-[10.5px] ${value === o.v ? "border-primary text-fg bg-primary/15" : "border-line text-dim hover:text-fg"}`}
+            onClick={() => onChange(o.v)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

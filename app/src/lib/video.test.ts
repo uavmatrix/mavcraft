@@ -14,7 +14,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 import { useApp } from "./store";
-import { detectVideo, offeredCamera, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
+import { detectVideo, offeredCamera, showVideoUnderHud, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
 
 const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
 
@@ -104,5 +104,36 @@ describe("one sender per view", () => {
     const [, opts] = opened.mock.calls[0] as [string, { url: string; title: string }];
     expect(opts.url).toBe(`index.html#video=${encodeURIComponent("udp://0.0.0.0:5600?from=10.0.0.1")}`);
     expect(opts.title).toBe("10.0.0.1 · port 5600");
+  });
+});
+
+describe("Show from the HUD panel", () => {
+  const start = async (over: string, extra: object = {}) => {
+    useApp.getState().setSettings({ videoAutoStart: false, videoUrl: "rtsp://main", videoTiles: [], hudOverVideo: over } as never);
+    useApp.setState({ hudDetached: false, ...extra } as never);
+    await showVideoUnderHud("rtsp://main");
+    return useApp.getState();
+  };
+
+  it("puts the HUD over the video when the overlay was off", async () => {
+    const s = await start("off");
+    expect(s.settings.videoAutoStart).toBe(true);
+    expect(s.settings.hudOverVideo).toBe("full");
+  });
+
+  it("keeps a minimal overlay as it is", async () => {
+    expect((await start("minimal")).settings.hudOverVideo).toBe("minimal");
+  });
+
+  it("leaves the overlay off while the HUD has its own window", async () => {
+    expect((await start("off", { hudDetached: true })).settings.hudOverVideo).toBe("off");
+  });
+
+  it("does not touch the overlay when switching a playing stream", async () => {
+    useApp.getState().setSettings({ videoAutoStart: true, videoUrl: "rtsp://main", videoTiles: [], hudOverVideo: "off" } as never);
+    useApp.setState({ hudDetached: false } as never);
+    await showVideoUnderHud("rtsp://other");
+    expect(useApp.getState().settings.hudOverVideo).toBe("off");
+    expect(useApp.getState().settings.videoUrl).toBe("rtsp://other");
   });
 });

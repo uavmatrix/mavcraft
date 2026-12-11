@@ -5,7 +5,7 @@ import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
-import { findSilence } from "./silence";
+import { findSilence, mustPopUp } from "./silence";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
@@ -186,8 +186,11 @@ export interface Settings {
   panelTemplates: PanelTemplate[];
   /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
   mainPanel: { x: number; y: number; w: number } | null;
-  /** The standalone HUD panel (HUD overlay off): position and width (null = under the main panel). */
-  hudPanel: { x: number; y: number; w: number } | null;
+  /**
+   * The standalone HUD panel (HUD overlay off): position, width and height (null = under the
+   * main panel). Its height is free; saves from before had none and keep their old shape.
+   */
+  hudPanel: { x: number; y: number; w: number; h?: number } | null;
   planOpen: boolean;
   planH: number;
   /** Cruise speed for ETA, m/s. */
@@ -236,6 +239,10 @@ export interface Settings {
   virtualSticks: boolean;
   /** The on-screen throttle springs back to centre (otherwise it stays where it is left). */
   virtualThrottleCentre: boolean;
+  /** On-screen stick size: 0.8 small, 1 normal, 1.25 large. */
+  virtualStickScale: number;
+  /** On-screen stick opacity, 0.35 to 1. */
+  virtualStickOpacity: number;
   /**
    * View only on this device: the core sends nothing that changes the vehicle
    * and action buttons are greyed out. On a plain UDP/TCP link only this app
@@ -283,7 +290,8 @@ export interface Settings {
   hlCog: boolean;
   /** Line length on screen, px. */
   hlLength: number;
-  hlLegend: boolean;
+  /** The small key naming each direction line's colour, on the map. Off by default (was hlLegend, on). */
+  hlLegendShow: boolean;
   /** Which other fleet vehicles get the lines too. */
   hlFleet: "off" | "selected" | "all";
   /** Width of the right-side (flight) drawers, px (shared by every one of them). */
@@ -380,6 +388,8 @@ export const DEFAULT_SETTINGS: Settings = {
   adsbAdvAlt: 300,
   virtualSticks: false,
   virtualThrottleCentre: true,
+  virtualStickScale: 1,
+  virtualStickOpacity: 1,
   viewOnly: false,
   gcsSysid: 255,
   gcsHeartbeat: true,
@@ -404,7 +414,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hlTarget: true,
   hlCog: true,
   hlLength: 110,
-  hlLegend: true,
+  hlLegendShow: false,
   hlFleet: "selected",
   drawerWidth: 340,
   appDrawerWidth: 340,
@@ -416,8 +426,9 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings saved by older versions: the single tile URL became a provider. */
-export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string; adsbSbs?: boolean }): Settings {
-  const { tileUrl, tileAttribution, adsbSbs, ...r } = s;
+export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string; adsbSbs?: boolean; hlLegend?: boolean }): Settings {
+  // hlLegend (on by default) became hlLegendShow (off by default): drop the old saved value.
+  const { tileUrl, tileAttribution, adsbSbs, hlLegend: _hlLegend, ...r } = s;
   const rest = { ...r, mapTokens: { ...DEFAULT_SETTINGS.mapTokens, ...r.mapTokens } };
   // The SBS on/off switch became a source picker.
   if (adsbSbs && rest.adsbSource === "off") rest.adsbSource = "sbs";
@@ -447,7 +458,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight";
 
 export interface GadgetCfg {
   id: string;
@@ -506,6 +517,8 @@ export interface Toast {
   raw: string;
   sysid: number | null;
   severity: number;
+  /** An autopilot text (its pop-ups follow the autopilot setting). */
+  autopilot?: boolean;
 }
 
 export interface ToastOptions {
@@ -589,6 +602,8 @@ export interface AppStore {
   appDrawer: DrawerId | null;
   appDrawerPinned: boolean;
   paletteOpen: boolean;
+  /** The keyboard shortcuts dialog (opened by ?, the Help drawer or the palette). */
+  shortcutsOpen: boolean;
   videoState: string;
   /** The last recording stopped on an error; cleared when a recording starts. */
   recordFailed: boolean;
@@ -664,6 +679,7 @@ export const useApp = create<AppStore>((set, get) => ({
   appDrawer: null,
   appDrawerPinned: false,
   paletteOpen: false,
+  shortcutsOpen: false,
   videoState: "video.off",
   recordFailed: false,
   videoDetail: null,
@@ -697,12 +713,15 @@ export const useApp = create<AppStore>((set, get) => ({
     const prefs = useMessagePrefs.getState();
     const raw = o?.raw ?? text;
     const sysid = o?.sysid ?? null;
+    // Pop-ups turned off or below the level: listed above only. A safety alarm
+    // from an armed vehicle pops up whatever the setting (never hidden in flight).
+    const pops = popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || mustPopUp(severity, raw, sysid);
     // Silenced for a while: listed above, but no pop-up.
-    if (!popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || isMuted(raw) || findSilence(raw, sysid)) return;
+    if (!pops || isMuted(raw) || findSilence(raw, sysid)) return;
     // The same text while it is still up: count it instead of stacking a copy.
     const same = get().toasts.find((x) => x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;
-    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity };
+    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
     set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(-3), next] });
     clearTimeout(toastTimers.get(id));
     const secs = toastSeconds(kind);

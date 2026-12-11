@@ -43,6 +43,8 @@
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   /* v4 sets `font: inherit` on form controls, which would pass the body's tabular digits on to them. */
   button, input, select, optgroup, textarea, ::file-selector-button { font-variant-numeric: normal; }
+  /* A long word (an address, an ID, a file path) wraps inside a dialog instead of running past its edge. */
+  [role="dialog"], [role="alertdialog"] { overflow-wrap: break-word; }
 }
 
 /* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */
@@ -140,6 +142,11 @@ input, select, textarea { user-select: text; }
   outline: none;
   overflow: hidden;
 }
+/* Action buttons in the top bar's flight controls: bar-sized. */
+.fb-ab { display: inline-flex; }
+.fb-ab .ab-btn { height: 24px; border-radius: 5px; font-size: 11.5px; font-weight: 500; }
+.fb-ab .ab-face { padding: 0 8px; }
+.fb-ab .ab-mark { display: none; }
 .ab-face { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0 6px; min-width: 0; }
 .ab-icon { color: var(--c); transition: color 0.15s; }
 .ab-btn:hover:not([data-off="true"]) { background: color-mix(in oklch, var(--c) 24%, var(--raised)); border-color: color-mix(in oklch, var(--c) 60%, var(--line)); }

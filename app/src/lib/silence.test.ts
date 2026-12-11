@@ -30,28 +30,70 @@ describe("silenceKey", () => {
 });
 
 describe("safety alarms", () => {
-  it("are emergency/alert/critical severity or failsafe-like texts", () => {
-    expect(isSafety(2, "Something")).toBe(true);
-    expect(isSafety(3, "Abnormal heading, check yaw angle!")).toBe(false);
+  it("are emergency/alert severity or failsafe-like texts", () => {
+    expect(isSafety(1, "Something")).toBe(true);
+    expect(isSafety(2, "Something")).toBe(false);
     expect(isSafety(4, "Radio Failsafe")).toBe(true);
     expect(isSafety(3, "Battery critical, 0 percent")).toBe(true);
     expect(isSafety(6, "Fence breached")).toBe(true);
     expect(isSafety(4, "PreArm: RC not calibrated")).toBe(false);
   });
 
-  it("only get short silences, never 'this flight'", () => {
+  it("treat the yaw-check bench nag as an ordinary warning, whatever its severity", () => {
+    expect(isSafety(0, "Abnormal heading, check yaw angle!")).toBe(false);
+    expect(isSafety(1, "Abnormal heading, check yaw angle!")).toBe(false);
+    expect(maxMinutes(0, "Abnormal heading, check yaw angle!", true)).toBe(Infinity);
+  });
+
+  it("offer 1 to 60 minutes and this flight to every message while disarmed", () => {
     const opts = (max: number) => choices(max).map((c) => ("flight" in c ? "flight" : c.min));
-    expect(opts(maxMinutes(4, "PreArm: RC not calibrated"))).toEqual([1, 5, 15, 60, "flight"]);
-    expect(opts(maxMinutes(1, "Something"))).toEqual([1, SAFETY_MAX_MIN]);
-    expect(opts(maxMinutes(4, "Radio Failsafe"))).toEqual([1, SAFETY_MAX_MIN]);
-    // A critical autopilot text that isn't a failsafe: up to 15 minutes.
-    expect(opts(maxMinutes(2, "Abnormal heading, check yaw angle!"))).toEqual([1, 5, 15]);
+    const all = [1, 5, 15, 30, 60, "flight"];
+    expect(opts(maxMinutes(4, "PreArm: RC not calibrated"))).toEqual(all);
+    expect(opts(maxMinutes(1, "Something", false))).toEqual(all);
+    expect(opts(maxMinutes(4, "Radio Failsafe", false))).toEqual(all);
+    expect(opts(maxMinutes(2, "Gyro inconsistent", true))).toEqual(all);
+  });
+
+  it("only get short silences while armed, never 'this flight'", () => {
+    const opts = (max: number) => choices(max).map((c) => ("flight" in c ? "flight" : c.min));
+    expect(opts(maxMinutes(1, "Something", true))).toEqual([1, SAFETY_MAX_MIN]);
+    expect(opts(maxMinutes(4, "Radio Failsafe", true))).toEqual([1, SAFETY_MAX_MIN]);
     expect(allowed({ min: 60 }, SAFETY_MAX_MIN)).toBe(false);
-    expect(allowed({ flight: true }, 15)).toBe(false);
-    expect(silence("Abnormal heading, check yaw angle!", 3, 2, { min: 15 }, T0)?.safety).toBe(true);
-    expect(silence("Abnormal heading, check yaw angle!", 3, 2, { min: 60 }, T0)).toBeNull();
-    expect(silence("Radio Failsafe", 1, 4, { min: 60 }, T0)).toBeNull();
-    expect(silence("Radio Failsafe", 1, 4, { min: 5 }, T0)?.safety).toBe(true);
+    expect(allowed({ flight: true }, SAFETY_MAX_MIN)).toBe(false);
+    expect(silence("Radio Failsafe", 1, 4, { min: 60 }, T0, true)).toBeNull();
+    expect(silence("Radio Failsafe", 1, 4, { min: 5 }, T0, true)?.safety).toBe(true);
+    expect(silence("Radio Failsafe", 1, 4, { min: 5 }, T0, true)?.untilArmed).toBeUndefined();
+  });
+
+  it("silenced on the bench come back when that vehicle arms", () => {
+    const s = silence("Radio Failsafe", 1, 4, { min: 60 }, T0, false);
+    expect(s?.untilArmed).toBe(true);
+    silence("Radio Failsafe", 2, 4, { min: 60 }, T0, false);
+    silence("PreArm: RC not calibrated", 1, 4, { min: 60 }, T0, false);
+    let m = noteArmed(new Map(), [{ sysid: 1, armed: false }, { sysid: 2, armed: false }], T0);
+    expect(activeSilences(T0 + 1000)).toHaveLength(3);
+    m = noteArmed(m, [{ sysid: 1, armed: true }, { sysid: 2, armed: false }], T0 + 1000);
+    expect(findSilence("Radio Failsafe", 1, T0 + 2000)).toBeUndefined();
+    expect(findSilence("Radio Failsafe", 2, T0 + 2000)).toBeTruthy();
+    expect(findSilence("PreArm: RC not calibrated", 1, T0 + 2000)).toBeTruthy();
+    noteArmed(m, [{ sysid: 1, armed: false }, { sysid: 2, armed: false }], T0 + 3000);
+  });
+});
+
+describe("pop-ups turned off", () => {
+  it("still show a safety alarm from an armed vehicle", () => {
+    useMessagePrefs.getState().set({ autopilotPopupFrom: "off", popupFrom: "off" });
+    noteArmed(new Map(), [{ sysid: 7, armed: false }], T0);
+    useApp.getState().toast("error", "Abnormal heading, check yaw angle!", { source: "autopilot", popupFrom: "off", sysid: 7, severity: 1 });
+    useApp.getState().toast("error", "Radio Failsafe", { source: "autopilot", popupFrom: "off", sysid: 7, severity: 2 });
+    expect(useApp.getState().toasts).toHaveLength(0);
+    noteArmed(new Map(), [{ sysid: 7, armed: true }], T0);
+    useApp.getState().toast("error", "Abnormal heading, check yaw angle!", { source: "autopilot", popupFrom: "off", sysid: 7, severity: 1 });
+    useApp.getState().toast("error", "Radio Failsafe", { source: "autopilot", popupFrom: "off", sysid: 7, severity: 2 });
+    expect(useApp.getState().toasts.map((x) => x.raw)).toEqual(["Radio Failsafe"]);
+    expect(useApp.getState().toasts[0].autopilot).toBe(true);
+    noteArmed(new Map(), [{ sysid: 7, armed: false }], T0);
+    useMessagePrefs.getState().set({ autopilotPopupFrom: "critical", popupFrom: "info" });
   });
 });
 
@@ -155,7 +197,7 @@ describe("silenced messages", () => {
     emit({ id: "battery", level: "crit", key: "batteryCritPct", vars: { pct: 8 }, toast: true } as never);
     expect(useMessageLog.getState().app[0].severity).toBe(1);
     expect(useApp.getState().toasts[0].severity).toBe(1);
-    expect(maxMinutes(1, "Akku kritisch, 8 Prozent")).toBe(SAFETY_MAX_MIN);
+    expect(maxMinutes(1, "Akku kritisch, 8 Prozent", true)).toBe(SAFETY_MAX_MIN);
   });
 
   it("critical warning rules keep their severity, and match without the vehicle name", () => {
@@ -188,5 +230,20 @@ describe("silenced messages", () => {
     expect(say).not.toHaveBeenCalled();
     expect(useApp.getState().toasts).toHaveLength(0);
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Current high"]);
+  });
+});
+
+describe("armed state in a pop-out", () => {
+  it("comes from the active vehicle's telemetry when the window has no fleet list", async () => {
+    const { watchArmed } = await import("./armedWatch");
+    const { isArmed } = await import("./silence");
+    const off = watchArmed();
+    useApp.setState({ t: { sysid: 42, armed: true } as never });
+    expect(isArmed(42)).toBe(true);
+    expect(maxMinutes(4, "Radio Failsafe", isArmed(42))).toBe(SAFETY_MAX_MIN);
+    useApp.setState({ t: { sysid: 42, armed: false } as never });
+    expect(isArmed(42)).toBe(false);
+    off();
+    useApp.setState({ t: null });
   });
 });

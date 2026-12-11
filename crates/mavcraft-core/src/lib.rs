@@ -51,6 +51,7 @@ pub mod scripting;
 pub mod serial_ports;
 pub mod servo;
 pub mod shell;
+pub mod shell_tcp;
 pub mod signing;
 pub mod sik;
 pub mod state;

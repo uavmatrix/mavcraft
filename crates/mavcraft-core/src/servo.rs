@@ -24,6 +24,21 @@ pub const SERVO_COUNT: u8 = 16;
 /// Relays a vehicle can have (RELAY_STATUS is a 16-bit mask).
 pub const RELAY_COUNT: u8 = 16;
 
+/// Offboard actuator sets PX4 maps to outputs (functions 301..=306).
+pub const ACTUATOR_SET_COUNT: u8 = 6;
+
+/// MAV_CMD_DO_SET_ACTUATOR parameters: NaN leaves an actuator as it is,
+/// param 7 picks the first group of six.
+fn actuator_params(index: u8, value: f32) -> Result<[f32; 7], Error> {
+    if index == 0 || index > ACTUATOR_SET_COUNT || !(-1.0..=1.0).contains(&value) {
+        return Err(Error::Rejected("out of range".into()));
+    }
+    let mut p = [f32::NAN; 7];
+    p[index as usize - 1] = value;
+    p[6] = 0.0;
+    Ok(p)
+}
+
 impl Gcs {
     /// Set servo output `channel` (1-based) to `pwm` µs (MAV_CMD_DO_SET_SERVO).
     pub fn set_servo(&self, channel: u8, pwm: u16) -> Result<(), Error> {
@@ -33,6 +48,16 @@ impl Gcs {
         self.command_long(
             MavCmd::MAV_CMD_DO_SET_SERVO,
             [channel as f32, pwm as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
+        )
+    }
+
+    /// Set PX4's offboard actuator `index` (1..=6, the outputs whose function
+    /// is "Offboard Actuator Set n") to `value` in -1..=1
+    /// (MAV_CMD_DO_SET_ACTUATOR; the other five stay as they are).
+    pub fn set_actuator(&self, index: u8, value: f32) -> Result<(), Error> {
+        self.command_long(
+            MavCmd::MAV_CMD_DO_SET_ACTUATOR,
+            actuator_params(index, value)?,
         )
     }
 
@@ -105,5 +130,26 @@ impl Gcs {
             MavCmd::MAV_CMD_DO_AUX_FUNCTION,
             [function as f32, position as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
         )
+    }
+}
+
+#[cfg(test)]
+mod actuator_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_asked_actuator_changes() {
+        let p = actuator_params(3, -1.0).unwrap();
+        assert_eq!(p[2], -1.0);
+        assert!(p[0].is_nan() && p[1].is_nan() && p[3].is_nan() && p[5].is_nan());
+        assert_eq!(p[6], 0.0);
+    }
+
+    #[test]
+    fn rejects_out_of_range() {
+        assert!(actuator_params(0, 0.0).is_err());
+        assert!(actuator_params(7, 0.0).is_err());
+        assert!(actuator_params(1, 1.5).is_err());
+        assert!(actuator_params(1, f32::NAN).is_err());
     }
 }

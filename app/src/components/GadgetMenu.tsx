@@ -139,7 +139,7 @@ export function MenuBox({
   }, [onClose]);
 
   const onKey = (e: React.KeyboardEvent) => {
-    const items = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled), [role=menuitemradio]") ?? [])];
+    const items = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled), [role=menuitemradio]:not(:disabled)") ?? [])];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     const go = (n: number) => items[(n + items.length) % items.length]?.focus();
     if (e.key === "Escape" || e.key === "Tab") {

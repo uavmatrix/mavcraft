@@ -23,7 +23,13 @@ import {
   inputLabel,
   joy,
   joyEnable,
+  stickMode,
+  STICK_MODES,
   useJoy,
+  useStickRoles,
+  VIRTUAL_AXIS_LABELS,
+  VIRTUAL_KEY,
+  withStickMode,
   type Action,
   type AxisCal,
   type ButtonBinding,
@@ -133,10 +139,12 @@ export function JoystickPage() {
   const devices = snap?.devices ?? [];
   const sysLabels = useMemo(() => {
     const m: Record<string, string> = {};
+    // The on-screen sticks have names even while they are not shown.
+    if (key === VIRTUAL_KEY) Object.assign(m, VIRTUAL_AXIS_LABELS);
     for (const i of [...(snap?.axes ?? []), ...(snap?.buttons ?? [])]) if (i.label) m[i.id] = i.label;
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveAxes, liveButtons]);
+  }, [liveAxes, liveButtons, key]);
   const label = (id: string) => (profile ? inputLabel(id, profile, sysLabels[id.replace(/[+-]$/, "")]) : id);
 
   return (
@@ -153,6 +161,7 @@ export function JoystickPage() {
       )}
       {profile && key && (
         <>
+          {key === VIRTUAL_KEY && <OnScreenOptions profile={profile} update={update} sending={!!status?.enabled} />}
           <div className="grid grid-cols-[minmax(260px,320px)_1fr] gap-3 px-3 items-start">
             <Inputs api={api} profile={profile} update={update} label={label} />
             <Channels api={api} profile={profile} update={update} label={label} />
@@ -162,6 +171,45 @@ export function JoystickPage() {
           <OutputSettings profile={profile} update={update} deviceKey={key} connected={!!status?.connected} />
         </>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- on-screen sticks
+
+/** Stick mode and throttle for the on-screen sticks (also in their right-click menu). */
+function OnScreenOptions({ profile, update, sending }: { profile: Profile; update: (fn: (p: Profile) => Profile) => void; sending: boolean }) {
+  const { t } = useTranslation();
+  const centre = useApp((s) => s.settings.virtualThrottleCentre);
+  const setSettings = useApp((s) => s.setSettings);
+  const roles = useStickRoles(profile.output);
+  const mode = stickMode(profile, roles);
+  return (
+    <div className="mx-3 mb-3 rounded-lg border border-line bg-panel p-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px]">
+      <p className="basis-full text-[11.5px] text-muted">{t("vjoy.setupHint")}</p>
+      <label className="flex items-center gap-2">
+        <span className="text-muted">{t("vjoy.stickMode")}</span>
+        <div className="seg" role="group" aria-label={t("vjoy.stickMode")}>
+          {STICK_MODES.map((m) => (
+            <button key={m} data-on={mode === m} disabled={sending} title={t(`vjoy.modeHelp.${m}`)} onClick={() => mode !== m && update((p) => withStickMode(p, m, roles))}>
+              {m}
+            </button>
+          ))}
+        </div>
+      </label>
+      <label className="flex items-center gap-2">
+        <span className="text-muted">{t("vjoy.throttle")}</span>
+        <div className="seg" role="group" aria-label={t("vjoy.throttle")}>
+          <button data-on={centre} disabled={sending} title={t("vjoy.throttleCentre")} onClick={() => setSettings({ virtualThrottleCentre: true })}>
+            {t("vjoy.throttleSpring")}
+          </button>
+          <button data-on={!centre} disabled={sending} title={t("vjoy.throttleHoldHelp")} onClick={() => setSettings({ virtualThrottleCentre: false })}>
+            {t("vjoy.throttleHold")}
+          </button>
+        </div>
+      </label>
+      {mode === null && <span className="text-[11px] text-dim">{t("vjoy.customMap")}</span>}
+      {sending && <span className="text-[11px] text-warn">{t("vjoy.releaseFirst")}</span>}
     </div>
   );
 }
@@ -190,7 +238,7 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
         {devices.map((d) => (
           <option key={d.key} value={d.key}>
             {d.name || d.key}
-            {d.connected ? "" : ` (${t("joystick.unplugged")})`}
+            {d.connected ? "" : ` (${d.key === VIRTUAL_KEY ? t("vjoy.notShown") : t("joystick.unplugged")})`}
           </option>
         ))}
       </select>
@@ -207,7 +255,9 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
           : st?.stopped && st.stopped !== "user"
             ? t(`joystick.stopped.${st.stopped}`)
             : st?.device && !st.connected
-              ? t("joystick.unplugged")
+              ? st.device === VIRTUAL_KEY
+                ? t("vjoy.notShown")
+                : t("joystick.unplugged")
               : t("joystick.off")}
       </span>
       <span className="flex-1" />

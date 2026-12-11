@@ -12,6 +12,7 @@
   "myId": "Este computador:",
   "copyMyId": "Copiar o Connect ID deste computador",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Ligação direta {{brand}} ({{id}})",
   "state": {
     "reaching": "A procurar o veículo…",
     "pending": "À espera de aprovação",
