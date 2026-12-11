@@ -631,7 +631,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
   }, [mission, selected, editable]);
 
-  const in3d = useMap3d((p) => (editable ? p.plan : p.fly));
+  // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
+  const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
   return (
     <div className={`absolute inset-0 ${in3d ? "mvx-3d-on" : ""}`}>
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
