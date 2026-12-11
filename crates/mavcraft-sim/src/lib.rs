@@ -1222,6 +1222,15 @@ fn tx_loop(
                     vz: (v.vd * 100.0) as i16,
                     hdg: (hdg * 100.0) as u16,
                 }));
+                // Standard atmosphere at the vehicle's height above sea level.
+                let amsl = v.home.2 + v.alt;
+                out.push(MavMessage::SCALED_PRESSURE(SCALED_PRESSURE_DATA {
+                    time_boot_ms: 0,
+                    press_abs: 1013.25 * (1.0 - amsl / 44_330.8).max(0.0).powf(5.255_88),
+                    press_diff: 0.0,
+                    temperature: 2_150,
+                    ..Default::default()
+                }));
                 out.push(MavMessage::VFR_HUD(VFR_HUD_DATA {
                     airspeed: gs,
                     groundspeed: gs,

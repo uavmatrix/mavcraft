@@ -296,6 +296,10 @@ export interface Telemetry {
   has_battery_temp: boolean;
   /** °C */
   battery_temp: number;
+  /** SCALED_PRESSURE static pressure, hPa; 0 until the vehicle sends it (older cores: missing). */
+  press_abs?: number;
+  /** Barometer temperature, °C. */
+  press_temp?: number;
   home_lat: number;
   home_lon: number;
   home_alt: number;
