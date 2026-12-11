@@ -87,23 +87,43 @@ jobs:
             printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=test\nkeyPassword=%s\n' "$dir/test.jks" "$pw" "$pw" > "$props"
             echo "Signed with the cached test key (not the release key)."
           fi
+      - name: Version
+        id: version
+        # The next release after the newest stable tag, as a test build:
+        # v0.2.20 -> 0.2.21-test.<run>. Android's versionCode grows with every
+        # run, so a newer test APK always installs over an older one.
+        run: |
+          last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          IFS=. read -r major minor patch <<< "${last:-0.1.0}"
+          patch=$((patch + 1))
+          version="$major.$minor.$patch-test.$GITHUB_RUN_NUMBER"
+          code=$(( (major * 10000 + minor * 100 + patch) * 1000 + GITHUB_RUN_NUMBER % 1000 ))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # Same places release.yml sets it: the workspace version (the app reads it) and package.json.
+          V="$version" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
+          (cd app && npm version "$version" --no-git-tag-version --allow-same-version >/dev/null)
+          cargo update --workspace
+          echo "Test build $version (versionCode $code)"
       - name: Build
         working-directory: app
+        env:
+          CODE: ${{ steps.version.outputs.code }}
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          npx tauri android build --apk --target aarch64
+          npx tauri android build --apk --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$CODE}}}"
       - name: Name the APK
         id: apk
         run: |
           f=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -v unsigned | head -1)
           [ -n "$f" ] || { find app/src-tauri/gen/android/app/build/outputs -name '*.apk'; echo "no signed APK"; exit 1; }
           mkdir -p dist-apk
-          cp "$f" "dist-apk/mavcraft-android-arm64-${GITHUB_SHA::7}.apk"
+          cp "$f" "dist-apk/mavcraft-${{ steps.version.outputs.version }}-android-arm64.apk"
           ls -la dist-apk
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: mavcraft-android-arm64-${{ github.sha }}
+          name: mavcraft-${{ steps.version.outputs.version }}-android-arm64
           if-no-files-found: error
           retention-days: 3
           compression-level: 0

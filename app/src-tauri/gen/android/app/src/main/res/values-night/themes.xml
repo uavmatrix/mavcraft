@@ -1,6 +1,12 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.mavcraft" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+    <!-- Dark from the first frame: the start screen and the time before the
+         web view draws use the app's own background, not a white flash. -->
+    <style name="Theme.mavcraft" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/mavcraft_primary</item>
+        <item name="android:windowBackground">@color/mavcraft_bg</item>
+        <item name="android:statusBarColor">@color/mavcraft_bg</item>
+        <item name="android:navigationBarColor">@color/mavcraft_bg</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/mavcraft_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@mipmap/ic_launcher_foreground</item>
     </style>
 </resources>
