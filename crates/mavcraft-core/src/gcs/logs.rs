@@ -528,7 +528,11 @@ impl Gcs {
                 _ => {}
             }
         }
+        // Heading source freshness follows log time, also when seeking feeds
+        // frames far faster than they were recorded.
+        self.inner.state.lock().unwrap().log_time_us = Some(t_us);
         self.on_message(hdr, msg, None);
+        self.inner.state.lock().unwrap().log_time_us = None;
     }
 
     /// Rebuild the vehicle state at `t_us`. Returns the next frame to play.

@@ -63,6 +63,7 @@ gps_hdop,dist_home_m,wp,wp_dist_m,vibe_x,vibe_y,vibe_z,rssi,remrssi"
         let Some((h, msg)) = log.decode(f) else {
             continue;
         };
+        st.log_time_us = Some(f.t_us);
         st.apply(h.sequence, &msg);
         if f.t_us < next {
             continue;

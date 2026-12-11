@@ -267,8 +267,13 @@ pub struct VehicleState {
     /// MISSION_CURRENT.mission_id (a checksum of the plan), when sent (PX4,
     /// newer ArduPilot); a change means the plan changed.
     mission_id: u32,
-    /// Which message set the heading last, and when (see `take_heading`).
-    heading_from: Option<(HeadingSrc, Instant)>,
+    /// When each heading source was last heard (µs on `heading_clock`),
+    /// indexed by `HeadingSrc`, whether or not it set the heading.
+    heading_seen: [Option<u64>; 3],
+    /// Recorded time (µs) of the message being applied, set while a log is
+    /// exported or replayed so source freshness follows log time, not how
+    /// fast the frames are fed. None for live telemetry (wall time).
+    pub(crate) log_time_us: Option<u64>,
 }
 
 /// Where the heading comes from, best first. ArduPilot and PX4 send the same
@@ -278,13 +283,13 @@ pub struct VehicleState {
 /// HUD tape and map icon spin.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 enum HeadingSrc {
-    VfrHud,
-    Attitude,
-    GlobalPosition,
+    VfrHud = 0,
+    Attitude = 1,
+    GlobalPosition = 2,
 }
 
 /// A better heading source stays in charge until it has been quiet this long.
-const HEADING_SRC_STALE: Duration = Duration::from_secs(3);
+const HEADING_SRC_STALE_US: u64 = 3_000_000;
 
 impl Default for VehicleState {
     fn default() -> Self {
@@ -347,21 +352,23 @@ impl VehicleState {
             mission_cmds: Vec::new(),
             nav_checked: None,
             mission_id: 0,
-            heading_from: None,
+            heading_seen: [None; 3],
+            log_time_us: None,
         }
     }
 
     /// Whether a heading from `src` may replace the current one: only when no
-    /// better source has been heard lately.
+    /// better source has been heard lately. Every valid message counts as
+    /// heard, also one that doesn't get to set the heading.
     fn take_heading(&mut self, src: HeadingSrc, now: Instant) -> bool {
-        let ok = match self.heading_from {
-            Some((best, at)) if best > src => now.saturating_duration_since(at) > HEADING_SRC_STALE,
-            _ => true,
-        };
-        if ok {
-            self.heading_from = Some((src, now));
-        }
-        ok
+        let now_us = self
+            .log_time_us
+            .unwrap_or_else(|| now.saturating_duration_since(self.opened).as_micros() as u64);
+        self.heading_seen[src as usize] = Some(now_us);
+        self.heading_seen[src as usize + 1..]
+            .iter()
+            .flatten()
+            .all(|&at| now_us.saturating_sub(at) > HEADING_SRC_STALE_US)
     }
 
     /// The vehicle now holds this flight plan (after an upload).
@@ -1026,6 +1033,50 @@ mod tests {
                 v.telemetry.heading
             );
         }
+        // GLOBAL_POSITION_INT goes quiet: ATTITUDE takes over after 3 s, and
+        // VFR_HUD still doesn't while ATTITUDE keeps coming (log time here).
+        let mut v = VehicleState::new();
+        let at = |v: &mut VehicleState, us: u64, m: MavMessage| {
+            v.log_time_us = Some(us);
+            v.apply(0, &m);
+        };
+        let att = |yaw: f32| {
+            MavMessage::ATTITUDE(ATTITUDE_DATA {
+                yaw,
+                ..Default::default()
+            })
+        };
+        let gpi = MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+            hdg: 9000,
+            ..Default::default()
+        });
+        let vfr = MavMessage::VFR_HUD(VFR_HUD_DATA {
+            heading: 10,
+            ..Default::default()
+        });
+        at(&mut v, 0, gpi);
+        at(&mut v, 2_950_000, att(1.0));
+        at(&mut v, 3_010_000, vfr.clone());
+        assert_eq!(
+            v.telemetry.heading, 90.0,
+            "GLOBAL_POSITION_INT still fresh-ish, ATTITUDE fresh"
+        );
+        at(&mut v, 3_100_000, att(1.0));
+        assert!(
+            (v.telemetry.heading - 57.2958).abs() < 0.01,
+            "ATTITUDE after 3 s"
+        );
+        at(&mut v, 3_200_000, vfr.clone());
+        assert!(
+            (v.telemetry.heading - 57.2958).abs() < 0.01,
+            "VFR_HUD while ATTITUDE is fresh"
+        );
+        at(&mut v, 6_300_000, vfr);
+        assert_eq!(
+            v.telemetry.heading, 10.0,
+            "VFR_HUD once nothing better is sent"
+        );
+
         // No hdg in GLOBAL_POSITION_INT (UINT16_MAX): ATTITUDE yaw still wins.
         let mut v = VehicleState::new();
         v.apply(
