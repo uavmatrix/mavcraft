@@ -30,6 +30,7 @@ pub mod link;
 pub mod livefields;
 pub mod logging;
 pub mod logs;
+mod mirror;
 pub mod mission;
 pub mod mission_resume;
 pub mod nmea;

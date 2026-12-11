@@ -150,7 +150,16 @@ pub(crate) struct Candidate {
     last_seen: Instant,
     /// Armed, by its last HEARTBEAT: its system id is never changed then.
     armed: bool,
+    /// First heard. A clash is shown only after [`CLASH_CHECK`]: by then a
+    /// second link to the same vehicle has been told apart from a clash.
+    first_seen: Instant,
+    /// The UI was told about this clash after its check.
+    announced: bool,
 }
+
+/// How long a new id clash waits before it is shown: time to find out that
+/// it is the same vehicle on a second link (see [`crate::mirror`]).
+const CLASH_CHECK: Duration = Duration::from_secs(3);
 
 /// A UAVcast direct link reaches exactly one drone, chosen by its Connect ID
 /// and approved on that drone, so a vehicle heard there joins the fleet
@@ -181,6 +190,8 @@ pub(crate) struct Fleet {
     ignored: BTreeSet<u8>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
     pub(crate) current_job: BTreeMap<u8, u64>,
+    /// Vehicles heard on more than one link (the same vehicle, not a clash).
+    mirrors: crate::mirror::Mirrors,
 }
 
 impl Fleet {
@@ -718,10 +729,36 @@ impl Gcs {
                     f.candidates.remove(&(sysid, src.id));
                 }
             }
+            // The same vehicle on a second link (UAVcast sending it both over
+            // its direct link and to a UDP destination here): not a clash.
+            if let MavMessage::ATTITUDE(a) = msg {
+                let own = f.vehicles.get(&sysid).map(|e| e.link_id);
+                let found =
+                    f.mirrors
+                        .on_attitude(sysid, hdr.component_id, src.id, a, Instant::now());
+                for other in found {
+                    let gone = if own == Some(other) {
+                        Some(src.id)
+                    } else if own == Some(src.id) {
+                        Some(other)
+                    } else {
+                        None
+                    };
+                    if let Some(gone) = gone {
+                        log::info!(target: "mavcraft::link",
+                            "vehicle {sysid}: the same vehicle on two links, not an id clash");
+                        if f.candidates.remove(&(sysid, gone)).is_some() {
+                            new_candidate = true;
+                        }
+                    }
+                }
+            }
             // A paired id heard on a different link than its own is not trusted:
             // it may be another vehicle with the same id. It shows as a candidate.
             let foreign = f.vehicles.get(&sysid).is_some_and(|e| {
-                e.link_id != src.id && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+                e.link_id != src.id
+                    && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+                    && !f.mirrors.same(sysid, e.link_id, src.id)
             });
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
@@ -751,8 +788,15 @@ impl Gcs {
                             conn: src.conn.clone(),
                             last_seen: Instant::now(),
                             armed: false,
+                            first_seen: Instant::now(),
+                            announced: false,
                         });
                         if fresh || c.last_seen.elapsed() > Duration::from_secs(30) {
+                            new_candidate = true;
+                        }
+                        // A clash after its check: show it now.
+                        if !c.announced && c.first_seen.elapsed() >= CLASH_CHECK {
+                            c.announced = true;
                             new_candidate = true;
                         }
                         c.last_seen = Instant::now();
@@ -1283,6 +1327,15 @@ impl Gcs {
             candidates: f
                 .candidates
                 .iter()
+                .filter(|((sysid, link_id), c)| {
+                    // A clash still being checked (maybe the same vehicle on a
+                    // second link) isn't shown yet.
+                    let own = f.vehicles.get(sysid).map(|e| e.link_id);
+                    let clash = own.is_some_and(|l| l != *link_id);
+                    // The same vehicle as the one in the fleet: not a clash.
+                    let mirror = own.is_some_and(|l| clash && f.mirrors.same(*sysid, l, *link_id));
+                    !mirror && (!clash || c.first_seen.elapsed() >= CLASH_CHECK)
+                })
                 .map(|((sysid, link_id), c)| {
                     let clash = f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id);
                     PairCandidate {
