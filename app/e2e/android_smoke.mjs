@@ -40,12 +40,21 @@ ws.onmessage = (ev) => {
     m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result);
   }
 };
-const send = (method, params = {}) =>
+/** One CDP call; gives up after `ms` so a lost answer (page reloaded, WebView busy) can't hang the run. */
+const send = (method, params = {}, ms = 20000) =>
   new Promise((res, rej) => {
     const id = nextId++;
-    waiting.set(id, { res, rej });
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      rej(new Error(`CDP ${method} timed out after ${ms} ms`));
+    }, ms);
+    waiting.set(id, {
+      res: (v) => (clearTimeout(timer), res(v)),
+      rej: (e) => (clearTimeout(timer), rej(e)),
+    });
     ws.send(JSON.stringify({ id, method, params }));
   });
+ws.onclose = () => console.log("CDP socket closed");
 await send("Page.enable");
 await send("Runtime.enable");
 /** Evaluate `fn(arg)` in the page and return its (awaited) JSON value. */
@@ -82,8 +91,11 @@ const invoke = (cmd, args) =>
         (e) => ({ ok: false, e }),
       ),
     [cmd, args ?? {}],
-  );
-const shot = (name) => page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log("screenshot failed", e.message));
+  ).catch((e) => ({ ok: false, e: { code: "cdp", detail: e.message } }));
+const shot = (name) => {
+  console.log(`screenshot ${name}`);
+  return page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log("screenshot failed", e.message));
+};
 
 await page.waitForSelector("[data-fly-view]", { timeout: 60000 });
 const mobile = await page.evaluate(() => document.documentElement.hasAttribute("data-mobile"));
@@ -96,7 +108,9 @@ step("connect tcp:10.0.2.2:5760", conn.ok, conn.ok ? undefined : conn.e);
 let heard = false;
 for (let i = 0; i < 60 && !heard; i++) {
   await sleep(1000);
-  heard = await page.evaluate(() => /STABILIZE|LOITER|GUIDED|ALT_HOLD/.test(document.body.innerText));
+  heard = await page
+    .evaluate(() => /STABILIZE|LOITER|GUIDED|ALT_HOLD|Stabilize|Loiter|Guided/.test(document.body.innerText))
+    .catch((e) => (console.log("check failed:", e.message), false));
 }
 step("vehicle heard (mode shown in top bar)", heard);
 await shot("2-connected");

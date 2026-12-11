@@ -35,4 +35,8 @@ done
 adb forward tcp:9222 "localabstract:$SOCK"
 for _ in $(seq 1 30); do curl -sf http://127.0.0.1:9222/json/version >/dev/null && break; sleep 2; done
 
-timeout 900 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT"
+rc=0
+timeout 600 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT" || rc=$?
+# The artifact is hard to reach from some places: the app's own log lines go to the job log too.
+grep -iE "mavcraft|RustStdoutStderr|chromium.*(error|fatal)|AndroidRuntime" "$OUT/logcat.txt" | tail -80 || true
+exit $rc
