@@ -23,7 +23,7 @@ import { fmtNum, unitOf } from "../../lib/units";
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
 
-export default function Map3D({ editable }: { editable: boolean }) {
+export default function Map3D({ editable, windowed = false }: { editable: boolean; windowed?: boolean }) {
   const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
   const credits = useRef<HTMLDivElement>(null);
@@ -222,8 +222,9 @@ export default function Map3D({ editable }: { editable: boolean }) {
   const worst = legs.length ? legs.reduce((a, b) => (b.clearance < a.clearance ? b : a)) : null;
   const openDrawer = () => useApp.getState().set({ drawer: "map" });
   return (
-    <div className="absolute inset-0 z-[450] bg-[#1c2420]">
-      <div ref={el} className="mvx-3d absolute inset-0" />
+    <div className="absolute inset-0 z-[450]">
+      {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
+      <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
       {problem && (
         <button className="btn absolute start-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
           <KeyRound size={13} className="text-warn" />
