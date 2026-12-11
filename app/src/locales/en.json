@@ -1274,7 +1274,8 @@
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
-      "rtk": "RTK corrections"
+      "rtk": "RTK corrections",
+      "sub": "Sub"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1526,7 +1527,8 @@
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
-      "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential"
+      "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
+      "sub": "sub rov underwater lights gain leak depth buttons ardusub"
     },
     "px4": {
       "unassigned": "Unassigned",
@@ -3933,7 +3935,8 @@
       "ok": "Send"
     },
     "satelliteNote": "This goes over the satellite link: the answer can take up to a minute.",
-    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now."
+    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now.",
+    "depthJump": "Move the depth target from {{from}} m to {{to}} m?"
   },
   "licences": {
     "open": "Licences",
@@ -4672,5 +4675,119 @@
     "useVehicleSpeed": "Use vehicle speed ({{speed}})",
     "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter.",
     "terrainGuessed": "No elevation data for the terrain-frame heights yet: they are counted as heights over home."
+  },
+  "sub": {
+    "hud": {
+      "depth": "DEPTH",
+      "bottom": "BOTTOM",
+      "aboveBottom": "above bottom",
+      "camTilt": "TILT"
+    },
+    "mode": {
+      "title": "Mode",
+      "MANUAL": "Manual",
+      "STABILIZE": "Stabilize",
+      "ACRO": "Acro",
+      "ALT_HOLD": "Depth hold",
+      "POSHOLD": "Pos hold",
+      "SURFTRAK": "Surftrak",
+      "SURFACE": "Surface",
+      "GUIDED": "Guided",
+      "AUTO": "Auto",
+      "CIRCLE": "Circle",
+      "MOTOR_DETECT": "Motor detect"
+    },
+    "lights": "Lights",
+    "gain": "Gain",
+    "water": "Water",
+    "dimmer": "Dimmer",
+    "brighter": "Brighter",
+    "gainUp": "More gain",
+    "gainDown": "Less gain",
+    "modes": "Modes",
+    "leakSensor": "Leak",
+    "wet": "WET",
+    "dry": "Dry",
+    "tether": "Tether",
+    "turns": "{{n}} turns",
+    "inside": "Inside",
+    "dive": "Dive",
+    "noSub": "No sub connected",
+    "last5": "Last 5 min",
+    "shallower": "Shallower",
+    "deeper": "Deeper",
+    "graphDepth": "Depth",
+    "graphTarget": "Target",
+    "graphBottom": "Bottom",
+    "camTilt": "Camera tilt",
+    "centre": "Centre",
+    "leak": "Leak",
+    "pressure": "Pressure",
+    "removeDive": "Remove Dive card",
+    "diveOpen": "Dive card",
+    "diveHint": "Depth, lights, camera tilt and modes for a sub",
+    "paletteAdd": "Add Dive card",
+    "leakBanner": "LEAK DETECTED",
+    "leakAgo": "last report {{t}} ago",
+    "motorsRunning": "motors still running",
+    "surfacing": "surfacing",
+    "surfaceNow": "Surface now",
+    "mute": "Mute",
+    "button": {
+      "lights1_brighter": "Lights 1 brighter",
+      "lights1_dimmer": "Lights 1 dimmer",
+      "lights2_brighter": "Lights 2 brighter",
+      "lights2_dimmer": "Lights 2 dimmer",
+      "gain_inc": "Gain up",
+      "gain_dec": "Gain down",
+      "mount_center": "Camera centre",
+      "input_hold_set": "Input hold"
+    },
+    "setup": {
+      "buttons": "Buttons MavCraft presses",
+      "buttonsLead": "ArduSub changes lights, gain and camera centre only through joystick buttons. MavCraft presses these buttons for you, so each function needs a button.",
+      "none": "Not mapped",
+      "buttonN": "Button {{n}}",
+      "mapFree": "Map free buttons",
+      "mapFreeHelp": "Assigns unused buttons (highest first) to the functions that have none.",
+      "mapped": "Mapped {{n}} buttons",
+      "lightsGain": "Lights and gain",
+      "lightsOut": "Lights {{n}} output",
+      "output": "Output",
+      "noOutput": "No servo output set to lights",
+      "lightsSteps": "Lights steps",
+      "lightsStepsHelp": "How many presses from off to full brightness.",
+      "gainDefault": "Gain at start",
+      "gainMin": "Lowest gain",
+      "gainMax": "Highest gain",
+      "gainSteps": "Gain steps",
+      "leak": "Leak detector",
+      "leakLead": "A wet leak sensor raises a red alarm in MavCraft and can surface the sub.",
+      "leakType": "Sensor type",
+      "leakTypes": {
+        "-1": "None",
+        "0": "Digital",
+        "1": "Analog"
+      },
+      "leakPin": "Pin",
+      "leakPinHelp": "Board pin the probe is wired to.",
+      "leakLogic": "Wet when",
+      "leakLogics": {
+        "0": "Pin is low",
+        "1": "Pin is high"
+      },
+      "leakAction": "On leak",
+      "leakActions": {
+        "0": "Do nothing",
+        "1": "Warn only",
+        "2": "Warn and surface"
+      },
+      "depth": "Depth sensor",
+      "depthSensor": "Sensor",
+      "depthOk": "Depth sensor reporting",
+      "depthNone": "No external depth sensor seen",
+      "surfaceDepth": "Surface depth",
+      "surfaceDepthHelp": "Depth (cm, negative) below which the sub counts as under water."
+    }
   }
 }

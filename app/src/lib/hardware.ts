@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "transponder", "remoteid", "osd", "can"] as const;
+export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "sub", "transponder", "remoteid", "osd", "can"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -41,7 +41,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       case "can":
       case "serial":
         return false;
-      // PX4 maps outputs on its Actuators page; it has no compassmot or AP_OSD.
+      // PX4 maps outputs on its Actuators page; it has no compassmot or AP_OSD,
+      // and no submarine firmware.
+      case "sub":
       case "servos":
       case "osd":
       case "compassmot":
@@ -65,6 +67,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return has("FLOW_TYPE");
     case "gimbal":
       return has("MNT1_TYPE");
+    case "sub":
+      // ArduSub's joystick buttons, lights and leak probe.
+      return cls === "sub" && has("JS_GAIN_DEFAULT");
     case "transponder":
       return has("ADSB_TYPE");
     case "remoteid":
@@ -154,6 +159,11 @@ export function servoChannels(p: Params): number[] {
   const out: number[] = [];
   for (let n = 1; n <= 32; n++) if (p[`SERVO${n}_FUNCTION`] !== undefined) out.push(n);
   return out;
+}
+
+/** Outputs (1-based) whose SERVOn_FUNCTION is `fn`. */
+export function outputsWith(p: Params, fn: number): number[] {
+  return servoChannels(p).filter((n) => p[`SERVO${n}_FUNCTION`]?.value === fn);
 }
 
 /** Position of `v` µs on a bar from `lo` to `hi`, 0..100. */

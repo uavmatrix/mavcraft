@@ -187,6 +187,9 @@ pub struct Telemetry {
     /// HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2.
     pub hl_failures: u16,
 
+    /// ArduSub: depth, water, lights, camera tilt, gain, leak (see `sub.rs`).
+    pub sub: crate::sub::SubTelemetry,
+
     /// Increments every time a message updates the state.
     pub seq: u64,
 }
@@ -423,6 +426,8 @@ impl VehicleState {
         fin(&mut t.cpu_load);
         fin(&mut t.link_msgs_per_s);
         fin(&mut t.link_loss_pct);
+        let now = self.elapsed_ms();
+        t.sub.tick(&t.mode, t.has_nav, now);
         t
     }
 
@@ -436,7 +441,14 @@ impl VehicleState {
         self.telemetry.seq += 1;
     }
 
-    /// Apply one message from the vehicle. Returns a new status text if there is one.
+    /// A gimbal's own report (from its component, not the autopilot's):
+    /// only the sub's camera angle takes it.
+    pub(crate) fn apply_gimbal(&mut self, msg: &MavMessage) {
+        let now_ms = self.elapsed_ms();
+        let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
+    }
+
     /// Add a message to the list. PX4 sends much of its news both as
     /// STATUSTEXT and as an event (whose text may have the failing checks
     /// appended, and which carries a description): within two seconds the
@@ -468,11 +480,14 @@ impl VehicleState {
         Pushed::Added(st)
     }
 
+    /// Apply one message from the vehicle. Returns a new status text if there is one.
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
         self.stats.on_packet(seq, now);
         self.latest.insert(msg);
+        let now_ms = self.elapsed_ms();
         let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
         t.seq += 1;
         match msg {
             MavMessage::HEARTBEAT(h) => {

@@ -430,7 +430,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive";
 
 export interface GadgetCfg {
   id: string;

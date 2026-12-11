@@ -6,8 +6,9 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plus, Radar, Settings2, X } from "lucide-react";
+import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
+import { subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
@@ -27,12 +28,13 @@ import { PayloadPanel, type PayloadMenuAt } from "./PayloadPanel";
 import { PAYLOAD_SIZE } from "../lib/payload";
 import { ProximityRadar, type RadarMenuAt } from "./ProximityRadar";
 import { RADAR_SIZE } from "../lib/proximity";
+import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
 import { BATTERY_SIZE } from "../lib/battery";
 import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -74,7 +76,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
@@ -112,6 +114,16 @@ export function addProximityRadar() {
     return;
   }
   addGadget("proximity", "");
+}
+
+/** The ArduSub Dive card; one per surface is enough. */
+export function addDiveCard() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "dive" && g.board === BOARD)) {
+    s.toast("info", i18n.t("sub.diveOpen"));
+    return;
+  }
+  addGadget("dive", "");
 }
 
 /** Raw MAVLink fields have no known range: start dials and bars around the current value. */
@@ -231,6 +243,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [quickMenu, setQuickMenu] = useState<QuickMenuAt | null>(null);
   const [payloadMenu, setPayloadMenu] = useState<PayloadMenuAt | null>(null);
   const [radarMenu, setRadarMenu] = useState<RadarMenuAt | null>(null);
+  const [diveMenu, setDiveMenu] = useState<DiveMenuAt | null>(null);
   const [batteryMenu, setBatteryMenu] = useState<BatteryMenuAt | null>(null);
   // Quick values: which value the picker replaces (-1 adds one).
   const [quickPick, setQuickPick] = useState<number | null>(null);
@@ -238,6 +251,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const isQuick = g.kind === "quick";
   const isPayload = g.kind === "payload";
   const isRadar = g.kind === "proximity";
+  const isDive = g.kind === "dive";
   const isBattery = g.kind === "battery";
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
   const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
@@ -270,7 +284,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     },
     setCols: (c) => updateGadget(g.id, withFields(g, g.fields ?? [], c)),
   };
-  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : setMenu(at));
+  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : isDive ? setDiveMenu(at) : setMenu(at));
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -284,7 +298,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       const a = box.current!.getBoundingClientRect();
       menuAt({ x: a.left + 8, y: a.top + 8 });
     } else if (e.key === "Delete") removeGadget(g.id);
-    else if (e.key === "Enter" && !isPayload && !isRadar && !isBattery) setEditing(true);
+    else if (e.key === "Enter" && !isPayload && !isRadar && !isBattery && !isDive) setEditing(true);
     else return;
     e.preventDefault();
   };
@@ -312,9 +326,9 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           y: Math.max(0, Math.min(parent.clientHeight - s0.h, s0.y + dy)),
         };
       } else {
-        const w = Math.max(isPayload ? 260 : isRadar ? 160 : isBattery ? 200 : 90, s0.w + dx);
-        // The payload panel's height follows what it shows.
-        const h = square ? w : isRadar ? radarH(w) : isPayload ? s0.h : Math.max(isBattery ? 120 : 52, s0.h + dy);
+        const w = Math.max(isPayload || isDive ? 260 : isRadar ? 160 : isBattery ? 200 : 90, s0.w + dx);
+        // The payload panel's height follows what it shows; the Dive card's needs its room.
+        const h = square ? w : isRadar ? radarH(w) : isPayload ? s0.h : isDive ? Math.max(DIVE_SIZE.h, s0.h + dy) : Math.max(isBattery ? 120 : 52, s0.h + dy);
         cur = { ...s0, w, h };
       }
       setLive2(cur);
@@ -335,7 +349,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     <div
       ref={box}
       tabIndex={0}
-      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isDive ? t("sub.dive") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
       className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
@@ -353,6 +367,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         )}
         {isPayload && <PayloadPanel g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
         {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
+        {isDive && <DiveCard g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }} menu={diveMenu} setMenu={setDiveMenu} returnFocus={() => box.current?.focus()} />}
         {isBattery && <BatteryGadget g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={batteryMenu} setMenu={setBatteryMenu} returnFocus={() => box.current?.focus()} />}
         {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
         {isPanel && (
@@ -377,7 +392,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         <button
           className="hover:text-fg"
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : isRadar ? setRadarMenu({ x: e.clientX, y: e.clientY + 8 }) : isBattery ? setBatteryMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
+          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : isRadar ? setRadarMenu({ x: e.clientX, y: e.clientY + 8 }) : isBattery ? setBatteryMenu({ x: e.clientX, y: e.clientY + 8 }) : isDive ? setDiveMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
           title={t("gadget.settings")}
         >
           <Settings2 size={11} />
@@ -398,7 +413,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           onPointerDown={(e) => start(e, "size")}
         />
       )}
-      {editing && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && (
+      {editing && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && !isDive && (
         <GadgetSettings
           g={g}
           anchor={box}
@@ -1028,6 +1043,8 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
   const ref = useRef<HTMLDivElement>(null);
+  // The Dive card is offered when the vehicle is a sub.
+  const isSubNow = useApp((s) => !!subOf(s.t));
   useBlocker("addGadget", ref);
   useEffect(() => {
     if (!open) return;
@@ -1095,6 +1112,21 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
               <span className="block text-[10.5px] text-dim truncate">{t("battery.addHint")}</span>
             </span>
           </button>
+          {isSubNow && (
+            <button
+              className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+              onClick={() => {
+                addDiveCard();
+                setOpen(false);
+              }}
+            >
+              <Waves size={14} className="text-primary shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block">{t("sub.dive")}</span>
+                <span className="block text-[10.5px] text-dim truncate">{t("sub.diveHint")}</span>
+              </span>
+            </button>
+          )}
           <PanelTemplateList
             onOpen={(tpl) => {
               addGadget("buttons", "", NaN, panelFrom(tpl));

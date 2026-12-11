@@ -27,8 +27,11 @@ import { startLoiterBridge } from "./lib/loiterRadius";
 import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
+import { startSubWatch } from "./lib/sub";
 
 startUiScale();
+// A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.
+if (POPOUT) startSubWatch(false);
 
 // Which window this is comes from the URL hash it was opened with (lib/popout.ts):
 // `#video=<url>`, `#hud`, `#map`, `#gadgets=<id>`, `#page=<view>:<page>`, or none for the main window.

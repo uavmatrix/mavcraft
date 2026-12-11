@@ -353,8 +353,51 @@ export interface Telemetry {
   /** Relays switched on and relays configured, one bit per instance (RELAY_STATUS). */
   relay_on: number;
   relay_present: number;
+  /** ArduSub's own readouts (empty on other vehicles). */
+  sub?: SubTelemetry;
   seq: number;
 }
+
+/** ArduSub: depth (m, positive down), water, bottom, lights, tilt, gain, leak. */
+export interface SubTelemetry {
+  depth: number;
+  has_depth: boolean;
+  /** The depth Depth hold holds, when `has_target`. */
+  target_depth: number;
+  has_target: boolean;
+  /** Distance to the bottom from a downward rangefinder, m. */
+  bottom: number;
+  has_bottom: boolean;
+  bottom_max: number;
+  /** Surftrak's range above the bottom, m (0 or less = none). */
+  rf_target: number;
+  water_temp: number;
+  /** Absolute water pressure, bar. */
+  water_pressure: number;
+  has_water: boolean;
+  inside_temp: number;
+  has_inside: boolean;
+  /** ArduSub's named values (lights, gain, tether) arrive. */
+  has_info: boolean;
+  cam_tilt: number;
+  /** Camera tilt in degrees (down negative), from the mount's own report. */
+  cam_pitch: number;
+  has_cam_pitch: boolean;
+  /** 0..1 */
+  lights1: number;
+  lights2: number;
+  pilot_gain: number;
+  tether_turns: number;
+  input_hold: boolean;
+  leak: boolean;
+  leak_since_ms: number;
+  leak_last_ms: number;
+  /** Since the probe last reported water, ms. */
+  leak_age_ms: number;
+}
+
+/** ArduSub joystick-button functions a screen control presses. */
+export type SubButton = "lights1_brighter" | "lights1_dimmer" | "lights2_brighter" | "lights2_dimmer" | "gain_inc" | "gain_dec" | "mount_center" | "input_hold_set";
 
 export interface VideoSource {
   url: string;
@@ -1381,6 +1424,12 @@ export const core = {
   auxFunction: (fn: number, position: 0 | 1 | 2) => invoke<void>("aux_function", { function: fn, position }),
   // Gimbal and camera
   /** The active vehicle's gimbals and cameras; the first call starts looking for them. */
+  /** Press the sub's button for a screen control; returns the button number. */
+  subButton: (button: SubButton) => invoke<number>("sub_button", { button }),
+  subButtonMap: () => invoke<[SubButton, number | null][]>("sub_button_map"),
+  subMapButtons: () => invoke<[number, SubButton][]>("sub_map_buttons"),
+  /** The depth Depth hold holds, m (ALT_HOLD only; about a metre from the sub at a time). */
+  subSetDepth: (depth: number) => invoke<void>("sub_set_depth", { depth }),
   payload: () => invoke<PayloadView>("payload_state"),
   payloadSearch: () => invoke<void>("payload_search"),
   /** Proximity sectors and avoidance; while polled the vehicle sends them at 5 Hz. */
