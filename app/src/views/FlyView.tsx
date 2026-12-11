@@ -178,8 +178,8 @@ export function FlyView() {
       {/* Phone: no gadgets over the view; the HUD and the top bar carry the numbers. */}
       {!isPhone && <GadgetLayer />}
       {!isMobile && <MapWindowButton />}
-      {/* Phone: the in-flight buttons only while armed. */}
-      {!replaying && (!isPhone || armed) && <FlightStrip />}
+      {/* Desktop: the in-flight buttons sit in the top bar (FlightBar). Phone: on the map, only while armed. */}
+      {!replaying && isPhone && armed && <FlightStrip />}
       {!isPhone && <AddGadgetButton beside />}
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}

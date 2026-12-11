@@ -4526,6 +4526,57 @@
     "loiterHover": "Hovering in {{mode}}: applies once it flies as a plane",
     "loiterRestoring": "Old radius goes back on disarm"
   },
+  "flightBar": {
+    "edit": "Edit flight controls",
+    "editHint": "Click to change what it does, drag to move",
+    "editButton": "Edit flight control",
+    "add": "Add",
+    "remove": "Remove from the bar",
+    "inFlight": "In-flight controls",
+    "showGroup": "Show flight controls",
+    "show": {
+      "always": "Always",
+      "armed": "Only while armed",
+      "flying": "Only while flying"
+    },
+    "showShort": {
+      "always": "Always",
+      "armed": "Armed",
+      "flying": "Flying"
+    },
+    "showButton": "Show",
+    "labels": "Labels",
+    "labelsOpt": {
+      "auto": "When there is room",
+      "on": "Always",
+      "off": "Icons only"
+    },
+    "reset": "Reset for {{group}}",
+    "group": {
+      "copter": "copters",
+      "plane": "planes",
+      "vtol": "VTOL planes",
+      "rover": "rovers and boats",
+      "sub": "subs",
+      "other": "other vehicles"
+    },
+    "press": "Click",
+    "pressPicker": "Opens picker",
+    "pressStep": "Steps",
+    "step": "Step",
+    "stepInput": "Step ({{unit}})",
+    "stepAltUnit": "{{unit}} up (minus for down)",
+    "stepSpeedUnit": "{{unit}} faster (minus for slower)",
+    "stepHelp": "Change by {{step}} from now",
+    "tooLow": "That would take it below 1 m above home",
+    "about": {
+      "pause": "Stops where it is; turns into Continue while paused.",
+      "alt": "Climbs or descends where it is, then holds.",
+      "speed": "Changes the speed it flies or drives at.",
+      "loiter": "The radius planes circle at. Shows on planes only.",
+      "abortLanding": "Go-around. Shows only while landing in a mission."
+    }
+  },
   "highLatency": {
     "menu": "High latency link (satellite)",
     "menuHint": "For a satellite modem or a slow backup link: only commands go out on it, and the vehicle sends a short update every few seconds while its main link is lost.",
