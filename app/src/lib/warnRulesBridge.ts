@@ -9,6 +9,7 @@ import { field, fieldLabel, fmtValue, MAV, mavValues } from "./fields";
 import { fleetLive, vehicleName } from "./fleet";
 import { useLogs } from "./logs";
 import { isMuted, useMessageLog } from "./messageLog";
+import { findSilence } from "./silence";
 import { beep, say } from "./speech";
 import { live, useApp } from "./store";
 import { toDisplay } from "./units";
@@ -95,14 +96,16 @@ export function fire(f: Firing) {
   const fleet = fleetLive.vehicles.length > 1 || r.vehicle !== "active";
   const text = firingText(r, fleet ? vehicleName(f.sysid) : null);
   if (isMuted(text)) return;
-  if (r.tone && r.severity !== "info") beep(r.severity);
-  if (r.speak) say(text, r.severity === "crit");
+  // Silenced for a while: still listed, no tone or speech.
+  const quiet = !!findSilence(text, f.sysid);
+  if (!quiet && r.tone && r.severity !== "info") beep(r.severity);
+  if (!quiet && r.speak) say(text, r.severity === "crit");
   if (r.message) {
     const kind = SEVERITY_TOAST[r.severity];
     // Info is below what the panel collects on its own, so add its row here.
     const item = r.severity === "info" ? useMessageLog.getState().add({ severity: SEVERITY_MAV.info, text, source: "alert", sysid: f.sysid }).id : undefined;
     useApp.getState().toast(kind, text, { source: "alert", sysid: f.sysid, item });
-    shareToast(kind, text);
+    if (!quiet) shareToast(kind, text);
   }
 }
 

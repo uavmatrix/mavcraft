@@ -93,7 +93,8 @@ export function popAutopilot(m: StatusText) {
   const text = m.from ? m.from.text : m.text;
   if (isMuted(text)) return;
   const kind = m.severity <= 3 ? "error" : m.severity === 4 ? "warn" : "info";
-  s.toast(kind, m.text, { item: logItemFor(m)?.id, popupFrom: useMessagePrefs.getState().autopilotPopupFrom });
+  const it = logItemFor(m);
+  s.toast(kind, m.text, { item: it?.id, popupFrom: useMessagePrefs.getState().autopilotPopupFrom, raw: text, sysid: it?.sysid ?? m.from?.sysid ?? null, severity: m.severity });
 }
 
 let profileTurn = 0;
