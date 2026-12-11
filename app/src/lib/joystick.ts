@@ -9,12 +9,19 @@ import { inTauri } from "./core";
 import { errorText } from "./actions";
 import { useApp } from "./store";
 import { paramValue } from "./paramNames";
+import { useFleet, vehicleName } from "./fleet";
 
 export const CHANNELS = 18;
 
 export type OutputMode = "auto" | "rc_override" | "manual_control";
 export type FocusPolicy = "neutral" | "hold" | "release";
-export type StopReason = "user" | "button" | "device_lost" | "link_lost" | "replay" | "shutdown";
+export type StopReason = "user" | "button" | "device_lost" | "link_lost" | "vehicle_changed" | "replay" | "shutdown";
+
+/** Why the joystick, moved to a newly active vehicle, doesn't drive it yet. */
+export interface JoyWait {
+  code: "armed_needs_confirm" | "sticks_off" | "throttle_high" | "unsupported_vehicle" | "my_gcs" | string;
+  detail?: number | null;
+}
 
 export type Source =
   | { type: "none" }
@@ -113,6 +120,10 @@ export interface JoyStatus {
   focus_paused: boolean;
   stopped: StopReason | null;
   error: string | null;
+  /** System id of the vehicle the joystick drives (or waits to drive). Absent from older cores. */
+  vehicle?: number | null;
+  /** Set while on but waiting before driving the vehicle it moved to. */
+  waiting?: JoyWait | null;
 }
 
 export interface InputView {
@@ -194,6 +205,8 @@ export async function startJoyBridge() {
         app.toast(status.stopped === "button" ? "warn" : "error", t(`joystick.stopped.${status.stopped}`));
       }
       if (!was?.enabled && status.enabled) app.toast("ok", t("joystick.started"));
+      const note = handoverNote(was, status);
+      if (note) app.toast(note.tone, note.text);
     } else if (!e.ok) {
       app.toast("error", `${actionLabel(e.action)}: ${errorText({ code: e.code ?? "io", detail: e.detail })}`);
     }
@@ -203,6 +216,36 @@ export async function startJoyBridge() {
   } catch {
     /* not available */
   }
+}
+
+/** Why the joystick waits before driving `vehicle`, as a short phrase. */
+export function joyWaitText(w: JoyWait, vehicle: number | null | undefined): string {
+  const name = vehicle ? vehicleName(vehicle) : t("fleet.vehicle");
+  return t(`joystick.wait.${w.code}`, { name, id: w.detail ?? "?", defaultValue: t("joystick.wait.other") });
+}
+
+/**
+ * What to tell the user when the joystick moved to another vehicle (the active
+ * vehicle changed) or, after waiting, started driving it. Null when nothing
+ * changed. `armedOf` says whether a fleet vehicle is armed.
+ */
+export function handoverNote(
+  was: JoyStatus | null | undefined,
+  now: JoyStatus,
+  armedOf: (sysid: number) => boolean = (id) => !!useFleet.getState().vehicles.find((v) => v.sysid === id)?.armed,
+): { tone: "ok" | "warn"; text: string } | null {
+  if (!was?.enabled || !now.enabled || !now.vehicle) return null;
+  const name = vehicleName(now.vehicle);
+  if (was.vehicle && was.vehicle !== now.vehicle) {
+    // The one it left goes back to its RC transmitter: worth saying when it is flying.
+    const left = !was.waiting && armedOf(was.vehicle) ? ` ${t("joystick.handover.left", { name: vehicleName(was.vehicle) })}` : "";
+    const text = now.waiting
+      ? t("joystick.handover.waiting", { name, why: joyWaitText(now.waiting, now.vehicle) })
+      : t("joystick.handover.now", { name });
+    return { tone: now.waiting || left ? "warn" : "ok", text: text + left };
+  }
+  if (was.vehicle === now.vehicle && was.waiting && !now.waiting) return { tone: "ok", text: t("joystick.handover.now", { name }) };
+  return null;
 }
 
 /** Enable (the selected device, or the on-screen sticks), or ask for confirmation first when the vehicle is armed. */

@@ -2548,7 +2548,7 @@
       "user": "parado",
       "button": "Joystick parado pelo seu botão",
       "device_lost": "Joystick desconectado: o controle voltou para o transmissor RC",
-      "link_lost": "Link alterado: joystick parado",
+      "link_lost": "Ligação fechada: joystick parado",
       "replay": "Reprodução iniciada: joystick parado",
       "shutdown": "app fechado"
     },
@@ -2685,6 +2685,24 @@
       "rate": "Velocidade",
       "rateValue": "{{n}}°/s com o stick no máximo",
       "clash": "{{axes}} também controla um canal RC. Defina esse canal como nenhum, ou o stick também moverá o veículo."
+    },
+    "chipTitleVehicle": "O joystick controla {{name}}: clique para a página Joystick",
+    "chipWaiting": "Joystick ligado, ainda sem controlar: {{why}}",
+    "chipWaitShort": "aguardando",
+    "drives": "controla {{name}}",
+    "openPage": "Página Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} está armado. Deslize para assumir o controle",
+      "sticks_off": "centralize os sticks para controlar {{name}}",
+      "throttle_high": "coloque o acelerador em baixo ou no centro para controlar {{name}}",
+      "unsupported_vehicle": "o tipo de {{name}} é desconhecido, por isso não pode ser controlado",
+      "my_gcs": "{{name}} só aceita RC override do ID de estação {{id}} (SYSID_MYGCS)",
+      "other": "ainda não pode controlar {{name}}"
+    },
+    "handover": {
+      "now": "O joystick agora controla {{name}}",
+      "waiting": "Joystick passou para {{name}}: {{why}}",
+      "left": "{{name}} volta ao seu rádio RC."
     }
   },
   "groundStation": {

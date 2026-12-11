@@ -9,10 +9,15 @@
 //!   centred, and an explicit confirmation if the vehicle is already armed.
 //! * Unplugging the device, closing or changing the link, or starting a log
 //!   replay stops output and hands control back to the RC transmitter.
+//! * Making another fleet vehicle active moves the joystick to it: the vehicle
+//!   it drove gets its overrides released, and nothing is sent to the new one
+//!   until its type is supported, the sticks are centred (throttle low or
+//!   centred) and, if it is armed, the user confirmed taking it over (not
+//!   needed again for a vehicle the joystick was flying when it left it).
 //! * Where the device can't be read without focus (Windows), output follows
 //!   the profile's focus policy while no app window has focus.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -59,6 +64,9 @@ pub enum JoyError {
     Replaying,
     #[error("throttle is not low or centred")]
     ThrottleHigh,
+    /// Handing over to another vehicle: roll, pitch or yaw is not centred.
+    #[error("centre the sticks first")]
+    SticksOff,
     #[error("the vehicle is armed: confirm to take control")]
     ArmedNeedsConfirm,
     /// ArduPilot only accepts RC overrides from the GCS with system id SYSID_MYGCS.
@@ -93,6 +101,11 @@ pub struct Status {
     pub focus_paused: bool,
     /// Why output last stopped, until it is enabled again.
     pub stopped: Option<StopReason>,
+    /// The system id of the vehicle the joystick drives (or waits to drive).
+    pub vehicle: Option<u8>,
+    /// Set while the joystick is on but waits before driving the vehicle it
+    /// moved to (the active vehicle changed): why nothing is sent yet.
+    pub waiting: Option<JoyError>,
     /// Set when the system's joystick support could not start.
     pub error: Option<String>,
 }
@@ -154,6 +167,14 @@ struct Session {
     output: OutputMode,
     /// Last values sent, for holding while unfocused.
     last: [Option<f32>; CHANNELS],
+    /// The vehicle was armed on the last tick output went to it.
+    armed: bool,
+    /// Moved to this vehicle but not sending to it yet, and why.
+    waiting: Option<JoyError>,
+    /// Armed vehicles the user is flying with the joystick: taken over with
+    /// a confirmation, or left while armed. Moving back to one of them while
+    /// it is still armed needs no new confirmation.
+    armed_ok: HashSet<u8>,
 }
 
 struct Shared {
@@ -330,7 +351,8 @@ impl Joystick {
             .map(|s| s.key.clone())
         {
             return if cur == key {
-                Ok(())
+                // Waiting to take over an armed vehicle: `armed_ok` confirms it.
+                self.enable(armed_ok)
             } else {
                 Err(JoyError::Busy)
             };
@@ -359,7 +381,14 @@ impl Joystick {
     pub fn enable(&self, armed_ok: bool) -> Result<(), JoyError> {
         let gcs = &self.inner.gcs;
         let mut sh = self.inner.shared.lock().unwrap();
-        if sh.session.is_some() {
+        if let Some(s) = sh.session.as_mut() {
+            // On, but moved to an armed vehicle it may not take over yet.
+            if s.waiting == Some(JoyError::ArmedNeedsConfirm) {
+                if !armed_ok {
+                    return Err(JoyError::ArmedNeedsConfirm);
+                }
+                s.armed_ok.insert(s.target.0);
+            }
             return Ok(());
         }
         if let Some(e) = &sh.status.error {
@@ -376,24 +405,8 @@ impl Joystick {
         if target.0 == 0 {
             return Err(JoyError::NoVehicle);
         }
-        let kind = gcs.vehicle_kind();
-        if !kind.supported() {
-            return Err(JoyError::UnsupportedVehicle);
-        }
         let profile = sh.store.profiles.get(&key).cloned().unwrap_or_default();
-        let output = resolve_output(profile.output, kind.firmware, kind.class);
-        if output == OutputMode::RcOverride && gcs.firmware() == Firmware::ArduPilot {
-            // SYSID_MYGCS (MAV_GCS_SYSID from 4.7, which can also accept a
-            // range up to MAV_GCS_SYSID_HI).
-            if let Some(id) = gcs.param("SYSID_MYGCS") {
-                let ours = mavcraft_core::gcs::GCS_SYSID as f64;
-                let hi = gcs.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
-                let accepted = id.round() == ours || (hi >= id && (id..=hi).contains(&ours));
-                if !accepted {
-                    return Err(JoyError::MyGcs(id.round() as u32));
-                }
-            }
-        }
+        let (kind, output) = vehicle_check(gcs, profile.output)?;
         let thr = sh.live.roles[2];
         if sh
             .live
@@ -405,7 +418,8 @@ impl Joystick {
         {
             return Err(JoyError::ThrottleHigh);
         }
-        if gcs.telemetry().armed && !armed_ok {
+        let armed = gcs.telemetry().armed;
+        if armed && !armed_ok {
             return Err(JoyError::ArmedNeedsConfirm);
         }
         sh.session = Some(Session {
@@ -415,10 +429,19 @@ impl Joystick {
             kind,
             output,
             last: [None; CHANNELS],
+            armed,
+            waiting: None,
+            armed_ok: if armed {
+                HashSet::from([target.0])
+            } else {
+                HashSet::new()
+            },
         });
         sh.status.enabled = true;
         sh.status.output = Some(output);
         sh.status.stopped = None;
+        sh.status.vehicle = Some(target.0);
+        sh.status.waiting = None;
         let st = sh.status.clone();
         drop(sh);
         gcs.log_joystick(true, "user");
@@ -445,11 +468,15 @@ impl Joystick {
         sh.status.enabled = false;
         sh.status.focus_paused = false;
         sh.status.stopped = Some(why);
+        sh.status.vehicle = None;
+        sh.status.waiting = None;
         let st = sh.status.clone();
         drop(sh);
         // Screen presses for an ArduSub stop riding on the joystick's frames.
         self.inner.gcs.joystick_stopped();
-        if s.output == OutputMode::RcOverride && why != StopReason::LinkLost {
+        // Nothing was sent to a vehicle it was still waiting for.
+        if s.output == OutputMode::RcOverride && why != StopReason::LinkLost && s.waiting.is_none()
+        {
             // Several times: one lost UDP packet must not leave the override in place
             // (ArduPilot would still time it out after RC_OVERRIDE_TIME).
             for _ in 0..3 {
@@ -489,6 +516,9 @@ impl Joystick {
         let mut roles = [0usize, 1, 2, 3];
         let mut params_at = Instant::now() - Duration::from_secs(10);
         let mut last_status = Status::default();
+        let mut last_target = (0u8, 0u8);
+        // The vehicle the joystick just left, to hand back to its RC transmitter.
+        let mut release: Option<(u8, u8)> = None;
         while !self.inner.stop.load(Ordering::SeqCst) {
             let rate = {
                 let sh = self.inner.shared.lock().unwrap();
@@ -514,6 +544,12 @@ impl Joystick {
                 }
             }
 
+            // A newly active vehicle: read its calibration and channel map now.
+            let target_now = self.inner.gcs.target();
+            if target_now != last_target {
+                last_target = target_now;
+                params_at = Instant::now() - Duration::from_secs(10);
+            }
             // The vehicle's radio calibration and channel map, once a second.
             if params_at.elapsed() > Duration::from_secs(1) {
                 params_at = Instant::now();
@@ -624,21 +660,75 @@ impl Joystick {
 
                 // Session checks.
                 let g = &self.inner.gcs;
-                if let Some(s) = &sh.session {
+                if let Some(s) = sh.session.as_mut() {
+                    let target = g.target();
                     if dev.is_none() {
                         stop_why = Some(StopReason::DeviceLost);
                     } else if g.is_replaying() {
                         stop_why = Some(StopReason::Replay);
-                    } else if g.link_url() != s.url || g.target() != s.target {
+                    } else if target.0 == 0 || (target == s.target && g.link_url() != s.url) {
                         stop_why = Some(StopReason::LinkLost);
-                    } else if !same_vehicle(g.vehicle_kind(), s.kind) {
+                    } else if target != s.target {
+                        // Another vehicle is active: move to it, and hand the
+                        // one it drove back to its RC transmitter.
+                        if s.waiting.is_none() {
+                            if s.output == OutputMode::RcOverride {
+                                release = Some(s.target);
+                            }
+                            if s.armed {
+                                s.armed_ok.insert(s.target.0);
+                            } else {
+                                s.armed_ok.remove(&s.target.0);
+                            }
+                        }
+                        log::info!("joystick: vehicle {} -> {}", s.target.0, target.0);
+                        s.target = target;
+                        s.url = g.link_url();
+                        s.last = [None; CHANNELS];
+                        s.armed = false;
+                        s.waiting = Some(JoyError::SticksOff);
+                        mem = ButtonChannels::default();
+                    } else if s.waiting.is_none() && !same_vehicle(g.vehicle_kind(), s.kind) {
                         stop_why = Some(StopReason::VehicleChanged);
                     }
+                    // Moved to this vehicle: send once it is safe to.
+                    if stop_why.is_none() && s.waiting.is_some() {
+                        let armed = g.telemetry().armed;
+                        s.waiting = match vehicle_check(g, profile.output) {
+                            Err(e) => Some(e),
+                            Ok(_) if armed && !s.armed_ok.contains(&target.0) => {
+                                Some(JoyError::ArmedNeedsConfirm)
+                            }
+                            Ok((kind, output)) => match handover_sticks(&norm, roles) {
+                                Some(e) => Some(e),
+                                None => {
+                                    s.kind = kind;
+                                    s.output = output;
+                                    None
+                                }
+                            },
+                        };
+                        if s.waiting.is_none() {
+                            g.log_joystick(true, "vehicle_changed");
+                        }
+                    }
+                    if stop_why.is_none() && s.waiting.is_none() {
+                        s.armed = g.telemetry().armed;
+                    }
                 }
+                let (vehicle, waiting, output) = match &sh.session {
+                    Some(s) => (Some(s.target.0), s.waiting.clone(), Some(s.output)),
+                    None => (None, None, sh.status.output),
+                };
+                sh.status.vehicle = vehicle;
+                sh.status.waiting = waiting;
+                sh.status.output = output;
 
                 // Buttons fire only while sending.
                 presses.resize(profile.buttons.len(), Press::default());
-                let enabled = sh.session.is_some() && stop_why.is_none();
+                // On, and (unless waiting to drive a newly active vehicle) sending.
+                let on = sh.session.is_some() && stop_why.is_none();
+                let enabled = on && sh.session.as_ref().is_some_and(|s| s.waiting.is_none());
                 for (b, p) in profile.buttons.iter().zip(presses.iter_mut()) {
                     let down = !b.input.is_empty() && mix::pressed(&values, &b.input);
                     match (down, p.since) {
@@ -670,10 +760,12 @@ impl Joystick {
                     if let Some(t) = p.since {
                         if !p.fired && t.elapsed() >= Duration::from_millis(b.hold_ms as u64) {
                             p.fired = true;
-                            if enabled {
+                            // The disable button works while waiting too.
+                            if on && b.action == Action::DisableJoystick {
+                                stop_why = Some(StopReason::Button);
+                            } else if enabled {
                                 match &b.action {
-                                    Action::None => {}
-                                    Action::DisableJoystick => stop_why = Some(StopReason::Button),
+                                    Action::None | Action::DisableJoystick => {}
                                     Action::RelayToggle { relay } => {
                                         let on = relays.entry(*relay).or_insert(false);
                                         *on = !*on;
@@ -705,7 +797,7 @@ impl Joystick {
                     gimbal_moving = moving;
                 }
                 if stop_why.is_none() {
-                    if let Some(s) = sh.session.as_mut() {
+                    if let Some(s) = sh.session.as_mut().filter(|s| s.waiting.is_none()) {
                         let mut out = norm;
                         if paused {
                             match profile.focus {
@@ -760,6 +852,20 @@ impl Joystick {
                     range: range.to_vec(),
                     roles,
                 };
+            }
+            if let Some((sys, comp)) = release.take() {
+                // Several times, as when stopping. A vehicle that left the
+                // fleet has nothing to release.
+                for _ in 0..3 {
+                    if let Err(e) = self
+                        .inner
+                        .gcs
+                        .send_to_vehicle(sys, &mix::release(sys, comp))
+                    {
+                        log::debug!("joystick release {sys}: {e}");
+                        break;
+                    }
+                }
             }
             if let Some(m) = send {
                 if let Err(e) = self.inner.gcs.send(&m) {
@@ -966,6 +1072,46 @@ fn virtual_device(v: [f32; 4]) -> RawDevice {
 }
 
 /// Auto: MANUAL_CONTROL for PX4 and ArduSub, RC override otherwise.
+/// The active vehicle can be driven with this profile: its type is supported
+/// and, for RC override on ArduPilot, it accepts overrides from this GCS.
+fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), JoyError> {
+    let kind = gcs.vehicle_kind();
+    if !kind.supported() {
+        return Err(JoyError::UnsupportedVehicle);
+    }
+    let output = resolve_output(output, kind.firmware, kind.class);
+    if output == OutputMode::RcOverride && gcs.firmware() == Firmware::ArduPilot {
+        // SYSID_MYGCS (MAV_GCS_SYSID from 4.7, which can also accept a
+        // range up to MAV_GCS_SYSID_HI).
+        if let Some(id) = gcs.param("SYSID_MYGCS") {
+            let ours = mavcraft_core::gcs::GCS_SYSID as f64;
+            let hi = gcs.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
+            let accepted = id.round() == ours || (hi >= id && (id..=hi).contains(&ours));
+            if !accepted {
+                return Err(JoyError::MyGcs(id.round() as u32));
+            }
+        }
+    }
+    Ok((kind, output))
+}
+
+/// Sticks off centre by more than this hold a handover to another vehicle.
+const HANDOVER_CENTRE: f32 = 0.1;
+
+/// Why the sticks can't be handed to another vehicle yet: throttle above
+/// centre, or roll, pitch or yaw off centre. `norm` is the shaped channels,
+/// `roles` the roll, pitch, throttle and yaw channels.
+pub fn handover_sticks(norm: &[Option<f32>], roles: [usize; 4]) -> Option<JoyError> {
+    let at = |i: usize| norm.get(i).copied().flatten();
+    if at(roles[2]).is_some_and(|v| v > 0.05) {
+        return Some(JoyError::ThrottleHigh);
+    }
+    [roles[0], roles[1], roles[3]]
+        .into_iter()
+        .any(|r| at(r).is_some_and(|v| v.abs() > HANDOVER_CENTRE))
+        .then_some(JoyError::SticksOff)
+}
+
 pub fn resolve_output(o: OutputMode, fw: Firmware, class: VehicleClass) -> OutputMode {
     match o {
         OutputMode::Auto if fw == Firmware::Px4 || class == VehicleClass::Sub => {
@@ -1044,6 +1190,28 @@ fn save(sh: &Shared) {
 mod tests {
     use super::*;
     use crate::profile::Source;
+
+    #[test]
+    fn handover_needs_centred_sticks() {
+        let roles = [0, 1, 2, 3];
+        let mut n = vec![Some(0.0); CHANNELS];
+        assert_eq!(handover_sticks(&n, roles), None);
+        // Throttle low is fine, above centre is not.
+        n[2] = Some(-1.0);
+        assert_eq!(handover_sticks(&n, roles), None);
+        n[2] = Some(0.3);
+        assert_eq!(handover_sticks(&n, roles), Some(JoyError::ThrottleHigh));
+        n[2] = Some(0.0);
+        // Small wobble passes; a pushed stick holds it.
+        n[3] = Some(-0.05);
+        assert_eq!(handover_sticks(&n, roles), None);
+        n[0] = Some(0.5);
+        assert_eq!(handover_sticks(&n, roles), Some(JoyError::SticksOff));
+        // Channels follow the vehicle's RCMAP; unmapped ones don't count.
+        assert_eq!(handover_sticks(&n, [4, 1, 2, 3]), None);
+        n[0] = None;
+        assert_eq!(handover_sticks(&n, roles), None);
+    }
 
     #[test]
     fn on_screen_sticks_always_listed() {

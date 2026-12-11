@@ -2601,7 +2601,7 @@
       "user": "itinigil",
       "button": "Itinigil ang joystick sa pamamagitan ng button nito",
       "device_lost": "Naka-unplug ang joystick: bumalik ang kontrol sa RC transmitter",
-      "link_lost": "Nagbago ang link: itinigil ang joystick",
+      "link_lost": "Sarado ang link: huminto ang joystick",
       "replay": "Nagsimula ang replay: itinigil ang joystick",
       "shutdown": "isinara ang app",
       "vehicle_changed": "Nagbago ng uri ang sasakyan: itinigil ang joystick"
@@ -2739,6 +2739,24 @@
       "rate": "Bilis",
       "rateValue": "{{n}}°/s kapag buong tulak ang stick",
       "clash": "{{axes}} ay nagpapatakbo rin ng RC channel. Itakda ang channel na iyon sa wala, o gagalawin din ng stick ang sasakyan."
+    },
+    "chipTitleVehicle": "Kinokontrol ng joystick ang {{name}}: i-click para sa Joystick page",
+    "chipWaiting": "Bukas ang joystick, hindi pa kumokontrol: {{why}}",
+    "chipWaitShort": "naghihintay",
+    "drives": "kinokontrol ang {{name}}",
+    "openPage": "Joystick page",
+    "wait": {
+      "armed_needs_confirm": "Naka-arm ang {{name}}. I-slide para kunin ang kontrol",
+      "sticks_off": "igitna ang mga stick para kontrolin ang {{name}}",
+      "throttle_high": "ibaba o igitna ang throttle para kontrolin ang {{name}}",
+      "unsupported_vehicle": "hindi alam ang uri ng {{name}}, kaya hindi ito makokontrol",
+      "my_gcs": "Tumatanggap lang ang {{name}} ng RC override mula sa station ID {{id}} (SYSID_MYGCS)",
+      "other": "hindi pa makokontrol ang {{name}}"
+    },
+    "handover": {
+      "now": "Kinokontrol na ngayon ng joystick ang {{name}}",
+      "waiting": "Lumipat ang joystick sa {{name}}: {{why}}",
+      "left": "Bumalik ang {{name}} sa sarili nitong RC transmitter."
     }
   },
   "groundStation": {

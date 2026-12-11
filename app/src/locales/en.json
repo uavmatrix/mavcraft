@@ -3117,7 +3117,7 @@
       "user": "stopped",
       "button": "Joystick stopped by its button",
       "device_lost": "Joystick unplugged: control returned to the RC transmitter",
-      "link_lost": "Link changed: joystick stopped",
+      "link_lost": "Link closed: joystick stopped",
       "replay": "Replay started: joystick stopped",
       "shutdown": "app closed",
       "vehicle_changed": "The vehicle changed type: joystick stopped"
@@ -3255,6 +3255,24 @@
       "rate": "Speed",
       "rateValue": "{{n}}°/s at full stick",
       "clash": "{{axes}} also drives an RC channel. Set that channel to none, or the stick moves the vehicle too."
+    },
+    "chipTitleVehicle": "Joystick drives {{name}}: click for the Joystick page",
+    "chipWaiting": "Joystick on, not driving yet: {{why}}",
+    "chipWaitShort": "waiting",
+    "drives": "drives {{name}}",
+    "openPage": "Joystick page",
+    "wait": {
+      "armed_needs_confirm": "{{name}} is armed. Slide to take control",
+      "sticks_off": "centre the sticks to drive {{name}}",
+      "throttle_high": "move the throttle to low or centre to drive {{name}}",
+      "unsupported_vehicle": "the type of {{name}} isn't known, so it can't be driven",
+      "my_gcs": "{{name}} only accepts RC override from ground station id {{id}} (SYSID_MYGCS)",
+      "other": "it can't drive {{name}} yet"
+    },
+    "handover": {
+      "now": "Joystick now drives {{name}}",
+      "waiting": "Joystick moved to {{name}}: {{why}}",
+      "left": "{{name}} is back on its RC transmitter."
     }
   },
   "groundStation": {

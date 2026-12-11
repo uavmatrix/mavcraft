@@ -2601,7 +2601,7 @@
       "user": "gestoppt",
       "button": "Joystick durch seine Taste gestoppt",
       "device_lost": "Joystick abgesteckt: Steuerung zurück an den RC-Sender",
-      "link_lost": "Verbindung geändert: Joystick gestoppt",
+      "link_lost": "Verbindung geschlossen: Joystick gestoppt",
       "replay": "Wiedergabe gestartet: Joystick gestoppt",
       "shutdown": "App geschlossen",
       "vehicle_changed": "Das Fahrzeug hat den Typ gewechselt: Joystick gestoppt"
@@ -2739,6 +2739,24 @@
       "rate": "Geschwindigkeit",
       "rateValue": "{{n}}°/s bei vollem Knüppelausschlag",
       "clash": "{{axes}} steuert außerdem einen RC-Kanal. Setze diesen Kanal auf keine, sonst bewegt der Knüppel auch das Fahrzeug."
+    },
+    "chipTitleVehicle": "Joystick steuert {{name}}: klicken für die Joystick-Seite",
+    "chipWaiting": "Joystick an, steuert noch nicht: {{why}}",
+    "chipWaitShort": "wartet",
+    "drives": "steuert {{name}}",
+    "openPage": "Joystick-Seite",
+    "wait": {
+      "armed_needs_confirm": "{{name}} ist scharf. Schieben, um die Steuerung zu übernehmen",
+      "sticks_off": "Knüppel zentrieren, um {{name}} zu steuern",
+      "throttle_high": "Gas auf unten oder Mitte, um {{name}} zu steuern",
+      "unsupported_vehicle": "Der Typ von {{name}} ist unbekannt, daher nicht steuerbar",
+      "my_gcs": "{{name}} akzeptiert RC-Override nur von Bodenstations-ID {{id}} (SYSID_MYGCS)",
+      "other": "kann {{name}} noch nicht steuern"
+    },
+    "handover": {
+      "now": "Joystick steuert jetzt {{name}}",
+      "waiting": "Joystick zu {{name}} gewechselt: {{why}}",
+      "left": "{{name}} ist wieder an seinem RC-Sender."
     }
   },
   "groundStation": {

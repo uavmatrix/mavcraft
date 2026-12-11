@@ -2548,7 +2548,7 @@
       "user": "gestopt",
       "button": "Joystick gestopt door zijn knop",
       "device_lost": "Joystick losgekoppeld: besturing terug naar de RC-zender",
-      "link_lost": "Verbinding gewijzigd: joystick gestopt",
+      "link_lost": "Verbinding gesloten: joystick gestopt",
       "replay": "Replay gestart: joystick gestopt",
       "shutdown": "app gesloten"
     },
@@ -2685,6 +2685,24 @@
       "rate": "Snelheid",
       "rateValue": "{{n}}°/s bij volle uitslag",
       "clash": "{{axes}} stuurt ook een RC-kanaal. Zet dat kanaal op geen, anders beweegt de stick ook het voertuig."
+    },
+    "chipTitleVehicle": "Joystick bestuurt {{name}}: klik voor de Joystick-pagina",
+    "chipWaiting": "Joystick aan, bestuurt nog niet: {{why}}",
+    "chipWaitShort": "wacht",
+    "drives": "bestuurt {{name}}",
+    "openPage": "Joystick-pagina",
+    "wait": {
+      "armed_needs_confirm": "{{name}} is gewapend. Schuif om de besturing over te nemen",
+      "sticks_off": "centreer de sticks om {{name}} te besturen",
+      "throttle_high": "zet het gas laag of in het midden om {{name}} te besturen",
+      "unsupported_vehicle": "het type van {{name}} is onbekend, dus besturen kan niet",
+      "my_gcs": "{{name}} accepteert RC override alleen van grondstation-id {{id}} (SYSID_MYGCS)",
+      "other": "kan {{name}} nog niet besturen"
+    },
+    "handover": {
+      "now": "Joystick bestuurt nu {{name}}",
+      "waiting": "Joystick naar {{name}}: {{why}}",
+      "left": "{{name}} is terug op zijn RC-zender."
     }
   },
   "groundStation": {

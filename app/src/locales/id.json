@@ -2601,7 +2601,7 @@
       "user": "dihentikan",
       "button": "Joystick dihentikan oleh tombolnya",
       "device_lost": "Joystick tercabut: kendali kembali ke transmitter RC",
-      "link_lost": "Tautan berubah: joystick dihentikan",
+      "link_lost": "Tautan ditutup: joystick berhenti",
       "replay": "Putar ulang dimulai: joystick dihentikan",
       "shutdown": "aplikasi ditutup",
       "vehicle_changed": "Kendaraan berganti jenis: joystick dihentikan"
@@ -2739,6 +2739,24 @@
       "rate": "Kecepatan",
       "rateValue": "{{n}}°/dtk pada stik penuh",
       "clash": "{{axes}} juga menggerakkan channel RC. Atur channel itu ke tidak ada, atau stik juga akan menggerakkan kendaraan."
+    },
+    "chipTitleVehicle": "Joystick mengendalikan {{name}}: klik untuk halaman Joystick",
+    "chipWaiting": "Joystick aktif, belum mengendalikan: {{why}}",
+    "chipWaitShort": "menunggu",
+    "drives": "mengendalikan {{name}}",
+    "openPage": "Halaman Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} sudah armed. Geser untuk mengambil kendali",
+      "sticks_off": "tengahkan stik untuk mengendalikan {{name}}",
+      "throttle_high": "turunkan throttle ke bawah atau tengah untuk mengendalikan {{name}}",
+      "unsupported_vehicle": "jenis {{name}} tidak diketahui, jadi tidak bisa dikendalikan",
+      "my_gcs": "{{name}} hanya menerima RC override dari ID stasiun {{id}} (SYSID_MYGCS)",
+      "other": "belum bisa mengendalikan {{name}}"
+    },
+    "handover": {
+      "now": "Joystick kini mengendalikan {{name}}",
+      "waiting": "Joystick pindah ke {{name}}: {{why}}",
+      "left": "{{name}} kembali ke pemancar RC-nya."
     }
   },
   "groundStation": {

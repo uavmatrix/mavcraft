@@ -1308,6 +1308,21 @@ impl Gcs {
         Ok(())
     }
 
+    /// Send to one fleet vehicle on its own link, whether it is the active
+    /// vehicle or not (the joystick handing back the vehicle it drove before
+    /// the active vehicle changed).
+    pub fn send_to_vehicle(&self, sysid: u8, msg: &MavMessage) -> Result<(), Error> {
+        let conn = self
+            .inner
+            .fleet
+            .lock()
+            .unwrap()
+            .conn_of(sysid)
+            .ok_or(Error::UnknownVehicle(sysid))?;
+        self.tx(&conn, msg).map_err(crate::view_only::io_err)?;
+        Ok(())
+    }
+
     /// Disconnect one vehicle: close its link if it has one of its own, or
     /// stop listening to it on a shared link.
     pub fn fleet_forget(&self, sysid: u8) -> Result<ForgetOutcome, Error> {

@@ -2548,7 +2548,7 @@
       "user": "durduruldu",
       "button": "Joystick, düğmesiyle durduruldu",
       "device_lost": "Joystick çıkarıldı: kontrol RC kumandasına geri döndü",
-      "link_lost": "Bağlantı değişti: joystick durduruldu",
+      "link_lost": "Bağlantı kapandı: joystick durduruldu",
       "replay": "Tekrar oynatma başladı: joystick durduruldu",
       "shutdown": "uygulama kapatıldı"
     },
@@ -2685,6 +2685,24 @@
       "rate": "Hız",
       "rateValue": "Tam çubukta {{n}}°/s",
       "clash": "{{axes}} bir RC kanalını da sürüyor. O kanalı yok olarak ayarlayın, yoksa çubuk aracı da hareket ettirir."
+    },
+    "chipTitleVehicle": "Joystick {{name}} aracını yönetiyor: Joystick sayfası için tıklayın",
+    "chipWaiting": "Joystick açık, henüz yönetmiyor: {{why}}",
+    "chipWaitShort": "bekliyor",
+    "drives": "{{name}} yönetiliyor",
+    "openPage": "Joystick sayfası",
+    "wait": {
+      "armed_needs_confirm": "{{name}} kurulu. Kontrolü almak için kaydırın",
+      "sticks_off": "{{name}} için çubukları ortalayın",
+      "throttle_high": "{{name}} için gazı alta veya ortaya alın",
+      "unsupported_vehicle": "{{name}} türü bilinmiyor, bu yüzden yönetilemez",
+      "my_gcs": "{{name}} RC override'ı yalnızca {{id}} istasyon kimliğinden kabul eder (SYSID_MYGCS)",
+      "other": "{{name}} henüz yönetilemiyor"
+    },
+    "handover": {
+      "now": "Joystick artık {{name}} aracını yönetiyor",
+      "waiting": "Joystick {{name}} aracına geçti: {{why}}",
+      "left": "{{name}} yeniden kendi RC vericisinde."
     }
   },
   "groundStation": {
