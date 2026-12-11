@@ -134,7 +134,11 @@ fn ardupilot_gps_passthrough_streams_and_refuses_while_armed() {
 #[test]
 fn ardupilot_ports_carrying_mavlink_are_refused() {
     let (_sim, gcs) = setup(14963, false);
-    wait_params(&gcs, "SERIAL3_PROTOCOL");
+    // Every port's protocol, not just the last: parameters can arrive out of
+    // order, and a port whose protocol isn't in yet is "params", not "mavlink".
+    for n in 1..=3 {
+        wait_params(&gcs, &format!("SERIAL{n}_PROTOCOL"));
+    }
     let info = gcs.shell_devices();
     let blocked = |d: Device| info.iter().find(|i| i.device == d).unwrap().blocked;
     // The simulator sets SERIAL0..2 to MAVLink2 and SERIAL3 to GPS.
