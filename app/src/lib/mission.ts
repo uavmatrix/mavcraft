@@ -121,18 +121,47 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
   });
 }
 
-/** Move rows `from` (indexes, home excluded) so they land before row `to`. */
+/** Move rows `from` (indexes, home excluded) so they land before row `to`. DO_JUMP targets follow their rows. */
 export function moveRows(items: MissionItem[], from: number[], to: number): MissionItem[] {
-  const set = new Set(from.filter((i) => i > 0));
-  const moving = items.filter((_, i) => set.has(i));
-  const rest = items.filter((_, i) => !set.has(i));
-  const before = items.slice(0, to).filter((_, i) => !set.has(i)).length;
+  const set = new Set(from.filter((i) => i > 0 && i < items.length));
+  const idx = items.map((_, i) => i);
+  const moving = idx.filter((i) => set.has(i));
+  const rest = idx.filter((i) => !set.has(i));
+  const before = idx.slice(0, to).filter((i) => !set.has(i)).length;
   const at = Math.max(1, before);
-  return renumber([...rest.slice(0, at), ...moving, ...rest.slice(at)]);
+  const order = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+  const newIndex = new Map(order.map((old, i) => [old, i]));
+  return renumber(
+    order.map((old) => {
+      const it = items[old];
+      if (it.command !== CMD.DO_JUMP) return it;
+      const target = newIndex.get(it.param1);
+      return target === undefined ? it : { ...it, param1: target };
+    }),
+  );
+}
+
+/** Where rows `from` end up after `moveRows(items, from, to)`, or null when nothing would change. */
+export function movedTo(count: number, from: number[], to: number): number[] | null {
+  const sorted = [...new Set(from.filter((i) => i > 0 && i < count))].sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const before = Array.from({ length: Math.min(to, count) }, (_, i) => i).filter((i) => !sorted.includes(i)).length;
+  const at = Math.max(1, before);
+  const next = sorted.map((_, k) => at + k);
+  return next.every((v, k) => v === sorted[k]) ? null : next;
+}
+
+/**
+ * A waypoint left at 0°, 0°: it has no position yet. ArduPilot flies it as "where the
+ * vehicle is now", which is almost never what was meant. (Land and loiter at 0°, 0°
+ * mean "here" on purpose, so they are not flagged.)
+ */
+export function missingPosition(it: MissionItem) {
+  return (it.command === CMD.NAV_WAYPOINT || it.command === 82) && it.frame !== FRAME_MISSION && it.x === 0 && it.y === 0;
 }
 
 /** A waypoint after row `i`, halfway to the next positioned row (or nudged north-east). */
-export function waypointAfter(items: MissionItem[], i: number, alt: number, frame: number): MissionItem {
+export function waypointAfter(items: MissionItem[], i: number, alt: number, frame: number, fallback?: { lat: number; lon: number }): MissionItem {
   const pos = (from: number, step: number) => {
     for (let k = from; k >= 0 && k < items.length; k += step) if (isNavWithPosition(items[k])) return items[k];
     return null;
@@ -147,6 +176,12 @@ export function waypointAfter(items: MissionItem[], i: number, alt: number, fram
   } else if (a) {
     lat = a.x + 0.0005;
     lon = a.y + 0.0005;
+  } else if (b) {
+    lat = b.x - 0.0005;
+    lon = b.y - 0.0005;
+  } else if (fallback) {
+    lat = fallback.lat;
+    lon = fallback.lon;
   }
   return newWaypoint(i + 1, lat, lon, a && a !== items[0] ? a.z : alt, frame);
 }

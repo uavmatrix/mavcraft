@@ -18,7 +18,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { legs, moveRows, waypointAfter } from "./mission";
+import { legs, missingPosition, movedTo, moveRows, waypointAfter } from "./mission";
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);
@@ -38,6 +38,44 @@ describe("waypoint grid", () => {
     expect(out.map((x) => x.y)).toEqual([10.7, 1, 10.702, 10.702]);
     expect(out.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
     expect(moveRows([home, a, b], [1], 0)[0]).toEqual(home);
+  });
+  it("moves a row up past the one before it, RTL included", () => {
+    const c = newWaypoint(3, 1, 1, 1);
+    const rtl = { ...newWaypoint(4, 0, 0, 0), command: CMD.NAV_RETURN_TO_LAUNCH, frame: 2 };
+    const out = moveRows([home, a, b, c, rtl], [4], 3);
+    expect(out.map((x) => x.command)).toEqual([16, 16, 16, CMD.NAV_RETURN_TO_LAUNCH, 16]);
+    expect(out.map((x) => x.seq)).toEqual([0, 1, 2, 3, 4]);
+    // and down to the very end
+    expect(moveRows([home, a, b, c], [1], 4).map((x) => x.y)).toEqual([10.7, 10.702, 1, 10.702]);
+  });
+  it("keeps DO_JUMP pointing at the same item after a move", () => {
+    const c = newWaypoint(3, 1, 1, 1);
+    const jump = { ...newWaypoint(4, 0, 0, 0), command: CMD.DO_JUMP, frame: 2, param1: 2, param2: 3 };
+    const out = moveRows([home, a, b, c, jump], [3], 1);
+    expect(out[4].param1).toBe(3); // b moved from 2 to 3
+    expect(out[out[4].param1].y).toBe(b.y);
+  });
+  it("says where moved rows land, or null for a drop that changes nothing", () => {
+    expect(movedTo(8, [7], 6)).toEqual([6]);
+    expect(movedTo(8, [7], 7)).toBeNull();
+    expect(movedTo(8, [7], 8)).toBeNull();
+    expect(movedTo(8, [2], 8)).toEqual([7]);
+    expect(movedTo(8, [3, 4], 1)).toEqual([1, 2]);
+    expect(movedTo(8, [3, 4], 5)).toBeNull();
+    expect(movedTo(8, [3], 0)).toEqual([1]); // never above home
+    expect(movedTo(8, [0], 3)).toBeNull(); // home doesn't move
+  });
+  it("flags waypoints with no position, not land-here or RTL", () => {
+    expect(missingPosition(newWaypoint(1, 0, 0, 30))).toBe(true);
+    expect(missingPosition(a)).toBe(false);
+    expect(missingPosition(withCommand(newWaypoint(1, 0, 0, 0), CMD.NAV_LAND))).toBe(false);
+    expect(missingPosition(withCommand(newWaypoint(1, 0, 0, 0), CMD.NAV_RETURN_TO_LAUNCH))).toBe(false);
+  });
+  it("puts a waypoint with nothing to go by at the fallback, never 0,0", () => {
+    const bare = newWaypoint(0, 0, 0, 0);
+    expect(waypointAfter([bare], 0, 30, 3).x).toBe(0);
+    const w = waypointAfter([bare], 0, 30, 3, { lat: 59.91, lon: 10.75 });
+    expect([w.x, w.y]).toEqual([59.91, 10.75]);
   });
   it("inserts halfway", () => {
     const w = waypointAfter([home, a, b], 1, 30, 3);

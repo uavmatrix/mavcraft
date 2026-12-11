@@ -38,7 +38,9 @@ export const live: {
   fitTo: [number, number][] | null;
   /** Centre of the Fly map, for starting demo traffic without a vehicle position. */
   mapCenter: [number, number] | null;
-} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, fitTo: null, mapCenter: null };
+  /** Centre of the Plan map: where a new waypoint goes when nothing else gives it a position. */
+  planCenter: [number, number] | null;
+} = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, fitTo: null, mapCenter: null, planCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "status" | "logs" | "app" | "help";

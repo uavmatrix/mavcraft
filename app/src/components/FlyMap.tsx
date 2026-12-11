@@ -351,10 +351,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const f = useFleet.getState();
       if (f.follow !== null || f.fitAll) f.set({ follow: null, fitAll: false });
     });
-    if (!editable) {
+    {
       const c = () => {
         const p = map.getCenter();
-        live.mapCenter = [p.lat, p.lng];
+        if (editable) live.planCenter = [p.lat, p.lng];
+        else live.mapCenter = [p.lat, p.lng];
       };
       c();
       map.on("moveend", c);
