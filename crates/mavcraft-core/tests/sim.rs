@@ -369,9 +369,15 @@ fn overlapping_param_refreshes_share_one_download() {
             std::thread::spawn(move || g.fetch_params())
         })
         .collect();
-    for h in handles {
-        assert!(h.join().unwrap().is_ok());
-    }
+    let counts: Vec<usize> = handles
+        .into_iter()
+        .map(|h| h.join().unwrap().unwrap())
+        .collect();
+    // Every caller waits for the whole list, also those that joined the
+    // download already running (they used to get the part that had arrived).
+    let total = gcs.params().len();
+    assert!(total > 100);
+    assert!(counts.iter().all(|&n| n == total), "{counts:?} of {total}");
     let loaded = events
         .lock()
         .unwrap()
