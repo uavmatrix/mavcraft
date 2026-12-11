@@ -113,6 +113,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "airspace.ring",
       "airspace.planCheck",
       "map.lines.title",
+      "map.lines.legend",
       "map.lines.length",
       "map.lines.fleet",
       "map.lines.iconSize",
@@ -137,7 +138,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "cursorInfo.title",
       "cursorInfo.format",
     ],
-    { "map3d.section": "3d view terrain buildings cesium ion google photorealistic token key", "map3d.exaggeration": "3d terrain height scale", "map3d.limit": "google 3d sessions budget usage", "synth.title": "synthetic vision terrain camera fpv fov tilt servo gimbal", "synth.behindHud": "synthetic vision terrain hud no video", "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "proximity.onMap": "proximity radar obstacle avoidance lidar", "vehicleLabel.title": "vehicle label name tag callout above icon", "cursorInfo.format": "coordinates mgrs dms utm", "airspace.title": "airspace ctr tma restricted danger prohibited no fly zone openaip", "airspace.airports": "airports airfield heliport ourairports", "airspace.files": "openair import airspace file" },
+    { "map3d.section": "3d view terrain buildings cesium ion google photorealistic token key", "map3d.exaggeration": "3d terrain height scale", "map3d.limit": "google 3d sessions budget usage", "synth.title": "synthetic vision terrain camera fpv fov tilt servo gimbal", "synth.behindHud": "synthetic vision terrain hud no video", "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "map.lines.legend": "direction lines legend key colours hide help", "proximity.onMap": "proximity radar obstacle avoidance lidar", "vehicleLabel.title": "vehicle label name tag callout above icon", "cursorInfo.format": "coordinates mgrs dms utm", "airspace.title": "airspace ctr tma restricted danger prohibited no fly zone openaip", "airspace.airports": "airports airfield heliport ourairports", "airspace.files": "openair import airspace file" },
   ),
   ...e("logs", ["logs.recording", "logs.telemetryLog", "logs.maxAge", "logs.afterFlight", "logs.csv", "logs.folder", "logs.files"], { "logs.telemetryLog": "tlog record armed always", "logs.maxAge": "delete cleanup age" }),
   ...e("app", ["app.appearance", "app.theme", "app.language", "display.scale", "units.title", "units.preset", "updates.title", "updates.channel", "updates.auto", "app.about"], {

@@ -283,7 +283,8 @@ export interface Settings {
   hlCog: boolean;
   /** Line length on screen, px. */
   hlLength: number;
-  hlLegend: boolean;
+  /** The small key naming each direction line's colour, on the map. Off by default (was hlLegend, on). */
+  hlLegendShow: boolean;
   /** Which other fleet vehicles get the lines too. */
   hlFleet: "off" | "selected" | "all";
   /** Width of the right-side (flight) drawers, px (shared by every one of them). */
@@ -404,7 +405,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hlTarget: true,
   hlCog: true,
   hlLength: 110,
-  hlLegend: true,
+  hlLegendShow: false,
   hlFleet: "selected",
   drawerWidth: 340,
   appDrawerWidth: 340,
@@ -416,8 +417,9 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings saved by older versions: the single tile URL became a provider. */
-export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string; adsbSbs?: boolean }): Settings {
-  const { tileUrl, tileAttribution, adsbSbs, ...r } = s;
+export function migrateSettings(s: Settings & { tileUrl?: string; tileAttribution?: string; adsbSbs?: boolean; hlLegend?: boolean }): Settings {
+  // hlLegend (on by default) became hlLegendShow (off by default): drop the old saved value.
+  const { tileUrl, tileAttribution, adsbSbs, hlLegend: _hlLegend, ...r } = s;
   const rest = { ...r, mapTokens: { ...DEFAULT_SETTINGS.mapTokens, ...r.mapTokens } };
   // The SBS on/off switch became a source picker.
   if (adsbSbs && rest.adsbSource === "off") rest.adsbSource = "sbs";
