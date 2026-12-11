@@ -50,7 +50,8 @@ fn unit(msg: &str, field: &str) -> Option<&'static str> {
         ("GLOBAL_POSITION_INT", "hdg") => "cdeg",
         ("GPS_RAW_INT" | "GPS2_RAW", "lat" | "lon") => "degE7",
         ("GPS_RAW_INT" | "GPS2_RAW", "alt") => "mm",
-        ("GPS_RAW_INT" | "GPS2_RAW", "eph" | "epv") => "cm",
+        // HDOP/VDOP × 100, not a distance.
+        ("GPS_RAW_INT" | "GPS2_RAW", "eph" | "epv") => "DOP×100",
         ("GPS_RAW_INT" | "GPS2_RAW", "vel") => "cm/s",
         ("VFR_HUD", "airspeed" | "groundspeed" | "climb") => "m/s",
         ("VFR_HUD", "alt") => "m",
@@ -89,12 +90,19 @@ fn numeric_fields(msg: &MavMessage) -> Vec<(String, f64)> {
                     }
                 }
                 Value::Bool(b) => out.push((k.clone(), f64::from(u8::from(*b)))),
+                // serde_json writes a NaN float as null; MAVLink has no
+                // optional fields, so null is always a NaN number.
+                Value::Null => out.push((k.clone(), f64::NAN)),
                 Value::Object(o) => {
                     if let Some(x) = o.get("bits").and_then(Value::as_f64) {
                         out.push((k.clone(), x));
                     }
                 }
-                Value::Array(a) if a.len() <= 32 && a.iter().all(Value::is_number) => {
+                Value::Array(a)
+                    if a.len() <= 32
+                        && a.iter().all(|x| x.is_number() || x.is_null())
+                        && a.iter().any(Value::is_number) =>
+                {
                     for (i, x) in a.iter().enumerate() {
                         out.push((format!("{k}[{i}]"), x.as_f64().unwrap_or(f64::NAN)));
                     }
@@ -279,8 +287,8 @@ impl TlogLog {
         for (_, m) in self.vehicle_msgs(&[253]) {
             if let MavMessage::STATUSTEXT(s) = m {
                 let t = text_of(&s);
-                if (t.starts_with("Ardu") || t.starts_with("PX4")) && t.contains(" v")
-                    || t.contains(" V")
+                if (t.starts_with("Ardu") || t.starts_with("PX4"))
+                    && (t.contains(" v") || t.contains(" V"))
                 {
                     return t;
                 }
@@ -310,12 +318,15 @@ impl TlogLog {
 
     /// The last value each parameter had (PARAM_VALUE from the vehicle).
     pub fn params(&self) -> Vec<(String, f64)> {
+        let fw = self.heartbeat().map(|h| h.0).unwrap_or(Firmware::Generic);
         let mut last: BTreeMap<String, f64> = BTreeMap::new();
         for (_, m) in self.vehicle_msgs(&[22]) {
             if let MavMessage::PARAM_VALUE(p) = m {
                 let name = crate::camera_def::id_text(&p.param_id[..]);
                 if !name.is_empty() {
-                    last.insert(name, f64::from(p.param_value));
+                    // PX4 sends integers as the bytes of the float.
+                    let v = crate::params::decode(fw, p.param_type as u8, p.param_value);
+                    last.insert(name, v);
                 }
             }
         }
@@ -685,6 +696,77 @@ mod tests {
         assert_eq!(s.report, analysis::Status::Warn);
         assert_eq!(s.worst, Some("vibration"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nan_fields_numbers_and_banners() {
+        // A field that starts NaN is still listed and graphed later.
+        let mut d = Vec::new();
+        frame(&mut d, T0, 1, 1, hb(false, 0));
+        let mut warn = [0u8; 50];
+        warn[..23].copy_from_slice(b"PreArm: Voltage too low");
+        frame(
+            &mut d,
+            T0 + 10,
+            1,
+            1,
+            MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                severity: MavSeverity::MAV_SEVERITY_CRITICAL,
+                text: warn.into(),
+                ..Default::default()
+            }),
+        );
+        for (i, v) in [f32::NAN, 2.5].into_iter().enumerate() {
+            frame(
+                &mut d,
+                T0 + 100 + i as u64 * 100_000,
+                1,
+                1,
+                MavMessage::ATTITUDE(ATTITUDE_DATA {
+                    rollspeed: v,
+                    ..Default::default()
+                }),
+            );
+        }
+        let log = ReviewLog::from_bytes(PathBuf::from("n.tlog"), d).unwrap();
+        let c = log.column("ATTITUDE", "rollspeed").unwrap();
+        assert!(c.v[0].is_nan());
+        assert_eq!(c.v[1], 2.5);
+        // A warning with " V" in it is not the firmware banner.
+        assert_eq!(log.info().firmware, "ArduPilot");
+    }
+
+    #[test]
+    fn px4_integer_params_are_decoded() {
+        let mut d = Vec::new();
+        frame(
+            &mut d,
+            T0,
+            1,
+            1,
+            MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                mavtype: MavType::MAV_TYPE_QUADROTOR,
+                autopilot: MavAutopilot::MAV_AUTOPILOT_PX4,
+                ..Default::default()
+            }),
+        );
+        let mut id = [0u8; 16];
+        id[..8].copy_from_slice(b"MAV_TYPE");
+        frame(
+            &mut d,
+            T0 + 10,
+            1,
+            1,
+            MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
+                param_value: f32::from_le_bytes(2i32.to_le_bytes()),
+                param_id: id.into(),
+                param_type: MavParamType::MAV_PARAM_TYPE_INT32,
+                param_count: 1,
+                param_index: 0,
+            }),
+        );
+        let log = ReviewLog::from_bytes(PathBuf::from("p.tlog"), d).unwrap();
+        assert_eq!(log.param("MAV_TYPE"), Some(2.0));
     }
 
     #[test]

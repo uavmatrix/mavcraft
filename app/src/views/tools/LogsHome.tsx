@@ -3,7 +3,7 @@
 // vehicles (.bin, .ulg) sit side by side; the vehicle's own logs are one
 // filter away; the recording settings are a side panel. Review opens the
 // log in the Review page, Replay plays a tlog back as if live.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Bookmark,
@@ -34,6 +34,7 @@ import {
   matchesFilter,
   matchesSearch,
   refreshLibrary,
+  reviewLog,
   trackPath,
   useLibrary,
   useLibraryPrefs,
@@ -43,9 +44,8 @@ import {
   type LogSummary,
 } from "../../lib/logLibrary";
 import { configureLogging, fmtSize, forRecordMode, logSettings, logsApi, MAX_AGE_CHOICES, openReplay, recordMode, useLogs } from "../../lib/logs";
-import { openLog } from "../../lib/review";
 import { useApp } from "../../lib/store";
-import { openTools, setAutoLogs, setLogDir, useTools } from "../../lib/tools";
+import { setAutoLogs, setLogDir, useTools } from "../../lib/tools";
 import { useHasVehicle } from "./common";
 import { VehicleLogs } from "./LogsPage";
 import { DroneIcon } from "./logIcons";
@@ -54,9 +54,32 @@ const LOG_FILE = /\.(bin|ulg|tlog)$/i;
 
 const fmtBig = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : fmtSize(b));
 
-async function review(path: string) {
-  openTools("review");
-  await openLog(path);
+const review = (path: string) => reviewLog(path);
+
+/**
+ * A ref factory: an element given `ref={visible(path)}` asks for that log's
+ * summary once it scrolls into view, so long lists only read what is shown.
+ */
+function useWhenVisible() {
+  const obs = useRef<IntersectionObserver | null>(null);
+  useEffect(() => () => obs.current?.disconnect(), []);
+  return useCallback((path: string) => (el: Element | null) => {
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") return void wantSummary(path);
+    obs.current ??= new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const p = (e.target as HTMLElement).dataset.logPath;
+          if (p) wantSummary(p);
+          obs.current?.unobserve(e.target);
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    (el as HTMLElement).dataset.logPath = path;
+    obs.current.observe(el);
+  }, []);
 }
 
 export function LogsHome() {
@@ -276,7 +299,18 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
     void refreshLibrary();
   };
   return (
-    <span className="inline-flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+    <span
+      className="inline-flex items-center gap-1 relative"
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onBlur={(e) => {
+        // Close the menu once focus leaves the actions, not when it moves into the menu.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setMenu(false);
+          setConfirm(false);
+        }
+      }}
+    >
       <button className="btn btn-primary h-[22px] px-2 text-[11px]" onClick={() => void review(f.path)}>
         <LineChart size={12} />
         {t("logLibrary.review")}
@@ -290,12 +324,12 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
       <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("logLibrary.showInFolder")} onClick={() => void logsApi.openFolder(f.path).catch(() => {})}>
         <FolderOpen size={12} />
       </button>
-      <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("logLibrary.more")} onClick={() => setMenu((m) => !m)} onBlur={() => setTimeout(() => (setMenu(false), setConfirm(false)), 150)}>
+      <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("logLibrary.more")} onClick={() => setMenu((m) => !m)}>
         <MoreHorizontal size={12} />
       </button>
       {menu && (
         <div className="absolute end-0 top-6 z-20 min-w-[170px] rounded-md border border-line bg-panel shadow-lg py-1 text-[12px]">
-          <button className={`w-full flex items-center gap-2 px-3 py-1.5 text-start hover:bg-raised ${confirm ? "text-bad" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => void del()}>
+          <button className={`w-full flex items-center gap-2 px-3 py-1.5 text-start hover:bg-raised ${confirm ? "text-bad" : ""}`} onClick={() => void del()}>
             <Trash2 size={12} />
             {confirm ? t("logLibrary.deleteConfirm") : t("logLibrary.delete")}
           </button>
@@ -307,9 +341,9 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
 
 function Table({ files }: { files: LibraryFile[] }) {
   const { t } = useTranslation();
+  const visible = useWhenVisible();
   const summaries = useLibrary((s) => s.summaries);
   const [sel, setSel] = useState<string | null>(null);
-  useEffect(() => files.slice(0, 200).forEach((f) => wantSummary(f.path)), [files]);
   return (
     <table className="w-full text-[12px] whitespace-nowrap">
       <thead>
@@ -338,6 +372,7 @@ function Table({ files }: { files: LibraryFile[] }) {
             return (
               <tr
                 key={f.path}
+                ref={visible(f.path)}
                 className={`group border-b border-line/40 h-[30px] cursor-default ${on ? "bg-primary-soft" : "hover:bg-raised/40"}`}
                 onClick={() => setSel(f.path)}
                 onDoubleClick={() => void review(f.path)}
@@ -373,7 +408,7 @@ function Table({ files }: { files: LibraryFile[] }) {
                   </span>
                 </td>
                 <td className="text-end pe-2">
-                  <span className={on ? "" : "invisible group-hover:visible"}>
+                  <span className={on ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}>
                     <Actions f={f} />
                   </span>
                 </td>
@@ -395,9 +430,9 @@ function Table({ files }: { files: LibraryFile[] }) {
 
 function Cards({ files }: { files: LibraryFile[] }) {
   const { t } = useTranslation();
+  const visible = useWhenVisible();
   const summaries = useLibrary((s) => s.summaries);
   const [hideBench, setHideBench] = useState(true);
-  useEffect(() => files.slice(0, 120).forEach((f) => wantSummary(f.path)), [files]);
   const list = hideBench ? files.filter((f) => !isBench(f, summaries[f.path])) : files;
   const bench = files.length - files.filter((f) => !isBench(f, summaries[f.path])).length;
   return (
@@ -413,7 +448,9 @@ function Cards({ files }: { files: LibraryFile[] }) {
           <h4 className="text-[10.5px] text-dim font-semibold tracking-wide uppercase">{dayLabel(g.first)}</h4>
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
             {g.files.map((f) => (
-              <Card key={f.path} f={f} s={summaries[f.path]} />
+              <div key={f.path} ref={visible(f.path)}>
+                <Card f={f} s={summaries[f.path]} />
+              </div>
             ))}
           </div>
         </section>

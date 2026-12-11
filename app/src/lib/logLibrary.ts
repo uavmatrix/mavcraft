@@ -7,6 +7,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
+import { mainOnly } from "./popout";
 
 export type LogKind = "tlog" | "bin" | "ulg";
 export type ReportStatus = "na" | "pass" | "warn" | "fail";
@@ -76,11 +77,16 @@ export async function refreshLibrary() {
     const cur = useLibrary.getState();
     const old = new Map((cur.files ?? []).map((f) => [f.path, f]));
     const keep: LibraryStore["summaries"] = {};
+    const again: string[] = [];
     for (const f of files) {
       const o = old.get(f.path);
-      if (o && o.size === f.size && o.modified_us === f.modified_us && f.path in cur.summaries) keep[f.path] = cur.summaries[f.path];
+      if (!(f.path in cur.summaries)) continue;
+      if (o && o.size === f.size && o.modified_us === f.modified_us) keep[f.path] = cur.summaries[f.path];
+      // It was shown before, so read the new version.
+      else again.push(f.path);
     }
     useLibrary.getState().set({ files, summaries: keep, loading: false });
+    again.forEach(wantSummary);
   } catch {
     useLibrary.getState().set({ files: [], loading: false });
   }
@@ -89,6 +95,12 @@ export async function refreshLibrary() {
 // Summaries are read two at a time: a .bin can be 100+ MB.
 const queue: string[] = [];
 let running = 0;
+
+/** The listed size and time of a file, to tell a summary of an older version. */
+function version(path: string): string | null {
+  const f = useLibrary.getState().files?.find((x) => x.path === path);
+  return f ? `${f.size}:${f.modified_us}` : null;
+}
 
 /** Ask for the summary of `path` (once). */
 export function wantSummary(path: string) {
@@ -102,17 +114,35 @@ function pump() {
   while (running < 2 && queue.length) {
     const path = queue.shift()!;
     running++;
+    const asked = version(path);
     useLibrary.getState().set({ summaries: { ...useLibrary.getState().summaries, [path]: null } });
     void libraryApi
       .summary(path)
       .then((s) => s, () => false as const)
       .then((s) => {
         running--;
-        useLibrary.getState().set({ summaries: { ...useLibrary.getState().summaries, [path]: s } });
+        const cur = useLibrary.getState().summaries;
+        if (version(path) === asked) {
+          useLibrary.getState().set({ summaries: { ...cur, [path]: s } });
+        } else if (cur[path] === null) {
+          // The file changed while it was read: forget it so it is read again.
+          const rest = { ...cur };
+          delete rest[path];
+          useLibrary.getState().set({ summaries: rest });
+        }
         pump();
       });
   }
 }
+
+async function reviewHere(path: string) {
+  const [{ openTools }, { openLog }] = await Promise.all([import("./tools"), import("./review")]);
+  openTools("review");
+  await openLog(path);
+}
+
+/** Open a log in Review. From a popped-out Logs page it opens in the main window. */
+export const reviewLog = mainOnly("reviewLog", reviewHere);
 
 export function matchesFilter(f: Pick<LibraryFile, "kind">, filter: LibraryFilter): boolean {
   if (filter === "recorded") return f.kind === "tlog";

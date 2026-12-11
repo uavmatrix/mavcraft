@@ -133,6 +133,12 @@ pub fn logs_delete(app: AppHandle, state: State<'_, AppState>, path: String) -> 
     if !inside || mavcraft_core::logging::LogKind::of(&p).is_none() {
         return Err(io_err("not a log in the logs folder"));
     }
+    // The log being written stays: deleting it would lose what comes next
+    // while the writer keeps its handle.
+    let recording = state.gcs.log_status().path.map(|r| canon(Path::new(&r)));
+    if recording.is_some() && recording == Some(canon(&p)) {
+        return Err(io_err("this log is being recorded"));
+    }
     std::fs::remove_file(&p).map_err(io_err)?;
     if mavcraft_core::logging::LogKind::of(&p) == Some(mavcraft_core::logging::LogKind::Tlog) {
         let _ = std::fs::remove_file(mavcraft_core::logging::oplog::ops_path(&p));
