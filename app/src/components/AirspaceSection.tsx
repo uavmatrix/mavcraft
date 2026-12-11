@@ -72,7 +72,7 @@ export function AirspaceSection() {
   // With nothing to draw, the class, height and fill options below change
   // nothing on the map; say why right where they are.
   const files = st?.imported?.reduce((n, f) => n + f.count, 0) ?? 0;
-  const empty = !!st?.loaded && !files && !(st.hasKey && st.openaip_airspace);
+  const empty = !!st?.loaded && !files && !st.openaip_airspace;
   const updated = st?.airports_updated ? new Date(st.airports_updated * 1000).toLocaleDateString() : null;
 
   return (
@@ -83,7 +83,7 @@ export function AirspaceSection() {
       </Row>
       {p.show && empty && (
         <div role="status" data-testid="airspace-empty" className="mx-3 my-1.5 rounded-[6px] border border-warn/50 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed">
-          {st?.hasKey ? (err ? keyState : st.fetching ? t("airspace.fetching") : t("airspace.emptyZoom")) : t("airspace.emptyNoKey")}
+          {!st?.hasKey ? t("airspace.emptyNoKey") : err ? keyState : !p.autoFetch ? t("airspace.emptyNoFetch") : st.fetching ? t("airspace.fetching") : t("airspace.emptyZoom")}
           {!st?.hasKey && (
             <div className="flex gap-1 mt-1.5">
               <button className="btn h-6 px-2 text-xs" onClick={() => keyInput.current?.focus()}>
