@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
-import { FlyMap } from "../components/FlyMap";
+import { FlyMap, View3DBar } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { LeakBanner } from "../components/LeakBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
@@ -60,7 +60,7 @@ export function FlyView() {
       <div className="absolute start-0 end-0 top-0" style={{ bottom: logH }}>
         {/* The map, HUD and video stay left to right in every language: their instruments and coordinates do not mirror. */}
         <div className="absolute inset-0" dir="ltr">
-          {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
+          {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap view3d="bar" />}
         </div>
         <TrafficBanner />
         <LeakBanner />
@@ -74,7 +74,7 @@ export function FlyView() {
       <MainPanel bottom={logH} hudGone={mapOut || (s.hudDetached && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
-          <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
+          <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap view3d="panel" /> : videoOn ? video(true) : <Hud />}</div>
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             {/* Which vehicle (and camera) this panel shows. */}
             {videoMain || replaying ? (
@@ -148,7 +148,11 @@ export function FlyView() {
       <GadgetLayer />
       <MapWindowButton />
       {!replaying && <FlightStrip />}
-      <AddGadgetButton beside />
+      {/* Top bar, left of the pop-out button: the main map's 2D/3D chip, then + Gadget. */}
+      <div className="absolute top-2.5 end-[48px] z-640 flex items-center gap-1.5">
+        {!videoMain && !mapOut && <View3DBar inline />}
+        <AddGadgetButton inline />
+      </div>
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
       <Messages />

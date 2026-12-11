@@ -1052,8 +1052,9 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
 
 // ---------------------------------------------------------------- add menu
 
-/** `beside`: another button holds the top-right corner, so this one sits left of it. */
-export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
+/** `beside`: another button holds the top-right corner, so this one sits left of it.
+ *  `inline`: a toolbar row places it (the Fly view's top bar). */
+export function AddGadgetButton({ beside = false, inline = false }: { beside?: boolean; inline?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
@@ -1068,7 +1069,7 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
   return (
-    <div ref={ref} className={`absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
+    <div ref={ref} className={inline ? "relative" : `absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ms-1" />
         {t("gadget.add")}
