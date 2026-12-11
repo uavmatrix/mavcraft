@@ -4174,8 +4174,16 @@
       "ok": "Send"
     },
     "satelliteNote": "This goes over the satellite link: the answer can take up to a minute.",
-    "speedJump": "Change speed to {{to}}? That is more than double the {{from}} it is doing now.",
-    "depthJump": "Move the depth target from {{from}} m to {{to}} m?"
+    "speedJump": {
+      "title": "Change speed to {{to}}?",
+      "body": "That is more than double the {{from}} it is doing now.",
+      "ok": "Change speed"
+    },
+    "depthJump": {
+      "title": "Move the depth target from {{from}} m to {{to}} m?",
+      "body": "The vehicle is armed. It moves to the new depth straight away.",
+      "ok": "Change depth"
+    }
   },
   "licences": {
     "open": "Licences",
