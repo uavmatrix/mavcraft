@@ -234,6 +234,8 @@
     "maskOn": "Einschalten",
     "rms": "Nachführfehler {{value}} {{unit}} RMS",
     "rmsHelp": "Wie weit der Istwert im sichtbaren Fenster vom Zielwert entfernt war",
+    "seenHelp": "Messwerte pro Sekunde, die das Fahrzeug sendet",
+    "slow": "{{msg}} kommt mit {{hz}}, obwohl {{want}} angefordert wurde. Der Flugcontroller sendet es nicht schneller, daher hat die Linie weniger Punkte.",
     "hint": "Mit dem Rad Zeit zoomen, ziehen, um zurückzublicken, Doppelklick für Live. Klicke auf einen Namen, um seine Linie auszublenden."
   }
 }

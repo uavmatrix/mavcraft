@@ -234,6 +234,8 @@
     "maskOn": "Aç",
     "rms": "İzleme hatası {{value}} {{unit}} RMS",
     "rmsHelp": "Görünen pencerede gerçek değerin hedeften ne kadar uzak olduğu",
+    "seenHelp": "Aracın saniyede gönderdiği örnek sayısı",
+    "slow": "{{msg}} {{want}} istenmesine rağmen {{hz}} ile geliyor. Uçuş kontrolcüsü daha hızlı göndermiyor, bu yüzden çizgide daha az nokta var.",
     "hint": "Zamanı yakınlaştırmak için kaydırın, geriye bakmak için sürükleyin, canlıya dönmek için çift tıklayın. Bir çizginin gizlenmesi için adına tıklayın."
   }
 }

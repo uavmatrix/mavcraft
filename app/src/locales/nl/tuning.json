@@ -234,6 +234,8 @@
     "maskOn": "Aanzetten",
     "rms": "Volgfout {{value}} {{unit}} RMS",
     "rmsHelp": "Hoe ver de werkelijke waarde van het doel afzat in het zichtbare venster",
+    "seenHelp": "Samples per seconde die het voertuig stuurt",
+    "slow": "{{msg}} komt binnen op {{hz}}, hoewel {{want}} is gevraagd. De vluchtcontroller stuurt het niet sneller, dus de lijn heeft minder punten.",
     "hint": "Scrol om te zoomen in de tijd, sleep om terug te kijken, dubbelklik om weer live te gaan. Klik op een naam om de lijn te verbergen."
   }
 }

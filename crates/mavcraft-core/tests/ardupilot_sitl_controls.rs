@@ -397,12 +397,13 @@ fn tuning(gcs: &Gcs) {
     gcs.set_param("ATC_RAT_RLL_P", was).unwrap();
 
     gcs.set_param("GCS_PID_MASK", 1.0).unwrap();
-    gcs.scope_watch(&[
+    let keys: Vec<String> = vec![
         "PID_TUNING#1.desired".into(),
         "PID_TUNING#1.achieved".into(),
         "ATTITUDE.roll".into(),
-    ]);
-    gcs.scope_rates(Some(25.0));
+    ];
+    gcs.scope_watch(&keys);
+    gcs.scope_rates(&keys, Some(25.0));
     let mut counts = [0usize; 3];
     wait_until(
         "PID_TUNING roll and ATTITUDE captured",
@@ -420,7 +421,7 @@ fn tuning(gcs: &Gcs) {
     sleep(Duration::from_secs(1));
     assert!(gcs.scope_drain().series[0].is_empty());
     gcs.scope_watch(&[]);
-    gcs.scope_rates(None);
+    gcs.scope_rates(&[], None);
     gcs.set_param("GCS_PID_MASK", 0.0).unwrap();
 }
 

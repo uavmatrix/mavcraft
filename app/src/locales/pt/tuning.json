@@ -234,6 +234,8 @@
     "maskOn": "Ativar",
     "rms": "Erro de rastreamento {{value}} {{unit}} RMS",
     "rmsHelp": "Quão longe o valor real ficou do alvo na janela visível",
+    "seenHelp": "Amostras por segundo enviadas pelo veículo",
+    "slow": "{{msg}} chega a {{hz}}, embora tenham sido pedidos {{want}}. A controladora de voo não o envia mais rápido, por isso a linha tem menos pontos.",
     "hint": "Role para ampliar o tempo, arraste para voltar, clique duas vezes para voltar ao vivo. Clique em um nome para ocultar sua linha."
   }
 }

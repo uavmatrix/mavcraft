@@ -14,6 +14,7 @@ import { namedValueName } from "../lib/status";
 import {
   envelope,
   feed,
+  gapLimit,
   MAX_SERIES,
   pidMaskBit,
   presetsFor,
@@ -63,6 +64,9 @@ function niceStep(span: number, n: number) {
 }
 const decimals = (step: number) =>
   (String(+step.toPrecision(3)).split(".")[1] ?? "").length;
+/** A measured rate: one decimal under 10 Hz, whole numbers above. */
+const fmtHz = (hz: number) => `${hz < 10 ? hz.toFixed(1) : hz.toFixed(0)} Hz`;
+
 const fmtV = (v: number | undefined) =>
   v === undefined || !isFinite(v)
     ? "–"
@@ -123,8 +127,10 @@ export function TuneGraph({
   const hover = useRef<number | null>(null);
   const valueEls = useRef<(HTMLSpanElement | null)[]>([]);
   const rmsEl = useRef<HTMLSpanElement>(null);
-  const live = useRef({ paused, hidden, series, slots });
-  live.current = { paused, hidden, series, slots };
+  const rateEls = useRef<(HTMLSpanElement | null)[]>([]);
+  const slowEl = useRef<HTMLDivElement>(null);
+  const live = useRef({ paused, hidden, series, slots, hz: prefs.hz });
+  live.current = { paused, hidden, series, slots, hz: prefs.hz };
   span.current = prefs.span;
 
   // Watch the keys in the core; a new set starts empty buffers.
@@ -353,12 +359,13 @@ export function TuneGraph({
         } else {
           ctx.beginPath();
           let prevT = -Infinity;
+          const gap = gapLimit(r.interval());
           for (let j = first; j < r.size; j++) {
             const k = r.at(j);
             const tm = r.t[k];
-            if (tm > t1 + 1) break;
-            // A gap of more than a second breaks the line.
-            if (tm - prevT > 1) ctx.moveTo(xOf(tm), yOf(r.v[k]));
+            if (tm > t1 + gap) break;
+            // A gap of a few of the stream's own intervals breaks the line.
+            if (tm - prevT > gap) ctx.moveTo(xOf(tm), yOf(r.v[k]));
             else ctx.lineTo(xOf(tm), yOf(r.v[k]));
             prevT = tm;
           }
@@ -430,7 +437,32 @@ export function TuneGraph({
             el.textContent = fmtV(
               isPaused ? rs[i]?.nearest(t1, sp) : rs[i]?.last(),
             );
+          const re = rateEls.current[i];
+          const dt = rs[i]?.interval();
+          if (re) re.textContent = dt ? fmtHz(1 / dt) : "";
         });
+        // Say so when the vehicle sends something much slower than asked.
+        if (slowEl.current) {
+          const want = live.current.hz;
+          let slow: { msg: string; hz: number } | undefined;
+          ss.forEach((s, i) => {
+            const r = rs[i];
+            const dt = r?.interval(8);
+            if (!r || !dt || r.size < 4 || slow) return;
+            const msg = s.key.split(/[#.]/)[0];
+            // HEARTBEAT is never asked to go faster.
+            if (msg !== "HEARTBEAT" && 1 / dt < want / 2)
+              slow = { msg, hz: 1 / dt };
+          });
+          slowEl.current.textContent = slow
+            ? t("tuning.graph.slow", {
+                msg: slow.msg,
+                hz: fmtHz(slow.hz),
+                want: `${want} Hz`,
+              })
+            : "";
+          slowEl.current.hidden = !slow;
+        }
         if (rmsEl.current) {
           const pair = ss.length >= 2 && ss[0].target && !ss[1].target;
           const e =
@@ -643,6 +675,13 @@ export function TuneGraph({
                 className="num text-fg min-w-[3.5em]"
               />
               {s.unit && <span className="text-dim -ms-1">{s.unit}</span>}
+              <span
+                ref={(el) => {
+                  rateEls.current[i] = el;
+                }}
+                className="num text-dim text-[10px]"
+                title={t("tuning.graph.seenHelp")}
+              />
               {custom && (
                 <button
                   className="text-dim hover:text-fg"
@@ -665,6 +704,11 @@ export function TuneGraph({
           title={t("tuning.graph.rmsHelp")}
         />
       </div>
+      <div
+        ref={slowEl}
+        hidden
+        className="rounded border border-line bg-raised px-2.5 py-1 text-[11px] text-muted"
+      />
       <canvas
         ref={canvas}
         tabIndex={0}
