@@ -46,6 +46,7 @@ pub mod proximity;
 pub mod px4;
 pub mod rates;
 pub mod remote_id;
+pub mod remote_log;
 pub mod review;
 pub mod rtk;
 pub mod scripting;

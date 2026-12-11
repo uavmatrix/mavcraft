@@ -1220,6 +1220,9 @@ impl Gcs {
         {
             return Err(Error::UnknownVehicle(sysid));
         }
+        // The log stream follows the active vehicle; switching ends it
+        // (before tx_lock below: stopping sends STOP to the old vehicle).
+        self.remote_log_stop();
         // Running parameter downloads for the old vehicle give up within 250 ms.
         self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
         let tx = self.inner.tx_lock.lock().unwrap();

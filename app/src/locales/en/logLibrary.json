@@ -43,6 +43,9 @@
   "delete": "Delete",
   "deleteConfirm": "Delete for good?",
   "deleted": "Deleted {{name}}",
+  "anon": "Copy without location",
+  "anonTip": "Save a copy with every position moved to the open sea (shapes, distances and headings kept) and RTK/raw GPS data left out, to share without saying where you flew",
+  "anonDone": "Saved {{name}} ({{moved}} positions moved)",
   "bench": "Bench · not armed",
   "bookmarks_one": "{{count}} bookmark",
   "bookmarks_other": "{{count}} bookmarks",
@@ -76,5 +79,16 @@
   },
   "back": "Logs",
   "backTip": "Back to all logs",
-  "clearSearch": "Clear search"
+  "clearSearch": "Clear search",
+  "remote": {
+    "help": "Stream the flight log to this computer while it flies. Works without an SD card.",
+    "start": "Stream log",
+    "stop": "Stop",
+    "waiting": "Waiting for the vehicle. It streams while it logs (armed, or always with LOG_DISARMED).",
+    "missing_one": "{{count}} block missing",
+    "missing_other": "{{count}} blocks missing",
+    "needsBackend": "To stream the flight log to this computer, turn on MAVLink logging (LOG_BACKEND_TYPE). The vehicle needs a reboot afterwards.",
+    "turnOn": "Turn on",
+    "turnedOn": "MAVLink logging is on. Reboot the vehicle to use it."
+  }
 }

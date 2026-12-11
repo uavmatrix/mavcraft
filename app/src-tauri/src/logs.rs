@@ -287,6 +287,18 @@ pub fn replay_control(
 
 // ------------------------------------------------------------------ export
 
+/// Copy a .tlog or .bin with every position moved to a spot at sea (shapes, distances
+/// and headings kept) and RTK/raw GNSS left out, as `<name>_anon.<ext>` next
+/// to it, for sharing a log without saying where it was flown.
+#[tauri::command]
+pub async fn log_anonymize(path: String) -> CmdResult<mavcraft_core::logging::anon::AnonReport> {
+    tauri::async_runtime::spawn_blocking(move || {
+        mavcraft_core::logging::anon::anonymize(Path::new(&path)).map_err(crate::CmdError::from)
+    })
+    .await
+    .map_err(crate::io_err)?
+}
+
 /// Export a log; asks where to save. Returns false when cancelled.
 #[tauri::command]
 pub async fn log_export(path: String, format: Format) -> CmdResult<bool> {

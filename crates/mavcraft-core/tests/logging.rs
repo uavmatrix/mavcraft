@@ -188,5 +188,44 @@ fn log_fly_and_replay() {
 
     // No log files are written for the replay itself.
     assert_eq!(list_logs(&dir).len(), 1);
+
+    // A copy without location: the track is still there, but out at sea.
+    let lats = |log: &Tlog| {
+        let mut gpx = Vec::new();
+        export::export(log, export::Format::Gpx, &mut gpx).unwrap();
+        String::from_utf8(gpx)
+            .unwrap()
+            .split("lat=\"")
+            .skip(1)
+            .map(|s| s.split('"').next().unwrap().parse::<f64>().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let before = lats(&log);
+    assert!(before.iter().all(|l| l.abs() > 1.0), "{before:?}");
+    let report = mavcraft_core::logging::anon::anonymize(std::path::Path::new(&path)).unwrap();
+    assert!(report.moved > 10, "{report:?}");
+    let after = lats(&Tlog::open(std::path::Path::new(&report.path)).unwrap());
+    assert_eq!(after.len(), before.len());
+    assert!(after.iter().all(|l| (l - 1.0).abs() < 0.1), "{after:?}");
+    let original = std::fs::read(&path).unwrap();
+    let home = gcs_home_e7(&original);
+    let copy = std::fs::read(&report.path).unwrap();
+    assert!(
+        !copy.windows(4).any(|w| w == home),
+        "home latitude bytes survive"
+    );
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The first GLOBAL_POSITION_INT latitude (degE7, little-endian) in a .tlog.
+fn gcs_home_e7(tlog: &[u8]) -> [u8; 4] {
+    let log = Tlog::from_bytes(tlog.to_vec());
+    for f in &log.frames {
+        if let Some((_, mavlink::dialects::ardupilotmega::MavMessage::GLOBAL_POSITION_INT(g))) =
+            log.decode(f)
+        {
+            return g.lat.to_le_bytes();
+        }
+    }
+    panic!("no position")
 }

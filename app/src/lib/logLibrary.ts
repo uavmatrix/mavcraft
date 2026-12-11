@@ -41,7 +41,17 @@ export const libraryApi = {
   list: () => invoke<LibraryFile[]>("logs_library"),
   summary: (path: string) => invoke<LogSummary>("review_summary", { path }),
   remove: (path: string) => invoke<void>("logs_delete", { path }),
+  /** Copy without location: positions moved out to sea, saved as <name>_anon.<ext>. */
+  anonymize: (path: string) => invoke<AnonReport>("log_anonymize", { path }),
 };
+
+export interface AnonReport {
+  path: string;
+  /** Positions moved. */
+  moved: number;
+  /** Messages left out (RTK corrections, raw GNSS, undecodable frames). */
+  dropped: number;
+}
 
 export type LibraryFilter = "all" | "recorded" | "downloaded" | "vehicle";
 
