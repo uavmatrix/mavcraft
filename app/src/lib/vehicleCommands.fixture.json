@@ -17,6 +17,11 @@
       },
       "loiter_radius": null,
       "mission": "AUTO",
+      "orbit": {
+        "method": "circle_mode",
+        "mode": "CIRCLE",
+        "speed": true
+      },
       "pause_in": [
         "AUTO",
         "GUIDED"
@@ -96,6 +101,11 @@
         "param": "WP_LOITER_RAD"
       },
       "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
       "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
@@ -159,6 +169,11 @@
         "param": "WP_LOITER_RAD"
       },
       "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
       "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
@@ -221,6 +236,11 @@
         "param": "WP_LOITER_RAD"
       },
       "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
       "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
@@ -279,6 +299,7 @@
       },
       "loiter_radius": null,
       "mission": "AUTO",
+      "orbit": null,
       "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
@@ -329,6 +350,7 @@
       },
       "loiter_radius": null,
       "mission": "AUTO",
+      "orbit": null,
       "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
@@ -375,6 +397,7 @@
       },
       "loiter_radius": null,
       "mission": "AUTO",
+      "orbit": null,
       "pause_in": [],
       "rtl": "SURFACE",
       "speed": null,
@@ -407,6 +430,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -436,6 +460,11 @@
       },
       "loiter_radius": null,
       "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "ORBIT",
+        "speed": true
+      },
       "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
@@ -489,6 +518,7 @@
         "param": "NAV_LOITER_RAD"
       },
       "mission": "MISSION",
+      "orbit": null,
       "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
@@ -542,6 +572,11 @@
         "param": "NAV_LOITER_RAD"
       },
       "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "HOLD",
+        "speed": false
+      },
       "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
@@ -595,6 +630,11 @@
         "param": "NAV_LOITER_RAD"
       },
       "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "HOLD",
+        "speed": false
+      },
       "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
@@ -635,6 +675,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": "MISSION",
+      "orbit": null,
       "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
@@ -675,6 +716,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": "MISSION",
+      "orbit": null,
       "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
@@ -715,6 +757,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -737,6 +780,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -759,6 +803,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -781,6 +826,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -803,6 +849,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -825,6 +872,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -847,6 +895,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -869,6 +918,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -891,6 +941,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,
@@ -913,6 +964,7 @@
       "land": null,
       "loiter_radius": null,
       "mission": null,
+      "orbit": null,
       "pause_in": [],
       "rtl": null,
       "speed": null,

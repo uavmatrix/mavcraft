@@ -297,6 +297,15 @@ input, select, textarea { user-select: text; }
 .leaflet-tooltip.mvx-measure b { color: #fde047; font-variant-numeric: tabular-nums; }
 .leaflet-tooltip.mvx-measure span { color: #a3a3a3; font-size: 10px; }
 .leaflet-tooltip.mvx-measure::before { display: none; }
+/* Orbit circles: the radius handle and the direction chevron. */
+.mvx-orbit-handle {
+  width: 16px; height: 16px; border-radius: 50%; background: #0a0a0a; border: 2.5px solid var(--c, #f97316);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); cursor: ew-resize;
+}
+.mvx-orbit-handle:hover { background: var(--c, #f97316); }
+.mvx-orbit-arrow { display: block; pointer-events: none; }
+.leaflet-tooltip.mvx-orbit-tip { border-color: #f97316; }
+.leaflet-tooltip.mvx-orbit-tip b { color: #f97316; }
 
 /* Direction lines on vehicle markers (heading, nav, waypoint, course) */
 .mvx-hl { position: absolute; width: 0; height: 0; pointer-events: none; }

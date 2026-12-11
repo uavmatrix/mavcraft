@@ -6,7 +6,8 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { core } from "./core";
 import { openPreview, runPlan, useFleet } from "./fleet";
-import { planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
+import { MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS, planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
+import { guarded } from "./safety";
 import { live, useApp } from "./store";
 
 const t = i18n.t.bind(i18n);
@@ -39,6 +40,10 @@ interface Persisted {
   vfov: number;
   /** Show the fence radius around home. */
   fence: boolean;
+  /** Orbit here: the last radius (m), speed (m/s) and direction used. */
+  orbitRadius: number;
+  orbitSpeed: number;
+  orbitCw: boolean;
 }
 
 interface MapTools extends Persisted {
@@ -51,12 +56,16 @@ interface MapTools extends Persisted {
   coords: { kind: CoordsFor; lat: number; lon: number } | null;
   /** The POI name dialog, for a new point. */
   poiAt: { lat: number; lon: number } | null;
+  /** The Orbit here card: the centre, and where on screen it was asked for. The
+   * map draws the circle (radius from `orbitRadius`) with a handle to drag. */
+  orbitAt: { lat: number; lon: number; x: number; y: number } | null;
   footprints: Footprint[];
   set: (p: Partial<MapTools>) => void;
 }
 
 const KEY = "mavcraft.mapTools";
-const DEFAULTS: Persisted = { pois: [], footprint: false, hfov: 73.7, vfov: 53.1, fence: false };
+const DEFAULTS: Persisted = { pois: [], footprint: false, hfov: 73.7, vfov: 53.1, fence: false, orbitRadius: 30, orbitSpeed: 5, orbitCw: true };
+const PERSISTED = Object.keys(DEFAULTS) as (keyof Persisted)[];
 
 function load(): Persisted {
   try {
@@ -75,13 +84,14 @@ export const useMapTools = create<MapTools>((set, get) => ({
   roiPick: false,
   coords: null,
   poiAt: null,
+  orbitAt: null,
   footprints: [],
   set: (p) => {
     set(p);
-    if ("pois" in p || "footprint" in p || "hfov" in p || "vfov" in p || "fence" in p) {
+    if (PERSISTED.some((k) => k in p)) {
       const s = get();
       try {
-        localStorage.setItem(KEY, JSON.stringify({ pois: s.pois, footprint: s.footprint, hfov: s.hfov, vfov: s.vfov, fence: s.fence }));
+        localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PERSISTED.map((k) => [k, s[k]]))));
       } catch {
         // storage full or unavailable: keep in memory
       }
@@ -314,4 +324,45 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false)
   }
   void runPlan(plan, true);
   if (kind === "triggerCamera") stampFootprint();
+}
+
+// ------------------------------------------------------------------ orbit
+
+export const clampRadius = (r: number) => Math.round(Math.min(MAX_ORBIT_RADIUS, Math.max(MIN_ORBIT_RADIUS, r)));
+
+/** The point `dist` m from (lat, lon) towards `brg` degrees. */
+export function destination(lat: number, lon: number, dist: number, brg: number): [number, number] {
+  const r = 6371000;
+  const d = dist / r;
+  const b = (brg * Math.PI) / 180;
+  const p1 = (lat * Math.PI) / 180;
+  const l1 = (lon * Math.PI) / 180;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return [(p2 * 180) / Math.PI, ((((l2 * 180) / Math.PI + 540) % 360) - 180)];
+}
+
+/** Send the orbit from the Orbit here card: the preview with its slide comes first. */
+export function sendOrbit(alt: number | null) {
+  const s = useMapTools.getState();
+  const at = s.orbitAt;
+  if (!at) return;
+  s.set({ orbitAt: null });
+  mapCommand("orbit", { point: { lat: at.lat, lon: at.lon }, flyAlt: alt, orbit: { radius: clampRadius(s.orbitRadius), clockwise: s.orbitCw, speed: s.orbitSpeed } }, true);
+}
+
+/**
+ * A running orbit's circle was dragged to a new radius: ask (the vehicle is
+ * armed), then change only the radius. Returns false when the operator says no.
+ */
+export async function adjustOrbit(sysid: number, radius: number): Promise<boolean> {
+  const f = useFleet.getState();
+  const o = f.orbits[sysid];
+  const v = f.vehicles.find((x) => x.sysid === sysid);
+  if (!o || !v) return false;
+  const r = clampRadius(radius);
+  const plan = planAction("orbit", [v], { point: { lat: o.lat, lon: o.lon }, flyAlt: o.alt, orbit: { radius: r, clockwise: o.clockwise, speed: o.speed, adjust: true } });
+  if (!plan.sends) return false;
+  // Ask by this vehicle's own armed state, not the active vehicle's.
+  return guarded({ kind: "orbit", radius: r }, v.armed, () => runPlan(plan, true));
 }

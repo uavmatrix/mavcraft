@@ -61,6 +61,8 @@ export type Action =
   | { kind: "scripts" }
   /** Erase a camera's storage: every picture and video on it is lost. */
   | { kind: "formatStorage"; name: string }
+  /** Change a running orbit's radius (dragged on the map). */
+  | { kind: "orbit"; radius: number }
   /** Stop sending Remote ID operator data (the vehicle stops broadcasting the operator's location). */
   | { kind: "remoteIdOff" }
   /** Change speed to `to` m/s; `now` is the speed of that kind now (m/s), if known. */
@@ -143,6 +145,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return { key: "formatStorage", vars: { name: action.name }, danger: true };
     case "remoteIdOff":
       return armed ? { key: "remoteIdOffArmed", danger: true } : null;
+    case "orbit":
+      return armed ? { key: "orbitRadius", vars: { r: action.radius }, danger: false } : null;
     // Slowing down, or a normal change, goes at once; a big jump up is asked about.
     case "speed":
       return armed && bigJump(action.to, action.now) ? { key: "speedJump", vars: { to: fmtUnit("speed", action.to), from: fmtUnit("speed", action.now ?? 0) }, danger: false } : null;

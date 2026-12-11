@@ -94,8 +94,28 @@ interface FleetStore {
   switching: number | null;
   /** Open links, the primary first. */
   links: string[];
+  /** Orbits sent from the map, by sysid; shown while the vehicle is in its orbit mode. */
+  orbits: Record<number, ActiveOrbit>;
   set: (p: Partial<FleetStore>) => void;
 }
+
+/** An orbit the operator sent: the circle the map draws (and lets you drag). */
+export interface ActiveOrbit {
+  lat: number;
+  lon: number;
+  radius: number;
+  clockwise: boolean;
+  speed: number;
+  alt: number | null;
+  /** The vehicle's mode while it orbits (from the core). */
+  mode: string;
+  /** The job that started it (a failure of an older job leaves it alone). */
+  job: number;
+}
+
+/** Commands after which a vehicle no longer flies its orbit. Pointing the
+ * camera, moving home or the next mission item don't end one. */
+const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "flyTo"];
 
 export const useFleet = create<FleetStore>((set) => ({
   vehicles: [],
@@ -111,6 +131,7 @@ export const useFleet = create<FleetStore>((set) => ({
   hidden: [],
   switching: null,
   links: [],
+  orbits: {},
   set: (p) => set(p),
 }));
 
@@ -266,6 +287,7 @@ export async function runPlan(plan: Plan, quiet = false) {
   try {
     const id = await core.fleetRun(plan.action, targets, plan.gap || undefined);
     registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action);
+    noteOrbits(plan.action, targets, id);
     // Skipped vehicles are shown too, so nobody wonders why they didn't move.
     const job = useFleet.getState().jobs[id];
     for (const r of plan.rows) {
@@ -278,6 +300,23 @@ export async function runPlan(plan: Plan, quiet = false) {
   }
 }
 
+/**
+ * Keep the map's orbit circles in step with what was sent: an orbit adds one,
+ * and anything else that moves a vehicle replaces it.
+ */
+function noteOrbits(a: FleetAction, targets: number[], job: number) {
+  const f = useFleet.getState();
+  const orbits = { ...f.orbits };
+  for (const s of targets) {
+    const v = f.vehicles.find((x) => x.sysid === s);
+    // A radius change shows once the vehicle took it (see applyJobEvent).
+    if (a.kind === "orbit" && a.adjust) continue;
+    if (a.kind === "orbit" && v?.commands?.orbit) orbits[s] = { lat: a.lat, lon: a.lon, radius: a.radius, clockwise: a.clockwise, speed: a.speed, alt: a.alt, mode: v.commands.orbit.mode, job };
+    else if (ENDS_ORBIT.includes(a.kind)) delete orbits[s];
+  }
+  f.set({ orbits });
+}
+
 /** Run the same command again on the vehicles that failed. */
 export async function retryFailed(job: Job) {
   if (!job.action) return;
@@ -287,7 +326,14 @@ export async function retryFailed(job: Job) {
   if (!failed.length) return;
   const vs = useFleet.getState().vehicles.filter((v) => failed.includes(v.sysid));
   const a = job.action;
-  const opts: PlanOptions = a.kind === "mode" ? { mode: a.mode, modes: useFleet.getState().modes } : a.kind === "changeSpeed" ? { speed: a.speed } : {};
+  const opts: PlanOptions =
+    a.kind === "mode"
+      ? { mode: a.mode, modes: useFleet.getState().modes }
+      : a.kind === "changeSpeed"
+        ? { speed: a.speed }
+        : a.kind === "orbit"
+          ? { point: { lat: a.lat, lon: a.lon }, flyAlt: a.alt, orbit: { radius: a.radius, clockwise: a.clockwise, speed: a.speed, adjust: a.adjust } }
+          : {};
   const plan = planAction(job.kind as ActionKind, vs, opts);
   // Send the same values as the first time, and say so in the rows.
   const alts = "alts" in a && a.alts ? new Map(a.alts) : null;
@@ -345,17 +391,21 @@ function applyJobEvent(e: FleetJobEvent) {
       row.state = "waiting";
       row.text = e.what === "turn" ? { key: "fleet.step.turn", vars: { s: row.delay ?? "?" } } : { key: "fleet.step.waiting", vars: { what: what(e.what) } };
       break;
-    case "param":
-      row.notes.push({
-        key: e.name.includes("SYS") ? "fleet.note.sysid" : e.name.endsWith("LOITER_RAD") ? "fleet.note.loiterRadius" : "fleet.note.rtlAlt",
-        vars: { from: e.from === null ? "?" : Math.round(e.from), to: Math.round(e.to), name: e.name },
-      });
+    case "param": {
+      const key = e.name.includes("SYS") ? "fleet.note.sysid" : e.name.endsWith("LOITER_RAD") ? "fleet.note.loiterRadius" : e.name.startsWith("CIRCLE_") ? "fleet.note.param" : "fleet.note.rtlAlt";
+      const r = (x: number) => Math.round(x * 10) / 10;
+      row.notes.push({ key, vars: { from: e.from === null ? "?" : key === "fleet.note.param" ? r(e.from) : Math.round(e.from), to: key === "fleet.note.param" ? r(e.to) : Math.round(e.to), name: e.name } });
       onLoiterParam(e.sysid, e.name, e.from);
       break;
+    }
     case "note":
       row.notes.push({ key: `fleet.note.${e.code}` });
       break;
     case "done":
+      // A radius change the vehicle took: the circle moves to it.
+      if (job.action?.kind === "orbit" && job.action.adjust && f.orbits[e.sysid]) {
+        f.set({ orbits: { ...f.orbits, [e.sysid]: { ...f.orbits[e.sysid], radius: job.action.radius } } });
+      }
       row.state = "done";
       row.ended = Date.now();
       row.text = { key: "fleet.step.done", vars: { s: ((row.ended - row.started) / 1000).toFixed(1) } };
@@ -370,6 +420,14 @@ function applyJobEvent(e: FleetJobEvent) {
       row.state = "failed";
       row.ended = Date.now();
       if (job.kind === "loiterRadius") forgetOldRadius(e.sysid);
+      // A new orbit that failed isn't flown: drop its circle, but only its
+      // own (a newer orbit may have replaced it). A failed radius change
+      // keeps the circle it was flying.
+      if (job.action?.kind === "orbit" && !job.action.adjust && f.orbits[e.sysid]?.job === e.job) {
+        const orbits = { ...f.orbits };
+        delete orbits[e.sysid];
+        f.set({ orbits });
+      }
       row.text = { key: `fleet.fail.${e.reason}`, vars: { detail: e.detail ? `: ${e.detail}` : "" } };
       break;
   }
