@@ -243,9 +243,10 @@ pub fn diag_set_verbose(on: bool) {
     log::info!("detailed logging {}", if on { "on" } else { "off" });
 }
 
-/// Save a copy of the whole app log file where the user picks, starting in
-/// `dir`. Lines are scrubbed as they are written. Returns the file written, or
-/// None when cancelled.
+/// Save the whole app log file where the user picks, starting in `dir`. Every
+/// line is scrubbed again, as in the support bundle: lines written by an older
+/// version may predate scrubbing. Returns the file written, or None when
+/// cancelled.
 #[tauri::command]
 pub async fn diag_export_log(dir: Option<String>) -> CmdResult<Option<String>> {
     let Some(d) = dirs() else {
@@ -265,7 +266,14 @@ pub async fn diag_export_log(dir: Option<String>) -> CmdResult<Option<String>> {
     let src = d.logs.join(LOG_NAME);
     log::logger().flush();
     tauri::async_runtime::spawn_blocking(move || {
-        fs::copy(&src, &dest).map(|_| Some(dest.to_string_lossy().into_owned()))
+        let raw = fs::read(&src)?;
+        let text = String::from_utf8_lossy(&raw);
+        let mut out = String::with_capacity(text.len());
+        for line in text.lines() {
+            out.push_str(&scrub(line));
+            out.push('\n');
+        }
+        fs::write(&dest, out).map(|_| Some(dest.to_string_lossy().into_owned()))
     })
     .await
     .map_err(io_err)?

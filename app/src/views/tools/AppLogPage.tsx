@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDownToLine, Copy, FolderOpen, Pause, Play, Search, Trash2 } from "lucide-react";
-import { filterLines, lineLevel, mergeTail, type AppLogFilter } from "../../lib/appLog";
+import { APP_LOG_KEEP, filterLines, lineLevel, mergeTail, type AppLogFilter } from "../../lib/appLog";
 import { recentLog, refreshDiag, useDiag } from "../../lib/diag";
 import { definePrefs } from "../../lib/prefs";
 import { tools } from "../../lib/tools";
@@ -26,7 +26,9 @@ export function AppLogPage() {
   const toast = useApp((s) => s.toast);
   const prefs = useAppLogPrefs();
   const logDir = useDiag((d) => d.status?.log_dir ?? null);
-  const [lines, setLines] = useState<string[]>([]);
+  // The tail kept (also what the next poll overlaps), and how many of its first lines Clear hid.
+  const [tail, setTail] = useState<{ all: string[]; hidden: number }>({ all: [], hidden: 0 });
+  const lines = useMemo(() => (tail.hidden ? tail.all.slice(tail.hidden) : tail.all), [tail]);
   const [paused, setPaused] = useState(false);
   const [search, setSearch] = useState("");
   const [follow, setFollow] = useState(true);
@@ -38,7 +40,14 @@ export function AppLogPage() {
     let alive = true;
     const pull = async () => {
       const next = await recentLog(500);
-      if (alive) setLines((prev) => mergeTail(prev, next));
+      if (!alive) return;
+      setTail((prev) => {
+        if (next.length === 0) return prev;
+        const full = mergeTail(prev.all, next, Infinity);
+        if (full === prev.all) return prev;
+        const drop = Math.max(0, full.length - APP_LOG_KEEP);
+        return { all: drop ? full.slice(drop) : full, hidden: Math.max(0, prev.hidden - drop) };
+      });
     };
     void pull();
     void refreshDiag();
@@ -112,7 +121,7 @@ export function AppLogPage() {
             { id: "file", label: t("appLog.exportFile"), run: () => void exportAppLogFile() },
           ]}
         />
-        <button className="btn btn-ghost px-1.5" onClick={() => setLines([])} title={t("appLog.clearTip")} aria-label={t("appLog.clearTip")}>
+        <button className="btn btn-ghost px-1.5" onClick={() => setTail((p) => ({ all: p.all, hidden: p.all.length }))} title={t("appLog.clearTip")} aria-label={t("appLog.clearTip")}>
           <Trash2 size={13} aria-hidden />
         </button>
         {logDir && (
