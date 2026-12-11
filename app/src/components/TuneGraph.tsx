@@ -449,8 +449,10 @@ export function TuneGraph({
             const r = rs[i];
             const dt = r?.interval(8);
             if (!r || !dt || r.size < 4 || slow) return;
-            if (1 / dt < want / 2)
-              slow = { msg: s.key.split(/[#.]/)[0], hz: 1 / dt };
+            const msg = s.key.split(/[#.]/)[0];
+            // HEARTBEAT is never asked to go faster.
+            if (msg !== "HEARTBEAT" && 1 / dt < want / 2)
+              slow = { msg, hz: 1 / dt };
           });
           slowEl.current.textContent = slow
             ? t("tuning.graph.slow", {

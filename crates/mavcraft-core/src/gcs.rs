@@ -1198,6 +1198,9 @@ impl Gcs {
     /// GCS_PID_MASK. Each answer is logged, so a vehicle that ignores the
     /// request shows up in the app log.
     pub fn scope_rates(&self, keys: &[String], hz: Option<f32>) {
+        // Forget the last request first, so a graph closed while the link
+        // is down isn't re-applied on the next link.
+        let (previous, _) = std::mem::take(&mut *self.inner.scope_ids.lock().unwrap());
         if self.is_replaying() {
             return;
         }
@@ -1206,7 +1209,7 @@ impl Gcs {
         if sys == 0 {
             return;
         }
-        let interval = |id: u32, us: f32| {
+        let interval = move |id: u32, us: f32| {
             MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                 param1: id as f32,
                 param2: us,
@@ -1221,7 +1224,6 @@ impl Gcs {
                 confirmation: 0,
             })
         };
-        let (previous, _) = std::mem::take(&mut *self.inner.scope_ids.lock().unwrap());
         match hz.filter(|h| *h > 0.0) {
             Some(hz) => {
                 let hz = hz.min(200.0);
@@ -1230,13 +1232,19 @@ impl Gcs {
                 for &id in previous.iter().filter(|id| !ids.contains(id)) {
                     let _ = self.tx(&conn, &interval(id, 0.0));
                 }
-                let sub = self.subscribe();
-                for &id in &ids {
-                    let _ = self.tx(&conn, &interval(id, 1_000_000.0 / hz));
-                }
                 *self.inner.scope_ids.lock().unwrap() = (ids.clone(), hz);
-                // Log what the vehicle answered, off this thread.
-                std::thread::spawn(move || log_interval_acks(&sub, &ids, hz));
+                // Ask one message at a time off this thread, each after the
+                // last one's answer, so every logged answer is its own.
+                let gcs = self.clone();
+                std::thread::spawn(move || {
+                    // Let answers to the resets above arrive first.
+                    std::thread::sleep(Duration::from_millis(300));
+                    for id in ids {
+                        let sub = gcs.subscribe();
+                        let _ = gcs.tx(&conn, &interval(id, 1_000_000.0 / hz));
+                        log_interval_ack(&sub, id, hz);
+                    }
+                });
             }
             None => {
                 // 0 is the vehicle's own default rate; the normal plan below
@@ -2587,25 +2595,17 @@ pub(crate) fn scope_message_ids(keys: &[String]) -> Vec<u32> {
     ids
 }
 
-/// Log the vehicle's answer to each SET_MESSAGE_INTERVAL the graph sent.
-fn log_interval_acks(sub: &Sub, ids: &[u32], hz: f32) {
-    // An ACK doesn't say which message it was for; they come back in order.
-    let mut left: std::collections::VecDeque<u32> = ids.iter().copied().collect();
-    let deadline = Instant::now() + Duration::from_secs(3);
-    while let Some(id) = left.front().copied() {
-        let wait = deadline.saturating_duration_since(Instant::now());
-        let ack = wait_for(sub, wait, |m| match m {
-            MavMessage::COMMAND_ACK(a) if a.command == MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
-                Some(a.result)
-            }
-            _ => None,
-        });
-        let Some(result) = ack else { break };
-        left.pop_front();
-        log::info!("tuning graph: {} at {hz} Hz: {result:?}", msg_name(id));
-    }
-    for id in left {
-        log::info!("tuning graph: {} at {hz} Hz: no answer", msg_name(id));
+/// Log the vehicle's answer to one SET_MESSAGE_INTERVAL the graph sent.
+fn log_interval_ack(sub: &Sub, id: u32, hz: f32) {
+    let ack = wait_for(sub, Duration::from_secs(1), |m| match m {
+        MavMessage::COMMAND_ACK(a) if a.command == MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
+            Some(a.result)
+        }
+        _ => None,
+    });
+    match ack {
+        Some(result) => log::info!("tuning graph: {} at {hz} Hz: {result:?}", msg_name(id)),
+        None => log::info!("tuning graph: {} at {hz} Hz: no answer", msg_name(id)),
     }
 }
 
