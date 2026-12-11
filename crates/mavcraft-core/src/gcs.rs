@@ -360,6 +360,19 @@ pub struct Gcs {
 /// A subscription to every incoming message from the target vehicle.
 pub(crate) struct Sub(pub(crate) Receiver<MavMessage>);
 
+/// ArduPlane's TAKEOFF mode target height (m above home).
+pub(crate) const PLANE_TAKEOFF_ALT: &str = "TKOFF_ALT";
+
+/// The TKOFF_ALT value for a takeoff to `alt` m: whole metres (the parameter
+/// is an integer), refused when not a real height of at least 1 m.
+pub(crate) fn plane_takeoff_alt(alt: f32) -> Result<f64, Error> {
+    let m = (alt as f64).round();
+    if !m.is_finite() || !(1.0..=10_000.0).contains(&m) {
+        return Err(Error::Rejected(format!("takeoff altitude {alt} m")));
+    }
+    Ok(m)
+}
+
 impl Gcs {
     pub fn new(sink: EventSink) -> Self {
         let g = Self {
@@ -1870,7 +1883,7 @@ impl Gcs {
 
     /// Take off to `alt` metres above home, the way this vehicle does it
     /// (see [`autopilot::takeoff_method`]). Refused on vehicles that don't
-    /// take off on command (rovers, boats, subs, fixed-wing ArduPlane).
+    /// take off on command (rovers, boats, subs).
     pub fn takeoff(&self, alt: f32) -> Result<(), Error> {
         let kind = self.vehicle_kind_vtol()?;
         match autopilot::takeoff_method(kind) {
@@ -1907,6 +1920,37 @@ impl Gcs {
                     MavCmd::MAV_CMD_NAV_TAKEOFF,
                     [0.0, 0.0, 0.0, f32::NAN, 0.0, 0.0, alt],
                 )
+            }
+            Some(Takeoff::PlaneTakeoffMode) => {
+                // TKOFF_ALT is whole metres; nothing is sent for a height under 1 m.
+                let alt = plane_takeoff_alt(alt)?;
+                // Same rule as the copter: arm first. TAKEOFF mode on an armed
+                // plane starts the run (or waits for the hand launch) at once.
+                let target = self.target();
+                let t0 = std::time::Instant::now();
+                while !self.telemetry().armed {
+                    if t0.elapsed() > std::time::Duration::from_millis(2500) {
+                        return Err(Error::NotArmed);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                // Another vehicle made active meanwhile: send it nothing.
+                if self.target() != target {
+                    return Err(Error::VehicleChanged);
+                }
+                // TAKEOFF mode climbs to TKOFF_ALT (metres above home). Until the
+                // parameters have loaded the height can't be set: refuse rather
+                // than climb to whatever the plane has.
+                let have = self
+                    .param(PLANE_TAKEOFF_ALT)
+                    .ok_or_else(|| Error::UnknownParam(PLANE_TAKEOFF_ALT.into()))?;
+                if (have - alt).abs() >= 0.5 {
+                    self.set_param(PLANE_TAKEOFF_ALT, alt)?;
+                }
+                if self.target() != target {
+                    return Err(Error::VehicleChanged);
+                }
+                self.set_mode_on(kind, "TAKEOFF")
             }
             None => Err(Error::NotForVehicle("takeoff".into())),
         }

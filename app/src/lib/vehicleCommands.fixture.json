@@ -183,7 +183,7 @@
         "AVOID_ADSB"
       ],
       "supported": true,
-      "takeoff": null
+      "takeoff": "plane_takeoff_mode"
     },
     "firmware": "ardupilot",
     "modes": [

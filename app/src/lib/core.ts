@@ -22,7 +22,7 @@ export interface VehicleCommands {
   land: { type: "mode"; mode: string } | { type: "land_start" } | null;
   hold: string | null;
   mission: string | null;
-  takeoff: "guided_nav_takeoff" | "px4_nav_takeoff" | null;
+  takeoff: "guided_nav_takeoff" | "px4_nav_takeoff" | "plane_takeoff_mode" | null;
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;

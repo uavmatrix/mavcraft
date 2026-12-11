@@ -248,12 +248,18 @@ describe("a mixed fleet: every vehicle gets its own meaning", () => {
     expect(unknown.rows[0].impact?.key).toBe("fleet.impact.landPlaneCheck");
   });
 
-  it("never offers takeoff to rovers, boats, subs or fixed-wing ArduPlane", () => {
+  it("takes a fixed-wing ArduPlane off in TAKEOFF mode", () => {
+    const p = planAction("takeoff", [veh(4, { class: "plane", vtol: "no" })]);
+    expect(p.sends).toBe(1);
+    expect(p.rows[0].impact?.key).toBe("fleet.impact.takeoffPlane");
+    expect(p.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.planeTakeoff");
+  });
+
+  it("never offers takeoff to rovers, boats or subs", () => {
     const ground = [
       veh(1, { class: "rover" }),
       veh(2, { class: "boat" }),
       veh(3, { class: "sub" }),
-      veh(4, { class: "plane", vtol: "no" }),
       veh(5, { class: "rover", firmware: "px4" }),
     ];
     const p = planAction("takeoff", ground);

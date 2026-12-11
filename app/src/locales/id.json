@@ -2876,9 +2876,7 @@
       "jumpTag": "Melanjutkan misi dari tag {{tag}}",
       "jumpTagNow": "Melompat ke tag {{tag}} sekarang dan melanjutkan misi",
       "landStart": "Menjalankan urutan pendaratan misi",
-      "landPlaneCheck": "Memeriksa apakah ini QuadPlane, lalu mendarat vertikal atau menjalankan urutan pendaratan",
-      "takeoffPlaneCheck": "Memeriksa apakah ini QuadPlane; hanya QuadPlane yang lepas landas ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "Memeriksa apakah ini QuadPlane; hanya QuadPlane yang lepas landas ({{alt}} m)"
+      "landPlaneCheck": "Memeriksa apakah ini QuadPlane, lalu mendarat vertikal atau menjalankan urutan pendaratan"
     },
     "skip": {
       "alreadyArmed": "Sudah armed",
@@ -2893,7 +2891,6 @@
       "atItem": "Sudah di item itu",
       "unsupported": "Jenis kendaraan belum diketahui: hanya disarm yang diizinkan",
       "notForVehicle": "Tidak berlaku untuk kendaraan ini",
-      "noTakeoff": "Tidak lepas landas atas perintah (gunakan misi atau mode TAKEOFF)",
       "noMission": "Tidak ada misi untuk kendaraan ini"
     },
     "warn": {

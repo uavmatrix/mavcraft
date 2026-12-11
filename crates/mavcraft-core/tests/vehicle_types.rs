@@ -65,6 +65,8 @@ struct FakeState {
     alt: f32,
     /// An extra component on board that also sends heartbeats (a gimbal).
     gimbal: bool,
+    /// Parameters written with PARAM_SET (echoed back).
+    params: std::collections::BTreeMap<String, f32>,
 }
 
 /// A minimal autopilot: heartbeats and position, ACKs every command and
@@ -110,6 +112,7 @@ impl Fake {
             q_enable,
             alt: 0.0,
             gimbal,
+            params: Default::default(),
         }));
         let got = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
@@ -189,6 +192,14 @@ impl Fake {
                                         } else {
                                             c.param2 as u32
                                         };
+                                        // ArduPlane TAKEOFF mode (13), armed: it climbs.
+                                        if s.mavtype == MavType::MAV_TYPE_FIXED_WING
+                                            && s.autopilot != MavAutopilot::MAV_AUTOPILOT_PX4
+                                            && s.custom_mode == 13
+                                            && s.armed
+                                        {
+                                            s.alt = 10.0;
+                                        }
                                     }
                                     MavCmd::MAV_CMD_COMPONENT_ARM_DISARM => {
                                         s.armed = c.param1 == 1.0
@@ -214,9 +225,24 @@ impl Fake {
                                 }),
                             );
                         }
+                        MavMessage::PARAM_SET(p) if p.target_system == sysid => {
+                            let id = p.param_id.to_str().unwrap_or("").to_string();
+                            st.lock().unwrap().params.insert(id.clone(), p.param_value);
+                            let _ = conn.send(&hdr(1), &param_value(&id, p.param_value, 0, 1));
+                        }
                         MavMessage::PARAM_REQUEST_READ(r) if r.target_system == sysid => {
                             let q = st.lock().unwrap().q_enable;
                             let id = r.param_id.to_str().unwrap_or("").to_string();
+                            let known = {
+                                let s = st.lock().unwrap();
+                                s.params.get(&id).copied().or(
+                                    // Every fixed-wing ArduPlane has its TAKEOFF mode height.
+                                    (id == "TKOFF_ALT" && s.q_enable.is_some()).then_some(50.0),
+                                )
+                            };
+                            if let Some(v) = known {
+                                let _ = conn.send(&hdr(1), &param_value(&id, v, 1, 2));
+                            }
                             if id == "Q_ENABLE" {
                                 if let Some(v) = q {
                                     let _ = conn.send(&hdr(1), &param_value("Q_ENABLE", v, 0, 1));
@@ -226,7 +252,12 @@ impl Fake {
                         MavMessage::PARAM_REQUEST_LIST(r) if r.target_system == sysid => {
                             let q = st.lock().unwrap().q_enable;
                             let _ = match q {
-                                Some(v) => conn.send(&hdr(1), &param_value("Q_ENABLE", v, 0, 1)),
+                                // A fixed-wing ArduPlane also has its TAKEOFF mode height.
+                                Some(v) => conn
+                                    .send(&hdr(1), &param_value("Q_ENABLE", v, 0, 2))
+                                    .and_then(|_| {
+                                        conn.send(&hdr(1), &param_value("TKOFF_ALT", 50.0, 1, 2))
+                                    }),
                                 None => conn.send(
                                     &hdr(1),
                                     &param_value("SYSID_THISMAV", sysid as f32, 0, 1),
@@ -452,7 +483,8 @@ fn every_vehicle_type_gets_its_own_numbers() {
         // Takeoff. ArduPilot ignores it while disarmed, so it is refused
         // before anything is sent; armed, it goes out.
         fake.clear();
-        if !px4_fw && c.takeoff_guided.is_some() {
+        let plane_takeoff = c.name == "plane";
+        if !px4_fw && (c.takeoff_guided.is_some() || plane_takeoff) {
             assert!(
                 matches!(gcs.takeoff(10.0), Err(Error::NotArmed)),
                 "{}: takeoff while disarmed",
@@ -472,12 +504,29 @@ fn every_vehicle_type_gets_its_own_numbers() {
             assert!(gcs.telemetry().armed, "{}: armed", c.name);
             fake.clear();
         }
+        if plane_takeoff {
+            // No height, a negative one or NaN: refused, nothing sent.
+            for bad in [0.0, -5.0, f32::NAN] {
+                assert!(gcs.takeoff(bad).is_err(), "takeoff to {bad}");
+            }
+            assert!(fake.got().is_empty(), "{:?}", fake.got());
+            assert!(!fake.st.lock().unwrap().params.contains_key("TKOFF_ALT"));
+        }
         let r = gcs.takeoff(10.0);
         fake.st.lock().unwrap().armed = false;
         if px4_fw {
             r.unwrap();
             assert!(fake.sent(MavCmd::MAV_CMD_NAV_TAKEOFF));
             assert!(modes(&fake).is_empty());
+        } else if plane_takeoff {
+            // Fixed-wing ArduPlane: TKOFF_ALT, then TAKEOFF mode (13); never NAV_TAKEOFF.
+            r.unwrap_or_else(|e| panic!("{}: takeoff {e}", c.name));
+            assert_eq!(modes(&fake), vec![13], "{}: takeoff mode", c.name);
+            assert!(!fake.sent(MavCmd::MAV_CMD_NAV_TAKEOFF));
+            assert_eq!(
+                fake.st.lock().unwrap().params.get("TKOFF_ALT").copied(),
+                Some(10.0)
+            );
         } else if let Some(guided) = c.takeoff_guided {
             r.unwrap_or_else(|e| panic!("{}: takeoff {e}", c.name));
             assert_eq!(modes(&fake), vec![guided], "{}: takeoff mode", c.name);
@@ -739,7 +788,8 @@ fn a_mixed_fleet_gets_one_command_with_each_vehicles_meaning() {
     }
     assert!(fakes[5].got().is_empty());
 
-    // Takeoff: only the copter and the QuadPlane. Nothing else is even armed.
+    // Takeoff: the copter and the QuadPlane lift off in GUIDED, the plane
+    // uses TAKEOFF mode. Nothing else is even armed.
     fakes.iter().for_each(Fake::clear);
     let job = gcs
         .fleet_run(
@@ -753,7 +803,8 @@ fn a_mixed_fleet_gets_one_command_with_each_vehicles_meaning() {
     let r = wait_job(&events, job, 6);
     assert_eq!(r[&1], "done", "{r:?}");
     assert_eq!(r[&3], "done", "{r:?}");
-    for s in [2, 4, 5] {
+    assert_eq!(r[&2], "done", "{r:?}");
+    for s in [4, 5] {
         assert_eq!(r[&s], "failed:notForVehicle", "{s}: {r:?}");
         assert!(
             !fakes[s as usize - 1].sent(MavCmd::MAV_CMD_COMPONENT_ARM_DISARM),
@@ -767,7 +818,10 @@ fn a_mixed_fleet_gets_one_command_with_each_vehicles_meaning() {
     }
     assert_eq!(r[&6], "failed:unsupported");
     assert_eq!(fakes[0].modes_sent(), vec![4], "Copter GUIDED");
-    assert_eq!(fakes[2].modes_sent(), vec![15], "Plane GUIDED");
+    assert_eq!(fakes[2].modes_sent(), vec![15], "QuadPlane GUIDED");
+    assert_eq!(fakes[1].modes_sent(), vec![13], "Plane TAKEOFF");
+    assert!(fakes[1].sent(MavCmd::MAV_CMD_COMPONENT_ARM_DISARM));
+    assert!(!fakes[1].sent(MavCmd::MAV_CMD_NAV_TAKEOFF));
 
     // Land: copter LAND 9, plane landing sequence, QuadPlane QLAND 20, rover HOLD 4, sub SURFACE 9.
     fakes.iter().for_each(Fake::clear);

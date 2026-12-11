@@ -678,6 +678,10 @@ pub enum Takeoff {
     GuidedNavTakeoff,
     /// PX4: NAV_TAKEOFF with the altitude above mean sea level.
     Px4NavTakeoff,
+    /// Fixed-wing ArduPlane: TKOFF_ALT set to the altitude above home, then
+    /// TAKEOFF mode (runway or hand launch per the takeoff parameters; it
+    /// climbs out and loiters there). ArduPlane refuses NAV_TAKEOFF without Q.
+    PlaneTakeoffMode,
 }
 
 /// The vehicle-specific meaning of every generic command button. `None`
@@ -1067,8 +1071,8 @@ pub fn auto_mode(fw: Firmware, class: VehicleClass) -> Option<&'static str> {
 }
 
 /// How this vehicle takes off, or `None` when it can't take off on command
-/// (ground and water vehicles, fixed-wing ArduPlane: it uses TAKEOFF mode or
-/// a mission, and NAV_TAKEOFF only works on QuadPlanes).
+/// (ground and water vehicles, or an ArduPlane not yet known to be a
+/// QuadPlane or not).
 pub fn takeoff_method(k: Kind) -> Option<Takeoff> {
     if !k.supported() {
         return None;
@@ -1078,6 +1082,9 @@ pub fn takeoff_method(k: Kind) -> Option<Takeoff> {
         (Firmware::ArduPilot, VehicleClass::Copter) => Some(Takeoff::GuidedNavTakeoff),
         (Firmware::ArduPilot, VehicleClass::Plane) if k.vtol == Vtol::Yes => {
             Some(Takeoff::GuidedNavTakeoff)
+        }
+        (Firmware::ArduPilot, VehicleClass::Plane) if k.vtol == Vtol::No => {
+            Some(Takeoff::PlaneTakeoffMode)
         }
         _ => None,
     }
@@ -1429,6 +1436,9 @@ mod tests {
                     if c.takeoff == Some(Takeoff::GuidedNavTakeoff) {
                         named.push("GUIDED");
                     }
+                    if c.takeoff == Some(Takeoff::PlaneTakeoffMode) {
+                        named.push("TAKEOFF");
+                    }
                     for name in named {
                         let m = k
                             .mode(name)
@@ -1470,11 +1480,13 @@ mod tests {
             c(AP, Plane, Vtol::Yes).takeoff,
             Some(Takeoff::GuidedNavTakeoff)
         );
-        // Fixed-wing ArduPlane: the landing sequence; no takeoff on command
-        // (ArduPlane refuses NAV_TAKEOFF without Q, and Guided on the ground
-        // would just arm it).
+        // Fixed-wing ArduPlane: the landing sequence; takeoff through
+        // TAKEOFF mode (ArduPlane refuses NAV_TAKEOFF without Q).
         assert_eq!(c(AP, Plane, Vtol::No).land, Some(Land::LandStart));
-        assert_eq!(c(AP, Plane, Vtol::No).takeoff, None);
+        assert_eq!(
+            c(AP, Plane, Vtol::No).takeoff,
+            Some(Takeoff::PlaneTakeoffMode)
+        );
         // Not known yet: neither.
         assert_eq!(c(AP, Plane, Vtol::Unknown).land, None);
         assert_eq!(c(AP, Plane, Vtol::Unknown).takeoff, None);

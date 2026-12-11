@@ -536,6 +536,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_plane_takeoff -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_loiter -- --nocapture
 
   # Copter 4.7 renamed many parameters and moved them to SI units. The same

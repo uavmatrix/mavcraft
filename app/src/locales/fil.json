@@ -2876,9 +2876,7 @@
       "jumpTag": "Ipagpapatuloy ang misyon mula sa tag {{tag}}",
       "jumpTagNow": "Tatalon sa tag {{tag}} ngayon at ipagpapatuloy ang misyon",
       "landStart": "Susundan ang landing sequence ng misyon",
-      "landPlaneCheck": "Susuriin kung QuadPlane ito, saka lalapag nang patayo o susundan ang landing sequence",
-      "takeoffPlaneCheck": "Susuriin kung QuadPlane ito; QuadPlane lang ang lumilipad nang patayo ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "Susuriin kung QuadPlane ito; QuadPlane lang ang lumilipad nang patayo ({{alt}} m)"
+      "landPlaneCheck": "Susuriin kung QuadPlane ito, saka lalapag nang patayo o susundan ang landing sequence"
     },
     "skip": {
       "alreadyArmed": "Naka-arm na",
@@ -2893,7 +2891,6 @@
       "atItem": "Nasa item na iyon na",
       "unsupported": "Hindi pa kilala ang uri ng sasakyan: disarm lang ang pinapayagan",
       "notForVehicle": "Hindi naaangkop sa sasakyang ito",
-      "noTakeoff": "Hindi lumilipad sa utos (gumamit ng misyon o TAKEOFF mode)",
       "noMission": "Walang misyon para sa sasakyang ito"
     },
     "warn": {

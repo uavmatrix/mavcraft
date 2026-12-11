@@ -2876,9 +2876,7 @@
       "jumpTag": "Jatkaa tehtävää tunnisteesta {{tag}}",
       "jumpTagNow": "Hyppää nyt tunnisteeseen {{tag}} ja jatkaa tehtävää",
       "landStart": "Lentää tehtävän laskeutumisjakson",
-      "landPlaneCheck": "Tarkistaa, onko se QuadPlane, ja laskeutuu sitten pystysuoraan tai lentää laskeutumisjakson",
-      "takeoffPlaneCheck": "Tarkistaa, onko se QuadPlane; vain QuadPlane nousee ({{alt}} m)",
-      "takeoffPlaneCheckArmed": "Tarkistaa, onko se QuadPlane; vain QuadPlane nousee ({{alt}} m)"
+      "landPlaneCheck": "Tarkistaa, onko se QuadPlane, ja laskeutuu sitten pystysuoraan tai lentää laskeutumisjakson"
     },
     "skip": {
       "alreadyArmed": "Jo lukitsematon",
@@ -2893,7 +2891,6 @@
       "atItem": "Jo tuossa kohteessa",
       "unsupported": "Kulkuneuvon tyyppi ei vielä tiedossa: vain lukitus on sallittu",
       "notForVehicle": "Ei koske tätä kulkuneuvoa",
-      "noTakeoff": "Ei nouse komennosta (käytä tehtävää tai TAKEOFF-tilaa)",
       "noMission": "Tälle kulkuneuvolle ei ole tehtävää"
     },
     "warn": {
