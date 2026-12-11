@@ -694,12 +694,27 @@ jobs:
           cp Tools/autotest/default_params/copter.parm ~/sitl/
 
       # Plane and Rover come from the plane-rover job's cache when it is there.
+      # That job runs at the same time, so after the cache has expired they
+      # are built here too (not saved: plane-rover saves them).
       - name: Cached Plane and Rover SITL
         id: vehicles
         uses: actions/cache/restore@v6
         with:
           path: ~/sitl-vehicles
           key: ardupilot-sitl-vehicles-Plane-4.6.2-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.vehicles.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch Plane-4.6.2 https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot-vehicles
+          cd /tmp/ardupilot-vehicles
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -742,10 +757,8 @@ jobs:
           }
           status=0
           run copter copter "$HOME/sitl/arducopter" quad "$HOME/sitl/copter.parm" --fly
-          if [ -x "$HOME/sitl-vehicles/arduplane" ]; then
-            run plane plane "$HOME/sitl-vehicles/arduplane" plane "$HOME/sitl-vehicles/params/plane.parm"
-            run rover rover "$HOME/sitl-vehicles/ardurover" rover "$HOME/sitl-vehicles/params/rover.parm"
-          fi
+          run plane plane "$HOME/sitl-vehicles/arduplane" plane "$HOME/sitl-vehicles/params/plane.parm"
+          run rover rover "$HOME/sitl-vehicles/ardurover" rover "$HOME/sitl-vehicles/params/rover.parm"
           exit $status
 
       - name: Screenshots of the failure
