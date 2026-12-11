@@ -109,9 +109,13 @@ jobs:
         working-directory: app
         env:
           CODE: ${{ steps.version.outputs.code }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          npx tauri android build --apk --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$CODE}}}"
+          # tauri.conf.json has no version (desktop takes Cargo's); Android needs it given.
+          printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%s\n' "$VERSION" "$CODE" > src-tauri/gen/android/app/tauri.properties
+          npx tauri android build --apk --target aarch64 --config "{\"version\":\"$VERSION\",\"bundle\":{\"android\":{\"versionCode\":$CODE}}}"
+          grep -H . src-tauri/gen/android/app/tauri.properties
       - name: Name the APK
         id: apk
         run: |
