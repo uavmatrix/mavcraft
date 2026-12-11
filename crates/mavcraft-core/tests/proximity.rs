@@ -47,8 +47,13 @@ fn radar_shows_the_simulated_lidar() {
         let north = ((360.0 - hdg) / 45.0).round() as usize % 8;
         v.sectors[north].distance
     };
+    // Heading now comes from ATTITUDE, which can arrive before the first
+    // SYS_STATUS and the parameters: wait for sensor health and PRX_TYPE too.
     wait_until("the wall to the north", Duration::from_secs(5), || {
+        let p = gcs.proximity();
         north_wall(&gcs).is_some_and(|d| (10.4..11.5).contains(&d))
+            && p.sensor_healthy.is_some()
+            && p.avoidance.sensor_configured.is_some()
     });
     let v = gcs.proximity();
     assert_eq!(v.source, Some(Source::DistanceSensor));
