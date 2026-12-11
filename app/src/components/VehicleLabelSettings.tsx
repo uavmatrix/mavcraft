@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { LABEL_FIELDS, NV, isNamedLabel, namedLabel, orderFields, type LabelChoice, type LabelShow } from "../lib/vehicleLabel";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
+import { Fold } from "./Fold";
 
 export const LABEL_SHOW: LabelShow[] = ["off", "fleet", "always"];
 
@@ -35,8 +36,7 @@ export function VehicleLabelSection() {
   const setSettings = useApp((x) => x.setSettings);
   const scriptNames = useScriptNames(fields);
   return (
-    <>
-      <SectionTitle>{t("vehicleLabel.title")}</SectionTitle>
+    <Fold id="map.vehicleLabel" title={t("vehicleLabel.title")} summary={t(`vehicleLabel.modes.${show}`)}>
       <Row label={t("vehicleLabel.show")} help={t(`vehicleLabel.showHelp.${show}`)}>
         <div className="seg">
           {LABEL_SHOW.map((m) => (
@@ -90,7 +90,7 @@ export function VehicleLabelSection() {
           <em className="block not-italic text-[10.5px] text-dim">{t("vehicleLabel.noScriptValues")}</em>
         )}
       </div>
-    </>
+    </Fold>
   );
 }
 

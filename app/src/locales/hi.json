@@ -137,7 +137,9 @@
       "avoidance": "बाधा से बचाव",
       "propulsion": "प्रोपल्शन"
     },
-    "status": "स्थिति"
+    "status": "स्थिति",
+    "collapseAll": "सभी अनुभाग समेटें",
+    "expandAll": "सभी अनुभाग फैलाएँ"
   },
   "failsafe": {
     "battAction": {

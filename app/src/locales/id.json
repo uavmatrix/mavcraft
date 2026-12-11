@@ -137,7 +137,9 @@
       "avoidance": "penghindaran rintangan",
       "propulsion": "propulsi"
     },
-    "status": "Status"
+    "status": "Status",
+    "collapseAll": "Ciutkan semua bagian",
+    "expandAll": "Bentangkan semua bagian"
   },
   "failsafe": {
     "battAction": {

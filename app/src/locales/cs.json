@@ -70,7 +70,9 @@
     "logs": "Logy",
     "preflight": "Předletová kontrola",
     "help": "Nápověda",
-    "status": "Stav"
+    "status": "Stav",
+    "collapseAll": "Sbalit všechny sekce",
+    "expandAll": "Rozbalit všechny sekce"
   },
   "link": {
     "connect": "Připojit",

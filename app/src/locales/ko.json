@@ -137,7 +137,9 @@
       "avoidance": "장애물 회피",
       "propulsion": "추진계"
     },
-    "status": "상태"
+    "status": "상태",
+    "collapseAll": "모든 섹션 접기",
+    "expandAll": "모든 섹션 펼치기"
   },
   "failsafe": {
     "battAction": {

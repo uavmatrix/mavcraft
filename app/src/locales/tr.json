@@ -133,7 +133,9 @@
       "satcom": "uydu bağlantısı",
       "avoidance": "engelden kaçınma",
       "propulsion": "itki"
-    }
+    },
+    "collapseAll": "Tüm bölümleri daralt",
+    "expandAll": "Tüm bölümleri genişlet"
   },
   "failsafe": {
     "battAction": {

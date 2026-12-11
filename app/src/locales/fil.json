@@ -137,7 +137,9 @@
       "avoidance": "obstacle avoidance",
       "propulsion": "propulsion"
     },
-    "status": "Katayuan"
+    "status": "Katayuan",
+    "collapseAll": "I-collapse ang lahat ng seksyon",
+    "expandAll": "I-expand ang lahat ng seksyon"
   },
   "failsafe": {
     "battAction": {

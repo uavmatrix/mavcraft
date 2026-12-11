@@ -4,7 +4,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mountain } from "lucide-react";
-import { Row, SectionTitle } from "../ParamControls";
+import { Row } from "../ParamControls";
+import { Fold } from "../Fold";
 import { NumField } from "./NumField";
 import { live, useApp } from "../../lib/store";
 import { servoTilt, SYNTH_VIEW, TILT_SOURCES, useSynth } from "../../lib/synthView";
@@ -44,8 +45,7 @@ export function SynthSection() {
   useApp((s) => s.settings.videoUrl + s.settings.videoAutoStart);
   const shown = shownStreams().includes(SYNTH_VIEW);
   return (
-    <div>
-      <SectionTitle>{t("synth.title")}</SectionTitle>
+    <Fold id="map.synth" title={t("synth.title")} summary={t(p.behindHud ? "map.summary.behindHudOn" : "map.summary.behindHudOff")}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("synth.help")}</p>
       <Row label={t("synth.behindHud")} help={t("synth.behindHudHelp")}>
         <OnOff on={p.behindHud} set={(v) => p.set({ behindHud: v })} />
@@ -103,6 +103,6 @@ export function SynthSection() {
       <Row label={t("synth.traffic")}>
         <OnOff on={p.traffic} set={(v) => p.set({ traffic: v })} />
       </Row>
-    </div>
+    </Fold>
   );
 }

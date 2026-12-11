@@ -2,6 +2,7 @@
 // key of its row label or section title. Choosing one opens the drawer and
 // scrolls the row into view with a short highlight (revealSetting).
 // settingsIndex.test.ts checks that each key exists in English.
+import { setFold } from "./folds";
 import { mainOnly } from "./popout";
 import type { DrawerId } from "./store";
 
@@ -162,11 +163,19 @@ function revealSettingHere(label: string) {
   let tries = 0;
   const want = label.trim();
   const step = () => {
-    const el = [...document.querySelectorAll<HTMLElement>("aside h4, aside span.text-sm, [data-drawer] h4, [data-drawer] span.text-sm")].find(
-      (x) => x.textContent?.trim() === want && x.offsetParent !== null,
-    );
+    const all = [...document.querySelectorAll<HTMLElement>("aside h4, aside span.text-sm, [data-drawer] h4, [data-drawer] span.text-sm")].filter((x) => x.textContent?.trim() === want);
+    const el = all.find((x) => x.offsetParent !== null);
+    // A section header, or a row in a collapsed section: open that section first.
+    const fold = (el ?? all[0])?.closest<HTMLElement>("[data-fold]");
+    if (fold && (fold.dataset.open !== "true" || !el)) {
+      setFold(fold.dataset.fold!, true);
+      if (!el) {
+        if (++tries < 40) setTimeout(step, 30);
+        return;
+      }
+    }
     if (el) {
-      const target = el.tagName === "H4" ? el : (el.parentElement ?? el);
+      const target = el.tagName === "H4" ? (el.closest<HTMLElement>("[data-fold-head]") ?? el) : (el.parentElement ?? el);
       target.scrollIntoView({ block: "center", behavior: "smooth" });
       target.dataset.flash = "1";
       setTimeout(() => delete target.dataset.flash, 1800);
