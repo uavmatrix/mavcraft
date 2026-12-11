@@ -1,4 +1,4 @@
-name: ArduPilot SITL
+name: All SITL
 
 # End-to-end tests against real ArduPilot SITL: every control must change
 # the vehicle the way the button says, checked on what the vehicle reports.
@@ -57,27 +57,24 @@ name: ArduPilot SITL
 #             that block Hold, a refused arm that names them, and clear again).
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
 #             and drawer on a copter, plane and rover, and a copter flight
-#             through the UI (app/e2e/smoke.py). Not required to merge.
-# Runs on every PR and push to main (required to merge), and nightly, which
-# also keeps the SITL build cache from expiring. The SITL binaries are built
-# once per ArduPilot version and cached, so a run takes about 3-4 minutes
-# (the 4.7 job runs its three tests in a row and takes a few minutes more).
+#             through the UI (app/e2e/smoke.py).
+# Run by hand before a release (Actions > All SITL > Run workflow, on any
+# branch or tag). It is not run on pull requests or pushes: it takes too long
+# for every PR, so PRs only run ci.yml (Rust and UI checks). All jobs run in
+# parallel and the "SITL summary" job lists each result at the end of the run.
+# The SITL binaries are built once per ArduPilot/PX4 version and cached; the
+# Actions cache drops entries unused for 7 days, so the first run after a
+# quiet week rebuilds them and takes longer (PX4 the longest).
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Superseded PR runs are cancelled. Every push to main gets its own group so
-# it always finishes: a cancelled main run turns the README badge red.
+# A second run on the same branch or tag cancels the one still running.
 concurrency:
-  group: sitl-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: sitl-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -738,3 +735,37 @@ jobs:
           name: app-smoke
           path: ${{ runner.temp }}/smoke
           retention-days: 3
+
+  # One table with every job's result, and red if any of them failed.
+  summary:
+    name: SITL summary
+    if: always()
+    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, landing, copter-47, px4-sih, app-smoke]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          names = {
+              "copter": "ArduCopter", "controls": "ArduCopter controls and joystick",
+              "dronecan": "DroneCAN", "follow-tracker": "Follow-me, AntennaTracker, swarm",
+              "heli": "ArduCopter heli", "sub": "ArduSub",
+              "plane-rover": "ArduPlane, QuadPlane and Rover", "landing": "Plane and QuadPlane landing",
+              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "app-smoke": "App UI smoke test",
+          }
+          icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
+          needs = json.loads(os.environ["NEEDS"])
+          bad = [j for j, v in needs.items() if v["result"] != "success"]
+          lines = ["## All SITL: " + ("all passed" if not bad else f"{len(bad)} of {len(needs)} not passed"), "",
+                   "| Test | Result |", "|---|---|"]
+          for job, v in needs.items():
+              r = v["result"]
+              lines.append(f"| {names.get(job, job)} | {icon.get(r, '❔')} {r} |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          sys.exit(1 if bad else 0)
+          PY
