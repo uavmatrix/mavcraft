@@ -10,7 +10,7 @@ import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { makeMain } from "../lib/video";
-import { UAVLINK_PREFIX, defaultBrand, droneBrand, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
+import { UAVLINK_PREFIX, droneBrand, useDefaultBrand, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 
@@ -118,9 +118,10 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   const adding = s.connected && !s.demo;
   const saved = s.settings.uavcastDrones.filter((d) => !open.has(d.id));
   const label = adding ? t("uavlink.add") : t("link.connect");
+  const brand = useDefaultBrand();
   return (
     <div className="px-3 pt-1 pb-2">
-      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help", { brand: defaultBrand() })}</p>
+      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help", { brand })}</p>
       <input
         className="input w-full num text-xs"
         placeholder={t("uavlink.idPlaceholder")}

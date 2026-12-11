@@ -44,7 +44,15 @@ const cleanBrand = (brand: unknown) => cleanLinkName(brand).slice(0, MAX_BRAND).
  * only flies Acme drones reads "Acme" everywhere.
  */
 export function defaultBrand(): string {
-  const brands = new Set(useApp.getState().settings.uavcastDrones.map((d) => d.brand).filter((b): b is string => !!b));
+  return brandOf(useApp.getState().settings.uavcastDrones);
+}
+
+/** {@link defaultBrand} for a component: re-renders when a drone reports a new brand. */
+export const useDefaultBrand = () => useApp((s) => brandOf(s.settings.uavcastDrones));
+
+/** A drone that never said (older UAVcast) counts as UAVcast, so a mixed fleet reads UAVcast. */
+function brandOf(drones: Settings["uavcastDrones"]): string {
+  const brands = new Set(drones.map((d) => d.brand || DEFAULT_BRAND));
   return brands.size === 1 ? [...brands][0] : DEFAULT_BRAND;
 }
 

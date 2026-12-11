@@ -141,6 +141,14 @@ describe("UAVcast brands", () => {
     expect(droneBrand(b)).toBe("UAVcast");
   });
 
+  it("count an older drone that never says its brand as UAVcast", () => {
+    learnBoardNames([link(a, "Acme")]);
+    learnBoardNames([link(b, null, "DF2")]);
+    expect(defaultBrand()).toBe(DEFAULT_BRAND);
+    expect(droneBrand(b)).toBe(DEFAULT_BRAND);
+    expect(droneBrand(a)).toBe("Acme");
+  });
+
   it("cut a long brand", () => {
     learnBoardNames([link(a, "x".repeat(80))]);
     expect(droneBrand(a)).toHaveLength(24);
