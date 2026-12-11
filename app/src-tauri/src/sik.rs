@@ -348,7 +348,7 @@ fn demo_image() -> Image {
 /// Pick a local .ihx file.
 #[tauri::command]
 pub async fn sik_pick_file() -> CmdResult<Option<String>> {
-    let f = rfd::AsyncFileDialog::new()
+    let f = crate::dialog::AsyncFileDialog::new()
         .add_filter("SiK firmware", &["ihx", "hex"])
         .pick_file()
         .await;

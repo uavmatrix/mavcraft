@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UAVmatrix orange on the app's dark grey, as on the desktop. -->
+    <color name="mavcraft_primary">#FFF54A00</color>
+    <color name="mavcraft_bg">#FF161616</color>
+</resources>

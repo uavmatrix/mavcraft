@@ -1657,7 +1657,7 @@ impl Gcs {
                     param_type: ptype_enum,
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             let got = wait_ids(
                 &sub,
                 &[v.sys, new_sysid],
@@ -1794,7 +1794,7 @@ impl Gcs {
             thread::Builder::new()
                 .name(format!("fleet-{job}-{sys}"))
                 .spawn(move || me.fleet_exec(job, sys, &action, delay))
-                .map_err(|e| Error::Io(e.to_string()))?;
+                .map_err(crate::view_only::io_err)?;
         }
         Ok(job)
     }
@@ -2306,7 +2306,7 @@ impl Gcs {
                         ..Default::default()
                     }),
                 )
-                .map_err(|e| Error::Io(e.to_string()))?;
+                .map_err(crate::view_only::io_err)?;
                 // No acknowledgement exists for this message; the vehicle
                 // answers with GPS_GLOBAL_ORIGIN when it takes it.
                 self.step(
@@ -2367,7 +2367,7 @@ impl Gcs {
                                 target_component: v.comp,
                             }),
                         )
-                        .map_err(|e| Error::Io(e.to_string()))?;
+                        .map_err(crate::view_only::io_err)?;
                     }
                     Err(e) => return Err(e),
                 }
@@ -2640,7 +2640,7 @@ impl Gcs {
                     param_type: ptype,
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             let got = wait_fleet(
                 &sub,
                 v.sys,
@@ -2718,7 +2718,7 @@ impl Gcs {
                     autocontinue: 0,
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             let ack = wait_fleet(&sub, v.sys, Some(v.link_id), v.ack_wait(), |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
                 _ => None,
@@ -2778,7 +2778,7 @@ impl Gcs {
                     confirmation: attempt,
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             let ack = wait_fleet(&sub, v.sys, Some(v.link_id), v.ack_wait(), |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
                 _ => None,
@@ -2915,7 +2915,7 @@ impl Gcs {
             &|m| {
                 self.tx(&conn, m)
                     .map(|_| ())
-                    .map_err(|e| Error::Io(e.to_string()))
+                    .map_err(crate::view_only::io_err)
             },
             &mut |wait| {
                 if !self.is_current(job, v.sys) {
@@ -3259,7 +3259,7 @@ impl Gcs {
                     param_type: ptype_enum,
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             let got = wait_fleet(
                 &sub,
                 v.sys,

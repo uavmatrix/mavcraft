@@ -54,7 +54,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
     void run(core.arm(arm), arm ? "actions.armed" : "actions.disarmed").finally(() => setArming(false));
   };
   return (
-    <div className={compact ? "" : "pb-3"}>
+    <div className={compact ? "" : "pb-3"} data-action>
       {!compact && <SectionTitle>{t("actions.title")}</SectionTitle>}
       <div className="grid grid-cols-2 gap-1.5 px-3">
         <div className="col-span-2">

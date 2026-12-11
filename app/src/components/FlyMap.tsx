@@ -1,11 +1,13 @@
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
+import { isMobile, isPhone } from "../lib/platform";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
+import { View3DBar } from "./View3DBar";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Box, Crosshair, Gamepad2, KeyRound, Layers, Maximize, Maximize2, Minimize, Move3d } from "lucide-react";
-import { CAMERAS, useMap3d } from "../lib/map3d";
+import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lucide-react";
+import { useMap3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition } from "../lib/mission";
@@ -630,7 +632,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
   }, [mission, selected, editable]);
 
-  const in3d = useMap3d((p) => (editable ? p.plan : p.fly));
+  // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
+  const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
   return (
     <div className={`absolute inset-0 ${in3d ? "mvx-3d-on" : ""}`}>
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
@@ -642,7 +645,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
           <Map3D editable={editable} windowed={windowed} />
         </Suspense>
       )}
-      <View3DBar editable={editable} windowed={windowed} />
+      {/* The 2D/3D chip sits in the app's top bar (TopBar.tsx); the map's own window has no top bar, so it keeps one here.
+          A phone keeps the map clear: no 2D/3D switch. */}
+      {windowed && !isPhone && <View3DBar windowed />}
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className="btn absolute start-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
@@ -655,7 +660,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         <span className="text-muted" />
         <b className="text-fg font-semibold" />
       </div>
-      {!in3d && <HeadingLegend />}
+      {!in3d && !isMobile && <HeadingLegend />}
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d ? "hidden" : ""}`}>
@@ -674,52 +679,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         {!editable && !windowed && <VirtualSticksToggle />}
         {!editable && <FitFleetButton />}
       </div>
-    </div>
-  );
-}
-
-/**
- * The 2D/3D switch, and in 3D the camera modes (Fly) and the Layers button.
- * Fly: top right, beside the pop-out and add-gadget buttons. Plan: top left.
- */
-function View3DBar({ editable, windowed }: { editable: boolean; windowed: boolean }) {
-  const { t } = useTranslation();
-  const on = useMap3d((p) => (editable ? p.plan : p.fly));
-  const camera = useMap3d((p) => p.camera);
-  const box = useRef<HTMLDivElement>(null);
-  useBlocker(editable ? "view3dPlan" : "view3d", box);
-  const set = (v: boolean) => useMap3d.getState().set(editable ? { plan: v } : { fly: v });
-  // Fly: a row under the pop-out and add-gadget buttons. Plan: top left.
-  const pos = editable ? "start-2.5 top-2.5" : windowed ? "end-[48px] top-2.5" : "end-2.5 top-[46px]";
-  return (
-    <div ref={box} className={`absolute ${pos} z-640 flex items-center gap-1.5`} dir="ltr">
-      <div className="seg h-7 shadow-[0_4px_14px_rgba(0,0,0,.35)]" title={t("map3d.switchTitle")}>
-        <button data-on={!on} onClick={() => set(false)} className="px-2.5">
-          2D
-        </button>
-        <button data-on={on} onClick={() => set(true)} className="px-2.5 flex items-center gap-1">
-          <Box size={12} /> 3D
-        </button>
-      </div>
-      {on && !editable && (
-        <div className="seg h-7 shadow-[0_4px_14px_rgba(0,0,0,.35)]">
-          {CAMERAS.map((c) => (
-            <button key={c} data-on={camera === c} onClick={() => useMap3d.getState().set({ camera: c })} title={t(`map3d.cameraHelp.${c}`)}>
-              {t(`map3d.camera.${c}`)}
-            </button>
-          ))}
-        </div>
-      )}
-      {on && (
-        <button className="btn h-7 px-2 text-xs shadow-[0_4px_14px_rgba(0,0,0,.35)]" title={t("map3d.layersTitle")} onClick={() => useApp.getState().set({ drawer: "map" })}>
-          <Layers size={13} /> {t("map3d.layers")}
-        </button>
-      )}
-      {on && editable && (
-        <span className="h-7 px-2 rounded-md bg-panel/85 border border-line text-[11px] text-muted flex items-center gap-1.5">
-          <Move3d size={12} /> {t("map3d.dragHint")}
-        </span>
-      )}
     </div>
   );
 }

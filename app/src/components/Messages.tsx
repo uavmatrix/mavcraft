@@ -3,6 +3,7 @@
 // of the Fly view. Filters by level, vehicle and text; repeats fold into one row
 // with a count; "Active now" keeps current problems in view. A pop-up opens its
 // row here.
+import { isPhone } from "../lib/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -21,7 +22,8 @@ export const ROW_PX: Record<TextSize, number> = { s: 10.5, m: 11.5, l: 13, xl: 1
 
 /** Height of the log strip: the saved height when open, the title bar when closed. */
 export function useLogHeight() {
-  return useApp((s) => (s.settings.logOpen ? s.settings.logH : LOG_CLOSED_H));
+  // A phone keeps at least 60 % of its short screen for the view.
+  return useApp((s) => (s.settings.logOpen ? (isPhone ? Math.min(s.settings.logH, Math.round(window.innerHeight * 0.4)) : s.settings.logH) : LOG_CLOSED_H));
 }
 
 const TONE: Record<Level, string> = { critical: "text-bad", warning: "text-warn", info: "" };

@@ -6,7 +6,7 @@
 import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, KeyRound, Minus, Mountain, Plus } from "lucide-react";
+import { AlertTriangle, KeyRound, Minus, Plus } from "lucide-react";
 import { Scene3D, type SourceProblem } from "./scene";
 import type { MissionItem } from "../../lib/core";
 import { resolveMap } from "../../lib/maps";
@@ -225,29 +225,20 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     <div className="absolute inset-0 z-[450]">
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
       <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
-      {/* Source chip, top middle. */}
-      <button
-        className="absolute start-1/2 -translate-x-1/2 top-2.5 z-10 h-7 px-2.5 rounded-md bg-panel/85 border border-line text-[11.5px] num flex items-center gap-1.5 hover:border-primary"
-        onClick={openDrawer}
-        title={t("map3d.layersTitle")}
-      >
-        <Mountain size={12} className="text-muted" />
-        {t("map3d.chip", { x: prefs.exaggeration.toFixed(1), b: t(`map3d.buildingsShort.${prefs.buildings}`) })}
-      </button>
       {problem && (
-        <button className="btn absolute start-1/2 -translate-x-1/2 top-11 z-10 shadow-lg text-xs" onClick={openDrawer}>
+        <button className="btn absolute start-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
           <KeyRound size={13} className="text-warn" />
           {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
         </button>
       )}
       {googleNear && (
-        <button className="btn absolute start-1/2 -translate-x-1/2 top-[84px] z-10 shadow-lg text-xs" onClick={openDrawer}>
+        <button className={`btn absolute start-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs`} onClick={openDrawer}>
           <AlertTriangle size={13} className="text-warn" />
           {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
         </button>
       )}
-      {/* Compass, zoom and tilt, right side under the map buttons. */}
-      <div className="absolute end-2.5 top-[88px] z-10 flex flex-col items-center gap-1.5">
+      {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
+      <div className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button
           className="w-[46px] h-[46px] rounded-full bg-panel/85 border border-line grid place-items-center hover:border-primary"
           title={t("map3d.north")}

@@ -17,4 +17,7 @@ serialport = { version = "4", default-features = false }
 base64 = "0.23"
 flate2 = "1"
 ureq = "3"
+
+# No USB flashing on Android.
+[target.'cfg(not(target_os = "android"))'.dependencies]
 nusb = "0.2"

@@ -11,6 +11,8 @@ interface Props {
   disabled?: boolean;
   tone?: "primary" | "danger";
   busy?: boolean;
+  /** Changes only this app (forget, unpair), so view only allows it. */
+  local?: boolean;
 }
 
 const THUMB = 34;
@@ -23,7 +25,7 @@ export function shouldSpringBack(s: { dragging: boolean; keyed: boolean; x: numb
   return !s.dragging && !s.keyed && s.x > 0 && !s.busy;
 }
 
-export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone = "primary", busy }: Props) {
+export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone = "primary", busy, local = false }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -77,6 +79,7 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
   return (
     <div
       ref={track}
+      data-action={local ? undefined : ""}
       role="slider"
       aria-label={label}
       aria-valuemin={0}

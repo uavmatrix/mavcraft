@@ -300,7 +300,7 @@ impl Gcs {
         let thread = thread::Builder::new()
             .name("mav-shell".into())
             .spawn(move || gcs.shell_loop(id, device, target, rx, sub, stop2, sink))
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
         Ok(Session {
             id,
             device,

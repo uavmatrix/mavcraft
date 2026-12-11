@@ -4,6 +4,7 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
+import { isMobile } from "./platform";
 
 export const SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 export const SCALE_MIN = 0.7;
@@ -15,7 +16,8 @@ export const clampScale = (v: number) => Math.round(Math.min(SCALE_MAX, Math.max
 
 function apply(scale: number) {
   const z = clampScale(scale);
-  if (inTauri) void getCurrentWebview().setZoom(z).catch(() => {});
+  // The Android webview has no native zoom: CSS zoom there.
+  if (inTauri && !isMobile) void getCurrentWebview().setZoom(z).catch(() => {});
   else document.documentElement.style.setProperty("zoom", String(z));
 }
 

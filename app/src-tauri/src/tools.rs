@@ -302,7 +302,7 @@ pub async fn ftp_list(state: State<'_, ToolsState>, path: String) -> CmdResult<L
 #[tauri::command]
 pub async fn ftp_download(state: State<'_, ToolsState>, path: String) -> CmdResult<bool> {
     let name = path.rsplit('/').next().unwrap_or("file").to_string();
-    let Some(dest) = rfd::AsyncFileDialog::new()
+    let Some(dest) = crate::dialog::AsyncFileDialog::new()
         .set_file_name(&name)
         .save_file()
         .await
@@ -343,7 +343,7 @@ pub async fn ftp_download(state: State<'_, ToolsState>, path: String) -> CmdResu
 /// None when the user cancelled the file dialog.
 #[tauri::command]
 pub async fn ftp_upload(state: State<'_, ToolsState>, dir: String) -> CmdResult<Option<String>> {
-    let Some(file) = rfd::AsyncFileDialog::new().pick_file().await else {
+    let Some(file) = crate::dialog::AsyncFileDialog::new().pick_file().await else {
         return Ok(None);
     };
     let data = file.read().await;
@@ -445,7 +445,7 @@ pub async fn script_save(
 /// (empty when the user cancelled).
 #[tauri::command]
 pub async fn script_upload(state: State<'_, ToolsState>, dir: String) -> CmdResult<Vec<String>> {
-    let Some(files) = rfd::AsyncFileDialog::new()
+    let Some(files) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Lua", &["lua"])
         .pick_files()
         .await
@@ -604,7 +604,7 @@ pub fn log_settings(
 /// Ask for a logs folder. Returns the chosen path.
 #[tauri::command]
 pub async fn log_pick_dir() -> Option<String> {
-    rfd::AsyncFileDialog::new()
+    crate::dialog::AsyncFileDialog::new()
         .pick_folder()
         .await
         .map(|f| f.path().to_string_lossy().to_string())
@@ -880,7 +880,7 @@ pub async fn fw_detect(
 /// Pick a local .apj/.px4 file. Returns its path and what it says about itself.
 #[tauri::command]
 pub async fn fw_pick_file() -> CmdResult<Option<(String, ImageInfo)>> {
-    let Some(f) = rfd::AsyncFileDialog::new()
+    let Some(f) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Firmware", &["apj", "px4"])
         .pick_file()
         .await
@@ -1132,7 +1132,7 @@ pub async fn dfu_list(state: State<'_, ToolsState>) -> CmdResult<Vec<FirmwareCho
 /// Pick a local .hex or .bin for DFU. A .bin goes to the start of flash.
 #[tauri::command]
 pub async fn dfu_pick_file() -> CmdResult<Option<(String, FlashImageInfo)>> {
-    let Some(f) = rfd::AsyncFileDialog::new()
+    let Some(f) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Flash image", &["hex", "bin"])
         .pick_file()
         .await
