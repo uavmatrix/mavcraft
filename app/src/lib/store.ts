@@ -186,8 +186,11 @@ export interface Settings {
   panelTemplates: PanelTemplate[];
   /** The Fly view's main video/HUD panel: position and width (null = top left, 380 px). */
   mainPanel: { x: number; y: number; w: number } | null;
-  /** The standalone HUD panel (HUD overlay off): position and width (null = under the main panel). */
-  hudPanel: { x: number; y: number; w: number } | null;
+  /**
+   * The standalone HUD panel (HUD overlay off): position, width and height (null = under the
+   * main panel). Its height is free; saves from before had none and keep their old shape.
+   */
+  hudPanel: { x: number; y: number; w: number; h?: number } | null;
   planOpen: boolean;
   planH: number;
   /** Cruise speed for ETA, m/s. */
