@@ -1535,6 +1535,7 @@
     "state": "状态",
     "stop": "停止",
     "swap": "交换地图与视频",
+    "swapHint": "与主视图交换（或双击面板）",
     "toggleHud": "切换 HUD",
     "urlHelp": "rtsp、udp 或 http(MJPEG)地址",
     "waiting": "等待视频…",

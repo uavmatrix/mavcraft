@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
@@ -30,6 +31,7 @@ import { FlightStrip } from "../components/FlightStrip";
 import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
+import { swapsOnDoubleClick } from "../lib/swapView";
 import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePlacementRoot } from "../lib/placement";
 
 export function FlyView() {
@@ -49,6 +51,10 @@ export function FlyView() {
   // and the map comes back where it was when that window closes.
   const mapOut = s.mapDetached;
   const videoMain = videoOn && (mapOut || s.settings.mainView === "video");
+  // No video: the HUD can still swap with the map (desktop; a phone keeps the map).
+  const hudMain = !videoOn && !mapOut && !isMobile && !s.hudDetached && s.settings.mainView === "video";
+  const bigPanel = videoMain || hudMain;
+  const swap = () => s.setSettings({ mainView: bigPanel ? "map" : "video" });
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const fleetShown = useFleetShown() && !replaying;
@@ -73,13 +79,30 @@ export function FlyView() {
       : {};
   const video = (compact: boolean) =>
     replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} label={!compact && !demoCam} />;
+  // The map and the video are each drawn once and moved between the main view
+  // and the panel, so a swap keeps the stream playing and the map's tiles and view.
+  const [mapHost] = useState(newHost);
+  const [videoHost] = useState(newHost);
+  const panelShown = !s.settings.minimized.includes("mainPanel") && !(mapOut || (s.hudDetached && !videoOn));
+  const mapAt: Where = mapOut ? null : !bigPanel ? "main" : panelShown ? "panel" : null;
+  const videoAt: Where = !videoOn ? null : videoMain ? "main" : panelShown ? "panel" : null;
   return (
     <div ref={root} className="absolute inset-0" data-fly-view>
       {/* main surface, above the log strip */}
       <div className="absolute start-0 end-0 top-0" style={{ bottom: logH }}>
         {/* The map, HUD and video stay left to right in every language: their instruments and coordinates do not mirror. */}
-        <div className="absolute inset-0" dir="ltr" {...swipeHandlers}>
-          {videoMain ? video(false) : mapOut ? <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} /> : <FlyMap />}
+        <div className="absolute inset-0" dir="ltr">
+          {videoMain ? (
+            <SwapSlot host={videoHost} onSwap={isMobile ? undefined : swap} />
+          ) : mapOut ? (
+            <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} />
+          ) : hudMain ? (
+            <SwapSlot onSwap={swap}>
+              <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} />
+            </SwapSlot>
+          ) : (
+            <SwapSlot host={mapHost} />
+          )}
         </div>
         {isPhone && videoMain && !replaying && <CamChip />}
         <TrafficBanner />
@@ -94,19 +117,22 @@ export function FlyView() {
       <MainPanel bottom={logH} hudGone={mapOut || (s.hudDetached && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
-          <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">{videoMain ? <FlyMap /> : videoOn ? video(true) : <Hud />}</div>
+          {/* Double-click (not on a control) swaps it with the main view. */}
+          <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">
+            {bigPanel ? <SwapSlot host={mapHost} onSwap={swap} /> : videoOn ? <SwapSlot host={videoHost} onSwap={isMobile ? undefined : swap} /> : <SwapSlot onSwap={swap}><Hud /></SwapSlot>}
+          </div>
           {/* Touch: the small view is a button, one tap swaps it with the big one. */}
           {isMobile && videoOn && (
             <button
               className="absolute inset-x-0 bottom-0 top-7 z-650 bg-transparent"
               aria-label={t("video.phone.tapToSwap")}
               data-pip-swap
-              onClick={() => s.setSettings({ mainView: videoMain ? "map" : "video" })}
+              onClick={swap}
             />
           )}
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             {/* Which vehicle (and camera) this panel shows. */}
-            {videoMain || replaying ? (
+            {bigPanel || replaying ? (
               <div className="flex-1" />
             ) : videoOn && !demoCam ? (
               <VideoTitle url={mainUrl} hudOver={hudMode !== "off"} className="ps-0.5" />
@@ -124,8 +150,8 @@ export function FlyView() {
                 {s.recording[s.settings.videoUrl] ? <Square size={11} /> : <CircleDot size={12} />}
               </button>
             )}
-            {videoOn && (
-              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.swap")} onClick={() => s.setSettings({ mainView: videoMain ? "map" : "video" })}>
+            {(videoOn || !isMobile) && (
+              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t(isMobile ? "video.swap" : "video.swapHint")} onClick={swap}>
                 <ArrowLeftRight size={12} />
               </button>
             )}
@@ -184,6 +210,72 @@ export function FlyView() {
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
       <Messages />
+      {/* Last, so the slots above have taken their hosts before the map and video mount. */}
+      {mapAt &&
+        createPortal(
+          <PlacementScope.Provider value={mapAt === "main"}>
+            {/* Right-click on the small map opens the panel's menu, as it did before the map moved here. */}
+            <div className="absolute inset-0" onContextMenu={mapAt === "panel" ? openVideoMenu : undefined}>
+              <FlyMap />
+            </div>
+          </PlacementScope.Provider>,
+          mapHost,
+        )}
+      {videoAt &&
+        createPortal(
+          <PlacementScope.Provider value={videoAt === "main"}>
+            <div className="absolute inset-0" {...(videoAt === "main" ? swipeHandlers : {})}>
+              {video(videoAt === "panel")}
+            </div>
+          </PlacementScope.Provider>,
+          videoHost,
+        )}
+    </div>
+  );
+}
+
+type Where = "main" | "panel" | null;
+
+function newHost() {
+  const el = document.createElement("div");
+  el.className = "absolute inset-0";
+  return el;
+}
+
+/**
+ * Holds the map or video that moves between the main view and the panel
+ * (`host`, moved here without remounting), or plain children. With `onSwap`,
+ * a double-click inside swaps the two views; it runs before the content sees
+ * it, so the small map does not zoom as well.
+ */
+function SwapSlot({ host, onSwap, children }: { host?: HTMLElement; onSwap?: () => void; children?: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!host || !el) return;
+    el.appendChild(host);
+    return () => {
+      if (host.parentNode === el) el.removeChild(host);
+    };
+  }, [host]);
+  const swap = useRef(onSwap);
+  swap.current = onSwap;
+  const on = !!onSwap;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !on) return;
+    const dbl = (e: MouseEvent) => {
+      if (e.button !== 0 || !swapsOnDoubleClick(e.target)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      swap.current?.();
+    };
+    el.addEventListener("dblclick", dbl, true);
+    return () => el.removeEventListener("dblclick", dbl, true);
+  }, [on]);
+  return (
+    <div ref={box} className="absolute inset-0">
+      {children}
     </div>
   );
 }

@@ -1576,6 +1576,7 @@
     "state": "État",
     "stop": "Arrêter",
     "swap": "Inverser la carte et la vidéo",
+    "swapHint": "Inverser avec la vue principale (ou double-clic sur le panneau)",
     "toggleHud": "Afficher/masquer le HUD",
     "urlHelp": "URL rtsp, udp ou http (MJPEG)",
     "waiting": "En attente de la vidéo…",

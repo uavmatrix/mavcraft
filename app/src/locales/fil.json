@@ -1576,6 +1576,7 @@
     "state": "Estado",
     "stop": "Itigil",
     "swap": "Palitan ang mapa at video",
+    "swapHint": "Ipagpalit sa pangunahing view (o i-double-click ang panel)",
     "toggleHud": "I-toggle ang HUD",
     "urlHelp": "rtsp, udp o http (MJPEG) URL",
     "waiting": "Naghihintay ng video…",

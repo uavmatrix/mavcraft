@@ -1746,6 +1746,7 @@
     "state": "State",
     "stop": "Stop",
     "swap": "Swap map and video",
+    "swapHint": "Swap with the main view (or double-click the panel)",
     "phone": {
       "prev": "Previous camera",
       "next": "Next camera",

@@ -1549,6 +1549,7 @@
     "state": "Stan",
     "stop": "Zatrzymaj",
     "swap": "Zamień mapę i wideo",
+    "swapHint": "Zamień z widokiem głównym (lub kliknij dwukrotnie panel)",
     "toggleHud": "Przełącz HUD",
     "urlHelp": "Adres URL rtsp, udp lub http (MJPEG)",
     "waiting": "Oczekiwanie na wideo…",
