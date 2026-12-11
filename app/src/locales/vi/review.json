@@ -17,12 +17,27 @@
     "recent": "Nhật ký gần đây"
   },
   "graph": {
-    "empty": "Chọn một đồ thị hoặc một trường ở bên trái. Cuộn để phóng to, kéo để di chuyển, Shift-kéo để phóng to một khoảng, nhấp đúp để xem cả chuyến bay.",
+    "empty": "Chọn biểu đồ hoặc trường bên trái. Kéo để phóng to một khoảng thời gian, cuộn để thu phóng, kéo chuột phải để di chuyển, nhấp đúp để xem cả chuyến bay.",
     "axisFlip": "Chuyển sang trục kia",
     "remove": "Xóa",
     "clear": "Xóa",
     "search": "Tìm thông điệp và trường",
-    "msgTip": "{{count}} mẫu, {{hz}} Hz"
+    "msgTip": "{{count}} mẫu, {{hz}} Hz",
+    "back": "Quay lại",
+    "backTip": "Quay lại mức thu phóng trước (nhấp phải hoặc Backspace)",
+    "resetTip": "Cả chuyến bay, khớp giá trị (nhấp đúp)",
+    "fitY": "Khớp giá trị",
+    "fitYTip": "Khớp lại trục giá trị với dữ liệu (nhấp đúp một trục cho trục đó)",
+    "help": {
+      "title": "Chuột và phím",
+      "drag": "Kéo: phóng to khoảng thời gian",
+      "box": "Shift+kéo: phóng to một vùng (thời gian và giá trị)",
+      "wheel": "Cuộn: thu phóng thời gian · Shift+cuộn: di chuyển",
+      "values": "Cuộn hoặc kéo trên trục, hoặc Alt+cuộn: thu phóng hoặc di chuyển giá trị",
+      "pan": "Kéo chuột phải hoặc giữa, Ctrl+kéo hoặc Space+kéo: di chuyển",
+      "back": "Nhấp phải hoặc Backspace: quay lại · nhấp đúp: cả chuyến bay",
+      "keys": "← → di chuyển · + − thu phóng · Home: cả chuyến bay"
+    }
   },
   "presets": {
     "attitude": "Thái độ",

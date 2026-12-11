@@ -154,6 +154,18 @@ export interface Plotted {
   color: string;
 }
 
+export type YRange = [number, number] | null;
+export interface YZoom {
+  left: YRange;
+  right: YRange;
+}
+/** One step of the graph's zoom history. */
+export interface ZoomState {
+  view: [number, number];
+  yZoom: YZoom;
+}
+const NO_Y: YZoom = { left: null, right: null };
+
 export const TABS = ["graph", "report", "photos", "params"] as const;
 export type Tab = (typeof TABS)[number];
 
@@ -165,6 +177,10 @@ interface ReviewStore {
   view: [number, number];
   /** The shared cursor (graph, map, timeline), or null. */
   cursor: number | null;
+  /** Value range of each graph axis when zoomed by hand; null = fit the data. */
+  yZoom: YZoom;
+  /** Earlier zooms, newest last, for Back. */
+  zoomBack: ZoomState[];
   plotted: Plotted[];
   track: Track | null;
   report: Report | null;
@@ -177,6 +193,8 @@ export const useReview = create<ReviewStore>((set) => ({
   tab: "graph",
   view: [0, 1],
   cursor: null,
+  yZoom: { left: null, right: null },
+  zoomBack: [],
   plotted: [],
   track: null,
   report: null,
@@ -374,6 +392,54 @@ export function panView([t0, t1]: [number, number], dt: number, max: number): [n
   return [a, a + span];
 }
 
+/** Zoom a value range by `factor` around `at` (no limits: values have none). */
+export function zoomRange([lo, hi]: [number, number], at: number, factor: number): [number, number] {
+  const f = (at - lo) / (hi - lo || 1);
+  const span = Math.max((hi - lo) * factor, Math.abs(at) * 1e-9 + 1e-9);
+  const a = at - span * f;
+  return [a, a + span];
+}
+
+function sameZoom(a: ZoomState, b: ZoomState): boolean {
+  const r = (x: YRange, y: YRange) => (x === null || y === null ? x === y : x[0] === y[0] && x[1] === y[1]);
+  return a.view[0] === b.view[0] && a.view[1] === b.view[1] && r(a.yZoom.left, b.yZoom.left) && r(a.yZoom.right, b.yZoom.right);
+}
+
+const MAX_BACK = 60;
+
+/** Remember the current zoom so Back can return to it. Call before a zoom or pan starts. */
+export function pushZoom() {
+  const st = useReview.getState();
+  const cur: ZoomState = { view: st.view, yZoom: st.yZoom };
+  const top = st.zoomBack[st.zoomBack.length - 1];
+  if (top && sameZoom(top, cur)) return;
+  st.set({ zoomBack: [...st.zoomBack.slice(-(MAX_BACK - 1)), cur] });
+}
+
+/** Zoom the graph to a new range, keeping the old one for Back. */
+export function zoomTo(p: Partial<ZoomState>) {
+  const st = useReview.getState();
+  const next: ZoomState = { view: p.view ?? st.view, yZoom: p.yZoom ?? st.yZoom };
+  if (sameZoom(next, { view: st.view, yZoom: st.yZoom })) return;
+  pushZoom();
+  st.set(next);
+}
+
+/** Back to the zoom before the last one. */
+export function zoomBackStep(): boolean {
+  const st = useReview.getState();
+  const prev = st.zoomBack[st.zoomBack.length - 1];
+  if (!prev) return false;
+  st.set({ ...prev, zoomBack: st.zoomBack.slice(0, -1) });
+  return true;
+}
+
+/** The whole log, with the value axes fitted to the data. */
+export function zoomReset() {
+  const st = useReview.getState();
+  zoomTo({ view: [0, Math.max(st.info?.duration_s ?? 1, 1)], yZoom: NO_Y });
+}
+
 /** The nearest point of the track to (lat, lon), as its time. */
 export function nearestOnTrack(tr: Track, lat: number, lon: number): number | null {
   let best = -1;
@@ -525,7 +591,7 @@ export async function openLog(path?: string) {
   const presets = availablePresets(info);
   const first = presets.includes("attitude") ? "attitude" : presets[0];
   const plotted = first ? withColors(presetFields(info, first)) : [];
-  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], cursor: null, plotted, track: null, report: null });
+  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], cursor: null, plotted, track: null, report: null });
   const [track, report] = await Promise.all([guarded(api.track()), guarded(api.report())]);
   if (useReview.getState().info?.path === info.path) st.set({ track: track ?? null, report: report ?? null });
 }
@@ -558,10 +624,12 @@ export function showCheck(c: Check) {
   const st = useReview.getState();
   const max = st.info?.duration_s ?? 1;
   const view: [number, number] = c.t !== undefined ? zoomView([0, max], c.t, Math.min(1, 60 / max), max) : [0, max];
+  pushZoom();
   st.set({
     tab: "graph",
     plotted: withColors(c.fields.map(([key, field]) => ({ key, field, axis: "left" }))),
     view,
+    yZoom: NO_Y,
     cursor: c.t ?? null,
   });
 }

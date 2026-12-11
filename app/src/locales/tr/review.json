@@ -17,12 +17,27 @@
     "recent": "Son kayıtlar"
   },
   "graph": {
-    "empty": "Soldan bir grafik ya da alan seç. Yakınlaştırmak için kaydır, kaydırmak için sürükle, bir aralığa yakınlaştırmak için Shift tuşuna basılıyken sürükle, tüm uçuş için çift tıkla.",
+    "empty": "Soldan bir grafik veya alan seçin. Zaman aralığına yakınlaştırmak için sürükleyin, yakınlaştırmak için kaydırın, kaydırmak için sağ sürükleyin, tüm uçuş için çift tıklayın.",
     "axisFlip": "Diğer eksene taşı",
     "remove": "Kaldır",
     "clear": "Temizle",
     "search": "Mesaj ve alanlarda ara",
-    "msgTip": "{{count}} örnek, {{hz}} Hz"
+    "msgTip": "{{count}} örnek, {{hz}} Hz",
+    "back": "Geri",
+    "backTip": "Önceki yakınlaştırmaya dön (sağ tık veya Backspace)",
+    "resetTip": "Tüm uçuş, değerler sığdırılmış (çift tık)",
+    "fitY": "Değerleri sığdır",
+    "fitYTip": "Değer eksenlerini yeniden veriye sığdır (biri için eksene çift tıklayın)",
+    "help": {
+      "title": "Fare ve tuşlar",
+      "drag": "Sürükle: zaman aralığına yakınlaştır",
+      "box": "Shift+sürükle: kutuya yakınlaştır (zaman ve değerler)",
+      "wheel": "Kaydır: zamanı yakınlaştır · Shift+kaydır: kaydır",
+      "values": "Eksende kaydır veya sürükle ya da Alt+kaydır: değerleri yakınlaştır veya kaydır",
+      "pan": "Sağ veya orta sürükle, Ctrl+sürükle veya Boşluk+sürükle: kaydır",
+      "back": "Sağ tık veya Backspace: geri · çift tık: tüm uçuş",
+      "keys": "← → kaydır · + − yakınlaştır · Home: tüm uçuş"
+    }
   },
   "presets": {
     "attitude": "Duruş",

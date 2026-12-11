@@ -17,12 +17,27 @@
     "recent": "Log terkini"
   },
   "graph": {
-    "empty": "Pilih graf atau medan di sebelah kiri. Tatal untuk zum, seret untuk menggerakkan, Shift-seret untuk zum ke julat, klik dua kali untuk seluruh penerbangan.",
+    "empty": "Pilih graf atau medan di kiri. Seret untuk zum ke julat masa, tatal untuk zum, seret kanan untuk alih, klik dua kali untuk seluruh penerbangan.",
     "axisFlip": "Pindah ke paksi lain",
     "remove": "Buang",
     "clear": "Kosongkan",
     "search": "Cari mesej dan medan",
-    "msgTip": "{{count}} sampel, {{hz}} Hz"
+    "msgTip": "{{count}} sampel, {{hz}} Hz",
+    "back": "Kembali",
+    "backTip": "Kembali ke zum sebelumnya (klik kanan atau Backspace)",
+    "resetTip": "Seluruh penerbangan, nilai dipadankan (klik dua kali)",
+    "fitY": "Padankan nilai",
+    "fitYTip": "Padankan semula paksi nilai dengan data (klik dua kali paksi untuk satu)",
+    "help": {
+      "title": "Tetikus dan kekunci",
+      "drag": "Seret: zum ke julat masa",
+      "box": "Shift+seret: zum ke kotak (masa dan nilai)",
+      "wheel": "Tatal: zum masa · Shift+tatal: alih",
+      "values": "Tatal atau seret pada paksi, atau Alt+tatal: zum atau alih nilai",
+      "pan": "Seret kanan atau tengah, Ctrl+seret atau Space+seret: alih",
+      "back": "Klik kanan atau Backspace: kembali · klik dua kali: seluruh penerbangan",
+      "keys": "← → alih · + − zum · Home: seluruh penerbangan"
+    }
   },
   "presets": {
     "attitude": "Sikap",

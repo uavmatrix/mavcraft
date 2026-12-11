@@ -17,12 +17,27 @@
     "recent": "Mga kamakailang log"
   },
   "graph": {
-    "empty": "Pumili ng graph o field sa kaliwa. I-scroll para mag-zoom, i-drag para gumalaw, Shift-drag para mag-zoom sa isang saklaw, double-click para sa buong flight.",
+    "empty": "Pumili ng graph o field sa kaliwa. I-drag para mag-zoom sa isang saklaw ng oras, mag-scroll para mag-zoom, i-right-drag para ilipat, i-double-click para sa buong lipad.",
     "axisFlip": "Ilipat sa kabilang axis",
     "remove": "Alisin",
     "clear": "I-clear",
     "search": "Maghanap ng mga mensahe at field",
-    "msgTip": "{{count}} sample, {{hz}} Hz"
+    "msgTip": "{{count}} sample, {{hz}} Hz",
+    "back": "Bumalik",
+    "backTip": "Bumalik sa nakaraang zoom (right-click o Backspace)",
+    "resetTip": "Buong lipad, akma ang mga value (double-click)",
+    "fitY": "Iakma ang mga value",
+    "fitYTip": "Iakma muli ang mga value axis sa data (i-double-click ang isang axis para sa isa)",
+    "help": {
+      "title": "Mouse at mga key",
+      "drag": "Drag: mag-zoom sa saklaw ng oras",
+      "box": "Shift-drag: mag-zoom sa kahon (oras at mga value)",
+      "wheel": "Scroll: zoom ng oras · Shift-scroll: ilipat",
+      "values": "Mag-scroll o mag-drag sa isang axis, o Alt-scroll: zoom o ilipat ang mga value",
+      "pan": "Right- o middle-drag, Ctrl-drag o Space-drag: ilipat",
+      "back": "Right-click o Backspace: bumalik · double-click: buong lipad",
+      "keys": "← → ilipat · + − zoom · Home: buong lipad"
+    }
   },
   "presets": {
     "attitude": "Attitude",

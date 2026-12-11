@@ -17,12 +17,27 @@
     "recent": "Journaux récents"
   },
   "graph": {
-    "empty": "Choisissez un graphe ou un champ à gauche. Défilez pour zoomer, glissez pour déplacer, Maj-glissez pour zoomer sur une plage, double-clic pour tout le vol.",
+    "empty": "Choisissez un graphique ou un champ à gauche. Glissez pour zoomer sur une plage, molette pour zoomer, clic droit glissé pour déplacer, double-clic pour tout le vol.",
     "axisFlip": "Passer à l'autre axe",
     "remove": "Retirer",
     "clear": "Effacer",
     "search": "Rechercher des messages et des champs",
-    "msgTip": "{{count}} échantillons, {{hz}} Hz"
+    "msgTip": "{{count}} échantillons, {{hz}} Hz",
+    "back": "Retour",
+    "backTip": "Revenir au zoom précédent (clic droit ou Retour arrière)",
+    "resetTip": "Tout le vol, valeurs ajustées (double-clic)",
+    "fitY": "Ajuster les valeurs",
+    "fitYTip": "Réajuster les axes de valeurs aux données (double-clic sur un axe pour un seul)",
+    "help": {
+      "title": "Souris et clavier",
+      "drag": "Glisser : zoomer sur une plage de temps",
+      "box": "Maj+glisser : zoomer sur un rectangle (temps et valeurs)",
+      "wheel": "Molette : zoom du temps · Maj+molette : déplacer",
+      "values": "Molette ou glisser sur un axe, ou Alt+molette : zoomer ou déplacer les valeurs",
+      "pan": "Glisser clic droit ou milieu, Ctrl+glisser ou Espace+glisser : déplacer",
+      "back": "Clic droit ou Retour arrière : retour · double-clic : tout le vol",
+      "keys": "← → déplacer · + − zoomer · Début : tout le vol"
+    }
   },
   "presets": {
     "attitude": "Attitude",

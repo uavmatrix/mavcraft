@@ -17,12 +17,27 @@
     "recent": "Zuletzt geöffnete Protokolle"
   },
   "graph": {
-    "empty": "Wähle links einen Graphen oder ein Feld. Scrollen zum Zoomen, Ziehen zum Verschieben, Umschalt-Ziehen zum Zoomen auf einen Bereich, Doppelklick für den ganzen Flug.",
+    "empty": "Links ein Diagramm oder Feld wählen. Ziehen zoomt auf einen Zeitbereich, Scrollen zoomt, Rechtsziehen verschiebt, Doppelklick zeigt den ganzen Flug.",
     "axisFlip": "Auf die andere Achse verschieben",
     "remove": "Entfernen",
     "clear": "Leeren",
     "search": "Nachrichten und Felder suchen",
-    "msgTip": "{{count}} Messwerte, {{hz}} Hz"
+    "msgTip": "{{count}} Messwerte, {{hz}} Hz",
+    "back": "Zurück",
+    "backTip": "Zurück zum vorherigen Zoom (Rechtsklick oder Rücktaste)",
+    "resetTip": "Ganzer Flug, Werte angepasst (Doppelklick)",
+    "fitY": "Werte anpassen",
+    "fitYTip": "Werteachsen wieder an die Daten anpassen (Doppelklick auf eine Achse für eine)",
+    "help": {
+      "title": "Maus und Tasten",
+      "drag": "Ziehen: auf Zeitbereich zoomen",
+      "box": "Umschalt-Ziehen: auf Rechteck zoomen (Zeit und Werte)",
+      "wheel": "Scrollen: Zeit zoomen · Umschalt-Scrollen: verschieben",
+      "values": "Auf einer Achse scrollen oder ziehen, oder Alt-Scrollen: Werte zoomen oder verschieben",
+      "pan": "Rechts- oder Mittelziehen, Strg-Ziehen oder Leertaste-Ziehen: verschieben",
+      "back": "Rechtsklick oder Rücktaste: zurück · Doppelklick: ganzer Flug",
+      "keys": "← → verschieben · + − zoomen · Pos1: ganzer Flug"
+    }
   },
   "presets": {
     "attitude": "Lage",

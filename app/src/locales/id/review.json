@@ -17,12 +17,27 @@
     "recent": "Log terakhir"
   },
   "graph": {
-    "empty": "Pilih grafik atau field di sebelah kiri. Gulir untuk zoom, seret untuk menggeser, Shift-seret untuk zoom ke rentang, klik dua kali untuk seluruh penerbangan.",
+    "empty": "Pilih grafik atau bidang di kiri. Seret untuk memperbesar rentang waktu, gulir untuk zoom, seret kanan untuk menggeser, klik dua kali untuk seluruh penerbangan.",
     "axisFlip": "Pindah ke sumbu lain",
     "remove": "Hapus",
     "clear": "Bersihkan",
     "search": "Cari pesan dan field",
-    "msgTip": "{{count}} sampel, {{hz}} Hz"
+    "msgTip": "{{count}} sampel, {{hz}} Hz",
+    "back": "Kembali",
+    "backTip": "Kembali ke zoom sebelumnya (klik kanan atau Backspace)",
+    "resetTip": "Seluruh penerbangan, nilai disesuaikan (klik dua kali)",
+    "fitY": "Sesuaikan nilai",
+    "fitYTip": "Sesuaikan lagi sumbu nilai dengan data (klik dua kali sumbu untuk satu)",
+    "help": {
+      "title": "Mouse dan tombol",
+      "drag": "Seret: perbesar rentang waktu",
+      "box": "Shift+seret: perbesar kotak (waktu dan nilai)",
+      "wheel": "Gulir: zoom waktu · Shift+gulir: geser",
+      "values": "Gulir atau seret pada sumbu, atau Alt+gulir: zoom atau geser nilai",
+      "pan": "Seret kanan atau tengah, Ctrl+seret atau Spasi+seret: geser",
+      "back": "Klik kanan atau Backspace: kembali · klik dua kali: seluruh penerbangan",
+      "keys": "← → geser · + − zoom · Home: seluruh penerbangan"
+    }
   },
   "presets": {
     "attitude": "Sikap",

@@ -17,12 +17,27 @@
     "recent": "Recente logs"
   },
   "graph": {
-    "empty": "Kies links een grafiek of een veld. Scrol om in te zoomen, sleep om te verschuiven, Shift-slepen om op een bereik in te zoomen, dubbelklik voor de hele vlucht.",
+    "empty": "Kies links een grafiek of veld. Sleep om in te zoomen op een tijdsbereik, scroll om te zoomen, rechts slepen om te verschuiven, dubbelklik voor de hele vlucht.",
     "axisFlip": "Naar de andere as verplaatsen",
     "remove": "Verwijderen",
     "clear": "Wissen",
     "search": "Berichten en velden zoeken",
-    "msgTip": "{{count}} samples, {{hz}} Hz"
+    "msgTip": "{{count}} samples, {{hz}} Hz",
+    "back": "Terug",
+    "backTip": "Terug naar de vorige zoom (rechtsklik of Backspace)",
+    "resetTip": "Hele vlucht, waarden passend (dubbelklik)",
+    "fitY": "Waarden passend",
+    "fitYTip": "Waardeassen weer aan de data aanpassen (dubbelklik op een as voor één)",
+    "help": {
+      "title": "Muis en toetsen",
+      "drag": "Slepen: zoomen op een tijdsbereik",
+      "box": "Shift-slepen: zoomen op een kader (tijd en waarden)",
+      "wheel": "Scrollen: tijd zoomen · Shift-scrollen: verschuiven",
+      "values": "Scrollen of slepen op een as, of Alt-scrollen: waarden zoomen of verschuiven",
+      "pan": "Rechts- of middenslepen, Ctrl-slepen of Spatie-slepen: verschuiven",
+      "back": "Rechtsklik of Backspace: terug · dubbelklik: hele vlucht",
+      "keys": "← → verschuiven · + − zoomen · Home: hele vlucht"
+    }
   },
   "presets": {
     "attitude": "Attitude",

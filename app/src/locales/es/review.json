@@ -17,12 +17,27 @@
     "recent": "Registros recientes"
   },
   "graph": {
-    "empty": "Elige una gráfica o un campo a la izquierda. Desplázate para hacer zoom, arrastra para mover, Mayús + arrastrar para hacer zoom a un rango, doble clic para ver el vuelo completo.",
+    "empty": "Elige un gráfico o un campo a la izquierda. Arrastra para ampliar un intervalo, desplaza para hacer zoom, arrastra con el botón derecho para mover, doble clic para todo el vuelo.",
     "axisFlip": "Mover al otro eje",
     "remove": "Quitar",
     "clear": "Borrar",
     "search": "Buscar mensajes y campos",
-    "msgTip": "{{count}} muestras, {{hz}} Hz"
+    "msgTip": "{{count}} muestras, {{hz}} Hz",
+    "back": "Atrás",
+    "backTip": "Volver al zoom anterior (clic derecho o Retroceso)",
+    "resetTip": "Todo el vuelo, valores ajustados (doble clic)",
+    "fitY": "Ajustar valores",
+    "fitYTip": "Ajustar de nuevo los ejes de valores a los datos (doble clic en un eje para uno)",
+    "help": {
+      "title": "Ratón y teclas",
+      "drag": "Arrastrar: ampliar un intervalo de tiempo",
+      "box": "Mayús+arrastrar: ampliar un recuadro (tiempo y valores)",
+      "wheel": "Desplazar: zoom de tiempo · Mayús+desplazar: mover",
+      "values": "Desplazar o arrastrar sobre un eje, o Alt+desplazar: zoom o mover valores",
+      "pan": "Arrastrar con botón derecho o central, Ctrl+arrastrar o Espacio+arrastrar: mover",
+      "back": "Clic derecho o Retroceso: atrás · doble clic: todo el vuelo",
+      "keys": "← → mover · + − zoom · Inicio: todo el vuelo"
+    }
   },
   "presets": {
     "attitude": "Actitud",

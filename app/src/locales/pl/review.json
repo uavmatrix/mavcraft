@@ -17,12 +17,27 @@
     "recent": "Ostatnie logi"
   },
   "graph": {
-    "empty": "Wybierz wykres lub pole po lewej. Przewijanie powiększa, przeciąganie przesuwa, Shift i przeciąganie powiększa do zakresu, podwójne kliknięcie pokazuje cały lot.",
+    "empty": "Wybierz wykres lub pole po lewej. Przeciągnij, aby przybliżyć zakres czasu, przewiń, aby powiększyć, przeciągnij prawym, aby przesunąć, kliknij dwukrotnie, aby zobaczyć cały lot.",
     "axisFlip": "Przenieś na drugą oś",
     "remove": "Usuń",
     "clear": "Wyczyść",
     "search": "Szukaj komunikatów i pól",
-    "msgTip": "{{count}} próbek, {{hz}} Hz"
+    "msgTip": "{{count}} próbek, {{hz}} Hz",
+    "back": "Wstecz",
+    "backTip": "Wróć do poprzedniego powiększenia (prawy klik lub Backspace)",
+    "resetTip": "Cały lot, dopasowane wartości (dwuklik)",
+    "fitY": "Dopasuj wartości",
+    "fitYTip": "Ponownie dopasuj osie wartości do danych (dwuklik na osi dla jednej)",
+    "help": {
+      "title": "Mysz i klawisze",
+      "drag": "Przeciągnij: przybliż zakres czasu",
+      "box": "Shift+przeciągnij: przybliż prostokąt (czas i wartości)",
+      "wheel": "Przewiń: powiększ czas · Shift+przewiń: przesuń",
+      "values": "Przewiń lub przeciągnij na osi albo Alt+przewiń: powiększ lub przesuń wartości",
+      "pan": "Przeciągnij prawym lub środkowym, Ctrl+przeciągnij lub Spacja+przeciągnij: przesuń",
+      "back": "Prawy klik lub Backspace: wstecz · dwuklik: cały lot",
+      "keys": "← → przesuń · + − powiększ · Home: cały lot"
+    }
   },
   "presets": {
     "attitude": "Postawa",
