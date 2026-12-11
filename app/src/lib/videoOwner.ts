@@ -31,7 +31,9 @@ export const NO_VEHICLE = 0;
 
 /** The address in a URL ("192.168.1.20"), without port; null for any-address, loopback or none. */
 export function hostOf(url: string): string | null {
-  const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?(\[[^\]]+\]|[^:/?#]+)/i.exec(url);
+  // Vehicle links come as the core writes them, without "//": tcpout:host:port, udpout:host:port, udpin:bind:port.
+  const link = /^(?:tcpout|tcp|udpout|udpin):(?!\/\/)(\[[^\]]+\]|[^:/]+):\d+$/i.exec(url);
+  const m = link ?? /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?(\[[^\]]+\]|[^:/?#]+)/i.exec(url);
   if (!m) return null;
   const h = m[1].replace(/^\[|\]$/g, "").toLowerCase();
   if (!h || h === "0.0.0.0" || h === "::" || h === "localhost" || h.startsWith("127.") || h === "::1") return null;
@@ -70,7 +72,7 @@ export function streamKey(url: string): string {
 
 /** Which vehicle `url` shows, or null when that can't be told. */
 export function videoOwner(url: string, o: { ignorePick?: boolean } = {}): VideoOwner | null {
-  if (!url || isSynthView(url) || parseCapture(url)) return null;
+  if (!url || isSynthView(url)) return null;
   const settings = useApp.getState().settings;
   const vehicles = useFleet.getState().vehicles;
   const picked = o.ignorePick ? undefined : settings.videoVehicle?.[streamKey(url)];
@@ -81,6 +83,8 @@ export function videoOwner(url: string, o: { ignorePick?: boolean } = {}): Video
     const meta = settings.vehicleMeta[picked];
     return { sysid: null, name: meta?.name || i18n.t("fleet.vehicle") + ` ${picked}`, color: meta?.color ?? null, how: "user" };
   }
+  // A capture device (HDMI/USB receiver) is only ever tied to a vehicle by the user.
+  if (parseCapture(url)) return null;
   // A camera of a direct link: that link's drone.
   for (const l of useUavlink.getState().links) {
     if (!l.videoUrls.includes(url)) continue;

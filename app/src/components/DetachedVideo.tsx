@@ -2,10 +2,13 @@
 // video, and a small toolbar in a strip above it. Right-click opens the same
 // video menu as in the main window. H or the eye button shows the HUD over it
 // (remembered for the next video window), F or a double-click toggles full screen.
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleDot, Eye, EyeOff, Maximize, Square } from "lucide-react";
 import { useApp } from "../lib/store";
+import { inTauri } from "../lib/core";
+import { startFleetBridge } from "../lib/fleet";
+import { watchUavlinks } from "../lib/uavlink";
 import { canRecord, toggleRecording } from "../lib/video";
 import { VideoView } from "./VideoView";
 import { useWindowTitle, VideoTitle } from "./VideoTitle";
@@ -18,6 +21,13 @@ export function DetachedVideo({ url }: { url: string }) {
   const recording = useApp((s) => !!s.recording[url]);
   const hudOn = useApp((s) => s.settings.videoWindowHud);
   const setHudOn = (on: boolean) => setSettings({ videoWindowHud: on });
+  // The fleet and direct links, read only, so the video and the HUD chip can name their vehicles here too.
+  useEffect(() => {
+    if (!inTauri) return;
+    void startFleetBridge(true).catch(() => {});
+    watchUavlinks(true, true);
+    return () => watchUavlinks(false);
+  }, []);
   // The window's own title follows the stream's name ("DF3 · Camera 1"), for the taskbar.
   useWindowTitle(url);
 

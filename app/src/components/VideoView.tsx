@@ -93,10 +93,10 @@ function DemoStream({ url, hud, compact = false, primary = true }: Props) {
 }
 
 /** A capture device: shown here, or a placeholder while it is in its own window. */
-function CaptureView({ url, hud, compact = false, primary = true, standalone = false }: Props) {
+function CaptureView({ url, hud, compact = false, primary = true, standalone = false, label = false }: Props) {
   const away = useApp((s) => !standalone && s.detached.includes(url));
   if (away) return <Detached url={url} compact={compact} />;
-  return <CaptureStream url={url} hud={hud} compact={compact} primary={primary} aspectBox={aspectBox} />;
+  return <CaptureStream url={url} hud={hud} compact={compact} primary={primary} aspectBox={aspectBox} label={label} />;
 }
 
 /** In place of a stream that shows in its own window. */
@@ -310,7 +310,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       {primary && <HudOutBadge />}
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
-        <VideoStats url={url} stats={stats} compact={compact} />
+        <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
         ((playing && !compact && !isMjpeg) || label) && (
           <div className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">

@@ -49,7 +49,7 @@ describe("which vehicle a video comes from", () => {
   });
 
   it("matches a stream to the vehicle whose link has the same address", () => {
-    useFleet.setState({ vehicles: [vehicle(5, "tcp://192.168.1.20:5760"), vehicle(6, "udpout://192.168.1.21:14550")] });
+    useFleet.setState({ vehicles: [vehicle(5, "tcpout:192.168.1.20:5760"), vehicle(6, "udpout:192.168.1.21:14550")] });
     expect(videoOwner("rtsp://192.168.1.21:8554/cam")).toMatchObject({ sysid: 6, how: "address" });
     expect(videoOwner("udp://0.0.0.0:5600?from=192.168.1.20")).toMatchObject({ sysid: 5 });
     // A shared port: by the sender shown now.
@@ -60,9 +60,12 @@ describe("which vehicle a video comes from", () => {
   });
 
   it("takes the only vehicle for a stream with nothing else to go by", () => {
-    useFleet.setState({ vehicles: [vehicle(7, "udp://0.0.0.0:14550")] });
+    useFleet.setState({ vehicles: [vehicle(7, "udpin:0.0.0.0:14550")] });
     expect(videoOwner("udp://0.0.0.0:5600")).toMatchObject({ sysid: 7, how: "only" });
     expect(videoOwner("capture:?id=x&name=Cam")).toBeNull();
+    // The user can still say which vehicle a capture device shows.
+    setVideoVehicle("capture:?id=x&name=Cam", 7);
+    expect(videoOwner("capture:?id=x&name=Cam")).toMatchObject({ sysid: 7, how: "user" });
   });
 
   it("follows the user's pick, also none, and keeps names of link cameras across new ports", () => {
@@ -90,6 +93,10 @@ describe("stream addresses", () => {
     expect(hostOf("udp://0.0.0.0:5600")).toBeNull();
     expect(hostOf("udp://127.0.0.1:5600")).toBeNull();
     expect(hostOf("serial:/dev/ttyUSB0:57600")).toBeNull();
+    expect(hostOf("tcpout:10.0.0.7:5760")).toBe("10.0.0.7");
+    expect(hostOf("udpout:[fd00::5]:14550")).toBe("fd00::5");
+    expect(hostOf("udpin:0.0.0.0:14550")).toBeNull();
+    expect(hostOf("uavlink:abc")).toBeNull();
     expect(streamAddress("udp://0.0.0.0:5600?from=10.1.1.1:5000")).toBe("10.1.1.1");
   });
 });
