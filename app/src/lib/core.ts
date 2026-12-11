@@ -1420,6 +1420,8 @@ export const core = {
   // servo, relay and aux functions
   /** Output `channel` is 1-based. */
   setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),
+  /** PX4 offboard actuator `index` (1..6) to `value` in -1..1 (MAV_CMD_DO_SET_ACTUATOR). */
+  setActuator: (index: number, value: number) => invoke<void>("set_actuator", { index, value }),
   /** `instance` is 0-based, as ArduPilot numbers relays. */
   setRelay: (instance: number, on: boolean) => invoke<void>("set_relay", { instance, on }),
   /** `position`: 0 low, 1 middle, 2 high. */

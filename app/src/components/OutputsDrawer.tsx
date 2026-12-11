@@ -28,6 +28,7 @@ import {
   type OutputsCfg,
 } from "../lib/outputs";
 import { Fold } from "./Fold";
+import { Px4Outputs } from "./Px4Outputs";
 
 const RELAY_STATUS_MSG = 376;
 
@@ -46,7 +47,6 @@ function useOutputsCfg(): [OutputsCfg, (f: (c: OutputsCfg) => OutputsCfg) => voi
 }
 
 export function OutputsDrawer() {
-  const { t } = useTranslation();
   const firmware = useApp((s) => s.t?.firmware ?? null);
   const seen = useApp((s) => s.vehicleSeen);
   const sysid = useApp((s) => s.t?.sysid ?? 0);
@@ -54,9 +54,7 @@ export function OutputsDrawer() {
   useEffect(() => {
     if (seen && firmware === "ardupilot") void core.setMessageRate(RELAY_STATUS_MSG, 2).catch(() => {});
   }, [seen, firmware]);
-  if (firmware === "px4") {
-    return <p className="px-3 py-3 text-xs text-dim">{t("outputs.px4")}</p>;
-  }
+  if (firmware === "px4") return <Px4Outputs />;
   return (
     // Keyed by vehicle, so name and limit fields show the active vehicle's values.
     <div key={sysid} className="pb-3">

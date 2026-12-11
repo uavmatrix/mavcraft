@@ -4,15 +4,25 @@ import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
 import { ParamNumber, ParamSelect, ParamSeg } from "./ParamControls";
 import { Fold } from "./Fold";
-import { paramValue } from "../lib/paramNames";
+import { paramValue, resolveParam } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
   const params = useApp((s) => s.params);
+  const linked = useApp((s) => s.t !== null);
+  const progress = useApp((s) => s.paramProgress);
   const hasParams = Object.keys(params).length > 0;
-  if (!hasParams) return <p className="px-3 py-4 text-sm text-dim">{t("params.notLoaded")}</p>;
+  if (!linked) return <Note>{t("failsafe.noVehicle")}</Note>;
+  if (!hasParams || progress) {
+    return <Note>{progress ? t("failsafe.loadingParams", { received: progress.received, total: progress.total || "?" }) : t("failsafe.waitingParams")}</Note>;
+  }
+  // Some autopilots say they are PX4 (or ArduPilot) in their heartbeat but use
+  // their own parameter names. Every section would hide itself then, leaving
+  // an empty page: list the vehicle's own safety-looking parameters instead.
+  const known = fw === "px4" ? PX4_NAMES : AP_NAMES;
+  if (!known.some((n) => resolveParam(params, n, fw))) return <OtherFailsafe />;
   if (fw === "px4") return <Px4Failsafe />;
 
   const battAction = [0, 1, 2, 3, 4, 5].map((v) => ({ v, label: t(`failsafe.battAction.${v}`) }));
@@ -135,7 +145,7 @@ function Px4Failsafe() {
  */
 function Section({ id, title, empty, defaultOpen, summary, children }: { id: string; title: ReactNode; empty?: ReactNode; defaultOpen?: boolean; summary?: ReactNode; children: ReactNode }) {
   const names = Children.toArray(children).flatMap((c) => (isValidElement<{ name?: string }>(c) && c.props.name ? [c.props.name] : []));
-  const any = useApp((s) => names.some((n) => n in s.params));
+  const any = useApp((s) => names.some((n) => resolveParam(s.params, n, s.t?.firmware)));
   if (!any && !empty) return null;
   return (
     <Fold id={id} title={title} summary={summary} defaultOpen={defaultOpen}>
@@ -149,4 +159,40 @@ function NoBatteryMonitor() {
   const { t } = useTranslation();
   const has = useApp((s) => "BATT_MONITOR" in s.params);
   return <p className="px-3 pb-2 text-xs text-dim leading-relaxed">{t(has ? "failsafe.noBattMonitor" : "failsafe.noBattParams")}</p>;
+}
+
+// Every name the sections above read, to tell whether the vehicle uses them at all.
+const AP_NAMES = ["BATT_LOW_VOLT", "BATT_FS_LOW_ACT", "BATT_CRT_VOLT", "BATT_FS_CRT_ACT", "BATT_LOW_MAH", "BATT_CAPACITY", "BATT_MONITOR", "FS_THR_ENABLE", "FS_THR_VALUE", "FS_GCS_ENABLE", "FS_GCS_TIMEOUT", "FS_EKF_ACTION", "FS_EKF_THRESH", "RTL_ALT", "RTL_SPEED", "RTL_LOIT_TIME", "LAND_SPEED", "FENCE_ENABLE", "FENCE_ALT_MAX", "FENCE_RADIUS", "FENCE_ACTION"];
+const PX4_NAMES = ["COM_LOW_BAT_ACT", "BAT_LOW_THR", "BAT_CRIT_THR", "BAT_EMERGEN_THR", "NAV_RCL_ACT", "COM_RC_LOSS_T", "COM_RCL_EXCEPT", "NAV_DLL_ACT", "COM_DL_LOSS_T", "COM_OBL_RC_ACT", "COM_FAIL_ACT_T", "RTL_RETURN_ALT", "RTL_DESCEND_ALT", "RTL_LAND_DELAY", "RTL_TYPE", "MPC_LAND_SPEED", "GF_ACTION", "GF_MAX_HOR_DIST", "GF_MAX_VER_DIST"];
+
+/** Name parts that usually mean failsafe, return, battery, fence or arming on any autopilot. */
+const SAFETY_WORD = /(^|_)(FS|FAILSAFE|FAIL|RTL|RTH|RETURN|HOME|BAT|BATT|BATTERY|VOLT|FENCE|GF|GEO|ARM|ARMING|DISARM|LAND|RCL|DLL|LOSS|LOST|PROTECT|SAFE|SAFETY)(_|\d|$)/i;
+
+/** Pick the vehicle's own parameters that look safety related (for autopilots with their own names). */
+export function safetyLikeParams(names: string[]): string[] {
+  return names.filter((n) => SAFETY_WORD.test(n)).sort();
+}
+
+/** The safety page for an autopilot whose parameter names MavCraft doesn't know. */
+function OtherFailsafe() {
+  const { t } = useTranslation();
+  const params = useApp((s) => s.params);
+  const list = safetyLikeParams(Object.keys(params));
+  return (
+    <div>
+      <Note>{t(list.length ? "failsafe.otherAutopilot" : "failsafe.otherAutopilotNone")}</Note>
+      {list.length > 0 && (
+        <Fold id="other" defaultOpen title={t("failsafe.otherParams")} summary={String(list.length)}>
+          {list.map((n) => (
+            // MAV_PARAM_TYPE_REAL32 (9) is a float; the rest are whole numbers.
+            <ParamNumber key={n} name={n} label={n} step={params[n]?.ptype === 9 ? 0.1 : 1} />
+          ))}
+        </Fold>
+      )}
+    </div>
+  );
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="px-3 py-3 text-xs text-dim leading-relaxed">{children}</p>;
 }

@@ -3071,8 +3071,7 @@
     "auxFunction": "Aux-functie",
     "auxAdd": "Rij toevoegen",
     "auxRemove": "Deze rij verwijderen",
-    "auxHelp": "Voert een RC-aux-functie (RCn_OPTION) uit alsof de schakelaar op Laag, Midden of Hoog staat. Rijen worden voor dit voertuig opgeslagen.",
-    "px4": "Servo- en relaisregeling is voor ArduPilot. Gebruik op PX4 Setup > Actuatoren om uitgangen te testen."
+    "auxHelp": "Voert een RC-aux-functie (RCn_OPTION) uit alsof de schakelaar op Laag, Midden of Hoog staat. Rijen worden voor dit voertuig opgeslagen."
   },
   "preflight": {
     "profile": {

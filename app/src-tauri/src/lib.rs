@@ -1138,6 +1138,11 @@ async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResu
 }
 
 #[tauri::command]
+async fn set_actuator(state: State<'_, AppState>, index: u8, value: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_actuator(index, value)).await
+}
+
+#[tauri::command]
 async fn set_relay(state: State<'_, AppState>, instance: u8, on: bool) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.set_relay(instance, on)).await
 }
@@ -2170,6 +2175,7 @@ pub fn run() {
             actuator_test,
             actuator_test_stop,
             set_servo,
+            set_actuator,
             set_relay,
             aux_function,
             payload_state,

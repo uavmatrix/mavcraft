@@ -243,7 +243,13 @@
     "px4LandDelayHelp": "−1 = loiter, 0 = land at once",
     "px4RtlType": "Return path",
     "noBattMonitor": "No battery monitor is set up (BATT_MONITOR is 0), so the vehicle has no battery thresholds to set. Turn on a monitor in Setup, then reload the parameters.",
-    "noBattParams": "The vehicle reports no battery failsafe parameters."
+    "noBattParams": "The vehicle reports no battery failsafe parameters.",
+    "noVehicle": "Connect a vehicle to see and change its failsafes, return and fence settings here.",
+    "waitingParams": "Waiting for the vehicle's parameters…",
+    "loadingParams": "Reading the vehicle's parameters ({{received}}/{{total}})…",
+    "otherAutopilot": "This flight controller doesn't use the ArduPilot or PX4 safety parameters, so MavCraft can't show its failsafes the usual way. These of its own parameters look safety related. Check the autopilot's manual before changing them.",
+    "otherAutopilotNone": "This flight controller doesn't use the ArduPilot or PX4 safety parameters, and none of its own parameters look safety related. Use Show all parameters to look through them.",
+    "otherParams": "Safety-looking parameters"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -3565,8 +3571,15 @@
     "auxAdd": "Add a row",
     "auxRemove": "Remove this row",
     "auxHelp": "Runs an RC aux function (RCn_OPTION) as if its switch were at Low, Mid or High. Rows are saved for this vehicle.",
-    "px4": "Servo and relay control is for ArduPilot. On PX4, use Setup > Actuators to test outputs.",
-    "auxNotHere": "{{name}} (not on this vehicle)"
+    "auxNotHere": "{{name}} (not on this vehicle)",
+    "px4Peripherals": "Offboard actuators",
+    "px4SetN": "Actuator {{n}}",
+    "px4Waiting": "Waiting for the vehicle's parameters…",
+    "px4NoSets": "No output is set to an Offboard Actuator Set yet. In Setup > Actuators, set an output's function to Offboard Actuator Set 1-6 to move a gripper, light or release servo from here.",
+    "px4NoFunctions": "This flight controller doesn't report PX4's output functions, so its outputs can't be driven from here. Live output values are below.",
+    "px4Live": "Live outputs",
+    "px4NoLive": "The vehicle isn't reporting its output values (SERVO_OUTPUT_RAW).",
+    "px4OpenActuators": "Test motors and servos in Setup > Actuators"
   },
   "checks": {
     "title": "Autopilot checks",

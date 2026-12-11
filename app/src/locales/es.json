@@ -3071,8 +3071,7 @@
     "auxFunction": "Función auxiliar",
     "auxAdd": "Añadir una fila",
     "auxRemove": "Quitar esta fila",
-    "auxHelp": "Ejecuta una función auxiliar RC (RCn_OPTION) como si su interruptor estuviera en Bajo, Medio o Alto. Las filas se guardan para este vehículo.",
-    "px4": "El control de servos y relés es para ArduPilot. En PX4, usa Configuración > Actuadores para probar las salidas."
+    "auxHelp": "Ejecuta una función auxiliar RC (RCn_OPTION) como si su interruptor estuviera en Bajo, Medio o Alto. Las filas se guardan para este vehículo."
   },
   "preflight": {
     "profile": {
