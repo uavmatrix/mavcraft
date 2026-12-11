@@ -234,6 +234,8 @@
     "maskOn": "I-on ito",
     "rms": "Tracking error {{value}} {{unit}} RMS",
     "rmsHelp": "Gaano kalayo ang aktwal na value sa target nito sa nakikitang bahagi",
+    "seenHelp": "Mga sample bawat segundo na ipinapadala ng sasakyan",
+    "slow": "Dumarating ang {{msg}} sa {{hz}}, kahit {{want}} ang hiniling. Hindi ito ipinapadala nang mas mabilis ng flight controller, kaya mas kaunti ang punto ng linya.",
     "hint": "I-scroll para mag-zoom sa oras, i-drag para tumingin pabalik, i-double-click para bumalik sa live. I-click ang pangalan para itago ang linya nito."
   }
 }

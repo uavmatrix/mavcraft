@@ -201,7 +201,7 @@ export const useScopePrefs = definePrefs("tuneGraph", {
   custom: [] as string[],
   /** Seconds across the graph. */
   span: 10,
-  /** Rate asked of the vehicle for attitude and PID_TUNING. */
+  /** Rate asked of the vehicle for every graphed message. */
   hz: 25,
 });
 
@@ -265,6 +265,28 @@ export class Ring {
   last(): number | undefined {
     return this.size ? this.v[this.at(this.size - 1)] : undefined;
   }
+  /**
+   * Typical seconds between samples: the median of the last `n` gaps, so
+   * one late packet doesn't move it. Undefined with fewer than 3 samples.
+   */
+  interval(n = 32): number | undefined {
+    const m = Math.min(n, this.size - 1);
+    if (m < 2) return undefined;
+    const d: number[] = [];
+    for (let i = this.size - m; i < this.size; i++)
+      d.push(this.t[this.at(i)] - this.t[this.at(i - 1)]);
+    d.sort((a, b) => a - b);
+    return d[d.length >> 1];
+  }
+}
+
+/**
+ * The gap that breaks a line: a few of the stream's own intervals, never
+ * under a second, so a 1 Hz stream with some jitter stays one line while a
+ * real dropout still shows.
+ */
+export function gapLimit(interval: number | undefined): number {
+  return Math.max(1, (interval ?? 0) * 3);
 }
 
 /** Five minutes at 100 Hz. */

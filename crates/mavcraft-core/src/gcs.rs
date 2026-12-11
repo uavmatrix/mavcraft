@@ -338,6 +338,9 @@ pub(crate) struct Inner {
     /// Last time the supervisor asked the vehicle for the item it is flying
     /// (see `nav_command_tick`), and which seq.
     pub(crate) nav_ask: Mutex<Option<(u8, u16, Instant)>>,
+    /// Message ids the tuning graph asked a faster rate for, put back when it closes.
+    /// The rate is kept so a stream re-request doesn't undo it.
+    scope_ids: Mutex<(Vec<u32>, f32)>,
     /// ArduSub buttons pressed from the screen (see `sub.rs`).
     pub(crate) sub_buttons: crate::sub::Buttons,
     /// The events protocol with the active vehicle (see `gcs/events.rs`).
@@ -410,6 +413,7 @@ impl Gcs {
                 terrain: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
+                scope_ids: Mutex::new((Vec::new(), 0.0)),
                 sub_buttons: Default::default(),
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
@@ -1188,10 +1192,12 @@ impl Gcs {
         self.request_streams_on(&conn, sys, comp, true);
     }
 
-    /// Attitude and PID_TUNING at `hz` while the tuning graph is open, so the
-    /// trace is smooth; `None` puts the normal rates back. ArduPilot only
-    /// sends PID_TUNING for the axes in GCS_PID_MASK.
-    pub fn scope_rates(&self, hz: Option<f32>) {
+    /// Every message the tuning graph shows (plus ATTITUDE and PID_TUNING)
+    /// at `hz` while it is open, so the trace is smooth; `None` puts the
+    /// normal rates back. ArduPilot only sends PID_TUNING for the axes in
+    /// GCS_PID_MASK. Each answer is logged, so a vehicle that ignores the
+    /// request shows up in the app log.
+    pub fn scope_rates(&self, keys: &[String], hz: Option<f32>) {
         if self.is_replaying() {
             return;
         }
@@ -1215,15 +1221,29 @@ impl Gcs {
                 confirmation: 0,
             })
         };
-        // ATTITUDE (30) and PID_TUNING (194).
+        let (previous, _) = std::mem::take(&mut *self.inner.scope_ids.lock().unwrap());
         match hz.filter(|h| *h > 0.0) {
             Some(hz) => {
-                for id in [30, 194] {
-                    let _ = self.tx(&conn, &interval(id, 1_000_000.0 / hz.min(200.0)));
+                let hz = hz.min(200.0);
+                let ids = scope_message_ids(keys);
+                // A message no longer graphed goes back to its own rate.
+                for &id in previous.iter().filter(|id| !ids.contains(id)) {
+                    let _ = self.tx(&conn, &interval(id, 0.0));
                 }
+                let sub = self.subscribe();
+                for &id in &ids {
+                    let _ = self.tx(&conn, &interval(id, 1_000_000.0 / hz));
+                }
+                *self.inner.scope_ids.lock().unwrap() = (ids.clone(), hz);
+                // Log what the vehicle answered, off this thread.
+                std::thread::spawn(move || log_interval_acks(&sub, &ids, hz));
             }
             None => {
-                // 0 is the vehicle's own default rate.
+                // 0 is the vehicle's own default rate; the normal plan below
+                // then sets the ones it manages (ATTITUDE, VIBRATION...).
+                for id in previous {
+                    let _ = self.tx(&conn, &interval(id, 0.0));
+                }
                 let _ = self.tx(&conn, &interval(194, 0.0));
                 self.request_streams_on(&conn, sys, comp, true);
             }
@@ -1269,6 +1289,29 @@ impl Gcs {
                     start_stop: (rate > 0) as u8,
                 }),
             );
+        }
+        // While the tuning graph is open its messages keep the graph's rate,
+        // also when the watchdog asks for the normal streams again.
+        if full && sys == self.inner.target_sys.load(Ordering::SeqCst) {
+            let (ids, hz) = self.inner.scope_ids.lock().unwrap().clone();
+            for id in ids.into_iter().filter(|_| hz > 0.0) {
+                let _ = self.tx(
+                    conn,
+                    &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                        param1: id as f32,
+                        param2: 1_000_000.0 / hz,
+                        param3: 0.0,
+                        param4: 0.0,
+                        param5: 0.0,
+                        param6: 0.0,
+                        param7: 0.0,
+                        command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+                        target_system: sys,
+                        target_component: comp,
+                        confirmation: 0,
+                    }),
+                );
+            }
         }
     }
 
@@ -2529,6 +2572,49 @@ mod refusal_tests {
     }
 }
 
+/// Message ids behind tuning graph keys (`MESSAGE.field`, `MESSAGE#n.field`),
+/// always with ATTITUDE (30) and PID_TUNING (194). Never HEARTBEAT.
+pub(crate) fn scope_message_ids(keys: &[String]) -> Vec<u32> {
+    let mut ids = vec![30, 194];
+    for k in keys {
+        let name = k.split(['#', '.']).next().unwrap_or_default();
+        if let Some(id) = <MavMessage as mavlink::Message>::message_id_from_name(name) {
+            if id != 0 && !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+    }
+    ids
+}
+
+/// Log the vehicle's answer to each SET_MESSAGE_INTERVAL the graph sent.
+fn log_interval_acks(sub: &Sub, ids: &[u32], hz: f32) {
+    // An ACK doesn't say which message it was for; they come back in order.
+    let mut left: std::collections::VecDeque<u32> = ids.iter().copied().collect();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while let Some(id) = left.front().copied() {
+        let wait = deadline.saturating_duration_since(Instant::now());
+        let ack = wait_for(sub, wait, |m| match m {
+            MavMessage::COMMAND_ACK(a) if a.command == MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
+                Some(a.result)
+            }
+            _ => None,
+        });
+        let Some(result) = ack else { break };
+        left.pop_front();
+        log::info!("tuning graph: {} at {hz} Hz: {result:?}", msg_name(id));
+    }
+    for id in left {
+        log::info!("tuning graph: {} at {hz} Hz: no answer", msg_name(id));
+    }
+}
+
+fn msg_name(id: u32) -> String {
+    <MavMessage as mavlink::Message>::default_message_from_id(id)
+        .map(|m| mavlink::Message::message_name(&m).to_string())
+        .unwrap_or_else(|| id.to_string())
+}
+
 pub(crate) fn wait_for<T>(
     sub: &Sub,
     timeout: Duration,
@@ -2720,5 +2806,27 @@ mod mission_param_tests {
         let out = to_item_int(&rtl, 1, 1).unwrap();
         assert_eq!(out.param1, 0.0);
         assert_eq!(out.param4, 0.0);
+    }
+}
+
+#[cfg(test)]
+mod scope_rate_tests {
+    use super::*;
+
+    #[test]
+    fn graph_keys_name_their_messages() {
+        let keys: Vec<String> = [
+            "VIBRATION.vibration_x",
+            "VIBRATION.vibration_y",
+            "PID_TUNING#1.desired",
+            "NAMED_VALUE_FLOAT#rpm.main.value",
+            "HEARTBEAT.custom_mode",
+            "NOT_A_MESSAGE.x",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(scope_message_ids(&keys), vec![30, 194, 241, 251]);
+        assert_eq!(msg_name(241), "VIBRATION");
     }
 }
