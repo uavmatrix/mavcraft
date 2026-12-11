@@ -15,7 +15,7 @@ import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { FIXED, VALUE_PREFIX, currentHudVehicle, hudBoxes, layoutFor, place, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { useSynth } from "../lib/synthView";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { mapColor } from "../lib/videoOwner";
@@ -40,6 +40,40 @@ const SEV_COLOR = [RED, RED, RED, RED, YELLOW, WHITE_0, WHITE_0, SOFT_0];
 let WHITE = WHITE_0;
 let SOFT = SOFT_0;
 const softOf = new Map<string, string>();
+// Line thickness and text size (times the default), font weight and outline of the element being drawn.
+let LW = 1;
+let FS = 1;
+let FW: number | null = null;
+let OUTLINE: number | null = null;
+
+/** The element's soft shadow, unless its layout sets an outline (begin() has drawn that in already). */
+function glow(c: CanvasRenderingContext2D, blur: number) {
+  if (OUTLINE !== null) return;
+  c.shadowColor = SHADOW;
+  c.shadowBlur = blur;
+}
+
+/** Shadow for an outline strength 0-1: none at 0, a dark halo at 1. */
+function applyOutline(c: CanvasRenderingContext2D, o: number, s: number) {
+  c.shadowOffsetX = 0;
+  c.shadowOffsetY = 0;
+  if (o <= 0) {
+    c.shadowBlur = 0;
+    c.shadowColor = "rgba(0,0,0,0)";
+    return;
+  }
+  c.shadowColor = `rgba(0,0,0,${Math.min(1, 0.3 + 0.7 * o).toFixed(2)})`;
+  c.shadowBlur = (0.5 + 7 * o) * s;
+}
+
+function resetStyle() {
+  WHITE = WHITE_0;
+  SOFT = SOFT_0;
+  LW = 1;
+  FS = 1;
+  FW = null;
+  OUTLINE = null;
+}
 
 interface Props {
   mode?: HudMode;
@@ -311,6 +345,13 @@ function begin(id: string): boolean {
     c.fill();
     c.restore();
   }
+  if (st.lw !== undefined) LW = st.lw;
+  if (st.fs !== undefined) FS = st.fs;
+  if (st.fw !== undefined) FW = st.fw;
+  if (st.outline !== undefined) {
+    OUTLINE = st.outline;
+    applyOutline(c, st.outline, s);
+  }
   if (st.color) {
     WHITE = st.color;
     let soft = softOf.get(st.color);
@@ -325,8 +366,7 @@ function end() {
     cur.c?.restore();
     cur.depth--;
   }
-  WHITE = WHITE_0;
-  SOFT = SOFT_0;
+  resetStyle();
 }
 
 // Several HUDs (panel, over video, the editor) share `cur`, WHITE and SOFT, but
@@ -345,15 +385,13 @@ function hudOwner(sysid: number): { name: string; color: string } | null {
 }
 
 function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
-  WHITE = WHITE_0;
-  SOFT = SOFT_0;
+  resetStyle();
   try {
     drawFrame(c, w, h, tel, sm, mode, transparent, L, vehicle, clear);
   } finally {
     // A frame that threw half way through an element leaves no saved state behind.
     for (; cur.depth > 0; cur.depth--) c.restore();
-    WHITE = WHITE_0;
-    SOFT = SOFT_0;
+    resetStyle();
     cur.c = null;
     cur.lay = null;
   }
@@ -377,8 +415,9 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   const cx = w / 2;
   const cy = h / 2 + 8 * s;
   const pxPerDeg = 5.2 * s;
-  const font = (px: number, weight = 500) => `${weight} ${Math.round(px * s * 10) / 10}px "JetBrains Mono", ui-monospace, monospace`;
-  const sans = (px: number, weight = 600) => `${weight} ${Math.round(px * s * 10) / 10}px Inter, system-ui, sans-serif`;
+  // Text size and weight follow the element being drawn (FS, FW).
+  const font = (px: number, weight = 500) => `${FW ?? weight} ${Math.round(px * s * FS * 10) / 10}px "JetBrains Mono", ui-monospace, monospace`;
+  const sans = (px: number, weight = 600) => `${FW ?? weight} ${Math.round(px * s * FS * 10) / 10}px Inter, system-ui, sans-serif`;
   const pitchPx = (sm.pitch / D2R) * pxPerDeg;
 
   // ----- horizon: sky, ground and the horizon line ------------------------------
@@ -399,9 +438,8 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       c.fillRect(-big, pitchPx, big * 2, big);
     }
     c.strokeStyle = WHITE;
-    c.lineWidth = 1.5 * s;
-    c.shadowColor = SHADOW;
-    c.shadowBlur = transparent ? 3 : 0;
+    c.lineWidth = 1.5 * s * LW;
+    glow(c, transparent ? 3 : 0);
     c.beginPath();
     c.moveTo(-w, pitchPx);
     c.lineTo(w, pitchPx);
@@ -411,26 +449,30 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
 
   // ----- roll and pitch: pitch ladder and roll arc -------------------------------
   if (begin("rollpitch")) {
-    c.shadowColor = SHADOW;
-    c.shadowBlur = transparent ? 3 : 0;
+    glow(c, transparent ? 3 : 0);
     c.save();
     c.translate(cx, cy);
     c.rotate(-sm.roll);
-    // pitch ladder (clipped so it stays tidy)
+    // pitch ladder (clipped so it stays tidy); its spacing and range come from the layout
+    const rp = lay.els.rollpitch;
+    const step = rp?.step ?? LADDER_STEP;
+    const range = rp?.range;
+    const top = range === undefined ? 120 * s : range * pxPerDeg;
+    const bottom = range === undefined ? 110 * s : range * pxPerDeg;
     c.beginPath();
-    c.rect(-150 * s, -120 * s, 300 * s, 230 * s);
+    c.rect(-150 * s, -top, 300 * s, top + bottom);
     c.clip();
     c.strokeStyle = WHITE;
-    c.lineWidth = 1.5 * s;
+    c.lineWidth = 1.5 * s * LW;
     c.font = font(10);
     c.fillStyle = WHITE;
     c.textBaseline = "middle";
-    for (let deg = -30; deg <= 30; deg += 5) {
-      if (deg === 0) continue;
+    for (const deg of ladderAngles(step)) {
       const y = pitchPx - deg * pxPerDeg;
-      const major = deg % 10 === 0;
+      if (y < -top - 12 * s || y > bottom + 12 * s) continue;
+      const major = ladderMajor(deg, step);
       const half = (major ? 34 : 16) * s;
-      c.setLineDash(deg < 0 ? [5 * s, 4 * s] : []);
+      c.setLineDash(deg < 0 ? [5 * s * Math.max(1, LW), 4 * s * Math.max(1, LW)] : []);
       c.beginPath();
       c.moveTo(-half, y);
       c.lineTo(half, y);
@@ -455,11 +497,12 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     const R = 112 * s;
     c.translate(cx, cy);
     c.strokeStyle = SOFT;
-    c.lineWidth = 1.2 * s;
+    c.lineWidth = 1.2 * s * LW;
+    const arc = rp?.arc ?? ARC_DEFAULT;
     c.beginPath();
-    c.arc(0, 0, R, (-90 - 60) * D2R, (-90 + 60) * D2R);
+    c.arc(0, 0, R, (-90 - arc) * D2R, (-90 + arc) * D2R);
     c.stroke();
-    for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+    for (const a of rollTicks(arc, rp?.ticks)) {
       const len = (a % 30 === 0 ? 9 : 5) * s;
       const ang = (a - 90) * D2R;
       c.beginPath();
@@ -483,10 +526,9 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     const col = WHITE === WHITE_0 ? ORANGE : WHITE;
     c.translate(cx, cy);
     c.strokeStyle = col;
-    c.lineWidth = 3 * s;
+    c.lineWidth = 3 * s * LW;
     c.lineCap = "round";
-    c.shadowColor = SHADOW;
-    c.shadowBlur = 4;
+    glow(c, 4);
     c.beginPath();
     c.moveTo(-58 * s, 0);
     c.lineTo(-22 * s, 0);
@@ -516,7 +558,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.clip();
     c.strokeStyle = WHITE;
     c.fillStyle = WHITE;
-    c.lineWidth = 1.2 * s;
+    c.lineWidth = 1.2 * s * LW;
     c.font = font(10);
     c.textAlign = "center";
     c.textBaseline = "top";
@@ -696,7 +738,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
         c.beginPath();
         c.arc(ax, ay, 3.5 * s, 0, Math.PI * 2);
         c.strokeStyle = SOFT;
-        c.lineWidth = 1.2 * s;
+        c.lineWidth = 1.2 * s * LW;
         c.stroke();
       }
       c.fillText(calm ? `${L.wind} ${L.calm}` : `${L.wind} ${fmtWindFrom(wind.from)} ${fmtWindSpeed(wind.speed, u)}`, pad + 14 * s, ly);
@@ -831,7 +873,7 @@ function drawWindArrow(c: CanvasRenderingContext2D, x: number, y: number, deg: n
   c.rotate(deg * D2R);
   c.strokeStyle = WHITE;
   c.fillStyle = WHITE;
-  c.lineWidth = 1.4 * s;
+  c.lineWidth = 1.4 * s * LW;
   c.lineCap = "round";
   c.beginPath();
   c.moveTo(0, 5.5 * s);
@@ -866,7 +908,7 @@ function drawBug(c: CanvasRenderingContext2D, x: number, y: number, color: strin
 function box(c: CanvasRenderingContext2D, x: number, y: number, bw: number, bh: number, s: number) {
   c.fillStyle = "rgba(10,10,10,0.75)";
   c.strokeStyle = WHITE;
-  c.lineWidth = 1 * s;
+  c.lineWidth = 1 * s * LW;
   c.beginPath();
   c.roundRect(x - bw / 2, y, bw, bh, 3 * s);
   c.fill();
@@ -882,11 +924,11 @@ function bars(c: CanvasRenderingContext2D, x: number, y: number, q: number, s: n
 }
 
 function pill(c: CanvasRenderingContext2D, x: number, y: number, label: string, color: string, s: number) {
-  c.font = `700 ${9 * s}px Inter, system-ui, sans-serif`;
+  c.font = `${FW ?? 700} ${9 * s * FS}px Inter, system-ui, sans-serif`;
   const tw = c.measureText(label).width + 10 * s;
   c.fillStyle = "rgba(10,10,10,0.6)";
   c.strokeStyle = color;
-  c.lineWidth = 1 * s;
+  c.lineWidth = 1 * s * LW;
   c.beginPath();
   c.roundRect(x, y - 10 * s, tw, 14 * s, 7 * s);
   c.fill();
@@ -938,7 +980,7 @@ function depthTape(
   }
   c.strokeStyle = WHITE;
   c.fillStyle = WHITE;
-  c.lineWidth = 1.2 * s;
+  c.lineWidth = 1.2 * s * LW;
   c.font = font(10);
   c.textBaseline = "middle";
   const first = Math.floor((depth - span / 2) / minor) * minor;
@@ -1004,7 +1046,7 @@ function depthTape(
   c.fillText(L.depth, x, top - 6 * s);
   c.fillStyle = "rgba(10,10,10,0.85)";
   c.strokeStyle = WHITE;
-  c.lineWidth = 1 * s;
+  c.lineWidth = 1 * s * LW;
   c.beginPath();
   c.roundRect(left - 4 * s, cy - 11 * s, tw + 8 * s, 22 * s, 3 * s);
   c.fill();
@@ -1039,7 +1081,7 @@ function tiltArc(c: CanvasRenderingContext2D, x: number, cy: number, pitch: numb
   c.save();
   c.translate(x - R * 0.35, cy);
   c.strokeStyle = SOFT;
-  c.lineWidth = 2 * s;
+  c.lineWidth = 2 * s * LW;
   c.beginPath();
   c.arc(0, 0, R, -Math.PI / 2, Math.PI / 2);
   c.stroke();
@@ -1055,12 +1097,12 @@ function tiltArc(c: CanvasRenderingContext2D, x: number, cy: number, pitch: numb
   const ang = (-p * Math.PI) / 180;
   // The span from level to the camera's angle.
   c.strokeStyle = ORANGE;
-  c.lineWidth = 3 * s;
+  c.lineWidth = 3 * s * LW;
   c.beginPath();
   c.arc(0, 0, R + 3 * s, Math.min(0, ang), Math.max(0, ang));
   c.stroke();
   c.strokeStyle = WHITE;
-  c.lineWidth = 2 * s;
+  c.lineWidth = 2 * s * LW;
   c.beginPath();
   c.moveTo(0, 0);
   c.lineTo(Math.cos(ang) * (R - 6 * s), Math.sin(ang) * (R - 6 * s));
@@ -1106,7 +1148,7 @@ function tape(
   c.clip();
   c.strokeStyle = WHITE;
   c.fillStyle = WHITE;
-  c.lineWidth = 1.2 * s;
+  c.lineWidth = 1.2 * s * LW;
   c.font = font(10);
   c.textBaseline = "middle";
   const first = Math.floor((value - (major * 5) / 2) / minor) * minor;
@@ -1148,7 +1190,7 @@ function tape(
   // value box
   c.fillStyle = "rgba(10,10,10,0.85)";
   c.strokeStyle = WHITE;
-  c.lineWidth = 1 * s;
+  c.lineWidth = 1 * s * LW;
   c.beginPath();
   c.roundRect(left - 2 * s, cy - 10 * s, tw + 4 * s, 20 * s, 3 * s);
   c.fill();
