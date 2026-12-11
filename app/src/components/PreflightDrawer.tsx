@@ -25,6 +25,7 @@ import {
   type Profile,
 } from "../lib/preflight";
 import { Row, SectionTitle } from "./ParamControls";
+import { AutopilotChecksSection } from "./AutopilotChecks";
 
 const DOT: Record<Level, string> = { ok: "bg-ok", bad: "bg-bad", unknown: "bg-warn" };
 const TEXT: Record<Level, string> = { ok: "text-fg", bad: "text-bad", unknown: "text-warn" };
@@ -82,6 +83,7 @@ export function PreflightDrawer() {
         {tel?.armed && <p className="text-[10.5px] text-warn mt-1.5">{t("preflight.armedNote")}</p>}
       </div>
 
+      {!editing && <AutopilotChecksSection />}
       {editing ? (
         <Editor profile={c.profile} />
       ) : (

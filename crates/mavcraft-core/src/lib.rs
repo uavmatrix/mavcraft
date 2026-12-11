@@ -13,6 +13,7 @@ pub mod camera_def;
 pub mod camera_settings;
 pub mod detect;
 pub mod dronecan;
+pub mod events;
 pub mod fleet;
 pub mod flight;
 pub mod follow;

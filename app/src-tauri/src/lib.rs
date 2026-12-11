@@ -519,6 +519,18 @@ fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
 }
 
+/// PX4's health and arming check report for the active vehicle.
+#[tauri::command]
+fn health_status(state: State<'_, AppState>) -> mavcraft_core::gcs::HealthStatus {
+    state.gcs.health_status()
+}
+
+/// Ask the vehicle to run its arming checks and report them now.
+#[tauri::command]
+fn run_prearm_checks(state: State<'_, AppState>) -> CmdResult<()> {
+    Ok(state.gcs.run_prearm_checks()?)
+}
+
 // ------------------------------------------------------------------ ADS-B
 
 #[tauri::command]
@@ -1974,6 +1986,8 @@ pub fn run() {
             app_version,
             video_detect,
             status_messages,
+            health_status,
+            run_prearm_checks,
             param_defaults,
             mav_fields,
             mav_values,

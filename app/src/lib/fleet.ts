@@ -1,6 +1,7 @@
 // The fleet in the UI: every paired vehicle, the selection and groups, fleet
 // commands with their per-vehicle progress, and new vehicles waiting to be added.
 import { create } from "zustand";
+import { clearAutopilotTexts, useHealth } from "./autopilotChecks";
 import { useFollow } from "./follow";
 import i18n from "../i18n";
 import {
@@ -521,6 +522,9 @@ async function onEvent(e: CoreEvent) {
         ...(keepMission ? {} : { mission: [], selectedWp: null }),
       });
       resetGeoForVehicle();
+      // The new vehicle's checks arrive with its events (PX4) or its next PreArm texts.
+      useHealth.setState({ status: null });
+      clearAutopilotTexts();
       const turn = ++activeTurn;
       s.toast("ok", t("fleet.nowActive", { name: vehicleName(e.sysid) }));
       // Drops the previous vehicle's modes at once, then loads this one's.

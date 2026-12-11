@@ -45,6 +45,10 @@ name: ArduPilot SITL
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...)
 #             and switches to a new MAV_SYSID at once, without a reboot.
+#   px4-sih: PX4 SITL with the SIH simulator (no Gazebo): the events
+#             protocol, metadata read over MAVFTP, and the health and arming
+#             checks (turning the simulated GPS off must show decoded checks
+#             that block Hold, a refused arm that names them, and clear again).
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
 #             and drawer on a copter, plane and rover, and a copter flight
 #             through the UI (app/e2e/smoke.py). Not required to merge.
@@ -524,6 +528,55 @@ jobs:
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
           (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
+
+  # PX4's health and arming checks through its events (tests/px4_sitl_events.rs).
+  # PX4 is built once per tag and cached (bin/ and etc/ only).
+  px4-sih:
+    name: PX4 SIH
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      PX4_TAG: v1.16.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached PX4 SITL
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/px4-sitl
+          key: px4-sitl-${{ env.PX4_TAG }}-ubuntu-22.04
+
+      - name: Build PX4 SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pip3 install --user empy==3.3.4 pyros-genmsg kconfiglib jsonschema future jinja2 pyyaml packaging numpy
+          git clone --depth 1 --branch "$PX4_TAG" --recursive --shallow-submodules https://github.com/PX4/PX4-Autopilot.git /tmp/px4
+          cd /tmp/px4
+          # The version header looks for a NuttX tag, which a shallow clone lacks.
+          git -C platforms/nuttx/NuttX/nuttx tag nuttx-11.0.0
+          make px4_sitl_default
+          mkdir -p ~/px4-sitl
+          cp -a build/px4_sitl_default/bin build/px4_sitl_default/etc ~/px4-sitl/
+          strip ~/px4-sitl/bin/px4
+
+      - name: Save PX4 SITL
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/px4-sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against PX4 SIH
+        run: PX4_SITL="$HOME/px4-sitl" cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
 
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must

@@ -355,6 +355,8 @@ export interface StatusText {
   severity: number;
   text: string;
   t_ms: number;
+  /** Longer explanation (decoded PX4 events carry one). */
+  detail?: string;
   /** A text from another vehicle in the fleet: who sent it and its own words (`text` carries the vehicle's name). */
   from?: { sysid: number; text: string };
 }
@@ -396,6 +398,48 @@ export interface MissionItem {
   x: number;
   y: number;
   z: number;
+}
+
+/** One failing PX4 health or arming check (decoded from its events). */
+export interface HealthCheck {
+  kind: "arming" | "health";
+  /** 0 emergency … 7 debug. */
+  severity: number;
+  text: string;
+  description: string;
+  params: string[];
+  /** Health component it is about ("magnetometer", "gps"…). */
+  component: string | null;
+  /** Mode groups it affects: bit n = group n. */
+  modes: number;
+}
+
+export interface HealthComponent {
+  name: string;
+  label: string;
+  present: boolean;
+  error: boolean;
+  warning: boolean;
+  arming_error: boolean;
+  arming_warning: boolean;
+}
+
+export interface HealthModeGroup {
+  index: number;
+  name: string;
+  label: string;
+  can_arm: boolean;
+  can_run: boolean;
+  /** HEARTBEAT custom modes in this group. */
+  custom_modes: number[];
+}
+
+export interface HealthStatus {
+  sysid: number;
+  /** Where the events metadata came from: the vehicle (MAVFTP) or the bundled PX4 file. */
+  metadata: "none" | "loading" | "vehicle" | "bundled" | "failed";
+  report: { checks: HealthCheck[]; components: HealthComponent[]; modes: HealthModeGroup[] } | null;
+  lost: number;
 }
 
 export interface FlightMode {
@@ -884,6 +928,9 @@ export type CoreEvent =
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | { type: "vehicleLost"; sysid: number }
   | ({ type: "statusText" } & StatusText)
+  /** An earlier text was replaced by a richer copy of the same news (PX4 event after its STATUSTEXT). */
+  | { type: "statusTextUpdated"; old_text: string; message: StatusText }
+  | ({ type: "healthChecks" } & HealthStatus)
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; count: number }
   | { type: "paramDefaults" }
@@ -1224,6 +1271,8 @@ export const core = {
   highLatencyLinks: () => invoke<HighLatencyLink[]>("high_latency_links"),
   resetHighLatencyCounters: (url: string) => invoke<void>("reset_high_latency_counters", { url }),
   statusMessages: () => invoke<StatusText[]>("status_messages"),
+  healthStatus: () => invoke<HealthStatus>("health_status"),
+  runPrearmChecks: () => invoke<void>("run_prearm_checks"),
   arm: (arm: boolean, force = false) => invoke<void>("arm", { arm, force }),
   flightModes: () => invoke<FlightMode[]>("flight_modes"),
   vehicleProfile: () => invoke<VehicleProfile>("vehicle_profile"),

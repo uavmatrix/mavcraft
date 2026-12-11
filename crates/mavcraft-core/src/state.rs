@@ -11,13 +11,33 @@ use serde::Serialize;
 use crate::autopilot::{self, Firmware, VehicleClass};
 
 /// A status message from the vehicle.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Default, PartialEq)]
 pub struct StatusText {
     /// 0 = emergency … 7 = debug (MAV_SEVERITY).
     pub severity: u8,
     pub text: String,
     /// Milliseconds since the link opened.
     pub t_ms: u64,
+    /// Longer explanation (decoded PX4 events carry one).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Came as a decoded event rather than a STATUSTEXT.
+    #[serde(skip)]
+    pub event: bool,
+}
+
+/// What `VehicleState::push_text` did with a message.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Pushed {
+    Added(StatusText),
+    /// It replaced the same news that came by the other route
+    /// (`message` keeps the first one's time).
+    Upgraded {
+        old_text: String,
+        message: StatusText,
+    },
+    /// The same news already came as an event.
+    Dropped,
 }
 
 /// Everything the UI shows about one vehicle. Units are SI unless stated: m, m/s, rad, V, A.
@@ -417,6 +437,37 @@ impl VehicleState {
     }
 
     /// Apply one message from the vehicle. Returns a new status text if there is one.
+    /// Add a message to the list. PX4 sends much of its news both as
+    /// STATUSTEXT and as an event (whose text may have the failing checks
+    /// appended, and which carries a description): within two seconds the
+    /// two are one message. An event after its STATUSTEXT replaces it; a
+    /// STATUSTEXT after its event is dropped.
+    pub fn push_text(&mut self, st: StatusText) -> Pushed {
+        let same = |m: &StatusText| {
+            st.t_ms.saturating_sub(m.t_ms) <= 2000
+                && (m.text.starts_with(&st.text) || st.text.starts_with(&m.text))
+                && m.event != st.event
+        };
+        if let Some(m) = self.messages.iter_mut().rev().take(10).find(|m| same(m)) {
+            if !st.event {
+                return Pushed::Dropped;
+            }
+            let old_text = std::mem::replace(&mut m.text, st.text);
+            m.detail = st.detail;
+            m.severity = m.severity.min(st.severity);
+            m.event = true;
+            return Pushed::Upgraded {
+                old_text,
+                message: m.clone(),
+            };
+        }
+        if self.messages.len() >= 200 {
+            self.messages.pop_front();
+        }
+        self.messages.push_back(st.clone());
+        Pushed::Added(st)
+    }
+
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
         self.stats.on_packet(seq, now);
@@ -713,12 +764,13 @@ impl VehicleState {
                     severity: severity_u8(s.severity),
                     text,
                     t_ms: self.elapsed_ms(),
+                    detail: None,
+                    event: false,
                 };
-                if self.messages.len() >= 200 {
-                    self.messages.pop_front();
-                }
-                self.messages.push_back(st.clone());
-                return Some(st);
+                return match self.push_text(st) {
+                    Pushed::Added(st) => Some(st),
+                    _ => None,
+                };
             }
             _ => {}
         }
@@ -783,6 +835,43 @@ mod tests {
             command,
             ..Default::default()
         })
+    }
+
+    #[test]
+    fn same_news_by_statustext_and_event_is_listed_once() {
+        let mut v = VehicleState::new();
+        let st = |text: &str, t_ms: u64, event: bool| StatusText {
+            severity: 4,
+            text: text.into(),
+            t_ms,
+            detail: event.then(|| "Why".to_string()),
+            event,
+        };
+        let denied = "Arming denied: Resolve system health failures first";
+        assert!(matches!(
+            v.push_text(st(denied, 1000, false)),
+            Pushed::Added(_)
+        ));
+        // The event, with the checks appended, a moment later: replaces it.
+        let fuller = format!("{denied} Compass");
+        match v.push_text(st(&fuller, 1500, true)) {
+            Pushed::Upgraded { old_text, message } => {
+                assert_eq!(old_text, denied);
+                assert_eq!(message.text, fuller);
+                assert_eq!(message.t_ms, 1000, "keeps its place in the list");
+                assert_eq!(message.detail.as_deref(), Some("Why"));
+            }
+            p => panic!("expected an upgrade, got {p:?}"),
+        }
+        assert_eq!(v.messages.len(), 1);
+        // The STATUSTEXT after its event: dropped.
+        assert_eq!(v.push_text(st(denied, 1600, false)), Pushed::Dropped);
+        // Too late to be the same news.
+        assert!(matches!(
+            v.push_text(st(denied, 5000, false)),
+            Pushed::Added(_)
+        ));
+        assert_eq!(v.messages.len(), 2);
     }
 
     #[test]
