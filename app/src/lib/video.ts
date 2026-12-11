@@ -26,14 +26,17 @@ export function showVideo(url: string) {
  * shows the HUD alone, whatever "HUD over video" says, so an "Off" set long ago
  * stays invisible. Starting video there would then move the HUD to a second
  * panel. The person asked for video in the HUD they are looking at, so the HUD
- * goes over it. A HUD in its own window stays there.
+ * goes over it. A HUD in its own window stays there. Runs in the main window,
+ * which alone knows whether the HUD is out in its own window.
  */
-export function showVideoUnderHud(url: string) {
+function showVideoUnderHudHere(url: string) {
   const s = useApp.getState();
   const wasOff = !(s.settings.videoAutoStart && !!s.settings.videoUrl);
   makeMain(url);
   if (wasOff && s.settings.hudOverVideo === "off" && !s.hudDetached) s.setSettings({ hudOverVideo: "full" });
 }
+
+export const showVideoUnderHud = mainOnly("showVideoUnderHud", showVideoUnderHudHere);
 
 export function stopVideo() {
   userStopped = true;

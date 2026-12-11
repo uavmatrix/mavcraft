@@ -108,30 +108,31 @@ describe("one sender per view", () => {
 });
 
 describe("Show from the HUD panel", () => {
-  const start = (over: string, extra: object = {}) => {
+  const start = async (over: string, extra: object = {}) => {
     useApp.getState().setSettings({ videoAutoStart: false, videoUrl: "rtsp://main", videoTiles: [], hudOverVideo: over } as never);
     useApp.setState({ hudDetached: false, ...extra } as never);
-    showVideoUnderHud("rtsp://main");
+    await showVideoUnderHud("rtsp://main");
     return useApp.getState();
   };
 
-  it("puts the HUD over the video when the overlay was off", () => {
-    const s = start("off");
+  it("puts the HUD over the video when the overlay was off", async () => {
+    const s = await start("off");
     expect(s.settings.videoAutoStart).toBe(true);
     expect(s.settings.hudOverVideo).toBe("full");
   });
 
-  it("keeps a minimal overlay as it is", () => {
-    expect(start("minimal").settings.hudOverVideo).toBe("minimal");
+  it("keeps a minimal overlay as it is", async () => {
+    expect((await start("minimal")).settings.hudOverVideo).toBe("minimal");
   });
 
-  it("leaves the overlay off while the HUD has its own window", () => {
-    expect(start("off", { hudDetached: true }).settings.hudOverVideo).toBe("off");
+  it("leaves the overlay off while the HUD has its own window", async () => {
+    expect((await start("off", { hudDetached: true })).settings.hudOverVideo).toBe("off");
   });
 
-  it("does not touch the overlay when switching a playing stream", () => {
+  it("does not touch the overlay when switching a playing stream", async () => {
     useApp.getState().setSettings({ videoAutoStart: true, videoUrl: "rtsp://main", videoTiles: [], hudOverVideo: "off" } as never);
-    showVideoUnderHud("rtsp://other");
+    useApp.setState({ hudDetached: false } as never);
+    await showVideoUnderHud("rtsp://other");
     expect(useApp.getState().settings.hudOverVideo).toBe("off");
     expect(useApp.getState().settings.videoUrl).toBe("rtsp://other");
   });
