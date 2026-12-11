@@ -92,6 +92,10 @@ pub struct Telemetry {
     pub gps_lat: f64,
     pub gps_lon: f64,
     pub has_gps_pos: bool,
+    /// GPS receiver's altitude above mean sea level, m (GPS_RAW_INT), and
+    /// whether it is a 3D fix's. Independent of the barometer, unlike `alt_msl`.
+    pub gps_alt: f32,
+    pub has_gps_alt: bool,
 
     // Battery
     pub battery_voltage: f32,
@@ -440,6 +444,7 @@ impl VehicleState {
         fin(&mut t.groundspeed);
         fin(&mut t.heading);
         fin(&mut t.alt_msl);
+        fin(&mut t.gps_alt);
         fin(&mut t.climb);
         fin(&mut t.alt_rel);
         fin(&mut t.press_abs);
@@ -600,6 +605,10 @@ impl VehicleState {
                 if t.has_gps_pos {
                     t.gps_lat = lat;
                     t.gps_lon = lon;
+                }
+                t.has_gps_alt = g.fix_type as u8 >= 3;
+                if t.has_gps_alt {
+                    t.gps_alt = g.alt as f32 / 1000.0;
                 }
                 t.gps_hdop = if g.eph == u16::MAX {
                     99.99

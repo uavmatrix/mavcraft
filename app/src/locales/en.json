@@ -2754,7 +2754,8 @@
         "lastEnd": "Last session ended: {{reason}}",
         "end": {
           "client": "the client disconnected",
-          "closed": "stopped"
+          "closed": "stopped",
+          "vehicle": "a client was turned away: the active vehicle changed since the bridge started"
         }
       }
     },

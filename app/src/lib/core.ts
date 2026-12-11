@@ -280,6 +280,9 @@ export interface Telemetry {
   gps_lat: number;
   gps_lon: number;
   has_gps_pos: boolean;
+  /** GPS receiver altitude above MSL (m, GPS_RAW_INT) and whether a 3D fix gave it. */
+  gps_alt?: number;
+  has_gps_alt?: boolean;
   gps_fix: number;
   gps_sats: number;
   gps_hdop: number;

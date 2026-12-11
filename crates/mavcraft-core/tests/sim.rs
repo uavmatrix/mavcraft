@@ -263,6 +263,11 @@ fn force_calibration_and_bootloader_update() {
         let p = gcs.telemetry().press_abs;
         p > 850.0 && p < 1013.3
     });
+    // The GPS altitude the baro is checked against comes from GPS_RAW_INT.
+    wait_until("gps altitude", Duration::from_secs(3), || {
+        let t = gcs.telemetry();
+        t.has_gps_alt && t.gps_alt > 0.0
+    });
     gcs.flash_bootloader().unwrap();
     wait_until("bootloader", Duration::from_secs(3), || {
         said("Bootloader up to date")

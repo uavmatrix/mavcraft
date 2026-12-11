@@ -26,17 +26,25 @@ pub fn shell_devices(state: State<'_, AppState>) -> Vec<DeviceInfo> {
 }
 
 /// Open `device` (closing any open session); returns the session id that
-/// tags its `shell` events. `baud` 0 keeps the port's rate.
+/// tags its `shell` events. `baud` 0 keeps the port's rate. Stops the TCP
+/// bridge first: the shell and the bridge never run at the same time, so
+/// they can't share a port or close each other's passthrough.
 #[tauri::command]
 pub async fn shell_open(
     app: AppHandle,
     state: State<'_, AppState>,
     slot: State<'_, Arc<ShellSlot>>,
+    bridge: State<'_, Arc<BridgeSlot>>,
     device: Device,
     baud: u32,
 ) -> CmdResult<u64> {
-    let (gcs, slot) = (state.gcs.clone(), slot.inner().clone());
+    let (gcs, slot, bridge) = (
+        state.gcs.clone(),
+        slot.inner().clone(),
+        bridge.inner().clone(),
+    );
     tauri::async_runtime::spawn_blocking(move || {
+        bridge.0.lock().unwrap().take();
         let sink: shell::ShellSink = Arc::new(move |session, event| {
             let _ = app.emit("shell", Payload { session, event });
         });
@@ -64,7 +72,8 @@ pub async fn shell_close(slot: State<'_, Arc<ShellSlot>>) -> CmdResult<()> {
 pub struct BridgeSlot(Mutex<Option<TcpBridge>>);
 
 /// Serve `device` on 127.0.0.1:`port`; closes the Shell page's session first,
-/// since one port can't be passed through twice.
+/// since one port can't be passed through twice (and `shell_open` stops the
+/// bridge, so the two never overlap).
 #[tauri::command]
 pub async fn shell_tcp_start(
     state: State<'_, AppState>,

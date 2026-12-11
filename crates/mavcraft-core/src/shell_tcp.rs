@@ -51,7 +51,10 @@ impl TcpBridge {
         if !device.is_port() {
             return Err(Error::NotForVehicle("the shell over TCP".into()));
         }
-        gcs.require_vehicle()?;
+        // Bound to the vehicle it was started for: a client that connects
+        // after the user switched vehicles is turned away, not sent to the
+        // other vehicle's port.
+        let vehicle = gcs.require_vehicle()?;
         let listener = TcpListener::bind(("127.0.0.1", port))
             .map_err(|e| Error::Open(format!("127.0.0.1:{port}"), e.to_string()))?;
         listener
@@ -73,7 +76,13 @@ impl TcpBridge {
             .spawn(move || {
                 while !sp.load(Ordering::SeqCst) {
                     match listener.accept() {
-                        Ok((client, peer)) => serve(&gcs, device, baud, client, peer, &sp, &st),
+                        Ok((client, peer)) => {
+                            if gcs.target() == vehicle {
+                                serve(&gcs, device, baud, client, peer, &sp, &st)
+                            } else {
+                                st.lock().unwrap().last_end = Some("vehicle".into());
+                            }
+                        }
                         Err(e) if e.kind() == ErrorKind::WouldBlock => {
                             thread::sleep(Duration::from_millis(50))
                         }
@@ -119,7 +128,16 @@ fn serve(
     st: &Mutex<BridgeStatus>,
 ) {
     let _ = client.set_nodelay(true);
-    let _ = client.set_read_timeout(Some(Duration::from_millis(20)));
+    // Both directions time out, so a client that stops reading can't hold
+    // the pump past a Stop.
+    if client
+        .set_read_timeout(Some(Duration::from_millis(20)))
+        .and_then(|_| client.set_write_timeout(Some(Duration::from_millis(100))))
+        .is_err()
+    {
+        st.lock().unwrap().last_end = Some("client".into());
+        return;
+    }
     let (tx, rx) = channel::<ShellEvent>();
     let tx = Mutex::new(tx);
     let sink: ShellSink = Arc::new(move |_, e| {
@@ -170,8 +188,8 @@ fn pump(
         while let Ok(ev) = rx.try_recv() {
             match ev {
                 ShellEvent::Data { data } => {
-                    if client.write_all(&data).is_err() {
-                        return "client".into();
+                    if let Err(end) = send(client, &data, stop) {
+                        return end;
                     }
                     st.lock().unwrap().from_device += data.len() as u64;
                 }
@@ -179,4 +197,25 @@ fn pump(
             }
         }
     }
+}
+
+/// Write all of `data`, giving up when the bridge is stopped while the
+/// client isn't reading.
+fn send(client: &mut TcpStream, mut data: &[u8], stop: &AtomicBool) -> Result<(), String> {
+    while !data.is_empty() {
+        if stop.load(Ordering::SeqCst) {
+            return Err("closed".into());
+        }
+        match client.write(data) {
+            Ok(0) => return Err("client".into()),
+            Ok(n) => data = &data[n..],
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted
+                ) => {}
+            Err(_) => return Err("client".into()),
+        }
+    }
+    Ok(())
 }

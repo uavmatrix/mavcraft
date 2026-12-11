@@ -19,7 +19,9 @@ export function BaroSection() {
   const fw = useApp((s) => s.t?.firmware);
   const hpa = useApp((s) => s.t?.press_abs ?? 0);
   const temp = useApp((s) => s.t?.press_temp ?? 0);
-  const msl = useApp((s) => (s.t?.has_position ? s.t.alt_msl : null));
+  // The GPS receiver's own MSL altitude, not alt_msl (VFR_HUD), which may come
+  // from the very barometer being checked.
+  const msl = useApp((s) => (s.t?.has_gps_alt && s.t.gps_alt !== undefined ? s.t.gps_alt : null));
   const offset = useApp((s) => s.params[OFFSET]?.value);
   const px4Qnh = useApp((s) => s.params[PX4_QNH]?.value);
   const [qnhText, setQnhText] = useState("");
