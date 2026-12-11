@@ -8,6 +8,7 @@ import { useApp } from "../lib/store";
 import { checkValue, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
+import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueList, type Doc, type Docs } from "../lib/paramDocs";
 import { parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { ParamDetails } from "../components/params/ParamDetails";
@@ -387,6 +388,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                               <td className="px-3 py-0.5 border-b border-line/40 text-muted max-w-0 truncate" title={describe(m)}>
                                 {m?.s ?? ""}
                                 {m?.b && p.value ? <span className="text-dim"> · {bitNames(m, p.value)}</span> : null}
+                                {devCls(p.name) && p.value ? <span className="text-dim"> · {describeDevId(p.value, devCls(p.name)!, t)}</span> : null}
                                 {m?.r ? <span className="text-warn"> · {t("params.reboot")}</span> : null}
                               </td>
                             </>

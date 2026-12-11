@@ -18,6 +18,12 @@ pub const ACCEL_SUCCESS: u32 = 16_777_215;
 /// `AccelCalPos.pos` when it failed.
 pub const ACCEL_FAILED: u32 = 16_777_216;
 
+/// PREFLIGHT_CALIBRATION value (param2 compass, param5 accel) that accepts
+/// the stored calibration as valid (`*_FORCE_SAVE` in MAVLink).
+const FORCE_SAVE: f32 = 76.0;
+/// MAV_CMD_FLASH_BOOTLOADER only acts with this number in param5.
+const BOOTLOADER_MAGIC: f32 = 290_876.0;
+
 /// Which accelerometer calibration to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -257,6 +263,42 @@ impl Gcs {
             MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
             [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
             Duration::from_secs(15),
+        )
+    }
+
+    /// Mark the stored accelerometer and/or compass calibration as valid
+    /// without calibrating again (ArduPilot). After a full parameter reset and
+    /// a restore from a .param file the offsets are back, but ArduPilot still
+    /// refuses to arm with "Accels/Compass not calibrated" until this is sent.
+    pub fn force_cal_save(&self, accel: bool, compass: bool) -> Result<(), Error> {
+        if !accel && !compass {
+            return Ok(());
+        }
+        if self.firmware() != crate::autopilot::Firmware::ArduPilot {
+            return Err(Error::NotForVehicle("forcing calibration".into()));
+        }
+        self.require_disarmed()?;
+        let flag = |on: bool| if on { FORCE_SAVE } else { 0.0 };
+        self.command_once(
+            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+            [0.0, flag(compass), 0.0, 0.0, flag(accel), 0.0, 0.0],
+            Duration::from_secs(5),
+        )
+    }
+
+    /// Have ArduPilot write the bootloader bundled in its firmware to the
+    /// board (an older bootloader can't take newer or larger firmware). It
+    /// answers "accepted" when the bootloader was already current too. The
+    /// write takes a few seconds; the vehicle must stay powered.
+    pub fn flash_bootloader(&self) -> Result<(), Error> {
+        if self.firmware() != crate::autopilot::Firmware::ArduPilot {
+            return Err(Error::NotForVehicle("bootloader update".into()));
+        }
+        self.require_disarmed()?;
+        self.command_once(
+            MavCmd::MAV_CMD_FLASH_BOOTLOADER,
+            [0.0, 0.0, 0.0, 0.0, BOOTLOADER_MAGIC, 0.0, 0.0],
+            Duration::from_secs(30),
         )
     }
 
