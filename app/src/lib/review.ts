@@ -37,6 +37,8 @@ export interface ModeSpan {
 }
 
 export interface LogInfo {
+  /** Which open of the app's one review log this is (see `gen`). */
+  generation?: number;
   path: string;
   name: string;
   format: "dataflash" | "ulog" | "tlog";
@@ -120,20 +122,26 @@ export interface Written {
   failed: [string, string][];
 }
 
+// The core holds one review log for the whole app; any window can open or
+// close it. Every request names the generation of the log this window shows,
+// and the core answers review_stale when another window has replaced it.
+const gen = () => useReview.getState().info?.generation ?? null;
+
 export const api = {
   pick: (dir?: string) => invoke<string | null>("review_pick", { dir: dir ?? null }),
   open: (path: string) => invoke<LogInfo>("review_open", { path }),
-  close: () => invoke<void>("review_close"),
+  /** Close this window's log; returns the generation after it. */
+  close: () => invoke<number>("review_close", { generation: gen() }),
   series: (series: { key: string; field: string }[], t0: number, t1: number, points: number) =>
-    invoke<(Series | null)[]>("review_series", { series, t0, t1, points }),
-  track: (max = 8000) => invoke<Track>("review_track", { max }),
-  report: () => invoke<Report>("review_report"),
-  params: () => invoke<[string, number][]>("review_params"),
-  exportPath: (format: "kml" | "gpx") => invoke<boolean>("review_export", { format }),
+    invoke<(Series | null)[]>("review_series", { series, t0, t1, points, generation: gen() }),
+  track: (max = 8000) => invoke<Track>("review_track", { max, generation: gen() }),
+  report: () => invoke<Report>("review_report", { generation: gen() }),
+  params: () => invoke<[string, number][]>("review_params", { generation: gen() }),
+  exportPath: (format: "kml" | "gpx") => invoke<boolean>("review_export", { format, generation: gen() }),
   pickPhotos: () => invoke<string | null>("geotag_pick_dir"),
   scan: (dir: string) => invoke<Photo[]>("geotag_scan", { dir }),
   preview: (mode: GeotagMode) =>
-    invoke<Preview>("geotag_preview", { mode: mode.kind === "time" ? { kind: "time", offset_s: mode.offsetS } : mode }),
+    invoke<Preview>("geotag_preview", { mode: mode.kind === "time" ? { kind: "time", offset_s: mode.offsetS } : mode, generation: gen() }),
   write: (inPlace: boolean) => invoke<Written>("geotag_write", { inPlace }),
   thumb: (path: string) => invoke<string | null>("geotag_thumb", { path }),
 };
@@ -443,43 +451,60 @@ async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
   try {
     return await p;
   } catch (e) {
+    // Another window opened a log in its place: show the list, not that log under this one's name.
+    if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
     useApp.getState().toast("error", reviewError(e));
     return undefined;
   }
 }
 
+// A window that opens or closes the review log (the main window, or a
+// popped-out Logs or Review page) tells the others with the new generation.
+// A window showing an older one goes back to its log list instead of asking
+// the core about a log it no longer has, even when it is the same file (the
+// geotag preview went with it).
+const REVIEW_LOG = "mavcraft://review-log";
+let listening: Promise<string> | null = null;
+/** The newest generation this window has heard of. */
+let newest = 0;
+
+function announce(generation: number | undefined) {
+  if (!inTauri || generation === undefined) return;
+  newest = Math.max(newest, generation);
+  void (async () => {
+    const from = await listenForOthers();
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit(REVIEW_LOG, { from, generation });
+  })().catch(() => {});
+}
+
+/** Another window opened or closed the log, making `generation` current: drop ours if it is older. */
+export function otherWindowChanged(generation: number) {
+  newest = Math.max(newest, generation);
+  const st = useReview.getState();
+  const mine = st.info?.generation;
+  if (mine === undefined || mine >= generation) return;
+  st.set({ info: null, track: null, report: null, plotted: [], cursor: null });
+}
+
+/** Listen once for other windows' logs; resolves to this window's label. */
+function listenForOthers(): Promise<string> {
+  listening ??= (async () => {
+    const [{ listen }, { getCurrentWindow }] = await Promise.all([import("@tauri-apps/api/event"), import("@tauri-apps/api/window")]);
+    const me = getCurrentWindow().label;
+    await listen<{ from: string; generation: number }>(REVIEW_LOG, (e) => {
+      // emit reaches every window, this one included.
+      if (e.payload.from === me || typeof e.payload.generation !== "number") return;
+      otherWindowChanged(e.payload.generation);
+    });
+    return me;
+  })();
+  return listening;
+}
+
 /** Open a log (from a path, or a file dialog when none is given). */
-// The core holds ONE open log for the whole app (ReviewState in review.rs),
-// while every window (main, a popped-out Logs page) has its own copy of this
-// store. So only one window reviews at a time: when a window opens or closes a
-// log it says so, and any other window showing a log drops it (back to Logs)
-// rather than keep showing log A while its graphs read log B.
-const REVIEW_SESSION = "mavcraft://review-session";
-const WINDOW_ID = Math.random().toString(36).slice(2);
-
-/** Forget the open log here, without touching the core's (another window owns it now). */
-function dropLocal() {
-  useReview.getState().set({ info: null, loading: null, track: null, report: null, plotted: [], cursor: null });
-}
-
-function announce(path: string | null) {
-  if (!inTauri) return;
-  void import("@tauri-apps/api/event").then(({ emit }) => emit(REVIEW_SESSION, { from: WINDOW_ID, path })).catch(() => {});
-}
-
-if (inTauri) {
-  void import("@tauri-apps/api/event")
-    .then(({ listen }) =>
-      listen<{ from: string; path: string | null }>(REVIEW_SESSION, (e) => {
-        if (e.payload?.from === WINDOW_ID) return;
-        const st = useReview.getState();
-        if (st.info || st.loading) dropLocal();
-      }),
-    )
-    .catch(() => {});
-}
-
 export async function openLog(path?: string) {
+  if (inTauri) void listenForOthers().catch(() => {});
   const st = useReview.getState();
   const p = path ?? (await guarded(api.pick(dirOf(useReviewPrefs.getState().recent[0]))));
   if (!p) return;
@@ -489,7 +514,12 @@ export async function openLog(path?: string) {
     st.set({ loading: null });
     return;
   }
-  announce(p);
+  // Another window opened a log after this one: the core has that one now.
+  if (info.generation !== undefined && info.generation < newest) {
+    st.set({ loading: null });
+    return;
+  }
+  announce(info.generation);
   const recent = [p, ...useReviewPrefs.getState().recent.filter((r) => r !== p)].slice(0, 8);
   useReviewPrefs.getState().set({ recent });
   const presets = availablePresets(info);
@@ -501,9 +531,8 @@ export async function openLog(path?: string) {
 }
 
 export async function closeLog() {
-  await guarded(api.close());
+  announce(await guarded(api.close()));
   useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
-  announce(null);
 }
 
 export function withColors(fields: Omit<Plotted, "color">[], existing: Plotted[] = []): Plotted[] {

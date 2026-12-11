@@ -106,7 +106,8 @@
     "unknown_format": "這不是 DataFlash (.bin) 或 ULog (.ulg) 日誌。",
     "empty": "日誌中沒有可讀取的訊息。",
     "io": "無法讀取日誌。",
-    "none": "請先開啟一個日誌。"
+    "none": "請先開啟一個日誌。",
+    "stale": "另一個視窗開啟了日誌，因此此日誌已關閉。"
   },
   "status": {
     "pass": "通過",

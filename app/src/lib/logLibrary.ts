@@ -143,10 +143,11 @@ async function reviewHere(path: string) {
 
 const reviewInMain = mainOnly("reviewLog", reviewHere);
 
-/** Open a log in Review: in a popped-out Logs window right there, from any other pop-out in the main window. */
-export function reviewLog(path: string) {
-  return WINDOW.kind === "page" && WINDOW.page === "tools:logs" ? reviewHere(path) : reviewInMain(path);
-}
+/**
+ * Open a log in Review. A popped-out Logs page opens it in its own window
+ * (lib/pageNav.ts); any other pop-out (the palette in the HUD window) asks the main window.
+ */
+export const reviewLog = (path: string) => (WINDOW.kind === "page" ? reviewHere(path) : reviewInMain(path));
 
 export function matchesFilter(f: Pick<LibraryFile, "kind">, filter: LibraryFilter): boolean {
   if (filter === "recorded") return f.kind === "tlog";

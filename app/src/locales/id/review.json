@@ -106,7 +106,8 @@
     "unknown_format": "Ini bukan log DataFlash (.bin) atau ULog (.ulg).",
     "empty": "Log tidak memiliki pesan yang bisa dibaca.",
     "io": "Log tidak dapat dibaca.",
-    "none": "Buka log terlebih dahulu."
+    "none": "Buka log terlebih dahulu.",
+    "stale": "Jendela lain membuka log, jadi log ini ditutup."
   },
   "status": {
     "pass": "LULUS",

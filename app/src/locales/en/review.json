@@ -106,7 +106,8 @@
     "unknown_format": "This is not a DataFlash (.bin), ULog (.ulg) or telemetry (.tlog) log.",
     "empty": "The log has no readable messages.",
     "io": "Could not read the log.",
-    "none": "Open a log first."
+    "none": "Open a log first.",
+    "stale": "Another window opened a log, so this one was closed."
   },
   "status": {
     "pass": "PASS",

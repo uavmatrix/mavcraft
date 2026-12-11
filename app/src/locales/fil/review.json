@@ -106,7 +106,8 @@
     "unknown_format": "Hindi ito DataFlash (.bin) o ULog (.ulg) log.",
     "empty": "Walang mabasang mensahe ang log.",
     "io": "Hindi mabasa ang log.",
-    "none": "Magbukas muna ng log."
+    "none": "Magbukas muna ng log.",
+    "stale": "May ibang window na nagbukas ng log, kaya isinara ito."
   },
   "status": {
     "pass": "PASA",

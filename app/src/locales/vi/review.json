@@ -106,7 +106,8 @@
     "unknown_format": "Đây không phải nhật ký DataFlash (.bin) hoặc ULog (.ulg).",
     "empty": "Nhật ký không có thông điệp nào đọc được.",
     "io": "Không đọc được nhật ký.",
-    "none": "Hãy mở nhật ký trước."
+    "none": "Hãy mở nhật ký trước.",
+    "stale": "Một cửa sổ khác đã mở nhật ký, nên nhật ký này đã đóng."
   },
   "status": {
     "pass": "ĐẠT",

@@ -106,7 +106,8 @@
     "unknown_format": "Dit is geen DataFlash-log (.bin) of ULog (.ulg).",
     "empty": "Het log bevat geen leesbare berichten.",
     "io": "Het log kon niet worden gelezen.",
-    "none": "Open eerst een log."
+    "none": "Open eerst een log.",
+    "stale": "Een ander venster heeft een log geopend, dus deze is gesloten."
   },
   "status": {
     "pass": "PASS",

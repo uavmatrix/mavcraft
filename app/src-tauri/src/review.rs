@@ -3,6 +3,7 @@
 //! `mavcraft_core::review`; these commands hold the open log and run the heavy
 //! parts off the async runtime.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -11,16 +12,22 @@ use mavcraft_core::review::geotag::{self, Mode, Photo, Preview, Written};
 use mavcraft_core::review::{
     export, summary, Decimated, LogInfo, LogSummary, ReviewError, ReviewLog, Track,
 };
-use serde::Deserialize;
-use tauri::State;
+use serde::{Deserialize, Serialize};
+use tauri::{State, WebviewWindow};
 
 use crate::{io_err, CmdError, CmdResult};
 
+/// The open log is one for the whole app, but any window (the main one, a
+/// popped-out Logs or Review page) can open or close it. Each open or close
+/// gets a new generation; a window passes the generation it shows with every
+/// request, so it never reads another window's log by mistake
+/// (`review_stale`). Photos and the geotag preview belong to the window that
+/// scanned them.
 #[derive(Default)]
 pub(crate) struct ReviewState {
-    log: Mutex<Option<Arc<ReviewLog>>>,
-    photos: Mutex<Vec<Photo>>,
-    preview: Mutex<Option<Preview>>,
+    log: Mutex<Open>,
+    photos: Mutex<HashMap<String, Vec<Photo>>>,
+    preview: Mutex<HashMap<String, Preview>>,
     /// Summaries for the Logs page by (path, size, modified), so a log is
     /// read once until it changes.
     summaries: Mutex<std::collections::HashMap<(String, u64, u128), LogSummary>>,
@@ -39,16 +46,38 @@ impl From<ReviewError> for CmdError {
     }
 }
 
-fn current(state: &ReviewState) -> CmdResult<Arc<ReviewLog>> {
-    state
-        .log
-        .lock()
-        .map_err(io_err)?
-        .clone()
-        .ok_or_else(|| CmdError {
-            code: "review_none".into(),
+#[derive(Default)]
+struct Open {
+    generation: u64,
+    log: Option<Arc<ReviewLog>>,
+}
+
+/// A log as opened: its info and the generation to pass with requests about it.
+#[derive(Serialize)]
+pub struct Opened {
+    #[serde(flatten)]
+    info: LogInfo,
+    generation: u64,
+}
+
+/// The open log, if it is still the one `generation` names (any, for None).
+fn current(state: &ReviewState, generation: Option<u64>) -> CmdResult<Arc<ReviewLog>> {
+    let open = state.log.lock().map_err(io_err)?;
+    check(&open, generation)?;
+    open.log.clone().ok_or_else(|| CmdError {
+        code: "review_none".into(),
+        detail: None,
+    })
+}
+
+fn check(open: &Open, generation: Option<u64>) -> CmdResult<()> {
+    match generation {
+        Some(g) if g != open.generation => Err(CmdError {
+            code: "review_stale".into(),
             detail: None,
-        })
+        }),
+        _ => Ok(()),
+    }
 }
 
 async fn off_thread<T: Send + 'static>(
@@ -90,12 +119,18 @@ pub async fn review_pick(
 }
 
 #[tauri::command]
-pub async fn review_open(state: State<'_, ReviewState>, path: String) -> CmdResult<LogInfo> {
+pub async fn review_open(state: State<'_, ReviewState>, path: String) -> CmdResult<Opened> {
     let log = off_thread(move || Ok(ReviewLog::open(&PathBuf::from(path))?)).await?;
     let info = log.info().clone();
-    *state.log.lock().map_err(io_err)? = Some(Arc::new(log));
-    *state.preview.lock().map_err(io_err)? = None;
-    Ok(info)
+    let generation = {
+        let mut open = state.log.lock().map_err(io_err)?;
+        open.generation += 1;
+        open.log = Some(Arc::new(log));
+        open.generation
+    };
+    // Every preview matched photos to the log that was open before.
+    state.preview.lock().map_err(io_err)?.clear();
+    Ok(Opened { info, generation })
 }
 
 /// A log summed up for the Logs page (vehicle, flight time, track, report).
@@ -122,10 +157,16 @@ pub async fn review_summary(state: State<'_, ReviewState>, path: String) -> CmdR
 }
 
 #[tauri::command]
-pub fn review_close(state: State<'_, ReviewState>) -> CmdResult<()> {
-    *state.log.lock().map_err(io_err)? = None;
-    *state.preview.lock().map_err(io_err)? = None;
-    Ok(())
+pub fn review_close(state: State<'_, ReviewState>, generation: Option<u64>) -> CmdResult<u64> {
+    let mut open = state.log.lock().map_err(io_err)?;
+    // A window closing a log that another window has replaced leaves that one open.
+    if check(&open, generation).is_err() {
+        return Ok(open.generation);
+    }
+    open.generation += 1;
+    open.log = None;
+    state.preview.lock().map_err(io_err)?.clear();
+    Ok(open.generation)
 }
 
 #[derive(Deserialize)]
@@ -142,8 +183,9 @@ pub async fn review_series(
     t0: f64,
     t1: f64,
     points: usize,
+    generation: Option<u64>,
 ) -> CmdResult<Vec<Option<Decimated>>> {
-    let log = current(&state)?;
+    let log = current(&state, generation)?;
     off_thread(move || {
         Ok(series
             .iter()
@@ -154,19 +196,31 @@ pub async fn review_series(
 }
 
 #[tauri::command]
-pub fn review_track(state: State<'_, ReviewState>, max: usize) -> CmdResult<Track> {
-    Ok(current(&state)?.track().thin(max.clamp(100, 50_000)))
+pub fn review_track(
+    state: State<'_, ReviewState>,
+    max: usize,
+    generation: Option<u64>,
+) -> CmdResult<Track> {
+    Ok(current(&state, generation)?
+        .track()
+        .thin(max.clamp(100, 50_000)))
 }
 
 #[tauri::command]
-pub async fn review_report(state: State<'_, ReviewState>) -> CmdResult<Report> {
-    let log = current(&state)?;
+pub async fn review_report(
+    state: State<'_, ReviewState>,
+    generation: Option<u64>,
+) -> CmdResult<Report> {
+    let log = current(&state, generation)?;
     off_thread(move || Ok(analysis::analyze(&log))).await
 }
 
 #[tauri::command]
-pub fn review_params(state: State<'_, ReviewState>) -> CmdResult<Vec<(String, f64)>> {
-    let mut p = current(&state)?.params();
+pub fn review_params(
+    state: State<'_, ReviewState>,
+    generation: Option<u64>,
+) -> CmdResult<Vec<(String, f64)>> {
+    let mut p = current(&state, generation)?.params();
     // The last value of each, sorted by name.
     p.reverse();
     let mut seen = std::collections::HashSet::new();
@@ -177,8 +231,12 @@ pub fn review_params(state: State<'_, ReviewState>) -> CmdResult<Vec<(String, f6
 
 /// Save the flight path as `kml` or `gpx`. False if the dialog was cancelled.
 #[tauri::command]
-pub async fn review_export(state: State<'_, ReviewState>, format: String) -> CmdResult<bool> {
-    let log = current(&state)?;
+pub async fn review_export(
+    state: State<'_, ReviewState>,
+    format: String,
+    generation: Option<u64>,
+) -> CmdResult<bool> {
+    let log = current(&state, generation)?;
     let ext = if format == "gpx" { "gpx" } else { "kml" };
     let stem = PathBuf::from(&log.info().name)
         .file_stem()
@@ -221,31 +279,63 @@ pub async fn geotag_pick_dir() -> Option<String> {
 
 /// Read the photos in `dir` (their EXIF times).
 #[tauri::command]
-pub async fn geotag_scan(state: State<'_, ReviewState>, dir: String) -> CmdResult<Vec<Photo>> {
+pub async fn geotag_scan(
+    window: WebviewWindow,
+    state: State<'_, ReviewState>,
+    dir: String,
+) -> CmdResult<Vec<Photo>> {
     let photos = off_thread(move || geotag::scan(&PathBuf::from(dir)).map_err(io_err)).await?;
-    *state.photos.lock().map_err(io_err)? = photos.clone();
-    *state.preview.lock().map_err(io_err)? = None;
+    let me = window.label().to_string();
+    state
+        .photos
+        .lock()
+        .map_err(io_err)?
+        .insert(me.clone(), photos.clone());
+    state.preview.lock().map_err(io_err)?.remove(&me);
     Ok(photos)
 }
 
 /// Match the scanned photos to the open log.
 #[tauri::command]
-pub fn geotag_preview(state: State<'_, ReviewState>, mode: Mode) -> CmdResult<Preview> {
-    let log = current(&state)?;
-    let photos = state.photos.lock().map_err(io_err)?.clone();
+pub fn geotag_preview(
+    window: WebviewWindow,
+    state: State<'_, ReviewState>,
+    mode: Mode,
+    generation: Option<u64>,
+) -> CmdResult<Preview> {
+    let me = window.label().to_string();
+    // Held while matching, so a log opened meanwhile can't pair with this preview.
+    let open = state.log.lock().map_err(io_err)?;
+    check(&open, generation)?;
+    let log = open.log.clone().ok_or_else(|| CmdError {
+        code: "review_none".into(),
+        detail: None,
+    })?;
+    let photos = state
+        .photos
+        .lock()
+        .map_err(io_err)?
+        .get(&me)
+        .cloned()
+        .unwrap_or_default();
     let p = geotag::preview(&log, &photos, mode);
-    *state.preview.lock().map_err(io_err)? = Some(p.clone());
+    state.preview.lock().map_err(io_err)?.insert(me, p.clone());
     Ok(p)
 }
 
 /// Write the last preview's positions: into copies, or the photos themselves.
 #[tauri::command]
-pub async fn geotag_write(state: State<'_, ReviewState>, in_place: bool) -> CmdResult<Written> {
+pub async fn geotag_write(
+    window: WebviewWindow,
+    state: State<'_, ReviewState>,
+    in_place: bool,
+) -> CmdResult<Written> {
     let p = state
         .preview
         .lock()
         .map_err(io_err)?
-        .clone()
+        .get(window.label())
+        .cloned()
         .ok_or_else(|| CmdError {
             code: "review_none".into(),
             detail: None,

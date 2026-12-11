@@ -3,7 +3,9 @@
 //
 // - main-window UI state a pop-out changes (open a drawer, go to a view or a
 //   Setup/Tools page, filter parameters) is sent to the main window, which
-//   opens it and comes to the front; the pop-out's own copy stays as it was;
+//   opens it and comes to the front; the pop-out's own copy stays as it was.
+//   A popped-out page keeps links to other pages in its own window
+//   (lib/pageNav.ts);
 // - `mainOnly` commands from pop-outs run in the main window;
 // - alert toasts (low battery, link lost...) raised by the main window show
 //   in every pop-out too, so a monitor with only the HUD still sees them;
@@ -15,8 +17,9 @@ import type { StoreApi } from "zustand";
 import { goView } from "./calCancel";
 import { useFleet } from "./fleet";
 import { useMapTools } from "./mapTools";
-import { usePageWindows } from "./pageWindows";
-import { focusMain, MAIN_UI, mainUiPatch, POPOUT, RUN_IN_MAIN, runMainCommand, sendToMain, type MainUi, type RunInMain } from "./popout";
+import { keepInPageWindow } from "./pageNav";
+import { parsePageKey, usePageWindows } from "./pageWindows";
+import { focusMain, MAIN_UI, mainUiPatch, POPOUT, WINDOW, RUN_IN_MAIN, runMainCommand, sendToMain, type MainUi, type RunInMain } from "./popout";
 import { useConfirm } from "./safety";
 import { useApp, type AppStore, type DrawerId, type View } from "./store";
 import { useTools, type ToolsStore } from "./tools";
@@ -127,7 +130,12 @@ export async function startWindowBridge() {
   started = true;
   const { emit, listen } = await import("@tauri-apps/api/event");
   if (POPOUT) {
-    forwardAll((msg) => void sendToMain(MAIN_UI, msg));
+    // A page window shows the pages its own page links to; the rest goes to the main window.
+    const home = WINDOW.kind === "page" ? parsePageKey(WINDOW.page) : null;
+    forwardAll((msg) => {
+      const rest = home ? keepInPageWindow(msg, home) : msg;
+      if (rest) void sendToMain(MAIN_UI, rest);
+    });
     await listen<SharedToast>(TOAST, (e) => {
       const { kind, text, ...o } = e.payload;
       // With its vehicle, matching text and severity, so silencing it here covers only that vehicle.
