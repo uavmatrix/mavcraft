@@ -38,5 +38,9 @@
   "fileWrongKind": "Ese archivo no es un archivo de flota.",
   "fileTooNew": "Ese archivo de flota es de una versión más reciente. Actualiza la app para abrirlo.",
   "fileEmpty": "Ese archivo de flota no tiene enlaces.",
-  "fileTooBig": "Ese archivo de flota tiene más de {{max}} enlaces. Una flota admite como máximo {{max}}."
+  "fileTooBig": "Ese archivo de flota tiene más de {{max}} enlaces. Una flota admite como máximo {{max}}.",
+  "pausedForReplay_one": "Tu {{count}} enlace en vivo está en pausa mientras se reproduce el registro. Vuelve al cerrar la reproducción.",
+  "pausedForReplay_other": "Tus {{count}} enlaces en vivo están en pausa mientras se reproduce el registro. Vuelven al cerrar la reproducción.",
+  "backAfterReplay_one": "Reproducción cerrada: {{count}} enlace reconectado",
+  "backAfterReplay_other": "Reproducción cerrada: {{count}} enlaces reconectados"
 }

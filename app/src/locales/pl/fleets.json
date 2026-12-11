@@ -54,5 +54,13 @@
   "fileWrongKind": "To nie jest plik floty.",
   "fileTooNew": "Ten plik floty pochodzi z nowszej wersji. Zaktualizuj aplikację, aby go otworzyć.",
   "fileEmpty": "Ten plik floty nie zawiera żadnych połączeń.",
-  "fileTooBig": "Ten plik floty ma więcej niż {{max}} połączeń. Flota mieści najwyżej {{max}}."
+  "fileTooBig": "Ten plik floty ma więcej niż {{max}} połączeń. Flota mieści najwyżej {{max}}.",
+  "pausedForReplay_one": "Twoje połączenie na żywo ({{count}}) jest wstrzymane podczas odtwarzania logu. Wróci po zamknięciu odtwarzania.",
+  "pausedForReplay_few": "Twoje połączenia na żywo ({{count}}) są wstrzymane podczas odtwarzania logu. Wrócą po zamknięciu odtwarzania.",
+  "pausedForReplay_many": "Twoje połączenia na żywo ({{count}}) są wstrzymane podczas odtwarzania logu. Wrócą po zamknięciu odtwarzania.",
+  "pausedForReplay_other": "Twoje połączenia na żywo ({{count}}) są wstrzymane podczas odtwarzania logu. Wrócą po zamknięciu odtwarzania.",
+  "backAfterReplay_one": "Odtwarzanie zamknięte: ponownie połączono {{count}} łącze",
+  "backAfterReplay_few": "Odtwarzanie zamknięte: ponownie połączono łącza ({{count}})",
+  "backAfterReplay_many": "Odtwarzanie zamknięte: ponownie połączono łącza ({{count}})",
+  "backAfterReplay_other": "Odtwarzanie zamknięte: ponownie połączono łącza ({{count}})"
 }

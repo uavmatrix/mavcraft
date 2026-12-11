@@ -38,5 +38,9 @@
   "fileWrongKind": "Esse arquivo não é um arquivo de frota.",
   "fileTooNew": "Esse arquivo de frota é de uma versão mais recente. Atualize o app para abri-lo.",
   "fileEmpty": "Esse arquivo de frota não tem links.",
-  "fileTooBig": "Esse arquivo de frota tem mais de {{max}} ligações. Uma frota comporta no máximo {{max}}."
+  "fileTooBig": "Esse arquivo de frota tem mais de {{max}} ligações. Uma frota comporta no máximo {{max}}.",
+  "pausedForReplay_one": "Seu {{count}} link ao vivo está pausado enquanto o log é reproduzido. Ele volta quando você fecha a reprodução.",
+  "pausedForReplay_other": "Seus {{count}} links ao vivo estão pausados enquanto o log é reproduzido. Eles voltam quando você fecha a reprodução.",
+  "backAfterReplay_one": "Reprodução fechada: {{count}} link reconectado",
+  "backAfterReplay_other": "Reprodução fechada: {{count}} links reconectados"
 }

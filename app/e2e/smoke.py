@@ -5,7 +5,8 @@ It visits every view, Setup page, Tools page and drawer and fails on a UI
 crash, an uncaught error, console.error or text like "NaN"/"undefined" on
 screen. With --fly it also flies the vehicle through the UI: Guided, slide to
 arm, Takeoff, mission write and read back in the Plan view, Start mission,
-Return, landing, and the onboard log list in Tools.
+Return, landing, the onboard log list in Tools, and a replay of the
+flight's telemetry log that must give every live link back when it closes.
 
 Needs: Xvfb on $DISPLAY, `tauri-driver` on :4444, `npx vite` on :1420 and
 the vehicle on the --url. See the app-smoke job in .github/workflows/sitl.yml.
@@ -233,6 +234,31 @@ try:
         step("Tools > Logs lists the recorded telemetry log", n > 1, f"rows={n}")
         drain("flight")
         step("no UI errors while flying", not R["errors"], R["errors"][:5])
+
+        # Replay must never lose the live links: open the flight's telemetry
+        # log with a second link open, close the replay, and both come back.
+        extra = "udpin:0.0.0.0:14599"
+        js("await C.core.addLink(A[0], true); await (await import('/src/lib/fleet.ts')).refreshLinks();", extra)
+        before = js("return (await import('/src/lib/savedFleets.ts')).useSavedFleets.getState().lastOpen;")
+        step("a second link is open before the replay", extra in before and len(before) >= 2, before)
+        tlog = js("const L = await import('/src/lib/logLibrary.ts'); const f = (await L.libraryApi.list()).filter(f => f.kind === 'tlog').sort((x, y) => y.size - x.size)[0]; return f && f.path;")
+        js("await (await import('/src/lib/logs.ts')).openReplay(A[0]);", tlog)
+        time.sleep(4)
+        st = js("const L = await import('/src/lib/logs.ts'); const F = await import('/src/lib/savedFleets.ts'); return {replay: !!L.useLogs.getState().replay, lastOpen: F.useSavedFleets.getState().lastOpen, kept: F.useSavedFleets.getState().beforeReplay};")
+        step("replay opens and keeps the live links for later", st["replay"] and st["lastOpen"] == before and st["kept"] == before, st)
+        js("await (await import('/src/lib/logs.ts')).closeReplay();")
+        t0 = time.time()
+        back = None
+        while time.time() - t0 < 60:
+            back = js("const i = await C.core.linkInfo(); return {links: i.links, connected: i.connected, seen: S.useApp.getState().vehicleSeen, fleet: (await import('/src/lib/fleet.ts')).useFleet.getState().links};")
+            if back["connected"] and sorted(back["links"]) == sorted(before) and back["seen"]:
+                break
+            time.sleep(2)
+        step("closing the replay reopens every live link and the vehicle comes back", back and back["connected"] and sorted(back["links"]) == sorted(before) and back["seen"], back)
+        after = js("return (await import('/src/lib/savedFleets.ts')).useSavedFleets.getState().lastOpen;")
+        step("the links from last time survive the replay", sorted(after) == sorted(before), after)
+        drain("replay")
+        step("no UI errors around the replay", not R["errors"], R["errors"][:5])
 finally:
     try:
         R["messages"] = js("return S.useApp.getState().messages.slice(-20).map(m => m.text);")

@@ -38,5 +38,9 @@
   "fileWrongKind": "Ce fichier n'est pas un fichier de flotte.",
   "fileTooNew": "Ce fichier de flotte provient d'une version plus récente. Mettez l'application à jour pour l'ouvrir.",
   "fileEmpty": "Ce fichier de flotte ne contient aucune liaison.",
-  "fileTooBig": "Ce fichier de flotte contient plus de {{max}} liaisons. Une flotte en contient au plus {{max}}."
+  "fileTooBig": "Ce fichier de flotte contient plus de {{max}} liaisons. Une flotte en contient au plus {{max}}.",
+  "pausedForReplay_one": "Votre {{count}} liaison en direct est en pause pendant la lecture du journal. Elle revient quand vous fermez la relecture.",
+  "pausedForReplay_other": "Vos {{count}} liaisons en direct sont en pause pendant la lecture du journal. Elles reviennent quand vous fermez la relecture.",
+  "backAfterReplay_one": "Relecture fermée : {{count}} liaison reconnectée",
+  "backAfterReplay_other": "Relecture fermée : {{count}} liaisons reconnectées"
 }

@@ -38,5 +38,9 @@
   "fileWrongKind": "Diese Datei ist keine Flottendatei.",
   "fileTooNew": "Diese Flottendatei stammt von einer neueren Version. Aktualisiere die App, um sie zu öffnen.",
   "fileEmpty": "Diese Flottendatei enthält keine Verbindungen.",
-  "fileTooBig": "Diese Flottendatei hat mehr als {{max}} Verbindungen. Eine Flotte fasst höchstens {{max}}."
+  "fileTooBig": "Diese Flottendatei hat mehr als {{max}} Verbindungen. Eine Flotte fasst höchstens {{max}}.",
+  "pausedForReplay_one": "Deine {{count}} Live-Verbindung ist während der Wiedergabe pausiert. Sie kommt zurück, wenn du die Wiedergabe schließt.",
+  "pausedForReplay_other": "Deine {{count}} Live-Verbindungen sind während der Wiedergabe pausiert. Sie kommen zurück, wenn du die Wiedergabe schließt.",
+  "backAfterReplay_one": "Wiedergabe beendet: {{count}} Verbindung wieder verbunden",
+  "backAfterReplay_other": "Wiedergabe beendet: {{count}} Verbindungen wieder verbunden"
 }

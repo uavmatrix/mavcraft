@@ -30,5 +30,9 @@
   "fileWrongKind": "此檔案不是機隊檔案。",
   "fileTooNew": "此機隊檔案來自較新的版本，請更新應用程式後再開啟。",
   "fileEmpty": "此機隊檔案中沒有任何連線。",
-  "fileTooBig": "此機隊檔案包含超過 {{max}} 個連線。一個機隊最多 {{max}} 個。"
+  "fileTooBig": "此機隊檔案包含超過 {{max}} 個連線。一個機隊最多 {{max}} 個。",
+  "pausedForReplay_one": "播放日誌期間，{{count}} 個即時連線已暫停。關閉重播後會恢復。",
+  "pausedForReplay_other": "播放日誌期間，{{count}} 個即時連線已暫停。關閉重播後會恢復。",
+  "backAfterReplay_one": "重播已關閉：已重新連線 {{count}} 個連線",
+  "backAfterReplay_other": "重播已關閉：已重新連線 {{count}} 個連線"
 }

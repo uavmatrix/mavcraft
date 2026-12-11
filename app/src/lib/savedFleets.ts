@@ -32,7 +32,12 @@ export const useSavedFleets = definePrefs("fleets", {
   /** Every link open when the app last ran, main link first. */
   lastOpen: [] as string[],
   fleets: [] as SavedFleet[],
+  /** Links that were open when a log replay started; they reopen when it ends. */
+  beforeReplay: [] as string[],
 });
+
+/** A replay of a recorded log, not a live link. */
+export const isReplayLink = (url: string) => url.startsWith("replay:");
 
 const LINK_RE = /^(udp|udpin|udpout|tcp|tcpout|serial):\S+:\d{1,7}$|^udp:\d{1,5}$/;
 
@@ -80,6 +85,8 @@ export function holdOpenLinks(on: boolean) {
 /** Keep the links open now as the ones to reopen next start. Called whenever the core's list changes. */
 export function noteOpenLinks(links: string[], connected: boolean, demo: boolean) {
   if (restoring || demo || !connected || links.length === 0) return;
+  // A replay stands in for the live links only for a while: they stay "last time".
+  if (links.some(isReplayLink)) return;
   pending = pending.filter((u) => !links.includes(u));
   const clean = cleanLinks([...links, ...pending]);
   const prev = useSavedFleets.getState().lastOpen;
@@ -91,14 +98,117 @@ export function noteOpenLinks(links: string[], connected: boolean, demo: boolean
 export function forgetOpenLinks() {
   session++;
   pending = [];
-  useSavedFleets.getState().set({ lastOpen: [] });
+  useSavedFleets.getState().set({ lastOpen: [], beforeReplay: [] });
+}
+
+// ---------------------------------------------------------------- log replay
+
+/**
+ * A log replay is about to take over the core: keep the live links (and any
+ * from last time still waiting to open) so closing the replay brings them all
+ * back. Nothing is kept when a replay is already running: its links are kept.
+ */
+export async function keepLinksForReplay() {
+  const info = await core.linkInfo().catch(() => null);
+  const open = info?.links ?? (info?.url ? [info.url] : []);
+  if (open.some(isReplayLink)) return;
+  // A startup reopen still running is left alone: if the replay doesn't start
+  // it carries on, and if it does, what it hadn't opened is still in lastOpen.
+  const live = info?.connected && !info.demo ? open : [];
+  const links = cleanLinks([...live, ...useSavedFleets.getState().lastOpen]);
+  useSavedFleets.getState().set({ beforeReplay: links });
+}
+
+/** The replay did not start after all: forget what was kept for it. */
+export function dropLinksForReplay() {
+  useSavedFleets.getState().set({ beforeReplay: [] });
+}
+
+/** Set while the live links are coming back after a replay. */
+let reopening = false;
+
+/**
+ * A replay ended: open the links that were live before it, the first as the
+ * main link. Does nothing when the core already has a link open again (the
+ * user picked another log or another link) or nothing was kept.
+ */
+export async function reopenAfterReplay(settleMs = 400) {
+  if (reopening) return;
+  reopening = true;
+  try {
+    // Opening another log closes this one first: give it time to show up.
+    if (settleMs) await new Promise((r) => setTimeout(r, settleMs));
+    const info = await core.linkInfo().catch(() => null);
+    const links = useSavedFleets.getState().beforeReplay;
+    if (info?.connected) {
+      // Another log is playing: keep the links for when it ends. A live link: they're replaced.
+      const open = info.links ?? (info.url ? [info.url] : []);
+      if (!open.some(isReplayLink)) dropLinksForReplay();
+      return;
+    }
+    dropLinksForReplay();
+    if (!links.length) return;
+    // Back to the links from before; next start opens them too.
+    useSavedFleets.getState().set({ lastOpen: links });
+    session++;
+    const mine = session;
+    useApp.getState().set({ connected: false });
+    const failed = await openLinks(links, mine);
+    if (mine !== session) return;
+    pending = failed;
+    const after = await core.linkInfo().catch(() => null);
+    if (mine !== session) return;
+    if (after) noteOpenLinks(after.links ?? [], after.connected, after.demo);
+    const st = useApp.getState();
+    const opened = links.length - failed.length;
+    if (opened) st.toast("ok", i18n.t("fleets.backAfterReplay", { count: opened }));
+    if (failed.length) st.toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
+  } finally {
+    reopening = false;
+  }
+}
+
+/**
+ * Open `links` in order: the first that opens becomes the main link, the rest
+ * are added next to it. Returns the ones that failed. Stops when `mine` is no
+ * longer the current session.
+ */
+async function openLinks(links: string[], mine: number): Promise<string[]> {
+  const failed: string[] = [];
+  restoring = true;
+  try {
+    for (const u of links) {
+      if (mine !== session) break;
+      // Picked by the user: vehicles heard there join the fleet by themselves.
+      // With the main link down, the first that opens becomes the main one.
+      const main = !useApp.getState().connected;
+      try {
+        if (main) {
+          await core.connect(u, true);
+          if (mine !== session) break;
+          useApp.getState().set({ connected: true, linkUrl: u, demo: false });
+          rememberLink(u);
+        } else {
+          await core.addLink(u, true);
+        }
+      } catch (e) {
+        failed.push(u);
+        console.warn("open link", u, e);
+      }
+    }
+  } finally {
+    restoring = false;
+  }
+  return failed;
 }
 
 /** Drop one link from "last time" (a drone the user forgot). */
 export function dropOpenLink(url: string) {
   pending = pending.filter((u) => u !== url);
-  const { lastOpen } = useSavedFleets.getState();
+  const { lastOpen, beforeReplay } = useSavedFleets.getState();
   if (lastOpen.includes(url)) useSavedFleets.getState().set({ lastOpen: lastOpen.filter((u) => u !== url) });
+  // Forgotten during a replay: it must not come back when the replay closes.
+  if (beforeReplay.includes(url)) useSavedFleets.getState().set({ beforeReplay: beforeReplay.filter((u) => u !== url) });
 }
 
 /**
@@ -209,31 +319,7 @@ async function openAll(fleet: SavedFleet) {
   applyLinkNames(fleet.names);
   if (useApp.getState().connected) await core.disconnect().catch(() => {});
   useApp.getState().set({ connected: false });
-  const failed: string[] = [];
-  restoring = true;
-  try {
-    for (const u of fleet.links) {
-      if (mine !== session) return;
-      // Picked by the user: vehicles heard there join the fleet by themselves.
-      // With the main link down, the first that opens becomes the main one.
-      const main = !useApp.getState().connected;
-      try {
-        if (main) {
-          await core.connect(u, true);
-          if (mine !== session) return;
-          useApp.getState().set({ connected: true, linkUrl: u, demo: false });
-          rememberLink(u);
-        } else {
-          await core.addLink(u, true);
-        }
-      } catch (e) {
-        failed.push(u);
-        console.warn("open fleet", u, e);
-      }
-    }
-  } finally {
-    restoring = false;
-  }
+  const failed = await openLinks(fleet.links, mine);
   if (mine !== session) return;
   const info = await core.linkInfo().catch(() => null);
   if (mine !== session) return;

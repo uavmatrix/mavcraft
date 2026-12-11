@@ -38,5 +38,9 @@
   "fileWrongKind": "That file is not a fleet file.",
   "fileTooNew": "That fleet file is from a newer version. Update the app to open it.",
   "fileEmpty": "That fleet file has no links in it.",
-  "fileTooBig": "That fleet file has more than {{max}} links. A fleet holds at most {{max}}."
+  "fileTooBig": "That fleet file has more than {{max}} links. A fleet holds at most {{max}}.",
+  "pausedForReplay_one": "Your live link is paused while the log plays. It comes back when you close the replay.",
+  "pausedForReplay_other": "Your {{count}} live links are paused while the log plays. They come back when you close the replay.",
+  "backAfterReplay_one": "Replay closed: reconnected {{count}} link",
+  "backAfterReplay_other": "Replay closed: reconnected {{count}} links"
 }

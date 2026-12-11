@@ -19,6 +19,9 @@ import {
   fleetToFile,
   forgetOpenLinks,
   holdOpenLinks,
+  dropLinksForReplay,
+  keepLinksForReplay,
+  reopenAfterReplay,
   noteOpenLinks,
   openFleet,
   restoreOtherLinks,
@@ -102,6 +105,96 @@ describe("links open last time", () => {
     holdOpenLinks(true);
     await restoreOtherLinks("udp:14550", ["udp:14550", "udp:14551"]);
     expect(useSavedFleets.getState().lastOpen).toEqual(["udp:14550", "udp:14551"]);
+  });
+});
+
+describe("log replay", () => {
+  const live = ["udpin:0.0.0.0:14550", `uavlink:${a}`, `uavlink:${b}`];
+  const replay = "replay:C:\\Users\\me\\Documents\\Flight Logs\\Saved\\flight.tlog";
+
+  it("never overwrites the links from last time while a log plays", () => {
+    noteOpenLinks(live, true, false);
+    noteOpenLinks([replay], true, false);
+    expect(useSavedFleets.getState().lastOpen).toEqual(live);
+  });
+
+  it("brings every live link back when the replay closes", async () => {
+    noteOpenLinks(live, true, false);
+    useApp.getState().set({ connected: true });
+    core.linkInfo.mockResolvedValueOnce({ connected: true, demo: false, links: live, url: live[0] });
+    await keepLinksForReplay();
+    expect(useSavedFleets.getState().beforeReplay).toEqual(live);
+    // The replay plays, then closes: nothing is connected.
+    noteOpenLinks([replay], true, false);
+    core.linkInfo.mockResolvedValueOnce({ connected: false, demo: false, links: [], url: null });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: live, url: live[0] });
+    core.connect.mockResolvedValue(undefined);
+    core.addLink.mockResolvedValue(undefined);
+    await reopenAfterReplay(0);
+    expect(core.connect).toHaveBeenCalledWith(live[0], true);
+    expect(core.addLink.mock.calls).toEqual([[live[1], true], [live[2], true]]);
+    expect(useApp.getState().connected).toBe(true);
+    expect(useSavedFleets.getState().lastOpen).toEqual(live);
+    expect(useSavedFleets.getState().beforeReplay).toEqual([]);
+  });
+
+  it("keeps a drone that doesn't answer for next start", async () => {
+    useSavedFleets.getState().set({ beforeReplay: live });
+    core.linkInfo.mockResolvedValueOnce({ connected: false, demo: false, links: [], url: null });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: live.slice(0, 2), url: live[0] });
+    core.connect.mockResolvedValue(undefined);
+    core.addLink.mockImplementation(async (u: string) => {
+      if (u.includes(b)) throw new Error("unreachable");
+    });
+    await reopenAfterReplay(0);
+    expect(useSavedFleets.getState().lastOpen).toEqual(live);
+  });
+
+  it("keeps the links while switching to another log, and drops them when the user picks a new link", async () => {
+    useSavedFleets.getState().set({ beforeReplay: live });
+    // Another log took over.
+    core.linkInfo.mockResolvedValueOnce({ connected: true, demo: false, links: [replay], url: replay });
+    await reopenAfterReplay(0);
+    expect(core.connect).not.toHaveBeenCalled();
+    expect(useSavedFleets.getState().beforeReplay).toEqual(live);
+    // The user connected to something else from Connections.
+    forgetOpenLinks();
+    core.linkInfo.mockResolvedValueOnce({ connected: true, demo: false, links: ["udp:14560"], url: "udp:14560" });
+    await reopenAfterReplay(0);
+    expect(core.connect).not.toHaveBeenCalled();
+    expect(useSavedFleets.getState().beforeReplay).toEqual([]);
+  });
+
+  it("forgets a drone the user forgot during the replay", () => {
+    useSavedFleets.getState().set({ beforeReplay: live });
+    forgetDrone(a);
+    expect(useSavedFleets.getState().beforeReplay).toEqual([live[0], live[2]]);
+  });
+
+  it("leaves a startup reopen running when the replay doesn't start", async () => {
+    useApp.getState().set({ connected: true });
+    useSavedFleets.getState().set({ lastOpen: ["udp:14550", "udp:14551", "udp:14552"] });
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550"], url: "udp:14550" });
+    let release!: () => void;
+    core.addLink.mockResolvedValue(undefined);
+    core.addLink.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    holdOpenLinks(true);
+    const restore = restoreOtherLinks("udp:14550", ["udp:14550", "udp:14551", "udp:14552"]);
+    await keepLinksForReplay();
+    // The user cancels the file picker.
+    dropLinksForReplay();
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: ["udp:14550", "udp:14551", "udp:14552"], url: "udp:14550" });
+    release();
+    await restore;
+    expect(core.addLink.mock.calls.map((c) => c[0])).toEqual(["udp:14551", "udp:14552"]);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["udp:14550", "udp:14551", "udp:14552"]);
+  });
+
+  it("does not keep anything when a replay is already playing", async () => {
+    useSavedFleets.getState().set({ beforeReplay: live });
+    core.linkInfo.mockResolvedValueOnce({ connected: true, demo: false, links: [replay], url: replay });
+    await keepLinksForReplay();
+    expect(useSavedFleets.getState().beforeReplay).toEqual(live);
   });
 });
 
