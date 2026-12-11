@@ -225,7 +225,7 @@ interface RowFlags {
   toggle: () => void;
 }
 
-const target = (it: LogItem) => ({ text: it.raw ?? it.text, sysid: it.sysid, severity: it.severity });
+const target = (it: LogItem) => ({ text: it.raw ?? it.text, sysid: it.sysid, severity: it.severity, autopilot: it.source === "autopilot" });
 
 /** "Silenced, 4 min left" in a row or card. */
 function silencedTag(t: TFunction, s: Silence, now: number) {
