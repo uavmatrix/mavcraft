@@ -2340,8 +2340,6 @@
     },
     "afterFlight": "Salvar log após cada voo",
     "afterFlightHelp": "Fecha o log a cada desarme, para que cada voo seja um arquivo próprio.",
-    "keepUnarmed": "Salvar logs mesmo se o veículo não foi armado",
-    "keepUnarmedHelp": "Desligado apaga os logs em que o veículo nunca foi armado.",
     "csv": "Salvar log CSV dos dados de telemetria",
     "csvHelp": "Também grava um .csv ao lado de cada .tlog."
   },

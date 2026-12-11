@@ -2348,8 +2348,6 @@
     },
     "afterFlight": "每次飛行後儲存紀錄",
     "afterFlightHelp": "每次上鎖時結束紀錄，使每次飛行各自為一個檔案。",
-    "keepUnarmed": "即使載具未解鎖也保留紀錄",
-    "keepUnarmedHelp": "關閉時會刪除載具從未解鎖的紀錄。",
     "csv": "儲存遙測資料 CSV 紀錄",
     "csvHelp": "也會在每個 .tlog 旁寫入 .csv 檔案。"
   },

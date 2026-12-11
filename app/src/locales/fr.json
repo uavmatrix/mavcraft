@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "Enregistrer le journal après chaque vol",
     "afterFlightHelp": "Termine le journal à chaque désarmement, pour que chaque vol soit un fichier distinct.",
-    "keepUnarmed": "Enregistrer les journaux même si le véhicule n'a pas été armé",
-    "keepUnarmedHelp": "Désactivé supprime les journaux dans lesquels le véhicule n'a jamais été armé.",
     "csv": "Enregistrer un journal CSV des données de télémétrie",
     "csvHelp": "Écrit aussi un .csv à côté de chaque .tlog."
   },

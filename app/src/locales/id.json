@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "Simpan log setiap penerbangan",
     "afterFlightHelp": "Tutup log setiap kali disarm, sehingga setiap penerbangan menjadi file tersendiri.",
-    "keepUnarmed": "Simpan log meskipun kendaraan tidak pernah armed",
-    "keepUnarmedHelp": "Mati akan menghapus log yang kendaraannya tidak pernah di-arm.",
     "csv": "Simpan log CSV data telemetri",
     "csvHelp": "Juga menulis .csv di samping setiap .tlog."
   },

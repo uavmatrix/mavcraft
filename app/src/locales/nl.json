@@ -2340,8 +2340,6 @@
     },
     "afterFlight": "Logboek opslaan na elke vlucht",
     "afterFlightHelp": "Sluit het logboek af bij elk ontwapenen, zodat elke vlucht een eigen bestand is.",
-    "keepUnarmed": "Logboeken bewaren ook als het voertuig niet gescherpt was",
-    "keepUnarmedHelp": "Uit verwijdert logboeken waarin het voertuig nooit gescherpt was.",
     "csv": "CSV-logboek van telemetriedata opslaan",
     "csvHelp": "Schrijft ook een .csv naast elk .tlog."
   },

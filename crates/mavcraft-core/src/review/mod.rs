@@ -18,6 +18,7 @@ pub mod exif;
 pub mod export;
 pub mod geotag;
 pub mod notch;
+pub mod tlog;
 pub mod ulog;
 
 use std::collections::HashMap;
@@ -34,6 +35,7 @@ use crate::autopilot::VehicleClass;
 pub enum Format {
     DataFlash,
     ULog,
+    Tlog,
 }
 
 #[derive(Debug, thiserror::Error, Serialize)]
@@ -41,7 +43,7 @@ pub enum Format {
 pub enum ReviewError {
     #[error("could not read the log: {0}")]
     Io(String),
-    #[error("not a DataFlash (.bin) or ULog (.ulg) file")]
+    #[error("not a DataFlash (.bin), ULog (.ulg) or telemetry (.tlog) file")]
     UnknownFormat,
     #[error("the log has no readable messages")]
     Empty,
@@ -335,6 +337,7 @@ pub struct Trigger {
 pub(crate) enum Inner {
     Df(dataflash::DataFlash),
     Ul(ulog::ULog),
+    Tl(Box<tlog::TlogLog>),
 }
 
 /// An opened log.
@@ -367,9 +370,19 @@ impl ReviewLog {
             Inner::Ul(ulog::ULog::index(&data)?)
         } else if dataflash::looks_like(&data) {
             Inner::Df(dataflash::DataFlash::index(&data)?)
+        } else if tlog::looks_like(&data) {
+            // The tlog keeps its own copy of the bytes.
+            let size = data.len() as u64;
+            let t = tlog::TlogLog::index(data)?;
+            return Self::finish(path, Vec::new(), Inner::Tl(Box::new(t)), size);
         } else {
             return Err(ReviewError::UnknownFormat);
         };
+        let size = data.len() as u64;
+        Self::finish(path, data, inner, size)
+    }
+
+    fn finish(path: PathBuf, data: Vec<u8>, inner: Inner, size: u64) -> Result<Self, ReviewError> {
         let mut log = ReviewLog {
             info: LogInfo {
                 path: path.to_string_lossy().into_owned(),
@@ -380,8 +393,9 @@ impl ReviewLog {
                 format: match inner {
                     Inner::Df(_) => Format::DataFlash,
                     Inner::Ul(_) => Format::ULog,
+                    Inner::Tl(_) => Format::Tlog,
                 },
-                size: data.len() as u64,
+                size,
                 firmware: String::new(),
                 vehicle: VehicleClass::Other,
                 duration_s: 0.0,
@@ -401,6 +415,7 @@ impl ReviewLog {
         log.info.messages = match &log.inner {
             Inner::Df(d) => d.messages(&log.data),
             Inner::Ul(u) => u.messages(),
+            Inner::Tl(t) => t.messages(),
         };
         if log.info.messages.is_empty() {
             return Err(ReviewError::Empty);
@@ -423,6 +438,7 @@ impl ReviewLog {
                 u.duration_s(),
                 u.params().len(),
             ),
+            Inner::Tl(t) => (t.firmware(), t.vehicle(), t.duration_s(), t.params().len()),
         };
         self.info.firmware = firmware;
         self.info.vehicle = vehicle;
@@ -431,6 +447,7 @@ impl ReviewLog {
         let (events, modes, armed) = match &self.inner {
             Inner::Df(d) => d.timeline(&self.data, vehicle),
             Inner::Ul(u) => u.timeline(self),
+            Inner::Tl(t) => t.timeline(),
         };
         self.info.events = events;
         self.info.modes = modes;
@@ -438,10 +455,12 @@ impl ReviewLog {
         self.info.start_utc_us = match &self.inner {
             Inner::Df(_) => dataflash::utc_start(self),
             Inner::Ul(_) => ulog::utc_start(self),
+            Inner::Tl(t) => t.start_utc_us(),
         };
         self.track = match &self.inner {
             Inner::Df(_) => dataflash::track(self),
             Inner::Ul(_) => ulog::track(self),
+            Inner::Tl(t) => t.track(),
         };
         self.info.stats = self.stats();
     }
@@ -492,6 +511,7 @@ impl ReviewLog {
         match &self.inner {
             Inner::Df(d) => d.params(&self.data),
             Inner::Ul(u) => u.params(),
+            Inner::Tl(t) => t.params(),
         }
     }
 
@@ -545,6 +565,7 @@ impl ReviewLog {
         let col = match &self.inner {
             Inner::Df(d) => d.column(&self.data, key, field)?,
             Inner::Ul(u) => u.column(&self.data, key, field)?,
+            Inner::Tl(t) => t.column(key, field)?,
         };
         let col = Arc::new(col);
         self.cache.lock().ok()?.insert(k, col.clone());
@@ -578,6 +599,7 @@ impl ReviewLog {
         match &self.inner {
             Inner::Df(_) => dataflash::triggers(self),
             Inner::Ul(_) => ulog::triggers(self),
+            Inner::Tl(t) => t.triggers(),
         }
     }
 
@@ -591,6 +613,52 @@ impl ReviewLog {
     pub fn t_of_utc(&self, us: u64) -> Option<f64> {
         Some((us as f64 - self.info.start_utc_us? as f64) / 1e6)
     }
+}
+
+/// What the Logs page shows for a log without opening it in Review.
+#[derive(Debug, Clone, Serialize)]
+pub struct LogSummary {
+    pub format: Format,
+    pub firmware: String,
+    pub vehicle: VehicleClass,
+    pub duration_s: f64,
+    /// Time armed.
+    pub flight_s: f64,
+    pub start_utc_us: Option<u64>,
+    pub distance_m: f64,
+    pub max_alt_m: f64,
+    /// The path as `[lat, lon]`, at most ~150 points, for a thumbnail.
+    pub track: Vec<[f64; 2]>,
+    pub report: analysis::Status,
+    /// Worst check, when the report isn't a pass: its id (`vibration`).
+    pub worst: Option<&'static str>,
+}
+
+/// Open a log and sum it up. Reads the whole file: call off the UI thread.
+pub fn summary(path: &Path) -> Result<LogSummary, ReviewError> {
+    let log = ReviewLog::open(path)?;
+    let info = log.info();
+    let tr = log.track().thin(150);
+    let report = analysis::analyze(&log);
+    let worst = report
+        .checks
+        .iter()
+        .filter(|c| c.status > analysis::Status::Pass)
+        .max_by_key(|c| c.status)
+        .map(|c| c.id);
+    Ok(LogSummary {
+        format: info.format,
+        firmware: info.firmware.clone(),
+        vehicle: info.vehicle,
+        duration_s: info.duration_s,
+        flight_s: info.stats.flight_time_s,
+        start_utc_us: info.start_utc_us,
+        distance_m: info.stats.distance_m,
+        max_alt_m: info.stats.max_alt_m,
+        track: tr.lat.iter().zip(&tr.lon).map(|(a, b)| [*a, *b]).collect(),
+        report: report.overall,
+        worst,
+    })
 }
 
 /// Percentile (0..=100) of finite values.

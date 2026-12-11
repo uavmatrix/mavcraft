@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "I-save ang log pagkatapos ng bawat flight",
     "afterFlightHelp": "Tapusin ang log sa bawat disarm, para bawat flight ay sarili nitong file.",
-    "keepUnarmed": "I-save ang mga log kahit hindi naka-arm ang sasakyan",
-    "keepUnarmedHelp": "Kapag naka-off, binubura ang mga log kung saan hindi kailanman naka-arm ang sasakyan.",
     "csv": "I-save ang CSV log ng telemetry data",
     "csvHelp": "Sumusulat din ng .csv sa tabi ng bawat .tlog."
   },

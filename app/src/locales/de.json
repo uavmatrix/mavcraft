@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "Protokoll nach jedem Flug speichern",
     "afterFlightHelp": "Schließt das Protokoll bei jedem Entwaffnen ab, damit jeder Flug eine eigene Datei ist.",
-    "keepUnarmed": "Protokolle auch speichern, wenn das Fahrzeug nicht scharf war",
-    "keepUnarmedHelp": "Aus löscht Protokolle, in denen das Fahrzeug nie scharf war.",
     "csv": "CSV-Protokoll der Telemetriedaten speichern",
     "csvHelp": "Schreibt außerdem eine .csv neben jede .tlog."
   },
