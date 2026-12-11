@@ -9,7 +9,7 @@ import { emit } from "./alertsBridge";
 import { fire } from "./warnRulesBridge";
 import { newRule } from "./warnRules";
 import { beep, say } from "./speech";
-import { dropFlightSilences, noteArmed, activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
+import { maxMinutes, dropFlightSilences, noteArmed, activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
 
 const T0 = 1_800_000_000_000;
 
@@ -40,10 +40,16 @@ describe("safety alarms", () => {
   });
 
   it("only get short silences, never 'this flight'", () => {
-    expect(choices(false).map((c) => ("flight" in c ? "flight" : c.min))).toEqual([1, 5, 15, 60, "flight"]);
-    expect(choices(true).every((c) => "min" in c && c.min <= SAFETY_MAX_MIN)).toBe(true);
-    expect(allowed({ min: 60 }, true)).toBe(false);
-    expect(allowed({ flight: true }, true)).toBe(false);
+    const opts = (max: number) => choices(max).map((c) => ("flight" in c ? "flight" : c.min));
+    expect(opts(maxMinutes(4, "PreArm: RC not calibrated"))).toEqual([1, 5, 15, 60, "flight"]);
+    expect(opts(maxMinutes(1, "Something"))).toEqual([1, SAFETY_MAX_MIN]);
+    expect(opts(maxMinutes(4, "Radio Failsafe"))).toEqual([1, SAFETY_MAX_MIN]);
+    // A critical autopilot text that isn't a failsafe: up to 15 minutes.
+    expect(opts(maxMinutes(2, "Abnormal heading, check yaw angle!"))).toEqual([1, 5, 15]);
+    expect(allowed({ min: 60 }, SAFETY_MAX_MIN)).toBe(false);
+    expect(allowed({ flight: true }, 15)).toBe(false);
+    expect(silence("Abnormal heading, check yaw angle!", 3, 2, { min: 15 }, T0)?.safety).toBe(true);
+    expect(silence("Abnormal heading, check yaw angle!", 3, 2, { min: 60 }, T0)).toBeNull();
     expect(silence("Radio Failsafe", 1, 4, { min: 60 }, T0)).toBeNull();
     expect(silence("Radio Failsafe", 1, 4, { min: 5 }, T0)?.safety).toBe(true);
   });
@@ -145,11 +151,11 @@ describe("silenced messages", () => {
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Battery critical, 8 percent"]);
   });
 
-  it("critical alerts are safety alarms in any language (severity 2)", () => {
+  it("critical alerts are safety alarms in any language (severity 1)", () => {
     emit({ id: "battery", level: "crit", key: "batteryCritPct", vars: { pct: 8 }, toast: true } as never);
-    expect(useMessageLog.getState().app[0].severity).toBe(2);
-    expect(useApp.getState().toasts[0].severity).toBe(2);
-    expect(isSafety(2, "Akku kritisch, 8 Prozent")).toBe(true);
+    expect(useMessageLog.getState().app[0].severity).toBe(1);
+    expect(useApp.getState().toasts[0].severity).toBe(1);
+    expect(maxMinutes(1, "Akku kritisch, 8 Prozent")).toBe(SAFETY_MAX_MIN);
   });
 
   it("critical warning rules keep their severity, and match without the vehicle name", () => {

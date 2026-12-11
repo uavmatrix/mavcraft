@@ -10,17 +10,30 @@ import { useMessagePrefs, type Silence } from "./messageLog";
 
 /** Minutes offered for an ordinary message. */
 export const SILENCE_MINUTES = [1, 5, 15, 60] as const;
-/** The longest a safety alarm can be silenced. */
+/** The longest a safety alarm (failsafe, crash, critical battery…) can be silenced. */
 export const SAFETY_MAX_MIN = 5;
+/** The longest any other critical text can be silenced. */
+export const CRITICAL_MAX_MIN = 15;
 /** "This flight" still ends after this long if the vehicle never disarms. */
 export const FLIGHT_CAP_MS = 6 * 3600_000;
 
 const SAFETY_RE =
   /fail-?safe|\bfence\b|crash|leak|collision|parachute|emergency|battery\s+(?:critical|low)|low\s+battery|thrust\s+loss|potential\s+thrust|motor\s+(?:fail|lost)|ekf.*(?:fail|variance)|gps\s+glitch|terrain|stall|traffic|\bsos\b/i;
 
-/** Is this a safety alarm (only short silences, after a confirm)? MAVLink severity 0-2 always is. */
+/**
+ * The longest this message can be silenced, in minutes (Infinity: no limit,
+ * "this flight" too). Safety alarms (MAVLink emergency/alert, or failsafe-like
+ * text): SAFETY_MAX_MIN. Other critical texts: CRITICAL_MAX_MIN.
+ */
+export function maxMinutes(severity: number, text: string): number {
+  if (severity <= 1 || SAFETY_RE.test(text)) return SAFETY_MAX_MIN;
+  if (severity <= 2) return CRITICAL_MAX_MIN;
+  return Infinity;
+}
+
+/** Can this message only be silenced for a short time? */
 export function isSafety(severity: number, text: string): boolean {
-  return severity <= 2 || SAFETY_RE.test(text);
+  return maxMinutes(severity, text) !== Infinity;
 }
 
 /**
@@ -51,22 +64,23 @@ export function findSilence(text: string, sysid: number | null, now = Date.now()
 
 export type SilenceFor = { min: number } | { flight: true };
 
-/** Is this choice allowed for this message? Safety alarms: SAFETY_MAX_MIN minutes at most, no "this flight". */
-export function allowed(choice: SilenceFor, safety: boolean): boolean {
-  if ("flight" in choice) return !safety;
-  return choice.min > 0 && (!safety || choice.min <= SAFETY_MAX_MIN);
+/** Is this choice allowed under a limit from maxMinutes()? Limited messages get no "this flight". */
+export function allowed(choice: SilenceFor, max: number): boolean {
+  if ("flight" in choice) return max === Infinity;
+  return choice.min > 0 && choice.min <= max;
 }
 
 /** The choices the menu offers. */
-export function choices(safety: boolean): SilenceFor[] {
+export function choices(max: number): SilenceFor[] {
   const all: SilenceFor[] = [...SILENCE_MINUTES.map((min) => ({ min })), { flight: true }];
-  return all.filter((c) => allowed(c, safety));
+  return all.filter((c) => allowed(c, max));
 }
 
 /** Silence a text (replaces an earlier silence of the same text and vehicle). Returns the silence, or null if not allowed. */
 export function silence(text: string, sysid: number | null, severity: number, choice: SilenceFor, now = Date.now()): Silence | null {
-  const safety = isSafety(severity, text);
-  if (!allowed(choice, safety)) return null;
+  const max = maxMinutes(severity, text);
+  const safety = max !== Infinity;
+  if (!allowed(choice, max)) return null;
   const until = "flight" in choice ? now + FLIGHT_CAP_MS : now + choice.min * 60_000;
   const s: Silence = { text, sysid, until, ...("flight" in choice ? { flight: true } : {}), ...(safety ? { safety: true } : {}) };
   const k = silenceKey(text);

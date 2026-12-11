@@ -28,8 +28,9 @@ export function emit(a: Alert) {
   if (!quiet) say(text, a.level === "crit");
   if (a.toast) {
     const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
-    // A critical alert is MAVLink "critical" (2): a safety alarm in any language, so it can only be silenced briefly.
-    const severity = a.level === "crit" ? 2 : undefined;
+    // A critical alert (battery critical, link lost, traffic) is MAVLink "alert" (1): a safety
+    // alarm in any language, so it can only be silenced briefly.
+    const severity = a.level === "crit" ? 1 : undefined;
     useApp.getState().toast(kind, text, { source: "alert", sysid, ...(severity !== undefined ? { severity } : {}) });
     // Pop-outs (a HUD on its own monitor) show it too.
     if (!quiet) shareToast(kind, text, { sysid, severity });

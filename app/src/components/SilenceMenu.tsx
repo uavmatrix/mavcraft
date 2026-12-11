@@ -8,7 +8,7 @@ import { Bell, BellOff, ShieldAlert } from "lucide-react";
 import { useApp } from "../lib/store";
 import { vehicleName } from "../lib/fleet";
 import { setMuted, useMessagePrefs } from "../lib/messageLog";
-import { SAFETY_MAX_MIN, choices, findSilence, isSafety, leftText, silence, silenceKey, unsilenceText, useSilences, type SilenceFor } from "../lib/silence";
+import { SAFETY_MAX_MIN, choices, findSilence, leftText, maxMinutes, silence, silenceKey, unsilenceText, useSilences, type SilenceFor } from "../lib/silence";
 
 export interface SilenceTarget {
   text: string;
@@ -44,10 +44,8 @@ export function SilenceMenu() {
   const { list, now } = useSilences();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0 });
-  const [pending, setPending] = useState<string | null>(null);
 
   useLayoutEffect(() => {
-    setPending(null);
     const el = ref.current;
     if (!menu || !el) return;
     const r = el.getBoundingClientRect();
@@ -66,17 +64,19 @@ export function SilenceMenu() {
   }, [menu]);
 
   if (!menu) return null;
-  const safety = isSafety(menu.severity, menu.text);
+  const max = maxMinutes(menu.severity, menu.text);
+  const safety = max !== Infinity;
   const current = findSilence(menu.text, menu.sysid, now, list);
   const isMuted = muted.includes(menu.text);
   const label = (c: SilenceFor) => ("flight" in c ? t("silence.flight") : c.min < 60 ? t("silence.minutes", { count: c.min }) : t("silence.hours", { count: c.min / 60 }));
   const keyOf = (c: SilenceFor) => ("flight" in c ? "flight" : String(c.min));
   const pick = (c: SilenceFor) => {
-    const k = keyOf(c);
-    // A safety alarm: the first click asks, the second silences.
-    if (safety && pending !== k) return setPending(k);
-    if (silence(menu.text, menu.sysid, menu.severity, c)) dismissShown(menu.text, menu.sysid);
+    const done = silence(menu.text, menu.sysid, menu.severity, c);
     close();
+    if (!done) return;
+    dismissShown(menu.text, menu.sysid);
+    // Say it took: the next repeat won't pop up to show it.
+    useApp.getState().toast("ok", t("silence.done", { what: label(c), text: menu.text }), { popupFrom: "info" });
   };
   const item = "w-full flex items-center gap-2 text-start px-3 h-7 hover:bg-raised";
   return (
@@ -126,19 +126,15 @@ export function SilenceMenu() {
         {safety && (
           <div className="mx-2 mb-1 px-2 py-1 rounded-sm bg-bad/10 text-[11px] text-muted flex gap-1.5">
             <ShieldAlert size={13} className="text-bad shrink-0 mt-px" />
-            <span>{t("silence.safetyNote", { max: SAFETY_MAX_MIN })}</span>
+            <span>{t(max <= SAFETY_MAX_MIN ? "silence.safetyNote" : "silence.criticalNote", { max })}</span>
           </div>
         )}
-        {choices(safety).map((c) => {
-          const k = keyOf(c);
-          const ask = pending === k;
-          return (
-            <button key={k} role="menuitem" data-silence={k} className={`${item} ${ask ? "bg-bad/15 text-bad font-semibold" : ""}`} onClick={() => pick(c)}>
-              <BellOff size={13} strokeWidth={1.8} className={ask ? "" : "text-dim"} />
-              {ask ? t("silence.confirm", { what: label(c) }) : t(current ? "silence.changeTo" : "silence.for", { what: label(c) })}
-            </button>
-          );
-        })}
+        {choices(max).map((c) => (
+          <button key={keyOf(c)} role="menuitem" data-silence={keyOf(c)} className={item} onClick={() => pick(c)}>
+            <BellOff size={13} strokeWidth={1.8} className="text-dim" />
+            {t(current ? "silence.changeTo" : "silence.for", { what: label(c) })}
+          </button>
+        ))}
         {(!safety || isMuted) && (
           <>
             <div className="my-1 border-t border-line/60" />
