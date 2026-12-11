@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import i18n from "../i18n";
-import { isCoreError } from "./core";
+import { inTauri, isCoreError } from "./core";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 
@@ -449,6 +449,36 @@ async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
 }
 
 /** Open a log (from a path, or a file dialog when none is given). */
+// The core holds ONE open log for the whole app (ReviewState in review.rs),
+// while every window (main, a popped-out Logs page) has its own copy of this
+// store. So only one window reviews at a time: when a window opens or closes a
+// log it says so, and any other window showing a log drops it (back to Logs)
+// rather than keep showing log A while its graphs read log B.
+const REVIEW_SESSION = "mavcraft://review-session";
+const WINDOW_ID = Math.random().toString(36).slice(2);
+
+/** Forget the open log here, without touching the core's (another window owns it now). */
+function dropLocal() {
+  useReview.getState().set({ info: null, loading: null, track: null, report: null, plotted: [], cursor: null });
+}
+
+function announce(path: string | null) {
+  if (!inTauri) return;
+  void import("@tauri-apps/api/event").then(({ emit }) => emit(REVIEW_SESSION, { from: WINDOW_ID, path })).catch(() => {});
+}
+
+if (inTauri) {
+  void import("@tauri-apps/api/event")
+    .then(({ listen }) =>
+      listen<{ from: string; path: string | null }>(REVIEW_SESSION, (e) => {
+        if (e.payload?.from === WINDOW_ID) return;
+        const st = useReview.getState();
+        if (st.info || st.loading) dropLocal();
+      }),
+    )
+    .catch(() => {});
+}
+
 export async function openLog(path?: string) {
   const st = useReview.getState();
   const p = path ?? (await guarded(api.pick(dirOf(useReviewPrefs.getState().recent[0]))));
@@ -459,6 +489,7 @@ export async function openLog(path?: string) {
     st.set({ loading: null });
     return;
   }
+  announce(p);
   const recent = [p, ...useReviewPrefs.getState().recent.filter((r) => r !== p)].slice(0, 8);
   useReviewPrefs.getState().set({ recent });
   const presets = availablePresets(info);
@@ -472,6 +503,7 @@ export async function openLog(path?: string) {
 export async function closeLog() {
   await guarded(api.close());
   useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
+  announce(null);
 }
 
 export function withColors(fields: Omit<Plotted, "color">[], existing: Plotted[] = []): Plotted[] {
