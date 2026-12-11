@@ -1,0 +1,39 @@
+{
+  "title": "Synthetic vision",
+  "help": "The map you use, draped over terrain and seen from the vehicle. Terrain and buildings come from the 3D view settings above, always at true height. Google 3D tiles are not used here (each load is a billed session).",
+  "behindHud": "Terrain behind the HUD",
+  "behindHudHelp": "Where the HUD has no video under it, show the terrain ahead instead of plain sky and ground. It lines up with the HUD's horizon and pitch ladder.",
+  "camera": "Terrain camera",
+  "cameraHelp": "A camera view of the terrain, shown like a video stream: in the main panel, as a tile or in its own window. Field of view and tilt below apply to it.",
+  "show": "Show terrain view",
+  "shown": "Showing",
+  "name": "Terrain view (synthetic)",
+  "kind": "synthetic",
+  "tag": "Synthetic",
+  "waiting": "Waiting for the vehicle's position…",
+  "settings": "Synthetic vision settings…",
+  "fov": "Field of view",
+  "fovHelp": "Match HUD keeps the terrain on the HUD's pitch ladder. Custom: your camera's horizontal field of view.",
+  "matchHud": "Match HUD",
+  "custom": "Custom",
+  "tiltFrom": "Camera tilt",
+  "tiltSource": {
+    "fixed": "Fixed",
+    "servo": "Servo output",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Tilted from the nose by a set angle (negative looks down), like a fixed FPV camera.",
+    "servo": "Tilt read from a servo output that drives the camera tilt, by two calibration points.",
+    "gimbal": "Follows the gimbal's reported pitch and yaw, kept level like a stabilised camera."
+  },
+  "tilt": "Tilt",
+  "servo": "Servo output",
+  "servoNow": "now {{pwm}} µs → {{tilt}}°",
+  "servoNone": "no signal",
+  "low": "Low end: PWM and tilt",
+  "high": "High end: PWM and tilt",
+  "servoFallback": "With no signal on that output the camera looks straight ahead.",
+  "mission": "Mission path",
+  "traffic": "Other vehicles and traffic"
+}

@@ -11,6 +11,7 @@ import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelChoice, type LabelShow } from "./vehicleLabel";
 import { DEFAULT_TELE_FIELDS } from "./teleStrip";
 import type { IconSize } from "./iconSize";
+import type { HudLayout, HudVehicle } from "./hudLayout";
 
 /** Vehicle icons on the map: outline on dark glass (default) or filled silhouette. */
 export type VehicleIconStyle = "outline" | "solid";
@@ -139,6 +140,8 @@ export interface Settings {
   mainView: "map" | "video";
   /** HUD look and content, set from its right-click menu. */
   hud: HudPrefs;
+  /** HUD layouts per vehicle type (lib/hudLayout.ts); a type without one uses the default layout. */
+  hudLayouts?: Partial<Record<HudVehicle, HudLayout>>;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -191,6 +194,8 @@ export interface Settings {
   uavcastDrones: { id: string; name: string; boardName?: string }[];
   /** Names the user gave other links (UDP, TCP, serial), by link URL. UAVcast drones keep theirs in uavcastDrones. */
   linkNames: Record<string, string>;
+  /** Links (by URL) the user marked as high latency (satellite modem, slow fallback): commands only, HIGH_LATENCY2 telemetry. */
+  highLatencyLinks: string[];
   /** Camera URLs a direct link has used (local ports), so old ones are not offered as recent. */
   linkVideoUrls: string[];
   /** Which way the Connect section opens: nearby links or UAVcast by Connect ID. */
@@ -340,6 +345,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recentLinks: [],
   uavcastDrones: [],
   linkNames: {},
+  highLatencyLinks: [],
   linkVideoUrls: [],
   connectTab: "nearby",
   autoConnect: true,
@@ -424,7 +430,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery";
 
 export interface GadgetCfg {
   id: string;
@@ -531,6 +537,8 @@ export interface AppStore {
   modes: FlightMode[];
   /** The active vehicle's kind, modes and command meanings, as the core reads them. */
   profile: VehicleProfile | null;
+  /** The HUD layout editor, open over this window: the edited HUD's shape and whether it sits over video. */
+  hudEdit: { aspect: number; transparent: boolean } | null;
   messages: StatusText[];
   // params
   params: Record<string, Param>;
@@ -613,6 +621,7 @@ export const useApp = create<AppStore>((set, get) => ({
   t: null,
   modes: [],
   profile: null,
+  hudEdit: null,
   messages: [],
   params: {},
   paramDefaults: {},

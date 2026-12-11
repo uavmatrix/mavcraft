@@ -1,4 +1,5 @@
-// Pop-out windows (HUD, video streams, the Fly map, the gadget board) are
+// Pop-out windows (HUD, video streams, the Fly map, the gadget board, Setup,
+// Tools and Parameters pages) are
 // separate webviews with their own copy of the UI state. This file is what
 // lets them behave like the main window without each one wiring it again:
 //
@@ -11,12 +12,14 @@
 //
 // No store imports here: lib/windowBridge.ts wires the stores to this.
 
-export type WindowKind = "main" | "video" | "hud" | "map" | "gadgets";
+export type WindowKind = "main" | "video" | "hud" | "map" | "gadgets" | "page";
 
 export interface WindowInfo {
   kind: WindowKind;
   /** The stream a video window shows. */
   url?: string;
+  /** The Setup, Tools or Parameters page a page window shows ("setup:tuning", "tools:inspector", "params"). */
+  page?: string;
 }
 
 /** What window an `index.html<hash>` is. */
@@ -26,6 +29,8 @@ export function windowFor(hash: string): WindowInfo {
   if (hash === "#hud") return { kind: "hud" };
   if (hash === "#map") return { kind: "map" };
   if (/^#gadgets=\w+$/.test(hash)) return { kind: "gadgets" };
+  const page = /^#page=([\w:-]+)$/.exec(hash);
+  if (page) return { kind: "page", page: page[1] };
   return { kind: "main" };
 }
 

@@ -36,6 +36,8 @@
   "battLowV": "Battery low voltage",
   "battCritV": "Battery critical voltage",
   "battVHelp": "Whole pack voltage. Useful when the battery % isn't calibrated.",
+  "cellSpreadV": "Cell spread warning",
+  "cellSpreadHelp": "Lowest to highest cell of the first battery. Only for batteries that report their cells.",
   "rssiLow": "Radio signal low",
   "linkLossPct": "Link packet loss",
   "altMax": "Altitude above home",
@@ -65,7 +67,8 @@
     "distFar": "{{dist}} {{unit}} from home, past your limit",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Altitude {{alt}} {{altUnit}}, speed {{spd}} {{spdUnit}}, battery {{pct}} percent",
-    "readoutNoBattery": "Altitude {{alt}} {{altUnit}}, speed {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Altitude {{alt}} {{altUnit}}, speed {{spd}} {{spdUnit}}",
+    "cellSpread": "Battery cells uneven, {{mv}} millivolts apart"
   },
   "unitWords": {
     "m": "metres",

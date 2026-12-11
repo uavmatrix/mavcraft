@@ -8,6 +8,12 @@
 //!     trigger fires the camera servo along the lanes.
 //!   - ArduPlane accepts a plane grid (takeoff pitch, airspeed, turnarounds).
 //!
+//! The copter's flight is also timed from the mission start to touchdown, and
+//! its average current in the air recorded. When `MAVCRAFT_MISSION_STATS_DUMP`
+//! names a folder, that goes to `survey-flight.json` there with the mission and
+//! the vehicle's parameters; `app/src/lib/missionStats.sitl.test.ts` then checks
+//! the Plan view's predicted flight time against it.
+//!
 //! Copter runs with `ARDUPILOT_SITL` (+ `ARDUPILOT_PARAMS`), the plane with
 //! `ARDUPILOT_SITL_PLANE` (+ `ARDUPILOT_DEFAULTS`). Without them, it skips.
 
@@ -197,8 +203,13 @@ fn copter_flies_a_survey_grid() {
     wait_until("climb to 8 m", Duration::from_secs(40), || {
         gcs.telemetry().alt_rel > 8.0
     });
+    let start_alt = gcs.telemetry().alt_rel;
     gcs.start_mission().unwrap();
+    let started = Instant::now();
     assert_eq!(gcs.telemetry().mode, "AUTO");
+    // Average current while airborne, for the battery estimate.
+    let mut amp_samples = 0.0f64;
+    let mut amp_n = 0u32;
 
     // Fly the lanes, counting camera shots (servo 9 rising edges).
     let mut shots = 0;
@@ -218,6 +229,8 @@ fn copter_flies_a_survey_grid() {
             shots += 1;
         }
         high = on;
+        amp_samples += f64::from(tel.battery_current);
+        amp_n += 1;
         sleep(Duration::from_millis(50));
     }
     println!("survey grid flown: {shots} camera shots, last item {max_wp}");
@@ -227,10 +240,41 @@ fn copter_flies_a_survey_grid() {
         "{shots} camera shots, expected about 21"
     );
 
-    // The mission ends in RTL: the copter comes home and lands.
+    // The mission ends in RTL: the copter comes home and lands. Touchdown is
+    // when it is down to 0.3 m (the disarm comes a moment later).
+    let mut landed_at: Option<Duration> = None;
     wait_until("landed and disarmed", Duration::from_secs(180), || {
-        !gcs.telemetry().armed
+        let tel = gcs.telemetry();
+        if landed_at.is_none() && tel.alt_rel < 0.3 {
+            landed_at = Some(started.elapsed());
+        }
+        if landed_at.is_none() {
+            amp_samples += f64::from(tel.battery_current);
+            amp_n += 1;
+        }
+        !tel.armed
     });
+    let flown = landed_at.unwrap_or_else(|| started.elapsed()).as_secs_f64();
+    let amps = amp_samples / f64::from(amp_n.max(1));
+    println!("survey grid: {flown:.1} s from mission start to touchdown, {amps:.1} A average");
+    if let Ok(dir) = std::env::var("MAVCRAFT_MISSION_STATS_DUMP") {
+        std::fs::create_dir_all(&dir).unwrap();
+        let params: serde_json::Map<String, serde_json::Value> = gcs
+            .params()
+            .into_iter()
+            .map(|p| (p.name, serde_json::json!(p.value)))
+            .collect();
+        let out = serde_json::json!({
+            "mission": grid,
+            "startAlt": start_alt,
+            "seconds": flown,
+            "amps": amps,
+            "params": params,
+        });
+        let path = PathBuf::from(dir).join("survey-flight.json");
+        std::fs::write(&path, serde_json::to_string_pretty(&out).unwrap()).unwrap();
+        eprintln!("wrote {}", path.display());
+    }
     gcs.disconnect();
 }
 

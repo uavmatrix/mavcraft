@@ -15,6 +15,7 @@ import type { StoreApi } from "zustand";
 import { goView } from "./calCancel";
 import { useFleet } from "./fleet";
 import { useMapTools } from "./mapTools";
+import { usePageWindows } from "./pageWindows";
 import { focusMain, MAIN_UI, mainUiPatch, POPOUT, RUN_IN_MAIN, runMainCommand, sendToMain, type MainUi, type RunInMain } from "./popout";
 import { useConfirm } from "./safety";
 import { useApp, type AppStore, type DrawerId, type View } from "./store";
@@ -105,6 +106,7 @@ export function overlayOpen(): boolean {
   return !!(
     a.paletteOpen ||
     a.videoMenu ||
+    a.hudEdit ||
     a.addCamera ||
     useConfirm.getState().pending ||
     m.menu ||
@@ -112,7 +114,8 @@ export function overlayOpen(): boolean {
     m.poiAt ||
     m.measureFrom ||
     f.menu ||
-    f.dialog
+    f.dialog ||
+    usePageWindows.getState().menu
   );
 }
 

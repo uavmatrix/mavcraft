@@ -2794,7 +2794,9 @@
       "setOrigin": "設定 EKF 原點",
       "gimbal": "瞄準雲台",
       "missionCurrent": "從項目繼續任務",
-      "jumpTag": "跳至標籤"
+      "jumpTag": "跳至標籤",
+      "uploadMission": "上傳任務",
+      "flyMission": "執行任務"
     },
     "impact": {
       "arm": "以 {{mode}} 模式解鎖",
@@ -2836,7 +2838,8 @@
       "notFlying": "未在飛行",
       "disarmed": "已上鎖",
       "noPosition": "沒有位置",
-      "atItem": "已在該項目"
+      "atItem": "已在該項目",
+      "noMission": "此載具沒有任務"
     },
     "warn": {
       "linkLost": "連線已遺失 {{s}} 秒；指令可能無法送達",
@@ -2933,7 +2936,9 @@
       "origin": "EKF 原點",
       "gimbal": "雲台",
       "missionItem": "任務項目",
-      "jumpTag": "跳轉"
+      "jumpTag": "跳轉",
+      "upload": "任務上傳",
+      "start": "任務開始"
     },
     "fail": {
       "rejected": "已拒絕{{detail}}",

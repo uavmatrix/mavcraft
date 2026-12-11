@@ -240,6 +240,7 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
   const text = r.item.text;
   return (
     <div className="pb-2 text-[0.92em] text-muted">
+      {r.item.detail && <div className="mb-1 whitespace-pre-line text-fg">{r.item.detail}</div>}
       <div>
         {r.count > 1
           ? t("messages.seenMany", { first: fmtClock(r.first), last: fmtClock(r.last), count: r.count })

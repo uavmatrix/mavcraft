@@ -604,3 +604,24 @@ input, select, textarea { user-select: text; }
 .mvx-astip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-inline-end: 5px; vertical-align: -0.5px; }
 .mvx-astip b { font-weight: 700; }
 .mvx-astip .num { color: #a3a3a3; font-variant-numeric: tabular-nums; margin-inline-start: 4px; }
+
+/* 3D view (components/map3d): the 2D map's controls hide under it; Cesium's credits sit small at the bottom right. */
+.mvx-3d-on .leaflet-control-container {
+  display: none;
+}
+.mvx-3d .cesium-widget,
+.mvx-3d .cesium-widget canvas {
+  width: 100%;
+  height: 100%;
+}
+.mvx-3d-credits .cesium-credit-textContainer,
+.mvx-3d-credits .cesium-credit-logoContainer {
+  display: inline;
+}
+.mvx-3d-credits .cesium-credit-logoContainer img {
+  height: 14px;
+  vertical-align: middle;
+}
+.mvx-3d-credits a {
+  color: inherit;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, askFor, guarded, useConfirm } from "./safety";
+import { answer, askFor, askForSatellite, guarded, useConfirm } from "./safety";
 
 describe("askFor", () => {
   it("always asks before arming, takeoff and mission start", () => {
@@ -72,5 +72,19 @@ describe("guarded", () => {
     expect(await guarded({ kind: "mode", mode: "RTL" }, true, () => sent++)).toBe(true);
     expect(sent).toBe(1);
     expect(useConfirm.getState().pending).toBeNull();
+  });
+});
+
+describe("over a satellite link", () => {
+  it("confirms every command and says the answer is slow", () => {
+    expect(askForSatellite({ kind: "rtl" }, true)).toEqual({ key: "satellite", danger: false, satellite: true });
+    expect(askForSatellite({ kind: "mode", mode: "AUTO" }, true)).toMatchObject({ key: "modeArmed", satellite: true });
+    expect(askForSatellite({ kind: "disarm" }, true)).toMatchObject({ key: "disarm", danger: true, satellite: true });
+  });
+
+  it("leaves link changes as they are", () => {
+    expect(askForSatellite({ kind: "disconnect" }, false)).toBeNull();
+    expect(askForSatellite({ kind: "switchLink" }, true)).toMatchObject({ key: "switchLinkArmed" });
+    expect(askForSatellite({ kind: "switchLink" }, true)?.satellite).toBeUndefined();
   });
 });

@@ -29,6 +29,8 @@ name: ArduPilot SITL
 #   landing:  a plane flies a landing pattern from the Plan view (Land button
 #             to DO_LAND_START, loiter down, glide slope, touchdown point) and
 #             a QuadPlane goes from Return to a VTOL landing on the point.
+#             And the loiter radius set in flight: the plane circles at the
+#             new radius, and a negative one turns it anticlockwise.
 #   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
 #             the CAN bus: node list and info, node parameters, node restart.
 #   follow-tracker: a copter follows a walking NMEA position, and an
@@ -36,12 +38,19 @@ name: ArduPilot SITL
 #             four copters: a spaced takeoff (4 s apart), formation flight
 #             (Vee and column around a leader), a second formation at the
 #             same time that takes a wingman over, and leaving on Return.
+#             Then one plan sent to three copters (Send to fleet): each its
+#             own offset route in one upload, a spaced start, every copter
+#             reaches its own waypoints and they stay 10 m or more apart.
 #   heli:     traditional helicopter setup on ArduCopter heli SITL: the
 #             swashplate servo test, collective range and direction, and the
 #             rotor speed controller's output with the motor interlock.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...)
 #             and switches to a new MAV_SYSID at once, without a reboot.
+#   px4-sih: PX4 SITL with the SIH simulator (no Gazebo): the events
+#             protocol, metadata read over MAVFTP, and the health and arming
+#             checks (turning the simulated GPS off must show decoded checks
+#             that block Hold, a refused arm that names them, and clear again).
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
 #             and drawer on a copter, plane and rover, and a copter flight
 #             through the UI (app/e2e/smoke.py). Not required to merge.
@@ -169,7 +178,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: UI packages (setup wizard check)
+      - name: UI packages (setup wizard and mission stats checks)
         run: cd app && npm ci
       - name: Test against SITL
         run: |
@@ -181,13 +190,17 @@ jobs:
           (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_battery -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
-          cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
 
@@ -301,6 +314,7 @@ jobs:
           export ARDUPILOT_SITL="$HOME/sitl-tracker/arducopter" ARDUPILOT_SITL_TRACKER="$HOME/sitl-tracker/antennatracker" ARDUPILOT_PARAMS="$HOME/sitl-tracker/copter.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_follow -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_formation -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_fleet_mission -- --nocapture
 
   # Traditional helicopter setup (tests/ardupilot_sitl_heli.rs) on the heli
   # build of ArduCopter, a separate binary (./waf heli), cached on its own.
@@ -405,6 +419,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
 
   # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
@@ -450,6 +465,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_loiter -- --nocapture
 
   # Copter 4.7 renamed many parameters and moved them to SI units. The same
   # flight, controls and joystick tests run on it, one after the other, from
@@ -511,12 +527,62 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
           (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
+
+  # PX4's health and arming checks through its events (tests/px4_sitl_events.rs).
+  # PX4 is built once per tag and cached (bin/ and etc/ only).
+  px4-sih:
+    name: PX4 SIH
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      PX4_TAG: v1.16.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached PX4 SITL
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/px4-sitl
+          key: px4-sitl-${{ env.PX4_TAG }}-ubuntu-22.04
+
+      - name: Build PX4 SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pip3 install --user empy==3.3.4 pyros-genmsg kconfiglib jsonschema future jinja2 pyyaml packaging numpy
+          git clone --depth 1 --branch "$PX4_TAG" --recursive --shallow-submodules https://github.com/PX4/PX4-Autopilot.git /tmp/px4
+          cd /tmp/px4
+          # The version header looks for a NuttX tag, which a shallow clone lacks.
+          git -C platforms/nuttx/NuttX/nuttx tag nuttx-11.0.0
+          make px4_sitl_default
+          mkdir -p ~/px4-sitl
+          cp -a build/px4_sitl_default/bin build/px4_sitl_default/etc ~/px4-sitl/
+          strip ~/px4-sitl/bin/px4
+
+      - name: Save PX4 SITL
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/px4-sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against PX4 SIH
+        run: PX4_SITL="$HOME/px4-sitl" cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
 
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must

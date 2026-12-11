@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2 } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
+import { openPageMenu } from "../lib/pageWindows";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { InspectorPage } from "./tools/InspectorPage";
@@ -28,9 +29,11 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   vehicle: Wrench,
 };
 
-export function ToolsView() {
+/** `only`: one page on its own, without the page list (a page window, lib/pageWindows.ts). */
+export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   const { t } = useTranslation();
-  const page = useTools((s) => s.page);
+  const shown = useTools((s) => s.page);
+  const page = only ?? shown;
   const set = useTools((s) => s.set);
   const busy: Partial<Record<ToolsPage, boolean>> = {
     files: useTools((s) => !!s.ftp),
@@ -41,7 +44,7 @@ export function ToolsView() {
 
   return (
     <div className="absolute inset-0 flex bg-bg">
-      <nav className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
+      <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
         {TOOLS_PAGES.map((p) => {
           const Icon = ICONS[p];
@@ -49,6 +52,7 @@ export function ToolsView() {
             <button
               key={p}
               onClick={() => set({ page: p })}
+              onContextMenu={(e) => openPageMenu(e, `tools:${p}`)}
               className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${
                 page === p ? "bg-raised text-fg" : "text-muted hover:text-fg"
               }`}

@@ -84,8 +84,10 @@ export interface Leg {
 /**
  * Per-row distance, gradient, bearing and ETA, like a ground station's waypoint
  * grid. `speed` is the cruise speed in m/s; DO_CHANGE_SPEED rows change it.
+ * `rates` are the climb and descent rates in m/s (the vehicle's, when known).
  */
-export function legs(items: MissionItem[], speed: number): Leg[] {
+export function legs(items: MissionItem[], speed: number, rates: { up: number; down: number } = { up: 2.5, down: 2.5 }): Leg[] {
+  const vz = (dz: number) => (dz >= 0 ? dz / rates.up : -dz / rates.down);
   let prev: MissionItem | null = null;
   let prevAlt = 0;
   let t = 0;
@@ -99,7 +101,7 @@ export function legs(items: MissionItem[], speed: number): Leg[] {
     if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
     const def = commandDef(it.command);
     if (it.command === CMD.NAV_TAKEOFF) {
-      t += Math.abs(it.z - prevAlt) / 2.5;
+      t += vz(it.z - prevAlt);
       prevAlt = it.z;
     }
     if (isNavWithPosition(it)) {
@@ -108,7 +110,7 @@ export function legs(items: MissionItem[], speed: number): Leg[] {
         out.dist = d;
         out.az = d > 0.5 ? bearingDeg(prev.x, prev.y, it.x, it.y) : null;
         out.grad = d > 0.5 ? ((it.z - prevAlt) / d) * 100 : null;
-        t += Math.max(d / v, Math.abs(it.z - prevAlt) / 2.5);
+        t += Math.max(d / v, vz(it.z - prevAlt));
       }
       prev = it;
       prevAlt = it.z;

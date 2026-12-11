@@ -7,6 +7,19 @@ import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
 import { setMinimized } from "../lib/video";
+import { openPageMenu, parsePageKey, type PageKey } from "../lib/pageWindows";
+import { useTools } from "../lib/tools";
+
+/** Right-click Setup, Params or Tools: open the page that view shows in a window of its own. */
+function railPageKey(view: View): PageKey | null {
+  if (view === "params") return "params";
+  if (view === "tools") return `tools:${useTools.getState().page}`;
+  if (view === "setup") {
+    const key = `setup:${useApp.getState().setupPage}`;
+    return parsePageKey(key) ? key : "setup:frame";
+  }
+  return null;
+}
 
 const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
   { id: "fly", icon: Plane, key: "nav.fly" },
@@ -28,6 +41,10 @@ export function Rail() {
         <button
           key={id}
           onClick={() => void goView(id)}
+          onContextMenu={(e) => {
+            const key = railPageKey(id);
+            if (key) openPageMenu(e, key);
+          }}
           className={`w-10 h-10 rounded-lg grid place-items-center text-[10px] leading-tight ${view === id ? "bg-raised text-primary" : "text-dim hover:text-fg"}`}
           title={t(key)}
         >

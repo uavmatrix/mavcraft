@@ -12,8 +12,8 @@ const src = (path: string) => {
   return s;
 };
 
-const POPOUTS = ["./DetachedHud.tsx", "./DetachedVideo.tsx", "./DetachedMap.tsx", "./GadgetBoard.tsx"];
-const SHARED = ["VideoMenu", "SendersWarning", "AddCameraMenu", "FleetOverlays", "MapOverlays", "CommandPalette", "ConfirmDialog", "Toasts"];
+const POPOUTS = ["./DetachedHud.tsx", "./DetachedVideo.tsx", "./DetachedMap.tsx", "./DetachedPage.tsx", "./GadgetBoard.tsx"];
+const SHARED = ["VideoMenu", "SendersWarning", "AddCameraMenu", "FleetOverlays", "MapOverlays", "PageMenu", "CommandPalette", "ConfirmDialog", "Toasts"];
 
 describe("pop-out windows", () => {
   it("each pop-out entry in main.tsx is one of the known pop-outs", () => {

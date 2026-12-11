@@ -2,13 +2,14 @@
 // in), pick an official ArduPilot or PX4 build or a local file, flash.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Circle, Cpu, FileUp, Loader2, RotateCcw, Search, Usb, Unplug } from "lucide-react";
+import { Check, Circle, Cpu, FileUp, Loader2, RotateCcw, Search, Usb, Unplug, Zap } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
 import { useApp } from "../../lib/store";
 import { FW_FINAL, fmtBytes, frac, installSteps, linkIsUsb, rankChoices, tools, useTools, type BootloaderBoard, type Channel, type FirmwareChoice, type Fit, type ImageInfo, type InstallStep } from "../../lib/tools";
 import { isCoreError } from "../../lib/core";
 import { Step } from "../setup/common";
 import { Bar, Header } from "./common";
+import { DfuPanel } from "./DfuPanel";
 
 type Ap = "ardupilot" | "px4";
 const VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"];
@@ -34,6 +35,8 @@ export function FirmwarePage() {
   const [flashing, setFlashing] = useState(false);
   // Shape of the running install (fixed when it starts).
   const [run0, setRun0] = useState<{ fromUrl: boolean; reconnect: boolean } | null>(null);
+  // DFU mode: boards without an ArduPilot/PX4 bootloader (new, bricked, Betaflight).
+  const [dfuMode, setDfuMode] = useState(false);
 
   // Leaving the page lets go of the USB port: stop a search and send a board
   // waiting in its bootloader back to its firmware (never mid-flash).
@@ -122,11 +125,11 @@ export function FirmwarePage() {
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
-  const detect = async () => {
+  const detect = async (waitS = 30, passive = false) => {
     setResult(null);
     resetLive();
     try {
-      setBoard(await tools.fwDetect(30));
+      setBoard(await tools.fwDetect(waitS, passive));
     } catch (e) {
       setResult({ ok: false, text: errorText(e) });
     } finally {
@@ -159,6 +162,13 @@ export function FirmwarePage() {
     }
   };
 
+  // DFU writes through the chip's ROM: let go of a board held in its bootloader first.
+  const openDfu = () => {
+    if (board) void tools.fwCancel().then(() => setBoard(null));
+    setResult(null);
+    setDfuMode(true);
+  };
+
   const step1 = board || vehicle ? "done" : "now";
   const searchText =
     st.fwPhase?.phase === "reboot"
@@ -176,7 +186,27 @@ export function FirmwarePage() {
 
   return (
     <div className="pb-8">
-      <Header title={t("tools.pages.firmware")} />
+      <Header title={t("tools.pages.firmware")}>
+        {!dfuMode && (
+          <button className="btn btn-ghost h-7 text-[11.5px]" disabled={flashing || st.fwSearching} onClick={openDfu} title={t("tools.dfu.openHelp")}>
+            <Zap size={13} />
+            {t("tools.dfu.open")}
+          </button>
+        )}
+      </Header>
+      {dfuMode ? (
+        <DfuPanel
+          onBack={() => setDfuMode(false)}
+          onBootloader={(autopilot) => {
+            // The new bootloader waits for firmware: find it and carry on
+            // here. Only look: never restart or drop a connected vehicle.
+            setDfuMode(false);
+            setAp(autopilot);
+            setPick(null);
+            void detect(20, true);
+          }}
+        />
+      ) : (
       <div className="max-w-[760px]">
         <ol className="px-3 py-2">
           <Step n={1} state={step1}>
@@ -206,7 +236,7 @@ export function FirmwarePage() {
                     {t("tools.fw.cancel")}
                   </button>
                 )}
-                <button className="btn" disabled={st.fwSearching || flashing} onClick={detect}>
+                <button className="btn" disabled={st.fwSearching || flashing} onClick={() => void detect()}>
                   <Usb size={14} />
                   {st.fwSearching ? t("tools.fw.searching") : t("tools.fw.find")}
                 </button>
@@ -407,7 +437,14 @@ export function FirmwarePage() {
             </div>
           )}
         </section>
+        <p className="mx-3 mt-2 text-[11px] text-dim">
+          {t("tools.dfu.hint")}{" "}
+          <button className="text-primary underline" disabled={flashing || st.fwSearching} onClick={openDfu}>
+            {t("tools.dfu.open")}
+          </button>
+        </p>
       </div>
+      )}
     </div>
   );
 }
@@ -415,7 +452,7 @@ export function FirmwarePage() {
 const STEP_ICON = { done: Check, now: Loader2, todo: Circle } as const;
 
 /** Live install status: every step, the one running, progress and what to do. */
-function InstallProgress({ fromUrl, reconnect }: { fromUrl: boolean; reconnect: boolean }) {
+export function InstallProgress({ fromUrl, reconnect, dfu = false }: { fromUrl: boolean; reconnect: boolean; dfu?: boolean }) {
   const { t } = useTranslation();
   const st = useTools();
   const steps = installSteps({ phase: st.fwPhase?.phase ?? null, stage: st.fw?.stage ?? null, fromUrl, reconnect, finished: false });
@@ -429,6 +466,7 @@ function InstallProgress({ fromUrl, reconnect }: { fromUrl: boolean; reconnect: 
   const label = (k: InstallStep) => {
     if (k === "board" && now === "board") {
       if (rebooting) return t("tools.fw.live.rebooting");
+      if (searching && dfu) return left !== null ? t("tools.dfu.waiting", { s: left }) : t("tools.fw.live.waitingNoTime");
       if (searching) return left !== null ? t("tools.fw.live.waiting", { s: left }) : t("tools.fw.live.waitingNoTime");
     }
     return t(`tools.fw.live.${k}`);
@@ -465,12 +503,12 @@ function InstallProgress({ fromUrl, reconnect }: { fromUrl: boolean; reconnect: 
       {now === "board" && searching && (
         <p className="flex items-start gap-1.5 px-2 py-1.5 rounded-sm bg-warn/10 text-[11.5px] text-warn">
           <Unplug size={13} className="shrink-0 mt-px" />
-          <span>{st.fwRetry ? t("tools.fw.live.replugAfterFail") : t("tools.fw.live.replug")}</span>
+          <span>{dfu ? t("tools.dfu.replug") : st.fwRetry ? t("tools.fw.live.replugAfterFail") : t("tools.fw.live.replug")}</span>
         </p>
       )}
       <div className="flex items-center gap-2">
         <p className={`flex-1 text-[11px] ${committed ? "text-warn" : "text-dim"}`}>
-          {committed ? t("tools.fw.dontUnplug") : now === "reconnect" ? t("tools.fw.live.reconnectHelp") : t("tools.fw.live.safe")}
+          {committed && dfu ? t("tools.dfu.dontUnplug") : committed ? t("tools.fw.dontUnplug") : now === "reconnect" ? t("tools.fw.live.reconnectHelp") : t("tools.fw.live.safe")}
         </p>
         {!committed && now !== "reconnect" && (
           <button className="btn btn-ghost h-6 text-[11px]" onClick={() => void tools.fwCancel()}>

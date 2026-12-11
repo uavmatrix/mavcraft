@@ -10,14 +10,15 @@ import { core, inTauri, type MissionItem } from "../lib/core";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
 import { run } from "../lib/actions";
 import { fmtDistance } from "../lib/geo";
-import { fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { CMD, fmtDuration, legs, moveRows, newWaypoint, pathLength, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
+import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
+import { CMD, fmtDuration, legs, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
 import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
+import { useLowLegs } from "../lib/clearance";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
@@ -26,6 +27,10 @@ import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
 import { LandingButton, LandingPanel } from "../components/LandingPanel";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
+import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
+import { useEnergy } from "../lib/energyLearn";
+import { vehicleSpeeds } from "../lib/missionStats";
+import { FleetMissionButton, FleetMissionPanel } from "../components/FleetMissionPanel";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 const HEADER_H = 30;
@@ -173,9 +178,14 @@ export function PlanView() {
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
   };
 
-  const L = useMemo(() => legs(items, s.settings.planSpeed), [items, s.settings.planSpeed]);
-  const total = pathLength(items);
-  const lastEta = L.reduce<number | null>((m, l) => (l.eta !== null ? l.eta : m), null);
+  const vtol = s.profile?.kind.vtol === "yes";
+  // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
+  const rates = useMemo(() => {
+    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? s.t?.firmware : "ardupilot", s.vehicleSeen ? s.t?.class : "copter", s.vehicleSeen && vtol).model;
+    return { up: m.up, down: m.down };
+  }, [s.vehicleSeen, s.params, s.t?.firmware, s.t?.class, vtol]);
+  const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
+  const statsOpen = useEnergy((e) => e.open);
   const primary = sel.length ? items[sel[sel.length - 1]] : undefined;
   const pdef = primary ? commandDef(primary.command) : undefined;
   const h = open ? height : HEADER_H;
@@ -189,6 +199,7 @@ export function PlanView() {
         </div>
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
+        {layer === "mission" && <FleetMissionPanel />}
         <ImportPanel />
       </div>
       <section className="absolute start-0 end-0 bottom-0 z-650 bg-panel border-t border-line flex flex-col" style={{ height: h }}>
@@ -212,6 +223,7 @@ export function PlanView() {
           <button className="btn btn-primary h-6 px-2" onClick={upload} disabled={!s.vehicleSeen} title={t("plan.upload")}>
             <Upload size={13} /> {t("plan.write")}
           </button>
+          <FleetMissionButton />
           <Sep />
           <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("planImport.openHint")}>
             <FolderOpen size={13} />
@@ -268,9 +280,7 @@ export function PlanView() {
             {unitOf("speed")}
           </label>
           <Sep />
-          <span className="num text-muted">
-            {t("plan.items", { count: Math.max(0, items.length - 1) })} · {fmtDistance(total)} · {fmtDuration(lastEta)}
-          </span>
+          <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
           <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
             <Trash2 size={13} />
           </button>
@@ -281,6 +291,7 @@ export function PlanView() {
         {open && layer !== "mission" && <GeoList layer={layer} />}
         {open && layer === "mission" && (
           <>
+            {statsOpen && <MissionStatsPanel />}
             {showProfile && (
               <TerrainProfile
                 items={items}
@@ -516,6 +527,8 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
   const hasPos = def ? def.pos : it.frame !== 2;
   const hasAlt = usesAlt(it);
   const pkeys = ["param1", "param2", "param3", "param4"] as const;
+  // The leg into this row comes too close to the ground or buildings.
+  const low = useLowLegs((s) => s.legs.find((l) => l.seq === i));
   return (
     <div
       onMouseDown={(e) => {
@@ -549,7 +562,14 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
         <GripVertical size={12} />
       </span>
       <span className="num text-muted">{i}</span>
-      <CommandSelect value={it.command} onChange={onCommand} />
+      <div className="relative min-w-0">
+        <CommandSelect className="w-full" value={it.command} onChange={onCommand} />
+        {low && (
+          <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
+            {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
+          </span>
+        )}
+      </div>
       {pkeys.map((k, n) => {
         const p = def?.params[n];
         return (

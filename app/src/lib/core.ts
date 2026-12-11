@@ -24,12 +24,23 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
+  /** Modes in which Pause stops in place (MAV_CMD_DO_PAUSE_CONTINUE); elsewhere it switches to `hold`. */
+  pause_in: string[];
+  /** Change altitude applies (flying vehicles). */
+  change_alt: boolean;
   /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */
   speed: SpeedType | null;
   /** Modes in which the vehicle acts on Change speed; empty: any mode. */
   speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
+  /**
+   * The radius a fixed-wing circles at when it loiters: `param` in metres
+   * (WP_LOITER_RAD, NAV_LOITER_RAD), `direction` when a negative value
+   * circles anticlockwise, `hover_modes` where it hovers instead (QuadPlane).
+   * Always sent by the core; optional so hand-written fixtures can leave it out.
+   */
+  loiter_radius?: { param: string; min: number; max: number; direction: boolean; hover_modes: string[] } | null;
 }
 
 export type SpeedType = "air" | "ground";
@@ -178,6 +189,61 @@ export interface ProximityView {
   sensor_healthy: boolean | null;
 }
 
+// ---------------------------------------------------------------- batteries
+
+/** What a smart battery says about itself (BATTERY_INFO or SMART_BATTERY_INFO). */
+export interface BatteryInfo {
+  source: "battery_info" | "smart_battery_info";
+  name: string | null;
+  serial: string | null;
+  manufacture_date: string | null;
+  cycles: number | null;
+  /** State of health, %. */
+  health: number | null;
+  design_capacity_mah: number | null;
+  full_capacity_mah: number | null;
+  cells_in_series: number | null;
+  weight_g: number | null;
+  cell_min_v: number | null;
+  cell_max_v: number | null;
+  nominal_v: number | null;
+}
+
+export type BatteryChargeState = "unknown" | "ok" | "low" | "critical" | "emergency" | "failed" | "unhealthy" | "charging";
+
+export interface BatteryView {
+  id: number;
+  compid: number;
+  function: "unknown" | "all" | "propulsion" | "avionics" | "payload";
+  chemistry: "unknown" | "lipo" | "life" | "lion" | "nimh";
+  /** Cell voltages, V; empty when only the pack voltage is known. */
+  cells: number[];
+  cell_min: number | null;
+  cell_max: number | null;
+  cell_spread: number | null;
+  voltage: number | null;
+  current: number | null;
+  used_mah: number | null;
+  used_wh: number | null;
+  remaining: number | null;
+  /** Seconds left; `time_left_source` says whether the vehicle or MavCraft worked it out. */
+  time_left: number | null;
+  time_left_source: "vehicle" | "estimate" | null;
+  temperature: number | null;
+  charge_state: BatteryChargeState;
+  mode: "auto_discharging" | "hot_swap" | null;
+  faults: string[];
+  capacity_mah: number | null;
+  /** Seconds since its last status. */
+  age: number;
+  info: BatteryInfo | null;
+}
+
+export interface BatteriesView {
+  sysid: number;
+  batteries: BatteryView[];
+}
+
 export type Zoom = { type: "step"; value: -1 | 0 | 1 } | { type: "level"; value: number };
 export type Focus = { type: "step"; value: -1 | 0 | 1 } | { type: "auto" };
 
@@ -221,6 +287,13 @@ export interface Telemetry {
   battery_voltage: number;
   battery_current: number;
   battery_remaining: number;
+  /** The first battery reports cells one by one: lowest cell and the gap to the highest, V. */
+  has_cells: boolean;
+  battery_cell_min: number;
+  battery_cell_spread: number;
+  has_battery_temp: boolean;
+  /** °C */
+  battery_temp: number;
   home_lat: number;
   home_lon: number;
   home_alt: number;
@@ -266,6 +339,10 @@ export interface Telemetry {
   rc_rssi: number;
   link_msgs_per_s: number;
   link_loss_pct: number;
+  /** Heard only over a high latency (satellite) link now: values come every few seconds, attitude is old. */
+  high_latency: boolean;
+  /** HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2. */
+  hl_failures: number;
   /** RC input PWM per channel (µs, 0 = no signal). */
   rc: number[];
   rc_count: number;
@@ -279,8 +356,9 @@ export interface Telemetry {
 
 export interface VideoSource {
   url: string;
-  /** "uavcast": a camera over the UAVcast direct link; `from` is its number. */
-  kind: "mavlink" | "udp" | "rtsp" | "uavcast";
+  /** "uavcast": a camera over the UAVcast direct link; `from` is its number.
+   *  "capture": a USB capture device or webcam (found by the UI, not the core). */
+  kind: "mavlink" | "udp" | "rtsp" | "uavcast" | "capture";
   from: string | null;
 }
 
@@ -288,6 +366,8 @@ export interface StatusText {
   severity: number;
   text: string;
   t_ms: number;
+  /** Longer explanation (decoded PX4 events carry one). */
+  detail?: string;
   /** A text from another vehicle in the fleet: who sent it and its own words (`text` carries the vehicle's name). */
   from?: { sysid: number; text: string };
 }
@@ -329,6 +409,48 @@ export interface MissionItem {
   x: number;
   y: number;
   z: number;
+}
+
+/** One failing PX4 health or arming check (decoded from its events). */
+export interface HealthCheck {
+  kind: "arming" | "health";
+  /** 0 emergency … 7 debug. */
+  severity: number;
+  text: string;
+  description: string;
+  params: string[];
+  /** Health component it is about ("magnetometer", "gps"…). */
+  component: string | null;
+  /** Mode groups it affects: bit n = group n. */
+  modes: number;
+}
+
+export interface HealthComponent {
+  name: string;
+  label: string;
+  present: boolean;
+  error: boolean;
+  warning: boolean;
+  arming_error: boolean;
+  arming_warning: boolean;
+}
+
+export interface HealthModeGroup {
+  index: number;
+  name: string;
+  label: string;
+  can_arm: boolean;
+  can_run: boolean;
+  /** HEARTBEAT custom modes in this group. */
+  custom_modes: number[];
+}
+
+export interface HealthStatus {
+  sysid: number;
+  /** Where the events metadata came from: the vehicle (MAVFTP) or the bundled PX4 file. */
+  metadata: "none" | "loading" | "vehicle" | "bundled" | "failed";
+  report: { checks: HealthCheck[]; components: HealthComponent[]; modes: HealthModeGroup[] } | null;
+  lost: number;
 }
 
 export interface FlightMode {
@@ -657,7 +779,22 @@ export interface LinkInfo {
 
 export type LinkHealth = "ok" | "stale" | "lost";
 
-/** One vehicle of the fleet, about 4 times a second. */
+/** A link marked high latency (satellite), with what went over it this session. */
+export interface HighLatencyLink {
+  url: string;
+  open: boolean;
+  rx_bytes: number;
+  tx_bytes: number;
+  rx_msgs: number;
+  tx_msgs: number;
+  /** Messages kept off the link (streams, downloads). */
+  held: number;
+  rx_age_ms: number | null;
+  hl2_age_ms: number | null;
+  /** The vehicle is sending HIGH_LATENCY2 on it. */
+  active: boolean;
+}
+
 /** A value a Lua script or companion computer sends by name. */
 export interface NamedValue {
   name: string;
@@ -666,6 +803,7 @@ export interface NamedValue {
   int?: boolean;
 }
 
+/** One vehicle of the fleet, about 4 times a second. */
 export interface FleetVehicle {
   sysid: number;
   compid: number;
@@ -678,6 +816,8 @@ export interface FleetVehicle {
   active: boolean;
   link: string;
   health: LinkHealth;
+  /** Heard only over a high latency (satellite) link now. */
+  high_latency: boolean;
   age_ms: number;
   mode: string;
   armed: boolean;
@@ -690,8 +830,12 @@ export interface FleetVehicle {
   gps_lon: number;
   has_gps_pos: boolean;
   alt_rel: number;
+  /** Altitude above mean sea level (m). */
+  alt_msl: number;
   heading: number;
   groundspeed: number;
+  /** Airspeed (VFR_HUD), m/s. */
+  airspeed: number;
   climb: number;
   battery_remaining: number;
   battery_voltage: number;
@@ -699,6 +843,8 @@ export interface FleetVehicle {
   gps_sats: number;
   home_lat: number;
   home_lon: number;
+  /** Home above sea level, m. */
+  home_alt: number;
   has_home: boolean;
   dist_to_home: number;
   wp_current: number;
@@ -712,6 +858,8 @@ export interface FleetVehicle {
   roll: number;
   link_loss_pct: number;
   warning: string | null;
+  /** Paused in its mission by Pause and still paused: Continue resumes it. */
+  paused: "command" | "mode" | null;
   /** Values its scripts send by name (NAMED_VALUE_FLOAT/INT), heard in the last few seconds. Left out when none. */
   named?: NamedValue[];
 }
@@ -725,6 +873,9 @@ export type FleetAction =
   | { kind: "land" }
   | { kind: "startMission" }
   | { kind: "hold" }
+  | { kind: "pause" }
+  | { kind: "continue" }
+  | { kind: "changeAlt"; alt: number }
   | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
   | { kind: "roi"; lat: number; lon: number; alt: number }
   | { kind: "roiNone" }
@@ -735,7 +886,13 @@ export type FleetAction =
   | { kind: "missionCurrent"; seq: number }
   | { kind: "jumpTag"; tag: number }
   /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
-  | { kind: "changeSpeed"; speed: number };
+  | { kind: "changeSpeed"; speed: number }
+  /** Each vehicle's own flight plan (home first), by sysid. */
+  | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
+  /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */
+  | { kind: "flyMission"; alt: number; alts?: [number, number][] }
+  /** Loiter radius, m, negative for anticlockwise; `exact` writes it as is (putting an old value back). */
+  | { kind: "loiterRadius"; radius: number; exact?: boolean };
 
 export type FleetStep =
   | { step: "started" }
@@ -791,6 +948,9 @@ export type CoreEvent =
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | { type: "vehicleLost"; sysid: number }
   | ({ type: "statusText" } & StatusText)
+  /** An earlier text was replaced by a richer copy of the same news (PX4 event after its STATUSTEXT). */
+  | { type: "statusTextUpdated"; old_text: string; message: StatusText }
+  | ({ type: "healthChecks" } & HealthStatus)
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; count: number }
   | { type: "paramDefaults" }
@@ -1127,7 +1287,12 @@ export const core = {
   unpair: (sysid: number) => invoke<void>("unpair", { sysid }),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),
+  setHighLatencyLinks: (urls: string[]) => invoke<void>("set_high_latency_links", { urls }),
+  highLatencyLinks: () => invoke<HighLatencyLink[]>("high_latency_links"),
+  resetHighLatencyCounters: (url: string) => invoke<void>("reset_high_latency_counters", { url }),
   statusMessages: () => invoke<StatusText[]>("status_messages"),
+  healthStatus: () => invoke<HealthStatus>("health_status"),
+  runPrearmChecks: () => invoke<void>("run_prearm_checks"),
   arm: (arm: boolean, force = false) => invoke<void>("arm", { arm, force }),
   flightModes: () => invoke<FlightMode[]>("flight_modes"),
   vehicleProfile: () => invoke<VehicleProfile>("vehicle_profile"),
@@ -1217,6 +1382,7 @@ export const core = {
   payloadSearch: () => invoke<void>("payload_search"),
   /** Proximity sectors and avoidance; while polled the vehicle sends them at 5 Hz. */
   proximity: () => invoke<ProximityView>("proximity_state"),
+  batteries: () => invoke<BatteriesView>("batteries"),
   /** `wait`: confirmed by the vehicle (a button); else sent at once (a slider being dragged). */
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
   /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */

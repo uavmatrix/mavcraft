@@ -9,7 +9,7 @@ import { LogoMark } from "./Logo";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
-import { ASPECTS, detectVideo, setAspect, showVideo, stopVideo } from "../lib/video";
+import { ASPECTS, detectVideo, findCaptureDevices, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useBlocker } from "../lib/placement";
 import { useApp, type DrawerId, type DrawerSide } from "../lib/store";
@@ -24,6 +24,7 @@ import { NET_PROVIDERS, isNetSource, toggleDemo } from "../lib/traffic";
 import { openExternal } from "../lib/help";
 import type { AdsbSource, NetProvider } from "../lib/core";
 import { Row, SectionTitle } from "./ParamControls";
+import { HudOutputSection } from "./HudOutput";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { freshPrearm, useChecklist } from "../lib/preflight";
@@ -407,6 +408,9 @@ function VideoDrawer() {
         <button className="btn w-full" disabled={s.videoDetecting} onClick={() => void detectVideo(false)}>
           {s.videoDetecting ? t("video.detecting") : t("video.detect")}
         </button>
+        <button className="btn w-full mt-1.5" onClick={() => void findCaptureDevices()} title={t("video.capture.findHelp")}>
+          {t("video.capture.find")}
+        </button>
       </div>
       <Row label={t("video.autoStart")} help={t("video.autoStartHelp")}>
         <div className="seg">
@@ -471,6 +475,7 @@ function VideoDrawer() {
         />
         <span className="text-xs text-dim">GB</span>
       </Row>
+      <HudOutputSection />
     </div>
   );
 }

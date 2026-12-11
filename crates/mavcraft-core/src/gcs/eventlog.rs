@@ -103,6 +103,20 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
             VEHICLE,
             format!("active vehicle is #{sysid} ({firmware:?} {class:?})"),
         ),
+        E::HealthChecks(h) => (
+            Level::Debug,
+            VEHICLE,
+            format!(
+                "health report: {:?} metadata, {} failing checks",
+                h.metadata,
+                h.report.as_ref().map_or(0, |r| r.checks.len())
+            ),
+        ),
+        E::StatusTextUpdated { message, .. } => (
+            severity_level(message.severity),
+            VEHICLE,
+            format!("says (in full): {}", message.text),
+        ),
         E::StatusText(s) => (
             severity_level(s.severity),
             VEHICLE,
@@ -323,7 +337,7 @@ mod tests {
             CoreEvent::StatusText(StatusText {
                 severity,
                 text: "PreArm: Compass not calibrated".into(),
-                t_ms: 0,
+                ..Default::default()
             })
         };
         assert_eq!(describe(&st(2)).unwrap().0, Level::Error);

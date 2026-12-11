@@ -3,6 +3,7 @@
     "class": "copter",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": false,
         "method": "position_target",
@@ -14,7 +15,12 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
+      "pause_in": [
+        "AUTO",
+        "GUIDED"
+      ],
       "rtl": "RTL",
       "speed": "ground",
       "speed_modes": [
@@ -61,6 +67,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -72,7 +79,24 @@
         "mode": "QLAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [
+          "QSTABILIZE",
+          "QHOVER",
+          "QLOITER",
+          "QLAND",
+          "QRTL",
+          "QAUTOTUNE",
+          "QACRO",
+          "LOITER_ALT_QLAND"
+        ],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
       "speed_modes": [
@@ -116,6 +140,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -126,7 +151,15 @@
       "land": {
         "type": "land_start"
       },
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
       "speed_modes": [
@@ -162,6 +195,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": true,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -170,7 +204,24 @@
       "go_around": true,
       "hold": "LOITER",
       "land": null,
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [
+          "QSTABILIZE",
+          "QHOVER",
+          "QLOITER",
+          "QLAND",
+          "QRTL",
+          "QAUTOTUNE",
+          "QACRO",
+          "LOITER_ALT_QLAND"
+        ],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
       "speed_modes": [
@@ -214,6 +265,7 @@
     "class": "rover",
     "commands": {
       "aux_functions": true,
+      "change_alt": false,
       "follow": {
         "circles": false,
         "method": "position_target",
@@ -225,7 +277,9 @@
         "mode": "HOLD",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
       "speed_modes": [
@@ -261,6 +315,7 @@
     "class": "boat",
     "commands": {
       "aux_functions": true,
+      "change_alt": false,
       "follow": {
         "circles": false,
         "method": "position_target",
@@ -272,7 +327,9 @@
         "mode": "HOLD",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
       "speed_modes": [
@@ -308,6 +365,7 @@
     "class": "sub",
     "commands": {
       "aux_functions": true,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": "POSHOLD",
@@ -315,7 +373,9 @@
         "mode": "SURFACE",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
+      "pause_in": [],
       "rtl": "SURFACE",
       "speed": null,
       "speed_modes": [],
@@ -340,11 +400,14 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -359,6 +422,7 @@
     "class": "copter",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": false,
         "method": "reposition",
@@ -370,7 +434,9 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
       "speed_modes": [],
@@ -403,6 +469,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -414,7 +481,15 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
       "speed_modes": [],
@@ -447,6 +522,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -458,7 +534,15 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
       "speed_modes": [],
@@ -491,6 +575,7 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": true,
       "follow": {
         "circles": true,
         "method": "reposition",
@@ -502,7 +587,15 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "air",
       "speed_modes": [],
@@ -535,11 +628,14 @@
     "class": "rover",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": "HOLD",
       "land": null,
+      "loiter_radius": null,
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
       "speed_modes": [],
@@ -572,11 +668,14 @@
     "class": "boat",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": "HOLD",
       "land": null,
+      "loiter_radius": null,
       "mission": "MISSION",
+      "pause_in": [],
       "rtl": "RTL",
       "speed": "ground",
       "speed_modes": [],
@@ -609,11 +708,14 @@
     "class": "sub",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -628,11 +730,14 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -647,11 +752,14 @@
     "class": "copter",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -666,11 +774,14 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -685,11 +796,14 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -704,11 +818,14 @@
     "class": "plane",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -723,11 +840,14 @@
     "class": "rover",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -742,11 +862,14 @@
     "class": "boat",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -761,11 +884,14 @@
     "class": "sub",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
@@ -780,11 +906,14 @@
     "class": "other",
     "commands": {
       "aux_functions": false,
+      "change_alt": false,
       "follow": null,
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
+      "pause_in": [],
       "rtl": null,
       "speed": null,
       "speed_modes": [],
