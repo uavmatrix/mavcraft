@@ -22,7 +22,7 @@ import { Wordmark } from "./Wordmark";
 import { formatBytes, totalBytes, useHighLatency } from "../lib/highLatency";
 import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
-import { isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
+import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 
 function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -68,7 +68,7 @@ export function TopBar() {
   useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
   const uav = useUavLinkFor(s.connected && isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null);
   const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
-  const linkText = uavSum ? t("uavlink.chip", { state: uavSum.text }) : s.linkUrl;
+  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null), state: uavSum.text }) : s.linkUrl;
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header

@@ -10,7 +10,7 @@
   "replace": "替换",
   "name": "机队名称",
   "namePlaceholder": "机队名称",
-  "saveNote_other": "将保存 {{count}} 个连接。密钥和密码从不保存；每架 UAVcast 无人机仍需允许此电脑连接。",
+  "saveNote_other": "将保存 {{count}} 个连接。密钥和密码从不保存；每架 {{brand}} 无人机仍需允许此电脑连接。",
   "saved_other": "已保存“{{name}}”（{{count}} 个连接）",
   "linkCount_other": "{{count}} 个连接",
   "open": "打开",

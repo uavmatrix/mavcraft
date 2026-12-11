@@ -4,7 +4,7 @@ import { useFleet, vehicleName, setVehicleMeta } from "./fleet";
 import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
 import { linkAddress, linkText } from "../components/ConnectionList";
 import type { FleetVehicle, UavLink } from "./core";
-import { droneName, learnBoardNames } from "./uavlink";
+import { DEFAULT_BRAND, defaultBrand, droneBrand, droneName, learnBoardNames, rememberDrone, useUavlink } from "./uavlink";
 
 const a = "a".repeat(64);
 const uav = `uavlink:${a}`;
@@ -32,10 +32,10 @@ describe("link names", () => {
   });
 
   it("renames a UAVcast drone by its Connect ID", () => {
-    useApp.getState().setSettings({ uavcastDrones: [{ id: a, name: "FHI" }] });
-    setLinkName(uav, "FHI DF1");
-    expect(useApp.getState().settings.uavcastDrones).toEqual([{ id: a, name: "FHI DF1" }]);
-    expect(linkText(uav)).toBe("FHI DF1");
+    useApp.getState().setSettings({ uavcastDrones: [{ id: a, name: "Acme" }] });
+    setLinkName(uav, "Acme DF1");
+    expect(useApp.getState().settings.uavcastDrones).toEqual([{ id: a, name: "Acme DF1" }]);
+    expect(linkText(uav)).toBe("Acme DF1");
     expect(useApp.getState().settings.linkNames).toEqual({});
     setLinkName(uav, "");
     expect(linkText(uav)).toBe(linkAddress(uav));
@@ -48,7 +48,7 @@ describe("link names", () => {
 
   it("keeps names of the non-UAVcast links for a fleet", () => {
     setLinkName("udp:14550", "Plane");
-    setLinkName(uav, "FHI");
+    setLinkName(uav, "Acme");
     expect(linkNamesFor(["udp:14550", "udp:14551", uav])).toEqual({ "udp:14550": "Plane" });
   });
 });
@@ -56,13 +56,13 @@ describe("link names", () => {
 describe("vehicles on a named link", () => {
   it("the only vehicle on a named link goes by that name", () => {
     useFleet.setState({ vehicles: [vehicle(1, uav)] });
-    setLinkName(uav, "FHI");
-    expect(vehicleName(1)).toBe("FHI");
+    setLinkName(uav, "Acme");
+    expect(vehicleName(1)).toBe("Acme");
   });
 
   it("a name from Name and colour wins", () => {
     useFleet.setState({ vehicles: [vehicle(1, uav)] });
-    setLinkName(uav, "FHI");
+    setLinkName(uav, "Acme");
     setVehicleMeta(1, { name: "Survey 1" });
     expect(vehicleName(1)).toBe("Survey 1");
   });
@@ -101,5 +101,56 @@ describe("UAVcast board names", () => {
     setLinkName(uav, "DF5");
     learnBoardNames([link("DF6")]);
     expect(droneName(a)).toBe("DF6");
+  });
+});
+
+describe("UAVcast brands", () => {
+  const b = "b".repeat(64);
+  const link = (id: string, brandName: string | null, droneName: string | null = null) => ({ id, brandName, droneName, videoUrls: [] }) as unknown as UavLink;
+
+  beforeEach(() => useUavlink.setState({ links: [] }));
+
+  it("say UAVcast until a drone tells its brand", () => {
+    expect(droneBrand(a)).toBe(DEFAULT_BRAND);
+    expect(defaultBrand()).toBe(DEFAULT_BRAND);
+    // Older UAVcast: a board name but no brand.
+    learnBoardNames([link(a, null, "DF1")]);
+    expect(droneBrand(a)).toBe(DEFAULT_BRAND);
+  });
+
+  it("use the brand the drone reports, and remember it while the link is down", () => {
+    useUavlink.setState({ links: [link(a, " Acme ")] });
+    expect(droneBrand(a)).toBe("Acme");
+    learnBoardNames([link(a, "Acme", "DF1")]);
+    useUavlink.setState({ links: [] });
+    expect(droneBrand(a)).toBe("Acme");
+    expect(droneName(a)).toBe("DF1");
+    // Renaming or reconnecting keeps it.
+    rememberDrone(a, "North field");
+    expect(droneBrand(a)).toBe("Acme");
+    expect(droneName(a)).toBe("North field");
+  });
+
+  it("only drones of one brand make it the default everywhere", () => {
+    learnBoardNames([link(a, "Acme")]);
+    expect(defaultBrand()).toBe("Acme");
+    expect(droneBrand(b)).toBe("Acme");
+    learnBoardNames([link(b, "UAVcast")]);
+    expect(defaultBrand()).toBe(DEFAULT_BRAND);
+    expect(droneBrand(a)).toBe("Acme");
+    expect(droneBrand(b)).toBe("UAVcast");
+  });
+
+  it("count an older drone that never says its brand as UAVcast", () => {
+    learnBoardNames([link(a, "Acme")]);
+    learnBoardNames([link(b, null, "DF2")]);
+    expect(defaultBrand()).toBe(DEFAULT_BRAND);
+    expect(droneBrand(b)).toBe(DEFAULT_BRAND);
+    expect(droneBrand(a)).toBe("Acme");
+  });
+
+  it("cut a long brand", () => {
+    learnBoardNames([link(a, "x".repeat(80))]);
+    expect(droneBrand(a)).toHaveLength(24);
   });
 });

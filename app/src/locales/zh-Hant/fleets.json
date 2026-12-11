@@ -10,7 +10,7 @@
   "replace": "取代",
   "name": "機隊名稱",
   "namePlaceholder": "機隊名稱",
-  "saveNote_other": "將儲存 {{count}} 個連線。金鑰和密碼絕不會儲存；每架 UAVcast 無人機仍需允許此電腦連線。",
+  "saveNote_other": "將儲存 {{count}} 個連線。金鑰和密碼絕不會儲存；每架 {{brand}} 無人機仍需允許此電腦連線。",
   "saved_other": "已儲存「{{name}}」（{{count}} 個連線）",
   "linkCount_other": "{{count}} 個連線",
   "open": "開啟",

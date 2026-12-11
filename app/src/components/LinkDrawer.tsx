@@ -19,7 +19,7 @@ import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
 import { ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
-import { isUavlink, nextUdpPort } from "../lib/uavlink";
+import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 
 type ConnectTab = "nearby" | "uavcast";
@@ -489,9 +489,10 @@ function Advanced() {
 /** Two ways to connect, side by side: a vehicle nearby, or a UAVcast drone anywhere. */
 function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) => void }) {
   const { t } = useTranslation();
+  const brand = useDefaultBrand();
   const tabs = [
     { id: "nearby", icon: Usb, label: t("uavlink.tabNearby"), hint: t("uavlink.tabNearbyHint") },
-    { id: "uavcast", icon: Globe, label: t("uavlink.tabUavcast"), hint: t("uavlink.tabUavcastHint") },
+    { id: "uavcast", icon: Globe, label: t("uavlink.tabUavcast", { brand }), hint: t("uavlink.tabUavcastHint") },
   ] as const;
   return (
     <div className="grid grid-cols-2 gap-1.5 px-3 pt-1 pb-2" role="tablist">

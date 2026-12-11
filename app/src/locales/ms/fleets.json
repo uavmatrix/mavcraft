@@ -10,7 +10,7 @@
   "replace": "Gantikan",
   "name": "Nama armada",
   "namePlaceholder": "Nama armada",
-  "saveNote_other": "Menyimpan {{count}} pautan. Kunci dan kata laluan tidak pernah disimpan; setiap drone UAVcast masih perlu membenarkan komputer ini.",
+  "saveNote_other": "Menyimpan {{count}} pautan. Kunci dan kata laluan tidak pernah disimpan; setiap drone {{brand}} masih perlu membenarkan komputer ini.",
   "saved_other": "Disimpan \"{{name}}\" ({{count}} pautan)",
   "linkCount_other": "{{count}} pautan",
   "open": "Buka",

@@ -67,6 +67,7 @@ import { SourceName } from "./SourceName";
 import { POPOUT, WINDOW } from "../lib/popout";
 import { isSynthView, SYNTH_VIEW, useSynth } from "../lib/synthView";
 import { revealSetting } from "../lib/settingsIndex";
+import { linkCameraBrand } from "../lib/uavlink";
 
 /** The format a capture device is asked for: its best up to 1080p30, or a fixed one. */
 function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
@@ -234,7 +235,7 @@ export function VideoMenu() {
         {s.videoSources.map((v) => (
           <Item key={v.url} icon={shown.includes(v.url) ? Check : Circle} onClick={() => pick(v.url)}>
             <SourceName url={v.url} className="text-[11.5px]" />
-            <span className="ms-auto ps-2 text-[10px] text-dim shrink-0">{t(`video.kind.${v.kind}`)}</span>
+            <span className="ms-auto ps-2 text-[10px] text-dim shrink-0">{v.kind === "uavcast" ? linkCameraBrand(v.url) : t(`video.kind.${v.kind}`)}</span>
             <AddBtn hidden={shown.includes(v.url) || full || !on} onClick={() => (addVideoTile(v.url), close())} />
           </Item>
         ))}
