@@ -64,7 +64,7 @@ export function MessagesSection() {
         {seg(p.textSize, SIZES, (v) => v.toUpperCase(), (v) => p.set({ textSize: v }))}
       </Row>
       <Row label={t("messages.settingsPane.popupFrom")} help={t("messages.settingsPane.popupFromHelp")}>
-        {seg<PopupFrom>(p.popupFrom, ["info", "warning", "critical"], level, (v) => p.set({ popupFrom: v }))}
+        {seg<PopupFrom>(p.popupFrom, ["info", "warning", "critical", "off"], level, (v) => p.set({ popupFrom: v }))}
       </Row>
       <Row label={t("messages.settingsPane.autopilotFrom")} help={t("messages.settingsPane.autopilotFromHelp")}>
         {seg<PopupFrom>(p.autopilotPopupFrom, ["info", "warning", "critical", "off"], level, (v) => p.set({ autopilotPopupFrom: v }))}

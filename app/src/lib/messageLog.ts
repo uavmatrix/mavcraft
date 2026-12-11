@@ -21,8 +21,10 @@ export interface Silence {
   until: number;
   /** Also ends when that vehicle disarms ("this flight"). */
   flight?: boolean;
-  /** A safety alarm (failsafe, critical severity): short silences only. */
+  /** A safety alarm (failsafe, emergency severity): short silences only while armed. */
   safety?: boolean;
+  /** Silenced while its vehicle was disarmed: ends when it arms (safety alarms). */
+  untilArmed?: boolean;
 }
 
 export const MESSAGE_DEFAULTS = {

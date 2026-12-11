@@ -509,14 +509,14 @@ fn mav_fields(state: State<'_, AppState>) -> Vec<mavcraft_core::livefields::MsgF
 }
 
 /// Capture every value of these `MESSAGE.field` keys for the tuning graph
-/// (empty stops), and ask the vehicle for attitude and PID_TUNING at `hz`
-/// while it runs.
+/// (empty stops), and ask the vehicle for those messages (plus attitude and
+/// PID_TUNING) at `hz` while it runs.
 #[tauri::command]
 fn scope_watch(state: State<'_, AppState>, keys: Vec<String>, hz: Option<f32>) {
     state.gcs.scope_watch(&keys);
     state
         .gcs
-        .scope_rates(if keys.is_empty() { None } else { hz });
+        .scope_rates(&keys, if keys.is_empty() { None } else { hz });
 }
 
 /// Samples captured since the last call.

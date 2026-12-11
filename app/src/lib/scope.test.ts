@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   envelope,
   feed,
+  gapLimit,
   pidMaskBit,
   presetsFor,
   Ring,
@@ -10,6 +11,21 @@ import {
 import { colourSlots } from "../components/TuneGraph";
 
 describe("Ring", () => {
+  it("measures a stream's own interval, ignoring one late sample", () => {
+    const r = new Ring(100);
+    expect(r.interval()).toBeUndefined();
+    // About 1 Hz with jitter, and one sample 1.6 s late.
+    [0, 1.02, 1.98, 3.6, 4.6, 5.61, 6.6].forEach((t) => r.push(t, 1));
+    expect(r.interval()).toBeCloseTo(1, 1);
+    // A 1 Hz stream with jitter stays one line; a 3 s dropout breaks it.
+    const gap = gapLimit(r.interval());
+    expect(1.6).toBeLessThan(gap);
+    expect(3.5).toBeGreaterThan(gap);
+    // Fast streams keep the one-second break.
+    expect(gapLimit(0.04)).toBe(1);
+    expect(gapLimit(undefined)).toBe(1);
+  });
+
   it("keeps the newest samples in order", () => {
     const r = new Ring(4);
     for (let i = 0; i < 6; i++) r.push(i, i * 10);

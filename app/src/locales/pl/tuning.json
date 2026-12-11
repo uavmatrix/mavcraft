@@ -242,6 +242,8 @@
     "maskOn": "Włącz",
     "rms": "Błąd śledzenia {{value}} {{unit}} RMS",
     "rmsHelp": "Jak daleko wartość rzeczywista odbiegała od celu w widocznym oknie",
+    "seenHelp": "Próbki na sekundę wysyłane przez pojazd",
+    "slow": "{{msg}} przychodzi z częstotliwością {{hz}}, choć poproszono o {{want}}. Kontroler lotu nie wysyła go szybciej, więc linia ma mniej punktów.",
     "hint": "Przewijaj, aby przybliżać czas, przeciągnij, aby cofnąć widok, kliknij dwukrotnie, aby wrócić na żywo. Kliknij nazwę, aby ukryć jej linię."
   }
 }

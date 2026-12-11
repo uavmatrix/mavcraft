@@ -13,6 +13,7 @@
 import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { inTauri } from "../lib/core";
 import { startFlightBridge } from "../lib/flight";
+import { watchArmed } from "../lib/armedWatch";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { overlayOpen } from "../lib/windowBridge";
@@ -34,6 +35,8 @@ import { VideoMenu } from "./VideoMenu";
 export function SharedOverlays() {
   // Balloon and rocket flights: the HUD, gadgets and map of every window use them.
   useEffect(() => startFlightBridge(), []);
+  // Armed state for safety alarms (pop up with pop-ups off, short silences only) in this window too.
+  useEffect(() => watchArmed(), []);
   return (
     <>
       <VideoMenu />

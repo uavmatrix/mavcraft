@@ -234,6 +234,8 @@
     "maskOn": "Kytke se päälle",
     "rms": "Seurantavirhe {{value}} {{unit}} RMS",
     "rmsHelp": "Kuinka kaukana todellinen arvo oli tavoitteestaan näkyvällä ikkunalla",
+    "seenHelp": "Näytteitä sekunnissa, jotka ajoneuvo lähettää",
+    "slow": "{{msg}} saapuu tahdilla {{hz}}, vaikka pyydettiin {{want}}. Lennonohjain ei lähetä sitä nopeammin, joten viivassa on vähemmän pisteitä.",
     "hint": "Vieritä zoomataksesi aikaa, vedä katsoaksesi taaksepäin, kaksoisnapsauta siirtyäksesi reaaliaikaan. Napsauta nimeä piilottaaksesi sen viivan."
   }
 }

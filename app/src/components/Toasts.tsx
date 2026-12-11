@@ -56,7 +56,7 @@ export function Toasts() {
             title={linked ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
             role={linked ? "button" : undefined}
             onClick={linked ? () => open(x.id, x.item!) : undefined}
-            onContextMenu={(e) => openSilenceMenu(e, { text: x.raw, sysid: x.sysid, severity: x.severity })}
+            onContextMenu={(e) => openSilenceMenu(e, { text: x.raw, sysid: x.sysid, severity: x.severity, autopilot: !!x.autopilot })}
           >
             <i className={`w-[0.5em] h-[0.5em] rounded-full shrink-0 ${DOT[x.kind]}`} />
             <span className="flex-1">{x.text}</span>

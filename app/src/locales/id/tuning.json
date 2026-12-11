@@ -234,6 +234,8 @@
     "maskOn": "Nyalakan",
     "rms": "Galat pelacakan {{value}} {{unit}} RMS",
     "rmsHelp": "Seberapa jauh nilai aktual dari targetnya selama jendela yang terlihat",
+    "seenHelp": "Sampel per detik yang dikirim kendaraan",
+    "slow": "{{msg}} datang pada {{hz}}, padahal diminta {{want}}. Flight controller tidak mengirimnya lebih cepat, jadi garisnya punya lebih sedikit titik.",
     "hint": "Gulir untuk zoom waktu, seret untuk melihat ke belakang, klik dua kali untuk kembali langsung. Klik nama untuk menyembunyikan garisnya."
   }
 }

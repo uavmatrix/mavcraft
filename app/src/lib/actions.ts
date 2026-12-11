@@ -95,7 +95,7 @@ export function popAutopilot(m: StatusText) {
   if (isMuted(text)) return;
   const kind = m.severity <= 3 ? "error" : m.severity === 4 ? "warn" : "info";
   const it = logItemFor(m);
-  s.toast(kind, m.text, { item: it?.id, popupFrom: useMessagePrefs.getState().autopilotPopupFrom, raw: text, sysid: it?.sysid ?? m.from?.sysid ?? null, severity: m.severity });
+  s.toast(kind, m.text, { item: it?.id, source: "autopilot", popupFrom: useMessagePrefs.getState().autopilotPopupFrom, raw: text, sysid: it?.sysid ?? m.from?.sysid ?? null, severity: m.severity });
 }
 
 let profileTurn = 0;

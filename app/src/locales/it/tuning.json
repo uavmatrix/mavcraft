@@ -234,6 +234,8 @@
     "maskOn": "Attivalo",
     "rms": "Errore di inseguimento {{value}} {{unit}} RMS",
     "rmsHelp": "Quanto il valore effettivo si è discostato dall'obiettivo nella finestra visibile",
+    "seenHelp": "Campioni al secondo inviati dal veicolo",
+    "slow": "{{msg}} arriva a {{hz}}, anche se sono stati chiesti {{want}}. Il controllore di volo non lo invia più velocemente, quindi la linea ha meno punti.",
     "hint": "Scorri per ingrandire il tempo, trascina per guardare indietro, doppio clic per tornare in tempo reale. Clicca su un nome per nascondere la sua linea."
   }
 }
