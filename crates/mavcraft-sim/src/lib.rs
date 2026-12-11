@@ -1212,20 +1212,22 @@ fn tx_loop(
                 ));
             }
             prev_rate = rate;
+            let hdg = (v.yaw.to_degrees() + 360.0) % 360.0;
+            // Position every tick (25 Hz, about what the ground station asks
+            // of ArduPilot): at 5 Hz views that move with the vehicle stepped.
+            out.push(MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                time_boot_ms: boot_ms,
+                lat: (v.lat * 1e7) as i32,
+                lon: (v.lon * 1e7) as i32,
+                alt: ((v.home.2 + v.alt) * 1000.0) as i32,
+                relative_alt: (v.alt * 1000.0) as i32,
+                vx: (v.vn * 100.0) as i16,
+                vy: (v.ve * 100.0) as i16,
+                vz: (v.vd * 100.0) as i16,
+                hdg: (hdg * 100.0) as u16,
+            }));
             if tick % 5 == 0 {
                 let gs = (v.vn * v.vn + v.ve * v.ve).sqrt();
-                let hdg = (v.yaw.to_degrees() + 360.0) % 360.0;
-                out.push(MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
-                    time_boot_ms: boot_ms,
-                    lat: (v.lat * 1e7) as i32,
-                    lon: (v.lon * 1e7) as i32,
-                    alt: ((v.home.2 + v.alt) * 1000.0) as i32,
-                    relative_alt: (v.alt * 1000.0) as i32,
-                    vx: (v.vn * 100.0) as i16,
-                    vy: (v.ve * 100.0) as i16,
-                    vz: (v.vd * 100.0) as i16,
-                    hdg: (hdg * 100.0) as u16,
-                }));
                 // Standard atmosphere at the vehicle's height above sea level.
                 let amsl = v.home.2 + v.alt;
                 out.push(MavMessage::SCALED_PRESSURE(SCALED_PRESSURE_DATA {
