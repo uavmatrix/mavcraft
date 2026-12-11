@@ -4870,5 +4870,9 @@
     "muted_other": "{{count}} muted",
     "rules_one": "{{count}} rule",
     "rules_other": "{{count}} rules"
+  },
+  "foreignBoard": {
+    "lead": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way. These of its own parameters look like they belong here. Check the flight controller's manual before changing them.",
+    "leadNone": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way, and none of its own parameters look like they belong here. Use Show all parameters, or the flight controller maker's own tool."
   }
 }
