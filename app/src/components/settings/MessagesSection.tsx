@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { Row, SectionTitle } from "../ParamControls";
 import { MESSAGE_DEFAULTS, setMuted, useMessagePrefs, type PopupFrom, type TextSize, type ToastPos } from "../../lib/messageLog";
 import { useApp } from "../../lib/store";
+import { vehicleName } from "../../lib/fleet";
+import { leftText, unsilence, unsilenceAll, useSilences } from "../../lib/silence";
 
 const POSITIONS: ToastPos[] = ["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"];
 const SIZES: TextSize[] = ["s", "m", "l", "xl"];
@@ -38,6 +40,7 @@ export function MessagesSection() {
   const { t } = useTranslation();
   const p = useMessagePrefs();
   const level = (v: PopupFrom) => t(`messages.settingsPane.from.${v}`);
+  const { list: silences, now } = useSilences();
   return (
     <div>
       <SectionTitle>{t("messages.settingsPane.popups")}</SectionTitle>
@@ -92,6 +95,26 @@ export function MessagesSection() {
       <Row label={t("messages.settingsPane.active")} help={t("messages.settingsPane.activeHelp")}>
         {seg(p.showActive, [true, false], (v) => t(v ? "common.on" : "common.off"), (v) => p.set({ showActive: v }))}
       </Row>
+      <SectionTitle>{t("silence.title")}</SectionTitle>
+      {silences.length === 0 && <p className="px-3 pb-2 text-[10.5px] text-dim">{t("silence.none")}</p>}
+      {silences.map((x) => (
+        <Row
+          key={`${x.sysid ?? "*"}|${x.text}`}
+          label={x.text}
+          help={`${x.sysid !== null ? vehicleName(x.sysid) : t("silence.allVehicles")} · ${x.flight ? t("silence.untilDisarmed") : t("silence.left", { left: leftText(x.until - now) })}`}
+        >
+          <button className="btn h-6 text-xs px-2" onClick={() => unsilence(x)}>
+            {t("silence.unsilence")}
+          </button>
+        </Row>
+      ))}
+      {silences.length > 1 && (
+        <div className="px-3 pb-2">
+          <button className="btn btn-ghost w-full text-muted" onClick={unsilenceAll}>
+            {t("silence.unsilenceAll")}
+          </button>
+        </div>
+      )}
       <SectionTitle>{t("messages.settingsPane.muted")}</SectionTitle>
       {p.muted.length === 0 && <p className="px-3 pb-2 text-[10.5px] text-dim">{t("messages.settingsPane.mutedNone")}</p>}
       {p.muted.map((m) => (
@@ -102,7 +125,7 @@ export function MessagesSection() {
         </Row>
       ))}
       <div className="px-3 py-2">
-        <button className="btn btn-ghost w-full text-muted" onClick={() => p.set({ ...MESSAGE_DEFAULTS, muted: p.muted })}>
+        <button className="btn btn-ghost w-full text-muted" onClick={() => p.set({ ...MESSAGE_DEFAULTS, muted: p.muted, silenced: p.silenced })}>
           {t("messages.settingsPane.reset")}
         </button>
       </div>

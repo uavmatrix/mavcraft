@@ -25,6 +25,7 @@ import { FleetOverlays } from "./FleetDialogs";
 import { HudEditor } from "./HudEditor";
 import { MapOverlays } from "./MapMenu";
 import { PageMenu } from "./PageMenu";
+import { SilenceMenu } from "./SilenceMenu";
 import { SendersWarning } from "./SendersWarning";
 import { Toasts } from "./Toasts";
 import { VideoMenu } from "./VideoMenu";
@@ -42,6 +43,7 @@ export function SharedOverlays() {
       <FleetOverlays />
       <MapOverlays />
       <PageMenu />
+      <SilenceMenu />
       <CommandPalette />
       <ConfirmDialog />
       <Toasts />

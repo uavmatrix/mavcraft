@@ -57,6 +57,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "messages.settingsPane.panel",
       "messages.settingsPane.group",
       "messages.settingsPane.active",
+      "silence.title",
       "messages.settingsPane.muted",
     ],
     {
@@ -64,6 +65,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "messages.settingsPane.position": "toast location corner",
       "messages.settingsPane.textSize": "font larger bigger",
       "messages.settingsPane.group": "repeat duplicate dedupe count",
+      "silence.title": "silence snooze mute alarm for minutes unsilence",
       "messages.settingsPane.muted": "mute hide ignore",
     },
   ),

@@ -7,6 +7,7 @@ import { useMessageLog, useMessagePrefs, type TextSize, type ToastPos } from "..
 import { POPOUT } from "../lib/popout";
 import { goView } from "../lib/calCancel";
 import { useLogHeight } from "./Messages";
+import { openSilenceMenu } from "./SilenceMenu";
 
 const TONE = { info: "border-line", ok: "border-ok/60", warn: "border-warn/70", error: "border-bad/70" };
 const DOT = { info: "bg-dim", ok: "bg-ok", warn: "bg-warn", error: "bg-bad" };
@@ -52,9 +53,10 @@ export function Toasts() {
           <div
             key={x.id}
             className={`pointer-events-auto flex items-center gap-2 max-w-[min(560px,80vw)] bg-panel border ${TONE[x.kind]} rounded-lg px-3 py-1.5 shadow-xl ${linked ? "cursor-pointer hover:bg-raised" : ""}`}
-            title={linked ? t("messages.openInMessages") : undefined}
+            title={linked ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
             role={linked ? "button" : undefined}
             onClick={linked ? () => open(x.id, x.item!) : undefined}
+            onContextMenu={(e) => openSilenceMenu(e, { text: x.raw, sysid: x.sysid, severity: x.severity })}
           >
             <i className={`w-[0.5em] h-[0.5em] rounded-full shrink-0 ${DOT[x.kind]}`} />
             <span className="flex-1">{x.text}</span>
