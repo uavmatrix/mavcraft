@@ -171,10 +171,16 @@ export function PlanView() {
   };
   // A mission file opened from Explorer/Finder (lib/openedFiles.ts).
   const pendingPlan = usePendingPlan((p) => p.path);
+  // Only the newest read is applied, and nothing after the view has gone.
+  const planRead = useRef(0);
+  useEffect(() => () => void (planRead.current = -1), []);
   useEffect(() => {
     if (!pendingPlan) return;
     usePendingPlan.setState({ path: null });
-    void run(core.planOpenPath(pendingPlan)).then((r) => r && apply(r));
+    const id = ++planRead.current;
+    void run(core.planOpenPath(pendingPlan)).then((r) => {
+      if (r && planRead.current === id) apply(r);
+    });
   }, [pendingPlan]);
   const apply = (r: Opened) => {
     if (r.kind === "shapes") return usePendingImport.setState({ pending: { name: r.name, features: r.features } });

@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { useLogs } from "./logs";
+import { anyArmedNow } from "./safety";
 import { useApp } from "./store";
 
 export type OpenedKind = "log" | "mission";
@@ -47,10 +48,12 @@ export function pickOpened(paths: string[]): { log: string | null; mission: stri
 /** A mission file waiting for the Plan view to load it. */
 export const usePendingPlan = create<{ path: string | null }>(() => ({ path: null }));
 
-/** In the air the app never leaves the view the pilot is on for a file opened outside it. */
+/**
+ * While any vehicle (fleet ones too) is armed, the app never leaves the view
+ * the pilot is on for a file opened outside it. A replayed log doesn't count.
+ */
 function flying(): boolean {
-  const s = useApp.getState();
-  return s.connected && !!s.t?.armed && !useLogs.getState().replay;
+  return anyArmedNow() && !useLogs.getState().replay;
 }
 
 export async function handleOpened(paths: string[]) {
@@ -80,9 +83,15 @@ let started = false;
 export async function startOpenedFiles() {
   if (started) return;
   started = true;
-  const drain = async () => {
-    const paths = await invoke<string[]>("opened_files_take").catch(() => [] as string[]);
-    if (paths.length) await handleOpened(paths);
+  // One drain at a time, in order: an older batch must not finish after a
+  // newer one and take the view or Log review back.
+  let queue: Promise<void> = Promise.resolve();
+  const drain = () => {
+    queue = queue.then(async () => {
+      const paths = await invoke<string[]>("opened_files_take").catch(() => [] as string[]);
+      if (paths.length) await handleOpened(paths).catch(() => {});
+    });
+    return queue;
   };
   await listen("opened-files", () => void drain());
   await drain();
