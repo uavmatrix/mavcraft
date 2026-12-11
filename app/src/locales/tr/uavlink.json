@@ -12,6 +12,7 @@
   "myId": "Bu bilgisayar:",
   "copyMyId": "Bu bilgisayarın Connect ID'sini kopyala",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}} doğrudan bağlantı ({{id}})",
   "state": {
     "reaching": "Araca ulaşılıyor…",
     "pending": "Onay bekleniyor",

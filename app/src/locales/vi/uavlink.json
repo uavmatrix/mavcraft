@@ -12,6 +12,7 @@
   "myId": "Máy tính này:",
   "copyMyId": "Sao chép Connect ID của máy tính này",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Liên kết trực tiếp {{brand}} ({{id}})",
   "state": {
     "reaching": "Đang kết nối tới phương tiện…",
     "pending": "Đang chờ phê duyệt",

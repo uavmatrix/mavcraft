@@ -12,6 +12,7 @@
   "myId": "Komputer ini:",
   "copyMyId": "Salin ID Sambungan komputer ini",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Pautan terus {{brand}} ({{id}})",
   "state": {
     "reaching": "Mencapai kenderaan…",
     "pending": "Menunggu kelulusan",

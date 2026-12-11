@@ -12,6 +12,7 @@
   "myId": "Este equipo:",
   "copyMyId": "Copiar el Connect ID de este equipo",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Enlace directo de {{brand}} ({{id}})",
   "state": {
     "reaching": "Buscando el vehículo…",
     "pending": "Esperando aprobación",

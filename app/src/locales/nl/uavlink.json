@@ -12,6 +12,7 @@
   "myId": "Deze computer:",
   "copyMyId": "Connect ID van deze computer kopiëren",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "{{brand}}-directe verbinding ({{id}})",
   "state": {
     "reaching": "Voertuig zoeken…",
     "pending": "Wacht op goedkeuring",

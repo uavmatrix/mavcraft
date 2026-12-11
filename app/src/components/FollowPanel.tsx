@@ -23,6 +23,7 @@ import {
   useFollowPrefs,
 } from "../lib/follow";
 import { useApp } from "../lib/store";
+import { linkLabel } from "../lib/linkLabel";
 
 const PLACEMENTS: Placement[] = ["above", "behind", "left", "right"];
 
@@ -376,7 +377,7 @@ function TrackerPopover({ sysid, x, y }: { sysid: number; x: number; y: number }
   const fix = ground.fix;
   const sameId = tr.target === tr.sysid;
   return (
-    <Popover x={x} y={y} onClose={close} width={320} title={<>{t("follow.tracker")} <span className="text-dim font-normal num text-[11px]">{t("follow.sys", { id: tr.sysid })}</span></>} sub={`${t(`follow.tstate.${st}`)} · ${tr.link}`}>
+    <Popover x={x} y={y} onClose={close} width={320} title={<>{t("follow.tracker")} <span className="text-dim font-normal num text-[11px]">{t("follow.sys", { id: tr.sysid })}</span></>} sub={`${t(`follow.tstate.${st}`)} · ${linkLabel(tr.link)}`}>
       <div className="flex items-center gap-3 mb-2.5">
         <Dial yaw={tr.yaw} want={tr.wantBearing} />
         <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">

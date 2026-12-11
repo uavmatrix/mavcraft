@@ -43,6 +43,8 @@
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   /* v4 sets `font: inherit` on form controls, which would pass the body's tabular digits on to them. */
   button, input, select, optgroup, textarea, ::file-selector-button { font-variant-numeric: normal; }
+  /* A long word (an address, an ID, a file path) wraps inside a dialog instead of running past its edge. */
+  [role="dialog"], [role="alertdialog"] { overflow-wrap: break-word; }
 }
 
 /* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */

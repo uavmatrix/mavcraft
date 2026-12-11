@@ -6,6 +6,7 @@ import i18n from "../i18n";
 import { core, onDemoEnded } from "./core";
 import { autoDetect, errorText, rememberLink } from "./actions";
 import { live, useApp } from "./store";
+import { linkLabel } from "./linkLabel";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
@@ -91,7 +92,7 @@ export function wireDemo() {
     if (e.error) s.toast("error", e.error);
     else {
       rememberLink(e.url);
-      s.toast("ok", i18n.t("demo.endedByVehicle", { url: e.url }));
+      s.toast("ok", i18n.t("demo.endedByVehicle", { url: linkLabel(e.url) }));
     }
   });
 }

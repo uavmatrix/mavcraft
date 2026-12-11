@@ -12,6 +12,7 @@
   "myId": "Cet ordinateur :",
   "copyMyId": "Copier l'ID de connexion de cet ordinateur",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Liaison directe {{brand}} ({{id}})",
   "state": {
     "reaching": "Connexion au véhicule…",
     "pending": "En attente d'approbation",

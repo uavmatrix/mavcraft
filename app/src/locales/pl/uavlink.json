@@ -12,6 +12,7 @@
   "myId": "Ten komputer:",
   "copyMyId": "Kopiuj Connect ID tego komputera",
   "label": "{{brand}} · {{name}}",
+  "unnamed": "Bezpośrednie łącze {{brand}} ({{id}})",
   "state": {
     "reaching": "Łączenie z pojazdem…",
     "pending": "Czeka na zgodę",
