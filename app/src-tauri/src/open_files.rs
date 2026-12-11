@@ -55,6 +55,7 @@ pub fn open(app: &AppHandle, files: Vec<String>) {
     if let Some(state) = app.try_state::<OpenedFiles>() {
         state.0.lock().unwrap().extend(files);
     }
+    #[cfg(desktop)]
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.unminimize();
         let _ = main.set_focus();
