@@ -37,6 +37,9 @@ export const useSavedFleets = definePrefs("fleets", {
 });
 
 /** A replay of a recorded log, not a live link. */
+/** Links of simulators the app started (lib/sitl.ts); kept out of "last time". */
+export const simLinks = new Set<string>();
+
 export const isReplayLink = (url: string) => url.startsWith("replay:");
 
 const LINK_RE = /^(udp|udpin|udpout|tcp|tcpout|serial):\S+:\d{1,7}$|^udp:\d{1,5}$/;
@@ -84,6 +87,8 @@ export function holdOpenLinks(on: boolean) {
 
 /** Keep the links open now as the ones to reopen next start. Called whenever the core's list changes. */
 export function noteOpenLinks(links: string[], connected: boolean, demo: boolean) {
+  // Simulators are gone after a restart: never reopen their links.
+  links = links.filter((u) => !simLinks.has(u));
   if (restoring || demo || !connected || links.length === 0) return;
   // A replay stands in for the live links only for a while: they stay "last time".
   if (links.some(isReplayLink)) return;

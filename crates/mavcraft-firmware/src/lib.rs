@@ -17,6 +17,7 @@ pub mod dfu;
 pub mod flash_image;
 pub mod image;
 pub mod manifest;
+pub mod sitl;
 
 pub use bootloader::{find_bootloader, BoardInfo, Stage};
 pub use image::FirmwareImage;
@@ -54,6 +55,10 @@ pub enum Error {
     DfuAccess(String),
     #[error("i/o: {0}")]
     Io(String),
+    #[error("{0}")]
+    Unsupported(String),
+    #[error("simulator: {0}")]
+    Sitl(String),
 }
 
 impl From<std::io::Error> for Error {

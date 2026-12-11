@@ -45,6 +45,7 @@ mod review;
 mod rtk;
 mod shell;
 mod sik;
+mod sitl;
 mod terrain;
 mod tools;
 mod uavlink;
@@ -1864,6 +1865,7 @@ pub fn run() {
         .manage(open_files::OpenedFiles::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
+        .manage(sitl::SitlState::default())
         .manage(cot::CotState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
@@ -2400,6 +2402,13 @@ pub fn run() {
             joystick::joy_disable,
             joystick::joy_virtual,
             joystick::joy_virtual_enable,
+            sitl::sitl_info,
+            sitl::sitl_list,
+            sitl::sitl_output,
+            sitl::sitl_start,
+            sitl::sitl_stop,
+            sitl::sitl_restart,
+            sitl::sitl_pick_binary,
             open_files::opened_files_take,
             open_files::open_default_apps_settings,
             plan_open_path,
@@ -2410,6 +2419,7 @@ pub fn run() {
             // A downloaded update installs as the app quits and applies on next launch.
             tauri::RunEvent::Exit => {
                 joystick::shutdown(app);
+                sitl::shutdown(app);
                 updates::install_on_exit(app);
             }
             // macOS hands files opened in Finder to the running app, not on the command line.

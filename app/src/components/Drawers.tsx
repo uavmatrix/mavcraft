@@ -18,6 +18,7 @@ import { usePlanDockH } from "../lib/planDock";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
 import { LinkDrawer } from "./LinkDrawer";
+import { SimDrawer } from "./SimDrawer";
 import { OutputsDrawer } from "./OutputsDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
@@ -302,6 +303,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         <DrawerIssues id={drawer} />
         <FoldScope.Provider value={folds ? drawer : null}>
         {drawer === "link" && <LinkDrawer />}
+        {drawer === "sim" && <SimDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
         {drawer === "outputs" && <OutputsDrawer />}
         {drawer === "preflight" && <PreflightDrawer />}

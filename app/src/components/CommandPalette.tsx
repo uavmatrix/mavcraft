@@ -810,7 +810,7 @@ function buildItems(
   (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) => out.push({ id: `view.${v}`, group: "views", label: t(`nav.${v}`), keywords: "go view page", run: go(v) }));
 
   // Settings: each drawer, and each setting in it (opens the drawer at that row).
-  (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "map", "status", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
+  (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "sim", "map", "status", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
     out.push({ id: `drawer.${d}`, group: "settings", label: t(`drawer.${d}`), crumb: t("palette.drawer"), keywords: t(`palette.kw.${d}`, { defaultValue: "" }), run: drawer(d) }),
   );
   for (const e of SETTINGS_INDEX) {

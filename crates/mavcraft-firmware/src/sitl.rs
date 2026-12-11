@@ -1,0 +1,1243 @@
+//! ArduPilot SITL (software in the loop): the real autopilot code built for a
+//! PC, flying a simulated airframe. The simulator page downloads the official
+//! build for this computer, starts one or more instances and the app connects
+//! to them over TCP.
+//!
+//! Where the builds come from:
+//! - Windows: `firmware.ardupilot.org/Tools/MissionPlanner/sitl/` publishes
+//!   Cygwin builds (`ArduCopter.elf` and so on, run as `.exe` next to the
+//!   Cygwin DLLs). The folder itself is the development build; `Beta/`,
+//!   `CopterStable/`, `PlaneStable/` and `RoverStable/` hold the others.
+//! - Linux: the firmware manifest lists `SITL_x86_64_linux_gnu` and
+//!   `SITL_arm_linux_gnueabihf` builds per vehicle and release.
+//! - macOS: nothing prebuilt. A SITL the user built (`./waf copter`) can be
+//!   picked as a custom binary.
+//!
+//! The frame defaults (`--defaults`) are ArduPilot's own SITL parameter files
+//! from `Tools/autotest`, bundled under `sitl-defaults/` (GPLv3, like ArduPilot).
+
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader, Read};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime};
+
+use serde::{Deserialize, Serialize};
+
+use crate::manifest::{download, Channel};
+use crate::Error;
+
+/// The program a frame runs.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "lowercase")]
+pub enum SimProgram {
+    Copter,
+    Heli,
+    Plane,
+    Rover,
+    Sub,
+}
+
+impl SimProgram {
+    /// Name of the Windows (Cygwin) build, without extension.
+    fn windows_name(self) -> Option<&'static str> {
+        match self {
+            SimProgram::Copter => Some("ArduCopter"),
+            SimProgram::Heli => Some("ArduHeli"),
+            SimProgram::Plane => Some("ArduPlane"),
+            SimProgram::Rover => Some("ArduRover"),
+            SimProgram::Sub => None,
+        }
+    }
+
+    /// Folder under the Windows SITL root for a stable build.
+    fn windows_stable_dir(self) -> &'static str {
+        match self {
+            SimProgram::Plane => "PlaneStable/",
+            SimProgram::Rover => "RoverStable/",
+            _ => "CopterStable/",
+        }
+    }
+
+    /// The manifest's `vehicletype` and `mav-type` for this program.
+    fn manifest_kind(self) -> (&'static str, &'static str) {
+        match self {
+            SimProgram::Copter => ("Copter", "Copter"),
+            SimProgram::Heli => ("Copter", "HELICOPTER"),
+            SimProgram::Plane => ("Plane", "FIXED_WING"),
+            SimProgram::Rover => ("Rover", "GROUND_ROVER"),
+            SimProgram::Sub => ("Sub", "SUBMARINE"),
+        }
+    }
+
+    fn file_name(self) -> &'static str {
+        match self {
+            SimProgram::Copter => "arducopter",
+            SimProgram::Heli => "arducopter-heli",
+            SimProgram::Plane => "arduplane",
+            SimProgram::Rover => "ardurover",
+            SimProgram::Sub => "ardusub",
+        }
+    }
+}
+
+/// A group of frames, as the picker shows them.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SimClass {
+    Multirotor,
+    Plane,
+    Vtol,
+    Heli,
+    Rover,
+    Sub,
+}
+
+/// One airframe SITL can fly.
+#[derive(Debug, Clone, Serialize)]
+pub struct SimFrame {
+    /// The SITL model (`-M`), also the id.
+    pub model: &'static str,
+    pub class: SimClass,
+    pub program: SimProgram,
+    #[serde(skip)]
+    defaults: &'static [&'static str],
+}
+
+macro_rules! parm {
+    ($($name:literal),* $(,)?) => {
+        &[$($name),*]
+    };
+}
+
+/// The airframes offered, first of each class is its default. Defaults files
+/// follow ArduPilot's `Tools/autotest/pysim/vehicleinfo`.
+pub const FRAMES: &[SimFrame] = &[
+    f(
+        "quad",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm"),
+    ),
+    f(
+        "X",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-X.parm"),
+    ),
+    f(
+        "hexa",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-hexa.parm"),
+    ),
+    f(
+        "hexax",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-hexa.parm", "copter-X.parm"),
+    ),
+    f(
+        "octa",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-octa.parm"),
+    ),
+    f(
+        "octa-quad",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-octaquad.parm"),
+    ),
+    f(
+        "y6",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-y6.parm"),
+    ),
+    f(
+        "tri",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-tri.parm"),
+    ),
+    f(
+        "deca",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter.parm", "copter-deca.parm"),
+    ),
+    f(
+        "singlecopter",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter-single.parm"),
+    ),
+    f(
+        "coaxcopter",
+        SimClass::Multirotor,
+        SimProgram::Copter,
+        parm!("copter-single.parm", "copter-coax.parm"),
+    ),
+    f(
+        "plane",
+        SimClass::Plane,
+        SimProgram::Plane,
+        parm!("plane.parm"),
+    ),
+    f(
+        "plane-elevon",
+        SimClass::Plane,
+        SimProgram::Plane,
+        parm!("plane.parm", "plane-elevons.parm"),
+    ),
+    f(
+        "plane-vtail",
+        SimClass::Plane,
+        SimProgram::Plane,
+        parm!("plane.parm", "plane-vtail.parm"),
+    ),
+    f(
+        "plane-jet",
+        SimClass::Plane,
+        SimProgram::Plane,
+        parm!("plane.parm", "plane-jet.parm"),
+    ),
+    f(
+        "glider",
+        SimClass::Plane,
+        SimProgram::Plane,
+        parm!("glider.parm"),
+    ),
+    f(
+        "quadplane",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("quadplane.parm"),
+    ),
+    f(
+        "quadplane-tilt",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("quadplane.parm", "quadplane-tilt.parm"),
+    ),
+    f(
+        "quadplane-tri",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("quadplane.parm", "quadplane-tri.parm"),
+    ),
+    f(
+        "quadplane-tilttri",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("quadplane.parm", "quadplane-tilttri.parm"),
+    ),
+    f(
+        "plane-tailsitter",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("plane-tailsitter.parm"),
+    ),
+    f(
+        "quadplane-copter_tailsitter",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("quadplane.parm", "quadplane-copter_tailsitter.parm"),
+    ),
+    f(
+        "firefly",
+        SimClass::Vtol,
+        SimProgram::Plane,
+        parm!("quadplane.parm", "firefly.parm"),
+    ),
+    f(
+        "heli",
+        SimClass::Heli,
+        SimProgram::Heli,
+        parm!("copter-heli.parm"),
+    ),
+    f(
+        "heli-dual",
+        SimClass::Heli,
+        SimProgram::Heli,
+        parm!("copter-heli.parm", "copter-heli-dual.parm"),
+    ),
+    f(
+        "rover",
+        SimClass::Rover,
+        SimProgram::Rover,
+        parm!("rover.parm"),
+    ),
+    f(
+        "rover-skid",
+        SimClass::Rover,
+        SimProgram::Rover,
+        parm!("rover.parm", "rover-skid.parm"),
+    ),
+    f(
+        "motorboat",
+        SimClass::Rover,
+        SimProgram::Rover,
+        parm!("rover.parm", "motorboat.parm"),
+    ),
+    f(
+        "sailboat",
+        SimClass::Rover,
+        SimProgram::Rover,
+        parm!("rover.parm", "sailboat.parm"),
+    ),
+    f(
+        "balancebot",
+        SimClass::Rover,
+        SimProgram::Rover,
+        parm!("rover.parm", "rover-skid.parm", "balancebot.parm"),
+    ),
+    f(
+        "vectored",
+        SimClass::Sub,
+        SimProgram::Sub,
+        parm!("sub.parm"),
+    ),
+    f(
+        "vectored_6dof",
+        SimClass::Sub,
+        SimProgram::Sub,
+        parm!("sub-6dof.parm"),
+    ),
+];
+
+const fn f(
+    model: &'static str,
+    class: SimClass,
+    program: SimProgram,
+    defaults: &'static [&'static str],
+) -> SimFrame {
+    SimFrame {
+        model,
+        class,
+        program,
+        defaults,
+    }
+}
+
+pub fn frame(model: &str) -> Option<&'static SimFrame> {
+    FRAMES.iter().find(|f| f.model == model)
+}
+
+fn bundled_parm(name: &str) -> Option<&'static str> {
+    macro_rules! files {
+        ($($n:literal),* $(,)?) => {
+            match name {
+                $($n => Some(include_str!(concat!("../sitl-defaults/", $n))),)*
+                _ => None,
+            }
+        };
+    }
+    files!(
+        "copter.parm",
+        "copter-X.parm",
+        "copter-hexa.parm",
+        "copter-octa.parm",
+        "copter-octaquad.parm",
+        "copter-y6.parm",
+        "copter-tri.parm",
+        "copter-deca.parm",
+        "copter-single.parm",
+        "copter-coax.parm",
+        "copter-heli.parm",
+        "copter-heli-dual.parm",
+        "plane.parm",
+        "plane-elevons.parm",
+        "plane-vtail.parm",
+        "plane-jet.parm",
+        "glider.parm",
+        "quadplane.parm",
+        "quadplane-tilt.parm",
+        "quadplane-tri.parm",
+        "quadplane-tilttri.parm",
+        "plane-tailsitter.parm",
+        "quadplane-copter_tailsitter.parm",
+        "firefly.parm",
+        "rover.parm",
+        "rover-skid.parm",
+        "motorboat.parm",
+        "sailboat.parm",
+        "balancebot.parm",
+        "sub.parm",
+        "sub-6dof.parm",
+    )
+}
+
+/// The defaults file for one instance: the frame's files in order, then the
+/// instance's MAVLink system id (both the 4.6 and 4.7 names; the unknown one
+/// is ignored).
+pub fn defaults_text(frame: &SimFrame, sysid: u8) -> String {
+    let mut s = String::new();
+    for name in frame.defaults {
+        if let Some(t) = bundled_parm(name) {
+            s.push_str(t);
+            if !s.ends_with('\n') {
+                s.push('\n');
+            }
+        }
+    }
+    s.push_str(&format!("SYSID_THISMAV {sysid}\nMAV_SYSID {sysid}\n"));
+    s
+}
+
+// ------------------------------------------------------------------ hosts
+
+/// What this computer can download.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Host {
+    Windows,
+    LinuxX64,
+    LinuxArm,
+    /// macOS and anything else: a custom binary only.
+    Other,
+}
+
+impl Host {
+    pub fn current() -> Host {
+        if cfg!(target_os = "windows") {
+            Host::Windows
+        } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+            Host::LinuxX64
+        } else if cfg!(all(
+            target_os = "linux",
+            any(target_arch = "arm", target_arch = "aarch64")
+        )) {
+            Host::LinuxArm
+        } else {
+            Host::Other
+        }
+    }
+
+    /// Programs there is a prebuilt download for.
+    pub fn programs(self) -> &'static [SimProgram] {
+        use SimProgram::*;
+        match self {
+            Host::Windows => &[Copter, Heli, Plane, Rover],
+            Host::LinuxX64 | Host::LinuxArm => &[Copter, Heli, Plane, Rover, Sub],
+            Host::Other => &[],
+        }
+    }
+
+    fn manifest_platform(self) -> Option<&'static str> {
+        match self {
+            Host::LinuxX64 => Some("SITL_x86_64_linux_gnu"),
+            Host::LinuxArm => Some("SITL_arm_linux_gnueabihf"),
+            _ => None,
+        }
+    }
+}
+
+pub const WINDOWS_SITL: &str = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/";
+const CYGWIN_DLLS: &[&str] = &[
+    "cygatomic-1.dll",
+    "cyggcc_s-1.dll",
+    "cyggcc_s-seh-1.dll",
+    "cyggomp-1.dll",
+    "cygiconv-2.dll",
+    "cygintl-8.dll",
+    "cygquadmath-0.dll",
+    "cygssp-0.dll",
+    "cygstdc++-6.dll",
+    "cygwin1.dll",
+];
+
+/// The Windows build URL for a program and channel.
+pub fn windows_url(program: SimProgram, channel: Channel) -> Option<String> {
+    let name = program.windows_name()?;
+    let dir = match channel {
+        Channel::Dev => "",
+        Channel::Beta => "Beta/",
+        Channel::Stable => program.windows_stable_dir(),
+    };
+    Some(format!("{WINDOWS_SITL}{dir}{name}.elf"))
+}
+
+/// A SITL build in the manifest.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct SitlBuild {
+    pub program: SimProgram,
+    pub channel: Channel,
+    pub version: String,
+    pub url: String,
+}
+
+#[derive(Deserialize)]
+struct Manifest {
+    firmware: Vec<Entry>,
+}
+
+#[derive(Deserialize)]
+struct Entry {
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    platform: String,
+    #[serde(default)]
+    vehicletype: String,
+    #[serde(rename = "mav-type", default)]
+    mav_type: String,
+    #[serde(rename = "mav-firmware-version-type", default)]
+    version_type: String,
+    #[serde(rename = "mav-firmware-version", default)]
+    version: String,
+}
+
+/// The newest SITL build per program and channel for `platform` in the
+/// ArduPilot manifest JSON.
+pub fn parse_manifest(json: impl Read, platform: &str) -> Result<Vec<SitlBuild>, Error> {
+    let m: Manifest =
+        serde_json::from_reader(json).map_err(|e| Error::Download(format!("bad manifest: {e}")))?;
+    let mut out: Vec<SitlBuild> = Vec::new();
+    for e in m.firmware {
+        if e.platform != platform || e.url.is_empty() {
+            continue;
+        }
+        let channel = match e.version_type.as_str() {
+            "OFFICIAL" => Channel::Stable,
+            "BETA" => Channel::Beta,
+            "DEV" => Channel::Dev,
+            _ => continue,
+        };
+        let Some(program) = [
+            SimProgram::Copter,
+            SimProgram::Heli,
+            SimProgram::Plane,
+            SimProgram::Rover,
+            SimProgram::Sub,
+        ]
+        .into_iter()
+        .find(|p| {
+            let (v, t) = p.manifest_kind();
+            // Copter builds name their frame (QUADROTOR, HEXAROTOR...) or
+            // "Copter"; only heli builds are HELICOPTER.
+            e.vehicletype == v
+                && match p {
+                    SimProgram::Copter => e.mav_type != "HELICOPTER",
+                    _ => e.mav_type == t || e.mav_type.is_empty(),
+                }
+        }) else {
+            continue;
+        };
+        let b = SitlBuild {
+            program,
+            channel,
+            version: e.version,
+            url: e.url,
+        };
+        match out
+            .iter_mut()
+            .find(|o| o.program == b.program && o.channel == b.channel)
+        {
+            Some(o) => {
+                if crate::manifest::version_cmp(&b.version, &o.version).is_gt() {
+                    *o = b;
+                }
+            }
+            None => out.push(b),
+        }
+    }
+    out.sort_by_key(|b| (b.program as u8, b.channel));
+    Ok(out)
+}
+
+/// Where a ready binary is and what it is.
+#[derive(Debug, Clone, Serialize)]
+pub struct Binary {
+    pub path: PathBuf,
+    /// The release, when the source says (Linux manifest).
+    pub version: Option<String>,
+}
+
+/// How long a downloaded development build is kept before it is fetched again.
+const DEV_MAX_AGE: Duration = Duration::from_secs(3 * 24 * 3600);
+/// Windows stable/beta builds have no version in the URL: refresh weekly.
+const RELEASE_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
+
+fn age(path: &Path) -> Option<Duration> {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| SystemTime::now().duration_since(t).ok())
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("part");
+    std::fs::write(&tmp, bytes)?;
+    std::fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+#[cfg(unix)]
+fn make_executable(path: &Path) -> Result<(), Error> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+    Ok(())
+}
+#[cfg(not(unix))]
+fn make_executable(_: &Path) -> Result<(), Error> {
+    Ok(())
+}
+
+/// Download (or reuse) the SITL build of `program` on `channel` for this
+/// computer, under `cache_dir`. `progress(stage, bytes, total)`.
+pub fn ensure_binary(
+    cache_dir: &Path,
+    program: SimProgram,
+    channel: Channel,
+    progress: &dyn Fn(&str, u64, u64),
+) -> Result<Binary, Error> {
+    let host = Host::current();
+    if !host.programs().contains(&program) {
+        return Err(Error::Unsupported(format!(
+            "no prebuilt ArduPilot SITL of {program:?} for this computer; pick a SITL you built yourself"
+        )));
+    }
+    let ch = match channel {
+        Channel::Stable => "stable",
+        Channel::Beta => "beta",
+        Channel::Dev => "dev",
+    };
+    if host == Host::Windows {
+        let url = windows_url(program, channel).expect("windows program");
+        let dir = cache_dir.join("sitl").join(format!("windows-{ch}"));
+        let exe = dir.join(format!("{}.exe", program.windows_name().unwrap_or("sitl")));
+        let max = if channel == Channel::Dev {
+            DEV_MAX_AGE
+        } else {
+            RELEASE_MAX_AGE
+        };
+        let stale = age(&exe).is_none_or(|a| a > max);
+        if stale {
+            let base = url.rsplit_once('/').map(|(b, _)| b).unwrap_or(WINDOWS_SITL);
+            let fetched = (|| -> Result<(), Error> {
+                for dll in CYGWIN_DLLS {
+                    let p = dir.join(dll);
+                    if age(&p).is_none_or(|a| a > max) {
+                        progress(dll, 0, 0);
+                        let bytes =
+                            download(&format!("{base}/{dll}"), &|n, t| progress(dll, n, t))?;
+                        write_atomic(&p, &bytes)?;
+                    }
+                }
+                let bytes = download(&url, &|n, t| progress("sitl", n, t))?;
+                write_atomic(&exe, &bytes)
+            })();
+            // Offline with an older copy: use it.
+            if let Err(e) = fetched {
+                if !exe.exists() {
+                    return Err(e);
+                }
+                log::warn!(target: "mavcraft::sitl", "SITL update failed, using the copy on disk: {e}");
+            }
+        }
+        return Ok(Binary {
+            path: exe,
+            version: None,
+        });
+    }
+    let platform = host.manifest_platform().expect("linux host");
+    let list_dir = cache_dir.join("sitl");
+    let builds = (|| -> Result<Vec<SitlBuild>, Error> {
+        let gz = crate::manifest::cached_manifest(cache_dir, &|n, t| progress("manifest", n, t))?;
+        let file = std::fs::File::open(gz)?;
+        parse_manifest(flate2::read::GzDecoder::new(file), platform)
+    })();
+    let builds = match builds {
+        Ok(b) => b,
+        Err(e) => {
+            // Offline: the newest copy of this program and channel on disk.
+            if let Some(b) = newest_on_disk(&list_dir, program, ch) {
+                log::warn!(target: "mavcraft::sitl", "manifest unavailable, using {}: {e}", b.path.display());
+                return Ok(b);
+            }
+            return Err(e);
+        }
+    };
+    let Some(b) = builds
+        .into_iter()
+        .find(|b| b.program == program && b.channel == channel)
+    else {
+        return Err(Error::Unsupported(format!(
+            "ArduPilot publishes no {ch} SITL of {program:?} for {platform}"
+        )));
+    };
+    let dir = list_dir.join(format!("{platform}-{ch}-{}", sanitize(&b.version)));
+    let path = dir.join(program.file_name());
+    let dev_stale = channel == Channel::Dev && age(&path).is_some_and(|a| a > DEV_MAX_AGE);
+    if !path.exists() || dev_stale {
+        match download(&b.url, &|n, t| progress("sitl", n, t)) {
+            Ok(bytes) => {
+                write_atomic(&path, &bytes)?;
+                make_executable(&path)?;
+            }
+            Err(e) if path.exists() => {
+                log::warn!(target: "mavcraft::sitl", "SITL update failed, using the copy on disk: {e}");
+            }
+            Err(e) => {
+                // A newer release that won't download: the newest one on disk.
+                if let Some(old) = newest_on_disk(&list_dir, program, ch) {
+                    log::warn!(target: "mavcraft::sitl", "SITL download failed, using {}: {e}", old.path.display());
+                    return Ok(old);
+                }
+                return Err(e);
+            }
+        }
+    }
+    Ok(Binary {
+        path,
+        version: Some(b.version),
+    })
+}
+
+fn sanitize(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+fn newest_on_disk(dir: &Path, program: SimProgram, ch: &str) -> Option<Binary> {
+    let mut best: Option<(String, PathBuf)> = None;
+    for e in std::fs::read_dir(dir).ok()?.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        let Some(ver) = name
+            .split_once(&format!("-{ch}-"))
+            .map(|(_, v)| v.to_string())
+        else {
+            continue;
+        };
+        let p = e.path().join(program.file_name());
+        if p.exists()
+            && best
+                .as_ref()
+                .is_none_or(|(v, _)| crate::manifest::version_cmp(&ver, v).is_gt())
+        {
+            best = Some((ver, p));
+        }
+    }
+    best.map(|(v, path)| Binary {
+        path,
+        version: Some(v),
+    })
+}
+
+// ------------------------------------------------------------------ launch
+
+/// What to start.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchOptions {
+    pub model: String,
+    pub lat: f64,
+    pub lon: f64,
+    /// Home altitude above sea level, metres.
+    #[serde(default)]
+    pub alt: f64,
+    /// Heading at home, degrees.
+    #[serde(default)]
+    pub heading: f64,
+    /// Simulation speed-up (1 = real time).
+    #[serde(default = "one")]
+    pub speedup: f64,
+    /// Erase stored parameters first.
+    #[serde(default)]
+    pub wipe: bool,
+    /// Vehicles to start (a swarm when more than one).
+    #[serde(default = "one_u8")]
+    pub count: u8,
+    /// Extra command line, split on whitespace.
+    #[serde(default)]
+    pub extra: String,
+}
+
+fn one() -> f64 {
+    1.0
+}
+fn one_u8() -> u8 {
+    1
+}
+
+/// SERIAL0's TCP port for SITL instance `n`.
+pub fn tcp_port(instance: u8) -> u16 {
+    5760 + 10 * instance as u16
+}
+
+/// Home of the vehicle `index` of a swarm: a row 5 m apart, to the right of
+/// the heading, so they don't start on top of each other.
+pub fn swarm_home(lat: f64, lon: f64, heading: f64, index: u8) -> (f64, f64) {
+    if index == 0 {
+        return (lat, lon);
+    }
+    let d = 5.0 * index as f64;
+    let brg = (heading + 90.0).to_radians();
+    let dn = d * brg.cos();
+    let de = d * brg.sin();
+    let r = 6_378_137.0;
+    (
+        lat + (dn / r).to_degrees(),
+        lon + (de / (r * lat.to_radians().cos())).to_degrees(),
+    )
+}
+
+/// The command line of one instance. `defaults` is the defaults file name in
+/// the instance's working directory.
+pub fn command_line(opts: &LaunchOptions, index: u8, instance: u8, defaults: &str) -> Vec<String> {
+    let (lat, lon) = swarm_home(opts.lat, opts.lon, opts.heading, index);
+    let speed = if opts.speedup.is_finite() && opts.speedup > 0.0 {
+        opts.speedup
+    } else {
+        1.0
+    };
+    let mut a = vec![
+        "--model".to_string(),
+        opts.model.clone(),
+        "--home".to_string(),
+        format!(
+            "{lat:.7},{lon:.7},{:.1},{:.0}",
+            opts.alt,
+            opts.heading.rem_euclid(360.0)
+        ),
+        "--speedup".to_string(),
+        format!("{speed}"),
+        "--instance".to_string(),
+        instance.to_string(),
+        "--serial0".to_string(),
+        "tcp:0".to_string(),
+        "--defaults".to_string(),
+        defaults.to_string(),
+    ];
+    if opts.wipe {
+        a.push("--wipe".to_string());
+    }
+    a.extend(opts.extra.split_whitespace().map(str::to_string));
+    a
+}
+
+/// A running SITL instance. Dropping it stops the simulator.
+pub struct SitlProcess {
+    pub instance: u8,
+    pub sysid: u8,
+    pub port: u16,
+    pub model: String,
+    pub dir: PathBuf,
+    child: Child,
+    output: Arc<Mutex<VecDeque<String>>>,
+}
+
+impl SitlProcess {
+    pub fn url(&self) -> String {
+        format!("tcpout:127.0.0.1:{}", self.port)
+    }
+
+    /// Still running.
+    pub fn alive(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    /// The last lines the simulator printed.
+    pub fn output(&self) -> Vec<String> {
+        self.output.lock().unwrap().iter().cloned().collect()
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
+    pub fn stop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl Drop for SitlProcess {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Start one SITL instance of `binary` and wait until it listens on its TCP
+/// port. `work` is the instance's working directory (its eeprom.bin, logs and
+/// terrain live there, so a vehicle keeps its parameters between runs).
+pub fn launch(
+    binary: &Path,
+    opts: &LaunchOptions,
+    index: u8,
+    instance: u8,
+    sysid: u8,
+    work: &Path,
+) -> Result<SitlProcess, Error> {
+    let frame = frame(&opts.model);
+    std::fs::create_dir_all(work)?;
+    let defaults = "mavcraft-defaults.parm";
+    let text = match frame {
+        Some(f) => defaults_text(f, sysid),
+        None => format!("SYSID_THISMAV {sysid}\nMAV_SYSID {sysid}\n"),
+    };
+    std::fs::write(work.join(defaults), text)?;
+    let args = command_line(opts, index, instance, defaults);
+    log::info!(target: "mavcraft::sitl", "start {} {}", binary.display(), args.join(" "));
+    let mut cmd = Command::new(binary);
+    cmd.args(&args)
+        .current_dir(work)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if let Some(dir) = binary.parent() {
+        // Cygwin builds find their DLLs on PATH; SITL keeps its files under HOME.
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let mut paths = vec![dir.to_path_buf()];
+        paths.extend(std::env::split_paths(&path));
+        if let Ok(p) = std::env::join_paths(paths) {
+            cmd.env("PATH", p);
+        }
+        cmd.env("HOME", work);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = tied::spawn(cmd)
+        .map_err(|e| Error::Sitl(format!("could not start {}: {e}", binary.display())))?;
+    let output = Arc::new(Mutex::new(VecDeque::new()));
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel::<()>();
+    for stream in [
+        child
+            .stdout
+            .take()
+            .map(|s| Box::new(s) as Box<dyn Read + Send>),
+        child
+            .stderr
+            .take()
+            .map(|s| Box::new(s) as Box<dyn Read + Send>),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let out = output.clone();
+        let tx = ready_tx.clone();
+        std::thread::Builder::new()
+            .name(format!("sitl-{instance}"))
+            .spawn(move || {
+                for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                    log::debug!(target: "mavcraft::sitl", "[{instance}] {line}");
+                    if is_listening(&line) {
+                        let _ = tx.send(());
+                    }
+                    let mut o = out.lock().unwrap();
+                    if o.len() >= 200 {
+                        o.pop_front();
+                    }
+                    o.push_back(line);
+                }
+            })?;
+    }
+    drop(ready_tx);
+    let mut p = SitlProcess {
+        instance,
+        sysid,
+        port: tcp_port(instance),
+        model: opts.model.clone(),
+        dir: work.to_path_buf(),
+        child,
+        output,
+    };
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        match ready_rx.recv_timeout(Duration::from_millis(200)) {
+            Ok(()) => return Ok(p),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) | Err(_) if !p.alive() => {
+                let tail = p.output();
+                let last = tail
+                    .iter()
+                    .rev()
+                    .take(6)
+                    .rev()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                return Err(Error::Sitl(format!(
+                    "the simulator stopped while starting:\n{last}"
+                )));
+            }
+            Err(_) if Instant::now() > deadline => {
+                p.stop();
+                return Err(Error::Sitl(
+                    "the simulator did not open its port within 30 s".into(),
+                ));
+            }
+            Err(_) => {}
+        }
+    }
+}
+
+/// Start a simulator so it can't outlive the app, even when the app is
+/// killed or crashes.
+mod tied {
+    use std::process::{Child, Command};
+
+    /// Windows: every simulator joins one job object that kills its processes
+    /// when the app's handle to it closes (also when the app dies).
+    #[cfg(windows)]
+    pub fn spawn(mut cmd: Command) -> std::io::Result<Child> {
+        use std::os::windows::io::AsRawHandle;
+        use std::sync::OnceLock;
+        use windows_sys::Win32::System::JobObjects::{
+            AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+            SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        };
+        // The handle as an integer: raw pointers aren't Sync.
+        static JOB: OnceLock<usize> = OnceLock::new();
+        let job = *JOB.get_or_init(|| unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return 0;
+            }
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const _,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            job as usize
+        });
+        let child = cmd.spawn()?;
+        if job != 0 {
+            unsafe {
+                AssignProcessToJobObject(job as _, child.as_raw_handle() as _);
+            }
+        }
+        Ok(child)
+    }
+
+    /// Linux: the parent-death signal. It fires when the thread that started
+    /// the child ends, so every simulator is started from one thread that
+    /// lives as long as the app.
+    #[cfg(target_os = "linux")]
+    pub fn spawn(cmd: Command) -> std::io::Result<Child> {
+        use std::os::unix::process::CommandExt;
+        use std::sync::mpsc::{channel, Sender};
+        use std::sync::{Mutex, OnceLock};
+        type Job = (Command, Sender<std::io::Result<Child>>);
+        static SPAWNER: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
+        let tx = SPAWNER.get_or_init(|| {
+            let (tx, rx) = channel::<Job>();
+            std::thread::Builder::new()
+                .name("sitl-spawner".into())
+                .spawn(move || {
+                    for (mut cmd, reply) in rx {
+                        unsafe {
+                            cmd.pre_exec(|| {
+                                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                                Ok(())
+                            });
+                        }
+                        let _ = reply.send(cmd.spawn());
+                    }
+                })
+                .expect("sitl spawner thread");
+            Mutex::new(tx)
+        });
+        let (reply, answer) = channel();
+        tx.lock()
+            .unwrap()
+            .send((cmd, reply))
+            .map_err(|_| std::io::Error::other("simulator spawner stopped"))?;
+        answer
+            .recv()
+            .map_err(|_| std::io::Error::other("simulator spawner stopped"))?
+    }
+
+    /// Elsewhere (macOS): stopped when the app closes normally.
+    #[cfg(not(any(windows, target_os = "linux")))]
+    pub fn spawn(mut cmd: Command) -> std::io::Result<Child> {
+        cmd.spawn()
+    }
+}
+
+/// SITL prints this once SERIAL0 waits for the ground station.
+fn is_listening(line: &str) -> bool {
+    // Printed once bind and listen succeeded ("bind port N for SERIAL0" comes
+    // before them, so a port in use would look ready).
+    line.contains("SERIAL0 on TCP port") || line.contains("Waiting for connection")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_frame_has_its_defaults_bundled() {
+        for f in FRAMES {
+            for d in f.defaults {
+                assert!(bundled_parm(d).is_some(), "{} needs {d}", f.model);
+            }
+            let t = defaults_text(f, 3);
+            assert!(t.ends_with("SYSID_THISMAV 3\nMAV_SYSID 3\n"));
+        }
+    }
+
+    #[test]
+    fn frame_classes_start_with_their_default() {
+        let first = |c: SimClass| FRAMES.iter().find(|f| f.class == c).unwrap().model;
+        assert_eq!(first(SimClass::Multirotor), "quad");
+        assert_eq!(first(SimClass::Plane), "plane");
+        assert_eq!(first(SimClass::Vtol), "quadplane");
+        assert_eq!(first(SimClass::Heli), "heli");
+        assert_eq!(first(SimClass::Rover), "rover");
+        assert_eq!(first(SimClass::Sub), "vectored");
+    }
+
+    #[test]
+    fn windows_urls() {
+        assert_eq!(
+            windows_url(SimProgram::Copter, Channel::Dev).unwrap(),
+            "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/ArduCopter.elf"
+        );
+        assert_eq!(
+            windows_url(SimProgram::Heli, Channel::Stable).unwrap(),
+            "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/CopterStable/ArduHeli.elf"
+        );
+        assert_eq!(
+            windows_url(SimProgram::Plane, Channel::Beta).unwrap(),
+            "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/Beta/ArduPlane.elf"
+        );
+        assert!(windows_url(SimProgram::Sub, Channel::Stable).is_none());
+    }
+
+    #[test]
+    fn manifest_picks_newest_sitl_per_program_and_channel() {
+        let json = r#"{"firmware":[
+          {"platform":"SITL_x86_64_linux_gnu","vehicletype":"Copter","mav-type":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.6.2","url":"c462","format":"ELF"},
+          {"platform":"SITL_x86_64_linux_gnu","vehicletype":"Copter","mav-type":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.6.10","url":"c4610","format":"ELF"},
+          {"platform":"SITL_x86_64_linux_gnu","vehicletype":"Copter","mav-type":"HELICOPTER","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.6.10","url":"h","format":"ELF"},
+          {"platform":"SITL_x86_64_linux_gnu","vehicletype":"Plane","mav-type":"FIXED_WING","mav-firmware-version-type":"DEV","mav-firmware-version":"4.8.0","url":"p","format":"ELF"},
+          {"platform":"SITL_arm_linux_gnueabihf","vehicletype":"Rover","mav-type":"GROUND_ROVER","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.6.0","url":"r","format":"ELF"},
+          {"platform":"CubeOrange","vehicletype":"Copter","mav-type":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.6.10","url":"x","format":"apj"}
+        ]}"#;
+        let b = parse_manifest(json.as_bytes(), "SITL_x86_64_linux_gnu").unwrap();
+        let find = |p, c| {
+            b.iter()
+                .find(|x| x.program == p && x.channel == c)
+                .map(|x| x.url.as_str())
+        };
+        assert_eq!(find(SimProgram::Copter, Channel::Stable), Some("c4610"));
+        assert_eq!(find(SimProgram::Heli, Channel::Stable), Some("h"));
+        assert_eq!(find(SimProgram::Plane, Channel::Dev), Some("p"));
+        assert_eq!(find(SimProgram::Rover, Channel::Stable), None);
+        assert_eq!(b.len(), 3);
+    }
+
+    #[test]
+    fn command_line_for_a_swarm_member() {
+        let o = LaunchOptions {
+            model: "quad".into(),
+            lat: 59.0,
+            lon: 10.0,
+            alt: 41.0,
+            heading: 90.0,
+            speedup: 2.0,
+            wipe: true,
+            count: 3,
+            extra: " --rate 400 ".into(),
+        };
+        let a = command_line(&o, 2, 4, "d.parm");
+        let s = a.join(" ");
+        assert!(s.starts_with("--model quad --home "), "{s}");
+        assert!(
+            s.contains(
+                "--speedup 2 --instance 4 --serial0 tcp:0 --defaults d.parm --wipe --rate 400"
+            ),
+            "{s}"
+        );
+        // Heading east: the third vehicle stands 10 m south of the first.
+        let home = &a[3];
+        let lat: f64 = home.split(',').next().unwrap().parse().unwrap();
+        assert!((lat - (59.0 - 10.0 / 111_320.0)).abs() < 2e-6, "{home}");
+        assert!(home.ends_with(",41.0,90"));
+        assert_eq!(tcp_port(4), 5800);
+    }
+
+    #[test]
+    fn listening_line() {
+        assert!(is_listening("SERIAL0 on TCP port 5760"));
+        assert!(is_listening("Waiting for connection ...."));
+        assert!(!is_listening("bind port 5760 for SERIAL0"));
+        assert!(!is_listening("Starting sketch 'ArduCopter'"));
+    }
+}
+
+/// Starts a real SITL when `ARDUPILOT_SITL` points at an `arducopter` build.
+#[cfg(test)]
+mod live {
+    use super::*;
+
+    #[test]
+    fn launches_two_copters_that_answer_on_their_ports() {
+        let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
+            return;
+        };
+        let work = std::env::temp_dir().join(format!("mavcraft-sitl-test-{}", std::process::id()));
+        let opts = LaunchOptions {
+            model: "quad".into(),
+            lat: 59.42,
+            lon: 10.23,
+            alt: 40.0,
+            heading: 0.0,
+            speedup: 1.0,
+            wipe: true,
+            count: 2,
+            extra: String::new(),
+        };
+        let mut procs = Vec::new();
+        for i in 0..2u8 {
+            let p = launch(
+                Path::new(&bin),
+                &opts,
+                i,
+                i + 3,
+                i + 4,
+                &work.join(i.to_string()),
+            )
+            .expect("launch");
+            assert_eq!(p.port, tcp_port(i + 3));
+            procs.push(p);
+        }
+        for p in &mut procs {
+            let mut s = std::net::TcpStream::connect(("127.0.0.1", p.port)).expect("connect");
+            s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            let mut buf = [0u8; 280];
+            // MAVLink v2 HEARTBEAT from the instance's system id.
+            let deadline = Instant::now() + Duration::from_secs(20);
+            let mut seen = false;
+            while Instant::now() < deadline && !seen {
+                let n = s.read(&mut buf).expect("read");
+                seen = buf[..n].windows(6).any(|w| w[0] == 0xFD && w[5] == p.sysid);
+            }
+            assert!(seen, "no MAVLink from sysid {}", p.sysid);
+            assert!(p.alive());
+        }
+        drop(procs);
+        let _ = std::fs::remove_dir_all(work);
+    }
+}
