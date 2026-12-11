@@ -4,6 +4,7 @@
 // only a row that needs you (approval code, error) grows.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Usb, Video, X } from "lucide-react";
 import i18n from "../i18n";
 import { core, type FleetVehicle } from "../lib/core";
@@ -13,7 +14,7 @@ import { useApp } from "../lib/store";
 import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneBrand, droneName, shortId, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
-import { UavlinkDetails } from "./UavcastLink";
+import { PathWord, UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
@@ -81,14 +82,18 @@ export function ConnectionSummary({ links }: { links: string[] }) {
   const n = (k: Tone) => tones.filter((x) => x === k).length;
   const armed = vehicles.filter((v) => v.armed).length;
   const worst: Tone = s.reconnecting || s.vehicleLost || n("bad") ? "bad" : n("warn") || !s.vehicleSeen ? "warn" : "ok";
-  const state = s.reconnecting ? t("link.reconnectingShort") : !s.vehicleSeen ? t("link.waiting") : null;
   const many = links.length > 1;
+  const state = s.reconnecting
+    ? t("link.reconnectingShort")
+    : !s.vehicleSeen
+      ? many ? t("connections.waitingMany") : t("link.waiting")
+      : null;
   return (
     <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-line">
       <i className={`w-2 h-2 rounded-full shrink-0 ${DOT[worst]}`} />
       <div className="flex-1 min-w-0">
         <b className="block text-sm truncate">
-          {s.demo ? t("link.demo") : t("link.connected")} · {t("link.vehicleCount", { count: vehicles.length || 1 })}
+          {summaryTitle(t, s.demo, links.length, vehicles.length)}
         </b>
         {state ? (
           <span className="block text-[10.5px] text-dim truncate">{state}</span>
@@ -114,6 +119,18 @@ export function ConnectionSummary({ links }: { links: string[] }) {
       </button>
     </div>
   );
+}
+
+/**
+ * "Connected · 2 links · 1 vehicle". Links and vehicles are counted apart: a
+ * link (a UAVcast board with no flight controller, a UDP port nobody sends to)
+ * is not a vehicle, so the count never claims a vehicle that isn't there.
+ */
+export function summaryTitle(t: TFunction, demo: boolean, links: number, vehicles: number): string {
+  const parts = [demo ? t("link.demo") : t("link.connected")];
+  if (links > 1) parts.push(t("connections.linkCount", { count: links }));
+  if (vehicles > 0 || links > 1) parts.push(t("link.vehicleCount", { count: vehicles }));
+  return parts.join(" · ");
 }
 
 function Count({ tone, n, label }: { tone: Tone; n: number; label: string }) {
@@ -252,7 +269,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
             <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[tone]}`} />
             <Icon size={11} className="shrink-0" />
             {sub && <span className={`text-muted ${on.length ? "truncate min-w-8" : "shrink-0"}`}>{sub}</span>}
-            {state && <span className={`${on.length ? "shrink-0 max-w-[60%]" : "min-w-0"} truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{sub && "· "}{state}</span>}
+            {state && <span className={`${on.length ? "shrink-0 max-w-[60%]" : "min-w-0"} truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{sub && "· "}{sum ? <PathWord sum={sum} state={state} /> : state}</span>}
             {satLink && (
               <span className="shrink-0 num text-muted" title={t("highLatency.bytesHint")} data-sat-bytes>
                 · {formatBytes(totalBytes(satLink))}

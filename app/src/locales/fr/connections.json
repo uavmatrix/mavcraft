@@ -14,5 +14,8 @@
   "sysid": "Système {{sysid}}",
   "loss": "{{pct}} % de perte",
   "rename": "Renommer",
-  "renameHint": "Double-cliquez pour renommer"
+  "renameHint": "Double-cliquez pour renommer",
+  "linkCount_one": "{{count}} liaison",
+  "linkCount_other": "{{count}} liaisons",
+  "waitingMany": "Liaisons ouvertes, en attente de véhicules…"
 }

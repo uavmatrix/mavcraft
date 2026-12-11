@@ -14,5 +14,8 @@
   "sysid": "System {{sysid}}",
   "loss": "{{pct}} % Verlust",
   "rename": "Umbenennen",
-  "renameHint": "Zum Umbenennen doppelklicken"
+  "renameHint": "Zum Umbenennen doppelklicken",
+  "linkCount_one": "{{count}} Verbindung",
+  "linkCount_other": "{{count}} Verbindungen",
+  "waitingMany": "Verbindungen offen, warte auf Fahrzeuge…"
 }

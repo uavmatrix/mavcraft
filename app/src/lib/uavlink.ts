@@ -169,9 +169,17 @@ export const noTelemetry = (l: UavLink | undefined): boolean =>
  * latency alone; `text` adds "No telemetry" when the drone sends no MAVLink,
  * so a live round trip never reads as a working vehicle.
  */
-export function linkSummary(l: UavLink | undefined): { text: string; tone: "ok" | "warn" | "bad"; link: string; noTelemetry: boolean } {
+export function linkSummary(l: UavLink | undefined): {
+  text: string;
+  tone: "ok" | "warn" | "bad";
+  link: string;
+  noTelemetry: boolean;
+  /** How the link is routed once it is up, and that word as shown ("Direct"), so it can be coloured. */
+  path: "direct" | "relay" | null;
+  pathLabel: string;
+} {
   const t = i18n.t.bind(i18n);
-  const only = (text: string, tone: "warn" | "bad") => ({ text, tone, link: text, noTelemetry: false });
+  const only = (text: string, tone: "warn" | "bad") => ({ text, tone, link: text, noTelemetry: false, path: null, pathLabel: "" });
   if (!l || l.state === "connecting") return only(t("uavlink.state.reaching"), "warn");
   if (l.access === "denied") return only(t("uavlink.state.denied"), "bad");
   if (l.access === "pending") return only(t("uavlink.state.pending"), "warn");
@@ -185,6 +193,8 @@ export function linkSummary(l: UavLink | undefined): { text: string; tone: "ok" 
     tone: quiet || l.path === "relay" ? "warn" : "ok",
     link,
     noTelemetry: quiet,
+    path: l.path === "relay" ? "relay" : "direct",
+    pathLabel: path,
   };
 }
 

@@ -14,5 +14,8 @@
   "sysid": "System {{sysid}}",
   "loss": "{{pct}}% nawala",
   "rename": "Palitan ang pangalan",
-  "renameHint": "I-double click para palitan ang pangalan"
+  "renameHint": "I-double click para palitan ang pangalan",
+  "linkCount_one": "{{count}} link",
+  "linkCount_other": "{{count}} na link",
+  "waitingMany": "Bukas ang mga link, naghihintay ng mga sasakyan…"
 }

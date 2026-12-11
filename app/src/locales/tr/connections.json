@@ -14,5 +14,8 @@
   "sysid": "Sistem {{sysid}}",
   "loss": "%{{pct}} kayıp",
   "rename": "Yeniden adlandır",
-  "renameHint": "Yeniden adlandırmak için çift tıklayın"
+  "renameHint": "Yeniden adlandırmak için çift tıklayın",
+  "linkCount_one": "{{count}} bağlantı",
+  "linkCount_other": "{{count}} bağlantı",
+  "waitingMany": "Bağlantılar açık, araçlar bekleniyor…"
 }

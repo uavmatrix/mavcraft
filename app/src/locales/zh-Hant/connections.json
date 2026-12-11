@@ -14,5 +14,8 @@
   "sysid": "系統 {{sysid}}",
   "loss": "遺失 {{pct}}%",
   "rename": "重新命名",
-  "renameHint": "按兩下以重新命名"
+  "renameHint": "按兩下以重新命名",
+  "linkCount_one": "{{count}} 條鏈路",
+  "linkCount_other": "{{count}} 條鏈路",
+  "waitingMany": "鏈路已開啟，正在等待飛行器…"
 }
