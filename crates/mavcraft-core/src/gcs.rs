@@ -1271,7 +1271,25 @@ impl Gcs {
     pub(crate) fn request_streams_on(&self, conn: &Connection, sys: u8, comp: u8, full: bool) {
         let plan = crate::rates::plan(full, &crate::rates::current());
         let rates = &plan.intervals;
-        // Per-message intervals (PX4 and ArduPilot 4.x). Fire and forget: the
+        // Legacy streams first (ArduPilot honours these; PX4 ignores them).
+        // ArduPilot resets every message of a stream to the stream's rate when
+        // a REQUEST_DATA_STREAM arrives, so sent after the per-message
+        // intervals they undid them (GLOBAL_POSITION_INT fell from 20 to 10 Hz,
+        // servo outputs from 5 to 2 Hz). The intervals below now win.
+        let legacy = plan.legacy;
+        for (stream, rate) in legacy {
+            let _ = self.tx(
+                conn,
+                &MavMessage::REQUEST_DATA_STREAM(REQUEST_DATA_STREAM_DATA {
+                    req_message_rate: rate,
+                    target_system: sys,
+                    target_component: comp,
+                    req_stream_id: stream,
+                    start_stop: (rate > 0) as u8,
+                }),
+            );
+        }
+        // Then per-message intervals (PX4 and ArduPilot 4.x). Fire and forget: the
         // watchdog asks again if the rates don't arrive. -1 turns a message off.
         for &(id, hz) in rates {
             let _ = self.tx(
@@ -1288,20 +1306,6 @@ impl Gcs {
                     target_system: sys,
                     target_component: comp,
                     confirmation: 0,
-                }),
-            );
-        }
-        // Legacy streams (ArduPilot honours these; PX4 ignores them).
-        let legacy = plan.legacy;
-        for (stream, rate) in legacy {
-            let _ = self.tx(
-                conn,
-                &MavMessage::REQUEST_DATA_STREAM(REQUEST_DATA_STREAM_DATA {
-                    req_message_rate: rate,
-                    target_system: sys,
-                    target_component: comp,
-                    req_stream_id: stream,
-                    start_stop: (rate > 0) as u8,
                 }),
             );
         }

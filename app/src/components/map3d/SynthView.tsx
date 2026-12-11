@@ -2,7 +2,9 @@
 // behind the HUD or as a camera view of its own. Lazy loaded like the 3D map,
 // so CesiumJS costs nothing until it is turned on. The camera follows the
 // vehicle's attitude with the HUD's own smoothing, so the terrain horizon and
-// the HUD's horizon move together.
+// the HUD's horizon move together, and its position runs on between position
+// samples (lib/posPredict), so the terrain glides at display rate instead of
+// stepping forward with each sample.
 import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { useEffect, useRef, useState } from "react";
 import { Scene3D } from "./scene";
@@ -15,11 +17,15 @@ import { computeProfile, type Profile } from "../../lib/terrainProfile";
 import { fleetLive, useFleet, vehicleColor, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { newHudSmooth, stepHudSmooth } from "../../lib/hudSmooth";
+import { newPosPredict, stepPosPredict } from "../../lib/posPredict";
 import { cameraAxes, hudPitch, matchHud, servoTilt, useSynth, vfovOf } from "../../lib/synthView";
 import { usePayload, watchPayload } from "../../lib/payload";
 
 /** Show the terrain this long after its first frame even if tiles are still loading. */
 const READY_AFTER_MS = 2500;
+/** Draw at display rate, but no faster than about 60 fps: on a 120 or 144 Hz
+ *  screen every second frame, so the GPU does half the work at an even pace. */
+const MIN_FRAME_MS = 16;
 
 interface Props {
   /** A camera view of its own: the field of view and tilt from the settings. Behind
@@ -92,6 +98,7 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
     }
     sceneRef.current = scene;
     const sm = newHudSmooth();
+    const pp = newPosPredict();
     let ready = false;
     const setReady = (r: boolean) => {
       if (r === ready) return;
@@ -113,18 +120,33 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
     });
     let raf = 0;
     let last = performance.now();
+    let prevFrame = last;
+    let frameMs = 1000 / 60;
+    let frameNo = 0;
     let lastFleet = -1;
     let lastTraffic = -1;
     let groundAt = 0;
     let groundSeq = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      // The screen's frame time, to draw every frame or every second one.
+      frameMs += (Math.min(100, Math.max(1, now - prevFrame)) - frameMs) * 0.05;
+      prevFrame = now;
+      const every = Math.max(1, Math.floor(MIN_FRAME_MS / frameMs + 0.25));
+      if (++frameNo % every) return;
+      step(now);
+      // Drawn right after the camera moved, in the same frame (Cesium's own
+      // loop ran before ours and showed every move a frame late).
+      scene.renderFrame();
+    };
+    const step = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const t = live.t;
       if (!t?.has_position) {
         setReady(false);
         firstFrame = 0;
+        pp.seeded = false;
         return;
       }
       const app = useApp.getState();
@@ -148,7 +170,14 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
       // Behind the HUD the pitch is remapped so the terrain horizon sits on the HUD's linear ladder.
       const ax = cameraAxes(sm.hdg, cam.current ? sm.pitch : hudPitch(sm.pitch), sm.roll, tilt, stab, yawOff);
       scene.updateVehicle(t, "", "");
-      scene.fpvView(t.lat, t.lon, t.alt_msl, ax.forward, ax.up, view.current.vfov);
+      const pos = stepPosPredict(
+        pp,
+        { seq: t.pos_seq ?? t.lat + t.lon, lat: t.lat, lon: t.lon, alt: t.alt_msl, vn: t.vel_n ?? 0, ve: t.vel_e ?? 0, vd: t.vel_d ?? -t.climb },
+        live.at,
+        now,
+        dt,
+      );
+      scene.fpvView(pos.lat, pos.lon, pos.alt, ax.forward, ax.up, view.current.vfov);
       if (sp.traffic) {
         if (fleetLive.rev !== lastFleet) {
           lastFleet = fleetLive.rev;

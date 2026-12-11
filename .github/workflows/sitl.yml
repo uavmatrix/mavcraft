@@ -216,6 +216,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_rates -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
 
   # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS

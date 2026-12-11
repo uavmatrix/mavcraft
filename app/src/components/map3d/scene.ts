@@ -216,8 +216,10 @@ export class Scene3D {
       scene3DOnly: true,
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
-      // Seen from the vehicle the whole picture moves with it: display rate.
-      targetFrameRate: opts.fpv ? 60 : 30,
+      // Seen from the vehicle the whole picture moves with it: the view draws
+      // from its own frame loop (renderFrame), right after moving the camera.
+      useDefaultRenderLoop: !opts.fpv,
+      targetFrameRate: opts.fpv ? undefined : 30,
       creditContainer: opts.credits,
       showRenderLoopErrors: false,
       msaaSamples: 4,
@@ -262,6 +264,24 @@ export class Scene3D {
     }
     scene.camera.changed.addEventListener(() => this.opts.onCamera(scene.camera.heading, scene.camera.pitch));
     scene.camera.percentageChanged = 0.01;
+  }
+
+  private renderFailed = false;
+
+  /**
+   * Synthetic vision only (no default render loop): draws a frame if anything
+   * asked for one. Call from the view's own requestAnimationFrame loop.
+   */
+  renderFrame() {
+    if (this.destroyed || this.renderFailed || this.widget.isDestroyed()) return;
+    try {
+      this.widget.resize();
+      this.widget.render();
+    } catch (e) {
+      // Like Cesium's own loop: stop drawing after an error rather than throw every frame.
+      this.renderFailed = true;
+      console.error("synthetic vision render failed", e);
+    }
   }
 
   destroy() {

@@ -80,6 +80,13 @@ pub struct Telemetry {
     pub lon: f64,
     pub alt_rel: f32,
     pub has_position: bool,
+    /// Velocity north, east and down, m/s (GLOBAL_POSITION_INT): lets the UI
+    /// move the vehicle smoothly between position samples.
+    pub vel_n: f32,
+    pub vel_e: f32,
+    pub vel_d: f32,
+    /// Counts position samples: a new GLOBAL_POSITION_INT arrived when it changes.
+    pub pos_seq: u32,
 
     // GPS
     pub gps_fix: u8,
@@ -587,6 +594,10 @@ impl VehicleState {
                 t.lon = p.lon as f64 / 1e7;
                 t.alt_rel = p.relative_alt as f32 / 1000.0;
                 t.has_position = p.lat != 0 || p.lon != 0;
+                t.vel_n = p.vx as f32 / 100.0;
+                t.vel_e = p.vy as f32 / 100.0;
+                t.vel_d = p.vz as f32 / 100.0;
+                t.pos_seq = t.pos_seq.wrapping_add(1);
                 if p.hdg != u16::MAX && self.take_heading(HeadingSrc::GlobalPosition, now) {
                     self.telemetry.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
                 }

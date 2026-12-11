@@ -280,6 +280,12 @@ export interface Telemetry {
   lon: number;
   alt_rel: number;
   has_position: boolean;
+  /** Velocity north, east and down, m/s (GLOBAL_POSITION_INT). */
+  vel_n?: number;
+  vel_e?: number;
+  vel_d?: number;
+  /** Counts position samples: changes when a new GLOBAL_POSITION_INT arrived. */
+  pos_seq?: number;
   /** The GPS receiver's own position, fix or not (GPS_RAW_INT). */
   gps_lat: number;
   gps_lon: number;
