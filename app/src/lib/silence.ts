@@ -41,10 +41,16 @@ export function maxMinutes(severity: number, text: string, armed = false): numbe
   return armed && isSafety(severity, text) ? SAFETY_MAX_MIN : Infinity;
 }
 
-// Armed state per vehicle as noteArmed() last saw it (the main window's fleet).
-let armedNow = new Map<number, boolean>();
+// Armed state per vehicle in this window: noteArmed() (main window) and
+// watchArmed() (every window, lib/armedWatch.ts) keep it current.
+const armedNow = new Map<number, boolean>();
 
-/** Is this vehicle armed (any vehicle, for null)? As seen by noteArmed(). */
+/** Record a vehicle's armed state for isArmed() (does not end any silence). */
+export function seeArmed(sysid: number, armed: boolean) {
+  armedNow.set(sysid, armed);
+}
+
+/** Is this vehicle armed (any vehicle, for null)? */
 export function isArmed(sysid: number | null): boolean {
   if (sysid === null) return [...armedNow.values()].some(Boolean);
   return !!armedNow.get(sysid);
@@ -163,8 +169,8 @@ export function noteArmed(prev: Map<number, boolean>, vehicles: { sysid: number;
     if (prev.get(v.sysid) && !v.armed) endFlight(v.sysid, now);
     if (!prev.get(v.sysid) && v.armed) endBench(v.sysid, now);
     next.set(v.sysid, v.armed);
+    seeArmed(v.sysid, v.armed);
   }
-  armedNow = next;
   return next;
 }
 

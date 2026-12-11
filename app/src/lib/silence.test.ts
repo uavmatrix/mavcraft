@@ -232,3 +232,18 @@ describe("silenced messages", () => {
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Current high"]);
   });
 });
+
+describe("armed state in a pop-out", () => {
+  it("comes from the active vehicle's telemetry when the window has no fleet list", async () => {
+    const { watchArmed } = await import("./armedWatch");
+    const { isArmed } = await import("./silence");
+    const off = watchArmed();
+    useApp.setState({ t: { sysid: 42, armed: true } as never });
+    expect(isArmed(42)).toBe(true);
+    expect(maxMinutes(4, "Radio Failsafe", isArmed(42))).toBe(SAFETY_MAX_MIN);
+    useApp.setState({ t: { sysid: 42, armed: false } as never });
+    expect(isArmed(42)).toBe(false);
+    off();
+    useApp.setState({ t: null });
+  });
+});
