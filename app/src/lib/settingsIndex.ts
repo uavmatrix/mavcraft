@@ -163,7 +163,7 @@ function revealSettingHere(label: string) {
   let tries = 0;
   const want = label.trim();
   const step = () => {
-    const all = [...document.querySelectorAll<HTMLElement>("aside h4, aside span.text-sm, [data-drawer] h4, [data-drawer] span.text-sm")].filter((x) => x.textContent?.trim() === want);
+    const all = [...document.querySelectorAll<HTMLElement>("aside h4, aside [data-fold-title], aside span.text-sm, [data-drawer] h4, [data-drawer] [data-fold-title], [data-drawer] span.text-sm")].filter((x) => x.textContent?.trim() === want);
     const el = all.find((x) => x.offsetParent !== null);
     // A section header, or a row in a collapsed section: open that section first.
     const fold = (el ?? all[0])?.closest<HTMLElement>("[data-fold]");
@@ -175,7 +175,8 @@ function revealSettingHere(label: string) {
       }
     }
     if (el) {
-      const target = el.tagName === "H4" ? (el.closest<HTMLElement>("[data-fold-head]") ?? el) : (el.parentElement ?? el);
+      const head = el.closest<HTMLElement>("[data-fold-head]");
+      const target = head ?? (el.tagName === "H4" ? el : (el.parentElement ?? el));
       target.scrollIntoView({ block: "center", behavior: "smooth" });
       target.dataset.flash = "1";
       setTimeout(() => delete target.dataset.flash, 1800);
