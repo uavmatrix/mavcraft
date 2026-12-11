@@ -30,6 +30,7 @@ import { groundLayer } from "./groundLayer";
 import { formationLayer } from "./formationLayer";
 import { proximityLayer } from "./proximityLayer";
 import { flightLayer } from "./flightLayer";
+import { loiterLayer } from "./loiterLayer";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
 import { fleetMissionLayer } from "./fleetMissionLayer";
@@ -174,6 +175,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const formation = editable ? null : formationLayer(map);
     const proximity = editable ? null : proximityLayer(map);
     const flight = editable ? null : flightLayer(map);
+    const loiter = editable ? null : loiterLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
     const fleetMission = editable ? fleetMissionLayer(map) : null;
@@ -208,6 +210,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       }
       fleet?.frame();
       tools?.frame();
+      loiter?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
         ghost.setLatLngs(lastGhost);
@@ -362,6 +365,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       formation?.();
       proximity?.remove();
       flight?.();
+      loiter?.remove();
       fleet?.remove();
       labels?.remove();
       wind?.remove();

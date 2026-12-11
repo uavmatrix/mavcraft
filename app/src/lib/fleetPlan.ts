@@ -84,6 +84,8 @@ export interface PlanOptions {
   /** Jump to: the mission item (app numbering, 0 = home) or a JUMP_TAG tag. */
   seq?: number;
   tag?: number;
+  /** Loiter radius, m; negative circles anticlockwise. */
+  loiterRadius?: number;
   /** Change speed: the new speed, m/s. */
   speed?: number;
 }
@@ -286,6 +288,19 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         break;
       }
+      case "loiterRadius": {
+        const lr = v.commands.loiter_radius;
+        const r = o.loiterRadius ?? 0;
+        if (!lr) skip("fleet.skip.notForVehicle");
+        else {
+          const ccw = r < 0 && lr.direction;
+          const to = Math.min(lr.max, Math.max(lr.min, Math.round(Math.abs(r))));
+          row.impact = m(ccw ? "fleet.impact.loiterRadiusCcw" : "fleet.impact.loiterRadius", { r: to, name: lr.param });
+          if (r < 0 && !lr.direction) warnings.push(m("fleet.warn.noLoiterDirection"));
+          if (lr.hover_modes.includes(v.mode)) warnings.push(m("fleet.warn.hovering", { mode: v.mode }));
+        }
+        break;
+      }
       case "flyTo": {
         const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
         const p = flyPoints.get(v.sysid);
@@ -409,6 +424,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     case "jumpTag":
       action = { kind, tag: o.tag ?? 0 };
+      break;
+    case "loiterRadius":
+      action = { kind, radius: o.loiterRadius ?? 0 };
       break;
     case "changeSpeed":
       action = { kind, speed: o.speed ?? 0 };

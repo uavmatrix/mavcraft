@@ -34,6 +34,13 @@ export interface VehicleCommands {
   speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
+  /**
+   * The radius a fixed-wing circles at when it loiters: `param` in metres
+   * (WP_LOITER_RAD, NAV_LOITER_RAD), `direction` when a negative value
+   * circles anticlockwise, `hover_modes` where it hovers instead (QuadPlane).
+   * Always sent by the core; optional so hand-written fixtures can leave it out.
+   */
+  loiter_radius?: { param: string; min: number; max: number; direction: boolean; hover_modes: string[] } | null;
 }
 
 export type SpeedType = "air" | "ground";
@@ -881,7 +888,9 @@ export type FleetAction =
   /** Each vehicle's own flight plan (home first), by sysid. */
   | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
   /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */
-  | { kind: "flyMission"; alt: number; alts?: [number, number][] };
+  | { kind: "flyMission"; alt: number; alts?: [number, number][] }
+  /** Loiter radius, m, negative for anticlockwise; `exact` writes it as is (putting an old value back). */
+  | { kind: "loiterRadius"; radius: number; exact?: boolean };
 
 export type FleetStep =
   | { step: "started" }

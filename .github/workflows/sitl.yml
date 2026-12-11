@@ -29,6 +29,8 @@ name: ArduPilot SITL
 #   landing:  a plane flies a landing pattern from the Plan view (Land button
 #             to DO_LAND_START, loiter down, glide slope, touchdown point) and
 #             a QuadPlane goes from Return to a VTOL landing on the point.
+#             And the loiter radius set in flight: the plane circles at the
+#             new radius, and a negative one turns it anticlockwise.
 #   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
 #             the CAN bus: node list and info, node parameters, node restart.
 #   follow-tracker: a copter follows a walking NMEA position, and an
@@ -463,6 +465,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_loiter -- --nocapture
 
   # Copter 4.7 renamed many parameters and moved them to SI units. The same
   # flight, controls and joystick tests run on it, one after the other, from

@@ -475,6 +475,7 @@ impl Kind {
             speed: speed_type(*self),
             speed_modes: speed_modes(*self),
             go_around: go_around(*self),
+            loiter_radius: loiter_radius(*self),
         }
     }
 }
@@ -593,6 +594,25 @@ pub struct Commands {
     /// Abort landing (MAV_CMD_DO_GO_AROUND) works on this vehicle while it
     /// flies a mission landing item. See [`go_around`].
     pub go_around: bool,
+    /// The parameter that sets the radius of the circles a fixed-wing flies
+    /// when it loiters (Loiter, Guided, RTL and mission loiters), or `None`.
+    pub loiter_radius: Option<LoiterRadius>,
+}
+
+/// How the loiter radius of a fixed-wing is set in flight.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct LoiterRadius {
+    /// `WP_LOITER_RAD` (ArduPlane) or `NAV_LOITER_RAD` (PX4), in metres.
+    pub param: &'static str,
+    /// Smallest and largest radius the parameter takes, metres.
+    pub min: u16,
+    pub max: u16,
+    /// A negative value circles anticlockwise (ArduPlane). PX4 has no
+    /// direction in the parameter: it always circles clockwise.
+    pub direction: bool,
+    /// Modes in which the vehicle hovers instead (QuadPlane Q modes): the
+    /// radius has no effect there.
+    pub hover_modes: &'static [&'static str],
 }
 
 /// The speed MAV_CMD_DO_CHANGE_SPEED changes (its param1).
@@ -742,6 +762,50 @@ pub fn land_action(k: Kind) -> Option<Land> {
 /// PX4 isn't checked against a simulator, so neither gets the button.
 pub fn go_around(k: Kind) -> bool {
     k.supported() && k.firmware == Firmware::ArduPilot && k.class == VehicleClass::Plane
+}
+
+/// ArduPlane's QuadPlane modes, where it hovers instead of circling.
+pub const QUADPLANE_HOVER_MODES: [&str; 8] = [
+    "QSTABILIZE",
+    "QHOVER",
+    "QLOITER",
+    "QLAND",
+    "QRTL",
+    "QAUTOTUNE",
+    "QACRO",
+    "LOITER_ALT_QLAND",
+];
+
+/// The loiter radius parameter of a fixed-wing (or VTOL in fixed-wing
+/// flight). ArduPlane's `WP_LOITER_RAD` is metres, an int16, negative for
+/// anticlockwise; it is read each loop, so a change applies to the circle
+/// being flown. PX4's `NAV_LOITER_RAD` is 25 to 1000 m, always clockwise
+/// (direction is only set per orbit with DO_ORBIT).
+pub fn loiter_radius(k: Kind) -> Option<LoiterRadius> {
+    if !k.supported() || k.class != VehicleClass::Plane {
+        return None;
+    }
+    match k.firmware {
+        Firmware::ArduPilot => Some(LoiterRadius {
+            param: "WP_LOITER_RAD",
+            min: 10,
+            max: 5000,
+            direction: true,
+            hover_modes: if k.vtol == Vtol::No {
+                &[]
+            } else {
+                &QUADPLANE_HOVER_MODES
+            },
+        }),
+        Firmware::Px4 => Some(LoiterRadius {
+            param: "NAV_LOITER_RAD",
+            min: 25,
+            max: 1000,
+            direction: false,
+            hover_modes: &[],
+        }),
+        Firmware::Generic => None,
+    }
 }
 
 /// MAV_CMDs during which ArduPlane accepts MAV_CMD_DO_GO_AROUND (in AUTO).
@@ -1400,6 +1464,44 @@ mod tests {
             assert_eq!(
                 changes_altitude(kind(fw, class, Vtol::No)),
                 yes,
+                "{fw:?} {class:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn loiter_radius_only_on_planes() {
+        let ap = loiter_radius(kind(Firmware::ArduPilot, VehicleClass::Plane, Vtol::No)).unwrap();
+        assert_eq!(ap.param, "WP_LOITER_RAD");
+        assert!(ap.direction);
+        assert!(ap.hover_modes.is_empty());
+        let q = loiter_radius(kind(Firmware::ArduPilot, VehicleClass::Plane, Vtol::Yes)).unwrap();
+        // Every Q mode in ArduPlane's table, and nothing else.
+        let table: Vec<&str> = PLANE
+            .iter()
+            .map(|m| m.name)
+            .filter(|n| n.starts_with('Q') || *n == "LOITER_ALT_QLAND")
+            .collect();
+        let mut want = q.hover_modes.to_vec();
+        want.sort();
+        let mut got = table.clone();
+        got.sort();
+        assert_eq!(want, got);
+        let px4 = loiter_radius(kind(Firmware::Px4, VehicleClass::Plane, Vtol::Yes)).unwrap();
+        assert_eq!(
+            (px4.param, px4.min, px4.max, px4.direction),
+            ("NAV_LOITER_RAD", 25, 1000, false)
+        );
+        for (fw, class) in [
+            (Firmware::ArduPilot, VehicleClass::Copter),
+            (Firmware::ArduPilot, VehicleClass::Rover),
+            (Firmware::ArduPilot, VehicleClass::Sub),
+            (Firmware::Px4, VehicleClass::Copter),
+            (Firmware::Generic, VehicleClass::Plane),
+        ] {
+            assert_eq!(
+                loiter_radius(kind(fw, class, Vtol::No)),
+                None,
                 "{fw:?} {class:?}"
             );
         }

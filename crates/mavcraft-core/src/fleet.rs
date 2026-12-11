@@ -407,6 +407,15 @@ pub enum FleetAction {
     JumpTag {
         tag: u32,
     },
+    /// Set the radius a fixed-wing circles at when it loiters, metres;
+    /// negative circles anticlockwise where the vehicle supports it.
+    /// `exact` writes the value as given, outside the range offered (putting
+    /// back the vehicle's own earlier value, which may be 0 or larger).
+    LoiterRadius {
+        radius: f32,
+        #[serde(default)]
+        exact: bool,
+    },
     /// Change the cruise speed now, m/s: ground speed or airspeed, whichever
     /// this vehicle cruises at (`Commands::speed`). Throttle is left alone.
     ChangeSpeed {
@@ -454,6 +463,7 @@ impl FleetAction {
             FleetAction::Gimbal { .. } => "GIMBAL".into(),
             FleetAction::MissionCurrent { seq } => format!("MISSION_CURRENT {seq}"),
             FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
+            FleetAction::LoiterRadius { radius, .. } => format!("LOITER_RADIUS {radius}"),
             FleetAction::ChangeSpeed { speed } => format!("CHANGE_SPEED {speed}"),
             FleetAction::UploadMission { .. } => "UPLOAD_MISSION".into(),
             FleetAction::FlyMission { .. } => "FLY_MISSION".into(),
@@ -2044,6 +2054,22 @@ impl Gcs {
                     e.paused = None;
                 }
             }
+            FleetAction::LoiterRadius { radius, exact } => {
+                let lr = autopilot::loiter_radius(v.kind)
+                    .ok_or_else(|| Error::NotForVehicle("loiterRadius".into()))?;
+                let want = if *exact {
+                    radius.round()
+                } else {
+                    loiter_radius_value(&lr, *radius)
+                };
+                match self.set_fleet_param(job, &v, lr.param, want as f64, 1.0)? {
+                    None => return Err(Error::NotForVehicle("loiterRadius".into())),
+                    Some(got) if (got - want as f64).abs() >= 0.5 => {
+                        return Err(Error::Rejected(format!("{} stayed at {got}", lr.param)));
+                    }
+                    Some(_) => {}
+                }
+            }
             FleetAction::ChangeAlt { alt } => {
                 if !tel.armed {
                     return Ok(Outcome::Skipped("disarmed"));
@@ -2760,98 +2786,14 @@ impl Gcs {
     /// home at different heights.
     fn set_rtl_alt(&self, job: u64, v: &Target, alt_m: f32) -> Result<(), Error> {
         for &(name, scale) in rtl_alt_params(v.fw, v.class) {
-            self.step(
-                job,
-                v.sys,
-                FleetStep::Sending {
-                    what: "param".into(),
-                    attempt: 1,
-                },
-            );
-            // `current` and `want` are in the unit of `name` (RTL_ALT: cm); the
+            // `scale` turns metres into the unit of `name` (RTL_ALT: cm); the
             // vehicle may hold it under its 4.7 name (RTL_ALT_M, metres).
-            let Some(found) = self.find_param_on(v, name) else {
-                continue;
-            };
-            let (ptype, current) = (found.ptype, found.value);
-            let name = found.name.as_str();
-            let want = (alt_m as f64 * scale).round();
-            if (current - want).abs() < 0.5 {
-                self.step(
-                    job,
-                    v.sys,
-                    FleetStep::Param {
-                        name: name.into(),
-                        from: Some(current / scale),
-                        to: alt_m as f64,
-                    },
-                );
+            if self
+                .set_fleet_param(job, v, name, alt_m as f64, scale)?
+                .is_some()
+            {
                 return Ok(());
             }
-            let sub = self.fleet_subscribe();
-            let ptype_enum =
-                MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
-            for attempt in 0..3u8 {
-                if !self.is_current(job, v.sys) {
-                    return Err(Error::Cancelled);
-                }
-                if attempt > 0 {
-                    self.step(
-                        job,
-                        v.sys,
-                        FleetStep::Sending {
-                            what: "param".into(),
-                            attempt: attempt + 1,
-                        },
-                    );
-                }
-                self.tx(
-                    &*v.conn()?,
-                    &MavMessage::PARAM_SET(PARAM_SET_DATA {
-                        param_value: params::encode(v.fw, ptype, found.to_vehicle(want)),
-                        target_system: v.sys,
-                        target_component: v.comp,
-                        param_id: name.into(),
-                        param_type: ptype_enum,
-                    }),
-                )
-                .map_err(|e| Error::Io(e.to_string()))?;
-                let got = wait_fleet(
-                    &sub,
-                    v.sys,
-                    Some(v.link_id),
-                    Duration::from_millis(1500),
-                    |m| match m {
-                        MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
-                            Some(found.in_asked_unit(params::decode(
-                                v.fw,
-                                p.param_type as u8,
-                                p.param_value,
-                            )))
-                        }
-                        _ => None,
-                    },
-                );
-                if let Some(val) = got {
-                    self.op(OpKind::Param {
-                        name: format!("#{}:{name}", v.sys),
-                        old: Some(current),
-                        new: val,
-                        ok: (val - want).abs() < 0.5,
-                    });
-                    self.step(
-                        job,
-                        v.sys,
-                        FleetStep::Param {
-                            name: name.into(),
-                            from: Some(current / scale),
-                            to: val / scale,
-                        },
-                    );
-                    return Ok(());
-                }
-            }
-            return Err(Error::Timeout("parameter write"));
         }
         // No return-altitude parameter (rover, sub...): RTL uses the vehicle's own setting.
         self.step(
@@ -2862,6 +2804,111 @@ impl Gcs {
             },
         );
         Ok(())
+    }
+
+    /// Write `name` on a fleet member: `value` in the job's unit (metres),
+    /// `scale` from that unit to the unit of `name`. Reports a `Param` step
+    /// with the old and new value, and returns the value the vehicle now
+    /// holds, in the job's unit. `Ok(None)` when the vehicle has no such
+    /// parameter (under either ArduPilot name).
+    fn set_fleet_param(
+        &self,
+        job: u64,
+        v: &Target,
+        name: &str,
+        value: f64,
+        scale: f64,
+    ) -> Result<Option<f64>, Error> {
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Sending {
+                what: "param".into(),
+                attempt: 1,
+            },
+        );
+        let Some(found) = self.find_param_on(v, name) else {
+            return Ok(None);
+        };
+        let (ptype, current) = (found.ptype, found.value);
+        let name = found.name.as_str();
+        let want = (value * scale).round();
+        if (current - want).abs() < 0.5 {
+            self.step(
+                job,
+                v.sys,
+                FleetStep::Param {
+                    name: name.into(),
+                    from: Some(current / scale),
+                    to: value,
+                },
+            );
+            return Ok(Some(current / scale));
+        }
+        let sub = self.fleet_subscribe();
+        let ptype_enum =
+            MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+        for attempt in 0..3u8 {
+            if !self.is_current(job, v.sys) {
+                return Err(Error::Cancelled);
+            }
+            if attempt > 0 {
+                self.step(
+                    job,
+                    v.sys,
+                    FleetStep::Sending {
+                        what: "param".into(),
+                        attempt: attempt + 1,
+                    },
+                );
+            }
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                    param_value: params::encode(v.fw, ptype, found.to_vehicle(want)),
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    param_id: name.into(),
+                    param_type: ptype_enum,
+                }),
+            )
+            .map_err(|e| Error::Io(e.to_string()))?;
+            let got = wait_fleet(
+                &sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(1500),
+                |m| match m {
+                    MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
+                        Some(found.in_asked_unit(params::decode(
+                            v.fw,
+                            p.param_type as u8,
+                            p.param_value,
+                        )))
+                    }
+                    _ => None,
+                },
+            );
+            if let Some(val) = got {
+                self.op(OpKind::Param {
+                    name: format!("#{}:{name}", v.sys),
+                    old: Some(current),
+                    new: val,
+                    ok: (val - want).abs() < 0.5,
+                });
+                self.step(
+                    job,
+                    v.sys,
+                    FleetStep::Param {
+                        name: name.into(),
+                        from: Some(current / scale),
+                        to: val / scale,
+                    },
+                );
+                return Ok(Some(val / scale));
+            }
+        }
+        Err(Error::Timeout("parameter write"))
     }
 }
 
@@ -2874,6 +2921,18 @@ fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
         .and_then(|p| p.get("Q_ENABLE"))
         .map(|p| p.value);
     Kind::new(e.firmware, e.class, mav_type, q)
+}
+
+/// The value to write for a loiter radius of `radius` m (negative:
+/// anticlockwise): rounded, kept within the parameter's range, and positive
+/// where the parameter has no direction.
+fn loiter_radius_value(lr: &autopilot::LoiterRadius, radius: f32) -> f32 {
+    let r = radius.abs().round().clamp(lr.min as f32, lr.max as f32);
+    if lr.direction && radius < 0.0 {
+        -r
+    } else {
+        r
+    }
 }
 
 fn alt_for(alts: &[(u8, f32)], sys: u8) -> Option<f32> {
@@ -2929,6 +2988,24 @@ fn wait_fleet<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn loiter_radius_values() {
+        let kind = |fw, vtol| Kind {
+            firmware: fw,
+            class: VehicleClass::Plane,
+            vtol,
+        };
+        let ap = autopilot::loiter_radius(kind(Firmware::ArduPilot, Vtol::No)).unwrap();
+        assert_eq!(loiter_radius_value(&ap, 150.4), 150.0);
+        assert_eq!(loiter_radius_value(&ap, -150.0), -150.0);
+        assert_eq!(loiter_radius_value(&ap, 2.0), 10.0);
+        assert_eq!(loiter_radius_value(&ap, -9000.0), -5000.0);
+        // PX4 has no direction in NAV_LOITER_RAD and a 25 m floor.
+        let px4 = autopilot::loiter_radius(kind(Firmware::Px4, Vtol::No)).unwrap();
+        assert_eq!(loiter_radius_value(&px4, -150.0), 150.0);
+        assert_eq!(loiter_radius_value(&px4, 10.0), 25.0);
+    }
 
     #[test]
     fn hold_modes() {
