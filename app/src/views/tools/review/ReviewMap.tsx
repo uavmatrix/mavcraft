@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { inTauri } from "../../../lib/core";
 import { resolveMap, type ResolvedLayer } from "../../../lib/maps";
 import { importedSets, tileBase, useOffline } from "../../../lib/offline";
-import { nearestOnTrack, trackAt, useReview, type Matched } from "../../../lib/review";
+import { nearestOnTrack, pushZoom, trackAt, useReview, type Matched } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
 
 function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
@@ -55,7 +55,17 @@ export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; s
       const dur = st.info?.duration_s ?? b;
       const view: [number, number] = t < a || t > b ? [Math.max(0, Math.min(dur - span, t - span / 2)), 0] : [a, b];
       if (view[1] === 0) view[1] = view[0] + span;
+      if (view[0] !== a) pushZoom();
       st.set({ cursor: t, view });
+    });
+    // Hovering near the path moves the shared cursor, so the graph follows the map.
+    m.on("mousemove", (e: L.LeafletMouseEvent) => {
+      const tr = useReview.getState().track;
+      if (!tr) return;
+      const t = nearestOnTrack(tr, e.latlng.lat, e.latlng.lng);
+      const p = t === null ? null : trackAt(tr, t);
+      if (t === null || !p) return;
+      if (m.latLngToContainerPoint(L.latLng(p[0], p[1])).distanceTo(e.containerPoint) <= 24) useReview.getState().set({ cursor: t });
     });
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current!);

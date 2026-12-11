@@ -17,12 +17,27 @@
     "recent": "Recent logs"
   },
   "graph": {
-    "empty": "Pick a graph or a field on the left. Scroll to zoom, drag to pan, Shift-drag to zoom to a range, double-click for the whole flight.",
+    "empty": "Pick a graph or a field on the left. Drag to zoom to a time range, scroll to zoom, right-drag to pan, double-click for the whole flight.",
     "axisFlip": "Move to the other axis",
     "remove": "Remove",
     "clear": "Clear",
     "search": "Search messages and fields",
-    "msgTip": "{{count}} samples, {{hz}} Hz"
+    "msgTip": "{{count}} samples, {{hz}} Hz",
+    "back": "Back",
+    "backTip": "Back to the previous zoom (right-click or Backspace)",
+    "resetTip": "Whole flight, values fitted (double-click)",
+    "fitY": "Fit values",
+    "fitYTip": "Fit the value axes to the data again (double-click an axis for one)",
+    "help": {
+      "title": "Mouse and keys",
+      "drag": "Drag: zoom to a time range",
+      "box": "Shift-drag: zoom to a box (time and values)",
+      "wheel": "Scroll: zoom time · Shift-scroll: move along",
+      "values": "Scroll or drag on an axis, or Alt-scroll: zoom or move values",
+      "pan": "Right- or middle-drag, Ctrl-drag or Space-drag: pan",
+      "back": "Right-click or Backspace: back · double-click: whole flight",
+      "keys": "← → move · + − zoom · Home: whole flight"
+    }
   },
   "presets": {
     "attitude": "Attitude",

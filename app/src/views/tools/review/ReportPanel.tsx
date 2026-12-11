@@ -4,7 +4,7 @@
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n";
 import { LineChart } from "lucide-react";
-import { eventSeverity, eventText, fmtLogTime, showCheck, useReview, zoomView, type Status } from "../../../lib/review";
+import { eventSeverity, eventText, fmtLogTime, pushZoom, showCheck, useReview, zoomView, type Status } from "../../../lib/review";
 import { fmtDist, fmtUnit, useUnits } from "../../../lib/units";
 
 export const STATUS_CLASS: Record<Status, string> = {
@@ -95,6 +95,7 @@ export function Events({ compact }: { compact?: boolean }) {
   const list = info.events;
   const go = (tt: number) => {
     const dur = info.duration_s;
+    pushZoom();
     set({ tab: "graph", cursor: tt, view: zoomView([0, dur], tt, Math.min(1, 60 / Math.max(dur, 1)), dur) });
   };
   return (

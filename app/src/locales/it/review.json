@@ -17,12 +17,27 @@
     "recent": "Log recenti"
   },
   "graph": {
-    "empty": "Scegli un grafico o un campo a sinistra. Scorri per zoomare, trascina per spostarti, Maiusc + trascina per zoomare su un intervallo, doppio clic per l'intero volo.",
+    "empty": "Scegli un grafico o un campo a sinistra. Trascina per ingrandire un intervallo, scorri per lo zoom, trascina col tasto destro per spostare, doppio clic per tutto il volo.",
     "axisFlip": "Sposta sull'altro asse",
     "remove": "Rimuovi",
     "clear": "Cancella",
     "search": "Cerca messaggi e campi",
-    "msgTip": "{{count}} campioni, {{hz}} Hz"
+    "msgTip": "{{count}} campioni, {{hz}} Hz",
+    "back": "Indietro",
+    "backTip": "Torna allo zoom precedente (clic destro o Backspace)",
+    "resetTip": "Tutto il volo, valori adattati (doppio clic)",
+    "fitY": "Adatta valori",
+    "fitYTip": "Adatta di nuovo gli assi dei valori ai dati (doppio clic su un asse per uno)",
+    "help": {
+      "title": "Mouse e tasti",
+      "drag": "Trascina: zoom su un intervallo di tempo",
+      "box": "Maiusc+trascina: zoom su un riquadro (tempo e valori)",
+      "wheel": "Scorri: zoom del tempo · Maiusc+scorri: sposta",
+      "values": "Scorri o trascina su un asse, o Alt+scorri: zoom o sposta i valori",
+      "pan": "Trascina col tasto destro o centrale, Ctrl+trascina o Spazio+trascina: sposta",
+      "back": "Clic destro o Backspace: indietro · doppio clic: tutto il volo",
+      "keys": "← → sposta · + − zoom · Home: tutto il volo"
+    }
   },
   "presets": {
     "attitude": "Assetto",

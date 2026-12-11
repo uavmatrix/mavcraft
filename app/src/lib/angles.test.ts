@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approachDeg360, approachRad, unwrapDeg, wrap180, wrap360, wrapCrossing, wrapPi, isCompassLogField, logWrapCrossing } from "./angles";
+import { approachDeg360, approachRad, unwrapDeg, wrap180, wrap360, wrapCrossing, wrapPi, isCompassLogField, logWrapCrossing, compassTurn, wrapCompassSeries, turnWrapCrossing } from "./angles";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -78,5 +78,29 @@ describe("angle wrapping", () => {
     // Radians (PX4 logs) never count as a wrap.
     expect(logWrapCrossing(3.1, -3.1)).toBeNull();
     expect(logWrapCrossing(358, 2)).not.toBeNull();
+  });
+});
+
+describe("compass log series", () => {
+  it("knows which fields and units wrap", () => {
+    expect(compassTurn("heading", "deg")).toBe(360);
+    expect(compassTurn("hdg", "cdeg")).toBe(36000);
+    expect(compassTurn("cog", "cdeg")).toBe(36000);
+    expect(compassTurn("yaw", "rad")).toBeNull();
+    expect(compassTurn("roll", "deg")).toBeNull();
+    expect(compassTurn("Yaw", null, [0.1, -3])).toBeNull();
+    expect(compassTurn("Yaw", null, [10, 350])).toBe(360);
+    expect(compassTurn("heading", null, [-119, 40])).toBe(360);
+  });
+  it("puts ±180 headings on 0..360", () => {
+    expect(wrapCompassSeries([-119, 179, -180, 360, 0], 360)).toEqual([241, 179, 180, 0, 0]);
+    const c = wrapCompassSeries([65535, -100], 36000);
+    expect(c[0]).toBeNaN();
+    expect(c[1]).toBe(35900);
+  });
+  it("breaks the line at north in either unit", () => {
+    expect(turnWrapCrossing(350, 10, 360)).toEqual({ frac: 0.5, out: 360, in: 0 });
+    expect(turnWrapCrossing(1000, 35000, 36000)).toEqual({ frac: 0.5, out: 0, in: 36000 });
+    expect(turnWrapCrossing(90, 200, 360)).toBeNull();
   });
 });

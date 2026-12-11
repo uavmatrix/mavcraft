@@ -11,7 +11,13 @@ import {
   timeTicks,
   trackAt,
   valueAt,
+  useReview,
   withColors,
+  zoomBackStep,
+  zoomGesture,
+  zoomRange,
+  zoomReset,
+  zoomTo,
   zoomView,
   type LogInfo,
 } from "./review";
@@ -113,5 +119,35 @@ describe("review strings", () => {
         for (const p of want) expect(v.includes(p), `${l} ${k} lacks ${p}`).toBe(true);
       }
     }
+  });
+});
+
+describe("zoom history", () => {
+  const fresh = () => useReview.getState().set({ info: { duration_s: 100 } as LogInfo, view: [0, 100], yZoom: { left: null, right: null }, zoomBack: [] });
+  it("goes back through zooms and resets", () => {
+    fresh();
+    zoomTo({ view: [10, 20] });
+    zoomTo({ yZoom: { left: [0, 1], right: null } });
+    expect(useReview.getState().zoomBack.length).toBe(2);
+    expect(zoomBackStep()).toBe(true);
+    expect(useReview.getState().yZoom.left).toBeNull();
+    expect(useReview.getState().view).toEqual([10, 20]);
+    zoomReset();
+    expect(useReview.getState().view).toEqual([0, 100]);
+    expect(zoomBackStep()).toBe(true);
+    expect(useReview.getState().view).toEqual([10, 20]);
+  });
+  it("starts a new step after Back even within a wheel run", () => {
+    fresh();
+    zoomGesture();
+    useReview.getState().set({ view: [10, 90] });
+    expect(zoomBackStep()).toBe(true);
+    zoomGesture();
+    useReview.getState().set({ view: [20, 80] });
+    expect(useReview.getState().zoomBack.length).toBe(1);
+  });
+  it("zooms a value range around a point", () => {
+    expect(zoomRange([0, 10], 5, 0.5)).toEqual([2.5, 7.5]);
+    expect(zoomRange([0, 10], 0, 2)).toEqual([0, 20]);
   });
 });

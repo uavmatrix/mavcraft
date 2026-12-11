@@ -17,12 +17,27 @@
     "recent": "Viimeisimmät lokit"
   },
   "graph": {
-    "empty": "Valitse kuvaaja tai kenttä vasemmalta. Vieritä zoomataksesi, vedä siirtääksesi, Shift-vedolla zoomaat väliin, kaksoisnapsautus näyttää koko lennon.",
+    "empty": "Valitse kaavio tai kenttä vasemmalta. Vedä zoomataksesi aikaväliin, vieritä zoomataksesi, oikealla vetäen siirrät, kaksoisnapsautus näyttää koko lennon.",
     "axisFlip": "Siirrä toiselle akselille",
     "remove": "Poista",
     "clear": "Tyhjennä",
     "search": "Hae viestejä ja kenttiä",
-    "msgTip": "{{count}} näytettä, {{hz}} Hz"
+    "msgTip": "{{count}} näytettä, {{hz}} Hz",
+    "back": "Takaisin",
+    "backTip": "Takaisin edelliseen zoomaukseen (oikea napsautus tai askelpalautin)",
+    "resetTip": "Koko lento, arvot sovitettu (kaksoisnapsautus)",
+    "fitY": "Sovita arvot",
+    "fitYTip": "Sovita arvoakselit uudelleen dataan (kaksoisnapsauta akselia yhdelle)",
+    "help": {
+      "title": "Hiiri ja näppäimet",
+      "drag": "Vedä: zoomaa aikaväliin",
+      "box": "Vaihto+vedä: zoomaa laatikkoon (aika ja arvot)",
+      "wheel": "Vieritä: zoomaa aikaa · Vaihto+vieritä: siirrä",
+      "values": "Vieritä tai vedä akselilla, tai Alt+vieritä: zoomaa tai siirrä arvoja",
+      "pan": "Oikea- tai keskivedä, Ctrl+vedä tai Välilyönti+vedä: siirrä",
+      "back": "Oikea napsautus tai askelpalautin: takaisin · kaksoisnapsautus: koko lento",
+      "keys": "← → siirrä · + − zoomaa · Home: koko lento"
+    }
   },
   "presets": {
     "attitude": "Asento",

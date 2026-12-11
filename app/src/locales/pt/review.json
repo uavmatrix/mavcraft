@@ -17,12 +17,27 @@
     "recent": "Logs recentes"
   },
   "graph": {
-    "empty": "Escolha um gráfico ou um campo à esquerda. Role para dar zoom, arraste para mover, Shift + arrastar para zoom em um intervalo, clique duas vezes para ver o voo inteiro.",
+    "empty": "Escolha um gráfico ou campo à esquerda. Arraste para ampliar um intervalo, role para zoom, arraste com o botão direito para mover, clique duplo para o voo inteiro.",
     "axisFlip": "Mover para o outro eixo",
     "remove": "Remover",
     "clear": "Limpar",
     "search": "Buscar mensagens e campos",
-    "msgTip": "{{count}} amostras, {{hz}} Hz"
+    "msgTip": "{{count}} amostras, {{hz}} Hz",
+    "back": "Voltar",
+    "backTip": "Voltar ao zoom anterior (clique direito ou Backspace)",
+    "resetTip": "Voo inteiro, valores ajustados (clique duplo)",
+    "fitY": "Ajustar valores",
+    "fitYTip": "Ajustar de novo os eixos de valores aos dados (clique duplo num eixo para um)",
+    "help": {
+      "title": "Rato e teclas",
+      "drag": "Arrastar: ampliar um intervalo de tempo",
+      "box": "Shift+arrastar: ampliar uma caixa (tempo e valores)",
+      "wheel": "Rolar: zoom do tempo · Shift+rolar: mover",
+      "values": "Rolar ou arrastar num eixo, ou Alt+rolar: zoom ou mover valores",
+      "pan": "Arrastar com botão direito ou do meio, Ctrl+arrastar ou Espaço+arrastar: mover",
+      "back": "Clique direito ou Backspace: voltar · clique duplo: voo inteiro",
+      "keys": "← → mover · + − zoom · Home: voo inteiro"
+    }
   },
   "presets": {
     "attitude": "Atitude",
