@@ -26,22 +26,27 @@ for _ in $(seq 1 30); do curl -sf http://127.0.0.1:9222/json/version >/dev/null 
 timeout 300 node app/e2e/android_qr.mjs http://127.0.0.1:9222 "$OUT" &
 NODE=$!
 
-# Answer the camera permission dialog ("While using the app" / "Allow").
+# The camera permission dialog: it must appear (the request reaches Android).
+# uiautomator can't read a screen that keeps redrawing (the map), so the
+# permission is granted from the shell and the dialog closed with Back; the
+# plugin then reads the granted state.
 for _ in $(seq 1 30); do
   [ -f "$OUT/perm-done" ] && break
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-  xml=$(adb shell cat /sdcard/ui.xml 2>/dev/null || true)
-  b=$(echo "$xml" | grep -oE 'text="(While using the app|Allow|Only this time)"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' || true)
-  if [ -n "$b" ]; then
-    read -r x1 y1 x2 y2 <<<"$(echo "$b" | tr -c '0-9' ' ')"
-    echo "permission dialog: tapping $b"
-    adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  if adb shell dumpsys activity activities | grep -q "GrantPermissionsActivity"; then
+    echo "permission dialog shown"
+    touch "$OUT/dialog-shown"
+    adb exec-out screencap -p >"$OUT/permission-dialog.png" || true
+    adb shell pm grant "$PKG" android.permission.CAMERA
+    sleep 1
+    adb shell input keyevent KEYCODE_BACK
+    break
   fi
   sleep 2
 done
-
+[ -f "$OUT/dialog-shown" ] || echo "NO PERMISSION DIALOG"
 rc=0
 wait $NODE || rc=$?
+[ -f "$OUT/dialog-shown" ] || rc=1
 adb exec-out screencap -p >"$OUT/end.png" || true
 if ! adb shell pidof "$PKG" >/dev/null; then
   echo "APP PROCESS IS GONE"

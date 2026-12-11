@@ -25,3 +25,9 @@
 # answers and scanning fails in release builds (debug builds were fine).
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
 -keep @interface app.tauri.annotation.** { *; }
+
+# The QR scanner's ML Kit finds its parts through registrars created by
+# reflection. R8 removed their constructors ("NoSuchMethodException
+# ...BarcodeRegistrar.<init>"), so the scanner had nothing to decode with.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-keep class com.google.mlkit.** { *; }
