@@ -38,9 +38,11 @@ interface PlanOnVehicleState {
   /** System id being written to, or null. */
   writing: number | null;
   failed: WriteFailure | null;
+  /** Bumped when links close: what was learned before is about another connection. */
+  epoch: number;
 }
 
-export const usePlanOnVehicle = create<PlanOnVehicleState>(() => ({ synced: {}, writing: null, failed: null }));
+export const usePlanOnVehicle = create<PlanOnVehicleState>(() => ({ synced: {}, writing: null, failed: null, epoch: 0 }));
 
 /** The parts of an item that make it the same item on the vehicle. */
 function itemKey(it: MissionItem): string {
@@ -90,20 +92,31 @@ export function syncView(items: MissionItem[], sysid: number | null | undefined,
   if (st.failed?.sysid === sysid) return { kind: "failed", failure: st.failed };
   const s = st.synced[sysid];
   if (!s) return { kind: "unknown" };
-  if (s.missionId && vp.missionId && s.missionId !== vp.missionId) return { kind: "changedOnVehicle" };
+  // Telemetry can still carry the old plan's id or count for a moment after a write or read.
+  const settled = now - s.at > SETTLE_MS;
+  if (settled && s.missionId && vp.missionId && s.missionId !== vp.missionId) return { kind: "changedOnVehicle" };
   // Without an id, the count: the plan PX4 holds can differ in count from the one on screen, but PX4 sends ids.
-  if (!vp.missionId && vp.total != null && vp.total !== s.count && now - s.at > SETTLE_MS) return { kind: "changedOnVehicle" };
+  if (settled && !vp.missionId && vp.total != null && vp.total !== s.count) return { kind: "changedOnVehicle" };
   if (planSignature(items) !== s.sig) return { kind: "edited" };
   return { kind: "onVehicle", count: s.count, at: s.at, how: s.how };
 }
 
-export function startWrite(sysid: number) {
+/** Start a write to `sysid`; pass what it returns to `wrote` or `writeFailed`. */
+export function startWrite(sysid: number): number {
   usePlanOnVehicle.setState({ writing: sysid, failed: null });
+  return usePlanOnVehicle.getState().epoch;
+}
+
+/** Links closed: forget what each vehicle held (a new link may bring another aircraft on the same id). */
+export function forgetVehicles() {
+  usePlanOnVehicle.setState((st) => ({ synced: {}, writing: null, failed: null, epoch: st.epoch + 1 }));
 }
 
 /** The vehicle accepted `items`; `missionId` is its id for them (0 = none sent). */
-export function wrote(sysid: number, items: MissionItem[], missionId: number, at = Date.now()) {
+export function wrote(sysid: number, items: MissionItem[], missionId: number, at = Date.now(), epoch = usePlanOnVehicle.getState().epoch) {
   const st = usePlanOnVehicle.getState();
+  // Finished on a link that has since closed.
+  if (epoch !== st.epoch) return;
   usePlanOnVehicle.setState({
     writing: st.writing === sysid ? null : st.writing,
     failed: st.failed?.sysid === sysid ? null : st.failed,
@@ -111,14 +124,16 @@ export function wrote(sysid: number, items: MissionItem[], missionId: number, at
   });
 }
 
-export function writeFailed(f: WriteFailure) {
+export function writeFailed(f: WriteFailure, epoch = usePlanOnVehicle.getState().epoch) {
   const st = usePlanOnVehicle.getState();
+  if (epoch !== st.epoch) return;
   usePlanOnVehicle.setState({ writing: st.writing === f.sysid ? null : st.writing, failed: f });
 }
 
 /** The plan was read from the vehicle: what is on screen is what it holds. */
-export function readFrom(sysid: number, items: MissionItem[], missionId: number, at = Date.now()) {
+export function readFrom(sysid: number, items: MissionItem[], missionId: number, at = Date.now(), epoch = usePlanOnVehicle.getState().epoch) {
   const st = usePlanOnVehicle.getState();
+  if (epoch !== st.epoch) return;
   usePlanOnVehicle.setState({
     failed: st.failed?.sysid === sysid ? null : st.failed,
     synced: { ...st.synced, [sysid]: { sig: planSignature(items), count: Math.max(0, items.length - 1), at, missionId, how: "read" } },
@@ -134,7 +149,16 @@ export function dismissFailure() {
  * MissionRejected: [MAV_MISSION result, plan row or null, the vehicle's own text or null].
  */
 export function missionRefusalText(detail: unknown): { text: string; item: number | null } {
-  const [code, item, reason] = Array.isArray(detail) ? detail : [String(detail ?? ""), null, null];
+  // The app shell sends a non-string detail as JSON text.
+  let d = detail;
+  if (typeof d === "string" && d.startsWith("[")) {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      /* not JSON: shown as it is */
+    }
+  }
+  const [code, item, reason] = Array.isArray(d) ? d : [String(d ?? ""), null, null];
   const short = String(code ?? "").replace(/^MAV_MISSION_/, "");
   const key = `plan.result.${short}`;
   const what = i18n.exists(key) ? t(key) : short.toLowerCase().replace(/_/g, " ");

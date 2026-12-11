@@ -1,7 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
-import { missionRefusalText } from "./planOnVehicle";
+import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
@@ -229,6 +229,7 @@ async function handleEvent(e: CoreEvent) {
       if (epoch !== linkEpoch) break;
       s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null });
       clearProfile();
+      forgetVehicles();
       live.t = null;
       if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
       break;

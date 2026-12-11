@@ -157,11 +157,12 @@ export function PlanView() {
 
   const download = async () => {
     const sysid = live.t?.sysid;
+    const epoch = usePlanOnVehicle.getState().epoch;
     const m = await run(core.missionDownload(), "plan.downloaded");
     if (m) {
       s.set({ mission: m, missionDirty: false, selectedWp: null });
       setSel([]);
-      if (sysid != null && live.t?.sysid === sysid) readFrom(sysid, m, live.t?.mission_id ?? 0);
+      if (sysid != null && live.t?.sysid === sysid) readFrom(sysid, m, live.t?.mission_id ?? 0, Date.now(), epoch);
     }
   };
   const upload = async () => {
@@ -171,16 +172,18 @@ export function PlanView() {
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
     const plan = ensureHome(items);
-    startWrite(sysid);
+    const epoch = startWrite(sysid);
     try {
       const r = await core.missionUpload(plan);
-      wrote(sysid, plan, r?.mission_id ?? 0);
-      // Keep the home row that went with it, so the screen shows what the vehicle has.
-      s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
+      wrote(sysid, plan, r?.mission_id ?? 0, Date.now(), epoch);
+      // Only if nothing was edited meanwhile: then keep the home row that went
+      // with it, so the screen shows what the vehicle has. Newer edits stay
+      // (and show as not on the vehicle yet).
+      if (useApp.getState().mission === items) s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
     } catch (e) {
       const refused = isCoreError(e) && e.code === "mission_rejected";
       const f = refused ? missionRefusalText(e.detail) : { text: t("plan.writeFailed", { why: errorText(e) }), item: null };
-      writeFailed({ sysid, ...f });
+      writeFailed({ sysid, ...f }, epoch);
       // Also in the Messages list (and a pop-up if Messages settings want one).
       s.toast("error", f.text, { source: refused ? "command" : "app" });
     }
