@@ -121,6 +121,10 @@ input, select, textarea { user-select: text; }
   .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
   .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
   .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
+  /* Quiet variant: active tab is a raised grey with an orange underline, not a filled pill. */
+  .seg.seg-quiet { @apply shrink-0 whitespace-nowrap; }
+  .seg.seg-quiet > button { @apply whitespace-nowrap shrink-0 px-2.5 leading-none; }
+  .seg.seg-quiet > button[data-on="true"] { @apply bg-raised text-fg font-semibold shadow-[inset_0_-2px_0_var(--color-primary)]; }
   .kbd { @apply inline-block px-1 rounded-sm border border-line text-[10px] text-dim leading-4; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 }
 
