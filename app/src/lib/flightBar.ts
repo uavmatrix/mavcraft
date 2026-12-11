@@ -1,4 +1,4 @@
-// The top bar's flight controls (Pause, Altitude, Speed, Radius, ...): which
+// The Flight controls gadget (Pause, Altitude, Speed, Radius, ...): which
 // buttons show, in what order, and when. Each kind of vehicle keeps its own
 // list, so a plane's Radius never crowds a copter's bar. A button is either a
 // built-in in-flight control (its popover and per-vehicle rules live in
@@ -6,7 +6,7 @@
 // control panel gadget (lib/actionButtons.ts), sent through buttonSend.
 import type { VehicleProfile } from "./core";
 import { definePrefs } from "./prefs";
-import { ACTION_TYPES, isColor, isIcon, newButtonId, type ActionButton } from "./actionButtons";
+import { cleanButton, newButtonId, type ActionButton } from "./actionButtons";
 
 /** The built-in in-flight controls. Pause turns into Continue while paused. */
 export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding"] as const;
@@ -45,15 +45,11 @@ export function groupOf(p: VehicleProfile | null | undefined): Group {
   return "other";
 }
 
-/** Labels beside the icons: always, never, or only when the window is wide enough. */
-export type Labels = "auto" | "on" | "off";
-
 export interface FlightBarPrefs {
-  /** The whole group shows only while (any target is) armed / flying. */
-  show: Show;
-  labels: Labels;
   /** Per vehicle group; a missing group uses the defaults. */
   layouts: Partial<Record<Group, BarEntry[]>>;
+  /** The gadget has been put on the Fly view once (it is not put back after the user removes it). */
+  placed: boolean;
 }
 
 /** The out-of-the-box list: every built-in (each hides itself where it doesn't apply). */
@@ -61,7 +57,7 @@ export function defaultEntries(): BarEntry[] {
   return BUILTINS.map((b) => ({ id: b, builtin: b, show: "always" }));
 }
 
-export const useFlightBar = definePrefs<FlightBarPrefs>("flightBar", { show: "always", labels: "auto", layouts: {} });
+export const useFlightBar = definePrefs<FlightBarPrefs>("flightBar", { layouts: {}, placed: false });
 
 /** Steps offered for Altitude and Speed, and the bounds of a stored step. */
 export const MAX_STEP = 500;
@@ -81,12 +77,9 @@ export function cleanEntry(e: unknown): BarEntry | null {
     }
     return out;
   }
-  const b = x.button;
-  if (!b || typeof b !== "object" || typeof b.id !== "string" || !b.action || !ACTION_TYPES.includes(b.action.type)) return null;
-  const button: ActionButton = { ...b };
-  if (button.icon !== undefined && !isIcon(button.icon)) delete button.icon;
-  if (button.color !== undefined && !isColor(button.color)) delete button.color;
-  return { id: x.id, button, show };
+  // Action buttons are checked the same way as a control panel's (steps, toggles, rules...).
+  const button = cleanButton(x.button, x.id);
+  return button ? { id: x.id, button, show } : null;
 }
 
 /** The list for a vehicle group: the saved one (cleaned) or the defaults. */
@@ -143,4 +136,14 @@ export function resetGroup(g: Group) {
   const layouts = { ...p.layouts };
   delete layouts[g];
   p.set({ layouts });
+}
+
+/**
+ * Where one step press takes a value: `now + step`, or null when that falls to
+ * `floor` or below (Altitude: 1 m above home; Speed: 0). Never rounded up to a
+ * floor, so a "slower" press can't make anything faster.
+ */
+export function stepTo(now: number, step: number, floor: number): number | null {
+  const to = now + step;
+  return Number.isFinite(to) && to > floor ? to : null;
 }

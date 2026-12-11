@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
@@ -32,10 +32,13 @@ import { RADAR_SIZE } from "../lib/proximity";
 import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
 import { BATTERY_SIZE } from "../lib/battery";
 import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
+import { FLIGHT_ROW_H, FlightGadget } from "./FlightGadget";
+import { useFlightBar } from "../lib/flightBar";
+import { isPhone } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -77,7 +80,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
 }
 
@@ -125,6 +128,48 @@ export function addDiveCard() {
     return;
   }
   addGadget("dive", "");
+}
+
+/** The Flight controls row; one per surface. */
+export function addFlightGadget() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "flight" && g.board === BOARD)) {
+    s.toast("info", i18n.t("flightBar.alreadyOpen"));
+    return;
+  }
+  addGadget("flight", "", NaN, flightSpot());
+}
+
+/** Upper right of the Fly map, just left of the + Gadget button. */
+function flightSpot(): Partial<GadgetCfg> {
+  const view = document.querySelector("[data-fly-view]") as HTMLElement | null;
+  const add = document.querySelector("[data-add-gadget]") as HTMLElement | null;
+  if (BOARD || !view) return {};
+  const v = view.getBoundingClientRect();
+  const a = add?.getBoundingClientRect();
+  const [w, h] = SIZES.flight;
+  const right = a ? a.left - v.left - 8 : v.width - 150;
+  const at = { x: Math.max(0, Math.round(right - w)), y: a ? Math.round(a.top - v.top + a.height / 2 - h / 2) : 6, w, h };
+  const p = placementBounds() ? settle(`gadget:flight-new`, at, VERTICAL) : at;
+  return { x: Math.round(p.x), y: Math.round(p.y) };
+}
+
+/**
+ * The Fly view starts with a Flight controls row, once: after that it is the
+ * user's to remove, and stays removed.
+ */
+function useDefaultFlightGadget() {
+  const placed = useFlightBar((p) => p.placed);
+  useEffect(() => {
+    if (placed || BOARD || isPhone) return;
+    const id = window.setTimeout(() => {
+      const s = useApp.getState();
+      if (!document.querySelector("[data-fly-view]")) return;
+      if (!s.settings.gadgets.some((g) => g.kind === "flight")) addGadget("flight", "", NaN, flightSpot());
+      useFlightBar.getState().set({ placed: true });
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [placed]);
 }
 
 /** Raw MAVLink fields have no known range: start dials and bars around the current value. */
@@ -221,6 +266,7 @@ export function GadgetLayer() {
   const rawKeys = [...new Set(gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]).filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
+  useDefaultFlightGadget();
   return (
     <>
       {gadgets.map((g) => (
@@ -246,6 +292,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [radarMenu, setRadarMenu] = useState<RadarMenuAt | null>(null);
   const [diveMenu, setDiveMenu] = useState<DiveMenuAt | null>(null);
   const [batteryMenu, setBatteryMenu] = useState<BatteryMenuAt | null>(null);
+  const [flightMenu, setFlightMenu] = useState<{ x: number; y: number } | null>(null);
   // Quick values: which value the picker replaces (-1 adds one).
   const [quickPick, setQuickPick] = useState<number | null>(null);
   const isPanel = g.kind === "buttons";
@@ -254,6 +301,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const isRadar = g.kind === "proximity";
   const isDive = g.kind === "dive";
   const isBattery = g.kind === "battery";
+  const isFlight = g.kind === "flight";
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
   const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
   const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
@@ -285,7 +333,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     },
     setCols: (c) => updateGadget(g.id, withFields(g, g.fields ?? [], c)),
   };
-  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : isDive ? setDiveMenu(at) : setMenu(at));
+  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : isDive ? setDiveMenu(at) : isFlight ? setFlightMenu(at) : setMenu(at));
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -300,6 +348,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       menuAt({ x: a.left + 8, y: a.top + 8 });
     } else if (e.key === "Delete") removeGadget(g.id);
     else if (e.key === "Enter" && !isPayload && !isRadar && !isBattery && !isDive) setEditing(true);
+    else if (e.key === "Escape" && isFlight && editing) setEditing(false);
     else return;
     e.preventDefault();
   };
@@ -350,7 +399,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
     <div
       ref={box}
       tabIndex={0}
-      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isDive ? t("sub.dive") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isDive ? t("sub.dive") : isFlight ? t("flightStrip.label") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
       className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
@@ -370,6 +419,17 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
         {isDive && <DiveCard g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }} menu={diveMenu} setMenu={setDiveMenu} returnFocus={() => box.current?.focus()} />}
         {isBattery && <BatteryGadget g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={batteryMenu} setMenu={setBatteryMenu} returnFocus={() => box.current?.focus()} />}
+        {isFlight && (
+          <FlightGadget
+            g={g}
+            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, fit: (w) => Math.abs(w - g.w) > 2 && updateGadget(g.id, { w, x: Math.max(0, g.x + g.w - w) }) }}
+            menu={flightMenu}
+            setMenu={setFlightMenu}
+            edit={editing}
+            setEdit={setEditing}
+            returnFocus={() => box.current?.focus()}
+          />
+        )}
         {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
         {isPanel && (
           <ButtonPanel
@@ -398,7 +458,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         >
           <Settings2 size={11} />
         </button>
-        {!BOARD && (
+        {!BOARD && !isFlight && (
           <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
             <ExternalLink size={11} />
           </button>
@@ -407,14 +467,14 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
           <X size={12} />
         </button>
       </div>
-      {!g.locked && (
+      {!g.locked && !isFlight && (
         <div
           className="absolute end-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
           style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
           onPointerDown={(e) => start(e, "size")}
         />
       )}
-      {editing && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && !isDive && (
+      {editing && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && !isDive && !isFlight && (
         <GadgetSettings
           g={g}
           anchor={box}
@@ -1068,7 +1128,7 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
   return (
-    <div ref={ref} className={`absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
+    <div ref={ref} data-add-gadget className={`absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ms-1" />
         {t("gadget.add")}
@@ -1088,6 +1148,21 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
               <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
             </span>
           </button>
+          {!BOARD && (
+            <button
+              className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+              onClick={() => {
+                addFlightGadget();
+                setOpen(false);
+              }}
+            >
+              <Plane size={14} className="text-primary shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block">{t("flightStrip.label")}</span>
+                <span className="block text-[10.5px] text-dim truncate">{t("flightBar.addHint")}</span>
+              </span>
+            </button>
+          )}
           <button
             className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
             onClick={() => {

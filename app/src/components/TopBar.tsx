@@ -21,8 +21,6 @@ import { useRtkStatus, useRtkSummary } from "./RtkSection";
 import { rtkChip } from "../lib/rtk";
 import { Wordmark } from "./Wordmark";
 import { View3DBar } from "./View3DBar";
-import { FlightBar } from "./FlightBar";
-import { useLogs } from "../lib/logs";
 import { formatBytes, totalBytes, useHighLatency } from "../lib/highLatency";
 import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
@@ -58,7 +56,6 @@ const TONE_TEXT: Record<string, string> = { ok: "text-ok", warn: "text-warn", ba
 export function TopBar() {
   const { t } = useTranslation();
   const s = useApp();
-  const replaying = useLogs((l) => !!l.replay);
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
@@ -94,10 +91,10 @@ export function TopBar() {
       <i className="shrink-0 w-px h-4 bg-line mx-1" />
       {vehicle ? (
         <>
-          <span className="font-semibold text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <span className="font-semibold text-sm inline-flex items-center gap-1.5">
             {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
             {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
-            <small className="text-muted font-normal ms-1.5 hidden min-[1280px]:inline" hidden={phone}>
+            <small className="text-muted font-normal ms-1.5" hidden={phone}>
               {t(`firmware.${tel.firmware ?? "generic"}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
@@ -120,13 +117,6 @@ export function TopBar() {
           </Chip>
           {!phone && <SetupChip />}
           <ArmChecksChip />
-          {/* In-flight controls (Pause, Altitude, Speed...), glued into the bar on the Fly view. A phone keeps them on the map. */}
-          {!phone && s.view === "fly" && !replaying && (
-            <>
-              <i className="shrink-0 w-px h-4 bg-line mx-0.5" />
-              <FlightBar />
-            </>
-          )}
         </>
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>

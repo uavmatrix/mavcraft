@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { VehicleProfile } from "./core";
-import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, useFlightBar, type BarEntry } from "./flightBar";
+import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry } from "./flightBar";
 
 const prof = (cls: string, vtol = "no") => ({ kind: { firmware: "ardupilot", class: cls, vtol } }) as unknown as VehicleProfile;
 
-describe("flight controls in the top bar", () => {
+describe("flight controls gadget", () => {
   beforeEach(() => useFlightBar.getState().reset());
 
   it("keeps one list per kind of vehicle", () => {
@@ -49,7 +49,7 @@ describe("flight controls in the top bar", () => {
       { id: "b1", builtin: "pause", show: "always" },
       null,
     ] as unknown as BarEntry[];
-    const list = entriesFor({ show: "always", labels: "auto", layouts: { copter: saved } }, "copter");
+    const list = entriesFor({ placed: true, layouts: { copter: saved } }, "copter");
     expect(list).toEqual([
       { id: "alt", builtin: "alt", show: "armed", press: "step", step: 10 },
       { id: "speed", builtin: "speed", show: "always" },
@@ -63,5 +63,12 @@ describe("flight controls in the top bar", () => {
     expect(moveEntry(l, 0, 2).map((e) => e.id)).toEqual(["alt", "speed", "pause", "loiter", "abortLanding"]);
     expect(moveEntry(l, 4, 0).map((e) => e.id)).toEqual(["abortLanding", "pause", "alt", "speed", "loiter"]);
     expect(moveEntry(l, 9, 0)).toBe(l);
+  });
+
+  it("steps from the current value, never to or below the floor", () => {
+    expect(stepTo(50, 10, 1)).toBe(60);
+    expect(stepTo(5, -10, 1)).toBeNull();
+    expect(stepTo(1.5, -1, 0)).toBe(0.5);
+    expect(stepTo(0.4, -0.5, 0)).toBeNull();
   });
 });

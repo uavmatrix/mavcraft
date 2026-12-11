@@ -4528,29 +4528,17 @@
   },
   "flightBar": {
     "edit": "Edit flight controls",
-    "editHint": "Click to change what it does, drag to move",
+    "editHint": "Click to change what it does, drag to move it",
     "editButton": "Edit flight control",
     "add": "Add",
-    "remove": "Remove from the bar",
+    "remove": "Remove from the row",
     "inFlight": "In-flight controls",
-    "showGroup": "Show flight controls",
-    "show": {
-      "always": "Always",
-      "armed": "Only while armed",
-      "flying": "Only while flying"
-    },
     "showShort": {
       "always": "Always",
       "armed": "Armed",
       "flying": "Flying"
     },
     "showButton": "Show",
-    "labels": "Labels",
-    "labelsOpt": {
-      "auto": "When there is room",
-      "on": "Always",
-      "off": "Icons only"
-    },
     "reset": "Reset for {{group}}",
     "group": {
       "copter": "copters",
@@ -4575,7 +4563,14 @@
       "speed": "Changes the speed it flies or drives at.",
       "loiter": "The radius planes circle at. Shows on planes only.",
       "abortLanding": "Go-around. Shows only while landing in a mission."
-    }
+    },
+    "addButton": "Add a button",
+    "addHint": "Pause, Altitude, Speed and your own buttons in one small row",
+    "alreadyOpen": "Flight controls are already on the map",
+    "removeGadget": "Remove flight controls",
+    "emptyHint": "Nothing to show for the selected vehicle right now. Right-click to edit.",
+    "tooSlow": "That would take the speed to zero or below",
+    "stepOne": "Steps act on one selected vehicle; with several selected, the picker opens."
   },
   "highLatency": {
     "menu": "High latency link (satellite)",
