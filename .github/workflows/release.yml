@@ -3,8 +3,9 @@ name: Release
 # Runs when a GitHub Release is published (usually the draft that Release
 # Drafter keeps up to date as PRs merge). It:
 #   1. sets the app version from the release tag (v0.2.0 -> 0.2.0),
-#   2. builds signed installers for Windows, macOS and Linux, attaches them
-#      to the release, and uploads the update files to the UAVmatrix Store,
+#   2. builds signed installers for Windows, macOS and Linux, and the Android
+#      APK (arm64), attaches them to the release, and uploads the update files
+#      to the UAVmatrix Store,
 #   3. publishes each platform in the Store, with the release's notes, as
 #      soon as that platform's files are uploaded. A slow or failed build
 #      never holds back the others: that platform keeps its previous version
@@ -27,16 +28,33 @@ name: Release
 #     APPLE_CERTIFICATE_PASSWORD, APPLE_API_KEY_P8 (contents of AuthKey_XXXX.p8),
 #     APPLE_API_KEY (its key id), APPLE_API_ISSUER (issuer id)
 # and the matching public key in branding.toml ([updates] pubkey).
+# Android (optional; without them the APK is skipped with a warning). One
+# permanent key: Android only installs an update signed with the same key as
+# the installed app, so never replace it (keep an offline backup):
+#   ANDROID_KEYSTORE           base64 of the release .jks
+#   ANDROID_KEYSTORE_PASSWORD  its store password
+#   ANDROID_KEY_ALIAS          the key's alias in it
+#   ANDROID_KEY_PASSWORD       the key's password
 # Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
 #
 # Run it by hand (Actions → Release → Run workflow) for a signed test build:
 # same build and code signing, but nothing is released or sent to the Store.
 # The Windows and macOS installers are kept as workflow artifacts for 1 day.
+#
+# Android only, for a release that is already out: run it by hand with
+# "android_tag" set (v0.2.21). It builds the APK with that version from the
+# chosen branch, attaches it to that release and sends it to the Store; the
+# desktop builds are left alone.
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      android_tag:
+        description: Android only, for this published release tag (e.g. v0.2.21). Empty = signed test build of everything.
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -56,6 +74,9 @@ jobs:
       channel: ${{ steps.v.outputs.channel }}
       store: ${{ steps.v.outputs.store }}
       test: ${{ steps.v.outputs.test }}
+      tag: ${{ steps.v.outputs.tag }}
+      notes: ${{ steps.v.outputs.notes }}
+      android_only: ${{ steps.v.outputs.android_only }}
     steps:
       - uses: actions/checkout@v7
       - id: v
@@ -66,8 +87,25 @@ jobs:
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
           HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' }}
           EVENT: ${{ github.event_name }}
+          ANDROID_TAG: ${{ inputs.android_tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ]; then
+          if [ "$EVENT" = workflow_dispatch ] && [ -n "$ANDROID_TAG" ]; then
+            # Android only, for a release that is already out.
+            if ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ANDROID_TAG"); then
+              echo "::error::No release with tag $ANDROID_TAG"
+              exit 1
+            fi
+            if [ "$(echo "$rel" | jq -r .draft)" = true ]; then
+              echo "::error::Release $ANDROID_TAG is still a draft"
+              exit 1
+            fi
+            TAG="$ANDROID_TAG"
+            PRERELEASE=$(echo "$rel" | jq -r .prerelease)
+            # The Store shows the same notes as the release (base64: one line, any text).
+            echo "notes=$(echo "$rel" | jq -r '.body // ""' | base64 -w0)" >> "$GITHUB_OUTPUT"
+            echo "android_only=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = workflow_dispatch ]; then
             # Signed test build: the version in Cargo.toml, no release, no Store.
             version="$(grep -m1 -E '^version = "' Cargo.toml | cut -d'"' -f2)"
             { echo "store=false"; echo "test=true"; echo "version=$version"; echo "channel=beta"; } >> "$GITHUB_OUTPUT"
@@ -75,6 +113,7 @@ jobs:
             exit 0
           fi
           echo "test=false" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           version="${TAG#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
@@ -100,6 +139,7 @@ jobs:
 
   build:
     needs: prepare
+    if: needs.prepare.outputs.android_only != 'true'
     strategy:
       # One platform failing doesn't cancel the others' installers.
       fail-fast: false
@@ -328,6 +368,148 @@ jobs:
           # The app shows the same notes as the GitHub Release.
           jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$NOTES" --argjson p "$platforms" \
             '{version: $v, channel: $c, notes: $n, platforms: $p}' > publish.json
+          curl --fail-with-body -sS --retry 3 --retry-all-errors --retry-delay 10 -X POST \
+            -H "Authorization: Bearer $MAVCRAFT_STORE_UPLOAD_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @publish.json \
+            "$STORE_URL/api/updates/mavcraft/publish"
+          echo
+
+  android:
+    needs: prepare
+    name: android-arm64
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      MAVCRAFT_STORE_UPLOAD_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      CHANNEL: ${{ needs.prepare.outputs.channel }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - name: Release key present?
+        id: key
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != true ]; then
+            echo "::warning::Android APK skipped: set ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (see the top of release.yml)"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.ok == 'true'
+      - uses: actions/setup-java@v5
+        if: steps.key.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.key.outputs.ok == 'true'
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        if: steps.key.outputs.ok == 'true'
+        with:
+          key: release-android-arm64
+      - name: Install UI dependencies
+        if: steps.key.outputs.ok == 'true'
+        working-directory: app
+        run: npm ci
+      - name: Set the version from the release tag
+        if: steps.key.outputs.ok == 'true'
+        id: version
+        run: |
+          V="$VERSION" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
+          cargo update --workspace
+          (cd app && npm version "$VERSION" --no-git-tag-version --allow-same-version)
+          # Android's versionCode must never go down: <base>*100000 + n, with base
+          # major*10000 + minor*100 + patch. Test builds (android.yml) use n < 90000.
+          # Pre-releases: 90000 + stage*1000 + number (alpha 1, beta 2, rc 3,
+          # anything else 0), so alpha < beta < rc; the release itself is 99999.
+          core="${VERSION%%-*}"
+          IFS=. read -r major minor patch <<< "$core"
+          base=$(( major * 10000 + minor * 100 + patch ))
+          if [ "$core" = "$VERSION" ]; then
+            n=99999
+          else
+            pre="${VERSION#*-}"
+            case "$pre" in alpha*) stage=1 ;; beta*) stage=2 ;; rc*) stage=3 ;; *) stage=0 ;; esac
+            num=$(echo "$pre" | grep -oE '[0-9]+$' || echo 0)
+            if [ "$num" -gt 999 ]; then echo "::error::pre-release number $num too large for the versionCode"; exit 1; fi
+            n=$(( 90000 + stage * 1000 + num ))
+          fi
+          code=$(( base * 100000 + n ))
+          if [ "$code" -gt 2100000000 ]; then echo "::error::versionCode $code is above Android's limit"; exit 1; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Android $VERSION, versionCode $code"
+      - name: Signing key
+        if: steps.key.outputs.ok == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" \
+            > app/src-tauri/gen/android/keystore.properties
+      - name: Build the APK
+        if: steps.key.outputs.ok == 'true'
+        working-directory: app
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%s\n' "$VERSION" "$CODE" > src-tauri/gen/android/app/tauri.properties
+          npx tauri android build --apk --target aarch64 --config "{\"version\":\"$VERSION\",\"bundle\":{\"android\":{\"versionCode\":$CODE}}}"
+      - name: Name and check the APK
+        if: steps.key.outputs.ok == 'true'
+        id: apk
+        run: |
+          f=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -v unsigned | head -1)
+          [ -n "$f" ] || { echo "::error::no signed APK"; exit 1; }
+          out="mavcraft_${VERSION}_android-arm64.apk"
+          cp "$f" "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${tools}aapt2" dump badging "$out" | grep -E "^(package|application-label|sdkVersion|targetSdkVersion)"
+          # The certificate fingerprint must be the same on every release.
+          "${tools}apksigner" verify --print-certs "$out" | grep -E "SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/release.jks" app/src-tauri/gen/android/keystore.properties
+      - name: Keep the test APK
+        if: steps.key.outputs.ok == 'true' && needs.prepare.outputs.test == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-test-android-arm64
+          path: ${{ steps.apk.outputs.file }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Attach the APK to the GitHub Release
+        if: steps.key.outputs.ok == 'true' && needs.prepare.outputs.test != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "${{ steps.apk.outputs.file }}" --clobber
+      - name: Upload to the Store and publish
+        if: steps.key.outputs.ok == 'true' && needs.prepare.outputs.store == 'true'
+        env:
+          NOTES: ${{ github.event.release.body }}
+          NOTES_B64: ${{ needs.prepare.outputs.notes }}
+        run: |
+          [ -n "$NOTES_B64" ] && NOTES=$(echo "$NOTES_B64" | base64 -d)
+          # A Store without Android support yet refuses the upload: the release still
+          # has the APK, the desktop platforms are not affected.
+          if ! scripts/publish-update.sh android-aarch64-apk "${{ steps.apk.outputs.file }}" "$VERSION" "$CHANNEL"; then
+            echo "::warning::Android APK not uploaded to the Store (needs the Store with android-aarch64-apk support)"
+            exit 0
+          fi
+          jq -n --arg v "$VERSION" --arg c "$CHANNEL" --arg n "$NOTES" \
+            '{version: $v, channel: $c, notes: $n, platforms: ["android-aarch64-apk"]}' > publish.json
           curl --fail-with-body -sS --retry 3 --retry-all-errors --retry-delay 10 -X POST \
             -H "Authorization: Bearer $MAVCRAFT_STORE_UPLOAD_TOKEN" \
             -H "Content-Type: application/json" \

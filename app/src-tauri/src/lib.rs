@@ -287,11 +287,24 @@ fn app_version() -> AppVersion {
 
 /// Open an https or mailto link in the system browser or mail client (Help page).
 #[tauri::command]
-fn open_url(url: String) -> Result<(), String> {
+fn open_url(_app: tauri::AppHandle, url: String) -> Result<(), String> {
     let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
     if !matches!(parsed.scheme(), "https" | "mailto") {
         return Err("only https and mailto links can be opened".into());
     }
+    #[cfg(mobile)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        _app.opener()
+            .open_url(parsed.as_str(), None::<&str>)
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(desktop)]
+    open_with_system(&parsed)
+}
+
+#[cfg(desktop)]
+fn open_with_system(parsed: &url::Url) -> Result<(), String> {
     let opener = if cfg!(target_os = "windows") {
         "explorer"
     } else if cfg!(target_os = "macos") {
@@ -1752,7 +1765,9 @@ pub fn run() {
     let builder = tauri::Builder::default();
     // Phone/tablet: scan a drone's QR code to connect.
     #[cfg(mobile)]
-    let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
+    let builder = builder
+        .plugin(tauri_plugin_barcode_scanner::init())
+        .plugin(tauri_plugin_opener::init());
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())

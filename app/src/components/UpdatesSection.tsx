@@ -5,6 +5,7 @@ import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdates } from "../lib/updates";
 import { Row, SectionTitle } from "./ParamControls";
+import { isMobile } from "../lib/platform";
 
 export function UpdatesSection() {
   const { t } = useTranslation();
@@ -48,6 +49,7 @@ export function UpdatesSection() {
                 {u.info.notes}
               </pre>
             )}
+            {isMobile && u.phase === "available" && <p className="text-dim">{t("updates.mobileDownload")}</p>}
             {u.error && <p className="text-bad">{u.error}</p>}
             <div className="flex gap-1.5">
               {(u.phase === "idle" || u.phase === "error" || u.phase === "checking" || u.phase === "available") && (
