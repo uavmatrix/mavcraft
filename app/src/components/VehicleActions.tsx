@@ -118,7 +118,9 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       </Fold>
-      <Fold id="modes" title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
+      {/* Flight modes are a flight control, not a setting: open by default
+          like Actions, so changing mode never needs an extra tap to unfold. */}
+      <Fold id="modes" defaultOpen title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
       {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
       {compact && s.modes.length > 0 && (
         <div className="px-3 pb-1.5">
