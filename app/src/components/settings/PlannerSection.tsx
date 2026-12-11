@@ -16,7 +16,7 @@ export function PlannerSection() {
   const u = useUnits();
   const altU = unitOf("alt", u);
   return (
-    <Fold id="map.planning" title={t("map.planning")} summary={`${toDisplay("alt", st.defaultWpAlt, u).toFixed(0)} ${altU} · ${t(FRAMES.find((f) => f.id === st.defaultFrame)?.key ?? "")}`}>
+    <Fold id="planning" title={t("map.planning")} summary={`${toDisplay("alt", st.defaultWpAlt, u).toFixed(0)} ${altU} · ${t(FRAMES.find((f) => f.id === st.defaultFrame)?.key ?? "")}`}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("planner.appliesNew")}</p>
       <Row label={t("map.defaultAlt")}>
         <NumField value={toDisplay("alt", st.defaultWpAlt, u)} digits={1} step={5} unit={altU} onCommit={(v) => setSettings({ defaultWpAlt: fromDisplay("alt", v, u) })} />

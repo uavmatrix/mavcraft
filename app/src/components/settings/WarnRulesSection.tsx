@@ -1,9 +1,9 @@
 // Warning rules: the user's own warnings on any value ("when RPM > 5000 for
 // 2 s, say 'RPM high'"). A compact list; a rule opens in place to edit it.
 import { useEffect, useState } from "react";
+import { Fold } from "../Fold";
 import { useTranslation } from "react-i18next";
 import { BellRing, ChevronDown, ChevronRight, MessageSquare, Plane, Play, Plus, Trash2, Volume2 } from "lucide-react";
-import { SectionTitle } from "../ParamControls";
 import { FieldPicker } from "../FieldPicker";
 import { NumField } from "./NumField";
 import { field, fieldLabel, fmtValue, isMav } from "../../lib/fields";
@@ -173,8 +173,7 @@ export function WarnRulesSection() {
   const { rules, update, remove, add } = useRules();
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div>
-      <SectionTitle>{t("warnRules.title")}</SectionTitle>
+    <Fold id="warnRules" title={t("warnRules.title")} summary={t("fold.rules", { count: rules.length })}>
       <p className="px-3 pb-1.5 text-[10.5px] text-dim">{t("warnRules.help")}</p>
       {rules.length === 0 && <p className="px-3 pb-1 text-xs text-muted">{t("warnRules.empty")}</p>}
       {rules.map((r) => {
@@ -223,6 +222,6 @@ export function WarnRulesSection() {
           <Plus size={13} /> {t("warnRules.add")}
         </button>
       </div>
-    </div>
+    </Fold>
   );
 }

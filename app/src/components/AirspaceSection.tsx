@@ -77,7 +77,7 @@ export function AirspaceSection() {
   const updated = st?.airports_updated ? new Date(st.airports_updated * 1000).toLocaleDateString() : null;
 
   return (
-    <Fold id="map.airspace" testId="airspace-settings" title={t("airspace.title")} summary={p.show ? t("common.on") : t("common.off")}>
+    <Fold id="airspace" testId="airspace-settings" title={t("airspace.title")} summary={p.show ? t("common.on") : t("common.off")}>
       <Row label={t("airspace.show")}>
         <OnOff on={p.show} set={(v) => p.set({ show: v })} />
       </Row>

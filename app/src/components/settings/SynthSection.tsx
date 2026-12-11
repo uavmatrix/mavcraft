@@ -45,7 +45,7 @@ export function SynthSection() {
   useApp((s) => s.settings.videoUrl + s.settings.videoAutoStart);
   const shown = shownStreams().includes(SYNTH_VIEW);
   return (
-    <Fold id="map.synth" title={t("synth.title")} summary={t(p.behindHud ? "map.summary.behindHudOn" : "map.summary.behindHudOff")}>
+    <Fold id="synth" title={t("synth.title")} summary={t(p.behindHud ? "map.summary.behindHudOn" : "map.summary.behindHudOff")}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("synth.help")}</p>
       <Row label={t("synth.behindHud")} help={t("synth.behindHudHelp")}>
         <OnOff on={p.behindHud} set={(v) => p.set({ behindHud: v })} />

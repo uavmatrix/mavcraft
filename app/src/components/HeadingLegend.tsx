@@ -71,7 +71,7 @@ export function HeadingLinesSection() {
   const s = useApp((x) => x.settings);
   const setSettings = useApp((x) => x.setSettings);
   return (
-    <Fold id="map.lines" title={t("map.lines.title")} summary={t("map.summary.linesOn", { count: ORDER.filter((l) => s[l.setting]).length, total: ORDER.length })}>
+    <Fold id="lines" title={t("map.lines.title")} summary={t("map.summary.linesOn", { count: ORDER.filter((l) => s[l.setting]).length, total: ORDER.length })}>
       {ORDER.map((l) => (
         <Row
           key={l.k}

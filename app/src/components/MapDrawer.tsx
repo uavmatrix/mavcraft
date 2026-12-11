@@ -90,7 +90,7 @@ export function MapDrawer() {
 
   return (
     <div>
-      <Fold id="map.base" title={t("map.base")} summary={baseSummary}>
+      <Fold id="base" defaultOpen title={t("map.base")} summary={baseSummary}>
       <Row label={t("map.provider")}>
         <select className="input w-44 text-xs" value={s.mapProvider} onChange={(e) => setSettings({ mapProvider: e.target.value })}>
           {PROVIDERS.map((x) => (
@@ -158,7 +158,7 @@ export function MapDrawer() {
 
       <AirspaceSection />
 
-      <Fold id="map.tokens" title={t("map.tokens")} summary={tokensSet ? t("map.summary.keys", { count: tokensSet }) : t("map.summary.notSet")}>
+      <Fold id="tokens" title={t("map.tokens")} summary={tokensSet ? t("map.summary.keys", { count: tokensSet }) : t("map.summary.notSet")}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map.tokensHelp")}</p>
       {TOKENS.map((k) => (
         <Row key={k} label={t(`map.tokenNames.${k}`)}>
@@ -167,7 +167,7 @@ export function MapDrawer() {
       ))}
       </Fold>
 
-      <Fold id="map.mapbox" title={t("map.mapboxStyle")} summary={s.mapboxAccount && s.mapboxStyle ? `${s.mapboxAccount}/${s.mapboxStyle}` : t("map.summary.notSet")}>
+      <Fold id="mapbox" title={t("map.mapboxStyle")} summary={s.mapboxAccount && s.mapboxStyle ? `${s.mapboxAccount}/${s.mapboxStyle}` : t("map.summary.notSet")}>
       <Row label={t("map.mapboxAccount")}>
         <TextSetting value={s.mapboxAccount} placeholder="username" onSave={(v) => setSettings({ mapboxAccount: v })} />
       </Row>
@@ -176,7 +176,7 @@ export function MapDrawer() {
       </Row>
       </Fold>
 
-      <Fold id="map.custom" title={t("map.custom")} summary={customHost || t("map.summary.notSet")}>
+      <Fold id="custom" title={t("map.custom")} summary={customHost || t("map.summary.notSet")}>
       <div className="px-3 flex flex-col gap-1.5 pb-1">
         <TextSetting className="w-full" value={s.customTileUrl} placeholder="https://tiles.example.com/{z}/{x}/{y}.png" onSave={(v) => setSettings({ customTileUrl: v })} />
         <TextSetting className="w-full" value={s.customTileAttribution} placeholder={t("map.customAttribution")} onSave={(v) => setSettings({ customTileAttribution: v })} />
@@ -187,7 +187,7 @@ export function MapDrawer() {
       </div>
       </Fold>
 
-      <Fold id="map.cache" title={t("map.cache")} summary={t("map.summary.cache", { disk: s.tileCacheDiskMb, mem: s.tileCacheMemMb })}>
+      <Fold id="cache" title={t("map.cache")} summary={t("map.summary.cache", { disk: s.tileCacheDiskMb, mem: s.tileCacheMemMb })}>
       <Row label={t("map.cacheDisk")}>
         <NumberSetting value={s.tileCacheDiskMb} min={64} max={65536} onSave={(v) => setSettings({ tileCacheDiskMb: v })} />
         <span className="text-xs text-dim">MB</span>
@@ -198,7 +198,7 @@ export function MapDrawer() {
       </Row>
       </Fold>
 
-      <Fold id="map.teleStrip" title={t("map.teleStrip")} summary={s.teleStrip ? `${t(`tele.size_${s.teleSize}`)} · ${t("map.summary.values", { count: s.teleFields.length })}` : t("common.off")}>
+      <Fold id="teleStrip" title={t("map.teleStrip")} summary={s.teleStrip ? `${t(`tele.size_${s.teleSize}`)} · ${t("map.summary.values", { count: s.teleFields.length })}` : t("common.off")}>
       <Row label={t("map.teleStripShow")} help={t("map.teleStripHelp")}>
         <OnOff on={s.teleStrip} set={(v) => setSettings({ teleStrip: v })} />
       </Row>
@@ -255,7 +255,7 @@ function OfflineSection() {
     }
   };
   return (
-    <Fold id="map.offline" title={t("map.offline.title")} summary={[t("map.summary.areas", { count: sets.length }), stats?.bytes ? fmtBytes(stats.bytes) : null].filter(Boolean).join(" · ")}>
+    <Fold id="offline" title={t("map.offline.title")} summary={[t("map.summary.areas", { count: sets.length }), stats?.bytes ? fmtBytes(stats.bytes) : null].filter(Boolean).join(" · ")}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map.offline.help")}</p>
       <Row label={t("map.offline.cache")}>
         <span className="text-xs text-muted num">{stats ? `${fmtBytes(stats.bytes)} · ${t("map.offline.tiles", { count: stats.tiles })}` : "—"}</span>

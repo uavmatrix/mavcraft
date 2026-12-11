@@ -1,8 +1,9 @@
 // HUD output settings (Video drawer) and the "OUT" badge on the main video.
 import { useEffect, useState } from "react";
+import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
 import { Check, Copy } from "lucide-react";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
 import { HUD_OUT_FPS, HUD_OUT_SIZES, rtspUrls, startHudOutput, stopHudOutput, useHudOut, useHudOutPrefs, validTarget, type HudOutContent } from "../lib/hudOutput";
 
 const CONTENTS: HudOutContent[] = ["videoHud", "hud", "video"];
@@ -49,8 +50,7 @@ export function HudOutputSection() {
   const urls = rtspUrls(p.rtspPort, p.rtspPath, p.rtspLan, rt.addresses);
   const targetOk = validTarget(p.udpTarget);
   return (
-    <div>
-      <SectionTitle>{t("hudOut.title")}</SectionTitle>
+    <Fold id="hudOut" title={t("hudOut.title")} summary={rt.running ? t("fold.running") : t(`hudOut.contents.${p.content}`)}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("hudOut.intro")}</p>
       <Row label={t("hudOut.content")} help={t(`hudOut.contentHelp.${p.content}`)}>
         <Seg value={p.content} options={CONTENTS} set={(content) => p.set({ content })} label={(c) => t(`hudOut.contents.${c}`)} disabled={busy} />
@@ -149,7 +149,7 @@ export function HudOutputSection() {
       </div>
       {rt.running && <LiveLine />}
       {!rt.running && rt.error && <p className="px-3 pb-2 text-[10.5px] text-[#f87171] break-all">{rt.error}</p>}
-    </div>
+    </Fold>
   );
 }
 

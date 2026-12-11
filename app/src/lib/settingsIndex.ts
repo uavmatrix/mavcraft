@@ -159,16 +159,26 @@ export const SETTINGS_INDEX: SettingEntry[] = [
  */
 export const revealSetting = mainOnly("revealSetting", revealSettingHere);
 
+/** Ids of the collapsed sections (data-fold) that hold `el`, innermost first; a header's own section counts. */
+export function closedFolds(el: Element | undefined): string[] {
+  const out: string[] = [];
+  for (let f = el?.closest<HTMLElement>("[data-fold]"); f; f = f.parentElement?.closest<HTMLElement>("[data-fold]") ?? null) {
+    if (f.dataset.open !== "true" && f.dataset.fold) out.push(f.dataset.fold);
+  }
+  return out;
+}
+
 function revealSettingHere(label: string) {
   let tries = 0;
   const want = label.trim();
   const step = () => {
     const all = [...document.querySelectorAll<HTMLElement>("aside h4, aside [data-fold-title], aside span.text-sm, [data-drawer] h4, [data-drawer] [data-fold-title], [data-drawer] span.text-sm")].filter((x) => x.textContent?.trim() === want);
     const el = all.find((x) => x.offsetParent !== null);
-    // A section header, or a row in a collapsed section: open that section first.
-    const fold = (el ?? all[0])?.closest<HTMLElement>("[data-fold]");
-    if (fold && (fold.dataset.open !== "true" || !el)) {
-      setFold(fold.dataset.fold!, true);
+    // A row in a collapsed section (perhaps inside another one), or a section
+    // header: open every section around it first, then look again.
+    const closed = closedFolds(el ?? all[0]);
+    if (closed.length) {
+      for (const id of closed) setFold(id, true);
       if (!el) {
         if (++tries < 40) setTimeout(step, 30);
         return;

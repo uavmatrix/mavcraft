@@ -12,7 +12,7 @@ import { SourceName } from "./SourceName";
 import { ASPECTS, detectVideo, findCaptureDevices, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useBlocker } from "../lib/placement";
-import { useApp, type DrawerId, type DrawerSide } from "../lib/store";
+import { drawerSide, useApp, type DrawerId, type DrawerSide } from "../lib/store";
 import { usePlanDockH } from "../lib/planDock";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
@@ -25,7 +25,7 @@ import { NET_PROVIDERS, isNetSource, toggleDemo } from "../lib/traffic";
 import { openExternal } from "../lib/help";
 import type { AdsbSource, NetProvider } from "../lib/core";
 import { Row, SectionTitle } from "./ParamControls";
-import { Fold } from "./Fold";
+import { Fold, FoldScope } from "./Fold";
 import { setAllFolds } from "../lib/folds";
 import { HudOutputSection } from "./HudOutput";
 import { VehicleActions } from "./VehicleActions";
@@ -212,6 +212,8 @@ export function Drawer({ side }: { side: DrawerSide }) {
     window.addEventListener("pointerdown", onDown);
     return () => window.removeEventListener("pointerdown", onDown);
   }, [drawer, pinned, set, left]);
+  // Right-side settings drawers fold their sections (not the live Status drawer).
+  const folds = !!drawer && drawerSide(drawer) === "right" && drawer !== "status";
   const commitWidth = (w: number) => {
     setLiveWidth(null);
     if (w !== savedWidth) setSettings(left ? { appDrawerWidth: w } : { drawerWidth: w });
@@ -276,7 +278,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : "drawer.settings")}</small>
           <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
         </div>
-        {drawer === "map" && (
+        {folds && (
           <>
             <button className="btn btn-ghost h-6 w-6 p-0" title={t("drawer.collapseAll")} aria-label={t("drawer.collapseAll")} onClick={() => setAllFolds(drawer, false)}>
               <ChevronsDownUp size={13} />
@@ -299,6 +301,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       </div>
       <div key={drawer} className={`drawer-body flex-1 min-h-0 ${drawer === "status" ? "overflow-hidden" : "overflow-y-auto"}`}>
         <DrawerIssues id={drawer} />
+        <FoldScope.Provider value={folds ? drawer : null}>
         {drawer === "link" && <LinkDrawer />}
         {drawer === "vehicle" && <VehicleActions />}
         {drawer === "outputs" && <OutputsDrawer />}
@@ -311,6 +314,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
         {drawer === "help" && <HelpDrawer />}
+        </FoldScope.Provider>
       </div>
     </aside>
   );
@@ -379,9 +383,10 @@ function VideoDrawer() {
   const s = useApp();
   const [url, setUrl] = useState(s.settings.videoUrl);
   const hudModes = ["full", "minimal", "off"] as const;
+  const st = s.settings;
   return (
     <div>
-      <SectionTitle>{t("video.source")}</SectionTitle>
+      <Fold id="source" defaultOpen title={t("video.source")} summary={t(s.videoState, { codec: s.videoDetail })}>
       <div className="px-3 pb-1">
         <input className="input w-full num" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="rtsp://… · udp://0.0.0.0:5600 · http://…/mjpg" />
         <p className="text-[10.5px] text-dim mt-1">{t("video.urlHelp")}</p>
@@ -402,7 +407,8 @@ function VideoDrawer() {
       <Row label={t("video.state")}>
         <span className="text-xs text-muted">{t(s.videoState, { codec: s.videoDetail })}</span>
       </Row>
-      <SectionTitle>{t("video.sources")}</SectionTitle>
+      </Fold>
+      <Fold id="sources" title={t("video.sources")} summary={t("fold.found", { count: s.videoSources.length })}>
       {s.videoSources.length === 0 && <p className="px-3 text-xs text-dim">{s.videoDetecting ? t("video.detecting") : t("video.noneFound")}</p>}
       {s.videoSources.map((v) => (
         <div key={v.url} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
@@ -437,7 +443,8 @@ function VideoDrawer() {
           </button>
         </div>
       </Row>
-      <SectionTitle>{t("video.display")}</SectionTitle>
+      </Fold>
+      <Fold id="display" title={t("video.display")} summary={`${t(`video.hud.${st.hudOverVideo}`)} · ${t(`video.main.${st.mainView}`)}`}>
       <Row label={t("video.hudOverlay")} help={t("video.hudOverlayHelp")}>
         <div className="seg">
           {hudModes.map((m) => (
@@ -457,12 +464,14 @@ function VideoDrawer() {
         </div>
       </Row>
       <AspectRow url={s.settings.videoUrl} />
-      <SectionTitle>{t("video.decoding")}</SectionTitle>
+      </Fold>
+      <Fold id="decoding" title={t("video.decoding")} summary={t(`video.decoder.${st.videoDecoder}`)}>
       <DecoderRow />
       <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
         <OnOff on={s.settings.videoLowLatency} set={(v) => s.setSettings({ videoLowLatency: v })} />
       </Row>
-      <SectionTitle>{t("video.storage")}</SectionTitle>
+      </Fold>
+      <Fold id="storage" title={t("video.storage")} summary={[st.recordFormat.toUpperCase(), st.recordAutoDelete ? `${st.recordMaxGB} GB` : null].filter(Boolean).join(" · ")}>
       <Row label={t("video.recordFormat")} help={t(`video.formatHelp.${s.settings.recordFormat}`)}>
         <div className="seg">
           {(["mp4", "mov", "mkv"] as const).map((f) => (
@@ -490,6 +499,7 @@ function VideoDrawer() {
         />
         <span className="text-xs text-dim">GB</span>
       </Row>
+      </Fold>
       <HudOutputSection />
     </div>
   );
@@ -620,7 +630,7 @@ export function AdsbSettings() {
   }
   const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
   return (
-    <Fold id="map.adsb" title={t("adsb.title")} summary={src === "off" ? t("adsb.sources.off") : src === "sbs" ? t("adsb.sources.sbs") : (provider?.name ?? "")}>
+    <Fold id="adsb" title={t("adsb.title")} summary={src === "off" ? t("adsb.sources.off") : src === "sbs" ? t("adsb.sources.sbs") : (provider?.name ?? "")}>
       <Row label={t("adsb.show")} help={t("adsb.count", { count })}>
         <OnOff on={st.adsbShow} set={(v) => setSettings({ adsbShow: v })} />
       </Row>

@@ -5,7 +5,8 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
+import { Fold } from "./Fold";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
@@ -55,7 +56,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   };
   return (
     <div className={compact ? "" : "pb-3"} data-action>
-      {!compact && <SectionTitle>{t("actions.title")}</SectionTitle>}
+      <Fold id="actions" defaultOpen bare={compact} title={t("actions.title")} summary={t(armed ? "fold.armed" : "fold.disarmed")}>
       <div className="grid grid-cols-2 gap-1.5 px-3">
         <div className="col-span-2">
           <SlideToConfirm
@@ -116,7 +117,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           <SpeedControl />
         </div>
       )}
-      <SectionTitle>{t("actions.modes")}</SectionTitle>
+      </Fold>
+      <Fold id="modes" title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
       {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
       {compact && s.modes.length > 0 && (
         <div className="px-3 pb-1.5">
@@ -150,11 +152,13 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           </button>
         ))}
       </div>
+      </Fold>
       {!compact && (
         <>
-          <SectionTitle>{t("health.title")}</SectionTitle>
-          <Health />
-          <SectionTitle>{t("setup.drawerTitle")}</SectionTitle>
+          <Fold id="health" title={t("health.title")}>
+            <Health />
+          </Fold>
+          <Fold id="setup" title={t("setup.drawerTitle")}>
           <div className="grid grid-cols-3 gap-1 px-3">
             {CORE_SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
               <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
@@ -167,6 +171,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
               {t("actions.reboot")}
             </ConfirmButton>
           </div>
+          </Fold>
         </>
       )}
     </div>

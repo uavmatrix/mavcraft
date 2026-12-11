@@ -4834,5 +4834,27 @@
       "surfaceDepth": "Surface depth",
       "surfaceDepthHelp": "Depth (cm, negative) below which the sub counts as under water."
     }
+  },
+  "fold": {
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "running": "Running",
+    "armed": "Armed",
+    "disarmed": "Disarmed",
+    "done": "{{done}} of {{total}} done",
+    "channels_one": "{{count}} channel",
+    "channels_other": "{{count}} channels",
+    "relays_one": "{{count}} relay",
+    "relays_other": "{{count}} relays",
+    "aux_one": "{{count}} function",
+    "aux_other": "{{count}} functions",
+    "on_one": "{{count}} on",
+    "on_other": "{{count}} on",
+    "silenced_one": "{{count}} silenced",
+    "silenced_other": "{{count}} silenced",
+    "muted_one": "{{count}} muted",
+    "muted_other": "{{count}} muted",
+    "rules_one": "{{count}} rule",
+    "rules_other": "{{count}} rules"
   }
 }

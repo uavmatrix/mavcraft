@@ -46,7 +46,7 @@ export function Map3DSection() {
     void loadKeys();
   }, []);
   return (
-    <Fold id="map.3d" title={t("map3d.section")} summary={`${t(`map3d.terrainName.${p.terrain}`)} · ${t(`map3d.buildingsName.${p.buildings}`)}`}>
+    <Fold id="3d" title={t("map3d.section")} summary={`${t(`map3d.terrainName.${p.terrain}`)} · ${t(`map3d.buildingsName.${p.buildings}`)}`}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map3d.sectionHelp")}</p>
       <h5 className="px-3 pt-1.5 pb-0.5 text-[10.5px] text-dim uppercase tracking-wider">{t("map3d.terrain")}</h5>
       {TERRAINS.map((x) => (

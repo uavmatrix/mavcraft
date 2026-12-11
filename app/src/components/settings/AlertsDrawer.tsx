@@ -1,9 +1,10 @@
 // Alerts drawer: voice, what is announced, and the warning thresholds the
 // HUD, top bar and alerts share (Mission Planner's speech and warning options).
 import { useEffect, useState } from "react";
+import { Fold } from "../Fold";
 import { useTranslation } from "react-i18next";
 import { Play } from "lucide-react";
-import { Row, SectionTitle } from "../ParamControls";
+import { Row } from "../ParamControls";
 import { MessagesSection } from "./MessagesSection";
 import { WarnRulesSection } from "./WarnRulesSection";
 import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
@@ -72,7 +73,7 @@ export function AlertsDrawer() {
   return (
     <div>
       <MessagesSection />
-      <SectionTitle>{t("alerts.voice")}</SectionTitle>
+      <Fold id="voice" title={t("alerts.voice")} summary={`${t("alerts.speech")}: ${t(a.speech ? "common.on" : "common.off")}`}>
       {!canSpeak && <p className="px-3 pb-1 text-[10.5px] text-warn">{t("alerts.speechMissing")}</p>}
       <Row label={t("alerts.speech")}>
         <Toggle k="speech" />
@@ -114,7 +115,8 @@ export function AlertsDrawer() {
         </button>
       </div>
 
-      <SectionTitle>{t("alerts.announce")}</SectionTitle>
+      </Fold>
+      <Fold id="announce" title={t("alerts.announce")} summary={t("fold.on", { count: (["sayMode", "sayArm", "sayWaypoint", "sayBattery", "sayLink", "sayGps", "sayCritical", "sayTraffic"] as const).filter((k) => a[k]).length })}>
       {(["sayMode", "sayArm", "sayWaypoint", "sayBattery", "sayLink", "sayGps", "sayCritical", "sayTraffic"] as const).map((k) => (
         <Row key={k} label={t(`alerts.${k}`)} help={k === "sayBattery" ? t("alerts.sayBatteryHelp") : undefined}>
           <Toggle k={k} />
@@ -140,7 +142,8 @@ export function AlertsDrawer() {
         <NumField value={a.readoutEvery} digits={0} step={10} unit={t("alerts.seconds")} onCommit={(v) => a.set({ readoutEvery: Math.round(v) })} />
       </Row>
 
-      <SectionTitle>{t("alerts.thresholds")}</SectionTitle>
+      </Fold>
+      <Fold id="thresholds" title={t("alerts.thresholds")} summary={`${a.battLowPct} % · ${a.battCritPct} %`}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("alerts.thresholdsHelp")}</p>
       <Row label={t("alerts.battLowPct")}>
         <NumField value={a.battLowPct} digits={0} max={100} unit="%" onCommit={(v) => a.set({ battLowPct: v })} />
@@ -174,6 +177,7 @@ export function AlertsDrawer() {
           {t("alerts.reset")}
         </button>
       </div>
+      </Fold>
       <WarnRulesSection />
     </div>
   );

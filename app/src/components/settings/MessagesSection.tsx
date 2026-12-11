@@ -2,7 +2,8 @@
 // (grouping repeats, Active now, muted texts). Sound and speech are the
 // Voice and Announce sections of the same drawer.
 import { useTranslation } from "react-i18next";
-import { Row, SectionTitle } from "../ParamControls";
+import { Fold } from "../Fold";
+import { Row } from "../ParamControls";
 import { MESSAGE_DEFAULTS, setMuted, useMessagePrefs, type PopupFrom, type TextSize, type ToastPos } from "../../lib/messageLog";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
@@ -43,7 +44,7 @@ export function MessagesSection() {
   const { list: silences, now } = useSilences();
   return (
     <div>
-      <SectionTitle>{t("messages.settingsPane.popups")}</SectionTitle>
+      <Fold id="popups" defaultOpen title={t("messages.settingsPane.popups")} summary={`${t(`messages.settingsPane.pos.${p.position}`)} · ${level(p.popupFrom)}`}>
       <Row label={t("messages.settingsPane.position")}>
         <div className="grid grid-cols-3 gap-[3px] p-1 rounded-md border border-line" role="radiogroup" aria-label={t("messages.settingsPane.position")}>
           {POSITIONS.map((pos) => (
@@ -77,7 +78,8 @@ export function MessagesSection() {
         </button>
       </div>
 
-      <SectionTitle>{t("messages.settingsPane.panel")}</SectionTitle>
+      </Fold>
+      <Fold id="panel" title={t("messages.settingsPane.panel")} summary={`${t("messages.settingsPane.group")}: ${t(p.groupRepeats ? "common.on" : "common.off")}`}>
       <Row label={t("messages.settingsPane.group")} help={t("messages.settingsPane.groupHelp")}>
         {seg(p.groupRepeats, [true, false], (v) => t(v ? "common.on" : "common.off"), (v) => p.set({ groupRepeats: v }))}
       </Row>
@@ -95,7 +97,8 @@ export function MessagesSection() {
       <Row label={t("messages.settingsPane.active")} help={t("messages.settingsPane.activeHelp")}>
         {seg(p.showActive, [true, false], (v) => t(v ? "common.on" : "common.off"), (v) => p.set({ showActive: v }))}
       </Row>
-      <SectionTitle>{t("silence.title")}</SectionTitle>
+      </Fold>
+      <Fold id="silenced" title={t("silence.title")} summary={t("fold.silenced", { count: silences.length })}>
       {silences.length === 0 && <p className="px-3 pb-2 text-[10.5px] text-dim">{t("silence.none")}</p>}
       {silences.map((x) => (
         <Row
@@ -115,7 +118,8 @@ export function MessagesSection() {
           </button>
         </div>
       )}
-      <SectionTitle>{t("messages.settingsPane.muted")}</SectionTitle>
+      </Fold>
+      <Fold id="muted" title={t("messages.settingsPane.muted")} summary={t("fold.muted", { count: p.muted.length })}>
       {p.muted.length === 0 && <p className="px-3 pb-2 text-[10.5px] text-dim">{t("messages.settingsPane.mutedNone")}</p>}
       {p.muted.map((m) => (
         <Row key={m} label={m}>
@@ -129,6 +133,7 @@ export function MessagesSection() {
           {t("messages.settingsPane.reset")}
         </button>
       </div>
+      </Fold>
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function VehicleLabelSection() {
   const setSettings = useApp((x) => x.setSettings);
   const scriptNames = useScriptNames(fields);
   return (
-    <Fold id="map.vehicleLabel" title={t("vehicleLabel.title")} summary={t(`vehicleLabel.modes.${show}`)}>
+    <Fold id="vehicleLabel" title={t("vehicleLabel.title")} summary={t(`vehicleLabel.modes.${show}`)}>
       <Row label={t("vehicleLabel.show")} help={t(`vehicleLabel.showHelp.${show}`)}>
         <div className="seg">
           {LABEL_SHOW.map((m) => (

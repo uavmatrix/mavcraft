@@ -25,6 +25,7 @@ import {
   type Profile,
 } from "../lib/preflight";
 import { Row, SectionTitle } from "./ParamControls";
+import { Fold } from "./Fold";
 import { AutopilotChecksSection } from "./AutopilotChecks";
 
 const DOT: Record<Level, string> = { ok: "bg-ok", bad: "bg-bad", unknown: "bg-warn" };
@@ -44,6 +45,8 @@ export function PreflightDrawer() {
   const pct = c.total ? (c.passed / c.total) * 100 : 0;
   const autos = c.rows.filter((r) => r.item.kind === "auto");
   const manuals = c.rows.filter((r) => r.item.kind === "manual");
+  // The autopilot's own checks come first when it reports them; that section is the open one.
+  const hasAutopilotChecks = tel?.firmware === "px4" || tel?.firmware === "ardupilot";
 
   return (
     <div className="pb-3">
@@ -88,20 +91,22 @@ export function PreflightDrawer() {
         <Editor profile={c.profile} />
       ) : (
         <>
-          <SectionTitle>{t("preflight.automatic")}</SectionTitle>
+          <Fold id="automatic" defaultOpen={!hasAutopilotChecks} title={t("preflight.automatic")} summary={t("fold.done", { done: autos.filter((r) => r.passed).length, total: autos.length })}>
           {autos.map((r) => (
             <AutoRow key={r.item.id} r={r} />
           ))}
           {autos.length === 0 && <p className="px-3 py-1 text-[11px] text-dim">{t("preflight.none")}</p>}
-          <SectionTitle>{t("preflight.manual")}</SectionTitle>
+          </Fold>
+          <Fold id="manual" title={t("preflight.manual")} summary={t("fold.done", { done: manuals.filter((r) => r.passed).length, total: manuals.length })}>
           {manuals.map((r) => (
             <ManualRow key={r.item.id} r={r} />
           ))}
           {manuals.length === 0 && <p className="px-3 py-1 text-[11px] text-dim">{t("preflight.none")}</p>}
+          </Fold>
         </>
       )}
 
-      <SectionTitle>{t("preflight.options")}</SectionTitle>
+      <Fold id="options" title={t("preflight.options")} summary={`${t("preflight.warnOnArm")}: ${t(warnOnArm ? "common.on" : "common.off")}`}>
       <Row label={t("preflight.warnOnArm")} help={t("preflight.warnOnArmHelp")}>
         <div className="seg">
           <button data-on={warnOnArm} onClick={() => save({ warnOnArm: true })}>
@@ -112,6 +117,7 @@ export function PreflightDrawer() {
           </button>
         </div>
       </Row>
+      </Fold>
     </div>
   );
 }

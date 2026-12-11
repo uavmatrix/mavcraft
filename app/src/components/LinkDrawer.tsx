@@ -1,6 +1,7 @@
 // The Connections drawer: what you are connected to, how to connect, the demo, and the
 // link settings most people never touch (folded away under Advanced).
 import { useEffect, useState, type ReactNode } from "react";
+import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
 import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
@@ -55,25 +56,6 @@ function LinkLabel({ url, sub, live }: { url: string; sub?: ReactNode; live?: bo
       </span>
     </span>
   );
-}
-
-/** A section that folds away. The summary says what is inside while it is closed. */
-function Fold({ title, summary, open, onToggle, children }: { title: string; summary?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <div className="border-t border-line">
-      <button className="w-full flex items-center gap-1.5 px-3 h-8 text-start hover:bg-raised/60" aria-expanded={open} onClick={onToggle}>
-        <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${open ? "rotate-90" : ""}`} />
-        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-muted">{title}</span>
-        {summary && !open && <span className="ms-auto text-[10.5px] text-dim truncate ps-2">{summary}</span>}
-      </button>
-      {open && <div className="pb-1">{children}</div>}
-    </div>
-  );
-}
-
-function useFold(initial = false) {
-  const [open, setOpen] = useState(initial);
-  return { open, onToggle: () => setOpen((o) => !o) };
 }
 
 // ---------------------------------------------------------------- status
@@ -531,14 +513,8 @@ function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) =
 export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
-  const manual = useFold(false);
-  const sw = useFold(false);
-  const demo = useFold(!connected);
-  const you = useFold(false);
   const youSummary = useYourPositionSummary();
-  const saved = useFold(false);
   const fleetsSummary = useSavedFleetsSummary();
-  const adv = useFold(false);
   const tab = useApp((s) => s.settings.connectTab);
   const connect = (
     <>
@@ -549,7 +525,7 @@ export function LinkDrawer() {
         <>
           <FindVehicle />
           <RecentLinks />
-          <Fold title={t("link.manual")} summary={t("link.manualSummary")} {...manual}>
+          <Fold id="manual" title={t("link.manual")} summary={t("link.manualSummary")}>
             <ManualLink />
           </Fold>
         </>
@@ -560,25 +536,24 @@ export function LinkDrawer() {
     <div className="pb-3">
       <StatusCard />
       {connected ? (
-        <Fold title={t("link.switchTitle")} summary={t("link.switchSummary")} {...sw}>
+        <Fold id="switch" title={t("link.switchTitle")} summary={t("link.switchSummary")}>
           {connect}
         </Fold>
       ) : (
-        <>
-          <SectionTitle>{t("link.connectTitle")}</SectionTitle>
+        <Fold id="connect" defaultOpen title={t("link.connectTitle")}>
           {connect}
-        </>
+        </Fold>
       )}
-      <Fold title={t("fleets.title")} summary={fleetsSummary} {...saved}>
+      <Fold id="fleets" title={t("fleets.title")} summary={fleetsSummary}>
         <SavedFleetsSection />
       </Fold>
-      <Fold title={t("follow.sectionTitle")} summary={youSummary} {...you}>
+      <Fold id="you" title={t("follow.sectionTitle")} summary={youSummary}>
         <YourPositionSection />
       </Fold>
-      <Fold title={t("link.demoTitle")} summary={t("link.demoSummary")} {...demo}>
+      <Fold id="demo" title={t("link.demoTitle")} summary={t("link.demoSummary")}>
         <Demo />
       </Fold>
-      <Fold title={t("link.advanced")} summary={t("link.advancedSummary")} {...adv}>
+      <Fold id="advanced" title={t("link.advanced")} summary={t("link.advancedSummary")}>
         <Advanced />
       </Fold>
     </div>
