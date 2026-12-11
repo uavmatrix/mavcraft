@@ -75,7 +75,8 @@ export function runKeyAction(a: KeyAction) {
   const s = useApp.getState();
   switch (a.kind) {
     case "palette":
-      return s.set({ paletteOpen: !s.paletteOpen });
+      // The palette sits under the shortcuts dialog's backdrop, so close the dialog first.
+      return s.set({ shortcutsOpen: false, paletteOpen: !s.paletteOpen });
     case "shortcuts":
       return s.set({ shortcutsOpen: !s.shortcutsOpen });
     case "fullscreen":
