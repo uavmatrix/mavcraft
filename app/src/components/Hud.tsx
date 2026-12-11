@@ -622,6 +622,8 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.font = font(16, 600);
     c.textBaseline = "middle";
     if (begin("alt")) {
+      // Fonts are set after begin(), so the element's text size and weight apply.
+      c.font = font(16, 600);
       c.fillStyle = WHITE;
       c.textAlign = "right";
       c.fillText(`${(-alt).toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
@@ -654,12 +656,15 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.font = font(16, 600);
     c.textBaseline = "middle";
     if (begin("speed")) {
+      c.font = font(16, 600);
       c.fillStyle = WHITE;
       c.textAlign = "left";
       c.fillText(`${spd.toFixed(1)}`, 14 * s, cy);
       end();
     }
     if (begin("alt")) {
+      // Fonts are set after begin(), so the element's text size and weight apply.
+      c.font = font(16, 600);
       c.fillStyle = WHITE;
       c.textAlign = "right";
       c.fillText(`${alt.toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
@@ -768,11 +773,13 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   c.textAlign = "right";
   c.font = font(10);
   if (begin("clock")) {
+    c.font = font(10);
     c.fillStyle = WHITE;
     c.fillText(new Date().toTimeString().slice(0, 8), w - pad, 22 * s);
     end();
   }
   if (begin("connection")) {
+    c.font = font(10);
     const q = Math.max(0, 100 - tel.link_loss_pct);
     if (P.icons) bars(c, w - pad - 64 * s, 13 * s, q, s);
     c.fillStyle = SOFT;
@@ -781,6 +788,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   }
   // waypoint line
   if (tel.wp_dist > 0 && begin("waypoint")) {
+    c.font = font(10);
     c.fillStyle = WHITE === WHITE_0 ? MAGENTA : WHITE;
     c.fillText(`WP ${tel.wp_current} · ${fmtDist(tel.wp_dist)}`, w - pad, 36 * s);
     end();
@@ -810,20 +818,23 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.fillText(`${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, y);
   };
   if (begin("battery")) {
+    c.font = font(11, 600);
     batLine(L.bat, tel.battery_voltage, tel.battery_current, tel.battery_remaining, by, batteryLevel(tel, useAlerts.getState()));
-    if (on("battery2") && tel.has_battery2) batLine(L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s);
+    if (on("battery2") && tel.has_battery2) batLine(L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s * Math.max(1, FS));
     end();
   }
   // bottom right: gps + home
   c.textAlign = "right";
   // Underwater there is no GPS: a sub shows it only with a fix (at the surface).
   if ((!sub || tel.gps_fix >= 3) && begin("gps")) {
+    c.font = font(11, 600);
     const fixNames = ["—", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"];
     c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
     c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
     end();
   }
   if ((!sub || tel.has_home) && begin("home")) {
+    c.font = font(11, 600);
     c.fillStyle = SOFT;
     c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
     end();
@@ -835,8 +846,8 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     const py = by - (on("battery") && on("battery2") && tel.has_battery2 ? 42 : 28) * s;
     let px = pad;
     if (on("ekf")) {
-      pill(c, px, py, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s);
-      px += 38 * s;
+      // The next pill goes after this one's measured width, so a bigger text size never overlaps.
+      px += Math.max(38 * s, pill(c, px, py, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s) + 4 * s);
     }
     if (on("vibe")) pill(c, px, py, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
     end();
@@ -923,19 +934,23 @@ function bars(c: CanvasRenderingContext2D, x: number, y: number, q: number, s: n
   }
 }
 
-function pill(c: CanvasRenderingContext2D, x: number, y: number, label: string, color: string, s: number) {
+/** A status pill with its left edge at x and text baseline at y; returns its width. */
+function pill(c: CanvasRenderingContext2D, x: number, y: number, label: string, color: string, s: number): number {
   c.font = `${FW ?? 700} ${9 * s * FS}px Inter, system-ui, sans-serif`;
   const tw = c.measureText(label).width + 10 * s;
+  // Taller with bigger text: it grows upwards from the default pill's bottom edge.
+  const ph = 14 * s * Math.max(1, FS);
   c.fillStyle = "rgba(10,10,10,0.6)";
   c.strokeStyle = color;
   c.lineWidth = 1 * s * LW;
   c.beginPath();
-  c.roundRect(x, y - 10 * s, tw, 14 * s, 7 * s);
+  c.roundRect(x, y + 4 * s - ph, tw, ph, ph / 2);
   c.fill();
   c.stroke();
   c.fillStyle = color;
   c.textAlign = "left";
-  c.fillText(label, x + 5 * s, y + 0.5 * s);
+  c.fillText(label, x + 5 * s, y + 4 * s - ph / 2 + 3.5 * s * FS);
+  return tw;
 }
 
 /**
@@ -956,7 +971,8 @@ function depthTape(
   L: Labels,
 ) {
   const th = 220 * s;
-  const tw = 46 * s;
+  // Wider with bigger text, so labels such as 1000 are not cut off.
+  const tw = 46 * s * Math.max(1, FS);
   const ft = u.alt === "ft";
   const [minor, major] = ft ? [2, 10] : [0.5, 1];
   const span = ft ? 25 : 8; // visible range
@@ -1137,7 +1153,8 @@ function tape(
   climbFull = 5,
 ) {
   const th = 190 * s;
-  const tw = 46 * s;
+  // Wider with bigger text, so labels such as 1000 are not cut off.
+  const tw = 46 * s * Math.max(1, FS);
   const pxPerUnit = th / (major * 5);
   const left = x - tw / 2;
   c.save();
