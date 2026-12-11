@@ -137,7 +137,9 @@
       "avoidance": "障害物回避",
       "propulsion": "推進系"
     },
-    "status": "ステータス"
+    "status": "ステータス",
+    "collapseAll": "すべてのセクションを折りたたむ",
+    "expandAll": "すべてのセクションを展開"
   },
   "failsafe": {
     "battAction": {

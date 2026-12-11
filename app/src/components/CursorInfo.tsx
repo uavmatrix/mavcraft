@@ -12,7 +12,8 @@ import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
 import { isNavWithPosition, pathLength } from "../lib/mission";
 import { live, useApp, type Settings } from "../lib/store";
 import { fmtUnit, useUnits } from "../lib/units";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
+import { Fold } from "./Fold";
 
 type Pos = Settings["cursorInfoPos"];
 const FIELDS = ["total", "prev", "home", "pos", "ground", "rel"] as const;
@@ -189,8 +190,7 @@ export function CursorInfoSettings() {
   const set = useApp((x) => x.setSettings);
   const POS: Pos[] = ["follow", "tl", "tr", "bl", "br"];
   return (
-    <>
-      <SectionTitle>{t("cursorInfo.title")}</SectionTitle>
+    <Fold id="map.cursorInfo" title={t("cursorInfo.title")} summary={s.cursorInfo ? t(`cursorInfo.formats.${s.coordFormat}`) : t("common.off")}>
       <Row label={t("cursorInfo.show")} help={t("cursorInfo.help")}>
         <div className="seg">
           <button data-on={s.cursorInfo} onClick={() => set({ cursorInfo: true })}>
@@ -219,6 +219,6 @@ export function CursorInfoSettings() {
           ))}
         </div>
       </Row>
-    </>
+    </Fold>
   );
 }

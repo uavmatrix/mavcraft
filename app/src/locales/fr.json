@@ -137,7 +137,9 @@
       "avoidance": "évitement d'obstacles",
       "propulsion": "propulsion"
     },
-    "status": "État"
+    "status": "État",
+    "collapseAll": "Réduire toutes les sections",
+    "expandAll": "Développer toutes les sections"
   },
   "failsafe": {
     "battAction": {

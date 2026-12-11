@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguagePicker } from "./LanguagePicker";
-import { Bell, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
+import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { Wordmark } from "./Wordmark";
@@ -24,6 +24,8 @@ import { NET_PROVIDERS, isNetSource, toggleDemo } from "../lib/traffic";
 import { openExternal } from "../lib/help";
 import type { AdsbSource, NetProvider } from "../lib/core";
 import { Row, SectionTitle } from "./ParamControls";
+import { Fold } from "./Fold";
+import { setAllFolds } from "../lib/folds";
 import { HudOutputSection } from "./HudOutput";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
@@ -272,6 +274,16 @@ export function Drawer({ side }: { side: DrawerSide }) {
           <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : "drawer.settings")}</small>
           <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
         </div>
+        {drawer === "map" && (
+          <>
+            <button className="btn btn-ghost h-6 w-6 p-0" title={t("drawer.collapseAll")} aria-label={t("drawer.collapseAll")} onClick={() => setAllFolds(drawer, false)}>
+              <ChevronsDownUp size={13} />
+            </button>
+            <button className="btn btn-ghost h-6 w-6 p-0" title={t("drawer.expandAll")} aria-label={t("drawer.expandAll")} onClick={() => setAllFolds(drawer, true)}>
+              <ChevronsUpDown size={13} />
+            </button>
+          </>
+        )}
         <button
           className="btn btn-ghost h-6 w-6 p-0"
           title={t(pinned ? "drawer.unpin" : "drawer.pin")}
@@ -606,8 +618,7 @@ export function AdsbSettings() {
   }
   const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
   return (
-    <>
-      <SectionTitle>{t("adsb.title")}</SectionTitle>
+    <Fold id="map.adsb" title={t("adsb.title")} summary={src === "off" ? t("adsb.sources.off") : src === "sbs" ? t("adsb.sources.sbs") : (provider?.name ?? "")}>
       <Row label={t("adsb.show")} help={t("adsb.count", { count })}>
         <OnOff on={st.adsbShow} set={(v) => setSettings({ adsbShow: v })} />
       </Row>
@@ -686,7 +697,7 @@ export function AdsbSettings() {
         <CommitInput className="input w-14 num text-end" numeric value={String(st.adsbAdvAlt)} onCommit={(v) => setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })} />
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
-    </>
+    </Fold>
   );
 }
 

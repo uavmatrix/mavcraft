@@ -133,7 +133,9 @@
       "satcom": "link de satélite",
       "avoidance": "desvio de obstáculos",
       "propulsion": "propulsão"
-    }
+    },
+    "collapseAll": "Recolher todas as secções",
+    "expandAll": "Expandir todas as secções"
   },
   "failsafe": {
     "battAction": {

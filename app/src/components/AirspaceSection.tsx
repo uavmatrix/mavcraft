@@ -1,6 +1,6 @@
 // Map drawer section for airspace and airports: what is drawn, the openAIP
 // key, imported OpenAir files, the airport list and the Plan check.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { FileUp, RefreshCw, Trash2 } from "lucide-react";
@@ -11,7 +11,8 @@ import { openExternal } from "../lib/help";
 import { useApp } from "../lib/store";
 import { fmtUnit } from "../lib/units";
 import { fmtDistance } from "../lib/geo";
-import { Row, SectionTitle } from "./ParamControls";
+import { Row } from "./ParamControls";
+import { Fold } from "./Fold";
 import { OnOff } from "./HeadingLegend";
 
 const FILLS = [0.06, 0.12, 0.22];
@@ -24,6 +25,7 @@ export function AirspaceSection() {
   const toast = useApp((s) => s.toast);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
+  const keyInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     startAirspaceData();
@@ -68,14 +70,32 @@ export function AirspaceSection() {
 
   const err = st?.lastError;
   const keyState = !st?.hasKey ? t("airspace.noKey") : err === "key" ? t("airspace.keyRefused") : err ? t("airspace.fetchFailed", { error: err }) : st.fetching ? t("airspace.fetching") : t("airspace.keyOk");
+  // With nothing to draw, the class, height and fill options below change
+  // nothing on the map; say why right where they are.
+  const files = st?.imported?.reduce((n, f) => n + f.count, 0) ?? 0;
+  const empty = !!st?.loaded && !files && !st.openaip_airspace;
   const updated = st?.airports_updated ? new Date(st.airports_updated * 1000).toLocaleDateString() : null;
 
   return (
-    <div data-testid="airspace-settings">
-      <SectionTitle>{t("airspace.title")}</SectionTitle>
+    <Fold id="map.airspace" testId="airspace-settings" title={t("airspace.title")} summary={p.show ? t("common.on") : t("common.off")}>
       <Row label={t("airspace.show")}>
         <OnOff on={p.show} set={(v) => p.set({ show: v })} />
       </Row>
+      {p.show && empty && (
+        <div role="status" data-testid="airspace-empty" className="mx-3 my-1.5 rounded-[6px] border border-warn/50 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed">
+          {!st?.hasKey ? t("airspace.emptyNoKey") : err ? keyState : !p.autoFetch ? t("airspace.emptyNoFetch") : st.fetching ? t("airspace.fetching") : t("airspace.emptyZoom")}
+          {!st?.hasKey && (
+            <div className="flex gap-1 mt-1.5">
+              <button className="btn h-6 px-2 text-xs" onClick={() => keyInput.current?.focus()}>
+                {t("airspace.addKey")}
+              </button>
+              <button className="btn h-6 px-2 text-xs" onClick={() => void importFiles()}>
+                <FileUp size={12} /> {t("airspace.import")}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <div className="px-3 py-1.5 border-b border-line/60 flex flex-wrap gap-1">
         {CATEGORIES.map((c) => (
           <button key={c} className={`btn h-6 px-1.5 text-xs ${p[c] ? "" : "opacity-45"}`} disabled={!p.show} onClick={() => p.set({ [c]: !p[c] })} title={t(`airspace.catHelp.${c}`)}>
@@ -108,6 +128,7 @@ export function AirspaceSection() {
 
       <Row label={t("airspace.openaip")} help={keyState}>
         <input
+          ref={keyInput}
           className="input num text-xs w-36"
           type="password"
           autoComplete="off"
@@ -176,6 +197,6 @@ export function AirspaceSection() {
         </button>
       </Row>
       <p className="px-3 py-1.5 text-[10.5px] text-dim">{t("airspace.attribution")}</p>
-    </div>
+    </Fold>
   );
 }

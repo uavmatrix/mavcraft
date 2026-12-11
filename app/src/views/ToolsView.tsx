@@ -35,7 +35,9 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
 export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   const { t } = useTranslation();
   const shown = useTools((s) => s.page);
-  const page = only ?? shown;
+  // A popped-out Logs window keeps its own Logs/Review switch: Review of a log opened there stays there.
+  const logsWindowPage = useTools((s) => s.logsWindowPage);
+  const page = only === "logs" ? logsWindowPage : (only ?? shown);
   const set = useTools((s) => s.set);
   const busy: Partial<Record<ToolsPage, boolean>> = {
     files: useTools((s) => !!s.ftp),

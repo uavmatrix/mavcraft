@@ -137,7 +137,9 @@
       "avoidance": "การหลบหลีกสิ่งกีดขวาง",
       "propulsion": "ระบบขับเคลื่อน"
     },
-    "status": "สถานะ"
+    "status": "สถานะ",
+    "collapseAll": "ยุบทุกส่วน",
+    "expandAll": "ขยายทุกส่วน"
   },
   "failsafe": {
     "battAction": {

@@ -137,7 +137,9 @@
       "avoidance": "обхід перешкод",
       "propulsion": "рушій"
     },
-    "status": "Стан"
+    "status": "Стан",
+    "collapseAll": "Згорнути всі розділи",
+    "expandAll": "Розгорнути всі розділи"
   },
   "failsafe": {
     "battAction": {

@@ -137,7 +137,9 @@
       "avoidance": "tránh vật cản",
       "propulsion": "hệ thống đẩy"
     },
-    "status": "Trạng thái"
+    "status": "Trạng thái",
+    "collapseAll": "Thu gọn tất cả các mục",
+    "expandAll": "Mở rộng tất cả các mục"
   },
   "failsafe": {
     "battAction": {
