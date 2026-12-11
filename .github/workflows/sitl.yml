@@ -59,8 +59,13 @@ name: All SITL
 #             and drawer on a copter, plane and rover, and a copter flight
 #             through the UI (app/e2e/smoke.py).
 # Run by hand before a release (Actions > All SITL > Run workflow, on any
-# branch or tag). It is not run on pull requests or pushes: it takes too long
-# for every PR, so PRs only run ci.yml (Rust and UI checks). All jobs run in
+# branch or tag). It is not run on every pull request or push: it takes too
+# long, so PRs only run ci.yml (Rust and UI checks). To run it on one PR,
+# fork PRs included, a maintainer adds the "run-sitl" label to it; the results
+# show as checks on the PR. To run it again after new commits, remove the
+# label and add it back. A labelled run is an ordinary pull_request run: a
+# read-only token, no secrets, and caches it saves stay with that PR, so a
+# fork's code can't reach main's caches or the release workflow. All jobs run in
 # parallel and the "SITL summary" job lists each result at the end of the run.
 # The SITL binaries are built once per ArduPilot/PX4 version and cached; the
 # Actions cache drops entries unused for 7 days, so the first run after a
@@ -68,13 +73,17 @@ name: All SITL
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: read
 
-# A second run on the same branch or tag cancels the one still running.
+# A second run on the same branch, tag or PR cancels the one still running.
+# Adding any other label to a PR starts a run whose jobs are all skipped; it
+# gets its own group so it doesn't cancel a SITL run in progress.
 concurrency:
-  group: sitl-${{ github.ref }}
+  group: sitl-${{ github.ref }}-${{ github.event.label.name == 'run-sitl' || github.event_name == 'workflow_dispatch' || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -84,6 +93,7 @@ env:
 jobs:
   copter:
     name: ArduCopter SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -142,6 +152,7 @@ jobs:
   # binary (built by whichever job gets there first).
   controls:
     name: ArduCopter controls and joystick SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -211,6 +222,7 @@ jobs:
   # node on the simulated CAN bus. Its own job, so the run doesn't get longer.
   dronecan:
     name: DroneCAN SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -273,6 +285,7 @@ jobs:
   # and must point at it. One checkout builds both binaries; cached on its own.
   follow-tracker:
     name: Follow-me and AntennaTracker SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -323,6 +336,7 @@ jobs:
   # build of ArduCopter, a separate binary (./waf heli), cached on its own.
   heli:
     name: ArduCopter heli SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -372,6 +386,7 @@ jobs:
   # alarm, on its own ArduSub build, cached on its own.
   sub:
     name: ArduSub SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     env:
@@ -423,6 +438,7 @@ jobs:
   # One ArduPilot checkout builds both binaries; cached like Copter's.
   plane-rover:
     name: ArduPlane, QuadPlane and Rover SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     env:
@@ -480,6 +496,7 @@ jobs:
   # next to plane-rover (same cached binaries), so the run doesn't get longer.
   landing:
     name: Plane and QuadPlane landing SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     env:
@@ -526,6 +543,7 @@ jobs:
   # its own cached binary.
   copter-47:
     name: ArduCopter 4.7 SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     steps:
@@ -594,6 +612,7 @@ jobs:
   # PX4 is built once per tag and cached (bin/ and etc/ only).
   px4-sih:
     name: PX4 SIH
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:
@@ -648,6 +667,7 @@ jobs:
   # are uploaded only when it fails, kept 3 days.
   app-smoke:
     name: App UI smoke test (SITL)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
@@ -739,7 +759,7 @@ jobs:
   # One table with every job's result, and red if any of them failed.
   summary:
     name: SITL summary
-    if: always()
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
     needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, landing, copter-47, px4-sih, app-smoke]
     runs-on: ubuntu-22.04
     steps:

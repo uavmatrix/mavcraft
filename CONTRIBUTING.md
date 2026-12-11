@@ -36,7 +36,7 @@ No drone needed: the built-in simulator (`crates/mavcraft-sim`) and **Demo** mod
 
 CI (`ci.yml`) runs on every pull request: formatting, Rust tests, Clippy, licence checks, UI typecheck and tests, and the branding check.
 
-The ArduPilot and PX4 SITL tests are not run on pull requests: maintainers run them all at once (the All SITL workflow) before each release. For core changes that touch real autopilot behaviour, run them locally against a SITL build first:
+The ArduPilot and PX4 SITL tests are not run on pull requests: maintainers run them all at once (the All SITL workflow) before each release, and on a pull request that changes autopilot behaviour by adding the `run-sitl` label to it. For core changes that touch real autopilot behaviour, run them locally against a SITL build first:
 
 ```sh
 ARDUPILOT_SITL=/path/to/arducopter cargo test -p mavcraft-core --test ardupilot_sitl --test ardupilot_sitl_controls
