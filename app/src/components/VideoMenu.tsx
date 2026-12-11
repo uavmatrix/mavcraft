@@ -1,4 +1,5 @@
 // Right-click menu on the HUD and video: the fast path to every video option.
+import { canSwapView } from "../lib/swapView";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -194,6 +195,8 @@ export function VideoMenu() {
 
   if (!at) return null;
   const on = s.settings.videoAutoStart && !!s.settings.videoUrl;
+  // Without video the HUD itself can swap with the map (desktop).
+  const canSwap = canSwapView(s);
   const current = on ? s.settings.videoUrl : null;
   // The stream this menu acts on: the one right-clicked, else the main one.
   const target = at.url ?? current;
@@ -468,14 +471,14 @@ export function VideoMenu() {
       <div className="px-2 pb-1">
         <div className="seg w-full">
           {(["map", "video"] as const).map((m) => (
-            <button key={m} className="flex-1" data-on={s.settings.mainView === m} disabled={m === "video" && !on} onClick={() => s.setSettings({ mainView: m })}>
+            <button key={m} className="flex-1" data-on={s.settings.mainView === m} disabled={m === "video" && !canSwap} onClick={() => s.setSettings({ mainView: m })}>
               {t(`video.main.${m}`)}
             </button>
           ))}
         </div>
       </div>
       <Sep />
-      <Item icon={ArrowLeftRight} disabled={!on} onClick={() => (s.setSettings({ mainView: s.settings.mainView === "video" ? "map" : "video" }), close())}>
+      <Item icon={ArrowLeftRight} disabled={!canSwap} onClick={() => (s.setSettings({ mainView: s.settings.mainView === "video" ? "map" : "video" }), close())}>
         {t("video.swap")}
         <span className="kbd ms-auto">V</span>
       </Item>

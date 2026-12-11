@@ -97,7 +97,7 @@ export function FlyView() {
           ) : mapOut ? (
             <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} />
           ) : hudMain ? (
-            <SwapSlot onSwap={swap}>
+            <SwapSlot onSwap={swap} onContextMenu={openVideoMenu}>
               <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} />
             </SwapSlot>
           ) : (
@@ -224,7 +224,8 @@ export function FlyView() {
       {videoAt &&
         createPortal(
           <PlacementScope.Provider value={videoAt === "main"}>
-            <div className="absolute inset-0" {...(videoAt === "main" ? swipeHandlers : {})}>
+            {/* Right-click on the small video opens the panel's menu (a live stream's own menu comes first). */}
+            <div className="absolute inset-0" {...(videoAt === "main" ? swipeHandlers : { onContextMenu: openVideoMenu })}>
               {video(videoAt === "panel")}
             </div>
           </PlacementScope.Provider>,
@@ -248,7 +249,17 @@ function newHost() {
  * a double-click inside swaps the two views; it runs before the content sees
  * it, so the small map does not zoom as well.
  */
-function SwapSlot({ host, onSwap, children }: { host?: HTMLElement; onSwap?: () => void; children?: React.ReactNode }) {
+function SwapSlot({
+  host,
+  onSwap,
+  onContextMenu,
+  children,
+}: {
+  host?: HTMLElement;
+  onSwap?: () => void;
+  onContextMenu?: (e: React.MouseEvent) => void;
+  children?: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -274,7 +285,7 @@ function SwapSlot({ host, onSwap, children }: { host?: HTMLElement; onSwap?: () 
     return () => el.removeEventListener("dblclick", dbl, true);
   }, [on]);
   return (
-    <div ref={box} className="absolute inset-0">
+    <div ref={box} className="absolute inset-0" onContextMenu={onContextMenu}>
       {children}
     </div>
   );

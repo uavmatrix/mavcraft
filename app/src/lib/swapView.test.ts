@@ -11,7 +11,7 @@ describe("swapsOnDoubleClick", () => {
     expect(swapsOnDoubleClick(null)).toBe(true);
   });
   it("leaves controls, map markers and tap to aim alone", () => {
-    for (const part of ["button", "[role=slider]", "[data-no-swap]", ".leaflet-marker-icon", ".leaflet-interactive", ".leaflet-control", "[data-tap-aim]"]) {
+    for (const part of ["button", "[role=slider]", "[data-no-swap]", ".leaflet-marker-icon", ".leaflet-interactive", ".leaflet-control", "[data-tap-aim]", "[data-over-target]"]) {
       expect(NO_SWAP.split(", ")).toContain(part);
       expect(swapsOnDoubleClick(at(part))).toBe(false);
     }

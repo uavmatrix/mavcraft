@@ -9,6 +9,7 @@
 //
 // Live values are painted straight into the DOM four times a second, so
 // telemetry never re-renders the palette.
+import { canSwapView } from "../lib/swapView";
 import { openAddDrone, stopAll, useFleet, vehicleName } from "../lib/fleet";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -1062,6 +1063,6 @@ export function toggleHud() {
 
 export function swapView() {
   const s = useApp.getState();
-  if (!s.settings.videoAutoStart) return s.toast("info", i18n.t("video.noSource"));
+  if (!canSwapView(s)) return s.toast("info", i18n.t("video.noSource"));
   s.setSettings({ mainView: s.settings.mainView === "map" ? "video" : "map" });
 }

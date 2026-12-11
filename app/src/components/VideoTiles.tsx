@@ -179,6 +179,7 @@ function Tile({
         <div
           className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
           title={t("video.resize")}
+          data-no-swap
           onPointerDown={onResize}
           style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.35) 50%)" }}
         />
