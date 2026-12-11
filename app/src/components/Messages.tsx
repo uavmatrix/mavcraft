@@ -3,17 +3,21 @@
 // of the Fly view. Filters by level, vehicle and text; repeats fold into one row
 // with a count; "Active now" keeps current problems in view. A pop-up opens its
 // row here.
-import { isPhone } from "../lib/platform";
+import { isMobile, isPhone } from "../lib/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info, Search, Settings2, XCircle } from "lucide-react";
+import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info, Search, Settings2, SquareArrowOutUpRight, XCircle } from "lucide-react";
 import { useApp } from "../lib/store";
 import { vehicleName } from "../lib/fleet";
 import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type Silence, type TextSize } from "../lib/messageLog";
 import { findSilence, leftText, useSilences } from "../lib/silence";
 import { openSilenceMenu } from "./SilenceMenu";
 import { ResizeGrip } from "./ResizeGrip";
+import { ExportMenu } from "./ExportMenu";
+import { exportText, fileStamp, messagesCsv, messagesText } from "../lib/logExport";
+import { MESSAGES_PAGE, openPageMenu, openPageWindow, usePageWindows } from "../lib/pageWindows";
+import { messagesPoppedOut } from "../lib/messageLogSync";
 
 export const LOG_CLOSED_H = 26;
 const LOG_MIN_H = 70;
@@ -21,10 +25,11 @@ const LOG_MIN_H = 70;
 /** Row text size for each Text size setting. */
 export const ROW_PX: Record<TextSize, number> = { s: 10.5, m: 11.5, l: 13, xl: 15 };
 
-/** Height of the log strip: the saved height when open, the title bar when closed. */
+/** Height of the log strip: the saved height when open, the title bar when closed, nothing while it is in its own window. */
 export function useLogHeight() {
+  const popped = usePageWindows((s) => messagesPoppedOut(s.open));
   // A phone keeps at least 60 % of its short screen for the view.
-  return useApp((s) => (s.settings.logOpen ? (isPhone ? Math.min(s.settings.logH, Math.round(window.innerHeight * 0.4)) : s.settings.logH) : LOG_CLOSED_H));
+  return useApp((s) => (popped ? 0 : s.settings.logOpen ? (isPhone ? Math.min(s.settings.logH, Math.round(window.innerHeight * 0.4)) : s.settings.logH) : LOG_CLOSED_H));
 }
 
 const TONE: Record<Level, string> = { critical: "text-bad", warning: "text-warn", info: "" };
@@ -51,9 +56,11 @@ export function useLogRows() {
 
 type LevelFilter = "all" | Level;
 
-export function Messages() {
+/** `windowed`: the panel in a window of its own (lib/pageWindows.ts "messages"): always open, fills the window. */
+export function Messages({ windowed = false }: { windowed?: boolean } = {}) {
   const { t } = useTranslation();
-  const open = useApp((s) => s.settings.logOpen);
+  const logOpen = useApp((s) => s.settings.logOpen);
+  const open = windowed || logOpen;
   const height = useLogHeight();
   const setSettings = useApp((s) => s.setSettings);
   const rows = useLogRows();
@@ -95,7 +102,7 @@ export function Messages() {
     setQ("");
     setExpanded(row.key);
     setFlash(row.key);
-    if (!useApp.getState().settings.logOpen) setSettings({ logOpen: true });
+    if (!windowed && !useApp.getState().settings.logOpen) setSettings({ logOpen: true });
     useMessageLog.setState({ focus: null });
     const tm = setTimeout(() => setFlash(null), 2400);
     // After the panel has opened and rendered the row.
@@ -107,10 +114,21 @@ export function Messages() {
 
   return (
     // Full width: runs under the drawer tab rail to the window edge, like the map above it.
-    <div className="absolute start-0 -end-(--rail-w) bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col" style={{ height }} data-messages>
-      {open && <ResizeHandle />}
-      <div className="flex items-center gap-2 text-[10.5px] text-dim ps-3 pe-2 h-[25px] shrink-0 border-b border-line/60">
-        <button className="flex items-center gap-2 min-w-0 h-full" onClick={() => setSettings({ logOpen: !open })} title={t(open ? "messages.collapse" : "messages.expand")}>
+    <div
+      className={windowed ? "absolute inset-0 bg-panel flex flex-col" : "absolute start-0 -end-(--rail-w) bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col"}
+      style={windowed ? undefined : { height }}
+      data-messages={windowed ? "window" : ""}
+    >
+      {open && !windowed && <ResizeHandle />}
+      <div
+        className="flex items-center gap-2 text-[10.5px] text-dim ps-3 pe-2 h-[25px] shrink-0 border-b border-line/60"
+        onContextMenu={windowed || isMobile ? undefined : (e) => openPageMenu(e, MESSAGES_PAGE)}
+      >
+        <button
+          className="flex items-center gap-2 min-w-0 h-full"
+          onClick={windowed ? undefined : () => setSettings({ logOpen: !open })}
+          title={windowed ? undefined : t(open ? "messages.collapse" : "messages.expand")}
+        >
           <span className="font-semibold uppercase tracking-wider shrink-0">{t("messages.title", { count: total })}</span>
           {unread.length > 0 && (
             <span className={`shrink-0 px-1.5 rounded-sm text-[10px] font-semibold num ${unreadCrit ? "bg-bad text-white" : "bg-warn text-black"}`} title={t("messages.unread", { count: unread.length })}>
@@ -152,6 +170,14 @@ export function Messages() {
               <input className="bg-transparent outline-none text-xs text-fg w-full normal-case" placeholder={t("messages.filter")} value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <span className="flex-1" />
+            <ExportMenu
+              className="btn h-6 text-xs px-2 gap-1"
+              disabled={shown.length === 0}
+              choices={[
+                { id: "txt", label: t("appLog.exportText"), run: () => void exportText(`mavcraft-messages-${fileStamp()}.txt`, messagesText(shown, vehicleName)) },
+                { id: "csv", label: t("appLog.exportCsv"), run: () => void exportText(`mavcraft-messages-${fileStamp()}.csv`, messagesCsv(shown, vehicleName)) },
+              ]}
+            />
             {unread.length > 0 && (
               <button className="btn h-6 text-xs px-2" onClick={markRead}>
                 <Check size={12} /> {t("messages.markRead")}
@@ -173,9 +199,22 @@ export function Messages() {
         <button className="h-6 w-6 grid place-items-center hover:text-fg" onClick={() => useApp.getState().showDrawer("alerts")} title={t("messages.settings")} aria-label={t("messages.settings")}>
           <Settings2 size={12} />
         </button>
-        <button className="h-6 w-6 grid place-items-center hover:text-fg" onClick={() => setSettings({ logOpen: !open })} aria-label={t(open ? "messages.collapse" : "messages.expand")}>
-          {open ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-        </button>
+        {!windowed && !isMobile && (
+          <button
+            className="h-6 w-6 grid place-items-center hover:text-fg"
+            data-testid="popout-messages"
+            onClick={() => void openPageWindow(MESSAGES_PAGE)}
+            title={t("messages.popOut")}
+            aria-label={t("messages.popOut")}
+          >
+            <SquareArrowOutUpRight size={12} strokeWidth={1.9} />
+          </button>
+        )}
+        {!windowed && (
+          <button className="h-6 w-6 grid place-items-center hover:text-fg" onClick={() => setSettings({ logOpen: !open })} aria-label={t(open ? "messages.collapse" : "messages.expand")}>
+            {open ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+          </button>
+        )}
       </div>
       {open && (
         <div className="flex-1 flex min-h-0">

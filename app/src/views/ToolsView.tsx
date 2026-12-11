@@ -4,12 +4,13 @@
 // one is a page, one click from the rail.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2 } from "lucide-react";
+import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2, ScrollText } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
+import { AppLogPage } from "./tools/AppLogPage";
 import { InspectorPage } from "./tools/InspectorPage";
 import { LogsHome } from "./tools/LogsHome";
 import { RadioPage } from "./tools/RadioPage";
@@ -29,6 +30,7 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   inspector: Activity,
   shell: SquareTerminal,
   vehicle: Wrench,
+  applog: ScrollText,
 };
 
 /** `only`: one page on its own, without the page list (a page window, lib/pageWindows.ts). */
@@ -84,6 +86,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "inspector" && <InspectorPage />}
         {page === "shell" && <ShellPage />}
         {page === "vehicle" && <VehicleToolsPage />}
+        {page === "applog" && <AppLogPage />}
       </div>
     </div>
   );

@@ -962,6 +962,28 @@ async fn json_save(name: String, text: String) -> CmdResult<bool> {
     save_text(&name, "JSON", "json", text).await
 }
 
+/// Save text the UI made (a log or message export) through a save dialog that
+/// starts in `dir` (the folder used last time). Returns the file written, or
+/// None when cancelled.
+#[tauri::command]
+async fn text_export(name: String, dir: Option<String>, text: String) -> CmdResult<Option<String>> {
+    let csv = name.to_ascii_lowercase().ends_with(".csv");
+    let mut dlg = crate::dialog::AsyncFileDialog::new().set_file_name(&name);
+    dlg = if csv {
+        dlg.add_filter("CSV", &["csv"])
+    } else {
+        dlg.add_filter("Text", &["txt", "log"])
+    };
+    if let Some(d) = dir.filter(|d| std::path::Path::new(d).is_dir()) {
+        dlg = dlg.set_directory(d);
+    }
+    let Some(file) = dlg.save_file().await else {
+        return Ok(None);
+    };
+    file.write(text.as_bytes()).await.map_err(io_err)?;
+    Ok(Some(file.path().display().to_string()))
+}
+
 /// Pick a JSON file and return its text, or None when cancelled.
 #[tauri::command]
 async fn json_open() -> CmdResult<Option<String>> {
@@ -2097,6 +2119,8 @@ pub fn run() {
             plan_save,
             plan_open,
             json_save,
+            text_export,
+            diag::diag_export_log,
             json_open,
             video_start,
             video_stop,

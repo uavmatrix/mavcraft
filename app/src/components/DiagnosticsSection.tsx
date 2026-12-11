@@ -3,17 +3,21 @@
 // log. Nothing is sent anywhere; the user saves the file and sends it.
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download } from "lucide-react";
+import { Download, SquareArrowOutUpRight } from "lucide-react";
 import branding from "../branding.json";
 import { ackCrash, recentLog, refreshDiag, saveBundle, setVerbose, useDiag } from "../lib/diag";
 import { buildDiagnostics, copyDiagnostics, helpLinks, openExternal } from "../lib/help";
 import { errorText } from "../lib/actions";
 import { tools } from "../lib/tools";
 import { useApp } from "../lib/store";
+import { isMobile } from "../lib/platform";
+import { openPageMenu, openPageWindow, usePageWindows } from "../lib/pageWindows";
 import { Row, SectionTitle } from "./ParamControls";
 import { OnOff } from "./HeadingLegend";
 
 const PROBLEM = / (WARN|ERROR) /;
+/** The live app log viewer, a Tools page that can have a window of its own. */
+const APP_LOG_PAGE = "tools:applog";
 
 export function DiagnosticsSection() {
   const { t } = useTranslation();
@@ -23,6 +27,7 @@ export function DiagnosticsSection() {
   const [saving, setSaving] = useState(false);
   const [lines, setLines] = useState<string[] | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
+  const logWindowOpen = usePageWindows((s) => s.open.includes(APP_LOG_PAGE));
   const issues = helpLinks().find((l) => l.id === "issues");
 
   useEffect(() => {
@@ -101,9 +106,25 @@ export function DiagnosticsSection() {
         <OnOff on={!!diag?.verbose} set={(v) => void setVerbose(v)} />
       </Row>
       <Row label={t("diagnostics.appLog")} help={t("diagnostics.counts", { warnings, errors })}>
-        <button className="btn h-6" onClick={() => (lines ? setLines(null) : void loadLog())}>
+        <button
+          className="btn h-6"
+          onClick={() => (lines ? setLines(null) : void loadLog())}
+          onContextMenu={isMobile ? undefined : (e) => openPageMenu(e, APP_LOG_PAGE)}
+        >
           {t(lines ? "diagnostics.hideLog" : "diagnostics.showLog")}
         </button>
+        {!isMobile && (
+          <button
+            className={`btn h-6 px-1.5 ${logWindowOpen ? "text-primary" : ""}`}
+            data-testid="popout-app-log"
+            onClick={() => void openPageWindow(APP_LOG_PAGE)}
+            onContextMenu={(e) => openPageMenu(e, APP_LOG_PAGE)}
+            title={t("diagnostics.popOut")}
+            aria-label={t("diagnostics.popOut")}
+          >
+            <SquareArrowOutUpRight size={12} strokeWidth={1.9} aria-hidden />
+          </button>
+        )}
         {diag?.log_dir && (
           <button className="btn h-6" onClick={() => void tools.reveal(diag.log_dir!).catch(() => {})} title={diag.log_dir}>
             {t("help.openLogFolder")}
