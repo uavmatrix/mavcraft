@@ -14,6 +14,7 @@
     "pilot": "From the vehicle, looking ahead",
     "top": "Straight down over the vehicle"
   },
+  "cameraTitle": "Camera",
   "layers": "Layers",
   "layersTitle": "3D view settings: terrain, buildings and your keys",
   "chip": "Terrain ×{{x}} · Buildings: {{b}}",

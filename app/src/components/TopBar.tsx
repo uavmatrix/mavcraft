@@ -20,6 +20,7 @@ import { RemoteIdChip } from "./RemoteIdChip";
 import { useRtkStatus, useRtkSummary } from "./RtkSection";
 import { rtkChip } from "../lib/rtk";
 import { Wordmark } from "./Wordmark";
+import { View3DBar } from "./View3DBar";
 import { formatBytes, totalBytes, useHighLatency } from "../lib/highLatency";
 import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
@@ -127,6 +128,8 @@ export function TopBar() {
         </span>
       )}
       <span className="flex-1" />
+      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. */}
+      {!phone && (s.view === "fly" || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
       {/* A phone keeps only what flying needs; the rest is in the drawers. */}
       {!phone && (
         <>
