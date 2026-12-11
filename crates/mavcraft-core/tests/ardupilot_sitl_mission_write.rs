@@ -89,6 +89,16 @@ fn ardupilot_sitl_mission_write() {
     let w = gcs.mission_write(&a, MissionType::Mission).expect("write");
     assert_eq!(w.count, 4);
     println!("plan id after write: {:#x}", w.mission_id);
+    sleep(Duration::from_secs(2));
+    println!(
+        "MISSION_CURRENT.mission_id: {:#x}",
+        gcs.telemetry().mission_id
+    );
+    // The vehicle's item count (without home) follows the write: how a plan
+    // replaced from elsewhere shows on autopilots that send no plan id.
+    wait_until("MISSION_CURRENT.total", Duration::from_secs(10), || {
+        gcs.telemetry().mission_total == Some(3)
+    });
     if w.mission_id != 0 {
         // MISSION_CURRENT repeats it while the plan stays the same.
         wait_until(
@@ -113,6 +123,12 @@ fn ardupilot_sitl_mission_write() {
     } else {
         println!("this ArduPilot sends no plan id; the chip compares the plan only");
     }
+    let b = plan(t.home_lat, t.home_lon, 6);
+    gcs.mission_write(&b, MissionType::Mission)
+        .expect("write 6");
+    wait_until("total after another plan", Duration::from_secs(10), || {
+        gcs.telemetry().mission_total == Some(6)
+    });
 
     // A refused plan: row 2 has a latitude no place on Earth has.
     let mut bad = plan(t.home_lat, t.home_lon, 3);

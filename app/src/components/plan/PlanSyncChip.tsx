@@ -18,11 +18,12 @@ export function PlanSyncChip() {
   const dirty = useApp((s) => s.missionDirty);
   const sysid = useApp((s) => (s.vehicleSeen ? s.t?.sysid : null));
   const missionId = useApp((s) => s.t?.mission_id ?? 0);
+  const total = useApp((s) => s.t?.mission_total ?? null);
   const progress = useApp((s) => (s.missionProgress?.op === "upload" ? s.missionProgress : null));
   // Names follow "Name and colour" and link names; read when the chip draws.
   useApp((s) => s.settings.vehicleMeta);
   const st = usePlanOnVehicle();
-  const view = syncView(items, sysid, missionId, st);
+  const view = syncView(items, sysid, { missionId, total }, st);
   const at = view.kind === "onVehicle" && view.how === "written" ? view.at : 0;
   const [fresh, setFresh] = useState(false);
   useEffect(() => {

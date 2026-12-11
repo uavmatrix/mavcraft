@@ -68,17 +68,31 @@ export type SyncView =
   /** Nothing known about this vehicle's plan. */
   | { kind: "unknown" };
 
+/** After a write or read, the vehicle's own counts may still be the old plan's for a moment, ms. */
+export const SETTLE_MS = 3000;
+
+/** What the vehicle says about the plan it holds (MISSION_CURRENT). */
+export interface VehiclePlan {
+  /** mission_id: PX4 and newer autopilots; 0 when not sent. */
+  missionId: number;
+  /** Items without home (total), null when not sent. */
+  total: number | null;
+}
+
 /**
- * What the chip shows for `items` against vehicle `sysid`, whose MISSION_CURRENT
- * reports `vehicleMissionId` (0 when it sends none).
+ * What the chip shows for `items` against vehicle `sysid`. A plan replaced
+ * from elsewhere shows by its id where the vehicle sends one, else by its
+ * item count (ArduPilot sends no id).
  */
-export function syncView(items: MissionItem[], sysid: number | null | undefined, vehicleMissionId: number, st: PlanOnVehicleState): SyncView {
+export function syncView(items: MissionItem[], sysid: number | null | undefined, vp: VehiclePlan, st: PlanOnVehicleState, now = Date.now()): SyncView {
   if (sysid == null) return { kind: "unknown" };
   if (st.writing === sysid) return { kind: "writing" };
   if (st.failed?.sysid === sysid) return { kind: "failed", failure: st.failed };
   const s = st.synced[sysid];
   if (!s) return { kind: "unknown" };
-  if (s.missionId && vehicleMissionId && s.missionId !== vehicleMissionId) return { kind: "changedOnVehicle" };
+  if (s.missionId && vp.missionId && s.missionId !== vp.missionId) return { kind: "changedOnVehicle" };
+  // Without an id, the count: the plan PX4 holds can differ in count from the one on screen, but PX4 sends ids.
+  if (!vp.missionId && vp.total != null && vp.total !== s.count && now - s.at > SETTLE_MS) return { kind: "changedOnVehicle" };
   if (planSignature(items) !== s.sig) return { kind: "edited" };
   return { kind: "onVehicle", count: s.count, at: s.at, how: s.how };
 }

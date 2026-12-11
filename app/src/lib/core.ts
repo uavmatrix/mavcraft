@@ -317,6 +317,8 @@ export interface Telemetry {
   nav_command: number;
   /** The vehicle's id for the plan it holds (MISSION_CURRENT.mission_id), 0 when it sends none. */
   mission_id?: number;
+  /** Items in the vehicle's plan without home (MISSION_CURRENT.total), null when not sent. */
+  mission_total?: number | null;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;

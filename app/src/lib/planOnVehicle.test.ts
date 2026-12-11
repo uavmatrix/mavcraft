@@ -5,7 +5,7 @@ import { missionRefusalText, planSignature, readFrom, startWrite, syncView, useP
 const wp = (seq: number, x: number, y: number, z = 20): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
 const home = { ...wp(0, 59.9, 10.7, 0), frame: 0 };
 const plan = [home, wp(1, 59.91, 10.71), wp(2, 59.92, 10.72)];
-const view = (items = plan, sysid: number | null = 1, missionId = 0) => syncView(items, sysid, missionId, usePlanOnVehicle.getState());
+const view = (items = plan, sysid: number | null = 1, missionId = 0, total: number | null = null, now = 1e12) => syncView(items, sysid, { missionId, total }, usePlanOnVehicle.getState(), now);
 
 describe("plan on the vehicle", () => {
   beforeEach(() => usePlanOnVehicle.setState({ synced: {}, writing: null, failed: null }));
@@ -41,6 +41,14 @@ describe("plan on the vehicle", () => {
     expect(view(plan, 1, 0xabc).kind).toBe("onVehicle");
     expect(view(plan, 1, 0).kind).toBe("onVehicle");
     expect(view(plan, 1, 0xdef).kind).toBe("changedOnVehicle");
+  });
+
+  it("sees the plan replaced on the vehicle by its item count, once settled", () => {
+    wrote(1, plan, 0, 1000);
+    expect(view(plan, 1, 0, 2, 5000).kind).toBe("onVehicle");
+    // Just after the write the vehicle may still report the old plan's count.
+    expect(view(plan, 1, 0, 7, 2000).kind).toBe("onVehicle");
+    expect(view(plan, 1, 0, 7, 5000).kind).toBe("changedOnVehicle");
   });
 
   it("keeps a refusal up until the next write or a read", () => {

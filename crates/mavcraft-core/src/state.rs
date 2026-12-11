@@ -138,6 +138,8 @@ pub struct Telemetry {
     /// checksum on newer ArduPilot and PX4), 0 when it doesn't send one. It
     /// changes when anyone replaces the plan.
     pub mission_id: u32,
+    /// Items in the vehicle's plan, without home (MISSION_CURRENT.total), when it says.
+    pub mission_total: Option<u16>,
     pub wp_dist: f32,
     pub nav_bearing: f32,
     pub target_bearing: f32,
@@ -656,6 +658,7 @@ impl VehicleState {
                 let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
                 t.wp_current = m.seq + u16::from(px4);
                 t.mission_id = m.mission_id;
+                t.mission_total = (m.total != u16::MAX).then_some(m.total);
                 if px4 {
                     // PX4 numbers its items differently; not tracked.
                     self.mission_cmds.clear();
