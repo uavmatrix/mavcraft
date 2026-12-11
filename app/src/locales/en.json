@@ -4432,7 +4432,12 @@
     "altSame": "Already at that altitude",
     "paused": "Paused",
     "noTargets": "No vehicle to command",
-    "altInput": "Target altitude above home ({{unit}})"
+    "altInput": "Target altitude above home ({{unit}})",
+    "speed": "Speed",
+    "speedHelp": "Change the speed it flies or drives at (ground speed; airspeed on planes)",
+    "speedHelpAir": "Change the airspeed it flies at",
+    "speedInput": "Target speed ({{unit}})",
+    "speedApply": "Set {{speed}}"
   },
   "highLatency": {
     "menu": "High latency link (satellite)",

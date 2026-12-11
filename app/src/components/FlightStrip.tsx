@@ -8,7 +8,7 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, Minus, Pause, PlaneTakeoff, Play, Plus, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, Gauge, Minus, Pause, PlaneTakeoff, Play, Plus, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
@@ -18,6 +18,8 @@ import { useBlocker } from "../lib/placement";
 import { live, useApp } from "../lib/store";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { speedLabelKey, speedNow, speedTakesEffect, validSpeed } from "../lib/speed";
+import { changeSpeed } from "../lib/speedControl";
 
 /** What a control sees: the vehicles it would command (never empty). */
 export interface StripCtx {
@@ -87,6 +89,17 @@ export const FLIGHT_STRIP: StripItem[] = [
     shown: (c) => c.targets.some((v) => v.commands.change_alt),
     enabled: (c) => c.targets.some((v) => v.armed && v.airborne && v.commands.change_alt),
     panel: (p) => <AltPanel {...p} />,
+  },
+  {
+    // Airspeed or ground speed, as the core says for each vehicle; the guard
+    // in changeSpeed() asks before a big jump up.
+    id: "speed",
+    icon: () => Gauge,
+    label: () => "flightStrip.speed",
+    help: (c) => (c.targets.every((v) => v.commands.speed === "air") ? "flightStrip.speedHelpAir" : "flightStrip.speedHelp"),
+    shown: (c) => c.targets.some((v) => v.commands.speed),
+    enabled: (c) => c.targets.some((v) => v.armed && v.commands.speed),
+    panel: (p) => <SpeedPanel {...p} />,
   },
 ];
 
@@ -194,6 +207,78 @@ function AltPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
       <span className="text-[11px] text-dim">{t("flightStrip.altAbove")}</span>
       <button className="btn btn-primary h-7" disabled={same || !flying.length} onClick={go}>
         {same ? t("flightStrip.altSame") : t("flightStrip.altApply", { alt: `${val} ${unit}` })}
+      </button>
+    </div>
+  );
+}
+
+/** Steps of the speed − / + buttons per display unit. */
+const SPEED_STEP: Record<string, number> = { "m/s": 1, "km/h": 5, mph: 2, kn: 2 };
+
+/** The speed a target flies now of the kind Change speed sets, m/s. */
+function targetSpeed(v: FleetVehicle): number {
+  // Airspeed only comes with the active vehicle's telemetry; others show ground speed.
+  const t = live.t;
+  if (v.active && t) return speedNow(v.commands.speed, t) ?? v.groundspeed;
+  return v.groundspeed;
+}
+
+function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
+  const { t } = useTranslation();
+  useUnits((u) => u.speed);
+  const armed = ctx.targets.filter((v) => v.armed && v.commands.speed);
+  // One vehicle: start from its own speed; a group: from the fastest.
+  const now = armed.length ? Math.max(...armed.map(targetSpeed)) : 0;
+  const unit = unitOf("speed");
+  const step = SPEED_STEP[unit] ?? 1;
+  const [val, setVal] = useState(() => Math.max(step, Math.round(toDisplay("speed", now))));
+  const ms = fromDisplay("speed", val);
+  const types = new Set(armed.map((v) => v.commands.speed));
+  const title = types.size === 1 ? speedLabelKey([...types][0]) : "speed.title";
+  const notNow = armed.filter((v) => !speedTakesEffect(v.commands.speed_modes, v.mode));
+  const go = async () => {
+    if (!validSpeed(ms)) return;
+    if (await changeSpeed(ms, armed.map((v) => v.sysid))) close();
+  };
+  const nudge = (d: number) =>
+    setVal((v) => {
+      const next = Math.round((v + d * step) / step) * step;
+      // Slower never goes up or to zero.
+      return d < 0 ? (next > 0 && next < v ? next : v) : next;
+    });
+  return (
+    <div className="flex w-[188px] flex-col gap-2 text-[12px]" data-speed-panel>
+      <div className="flex items-baseline justify-between">
+        <b className="font-semibold">{t(title)}</b>
+        <span className="text-[11px] text-dim num">{t("speed.now", { speed: fmtUnit("speed", now) })}</span>
+      </div>
+      <div className="flex items-center gap-1">
+        <button className="btn h-7 w-7 p-0" onClick={() => nudge(-1)} aria-label={t("speed.slower")}>
+          <Minus size={12} />
+        </button>
+        <input
+          className="input h-7 min-w-0 flex-1 num text-end"
+          type="number"
+          min={0}
+          value={val}
+          aria-label={t("flightStrip.speedInput", { unit })}
+          autoFocus
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            if (Number.isFinite(n) && n >= 0) setVal(n);
+          }}
+          onKeyDown={(e) => e.key === "Enter" && void go()}
+        />
+        <span className="w-8 text-[11px] text-dim">{unit}</span>
+        <button className="btn h-7 w-7 p-0" onClick={() => nudge(1)} aria-label={t("speed.faster")}>
+          <Plus size={12} />
+        </button>
+      </div>
+      {notNow.length > 0 && (
+        <span className="text-[11px] text-warn">{t("speed.modeHint", { mode: t(`mode.${notNow[0].mode}`, { defaultValue: notNow[0].mode }) })}</span>
+      )}
+      <button className="btn btn-primary h-7" disabled={!armed.length || !validSpeed(ms)} onClick={() => void go()}>
+        {t("flightStrip.speedApply", { speed: `${val} ${unit}` })}
       </button>
     </div>
   );
