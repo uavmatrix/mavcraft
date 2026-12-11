@@ -215,13 +215,8 @@ function AltPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
 /** Steps of the speed − / + buttons per display unit. */
 const SPEED_STEP: Record<string, number> = { "m/s": 1, "km/h": 5, mph: 2, kn: 2 };
 
-/** The speed a target flies now of the kind Change speed sets, m/s. */
-function targetSpeed(v: FleetVehicle): number {
-  // Airspeed only comes with the active vehicle's telemetry; others show ground speed.
-  const t = live.t;
-  if (v.active && t) return speedNow(v.commands.speed, t) ?? v.groundspeed;
-  return v.groundspeed;
-}
+/** The speed a target flies now of the kind Change speed sets (its own airspeed or ground speed), m/s. */
+const targetSpeed = (v: FleetVehicle) => speedNow(v.commands.speed, v) ?? v.groundspeed;
 
 function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
   const { t } = useTranslation();
@@ -231,7 +226,8 @@ function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
   const now = armed.length ? Math.max(...armed.map(targetSpeed)) : 0;
   const unit = unitOf("speed");
   const step = SPEED_STEP[unit] ?? 1;
-  const [val, setVal] = useState(() => Math.max(step, Math.round(toDisplay("speed", now))));
+  // At least 1 unit, never a whole step: a slow rover must not start faster than it goes.
+  const [val, setVal] = useState(() => Math.max(1, Math.round(toDisplay("speed", now))));
   const ms = fromDisplay("speed", val);
   const types = new Set(armed.map((v) => v.commands.speed));
   const title = types.size === 1 ? speedLabelKey([...types][0]) : "speed.title";

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
 import type { FleetVehicle, VehicleCommands } from "../lib/core";
+import { useUnits } from "../lib/units";
 import { FLIGHT_STRIP, type StripCtx } from "./FlightStrip";
 
 const cmds = (speed: "air" | "ground" | null, speed_modes: string[] = []) => ({ speed, speed_modes }) as unknown as VehicleCommands;
@@ -38,9 +39,22 @@ describe("Change speed on the flight strip", () => {
     expect(html).toContain("Not taken in");
   });
 
-  it("names airspeed for planes and has no warning in a mode that takes it", () => {
-    const html = panel({ targets: [veh(1, { commands: cmds("air", ["AUTO", "GUIDED"]), groundspeed: 18 })] });
+  it("names airspeed for planes, starts from each plane's own airspeed, and has no warning in a mode that takes it", () => {
+    // Headwind: 10 m/s over the ground at 20 m/s airspeed.
+    const html = panel({ targets: [veh(1, { commands: cmds("air", ["AUTO", "GUIDED"]), groundspeed: 10, airspeed: 20 })] });
     expect(html).toContain("Airspeed");
+    expect(html).toContain('value="20"');
     expect(html).not.toContain("Not taken in");
+  });
+
+  it("never starts a slow vehicle faster than it goes in a unit with big steps", () => {
+    const prev = useUnits.getState().speed;
+    useUnits.setState({ speed: "km/h" });
+    try {
+      const html = panel({ targets: [veh(1, { commands: cmds("ground"), groundspeed: 0.3 })] });
+      expect(html).toContain('value="1"');
+    } finally {
+      useUnits.setState({ speed: prev });
+    }
   });
 });
