@@ -1,5 +1,5 @@
 // Collapsible settings sections ("folds"). A section starts closed unless it
-// is its drawer's first one (defaultOpen); once the user opens or closes it,
+// is its drawer's first one or holds flight controls (defaultOpen); once the user opens or closes it,
 // that choice is remembered across restarts. Ids are scoped by drawer
 // ("map.base", "video.source"…), so one drawer's Collapse all / Expand all
 // only touches its own sections.
