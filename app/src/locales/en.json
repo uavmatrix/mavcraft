@@ -3184,12 +3184,15 @@
       "pauseShort": "Pause",
       "continueShort": "Continue",
       "changeAltShort": "Altitude",
+      "loiterRadius": "Loiter radius",
       "changeSpeed": "Change speed",
       "changeSpeedTo": "Speed {{speed}}",
       "uploadMission": "Upload mission",
       "flyMission": "Fly mission"
     },
     "impact": {
+      "loiterRadius": "Circles at {{r}} m, clockwise ({{name}})",
+      "loiterRadiusCcw": "Circles at {{r}} m, anticlockwise ({{name}})",
       "arm": "Arms in {{mode}}",
       "disarm": "Disarms; motors stop",
       "takeoff": "Arms in Guided and climbs to {{alt}} m",
@@ -3251,6 +3254,8 @@
       "noMission": "No mission for this vehicle"
     },
     "warn": {
+      "noLoiterDirection": "Always circles clockwise; the direction is not a setting here",
+      "hovering": "Hovering in {{mode}}: the radius applies once it flies as a plane",
       "linkLost": "Link lost {{s}} s ago; the command may not arrive",
       "linkStale": "No data for {{s}} s",
       "noGps": "No 3D GPS fix",
@@ -3369,6 +3374,7 @@
     },
     "note": {
       "rtlAlt": "Return altitude {{from}} → {{to}} m",
+      "loiterRadius": "Loiter radius {{from}} → {{to}} m",
       "sysid": "{{name}} {{from}} → {{to}}",
       "noAltParam": "No return altitude parameter; uses its own setting",
       "noAck": "Sent; this message has no acknowledgement"
@@ -4437,7 +4443,22 @@
     "speedHelp": "Change the speed it flies or drives at (ground speed; airspeed on planes)",
     "speedHelpAir": "Change the airspeed it flies at",
     "speedInput": "Target speed ({{unit}})",
-    "speedApply": "Set {{speed}}"
+    "speedApply": "Set {{speed}}",
+    "loiter": "Radius",
+    "loiterHelp": "Set the radius planes circle at in Loiter, Guided, Return and mission loiters",
+    "loiterTitle": "Loiter radius",
+    "loiterNow": "Now {{r}}",
+    "loiterInput": "Loiter radius ({{unit}})",
+    "loiterCw": "Clockwise",
+    "loiterCcw": "Anticlockwise",
+    "loiterCwOnly": "PX4 always circles clockwise",
+    "loiterDrag": "Drag the handle on the map to resize",
+    "loiterOnlyFlight": "Only this flight",
+    "loiterOnlyFlightHelp": "Put the old radius back when it disarms",
+    "loiterApply": "Set {{r}}",
+    "loiterSame": "Already set",
+    "loiterHover": "Hovering in {{mode}}: applies once it flies as a plane",
+    "loiterRestoring": "Old radius goes back on disarm"
   },
   "highLatency": {
     "menu": "High latency link (satellite)",

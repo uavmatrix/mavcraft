@@ -8,7 +8,7 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, Gauge, Minus, Pause, PlaneTakeoff, Play, Plus, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, CircleDashed, Gauge, Minus, Pause, PlaneTakeoff, Play, Plus, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
@@ -17,6 +17,8 @@ import { mapCommand, mapTargets } from "../lib/mapTools";
 import { useBlocker } from "../lib/placement";
 import { live, useApp } from "../lib/store";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { LoiterRadiusPanel } from "./LoiterRadiusPanel";
+import { loiterTargets } from "../lib/loiterRadius";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { speedLabelKey, speedNow, speedTakesEffect, validSpeed } from "../lib/speed";
 import { changeSpeed } from "../lib/speedControl";
@@ -101,6 +103,17 @@ export const FLIGHT_STRIP: StripItem[] = [
     enabled: (c) => c.targets.some((v) => v.armed && v.commands.speed),
     panel: (p) => <SpeedPanel {...p} />,
   },
+  {
+    // Planes (and VTOL flying as planes): the circle radius of Loiter,
+    // Guided, Return and mission loiters. Can be set before takeoff too.
+    id: "loiter",
+    icon: () => CircleDashed,
+    label: () => "flightStrip.loiter",
+    help: () => "flightStrip.loiterHelp",
+    shown: (c) => loiterTargets(c.targets).length > 0,
+    enabled: () => true,
+    panel: (p) => <LoiterRadiusPanel targets={p.ctx.targets} close={p.close} />,
+  },
 ];
 
 /** The strip; rendered once by the Fly view while there is a vehicle to command. */
@@ -118,7 +131,8 @@ export function FlightStrip() {
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
-    const down = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(null);
+    // Map handles that belong to the open popover (the loiter radius handle) don't close it.
+    const down = (e: PointerEvent) => !box.current?.contains(e.target as Node) && !(e.target as Element).closest?.(".mvx-keep-popover") && setOpen(null);
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", down);
     return () => {

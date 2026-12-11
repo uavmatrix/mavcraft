@@ -15,6 +15,7 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
       "pause_in": [
         "AUTO",
@@ -78,6 +79,22 @@
         "mode": "QLAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [
+          "QSTABILIZE",
+          "QHOVER",
+          "QLOITER",
+          "QLAND",
+          "QRTL",
+          "QAUTOTUNE",
+          "QACRO",
+          "LOITER_ALT_QLAND"
+        ],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
@@ -134,6 +151,13 @@
       "land": {
         "type": "land_start"
       },
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
@@ -180,6 +204,22 @@
       "go_around": true,
       "hold": "LOITER",
       "land": null,
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [
+          "QSTABILIZE",
+          "QHOVER",
+          "QLOITER",
+          "QLAND",
+          "QRTL",
+          "QAUTOTUNE",
+          "QACRO",
+          "LOITER_ALT_QLAND"
+        ],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
@@ -237,6 +277,7 @@
         "mode": "HOLD",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
@@ -286,6 +327,7 @@
         "mode": "HOLD",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "RTL",
@@ -331,6 +373,7 @@
         "mode": "SURFACE",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "AUTO",
       "pause_in": [],
       "rtl": "SURFACE",
@@ -362,6 +405,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -390,6 +434,7 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": null,
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
@@ -435,6 +480,13 @@
       "land": {
         "mode": "LAND",
         "type": "mode"
+      },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
       },
       "mission": "MISSION",
       "pause_in": [],
@@ -482,6 +534,13 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
@@ -528,6 +587,13 @@
         "mode": "LAND",
         "type": "mode"
       },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
@@ -567,6 +633,7 @@
       "go_around": false,
       "hold": "HOLD",
       "land": null,
+      "loiter_radius": null,
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
@@ -606,6 +673,7 @@
       "go_around": false,
       "hold": "HOLD",
       "land": null,
+      "loiter_radius": null,
       "mission": "MISSION",
       "pause_in": [],
       "rtl": "RTL",
@@ -645,6 +713,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -666,6 +735,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -687,6 +757,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -708,6 +779,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -729,6 +801,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -750,6 +823,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -771,6 +845,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -792,6 +867,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -813,6 +889,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
@@ -834,6 +911,7 @@
       "go_around": false,
       "hold": null,
       "land": null,
+      "loiter_radius": null,
       "mission": null,
       "pause_in": [],
       "rtl": null,
