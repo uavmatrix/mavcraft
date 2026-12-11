@@ -536,6 +536,13 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
           )}
         </div>
       )}
+      {action === "changeAlt" && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
+          <label className="flex items-center gap-2" data-change-alt>
+            {t("fleet.preview.alt")} {num(flyAlt ?? 0, (n) => setFlyAlt(n))}
+          </label>
+        </div>
+      )}
       {(action === "takeoff" || action === "rtl" || action === "mode" || spaced) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
           {action === "takeoff" && (

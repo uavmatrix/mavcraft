@@ -2837,7 +2837,9 @@
       "setOrigin": "Itakda ang EKF origin",
       "gimbal": "Itutok ang gimbal",
       "missionCurrent": "Ituloy ang misyon mula sa item",
-      "jumpTag": "Tumalon sa tag"
+      "jumpTag": "Tumalon sa tag",
+      "uploadMission": "I-upload ang misyon",
+      "flyMission": "Lipad ang misyon"
     },
     "impact": {
       "arm": "Mag-a-arm sa {{mode}}",
@@ -2886,7 +2888,8 @@
       "atItem": "Nasa item na iyon na",
       "unsupported": "Hindi pa kilala ang uri ng sasakyan: disarm lang ang pinapayagan",
       "notForVehicle": "Hindi naaangkop sa sasakyang ito",
-      "noTakeoff": "Hindi lumilipad sa utos (gumamit ng misyon o TAKEOFF mode)"
+      "noTakeoff": "Hindi lumilipad sa utos (gumamit ng misyon o TAKEOFF mode)",
+      "noMission": "Walang misyon para sa sasakyang ito"
     },
     "warn": {
       "linkLost": "Nawala ang link {{s}} s ang nakalipas; maaaring hindi dumating ang command",
@@ -2983,7 +2986,9 @@
       "origin": "EKF origin",
       "gimbal": "gimbal",
       "missionItem": "item ng misyon",
-      "jumpTag": "tumalon"
+      "jumpTag": "tumalon",
+      "upload": "pag-upload ng misyon",
+      "start": "simula ng misyon"
     },
     "fail": {
       "rejected": "Tinanggihan{{detail}}",

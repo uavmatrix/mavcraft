@@ -1,0 +1,58 @@
+{
+  "button": "Tới đội bay",
+  "buttonTitle": "Gửi kế hoạch này tới nhiều phương tiện, mỗi chiếc đi trên một tuyến riêng",
+  "needTwo": "Cần hai phương tiện trở lên trong đội bay",
+  "title": "Gửi tới đội bay",
+  "help": "Mỗi phương tiện nhận một bản sao riêng của kế hoạch này: bay song song với khoảng cách giữa các tuyến, hoặc nhận phần waypoint riêng (các đường khảo sát). Mỗi chiếc có thể bay cao hơn chiếc trước, và chúng cất cánh lần lượt. Các tuyến được kiểm tra chéo theo thời gian trước khi gửi.",
+  "vehicles": "Phương tiện",
+  "include": "Gửi tới phương tiện này",
+  "leaveOut": "Bỏ phương tiện này",
+  "pattern": {
+    "offset": "Song song",
+    "split": "Chia đường bay"
+  },
+  "patternHelp": {
+    "offset": "Mỗi phương tiện bay toàn bộ kế hoạch, dịch sang bên so với chiếc kế tiếp",
+    "split": "Các waypoint được chia: mỗi phương tiện bay một loạt đường khảo sát riêng"
+  },
+  "side": "Khoảng cách giữa tuyến",
+  "spread": "Các tuyến đi",
+  "spreadOpt": {
+    "centre": "Quanh kế hoạch",
+    "right": "Sang phải",
+    "left": "Sang trái"
+  },
+  "altStep": "Bậc độ cao",
+  "gap": "Khoảng cách khởi động",
+  "minSep": "Giữ khoảng cách",
+  "pickVehicles": "Chọn các phương tiện sẽ nhận kế hoạch này.",
+  "closest": "Gần nhất: {{dist}} giữa {{a}} và {{b}}, sau khi bắt đầu {{time}}",
+  "tooClose": "{{a}} và {{b}} sẽ cách nhau {{dist}} sau khi bắt đầu {{time}} (giữ khoảng cách {{min}}). Hãy nới khoảng cách, thêm bậc độ cao hoặc khoảng cách khởi động.",
+  "mapTooClose": "{{a}} và {{b}}: {{dist}}",
+  "trailHint": "Các tuyến gần hơn khoảng cách an toàn chỉ tránh được va chạm nhờ bậc độ cao hoặc khoảng cách khởi động.",
+  "upload": "Tải lên {{count}} phương tiện",
+  "uploadAnyway": "Vẫn tải lên {{count}} phương tiện",
+  "armedHint": "Hãy disarm các phương tiện trước: kế hoạch đội bay chỉ được gửi khi ở dưới đất.",
+  "changed": "Kế hoạch đã thay đổi sau khi gửi. Hãy tải lên lại trước khi khởi động.",
+  "slideStart": "Trượt để khởi động {{count}} phương tiện",
+  "releaseStart": "Thả để khởi động",
+  "stopAll": "Dừng tất cả",
+  "offsetNote": "Các phương tiện được ghép với tuyến từ trái sang phải theo vị trí hiện tại, nên không ai cắt ngang lúc bắt đầu. Mỗi chiếc cất cánh tại chỗ nó đang đứng.",
+  "splitNote": "Mỗi phương tiện nhận lệnh cất cánh và thiết lập trước các waypoint, loạt đường khảo sát riêng và các dòng sau đó (về hoặc hạ cánh).",
+  "check": {
+    "unsupported": "Loại phương tiện không rõ: sẽ không nhận gì",
+    "noMission": "Phương tiện này không thể bay nhiệm vụ",
+    "linkLost": "Mất liên kết",
+    "linkStale": "Liên kết chậm",
+    "noGps": "Chưa có tín hiệu GPS",
+    "lowBattery": "Pin {{pct}} %",
+    "inMission": "Đang bay nhiệm vụ: kế hoạch này sẽ thay thế",
+    "groundTakeoff": "Kế hoạch có cất cánh; phương tiện này sẽ chạy dưới đất",
+    "needsVtol": "Kế hoạch có mục VTOL; phương tiện này không phải VTOL",
+    "planeNoTakeoff": "Máy bay cần một mục cất cánh trong kế hoạch",
+    "outsideFence": "Dòng {{n}} nằm ngoài hàng rào",
+    "noPosition": "Chưa có vị trí"
+  },
+  "partial": "Không phải phương tiện nào cũng nhận được nhiệm vụ, và khoảng cách khởi hành cùng kiểm tra tách biệt đều tính trên tất cả. Hãy tải lên lại, hoặc loại các phương tiện lỗi và tải lên kế hoạch mới.",
+  "speedNote": "Mỗi nhiệm vụ được đổi tốc độ sang tốc độ của kế hoạch sau khi cất cánh, để các phương tiện bay đúng thời gian đã kiểm tra ở đây."
+}

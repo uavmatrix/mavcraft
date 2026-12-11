@@ -30,8 +30,10 @@ mod dronecan;
 mod fleet;
 mod flight;
 mod follow;
+mod hudout;
 mod joystick;
 mod logs;
+mod map3d;
 mod maps;
 mod notch;
 mod review;
@@ -446,6 +448,24 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
     }
 }
 
+/// The links (by URL) the user marked as high latency (satellite). The
+/// whole list each time; links not in it are normal links.
+#[tauri::command]
+fn set_high_latency_links(state: State<'_, AppState>, urls: Vec<String>) {
+    state.gcs.set_high_latency_links(&urls);
+}
+
+/// High latency links with their byte counters.
+#[tauri::command]
+fn high_latency_links(state: State<'_, AppState>) -> Vec<mavcraft_core::gcs::HighLatencyLink> {
+    state.gcs.high_latency_links()
+}
+
+#[tauri::command]
+fn reset_high_latency_counters(state: State<'_, AppState>, url: String) {
+    state.gcs.reset_high_latency_counters(&url);
+}
+
 // ------------------------------------------------------------------ telemetry
 
 #[tauri::command]
@@ -499,6 +519,18 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
+}
+
+/// PX4's health and arming check report for the active vehicle.
+#[tauri::command]
+fn health_status(state: State<'_, AppState>) -> mavcraft_core::gcs::HealthStatus {
+    state.gcs.health_status()
+}
+
+/// Ask the vehicle to run its arming checks and report them now.
+#[tauri::command]
+fn run_prearm_checks(state: State<'_, AppState>) -> CmdResult<()> {
+    Ok(state.gcs.run_prearm_checks()?)
 }
 
 // ------------------------------------------------------------------ ADS-B
@@ -724,6 +756,33 @@ async fn mission_upload(
     mission::renumber(&mut items);
     let kind = kind.unwrap_or_default();
     blocking(&state.gcs, move |g| g.mission_upload_of(&items, kind)).await
+}
+
+#[tauri::command]
+async fn mission_resume(
+    state: State<'_, AppState>,
+    from: u16,
+    expect: Option<String>,
+) -> CmdResult<mavcraft_core::mission_resume::Resumed> {
+    blocking(&state.gcs, move |g| {
+        g.mission_resume(from, expect.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+fn mission_fingerprint(items: Vec<MissionItem>) -> String {
+    mavcraft_core::mission_resume::fingerprint(&items)
+}
+
+#[tauri::command]
+async fn mission_start_now(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.mission_start_now()).await
+}
+
+#[tauri::command]
+async fn mission_continue_at(state: State<'_, AppState>, seq: u16) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.mission_continue_at(seq)).await
 }
 
 #[tauri::command]
@@ -1102,6 +1161,19 @@ async fn proximity_state(state: State<'_, AppState>) -> CmdResult<ProximityView>
         .unwrap_or_default())
 }
 
+// ------------------------------------------------------------------ batteries
+
+/// Every battery of the active vehicle (cells, temperature, time left and
+/// what smart batteries say about themselves). Polled while the battery
+/// panel or the battery logbook is open.
+#[tauri::command]
+async fn batteries(state: State<'_, AppState>) -> CmdResult<mavcraft_core::battery::BatteriesView> {
+    let g = state.gcs.clone();
+    Ok(tauri::async_runtime::spawn_blocking(move || g.batteries())
+        .await
+        .unwrap_or_default())
+}
+
 // ------------------------------------------------------------------ serial ports
 
 /// The ArduPilot serial ports carrying this link, and the board (for its
@@ -1293,6 +1365,8 @@ struct Stream {
     ctl: Arc<Mutex<StreamCtl>>,
     /// The sender to show when several send to a UDP port (see `video_source`).
     pick: tokio::sync::watch::Sender<Option<String>>,
+    /// The source URL, for the HUD output's "video only" tap.
+    url: String,
 }
 
 #[derive(Default)]
@@ -1363,6 +1437,7 @@ fn video_start(
     let ctl = Arc::new(Mutex::new(StreamCtl::default()));
     let task_ctl = ctl.clone();
     let (pick, pick_rx) = tokio::sync::watch::channel(source);
+    let stream_url = url.clone();
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
@@ -1374,6 +1449,7 @@ fn video_start(
             }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
+                hudout::tap(&url, &ev);
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;
@@ -1414,6 +1490,7 @@ fn video_start(
             window: window.label().to_string(),
             ctl,
             pick,
+            url: stream_url,
         },
     );
     id
@@ -1622,6 +1699,38 @@ fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
 
 // ------------------------------------------------------------------ app
 
+/// True for the app's own pages: `tauri://localhost` (macOS, Linux),
+/// `http(s)://tauri.localhost` (Windows), and the dev server in debug builds.
+/// Anything else never gets the camera.
+fn is_own_page(u: &url::Url) -> bool {
+    matches!(
+        (u.scheme(), u.host_str()),
+        ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
+    ) || (cfg!(debug_assertions)
+        && u.scheme() == "http"
+        && matches!(u.host_str(), Some("localhost" | "127.0.0.1")))
+}
+
+/// WebKitGTK has camera access (getUserMedia) off by default: turn it on in
+/// every window as it opens. `MAVCRAFT_MOCK_CAPTURE=1` adds WebKit's test
+/// cameras, to try capture without hardware. Other platforms need nothing.
+fn capture_devices<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("capture-devices")
+        .on_webview_ready(|_webview| {
+            #[cfg(target_os = "linux")]
+            let _ = _webview.with_webview(|w| {
+                use webkit2gtk::{SettingsExt, WebViewExt};
+                if let Some(s) = w.inner().settings() {
+                    s.set_enable_media_stream(true);
+                    if std::env::var_os("MAVCRAFT_MOCK_CAPTURE").is_some() {
+                        s.set_enable_mock_capture_devices(true);
+                    }
+                }
+            });
+        })
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Before anything opens an HTTPS connection: post-quantum key exchange
@@ -1644,6 +1753,22 @@ pub fn run() {
                 .with_denylist(&["gadgets-1"])
                 .build(),
         )
+        // USB capture devices (webcams, HDMI/analog grabbers) play through
+        // the webview's own camera support: the OS capture stack hands
+        // frames straight to a <video>, with nothing decoded here. Only our
+        // own pages ask, and only for video.
+        .on_permission_request(|webview, kind| match kind {
+            tauri::webview::PermissionKind::Camera
+                if webview.url().is_ok_and(|u| is_own_page(&u)) =>
+            {
+                tauri::webview::PermissionResponse::Allow
+            }
+            tauri::webview::PermissionKind::Camera | tauri::webview::PermissionKind::Microphone => {
+                tauri::webview::PermissionResponse::Deny
+            }
+            _ => tauri::webview::PermissionResponse::Default,
+        })
+        .plugin(capture_devices())
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
         .manage(notch::NotchState::default())
@@ -1833,6 +1958,10 @@ pub fn run() {
                         }
                         keep
                     });
+                    // The HUD output is encoded in the main window: finish its file too.
+                    if main {
+                        hudout::hud_out_stop();
+                    }
                 }
                 // Video windows don't outlive the main window.
                 if window.label() == "main" {
@@ -1881,6 +2010,9 @@ pub fn run() {
             fleet::start_demo_fleet,
             demo::start_demo_mode,
             link_info,
+            set_high_latency_links,
+            high_latency_links,
+            reset_high_latency_counters,
             subscribe_telemetry,
             subscribe_traffic,
             adsb_sbs,
@@ -1892,6 +2024,8 @@ pub fn run() {
             app_version,
             video_detect,
             status_messages,
+            health_status,
+            run_prearm_checks,
             param_defaults,
             mav_fields,
             mav_values,
@@ -1916,6 +2050,10 @@ pub fn run() {
             mission_download,
             mission_upload,
             mission_clear,
+            mission_resume,
+            mission_fingerprint,
+            mission_continue_at,
+            mission_start_now,
             mission_save,
             mission_load,
             plan_save,
@@ -1926,6 +2064,11 @@ pub fn run() {
             video_stop,
             video_record,
             video_source,
+            hudout::hud_out_start,
+            hudout::hud_out_push,
+            hudout::hud_out_stop,
+            hudout::hud_out_status,
+            hudout::hud_out_addresses,
             logs::logs_status,
             logs::logs_configure,
             gcs_set_identity,
@@ -1990,6 +2133,7 @@ pub fn run() {
             aux_function,
             payload_state,
             proximity_state,
+            batteries,
             payload_search,
             transponder_state,
             serial_ports_gcs,
@@ -2059,6 +2203,8 @@ pub fn run() {
             rtk::rtk_status,
             rtk::rtk_set_password,
             rtk::rtk_has_password,
+            map3d::map3d_key_get,
+            map3d::map3d_key_set,
             rtk::rtk_sourcetable,
             tools::ftp_list,
             tools::ftp_download,
@@ -2093,12 +2239,20 @@ pub fn run() {
             tools::fw_flash,
             tools::fw_cancel,
             tools::vehicle_firmware,
+            tools::dfu_present,
+            tools::dfu_find,
+            tools::dfu_list,
+            tools::dfu_pick_file,
+            tools::dfu_flash,
             maps::tiles_configure,
             maps::tiles_register,
             maps::tiles_stats,
             maps::tiles_clear_cache,
             maps::tiles_sets,
             maps::tiles_count,
+            maps::tiles_coverage,
+            maps::tiles_stored,
+            maps::tiles_status,
             maps::tiles_set_create,
             maps::tiles_set_update,
             maps::tiles_set_download,

@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import type { MissionItem } from "./core";
+import { computeProfile } from "./terrainProfile";
+import { legClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
+
+const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
+const home = it_(16, 0, 60, 10, 0);
+const takeoff = it_(22, 3, 0, 0, 30);
+const wp = (lon: number, z: number, frame = 3) => it_(16, frame, 60, lon, z);
+const flat = async () => 100;
+// A ridge 80 m high around lon 10.003.
+const ridge = async (_lat: number, lon: number) => 100 + Math.max(0, 80 - Math.abs(lon - 10.003) * 80_000);
+
+/** Clearance along the leg after applying a fix. */
+async function minClearanceAfter(items: MissionItem[], fix: { seq: number; z: number }, min: number, elev: (lat: number, lon: number) => Promise<number>) {
+  const next = items.map((x, i) => (i === fix.seq ? { ...x, z: fix.z } : x));
+  const p = (await computeProfile(next, min, elev))!;
+  return legClearance(p, null, min, (s) => next[s].z);
+}
+
+describe("clearance", () => {
+  it("is clear over flat ground", async () => {
+    const items = [home, takeoff, wp(10.002, 40), wp(10.004, 40)];
+    const p = (await computeProfile(items, 30, flat))!;
+    expect(legClearance(p, null, 30, (s) => items[s].z)).toEqual([]);
+  });
+
+  it("flags the leg over a ridge and the raise that clears it", async () => {
+    const items = [home, takeoff, wp(10.002, 60), wp(10.004, 60)];
+    const p = (await computeProfile(items, 30, ridge))!;
+    const legs = legClearance(p, null, 30, (s) => items[s].z);
+    expect(legs.map((l) => l.seq)).toEqual([3]);
+    expect(legs[0].fromSeq).toBe(2);
+    expect(legs[0].by).toBe("terrain");
+    expect(legs[0].clearance).toBeLessThan(30);
+    expect(legs[0].fix).not.toBeNull();
+    expect(legs[0].fix!.z).toBeGreaterThan(60);
+    // After the fix nothing on that leg is under the minimum.
+    expect((await minClearanceAfter(items, legs[0].fix!, 30, ridge)).filter((l) => l.seq === 3)).toEqual([]);
+  });
+
+  it("counts buildings on top of the ground", async () => {
+    const items = [home, takeoff, wp(10.002, 40), wp(10.004, 40)];
+    const p = (await computeProfile(items, 30, flat))!;
+    // A 25 m building halfway along the last leg.
+    const tops = p.samples.map((s) => (s.to === 3 && Math.abs(s.lon - 10.003) < 0.0002 ? 125 : null));
+    const o = obstacles(p, tops);
+    expect(o.by.includes("building")).toBe(true);
+    expect(lowSamples(p, tops, 30).some(Boolean)).toBe(true);
+    const legs = legClearance(p, tops, 30, (s) => items[s].z);
+    expect(legs).toHaveLength(1);
+    expect(legs[0].by).toBe("building");
+    expect(legs[0].clearance).toBeCloseTo(15, 0);
+    // The building spans the middle fifth of the leg: one end goes up about 30 to 40 m.
+    expect(legs[0].fix!.z).toBeGreaterThanOrEqual(70);
+    expect(legs[0].fix!.z).toBeLessThanOrEqual(80);
+  });
+
+  it("does not raise home", async () => {
+    const items = [home, wp(10.004, 40)];
+    const p = (await computeProfile(items, 30, ridge))!;
+    const legs = legClearance(p, null, 30, (s) => items[s].z);
+    // The climb out of home is not checked at all.
+    expect(legs).toEqual([]);
+  });
+
+  it("never offers a one-end raise that leaves the other end too low", async () => {
+    // Both ends of the last leg sit 10 m over flat ground.
+    const items = [home, takeoff, wp(10.002, 10), wp(10.004, 10)];
+    const p = (await computeProfile(items, 30, flat))!;
+    const legs = legClearance(p, null, 30, (s) => items[s].z);
+    const last = legs.find((l) => l.seq === 3)!;
+    expect(last).toBeDefined();
+    expect(last.fix).toBeNull();
+  });
+
+  it("ties building tops to the samples they were measured at", async () => {
+    const a = (await computeProfile([home, takeoff, wp(10.002, 40)], 30, flat))!;
+    const b = (await computeProfile([home, takeoff, wp(10.0021, 40)], 30, flat))!;
+    const st = { key: samplesKey(a.samples), surface: "osm#1", tops: a.samples.map(() => 1) };
+    expect(topsFor(a, st, "osm")).not.toBeNull();
+    expect(topsFor(b, st, "osm")).toBeNull();
+    expect(topsFor(null, st, "osm")).toBeNull();
+    // Measured on another source, or buildings turned off: not used.
+    expect(topsFor(a, st, "google")).toBeNull();
+    expect(topsFor(a, st, "none")).toBeNull();
+  });
+});

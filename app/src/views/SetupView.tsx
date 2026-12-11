@@ -7,6 +7,7 @@ import { FailsafeSettings } from "../components/Failsafe";
 import { ParamNumber, ParamSelect, SectionTitle } from "../components/ParamControls";
 import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibration";
 import { useApp, useVehicle } from "../lib/store";
+import { openPageMenu } from "../lib/pageWindows";
 import { frameLayoutParams, frameSetup } from "../lib/frameSetup";
 import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
@@ -45,8 +46,8 @@ import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HELI_PAGES, "rtk", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
-export type SetupPage = (typeof SETUP_PAGES)[number];
+import { SETUP_PAGES, type SetupPage } from "../lib/setupPages";
+export { SETUP_PAGES, type SetupPage };
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
 const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
@@ -76,10 +77,11 @@ export function openSetup(page: SetupPage) {
   useApp.getState().closeUnpinnedDrawers();
 }
 
-export function SetupView() {
+/** `only`: one page on its own, without the page list (a page window, lib/pageWindows.ts). */
+export function SetupView({ only }: { only?: SetupPage } = {}) {
   const { t } = useTranslation();
   const stored = useApp((s) => s.setupPage) as SetupPage;
-  const page: SetupPage = SETUP_PAGES.includes(stored) ? stored : "frame";
+  const page: SetupPage = only && SETUP_PAGES.includes(only) ? only : SETUP_PAGES.includes(stored) ? stored : "frame";
   const set = useApp((s) => s.set);
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
@@ -105,7 +107,7 @@ export function SetupView() {
   const rtkOn = useRtk((s) => !!s.status && s.status.state !== "off");
   useEffect(startCalBridge, []);
   const wiz = useWizard();
-  const wizOn = useWizardUi((s) => s.on) && wiz.steps.length > 0;
+  const wizOn = useWizardUi((s) => s.on) && wiz.steps.length > 0 && !only;
   const wizReview = useWizardUi((s) => s.review);
   const wizPage = wizOn && (wiz.steps as string[]).includes(page) ? (page as WizardStep) : null;
 
@@ -118,7 +120,7 @@ export function SetupView() {
 
   return (
     <div className="absolute inset-0 flex bg-bg">
-      {wizOn ? (
+      {only ? null : wizOn ? (
         <WizardNav m={wiz} page={page} />
       ) : (
       <nav className="w-[200px] border-e border-line py-2 overflow-y-auto">
@@ -135,6 +137,7 @@ export function SetupView() {
               <button
                 key={p}
                 onClick={() => set({ setupPage: p })}
+                onContextMenu={(e) => openPageMenu(e, `setup:${p}`)}
                 className={`w-[calc(100%-12px)] mx-1.5 flex items-center text-start px-2 py-1 rounded text-[12px] ${
                   page === p ? "bg-raised text-fg" : "text-muted hover:text-fg"
                 }`}

@@ -16,7 +16,7 @@ pub const EVERY: Duration = Duration::from_secs(1);
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
-    /// `udp`, `rtsp/tcp` or `rtsp/udp`.
+    /// `udp`, `udp/ts`, `udp/rtp-ts`, `rtsp/tcp` or `rtsp/udp`.
     pub transport: &'static str,
     /// The sender (UDP) or server (RTSP) address.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -104,6 +104,24 @@ impl LinkStats {
             }
         }
         self.last_seq = Some(seq);
+        self.arrival(ts, now);
+    }
+
+    /// Name the transport (it can change when the sender does).
+    pub fn transport(&mut self, t: &'static str) {
+        self.transport = t;
+    }
+
+    /// One datagram that has no RTP header (MPEG-TS): its length and the
+    /// TS packets found missing in it.
+    pub fn datagram(&mut self, len: usize, lost: u16) {
+        self.bytes += len as u64;
+        self.lost += u64::from(lost);
+    }
+
+    /// A frame with this 90 kHz timestamp just came out, for jitter.
+    pub fn arrived(&mut self, ts: u32, now: Instant) {
+        self.clock = 90_000.0;
         self.arrival(ts, now);
     }
 

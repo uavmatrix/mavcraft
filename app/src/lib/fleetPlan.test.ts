@@ -283,6 +283,43 @@ describe("spaced start", () => {
   });
 });
 
+describe("pause, continue and change altitude", () => {
+  it("pauses an ArduCopter mission in place, a plane by Loiter, with no slide", () => {
+    const p = planAction("pause", [veh(1, { armed: true, airborne: true, mode: "AUTO" }), veh(2, { class: "plane", armed: true, airborne: true, mode: "AUTO" }), veh(3)]);
+    expect(p.rows[0].impact?.key).toBe("fleet.impact.pauseInPlace");
+    expect(p.rows[1].impact).toEqual({ key: "fleet.impact.pauseMission", vars: { from: "AUTO", to: "LOITER" } });
+    expect(p.rows[2].skip?.key).toBe("fleet.skip.disarmed");
+    expect(p.risky).toBe(false);
+  });
+
+  it("outside a mission, Pause is Hold", () => {
+    const p = planAction("pause", [veh(1, { firmware: "px4", armed: true, airborne: true, mode: "POSCTL" })]);
+    expect(p.rows[0].impact).toEqual({ key: "fleet.impact.hold", vars: { from: "POSCTL", to: "HOLD" } });
+    expect(planAction("pause", [veh(1, { armed: true, mode: "AUTO", paused: "command" })]).rows[0].skip?.key).toBe("fleet.skip.alreadyPaused");
+  });
+
+  it("continues only vehicles Pause stopped, and needs a slide", () => {
+    const p = planAction("continue", [veh(1, { armed: true, mode: "AUTO", paused: "command" }), veh(2, { firmware: "px4", armed: true, mode: "HOLD", paused: "mode", wp_current: 4 }), veh(3, { armed: true, mode: "BRAKE", paused: null })]);
+    expect(p.rows[0].impact).toEqual({ key: "fleet.impact.continueInPlace", vars: { mode: "AUTO" } });
+    expect(p.rows[1].impact).toEqual({ key: "fleet.impact.continueMode", vars: { from: "HOLD", to: "MISSION", n: 4 } });
+    expect(p.rows[2].skip?.key).toBe("fleet.skip.notPaused");
+    expect(p.risky).toBe(true);
+  });
+
+  it("changes altitude of flying aircraft only, warning when it leaves a mission", () => {
+    const p = planAction("changeAlt", [veh(1, { armed: true, airborne: true, alt_rel: 30, mode: "AUTO" }), veh(2, { class: "rover", armed: true, airborne: true }), veh(3, { armed: true, airborne: false })], { flyAlt: 50 });
+    expect(p.rows[0].impact).toEqual({ key: "fleet.impact.climbTo", vars: { from: 30, alt: 50 } });
+    expect(p.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.leavesMission");
+    expect(p.rows[1].skip?.key).toBe("fleet.skip.notForVehicle");
+    expect(p.rows[2].skip?.key).toBe("fleet.skip.notFlying");
+    expect(p.action).toEqual({ kind: "changeAlt", alt: 50 });
+    expect(p.risky).toBe(true);
+    const down = planAction("changeAlt", [veh(1, { firmware: "px4", armed: true, airborne: true, alt_rel: 40, mode: "POSCTL" })], { flyAlt: 3 });
+    expect(down.rows[0].impact?.key).toBe("fleet.impact.descendTo");
+    expect(down.rows[0].warnings.map((w) => w.key)).toEqual(["fleet.warn.toHold", "fleet.warn.lowAlt"]);
+  });
+});
+
 describe("change speed", () => {
   it("sets airspeed on planes and ground speed on the rest, armed only", () => {
     const vs = [

@@ -1,0 +1,451 @@
+// HUD output: the HUD over the main video (or the HUD alone) sent to other
+// apps over RTSP or RTP/UDP, and recorded. Frames are composited on a canvas
+// and encoded here with WebCodecs, on the GPU encoder where the system has
+// one; the core only packetises and writes what comes out. "Video only"
+// sends the received stream on as it is, with no encoding at all.
+import { invoke } from "@tauri-apps/api/core";
+import { create } from "zustand";
+import i18n from "../i18n";
+import { createHudPainter, hudLabels } from "../components/Hud";
+import { definePrefs } from "./prefs";
+import { hudPrefs, useApp } from "./store";
+import { canRecord, recordingSaved } from "./video";
+
+export type HudOutContent = "videoHud" | "hud" | "video";
+export const HUD_OUT_SIZES = [480, 720, 1080] as const;
+export const HUD_OUT_FPS = [15, 25, 30] as const;
+
+export const useHudOutPrefs = definePrefs("hudOut", {
+  content: "videoHud" as HudOutContent,
+  /** Output height in pixels; the width follows the video's shape. */
+  size: 720 as number,
+  fps: 25 as number,
+  kbps: 4000,
+  hudMode: "full" as "full" | "minimal",
+  rtsp: true,
+  rtspPort: 8554,
+  /** Let other computers on the network play the RTSP stream. */
+  rtspLan: false,
+  rtspPath: "hud",
+  udp: false,
+  udpTarget: "127.0.0.1:5700",
+  record: false,
+});
+export type HudOutPrefs = Omit<ReturnType<typeof useHudOutPrefs.getState>, "set" | "reset">;
+
+export interface HudOutStatus {
+  frames: number;
+  bytes: number;
+  rtspClients: number;
+  width: number;
+  height: number;
+  codec: string | null;
+  recording: string | null;
+  /** Why recording stopped, if it failed. */
+  error: string | null;
+  sdp: string | null;
+}
+
+interface Runtime {
+  running: boolean;
+  starting: boolean;
+  /** When it started (ms since epoch). */
+  since: number;
+  content: HudOutContent | null;
+  /** "hardware" or "software" encoder, null for video only. */
+  encoder: "hardware" | "software" | null;
+  status: HudOutStatus | null;
+  kbps: number;
+  fps: number;
+  /** Frames skipped because the encoder or the core fell behind, last second. */
+  skipped: number;
+  /** This computer's network addresses, for the RTSP link. */
+  addresses: string[];
+  /** Video + HUD with no picture to draw: the HUD goes out alone. */
+  noVideo: boolean;
+  error: string | null;
+}
+
+export const useHudOut = create<Runtime>()(() => ({
+  running: false,
+  starting: false,
+  since: 0,
+  content: null,
+  encoder: null,
+  status: null,
+  kbps: 0,
+  fps: 0,
+  skipped: 0,
+  addresses: [],
+  noVideo: false,
+  error: null,
+}));
+
+// ---------------------------------------------------------------- pure helpers
+
+/** Output size for a source of `srcW`×`srcH` at `height` lines: even numbers, 16:9 without a source. */
+export function outputSize(srcW: number, srcH: number, height: number): { w: number; h: number } {
+  const aspect = srcW > 0 && srcH > 0 ? srcW / srcH : 16 / 9;
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  // A very wide source would make a huge frame: cap the width at 16:9.
+  return { w: even(Math.min(height * aspect, (height * 16) / 9)), h: even(height) };
+}
+
+/** Where a `srcW`×`srcH` picture goes inside `w`×`h`, letterboxed. */
+export function fitRect(srcW: number, srcH: number, w: number, h: number) {
+  if (srcW <= 0 || srcH <= 0) return { x: 0, y: 0, w, h };
+  const s = Math.min(w / srcW, h / srcH);
+  const dw = srcW * s;
+  const dh = srcH * s;
+  return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
+}
+
+/** H.264 codec strings to try, best first. The level fits the frame size. */
+export function encoderCodecs(w: number, h: number): string[] {
+  const level = w * h > 1280 * 720 ? "28" : "1f"; // 4.0 or 3.1
+  return [`avc1.6400${level}`, `avc1.4d00${level}`, `avc1.42e0${level}`];
+}
+
+/** RTSP links other apps open: this computer, then its network addresses when shared. */
+export function rtspUrls(port: number, path: string, lan: boolean, addresses: string[]): string[] {
+  const p = path.replace(/^\/+|\/+$/g, "");
+  const hosts = lan && addresses.length ? addresses : ["127.0.0.1"];
+  return hosts.map((h) => `rtsp://${h.includes(":") ? `[${h}]` : h}:${port}/${p}`);
+}
+
+/** `host:port` with a port in range. */
+export function validTarget(s: string): boolean {
+  const m = /^(\[[0-9a-fA-F:]+\]|[^\s:/]+):(\d{1,5})$/.exec(s.trim());
+  return !!m && +m[2] > 0 && +m[2] < 65536;
+}
+
+/** What `hud_out_start` gets. */
+export function startOptions(p: HudOutPrefs, tap: string | null, recordFormat: string, maxMb: number | null) {
+  return {
+    udp: p.udp ? p.udpTarget.trim() : null,
+    rtsp: p.rtsp ? { port: p.rtspPort, lan: p.rtspLan, path: p.rtspPath } : null,
+    record: p.record ? recordFormat : null,
+    maxMb: p.record ? maxMb : null,
+    tap,
+  };
+}
+
+/** A decoder config in the video channel's binary form (byte 0 = 0, then JSON). */
+export function wireConfig(codec: string, description: Uint8Array, width: number, height: number): Uint8Array {
+  const json = new TextEncoder().encode(JSON.stringify({ codec, description: Array.from(description), width, height }));
+  const out = new Uint8Array(1 + json.length);
+  out.set(json, 1);
+  return out;
+}
+
+/** An encoded frame in the video channel's binary form: [1, key, ts µs i64 LE, data…]. */
+export function wireFrame(key: boolean, timestampUs: number, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(10 + data.byteLength);
+  out[0] = 1;
+  out[1] = key ? 1 : 0;
+  new DataView(out.buffer).setBigInt64(2, BigInt(Math.round(timestampUs)), true);
+  out.set(data, 10);
+  return out;
+}
+
+// ---------------------------------------------------------------- video source
+
+type Picture = HTMLCanvasElement | HTMLVideoElement;
+
+/** The main stream's picture: the decoded stream's canvas or the demo camera. */
+let source: { url: string; get: () => Picture | null } | null = null;
+
+/** The main video view registers where its picture is; `get` null when the view goes. */
+export function setHudVideoSource(url: string, get: (() => Picture | null) | null) {
+  if (get) source = { url, get };
+  else if (source?.url === url) source = null;
+}
+
+function sourceSize(el: Picture): [number, number] {
+  if (el instanceof HTMLVideoElement) return [el.videoWidth, el.videoHeight];
+  return [el.width, el.height];
+}
+
+/** The source's element when it has a picture to draw. */
+function picture(): Picture | null {
+  const el = source?.get() ?? null;
+  if (!el) return null;
+  const [w, h] = sourceSize(el);
+  if (w <= 1 || h <= 1) return null;
+  if (el instanceof HTMLVideoElement && el.readyState < 2) return null;
+  return el;
+}
+
+// ---------------------------------------------------------------- engine
+
+const push = (b: Uint8Array) => invoke("hud_out_push", b);
+
+/**
+ * A steady clock from a worker: page timers and animation frames slow down or
+ * stop while the window is in the background or minimised, which would
+ * stall the output.
+ */
+function workerClock(ms: number, tick: () => void): () => void {
+  const src = "let id;onmessage=(e)=>{clearInterval(id);if(e.data>0)id=setInterval(()=>postMessage(0),e.data)}";
+  try {
+    const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+    const w = new Worker(url);
+    URL.revokeObjectURL(url);
+    w.onmessage = tick;
+    w.postMessage(ms);
+    return () => w.terminate();
+  } catch {
+    const id = setInterval(tick, ms);
+    return () => clearInterval(id);
+  }
+}
+
+async function pickEncoder(w: number, h: number, fps: number, kbps: number): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
+  if (typeof VideoEncoder === "undefined") return null;
+  for (const hw of ["prefer-hardware", "no-preference"] as const) {
+    for (const codec of encoderCodecs(w, h)) {
+      const config: VideoEncoderConfig = {
+        codec,
+        width: w,
+        height: h,
+        bitrate: kbps * 1000,
+        framerate: fps,
+        latencyMode: "realtime",
+        hardwareAcceleration: hw,
+        avc: { format: "avc" },
+      };
+      try {
+        const r = await VideoEncoder.isConfigSupported(config);
+        if (r.supported) return { config, hardware: hw === "prefer-hardware" };
+      } catch {
+        /* try the next one */
+      }
+    }
+  }
+  return null;
+}
+
+let stopEngine: (() => void) | null = null;
+let statusTimer: ReturnType<typeof setInterval> | null = null;
+
+/** Start sending with the saved settings. */
+export async function startHudOutput() {
+  const rt = useHudOut.getState();
+  if (rt.running || rt.starting) return;
+  const p = useHudOutPrefs.getState();
+  const app = useApp.getState();
+  if (!p.rtsp && !p.udp && !p.record) return fail(i18n.t("hudOut.nothingOn"));
+  if (p.udp && !validTarget(p.udpTarget)) return fail(i18n.t("hudOut.badTarget"));
+  let tap: string | null = null;
+  if (p.content === "video") {
+    tap = source?.url ?? null;
+    if (!tap || !canRecord(tap)) return fail(i18n.t("hudOut.videoOnlyNeedsStream"));
+  }
+  useHudOut.setState({ starting: true, error: null });
+  const { recordFormat, recordAutoDelete, recordMaxGB } = app.settings;
+  const maxMb = recordAutoDelete && recordMaxGB > 0 ? Math.round(recordMaxGB * 1024) : null;
+  try {
+    let stopEnc: (() => void) | null = null;
+    let encoder: "hardware" | "software" | null = null;
+    if (p.content !== "video") {
+      const pic = picture();
+      const [sw, sh] = pic ? sourceSize(pic) : [0, 0];
+      const { w, h } = outputSize(p.content === "hud" ? 0 : sw, sh, p.size);
+      const enc = await pickEncoder(w, h, p.fps, p.kbps);
+      if (!enc) return fail(i18n.t("hudOut.noEncoder"));
+      encoder = enc.hardware ? "hardware" : "software";
+      await invoke("hud_out_start", { opts: startOptions(p, null, recordFormat, maxMb) });
+      stopEnc = runEncoder(enc.config, p);
+    } else {
+      await invoke("hud_out_start", { opts: startOptions(p, tap, recordFormat, maxMb) });
+    }
+    stopEngine = stopEnc;
+    const addresses = p.rtsp && p.rtspLan ? await invoke<string[]>("hud_out_addresses").catch(() => []) : [];
+    useHudOut.setState({ running: true, starting: false, since: Date.now(), content: p.content, encoder, addresses, status: null, kbps: 0, fps: 0 });
+    pollStatus();
+  } catch (e) {
+    stopEngine?.();
+    stopEngine = null;
+    void invoke("hud_out_stop").catch(() => {});
+    const err = e as { code?: string; detail?: string } | string;
+    if (typeof err === "object" && err.code === "hudOut.noStream") return fail(i18n.t("hudOut.videoOnlyNeedsStream"));
+    fail(typeof err === "string" ? err : (err.detail ?? err.code ?? String(e)));
+  }
+}
+
+function fail(msg: string) {
+  useHudOut.setState({ starting: false, running: false, error: msg });
+  useApp.getState().toast("warn", i18n.t("hudOut.failed", { error: msg }));
+}
+
+/** Stop because something went wrong, and say why (once). */
+function stopWithError(msg: string) {
+  if (!useHudOut.getState().running) return;
+  void stopHudOutput().then(() => fail(msg));
+}
+
+/** Stop sending; a recording is saved. */
+export async function stopHudOutput() {
+  stopEngine?.();
+  stopEngine = null;
+  if (statusTimer) clearInterval(statusTimer);
+  statusTimer = null;
+  useHudOut.setState({ running: false, starting: false, status: null, encoder: null, content: null, kbps: 0, fps: 0, skipped: 0, noVideo: false });
+  const saved = await invoke<string[]>("hud_out_stop").catch(() => [] as string[]);
+  for (const s of saved) recordingSaved(s);
+}
+
+function pollStatus() {
+  let last: { at: number; bytes: number; frames: number } | null = null;
+  let sourceGone = 0;
+  statusTimer = setInterval(async () => {
+    const st = await invoke<HudOutStatus | null>("hud_out_status").catch(() => null);
+    const rt = useHudOut.getState();
+    if (!rt.running) return;
+    // A recording that failed stopped saving: say so instead of carrying on.
+    if (st?.error) return stopWithError(st.error);
+    // Video only needs the stream running in the main view (it stops when
+    // the view closes). A few seconds' grace covers a swap remounting it.
+    if (rt.content === "video") {
+      sourceGone = source ? 0 : sourceGone + 1;
+      if (sourceGone >= 3) return stopWithError(i18n.t("hudOut.videoClosed"));
+    }
+    const now = performance.now();
+    let kbps = 0;
+    let fps = 0;
+    if (st && last) {
+      const dt = (now - last.at) / 1000;
+      kbps = Math.round(((st.bytes - last.bytes) * 8) / 1000 / dt);
+      fps = Math.round((st.frames - last.frames) / dt);
+    }
+    if (st) last = { at: now, bytes: st.bytes, frames: st.frames };
+    useHudOut.setState({ status: st, kbps, fps, skipped: skippedLastSecond });
+    skippedLastSecond = 0;
+  }, 1000);
+}
+
+let skippedLastSecond = 0;
+
+/** The demo's "simulated" tag, drawn where the on-screen HUD shows it. */
+export function drawDemoTag(c: CanvasRenderingContext2D, w: number, h: number, text: string) {
+  const s = Math.min(w / 560, h / 360);
+  c.save();
+  c.font = `700 ${Math.round(9.5 * s * 10) / 10}px Inter, system-ui, sans-serif`;
+  const tw = c.measureText(text).width;
+  const pw = tw + 12 * s;
+  const ph = 14 * s;
+  const x = w / 2 - pw / 2;
+  const y = h * 0.78 - ph;
+  c.fillStyle = "rgba(245,158,11,0.85)";
+  c.beginPath();
+  c.roundRect(x, y, pw, ph, 3 * s);
+  c.fill();
+  c.fillStyle = "#1a1200";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(text, w / 2, y + ph / 2 + 0.5);
+  c.restore();
+}
+
+/** Composite and encode at the set rate. Returns a stop function. */
+function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
+  const w = config.width;
+  const h = config.height;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { alpha: false })!;
+  const paint = createHudPainter();
+  const user = hudPrefs(useApp.getState().settings).user;
+  let labels = hudLabels(i18n.t, user);
+  let labelsAt = 0;
+  let demoLabel = i18n.t("demo.hudTag");
+  let closed = false;
+  // Pushes on their way to the core: past a few, skip frames instead of queueing.
+  let inFlight = 0;
+  let configSent = "";
+  const send = (b: Uint8Array) => {
+    inFlight++;
+    void push(b)
+      .catch((e: { detail?: string; code?: string } | string) => {
+        if (closed) return;
+        closed = true;
+        stopWithError(typeof e === "string" ? e : (e?.detail ?? e?.code ?? String(e)));
+      })
+      .finally(() => inFlight--);
+  };
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      if (closed) return;
+      const dc = meta?.decoderConfig;
+      if (dc?.description) {
+        const d = dc.description;
+        const desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
+        const key = `${dc.codec}:${desc.join(",")}`;
+        if (key !== configSent) {
+          configSent = key;
+          send(wireConfig(dc.codec, desc, dc.codedWidth ?? w, dc.codedHeight ?? h));
+        }
+      }
+      if (!configSent) return;
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      send(wireFrame(chunk.type === "key", chunk.timestamp, data));
+    },
+    error: (e) => {
+      if (closed) return;
+      closed = true;
+      stopWithError(e.message);
+    },
+  });
+  encoder.configure(config);
+  const gop = Math.max(1, Math.round(p.fps * 2));
+  let n = 0;
+  const tick = () => {
+    if (closed || encoder.state !== "configured") return;
+    if (encoder.encodeQueueSize > 2 || inFlight > 6) {
+      skippedLastSecond++;
+      return;
+    }
+    const now = performance.now();
+    // Labels follow the language and the user's HUD items, checked now and then.
+    if (now - labelsAt > 2000) {
+      labelsAt = now;
+      labels = hudLabels(i18n.t, hudPrefs(useApp.getState().settings).user);
+      demoLabel = i18n.t("demo.hudTag");
+    }
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    const video = p.content === "videoHud" ? picture() : null;
+    if (video) {
+      const [sw, sh] = sourceSize(video);
+      const r = fitRect(sw, sh, w, h);
+      ctx.drawImage(video, r.x, r.y, r.w, r.h);
+    }
+    const noVideo = p.content === "videoHud" && !video;
+    if (useHudOut.getState().noVideo !== noVideo) useHudOut.setState({ noVideo });
+    // Without video (HUD only, or the stream is down) the HUD gets its sky and ground.
+    paint(ctx, w, h, now, p.hudMode, !!video, labels, { clear: false });
+    // A simulated vehicle is never sent out as a real one.
+    if (useApp.getState().demo) drawDemoTag(ctx, w, h, demoLabel);
+    try {
+      const frame = new VideoFrame(canvas, { timestamp: Math.round(now * 1000) });
+      try {
+        encoder.encode(frame, { keyFrame: n % gop === 0 });
+      } finally {
+        frame.close();
+      }
+    } catch (e) {
+      closed = true;
+      stopWithError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    n++;
+  };
+  const stopClock = workerClock(Math.round(1000 / p.fps), tick);
+  return () => {
+    closed = true;
+    stopClock();
+    if (encoder.state !== "closed") encoder.close();
+  };
+}

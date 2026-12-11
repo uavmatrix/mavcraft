@@ -133,6 +133,20 @@ pub struct Progress {
     pub cancelled: bool,
 }
 
+/// How much of an area the store already holds.
+#[derive(Debug, Clone, Copy, Serialize, Default, PartialEq, Eq)]
+pub struct Coverage {
+    /// Tiles the area needs (what `count` returns).
+    pub total: u64,
+    /// Of those, tiles in the store: shown even with no network.
+    pub stored: u64,
+    /// Of those, tiles a set holds, which the browsing cache never trims.
+    pub kept: u64,
+}
+
+/// The most tiles `stored_in` answers for in one call.
+pub const MAX_STORED_QUERY: u64 = 16_384;
+
 /// Plan a set: every tile of every layer, without duplicates.
 pub fn plan(spec: &SetSpec) -> Vec<TileId> {
     let mut seen = HashSet::new();
@@ -259,7 +273,17 @@ pub struct TileStore {
     inserts: AtomicU32,
     /// Per tile server: skip it until this time after a network error.
     offline_until: Mutex<HashMap<String, i64>>,
+    /// The latest tile server outcome: 0 none yet, `t` answered at time t,
+    /// `-t` could not be reached at time t.
+    net: AtomicI64,
+    /// Bumped whenever tiles are stored or removed, so the UI knows when
+    /// coverage it worked out may be out of date.
+    rev: AtomicU64,
 }
+
+/// For this long after a tile server can't be reached (and none has answered
+/// since), the store counts as offline.
+const OFFLINE_HOLD: i64 = 90;
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS tiles(
@@ -329,6 +353,8 @@ impl TileStore {
             cache_bytes: AtomicI64::new(bytes),
             inserts: AtomicU32::new(0),
             offline_until: Default::default(),
+            net: AtomicI64::new(0),
+            rev: AtomicU64::new(0),
         })
     }
 
@@ -517,6 +543,7 @@ impl TileStore {
                 etag
             ],
         )?;
+        self.rev.fetch_add(1, Ordering::Relaxed);
         Ok(db.query_row(
             "SELECT id FROM tiles WHERE layer = ?1 AND z = ?2 AND x = ?3 AND y = ?4",
             params![id.layer, id.z, id.x, id.y],
@@ -538,9 +565,11 @@ impl TileStore {
                     .lock()
                     .unwrap()
                     .insert(host(url).to_string(), now() + 20);
+                self.net.store(-now(), Ordering::Relaxed);
                 return Fetch::Failed;
             }
         };
+        self.net.store(now(), Ordering::Relaxed);
         let status = resp.status().as_u16();
         let header = |k: &str| {
             resp.headers()
@@ -594,6 +623,7 @@ impl TileStore {
                 }
                 for (id, size) in batch {
                     db.execute("DELETE FROM tiles WHERE id = ?1", [id])?;
+                    self.rev.fetch_add(1, Ordering::Relaxed);
                     bytes -= size;
                     if bytes <= target {
                         break;
@@ -632,7 +662,78 @@ impl TileStore {
         }
         self.mem.lock().unwrap().clear();
         self.cache_bytes.store(0, Ordering::Relaxed);
+        self.rev.fetch_add(1, Ordering::Relaxed);
         Ok(())
+    }
+
+    /// Whether tile servers can be reached: `Some(false)` when the latest
+    /// request failed at the network level within the last 90 s, `Some(true)` once one has answered, `None` before any
+    /// request.
+    pub fn network(&self) -> Option<bool> {
+        net_state(self.net.load(Ordering::Relaxed), now())
+    }
+
+    /// Changes whenever tiles are stored or removed.
+    pub fn revision(&self) -> u64 {
+        self.rev.load(Ordering::Relaxed)
+    }
+
+    /// How much of `spec`'s area and zooms is in the store, per tile and
+    /// without duplicates (the same tiles `plan` lists).
+    pub fn coverage(&self, spec: &SetSpec) -> Result<Coverage> {
+        let db = self.db.lock().unwrap();
+        let mut q = db.prepare_cached(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(EXISTS (SELECT 1 FROM set_tiles s WHERE s.tile_id = t.id)), 0)
+             FROM tiles t
+             WHERE layer = ?1 AND z = ?2 AND x BETWEEN ?3 AND ?4 AND y BETWEEN ?5 AND ?6",
+        )?;
+        let mut seen = HashSet::new();
+        let mut c = Coverage::default();
+        for l in &spec.layers {
+            for z in spec.min_zoom..=spec.max_zoom {
+                let Some(pz) = layer_zoom(l, z) else { continue };
+                if !seen.insert((l.key.clone(), pz)) {
+                    continue;
+                }
+                let (x0, x1, y0, y1) = geo::tile_range(&spec.bounds, pz);
+                c.total += (x1 - x0 + 1) as u64 * (y1 - y0 + 1) as u64;
+                let (n, k): (i64, i64) = q.query_row(params![l.key, pz, x0, x1, y0, y1], |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })?;
+                c.stored += n as u64;
+                c.kept += k as u64;
+            }
+        }
+        Ok(c)
+    }
+
+    /// The tiles of one layer and zoom, inside the inclusive x and y ranges,
+    /// that the store holds, as (x, y). At most [`MAX_STORED_QUERY`] tiles
+    /// may be asked for at once.
+    pub fn stored_in(
+        &self,
+        layer: &str,
+        z: u8,
+        (x0, x1): (u32, u32),
+        (y0, y1): (u32, u32),
+    ) -> Result<Vec<(u32, u32)>> {
+        if x1 < x0 || y1 < y0 {
+            return Ok(vec![]);
+        }
+        let n = (x1 - x0 + 1) as u64 * (y1 - y0 + 1) as u64;
+        if n > MAX_STORED_QUERY {
+            return Err(Error::TooLarge(n));
+        }
+        let db = self.db.lock().unwrap();
+        let mut q = db.prepare_cached(
+            "SELECT x, y FROM tiles
+             WHERE layer = ?1 AND z = ?2 AND x BETWEEN ?3 AND ?4 AND y BETWEEN ?5 AND ?6",
+        )?;
+        let rows = q.query_map(params![layer, z, x0, x1, y0, y1], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 
     // ------------------------------------------------------------ sets
@@ -1083,6 +1184,15 @@ fn import_mbtiles(db: &Connection, file_name: &str) -> Result<i64> {
     Ok(id)
 }
 
+fn net_state(latest: i64, now: i64) -> Option<bool> {
+    match latest {
+        0 => None,
+        t if t > 0 => Some(true),
+        t if now + t < OFFLINE_HOLD => Some(false),
+        _ => None,
+    }
+}
+
 fn host(url: &str) -> &str {
     let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
     rest.split(['/', '?']).next().unwrap_or(rest)
@@ -1202,6 +1312,65 @@ mod tests {
             x,
             y,
         }
+    }
+
+    #[test]
+    fn coverage_counts_stored_and_kept() {
+        let (s, _d) = store();
+        let mut sp = spec(vec![
+            layer("a"),
+            SetLayer {
+                key: "e".into(),
+                zoom_offset: 0,
+                max_zoom: Some(11),
+            },
+        ]);
+        sp.min_zoom = 10;
+        sp.max_zoom = 12;
+        sp.bounds = Bounds {
+            north: 60.0,
+            south: 59.8,
+            east: 10.9,
+            west: 10.6,
+        };
+        let empty = s.coverage(&sp).unwrap();
+        assert_eq!(empty.total, count(&sp));
+        assert_eq!((empty.stored, empty.kept), (0, 0));
+
+        // Two tiles of "a" at zoom 12 inside the area, one outside it, one of
+        // a layer the area doesn't use.
+        let (x0, _, y0, _) = geo::tile_range(&sp.bounds, 12);
+        put(&s, &tid("a", 12, x0, y0), 5);
+        let kept = put(&s, &tid("a", 12, x0, y0 + 1), 5);
+        put(&s, &tid("a", 12, x0 + 50, y0), 5);
+        put(&s, &tid("b", 12, x0, y0), 5);
+        let set = s.create_set(&sp).unwrap();
+        s.db.lock()
+            .unwrap()
+            .execute(
+                "INSERT INTO set_tiles(set_id, tile_id) VALUES (?1, ?2)",
+                params![set, kept],
+            )
+            .unwrap();
+        let c = s.coverage(&sp).unwrap();
+        assert_eq!((c.stored, c.kept), (2, 1));
+
+        let got = s.stored_in("a", 12, (x0, x0 + 1), (y0, y0 + 1)).unwrap();
+        assert_eq!(got.len(), 2);
+        assert!(got.contains(&(x0, y0)) && got.contains(&(x0, y0 + 1)));
+        assert!(s.stored_in("a", 12, (0, 1000), (0, 1000)).is_err());
+        assert!(s.stored_in("a", 12, (5, 4), (0, 1)).unwrap().is_empty());
+    }
+
+    #[test]
+    fn network_state() {
+        assert_eq!(net_state(0, 1000), None);
+        assert_eq!(net_state(900, 1000), Some(true));
+        // The latest outcome wins, even within the same second as an answer.
+        assert_eq!(net_state(-1000, 1000), Some(false));
+        assert_eq!(net_state(-950, 1000), Some(false));
+        // A failure long ago no longer counts.
+        assert_eq!(net_state(-(1000 - OFFLINE_HOLD - 1), 1000), None);
     }
 
     #[test]

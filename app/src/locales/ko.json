@@ -2837,7 +2837,9 @@
       "setOrigin": "EKF 원점 설정",
       "gimbal": "짐벌 조준",
       "missionCurrent": "항목부터 미션 계속",
-      "jumpTag": "태그로 이동"
+      "jumpTag": "태그로 이동",
+      "uploadMission": "미션 업로드",
+      "flyMission": "미션 비행"
     },
     "impact": {
       "arm": "{{mode}} 모드에서 무장",
@@ -2886,7 +2888,8 @@
       "atItem": "이미 그 항목에 있음",
       "unsupported": "기체 유형을 아직 알 수 없음: 무장 해제만 허용",
       "notForVehicle": "이 기체에는 적용되지 않음",
-      "noTakeoff": "명령으로 이륙하지 않음 (미션 또는 TAKEOFF 모드 사용)"
+      "noTakeoff": "명령으로 이륙하지 않음 (미션 또는 TAKEOFF 모드 사용)",
+      "noMission": "이 기체에는 미션이 없음"
     },
     "warn": {
       "linkLost": "{{s}} s 전 링크 끊김; 명령이 도착하지 않을 수 있음",
@@ -2983,7 +2986,9 @@
       "origin": "EKF 원점",
       "gimbal": "짐벌",
       "missionItem": "미션 항목",
-      "jumpTag": "점프"
+      "jumpTag": "점프",
+      "upload": "미션 업로드",
+      "start": "미션 시작"
     },
     "fail": {
       "rejected": "거부됨{{detail}}",

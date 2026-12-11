@@ -1,7 +1,8 @@
 // One video stream. RTSP and RTP/UDP H.264/H.265 come from the core as encoded
 // frames and are decoded here with WebCodecs (hardware decode where available).
-// HTTP(S) URLs are treated as MJPEG and shown directly.
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+// HTTP(S) URLs are treated as MJPEG and shown directly; capture devices
+// (`capture:`) play through the webview's camera support (CaptureStream).
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
@@ -16,7 +17,14 @@ import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { setHudVideoSource } from "../lib/hudOutput";
+import { HudOutBadge } from "./HudOutput";
 import { reportUiError } from "../lib/diag";
+import { isCapture } from "../lib/capture";
+import { CaptureStream } from "./CaptureStream";
+import { isSynthView } from "../lib/synthView";
+
+const SynthView = lazy(() => import("./map3d/SynthView"));
 
 interface Props {
   url: string;
@@ -47,16 +55,24 @@ export function VideoView(props: Props) {
         </div>
       )}
     >
-      {isDemoCamera(props.url) ? <DemoStream {...props} /> : <Stream {...props} />}
+      {isSynthView(props.url) ? <SynthStream {...props} /> : isDemoCamera(props.url) ? <DemoStream {...props} /> : isCapture(props.url) ? <CaptureView {...props} /> : <Stream {...props} />}
     </ErrorBoundary>
   );
 }
 
 /** A demo camera, with the HUD over it like a real stream. */
-function DemoStream({ url, hud, compact = false }: Props) {
+function DemoStream({ url, hud, compact = false, primary = true }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!primary) return;
+    // The footage, or the synthetic view that stands in for it (it comes before the HUD's canvas).
+    setHudVideoSource(url, () => box.current?.querySelector<HTMLVideoElement | HTMLCanvasElement>("video, canvas") ?? null);
+    return () => setHudVideoSource(url, null);
+  }, [url, primary]);
   // The second demo camera is a fixed part of the demo: no stream menu for it.
   return (
     <div
+      ref={box}
       className="absolute inset-0 bg-black overflow-hidden"
       onContextMenu={(e) => (url === DEMO_CAMERA_2 ? e.preventDefault() : openVideoMenu(e, url))}
     >
@@ -68,6 +84,54 @@ function DemoStream({ url, hud, compact = false }: Props) {
         </div>
       )}
       {url !== DEMO_CAMERA_2 && <TapAim url={url} />}
+      {primary && url !== DEMO_CAMERA_2 && <HudOutBadge />}
+    </div>
+  );
+}
+
+/** A capture device: shown here, or a placeholder while it is in its own window. */
+function CaptureView({ url, hud, compact = false, primary = true, standalone = false }: Props) {
+  const away = useApp((s) => !standalone && s.detached.includes(url));
+  if (away) return <Detached url={url} compact={compact} />;
+  return <CaptureStream url={url} hud={hud} compact={compact} primary={primary} aspectBox={aspectBox} />;
+}
+
+/** In place of a stream that shows in its own window. */
+function Detached({ url, compact }: { url: string; compact: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="absolute inset-0 bg-black grid place-items-center text-center px-3" onContextMenu={(e) => openVideoMenu(e, url)}>
+      <div>
+        <div className="text-muted text-sm flex items-center gap-1.5 justify-center">
+          <ExternalLink size={13} /> {t("video.detached")}
+        </div>
+        {!compact && <div className="text-dim text-xs mt-1 num break-all">{url}</div>}
+        <button className="btn h-6 mt-2 text-[11.5px] pointer-events-auto" onClick={() => void attachVideo(url)}>
+          {t("video.bringBack")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The synthetic terrain camera: the terrain seen from the vehicle, with the HUD over it like a real stream. */
+function SynthStream({ url, hud, compact = false }: Props) {
+  const { t } = useTranslation();
+  const [ready, setReady] = useState(false);
+  return (
+    <div className="absolute inset-0 bg-black overflow-hidden" onContextMenu={(e) => openVideoMenu(e, url)}>
+      <Suspense fallback={null}>
+        <SynthView asCamera onReady={setReady} />
+      </Suspense>
+      {!ready && <div className="absolute inset-0 grid place-items-center text-muted text-sm pointer-events-none">{t("synth.waiting")}</div>}
+      {hud !== "off" && (
+        <div className="absolute inset-0 pointer-events-none">
+          <Hud mode={hud} transparent />
+        </div>
+      )}
+      {hud === "off" && !compact && (
+        <span className="absolute start-2 top-2 px-1.5 rounded-[3px] bg-black/60 text-white/80 text-[10.5px] pointer-events-none">{t("synth.tag")}</span>
+      )}
     </div>
   );
 }
@@ -180,6 +244,18 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     };
   }, [url, isMjpeg, away, primary]);
 
+  // The HUD output draws the main stream's picture under its HUD.
+  // Only while it plays: a stalled or reconnecting stream keeps its last
+  // picture on the canvas, which must not go out as live. MJPEG comes from
+  // another origin and can't be read back, so the output sends the HUD alone.
+  const playingRef = useRef(false);
+  playingRef.current = status.code === "video.playing";
+  useEffect(() => {
+    if (!primary || away || isMjpeg) return;
+    setHudVideoSource(url, () => (playingRef.current ? canvas.current : null));
+    return () => setHudVideoSource(url, null);
+  }, [url, primary, away, isMjpeg]);
+
   // A sender picked here or in another window switches the running stream.
   useEffect(() => {
     if (idRef.current !== undefined) void core.videoSource(idRef.current, picked).catch(() => {});
@@ -192,21 +268,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
     sinkRef.current?.reconfigure();
   }, [decoderPref, lowLatency]);
 
-  if (away) {
-    return (
-      <div className="absolute inset-0 bg-black grid place-items-center text-center px-3" onContextMenu={(e) => openVideoMenu(e, url)}>
-        <div>
-          <div className="text-muted text-sm flex items-center gap-1.5 justify-center">
-            <ExternalLink size={13} /> {t("video.detached")}
-          </div>
-          {!compact && <div className="text-dim text-xs mt-1 num break-all">{url}</div>}
-          <button className="btn h-6 mt-2 text-[11.5px] pointer-events-auto" onClick={() => void attachVideo(url)}>
-            {t("video.bringBack")}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (away) return <Detached url={url} compact={compact} />;
 
   const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
   const playing = shown.code === "video.playing";
@@ -242,6 +304,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false 
       )}
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
+      {primary && <HudOutBadge />}
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} />

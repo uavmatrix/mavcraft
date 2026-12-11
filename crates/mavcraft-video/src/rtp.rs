@@ -15,7 +15,7 @@ use crate::h265;
 use crate::{VideoError, VideoEvent};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Codec {
+pub(crate) enum Codec {
     H264,
     H265,
 }
@@ -129,6 +129,30 @@ impl H264Depacketizer {
         if marker {
             self.flush(&mut out);
         }
+        out
+    }
+
+    /// Feed one whole access unit, as NAL units without start codes (from
+    /// MPEG-TS), with its 90 kHz timestamp. `damaged` marks one that lost
+    /// data on the way.
+    pub(crate) fn push_au(
+        &mut self,
+        codec: Codec,
+        nals: Vec<Vec<u8>>,
+        ts: u32,
+        damaged: bool,
+    ) -> Vec<VideoEvent> {
+        let mut out = Vec::new();
+        if self.codec != Some(codec) {
+            *self = Self::new();
+            self.codec = Some(codec);
+        }
+        self.ts = Some(ts);
+        self.damaged |= damaged;
+        for n in nals {
+            self.add_nal(n);
+        }
+        self.flush(&mut out);
         out
     }
 
@@ -514,7 +538,20 @@ async fn hub(host: &str, port: u16) -> std::io::Result<Arc<Hub>> {
     if let Some(h) = live_hub(&key) {
         return Ok(h);
     }
-    let sock = bind_port(host, port, PORT_FREE_WAIT).await?;
+    let sock = match host.parse::<std::net::IpAddr>() {
+        // Multicast: listen on the port and join the group.
+        Ok(std::net::IpAddr::V4(g)) if g.is_multicast() => {
+            let s = bind_port("0.0.0.0", port, PORT_FREE_WAIT).await?;
+            s.join_multicast_v4(g, std::net::Ipv4Addr::UNSPECIFIED)?;
+            s
+        }
+        Ok(std::net::IpAddr::V6(g)) if g.is_multicast() => {
+            let s = bind_port("::", port, PORT_FREE_WAIT).await?;
+            s.join_multicast_v6(&g, 0)?;
+            s
+        }
+        _ => bind_port(host, port, PORT_FREE_WAIT).await?,
+    };
     let (tx, _) = broadcast::channel(HUB_BACKLOG);
     let task_tx = tx.clone();
     let task = tokio::spawn(async move {
@@ -603,7 +640,7 @@ pub async fn run_udp(
 ) -> Result<(), VideoError> {
     let port = url.port().unwrap_or(5600);
     let host = match url.host_str() {
-        Some(h) if !h.is_empty() => h.to_string(),
+        Some(h) if !h.is_empty() => h.trim_matches(['[', ']']).to_string(),
         _ => "0.0.0.0".to_string(),
     };
     let only = pinned_sender(url);
@@ -621,7 +658,7 @@ pub async fn run_udp(
             }),
         })
         .await;
-    let mut d = H264Depacketizer::new();
+    let mut d = Depack::None;
     let mut senders = Senders::default();
     let mut want = match &only {
         Some(w) => Some(w.clone()),
@@ -643,9 +680,9 @@ pub async fn run_udp(
             }
         };
         let pkt = &pkt[..];
-        if pkt.len() < 12 || pkt[0] >> 6 != 2 {
+        let Some(format) = Format::of(pkt) else {
             continue;
-        }
+        };
         match &only {
             Some(w) if !names(w, from) => continue,
             None if hub.is_pinned(from) => continue,
@@ -654,7 +691,11 @@ pub async fn run_udp(
         if only.is_none() && pick.has_changed().unwrap_or(false) {
             want = pick.borrow_and_update().clone();
         }
-        let ssrc = u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]);
+        // Plain TS has no SSRC; the sender's address tells streams apart.
+        let ssrc = match format {
+            Format::Ts => 0,
+            _ => u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]),
+        };
         let now = Instant::now();
         let verdict = senders.accept(from, ssrc, want.as_deref(), now);
         if let Some(detail) = senders.report(port, now) {
@@ -669,21 +710,53 @@ pub async fn run_udp(
         match verdict {
             Verdict::Drop => continue,
             Verdict::Switched => {
-                d = H264Depacketizer::new();
+                d = Depack::None;
                 stats.restart();
             }
             Verdict::Take => {}
         }
+        if !d.fits(format) {
+            // First packet, or the sender changed what it sends.
+            d = Depack::new(format);
+            stats.restart();
+            stats.transport(match format {
+                Format::Rtp => "udp",
+                Format::RtpTs => "udp/rtp-ts",
+                Format::Ts => "udp/ts",
+            });
+        }
         stats.from(from.to_string());
-        let seq = u16::from_be_bytes([pkt[2], pkt[3]]);
-        let ts = u32::from_be_bytes([pkt[4], pkt[5], pkt[6], pkt[7]]);
-        stats.packet(pkt.len(), seq, ts, now);
+        let events = match (&mut d, format) {
+            (Depack::Rtp(d), _) => {
+                let seq = u16::from_be_bytes([pkt[2], pkt[3]]);
+                let ts = u32::from_be_bytes([pkt[4], pkt[5], pkt[6], pkt[7]]);
+                stats.packet(pkt.len(), seq, ts, now);
+                d.push(pkt)
+            }
+            (Depack::Ts(d), Format::RtpTs) => {
+                let seq = u16::from_be_bytes([pkt[2], pkt[3]]);
+                let ts = u32::from_be_bytes([pkt[4], pkt[5], pkt[6], pkt[7]]);
+                stats.packet(pkt.len(), seq, ts, now);
+                d.push(crate::ts::rtp_ts_payload(pkt).unwrap_or_default())
+            }
+            (Depack::Ts(d), _) => {
+                let ev = d.push(pkt);
+                stats.datagram(pkt.len(), d.take_lost());
+                for e in &ev {
+                    if let VideoEvent::Frame { timestamp_us, .. } = e {
+                        stats.arrived((*timestamp_us * 9 / 100) as u32, now);
+                    }
+                }
+                ev
+            }
+            (Depack::None, _) => Vec::new(),
+        };
         if let Some(ev) = stats.take(now) {
             if tx.send(ev).await.is_err() {
                 return Ok(());
             }
         }
-        for ev in d.push(pkt) {
+        for ev in events {
             if !playing && matches!(ev, VideoEvent::Frame { .. }) {
                 playing = true;
                 let _ = tx
@@ -705,6 +778,55 @@ pub async fn run_udp(
                 }
             }
         }
+    }
+}
+
+/// What a UDP port receives, told from each datagram.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Format {
+    /// RTP with H.264/H.265 payloads.
+    Rtp,
+    /// RTP carrying MPEG-TS (payload type 33).
+    RtpTs,
+    /// Plain MPEG-TS datagrams.
+    Ts,
+}
+
+impl Format {
+    pub(crate) fn of(pkt: &[u8]) -> Option<Format> {
+        if crate::ts::is_ts(pkt) {
+            Some(Format::Ts)
+        } else if pkt.len() >= 12 && pkt[0] >> 6 == 2 {
+            Some(if crate::ts::rtp_ts_payload(pkt).is_some() {
+                Format::RtpTs
+            } else {
+                Format::Rtp
+            })
+        } else {
+            None
+        }
+    }
+}
+
+enum Depack {
+    None,
+    Rtp(H264Depacketizer),
+    Ts(crate::ts::TsDemuxer),
+}
+
+impl Depack {
+    fn new(f: Format) -> Self {
+        match f {
+            Format::Rtp => Depack::Rtp(H264Depacketizer::new()),
+            Format::RtpTs | Format::Ts => Depack::Ts(crate::ts::TsDemuxer::new()),
+        }
+    }
+
+    fn fits(&self, f: Format) -> bool {
+        matches!(
+            (self, f),
+            (Depack::Rtp(_), Format::Rtp) | (Depack::Ts(_), Format::RtpTs | Format::Ts)
+        )
     }
 }
 
@@ -1062,5 +1184,52 @@ mod tests {
         assert_eq!(r["sources"], serde_json::json!(["10.0.0.1"]));
         assert_eq!(s.accept(a, 9, None, ms(6100)), Verdict::Take);
         assert_eq!(s.report(5600, ms(6600)), None);
+    }
+
+    #[tokio::test]
+    async fn mpeg_ts_over_udp_plays() {
+        use crate::ts::tests::Mux;
+        let port = 5718;
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (tx, mut rx) = mpsc::channel(64);
+        let (_pick_tx, pick) = watch::channel(None);
+        let view = tokio::spawn(async move { run_udp(&url, tx, pick).await });
+        let send = tokio::spawn(async move {
+            let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let mut m = Mux::new(0x1b);
+            let sps = [0x67u8, 0x42, 0xc0, 0x1f, 0xda];
+            let pps = [0x68u8, 0xce, 0x3c, 0x80];
+            for i in 0..40u64 {
+                let mut es = Vec::new();
+                for n in [&sps[..], &pps[..], &[0x65, 1, 2, 3][..]] {
+                    es.extend_from_slice(&[0, 0, 0, 1]);
+                    es.extend_from_slice(n);
+                }
+                let mut dgram = m.psi();
+                for p in m.pes(i * 3000, &es, true) {
+                    dgram.extend(p);
+                }
+                let _ = s.send_to(&dgram, ("127.0.0.1", port)).await;
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        let mut got = (false, 0, None);
+        let until = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < until && got.1 < 3 {
+            match tokio::time::timeout(Duration::from_millis(500), rx.recv()).await {
+                Ok(Some(VideoEvent::Config { codec, .. })) => got.0 = codec == "avc1.42c01f",
+                Ok(Some(VideoEvent::Frame { .. })) => got.1 += 1,
+                Ok(Some(VideoEvent::Status {
+                    code: "video.stats",
+                    detail,
+                })) => got.2 = detail,
+                _ => {}
+            }
+        }
+        send.abort();
+        view.abort();
+        assert!(got.0, "no H.264 config");
+        assert!(got.1 >= 3, "frames: {}", got.1);
+        let _ = got.2;
     }
 }

@@ -1,5 +1,6 @@
 // What every window has, so a feature added here works in the main window and
-// in every pop-out (HUD, video streams, the Fly map, the gadget board):
+// in every pop-out (HUD, video streams, the Fly map, the gadget board, page
+// windows):
 //
 // - SharedOverlays: right-click menus, the ⌘K palette, the confirm dialog that
 //   guard() asks through, and toasts. A vehicle command sent from a pop-out
@@ -21,7 +22,9 @@ import { AddCameraMenu } from "./AddCamera";
 import { CommandPalette, swapView, toggleHud } from "./CommandPalette";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FleetOverlays } from "./FleetDialogs";
+import { HudEditor } from "./HudEditor";
 import { MapOverlays } from "./MapMenu";
+import { PageMenu } from "./PageMenu";
 import { SendersWarning } from "./SendersWarning";
 import { Toasts } from "./Toasts";
 import { VideoMenu } from "./VideoMenu";
@@ -33,10 +36,12 @@ export function SharedOverlays() {
   return (
     <>
       <VideoMenu />
+      <HudEditor />
       <SendersWarning />
       <AddCameraMenu />
       <FleetOverlays />
       <MapOverlays />
+      <PageMenu />
       <CommandPalette />
       <ConfirmDialog />
       <Toasts />

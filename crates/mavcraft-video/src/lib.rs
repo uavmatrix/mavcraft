@@ -4,7 +4,9 @@
 //!
 //! Supported in the MVP:
 //! * `rtsp://[user:pass@]host[:port]/path` (TCP interleaved; add `#udp` for UDP)
-//! * `udp://[bind]:port` raw RTP H.264 or H.265 (e.g. UAVcast Pro, GStreamer `rtph264pay` / `rtph265pay`)
+//! * `udp://[bind]:port` raw RTP H.264 or H.265 (e.g. UAVcast Pro, GStreamer `rtph264pay` / `rtph265pay`),
+//!   or MPEG-TS carrying H.264/H.265 (plain or in RTP), told apart by the packets.
+//!   A multicast address (`udp://239.0.0.1:5600`) joins that group.
 //!
 //! MJPEG over HTTP is played directly by the UI and does not pass through here.
 
@@ -12,10 +14,12 @@ pub mod detect;
 mod h264;
 mod h265;
 mod mkv;
+pub mod out;
 pub mod playback;
 pub mod record;
 mod rtp;
 pub mod stats;
+pub mod ts;
 
 use std::sync::Arc;
 use std::time::Duration;

@@ -60,6 +60,11 @@ export function ConfirmDialog() {
             <p id="confirm-body" className="text-[12px] text-muted mt-1">
               {t(`safety.${q.key}.body`, vars)}
             </p>
+            {q.satellite && q.key !== "satellite" && (
+              <p className="text-[12px] text-warn mt-1.5" data-satellite>
+                {t("safety.satelliteNote")}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex justify-end gap-2 px-4 pb-3.5">

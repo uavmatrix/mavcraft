@@ -6,6 +6,7 @@ import { TrafficBanner } from "../components/TrafficBanner";
 import { LeakBanner } from "../components/LeakBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
 import { FlightCard } from "../components/FlightCard";
+import { ResumeCard } from "../components/ResumeCard";
 import { Hud } from "../components/Hud";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
@@ -21,6 +22,7 @@ import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
 import { FleetPanel } from "../components/FleetPanel";
+import { FlightStrip } from "../components/FlightStrip";
 import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
@@ -63,6 +65,7 @@ export function FlyView() {
         <LeakBanner />
         <TrafficPanel />
         <FlightCard />
+        <ResumeCard />
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
@@ -134,6 +137,7 @@ export function FlyView() {
       {s.settings.virtualSticks && !replaying && <VirtualSticks bottom={logH} />}
       <GadgetLayer />
       <MapWindowButton />
+      {!replaying && <FlightStrip />}
       <AddGadgetButton beside />
       {/* The HUD filling the view already shows all of it. */}
       {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
