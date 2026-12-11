@@ -1991,7 +1991,11 @@ impl Gcs {
                 return Err(Error::Cancelled);
             }
             if store.downloading {
-                return Ok(store.len());
+                // One download at a time: wait for the one running (usually
+                // the automatic one when the vehicle was found), so callers
+                // get the whole list and not the part that has arrived so far.
+                drop(store);
+                return self.wait_param_download(gen);
             }
             store.clear();
             store.downloading = true;
@@ -2088,6 +2092,27 @@ impl Gcs {
             self.emit(CoreEvent::ParamsLoaded { count: n });
         }
         res
+    }
+
+    /// Wait for the parameter download already running for this vehicle.
+    fn wait_param_download(&self, gen: u32) -> Result<usize, Error> {
+        let started = Instant::now();
+        loop {
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+                return Err(Error::Cancelled);
+            }
+            {
+                let store = self.inner.params.lock().unwrap();
+                if !store.downloading {
+                    return Ok(store.len());
+                }
+            }
+            // The download itself gives up after 120 s.
+            if started.elapsed() > Duration::from_secs(125) {
+                return Err(Error::Timeout("parameter download"));
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 
     pub fn params(&self) -> Vec<Param> {
