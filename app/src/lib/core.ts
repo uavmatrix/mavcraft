@@ -280,6 +280,9 @@ export interface Telemetry {
   gps_lat: number;
   gps_lon: number;
   has_gps_pos: boolean;
+  /** GPS receiver altitude above MSL (m, GPS_RAW_INT) and whether a 3D fix gave it. */
+  gps_alt?: number;
+  has_gps_alt?: boolean;
   gps_fix: number;
   gps_sats: number;
   gps_hdop: number;
@@ -296,6 +299,10 @@ export interface Telemetry {
   has_battery_temp: boolean;
   /** °C */
   battery_temp: number;
+  /** SCALED_PRESSURE static pressure, hPa; 0 until the vehicle sends it (older cores: missing). */
+  press_abs?: number;
+  /** Barometer temperature, °C. */
+  press_temp?: number;
   home_lat: number;
   home_lon: number;
   home_alt: number;

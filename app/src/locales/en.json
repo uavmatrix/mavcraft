@@ -2661,6 +2661,27 @@
           "airspeed": "Airspeed"
         },
         "kind": "Sensor kind"
+      },
+      "baroQnh": {
+        "title": "Barometer and QNH",
+        "help": "Altitude from the vehicle's barometer. Enter the local QNH (from a METAR or ATIS) to see the altitude above sea level that manned aircraft use.",
+        "pressure": "Pressure",
+        "noPressure": "No SCALED_PRESSURE from the vehicle yet",
+        "pressureAlt": "Pressure altitude (1013.25 hPa)",
+        "qnh": "QNH",
+        "qnhUnits": "hPa (or inHg)",
+        "badQnh": "Enter 850-1100 hPa or 25-35 inHg",
+        "qnhAlt": "QNH altitude",
+        "gpsMsl": "GPS {{alt}} above sea level",
+        "px4Qnh": "QNH on the vehicle",
+        "sendQnh": "Send QNH",
+        "offset": "Baro altitude offset",
+        "resetOffset": "Reset to 0",
+        "qnhThen": "QNH at takeoff",
+        "qnhThenHelp": "QNH when the barometer was zeroed",
+        "correction": "Correction for the QNH change",
+        "apply": "Apply",
+        "offsetHelp": "On a long flight the air pressure changes and the baro altitude drifts. Enter the QNH at takeoff and the QNH now, then apply the correction (BARO_ALT_OFFSET). The vehicle climbs or descends to hold its altitude. It resets to 0 on reboot and on baro calibration."
       }
     },
     "shell": {
@@ -2720,6 +2741,22 @@
       "blockedShort": {
         "mavlink": "MAVLink",
         "params": "unknown"
+      },
+      "tcp": {
+        "title": "{{port}} over TCP",
+        "port": "Local port",
+        "help": "For u-center or a radio's configurator: connect it to tcp://127.0.0.1 on this port. The port is passed through only while it is connected.",
+        "start": "Serve over TCP",
+        "stop": "Stop",
+        "waiting": "Waiting for a client",
+        "client": "Client {{client}} connected",
+        "otherPort": "(serving {{port}})",
+        "lastEnd": "Last session ended: {{reason}}",
+        "end": {
+          "client": "the client disconnected",
+          "closed": "stopped",
+          "vehicle": "a client was turned away: the active vehicle changed since the bridge started"
+        }
       }
     },
     "dfu": {

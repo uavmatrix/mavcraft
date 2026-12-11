@@ -12,6 +12,7 @@ import { sensorRows, type SensorState } from "../../lib/sensorHealth";
 import { guard } from "../../lib/safety";
 import { useApp } from "../../lib/store";
 import { tools, type VehicleBoard } from "../../lib/tools";
+import { BaroSection } from "./BaroSection";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
 
 const VERSION_TYPE: Record<number, string> = { 0: "dev", 64: "alpha", 128: "beta", 192: "rc", 255: "official" };
@@ -106,6 +107,7 @@ export function VehicleToolsPage() {
           </div>
         ))}
       </div>
+      <BaroSection />
       <SensorGrid />
       {ardupilot && <SensorIds />}
     </div>

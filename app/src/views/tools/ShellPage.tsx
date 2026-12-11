@@ -23,6 +23,7 @@ import {
 } from "../../lib/shell";
 import { useApp, useVehicle } from "../../lib/store";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
+import { TcpBridgeBar } from "./TcpBridgeBar";
 
 const COLOUR_CLASS: Record<string, string> = {
   bad: "text-bad",
@@ -305,6 +306,8 @@ export function ShellPage() {
           )}
         </div>
       ) : null}
+
+      {port && device && <TcpBridgeBar device={device} baud={baud} armed={armed} />}
 
       <div
         ref={pane}
