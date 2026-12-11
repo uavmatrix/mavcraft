@@ -24,6 +24,10 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
+  /** Modes in which Pause stops in place (MAV_CMD_DO_PAUSE_CONTINUE); elsewhere it switches to `hold`. */
+  pause_in: string[];
+  /** Change altitude applies (flying vehicles). */
+  change_alt: boolean;
   /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */
   speed: SpeedType | null;
   /** Modes in which the vehicle acts on Change speed; empty: any mode. */
@@ -845,6 +849,8 @@ export interface FleetVehicle {
   roll: number;
   link_loss_pct: number;
   warning: string | null;
+  /** Paused in its mission by Pause and still paused: Continue resumes it. */
+  paused: "command" | "mode" | null;
   /** Values its scripts send by name (NAMED_VALUE_FLOAT/INT), heard in the last few seconds. Left out when none. */
   named?: NamedValue[];
 }
@@ -858,6 +864,9 @@ export type FleetAction =
   | { kind: "land" }
   | { kind: "startMission" }
   | { kind: "hold" }
+  | { kind: "pause" }
+  | { kind: "continue" }
+  | { kind: "changeAlt"; alt: number }
   | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
   | { kind: "roi"; lat: number; lon: number; alt: number }
   | { kind: "roiNone" }

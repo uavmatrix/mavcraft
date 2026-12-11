@@ -13,6 +13,8 @@ const plane: VehicleCommands = {
   aux_functions: true,
   follow: null,
   go_around: true,
+  pause_in: [],
+  change_alt: true,
   speed: "air",
   speed_modes: ["AUTO", "GUIDED", "AVOID_ADSB"],
 };

@@ -94,7 +94,7 @@ export const SPACED: ActionKind[] = ["takeoff", "startMission"];
 export const MAX_GAP = 120;
 
 /** Commands that send a vehicle somewhere (they need a slide while armed). */
-export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "flyTo", "setHome", "missionCurrent", "jumpTag", "roi"];
+export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "setHome", "missionCurrent", "jumpTag", "roi"];
 
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
@@ -251,6 +251,41 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else row.impact = m("fleet.impact.hold", { from: v.mode, to: mode });
         break;
       }
+      case "pause": {
+        const hold = holdMode(v);
+        if (!hold) skip("fleet.skip.notForVehicle");
+        else if (!v.armed) skip("fleet.skip.disarmed");
+        else if (v.paused) skip("fleet.skip.alreadyPaused");
+        else if (v.commands.pause_in.includes(v.mode)) row.impact = m("fleet.impact.pauseInPlace", { mode: v.mode, hold });
+        else if (v.mode === hold) skip("fleet.skip.alreadyInMode", { mode: hold });
+        else row.impact = m(v.mode === autoMode(v) ? "fleet.impact.pauseMission" : "fleet.impact.hold", { from: v.mode, to: hold });
+        break;
+      }
+      case "continue": {
+        const auto = autoMode(v);
+        if (!v.paused) skip("fleet.skip.notPaused");
+        else if (v.paused === "command") row.impact = m("fleet.impact.continueInPlace", { mode: v.mode });
+        else if (!auto) skip("fleet.skip.notForVehicle");
+        else row.impact = m("fleet.impact.continueMode", { from: v.mode, to: auto, n: v.wp_current });
+        break;
+      }
+      case "changeAlt": {
+        const to = o.flyAlt ?? 0;
+        if (!v.commands.change_alt) skip("fleet.skip.notForVehicle");
+        else if (!v.armed) skip("fleet.skip.disarmed");
+        else if (!v.airborne) skip("fleet.skip.notFlying");
+        else if (!v.has_position) skip("fleet.skip.noPosition");
+        else {
+          row.alt = to;
+          row.impact = m(to >= v.alt_rel ? "fleet.impact.climbTo" : "fleet.impact.descendTo", { from: Math.round(v.alt_rel), alt: Math.round(to) });
+          if (v.firmware === "px4") {
+            if (v.mode !== holdMode(v)) warnings.push(m("fleet.warn.toHold", { mode: v.mode }));
+          }
+          else if (v.mode !== "GUIDED") warnings.push(m(v.mode === autoMode(v) ? "fleet.warn.leavesMission" : "fleet.warn.toGuided", { mode: v.mode }));
+          if (to < 5) warnings.push(m("fleet.warn.lowAlt", { alt: Math.round(to) }));
+        }
+        break;
+      }
       case "flyTo": {
         const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
         const p = flyPoints.get(v.sysid);
@@ -366,6 +401,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
     case "gimbal":
       action = { kind, pitch: o.pitch ?? 0, yaw: o.yaw ?? 0 };
       break;
+    case "changeAlt":
+      action = { kind, alt: o.flyAlt ?? 0 };
+      break;
     case "missionCurrent":
       action = { kind, seq: o.seq ?? 0 };
       break;
@@ -381,7 +419,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   // Commands that move a vehicle need a slide, but only while one of them is armed
   // for those that are harmless on the ground (home, ROI, mission item).
   const anyArmed = vehicles.some((v) => rows.find((r) => r.sysid === v.sysid)?.impact && v.armed);
-  const risky = kind === "hold" ? false : ["setHome", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
+  const risky = kind === "hold" || kind === "pause" ? false : ["setHome", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
   return { kind, rows, sends: sending.length, risky, action, gap };
 }
 
