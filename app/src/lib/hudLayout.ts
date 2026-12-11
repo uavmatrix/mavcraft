@@ -98,7 +98,25 @@ export interface HudElStyle {
   alpha?: number;
   /** Dark backing plate behind it, 0 (none) to 1. */
   bg?: number;
+  /** Line thickness, times the default (elements in LINE_ELS). */
+  lw?: number;
+  /** Dark outline around lines and text for reading over video, 0 (none) to 1; missing = the default soft shadow. */
+  outline?: number;
+  /** Text size, times the default, on top of the element's size (elements in TEXT_ELS). */
+  fs?: number;
+  /** Font weight for all its text (FONT_WEIGHTS); missing = each text's own. */
+  fw?: number;
+  /** Pitch ladder: degrees between lines (LADDER_STEPS). */
+  step?: number;
+  /** Pitch ladder: degrees shown above and below the centre. */
+  range?: number;
+  /** Roll arc: degrees each side of the top. */
+  arc?: number;
+  /** Roll arc tick marks: fewer or more than the default. */
+  ticks?: RollTicks;
 }
+
+export type RollTicks = "sparse" | "dense";
 
 export interface HudLayout {
   /** Style and place of each element that differs from the default, by element id. */
@@ -111,6 +129,53 @@ export interface HudLayout {
 
 export const SIZE_RANGE = [0.4, 3] as const;
 export const ALPHA_RANGE = [0.1, 1] as const;
+export const LINE_RANGE = [0.5, 4] as const;
+export const OUTLINE_RANGE = [0, 1] as const;
+/** What "no outline set" looks like on the outline slider (the default soft shadow). */
+export const OUTLINE_DEFAULT = 0.4;
+export const FONT_RANGE = [0.6, 2] as const;
+export const FONT_WEIGHTS = [400, 600, 700, 800] as const;
+export const LADDER_STEPS = [2.5, 5, 10, 15, 20] as const;
+export const LADDER_STEP = 5;
+/** Degrees the ladder shows above and below the centre by default (its old fixed clip). */
+export const LADDER_RANGE = [8, 45] as const;
+export const LADDER_RANGE_DEFAULT = 22;
+export const ARC_RANGE = [20, 90] as const;
+export const ARC_DEFAULT = 60;
+
+/** Elements with lines whose thickness can change. */
+export const LINE_ELS: string[] = ["horizon", "rollpitch", "aircraft", "heading", "speed", "alt", "pills"];
+/** Elements with no text, so no text size or weight. */
+export const NO_TEXT_ELS: string[] = ["horizon", "aircraft"];
+export const hasLines = (id: string) => LINE_ELS.includes(id);
+export const hasText = (id: string) => !NO_TEXT_ELS.includes(id);
+
+/** Angles of the roll arc's tick marks, for an arc of ±`arc` degrees. */
+export function rollTicks(arc: number = ARC_DEFAULT, ticks?: RollTicks): number[] {
+  let side: number[];
+  if (ticks === "dense") {
+    side = [];
+    for (let a = 5; a <= arc + 1e-6; a += 5) side.push(a);
+  } else if (ticks === "sparse") side = [30, 60, 90].filter((a) => a <= arc);
+  else side = [10, 20, 30, 45, 60, 75, 90].filter((a) => a <= arc);
+  // A tick closes the end of the arc when the list stops short of it.
+  if (side.length === 0 || arc - side[side.length - 1] > 2.5) side.push(arc);
+  return [...side.map((a) => -a).reverse(), 0, ...side];
+}
+
+/** The pitch angles the ladder draws lines at, from -90 to 90 every `step` (0 left out). */
+export function ladderAngles(step: number = LADDER_STEP): number[] {
+  const out: number[] = [];
+  const n = Math.floor(90 / step + 1e-6);
+  for (let i = -n; i <= n; i++) if (i !== 0) out.push(Math.round(i * step * 100) / 100);
+  return out;
+}
+
+/** Whether a ladder line at `deg` is long and labelled: every 10° on a fine ladder, every line on a coarse one. */
+export function ladderMajor(deg: number, step: number = LADDER_STEP) {
+  const every = step < 10 ? 10 : step;
+  return Math.abs(deg / every - Math.round(deg / every)) < 1e-6;
+}
 /** Snap grid: this many cells across and down. */
 export const GRID_X = 48;
 export const GRID_Y = 30;
@@ -307,6 +372,16 @@ export function cleanLayout(raw: unknown): HudLayout | null {
       if (typeof e.color === "string" && HEX.test(e.color)) st.color = e.color.toLowerCase();
       if (num(e.alpha) && (e.alpha as number) < 0.999) st.alpha = round(clamp(e.alpha as number, ...ALPHA_RANGE), 2);
       if (num(e.bg) && (e.bg as number) > 0.005) st.bg = round(clamp(e.bg as number, 0, 1), 2);
+      if (hasLines(id) && num(e.lw) && Math.abs((e.lw as number) - 1) > 1e-3) st.lw = round(clamp(e.lw as number, ...LINE_RANGE), 2);
+      if (num(e.outline)) st.outline = round(clamp(e.outline as number, ...OUTLINE_RANGE), 2);
+      if (hasText(id) && num(e.fs) && Math.abs((e.fs as number) - 1) > 1e-3) st.fs = round(clamp(e.fs as number, ...FONT_RANGE), 2);
+      if (hasText(id) && (FONT_WEIGHTS as readonly unknown[]).includes(e.fw)) st.fw = e.fw as number;
+      if (id === "rollpitch") {
+        if ((LADDER_STEPS as readonly unknown[]).includes(e.step) && e.step !== LADDER_STEP) st.step = e.step as number;
+        if (num(e.range) && Math.abs((e.range as number) - LADDER_RANGE_DEFAULT) > 0.5) st.range = Math.round(clamp(e.range as number, ...LADDER_RANGE));
+        if (num(e.arc) && Math.abs((e.arc as number) - ARC_DEFAULT) > 0.5) st.arc = Math.round(clamp(e.arc as number, ...ARC_RANGE));
+        if (e.ticks === "sparse" || e.ticks === "dense") st.ticks = e.ticks;
+      }
       if (Object.keys(st).length) els[id] = st;
     }
   }
