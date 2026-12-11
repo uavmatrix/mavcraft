@@ -2,7 +2,8 @@ name: Android
 
 # Phone and tablet app (Tauri 2 Android), built from the same core and UI.
 #   apk:      signed test APK for arm64 phones and tablets, kept 3 days.
-#   emulator: x86_64 debug build in an Android emulator against ArduCopter
+#   emulator: (run by hand only: Actions › Android › Run workflow, tick
+#             "emulator") x86_64 debug build in an Android emulator against ArduCopter
 #             SITL on the runner: loads, connects over TCP, view only refuses
 #             commands, plays an RTP/H.264 stream and measures the WebView
 #             decoder latency. Screenshots are kept 3 days.
@@ -11,6 +12,11 @@ name: Android
 # other instead of needing an uninstall.
 on:
   workflow_dispatch:
+    inputs:
+      emulator:
+        description: Also run the emulator test against SITL (slow, about 30 min)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "app/src-tauri/gen/android/**"
@@ -138,6 +144,8 @@ jobs:
 
   emulator:
     name: Emulator against SITL
+    # Slow and not required to merge: only when asked for on a manual run.
+    if: github.event_name == 'workflow_dispatch' && inputs.emulator
     runs-on: ubuntu-22.04
     timeout-minutes: 75
     steps:
