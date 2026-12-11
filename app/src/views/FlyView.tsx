@@ -265,8 +265,9 @@ function HudPopOut() {
   );
 }
 
-const PANEL_W = 380;
-const PANEL_MIN_W = 260;
+// A phone's screen is about 360 px tall: its small view starts smaller.
+const PANEL_W = isPhone ? 240 : 380;
+const PANEL_MIN_W = isPhone ? 180 : 260;
 
 /** Default spot of each floating panel: top left. The HUD panel wants it too, so it lands under the main one. */
 const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10, w: PANEL_W } };

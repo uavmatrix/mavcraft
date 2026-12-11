@@ -36,8 +36,9 @@ export function startPlatform() {
   const root = document.documentElement;
   if (isMobile) {
     root.dataset.mobile = "";
-    // First start on a phone or tablet: video first (layout A), map in the corner.
-    if (!localStorage.getItem("mavcraft.settings")) useApp.getState().setSettings({ mainView: "video" });
+    // First start on a phone or tablet: video first (layout A), map in the
+    // corner, messages folded to their one-line strip.
+    if (!localStorage.getItem("mavcraft.settings")) useApp.getState().setSettings({ mainView: "video", logOpen: false });
   }
   if (isPhone) root.dataset.phone = "";
   const mark = (on: boolean) => (on ? (root.dataset.viewOnly = "") : delete root.dataset.viewOnly);

@@ -115,6 +115,8 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             </button>
           ) : (
             <button
+              data-action
+              data-touch
               className="h-6 px-3 rounded-full bg-primary text-primary-fg text-[11px] font-semibold hover:brightness-110 disabled:opacity-40"
               disabled={otherSending}
               title={t("vjoy.takeHelp")}
