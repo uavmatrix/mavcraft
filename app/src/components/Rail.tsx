@@ -1,5 +1,7 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, Camera, Gauge, Hammer, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
@@ -142,10 +144,156 @@ function VersionTag() {
 }
 
 /**
- * Minimized Fly views (HUD, cameras) snap into the navigation under Tools, one
- * chip each, so they are always in the same place and never under the map.
- * A click puts the view back where it was.
+ * Minimized Fly views (HUD, cameras, telemetry) snap into the navigation under
+ * Tools, one chip each, so they are always in the same place and never under the
+ * map. They look like the nav buttons above them under a small "Hidden" caption,
+ * not amber (which reads as a warning). Hover turns a chip orange with a restore
+ * arrow; a camera still recording carries a red dot. A click puts the view back.
  */
+type Chip = { id: string; label: string; short: string; Icon: typeof Gauge; source?: string; rec?: boolean };
+
+/** Up to this many minimized views show as their own chips; more fold into one "Hidden" button. */
+export const MAX_CHIPS = 3;
+
+const CHIP =
+  "text-muted bg-fg/[0.025] shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:text-primary hover:bg-primary-soft hover:shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--primary),transparent_55%)] focus-visible:outline-none focus-visible:text-primary focus-visible:shadow-[inset_0_0_0_1px_var(--primary)]";
+
+function RecDot() {
+  return <i data-rec className="absolute top-1 end-1 w-[5px] h-[5px] rounded-full bg-bad shadow-[0_0_0_2px_color-mix(in_oklch,var(--panel),black_25%)] group-hover:hidden" />;
+}
+
+/**
+ * More than MAX_CHIPS minimized views: one "Hidden" button with a count, which
+ * opens a small list beside the navigation (name, vehicle/camera, Restore all).
+ */
+function HiddenList({ chips, tip }: { chips: Chip[]; tip: (c: Chip) => string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; maxH: number } | null>(null);
+  const close = (refocus = false) => {
+    setOpen(false);
+    setPos(null);
+    if (refocus) trigger.current?.focus();
+  };
+  // Beside the button, kept inside the window; the list scrolls when it is taller than the room.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const r = trigger.current?.getBoundingClientRect();
+    const h = box.current?.scrollHeight ?? 0;
+    if (!r) return;
+    const maxH = window.innerHeight - 12;
+    const y = Math.max(6, Math.min(r.top, window.innerHeight - Math.min(h, maxH) - 6));
+    setPos({ x: r.right + 12, y, maxH });
+  }, [open, chips.length]);
+  // Focus the first item once visible, for the keyboard.
+  useEffect(() => {
+    if (pos) box.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
+  }, [pos]);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      const n = e.target as Node;
+      if (!box.current?.contains(n) && !trigger.current?.contains(n)) close();
+    };
+    const away = () => close();
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("resize", away);
+    window.addEventListener("blur", away);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("resize", away);
+      window.removeEventListener("blur", away);
+    };
+  }, [open]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const items = [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (n: number) => items[(n + items.length) % items.length]?.focus();
+    if (e.key === "Escape" || e.key === "Tab") close(true);
+    else if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i < 0 ? -1 : i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(-1);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const hidden = t("video.hiddenViews");
+  const recAny = chips.some((c) => c.rec);
+  return (
+    <div data-hidden-list className="relative">
+      <button
+        ref={trigger}
+        onClick={() => (open ? close() : setOpen(true))}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={`${hidden}: ${chips.map((c) => c.label).join(", ")}`}
+        className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${open ? "text-primary bg-raised" : CHIP}`}
+      >
+        <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
+          <Layers size={16} strokeWidth={1.8} />
+          <span className="truncate max-w-full">{hidden}</span>
+        </span>
+        <i className="absolute -top-1 -end-1 min-w-[15px] h-[15px] px-[3px] rounded-full bg-primary text-primary-fg text-[9px] font-bold leading-[15px] text-center not-italic num">
+          {chips.length}
+        </i>
+        {recAny && <i data-rec className="absolute top-1 start-1 w-[5px] h-[5px] rounded-full bg-bad" />}
+      </button>
+      {open &&
+        // Portalled above the drawers (a pinned left drawer shares the rail's layer).
+        createPortal(
+          <div
+            ref={box}
+            role="menu"
+            aria-label={hidden}
+            onKeyDown={onKey}
+            className="fixed z-2100 w-[240px] overflow-y-auto rounded-xl border border-line bg-panel p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.55)]"
+            style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH, visibility: pos ? "visible" : "hidden" }}
+          >
+            <div className="flex items-center justify-between gap-2 ps-1.5 pt-0.5 pb-1.5">
+              <span className="text-[9px] uppercase tracking-[0.09em] text-dim truncate">{hidden}</span>
+              <button
+                role="menuitem"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-primary hover:underline focus-visible:outline-none focus-visible:bg-raised"
+                onClick={() => {
+                  close(true);
+                  const ids = new Set(chips.map((c) => c.id));
+                  const s = useApp.getState();
+                  s.setSettings({ minimized: s.settings.minimized.filter((m) => !ids.has(m)) });
+                }}
+              >
+                {t("video.restoreAll")}
+              </button>
+            </div>
+            {chips.map((c) => (
+              <button
+                key={c.id}
+                role="menuitem"
+                title={tip(c)}
+                aria-label={`${t("video.restore")}: ${c.label}`}
+                onClick={() => setMinimized(c.id, false)}
+                className="group w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-start hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
+              >
+                <c.Icon size={15} strokeWidth={1.8} className="shrink-0 text-muted group-hover:text-fg" />
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center gap-1.5 text-[12px] text-fg">
+                    <span className="truncate">{c.label}</span>
+                    {c.rec && <span className="shrink-0 text-[9px] font-semibold text-bad">{t("video.rec")}</span>}
+                  </span>
+                  {c.source && <span className="block truncate num text-[10px] text-dim">{c.source}</span>}
+                </span>
+                <Maximize2 size={13} strokeWidth={2} className="shrink-0 text-primary opacity-70 group-hover:opacity-100" />
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
 function MinimizedChips() {
   const { t } = useTranslation();
   const onFly = useApp((s) => s.view === "fly");
@@ -153,34 +301,58 @@ function MinimizedChips() {
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
   const mainUrl = useApp((s) => s.settings.videoUrl);
+  // A camera may be recording here or in its own window.
+  const recording = useApp((s) => s.recording);
+  const recordingElsewhere = useApp((s) => s.recordingElsewhere);
   if (!onFly || !minimized.length) return null;
   // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
-  // The tooltip says which vehicle and camera ("DF3 · Camera 1").
-  const chips: { id: string; label: string; Icon: typeof Gauge; source?: string }[] = [];
-  if (minimized.includes("mainPanel"))
-    chips.push(videoOn ? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), Icon: Camera, source: sourceName(mainUrl).text } : { id: "mainPanel", label: t("video.chipHud"), Icon: Gauge });
-  if (minimized.includes("hudPanel")) chips.push({ id: "hudPanel", label: t("video.chipHud"), Icon: Gauge });
-  if (minimized.includes("telemetry")) chips.push({ id: "telemetry", label: t("tele.chip"), Icon: Activity });
+  // The chip says "Cam 1"; the tooltip names the vehicle and camera ("DF3 · Camera 1").
+  const cam = (id: string, url: string, n: number): Chip => ({
+    id,
+    label: t("video.chipCamera", { n }),
+    short: t("video.chipCameraShort", { n }),
+    Icon: Camera,
+    source: sourceName(url).text,
+    rec: !!(recording[url] || recordingElsewhere[url]),
+  });
+  const hud: Chip = { id: "hudPanel", label: t("video.chipHud"), short: t("video.chipHud"), Icon: Gauge };
+  const chips: Chip[] = [];
+  if (minimized.includes("mainPanel")) chips.push(videoOn ? cam("mainPanel", mainUrl, 1) : { ...hud, id: "mainPanel" });
+  if (minimized.includes("hudPanel")) chips.push(hud);
+  if (minimized.includes("telemetry")) chips.push({ id: "telemetry", label: t("tele.chip"), short: t("tele.chipShort"), Icon: Activity });
   tiles.forEach((v, i) => {
-    if (minimized.includes(v.url)) chips.push({ id: v.url, label: t("video.chipCamera", { n: i + (videoOn ? 2 : 1) }), Icon: Camera, source: sourceName(v.url).text });
+    if (minimized.includes(v.url)) chips.push(cam(v.url, v.url, i + (videoOn ? 2 : 1)));
   });
   if (!chips.length) return null;
+  const hidden = t("video.hiddenViews");
+  const tip = (c: Chip) => `${t("video.restore")}: ${c.label}${c.source ? ` (${c.source})` : ""}${c.rec ? ` · ${t("video.rec")}` : ""}`;
   return (
-    <div data-minimized-chips className="self-stretch flex flex-col items-center gap-1.5 pt-1.5 mt-0.5 border-t border-line mx-1.5">
-      {chips.map((c) => (
-        <button
-          key={c.id}
-          onClick={() => setMinimized(c.id, false)}
-          className="relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight text-warn bg-warn/10 hover:bg-warn/20"
-          title={`${t("video.restore")}: ${c.label}${c.source ? ` (${c.source})` : ""}`}
-          aria-label={`${t("video.restore")}: ${c.label}`}
-        >
-          <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
-            <c.Icon size={17} strokeWidth={1.8} />
-            <span className="truncate max-w-full">{c.label}</span>
+    <div data-minimized-chips role="group" aria-label={hidden} className="self-stretch flex flex-col items-center gap-1.5 pt-1.5 mt-0.5 border-t border-line mx-1.5">
+      {chips.length > MAX_CHIPS ? (
+        <HiddenList chips={chips} tip={tip} />
+      ) : (
+        <>
+          <span className="block w-full truncate text-center text-[7.5px] leading-none uppercase tracking-[0.09em] text-dim" title={hidden}>
+            {hidden}
           </span>
-        </button>
-      ))}
+          {chips.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setMinimized(c.id, false)}
+              className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${CHIP}`}
+              title={tip(c)}
+              aria-label={`${t("video.restore")}: ${c.label}`}
+            >
+              <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
+                <c.Icon size={16} strokeWidth={1.8} />
+                <span className="truncate max-w-full">{c.short}</span>
+              </span>
+              {c.rec && <RecDot />}
+              <Maximize2 size={9} strokeWidth={2.4} className="absolute top-[3px] end-[3px] hidden group-hover:block group-focus-visible:block" aria-hidden />
+            </button>
+          ))}
+        </>
+      )}
     </div>
   );
 }

@@ -27,3 +27,30 @@ describe("minimized views in the navigation", () => {
     expect(renderToStaticMarkup(<Rail />)).not.toContain("data-minimized-chips");
   });
 });
+
+describe("minimized chip look", () => {
+  it("uses a short label, a Hidden caption, and no amber warning colours", () => {
+    setApp("fly", ["mainPanel", "telemetry"]);
+    const html = renderToStaticMarkup(<Rail />);
+    expect(chips(html)).toEqual(["HUD", "Telemetry"]);
+    expect(html).toContain(">Hidden<");
+    expect(html).toContain(">Telem<");
+    expect(html).not.toContain("text-warn");
+    expect(html).not.toContain("data-rec");
+  });
+});
+
+describe("many minimized views", () => {
+  it("folds more than three into one Hidden button with a count", () => {
+    const init = useApp.getInitialState();
+    const tiles = ["udp://a", "udp://b", "udp://c"].map((url) => ({ url, x: 0, y: 0, w: 320 }));
+    Object.assign(init, {
+      view: "fly",
+      settings: { ...init.settings, videoAutoStart: false, videoTiles: tiles, minimized: ["telemetry", ...tiles.map((v) => v.url)] },
+    });
+    const html = renderToStaticMarkup(<Rail />);
+    expect(html).toContain("data-hidden-list");
+    expect(html).toContain(">4<");
+    expect(chips(html)).toEqual([]);
+  });
+});
