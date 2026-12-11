@@ -45,8 +45,21 @@ fn err(code: &str, detail: impl Into<String>) -> CmdError {
     }
 }
 
+/// The version in the source tree. Only release builds get a real one (the
+/// release workflow sets it from the tag), so this marks a dev or CI build.
+const DEV_VERSION: &str = "0.1.0";
+
+/// True for builds made outside the release workflow. They never ask the
+/// Store, so they can't update themselves or show up in its stats.
+fn is_dev_build(version: &str) -> bool {
+    cfg!(debug_assertions) || version == DEV_VERSION
+}
+
 /// The feed endpoints from tauri.conf.json with the channel added.
 fn endpoints(app: &AppHandle, channel: &str) -> Option<Vec<url::Url>> {
+    if is_dev_build(&app.package_info().version.to_string()) {
+        return None;
+    }
     let cfg = app.config().plugins.0.get("updater")?;
     let pubkey = cfg.get("pubkey")?.as_str()?;
     if pubkey.trim().is_empty() {
