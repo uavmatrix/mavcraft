@@ -16,6 +16,8 @@ import { BOARD, watchBoard } from "./lib/gadgetBoard";
 import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
+import { listen } from "@tauri-apps/api/event";
+import { useApp } from "./lib/store";
 import { startUpdateChecks } from "./lib/updates";
 import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
@@ -57,6 +59,8 @@ if (inTauri) {
   void startWindowBridge();
   // The loiter radius preview reaches a detached Fly map too.
   void startLoiterBridge(POPOUT);
+  // Phone/tablet: opening and saving files isn't there yet; say so instead of doing nothing.
+  if (isMobile) void listen("dialog-unsupported", () => useApp.getState().toast("info", i18n.t("mobile.noFiles")));
   // Only the main window watches the board and checks for updates.
   if (!POPOUT) {
     void serveMapWindow();

@@ -3,6 +3,7 @@
 # x86_64 test APK, starts ArduCopter SITL and a test video stream on the host,
 # and drives the app with android_smoke.mjs.
 set -euo pipefail
+set -x
 APK="$1"
 OUT="${2:-$RUNNER_TEMP/android-smoke}"
 PKG=com.uavmatrix.oxide
@@ -21,6 +22,7 @@ adb install -r "$APK"
 adb logcat -c || true
 (adb logcat >"$OUT/logcat.txt" 2>&1 &)
 adb shell am start -n "$PKG/.MainActivity"
+echo "launched; waiting for the WebView"
 
 # The WebView's DevTools socket (debug builds only).
 SOCK=""
@@ -33,4 +35,4 @@ done
 adb forward tcp:9222 "localabstract:$SOCK"
 for _ in $(seq 1 30); do curl -sf http://127.0.0.1:9222/json/version >/dev/null && break; sleep 2; done
 
-node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT"
+timeout 900 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT"

@@ -108,8 +108,8 @@ impl Gcs {
                     .map_err(|_| Error::BadAddress(t.to_string()))?
                     .next()
                     .ok_or_else(|| Error::BadAddress(t.to_string()))?;
-                let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| Error::Io(e.to_string()))?;
-                sock.connect(addr).map_err(|e| Error::Io(e.to_string()))?;
+                let sock = UdpSocket::bind("0.0.0.0:0").map_err(crate::view_only::io_err)?;
+                sock.connect(addr).map_err(crate::view_only::io_err)?;
                 Some(sock)
             }
         };
@@ -158,7 +158,9 @@ impl Gcs {
         let view_only = self.view_only();
         if view_only && !crate::view_only::allows(msg) {
             log::debug!("view only: dropped {}", mavlink::Message::message_name(msg));
-            return Ok(0);
+            // An error, not a silent Ok: a caller that waits for an answer and
+            // retries stops here rather than sending once view only is off.
+            return Err(crate::view_only::refused());
         }
         {
             let mut live = self.inner.logs.live.lock().unwrap();
@@ -433,7 +435,7 @@ impl Gcs {
             thread::Builder::new()
                 .name("replay".into())
                 .spawn(move || me.replay_loop(r, stop))
-                .map_err(|e| Error::Io(e.to_string()))?
+                .map_err(crate::view_only::io_err)?
         };
         *self.inner.link.lock().unwrap() = Some(ActiveLink {
             id: 0,

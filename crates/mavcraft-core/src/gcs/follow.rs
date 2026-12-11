@@ -197,7 +197,7 @@ impl Gcs {
         let thread = thread::Builder::new()
             .name(format!("follow-{sysid}"))
             .spawn(move || me.follow_loop(v, how, r, s))
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
         *self.inner.follow_run.lock().unwrap() = Some(FollowRun {
             stop,
             thread: Some(thread),
@@ -232,7 +232,7 @@ impl Gcs {
                     ..Default::default()
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             if self.wait_tel(v.sys, Duration::from_millis(1500), |t| {
                 t.mode.eq_ignore_ascii_case(mode.name)
             }) {
@@ -446,6 +446,6 @@ impl Gcs {
         };
         self.tx(&conn, &msg)
             .map(|_| ())
-            .map_err(|e| Error::Io(e.to_string()))
+            .map_err(crate::view_only::io_err)
     }
 }

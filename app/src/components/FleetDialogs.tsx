@@ -857,7 +857,7 @@ function ForgetDialog({ sysid }: { sysid: number }) {
         </button>
         <div className="flex-1">
           {v.armed ? (
-            <SlideToConfirm label={t("fleet.forget.slide")} releaseLabel={t("fleet.preview.release")} tone="danger" onConfirm={() => void go()} />
+            <SlideToConfirm local label={t("fleet.forget.slide")} releaseLabel={t("fleet.preview.release")} tone="danger" onConfirm={() => void go()} />
           ) : (
             <button className="btn btn-danger w-full h-[38px]" onClick={() => void go()}>
               {t("fleet.forget.confirm")}
@@ -894,7 +894,7 @@ function UnpairDialog({ sysid }: { sysid: number }) {
         </button>
         <div className="flex-1">
           {v?.armed ? (
-            <SlideToConfirm label={t("fleet.unpair.slide")} releaseLabel={t("fleet.preview.release")} tone="danger" onConfirm={() => void go()} />
+            <SlideToConfirm local label={t("fleet.unpair.slide")} releaseLabel={t("fleet.preview.release")} tone="danger" onConfirm={() => void go()} />
           ) : (
             <button className="btn btn-danger w-full h-[38px]" onClick={() => void go()}>
               {t("fleet.unpair.confirm")}

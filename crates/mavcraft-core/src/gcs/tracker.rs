@@ -74,6 +74,10 @@ impl Gcs {
             let me = self.clone();
             thread::spawn(move || me.tracker_streams(sysid));
         }
+        // View only: the tracker is a vehicle too, so it isn't driven from here.
+        if self.view_only() {
+            forward.clear();
+        }
         for c in forward {
             // The vehicle's header, so the tracker takes it as the vehicle's.
             let _ = c.send(hdr, msg);
@@ -266,7 +270,7 @@ impl Gcs {
                     ..Default::default()
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             let t = Instant::now();
             while t.elapsed() < Duration::from_millis(1500) {
                 if is(self) {
@@ -317,7 +321,7 @@ impl Gcs {
                     ..Default::default()
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             thread::sleep(Duration::from_millis(100));
             self.tx(
                 &conn,
@@ -333,7 +337,7 @@ impl Gcs {
                     ..Default::default()
                 }),
             )
-            .map_err(|e| Error::Io(e.to_string()))?;
+            .map_err(crate::view_only::io_err)?;
             while sent.elapsed() < Duration::from_millis(1500) {
                 let ack = self
                     .inner

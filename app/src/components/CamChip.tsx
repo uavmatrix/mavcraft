@@ -4,19 +4,24 @@
 import { ChevronLeft, ChevronRight, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
-import { cameraList, nextCamera } from "../lib/camSwitch";
+import { cameraList, nextCamera, stableOrder } from "../lib/camSwitch";
 import { makeMain, sourceName } from "../lib/video";
 
-/** The cameras a phone steps through, the one on screen first. */
+/** Order the cameras were first seen in, shared by the chip and the swipe. */
+let order: string[] = [];
+
+/** The cameras a phone steps through, in the order first seen. */
 export function usePhoneCameras(): string[] {
   const main = useApp((s) => (s.settings.videoAutoStart ? s.settings.videoUrl : ""));
   const tiles = useApp((s) => s.settings.videoTiles);
   const found = useApp((s) => s.videoSources);
-  return cameraList(
+  const now = cameraList(
     main,
     tiles.map((v) => v.url),
     found.map((v) => v.url),
   );
+  order = stableOrder(order, now);
+  return order;
 }
 
 /** Switch the phone's one camera `dir` steps on. */

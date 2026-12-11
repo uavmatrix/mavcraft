@@ -1,6 +1,18 @@
 //! Native file dialogs. Desktop uses rfd. Android has no rfd backend, so
-//! there every picker answers "nothing picked" for now; the mobile app hides
-//! the actions that need one.
+//! there every picker answers "nothing picked" for now and emits
+//! `dialog-unsupported`, which the UI shows as a toast (opening and saving
+//! files is not in the phone app yet), so a tap never silently does nothing.
+
+/// Where the mobile stub reports a picker it can't show.
+#[cfg(mobile)]
+static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+
+/// Called once at startup.
+#[allow(unused_variables)]
+pub fn init(app: &tauri::AppHandle) {
+    #[cfg(mobile)]
+    let _ = APP.set(app.clone());
+}
 
 #[cfg(desktop)]
 pub use rfd::AsyncFileDialog;
@@ -11,6 +23,13 @@ pub use mobile::AsyncFileDialog;
 #[cfg(mobile)]
 mod mobile {
     use std::path::{Path, PathBuf};
+    use tauri::Emitter;
+
+    fn unsupported() {
+        if let Some(app) = super::APP.get() {
+            let _ = app.emit("dialog-unsupported", ());
+        }
+    }
 
     pub struct FileHandle(PathBuf);
 
@@ -49,15 +68,19 @@ mod mobile {
             self
         }
         pub async fn pick_file(self) -> Option<FileHandle> {
+            unsupported();
             None
         }
         pub async fn pick_files(self) -> Option<Vec<FileHandle>> {
+            unsupported();
             None
         }
         pub async fn pick_folder(self) -> Option<FileHandle> {
+            unsupported();
             None
         }
         pub async fn save_file(self) -> Option<FileHandle> {
+            unsupported();
             None
         }
     }

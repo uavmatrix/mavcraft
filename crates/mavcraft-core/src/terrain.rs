@@ -197,12 +197,19 @@ pub struct Server {
     source: Arc<Mutex<Option<Source>>>,
     counters: Arc<Mutex<Counters>>,
     tx: Mutex<Option<Sender<Job>>>,
+    /// View only: no terrain is sent, queued answers included.
+    view_only: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Server {
     /// Answer requests from `source`, or stop answering with `None`.
     pub fn set_source(&self, source: Option<Source>) {
         *self.source.lock().unwrap() = source;
+    }
+
+    pub(crate) fn set_view_only(&self, on: bool) {
+        self.view_only
+            .store(on, std::sync::atomic::Ordering::SeqCst);
     }
 
     pub fn enabled(&self) -> bool {
@@ -234,7 +241,7 @@ impl Server {
                 )
             });
         }
-        if !self.enabled() {
+        if !self.enabled() || self.view_only.load(std::sync::atomic::Ordering::SeqCst) {
             return;
         }
         let mut tx = self.tx.lock().unwrap();
@@ -255,9 +262,10 @@ impl Server {
         *tx = Some(t);
         let source = self.source.clone();
         let counters = self.counters.clone();
+        let view_only = self.view_only.clone();
         let _ = thread::Builder::new()
             .name("terrain".into())
-            .spawn(move || serve(rx, source, counters));
+            .spawn(move || serve(rx, source, counters, view_only));
     }
 
     /// A `TERRAIN_REPORT` from system `sysid`: the answer to a check, or
@@ -338,9 +346,18 @@ impl Server {
 
 type Key = (u32, i32, i32, u16, u8);
 
-fn serve(rx: Receiver<Job>, source: Arc<Mutex<Option<Source>>>, counters: Arc<Mutex<Counters>>) {
+fn serve(
+    rx: Receiver<Job>,
+    source: Arc<Mutex<Option<Source>>>,
+    counters: Arc<Mutex<Counters>>,
+    view_only: Arc<std::sync::atomic::AtomicBool>,
+) {
     let mut recent: HashMap<Key, Instant> = HashMap::new();
     while let Ok(job) = rx.recv() {
+        // Turned on while answers were queued: drop them.
+        if view_only.load(std::sync::atomic::Ordering::SeqCst) {
+            continue;
+        }
         let Some(src) = source.lock().unwrap().clone() else {
             continue;
         };

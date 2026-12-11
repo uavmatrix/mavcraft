@@ -62,11 +62,12 @@ jobs:
           path: ~/.mavcraft-android-test
           key: mavcraft-android-test-key-v1
       - name: Signing
+        # The release key only on a run started by hand: a pull_request run builds PR code, so it gets the test key.
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE || '' }}
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
           props=app/src-tauri/gen/android/keystore.properties
           if [ -n "$KEYSTORE_B64" ]; then
@@ -165,6 +166,7 @@ jobs:
           npx tauri android build --debug --apk --target x86_64
           find src-tauri/gen/android/app/build/outputs/apk -name '*.apk'
       - name: Smoke test in the emulator
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

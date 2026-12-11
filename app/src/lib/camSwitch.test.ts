@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraList, nextCamera, swipeDir } from "./camSwitch";
+import { cameraList, nextCamera, stableOrder, swipeDir } from "./camSwitch";
 
 describe("phone camera switching", () => {
   it("lists the main camera first without repeats", () => {
@@ -20,5 +20,19 @@ describe("phone camera switching", () => {
     expect(swipeDir(30, 0, 100)).toBe(0);
     expect(swipeDir(100, 80, 100)).toBe(0);
     expect(swipeDir(-200, 0, 900)).toBe(0);
+  });
+  it("keeps the order while the main camera changes, so Next reaches every camera", () => {
+    let order = stableOrder([], cameraList("a", ["b", "c"], []));
+    let cur = "a";
+    const seen = [cur];
+    for (let i = 0; i < 3; i++) {
+      cur = nextCamera(order, cur, 1)!;
+      seen.push(cur);
+      // makeMain puts the new camera first and the old one into its tile.
+      const tiles = order.filter((u) => u !== cur);
+      order = stableOrder(order, cameraList(cur, tiles, []));
+    }
+    expect(seen).toEqual(["a", "b", "c", "a"]);
+    expect(stableOrder(["a", "b", "c"], ["c", "d", "a"])).toEqual(["a", "c", "d"]);
   });
 });

@@ -9,6 +9,16 @@ export function cameraList(main: string, tiles: string[], found: string[]): stri
   return out;
 }
 
+/**
+ * `next` in a stable order: cameras keep the place they were first seen in
+ * `prev`, new ones go at the end and gone ones drop out. Switching the main
+ * camera reorders `cameraList` (the main one goes first), and the steps must
+ * not follow that, or Next would only flip between two cameras.
+ */
+export function stableOrder(prev: string[], next: string[]): string[] {
+  return [...prev.filter((u) => next.includes(u)), ...next.filter((u) => !prev.includes(u))];
+}
+
 /** The camera `dir` steps from `cur`, wrapping round; null when there is nothing else to switch to. */
 export function nextCamera(list: string[], cur: string, dir: 1 | -1): string | null {
   if (list.length < 2) return null;

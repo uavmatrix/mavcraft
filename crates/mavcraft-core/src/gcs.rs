@@ -1311,7 +1311,7 @@ impl Gcs {
             }
         }
         let held = self.hl_holds(&conn, msg);
-        self.tx(&conn, msg).map_err(|e| Error::Io(e.to_string()))?;
+        self.tx(&conn, msg).map_err(crate::view_only::io_err)?;
         if held {
             // Kept off a high latency link: not sent.
             return Err(Error::HighLatency);
@@ -1322,6 +1322,8 @@ impl Gcs {
     /// View only: from now on nothing that changes a vehicle leaves this GCS.
     pub fn set_view_only(&self, on: bool) {
         self.inner.view_only.store(on, Ordering::SeqCst);
+        // Terrain answers go out on their own thread, past `tx`.
+        self.inner.terrain.set_view_only(on);
     }
 
     pub fn view_only(&self) -> bool {

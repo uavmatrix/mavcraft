@@ -18,6 +18,31 @@ use mavlink::dialects::ardupilotmega::{MavCmd, MavMessage};
 /// own link goes quiet.
 pub const VIEW_ONLY_SYSID: u8 = 253;
 
+/// Marker in the write error a refused message returns from `Gcs::tx`, so
+/// callers that turn write errors into [`crate::Error`] report view only, not
+/// a link fault (see [`io_err`]).
+pub(crate) const REFUSED: &str = "view only: refused to send";
+
+/// The write error `Gcs::tx` returns for a message view only refuses.
+pub(crate) fn refused() -> mavlink::error::MessageWriteError {
+    mavlink::error::MessageWriteError::Io(std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        REFUSED,
+    ))
+}
+
+/// A write error as a core error: [`crate::Error::ViewOnly`] when view only
+/// refused it, otherwise an I/O error. Callers that retry (fleet commands,
+/// parameter writes) stop on it instead of sending once view only is off.
+pub(crate) fn io_err(e: impl std::fmt::Display) -> crate::Error {
+    let s = e.to_string();
+    if s.contains(REFUSED) {
+        crate::Error::ViewOnly
+    } else {
+        crate::Error::Io(s)
+    }
+}
+
 /// Whether a view-only GCS may send `msg`.
 pub fn allows(msg: &MavMessage) -> bool {
     use MavMessage as M;
@@ -39,6 +64,8 @@ pub fn allows(msg: &MavMessage) -> bool {
         | M::MISSION_ACK(_) => true,
         // Clock sync and keep-alives.
         M::TIMESYNC(_) | M::SYSTEM_TIME(_) => true,
+        // PX4 events: asking again for missed status/health events.
+        M::REQUEST_EVENT(_) => true,
         _ => false,
     }
 }
@@ -84,6 +111,17 @@ mod tests {
         )));
         assert!(allows(&long(MavCmd::MAV_CMD_REQUEST_MESSAGE)));
         assert!(allows(&long(MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL)));
+        // PX4 events: asking again for missed ones.
+        assert!(allows(&MavMessage::REQUEST_EVENT(
+            REQUEST_EVENT_DATA::default()
+        )));
+    }
+
+    #[test]
+    fn a_refused_send_is_a_view_only_error() {
+        assert!(matches!(io_err(refused()), crate::Error::ViewOnly));
+        let other = mavlink::error::MessageWriteError::Io(std::io::Error::other("broken pipe"));
+        assert!(matches!(io_err(other), crate::Error::Io(_)));
     }
 
     #[test]

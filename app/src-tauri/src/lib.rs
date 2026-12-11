@@ -1796,6 +1796,7 @@ pub fn run() {
             // First: the app log and crash reports, so nothing after this is lost.
             diag::init(app.handle());
             uavlink::init(app.handle());
+            dialog::init(app.handle());
             // Open maximized, on the monitor the window-state plugin put it on.
             // A window closed in true full screen (F11) stays that way.
             #[cfg(desktop)]

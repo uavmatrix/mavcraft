@@ -27,7 +27,8 @@ android {
     compileSdk = 37
     namespace = "com.uavmatrix.oxide"
     defaultConfig {
-        manifestPlaceholders["usesCleartextTraffic"] = "false"
+        // Drone cameras and bridges on the local network serve plain http (MJPEG, snapshots).
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
         applicationId = "com.uavmatrix.oxide"
         minSdk = 29
         targetSdk = 37

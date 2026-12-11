@@ -132,8 +132,7 @@ if (process.env.VIDEO !== "0") {
     step("video plays", dec.frames > 30, summary.video);
   } else {
     summary.video = { frames: dec?.frames ?? 0 };
-    // The emulator's codecs vary; reported, not required.
-    console.log("WARN video: no decoded frames in the emulator", JSON.stringify(dec));
+    step("video plays", false, { decoder: dec });
   }
 }
 
