@@ -24,6 +24,7 @@ import { planAction, type ActionKind, type Plan, type PlanOptions } from "./flee
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
+import { useLogs } from "./logs";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -212,8 +213,32 @@ export function select(sysid: number, additive: boolean) {
     return;
   }
   // One click picks a vehicle and the map follows it; clicking it again shows the whole fleet.
-  if (f.selection.length === 1 && f.selection[0] === sysid) f.set({ selection: [], follow: null, fitAll: true });
-  else f.set({ selection: [sysid], follow: sysid, fitAll: false });
+  if (f.selection.length === 1 && f.selection[0] === sysid) {
+    f.set({ selection: [], follow: null, fitAll: true });
+    return;
+  }
+  f.set({ selection: [sysid], follow: sysid, fitAll: false });
+  // The picked vehicle becomes the active one, so the HUD, the vehicle drawers
+  // and the flight buttons all show and command the vehicle you picked. Not
+  // while the HUD is pinned to the active vehicle.
+  if (followsPick(sysid)) void makeActive(sysid);
+}
+
+/** Picking this vehicle (one click, map or Fleet) makes it active. */
+export function followsPick(sysid: number) {
+  const f = useFleet.getState();
+  const v = f.vehicles.find((x) => x.sysid === sysid);
+  return !!v && !v.active && f.switching !== sysid && !useApp.getState().settings.hudPinned && !useLogs.getState().replay;
+}
+
+/** Keep the HUD (and the active vehicle) where it is when other vehicles are picked, or let it follow again. */
+export function setHudPinned(on: boolean) {
+  useApp.getState().setSettings({ hudPinned: on });
+}
+
+/** Make this vehicle active and keep the HUD on it. */
+export async function pinHudTo(sysid: number) {
+  if (await makeActive(sysid)) setHudPinned(true);
 }
 
 /** Show the whole fleet on the map, and keep it in view. */

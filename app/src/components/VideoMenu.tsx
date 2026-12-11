@@ -26,6 +26,8 @@ import {
   Maximize,
   Mountain,
   Palette,
+  Pin,
+  PinOff,
   Play,
   Plus,
   Radar,
@@ -64,7 +66,7 @@ import {
 } from "../lib/video";
 import { DEFAULT_HFOV, FOV_CHOICES, setTapAim, setTapAimBinding } from "../lib/tapAim";
 import { usePayload, sameRef, refOf } from "../lib/payload";
-import { useFleet, vehicleName } from "../lib/fleet";
+import { setHudPinned, useFleet, vehicleName } from "../lib/fleet";
 import { cameraName, NO_VEHICLE, setVideoName, setVideoVehicle, streamKey, videoOwner } from "../lib/videoOwner";
 import { VehicleTag } from "./VideoTitle";
 import { SourceName } from "./SourceName";
@@ -381,6 +383,7 @@ export function VideoMenu() {
         </Item>
       </Sub>
       <Sep />
+      <HudPinItem />
       <Item
         icon={LayoutTemplate}
         onClick={() => {
@@ -648,6 +651,24 @@ function Head({ children }: { children: React.ReactNode }) {
 
 function Sep() {
   return <div className="my-1 h-px bg-line" />;
+}
+
+/**
+ * With several vehicles: keep the HUD on the active vehicle when another is
+ * picked on the map or in Fleet, or let it follow the pick again.
+ */
+function HudPinItem() {
+  const { t } = useTranslation();
+  const pinned = useApp((s) => s.settings.hudPinned);
+  const many = useFleet((f) => f.vehicles.length > 1);
+  const active = useFleet((f) => f.vehicles.find((v) => v.active)?.sysid ?? null);
+  useApp((s) => s.settings.vehicleMeta);
+  if (!many || active === null) return null;
+  return (
+    <Item icon={pinned ? PinOff : Pin} onClick={() => setHudPinned(!pinned)}>
+      <span className="truncate">{pinned ? t("hudPin.unpin") : t("hudPin.pin", { name: vehicleName(active) })}</span>
+    </Item>
+  );
 }
 
 function Item({

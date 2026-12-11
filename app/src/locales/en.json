@@ -3279,6 +3279,11 @@
     "badgeHelp": "View only: you can watch video, the map and telemetry, but not change the vehicle. Ask the pilot.",
     "refused": "View only: ask the pilot."
   },
+  "hudPin": {
+    "pin": "Keep HUD on {{name}}",
+    "unpin": "Let HUD follow picked vehicle",
+    "chipHelp": "HUD pinned to {{name}}: picking another vehicle won't move it. Click to let it follow again."
+  },
   "fleet": {
     "title": "Fleet",
     "vehicle": "Vehicle",
@@ -3288,7 +3293,8 @@
     "active": "Active",
     "activeHelp": "The active vehicle drives the HUD, Setup, Parameters and the Vehicle drawer",
     "switching": "switching…",
-    "rowHelp": "Click to select and follow on the map (again to show the whole fleet) · Shift/Ctrl-click to add · Double-click to make active · Right-click for more",
+    "rowHelp": "Click to pick it: it becomes active (HUD and drawers follow, unless the HUD is pinned) and the map follows it; click again to show the whole fleet · Shift/Ctrl-click to add · Right-click for more",
+    "pinnedHelp": "The HUD is pinned to this vehicle: picking another one doesn't move it",
     "armedShort": "ARMED",
     "disarmedShort": "Disarmed",
     "lostFor": "lost {{s}} s",
@@ -3590,6 +3596,9 @@
       "makeActive": "Make active",
       "makeActiveHint": "HUD, Setup and Parameters follow it",
       "isActive": "Already the active vehicle",
+      "pinHud": "Keep HUD on this vehicle",
+      "pinHudHint": "Picking another vehicle won't move the HUD",
+      "unpinHud": "Let HUD follow picked vehicle",
       "setup": "Setup",
       "params": "Parameters",
       "video": "Video",

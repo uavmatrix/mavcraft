@@ -374,12 +374,12 @@ function end() {
 // interleave. draw() sets them all at its start and puts the colours back at
 // its end, also when a frame throws.
 /** The HUD vehicle's name and map colour, while there are two or more vehicles (else null). Kept between frames. */
-let ownerCache: { sysid: number; vehicles: unknown; settings: unknown; out: { name: string; color: string } | null } | null = null;
-function hudOwner(sysid: number): { name: string; color: string } | null {
+let ownerCache: { sysid: number; vehicles: unknown; settings: unknown; out: { name: string; color: string; pinned: boolean } | null } | null = null;
+function hudOwner(sysid: number): { name: string; color: string; pinned: boolean } | null {
   const vehicles = useFleet.getState().vehicles;
   const settings = useApp.getState().settings;
   if (ownerCache && ownerCache.sysid === sysid && ownerCache.vehicles === vehicles && ownerCache.settings === settings) return ownerCache.out;
-  const out = vehicles.length > 1 && vehicles.some((v) => v.sysid === sysid) ? { name: vehicleName(sysid), color: mapColor(sysid) } : null;
+  const out = vehicles.length > 1 && vehicles.some((v) => v.sysid === sysid) ? { name: vehicleName(sysid), color: mapColor(sysid), pinned: settings.hudPinned } : null;
   ownerCache = { sysid, vehicles, settings, out };
   return out;
 }
@@ -718,6 +718,21 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       c.font = sans(11, 600);
       c.fillStyle = SOFT;
       c.fillText(who.name, x + 11 * s, 22 * s);
+      // Pinned (picking another vehicle doesn't move the HUD): a pin after the name.
+      if (who.pinned) {
+        const px = x + 11 * s + c.measureText(who.name).width + 8 * s;
+        const py = 22 * s - 8 * s;
+        c.fillStyle = WHITE === WHITE_0 ? ORANGE : WHITE;
+        c.strokeStyle = c.fillStyle;
+        c.lineWidth = 1.4 * s;
+        c.beginPath();
+        c.arc(px, py, 2.8 * s, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(px, py + 2.5 * s);
+        c.lineTo(px, py + 9 * s);
+        c.stroke();
+      }
     }
     end();
   }

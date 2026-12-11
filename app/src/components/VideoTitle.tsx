@@ -1,10 +1,12 @@
 // Title-bar labels that say which vehicle a video and a HUD belong to.
 // Videos: "● DF3 · Camera 1" (SourceName). The HUD always shows the active
-// vehicle, so where it sits over another vehicle's video a small chip says so
-// and makes that vehicle active on a click.
+// vehicle (one click on a vehicle on the map or in Fleet makes it active), so
+// where it sits over another vehicle's video a small chip says so and makes
+// that vehicle active on a click. A pinned HUD shows a pin chip instead.
 import { useEffect } from "react";
+import { Pin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { makeActive, useFleet, vehicleName } from "../lib/fleet";
+import { makeActive, setHudPinned, useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
 import { useUavlink } from "../lib/uavlink";
 import { mapColor, videoOwner } from "../lib/videoOwner";
@@ -61,14 +63,40 @@ export function HudOtherChip({ url }: { url: string }) {
 }
 
 /**
+ * The HUD is pinned to the active vehicle (picking another one on the map or
+ * in Fleet leaves it there). Says so with a pin; a click lets it follow again.
+ */
+export function HudPinChip({ withLabel = false }: { withLabel?: boolean }) {
+  const { t } = useTranslation();
+  useNames();
+  const active = useActive();
+  const pinned = useApp((s) => s.settings.hudPinned);
+  const many = useFleet((s) => s.vehicles.length > 1);
+  if (!pinned || !many || active === null) return null;
+  return (
+    <button
+      className="min-w-0 shrink inline-flex items-center gap-1.5 h-5 px-1.5 rounded-sm border border-primary/50 bg-primary/10 text-[10.5px] text-white/85 hover:bg-primary/20"
+      title={t("hudPin.chipHelp", { name: vehicleName(active) })}
+      aria-label={t("hudPin.chipHelp", { name: vehicleName(active) })}
+      onClick={() => setHudPinned(false)}
+    >
+      <Pin size={10} className="shrink-0 text-primary" aria-hidden />
+      {withLabel && <span className="text-primary">{t("videoName.hud")}</span>}
+      <VehicleTag sysid={active} />
+    </button>
+  );
+}
+
+/**
  * Left side of a video's title bar: the stream by vehicle and camera, and
  * the HUD chip when the HUD over it shows another vehicle.
  */
 export function VideoTitle({ url, hudOver, className = "" }: { url: string; hudOver: boolean; className?: string }) {
+  const pinned = useApp((s) => s.settings.hudPinned);
   return (
     <div className={`min-w-0 flex-1 flex items-center gap-2 ${className}`}>
       <SourceName url={url} className="text-[11px] text-white/85" />
-      {hudOver && <HudOtherChip url={url} />}
+      {hudOver && (pinned ? <HudPinChip withLabel /> : <HudOtherChip url={url} />)}
     </div>
   );
 }
@@ -78,10 +106,11 @@ export function HudTitle({ className = "" }: { className?: string }) {
   useNames();
   const active = useActive();
   const many = useFleet((s) => s.vehicles.length > 1);
+  const pinned = useApp((s) => s.settings.hudPinned);
   if (!many || active === null) return <div className="flex-1" />;
   return (
     <div className={`min-w-0 flex-1 flex items-center ${className}`}>
-      <VehicleTag sysid={active} className="text-[11px] text-white/85" />
+      {pinned ? <HudPinChip /> : <VehicleTag sysid={active} className="text-[11px] text-white/85" />}
     </div>
   );
 }
