@@ -1379,6 +1379,10 @@ export const core = {
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
   /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */
   planOpen: () => invoke<Opened | null>("plan_open"),
+  /** Read a mission file opened with the app (Explorer, Finder, "Open with"). */
+  planOpenPath: (path: string) => invoke<Opened>("plan_open_path", { path }),
+  /** Windows: open Settings › Default apps on this app's page; false elsewhere. */
+  openDefaultAppsSettings: () => invoke<boolean>("open_default_apps_settings"),
   /** Save as QGC .plan (with fence and rally) or .waypoints, by the extension picked. */
   planSave: (items: MissionItem[], fence?: PlanFence, rally?: RallyPoint[], vehicle?: { autopilot: number; mav_type: number }) =>
     invoke<boolean>("plan_save", { items, fence, rally, vehicle }),
