@@ -540,7 +540,10 @@
         "selected": "Selected",
         "all": "All"
       },
-      "legend": "Legend on map",
+      "legend": "Show legend",
+      "legendHelp": "A small key on the map naming each line colour. Off hides only the key; the lines stay.",
+      "hideLegend": "Hide legend",
+      "hideLegendHint": "Hide legend (turn it back on in Map > Direction lines)",
       "turn": "Turn",
       "turnHelp": "Cyan: the arc it flies at its current speed and bank (turn radius). Shown above 3 m/s and 3° bank.",
       "tooltip": "Hover details",
