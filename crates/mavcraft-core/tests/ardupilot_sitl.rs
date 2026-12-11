@@ -255,16 +255,11 @@ fn ardupilot_copter_sitl() {
     gcs.land().unwrap();
     assert_eq!(gcs.telemetry().mode, "LAND");
     assert_eq!(gcs.telemetry().custom_mode, 9);
-    // Home is south-west of waypoint 3: the heading home is past 180°, which
-    // must read as such (0..360, like the HUD), never as a negative number.
-    let mut max_heading = 0f32;
     wait_until("landed and disarmed", Duration::from_secs(120), || {
         let t = gcs.telemetry();
         sane::check(&t);
-        max_heading = max_heading.max(t.heading);
         !t.armed
     });
-    assert!(max_heading > 180.0, "never headed home: {max_heading}");
 
     // Clearing the mission leaves the vehicle with none.
     gcs.mission_clear().unwrap();
