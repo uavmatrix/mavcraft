@@ -24,12 +24,18 @@ export function View3DBar({ editable = false, windowed = false }: { editable?: b
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Capture phase + preventDefault: the first Esc only closes this menu, so the
+    // window shortcuts (full screen in the map window) leave it alone.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setOpen(false);
+    };
     window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
   const set = (v: boolean) => useMap3d.getState().set(editable ? { plan: v } : { fly: v });
