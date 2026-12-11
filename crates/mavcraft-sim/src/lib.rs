@@ -52,6 +52,10 @@ pub struct SimOptions {
     /// ArduPilot 4.7 parameter names and units (`RTL_ALT_M`, `MAV_SYSID`,
     /// `ARMING_SKIPCHK`...) instead of 4.6's.
     pub ardupilot_47: bool,
+    /// A little noise on the reported attitude, like a real IMU: two
+    /// simulators then never send the same ATTITUDE. Off by default, so
+    /// a vehicle standing still reports the same attitude every time.
+    pub imu_noise: bool,
 }
 
 impl Default for SimOptions {
@@ -61,6 +65,7 @@ impl Default for SimOptions {
             home: DEFAULT_HOME,
             px4: false,
             ardupilot_47: false,
+            imu_noise: false,
         }
     }
 }
@@ -901,10 +906,10 @@ impl Sim {
         // Outgoing: physics + telemetry
         {
             let (conn, stop, v) = (conn.clone(), stop.clone(), v.clone());
-            let sysid = opts.sysid;
+            let (sysid, noise) = (opts.sysid, opts.imu_noise);
             thread::Builder::new()
                 .name("sim-tx".into())
-                .spawn(move || tx_loop(conn, stop, v, sysid))?;
+                .spawn(move || tx_loop(conn, stop, v, sysid, noise))?;
         }
         let files = Arc::new(Mutex::new(files::Files::new()));
         {
@@ -1053,10 +1058,25 @@ fn tx_loop(
     stop: Arc<AtomicBool>,
     v: Arc<Mutex<Vehicle>>,
     _sysid: u8,
+    imu_noise: bool,
 ) {
     let dt = 0.04; // 25 Hz
     let mut tick: u64 = 0;
     let start = Instant::now();
+    // Seeded from the clock: each simulator gets its own noise.
+    let mut seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1, |d| d.as_nanos() as u64)
+        | 1;
+    let mut jitter = move || {
+        if !imu_noise {
+            return 0.0;
+        }
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        ((seed >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 0.002
+    };
     let mut prev_att: Option<[f32; 3]> = None;
     let mut prev_rate = [0.0f32; 3];
     while !stop.load(Ordering::SeqCst) {
@@ -1076,9 +1096,9 @@ fn tx_loop(
             prev_att = Some(att);
             out.push(MavMessage::ATTITUDE(ATTITUDE_DATA {
                 time_boot_ms: boot_ms,
-                roll: v.roll,
-                pitch: v.pitch,
-                yaw: v.yaw,
+                roll: v.roll + jitter(),
+                pitch: v.pitch + jitter(),
+                yaw: v.yaw + jitter(),
                 rollspeed: rate[0],
                 pitchspeed: rate[1],
                 yawspeed: rate[2],
@@ -2118,6 +2138,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
                     home: v.home,
                     px4: v.px4,
                     ardupilot_47: v.ap47,
+                    ..Default::default()
                 })
             };
             MAV_RESULT_ACCEPTED
