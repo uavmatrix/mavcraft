@@ -8,6 +8,7 @@ import { ParamNumber, ParamSelect, SectionTitle } from "../components/ParamContr
 import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibration";
 import { useApp, useVehicle } from "../lib/store";
 import { openPageMenu } from "../lib/pageWindows";
+import { PopOutButton } from "../components/PageMenu";
 import { frameLayoutParams, frameSetup } from "../lib/frameSetup";
 import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
@@ -134,8 +135,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           <div key={g.id} className="mb-1.5" hidden={g.pages.length === 0}>
             <div className="px-3 pt-1.5 pb-0.5 text-[10px] text-dim">{t(`setup.groups.${g.id}`)}</div>
             {g.pages.map((p) => (
+              <div key={p} className="group relative">
               <button
-                key={p}
                 onClick={() => set({ setupPage: p })}
                 onContextMenu={(e) => openPageMenu(e, `setup:${p}`)}
                 className={`w-[calc(100%-12px)] mx-1.5 flex items-center text-start px-2 py-1 rounded text-[12px] ${
@@ -151,8 +152,11 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                     <span className="text-warn font-bold">!</span>
                   ) : null}
                 </span>
-                {t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) })}
+                <span className="flex-1 min-w-0 truncate">{t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) })}</span>
+                <span className="w-5 shrink-0" aria-hidden />
               </button>
+              <PopOutButton pageKey={`setup:${p}`} active={page === p} />
+              </div>
             ))}
           </div>
         ))}

@@ -7,6 +7,7 @@ import i18n from "../i18n";
 import { errorText } from "./actions";
 import { inTauri } from "./core";
 import { useApp } from "./store";
+import { WINDOW } from "./popout";
 
 export interface DirEntry {
   name: string;
@@ -236,6 +237,8 @@ interface Progress {
 
 export interface ToolsStore {
   page: ToolsPage;
+  /** A popped-out Logs window: Logs, or Review of a log opened there. Never forwarded to the main window. */
+  logsWindowPage: "logs" | "review";
   /** Current MAVFTP transfer. */
   ftp: (Progress & { op: string; path: string }) | null;
   /** Per-log download progress and results. */
@@ -273,6 +276,7 @@ function save(key: string, v: string) {
 
 export const useTools = create<ToolsStore>((set) => ({
   page: "files",
+  logsWindowPage: "logs",
   ftp: null,
   logs: {},
   autoLogs: load(AUTO_KEY) === "1",
@@ -285,8 +289,12 @@ export const useTools = create<ToolsStore>((set) => ({
   set: (p) => set(p),
 }));
 
+/** This window is a popped-out Logs page: a log opened here is reviewed here, not in the main window. */
+export const LOGS_WINDOW = WINDOW.kind === "page" && WINDOW.page === "tools:logs";
+
 /** Open the Tools view on a page (palette, drawers). */
 export function openTools(page: ToolsPage) {
+  if (LOGS_WINDOW && (page === "logs" || page === "review")) return useTools.getState().set({ logsWindowPage: page });
   useTools.getState().set({ page });
   const s = useApp.getState();
   s.set({ view: "tools" });
