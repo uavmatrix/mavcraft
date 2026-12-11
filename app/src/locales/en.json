@@ -5076,5 +5076,24 @@
   "foreignBoard": {
     "lead": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way. These of its own parameters look like they belong here. Check the flight controller's manual before changing them.",
     "leadNone": "This flight controller says it runs PX4 but uses its own parameter names, so MavCraft can't set this page up the PX4 way, and none of its own parameters look like they belong here. Use Show all parameters, or the flight controller maker's own tool."
+  },
+  "cot": {
+    "title": "Cursor-on-Target (TAK)",
+    "enable": "Send vehicles",
+    "help": "Sends every vehicle's position once a second as Cursor-on-Target over UDP, so ATAK, WinTAK and iTAK show them on their maps.",
+    "target": "Address",
+    "targetHelp": "239.2.3.1:6969 is the TAK multicast group on this network. Use a device's IP and port to send to one TAK client or a TAK server's UDP input.",
+    "callsign": "Callsign",
+    "callsignHelp": "Each vehicle is named by this and its system ID, for example {{name}}.",
+    "affiliation": "Show as",
+    "aff": {
+      "f": "Friendly",
+      "n": "Neutral",
+      "u": "Unknown"
+    },
+    "status_one": "Sending {{count}} vehicle to {{target}} · {{sent}} events",
+    "status_other": "Sending {{count}} vehicles to {{target}} · {{sent}} events",
+    "sendError": "Could not send: {{error}}",
+    "error": "Could not start Cursor-on-Target: {{error}}"
   }
 }

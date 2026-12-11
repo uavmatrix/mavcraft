@@ -257,6 +257,14 @@ export interface Settings {
   mavForward: boolean;
   /** host:port the forwarded traffic goes to. */
   mavForwardHost: string;
+  /** Send every vehicle as Cursor-on-Target (TAK) to `cotTarget`. */
+  cotOut: boolean;
+  /** host:port for CoT; the TAK multicast group by default. */
+  cotTarget: string;
+  /** Callsign prefix: "UAV" gives UAV-1, UAV-2... by system id. */
+  cotCallsign: string;
+  /** f friendly, n neutral, u unknown. */
+  cotAffiliation: "f" | "n" | "u";
   /** Paired vehicles by system id; only these join the fleet and get commands. */
   paired: number[];
   /** Names and colours the user gave vehicles, by system id. */
@@ -395,6 +403,10 @@ export const DEFAULT_SETTINGS: Settings = {
   gcsHeartbeat: true,
   mavForward: false,
   mavForwardHost: "localhost:14445",
+  cotOut: false,
+  cotTarget: "239.2.3.1:6969",
+  cotCallsign: "UAV",
+  cotAffiliation: "f",
   paired: [],
   vehicleMeta: {},
   groups: [],

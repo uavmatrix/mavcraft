@@ -83,8 +83,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
   ...e(
     "link",
-    ["link.connectTitle", "link.recent", "link.type", "link.serialPort", "link.baud", "link.host", "link.port", "link.listenPort", "groundStation.title", "groundStation.sysid", "groundStation.heartbeat", "groundStation.forwarding", "groundStation.forwardEnable", "groundStation.forwardHost", "rates.title", "rates.mode", "signing.title", "signing.sign", "signing.allowUnsigned"],
-    { "link.baud": "baudrate serial speed", "rates.title": "stream rates hz telemetry bandwidth", "signing.title": "signing key passphrase security", "groundStation.forwarding": "forward udp mavlink router" },
+    ["link.connectTitle", "link.recent", "link.type", "link.serialPort", "link.baud", "link.host", "link.port", "link.listenPort", "groundStation.title", "groundStation.sysid", "groundStation.heartbeat", "groundStation.forwarding", "groundStation.forwardEnable", "groundStation.forwardHost", "cot.title", "cot.target", "cot.callsign", "rates.title", "rates.mode", "signing.title", "signing.sign", "signing.allowUnsigned"],
+    { "link.baud": "baudrate serial speed", "rates.title": "stream rates hz telemetry bandwidth", "signing.title": "signing key passphrase security", "groundStation.forwarding": "forward udp mavlink router", "cot.title": "tak atak wintak itak cursor on target cot situational awareness" },
   ),
   ...e(
     "map",

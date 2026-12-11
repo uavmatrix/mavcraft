@@ -16,6 +16,7 @@ import { startDemoMode, startSim } from "../lib/demo";
 import { refreshLinks, useFleet } from "../lib/fleet";
 import { Row, SectionTitle } from "./ParamControls";
 import { SigningSection } from "./settings/SigningSection";
+import { CotSection } from "./settings/CotSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
@@ -470,6 +471,7 @@ function Advanced() {
   return (
     <>
       <GroundStationSection />
+      <CotSection />
       <StreamRatesSection />
       <SigningSection />
     </>
