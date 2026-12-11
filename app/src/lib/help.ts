@@ -7,24 +7,31 @@ import { useLogs } from "./logs";
 import { scrubText } from "./diag";
 import { useApp } from "./store";
 
+export type ShortcutGroup = "general" | "views" | "replay";
+
+/** Dialog sections, in the order they are shown. */
+export const SHORTCUT_GROUPS: ShortcutGroup[] = ["general", "views", "replay"];
+
 export interface Shortcut {
   keys: string;
   label: string; // i18n key
+  group: ShortcutGroup;
 }
 
-/** Keep in step with the key handler in App.tsx and the replay bar. */
+/** Keep in step with the key handler in windowKeys.ts and the replay bar. */
 export const SHORTCUTS: Shortcut[] = [
-  { keys: "⌘K / Ctrl K", label: "app.keys.palette" },
-  { keys: "H", label: "app.keys.hud" },
-  { keys: "V", label: "app.keys.swap" },
-  { keys: "1–5", label: "app.keys.views" },
-  { keys: "F11", label: "app.keys.fullscreen" },
-  { keys: "B", label: "app.keys.bookmark" },
-  { keys: "Space", label: "app.keys.replayPlay" },
-  { keys: "← →", label: "app.keys.replaySeek" },
-  { keys: "[ ]", label: "app.keys.replaySpeed" },
-  { keys: ", .", label: "app.keys.replayBookmarks" },
-  { keys: "Esc", label: "app.keys.close" },
+  { keys: "⌘K / Ctrl K", label: "app.keys.palette", group: "general" },
+  { keys: "?", label: "app.keys.shortcuts", group: "general" },
+  { keys: "H", label: "app.keys.hud", group: "general" },
+  { keys: "V", label: "app.keys.swap", group: "general" },
+  { keys: "F11", label: "app.keys.fullscreen", group: "general" },
+  { keys: "B", label: "app.keys.bookmark", group: "general" },
+  { keys: "Esc", label: "app.keys.close", group: "general" },
+  { keys: "1–5", label: "app.keys.views", group: "views" },
+  { keys: "Space", label: "app.keys.replayPlay", group: "replay" },
+  { keys: "← →", label: "app.keys.replaySeek", group: "replay" },
+  { keys: "[ ]", label: "app.keys.replaySpeed", group: "replay" },
+  { keys: ", .", label: "app.keys.replayBookmarks", group: "replay" },
 ];
 
 export interface HelpLink {

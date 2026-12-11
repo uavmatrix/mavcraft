@@ -8,6 +8,7 @@ export const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
 
 export type KeyAction =
   | { kind: "palette" }
+  | { kind: "shortcuts" }
   | { kind: "fullscreen" }
   | { kind: "leaveFullscreen" }
   | { kind: "hud" }
@@ -38,6 +39,7 @@ export function keyAction(e: KeyInput, c: KeyContext): KeyAction | null {
     if (e.key === "f" || e.key === "F") return { kind: "fullscreen" };
     if (e.key === "Escape") return c.overlay ? null : { kind: "leaveFullscreen" };
   }
+  if (e.key === "?") return { kind: "shortcuts" };
   if (e.key === "h" || e.key === "H") return { kind: "hud" };
   if (e.key === "v" || e.key === "V") return { kind: "swap" };
   if (/^[1-5]$/.test(e.key)) return { kind: "view", view: VIEWS[Number(e.key) - 1] };

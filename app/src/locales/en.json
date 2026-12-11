@@ -42,7 +42,15 @@
       "replayPlay": "Replay: play or pause",
       "replaySeek": "Replay: back or forward 5 s (Shift 30 s)",
       "replaySpeed": "Replay: slower or faster",
-      "replayBookmarks": "Replay: previous or next bookmark"
+      "replayBookmarks": "Replay: previous or next bookmark",
+      "shortcuts": "Show this list of keyboard shortcuts"
+    },
+    "showShortcuts": "Show shortcuts",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutGroup": {
+      "general": "General",
+      "views": "Views",
+      "replay": "Replay"
     },
     "language": "Language",
     "license": "GPL-3.0",
