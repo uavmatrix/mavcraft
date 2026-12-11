@@ -230,7 +230,7 @@ function AltPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
 const SPEED_STEP: Record<string, number> = { "m/s": 1, "km/h": 5, mph: 2, kn: 2 };
 
 /** The speed a target flies now of the kind Change speed sets (its own airspeed or ground speed), m/s. */
-const targetSpeed = (v: FleetVehicle) => speedNow(v.commands.speed, v) ?? v.groundspeed;
+export const targetSpeed = (v: FleetVehicle) => speedNow(v.commands.speed, v) ?? v.groundspeed;
 
 function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
   const { t } = useTranslation();

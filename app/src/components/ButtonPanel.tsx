@@ -145,7 +145,7 @@ const ICON: Record<IconName, LucideIcon> = {
   gauge: Gauge,
 };
 
-const iconOf = (b: ActionButton): LucideIcon => ICON[isIcon(b.icon) ? b.icon : DEFAULT_ICON[b.action.type]];
+export const iconOf = (b: ActionButton): LucideIcon => ICON[isIcon(b.icon) ? b.icon : DEFAULT_ICON[b.action.type]];
 
 // ------------------------------------------------------------ text
 
@@ -184,7 +184,7 @@ export function actionLabel(t: TFunction, a: ButtonAction): string {
 }
 
 /** What the press does on this vehicle, in words (tooltip and editor). */
-function describe(t: TFunction, a: ButtonAction, ctx: ButtonCtx): string {
+export function describe(t: TFunction, a: ButtonAction, ctx: ButtonCtx): string {
   const cmds = ctx.profile?.commands;
   switch (a.type) {
     case "rtl":
@@ -229,7 +229,7 @@ function setButtons(g: GadgetCfg, f: (bs: ActionButton[]) => ActionButton[], gro
 }
 
 /** The rules' view of the vehicle, kept in React state only where it changes. */
-function useCtx(): ButtonCtx {
+export function useCtx(): ButtonCtx {
   const seen = useApp((s) => s.vehicleSeen);
   const profile = useApp((s) => s.profile);
   const armed = useApp((s) => s.t?.armed ?? false);
@@ -243,7 +243,7 @@ interface BtnState {
   av: ReturnType<typeof buttonAvailability>;
   lit: boolean;
 }
-function buttonState(b: ActionButton, ctx: ButtonCtx, s = useApp.getState()): BtnState {
+export function buttonState(b: ActionButton, ctx: ButtonCtx, s = useApp.getState()): BtnState {
   const on = buttonOn(b, s);
   const av = buttonAvailability(b, ctx, s.t, on);
   return { on, av, lit: av.ok && isLit(b, ctx.profile, s.t, lastPress(b.id)) };
@@ -253,7 +253,7 @@ function buttonState(b: ActionButton, ctx: ButtonCtx, s = useApp.getState()): Bt
  * Re-render the panel only when a button's state changes, not on every
  * telemetry message: the selector returns one short string.
  */
-function useButtonStates(buttons: ActionButton[]) {
+export function useButtonStates(buttons: ActionButton[]) {
   useApp((s) => {
     const ctx = buttonCtx(s);
     let sig = "";
@@ -271,7 +271,7 @@ function useButtonStates(buttons: ActionButton[]) {
 const inField = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
 /** Whether a slide for this action reads as a danger (red). */
-function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
+export function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
   if (a.type === "disarm") return true;
   if (a.type === "mode") return DANGER_MODES.has(a.mode);
   if (a.type === "servo") {
@@ -293,44 +293,21 @@ export interface PanelFrame {
   remove: () => void;
 }
 
-export function ButtonPanel({
-  g,
-  frame,
-  menu,
-  setMenu,
-  settings,
-  setSettings,
-  returnFocus,
-}: {
-  g: GadgetCfg;
-  frame: PanelFrame;
-  menu: PanelMenuAt | null;
-  setMenu: (m: PanelMenuAt | null) => void;
-  settings: boolean;
-  setSettings: (on: boolean) => void;
-  returnFocus: () => void;
-}) {
+/**
+ * Pressing action buttons: a second click, hold, slide or at once as each
+ * needs, keyboard keys, and stopping a running sequence. Shared by the control
+ * panel gadget and the top bar's flight controls.
+ */
+export function useButtonPresser(buttons: ActionButton[]) {
   const { t } = useTranslation();
   const ctx = useCtx();
-  const buttons = g.buttons ?? [];
-  useButtonStates(buttons);
   const [pending, setPending] = useState<string | null>(null);
   const [holding, setHolding] = useState<string | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The button whose hold just sent: the click its release makes must not count as a press (it would stop a sequence). */
   const heldDone = useRef<{ id: string; at: number } | null>(null);
   const [slide, setSlide] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
-  const refs = useRef(new Map<string, HTMLButtonElement>());
-  const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const { cols, rows } = gridOf(buttons.length, g.cols);
-  const head = g.title ? 18 : 0;
-  const cellH = (g.h - 12 - head - (rows - 1) * 6) / rows;
-  const cellW = (g.w - 12 - (cols - 1) * 6) / cols;
-  // Short cells put the icon beside the label; tiny ones show only the icon.
-  const layout: "stack" | "row" | "icon" = cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
 
   const clearPending = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -454,7 +431,44 @@ export function ButtonPanel({
       window.removeEventListener("keyup", up);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keySig, g.buttons]);
+  }, [keySig, buttons]);
+
+  return { pending, holding, slide, setSlide, sliding, slideOk, press, startHold, endHold, clearPending };
+}
+
+export function ButtonPanel({
+  g,
+  frame,
+  menu,
+  setMenu,
+  settings,
+  setSettings,
+  returnFocus,
+}: {
+  g: GadgetCfg;
+  frame: PanelFrame;
+  menu: PanelMenuAt | null;
+  setMenu: (m: PanelMenuAt | null) => void;
+  settings: boolean;
+  setSettings: (on: boolean) => void;
+  returnFocus: () => void;
+}) {
+  const { t } = useTranslation();
+  const ctx = useCtx();
+  const buttons = g.buttons ?? [];
+  useButtonStates(buttons);
+  const { pending, holding, sliding, slideOk, setSlide, press, startHold, endHold, clearPending } = useButtonPresser(buttons);
+  const [editing, setEditing] = useState<string | null>(null);
+  const refs = useRef(new Map<string, HTMLButtonElement>());
+  const panel = useRef<HTMLDivElement>(null);
+
+  const { cols, rows } = gridOf(buttons.length, g.cols);
+  const head = g.title ? 18 : 0;
+  const cellH = (g.h - 12 - head - (rows - 1) * 6) / rows;
+  const cellW = (g.w - 12 - (cols - 1) * 6) / cols;
+  // Short cells put the icon beside the label; tiny ones show only the icon.
+  const layout: "stack" | "row" | "icon" = cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
+
 
   const openMenu = (e: React.MouseEvent, button?: string) => {
     e.preventDefault();
@@ -604,14 +618,17 @@ export function ButtonPanel({
       )}
 
       {editing && buttons.some((b) => b.id === editing) && (
-        <ButtonEditor g={g} b={buttons.find((b) => b.id === editing)!} anchor={() => refs.current.get(editing) ?? panel.current} ctx={ctx} onClose={() => setEditing(null)} />
+        <ButtonEditor
+          b={buttons.find((b) => b.id === editing)!}
+          onChange={(f) => setButtons(g, (bs) => bs.map((x) => (x.id === editing ? f(x) : x)))}
+          anchor={() => refs.current.get(editing) ?? panel.current} ctx={ctx} onClose={() => setEditing(null)} />
       )}
       {settings && <PanelSettings g={g} anchor={() => panel.current} onClose={() => setSettings(false)} />}
     </div>
   );
 }
 
-function PanelButton({
+export function PanelButton({
   b,
   ref,
   label,
@@ -758,12 +775,31 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 type EditorTab = "action" | "look" | "rules";
 
-function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionButton; anchor: () => Element | null; ctx: ButtonCtx; onClose: () => void }) {
+/**
+ * The editor of one action button (Action, Look and Rules tabs). `onChange`
+ * applies a change to the stored button; `children` adds fields of the place
+ * the button lives in (the top bar's "Show"), above the summary.
+ */
+export function ButtonEditor({
+  b,
+  onChange,
+  anchor,
+  ctx,
+  onClose,
+  children,
+}: {
+  b: ActionButton;
+  onChange: (f: (b: ActionButton) => ActionButton) => void;
+  anchor: () => Element | null;
+  ctx: ButtonCtx;
+  onClose: () => void;
+  children?: React.ReactNode;
+}) {
   const { t } = useTranslation();
   const { box, style } = usePopover(anchor, onClose);
   const [tab, setTab] = useState<EditorTab>("action");
   // Any change made with a vehicle on the link sets the button up for that vehicle.
-  const set = (p: Partial<ActionButton>) => setButtons(g, (bs) => bs.map((x) => (x.id === b.id ? bindTo(dropEmpty({ ...x, ...p })) : x)));
+  const set = (p: Partial<ActionButton>) => onChange((x) => bindTo(dropEmpty({ ...x, ...p })));
   const setAction = (a: ButtonAction) => set({ action: a });
   const done = () => {
     set({});
@@ -820,6 +856,7 @@ function ButtonEditor({ g, b, anchor, ctx, onClose }: { g: GadgetCfg; b: ActionB
       {tab === "action" && <ActionTab b={b} ctx={ctx} set={set} setAction={setAction} />}
       {tab === "look" && <LookTab b={b} set={set} />}
       {tab === "rules" && <RulesTab b={b} ctx={ctx} set={set} />}
+      {children}
 
       <div className={`flex items-start gap-1.5 rounded-md px-2 py-1.5 ${av.ok ? "bg-ok/10" : "bg-warn/10"}`}>
         {av.ok ? <Check size={13} className="text-ok mt-px shrink-0" /> : <TriangleAlert size={13} className="text-warn mt-px shrink-0" />}
@@ -1316,7 +1353,7 @@ function TemplateName({ id }: { id: string | undefined }) {
 }
 
 /** Vehicle-specific buttons take the kind of the vehicle on the link; the rest carry none. */
-function bindTo(b: ActionButton): ActionButton {
+export function bindTo(b: ActionButton): ActionButton {
   if (!isSpecific(b)) {
     const { for: _f, ...rest } = b;
     return rest;
