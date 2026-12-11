@@ -31,6 +31,7 @@ import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
 import { BetaNotice } from "./components/BetaNotice";
 import { AppRoot } from "./lib/planDock";
+import { startOpenedFiles } from "./lib/openedFiles";
 
 export function App() {
   const view = useApp((s) => s.view);
@@ -69,6 +70,10 @@ export function App() {
   // The battery logbook notes every smart pack seen and counts its flights.
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
   useEffect(() => startMissionResume(), []);
+  // Logs and missions opened from Explorer/Finder ("Open with MavCraft").
+  useEffect(() => {
+    if (inTauri) void startOpenedFiles();
+  }, []);
 
   // The Plan view portals its mission dock here, in front of the right tab rail.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);

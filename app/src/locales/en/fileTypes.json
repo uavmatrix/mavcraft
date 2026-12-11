@@ -1,0 +1,10 @@
+{
+  "title": "Open files",
+  "what": "Telemetry logs (.tlog), flight logs (.bin, .ulg) and missions (.plan, .waypoints) open here when you double-click them: logs in Log review, missions in Plan.",
+  "makeDefault": "Default app for logs",
+  "choose": "Choose…",
+  "windowsHelp": "Windows lets only you change the default app. In the page that opens, pick {{name}} for .tlog, .bin and .ulg. Or right-click a log › Open with › {{name}}, and tick Always.",
+  "macHelp": "In Finder, select a .tlog file and press ⌘I. Under Open with, pick {{name}}, then Change All. Do the same for .bin and .ulg.",
+  "linuxHelp": "Right-click a .tlog file › Open With › {{name}}, and set it as the default (installed .deb or .rpm package).",
+  "notWhileArmed": "{{name}} was not opened while the vehicle is armed. Open it from Tools › Logs or Plan after landing."
+}
