@@ -17,9 +17,9 @@ import { mapTargets } from "../lib/mapTools";
 import { useApp, type GadgetCfg } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { changeSpeed } from "../lib/speedControl";
-import { ACTION_GROUPS, newAction, newButtonId, needsRemap, pressActions, type ActionType } from "../lib/actionButtons";
+import { ACTION_GROUPS, CONFIRMS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
-import { SHOWS, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
+import { SHOWS, builtinConfirm, confirmable, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
@@ -125,6 +125,19 @@ export function FlightGadget({
   const presser = useButtonPresser(edit ? [] : buttons);
 
   const [open, setOpen] = useState<string | null>(null);
+  // Built-ins that send at once (Pause, Abort landing, a Speed step) and their confirmation in progress.
+  const [bPend, setBPend] = useState<string | null>(null);
+  const [bHold, setBHold] = useState<string | null>(null);
+  const [bSlide, setBSlide] = useState<string | null>(null);
+  const bTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearB = () => {
+    if (bTimer.current) clearTimeout(bTimer.current);
+    bTimer.current = null;
+    setBPend(null);
+    setBHold(null);
+    setBSlide(null);
+  };
+  useEffect(() => () => clearB(), []);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   // Reordering while editing, with pointer events (HTML5 drag and drop is dead in the Windows webview).
@@ -135,6 +148,7 @@ export function FlightGadget({
   const refs = useRef(new Map<string, HTMLElement>());
   useDismiss(!!open, [row, pop], () => setOpen(null));
   useDismiss(!!presser.slide, [row, pop], () => presser.setSlide(null));
+  useDismiss(!!bSlide, [row, pop], () => setBSlide(null));
 
   // Entering edit mode drops a half-done press (second click, hold, slide) and any open picker.
   useEffect(() => {
@@ -145,6 +159,7 @@ export function FlightGadget({
     presser.clearPending();
     presser.endHold();
     presser.setSlide(null);
+    clearB();
     setOpen(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [edit]);
@@ -206,16 +221,54 @@ export function FlightGadget({
   });
 
   const addButton = (type: ActionType) => {
-    const entry = newEntry(bindTo({ id: newButtonId(), action: newAction(type, useApp.getState().settings.takeoffAlt) }));
+    const confirm = flightButtonConfirm(type);
+    const entry = newEntry(bindTo({ id: newButtonId(), action: newAction(type, useApp.getState().settings.takeoffAlt), ...(confirm ? { confirm } : {}) }));
     save([...list, entry]);
     setTimeout(() => setEditing(entry.id), 0);
   };
 
-  const pressBuiltin = (e: BarEntry, item: StripItem) => {
+  /** What a press of a built-in sends at once, or null when it opens a picker or preview instead. */
+  const fireOf = (e: BarEntry, item: StripItem): (() => void) | null => {
     // A step acts on one vehicle; with several selected, the picker opens instead (one target value for all).
-    if (e.press === "step" && e.step && (e.builtin === "alt" || e.builtin === "speed") && ctx.targets.length === 1) return stepPress(e.builtin, e.step, ctx);
-    if (item.panel) setOpen(open === e.id ? null : e.id);
-    else item.run?.(ctx);
+    if (e.press === "step" && e.step && (e.builtin === "alt" || e.builtin === "speed") && ctx.targets.length === 1) {
+      const b = e.builtin;
+      const step = e.step;
+      return () => stepPress(b, step, ctx);
+    }
+    if (item.panel) return null;
+    return () => item.run?.(ctx);
+  };
+  /** Continue opens its own preview; the rest ask as set (default: a second click). */
+  const confirmOf = (e: BarEntry, item: StripItem): Confirm => (item.id === "continue" || (e.builtin === "speed" && ctx.targets.length !== 1) ? "none" : builtinConfirm(e));
+  const pressBuiltin = (e: BarEntry, item: StripItem) => {
+    const fire = fireOf(e, item);
+    if (!fire) return setOpen(open === e.id ? null : e.id);
+    const c = confirmOf(e, item);
+    if (c === "none") return fire();
+    if (c === "hold") return; // sent by holding (see holdBuiltin)
+    if (c === "slide") return setBSlide(bSlide === e.id ? null : e.id);
+    if (bPend === e.id) {
+      clearB();
+      return fire();
+    }
+    clearB();
+    setBPend(e.id);
+    bTimer.current = setTimeout(() => setBPend(null), 3000);
+  };
+  const holdBuiltin = (e: BarEntry, item: StripItem, down: boolean) => {
+    if (!down || edit) {
+      if (bHold === e.id) clearB();
+      return;
+    }
+    const fire = fireOf(e, item);
+    if (!fire || confirmOf(e, item) !== "hold") return;
+    clearB();
+    setBHold(e.id);
+    bTimer.current = setTimeout(() => {
+      bTimer.current = null;
+      setBHold(null);
+      fire();
+    }, HOLD_MS);
   };
 
   const run = (f: () => void) => () => {
@@ -224,6 +277,7 @@ export function FlightGadget({
   };
   const editingEntry = list.find((e) => e.id === editing);
   const openEntry = visible.find((e) => e.id === open && e.builtin);
+  const bSlideEntry = visible.find((e) => e.id === bSlide && e.builtin);
   const slideEntry = visible.find((e) => e.button && e.button.id === presser.slide && presser.slideOk);
 
   return (
@@ -270,7 +324,8 @@ export function FlightGadget({
             const applies = hasTargets && (item.shown?.(ctx) ?? true);
             const enabled = edit || (hasTargets && (item.enabled?.(ctx) ?? ctx.targets.some((v) => v.armed)));
             const on = !edit && (item.on?.(ctx) || open === e.id);
-            const label = builtinFace(e, item, ctx, t);
+            const face = builtinFace(e, item, ctx, t);
+            const label = bPend === e.id ? { text: t("gadget.btn.confirmClick"), value: false } : bHold === e.id ? { text: t("gadget.btn.holding"), value: false } : face;
             const c = TONE[item.id] ?? "var(--primary)";
             return wrap(
               <button
@@ -285,6 +340,9 @@ export function FlightGadget({
                 aria-label={t(item.label(ctx))}
                 aria-expanded={!edit && item.panel ? open === e.id : undefined}
                 onClick={() => (edit ? setEditing(e.id) : pressBuiltin(e, item))}
+                onPointerDown={(ev) => ev.button === 0 && holdBuiltin(e, item, true)}
+                onPointerUp={() => holdBuiltin(e, item, false)}
+                onPointerLeave={() => holdBuiltin(e, item, false)}
               >
                 <Icon size={13} className="shrink-0" style={{ color: on ? "#fff" : c }} />
                 <span className={label.value ? "num font-medium" : ""}>{label.text}</span>
@@ -335,6 +393,27 @@ export function FlightGadget({
       {openEntry && !edit && (
         <Drop anchor={refs.current.get(openEntry.id) ?? null} boxRef={pop}>
           {itemOf(openEntry.builtin!, ctx).panel?.({ ctx, close: () => setOpen(null) })}
+        </Drop>
+      )}
+      {bSlideEntry && !edit && (
+        <Drop anchor={refs.current.get(bSlideEntry.id) ?? null} boxRef={pop}>
+          <div className="w-[260px] flex items-center gap-1.5">
+            <div className="flex-1 min-w-0">
+              <SlideToConfirm
+                label={t("gadget.btn.slide", { what: t(itemOf(bSlideEntry.builtin!, ctx).label(ctx)) })}
+                releaseLabel={t("gadget.btn.release", { what: t(itemOf(bSlideEntry.builtin!, ctx).label(ctx)) })}
+                tone="primary"
+                onConfirm={() => {
+                  const fire = fireOf(bSlideEntry, itemOf(bSlideEntry.builtin!, ctx));
+                  setBSlide(null);
+                  fire?.();
+                }}
+              />
+            </div>
+            <button className="btn h-7 w-7 p-0 grid place-items-center shrink-0" aria-label={t("common.cancel")} onClick={() => setBSlide(null)}>
+              <X size={13} />
+            </button>
+          </div>
         </Drop>
       )}
       {slideEntry && !edit && (
@@ -501,8 +580,8 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
       ref={box}
       role="dialog"
       aria-label={t("flightBar.editButton")}
-      className="fixed z-[2200] w-[290px] panel p-3 grid gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
-      style={{ left: Math.max(8, Math.min(r?.left ?? 8, window.innerWidth - 340)), top: (r?.bottom ?? 40) + 8 }}
+      className="fixed z-[2200] w-[330px] panel p-3 grid gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
+      style={{ left: Math.max(8, Math.min(r?.left ?? 8, window.innerWidth - 380)), top: (r?.bottom ?? 40) + 8 }}
       data-bar-editor
     >
       <b className="text-[13px] font-semibold">{t(ITEM.get(b)!.label({ targets: [] }))}</b>
@@ -540,6 +619,18 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
           </div>
           <p className="text-[10.5px] text-dim leading-snug -mt-1">{t("flightBar.stepOne")}</p>
         </>
+      )}
+      {confirmable(e) && (
+        <div className="grid grid-cols-[78px_minmax(0,1fr)] items-center gap-2" data-bar-confirm>
+          <span className="text-dim">{t("gadget.btn.confirm")}</span>
+          <div className="seg w-full">
+            {CONFIRMS.map((c) => (
+              <button key={c} className="flex-1 whitespace-nowrap" data-on={builtinConfirm(e) === c} title={t(`gadget.btn.confirmHelp.${c}`)} onClick={() => onChange((x) => ({ ...x, confirm: c }))}>
+                {t(`gadget.btn.confirmOpt.${c}`)}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       <ShowField show={e.show} onChange={(show) => onChange((x) => ({ ...x, show }))} />
       <div className="flex items-center justify-between">

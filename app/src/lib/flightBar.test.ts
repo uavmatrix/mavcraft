@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { VehicleProfile } from "./core";
-import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry } from "./flightBar";
+import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, builtinConfirm, flightButtonConfirm, useFlightBar, type BarEntry } from "./flightBar";
 
 const prof = (cls: string, vtol = "no") => ({ kind: { firmware: "ardupilot", class: cls, vtol } }) as unknown as VehicleProfile;
 
@@ -70,5 +70,19 @@ describe("flight controls gadget", () => {
     expect(stepTo(5, -10, 1)).toBeNull();
     expect(stepTo(1.5, -1, 0)).toBe(0.5);
     expect(stepTo(0.4, -0.5, 0)).toBeNull();
+  });
+
+  it("asks for a second click on anything that sends at once, unless set otherwise", () => {
+    expect(builtinConfirm({ builtin: "pause" })).toBe("click");
+    expect(builtinConfirm({ builtin: "abortLanding", confirm: "slide" })).toBe("slide");
+    expect(builtinConfirm({ builtin: "speed", press: "step" })).toBe("click");
+    // Pickers and previews confirm by themselves.
+    expect(builtinConfirm({ builtin: "speed" })).toBe("none");
+    expect(builtinConfirm({ builtin: "alt", press: "step", confirm: "slide" })).toBe("none");
+    expect(cleanEntry({ id: "p", builtin: "pause", show: "always", confirm: "none" })).toEqual({ id: "p", builtin: "pause", show: "always", confirm: "none" });
+    expect(cleanEntry({ id: "p", builtin: "pause", show: "always", confirm: "bogus" as never })).toEqual({ id: "p", builtin: "pause", show: "always" });
+    expect(cleanEntry({ id: "a", builtin: "alt", show: "always", confirm: "slide" })).toEqual({ id: "a", builtin: "alt", show: "always" });
+    for (const t of ["rtl", "land", "hold", "mission", "takeoff", "speed", "mode"] as const) expect(flightButtonConfirm(t)).toBe("click");
+    expect(flightButtonConfirm("camera")).toBeUndefined();
   });
 });

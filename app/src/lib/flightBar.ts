@@ -6,7 +6,7 @@
 // control panel gadget (lib/actionButtons.ts), sent through buttonSend.
 import type { VehicleProfile } from "./core";
 import { definePrefs } from "./prefs";
-import { cleanButton, newButtonId, type ActionButton } from "./actionButtons";
+import { CONFIRMS, cleanButton, newButtonId, type ActionButton, type ActionType, type Confirm } from "./actionButtons";
 
 /** The built-in in-flight controls. Pause turns into Continue while paused. */
 export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding"] as const;
@@ -30,7 +30,27 @@ export interface BarEntry {
   /** Altitude and Speed: one click changes by `step` (m or m/s, may be negative) instead of opening the picker. */
   press?: Press;
   step?: number;
+  /** Pause, Abort landing and a Speed step: how a press is confirmed (default: a second click). */
+  confirm?: Confirm;
 }
+
+/**
+ * Built-ins that send at once and so ask for confirmation. Altitude (picker or
+ * step), Speed's picker, Radius and Continue already confirm in their picker or
+ * preview.
+ */
+export function confirmable(e: Pick<BarEntry, "builtin" | "press">): boolean {
+  return e.builtin === "pause" || e.builtin === "abortLanding" || (e.builtin === "speed" && e.press === "step");
+}
+
+/** How a press of a built-in is confirmed. */
+export function builtinConfirm(e: Pick<BarEntry, "builtin" | "press" | "confirm">): Confirm {
+  return confirmable(e) ? (e.confirm ?? "click") : "none";
+}
+
+/** Action types that move the vehicle or change its mode: added to the row asking for a second click. */
+const MOVES: ActionType[] = ["rtl", "land", "hold", "mission", "takeoff", "speed", "mode"];
+export const flightButtonConfirm = (type: ActionType): Confirm | undefined => (MOVES.includes(type) ? "click" : undefined);
 
 /** Vehicle groups with a list each. */
 export const GROUPS = ["copter", "plane", "vtol", "rover", "sub", "other"] as const;
@@ -75,6 +95,7 @@ export function cleanEntry(e: unknown): BarEntry | null {
       out.press = "step";
       out.step = x.step;
     }
+    if (confirmable(out) && typeof x.confirm === "string" && (CONFIRMS as string[]).includes(x.confirm)) out.confirm = x.confirm;
     return out;
   }
   // Action buttons are checked the same way as a control panel's (steps, toggles, rules...).
