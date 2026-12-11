@@ -11,11 +11,12 @@ export function FailsafeSettings() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
   const params = useApp((s) => s.params);
-  const linked = useApp((s) => s.t !== null);
+  const linked = useApp((s) => s.vehicleSeen);
   const progress = useApp((s) => s.paramProgress);
   const hasParams = Object.keys(params).length > 0;
   if (!linked) return <Note>{t("failsafe.noVehicle")}</Note>;
-  if (!hasParams || progress) {
+  // A refresh keeps the old values, so only replace the page while there are none.
+  if (!hasParams) {
     return <Note>{progress ? t("failsafe.loadingParams", { received: progress.received, total: progress.total || "?" }) : t("failsafe.waitingParams")}</Note>;
   }
   // Some autopilots say they are PX4 (or ArduPilot) in their heartbeat but use

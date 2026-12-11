@@ -39,27 +39,6 @@ fn actuator_params(index: u8, value: f32) -> Result<[f32; 7], Error> {
     Ok(p)
 }
 
-#[cfg(test)]
-mod actuator_tests {
-    use super::*;
-
-    #[test]
-    fn only_the_asked_actuator_changes() {
-        let p = actuator_params(3, -1.0).unwrap();
-        assert_eq!(p[2], -1.0);
-        assert!(p[0].is_nan() && p[1].is_nan() && p[3].is_nan() && p[5].is_nan());
-        assert_eq!(p[6], 0.0);
-    }
-
-    #[test]
-    fn rejects_out_of_range() {
-        assert!(actuator_params(0, 0.0).is_err());
-        assert!(actuator_params(7, 0.0).is_err());
-        assert!(actuator_params(1, 1.5).is_err());
-        assert!(actuator_params(1, f32::NAN).is_err());
-    }
-}
-
 impl Gcs {
     /// Set servo output `channel` (1-based) to `pwm` µs (MAV_CMD_DO_SET_SERVO).
     pub fn set_servo(&self, channel: u8, pwm: u16) -> Result<(), Error> {
@@ -151,5 +130,26 @@ impl Gcs {
             MavCmd::MAV_CMD_DO_AUX_FUNCTION,
             [function as f32, position as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
         )
+    }
+}
+
+#[cfg(test)]
+mod actuator_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_asked_actuator_changes() {
+        let p = actuator_params(3, -1.0).unwrap();
+        assert_eq!(p[2], -1.0);
+        assert!(p[0].is_nan() && p[1].is_nan() && p[3].is_nan() && p[5].is_nan());
+        assert_eq!(p[6], 0.0);
+    }
+
+    #[test]
+    fn rejects_out_of_range() {
+        assert!(actuator_params(0, 0.0).is_err());
+        assert!(actuator_params(7, 0.0).is_err());
+        assert!(actuator_params(1, 1.5).is_err());
+        assert!(actuator_params(1, f32::NAN).is_err());
     }
 }

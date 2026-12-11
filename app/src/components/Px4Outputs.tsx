@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { actuatorSets } from "../lib/px4Outputs";
 import { Fold } from "./Fold";
@@ -46,7 +47,11 @@ function ActuatorRow({ index, outputs }: { index: number; outputs: string[] }) {
   const [busy, setBusy] = useState(false);
   const press = async (v: number) => {
     setBusy(true);
-    const ok = await run(core.setActuator(index, v).then(() => true));
+    // Asks first while armed or on a satellite link: a gripper or release can't be undone.
+    let ok = false;
+    await guard({ kind: "output", what: `${t("outputs.px4SetN", { n: index })} ${v}`, critical: false }, async () => {
+      ok = (await run(core.setActuator(index, v).then(() => true))) === true;
+    });
     if (ok) setValue(v);
     setBusy(false);
   };
